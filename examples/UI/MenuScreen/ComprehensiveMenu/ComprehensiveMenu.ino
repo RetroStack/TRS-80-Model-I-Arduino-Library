@@ -63,7 +63,10 @@ void setup()
     Serial.println("=== Comprehensive MenuScreen Example Starting ===");
 
     // Initialize the M1Shield hardware
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
 
     // Create and set up the main menu screen
     M1Shield.setScreen(new ComprehensiveMenuScreen());

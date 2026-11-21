@@ -75,7 +75,10 @@ void setup()
 
     // Set up logging for our screen
     // Initialize the M1Shield hardware
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
 
     // Enable joystick input for comprehensive input testing
     M1Shield.activateJoystick();
@@ -103,7 +106,8 @@ void setup()
     Serial.println("=== CONTROLS ===");
     Serial.println("- ALL BUTTONS: Test complete input handling");
     Serial.println("- JOYSTICK: Test analog input and all directions");
-    Serial.println("- MENU: Navigate between different demo screens");
+    Serial.println(F("- MENU: Launch the selected demo, leave the animation demo"));
+    Serial.println(F("- SELECT: Leave the input demo"));
     Serial.println("- UP/DOWN: Adjust demo parameters");
     Serial.println("- LEFT/RIGHT: Change settings");
     Serial.println("- JOYSTICK PRESS: Special actions");
@@ -112,7 +116,7 @@ void setup()
     Serial.println("1. INPUT DEMO: Tests all input capabilities");
     Serial.println("2. LIFECYCLE DEMO: Shows screen state management");
     Serial.println("3. ANIMATION DEMO: Demonstrates real-time updates");
-    Serial.println("Press MENU to cycle through all three demos!");
+    Serial.println(F("Press MENU to launch the selected demo!"));
     Serial.println("");
     Serial.println("Ready! Start exploring all Screen capabilities!");
 }

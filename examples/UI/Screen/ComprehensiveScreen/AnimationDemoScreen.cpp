@@ -5,6 +5,8 @@
  */
 
 #include "AnimationDemoScreen.h"
+#include "ComprehensiveScreen.h"
+#include <new>
 
 AnimationDemoScreen::AnimationDemoScreen()
     : Screen(), showPerformanceStats(true), animationSpeed(1)
@@ -20,7 +22,7 @@ AnimationDemoScreen::AnimationDemoScreen()
     animationState.ballVelX = 2.0;
     animationState.ballVelY = 1.5;
     animationState.ballRadius = 8.0;
-    animationState.ballColor = M1Shield.convertColor(0xFFFF00); // Yellow
+    animationState.ballColor = 0xFFE0; // Yellow
     animationState.bounceCount = 0;
     animationState.animationPaused = false;
     animationState.needsFullRedraw = true;
@@ -91,8 +93,6 @@ void AnimationDemoScreen::_drawScreen()
 
         // Draw controls
         drawControls();
-
-        animationState.needsFullRedraw = false;
     }
     else
     {
@@ -100,14 +100,39 @@ void AnimationDemoScreen::_drawScreen()
         if (showPerformanceStats && performanceStats.needsStatsUpdate)
         {
             updatePerformanceStatsArea();
-            performanceStats.needsStatsUpdate = false;
         }
     }
 
-    // Always draw the animated ball (efficiently)
-    if (!animationState.animationPaused)
+    // Always draw the animated ball (efficiently). A paused ball stays where
+    // it is, but a full redraw has wiped it.
+    if (!animationState.animationPaused || animationState.needsFullRedraw)
     {
         drawAnimatedBall();
+    }
+}
+
+// Draw the screen and take the two redraw requests as met
+//
+// _drawScreen() runs once per render target, so it leaves the requests
+// standing: the first target drawn would otherwise use them up.
+void AnimationDemoScreen::redraw()
+{
+    refresh();
+
+    animationState.needsFullRedraw = false;
+    performanceStats.needsStatsUpdate = false;
+}
+
+// Rows the ball moves between: below the top margin, above the text at the bottom
+void AnimationDemoScreen::getAnimationBounds(int &startY, int &endY)
+{
+    startY = isSmallDisplay() ? 25 : 80;
+    endY = M1Shield.getScreenHeight() - (isSmallDisplay() ? 22 : 40);
+
+    // A display too low for a top margin does without one
+    if (endY - startY < 4 * (int)animationState.ballRadius)
+    {
+        startY = 0;
     }
 }
 
@@ -120,7 +145,7 @@ void AnimationDemoScreen::loop()
     // Force screen refresh for animation
     if (!animationState.animationPaused)
     {
-        refresh();
+        redraw();
     }
 }
 
@@ -129,6 +154,12 @@ Screen *AnimationDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int
     Serial.println("=== AnimationDemoScreen Input ===");
     Serial.print("Action during animation: ");
     Serial.println(action);
+
+    // MENU goes back to the list of demos
+    if (action & BUTTON_MENU)
+    {
+        return new (std::nothrow) ComprehensiveScreen();
+    }
 
     if (action & BUTTON_UP)
     {
@@ -158,7 +189,7 @@ Screen *AnimationDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int
         pauseToggleAnimation();
     }
 
-    refresh();
+    redraw();
 
     return nullptr; // Stay on this screen
 }
@@ -175,13 +206,13 @@ void AnimationDemoScreen::updateAnimation()
     // Get access to the display
     Adafruit_GFX &display = M1Shield.getGFX();
 
-    // Update ball position
-    animationState.ballX += animationState.ballVelX * animationSpeed;
-    animationState.ballY += animationState.ballVelY * animationSpeed;
+    // Update ball position (the velocity already carries the animation speed)
+    animationState.ballX += animationState.ballVelX;
+    animationState.ballY += animationState.ballVelY;
 
     // Get animation bounds
-    int startY = isSmallDisplay() ? 25 : 80;
-    int endY = display.height() - 40;
+    int startY, endY;
+    getAnimationBounds(startY, endY);
 
     // Bounce off walls
     bool bounced = false;
@@ -203,9 +234,11 @@ void AnimationDemoScreen::updateAnimation()
     if (bounced)
     {
         animationState.bounceCount++;
-        // Change color on bounce
-        animationState.ballColor = M1Shield.convertColor(
-            (random(128, 255) << 11) | (random(128, 255) << 5) | random(128, 255));
+        // Change color on bounce: three bright channels, packed as RGB565
+        const uint16_t red = random(128, 256);
+        const uint16_t green = random(128, 256);
+        const uint16_t blue = random(128, 256);
+        animationState.ballColor = ((red >> 3) << 11) | ((green >> 2) << 5) | (blue >> 3);
 
         // Update stats when bounce count changes (but not full redraw)
         if (showPerformanceStats)
@@ -238,7 +271,7 @@ void AnimationDemoScreen::drawAnimatedBall()
 
     // Now draw the ball at its new position
     display.fillCircle((int)animationState.ballX, (int)animationState.ballY,
-                       (int)animationState.ballRadius, animationState.ballColor);
+                       (int)animationState.ballRadius, M1Shield.convertColor(animationState.ballColor));
 
     // Draw trail effect for better visibility
     display.drawCircle((int)animationState.ballX, (int)animationState.ballY,
@@ -251,7 +284,7 @@ void AnimationDemoScreen::drawPerformanceStats()
     // Get access to the display
     Adafruit_GFX &display = M1Shield.getGFX();
 
-    int y = isSmallDisplay() ? display.height() - 25 : display.height() - 35;
+    int y = isSmallDisplay() ? display.height() - 20 : display.height() - 35;
 
     display.setTextSize(1);
     display.setTextColor(M1Shield.convertColor(0xFFFF));
@@ -284,7 +317,7 @@ void AnimationDemoScreen::updatePerformanceStatsArea()
     // Get access to the display
     Adafruit_GFX &display = M1Shield.getGFX();
 
-    int y = isSmallDisplay() ? display.height() - 25 : display.height() - 35;
+    int y = isSmallDisplay() ? display.height() - 20 : display.height() - 35;
     int statsHeight = 10; // Height of text area
 
     // Clear only the stats area with black background
@@ -333,6 +366,10 @@ void AnimationDemoScreen::drawControls()
         display.print("UP/DN:Speed LEFT:Stats RIGHT:Reset JOY:");
         display.print(animationState.animationPaused ? "Resume" : "Pause");
     }
+
+    // The way out, on the line above the controls; a small display has only this line
+    display.setCursor(10, isSmallDisplay() ? display.height() - 10 : y - 10);
+    display.print(F("MENU:Back"));
 }
 
 void AnimationDemoScreen::updatePerformanceMonitoring()
@@ -372,14 +409,18 @@ void AnimationDemoScreen::resetAnimation()
     // Get access to the display
     Adafruit_GFX &display = M1Shield.getGFX();
 
+    // Start in the middle of the area the ball moves in
+    int startY, endY;
+    getAnimationBounds(startY, endY);
+
     animationState.ballX = display.width() / 2.0;
-    animationState.ballY = (isSmallDisplay() ? 40 : 120);
+    animationState.ballY = (startY + endY) / 2.0;
     animationState.prevBallX = animationState.ballX;
     animationState.prevBallY = animationState.ballY;
     animationState.ballVelX = 2.0 * animationSpeed;
     animationState.ballVelY = 1.5 * animationSpeed;
     animationState.bounceCount = 0;
-    animationState.ballColor = M1Shield.convertColor(0xFFE0); // Yellow
+    animationState.ballColor = 0xFFE0; // Yellow
     animationState.animationPaused = false;
     animationState.needsFullRedraw = true; // Force full redraw on reset
 
@@ -396,6 +437,7 @@ void AnimationDemoScreen::resetAnimation()
 void AnimationDemoScreen::pauseToggleAnimation()
 {
     animationState.animationPaused = !animationState.animationPaused;
+    animationState.needsFullRedraw = true; // The controls line names what the joystick button does next
     Serial.print("Animation ");
     Serial.println(animationState.animationPaused ? "PAUSED" : "RESUMED");
 }

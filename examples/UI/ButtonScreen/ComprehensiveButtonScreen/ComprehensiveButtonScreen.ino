@@ -67,9 +67,7 @@ void setup()
 
     if (!M1Shield.begin(displayProvider))
     {
-        Serial.println(F("Failed to initialize M1Shield!"));
-        while (1)
-            delay(100);
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
 
     Serial.println(F("M1Shield initialized"));

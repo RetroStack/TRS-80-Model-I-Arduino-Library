@@ -12,6 +12,8 @@ private:
 public:
     AdvancedHorizontalMenu();
 
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
+
 protected:
     void _drawContent() override;
     Screen *_getSelectedButtonItemScreen(int index) override;

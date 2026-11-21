@@ -101,7 +101,6 @@ private:
     void drawSystemInfo();
     void drawInteractiveDemo();
     void drawSettings();
-    void drawAbout();
 
     // Helper methods
     void updateData();
@@ -109,6 +108,8 @@ private:
     void executeCurrentOption();
     void switchToMode(ContentMode newMode);
     void updateModeProgress();
+    bool layoutOptions(int count, int &firstY, int &rowPitch);
+    void beginOptionRow(bool selected, int y, int rowPitch, bool framed);
     void drawChart(int x, int y, int width, int height);
     void drawProgressIndicator(int x, int y, int value, int maxValue);
     void handleMainMenuSelection();

@@ -36,8 +36,20 @@ private:
     } inputState;
 
     // Visual feedback
-    int buttonTestColors[6]; // Colors for each button when pressed
+    uint16_t buttonTestColors[6];   // Colors for each button when pressed (RGB565, converted when drawn)
     unsigned long colorResetTime;
+    unsigned long lastJoystickPoll; // When loop() last read the stick
+
+    // Where the parts of the large layout go
+    struct Layout
+    {
+        int statusTop;    // First row of the status band
+        int joystickLeft; // First column of the joystick band
+        int top;          // First row the buttons and the joystick use
+        int button;       // Edge of a D-pad button
+        int dpadLeft;     // First column of the D-pad
+        int radius;       // Radius of the joystick circle
+    };
 
 public:
     InputDemoScreen();
@@ -49,15 +61,17 @@ public:
 
 private:
     // New organized layout methods
-    void drawControllerLayout(); // Button layout like a real controller
-    void drawJoystickArea();     // Prominent joystick visualization
-    void drawStatusArea();       // Status and information area
+    void drawControllerLayout();    // Button layout like a real controller
+    void drawJoystickArea();        // Prominent joystick visualization
+    void drawStatusArea();          // Status and information area
+    void getLayout(Layout &layout); // Work the large layout out from the size of the display
 
     // Selective update methods for performance optimization
     void updateAfterInput(ActionTaken action, int8_t offsetX, int8_t offsetY);
     void updateButtonVisuals();  // Update only button area
     void updateJoystickVisual(); // Update only joystick area
     void updateStatusVisual();   // Update only status area
+    void pollJoystick();         // Follow the stick between two inputs
 
     // Utility methods
     void drawButton(int x, int y, int w, int h, const char *label, bool pressed, uint16_t pressedColor);

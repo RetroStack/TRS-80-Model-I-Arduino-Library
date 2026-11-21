@@ -19,6 +19,7 @@
 #include "ComprehensiveMenuScreen.h"
 #include "SimpleSubmenu.h"
 #include <M1Shield.h>
+#include <new>
 
 // Menu item indices for easy reference
 enum MenuItems
@@ -34,6 +35,12 @@ enum MenuItems
     MENU_FEEDBACK_DEMO = 8,
     MENU_EXIT = 9
 };
+
+// Where the menu button leads from the submenu: a fresh settings menu
+static Screen *backToSettingsMenu(void *)
+{
+    return new (std::nothrow) ComprehensiveMenuScreen();
+}
 
 // STEP 1: CONSTRUCTOR - Setting up the menu
 // This runs ONCE when you create the menu screen
@@ -68,11 +75,12 @@ ComprehensiveMenuScreen::ComprehensiveMenuScreen()
     // Set the title that appears in the header
     setTitle("Settings Menu");
 
-    // Set up footer buttons (MenuScreen will show these automatically)
-    const char *buttons[] = {"Back", "Change"};
-    setButtonItems(buttons, 2);
+    // Set up the footer label (MenuScreen will show it automatically). This
+    // menu is the first screen, so the footer offers no way back.
+    const char *buttons[] = {"Change"};
+    setButtonItems(buttons, 1);
 
-    // Set initial progress (will update automatically as user navigates)
+    // Set initial progress
     setProgressValue(0);
 
     // Turn LED blue to show menu is ready
@@ -85,6 +93,13 @@ ComprehensiveMenuScreen::ComprehensiveMenuScreen()
 // This runs when user selects a menu item (presses Menu/Right button)
 Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
 {
+    // The menu button arrives as index -1 on a menu without a back screen.
+    // This menu is the first screen: there is nothing to go back to.
+    if (index < 0)
+    {
+        return nullptr;
+    }
+
     // Flash LED white to show selection happened
     M1Shield.setLEDColor(LEDColor::COLOR_WHITE);
     delay(100);
@@ -163,12 +178,20 @@ Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
         break;
 
     case MENU_SUBMENU:
+    {
         Serial.println("Go to Submenu - NAVIGATION DEMO!");
         // This is where MenuScreen's navigation power really shows!
         // We can return a new screen to navigate to
         alert("Navigating to submenu...");
         Serial.println("Creating new SimpleSubmenu and navigating to it");
-        return new SimpleSubmenu(); // Navigate to the submenu!
+        SimpleSubmenu *submenu = new (std::nothrow) SimpleSubmenu();
+        if (submenu != nullptr)
+        {
+            // The menu button in the submenu comes back to this menu
+            submenu->setBackScreen(backToSettingsMenu);
+        }
+        return submenu; // Navigate to the submenu!
+    }
 
     case MENU_RESET:
         Serial.println("Reset to Defaults");

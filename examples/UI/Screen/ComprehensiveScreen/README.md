@@ -98,14 +98,15 @@ public:
 
 1. Choose your display type in `ComprehensiveScreen.ino`
 2. Upload to your Arduino Mega 2560
-3. Use MENU button to cycle through the two demo screens:
+3. Pick a demo with UP/DOWN and launch it with the MENU button:
    - **Input Demo**: Press all buttons and move joystick to see real-time input detection
    - **Animation Demo**: See smooth animations and performance monitoring
 4. Study the source code to understand implementation patterns
 
 ## Controls
 
-- **MENU Button**: Navigate between demo screens (Input → Animation → repeat)
+- **MENU Button**: Launch the selected demo; in the Animation demo, go back to the list of demos
+- **SELECT Button**: In the Input demo, go back to the list of demos
 - **ALL OTHER INPUTS**: Depend on current demo screen - each demonstrates different input handling
 
 ## Professional Patterns Demonstrated

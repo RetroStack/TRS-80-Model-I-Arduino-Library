@@ -163,11 +163,7 @@ Screen *SettingsScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t o
         return nullptr; // Stay on this screen
     }
 
-    // Handle exit
-    if (action & BUTTON_MENU)
-    {
-        return nullptr; // Return to previous screen
-    }
-
+    // The menu button goes to the back screen that whoever opens this screen
+    // has set; the parent sees to that
     return ConsoleScreen::actionTaken(action, offsetX, offsetY);
 }

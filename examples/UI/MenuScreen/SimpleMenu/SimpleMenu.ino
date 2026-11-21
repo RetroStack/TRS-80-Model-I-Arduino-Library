@@ -67,7 +67,10 @@ void setup()
 
     // Initialize the M1Shield hardware
     // This sets up display, buttons, joystick, LED, etc.
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
 
     Serial.println("Hardware initialized!");
 

@@ -26,7 +26,7 @@ private:
         float prevBallX, prevBallY;
         float ballVelX, ballVelY;
         float ballRadius;
-        uint16_t ballColor;
+        uint16_t ballColor; // RGB565, converted when drawn
         unsigned long animationStartTime;
         int bounceCount;
         bool animationPaused;
@@ -60,6 +60,8 @@ public:
     void close() override;
 
 private:
+    void redraw();
+    void getAnimationBounds(int &startY, int &endY);
     void updateAnimation();
     void drawAnimatedBall();
     void drawPerformanceStats();

@@ -88,7 +88,6 @@ void ComprehensiveContent::_drawContent()
         drawSettings();
         break;
     default:
-        drawAbout();
         break;
     }
 }
@@ -116,16 +115,62 @@ void ComprehensiveContent::_drawSecondaryContent()
 
 uint16_t ComprehensiveContent::_getSecondaryContentHeight() const
 {
-    return 50; // Secondary content area height in pixels
+    // Secondary content area height in pixels. A display lower than 240 rows
+    // has none: the 50 rows would leave too little for the content itself.
+    return (M1Shield.getScreenHeight() >= 240) ? 50 : 0;
 }
 
 void ComprehensiveContent::refreshContent()
 {
-    // Optimized refresh using _refreshContent(), which draws both the primary and the
-    // secondary area on every render target without redrawing header/footer, then
-    // updates each display. Each drawing method handles its own area clearing.
+    // Optimized refresh: both content areas are drawn again on every enabled
+    // render target and pushed, without redrawing header/footer.
     // Use this for content-only updates. Use refresh() when header/footer changes.
+    // Each drawing method handles its own area clearing.
     _refreshContent();
+}
+
+// Lay a list of options out in the content area: the row of the first option
+// and the distance from one to the next. Returns whether the heading above
+// and the line below the list fit as well; where the rows would then be
+// closer than a line of text, the list has the whole area to itself.
+bool ComprehensiveContent::layoutOptions(int count, int &firstY, int &rowPitch)
+{
+    int contentY = _getContentTop();
+    int contentHeight = _getContentHeight();
+
+    // 16 rows for the heading, 12 for the line at the bottom
+    rowPitch = (contentHeight - 28) / count;
+    if (rowPitch >= 10)
+    {
+        rowPitch = min(rowPitch, 18);
+        firstY = contentY + 16;
+        return true;
+    }
+
+    rowPitch = max(8, contentHeight / count);
+    firstY = contentY;
+    return false;
+}
+
+// Start the row of an option: highlight it when it is the selected one and
+// set the color of its text. A monochrome display has no gray to highlight
+// with, so there the selected row is lit and its text dark.
+void ComprehensiveContent::beginOptionRow(bool selected, int y, int rowPitch, bool framed)
+{
+    Adafruit_GFX &display = M1Shield.getGFX();
+    bool mono = M1Shield.isMonochrome();
+
+    if (selected)
+    {
+        // Highlight selected option
+        display.fillRect(5, y - (framed ? 2 : 0), display.width() - 10, min(14, rowPitch),
+                         M1Shield.convertColor(mono ? 0xFFFF : 0x4208));     // Dark gray
+        display.setTextColor(M1Shield.convertColor(mono ? 0x0000 : 0xFFE0)); // Yellow
+    }
+    else
+    {
+        display.setTextColor(M1Shield.convertColor(0xBDF7)); // Light gray
+    }
 }
 
 void ComprehensiveContent::drawMainMenu()
@@ -133,41 +178,39 @@ void ComprehensiveContent::drawMainMenu()
     Adafruit_GFX &display = M1Shield.getGFX();
     int contentY = _getContentTop();
 
+    int firstY, rowPitch;
+    bool framed = layoutOptions(maxOptions, firstY, rowPitch);
+
     display.setTextSize(1);
     display.setTextColor(M1Shield.convertColor(0xFFFF)); // White
 
-    display.setCursor(10, contentY + 5);
-    display.print(F("Select a demonstration:"));
+    if (framed)
+    {
+        display.setCursor(10, contentY + 5);
+        display.print(F("Select a demonstration:"));
+    }
 
     // Draw menu options
     for (int i = 0; i < maxOptions; i++)
     {
-        int y = contentY + 25 + (i * 18);
+        int y = firstY + (i * rowPitch);
 
-        if (i == currentOption)
-        {
-            // Highlight selected option
-            display.fillRect(5, y - 2, display.width() - 10, 14,
-                             M1Shield.convertColor(0x4208));     // Dark gray
-            display.setTextColor(M1Shield.convertColor(0xFFE0)); // Yellow
-        }
-        else
-        {
-            display.setTextColor(M1Shield.convertColor(0xBDF7)); // Light gray
-        }
-
+        beginOptionRow(i == currentOption, y, rowPitch, framed);
         display.setCursor(10, y);
         display.print(mainMenuOptions[i]);
     }
 
-    // Show selection indicator (adjusted for secondary content area)
-    display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
-    int contentBottom = _getContentTop() + _getContentHeight();
-    display.setCursor(10, contentBottom - 25); // Move higher to avoid secondary content
-    display.print(F("Option "));
-    display.print(currentOption + 1);
-    display.print(F(" of "));
-    display.print(maxOptions);
+    // Show selection indicator on the last line of the content area
+    if (framed)
+    {
+        display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
+        int contentBottom = _getContentTop() + _getContentHeight();
+        display.setCursor(10, contentBottom - 10);
+        display.print(F("Option "));
+        display.print(currentOption + 1);
+        display.print(F(" of "));
+        display.print(maxOptions);
+    }
 }
 
 void ComprehensiveContent::drawDataDisplay()
@@ -182,10 +225,16 @@ void ComprehensiveContent::drawDataDisplay()
     display.setCursor(10, contentY + 5);
     display.print(F("Real-time Data Display"));
 
-    // Data grid
+    // Data grid: the rows share what is left between title and status line
+    int contentBottom = contentY + _getContentHeight();
+    int rowPitch = constrain(((int)_getContentHeight() - 37) / 5, 9, 16);
     for (int i = 0; i < 5; i++)
     {
-        int y = contentY + 25 + (i * 16);
+        int y = contentY + 25 + (i * rowPitch);
+        if (y + 8 > contentBottom - 12)
+        {
+            break; // No room for further rows above the status line
+        }
 
         // Sensor label
         display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
@@ -219,8 +268,7 @@ void ComprehensiveContent::drawDataDisplay()
     if (showTimestamp)
     {
         display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
-        int contentBottom = _getContentTop() + _getContentHeight();
-        display.setCursor(10, contentBottom - 25); // Adjusted for secondary content
+        display.setCursor(10, contentBottom - 10);           // Last line of the content area
         display.print(F("Last update: "));
         display.print(millis() / 1000);
         display.print(F("s"));
@@ -237,17 +285,21 @@ void ComprehensiveContent::drawChartView()
     display.setCursor(10, contentY + 5);
     display.print(F("Data Chart Visualization"));
 
-    // Draw chart
-    drawChart(10, contentY + 20, display.width() - 20, 80);
+    // Draw chart in what is left between the title and the two legend lines
+    int chartHeight = (int)_getContentHeight() - 46;
+    if (chartHeight >= 20)
+    {
+        drawChart(10, contentY + 20, display.width() - 20, chartHeight);
+    }
 
-    // Chart legend (adjusted for secondary content)
+    // Chart legend on the last two lines of the content area
     display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
     int contentBottom = _getContentTop() + _getContentHeight();
-    display.setCursor(10, contentBottom - 35); // Moved higher
+    display.setCursor(10, contentBottom - 22);
     display.print(F("Sensor data over time"));
 
     display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
-    display.setCursor(10, contentBottom - 20);           // Moved higher
+    display.setCursor(10, contentBottom - 10);
     display.print(F("Points: "));
     display.print(dataIndex);
     display.print(F("/10"));
@@ -263,53 +315,68 @@ void ComprehensiveContent::drawSystemInfo()
     display.setCursor(10, contentY + 5);
     display.print(F("System Information"));
 
+    // The four rows share what is left between title and frame count; a row
+    // that does not fit above the frame count is left out
+    int contentBottom = contentY + _getContentHeight();
+    int rowPitch = constrain(((int)_getContentHeight() - 37) / 4, 9, 15);
+    int lastRowY = contentBottom - 20;
     int y = contentY + 25;
 
     // Runtime
-    display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
-    display.setCursor(10, y);
-    display.print(F("Runtime:"));
-    display.setTextColor(M1Shield.convertColor(0xFFFF));
-    display.setCursor(80, y);
-    display.print((millis() - startTime) / 1000);
-    display.print(F("s"));
-    y += 15;
+    if (y <= lastRowY)
+    {
+        display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
+        display.setCursor(10, y);
+        display.print(F("Runtime:"));
+        display.setTextColor(M1Shield.convertColor(0xFFFF));
+        display.setCursor(80, y);
+        display.print((millis() - startTime) / 1000);
+        display.print(F("s"));
+    }
+    y += rowPitch;
 
     // FPS
-    display.setTextColor(M1Shield.convertColor(0x07E0));
-    display.setCursor(10, y);
-    display.print(F("FPS:"));
-    display.setTextColor(M1Shield.convertColor(0xFFFF));
-    display.setCursor(80, y);
-    display.print(fps, 1);
-    y += 15;
+    if (y <= lastRowY)
+    {
+        display.setTextColor(M1Shield.convertColor(0x07E0));
+        display.setCursor(10, y);
+        display.print(F("FPS:"));
+        display.setTextColor(M1Shield.convertColor(0xFFFF));
+        display.setCursor(80, y);
+        display.print(fps, 1);
+    }
+    y += rowPitch;
 
     // Memory usage (simulated)
-    display.setTextColor(M1Shield.convertColor(0x07E0));
-    display.setCursor(10, y);
-    display.print(F("Memory:"));
-    display.setTextColor(M1Shield.convertColor(0xFFFF));
-    display.setCursor(80, y);
-    display.print(memoryUsage);
-    display.print(F("%"));
-    drawProgressIndicator(130, y, memoryUsage, 100);
-    y += 15;
+    if (y <= lastRowY)
+    {
+        display.setTextColor(M1Shield.convertColor(0x07E0));
+        display.setCursor(10, y);
+        display.print(F("Memory:"));
+        display.setTextColor(M1Shield.convertColor(0xFFFF));
+        display.setCursor(80, y);
+        display.print(memoryUsage);
+        display.print(F("%"));
+        drawProgressIndicator(130, y, memoryUsage, 100);
+    }
+    y += rowPitch;
 
     // CPU load (simulated)
-    display.setTextColor(M1Shield.convertColor(0x07E0));
-    display.setCursor(10, y);
-    display.print(F("CPU:"));
-    display.setTextColor(M1Shield.convertColor(0xFFFF));
-    display.setCursor(80, y);
-    display.print(cpuLoad);
-    display.print(F("%"));
-    drawProgressIndicator(130, y, cpuLoad, 100);
-    y += 15;
+    if (y <= lastRowY)
+    {
+        display.setTextColor(M1Shield.convertColor(0x07E0));
+        display.setCursor(10, y);
+        display.print(F("CPU:"));
+        display.setTextColor(M1Shield.convertColor(0xFFFF));
+        display.setCursor(80, y);
+        display.print(cpuLoad);
+        display.print(F("%"));
+        drawProgressIndicator(130, y, cpuLoad, 100);
+    }
 
-    // Frame count (adjusted for secondary content)
+    // Frame count on the last line of the content area
     display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
-    int contentBottom = _getContentTop() + _getContentHeight();
-    display.setCursor(10, contentBottom - 20); // Moved higher
+    display.setCursor(10, contentBottom - 10);
     display.print(F("Frames: "));
     display.print(frameCount);
 }
@@ -324,22 +391,29 @@ void ComprehensiveContent::drawInteractiveDemo()
     display.setCursor(10, contentY + 5);
     display.print(F("Interactive Demo"));
 
-    // Draw interactive element
-    display.fillCircle(interactiveX, contentY + 40 + interactiveY, 8,
-                       M1Shield.convertColor(0xF81F)); // Magenta
+    // The bounds take what is left between the title and the two lines at
+    // the bottom; the circle stays inside them
+    int boundsTop = contentY + 20;
+    int boundsHeight = (int)_getContentHeight() - 46;
+    if (boundsHeight >= 24)
+    {
+        // Draw interactive element
+        display.fillCircle(interactiveX, boundsTop + 10 + min(interactiveY, boundsHeight - 20), 8,
+                           M1Shield.convertColor(0xF81F)); // Magenta
 
-    // Draw bounds
-    display.drawRect(10, contentY + 30, display.width() - 20, 60,
-                     M1Shield.convertColor(0x8410));
+        // Draw bounds
+        display.drawRect(10, boundsTop, display.width() - 20, boundsHeight,
+                         M1Shield.convertColor(0x8410));
+    }
 
-    // Instructions (adjusted for secondary content)
+    // Instructions on the last two lines of the content area
     display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
     int contentBottom = _getContentTop() + _getContentHeight();
-    display.setCursor(10, contentBottom - 35); // Moved higher
+    display.setCursor(10, contentBottom - 22);
     display.print(F("Use buttons to move circle"));
 
     display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
-    display.setCursor(10, contentBottom - 20);           // Moved higher
+    display.setCursor(10, contentBottom - 10);
     display.print(F("Position: "));
     display.print(interactiveX);
     display.print(F(","));
@@ -351,34 +425,30 @@ void ComprehensiveContent::drawSettings()
     Adafruit_GFX &display = M1Shield.getGFX();
     int contentY = _getContentTop();
 
+    int firstY, rowPitch;
+    bool framed = layoutOptions(4, firstY, rowPitch);
+
     display.setTextSize(1);
     display.setTextColor(M1Shield.convertColor(0xFFFF)); // White
-    display.setCursor(10, contentY + 5);
-    display.print(F("Settings Configuration"));
+    if (framed)
+    {
+        display.setCursor(10, contentY + 5);
+        display.print(F("Settings Configuration"));
+    }
 
     // Draw settings options
     for (int i = 0; i < 4; i++)
     {
-        int y = contentY + 25 + (i * 18);
+        int y = firstY + (i * rowPitch);
 
-        if (i == currentOption)
-        {
-            display.fillRect(5, y - 2, display.width() - 10, 14,
-                             M1Shield.convertColor(0x4208));     // Dark gray
-            display.setTextColor(M1Shield.convertColor(0xFFE0)); // Yellow
-        }
-        else
-        {
-            display.setTextColor(M1Shield.convertColor(0xBDF7)); // Light gray
-        }
-
+        beginOptionRow(i == currentOption, y, rowPitch, framed);
         display.setCursor(10, y);
         display.print(settingsOptions[i]);
 
         // Show current values
         if (i < 3)
         {
-            display.setCursor(150, y);
+            display.setCursor(min(150, display.width() - 46), y);
             switch (i)
             {
             case 0:
@@ -394,38 +464,6 @@ void ComprehensiveContent::drawSettings()
             }
         }
     }
-}
-
-void ComprehensiveContent::drawAbout()
-{
-    Adafruit_GFX &display = M1Shield.getGFX();
-    int contentY = _getContentTop();
-
-    display.setTextSize(1);
-    display.setTextColor(M1Shield.convertColor(0xFFFF)); // White
-    display.setCursor(10, contentY + 5);
-    display.print(F("About This Demo"));
-
-    display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
-    display.setCursor(10, contentY + 25);
-    display.print(F("Comprehensive ContentScreen"));
-    display.setCursor(10, contentY + 40);
-    display.print(F("Example v1.0"));
-
-    display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
-    display.setCursor(10, contentY + 60);
-    display.print(F("Demonstrates ALL features:"));
-    display.setCursor(10, contentY + 75);
-    display.print(F("- Layout management"));
-    display.setCursor(10, contentY + 90);
-    display.print(F("- User feedback systems"));
-    display.setCursor(10, contentY + 105);
-    display.print(F("- Real-time data display"));
-
-    display.setTextColor(M1Shield.convertColor(0xF81F)); // Magenta
-    int contentBottom = _getContentTop() + _getContentHeight();
-    display.setCursor(10, contentBottom - 20); // Adjusted for secondary content
-    display.print(F("Press Menu to return"));
 }
 
 Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
@@ -717,13 +755,16 @@ void ComprehensiveContent::loop()
         }
         else
         {
-            // For other modes, redraw the secondary content alone, on every render target.
-            // It clears its area with clearSecondaryContentArea() first; inside a render
-            // pass that reaches each display together with the new content.
+            // For other modes only the status panel changes. It is drawn again
+            // on every render target that has one; _drawSecondaryContent()
+            // clears the area first.
             M1Shield.renderAll([this]
                                {
-                                   _drawSecondaryContent();
-                                   M1Shield.display();
+                                   if (_getSecondaryContentHeight() > 0)
+                                   {
+                                       _drawSecondaryContent();
+                                       M1Shield.display();
+                                   }
                                });
         }
     }

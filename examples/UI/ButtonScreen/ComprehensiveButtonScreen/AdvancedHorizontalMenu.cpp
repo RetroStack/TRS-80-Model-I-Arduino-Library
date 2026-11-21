@@ -21,6 +21,9 @@ void AdvancedHorizontalMenu::_drawContent()
     uint16_t contentY = _getContentTop();
     uint16_t contentHeight = _getContentHeight();
 
+    // The content is also drawn again on its own, over what it showed before
+    gfx.fillRect(_getContentLeft(), contentY, _getContentWidth(), contentHeight, M1Shield.convertColor(0x0000));
+
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(1);
 
@@ -33,7 +36,7 @@ void AdvancedHorizontalMenu::_drawContent()
         "Settings update in real-time",
         "Use arrows to navigate options"};
 
-    uint8_t tipIndex = (_animationFrame / 60) % 3; // Change tip every 60 frames
+    uint8_t tipIndex = _animationFrame / 60; // Change tip every 60 frames
 
     gfx.setCursor(10, y);
     gfx.print(F("Configuration Panel"));
@@ -180,6 +183,22 @@ bool AdvancedHorizontalMenu::_isButtonItemEnabled(uint8_t index) const
     }
 }
 
+Screen *AdvancedHorizontalMenu::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
+{
+    const uint8_t selectedBefore = _getSelectedButtonItemIndex();
+
+    Screen *nextScreen = ButtonScreen::actionTaken(action, offsetX, offsetY);
+
+    // ButtonScreen redraws its buttons only. The content names the selected
+    // button, so it is drawn again when the selection has moved.
+    if (nextScreen == nullptr && _getSelectedButtonItemIndex() != selectedBefore)
+    {
+        _refreshContent();
+    }
+
+    return nextScreen;
+}
+
 void AdvancedHorizontalMenu::loop()
 {
     ButtonScreen::loop();
@@ -189,9 +208,19 @@ void AdvancedHorizontalMenu::loop()
     if (now - _lastUpdate >= 500)
     {
         _lastUpdate = now;
-        _animationFrame++;
+
+        // Three tips of 60 frames each, then from the start again
+        const uint8_t tipBefore = _animationFrame / 60;
+        _animationFrame = (_animationFrame + 1) % 180;
+
         // Force a redraw to update animated config values
         // _needsRedraw = true;  // This variable may not exist in ButtonScreen
         refreshButtons(); // Use the public refresh method instead
+
+        // The content shows the tip, so it is drawn again when the tip changes
+        if (_animationFrame / 60 != tipBefore)
+        {
+            _refreshContent();
+        }
     }
 }

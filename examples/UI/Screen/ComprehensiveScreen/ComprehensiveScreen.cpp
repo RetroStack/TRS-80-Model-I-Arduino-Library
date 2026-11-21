@@ -87,15 +87,20 @@ void ComprehensiveScreen::_drawScreen()
     display.setTextColor(M1Shield.convertColor(0xFFFF));
     Serial.println("Display cleared and text color set");
 
+    // A small display gets every line at text size 1, nine rows apart: seven
+    // lines then fit a panel that is 64 rows high.
+    const bool small = isSmallDisplay();
+    const int left = small ? 0 : 10;
+
     // Draw title
-    display.setTextSize(2);
-    display.setCursor(10, 10);
+    display.setTextSize(small ? 1 : 2);
+    display.setCursor(left, small ? 0 : 10);
     display.print("Screen Demos");
     Serial.println("Title drawn");
 
     // Draw menu options
     display.setTextSize(1);
-    display.setCursor(10, 40);
+    display.setCursor(left, small ? 9 : 40);
     display.print("Available demos:");
 
     // Show current demo option highlighted
@@ -103,7 +108,7 @@ void ComprehensiveScreen::_drawScreen()
 
     for (int i = 0; i < 2; i++)
     {
-        display.setCursor(20, 60 + (i * 15));
+        display.setCursor(small ? 0 : 20, small ? 18 + (i * 9) : 60 + (i * 15));
 
         if (i == currentDemo)
         {
@@ -119,15 +124,15 @@ void ComprehensiveScreen::_drawScreen()
     }
 
     // Instructions
-    display.setCursor(10, 120);
-    display.print("MENU: Launch selected demo");
-    display.setCursor(10, 135);
+    display.setCursor(left, small ? 36 : 120);
+    display.print(small ? F("MENU: Launch demo") : F("MENU: Launch selected demo"));
+    display.setCursor(left, small ? 45 : 135);
     display.print("UP/DOWN: Navigate");
 
     // Show statistics
     char buffer[30];
     sprintf(buffer, "Activations: %d", screenActivations);
-    display.setCursor(10, 160);
+    display.setCursor(left, small ? 54 : 160);
     display.print(buffer);
 
     Serial.println("=== _drawScreen() completed ===");

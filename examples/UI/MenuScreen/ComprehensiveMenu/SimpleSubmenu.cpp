@@ -109,6 +109,6 @@ Screen *SimpleSubmenu::_getSelectedMenuItemScreen(int index)
     }
 
     // Return nullptr to stay on this submenu screen
-    // MenuScreen will automatically handle back navigation via LEFT button
+    // The menu button goes to the back screen the main menu has set
     return nullptr;
 }

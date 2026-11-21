@@ -4,9 +4,36 @@
 #include "InfoScreen.h"
 #include <ConsoleScreen.h>
 #include <M1Shield.h>
+#include <new>
 
 // Global settings that button items can modify
 GlobalSettings settings;
+
+// The screen behind "About": a console that prints a few lines once it is open
+class AboutScreen : public ConsoleScreen
+{
+public:
+    AboutScreen() : ConsoleScreen()
+    {
+        setTitleF(F("About"));
+    }
+
+protected:
+    void _executeOnce() override
+    {
+        cls();
+        println(F("TRS-80 Model I Library"));
+        println(F("ButtonScreen Demo v1.0"));
+        println();
+        println(F("MENU: Return"));
+    }
+};
+
+// Where the menu button leads from the About screen: a fresh main screen
+static Screen *backToMainScreen(void *)
+{
+    return new (std::nothrow) ComprehensiveButton();
+}
 
 ComprehensiveButton::ComprehensiveButton() : ButtonScreen()
 {
@@ -66,7 +93,12 @@ Screen *ComprehensiveButton::_getSelectedButtonItemScreen(int index)
     case 2: // About
     {
         // Create a simple about screen that shows some info
-        ConsoleScreen *aboutScreen = new ConsoleScreen();
+        AboutScreen *aboutScreen = new (std::nothrow) AboutScreen();
+        if (aboutScreen != nullptr)
+        {
+            // The menu button on it comes back to this screen
+            aboutScreen->setBackScreen(backToMainScreen);
+        }
         return aboutScreen;
     }
     case 3: // Test - disabled, so stay on current screen

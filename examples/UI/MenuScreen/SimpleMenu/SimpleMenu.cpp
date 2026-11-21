@@ -55,6 +55,13 @@ void SimpleMenu::_drawContent()
 
 Screen *SimpleMenu::_getSelectedMenuItemScreen(int index)
 {
+    // The menu button arrives as index -1 on a menu without a back screen.
+    // This menu is the only screen: there is nothing to go back to.
+    if (index < 0)
+    {
+        return nullptr;
+    }
+
     Serial.println("=== Menu Item Selected ===");
     Serial.print("Selected item: ");
     Serial.print(index);
