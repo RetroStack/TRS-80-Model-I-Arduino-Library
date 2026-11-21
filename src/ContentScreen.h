@@ -58,6 +58,7 @@ private:
     void _drawAlert(const char *text);                                                 // Draw alert dialog overlay in place of footer
     void _drawConfirm(const char *text, const char *leftText, const char *rightText);  // Draw confirm dialog overlay in place of footer
     void _freeBackScreenContext();                                                     // Release a back context that no factory received
+    static bool _isItemEnabledAt(uint8_t index, const void *screen);                   // _isItemEnabled() of a screen, as the index helpers in utils ask it
 
 protected:
     // Text fitting. Protected because MenuScreen, ButtonScreen and
@@ -75,6 +76,8 @@ protected:
     // in where the count came from and which predicate they asked.
     virtual bool _isItemEnabled(uint8_t index) const { (void)index; return true; }
     uint8_t _findNextEnabledItem(uint8_t startIndex, bool forward, uint8_t itemCount) const;
+    bool _findEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const; // Settle on the item at index or, if it cannot be selected, the next one that can; false, index untouched, when there is none
+    bool _stepEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const; // Move to the next item that can be selected, wrapping at either end; false, index untouched, when there is none
 
     // A screen that cannot show its content -- no card, unreadable file --
     // stays open and says so, rather than refusing to open and leaving the

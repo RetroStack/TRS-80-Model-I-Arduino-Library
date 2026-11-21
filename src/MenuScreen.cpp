@@ -19,7 +19,6 @@ constexpr uint16_t ROW_SMALL_HEIGHT = 10; // Small height of each menu row in pi
 // Constructor
 MenuScreen::MenuScreen() : ContentScreen()
 {
-    _currentPage = 0;
     _selectedMenuItemIndex = 0;
 
     _menuItems = nullptr;
@@ -47,9 +46,11 @@ uint8_t MenuScreen::_getItemsPerPage() const
     return (itemsPerPage > 0) ? itemsPerPage : 1;
 }
 
-uint8_t MenuScreen::_findNextEnabledItem(uint8_t startIndex, bool forward) const
+// Whether an item can be selected. The subclass is only asked about items the
+// menu has, and an item without text cannot be selected whatever it answers.
+bool MenuScreen::_isItemEnabled(uint8_t index) const
 {
-    return ContentScreen::_findNextEnabledItem(startIndex, forward, _menuItemCount);
+    return index < _menuItemCount && _menuItems[index] != nullptr && _isMenuItemEnabled(index);
 }
 
 // Input Handling and Navigation
@@ -67,23 +68,16 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
         ((action & (JOYSTICK_UP_LEFT | JOYSTICK_UP_RIGHT | JOYSTICK_DOWN_LEFT | JOYSTICK_DOWN_RIGHT)) && abs(offsetX) > abs(offsetY)))
     {
         uint8_t selectedIndex = _getSelectedMenuItemIndex();
-        if (_isMenuItemEnabled(selectedIndex))
+        if (_isItemEnabled(selectedIndex))
         {
             if (getLogger())
             {
-                if (selectedIndex < _menuItemCount && _menuItems[selectedIndex])
-                {
-                    getLogger()->infoF(F("MenuScreen: Selecting menu item %d: '%s'"), selectedIndex, _menuItems[selectedIndex]);
-                }
-                else
-                {
-                    getLogger()->infoF(F("MenuScreen: Selecting menu item %d"), selectedIndex);
-                }
+                getLogger()->infoF(F("MenuScreen: Selecting menu item %d: '%s'"), selectedIndex, _menuItems[selectedIndex]);
             }
             return _getSelectedMenuItemScreen(selectedIndex);
         }
-        // If current item is disabled, don't activate it
-        if (getLogger())
+        // A disabled item is not activated, and an empty menu has none to activate
+        if (getLogger() && selectedIndex < _menuItemCount)
         {
             getLogger()->warnF(F("MenuScreen: Attempted to select disabled menu item %d"), selectedIndex);
         }
@@ -110,35 +104,23 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
     {
         uint8_t currentSelection = _getSelectedMenuItemIndex();
 
-        // Move up - find previous enabled item
+        // Move up - find previous enabled item, wrapping to the end
         if (action & (BUTTON_UP | JOYSTICK_UP) ||
             ((action & (JOYSTICK_UP_LEFT | JOYSTICK_UP_RIGHT)) && abs(offsetY) > abs(offsetX)))
         {
-            uint8_t nextSelection;
-            if (currentSelection > 0)
+            if (_stepEnabledItem(currentSelection, false, _menuItemCount))
             {
-                nextSelection = _findNextEnabledItem(currentSelection - 1, false);
+                _setSelectedMenuItemIndex(currentSelection);
             }
-            else
-            {
-                nextSelection = _findNextEnabledItem(_menuItemCount - 1, false); // Wrap to end
-            }
-            _setSelectedMenuItemIndex(nextSelection);
         }
-        // Move down - find next enabled item
+        // Move down - find next enabled item, wrapping to the beginning
         else if (action & (BUTTON_DOWN | JOYSTICK_DOWN) ||
                  ((action & (JOYSTICK_DOWN_LEFT | JOYSTICK_DOWN_RIGHT)) && abs(offsetY) > abs(offsetX)))
         {
-            uint8_t nextSelection;
-            if (currentSelection < _menuItemCount - 1)
+            if (_stepEnabledItem(currentSelection, true, _menuItemCount))
             {
-                nextSelection = _findNextEnabledItem(currentSelection + 1, true);
+                _setSelectedMenuItemIndex(currentSelection);
             }
-            else
-            {
-                nextSelection = _findNextEnabledItem(0, true); // Wrap to beginning
-            }
-            _setSelectedMenuItemIndex(nextSelection);
         }
     }
 
@@ -165,8 +147,8 @@ void MenuScreen::_drawContent()
     // Start bulk drawing transaction for better performance
     gfx.startWrite();
 
-    // Calculate starting item index for current page
-    uint8_t itemIndex = _currentPage * itemsPerPage;
+    // The page that holds the selected item, for the rows this target has
+    ListPage page = listPageOf(_selectedMenuItemIndex, _menuItemCount, itemsPerPage);
     uint8_t itemsDrawn = 0;
 
     bool isSmall = isSmallDisplay();
@@ -204,10 +186,11 @@ void MenuScreen::_drawContent()
     // empty. Say which.
     if (_menuItemCount == 0)
     {
-        gfx.setTextSize(isSmall ? 1 : 2);
+        gfx.fillRect(left, top, width, height, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
         gfx.setTextColor(M1Shield.convertColor(UI_COLOR_ROW_FG));
         _drawCenteredText("No items", left, top + (rowHeight / 2),
                           width, textSizeWidth);
+        gfx.endWrite();
         return;
     }
 
@@ -215,19 +198,26 @@ void MenuScreen::_drawContent()
     // panel, where the row grays would light the pixel as the text does
     bool isMono = M1Shield.isMonochrome();
 
-    for (uint8_t i = 0; i < itemsPerPage; i++, itemIndex++)
+    for (uint8_t i = 0; i < itemsPerPage; i++)
     {
         int y = top + (i * rowHeight);
-        bool isEnabled = _isMenuItemEnabled(itemIndex);
+
+        // The rows after the last item are plain rows that stand for no item,
+        // so itemIndex means something only while hasItem holds
+        bool hasItem = i < page.itemCount;
+        uint8_t itemIndex = (uint8_t)(page.firstIndex + i);
+        bool isEnabled = !hasItem || _isItemEnabled(itemIndex);
+        bool isSelected = hasItem && isEnabled && itemIndex == _selectedMenuItemIndex;
 
         // Disabled rows are grayed out, the selected row is highlighted and
         // the others alternate between two backgrounds
-        UIColorPair rowColors = uiMenuRowColors(isMono, i % 2 != 0, itemIndex == _selectedMenuItemIndex, isEnabled);
+        UIColorPair rowColors = uiMenuRowColors(isMono, i % 2 != 0, isSelected, isEnabled);
 
         gfx.fillRect(left, y, width, rowHeight, M1Shield.convertColor(rowColors.background));
         gfx.setTextColor(M1Shield.convertColor(rowColors.foreground));
 
-        if (itemIndex < _menuItemCount)
+        // An item without text leaves its row empty
+        if (hasItem && _menuItems[itemIndex] != nullptr)
         {
             // Calculate available space for menu text and config value
             // Check FlashString version first, then fall back to regular string
@@ -300,11 +290,11 @@ void MenuScreen::_drawContent()
             gfx.setCursor(menuTextStartX, y + textSizeHalfHeight);
             if (isSmall)
             {
-                gfx.print(itemIndex == _selectedMenuItemIndex ? ">" : " ");
+                gfx.print(isSelected ? ">" : " ");
             }
             else
             {
-                gfx.print(itemIndex == _selectedMenuItemIndex ? "> " : "  ");
+                gfx.print(isSelected ? "> " : "  ");
             }
             gfx.print(menuText);
 
@@ -323,7 +313,6 @@ void MenuScreen::_drawContent()
     // Check if we should show a simple "..." indicator for more pages
     uint16_t usedHeight = itemsDrawn * rowHeight;
     uint16_t remainingHeight = height - usedHeight;
-    uint8_t totalPages = (_menuItemCount + itemsPerPage - 1) / itemsPerPage;
 
     // Show simple three-dot indicator if there are more pages and we have minimal space
     if (remainingHeight >= 5)
@@ -332,7 +321,7 @@ void MenuScreen::_drawContent()
         uint16_t dotY = top + usedHeight + 1;
         uint16_t centerX = left + (width / 2);
 
-        if (totalPages > 1 && _currentPage < totalPages - 1)
+        if (page.hasMore)
         {
             // Draw three small filled rectangles as dots (3x3 pixels each, spaced 6 pixels apart)
             gfx.fillRect(centerX - 9, dotY, 3, 3, M1Shield.convertColor(UI_COLOR_PAGE_INDICATOR_FG)); // Left dot
@@ -388,22 +377,21 @@ void MenuScreen::setMenuItemsF(const __FlashStringHelper **menuItems, uint8_t me
         const __FlashStringHelper *menuItem = menuItems[i];
         if (menuItem != nullptr)
         {
+            // An empty string is copied as well: it is an item with an empty
+            // label, as it is for the other two forms
             size_t len = strlen_P((const char *)menuItem);
-            if (len > 0)
+            char *buffer = (char *)malloc(len + 1);
+            if (buffer != nullptr)
             {
-                char *buffer = (char *)malloc(len + 1);
-                if (buffer != nullptr)
-                {
-                    strcpy_P(buffer, (const char *)menuItem);
-                    buffer[len] = '\0'; // Ensure null termination
-                    tempItems[i] = buffer;
-                }
-                else if (getLogger())
-                {
-                    const char *currentTitle = getTitle();
-                    getLogger()->errF(F("MenuScreen[%s]: Failed to allocate memory for flash menu item %d"),
-                                      currentTitle ? currentTitle : "Unknown", i);
-                }
+                strcpy_P(buffer, (const char *)menuItem);
+                buffer[len] = '\0'; // Ensure null termination
+                tempItems[i] = buffer;
+            }
+            else if (getLogger())
+            {
+                const char *currentTitle = getTitle();
+                getLogger()->errF(F("MenuScreen[%s]: Failed to allocate memory for flash menu item %d"),
+                                  currentTitle ? currentTitle : "Unknown", i);
             }
         }
     }
@@ -425,11 +413,13 @@ void MenuScreen::setMenuItemsF(const __FlashStringHelper **menuItems, uint8_t me
 // Set the menu items to be displayed and navigated
 void MenuScreen::setMenuItems(const char **menuItems, uint8_t menuItemCount)
 {
-    // Clear any existing menu items first
-    clearMenuItems();
+    // Free any existing menu items first. The menu is drawn once, when the
+    // new items are in place.
+    _freeMenuItems();
 
     if (menuItems == nullptr || menuItemCount == 0)
     {
+        refreshMenu();
         return; // Just clear and exit
     }
 
@@ -443,6 +433,7 @@ void MenuScreen::setMenuItems(const char **menuItems, uint8_t menuItemCount)
             getLogger()->errF(F("MenuScreen[%s]: Failed to allocate memory for menu items array"),
                               currentTitle ? currentTitle : "Unknown");
         }
+        refreshMenu();
         return; // Allocation failed
     }
 
@@ -452,8 +443,14 @@ void MenuScreen::setMenuItems(const char **menuItems, uint8_t menuItemCount)
         _menuItems[i] = nullptr;
     }
 
-    // Allocate and copy each menu item string
-    uint8_t successCount = 0;
+    // Every item keeps the index it was given, because subclasses tell the
+    // items apart by index. The count is therefore the number given, which
+    // also has clearMenuItems() reach every copy.
+    _menuItemCount = menuItemCount;
+
+    // Allocate and copy each menu item string. An entry that is null, or whose
+    // copy cannot be allocated, leaves its slot without text: an empty row
+    // that cannot be selected.
     for (uint8_t i = 0; i < menuItemCount; i++)
     {
         if (menuItems[i] != nullptr)
@@ -463,11 +460,7 @@ void MenuScreen::setMenuItems(const char **menuItems, uint8_t menuItemCount)
             if (itemCopy != nullptr)
             {
                 strcpy(itemCopy, menuItems[i]);
-                // Store consecutively: _menuItemCount below is the number of
-                // successes, so an item left at its original index after a
-                // skipped entry would sit past the count -- invisible to the
-                // menu and missed by clearMenuItems().
-                _menuItems[successCount++] = itemCopy;
+                _menuItems[i] = itemCopy;
             }
             else if (getLogger())
             {
@@ -478,18 +471,8 @@ void MenuScreen::setMenuItems(const char **menuItems, uint8_t menuItemCount)
         }
     }
 
-    // Update state
-    _menuItemCount = successCount;
-
-    // Set selection to first enabled item
-    if (successCount > 0)
-    {
-        _selectedMenuItemIndex = _findNextEnabledItem(0, true);
-    }
-    else
-    {
-        _selectedMenuItemIndex = 0;
-    }
+    // Set selection to first enabled item; it stays at 0 when there is none
+    _findEnabledItem(_selectedMenuItemIndex, true, _menuItemCount);
 
     // Update display if active
     refreshMenu();
@@ -505,7 +488,7 @@ void MenuScreen::setMenuItems(String *menuItems, uint8_t menuItemCount)
     }
 
     // Delegate to the const char* form so the copying, the failure handling and
-    // the consecutive-slot rule all live in one place.
+    // the slot rule all live in one place.
     const char **items = (const char **)malloc(menuItemCount * sizeof(const char *));
     if (items == nullptr)
     {
@@ -531,22 +514,15 @@ void MenuScreen::setMenuItems(String *menuItems, uint8_t menuItemCount)
 // Set the currently selected menu item by index
 void MenuScreen::_setSelectedMenuItemIndex(uint8_t index)
 {
-    if (index >= _menuItemCount)
+    // An index past the end stands for the last item, and a disabled item for
+    // the next enabled one. With no item that can be selected, as in an empty
+    // menu, nothing changes.
+    if (!_findEnabledItem(index, true, _menuItemCount))
     {
-        index = _menuItemCount - 1; // Clamp to last item if out of bounds
-    }
-
-    // If the target index is disabled, find the nearest enabled item
-    if (!_isMenuItemEnabled(index))
-    {
-        index = _findNextEnabledItem(index, true);
+        return;
     }
 
     _selectedMenuItemIndex = index;
-
-    // Calculate current page based on dynamic items per page
-    uint8_t itemsPerPage = _getItemsPerPage();
-    _currentPage = index / itemsPerPage;
 
     refreshMenu();
 }
@@ -559,6 +535,15 @@ uint8_t MenuScreen::_getSelectedMenuItemIndex() const
 
 // Clear the menu items
 void MenuScreen::clearMenuItems()
+{
+    _freeMenuItems();
+
+    // Update display if active
+    refreshMenu();
+}
+
+// Free the menu items and reset the selection without redrawing
+void MenuScreen::_freeMenuItems()
 {
     if (_menuItems != nullptr)
     {
@@ -579,10 +564,6 @@ void MenuScreen::clearMenuItems()
     _menuItems = nullptr;
     _menuItemCount = 0;
     _selectedMenuItemIndex = 0;
-    _currentPage = 0;
-
-    // Update display if active
-    refreshMenu();
 }
 
 // Main loop for menu screen updates
@@ -601,6 +582,13 @@ void MenuScreen::refreshMenu()
     // Refresh just the menu content area (efficient for when menu item values change)
     if (!isActive())
         return;
+
+    // An error takes the place of the menu, here as in a full redraw
+    if (_hasErrorState())
+    {
+        _refreshContent();
+        return;
+    }
 
     // _drawContent() opens and closes its own SPI transaction, so it must not
     // be bracketed here - doing so closed the transaction early and then ended

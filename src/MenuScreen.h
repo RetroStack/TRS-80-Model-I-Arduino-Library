@@ -14,20 +14,19 @@
 class MenuScreen : public ContentScreen
 {
 private:
-    uint8_t _currentPage; // Current page being displayed (0-based)
-
-    char **_menuItems;      // Dynamically allocated array of menu item strings
+    char **_menuItems;      // Dynamically allocated array of menu item strings; an item without text is nullptr
     uint8_t _menuItemCount; // Total number of menu items across all pages
 
-    uint8_t _selectedMenuItemIndex; // Currently selected menu item index (global, not page-relative)
+    uint8_t _selectedMenuItemIndex; // Currently selected menu item index (global, not page-relative); 0 when nothing can be selected
 
     uint8_t _getItemsPerPage() const; // Calculate maximum items that can fit on one page
 
-    uint8_t _findNextEnabledItem(uint8_t startIndex, bool forward) const; // Next enabled item, via ContentScreen
-    bool _isItemEnabled(uint8_t index) const override { return _isMenuItemEnabled(index); } // Bridge to this class's own hook
+    bool _isItemEnabled(uint8_t index) const override; // Whether an item exists, has text and is enabled by this class's own hook
 
 protected:
     void _drawContent() override; // Draw the menu content area with paginated item list
+
+    void _freeMenuItems(); // Free the menu items and reset the selection without redrawing, for a subclass that needs their memory before it sets new ones
 
     void _setSelectedMenuItemIndex(uint8_t index); // Set the currently selected menu item by index
 

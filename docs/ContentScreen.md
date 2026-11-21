@@ -20,6 +20,7 @@ The `ContentScreen` class provides a structured layout template for screens with
   - [\_drawSecondaryContent](#void-_drawsecondarycontent)
   - [\_drawMainContent](#void-_drawmaincontent)
   - [\_refreshContent](#void-_refreshcontent)
+  - [Item Selection Helpers](#item-selection-helpers)
   - [Layout Getters](#layout-getters)
 - [Public Methods](#public-methods)
   - [Progress Control](#progress-control)
@@ -170,6 +171,15 @@ protected:
 Redraws the primary and secondary content areas, with their borders, on every enabled render target and pushes each one. Header, footer and progress bar are left as they are, so this is the call for a change that only affects the content. It does nothing while the screen is not active.
 
 Nothing is cleared first: `_drawContent()` and `_drawSecondaryContent()` have to paint over what they drew before, for example by filling their area.
+
+### Item Selection Helpers
+
+For a screen that keeps a selection in a list of items. Both ask `_isItemEnabled()` whether an item can be selected, and only about items below `itemCount`.
+
+- `bool _findEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const`: Settles `index` on an item that can be selected: the item itself or, if it cannot be selected, the next one that can, searching forward or backward and wrapping at either end. An index past the end starts from the last item.
+- `bool _stepEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const`: Moves `index` one step to the next item that can be selected, wrapping at either end. The only such item stays selected.
+
+Both return `false` and leave `index` untouched when the list is empty or none of its items can be selected.
 
 ### Layout Getters
 

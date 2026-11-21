@@ -48,6 +48,21 @@ uint32_t pageFirstIndex(uint32_t page, uint16_t perPage);                // Inde
 uint16_t pageItemCount(uint32_t page, uint16_t perPage, uint32_t total); // Items on a page, 0 for a page past the end
 uint32_t pageClamp(uint32_t page, uint32_t pages);                       // The page, or the last one when it lies past the end; 0 when there are no pages
 
+typedef bool (*IndexEnabledFn)(uint8_t index, const void *context); // Whether a list item can be selected; only asked about items the list has
+
+bool findEnabledIndex(uint8_t &index, uint8_t count, bool forward, IndexEnabledFn isEnabled, const void *context); // Settle on the item at index or, if it cannot be selected, the next one that can; false, index untouched, when there is none
+bool stepEnabledIndex(uint8_t &index, uint8_t count, bool forward, IndexEnabledFn isEnabled, const void *context); // Move to the next item that can be selected, wrapping at either end; false, index untouched, when there is none
+
+// The part of a list that one page shows
+struct ListPage
+{
+    uint8_t firstIndex; // Index of the item in the first row
+    uint8_t itemCount;  // Rows that hold an item; the rows after them are empty
+    bool hasMore;       // Whether a further page follows
+};
+
+ListPage listPageOf(uint8_t index, uint8_t count, uint8_t perPage); // The page that holds an item of a list, at perPage rows to a page
+
 // How a hex dump divides a content area
 struct HexViewLayout
 {

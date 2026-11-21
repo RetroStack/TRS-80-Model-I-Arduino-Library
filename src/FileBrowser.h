@@ -38,6 +38,7 @@ private:
     uint8_t _textExtensionCount;    // Number of text extensions
     uint8_t _textExtensionCapacity; // Current capacity of _textExtensions array
     bool _hasRootRestriction;       // Whether root directory restriction is active
+    bool _isListingIncomplete;      // Whether the current directory has entries that _files does not hold
 
     // Dynamic array management
     bool _ensureFileCapacity(uint8_t minCapacity);          // Ensure _files array has minimum capacity; false if it could not grow
@@ -63,7 +64,7 @@ private:
     void _findAndSelectFile(const String &filename);                                  // Find file in current directory and select it
 
     // Menu generation
-    void _updateMenuItems();                  // Update menu items from _files vector
+    bool _updateMenuItems();                  // Update menu items from _files array; false, menu untouched, without the memory to hand them over
     String _getFileSizeString(uint32_t size); // Convert file size to readable string
 
 public:

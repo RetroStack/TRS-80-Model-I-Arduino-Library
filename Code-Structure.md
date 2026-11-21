@@ -238,6 +238,8 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `virtual void _drawSecondaryContent()` // Virtual: render secondary content area below primary (default: empty)
 - `void _drawMainContent()` // Combines primary and secondary content areas with automatic borders and layout
 - `void _refreshContent()` // Redraw just the content areas on every enabled render target and push them; nothing is cleared first
+- `bool _findEnabledItem(uint8_t& index, bool forward, uint8_t itemCount) const` // Settle on the item at index or, if it cannot be selected, the next one that can; false, index untouched, when there is none
+- `bool _stepEnabledItem(uint8_t& index, bool forward, uint8_t itemCount) const` // Move to the next item that can be selected, wrapping at either end; false, index untouched, when there is none
 - `uint8_t _getButtonItemCount() const` // Get number of button items (for derived classes like ButtonScreen)
 - `const char* _getButtonItem(uint8_t index) const` // Get button item text by index (for derived classes like ButtonScreen)
 - `void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor, uint16_t textColor, uint8_t textSize)` // Fill a full-width band and select the color and size of the text drawn into it
@@ -257,6 +259,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void setMenuItems(String* menuItems, uint8_t menuItemCount)` // Set menu items from String array with deep copy
 - `void setMenuItemsF(const __FlashStringHelper** menuItems, uint8_t menuItemCount)` // Set menu items from FlashString array with deep copy
 - `void clearMenuItems()` // Clear and free all dynamically allocated menu items
+- `void _freeMenuItems()` // Free the menu items and reset the selection without redrawing
 - `virtual Screen* _getSelectedMenuItemScreen(int index) = 0` // Pure virtual: get screen for selected menu item
 - `virtual const char* _getMenuItemConfigValue(uint8_t index)` // Optional: get configuration value string for menu item
 - `virtual const __FlashStringHelper* _getMenuItemConfigValueF(uint8_t index)` // Optional: get configuration FlashString for menu item
@@ -692,6 +695,11 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `uint32_t pageFirstIndex(uint32_t page, uint16_t perPage)` // Index of the first item on a page
 - `uint16_t pageItemCount(uint32_t page, uint16_t perPage, uint32_t total)` // Items on a page, 0 for a page past the end
 - `uint32_t pageClamp(uint32_t page, uint32_t pages)` // The page, or the last one when it lies past the end; 0 when there are no pages
+- `typedef bool (*IndexEnabledFn)(uint8_t index, const void* context)` // Whether a list item can be selected; only asked about items the list has
+- `bool findEnabledIndex(uint8_t &index, uint8_t count, bool forward, IndexEnabledFn isEnabled, const void* context)` // Settle on the item at index or, if it cannot be selected, the next one that can; false when there is none
+- `bool stepEnabledIndex(uint8_t &index, uint8_t count, bool forward, IndexEnabledFn isEnabled, const void* context)` // One step to the next item that can be selected, with wrap-around; false when there is none
+- `struct ListPage` // The part of a list one page shows: `firstIndex`, `itemCount`, `hasMore`
+- `ListPage listPageOf(uint8_t index, uint8_t count, uint8_t perPage)` // The page that holds an item of a list, at perPage rows to a page
 - `struct HexViewLayout` // How a hex dump divides a content area: `addressDigits`, `bytesPerRow`, `rowsPerPage`, `margin`, `showAscii`
 - `HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8_t charWidth, uint8_t charHeight, uint32_t fileSize)` // Rows and columns of a hex dump of a file that fit a content area whole
 - `uint8_t rgb565Luminance(uint16_t color)` // Luminance (0-255) of an RGB565 color, integer arithmetic

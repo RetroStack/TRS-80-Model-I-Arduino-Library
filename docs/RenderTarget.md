@@ -95,7 +95,7 @@ void setup() {
 - **SRAM**: each registered target costs 2 bytes in the manager plus whatever the target itself holds. A `GFXcanvas1` costs `width * height / 8` bytes, so keep custom targets small on an 8 KB part.
 - **Target 0 is the layout authority**, enabled or not. Disabling the primary stops it being drawn and pushed, but it still defines the layout - otherwise switching the panel off would reflow the whole UI to whatever target 1 happens to be.
 - **Drawing outside a `Screen`** - directly in a sketch's `loop()` - reaches only the primary. Wrap it in `M1Shield.renderAll([]{ ... })` to mirror it.
-- **Pagination follows the primary.** `MenuScreen`'s current page, `TextFileViewer`'s page slice and `BinaryFileViewer`'s rows and bytes per row are decided outside the render pass, so a differently-sized secondary shows the primary's slice, possibly clipped or short. Layout adapts per target; pagination cannot.
+- **Pagination of the file viewers follows the primary.** `TextFileViewer`'s page slice and `BinaryFileViewer`'s rows and bytes per row are decided outside the render pass, so a differently-sized secondary shows the primary's slice, possibly clipped or short. `MenuScreen` pages per target: each one shows the page that holds the selected item for its own rows per page.
 - **Draw time scales with target count** - two targets means two full draw passes.
 - **Lifetime**: a target must outlive its registration. Remove it with `removeRenderTarget()` before destroying it.
 

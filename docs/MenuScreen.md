@@ -109,6 +109,8 @@ All `setMenuItems()` methods:
 - **Dynamic Allocation**: Automatically manages memory for menu items
 - **Auto-Reset**: Selection returns to first item when menu changes
 - **Pagination Update**: Automatically recalculates pages when items change
+- **Indices Kept**: Every item keeps the index it was given, in all three forms. A null entry, or an item whose copy could not be allocated, leaves an empty row that cannot be selected; an empty string is an item with an empty label
+- **Empty Menu**: With no items the menu shows "No items". Then, and when every item is disabled, nothing is selected and the navigation and selection controls do nothing
 
 **Example:**
 
@@ -272,6 +274,7 @@ Page 1 of 3        Page 2 of 3        Page 3 of 3
 - **`void _drawContent()`** - Draw the menu content area with paginated item list
 - **`void _setSelectedMenuItemIndex(uint8_t index)`** - Set the currently selected menu item by index
 - **`uint8_t _getSelectedMenuItemIndex() const`** - Get the index of the currently selected menu item
+- **`void _freeMenuItems()`** - Free the menu items and reset the selection without redrawing, for a subclass that needs their memory before it sets new ones. `clearMenuItems()` does the same and redraws
 
 ### Menu Configuration
 

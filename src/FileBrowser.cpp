@@ -14,6 +14,17 @@
 // this allows deep nesting while keeping the working buffer off the heap.
 constexpr size_t MAX_PATH_LENGTH = 128;
 
+// What a listing may take of the heap. Besides its FileEntry, an entry needs
+// its name, the copy of the name that the menu keeps, a pointer in the menu's
+// array and one in the array the menu is filled from. A short name is 12
+// characters and a terminator, and the allocator adds 2 bytes to each block.
+// The headroom stays free for what the browser does next. Opening a file takes
+// the most: the viewer, the state that leads back here and the path of the
+// file, a few hundred bytes together.
+constexpr size_t LISTING_NAME_HEAP_BYTES = 13 + 2;
+constexpr size_t LISTING_ENTRY_HEAP_BYTES = 2 * LISTING_NAME_HEAP_BYTES + 2 * sizeof(char *);
+constexpr size_t LISTING_HEADROOM_BYTES = 512;
+
 // What a file viewer holds of the browser it was opened from, so that going
 // back rebuilds that browser and not a default one. setScreen() deletes the
 // browser before the viewer opens, so the strings and the extension list move
@@ -74,6 +85,7 @@ FileBrowser::FileBrowser(const String &directoryOrPath, const String &targetFile
     _files = nullptr;
     _fileCount = 0;
     _fileCapacity = 0;
+    _isListingIncomplete = false;
     _textExtensions = nullptr;
     _textExtensionCount = 0;
     _textExtensionCapacity = 0;
@@ -133,6 +145,7 @@ FileBrowser::FileBrowser(ViewState &state) : MenuScreen()
     _files = nullptr;
     _fileCount = 0;
     _fileCapacity = 0;
+    _isListingIncomplete = false;
 
     _rootDirectory = static_cast<String &&>(state.rootDirectory);
     _currentDirectory = static_cast<String &&>(state.currentDirectory);
@@ -240,7 +253,9 @@ bool FileBrowser::_ensureFileCapacity(uint8_t minCapacity)
     if (newCapacity < minCapacity)
         newCapacity = minCapacity;
 
-    FileEntry *newFiles = new FileEntry[newCapacity];
+    // Plain new would run the constructors without looking at what the
+    // allocation returned
+    FileEntry *newFiles = new (std::nothrow) FileEntry[newCapacity];
     if (!newFiles)
     {
         // Out of memory - keep the existing array rather than losing it
@@ -345,28 +360,41 @@ bool FileBrowser::_showDirectory(bool remount)
     {
         problem = F("Cannot read folder");
     }
+    else if ((_fileCount == 0 && _isListingIncomplete) || !_updateMenuItems())
+    {
+        // The folder has entries and none of them could be listed, or the
+        // entries could not be given to the menu
+        problem = F("Out of memory");
+    }
 
     if (problem != nullptr)
     {
-        // The rows go before the message is shown: clearing them redraws the
-        // menu, which would paint over it
+        // No entry and no row is left, so that the two cannot disagree. The
+        // message goes up first: the menu redraws when its rows are cleared,
+        // and then shows the message and not an empty list.
         _fileCount = 0;
-        clearMenuItems();
         _setErrorState(problem);
+        clearMenuItems();
         return false;
     }
 
-    // Update menu items from loaded files
-    _updateMenuItems();
     _clearErrorState();
+
+    if (_isListingIncomplete)
+    {
+        notifyF(F("Not all files shown"));
+    }
     return true;
 }
 
-// Load files and directories into _files array
+// Load files and directories into _files array. The listing is cut short,
+// and marked as incomplete, at what the heap has room for; the entries that
+// were read stay usable.
 bool FileBrowser::_loadDirectoryContents()
 {
     // Clear existing files
     _fileCount = 0;
+    _isListingIncomplete = false;
 
     File dir = SD.open(_currentDirectory.c_str());
     if (!dir)
@@ -418,16 +446,37 @@ bool FileBrowser::_loadDirectoryContents()
 
     setProgressValue(50); // Counting pass done; the reading pass follows
 
-    // Ensure we have enough capacity (capped at what uint8_t indices allow)
-    if (entryCount > 255)
+    dir.close();
+
+    // The entries of the folder shown before go first, with their names and
+    // the rows the menu holds for them, so that they do not count against
+    // this one. The rows stay on the screen until the new ones are drawn.
+    delete[] _files;
+    _files = nullptr;
+    _fileCapacity = 0;
+    _freeMenuItems();
+
+    // As many entries as uint8_t indices allow and the heap has room for,
+    // found by asking for all of it in one block
+    uint8_t capacity = (entryCount > 255) ? 255 : (uint8_t)entryCount;
+    while (capacity > 0)
     {
-        entryCount = 255;
+        void *probe = malloc(LISTING_HEADROOM_BYTES + capacity * (sizeof(FileEntry) + LISTING_ENTRY_HEAP_BYTES));
+        if (probe != nullptr)
+        {
+            free(probe);
+            break;
+        }
+        capacity--;
     }
-    _ensureFileCapacity((uint8_t)entryCount);
+    if (!_ensureFileCapacity(capacity))
+    {
+        capacity = 0;
+    }
+    _isListingIncomplete = capacity < entryCount;
 
     // Reset directory position for second pass. A File that did not open
     // must not be read: the SD library does not check it.
-    dir.close();
     dir = SD.open(_currentDirectory.c_str());
     if (!dir)
     {
@@ -442,7 +491,16 @@ bool FileBrowser::_loadDirectoryContents()
         _files[_fileCount].name = "..";
         _files[_fileCount].isDirectory = true;
         _files[_fileCount].size = 0;
-        _fileCount++;
+
+        // Kept only with its name, as every entry below is
+        if (_files[_fileCount].name.length() > 0)
+        {
+            _fileCount++;
+        }
+        else
+        {
+            _isListingIncomplete = true;
+        }
     }
 
     // Read directory entries
@@ -466,6 +524,15 @@ bool FileBrowser::_loadDirectoryContents()
             _files[_fileCount].name = entryName;
             _files[_fileCount].isDirectory = isDirectory;
             _files[_fileCount].size = isDirectory ? 0 : entry.size();
+
+            // A name that could not be copied ends the listing: an entry
+            // without one cannot be shown, sorted or opened
+            if (_files[_fileCount].name.length() == 0)
+            {
+                _isListingIncomplete = true;
+                entry.close();
+                break;
+            }
             _fileCount++;
         }
 
@@ -501,18 +568,16 @@ bool FileBrowser::_loadDirectoryContents()
             else
             {
                 // Alphabetical within same type (case-insensitive comparison)
-                String name1 = _files[j].name;
-                String name2 = _files[j + 1].name;
-                name1.toLowerCase();
-                name2.toLowerCase();
-                swap = name1.compareTo(name2) > 0;
+                swap = strcasecmp(_files[j].name.c_str(), _files[j + 1].name.c_str()) > 0;
             }
 
+            // The entries change places without their names being copied,
+            // which could fail and leave an entry without one
             if (swap)
             {
-                FileEntry temp = _files[j];
-                _files[j] = _files[j + 1];
-                _files[j + 1] = temp;
+                FileEntry temp = static_cast<FileEntry &&>(_files[j]);
+                _files[j] = static_cast<FileEntry &&>(_files[j + 1]);
+                _files[j + 1] = static_cast<FileEntry &&>(temp);
             }
         }
     }
@@ -652,8 +717,8 @@ void FileBrowser::_findAndSelectFile(const String &filename)
     }
 }
 
-// Update menu items from _files array
-void FileBrowser::_updateMenuItems()
+// Update menu items from _files array. Row and entry share an index.
+bool FileBrowser::_updateMenuItems()
 {
     if (_fileCount == 0)
     {
@@ -663,14 +728,14 @@ void FileBrowser::_updateMenuItems()
         // something you could open.
         const char *emptyItems[] = {"Folder is empty"};
         setMenuItems(emptyItems, 1);
-        return;
+        return true;
     }
 
     // Create menu item array
-    const char **menuItems = new const char *[_fileCount];
+    const char **menuItems = new (std::nothrow) const char *[_fileCount];
     if (!menuItems)
     {
-        return;
+        return false;
     }
     for (uint8_t i = 0; i < _fileCount; i++)
     {
@@ -679,6 +744,7 @@ void FileBrowser::_updateMenuItems()
 
     setMenuItems(menuItems, _fileCount);
     delete[] menuItems;
+    return true;
 }
 
 // Convert file size to readable string
@@ -794,8 +860,9 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
 
     if (selected.isDirectory)
     {
-        // Navigate to directory
-        if (_navigateToDirectory(selected.name))
+        // Navigate to directory. A listing that was cut short has said so,
+        // and that stays up.
+        if (_navigateToDirectory(selected.name) && !_isListingIncomplete)
         {
             notifyF(F("Folder opened"));
         }

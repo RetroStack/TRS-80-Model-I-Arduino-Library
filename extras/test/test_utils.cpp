@@ -373,6 +373,243 @@ static void testStepIndex()
     CHECK(backwardUndoes, "a backward step undoes a forward step from every item");
 }
 
+// A list whose items are enabled one by one, and what the helper asked of it
+struct EnabledList
+{
+    const bool *enabled;
+    uint8_t count;
+    mutable uint16_t asked;      // Times the list was asked about an item
+    mutable uint16_t outOfRange; // Times it was asked about an item it does not have
+};
+
+static bool listItemEnabled(uint8_t index, const void *context)
+{
+    const EnabledList *list = static_cast<const EnabledList *>(context);
+    list->asked++;
+    if (index >= list->count)
+    {
+        list->outOfRange++;
+        return true; // What the default hook of a screen answers for any index
+    }
+    return list->enabled[index];
+}
+
+// Out-of-range questions over every list used below
+static uint16_t strayQuestions = 0;
+
+// Settle from `from`, expecting to end on `expected`
+static bool settlesOn(const bool *enabled, uint8_t count, uint8_t from, bool forward, uint8_t expected)
+{
+    EnabledList list = {enabled, count, 0, 0};
+    uint8_t index = from;
+    bool found = findEnabledIndex(index, count, forward, listItemEnabled, &list);
+    strayQuestions += list.outOfRange;
+    return found && index == expected;
+}
+
+// Settle from `from`, expecting a refusal that leaves the index alone
+static bool refusesToSettle(const bool *enabled, uint8_t count, uint8_t from, bool forward)
+{
+    EnabledList list = {enabled, count, 0, 0};
+    uint8_t index = from;
+    bool found = findEnabledIndex(index, count, forward, listItemEnabled, &list);
+    strayQuestions += list.outOfRange;
+    return !found && index == from;
+}
+
+// One step from `from`, expecting to land on `expected`
+static bool movesTo(const bool *enabled, uint8_t count, uint8_t from, bool forward, uint8_t expected)
+{
+    EnabledList list = {enabled, count, 0, 0};
+    uint8_t index = from;
+    bool moved = stepEnabledIndex(index, count, forward, listItemEnabled, &list);
+    strayQuestions += list.outOfRange;
+    return moved && index == expected;
+}
+
+// One step from `from`, expecting a refusal that leaves the index alone
+static bool refusesToMove(const bool *enabled, uint8_t count, uint8_t from, bool forward)
+{
+    EnabledList list = {enabled, count, 0, 0};
+    uint8_t index = from;
+    bool moved = stepEnabledIndex(index, count, forward, listItemEnabled, &list);
+    strayQuestions += list.outOfRange;
+    return !moved && index == from;
+}
+
+static void testEnabledIndex()
+{
+    static const bool ALL[] = {true, true, true};
+    static const bool NONE[] = {false, false, false};
+    static const bool FIRST_OFF[] = {false, true, true};
+    static const bool ONLY_FIRST[] = {true, false, false};
+    static const bool ONLY_MIDDLE[] = {false, true, false};
+    static const bool ONLY_LAST[] = {false, false, true};
+    static const bool MIDDLE_OFF[] = {true, false, true};
+    static const bool LAST_OFF[] = {true, true, false};
+    static const bool ONE_ON[] = {true};
+    static const bool ONE_OFF[] = {false};
+
+    printf("findEnabledIndex\n");
+    strayQuestions = 0;
+
+    CHECK(settlesOn(ALL, 3, 1, true, 1), "an enabled item stays selected");
+    CHECK(settlesOn(FIRST_OFF, 3, 0, true, 1), "a disabled item gives way to the next enabled one");
+    CHECK(settlesOn(ONLY_FIRST, 3, 1, true, 0), "the search forward wraps to the first item");
+    CHECK(settlesOn(MIDDLE_OFF, 3, 1, false, 0), "the search backward finds the item before");
+    CHECK(settlesOn(ONLY_LAST, 3, 0, false, 2), "the search backward wraps to the last item");
+    CHECK(settlesOn(ONE_ON, 1, 0, true, 0), "a single enabled item is selected");
+
+    // A selection left behind when the list shrank starts from the last item
+    CHECK(settlesOn(ALL, 3, 5, true, 2), "an index past the end settles on the last item");
+    CHECK(settlesOn(ALL, 3, 255, false, 2), "index 255 settles on the last item");
+    CHECK(settlesOn(LAST_OFF, 3, 5, true, 0), "past the end with the last item disabled: forward wraps to the first");
+    CHECK(settlesOn(LAST_OFF, 3, 5, false, 1), "past the end with the last item disabled: backward to the one before");
+
+    // Nothing can be selected in an empty list, nor in one whose items are
+    // all disabled. Answering 0, the start or count - 1 names an item the
+    // caller then draws as selected and activates.
+    CHECK(refusesToSettle(ALL, 0, 0, true), "an empty list has nothing to settle on");
+    CHECK(refusesToSettle(ALL, 0, 7, false), "an empty list leaves a stale index alone");
+    CHECK(refusesToSettle(NONE, 3, 0, true), "a list of disabled items has nothing to settle on");
+    CHECK(refusesToSettle(NONE, 3, 2, false), "nor searching backward");
+    CHECK(refusesToSettle(NONE, 3, 9, true), "nor from an index past its end");
+    CHECK(refusesToSettle(ONE_OFF, 1, 0, true), "a single disabled item is not selected");
+
+    printf("stepEnabledIndex\n");
+
+    CHECK(movesTo(ALL, 3, 0, true, 1), "forward from the first item");
+    CHECK(movesTo(ALL, 3, 2, true, 0), "forward from the last item wraps to the first");
+    CHECK(movesTo(ALL, 3, 1, false, 0), "backward to the first item");
+    CHECK(movesTo(ALL, 3, 0, false, 2), "backward from the first item wraps to the last");
+
+    CHECK(movesTo(MIDDLE_OFF, 3, 0, true, 2), "forward skips a disabled item");
+    CHECK(movesTo(MIDDLE_OFF, 3, 2, false, 0), "backward skips a disabled item");
+    CHECK(movesTo(LAST_OFF, 3, 1, true, 0), "forward skips a disabled last item and wraps");
+    CHECK(movesTo(FIRST_OFF, 3, 1, false, 2), "backward skips a disabled first item and wraps");
+    CHECK(movesTo(MIDDLE_OFF, 3, 1, true, 2), "forward from a disabled item");
+    CHECK(movesTo(MIDDLE_OFF, 3, 1, false, 0), "backward from a disabled item");
+
+    CHECK(movesTo(ONLY_MIDDLE, 3, 1, true, 1), "the only enabled item stays selected going forward");
+    CHECK(movesTo(ONLY_MIDDLE, 3, 1, false, 1), "the only enabled item stays selected going backward");
+    CHECK(movesTo(ONE_ON, 1, 0, true, 0), "a single item stays selected going forward");
+    CHECK(movesTo(ONE_ON, 1, 0, false, 0), "a single item stays selected going backward");
+
+    // An empty menu used to answer count - 1, which is 255 in a uint8_t, and
+    // then asked the subclass whether item 255 was enabled.
+    CHECK(refusesToMove(ALL, 0, 0, true), "forward in an empty list is refused");
+    CHECK(refusesToMove(ALL, 0, 0, false), "backward in an empty list is refused");
+    CHECK(refusesToMove(ALL, 0, 255, true), "an empty list leaves index 255 alone");
+
+    // With every item disabled the selection used to walk onto the next
+    // disabled item.
+    CHECK(refusesToMove(NONE, 3, 0, true), "forward among disabled items is refused");
+    CHECK(refusesToMove(NONE, 3, 0, false), "backward among disabled items is refused");
+    CHECK(refusesToMove(NONE, 3, 1, true), "forward from the middle of disabled items is refused");
+    CHECK(refusesToMove(NONE, 3, 2, false), "backward from the last of disabled items is refused");
+    CHECK(refusesToMove(ONE_OFF, 1, 0, true), "a single disabled item refuses a step forward");
+    CHECK(refusesToMove(ONE_OFF, 1, 0, false), "a single disabled item refuses a step backward");
+
+    // A selection left past the end of a list that shrank is the position
+    // just after the last item, as it is for stepIndex()
+    CHECK(movesTo(ALL, 2, 5, true, 0), "forward from past the end wraps to the first item");
+    CHECK(movesTo(ALL, 2, 5, false, 1), "backward from past the end lands on the last item");
+    CHECK(movesTo(ALL, 2, 255, true, 0), "forward from index 255 wraps to the first item");
+    CHECK(movesTo(ALL, 2, 255, false, 1), "backward from index 255 lands on the last item");
+    CHECK(movesTo(FIRST_OFF, 2, 5, true, 1), "forward from past the end skips a disabled first item");
+    CHECK(movesTo(LAST_OFF + 1, 2, 5, false, 0), "backward from past the end skips a disabled last item");
+    CHECK(refusesToMove(NONE, 2, 5, true), "past the end of a list of disabled items is refused");
+
+    bool many[255];
+    for (bool &flag : many)
+    {
+        flag = true;
+    }
+    CHECK(movesTo(many, 255, 254, true, 0), "forward from the last of 255 items wraps");
+    CHECK(movesTo(many, 255, 0, false, 254), "backward from the first of 255 items wraps");
+    for (bool &flag : many)
+    {
+        flag = false;
+    }
+    many[254] = true;
+    CHECK(movesTo(many, 255, 0, true, 254), "forward across 253 disabled items");
+    CHECK(movesTo(many, 255, 254, true, 254), "the only enabled item of 255 stays selected");
+    CHECK(settlesOn(many, 255, 0, true, 254), "settling searches all 255 items");
+    many[254] = false;
+    CHECK(refusesToMove(many, 255, 0, false), "255 disabled items refuse a step");
+
+    // Every list of up to 6 items, every start including two past the end,
+    // both directions, against a walk written out item by item
+    bool stepMatches = true;
+    bool settleMatches = true;
+    for (uint8_t count = 0; count <= 6; count++)
+    {
+        for (uint8_t mask = 0; mask < (1u << count); mask++)
+        {
+            bool enabled[6];
+            for (uint8_t i = 0; i < 6; i++)
+            {
+                enabled[i] = (mask >> i) & 1u;
+            }
+
+            for (uint8_t from = 0; from <= count + 2; from++)
+            {
+                for (uint8_t direction = 0; direction < 2; direction++)
+                {
+                    bool forward = (direction == 0);
+
+                    // The item one step away, then on in the same direction
+                    int expectedStep = -1;
+                    int expectedSettle = -1;
+                    if (count > 0)
+                    {
+                        int position = (from < count) ? from : (forward ? count - 1 : count);
+                        for (uint8_t tried = 0; tried < count && expectedStep < 0; tried++)
+                        {
+                            position = forward ? (position + 1) % count : (position + count - 1) % count;
+                            if (enabled[position])
+                            {
+                                expectedStep = position;
+                            }
+                        }
+
+                        position = (from < count) ? from : count - 1;
+                        for (uint8_t tried = 0; tried < count && expectedSettle < 0; tried++)
+                        {
+                            if (enabled[position])
+                            {
+                                expectedSettle = position;
+                            }
+                            position = forward ? (position + 1) % count : (position + count - 1) % count;
+                        }
+                    }
+
+                    bool stepOk = (expectedStep < 0) ? refusesToMove(enabled, count, from, forward)
+                                                     : movesTo(enabled, count, from, forward, (uint8_t)expectedStep);
+                    bool settleOk = (expectedSettle < 0) ? refusesToSettle(enabled, count, from, forward)
+                                                         : settlesOn(enabled, count, from, forward, (uint8_t)expectedSettle);
+                    if (!stepOk && stepMatches)
+                    {
+                        printf("       first miss: a step %s from %u in %u items (enabled mask %u) does not give %d\n",
+                               forward ? "forward" : "backward", from, count, mask, expectedStep);
+                    }
+                    if (!settleOk && settleMatches)
+                    {
+                        printf("       first miss: settling %s from %u in %u items (enabled mask %u) does not give %d\n",
+                               forward ? "forward" : "backward", from, count, mask, expectedSettle);
+                    }
+                    stepMatches = stepMatches && stepOk;
+                    settleMatches = settleMatches && settleOk;
+                }
+            }
+        }
+    }
+    CHECK(stepMatches, "a step lands on the next enabled item for every list of up to 6 items");
+    CHECK(settleMatches, "settling finds the nearest enabled item for every list of up to 6 items");
+
+    CHECK(strayQuestions == 0, "no list was asked about an item it does not have");
+}
+
 static void testPageMaths()
 {
     printf("pageCount\n");
@@ -752,6 +989,139 @@ static void testRgb565Luminance()
     CHECK(largest <= 1, "luminance is within 1 of the 64-bit double formula");
 }
 
+// The page a panel with `rows` rows shows while item `selected` of `count` is
+// selected. The rows of the primary panel are part of the question because
+// they must not be part of the answer.
+static ListPage pageShown(uint8_t selected, uint8_t count, uint8_t primaryRows, uint8_t rows)
+{
+    (void)primaryRows;
+    return listPageOf(selected, count, rows);
+}
+
+// Whether a page shows an item
+static bool pageHolds(const ListPage &page, uint8_t index)
+{
+    return index >= page.firstIndex && (uint16_t)(index - page.firstIndex) < page.itemCount;
+}
+
+static bool pageIs(const ListPage &page, uint8_t firstIndex, uint8_t itemCount, bool hasMore)
+{
+    return page.firstIndex == firstIndex && page.itemCount == itemCount && page.hasMore == hasMore;
+}
+
+static void testListPage()
+{
+    printf("listPageOf\n");
+
+    // 12 items on a panel with 6 rows
+    CHECK(pageIs(pageShown(0, 12, 6, 6), 0, 6, true), "the first item is on a full first page, with more to come");
+    CHECK(pageIs(pageShown(5, 12, 6, 6), 0, 6, true), "the last item of the first page");
+    CHECK(pageIs(pageShown(6, 12, 6, 6), 6, 6, false), "the first item of the last page");
+    CHECK(pageIs(pageShown(11, 12, 6, 6), 6, 6, false), "the last item is on the last page, with nothing after it");
+    CHECK(pageIs(pageShown(12, 13, 6, 6), 12, 1, false), "a last page of one item has one row with an item");
+    CHECK(pageIs(pageShown(2, 4, 6, 6), 0, 4, false), "a list shorter than a page fills four of its rows");
+    CHECK(pageIs(pageShown(0, 1, 1, 1), 0, 1, false), "one item on a panel with one row");
+    CHECK(pageIs(pageShown(1, 3, 1, 1), 1, 1, true), "one row per page shows the selected item alone");
+
+    // A second panel with fewer rows has pages of its own. Given the page
+    // number of the 6-row primary, a 5-row panel showed items 5 to 9 while
+    // item 10 or 11 was selected.
+    CHECK(pageHolds(pageShown(10, 12, 6, 5), 10), "5 rows beside a 6-row primary: selected item 10 is shown");
+    CHECK(pageHolds(pageShown(11, 12, 6, 5), 11), "5 rows beside a 6-row primary: selected item 11 is shown");
+    CHECK(pageIs(pageShown(11, 12, 6, 5), 10, 2, false), "and that page holds items 10 and 11, the last two");
+    CHECK(pageIs(pageShown(6, 12, 6, 5), 5, 5, true), "item 6 is on the second of three 5-row pages");
+    CHECK(pageHolds(pageShown(7, 12, 5, 6), 7), "6 rows beside a 5-row primary: selected item 7 is shown");
+
+    bool selectedIsShown = true;
+    static const uint8_t ROWS[] = {1, 2, 5, 6, 9, 20, 255};
+    static const uint8_t COUNTS[] = {1, 2, 5, 6, 7, 12, 13, 100, 254, 255};
+    for (uint8_t count : COUNTS)
+    {
+        for (uint8_t primaryRows : ROWS)
+        {
+            for (uint8_t rows : ROWS)
+            {
+                for (uint16_t selected = 0; selected < count; selected++)
+                {
+                    if (!pageHolds(pageShown((uint8_t)selected, count, primaryRows, rows), (uint8_t)selected))
+                    {
+                        if (selectedIsShown)
+                        {
+                            printf("       first miss: item %u of %u on %u rows beside a primary of %u rows\n",
+                                   selected, count, rows, primaryRows);
+                        }
+                        selectedIsShown = false;
+                    }
+                }
+            }
+        }
+    }
+    CHECK(selectedIsShown, "every panel shows the selected item, whatever rows the primary has");
+
+    // 255 items at 6 per page end on a page of 3. A uint8_t row index that
+    // keeps counting past 254 comes back to 0 and showed items 0 and 1 in the
+    // last two rows.
+    CHECK(pageIs(pageShown(254, 255, 6, 6), 252, 3, false), "the last page of 255 items holds 3, not items 0 and 1 again");
+    CHECK(pageIs(pageShown(252, 255, 6, 6), 252, 3, false), "from its first item as well");
+    CHECK(pageIs(pageShown(250, 255, 9, 9), 243, 9, true), "the page before the last of 255 items at 9 per page is full");
+    CHECK(pageIs(pageShown(254, 255, 9, 9), 252, 3, false), "the last page of 255 items at 9 per page holds 3");
+    CHECK(pageIs(pageShown(254, 255, 255, 255), 0, 255, false), "255 items on one page of 255 rows");
+    CHECK(pageIs(pageShown(254, 255, 20, 20), 240, 15, false), "the last page of 255 items at 20 per page holds 15");
+
+    bool pagesPartition = true;
+    bool moreOnlyBeforeLast = true;
+    for (uint8_t count : COUNTS)
+    {
+        for (uint8_t rows : ROWS)
+        {
+            uint16_t shownTimes[255] = {0};
+            uint8_t lastFirst = 0;
+            for (uint16_t selected = 0; selected < count; selected++)
+            {
+                ListPage page = pageShown((uint8_t)selected, count, rows, rows);
+                if ((uint16_t)page.firstIndex + page.itemCount > count || page.itemCount > rows || page.itemCount == 0)
+                {
+                    pagesPartition = false;
+                    continue;
+                }
+                // Count each page once, when its first item is selected
+                if (selected == page.firstIndex)
+                {
+                    for (uint8_t row = 0; row < page.itemCount; row++)
+                    {
+                        shownTimes[page.firstIndex + row]++;
+                    }
+                }
+                lastFirst = page.firstIndex;
+            }
+            for (uint16_t index = 0; index < count; index++)
+            {
+                if (shownTimes[index] != 1)
+                {
+                    pagesPartition = false;
+                }
+
+                bool onLastPage = index >= lastFirst;
+                if (pageShown((uint8_t)index, count, rows, rows).hasMore == onLastPage)
+                {
+                    moreOnlyBeforeLast = false;
+                }
+            }
+        }
+    }
+    CHECK(pagesPartition, "the pages of a list show every item once and never a row past its end");
+    CHECK(moreOnlyBeforeLast, "every page but the last announces a further one");
+
+    CHECK(pageIs(pageShown(0, 0, 6, 6), 0, 0, false), "an empty list shows no item and announces no page");
+    CHECK(pageIs(pageShown(7, 0, 6, 6), 0, 0, false), "nor does it for a stale index");
+    CHECK(pageIs(pageShown(3, 12, 6, 0), 0, 0, false), "a panel with no rows shows no item instead of dividing by zero");
+
+    // A selection left behind when the list shrank shows the last page
+    CHECK(pageIs(pageShown(11, 8, 6, 6), 6, 2, false), "an index past the end shows the last page");
+    CHECK(pageIs(pageShown(255, 8, 6, 6), 6, 2, false), "index 255 shows the last page");
+    CHECK(pageIs(pageShown(255, 255, 6, 6), 252, 3, false), "index 255 of 255 items shows the last page");
+}
+
 // The character cell the hex view is drawn in
 static const uint8_t HEX_CELL_WIDTH = 6;
 static const uint8_t HEX_CELL_HEIGHT = 8;
@@ -1064,7 +1434,9 @@ int main()
     testSaturatingSubtract();
     testCenteredOffset();
     testStepIndex();
+    testEnabledIndex();
     testPageMaths();
+    testListPage();
     testHexViewLayout();
     testRgb565Luminance();
 

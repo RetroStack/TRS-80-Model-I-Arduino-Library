@@ -501,3 +501,11 @@ BackScreenFactory	KEYWORD1
 BackScreenContextFree	KEYWORD1
 _releaseBackScreen	KEYWORD2
 normalizeRootPath	KEYWORD2
+IndexEnabledFn	KEYWORD1
+ListPage	KEYWORD1
+findEnabledIndex	KEYWORD2
+stepEnabledIndex	KEYWORD2
+listPageOf	KEYWORD2
+_findEnabledItem	KEYWORD2
+_stepEnabledItem	KEYWORD2
+_freeMenuItems	KEYWORD2

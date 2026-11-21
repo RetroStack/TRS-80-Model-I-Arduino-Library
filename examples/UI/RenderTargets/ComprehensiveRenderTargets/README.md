@@ -65,7 +65,7 @@ Layout adapts per target automatically: `isSmallDisplay()` reads the active targ
 
 - **Target 0 is the layout authority.** Disabling the primary stops it being drawn and pushed, but it still defines the layout — otherwise turning the panel off would reflow the whole UI.
 - **Drawing outside a `Screen`** (directly in your sketch's `loop()`) reaches only the primary. Wrap it in `M1Shield.renderAll([]{ ... })` if you want it mirrored.
-- **Pagination follows the primary.** `MenuScreen`'s current page, `TextFileViewer`'s page slice and `BinaryFileViewer`'s rows and bytes per row are decided once, outside the render pass, so a differently-sized secondary shows the primary's slice — possibly clipped or short.
+- **Pagination of the file viewers follows the primary.** `TextFileViewer`'s page slice and `BinaryFileViewer`'s rows and bytes per row are decided once, outside the render pass, so a differently-sized secondary shows the primary's slice, possibly clipped or short. `MenuScreen` pages per target: each one shows the page that holds the selected item for its own rows per page.
 - **Draw time scales with target count.** Two targets means two full draw passes.
 
 ## See Also

@@ -347,6 +347,8 @@ The FileBrowser handles common error conditions:
 - **SD Card Not Present**: Shows "No SD card" in place of the listing, when the browser opens and on `reloadDirectory()`
 - **Folder Cannot Be Read**: Shows "Cannot read folder" in place of the listing; the browser stays at the folder it was in
 - **Root Cannot Be Represented**: Shows "Invalid root folder" and lists nothing
+- **Folder Too Large**: A folder with more than 255 entries, or more than there is memory for, is listed as far as it fits, and a "Not all files shown" notification says so. The rows that are shown open their own entries
+- **No Memory For A Listing**: Shows "Out of memory" in place of the listing when not even one entry fits
 - **Directory Not Found**: Shows error notification
 - **Access Denied**: Shows restriction notification
 - **Empty Directory**: Shows "<Empty Directory>" message

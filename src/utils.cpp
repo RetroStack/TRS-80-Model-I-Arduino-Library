@@ -368,6 +368,70 @@ uint32_t pageClamp(uint32_t page, uint32_t pages)
   return (pages == 0) ? 0 : pages - 1;
 }
 
+// Settle `index` on an item that can be selected: the item itself or, if it
+// cannot be, the nearest one after it (`forward`) or before it that can,
+// wrapping at either end. An index at or past `count` starts from the last
+// item. Returns false and leaves `index` alone when the list is empty or none
+// of its items can be selected, so that "nothing to select" is not mistaken
+// for an item. `isEnabled` is only asked about indices below `count`.
+bool findEnabledIndex(uint8_t &index, uint8_t count, bool forward, IndexEnabledFn isEnabled, const void *context)
+{
+  if (count == 0)
+  {
+    return false;
+  }
+
+  uint8_t candidate = (index < count) ? index : (uint8_t)(count - 1u);
+  for (uint8_t tried = 0; tried < count; tried++)
+  {
+    if (isEnabled(candidate, context))
+    {
+      index = candidate;
+      return true;
+    }
+    stepIndex(candidate, count, forward);
+  }
+
+  return false;
+}
+
+// Move `index` one step forward or backward to the next item that can be
+// selected, skipping those that cannot and wrapping at either end. When the
+// item at `index` is the only one that can be selected it stays, and the
+// result is true. An index at or past `count` counts as the position just
+// after the last item, as it does for stepIndex(). Returns false and leaves
+// `index` alone when nothing can be selected.
+bool stepEnabledIndex(uint8_t &index, uint8_t count, bool forward, IndexEnabledFn isEnabled, const void *context)
+{
+  uint8_t candidate = index;
+  if (!stepIndex(candidate, count, forward) || !findEnabledIndex(candidate, count, forward, isEnabled, context))
+  {
+    return false;
+  }
+
+  index = candidate;
+  return true;
+}
+
+// The page of a list of `count` items that holds item `index`, on a panel
+// that shows `perPage` rows. Panels of different heights each ask with their
+// own rows, so each one shows the item. The rows of the page that hold an
+// item are the first `itemCount`: on the last page the rows after them are
+// empty and stand for no item, which is why a caller must not keep counting
+// item indices past them. An index at or past `count` gives the last page,
+// and an empty list a page without items.
+ListPage listPageOf(uint8_t index, uint8_t count, uint8_t perPage)
+{
+  uint32_t pages = pageCount(count, perPage);
+  uint32_t page = pageClamp(pageOfIndex(index, perPage), pages);
+
+  ListPage shown;
+  shown.firstIndex = (uint8_t)pageFirstIndex(page, perPage);
+  shown.itemCount = (uint8_t)pageItemCount(page, perPage, count);
+  shown.hasMore = page + 1u < pages;
+  return shown;
+}
+
 // Characters in one row of a hex dump: the address and ": ", then "hh " for
 // each byte and, with the character column, a space and a character per byte
 static uint16_t hexViewColumns(uint8_t addressDigits, uint8_t bytesPerRow, bool showAscii)

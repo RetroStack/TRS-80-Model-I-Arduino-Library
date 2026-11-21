@@ -89,28 +89,27 @@ uint8_t ContentScreen::_findNextEnabledItem(uint8_t startIndex, bool forward, ui
         startIndex = itemCount - 1;
     }
 
-    uint8_t currentIndex = startIndex;
-    uint8_t attempts = 0;
+    // Nothing enabled leaves the index where it was
+    _findEnabledItem(startIndex, forward, itemCount);
+    return startIndex;
+}
 
-    do
-    {
-        if (_isItemEnabled(currentIndex))
-        {
-            return currentIndex;
-        }
+// _isItemEnabled() of a screen, as the index helpers in utils ask it
+bool ContentScreen::_isItemEnabledAt(uint8_t index, const void *screen)
+{
+    return static_cast<const ContentScreen *>(screen)->_isItemEnabled(index);
+}
 
-        if (forward)
-        {
-            currentIndex = (currentIndex + 1) % itemCount;
-        }
-        else
-        {
-            currentIndex = (currentIndex == 0) ? itemCount - 1 : currentIndex - 1;
-        }
-        attempts++;
-    } while (attempts < itemCount);
+// Settle on an item that can be selected
+bool ContentScreen::_findEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const
+{
+    return findEnabledIndex(index, itemCount, forward, _isItemEnabledAt, this);
+}
 
-    return startIndex; // Nothing enabled; leave the selection where it was
+// Move to the next item that can be selected
+bool ContentScreen::_stepEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const
+{
+    return stepEnabledIndex(index, itemCount, forward, _isItemEnabledAt, this);
 }
 
 // Set where the menu button leads
