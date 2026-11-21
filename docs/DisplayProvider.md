@@ -578,6 +578,43 @@ public:
 };
 ```
 
+A monochrome panel that draws into a framebuffer needs less than this. Derive from `DisplayProviderMono` (`DisplayProviderMono.h`), which holds the driver and supplies `getGFX()`, `display()`, `convertColor()`, `isMonochrome()` and `destroy()`. The provider is left with `create()`, the name, the size and a destructor that calls `destroy()`:
+
+```cpp
+// Display_NEWOLED.h
+#include <new>
+#include <Adafruit_NEWOLED.h>
+#include <DisplayProviderMono.h>
+
+// The driver class, then the driver's values for a lit and an unlit pixel
+class Display_NEWOLED : public DisplayProviderMono<Adafruit_NEWOLED, NEWOLED_WHITE, NEWOLED_BLACK> {
+public:
+    bool create(int8_t cs, int8_t dc, int8_t rst) override {
+        destroy();
+        _display = new (std::nothrow) Adafruit_NEWOLED(128, 64, &SPI, dc, rst, cs);
+
+        // Frees the driver again if it is missing or begin() fails, clears the buffer otherwise
+        return _started(_display && _display->begin());
+    }
+
+    const char * getName() const override {
+        return "NEWOLED";
+    }
+
+    uint16_t getScreenWidth() const override {
+        return 128;
+    }
+
+    uint16_t getScreenHeight() const override {
+        return 64;
+    }
+
+    ~Display_NEWOLED() override {
+        destroy();
+    }
+};
+```
+
 ### 2. Add to Keywords (optional)
 
 > Only for library additions!

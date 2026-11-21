@@ -747,12 +747,33 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 
 (mute, unmute, isMuted, setMinimumLevel, getMinimumLevel come from `ILogger`)
 
+## DisplayProviderBase (DisplayProviderBase.h)
+
+`DisplayProviderBase<TDisplay>` - driver ownership shared by every provider.
+Holds the driver pointer, implements `getGFX()` and `destroy()` and cannot be
+copied. It has no destructor: the class that derives from it calls `destroy()`
+from its own.
+
+- `TDisplay* _display` // Protected: the driver, null before create() and after destroy()
+- `bool _reset(TDisplay* created)` // Protected: replace the driver with one allocated by new (std::nothrow); false when that is null
+
 ## DisplayProviderTFT (DisplayProviderTFT.h)
 
-`DisplayProviderTFT<TDisplay>` - shared base for the eight SPI TFT providers.
-Holds the driver pointer and implements `getGFX()`, `display()`,
-`convertColor()` and `destroy()`; each provider supplies `create()`,
+`DisplayProviderTFT<TDisplay>` - shared base for the eight SPI TFT providers,
+on top of `DisplayProviderBase`. Implements `display()`, `convertColor()` and
+the destructor that releases the driver; each provider supplies `create()`,
 `getName()`, `getScreenWidth()` and `getScreenHeight()`.
+
+## DisplayProviderMono (DisplayProviderMono.h)
+
+`DisplayProviderMono<TDisplay, litColor, unlitColor>` - shared base for the
+monochrome providers `Display_SSD1306` and `Display_SH1106`, on top of
+`DisplayProviderBase`. Implements `display()`, `convertColor()` (lit or unlit
+by `rgb565IsMonoForeground()`) and `isMonochrome()`; each provider supplies
+`create()`, `getName()`, `getScreenWidth()`, `getScreenHeight()` and a
+destructor that calls `destroy()`.
+
+- `bool _started(bool begun)` // Protected: last step of create(), given the result of the driver's begin(): frees the driver on failure, clears the buffer on success
 
 ## DisplayProvider (DisplayProvider.h)
 

@@ -17,22 +17,16 @@
 #include <Wire.h>
 #include <SPI.h>
 #include <Adafruit_SH110X.h>
-#include "DisplayProvider.h"
-#include "utils.h"
+#include "DisplayProviderMono.h"
 
-class Display_SH1106 : public DisplayProvider
+class Display_SH1106 : public DisplayProviderMono<Adafruit_SH1106G, SH110X_WHITE, SH110X_BLACK>
 {
 private:
-    Adafruit_SH1106G *_display; // Pointer to the SH1106 display instance
-    bool _useSPI;               // True for SPI mode, false for I2C mode
+    bool _useSPI; // True for SPI mode, false for I2C mode
 
 public:
     // Constructor with SPI/I2C mode selection
-    Display_SH1106(bool useSPI = false) : _display(nullptr), _useSPI(useSPI) {}
-
-    // The driver instance has one owner
-    Display_SH1106(const Display_SH1106 &) = delete;
-    Display_SH1106 &operator=(const Display_SH1106 &) = delete;
+    Display_SH1106(bool useSPI = false) : _useSPI(useSPI) {}
 
     // Create SH1106 display instance with specified pins
     bool create(int8_t cs, int8_t dc, int8_t rst) override
@@ -74,65 +68,11 @@ public:
         if (_useSPI)
         {
             // SPI initialization - no I2C address needed
-            if (!_display->begin())
-            {
-                destroy();
-                return false;
-            }
-        }
-        else
-        {
-            // I2C initialization with default address
-            if (!_display->begin(0x3C, true))
-            {
-                destroy();
-                return false;
-            }
+            return _started(_display->begin());
         }
 
-        _display->clearDisplay();
-        return true;
-    }
-
-    Adafruit_GFX &getGFX() override
-    {
-        return *_display;
-    }
-
-    bool display() override
-    {
-        if (_display)
-        {
-            _display->display();
-            return true;
-        }
-        return false;
-    }
-
-    uint16_t convertColor(uint16_t color) override
-    {
-        // SH1106 is monochrome: convert to black (0) or white (1)
-
-        // A 50% threshold is right for dithering a photograph and wrong for a
-        // light-on-dark UI: pure red has a BT.709 luminance of 54, and an error
-        // message drawn in it has to stay visible on a black background.
-        // Anything meaningfully brighter than black is foreground on a 1-bit
-        // panel, which is the rule rgb565IsMonoForeground() holds.
-        return rgb565IsMonoForeground(color) ? SH110X_WHITE : SH110X_BLACK;
-    }
-
-    bool isMonochrome() const override
-    {
-        return true;
-    }
-
-    void destroy() override
-    {
-        if (_display)
-        {
-            delete _display;
-            _display = nullptr;
-        }
+        // I2C initialization with default address
+        return _started(_display->begin(0x3C, true));
     }
 
     const char *getName() const override
@@ -150,6 +90,7 @@ public:
         return 64;
     }
 
+    // Releases the driver: the bases leave that to the provider (DisplayProviderBase.h)
     ~Display_SH1106() override
     {
         destroy();
