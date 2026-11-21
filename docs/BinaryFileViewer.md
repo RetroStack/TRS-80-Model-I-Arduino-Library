@@ -36,9 +36,9 @@ The hex dump format follows standard conventions:
 00000020: 20 66 69 6C 65 20 65 78 61 6D 70 6C 65 2E -- --   file example...
 ```
 
-- **Address Column (Yellow)**: 8-digit hexadecimal file offset
+- **Address Column (Yellow)**: Hexadecimal file offset, 8 digits on panels 320 pixels wide or wider; on narrower panels the 4, 6 or 8 digits the size of the file needs
 - **Hex Bytes (Cyan)**: Hexadecimal representation of file bytes
-- **ASCII Column (White)**: Printable ASCII characters (0x20-0x7F), others as "."
+- **ASCII Column (White)**: Printable ASCII characters (0x20-0x7F), others as "."; left out on a panel too narrow to show it beside the bytes
 
 ## Navigation Methods
 
@@ -83,16 +83,32 @@ The viewer dynamically calculates the optimal display layout based on screen siz
 
 ### Lines Per Page
 
-- Uses available content height minus header space
-- Minimum of 5 lines guaranteed
+- The rows that fit the content area whole, below a top margin of 5 pixels (2 on panels narrower than 320 pixels)
+- A page turn moves by exactly the rows shown, so every byte of the file is on one page
 - Adapts to different display sizes
 
 ### Bytes Per Line
 
-- Calculates based on available content width
-- Format: `XXXXXXXX: XX XX XX ... ASCII`
-- Prefers multiples of 8 for alignment
-- Range: 8-32 bytes per line
+- Calculates based on available content width, so that a row never runs past the edge of the panel
+- 320 pixels and wider: `XXXXXXXX: XX XX XX ... ASCII` with 8, 16, 24 or 32 bytes per line
+- Narrower: a shorter address and 8, 4, 2 or 1 bytes per line, as many as fit; the ASCII column only where it fits beside them
+
+For a file of up to 64 KB:
+
+| Panel   | Address digits | Bytes per line | Lines per page | ASCII column |
+| ------- | -------------- | -------------- | -------------- | ------------ |
+| 128x64  | 4              | 4              | 6              | no           |
+| 128x160 | 4              | 4              | 18             | no           |
+| 160x128 | 4              | 4              | 14             | yes          |
+| 240x240 | 4              | 8              | 21             | yes          |
+| 320x170 | 8              | 8              | 11             | yes          |
+| 320x240 | 8              | 8              | 20             | yes          |
+| 320x480 | 8              | 8              | 50             | yes          |
+| 480x320 | 8              | 16             | 30             | yes          |
+
+A larger file needs a 6-digit address (8 above 16 MB) on the narrow panels. The ASCII column makes room for it first: a 240-pixel panel then shows 8 bytes per line without it.
+
+With more than one render target, the layout is that of the primary target; a smaller secondary target shows the part of the page that fits it.
 
 ## Memory Management
 
@@ -126,7 +142,7 @@ M1Shield.setScreen(binViewer);
 ## Implementation Notes
 
 - Extends ConsoleScreen for text-based display
-- Uses SD library directly for SD card access
+- Opens the file through `SDCard`, which mounts the card when needed; the file is opened for each page and closed again
 - Follows ROM content viewer design patterns
 - Color scheme optimized for readability
 - Efficient file streaming for large files
@@ -143,5 +159,5 @@ M1Shield.setScreen(binViewer);
 
 - **ConsoleScreen**: Base class providing text console functionality
 - **TextFileViewer**: Sister class for viewing text files
-- **SD Library**: Direct SD card access for file operations
+- **SDCard**: Mounts the SD card and opens the file
 - **Screen**: Root UI class for input/output management

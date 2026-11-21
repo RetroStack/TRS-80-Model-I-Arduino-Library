@@ -10,33 +10,26 @@
 #include <Arduino.h>
 #include <SD.h>
 #include "ContentScreen.h"
+#include "utils.h"
 
 class BinaryFileViewer : public ContentScreen
 {
 private:
     String _filename;        // File to display
-    File _file;              // SD card file handle
     uint32_t _currentOffset; // Current file offset
     uint32_t _fileSize;      // Total file size
-    bool _fileOpen;          // File open status
+    bool _fileOpen;          // Whether the file could be opened the last time a page was read
 
     // Display buffer for current page
     uint8_t *_pageBuffer;    // Buffer for current page data
-    uint16_t _bufferSize;    // Size of page buffer
-    uint16_t _pageLines;     // Rows per page, captured with the buffer
-    uint16_t _pageBytesPerLine; // Bytes per row, captured with the buffer
+    uint16_t _bufferSize;    // Size of page buffer: the bytes of one page
+    HexViewLayout _layout;   // Rows and columns of a page on the primary target, set with the buffer
     uint16_t _bytesInBuffer; // Actual bytes loaded in buffer
 
     // File operations
-    bool _openFile();        // Open the file for reading
-    void _closeFile();       // Close the file
     bool _loadCurrentPage(); // Load current page into buffer
+    bool _showCurrentPage(); // Load the current page and redraw it, or show the error
     void _freePageBuffer();  // Free page buffer memory
-
-    // Display calculations
-    uint16_t _getLinesPerPage() const; // Calculate lines that fit on screen
-    uint16_t _getBytesPerLine() const; // Calculate bytes per line for optimal display
-    uint32_t _getPageSize() const;     // Calculate total bytes per page
 
     // Display methods
     void _displayBinaryContent(); // Display the hex dump
@@ -48,7 +41,7 @@ public:
     // File information
     uint32_t getCurrentOffset() const; // Get current file offset
     uint32_t getFileSize() const;      // Get total file size
-    bool isFileOpen() const;           // Check if file is open
+    bool isFileOpen() const;           // Check if the file could be opened the last time a page was read
     uint32_t getCurrentPage() const;   // Get current page number (1-based)
     uint32_t getTotalPages() const;    // Get total number of pages
 

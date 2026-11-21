@@ -47,6 +47,18 @@ uint32_t pageFirstIndex(uint32_t page, uint16_t perPage);                // Inde
 uint16_t pageItemCount(uint32_t page, uint16_t perPage, uint32_t total); // Items on a page, 0 for a page past the end
 uint32_t pageClamp(uint32_t page, uint32_t pages);                       // The page, or the last one when it lies past the end; 0 when there are no pages
 
+// How a hex dump divides a content area
+struct HexViewLayout
+{
+    uint8_t addressDigits; // Hex digits of the address column
+    uint8_t bytesPerRow;   // Bytes shown in one row
+    uint8_t rowsPerPage;   // Rows on one page
+    uint8_t margin;        // Pixels left free at the left and the top of the area
+    bool showAscii;        // Whether the character column is drawn
+};
+
+HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8_t charWidth, uint8_t charHeight, uint32_t fileSize); // Rows and columns of a hex dump of a file that fit a content area whole
+
 uint8_t rgb565Luminance(uint16_t color);     // Luminance (0-255) of an RGB565 color, in integer arithmetic
 bool rgb565IsMonoForeground(uint16_t color); // Whether a color is light enough to be a lit pixel on a 1-bit panel
 uint16_t rgb565TextColorOn(uint16_t background, bool monochrome); // Black or white, whichever reads on a background of this color

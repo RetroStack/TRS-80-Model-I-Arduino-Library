@@ -330,7 +330,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `~BinaryFileViewer()` // Destructor
 - `uint32_t getCurrentOffset() const` // Get current file offset
 - `uint32_t getFileSize() const` // Get total file size
-- `bool isFileOpen() const` // Check if file is open
+- `bool isFileOpen() const` // Check if the file could be opened the last time a page was read
 - `uint32_t getCurrentPage() const` // Get current page number (1-based)
 - `uint32_t getTotalPages() const` // Get total number of pages
 - `bool nextPage()` // Go to next page
@@ -686,6 +686,8 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `uint32_t pageFirstIndex(uint32_t page, uint16_t perPage)` // Index of the first item on a page
 - `uint16_t pageItemCount(uint32_t page, uint16_t perPage, uint32_t total)` // Items on a page, 0 for a page past the end
 - `uint32_t pageClamp(uint32_t page, uint32_t pages)` // The page, or the last one when it lies past the end; 0 when there are no pages
+- `struct HexViewLayout` // How a hex dump divides a content area: `addressDigits`, `bytesPerRow`, `rowsPerPage`, `margin`, `showAscii`
+- `HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8_t charWidth, uint8_t charHeight, uint32_t fileSize)` // Rows and columns of a hex dump of a file that fit a content area whole
 - `uint8_t rgb565Luminance(uint16_t color)` // Luminance (0-255) of an RGB565 color, integer arithmetic
 - `bool rgb565IsMonoForeground(uint16_t color)` // Whether a 1-bit panel lights the pixel for a color
 - `uint16_t rgb565TextColorOn(uint16_t background, bool monochrome)` // Black or white, whichever reads on a background
@@ -718,7 +720,7 @@ Host-compiled tests, run with `make -C extras/test`. Everything else in `src/`
 reaches AVR registers or the Arduino core and can only be compile-checked.
 
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
-- `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, list stepping, page maths, RGB565 luminance
+- `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, list stepping, page maths, hex view layout, RGB565 luminance
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, and a card pulled, swapped or put back between two operations
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
 - `stub/` - the minimum Arduino surface those two need

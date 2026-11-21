@@ -70,6 +70,7 @@ What it does not cover:
 | Caller | Call | Why |
 |---|---|---|
 | `TextFileViewer` (every page, every auto-refresh check) | `open()` | Opens one file per operation; the mount is reused |
+| `BinaryFileViewer` (every page) | `open()` | Same |
 | `Model1.dumpMemoryToSD()`, `ROM.dumpROMToSD()` | `open()` | Same |
 | `Video.captureToSD()` | `open()` | Same; also learns whether the file is already there |
 | `FileBrowser` (when the screen opens) | `remount()` | Lists folders, see above |
@@ -79,5 +80,5 @@ What it does not cover:
 ## See Also
 
 - [M1Shield](M1Shield.md) - `isSDCardInserted()` and `getSDCardSelectPin()`
-- [FileBrowser](FileBrowser.md), [TextFileViewer](TextFileViewer.md) - the screens that read the card
+- [FileBrowser](FileBrowser.md), [TextFileViewer](TextFileViewer.md), [BinaryFileViewer](BinaryFileViewer.md) - the screens that read the card
 - [SDCardLogger](SDCardLogger.md) - logging to a file on the card

@@ -6,6 +6,7 @@
 
 #include "BinaryFileViewer.h"
 #include "M1Shield.h"
+#include "SDCard.h"
 
 // Constructor
 BinaryFileViewer::BinaryFileViewer(const char *filename)
@@ -16,8 +17,7 @@ BinaryFileViewer::BinaryFileViewer(const char *filename)
     _fileOpen = false;
     _pageBuffer = nullptr;
     _bufferSize = 0;
-    _pageLines = 0;
-    _pageBytesPerLine = 0;
+    _layout = HexViewLayout();
     _bytesInBuffer = 0;
 
     // Set default title
@@ -31,76 +31,93 @@ BinaryFileViewer::BinaryFileViewer(const char *filename)
 // Destructor
 BinaryFileViewer::~BinaryFileViewer()
 {
-    _closeFile();
     _freePageBuffer();
 }
 
 // File operations
-bool BinaryFileViewer::_openFile()
-{
-    if (_fileOpen)
-    {
-        _closeFile();
-    }
-
-    _file = SD.open(_filename.c_str(), FILE_READ);
-    if (!_file)
-    {
-        return false;
-    }
-
-    _fileSize = _file.size();
-    _fileOpen = true;
-    return true;
-}
-
-void BinaryFileViewer::_closeFile()
-{
-    if (_fileOpen && _file)
-    {
-        _file.close();
-        _fileOpen = false;
-    }
-}
-
 bool BinaryFileViewer::_loadCurrentPage()
 {
-    if (!_fileOpen || !_file)
+    // Nothing of an earlier page counts as read if this one fails
+    _bytesInBuffer = 0;
+
+    // Open file for reading; the card is mounted on first use. The file is
+    // opened for every page, so a card that was pulled or swapped since the
+    // last one is noticed here and not read through a handle to what it held.
+    File file = SDCard.open(_filename.c_str(), FILE_READ);
+    if (!file)
     {
+        _fileOpen = false;
         return false;
     }
+    _fileOpen = true;
 
-    // Capture the page geometry once, from whatever target is authoritative at
-    // the time -- outside a render pass that is the primary. _drawContent()
-    // runs inside a pass and used to re-derive rows and bytes-per-row from the
-    // target being drawn, so a narrower secondary panel drew a different number
-    // of bytes than nextPage() advanced by: pages skipped bytes and the address
-    // column disagreed with the data beside it.
-    if (_bufferSize == 0)
+    // The first page since open(): lay the page out and allocate its buffer.
+    // Pages are loaded by open() and the navigation methods, never while
+    // drawing, so this is outside a render pass and the content area measured
+    // is that of the primary target. Target 0 decides the layout that every
+    // target then draws; one that is smaller shows the part that fits.
+    if (_pageBuffer == nullptr)
     {
-        _pageLines = _getLinesPerPage();
-        _pageBytesPerLine = _getBytesPerLine();
-        _bufferSize = _pageLines * _pageBytesPerLine;
+        _fileSize = file.size();
+        _layout = hexViewLayout(_getContentWidth(), _getContentHeight(), UI_CHAR_WIDTH, UI_CHAR_HEIGHT, _fileSize);
+        _bufferSize = (uint16_t)(_layout.rowsPerPage * _layout.bytesPerRow);
         _pageBuffer = (uint8_t *)malloc(_bufferSize);
         if (!_pageBuffer)
         {
-            // Reset the size too - otherwise the guard above is skipped on the
-            // next call and _file.read() is handed a null destination.
+            // Reset the size too - the navigation methods page by it
             _bufferSize = 0;
-            _pageLines = 0;
-            _pageBytesPerLine = 0;
+            file.close();
             return false;
         }
     }
 
-    // Seek to current offset
-    if (!_file.seek(_currentOffset))
+    // File::read() returns -1 when the card fails. Only a count of bytes that
+    // were read goes into _bytesInBuffer, which is all that is ever drawn.
+    int bytesRead = -1;
+    if (file.seek(_currentOffset))
+    {
+        bytesRead = file.read(_pageBuffer, _bufferSize);
+    }
+    file.close();
+
+    if (bytesRead < 0)
     {
         return false;
     }
 
-    // Read page data
-    _bytesInBuffer = _file.read(_pageBuffer, _bufferSize);
+    _bytesInBuffer = (uint16_t)bytesRead;
+    return true;
+}
+
+bool BinaryFileViewer::_showCurrentPage()
+{
+    if (!_loadCurrentPage())
+    {
+        // A notification expires; this screen would then show an empty grid
+        // with no explanation. Keep the reason on screen instead.
+        if (_fileOpen)
+        {
+            _setErrorState(F("Error loading file data"));
+        }
+        else if (SDCard.isMounted())
+        {
+            _setErrorState(F("Cannot open file"));
+        }
+        else
+        {
+            _setErrorState(F("No SD card"));
+        }
+        return false;
+    }
+
+    if (_hasErrorState())
+    {
+        _clearErrorState(); // Redraws the whole screen
+    }
+    else
+    {
+        _refreshContent(); // Header and footer do not change with the page
+    }
 
     return true;
 }
@@ -111,144 +128,59 @@ void BinaryFileViewer::_freePageBuffer()
     {
         free(_pageBuffer);
         _pageBuffer = nullptr;
-        _bufferSize = 0;
-        _pageLines = 0;
-        _pageBytesPerLine = 0;
-        _bytesInBuffer = 0;
     }
-}
-
-// Display calculations
-uint16_t BinaryFileViewer::_getLinesPerPage() const
-{
-    // Get available content height
-    uint16_t availableHeight = _getContentHeight();
-    uint16_t lineHeight = UI_CHAR_HEIGHT; // Default text size line height
-
-    // Calculate lines, with minimum of 5
-    uint16_t calculatedLines = availableHeight / lineHeight;
-
-    if (calculatedLines < 5)
-        calculatedLines = 5;
-
-    return calculatedLines;
-}
-
-uint16_t BinaryFileViewer::_getBytesPerLine() const
-{
-    // Get available content width
-    uint16_t contentWidth = _getContentWidth();
-    uint16_t charWidth = UI_CHAR_WIDTH; // Default character width
-    uint16_t maxChars = contentWidth / charWidth;
-
-    // Format: "XXXXXXXX: " (10 chars) + hex bytes (3 chars each) + " " (1 char) + ASCII (1 char each)
-    // Total per byte: 4 characters (3 hex + 1 ASCII)
-    // Fixed overhead: 11 characters (8-digit address + ": " + space between hex and ASCII)
-
-    // Calculate: maxChars = 11 + (4 * bytesPerLine)
-    // Solve for bytesPerLine: (maxChars - 11) / 4
-    uint16_t calculatedBytes = (maxChars > 11) ? (maxChars - 11) / 4 : 8;
-
-    // Ensure reasonable bounds: minimum 8, maximum 32
-    if (calculatedBytes < 8)
-        calculatedBytes = 8;
-    else if (calculatedBytes > 32)
-        calculatedBytes = 32;
-
-    // Prefer multiples of 8 for better alignment
-    calculatedBytes = (calculatedBytes / 8) * 8;
-    if (calculatedBytes == 0)
-        calculatedBytes = 8;
-
-    return calculatedBytes;
-}
-
-uint32_t BinaryFileViewer::_getPageSize() const
-{
-    // The captured unit once a page has been loaded, so paging and drawing
-    // always agree; the derived one before that, to size the first buffer.
-    if (_bufferSize != 0)
-    {
-        return _bufferSize;
-    }
-
-    return (uint32_t)_getLinesPerPage() * _getBytesPerLine();
+    _bufferSize = 0;
+    _bytesInBuffer = 0;
 }
 
 // Display methods
 void BinaryFileViewer::_drawContent()
 {
-    // Clear content area
-    clearContentArea();
-
-    if (!_fileOpen)
-    {
-        // Try to open file first
-        if (!_openFile())
-        {
-            drawTextF(10, 10, F("Error: Could not open file"), UI_COLOR_ERROR_FG, 1);
-            drawText(10, 25, _filename, UI_COLOR_ERROR_FG, 1);
-            return;
-        }
-    }
-
-    // Load current page if needed
-    if (!_loadCurrentPage())
-    {
-        drawTextF(10, 10, F("Error loading file data"), UI_COLOR_ERROR_FG, 1);
-        return;
-    }
+    // The background also wipes the page shown before, so a redraw does not
+    // need the screen cleared first.
+    M1Shield.getGFX().fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(),
+                               M1Shield.convertColor(UI_COLOR_TEXT_BG));
 
     _displayBinaryContent();
 }
 
 void BinaryFileViewer::_displayBinaryContent()
 {
-    if (!_fileOpen || !_pageBuffer)
+    // The screen is drawn once before open() has loaded a page
+    if (!_pageBuffer)
     {
-        drawTextF(10, 10, F("File not available"), UI_COLOR_TEXT_FG, 1);
         return;
     }
 
-    // Captured geometry, so every target draws the page that was actually
-    // loaded and simply clips if it is narrower.
-    uint16_t linesPerPage = (_pageLines > 0) ? _pageLines : _getLinesPerPage();
-    uint16_t bytesPerLine = (_pageBytesPerLine > 0) ? _pageBytesPerLine : _getBytesPerLine();
+    // The layout the page was loaded for, so that every target draws the
+    // bytes a page turn advances by.
+    uint16_t bytesPerLine = _layout.bytesPerRow;
     uint16_t lineHeight = UI_CHAR_HEIGHT; // Text size 1 line height
-    // drawText() adds the content origin itself; these were absolute, so the
-    // dump started a second header height down the panel.
-    uint16_t startX = 5;
-    uint16_t startY = 5;
+    // drawText() adds the content origin itself
+    uint16_t startX = _layout.margin;
+    uint16_t startY = _layout.margin;
 
     // Display hex dump
-    for (uint16_t line = 0; line < linesPerPage; line++)
+    for (uint16_t line = 0; line < _layout.rowsPerPage; line++)
     {
         uint32_t lineOffset = _currentOffset + (line * bytesPerLine);
         uint16_t lineStartInBuffer = line * bytesPerLine;
         uint16_t currentY = startY + (line * lineHeight);
 
-        // Stop if we've reached end of buffer or content area
-        if (lineStartInBuffer >= _bytesInBuffer || currentY >= (_getContentHeight() - lineHeight))
+        // Stop at the end of the data. Every row of the page fits the primary
+        // target; a target that is lower stops at the last row it shows whole.
+        if (lineStartInBuffer >= _bytesInBuffer || currentY + lineHeight > _getContentHeight())
             break;
 
         uint16_t currentX = startX;
 
-        // Build and display address part (8-digit hex address)
+        // Build and display address part, padded with zeros to its column
         String addressPart = "";
-        if (lineOffset < 0x10000000)
-            addressPart += "0";
-        if (lineOffset < 0x01000000)
-            addressPart += "0";
-        if (lineOffset < 0x00100000)
-            addressPart += "0";
-        if (lineOffset < 0x00010000)
-            addressPart += "0";
-        if (lineOffset < 0x00001000)
-            addressPart += "0";
-        if (lineOffset < 0x00000100)
-            addressPart += "0";
-        if (lineOffset < 0x00000010)
-            addressPart += "0";
+        for (uint8_t digit = _layout.addressDigits; digit > 1; digit--)
+        {
+            if (lineOffset < ((uint32_t)1 << (4 * (digit - 1))))
+                addressPart += "0";
+        }
         addressPart += String(lineOffset, HEX);
         addressPart += ": ";
 
@@ -279,35 +211,39 @@ void BinaryFileViewer::_displayBinaryContent()
         drawText(currentX, currentY, hexPart, UI_COLOR_HEX_BYTES_FG, 1);
         currentX += hexPart.length() * UI_CHAR_WIDTH;
 
-        // Build and display ASCII representation
-        String asciiPart = " ";
-        for (uint16_t byte = 0; byte < bytesPerLine; byte++)
+        // The character column, where the layout has room for it
+        if (_layout.showAscii)
         {
-            uint16_t bufferIndex = lineStartInBuffer + byte;
-            if (bufferIndex < _bytesInBuffer)
+            // Build and display ASCII representation
+            String asciiPart = " ";
+            for (uint16_t byte = 0; byte < bytesPerLine; byte++)
             {
-                uint8_t value = _pageBuffer[bufferIndex];
-                // Standard hex editor convention:
-                // 0x00-0x1F: Control characters -> "."
-                // 0x20-0x7F: Printable ASCII -> actual character
-                // 0x80-0xFF: Extended/graphics characters -> "."
-                if (value >= 0x20 && value <= 0x7F)
+                uint16_t bufferIndex = lineStartInBuffer + byte;
+                if (bufferIndex < _bytesInBuffer)
                 {
-                    asciiPart += (char)value;
+                    uint8_t value = _pageBuffer[bufferIndex];
+                    // Standard hex editor convention:
+                    // 0x00-0x1F: Control characters -> "."
+                    // 0x20-0x7F: Printable ASCII -> actual character
+                    // 0x80-0xFF: Extended/graphics characters -> "."
+                    if (value >= 0x20 && value <= 0x7F)
+                    {
+                        asciiPart += (char)value;
+                    }
+                    else
+                    {
+                        asciiPart += ".";
+                    }
                 }
                 else
                 {
-                    asciiPart += ".";
+                    asciiPart += " ";
                 }
             }
-            else
-            {
-                asciiPart += " ";
-            }
-        }
 
-        // Draw ASCII in white
-        drawText(currentX, currentY, asciiPart, UI_COLOR_TEXT_FG, 1);
+            // Draw ASCII in white
+            drawText(currentX, currentY, asciiPart, UI_COLOR_TEXT_FG, 1);
+        }
     }
 }
 
@@ -329,50 +265,39 @@ bool BinaryFileViewer::isFileOpen() const
 
 uint32_t BinaryFileViewer::getCurrentPage() const
 {
-    uint32_t pageSize = _getPageSize();
-    return pageSize > 0 ? (_currentOffset / pageSize) + 1 : 1;
+    return pageOfIndex(_currentOffset, _bufferSize) + 1;
 }
 
 uint32_t BinaryFileViewer::getTotalPages() const
 {
-    uint32_t pageSize = _getPageSize();
-    return pageSize > 0 ? ((_fileSize + pageSize - 1) / pageSize) : 1;
+    return pageCount(_fileSize, _bufferSize);
 }
 
 // Navigation methods
 bool BinaryFileViewer::nextPage()
 {
-    uint32_t pageSize = _getPageSize();
+    uint32_t pageSize = _bufferSize;
     if (_currentOffset + pageSize < _fileSize)
     {
         _currentOffset += pageSize;
-        refresh();
-        return true;
+        return _showCurrentPage();
     }
     return false;
 }
 
 bool BinaryFileViewer::previousPage()
 {
-    uint32_t pageSize = _getPageSize();
-    if (_currentOffset >= pageSize)
-    {
-        _currentOffset -= pageSize;
-        refresh();
-        return true;
-    }
-    else if (_currentOffset > 0)
-    {
-        _currentOffset = 0;
-        refresh();
-        return true;
-    }
-    return false;
+    if (_currentOffset == 0)
+        return false;
+
+    uint32_t pageSize = _bufferSize;
+    _currentOffset = (_currentOffset >= pageSize) ? (_currentOffset - pageSize) : 0;
+    return _showCurrentPage();
 }
 
 bool BinaryFileViewer::goToPage(uint32_t page)
 {
-    uint32_t pageSize = _getPageSize();
+    uint32_t pageSize = _bufferSize;
     uint32_t totalPages = getTotalPages();
 
     if (page >= totalPages)
@@ -382,8 +307,7 @@ bool BinaryFileViewer::goToPage(uint32_t page)
     if (_currentOffset >= _fileSize)
         _currentOffset = _fileSize - 1;
 
-    refresh();
-    return true;
+    return _showCurrentPage();
 }
 
 bool BinaryFileViewer::goToOffset(uint32_t offset)
@@ -392,8 +316,7 @@ bool BinaryFileViewer::goToOffset(uint32_t offset)
         return false;
 
     _currentOffset = offset;
-    refresh();
-    return true;
+    return _showCurrentPage();
 }
 
 bool BinaryFileViewer::goToLastPage()
@@ -415,17 +338,9 @@ bool BinaryFileViewer::open()
         return false;
     }
 
-    if (_openFile())
-    {
-        _clearErrorState();
-        refresh();
-    }
-    else
-    {
-        // A notification expires; this screen would then show an empty grid
-        // with no explanation. Keep the reason on screen instead.
-        _setErrorState(F("Cannot open file"));
-    }
+    // The page is laid out again for the file and the panel as they are now
+    _freePageBuffer();
+    _showCurrentPage();
 
     return true;
 }
@@ -466,7 +381,7 @@ Screen *BinaryFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t
         if (_currentOffset > 0)
         {
             _currentOffset = 0;
-            refresh();
+            _showCurrentPage();
         }
         return nullptr;
     }

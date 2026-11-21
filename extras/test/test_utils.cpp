@@ -21,6 +21,7 @@
 #include "check.h"
 #include <cstdio>
 #include <cstring>
+#include <vector>
 
 // Walk a range exactly as the chunked loops in Model1 do, and report how many
 // bytes were covered. Returns false if the walk did not terminate promptly,
@@ -683,6 +684,309 @@ static void testRgb565Luminance()
     CHECK(largest <= 1, "luminance is within 1 of the 64-bit double formula");
 }
 
+// The character cell the hex view is drawn in
+static const uint8_t HEX_CELL_WIDTH = 6;
+static const uint8_t HEX_CELL_HEIGHT = 8;
+
+// The content area ContentScreen leaves on a panel: the panel less its header,
+// footer, progress bar and the padding between them
+struct HexArea
+{
+    const char *panel;
+    uint16_t width;
+    uint16_t height;
+};
+
+static const HexArea HEX_AREAS[] = {
+    {"128x64", 126, 52},
+    {"128x160", 126, 148},
+    {"160x128", 158, 116},
+    {"240x240", 238, 170},
+    {"240x320", 238, 250},
+    {"320x170", 318, 100},
+    {"320x240", 318, 170},
+    {"320x480", 318, 410},
+    {"480x320", 478, 250},
+};
+
+// Characters in a row as the viewer draws it: the address, ": ", "hh " for
+// each byte and, with the character column, a space and a character per byte
+static uint16_t hexRowColumns(const HexViewLayout &layout)
+{
+    uint16_t columns = (uint16_t)(layout.addressDigits + 2u + 3u * layout.bytesPerRow);
+    return layout.showAscii ? (uint16_t)(columns + 1u + layout.bytesPerRow) : columns;
+}
+
+// Pixels from the left edge of the area to the end of a row
+static uint32_t hexRowWidth(const HexViewLayout &layout)
+{
+    return layout.margin + (uint32_t)hexRowColumns(layout) * HEX_CELL_WIDTH;
+}
+
+// Rows of a page that a panel shows whole, when the first starts at the margin
+// and each takes one cell height. A row that hangs over the bottom edge is not
+// shown.
+static uint16_t hexRowsShown(const HexViewLayout &layout, uint16_t height)
+{
+    uint16_t rows = 0;
+    while (rows < layout.rowsPerPage && layout.margin + (uint32_t)(rows + 1u) * HEX_CELL_HEIGHT <= height)
+    {
+        rows++;
+    }
+    return rows;
+}
+
+// Whether both hex digits of byte `index` of a row lie inside the area
+static bool hexByteShown(const HexViewLayout &layout, uint16_t width, uint8_t index)
+{
+    return layout.margin + (uint32_t)(layout.addressDigits + 2u + 3u * index + 2u) * HEX_CELL_WIDTH <= width;
+}
+
+// Page through a file as the viewer does, a page being rowsPerPage rows of
+// bytesPerRow bytes, and count how often each byte is on the panel. Returns
+// how many bytes are not shown exactly once; `pages` receives the page count.
+static uint32_t hexBytesNotShownOnce(const HexViewLayout &layout, const HexArea &area, uint32_t fileSize, uint32_t &pages)
+{
+    std::vector<uint8_t> shown(fileSize, 0);
+    uint16_t pageBytes = (uint16_t)(layout.rowsPerPage * layout.bytesPerRow);
+    uint16_t rows = hexRowsShown(layout, area.height);
+
+    pages = pageCount(fileSize, pageBytes);
+    for (uint32_t page = 0; page < pages; page++)
+    {
+        uint32_t first = pageFirstIndex(page, pageBytes);
+        for (uint16_t row = 0; row < rows; row++)
+        {
+            for (uint8_t index = 0; index < layout.bytesPerRow; index++)
+            {
+                uint32_t offset = first + (uint32_t)row * layout.bytesPerRow + index;
+                if (offset < fileSize && hexByteShown(layout, area.width, index))
+                {
+                    shown[offset]++;
+                }
+            }
+        }
+    }
+
+    uint32_t wrong = 0;
+    for (uint32_t offset = 0; offset < fileSize; offset++)
+    {
+        if (shown[offset] != 1)
+        {
+            wrong++;
+        }
+    }
+    return wrong;
+}
+
+// A CHECK message that names the panel. One buffer: CHECK prints it at once.
+static const char *onPanel(const char *panel, const char *what)
+{
+    static char message[96];
+    snprintf(message, sizeof(message), "%s: %s", panel, what);
+    return message;
+}
+
+static bool sameLayout(const HexViewLayout &layout, uint8_t addressDigits, uint8_t bytesPerRow, uint8_t rowsPerPage,
+                       uint8_t margin, bool showAscii)
+{
+    return layout.addressDigits == addressDigits && layout.bytesPerRow == bytesPerRow &&
+           layout.rowsPerPage == rowsPerPage && layout.margin == margin && layout.showAscii == showAscii;
+}
+
+static void testHexViewLayout()
+{
+    printf("hexViewLayout\n");
+
+    const uint32_t ROM_SIZE = 12288; // A Level II ROM image
+
+    // What a page turn advances by has to be what a page shows. The viewer
+    // counted contentHeight / 8 rows for the first and drew from y = 5 until
+    // contentHeight - 8 for the second: one row fewer, on every panel.
+    for (const HexArea &area : HEX_AREAS)
+    {
+        HexViewLayout layout = hexViewLayout(area.width, area.height, HEX_CELL_WIDTH, HEX_CELL_HEIGHT, ROM_SIZE);
+        uint16_t pageBytes = (uint16_t)(layout.rowsPerPage * layout.bytesPerRow);
+
+        printf("       %s: %u-digit address, %u bytes x %u rows%s, margin %u; a row is %lu of %u pixels\n", area.panel,
+               layout.addressDigits, layout.bytesPerRow, layout.rowsPerPage, layout.showAscii ? " and characters" : "",
+               layout.margin, (unsigned long)hexRowWidth(layout), area.width);
+
+        CHECK(hexRowsShown(layout, area.height) == layout.rowsPerPage,
+              onPanel(area.panel, "every row a page turn advances by is drawn"));
+        CHECK(layout.margin + (uint32_t)(layout.rowsPerPage + 1u) * HEX_CELL_HEIGHT > area.height,
+              onPanel(area.panel, "no room is left for another row"));
+        CHECK(hexRowWidth(layout) <= area.width, onPanel(area.panel, "a row ends inside the area"));
+
+        // Sizes around one page, where a row too many or too few shows
+        const uint32_t sizes[] = {0, 1, (uint32_t)(pageBytes - 1u), pageBytes, (uint32_t)(pageBytes + 1u),
+                                  (uint32_t)(2u * pageBytes), (uint32_t)(5u * pageBytes + layout.bytesPerRow + 1u),
+                                  168, ROM_SIZE};
+        const uint32_t pagesExpected[] = {0, 1, 1, 1, 2, 2, 6, pageCount(168, pageBytes), pageCount(ROM_SIZE, pageBytes)};
+        bool everyByteOnce = true;
+        bool pagesAsExpected = true;
+        for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); i++)
+        {
+            uint32_t pages = 0;
+            uint32_t wrong = hexBytesNotShownOnce(layout, area, sizes[i], pages);
+            if (wrong != 0)
+            {
+                printf("       %s: %lu of %lu bytes are not shown exactly once\n", area.panel, (unsigned long)wrong,
+                       (unsigned long)sizes[i]);
+                everyByteOnce = false;
+            }
+            if (pages != pagesExpected[i])
+            {
+                printf("       %s: %lu bytes take %lu pages, not %lu\n", area.panel, (unsigned long)sizes[i],
+                       (unsigned long)pages, (unsigned long)pagesExpected[i]);
+                pagesAsExpected = false;
+            }
+        }
+        CHECK(everyByteOnce, onPanel(area.panel, "every byte of a file is shown on exactly one page"));
+        CHECK(pagesAsExpected, onPanel(area.panel, "a file takes the pages its size needs"));
+    }
+
+    // The layout each panel gets for a file of up to 64 KB. From 320 pixels
+    // up it is the full-size row: 8-digit address, bytes in eights, characters.
+    const HexArea &oled = HEX_AREAS[0];
+    const HexArea &tft160 = HEX_AREAS[2];
+    const HexArea &tft240 = HEX_AREAS[3];
+    const HexArea &tft320 = HEX_AREAS[6];
+    const HexArea &tft480 = HEX_AREAS[8];
+    CHECK(sameLayout(hexViewLayout(126, 52, 6, 8, ROM_SIZE), 4, 4, 6, 2, false),
+          "128x64: 4-digit address, 4 bytes, 6 rows, no characters");
+    CHECK(sameLayout(hexViewLayout(126, 148, 6, 8, ROM_SIZE), 4, 4, 18, 2, false),
+          "128x160: 4-digit address, 4 bytes, 18 rows, no characters");
+    CHECK(sameLayout(hexViewLayout(158, 116, 6, 8, ROM_SIZE), 4, 4, 14, 2, true),
+          "160x128: 4-digit address, 4 bytes, 14 rows, characters");
+    CHECK(sameLayout(hexViewLayout(238, 170, 6, 8, ROM_SIZE), 4, 8, 21, 2, true),
+          "240x240: 4-digit address, 8 bytes, 21 rows, characters");
+    CHECK(sameLayout(hexViewLayout(238, 250, 6, 8, ROM_SIZE), 4, 8, 31, 2, true),
+          "240x320: 4-digit address, 8 bytes, 31 rows, characters");
+    CHECK(sameLayout(hexViewLayout(318, 100, 6, 8, ROM_SIZE), 8, 8, 11, 5, true),
+          "320x170: 8-digit address, 8 bytes, 11 rows, characters");
+    CHECK(sameLayout(hexViewLayout(318, 170, 6, 8, ROM_SIZE), 8, 8, 20, 5, true),
+          "320x240: 8-digit address, 8 bytes, 20 rows, characters");
+    CHECK(sameLayout(hexViewLayout(318, 410, 6, 8, ROM_SIZE), 8, 8, 50, 5, true),
+          "320x480: 8-digit address, 8 bytes, 50 rows, characters");
+    CHECK(sameLayout(hexViewLayout(478, 250, 6, 8, ROM_SIZE), 8, 16, 30, 5, true),
+          "480x320: 8-digit address, 16 bytes, 30 rows, characters");
+
+    // Where the full-size row does not fit, the address is as wide as the
+    // file needs: its last byte is at fileSize - 1.
+    CHECK(hexViewLayout(oled.width, oled.height, 6, 8, 0).addressDigits == 4, "an empty file gets 4 address digits");
+    CHECK(hexViewLayout(oled.width, oled.height, 6, 8, 0x10000ul).addressDigits == 4, "64 KB still fit 4 digits");
+    CHECK(hexViewLayout(oled.width, oled.height, 6, 8, 0x10001ul).addressDigits == 6, "one byte more needs 6");
+    CHECK(hexViewLayout(oled.width, oled.height, 6, 8, 0x1000000ul).addressDigits == 6, "16 MB still fit 6 digits");
+    CHECK(hexViewLayout(oled.width, oled.height, 6, 8, 0x1000001ul).addressDigits == 8, "one byte more needs 8");
+    CHECK(hexViewLayout(oled.width, oled.height, 6, 8, 0xFFFFFFFFul).addressDigits == 8, "the largest file needs 8");
+    CHECK(hexViewLayout(tft320.width, tft320.height, 6, 8, 16).addressDigits == 8,
+          "the full-size row keeps 8 digits for a small file");
+
+    // A longer address takes its columns from the characters first, then from the bytes
+    CHECK(sameLayout(hexViewLayout(tft240.width, tft240.height, 6, 8, 0x10001ul), 6, 8, 21, 2, false),
+          "240 pixels, over 64 KB: 6-digit address, 8 bytes, no characters");
+    CHECK(sameLayout(hexViewLayout(tft240.width, tft240.height, 6, 8, 0x1000001ul), 8, 8, 21, 2, false),
+          "240 pixels, over 16 MB: 8-digit address, 8 bytes, no characters");
+    CHECK(sameLayout(hexViewLayout(tft160.width, tft160.height, 6, 8, 0x10001ul), 6, 4, 14, 2, true),
+          "160 pixels, over 64 KB: 6-digit address, 4 bytes, characters");
+    CHECK(sameLayout(hexViewLayout(oled.width, oled.height, 6, 8, 0x10001ul), 6, 4, 6, 2, false),
+          "128 pixels, over 64 KB: 6-digit address, 4 bytes, no characters");
+    CHECK(sameLayout(hexViewLayout(oled.width, oled.height, 6, 8, 0x1000001ul), 8, 2, 6, 2, true),
+          "128 pixels, over 16 MB: 8-digit address, 2 bytes, characters");
+    CHECK(sameLayout(hexViewLayout(tft480.width, tft480.height, 6, 8, 0xFFFFFFFFul), 8, 16, 30, 5, true),
+          "480 pixels: the same row for the largest file");
+
+    // Every area up to 700 x 300 pixels, for a file on each side of the
+    // address widths
+    const uint32_t fileSizes[] = {0, 1, 0x10000ul, 0x10001ul, 0x1000000ul, 0x1000001ul, 0xFFFFFFFFul};
+    bool rowsFit = true;
+    bool rowFits = true;
+    bool addressFits = true;
+    bool bytesAligned = true;
+    bool fullSizeWhereItFits = true;
+    bool nothingWasted = true;
+    for (uint16_t width = 0; width <= 700; width++)
+    {
+        for (uint16_t height = 0; height <= 300; height++)
+        {
+            for (uint32_t fileSize : fileSizes)
+            {
+                HexViewLayout layout = hexViewLayout(width, height, HEX_CELL_WIDTH, HEX_CELL_HEIGHT, fileSize);
+                uint8_t bytes = layout.bytesPerRow;
+
+                // Whole rows only, and as many as fit; one row on an area too low for any
+                uint32_t bottom = layout.margin + (uint32_t)layout.rowsPerPage * HEX_CELL_HEIGHT;
+                bool roomForOne = (uint32_t)layout.margin + HEX_CELL_HEIGHT <= height;
+                if (roomForOne ? (bottom > height || bottom + HEX_CELL_HEIGHT <= height) : (layout.rowsPerPage != 1))
+                {
+                    rowsFit = false;
+                }
+
+                // One byte with its address is the narrowest row there is
+                bool roomForOneByte = layout.margin + (uint32_t)(layout.addressDigits + 5u) * HEX_CELL_WIDTH <= width;
+                if (roomForOneByte ? (hexRowWidth(layout) > width) : (bytes != 1 || layout.showAscii))
+                {
+                    rowFits = false;
+                }
+
+                if (layout.addressDigits < 8 && fileSize > 0 && ((fileSize - 1) >> (4 * layout.addressDigits)) != 0)
+                {
+                    addressFits = false;
+                }
+
+                if (bytes != 1 && bytes != 2 && bytes != 4 && bytes != 8 && bytes != 16 && bytes != 24 && bytes != 32)
+                {
+                    bytesAligned = false;
+                }
+
+                // The full-size row needs 43 characters for 8 bytes after a
+                // margin of 5 pixels. Where that fits, the layout is the one
+                // the viewer always had: bytes in eights, 32 at most.
+                if (width >= 5u + 43u * HEX_CELL_WIDTH)
+                {
+                    uint16_t eights = (uint16_t)((((width - 5u) / HEX_CELL_WIDTH - 11u) / 4u) / 8u);
+                    uint8_t expected = (eights > 4) ? 32 : (uint8_t)(eights * 8u);
+                    if (layout.addressDigits != 8 || !layout.showAscii || layout.margin != 5 || bytes != expected)
+                    {
+                        fullSizeWhereItFits = false;
+                    }
+                }
+                else
+                {
+                    // Narrower: twice the bytes would not fit, even without
+                    // the characters, and the characters are left out only
+                    // where they do not fit beside the bytes
+                    HexViewLayout wider = layout;
+                    wider.bytesPerRow = (uint8_t)(bytes * 2u);
+                    wider.showAscii = false;
+                    HexViewLayout withAscii = layout;
+                    withAscii.showAscii = true;
+                    if ((bytes < 8 && hexRowWidth(wider) <= width) || bytes > 8 ||
+                        (!layout.showAscii && hexRowWidth(withAscii) <= width))
+                    {
+                        nothingWasted = false;
+                    }
+                }
+            }
+        }
+    }
+    CHECK(rowsFit, "every area: the rows of a page fit, and no further row would");
+    CHECK(rowFits, "every area: a row ends inside it, down to one byte per row");
+    CHECK(addressFits, "every area: the address column holds the last address of the file");
+    CHECK(bytesAligned, "every area: 1, 2, 4 or 8 bytes per row, or a multiple of 8 up to 32");
+    CHECK(fullSizeWhereItFits, "every area of 263 pixels or wider: 8-digit address, characters, bytes in eights");
+    CHECK(nothingWasted, "every narrower area: as many bytes as fit, and the characters where they fit too");
+
+    // Nothing to lay out still gives a page of one byte, so paging terminates
+    HexViewLayout none = hexViewLayout(0, 0, HEX_CELL_WIDTH, HEX_CELL_HEIGHT, 100);
+    CHECK(none.rowsPerPage == 1 && none.bytesPerRow == 1, "an area of no size: one row of one byte");
+    HexViewLayout noCell = hexViewLayout(318, 170, 0, 0, 100);
+    CHECK(noCell.rowsPerPage >= 1 && noCell.bytesPerRow >= 1, "a character cell of no size does not divide by zero");
+    HexViewLayout tall = hexViewLayout(318, 65535, HEX_CELL_WIDTH, 1, 100);
+    CHECK(tall.rowsPerPage == 255, "rows stop at 255, so a page of 32-byte rows fits 16 bits");
+}
+
 int main()
 {
     testChunkLength();
@@ -692,6 +996,7 @@ int main()
     testCenteredOffset();
     testStepIndex();
     testPageMaths();
+    testHexViewLayout();
     testRgb565Luminance();
 
     return checkSummary();

@@ -26,7 +26,7 @@ Advanced features including:
 
 ### Display Format
 
-- **Address Column**: 8-digit hex file offset (yellow)
+- **Address Column**: Hex file offset (yellow), 8 digits on panels 320 pixels wide or wider, as many as the file size needs on narrower ones
 - **Hex Bytes**: Hexadecimal byte values (cyan)
 - **ASCII Column**: Printable characters and dots (white)
 

@@ -317,6 +317,62 @@ uint32_t pageClamp(uint32_t page, uint32_t pages)
   return (pages == 0) ? 0 : pages - 1;
 }
 
+// Characters in one row of a hex dump: the address and ": ", then "hh " for
+// each byte and, with the character column, a space and a character per byte
+static uint16_t hexViewColumns(uint8_t addressDigits, uint8_t bytesPerRow, bool showAscii)
+{
+  uint16_t columns = (uint16_t)(addressDigits + 2u + 3u * bytesPerRow);
+  return showAscii ? (uint16_t)(columns + 1u + bytesPerRow) : columns;
+}
+
+// How a hex dump of a file of `fileSize` bytes divides a content area, drawn
+// in characters of the given cell. Paging and drawing both go by the result,
+// so a page turn advances by exactly the bytes a page shows.
+//
+// Where it fits, a row is full size: 5 pixels of margin, an 8-digit address,
+// the character column, and 8, 16, 24 or 32 bytes. On a narrower area the
+// margin is 2 pixels, the address has the 4, 6 or 8 digits the file needs,
+// and a row holds the 8, 4, 2 or 1 bytes that fit, with the character column
+// if that fits beside them. A page holds the rows that fit below the margin
+// whole. An area too small for one row of one byte still gets that, so that
+// a page is never empty.
+HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8_t charWidth, uint8_t charHeight, uint32_t fileSize)
+{
+  HexViewLayout layout;
+
+  layout.margin = 5;
+  layout.addressDigits = 8;
+  layout.showAscii = true;
+
+  // 11 characters beside the bytes, 4 for each byte
+  uint16_t columns = (charWidth > 0) ? (uint16_t)(saturatingSubtract(contentWidth, layout.margin) / charWidth) : 0;
+  uint16_t bytes = (uint16_t)(saturatingSubtract(columns, 11) / 4u);
+
+  if (bytes >= 8)
+  {
+    layout.bytesPerRow = (uint8_t)((bytes >= 32) ? 32u : (bytes - bytes % 8u));
+  }
+  else
+  {
+    layout.margin = 2;
+    layout.addressDigits = (uint8_t)((fileSize > 0x1000000ul) ? 8 : ((fileSize > 0x10000ul) ? 6 : 4));
+    columns = (charWidth > 0) ? (uint16_t)(saturatingSubtract(contentWidth, layout.margin) / charWidth) : 0;
+
+    layout.bytesPerRow = 8;
+    while (layout.bytesPerRow > 1 && hexViewColumns(layout.addressDigits, layout.bytesPerRow, false) > columns)
+    {
+      layout.bytesPerRow = (uint8_t)(layout.bytesPerRow / 2u);
+    }
+    layout.showAscii = hexViewColumns(layout.addressDigits, layout.bytesPerRow, true) <= columns;
+  }
+
+  // At most 255 rows, so that a page of the widest rows is counted in 16 bits
+  uint16_t rows = (charHeight > 0) ? (uint16_t)(saturatingSubtract(contentHeight, layout.margin) / charHeight) : 0;
+  layout.rowsPerPage = (uint8_t)((rows == 0) ? 1 : ((rows > 255) ? 255 : rows));
+
+  return layout;
+}
+
 // Luminance of an RGB565 color on a 0-255 scale. Each channel is widened to
 // 8 bits and weighted with the ITU-R BT.709 factors (0.2126, 0.7152, 0.0722),
 // held as ten-thousandths so that no floating point is needed.
