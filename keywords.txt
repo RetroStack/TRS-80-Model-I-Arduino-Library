@@ -630,6 +630,7 @@ PAGE_FULL_TURN	LITERAL1
 areaTextPosition	KEYWORD2
 isListedEntryName	KEYWORD2
 fitPathTail	KEYWORD2
+copyStringAt	KEYWORD2
 copyOverlapsAhead	KEYWORD2
 textPartLength	KEYWORD2
 clampIndex	KEYWORD2

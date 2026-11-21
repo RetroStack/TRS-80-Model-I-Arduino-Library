@@ -317,76 +317,22 @@ void MenuScreen::_drawContent()
 // Set the menu items from an array of FlashStringHelper objects
 void MenuScreen::setMenuItemsF(const __FlashStringHelper **menuItems, uint8_t menuItemCount)
 {
-    if (menuItems == nullptr || menuItemCount == 0)
-    {
-        clearMenuItems();
-        return;
-    }
-
-    // Create temporary array of const char* pointers
-    const char **tempItems = (const char **)malloc(menuItemCount * sizeof(const char *));
-    if (tempItems == nullptr)
-    {
-        if (getLogger())
-        {
-            const char *currentTitle = getTitle();
-            getLogger()->errF(F("MenuScreen[%s]: Failed to allocate memory for flash menu items array"),
-                              currentTitle ? currentTitle : "Unknown");
-        }
-        clearMenuItems();
-        return; // Allocation failed
-    }
-
-    // Initialize all pointers to nullptr
-    for (uint8_t i = 0; i < menuItemCount; i++)
-    {
-        tempItems[i] = nullptr;
-    }
-
-    // Convert FlashString items to temporary strings
-    for (uint8_t i = 0; i < menuItemCount; i++)
-    {
-        const __FlashStringHelper *menuItem = menuItems[i];
-        if (menuItem != nullptr)
-        {
-            // An empty string is copied as well: it is an item with an empty
-            // label, as it is for the other two forms
-            size_t len = strlen_P((const char *)menuItem);
-            char *buffer = (char *)malloc(len + 1);
-            if (buffer != nullptr)
-            {
-                strcpy_P(buffer, (const char *)menuItem);
-                buffer[len] = '\0'; // Ensure null termination
-                tempItems[i] = buffer;
-            }
-            else if (getLogger())
-            {
-                const char *currentTitle = getTitle();
-                getLogger()->errF(F("MenuScreen[%s]: Failed to allocate memory for flash menu item %d"),
-                                  currentTitle ? currentTitle : "Unknown", i);
-            }
-        }
-    }
-
-    // Call setMenuItems to handle the rest (it will make its own copies)
-    setMenuItems(tempItems, menuItemCount);
-
-    // Clean up temporary allocations
-    for (uint8_t i = 0; i < menuItemCount; i++)
-    {
-        if (tempItems[i] != nullptr)
-        {
-            free((void *)tempItems[i]);
-        }
-    }
-    free(tempItems);
+    _storeMenuItems(menuItems, menuItemCount, true);
 }
 
 // Set the menu items to be displayed and navigated
 void MenuScreen::setMenuItems(const char **menuItems, uint8_t menuItemCount)
 {
-    // Free any existing menu items first. The menu is drawn once, when the
-    // new items are in place.
+    _storeMenuItems(menuItems, menuItemCount, false);
+}
+
+// Replace the menu items with copies of the strings of an array, which holds
+// const char *, or const __FlashStringHelper * when inFlash is set
+void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, bool inFlash)
+{
+    // Free any existing menu items first, so that the two lists are never in
+    // memory together. The menu is drawn once, when the new items are in
+    // place.
     _freeMenuItems();
 
     if (menuItems == nullptr || menuItemCount == 0)
@@ -409,39 +355,25 @@ void MenuScreen::setMenuItems(const char **menuItems, uint8_t menuItemCount)
         return; // Allocation failed
     }
 
-    // Initialize all pointers to nullptr first
+    // Allocate and copy each menu item string, a flash string straight from
+    // flash into the block that keeps it. An entry that is null, or whose
+    // copy cannot be allocated, leaves its slot without text: an empty row
+    // that cannot be selected. An empty string is copied: it is an item with
+    // an empty label.
     for (uint8_t i = 0; i < menuItemCount; i++)
     {
-        _menuItems[i] = nullptr;
+        if (!copyStringAt(menuItems, i, inFlash, true, _menuItems[i]) && getLogger())
+        {
+            const char *currentTitle = getTitle();
+            getLogger()->errF(F("MenuScreen[%s]: Failed to allocate memory for menu item %d"),
+                              currentTitle ? currentTitle : "Unknown", i);
+        }
     }
 
     // Every item keeps the index it was given, because subclasses tell the
     // items apart by index. The count is therefore the number given, which
     // also has clearMenuItems() reach every copy.
     _menuItemCount = menuItemCount;
-
-    // Allocate and copy each menu item string. An entry that is null, or whose
-    // copy cannot be allocated, leaves its slot without text: an empty row
-    // that cannot be selected.
-    for (uint8_t i = 0; i < menuItemCount; i++)
-    {
-        if (menuItems[i] != nullptr)
-        {
-            size_t len = strlen(menuItems[i]);
-            char *itemCopy = (char *)malloc(len + 1);
-            if (itemCopy != nullptr)
-            {
-                strcpy(itemCopy, menuItems[i]);
-                _menuItems[i] = itemCopy;
-            }
-            else if (getLogger())
-            {
-                const char *currentTitle = getTitle();
-                getLogger()->errF(F("MenuScreen[%s]: Failed to allocate memory for menu item %d"),
-                                  currentTitle ? currentTitle : "Unknown", i);
-            }
-        }
-    }
 
     // Set selection to first enabled item; it stays at 0 when there is none
     _findEnabledItem(_selectedMenuItemIndex, true, _menuItemCount);

@@ -1256,3 +1256,45 @@ void fitPathTail(const char *path, char *buffer, size_t size)
   memcpy(buffer, "...", dots);
   strcpy(buffer + dots, tail);
 }
+
+// A copy of one of the strings of an array, for an owner that keeps it. The
+// string is read where it lies, in RAM or in flash, straight into a block of
+// its own size from malloc(), so a flash string needs no copy in RAM to be
+// handed over. The owner frees the block. An entry without text takes no
+// block and gives a null copy: a null entry, and an empty string unless
+// keepEmpty is set. The result is false, with a null copy, only when there is
+// text to copy and no memory for it.
+bool copyStringAt(const void *strings, uint8_t index, bool inFlash, bool keepEmpty, char *&copy)
+{
+  const char *text = inFlash ? (const char *)((const __FlashStringHelper *const *)strings)[index]
+                             : ((const char *const *)strings)[index];
+  copy = nullptr;
+
+  if (text == nullptr)
+  {
+    return true;
+  }
+
+  size_t length = inFlash ? strlen_P(text) : strlen(text);
+  if (length == 0 && !keepEmpty)
+  {
+    return true;
+  }
+
+  copy = (char *)malloc(length + 1);
+  if (copy == nullptr)
+  {
+    return false;
+  }
+
+  if (inFlash)
+  {
+    strcpy_P(copy, text);
+  }
+  else
+  {
+    strcpy(copy, text);
+  }
+
+  return true;
+}

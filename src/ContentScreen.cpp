@@ -705,65 +705,18 @@ void ContentScreen::setButtonItems(String *buttonItems, uint8_t buttonItemCount)
 // Sets the button items (FlashString version)
 void ContentScreen::setButtonItemsF(const __FlashStringHelper **buttonItems, uint8_t buttonItemCount)
 {
-    if (buttonItems == nullptr || buttonItemCount <= 0)
-    {
-        clearButtonItems();
-        return;
-    }
-
-    // Allocate array of string pointers
-    char **stringArray = (char **)malloc(buttonItemCount * sizeof(char *));
-    if (stringArray == nullptr)
-    {
-        if (getLogger())
-        {
-            const char *title = getTitle();
-            getLogger()->errF(F("ContentScreen[%s]: Failed to allocate memory for button items array"),
-                              title ? title : "Unknown");
-        }
-        clearButtonItems();
-        return;
-    }
-
-    // Initialize all pointers to nullptr for safe cleanup
-    for (uint8_t i = 0; i < buttonItemCount; i++)
-    {
-        stringArray[i] = nullptr;
-    }
-
-    // Convert each FlashString to regular string
-    for (uint8_t i = 0; i < buttonItemCount; i++)
-    {
-        if (buttonItems[i] != nullptr)
-        {
-            size_t len = strlen_P((const char *)buttonItems[i]);
-            stringArray[i] = (char *)malloc(len + 1);
-            if (stringArray[i] != nullptr)
-            {
-                strcpy_P(stringArray[i], (const char *)buttonItems[i]);
-            }
-            else if (getLogger())
-            {
-                const char *title = getTitle();
-                getLogger()->errF(F("ContentScreen[%s]: Failed to allocate memory for button item %d"),
-                                  title ? title : "Unknown", i);
-            }
-        }
-    }
-
-    // Delegate to regular setButtonItems method
-    setButtonItems((const char **)stringArray, buttonItemCount);
-
-    // Free temporary string array
-    for (uint8_t i = 0; i < buttonItemCount; i++)
-    {
-        free(stringArray[i]);
-    }
-    free(stringArray);
+    _storeButtonItems(buttonItems, buttonItemCount, true);
 }
 
 // Sets the button items
 void ContentScreen::setButtonItems(const char **buttonItems, uint8_t buttonItemCount)
+{
+    _storeButtonItems(buttonItems, buttonItemCount, false);
+}
+
+// Replace the button labels with copies of the strings of an array, which
+// holds const char *, or const __FlashStringHelper * when inFlash is set
+void ContentScreen::_storeButtonItems(const void *buttonItems, uint8_t buttonItemCount, bool inFlash)
 {
     // The new labels are copied before the current ones are freed: they may
     // point into them, as the results of _getButtonItem() do
@@ -779,29 +732,17 @@ void ContentScreen::setButtonItems(const char **buttonItems, uint8_t buttonItemC
         {
             itemCount = buttonItemCount;
 
-            // Initialize all pointers to nullptr first
+            // Allocate and copy each button label, a flash string straight
+            // from flash into the block that keeps it. An entry that is null
+            // or empty, or whose copy cannot be allocated, leaves its
+            // position without a label.
             for (uint8_t i = 0; i < buttonItemCount; i++)
             {
-                items[i] = nullptr;
-            }
-
-            // Allocate and copy each button label
-            for (uint8_t i = 0; i < buttonItemCount; i++)
-            {
-                if (buttonItems[i] != nullptr && buttonItems[i][0] != '\0')
+                if (!copyStringAt(buttonItems, i, inFlash, false, items[i]) && getLogger())
                 {
-                    size_t labelLen = strlen(buttonItems[i]);
-                    items[i] = (char *)malloc(labelLen + 1); // +1 for null terminator
-                    if (items[i] != nullptr)
-                    {
-                        strcpy(items[i], buttonItems[i]); // Safe because we allocated exact size needed
-                    }
-                    else if (getLogger())
-                    {
-                        const char *currentTitle = getTitle();
-                        getLogger()->errF(F("ContentScreen[%s]: Failed to allocate memory for button label %d"),
-                                          currentTitle ? currentTitle : "Unknown", i);
-                    }
+                    const char *currentTitle = getTitle();
+                    getLogger()->errF(F("ContentScreen[%s]: Failed to allocate memory for button label %d"),
+                                      currentTitle ? currentTitle : "Unknown", i);
                 }
             }
         }

@@ -2704,6 +2704,63 @@ static void testFitPathTail()
     CHECK(longest, "and that end is the longest one from a boundary, or fills the room when there is none");
 }
 
+// The copy a menu or a footer keeps of each string it is given. A string keeps
+// the index it has in the array; what has no text there gives no copy. A menu
+// keeps an empty string as an item with an empty label, a footer does not.
+static void testCopyStringAt()
+{
+    printf("copyStringAt\n");
+
+    char text[] = "Delta";
+    const char *strings[] = {"Alpha", nullptr, "", text};
+    char *stale = text; // What a copy points to before a call; never a result
+    char *copy = stale;
+
+    CHECK(copyStringAt(strings, 0, false, true, copy) && copy != nullptr && strcmp(copy, "Alpha") == 0, "the string at an index is copied");
+    CHECK(copy != strings[0], "into a block of its own");
+    free(copy);
+
+    copy = stale;
+    CHECK(copyStringAt(strings, 3, false, true, copy) && copy != nullptr && copy != text && strcmp(copy, "Delta") == 0, "each index gives its own string");
+    text[0] = 'X';
+    CHECK(strcmp(copy, "Delta") == 0, "and a later change of the string does not reach the copy");
+    text[0] = 'D';
+
+    // A string that points into a copy made before, as a label taken from
+    // the footer does: it is read before that copy is freed
+    const char *fromCopy[] = {copy + 2};
+    char *second = stale;
+    CHECK(copyStringAt(fromCopy, 0, false, true, second) && second != nullptr && second != copy + 2, "a part of an earlier copy is copied like any string");
+    free(copy);
+    CHECK(second != nullptr && strcmp(second, "lta") == 0, "and outlives the copy it was taken from");
+    free(second);
+
+    copy = stale;
+    CHECK(copyStringAt(strings, 1, false, true, copy) && copy == nullptr, "a null entry gives a null copy and is not a failure");
+    copy = stale;
+    CHECK(copyStringAt(strings, 1, false, false, copy) && copy == nullptr, "whether or not empty strings are kept");
+
+    copy = stale;
+    CHECK(copyStringAt(strings, 2, false, true, copy) && copy != nullptr && copy != strings[2] && copy[0] == '\0', "an empty string is copied where empty strings are kept");
+    free(copy);
+    copy = stale;
+    CHECK(copyStringAt(strings, 2, false, false, copy) && copy == nullptr, "and gives a null copy where they are not");
+
+    // Flash strings are read with the flash functions, under the same rules
+    const __FlashStringHelper *flash[] = {F("One"), nullptr, F(""), F("Four")};
+    copy = stale;
+    CHECK(copyStringAt(flash, 3, true, false, copy) && copy != nullptr && strcmp(copy, "Four") == 0, "a flash string is copied the same way");
+    CHECK(copy != (const char *)flash[3], "into a block of its own");
+    free(copy);
+    copy = stale;
+    CHECK(copyStringAt(flash, 1, true, true, copy) && copy == nullptr, "a null flash entry gives a null copy");
+    copy = stale;
+    CHECK(copyStringAt(flash, 2, true, true, copy) && copy != nullptr && copy[0] == '\0', "an empty flash string is copied where empty strings are kept");
+    free(copy);
+    copy = stale;
+    CHECK(copyStringAt(flash, 2, true, false, copy) && copy == nullptr, "and gives a null copy where they are not");
+}
+
 int main()
 {
     testChunkLength();
@@ -2730,6 +2787,7 @@ int main()
     testAreaTextPosition();
     testIsListedEntryName();
     testFitPathTail();
+    testCopyStringAt();
 
     return checkSummary();
 }

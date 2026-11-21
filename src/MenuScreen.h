@@ -23,6 +23,8 @@ private:
 
     bool _isItemEnabled(uint8_t index) const override; // Whether an item exists, has text and is enabled by this class's own hook
 
+    void _storeMenuItems(const void *menuItems, uint8_t menuItemCount, bool inFlash); // Replace the menu items with copies of the strings of an array of const char *, or of const __FlashStringHelper * when inFlash is set, and redraw the menu
+
 protected:
     void _drawContent() override; // Draw the menu content area with paginated item list
 

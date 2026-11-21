@@ -888,6 +888,7 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, uint16_t areaHeight, uint16_t &x, uint16_t &y)` // Turn a position relative to an area of a panel into the position on the panel; false, position untouched, when it lies outside the area, as every position does in an area without a size
 - `bool isListedEntryName(const char* name, bool isDirectory)` // Whether a directory listing has a place for an entry: not for one whose name starts with a dot, ".." aside, and not for a file without a name
 - `void fitPathTail(const char* path, char* buffer, size_t size)` // Fit a path into a buffer of that size, the terminator included: the path itself when it is short enough, else "..." and the end of the path, from the first folder boundary that fits where there is one
+- `bool copyStringAt(const void* strings, uint8_t index, bool inFlash, bool keepEmpty, char*& copy)` // Copy the string at an index of an array into a block of its own, which the caller frees; the array holds const char*, or const __FlashStringHelper* when inFlash is set. An entry without text, null or (unless keepEmpty is set) empty, gives a null copy; false, with a null copy, when there is no memory for the block
 
 ## UI Theme (UITheme.h)
 

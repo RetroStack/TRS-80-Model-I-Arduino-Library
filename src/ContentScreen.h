@@ -61,6 +61,7 @@ private:
     void _freeBackScreenContext();                                                     // Release a back context that no factory received
     void _setError(const __FlashStringHelper *message, char *ownedText);               // Replace the error shown and redraw: a flash message and, shown in its place, a text that this screen owns from then on
     void _freeButtonItems();                                                           // Free the button labels without redrawing
+    void _storeButtonItems(const void *buttonItems, uint8_t buttonItemCount, bool inFlash); // Replace the button labels with copies of the strings of an array of const char *, or of const __FlashStringHelper * when inFlash is set, and redraw the footer
     static bool _isItemEnabledAt(uint8_t index, const void *screen);                   // _isItemEnabled() of a screen, as the index helpers in utils ask it
     bool _beginSecondaryText(uint16_t x, uint16_t y, uint16_t color, uint8_t size);    // Set the display being drawn up for text at a position in the secondary content area; false when the screen is not active or the position lies outside that area
 
