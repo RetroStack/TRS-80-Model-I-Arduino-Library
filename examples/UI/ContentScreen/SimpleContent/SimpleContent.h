@@ -17,11 +17,13 @@
 
 class SimpleContent : public ContentScreen
 {
+protected:
+    // Override required ContentScreen method
+    void _drawContent() override;
+
 public:
     SimpleContent();
 
-    // Override required ContentScreen methods
-    void _drawContent() override;
     void loop() override;
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 };

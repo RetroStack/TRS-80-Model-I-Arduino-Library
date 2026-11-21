@@ -8,6 +8,11 @@
  * License: MIT
  */
 
+// Include the libraries we need
+#include <new>          // std::nothrow
+#include <M1Shield.h>   // Main M1Shield functions
+#include "SimpleMenu.h" // Our simple menu
+
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
 
@@ -51,13 +56,6 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
-// ----------------------------------
-
-// STEP 2: Include the libraries we need
-#include <M1Shield.h>   // Main M1Shield functions
-#include <MenuScreen.h> // MenuScreen class
-#include "SimpleMenu.h" // Our simple menu
-
 void setup()
 {
     // Start serial communication for debug messages
@@ -80,7 +78,7 @@ void setup()
 
     // Set our menu as the active screen
     Serial.println("Setting main menu...");
-    M1Shield.setScreen(new SimpleMenu());
+    M1Shield.setScreen(new (std::nothrow) SimpleMenu());
 
     Serial.println("Menu loaded!");
     Serial.println("");

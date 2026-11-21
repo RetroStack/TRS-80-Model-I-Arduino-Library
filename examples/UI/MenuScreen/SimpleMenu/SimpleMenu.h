@@ -31,22 +31,21 @@
 class SimpleMenu : public MenuScreen
 {
 private:
-    int currentLedColor; // Current LED color index (0-7)
+    int _currentLedColor; // Current LED color index (0-7)
+
+    void setLedColor(int colorIndex);
+    void showSelectionFeedback(const char *itemName);
+
+protected:
+    // MenuScreen overrides
+    Screen *_getSelectedMenuItemScreen(int index) override;
+
+    // Override for debugging
+    void _drawContent() override;
 
 public:
     // Constructor
     SimpleMenu();
-
-    // MenuScreen overrides
-    Screen *_getSelectedMenuItemScreen(int index);
-
-protected:
-    // Override for debugging
-    void _drawContent() override;
-
-private:
-    void setLedColor(int colorIndex);
-    void showSelectionFeedback(const char *itemName);
 };
 
 #endif /* SIMPLE_MENU_H */

@@ -35,65 +35,33 @@ class ComprehensiveContent : public ContentScreen
 {
 private:
     // State management
-    ContentMode currentMode;
-    int currentOption;
-    int maxOptions;
+    ContentMode _currentMode;
+    int _currentOption;
+    int _maxOptions;
 
     // Data simulation
-    float sensorData[10];
-    int dataIndex;
-    unsigned long lastDataUpdate;
-    unsigned long lastDisplay;
+    float _sensorData[10];
+    int _dataIndex;
+    unsigned long _lastDataUpdate;
 
     // System monitoring
-    unsigned long startTime;
-    int frameCount;
-    float fps;
+    unsigned long _startTime;
+    int _frameCount;
+    float _fps;
 
     // Interactive demo state
-    int interactiveX, interactiveY;
-    bool interactiveMode;
+    int _interactiveX, _interactiveY;
 
     // Settings
-    bool showTimestamp;
-    bool enableSound;
-    int refreshRate;
+    bool _showTimestamp;
+    bool _enableSound;
+    int _refreshRate;
 
     // Performance tracking
-    unsigned long lastPerformanceUpdate;
-    int memoryUsage;
-    int cpuLoad;
+    unsigned long _lastPerformanceUpdate;
+    int _memoryUsage;
+    int _cpuLoad;
 
-    // Menu options for each mode - using regular arrays for now
-    const char *mainMenuOptions[6] = {
-        "Data Display",
-        "Chart View",
-        "System Info",
-        "Interactive Demo",
-        "Settings",
-        "About"};
-
-    const char *settingsOptions[4] = {
-        "Show Timestamp",
-        "Enable Sound",
-        "Refresh Rate",
-        "Back to Main"};
-
-public:
-    ComprehensiveContent();
-
-    // Override ContentScreen methods
-    bool open() override;
-    void _drawContent() override;
-    void _drawSecondaryContent() override;
-    uint16_t _getSecondaryContentHeight() const override;
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
-    void loop() override;
-
-    // Optimized content refresh (content area only)
-    void refreshContent();
-
-private:
     // Mode-specific drawing methods
     void drawMainMenu();
     void drawDataDisplay();
@@ -108,6 +76,9 @@ private:
     void executeCurrentOption();
     void switchToMode(ContentMode newMode);
     void updateModeProgress();
+    void drawHeading(const __FlashStringHelper *text);            // Heading on the first line of the content area
+    void beginMetricRow(int y, const __FlashStringHelper *label); // Label of a row, then cursor and color for its value
+    uint16_t levelColor(float value, float warn, float critical); // Green up to warn, yellow up to critical, red above; converted for the display
     bool layoutOptions(int count, int &firstY, int &rowPitch);
     void beginOptionRow(bool selected, int y, int rowPitch, bool framed);
     void drawChart(int x, int y, int width, int height);
@@ -122,6 +93,23 @@ private:
     void drawSecondaryStatus();
     void drawSecondarySystemInfo();
     void drawSecondaryDataSummary();
+
+protected:
+    // Override ContentScreen drawing hooks
+    void _drawContent() override;
+    void _drawSecondaryContent() override;
+    uint16_t _getSecondaryContentHeight() const override;
+
+public:
+    ComprehensiveContent();
+
+    // Override ContentScreen methods
+    bool open() override;
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
+    void loop() override;
+
+    // Optimized content refresh (content area only)
+    void refreshContent();
 };
 
 #endif /* COMPREHENSIVE_CONTENT_H */

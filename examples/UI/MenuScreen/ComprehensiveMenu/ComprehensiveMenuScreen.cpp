@@ -36,6 +36,12 @@ enum MenuItems
     MENU_EXIT = 9
 };
 
+// Difficulty level names for display
+static const char *const DIFFICULTY_NAMES[] = {"Easy", "Normal", "Hard"};
+
+// Language names for display
+static const char *const LANGUAGE_NAMES[] = {"English", "Spanish", "French"};
+
 // Where the menu button leads from the submenu: a fresh settings menu
 static Screen *backToSettingsMenu(void *)
 {
@@ -249,7 +255,7 @@ const char *ComprehensiveMenuScreen::_getMenuItemConfigValue(uint8_t index)
         return _soundEnabled ? "On" : "Off";
 
     case MENU_DIFFICULTY:
-        return _difficultyNames[_difficulty];
+        return DIFFICULTY_NAMES[_difficulty];
 
     case MENU_TIMEOUT:
         snprintf(_numericBuffer, sizeof(_numericBuffer), "%ds", _timeout);
@@ -263,7 +269,7 @@ const char *ComprehensiveMenuScreen::_getMenuItemConfigValue(uint8_t index)
         return _autoSave ? "On" : "Off";
 
     case MENU_LANGUAGE:
-        return _languageNames[_language];
+        return LANGUAGE_NAMES[_language];
 
     case MENU_SUBMENU:
         return nullptr; // No configuration value for navigation item
@@ -348,7 +354,7 @@ void ComprehensiveMenuScreen::_cycleDifficulty()
 {
     _difficulty = (_difficulty + 1) % 3; // Cycle: 0->1->2->0
     Serial.print("Difficulty: ");
-    Serial.println(_difficultyNames[_difficulty]);
+    Serial.println(DIFFICULTY_NAMES[_difficulty]);
 
     // If difficulty was set to Easy, disable auto save
     if (_difficulty == 0 && _autoSave)
@@ -413,7 +419,7 @@ void ComprehensiveMenuScreen::_cycleLanguage()
 {
     _language = (_language + 1) % 3; // Cycle: 0->1->2->0
     Serial.print("Language: ");
-    Serial.println(_languageNames[_language]);
+    Serial.println(LANGUAGE_NAMES[_language]);
 }
 
 void ComprehensiveMenuScreen::_resetToDefaults()

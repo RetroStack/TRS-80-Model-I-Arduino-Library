@@ -8,6 +8,10 @@
  * License: MIT
  */
 
+#include <new>
+#include <M1Shield.h>
+#include "ComprehensiveContent.h"
+
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
 
@@ -51,10 +55,6 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
-// Include required libraries
-#include <M1Shield.h>
-#include "ComprehensiveContent.h"
-
 void setup()
 {
     // Initialize serial for debugging
@@ -68,7 +68,7 @@ void setup()
     }
 
     // Set our content screen as active
-    M1Shield.setScreen(new ComprehensiveContent());
+    M1Shield.setScreen(new (std::nothrow) ComprehensiveContent());
 
     Serial.println("Comprehensive ContentScreen loaded!");
     Serial.println("Explore all ContentScreen features:");

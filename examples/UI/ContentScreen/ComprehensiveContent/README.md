@@ -73,7 +73,7 @@ This comprehensive ContentScreen example demonstrates:
 
 ### Secondary Content Area Features
 
-This example showcases the secondary content area positioned below the main content using **direct graphics rendering**:
+This example showcases the secondary content area positioned below the main content. Its labels are written with `drawSecondaryText()` and `drawSecondaryTextF()`; values, bars and gauges use **direct graphics rendering**:
 
 - **Status Panel**: Visual runtime indicators, mode display with colored backgrounds, FPS bars, and activity indicators (default modes)
 - **System Metrics Panel**: Circular memory gauge, LED-style CPU load indicators, and animated refresh rate bars (System Info mode)
@@ -176,10 +176,10 @@ notifyF(F("Settings updated"), 3000, 0x07FF);
 ```cpp
 class ComprehensiveContent : public ContentScreen
 {
-    ContentMode currentMode;           // Current display mode
-    float sensorData[10];             // Simulated sensor data
-    unsigned long lastDataUpdate;     // Update timing
-    int frameCount;                   // Performance tracking
+    ContentMode _currentMode;          // Current display mode
+    float _sensorData[10];            // Simulated sensor data
+    unsigned long _lastDataUpdate;    // Update timing
+    int _frameCount;                  // Performance tracking
     // ... and many more state variables
 };
 ```

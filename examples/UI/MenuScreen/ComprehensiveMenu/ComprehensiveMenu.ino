@@ -8,6 +8,7 @@
  * License: MIT
  */
 
+#include <new>
 #include <M1Shield.h>
 #include "ComprehensiveMenuScreen.h"
 
@@ -54,8 +55,6 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
-// ----------------------------------
-
 void setup()
 {
     // Start serial communication for debugging
@@ -69,10 +68,11 @@ void setup()
     }
 
     // Create and set up the main menu screen
-    M1Shield.setScreen(new ComprehensiveMenuScreen());
+    M1Shield.setScreen(new (std::nothrow) ComprehensiveMenuScreen());
 
     Serial.println("Setup complete - menu ready!");
 }
+
 void loop()
 {
     // Handle all M1Shield operations

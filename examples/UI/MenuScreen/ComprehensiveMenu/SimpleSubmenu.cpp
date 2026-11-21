@@ -10,6 +10,7 @@
 #include "SimpleSubmenu.h"
 #include <M1Shield.h>
 #include "ComprehensiveMenuScreen.h"
+#include <new>
 
 // Menu item indices for the submenu
 enum SubmenuItems
@@ -93,7 +94,7 @@ Screen *SimpleSubmenu::_getSelectedMenuItemScreen(int index)
         if (confirm("Return to main menu?", "Stay", "Back") == CONFIRM_RIGHT)
         {
             Serial.println("User confirmed return to main menu");
-            return new ComprehensiveMenuScreen();
+            return new (std::nothrow) ComprehensiveMenuScreen();
         }
         else
         {

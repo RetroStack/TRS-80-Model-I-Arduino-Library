@@ -12,7 +12,7 @@
 
 #include "SimpleContent.h"
 #include "SecondContent.h"
-#include <M1Shield.h>
+#include <new>
 
 SimpleContent::SimpleContent() : ContentScreen()
 {
@@ -50,7 +50,7 @@ Screen *SimpleContent::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
     if (action & BUTTON_MENU)
     {
         // Switch to the second screen
-        return new SecondContent();
+        return new (std::nothrow) SecondContent();
     }
 
     if (action & BUTTON_UP)

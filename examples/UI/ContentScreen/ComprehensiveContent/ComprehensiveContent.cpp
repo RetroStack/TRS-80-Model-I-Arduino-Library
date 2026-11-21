@@ -7,31 +7,46 @@
 #include "ComprehensiveContent.h"
 #include <M1Shield.h>
 
+// Menu options for each mode
+static const char *const MAIN_MENU_OPTIONS[] = {
+    "Data Display",
+    "Chart View",
+    "System Info",
+    "Interactive Demo",
+    "Settings",
+    "About"};
+static const int MAIN_MENU_OPTION_COUNT = sizeof(MAIN_MENU_OPTIONS) / sizeof(MAIN_MENU_OPTIONS[0]);
+
+static const char *const SETTINGS_OPTIONS[] = {
+    "Show Timestamp",
+    "Enable Sound",
+    "Refresh Rate",
+    "Back to Main"};
+static const int SETTINGS_OPTION_COUNT = sizeof(SETTINGS_OPTIONS) / sizeof(SETTINGS_OPTIONS[0]);
+
 ComprehensiveContent::ComprehensiveContent() : ContentScreen()
 {
-    currentMode = MODE_MAIN_MENU;
-    currentOption = 0;
-    maxOptions = 6;
-    dataIndex = 0;
-    lastDataUpdate = 0;
-    lastDisplay = 0;
-    startTime = 0;
-    frameCount = 0;
-    fps = 0.0;
-    interactiveX = 50;
-    interactiveY = 50;
-    interactiveMode = false;
-    showTimestamp = true;
-    enableSound = false;
-    refreshRate = 500;
-    lastPerformanceUpdate = 0;
-    memoryUsage = 0;
-    cpuLoad = 0;
+    _currentMode = MODE_MAIN_MENU;
+    _currentOption = 0;
+    _maxOptions = MAIN_MENU_OPTION_COUNT;
+    _dataIndex = 0;
+    _lastDataUpdate = 0;
+    _startTime = 0;
+    _frameCount = 0;
+    _fps = 0.0;
+    _interactiveX = 50;
+    _interactiveY = 50;
+    _showTimestamp = true;
+    _enableSound = false;
+    _refreshRate = 500;
+    _lastPerformanceUpdate = 0;
+    _memoryUsage = 0;
+    _cpuLoad = 0;
 
     // Initialize sensor data with random values
     for (int i = 0; i < 10; i++)
     {
-        sensorData[i] = random(200, 800) / 10.0f;
+        _sensorData[i] = random(200, 800) / 10.0f;
     }
 }
 
@@ -45,7 +60,7 @@ bool ComprehensiveContent::open()
         return false;
     }
 
-    startTime = millis();
+    _startTime = millis();
 
     // Set initial mode
     switchToMode(MODE_MAIN_MENU);
@@ -65,9 +80,9 @@ void ComprehensiveContent::_drawContent()
     uint16_t contentWidth = _getContentWidth();
     gfx.fillRect(_getContentLeft(), contentTop, contentWidth, contentHeight, M1Shield.convertColor(0x0000));
 
-    frameCount++;
+    _frameCount++;
 
-    switch (currentMode)
+    switch (_currentMode)
     {
     case MODE_MAIN_MENU:
         drawMainMenu();
@@ -98,7 +113,7 @@ void ComprehensiveContent::_drawSecondaryContent()
     clearSecondaryContentArea();
 
     // Draw different secondary content based on current mode
-    switch (currentMode)
+    switch (_currentMode)
     {
     case MODE_DATA_DISPLAY:
     case MODE_CHART_VIEW:
@@ -173,31 +188,58 @@ void ComprehensiveContent::beginOptionRow(bool selected, int y, int rowPitch, bo
     }
 }
 
-void ComprehensiveContent::drawMainMenu()
+void ComprehensiveContent::drawHeading(const __FlashStringHelper *text)
 {
     Adafruit_GFX &display = M1Shield.getGFX();
-    int contentY = _getContentTop();
-
-    int firstY, rowPitch;
-    bool framed = layoutOptions(maxOptions, firstY, rowPitch);
 
     display.setTextSize(1);
     display.setTextColor(M1Shield.convertColor(0xFFFF)); // White
+    display.setCursor(10, _getContentTop() + 5);
+    display.print(text);
+}
+
+void ComprehensiveContent::beginMetricRow(int y, const __FlashStringHelper *label)
+{
+    Adafruit_GFX &display = M1Shield.getGFX();
+
+    display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
+    display.setCursor(10, y);
+    display.print(label);
+    display.setTextColor(M1Shield.convertColor(0xFFFF)); // White
+    display.setCursor(80, y);
+}
+
+uint16_t ComprehensiveContent::levelColor(float value, float warn, float critical)
+{
+    if (value > critical)
+        return M1Shield.convertColor(0xF800); // Red
+    if (value > warn)
+        return M1Shield.convertColor(0xFFE0); // Yellow
+    return M1Shield.convertColor(0x07E0);     // Green
+}
+
+void ComprehensiveContent::drawMainMenu()
+{
+    Adafruit_GFX &display = M1Shield.getGFX();
+
+    int firstY, rowPitch;
+    bool framed = layoutOptions(_maxOptions, firstY, rowPitch);
+
+    display.setTextSize(1);
 
     if (framed)
     {
-        display.setCursor(10, contentY + 5);
-        display.print(F("Select a demonstration:"));
+        drawHeading(F("Select a demonstration:"));
     }
 
     // Draw menu options
-    for (int i = 0; i < maxOptions; i++)
+    for (int i = 0; i < _maxOptions; i++)
     {
         int y = firstY + (i * rowPitch);
 
-        beginOptionRow(i == currentOption, y, rowPitch, framed);
+        beginOptionRow(i == _currentOption, y, rowPitch, framed);
         display.setCursor(10, y);
-        display.print(mainMenuOptions[i]);
+        display.print(MAIN_MENU_OPTIONS[i]);
     }
 
     // Show selection indicator on the last line of the content area
@@ -207,9 +249,9 @@ void ComprehensiveContent::drawMainMenu()
         int contentBottom = _getContentTop() + _getContentHeight();
         display.setCursor(10, contentBottom - 10);
         display.print(F("Option "));
-        display.print(currentOption + 1);
+        display.print(_currentOption + 1);
         display.print(F(" of "));
-        display.print(maxOptions);
+        display.print(_maxOptions);
     }
 }
 
@@ -218,12 +260,8 @@ void ComprehensiveContent::drawDataDisplay()
     Adafruit_GFX &display = M1Shield.getGFX();
     int contentY = _getContentTop();
 
-    display.setTextSize(1);
-
     // Title
-    display.setTextColor(M1Shield.convertColor(0xFFFF)); // White
-    display.setCursor(10, contentY + 5);
-    display.print(F("Real-time Data Display"));
+    drawHeading(F("Real-time Data Display"));
 
     // Data grid: the rows share what is left between title and status line
     int contentBottom = contentY + _getContentHeight();
@@ -244,14 +282,8 @@ void ComprehensiveContent::drawDataDisplay()
         display.print(F(":"));
 
         // Sensor value with color coding
-        float value = sensorData[i];
-        uint16_t color;
-        if (value > 70)
-            color = M1Shield.convertColor(0xF800); // Red
-        else if (value > 50)
-            color = M1Shield.convertColor(0xFFE0); // Yellow
-        else
-            color = M1Shield.convertColor(0x07E0); // Green
+        float value = _sensorData[i];
+        uint16_t color = levelColor(value, 50, 70);
 
         display.setTextColor(color);
         display.setCursor(80, y);
@@ -265,7 +297,7 @@ void ComprehensiveContent::drawDataDisplay()
     }
 
     // Status information
-    if (showTimestamp)
+    if (_showTimestamp)
     {
         display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
         display.setCursor(10, contentBottom - 10);           // Last line of the content area
@@ -280,10 +312,7 @@ void ComprehensiveContent::drawChartView()
     Adafruit_GFX &display = M1Shield.getGFX();
     int contentY = _getContentTop();
 
-    display.setTextSize(1);
-    display.setTextColor(M1Shield.convertColor(0xFFFF)); // White
-    display.setCursor(10, contentY + 5);
-    display.print(F("Data Chart Visualization"));
+    drawHeading(F("Data Chart Visualization"));
 
     // Draw chart in what is left between the title and the two legend lines
     int chartHeight = (int)_getContentHeight() - 46;
@@ -301,7 +330,7 @@ void ComprehensiveContent::drawChartView()
     display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
     display.setCursor(10, contentBottom - 10);
     display.print(F("Points: "));
-    display.print(dataIndex);
+    display.print(_dataIndex);
     display.print(F("/10"));
 }
 
@@ -310,10 +339,7 @@ void ComprehensiveContent::drawSystemInfo()
     Adafruit_GFX &display = M1Shield.getGFX();
     int contentY = _getContentTop();
 
-    display.setTextSize(1);
-    display.setTextColor(M1Shield.convertColor(0xFFFF)); // White
-    display.setCursor(10, contentY + 5);
-    display.print(F("System Information"));
+    drawHeading(F("System Information"));
 
     // The four rows share what is left between title and frame count; a row
     // that does not fit above the frame count is left out
@@ -325,12 +351,8 @@ void ComprehensiveContent::drawSystemInfo()
     // Runtime
     if (y <= lastRowY)
     {
-        display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
-        display.setCursor(10, y);
-        display.print(F("Runtime:"));
-        display.setTextColor(M1Shield.convertColor(0xFFFF));
-        display.setCursor(80, y);
-        display.print((millis() - startTime) / 1000);
+        beginMetricRow(y, F("Runtime:"));
+        display.print((millis() - _startTime) / 1000);
         display.print(F("s"));
     }
     y += rowPitch;
@@ -338,47 +360,35 @@ void ComprehensiveContent::drawSystemInfo()
     // FPS
     if (y <= lastRowY)
     {
-        display.setTextColor(M1Shield.convertColor(0x07E0));
-        display.setCursor(10, y);
-        display.print(F("FPS:"));
-        display.setTextColor(M1Shield.convertColor(0xFFFF));
-        display.setCursor(80, y);
-        display.print(fps, 1);
+        beginMetricRow(y, F("FPS:"));
+        display.print(_fps, 1);
     }
     y += rowPitch;
 
     // Memory usage (simulated)
     if (y <= lastRowY)
     {
-        display.setTextColor(M1Shield.convertColor(0x07E0));
-        display.setCursor(10, y);
-        display.print(F("Memory:"));
-        display.setTextColor(M1Shield.convertColor(0xFFFF));
-        display.setCursor(80, y);
-        display.print(memoryUsage);
+        beginMetricRow(y, F("Memory:"));
+        display.print(_memoryUsage);
         display.print(F("%"));
-        drawProgressIndicator(130, y, memoryUsage, 100);
+        drawProgressIndicator(130, y, _memoryUsage, 100);
     }
     y += rowPitch;
 
     // CPU load (simulated)
     if (y <= lastRowY)
     {
-        display.setTextColor(M1Shield.convertColor(0x07E0));
-        display.setCursor(10, y);
-        display.print(F("CPU:"));
-        display.setTextColor(M1Shield.convertColor(0xFFFF));
-        display.setCursor(80, y);
-        display.print(cpuLoad);
+        beginMetricRow(y, F("CPU:"));
+        display.print(_cpuLoad);
         display.print(F("%"));
-        drawProgressIndicator(130, y, cpuLoad, 100);
+        drawProgressIndicator(130, y, _cpuLoad, 100);
     }
 
     // Frame count on the last line of the content area
     display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
     display.setCursor(10, contentBottom - 10);
     display.print(F("Frames: "));
-    display.print(frameCount);
+    display.print(_frameCount);
 }
 
 void ComprehensiveContent::drawInteractiveDemo()
@@ -386,10 +396,7 @@ void ComprehensiveContent::drawInteractiveDemo()
     Adafruit_GFX &display = M1Shield.getGFX();
     int contentY = _getContentTop();
 
-    display.setTextSize(1);
-    display.setTextColor(M1Shield.convertColor(0xFFFF)); // White
-    display.setCursor(10, contentY + 5);
-    display.print(F("Interactive Demo"));
+    drawHeading(F("Interactive Demo"));
 
     // The bounds take what is left between the title and the two lines at
     // the bottom; the circle stays inside them
@@ -398,7 +405,7 @@ void ComprehensiveContent::drawInteractiveDemo()
     if (boundsHeight >= 24)
     {
         // Draw interactive element
-        display.fillCircle(interactiveX, boundsTop + 10 + min(interactiveY, boundsHeight - 20), 8,
+        display.fillCircle(_interactiveX, boundsTop + 10 + min(_interactiveY, boundsHeight - 20), 8,
                            M1Shield.convertColor(0xF81F)); // Magenta
 
         // Draw bounds
@@ -415,35 +422,32 @@ void ComprehensiveContent::drawInteractiveDemo()
     display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
     display.setCursor(10, contentBottom - 10);
     display.print(F("Position: "));
-    display.print(interactiveX);
+    display.print(_interactiveX);
     display.print(F(","));
-    display.print(interactiveY);
+    display.print(_interactiveY);
 }
 
 void ComprehensiveContent::drawSettings()
 {
     Adafruit_GFX &display = M1Shield.getGFX();
-    int contentY = _getContentTop();
 
     int firstY, rowPitch;
-    bool framed = layoutOptions(4, firstY, rowPitch);
+    bool framed = layoutOptions(SETTINGS_OPTION_COUNT, firstY, rowPitch);
 
     display.setTextSize(1);
-    display.setTextColor(M1Shield.convertColor(0xFFFF)); // White
     if (framed)
     {
-        display.setCursor(10, contentY + 5);
-        display.print(F("Settings Configuration"));
+        drawHeading(F("Settings Configuration"));
     }
 
     // Draw settings options
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < SETTINGS_OPTION_COUNT; i++)
     {
         int y = firstY + (i * rowPitch);
 
-        beginOptionRow(i == currentOption, y, rowPitch, framed);
+        beginOptionRow(i == _currentOption, y, rowPitch, framed);
         display.setCursor(10, y);
-        display.print(settingsOptions[i]);
+        display.print(SETTINGS_OPTIONS[i]);
 
         // Show current values
         if (i < 3)
@@ -452,13 +456,13 @@ void ComprehensiveContent::drawSettings()
             switch (i)
             {
             case 0:
-                display.print(showTimestamp ? F("ON") : F("OFF"));
+                display.print(_showTimestamp ? F("ON") : F("OFF"));
                 break;
             case 1:
-                display.print(enableSound ? F("ON") : F("OFF"));
+                display.print(_enableSound ? F("ON") : F("OFF"));
                 break;
             case 2:
-                display.print(refreshRate);
+                display.print(_refreshRate);
                 display.print(F("ms"));
                 break;
             }
@@ -468,30 +472,30 @@ void ComprehensiveContent::drawSettings()
 
 Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
-    if (currentMode == MODE_INTERACTIVE_DEMO)
+    if (_currentMode == MODE_INTERACTIVE_DEMO)
     {
         // Handle interactive demo movement
         if (action & BUTTON_UP)
         {
-            interactiveY = max(0, interactiveY - 5);
+            _interactiveY = max(0, _interactiveY - 5);
             refreshContent();
             return nullptr;
         }
         if (action & BUTTON_DOWN)
         {
-            interactiveY = min(40, interactiveY + 5);
+            _interactiveY = min(40, _interactiveY + 5);
             refreshContent();
             return nullptr;
         }
         if (action & BUTTON_LEFT)
         {
-            interactiveX = max(20, interactiveX - 5);
+            _interactiveX = max(20, _interactiveX - 5);
             refreshContent();
             return nullptr;
         }
         if (action & BUTTON_RIGHT)
         {
-            interactiveX = min(M1Shield.getDisplayProvider().getScreenWidth() - 30, interactiveX + 5);
+            _interactiveX = min(M1Shield.getDisplayProvider().getScreenWidth() - 30, _interactiveX + 5);
             refreshContent();
             return nullptr;
         }
@@ -506,7 +510,7 @@ Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, in
         // Handle menu navigation
         if (action & BUTTON_UP)
         {
-            currentOption = (currentOption - 1 + maxOptions) % maxOptions;
+            _currentOption = (_currentOption - 1 + _maxOptions) % _maxOptions;
             updateModeProgress();
             refreshContent();
             return nullptr;
@@ -514,7 +518,7 @@ Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, in
 
         if (action & BUTTON_DOWN)
         {
-            currentOption = (currentOption + 1) % maxOptions;
+            _currentOption = (_currentOption + 1) % _maxOptions;
             updateModeProgress();
             refreshContent();
             return nullptr;
@@ -528,7 +532,7 @@ Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, in
 
         if (action & BUTTON_LEFT)
         {
-            if (currentMode != MODE_MAIN_MENU)
+            if (_currentMode != MODE_MAIN_MENU)
             {
                 switchToMode(MODE_MAIN_MENU);
                 return nullptr;
@@ -541,11 +545,11 @@ Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, in
 
 void ComprehensiveContent::executeCurrentOption()
 {
-    if (currentMode == MODE_MAIN_MENU)
+    if (_currentMode == MODE_MAIN_MENU)
     {
         handleMainMenuSelection();
     }
-    else if (currentMode == MODE_SETTINGS)
+    else if (_currentMode == MODE_SETTINGS)
     {
         handleSettingsSelection();
     }
@@ -557,7 +561,7 @@ void ComprehensiveContent::executeCurrentOption()
 
 void ComprehensiveContent::handleMainMenuSelection()
 {
-    switch (currentOption)
+    switch (_currentOption)
     {
     case 0:
         switchToMode(MODE_DATA_DISPLAY);
@@ -582,22 +586,22 @@ void ComprehensiveContent::handleMainMenuSelection()
 
 void ComprehensiveContent::handleSettingsSelection()
 {
-    switch (currentOption)
+    switch (_currentOption)
     {
     case 0:
-        showTimestamp = !showTimestamp;
+        _showTimestamp = !_showTimestamp;
         // Demonstrate custom notification colors: green for enabled, red for disabled
-        notifyF(showTimestamp ? F("Timestamp enabled") : F("Timestamp disabled"), 3000, showTimestamp ? 0x07E0 : 0xF800);
+        notifyF(_showTimestamp ? F("Timestamp enabled") : F("Timestamp disabled"), 3000, _showTimestamp ? 0x07E0 : 0xF800);
         refreshContent();
         break;
     case 1:
-        enableSound = !enableSound;
+        _enableSound = !_enableSound;
         // Demonstrate custom notification colors: green for enabled, red for disabled
-        notifyF(enableSound ? F("Sound enabled") : F("Sound disabled"), 3000, enableSound ? 0x07E0 : 0xF800);
+        notifyF(_enableSound ? F("Sound enabled") : F("Sound disabled"), 3000, _enableSound ? 0x07E0 : 0xF800);
         refreshContent();
         break;
     case 2:
-        refreshRate = (refreshRate == 500) ? 1000 : ((refreshRate == 1000) ? 250 : 500);
+        _refreshRate = (_refreshRate == 500) ? 1000 : ((_refreshRate == 1000) ? 250 : 500);
         // Demonstrate custom notification colors: cyan for updates
         notifyF(F("Refresh rate updated"), 3000, 0x07FF);
         refreshContent();
@@ -610,33 +614,32 @@ void ComprehensiveContent::handleSettingsSelection()
 
 void ComprehensiveContent::switchToMode(ContentMode newMode)
 {
-    currentMode = newMode;
-    currentOption = 0;
+    _currentMode = newMode;
+    _currentOption = 0;
 
     switch (newMode)
     {
     case MODE_MAIN_MENU:
-        maxOptions = 6;
+        _maxOptions = MAIN_MENU_OPTION_COUNT;
         break;
     case MODE_SETTINGS:
-        maxOptions = 4;
+        _maxOptions = SETTINGS_OPTION_COUNT;
         break;
     default:
-        maxOptions = 1;
+        _maxOptions = 1;
         break;
     }
 
     setTitle(getModeTitle(newMode));
-    // Note: ContentScreen doesn't have setFooter - this should be handled through button items
     updateModeProgress();
     refresh(); // Use full refresh when changing modes to update title in header
 }
 
 void ComprehensiveContent::updateModeProgress()
 {
-    if (maxOptions > 1)
+    if (_maxOptions > 1)
     {
-        int progress = (currentOption * 100) / (maxOptions - 1);
+        int progress = (_currentOption * 100) / (_maxOptions - 1);
         setProgressValue(progress);
     }
     else
@@ -662,7 +665,7 @@ const char *ComprehensiveContent::getModeTitle(ContentMode mode)
     case MODE_SETTINGS:
         return "Settings";
     default:
-        return "About";
+        return "";
     }
 }
 
@@ -671,25 +674,25 @@ void ComprehensiveContent::updateData()
     // Simulate sensor data updates
     for (int i = 0; i < 10; i++)
     {
-        sensorData[i] += random(-50, 51) / 100.0f;
-        sensorData[i] = constrain(sensorData[i], 0, 100);
+        _sensorData[i] += random(-50, 51) / 100.0f;
+        _sensorData[i] = constrain(_sensorData[i], 0, 100);
     }
-    dataIndex = (dataIndex + 1) % 10;
+    _dataIndex = (_dataIndex + 1) % 10;
 }
 
 void ComprehensiveContent::updateSystemMetrics()
 {
     // Simulate system metrics
-    memoryUsage = 40 + random(0, 40);
-    cpuLoad = 20 + random(0, 60);
+    _memoryUsage = 40 + random(0, 40);
+    _cpuLoad = 20 + random(0, 60);
 
     // Calculate FPS
     unsigned long now = millis();
-    if (now - lastPerformanceUpdate >= 1000)
+    if (now - _lastPerformanceUpdate >= 1000)
     {
-        fps = frameCount * 1000.0f / (now - lastPerformanceUpdate);
-        frameCount = 0;
-        lastPerformanceUpdate = now;
+        _fps = _frameCount * 1000.0f / (now - _lastPerformanceUpdate);
+        _frameCount = 0;
+        _lastPerformanceUpdate = now;
     }
 }
 
@@ -704,9 +707,9 @@ void ComprehensiveContent::drawChart(int x, int y, int width, int height)
     for (int i = 0; i < 9; i++)
     {
         int x1 = x + 5 + (i * (width - 10)) / 9;
-        int y1 = y + height - 5 - (int)((sensorData[i] / 100.0f) * (height - 10));
+        int y1 = y + height - 5 - (int)((_sensorData[i] / 100.0f) * (height - 10));
         int x2 = x + 5 + ((i + 1) * (width - 10)) / 9;
-        int y2 = y + height - 5 - (int)((sensorData[i + 1] / 100.0f) * (height - 10));
+        int y2 = y + height - 5 - (int)((_sensorData[i + 1] / 100.0f) * (height - 10));
 
         display.drawLine(x1, y1, x2, y2, M1Shield.convertColor(0x07E0)); // Green
         display.fillCircle(x1, y1, 2, M1Shield.convertColor(0xFFE0));    // Yellow
@@ -723,10 +726,7 @@ void ComprehensiveContent::drawProgressIndicator(int x, int y, int value, int ma
     display.drawRect(x, y, width, height, M1Shield.convertColor(0x8410));
 
     int fillWidth = (value * (width - 2)) / maxValue;
-    uint16_t color = (value > 75) ? M1Shield.convertColor(0xF800) : // Red
-                         (value > 50) ? M1Shield.convertColor(0xFFE0)
-                                      :                 // Yellow
-                         M1Shield.convertColor(0x07E0); // Green
+    uint16_t color = levelColor(value, 50, 75);
 
     display.fillRect(x + 1, y + 1, fillWidth, height - 2, color);
 }
@@ -739,19 +739,19 @@ void ComprehensiveContent::loop()
     unsigned long now = millis();
 
     // Update data at specified refresh rate
-    if (now - lastDataUpdate >= refreshRate)
+    if (now - _lastDataUpdate >= _refreshRate)
     {
-        lastDataUpdate = now;
+        _lastDataUpdate = now;
         updateData();
         updateSystemMetrics();
 
         // Refresh display if showing real-time content
         // Use optimized content-only refresh instead of full screen refresh
-        if (currentMode == MODE_DATA_DISPLAY ||
-            currentMode == MODE_CHART_VIEW ||
-            currentMode == MODE_SYSTEM_INFO)
+        if (_currentMode == MODE_DATA_DISPLAY ||
+            _currentMode == MODE_CHART_VIEW ||
+            _currentMode == MODE_SYSTEM_INFO)
         {
-            refreshContent(); // Use optimized refresh with _drawMainContent()
+            refreshContent();
         }
         else
         {
@@ -780,20 +780,15 @@ void ComprehensiveContent::drawSecondaryStatus()
     uint16_t x = _getSecondaryContentLeft();
     uint16_t y = _getSecondaryContentTop();
 
-    // Title with direct graphics
-    display.setTextSize(1);
-    display.setTextColor(M1Shield.convertColor(0xFFFF));
-    display.setCursor(x + 5, y + 5);
-    display.print("STATUS");
+    // Title
+    drawSecondaryTextF(5, 5, F("STATUS"), 0xFFFF);
 
     // Current mode indicator with colored background
     display.fillRect(x + 5, y + 18, 60, 12, M1Shield.convertColor(0x07E0));
-    display.setTextColor(M1Shield.convertColor(0x0000));
-    display.setCursor(x + 8, y + 20);
-    display.print(getModeTitle(currentMode));
+    drawSecondaryText(8, 20, getModeTitle(_currentMode), 0x0000);
 
     // Runtime progress bar
-    unsigned long elapsed = millis() - startTime;
+    unsigned long elapsed = millis() - _startTime;
     int seconds = (elapsed / 1000) % 60;
     int minutes = (elapsed / 60000) % 60;
 
@@ -809,16 +804,14 @@ void ComprehensiveContent::drawSecondaryStatus()
     display.print(seconds);
 
     // FPS indicator with visual bar
-    if (fps > 0)
+    if (_fps > 0)
     {
-        display.setTextColor(M1Shield.convertColor(0x8410));
-        display.setCursor(x + 150, y + 5);
-        display.print("FPS: ");
-        display.print(fps, 1);
+        drawSecondaryTextF(150, 5, F("FPS: "), 0x8410);
+        display.print(_fps, 1);
 
         // FPS bar (target 30 FPS)
-        int fpsBarWidth = (fps > 30) ? 40 : (fps * 40 / 30);
-        uint16_t fpsColor = (fps > 25) ? M1Shield.convertColor(0x07E0) : (fps > 15) ? M1Shield.convertColor(0xFFE0)
+        int fpsBarWidth = (_fps > 30) ? 40 : (_fps * 40 / 30);
+        uint16_t fpsColor = (_fps > 25) ? M1Shield.convertColor(0x07E0) : (_fps > 15) ? M1Shield.convertColor(0xFFE0)
                                                                                     : M1Shield.convertColor(0xF800);
         display.fillRect(x + 150, y + 18, fpsBarWidth, 6, fpsColor);
         display.drawRect(x + 150, y + 18, 40, 6, M1Shield.convertColor(0x8410));
@@ -836,10 +829,7 @@ void ComprehensiveContent::drawSecondarySystemInfo()
     uint16_t y = _getSecondaryContentTop();
 
     // Title
-    display.setTextSize(1);
-    display.setTextColor(M1Shield.convertColor(0xFFFF));
-    display.setCursor(x + 5, y + 5);
-    display.print("SYSTEM METRICS");
+    drawSecondaryTextF(5, 5, F("SYSTEM METRICS"), 0xFFFF);
 
     // Memory usage gauge (circular gauge)
     int centerX = x + 40;
@@ -850,7 +840,7 @@ void ComprehensiveContent::drawSecondarySystemInfo()
     display.drawCircle(centerX, centerY, radius, M1Shield.convertColor(0x8410));
 
     // Fill memory gauge based on usage
-    float memAngle = (memoryUsage * 270.0f / 100.0f) - 135; // -135 to 135 degrees
+    float memAngle = (_memoryUsage * 270.0f / 100.0f) - 135; // -135 to 135 degrees
     int endX = centerX + (radius - 2) * cos(memAngle * PI / 180);
     int endY = centerY + (radius - 2) * sin(memAngle * PI / 180);
     display.drawLine(centerX, centerY, endX, endY, M1Shield.convertColor(0x07E0));
@@ -858,15 +848,13 @@ void ComprehensiveContent::drawSecondarySystemInfo()
     // Memory percentage in center
     display.setTextColor(M1Shield.convertColor(0xFFFF));
     display.setCursor(centerX - 6, centerY - 3);
-    display.print(memoryUsage);
+    display.print(_memoryUsage);
 
     // CPU load with LED-style indicators
     int cpuX = x + 80;
     int cpuY = y + 18;
 
-    display.setTextColor(M1Shield.convertColor(0xFFFF));
-    display.setCursor(cpuX, cpuY);
-    display.print("CPU");
+    drawSecondaryTextF(80, 18, F("CPU"), 0xFFFF);
 
     // LED bar for CPU (10 LEDs)
     for (int i = 0; i < 10; i++)
@@ -875,15 +863,10 @@ void ComprehensiveContent::drawSecondarySystemInfo()
         int ledY = cpuY + 12;
         uint16_t ledColor;
 
-        if (i < (cpuLoad / 10))
+        if (i < (_cpuLoad / 10))
         {
-            // Active LED color based on level
-            if (i < 6)
-                ledColor = M1Shield.convertColor(0x07E0); // Green
-            else if (i < 8)
-                ledColor = M1Shield.convertColor(0xFFE0); // Yellow
-            else
-                ledColor = M1Shield.convertColor(0xF800); // Red
+            // Active LED color based on level: six green, two yellow, two red
+            ledColor = levelColor(i, 5, 7);
         }
         else
         {
@@ -895,17 +878,15 @@ void ComprehensiveContent::drawSecondarySystemInfo()
     }
 
     // Refresh rate indicator with animated bar
-    display.setTextColor(M1Shield.convertColor(0x8410));
-    display.setCursor(x + 180, y + 5);
-    display.print("Refresh");
+    drawSecondaryTextF(180, 5, F("Refresh"), 0x8410);
     display.setCursor(x + 180, y + 15);
-    display.print(refreshRate);
+    display.print(_refreshRate);
     display.print("ms");
 
     // Animated refresh indicator
     int refreshBarX = x + 180;
     int refreshBarY = y + 28;
-    int animPhase = (millis() / refreshRate) % 4;
+    int animPhase = (millis() / _refreshRate) % 4;
     for (int i = 0; i < 4; i++)
     {
         uint16_t barColor = (i == animPhase) ? M1Shield.convertColor(0x07E0) : M1Shield.convertColor(0x2104);
@@ -920,20 +901,17 @@ void ComprehensiveContent::drawSecondaryDataSummary()
     uint16_t y = _getSecondaryContentTop();
 
     // Title
-    display.setTextSize(1);
-    display.setTextColor(M1Shield.convertColor(0xFFFF));
-    display.setCursor(x + 5, y + 5);
-    display.print("DATA SUMMARY");
+    drawSecondaryTextF(5, 5, F("DATA SUMMARY"), 0xFFFF);
 
     // Calculate data statistics
-    float sum = 0, minVal = sensorData[0], maxVal = sensorData[0];
+    float sum = 0, minVal = _sensorData[0], maxVal = _sensorData[0];
     for (int i = 0; i < 10; i++)
     {
-        sum += sensorData[i];
-        if (sensorData[i] < minVal)
-            minVal = sensorData[i];
-        if (sensorData[i] > maxVal)
-            maxVal = sensorData[i];
+        sum += _sensorData[i];
+        if (_sensorData[i] < minVal)
+            minVal = _sensorData[i];
+        if (_sensorData[i] > maxVal)
+            maxVal = _sensorData[i];
     }
     float avg = sum / 10.0f;
 
@@ -950,9 +928,9 @@ void ComprehensiveContent::drawSecondaryDataSummary()
     for (int i = 0; i < 9; i++)
     {
         int x1 = chartX + (i * chartW / 9);
-        int y1 = chartY + chartH - ((sensorData[i] - minVal) * chartH / (maxVal - minVal));
+        int y1 = chartY + chartH - ((_sensorData[i] - minVal) * chartH / (maxVal - minVal));
         int x2 = chartX + ((i + 1) * chartW / 9);
-        int y2 = chartY + chartH - ((sensorData[i + 1] - minVal) * chartH / (maxVal - minVal));
+        int y2 = chartY + chartH - ((_sensorData[i + 1] - minVal) * chartH / (maxVal - minVal));
 
         display.drawLine(x1, y1, x2, y2, M1Shield.convertColor(0x07E0));
         display.fillCircle(x1, y1, 1, M1Shield.convertColor(0xFFE0));
@@ -960,28 +938,23 @@ void ComprehensiveContent::drawSecondaryDataSummary()
 
     // Last point
     int lastX = chartX + chartW - 1;
-    int lastY = chartY + chartH - ((sensorData[9] - minVal) * chartH / (maxVal - minVal));
+    int lastY = chartY + chartH - ((_sensorData[9] - minVal) * chartH / (maxVal - minVal));
     display.fillCircle(lastX, lastY, 1, M1Shield.convertColor(0xFFE0));
 
     // Statistics with visual indicators
-    display.setTextColor(M1Shield.convertColor(0x07E0));
-    display.setCursor(x + 75, y + 18);
-    display.print("Avg: ");
+    drawSecondaryTextF(75, 18, F("Avg: "), 0x07E0);
     display.print(avg, 1);
 
     // Min/Max range indicator
-    display.setTextColor(M1Shield.convertColor(0x8410));
-    display.setCursor(x + 75, y + 28);
-    display.print("Range: ");
+    drawSecondaryTextF(75, 28, F("Range: "), 0x8410);
     display.print(maxVal - minVal, 1);
 
     // Trend arrow indicator
-    bool upTrend = sensorData[9] > sensorData[0];
-    uint16_t trendColor = upTrend ? M1Shield.convertColor(0x07E0) : M1Shield.convertColor(0xF800);
+    bool upTrend = _sensorData[9] > _sensorData[0];
+    uint16_t trendRgb = upTrend ? 0x07E0 : 0xF800; // Green up, red down
+    uint16_t trendColor = M1Shield.convertColor(trendRgb);
 
-    display.setTextColor(trendColor);
-    display.setCursor(x + 150, y + 18);
-    display.print("Trend");
+    drawSecondaryTextF(150, 18, F("Trend"), trendRgb);
 
     // Draw trend arrow
     int arrowX = x + 185;
@@ -1002,9 +975,7 @@ void ComprehensiveContent::drawSecondaryDataSummary()
     }
 
     // Sample count with dots
-    display.setTextColor(M1Shield.convertColor(0xFFE0));
-    display.setCursor(x + 150, y + 32);
-    display.print("Samples: 10");
+    drawSecondaryTextF(150, 32, F("Samples: 10"), 0xFFE0);
 
     // Draw 10 sample dots
     for (int i = 0; i < 10; i++)

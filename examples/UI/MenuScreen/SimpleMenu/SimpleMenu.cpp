@@ -6,12 +6,16 @@
 
 #include "SimpleMenu.h"
 
+// The LED colors by index, in the order "Cycle Colors" steps through them
+static const LEDColor ledColors[] = {
+    COLOR_RED, COLOR_GREEN, COLOR_BLUE, COLOR_YELLOW, COLOR_MAGENTA, COLOR_CYAN, COLOR_WHITE, COLOR_OFF};
+
 // Color names for debugging output
-const char *colorNames[] = {
+static const char *const colorNames[] = {
     "Red", "Green", "Blue", "Yellow", "Magenta", "Cyan", "White", "Off"};
 
 SimpleMenu::SimpleMenu()
-    : MenuScreen(), currentLedColor(0) // Start with red LED
+    : MenuScreen(), _currentLedColor(0) // Start with red LED
 {
     Serial.println("=== SimpleMenu::constructor() ===");
     Serial.println("Setting up simple menu...");
@@ -42,7 +46,7 @@ SimpleMenu::SimpleMenu()
 
     Serial.println("About to call setLedColor...");
     // Set initial LED color
-    setLedColor(currentLedColor);
+    setLedColor(_currentLedColor);
     Serial.println("Constructor completed successfully");
 }
 
@@ -67,43 +71,42 @@ Screen *SimpleMenu::_getSelectedMenuItemScreen(int index)
     Serial.print(index);
     Serial.print(" - ");
 
-    // Handle each menu item
+    // Handle each menu item: the color it picks and what it reports
+    const char *feedback;
     switch (index)
     {
     case 0: // Red LED
-        currentLedColor = 0;
-        setLedColor(currentLedColor);
-        showSelectionFeedback("Red LED");
+        _currentLedColor = 0;
+        feedback = "Red LED";
         break;
 
     case 1: // Green LED
-        currentLedColor = 1;
-        setLedColor(currentLedColor);
-        showSelectionFeedback("Green LED");
+        _currentLedColor = 1;
+        feedback = "Green LED";
         break;
 
     case 2: // Blue LED
-        currentLedColor = 2;
-        setLedColor(currentLedColor);
-        showSelectionFeedback("Blue LED");
+        _currentLedColor = 2;
+        feedback = "Blue LED";
         break;
 
     case 3: // Cycle Colors
-        currentLedColor = (currentLedColor + 1) % 8;
-        setLedColor(currentLedColor);
-        showSelectionFeedback("Color Cycled");
+        _currentLedColor = (_currentLedColor + 1) % 8;
+        feedback = "Color Cycled";
         break;
 
-    case 4:                  // LED Off
-        currentLedColor = 7; // Off
-        setLedColor(currentLedColor);
-        showSelectionFeedback("LED Off");
+    case 4:                   // LED Off
+        _currentLedColor = 7; // Off
+        feedback = "LED Off";
         break;
 
     default:
         Serial.println("Unknown item");
-        break;
+        return nullptr;
     }
+
+    setLedColor(_currentLedColor);
+    showSelectionFeedback(feedback);
 
     return nullptr; // Stay on this menu
 }
@@ -111,36 +114,7 @@ Screen *SimpleMenu::_getSelectedMenuItemScreen(int index)
 void SimpleMenu::setLedColor(int colorIndex)
 {
     // Set the LED color based on index
-    switch (colorIndex)
-    {
-    case 0:
-        M1Shield.setLEDColor(255, 0, 0);
-        break; // Red
-    case 1:
-        M1Shield.setLEDColor(0, 255, 0);
-        break; // Green
-    case 2:
-        M1Shield.setLEDColor(0, 0, 255);
-        break; // Blue
-    case 3:
-        M1Shield.setLEDColor(255, 255, 0);
-        break; // Yellow
-    case 4:
-        M1Shield.setLEDColor(255, 0, 255);
-        break; // Magenta
-    case 5:
-        M1Shield.setLEDColor(0, 255, 255);
-        break; // Cyan
-    case 6:
-        M1Shield.setLEDColor(255, 255, 255);
-        break; // White
-    case 7:
-        M1Shield.setLEDColor(0, 0, 0);
-        break; // Off
-    default:
-        M1Shield.setLEDColor(0, 0, 0);
-        break; // Off
-    }
+    M1Shield.setLEDColor(ledColors[colorIndex]);
 
     Serial.print("LED color changed to: ");
     Serial.println(colorNames[colorIndex]);
