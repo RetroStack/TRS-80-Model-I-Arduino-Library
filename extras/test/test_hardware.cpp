@@ -55,6 +55,7 @@ public:
 };
 
 #include "ROMSignatures.h"
+#include "M1MemoryMap.h"
 
 // KeyboardChangeIterator needs no hardware. It is compiled into this file,
 // behind the String above, as the stub has none.
@@ -911,6 +912,117 @@ static void testLEDChannelDrive()
     CHECK(noOtherTimer, "a selection that is neither 1 nor 2 takes PWM from no channel, not even from one on a timer of that number");
 }
 
+// The ranges an address lies in, one bit each in the order of the address
+// space, with the bounds as numbers: the way the is...Address() methods of
+// Model1 were written before the memory map had names
+static uint8_t addressRangesByNumber(uint32_t address)
+{
+    uint8_t ranges = 0;
+    ranges |= (address <= 0x2FFF) ? 0x01 : 0;
+    ranges |= (address >= 0x3000 && address <= 0x37DF) ? 0x02 : 0;
+    ranges |= (address >= 0x37E0 && address <= 0x37FF) ? 0x04 : 0;
+    ranges |= (address >= 0x3800 && address <= 0x3BFF) ? 0x08 : 0;
+    ranges |= (address >= 0x3C00 && address <= 0x3FFF) ? 0x10 : 0;
+    ranges |= (address >= 0x4000 && address <= 0x41FF) ? 0x20 : 0;
+    ranges |= (address >= 0x4200 && address <= 0x7FFF) ? 0x40 : 0;
+    ranges |= (address >= 0x8000 && address <= 0xFFFF) ? 0x80 : 0;
+    return ranges;
+}
+
+// The same with the names of M1MemoryMap.h, as the methods are written now
+static uint8_t addressRangesByName(uint32_t address)
+{
+    uint8_t ranges = 0;
+    ranges |= (address <= M1_ROM_END) ? 0x01 : 0;
+    ranges |= (address >= M1_UNUSED_START && address <= M1_UNUSED_END) ? 0x02 : 0;
+    ranges |= (address >= M1_MEMORY_MAPPED_IO_START && address <= M1_MEMORY_MAPPED_IO_END) ? 0x04 : 0;
+    ranges |= (address >= M1_KEYBOARD_START && address <= M1_KEYBOARD_END) ? 0x08 : 0;
+    ranges |= (address >= M1_VIDEO_START && address <= M1_VIDEO_END) ? 0x10 : 0;
+    ranges |= (address >= M1_SYSTEM_START && address <= M1_SYSTEM_END) ? 0x20 : 0;
+    ranges |= (address >= M1_LOWER_RAM_START && address <= M1_LOWER_RAM_END) ? 0x40 : 0;
+    ranges |= (address >= M1_HIGHER_RAM_START && address <= M1_HIGHER_RAM_END) ? 0x80 : 0;
+    return ranges;
+}
+
+static void testMemoryMap()
+{
+    printf("memory map\n");
+
+    CHECK(M1_ROM_START == 0x0000 && M1_ROM_END == 0x2FFF, "ROM A to C is 0x0000 to 0x2FFF");
+    CHECK(M1_UNUSED_START == 0x3000 && M1_UNUSED_END == 0x37DF, "the unused range is 0x3000 to 0x37DF");
+    CHECK(M1_MEMORY_MAPPED_IO_START == 0x37E0 && M1_MEMORY_MAPPED_IO_END == 0x37FF, "memory-mapped I/O is 0x37E0 to 0x37FF");
+    CHECK(M1_KEYBOARD_START == 0x3800 && M1_KEYBOARD_END == 0x3BFF, "the keyboard is 0x3800 to 0x3BFF");
+    CHECK(M1_VIDEO_START == 0x3C00 && M1_VIDEO_END == 0x3FFF, "video memory is 0x3C00 to 0x3FFF");
+    CHECK(M1_RAM_START == 0x4000 && M1_SYSTEM_START == 0x4000 && M1_SYSTEM_END == 0x41FF, "RAM starts at 0x4000 with the system part, which ends at 0x41FF");
+    CHECK(M1_LOWER_RAM_START == 0x4200 && M1_LOWER_RAM_END == 0x7FFF, "lower memory is 0x4200 to 0x7FFF");
+    CHECK(M1_HIGHER_RAM_START == 0x8000 && M1_HIGHER_RAM_END == 0xFFFF, "higher memory is 0x8000 to 0xFFFF");
+
+    // Every address of the 64 KB, against the numbers the names replaced
+    uint32_t differing = 0;
+    uint32_t notInOneRange = 0;
+    for (uint32_t address = 0; address <= 0xFFFF; address++)
+    {
+        uint8_t ranges = addressRangesByName(address);
+        if (ranges != addressRangesByNumber(address))
+        {
+            differing++;
+        }
+        if (ranges == 0 || (ranges & (ranges - 1)) != 0)
+        {
+            notInOneRange++;
+        }
+    }
+    CHECK(differing == 0, "by name every one of the 65536 addresses lies in the ranges it lay in by number");
+    CHECK(notInOneRange == 0, "and in exactly one of them: the ranges leave no gap and do not overlap");
+
+    printf("memory map: ROM\n");
+    const uint16_t romStarts[] = {0x0000, 0x1000, 0x2000, 0x3000};
+    bool startsMatch = true;
+    for (uint8_t rom = 0; rom < 4; rom++)
+    {
+        uint16_t byName = (uint16_t)(M1_ROM_START + (M1_ROM_LENGTH * rom));
+        uint16_t byNumber = (uint16_t)(0x00 + (4 * 1024 * rom));
+        startsMatch = startsMatch && byName == romStarts[rom] && byName == byNumber;
+    }
+    CHECK(startsMatch, "ROM A, B, C and D start at 0x0000, 0x1000, 0x2000 and 0x3000");
+    CHECK(M1_ROM_LENGTH == 4 * 1024 && M1_ROM_D_LENGTH == 1024, "ROM A to C are 4 KB each, ROM D is 1 KB");
+    CHECK((uint16_t)(M1_ROM_START + 3 * M1_ROM_LENGTH - 1) == M1_ROM_END, "ROM C ends where the ROM range ends");
+    CHECK(M1_ROM_D_START == 0x3000 && M1_ROM_D_START == (uint16_t)(M1_ROM_START + 3 * M1_ROM_LENGTH), "ROM D starts right behind ROM C");
+    CHECK(addressRangesByName(M1_ROM_D_START) == 0x02 && addressRangesByName((uint32_t)M1_ROM_D_START + M1_ROM_D_LENGTH - 1) == 0x02 && (uint16_t)(M1_ROM_D_START + M1_ROM_D_LENGTH - 1) == 0x33FF, "ROM D, 0x3000 to 0x33FF, lies in the unused range and not in the ROM range");
+
+    printf("memory map: keyboard\n");
+    const uint16_t rowAddresses[] = {0x3801, 0x3802, 0x3804, 0x3808, 0x3810, 0x3820, 0x3840, 0x3880};
+    bool rowsMatch = true;
+    uint16_t allRows = M1_KEYBOARD_START;
+    for (uint8_t row = 0; row < 8; row++)
+    {
+        uint16_t byName = (uint16_t)(M1_KEYBOARD_START + (1 << row));
+        uint16_t byNumber = (uint16_t)(0x3800 + (1 << row));
+        rowsMatch = rowsMatch && byName == rowAddresses[row] && byName == byNumber && addressRangesByName(byName) == 0x08;
+        allRows |= byName;
+    }
+    CHECK(rowsMatch, "the eight rows are read at 0x3801, 0x3802, 0x3804 and so on up to 0x3880");
+    CHECK(M1_KEYBOARD_ALL_ROWS == 0x38FF && M1_KEYBOARD_ALL_ROWS == allRows, "and all of them at once at 0x38FF, the address with the bit of every row");
+
+    printf("memory map: video\n");
+    CHECK(M1_VIDEO_COLS == 64 && M1_VIDEO_ROWS == 16, "the screen is 64 columns by 16 rows");
+    bool cellsMatch = true;
+    uint32_t cells = 0;
+    for (uint8_t y = 0; y < M1_VIDEO_ROWS; y++)
+    {
+        uint16_t rowByName = (uint16_t)(M1_VIDEO_START + (y * M1_VIDEO_COLS));
+        uint16_t rowByNumber = (uint16_t)(0x3C00 + (y * 64));
+        cellsMatch = cellsMatch && rowByName == rowByNumber;
+        for (uint8_t x = 0; x < M1_VIDEO_COLS; x++)
+        {
+            cellsMatch = cellsMatch && addressRangesByName((uint32_t)rowByName + x) == 0x10;
+            cells++;
+        }
+    }
+    CHECK(cellsMatch, "every row starts where it did, and every cell lies in video memory");
+    CHECK(cells == 1024 && (uint16_t)(M1_VIDEO_START + cells - 1) == M1_VIDEO_END, "the 1024 cells end at the last address of video memory");
+}
+
 int main()
 {
     testChunkLengthFullAddressSpace();
@@ -925,6 +1037,7 @@ int main()
     testNoteDuration();
     testKeyboardChangeIterator();
     testLEDChannelDrive();
+    testMemoryMap();
 
     return checkSummary();
 }

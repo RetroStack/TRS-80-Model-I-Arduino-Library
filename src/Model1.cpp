@@ -25,6 +25,10 @@
 //   (124+1) x 62.5ns = 7.8125us -> 7.8125us * 128 rows => 1.0ms
 #define CTC_TRIGGER 89
 
+// Bits of _testWarningsLogged: what activateTestSignal() warns of once after each begin()
+constexpr uint8_t TEST_WARNING_UNREFRESHED = 0x01; // TEST* without memory refresh
+constexpr uint8_t TEST_WARNING_UNPOWERED = 0x02;   // TEST* while the DETECT_5V line reads low
+
 // Define global instance
 Model1Class Model1;
 
@@ -33,7 +37,7 @@ Model1Class::Model1Class()
 {
     _logger = nullptr;
     _timer = -1; // Set to default off
-    _unrefreshedTestLogged = false;
+    _testWarningsLogged = 0;
 
     // Defines the mutability of the bus systems and signals (e.g. activate TEST signal)
     _mutability = false;
@@ -67,7 +71,7 @@ void Model1Class::begin(int refreshTimer)
     _deactivateBusAccessSignals();
 
     _timer = refreshTimer;
-    _unrefreshedTestLogged = false;
+    _testWarningsLogged = 0;
 
     if (refreshTimer == 1)
     {
@@ -147,49 +151,49 @@ ILogger *Model1Class::getLogger() const
 // Check if address is in ROM range (0x0000-0x2FFF)
 bool Model1Class::isROMAddress(uint16_t address)
 {
-    return (address <= 0x2FFF);
+    return (address <= M1_ROM_END);
 }
 
 // Check if address is in unused range (0x3000-0x37DF)
 bool Model1Class::isUnusedAddress(uint16_t address)
 {
-    return (address >= 0x3000 && address <= 0x37DF);
+    return (address >= M1_UNUSED_START && address <= M1_UNUSED_END);
 }
 
 // Check if address is memory-mapped I/O (0x37E0-0x37FF)
 bool Model1Class::isMemoryMappedIOAddress(uint16_t address)
 {
-    return (address >= 0x37E0 && address <= 0x37FF);
+    return (address >= M1_MEMORY_MAPPED_IO_START && address <= M1_MEMORY_MAPPED_IO_END);
 }
 
 // Check if address is keyboard range (0x3800-0x3BFF)
 bool Model1Class::isKeyboardAddress(uint16_t address)
 {
-    return (address >= 0x3800 && address <= 0x3BFF); // memory space is shadowed from 0x3900 to 0x3BFF (3x)
+    return (address >= M1_KEYBOARD_START && address <= M1_KEYBOARD_END); // memory space is shadowed from 0x3900 to 0x3BFF (3x)
 }
 
 // Check if address is video memory range (0x3C00-0x3FFF)
 bool Model1Class::isVideoAddress(uint16_t address)
 {
-    return (address >= 0x3C00 && address <= 0x3FFF);
+    return (address >= M1_VIDEO_START && address <= M1_VIDEO_END);
 }
 
 // Check if address is system memory range (0x4000-0x41FF)
 bool Model1Class::isSystemAddress(uint16_t address)
 {
-    return (address >= 0x4000 && address <= 0x41FF);
+    return (address >= M1_SYSTEM_START && address <= M1_SYSTEM_END);
 }
 
 // Check if address is lower memory range (0x4200-0x7FFF)
 bool Model1Class::isLowerMemoryAddress(uint16_t address)
 {
-    return (address >= 0x4200 && address <= 0x7FFF);
+    return (address >= M1_LOWER_RAM_START && address <= M1_LOWER_RAM_END);
 }
 
 // Check if address is higher memory range (0x8000-0xFFFF)
 bool Model1Class::isHigherMemoryAddress(uint16_t address)
 {
-    return (address >= 0x8000 && address <= 0xFFFF);
+    return (address >= M1_HIGHER_RAM_START && address <= M1_HIGHER_RAM_END);
 }
 
 // ----------------------------------------
@@ -704,6 +708,14 @@ bool Model1Class::readInterruptAcknowledgeSignal()
     return Model1LowLevel::readINT_ACK() == LOW ? true : false;
 }
 
+// Check if the DETECT_5V line reads high
+bool Model1Class::isPowered() const
+{
+    // The pin is only read. It carries what edge pin 39 does: +5V from a
+    // Model 1 that supplies it there and is switched on.
+    return pinRead(DETECT_5V) == HIGH;
+}
+
 // ----------------------------------------
 // ---------- Memory Control Signals
 // ----------------------------------------
@@ -918,10 +930,18 @@ void Model1Class::activateTestSignal()
 
     // Said before the bus is taken, so that the line does not add to the time
     // without refresh
-    if (_timer == -1 && _logger && !_unrefreshedTestLogged)
+    if (_timer == -1 && _logger && !(_testWarningsLogged & TEST_WARNING_UNREFRESHED))
     {
-        _unrefreshedTestLogged = true;
+        _testWarningsLogged |= TEST_WARNING_UNREFRESHED;
         _logger->warnF(F("Model1: TEST* is activated without memory refresh. Dynamic RAM loses its contents while TEST* is held; begin(1) or begin(2) selects a refresh timer."));
+    }
+
+    // A low DETECT_5V line does not refuse the bus: the pin is not wired to
+    // edge pin 39 on every setup, and not every Model 1 supplies +5V there
+    if (_logger && !(_testWarningsLogged & TEST_WARNING_UNPOWERED) && !isPowered())
+    {
+        _testWarningsLogged |= TEST_WARNING_UNPOWERED;
+        _logger->warnF(F("Model1: DETECT_5V (pin 17) reads low. The Model 1 appears to be off, unless pin 17 is not wired to edge pin 39 or this Model 1 has no +5V on that pin. TEST* is activated anyway."));
     }
 
     // Activate the TEST* signal

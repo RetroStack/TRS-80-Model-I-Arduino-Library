@@ -24,7 +24,7 @@
 // Byte port for Data Bus
 #define BUS_DATA_PORT F
 
-// Pins 14-16, 18 and 19 below are also the Serial1-3 pins and 2, 3, 44-46 are PWM pins,
+// Pins 14-19 below are also the Serial1-3 pins and 2, 3, 44-46 are PWM pins,
 // so those peripherals cannot be used with this library (see docs/PinMapping.md).
 
 // Port L, Bit(0) 4, Pin 45
@@ -86,5 +86,12 @@ const uint8_t PIN_TEST_OFF = ~(0b00000001 << 2);
 const uint8_t PIN_WAIT_ON = 0b00000001 << 3;
 const uint8_t PIN_WAIT_OFF = ~(0b00000001 << 3);
 #define PIN_WAIT_PORT L
+
+// Port H, Bit(0) 0, Pin 17
+// The shield wires this pin straight to edge pin 39, where a Model 1 may
+// supply +5V. It is read only: never an output, and without a pull-up.
+const uint8_t PIN_DETECT_5V_ON = 0b00000001 << 0;
+const uint8_t PIN_DETECT_5V_OFF = ~(0b00000001 << 0);
+#define PIN_DETECT_5V_PORT H
 
 #endif /* PORT_CONFIG_H */

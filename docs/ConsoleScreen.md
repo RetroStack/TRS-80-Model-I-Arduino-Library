@@ -882,6 +882,8 @@ The three getters return the colors as they were set, before any conversion for 
 ### Basic Console Usage with Print Interface
 
 ```cpp
+#include <utils.h> // freeMemory()
+
 ConsoleScreen console;
 
 void setup() {
@@ -1062,6 +1064,8 @@ public:
 ### Multi-Line Output Example
 
 ```cpp
+#include <utils.h> // freeMemory()
+
 class SystemStatus : public ConsoleScreen {
 protected:
     void _executeOnce() override {

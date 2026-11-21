@@ -9,10 +9,6 @@
 #include "ROMSignatures.h"
 #include "utils.h"
 
-#define ROM_START 0x00
-#define ROM_1K_LENGTH 1024
-#define ROM_4K_LENGTH 4 * 1024
-
 // Constructor - initialize ROM interface
 ROM::ROM()
 {
@@ -37,7 +33,7 @@ uint16_t ROM::getROMStartAddress(uint8_t rom)
   if (!_checkROMNumber(rom))
     return 0;
 
-  return ROM_START + (ROM_4K_LENGTH * rom);
+  return M1_ROM_START + (M1_ROM_LENGTH * rom);
 }
 
 // Get length of specified ROM
@@ -48,9 +44,9 @@ uint16_t ROM::getROMLength(uint8_t rom)
 
   if (rom == 3)
   {
-    return ROM_1K_LENGTH; // Japanese ROM is 1k
+    return M1_ROM_D_LENGTH; // Japanese ROM is 1k
   }
-  return ROM_4K_LENGTH;
+  return M1_ROM_LENGTH;
 }
 
 // Calculate checksum for specified ROM

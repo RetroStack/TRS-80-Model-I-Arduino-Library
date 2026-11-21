@@ -36,6 +36,29 @@ bool SDCardClass::isMounted() const
     return _mounted;
 }
 
+// Get what the card in the slot amounts to
+SDCardStatus SDCardClass::getStatus()
+{
+    if (_mounted)
+    {
+        return SD_CARD_STATUS_OK;
+    }
+
+    // SD.begin() does not say why it fails, so the card is asked by itself,
+    // below the file system. Nothing answers the first command when the slot
+    // is empty; a card that gives up later in its initialisation is faulty.
+    Sd2Card card;
+    if (!card.init(SPI_HALF_SPEED, PIN_SD_SELECT))
+    {
+        return (card.errorCode() == SD_CARD_ERROR_CMD0) ? SD_CARD_STATUS_NO_CARD : SD_CARD_STATUS_CARD_ERROR;
+    }
+
+    // The card answers. Whether it holds a volume is what a mount shows. The
+    // volume is not looked at from here: the SD library keeps one pointer to
+    // the card of the volume it read last, and that has to stay its own card.
+    return remount() ? SD_CARD_STATUS_OK : SD_CARD_STATUS_NO_FAT_VOLUME;
+}
+
 // Open a file, mounting the card as needed
 File SDCardClass::open(const char *path, uint8_t mode)
 {

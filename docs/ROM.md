@@ -65,6 +65,17 @@ Returns the start address of the selected ROM.
 
 **Returns:** Start address of the ROM region
 
+| ROM index | ROM | Start Address | Length        | Last Address |
+| --------- | --- | ------------- | ------------- | ------------ |
+| 0         | A   | 0x0000        | 4096 (0x1000) | 0x0FFF       |
+| 1         | B   | 0x1000        | 4096 (0x1000) | 0x1FFF       |
+| 2         | C   | 0x2000        | 4096 (0x1000) | 0x2FFF       |
+| 3         | D   | 0x3000        | 1024 (0x0400) | 0x33FF       |
+
+The numbers come from the memory map constants `M1_ROM_START`, `M1_ROM_LENGTH`, `M1_ROM_D_START` and `M1_ROM_D_LENGTH` (see [Memory Map Constants](Model1.md#memory-map-constants)).
+
+**ROM D is optional.** Not every Model I has a ROM at 0x3000-0x33FF. This class reads the range as ROM 3 whether a ROM is fitted or not; where none is, what it reads there is not ROM content. `Model1.isROMAddress()` covers ROM A to C only (0x0000-0x2FFF); the addresses of ROM D lie in the range `Model1.isUnusedAddress()` reports.
+
 ### `uint16_t getROMLength(uint8_t rom)`
 
 Returns the length in bytes of the selected ROM.
@@ -142,6 +153,7 @@ rom.printROMContents(Serial, 3, HEXADECIMAL, true, 16); // ROM D, hex only, 16 b
 ## Notes
 
 - Valid ROM indices are 0-3 (corresponding to ROMs A, B, C, D)
+- ROM D (index 3, 0x3000-0x33FF) is optional and lies in the range `Model1.isUnusedAddress()` reports, not in the one `Model1.isROMAddress()` reports
 - Always call `Model1.activateTestSignal()` before using these methods
 - Remember to call `Model1.deactivateTestSignal()` when finished
 - ROM identification is based on a database of known ROM checksums

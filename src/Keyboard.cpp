@@ -8,9 +8,6 @@
 #include "Model1.h"
 #include "utils.h"
 
-#define KEYBOARD_ALL_ADDRESS 0x38FF
-#define KEYBOARD_MEM_ADDRESS 0x3800
-
 // Constructor - initialize keyboard interface
 Keyboard::Keyboard()
 {
@@ -50,7 +47,7 @@ bool Keyboard::isKeyPressed() const
   if (!_checkMutability())
     return false;
 
-  return Model1.readMemory(KEYBOARD_ALL_ADDRESS) > 0;
+  return Model1.readMemory(M1_KEYBOARD_ALL_ROWS) > 0;
 }
 
 // Read the keys of one row of the matrix as they are now
@@ -68,7 +65,7 @@ uint8_t Keyboard::readRow(uint8_t row) const
   if (!_checkMutability())
     return 0;
 
-  return Model1.readMemory(KEYBOARD_MEM_ADDRESS + (1 << row));
+  return Model1.readMemory(M1_KEYBOARD_START + (1 << row));
 }
 
 // Check if the key at a row and column of the matrix is pressed now
@@ -101,7 +98,7 @@ void Keyboard::update()
 
   for (int i = 0; i < 8; i++)
   {
-    uint16_t keyMemAddress = KEYBOARD_MEM_ADDRESS + (1 << i);
+    uint16_t keyMemAddress = M1_KEYBOARD_START + (1 << i);
     _previousState[i] = Model1.readMemory(keyMemAddress);
   }
 }
@@ -117,7 +114,7 @@ KeyboardChangeIterator Keyboard::changes()
   uint8_t keyboardState[8];
   for (int i = 0; i < 8; i++)
   {
-    uint16_t keyMemAddress = KEYBOARD_MEM_ADDRESS + (1 << i);
+    uint16_t keyMemAddress = M1_KEYBOARD_START + (1 << i);
     keyboardState[i] = Model1.readMemory(keyMemAddress);
   }
 

@@ -404,6 +404,28 @@ ILogger *loggerInUse(ILogger *own, ILogger *fallback)
   return own ? own : fallback;
 }
 
+#ifdef __AVR__
+extern char __heap_start; // First byte the heap can use; set by the linker
+extern char *__brkval;    // End of the heap; null until the first allocation
+#endif
+
+// Bytes of SRAM free between the heap and the stack at this moment. The heap
+// grows up from behind the variables and the stack down from the end of SRAM;
+// what lies between them is what either can still take. Blocks that were freed
+// inside the heap are not counted. The stack is taken at this call, so the
+// answer is smaller when asked from deep inside nested calls. A host build has
+// no AVR heap to measure and answers 0.
+int freeMemory()
+{
+#ifdef __AVR__
+  char top; // The newest variable on the stack
+  const char *heapEnd = __brkval ? __brkval : &__heap_start;
+  return (int)((uint16_t)&top - (uint16_t)heapEnd);
+#else
+  return 0;
+#endif
+}
+
 // Collapse "." and ".." segments and squeeze repeated separators. The result
 // always starts with "/" and never ends with one (except for root itself). A
 // ".." that would climb above root is clamped there rather than escaping.

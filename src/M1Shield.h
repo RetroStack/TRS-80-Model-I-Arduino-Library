@@ -17,6 +17,8 @@
 #include "RenderManager.h"
 #include "DisplayRenderTarget.h"
 
+enum SDCardStatus : uint8_t; // Defined in SDCard.h, which a sketch includes to name the values
+
 // RGB LED color enumeration for status indication
 enum LEDColor
 {
@@ -207,8 +209,9 @@ public:
     uint16_t readCassetteOut() const;          // Read analog value from Model 1 cassette output (A15)
 
     // ========== SD Card Methods ==========
-    uint8_t getSDCardSelectPin() const; // Get SD card chip select pin number
-    bool isSDCardInserted() const;      // Check if SD card is inserted and can be initialized
+    uint8_t getSDCardSelectPin() const;   // Get SD card chip select pin number
+    bool isSDCardInserted() const;        // Check if SD card is inserted and can be initialized
+    SDCardStatus getSDCardStatus() const; // Get what the SD card amounts to: ok, no card, a card that does not answer correctly or no FAT volume (values in SDCard.h)
 
     // ========== Buzzer Methods ==========
     void buzzerOn() const;                    // Activate buzzer sound

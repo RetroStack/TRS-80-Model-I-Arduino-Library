@@ -9,6 +9,7 @@ before every file operation. It is a global object, like `Model1` and
 ## Table of Contents
 
 - [API](#api)
+- [Card Status](#card-status)
 - [Card Swaps](#card-swaps)
 - [How the Library Uses It](#how-the-library-uses-it)
 - [See Also](#see-also)
@@ -21,6 +22,8 @@ uint8_t getSelectPin() const;  // chip select pin of the slot (49)
 bool mount();            // mount the card unless a mount is remembered
 bool remount();          // always initialise the card; false if none answered
 bool isMounted() const;  // what is remembered; does not touch the card
+
+SDCardStatus getStatus();  // why there is no mount, or SD_CARD_STATUS_OK
 
 File open(const char *path, uint8_t mode = FILE_READ);
 ```
@@ -47,9 +50,52 @@ while (file.available()) {
 file.close();
 ```
 
-After a failed `open()`, `isMounted()` tells the two causes apart: `false` means no card answered, `true` means the card is there and the file could not be opened.
+After a failed `open()`, `isMounted()` tells the two causes apart: `false` means nothing could be mounted, `true` means the card is there and the file could not be opened. [`getStatus()`](#card-status) says why nothing could be mounted.
 
 `SDCard` logs nothing and holds one byte of state. The chip select pin is fixed by the shield; `M1Shield.getSDCardSelectPin()` returns the same number.
+
+## Card Status
+
+`mount()`, `remount()` and `open()` only say that they failed. `getStatus()` says why:
+
+| `SDCardStatus`                 | Meaning                                                                                                        |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `SD_CARD_STATUS_OK`            | A card is mounted                                                                                              |
+| `SD_CARD_STATUS_NO_CARD`       | Nothing answers the first command: no card in the slot, or the slot is not connected                           |
+| `SD_CARD_STATUS_CARD_ERROR`    | Something answers, but the card does not get through its initialisation                                        |
+| `SD_CARD_STATUS_NO_FAT_VOLUME` | The card works, but the SD library finds no FAT16 or FAT32 volume on it, as on an exFAT or an unformatted card |
+
+```cpp
+#include <SDCard.h>
+
+File file = SDCard.open("notes.txt", FILE_READ);
+if (!file) {
+    switch (SDCard.getStatus()) {
+    case SD_CARD_STATUS_OK:
+        Serial.println(F("No such file"));
+        break;
+    case SD_CARD_STATUS_NO_CARD:
+        Serial.println(F("No SD card"));
+        break;
+    case SD_CARD_STATUS_CARD_ERROR:
+        Serial.println(F("SD card does not answer correctly"));
+        break;
+    case SD_CARD_STATUS_NO_FAT_VOLUME:
+        Serial.println(F("SD card is not formatted as FAT16 or FAT32"));
+        break;
+    }
+    return;
+}
+```
+
+How it works, and what it costs:
+
+- **While a mount is remembered the answer is `SD_CARD_STATUS_OK` and the card is not touched**, exactly as with `isMounted()`. A card that was pulled since still counts as mounted until `open()` or `remount()` notices.
+- **Without a mount the card is asked.** `SD.begin()` does not report why it fails, so `getStatus()` initialises the card by itself with the SD library's `Sd2Card` class and looks at its error code. If the card answers, it mounts it with `remount()`: a mount that succeeds makes the status `SD_CARD_STATUS_OK` and is remembered, and one that fails means that the volume is what is missing.
+- **Mounting does not get slower.** `mount()`, `remount()` and `open()` never look for the reason of a failure. Only `getStatus()` does, and only when nothing is mounted.
+- **An empty slot takes time.** The SD library waits two seconds for a card before it gives up. After a mount that failed for that reason, `getStatus()` waits those two seconds once more. Ask for the status when you are about to tell the user what is wrong, not in a loop.
+
+`M1Shield.getSDCardStatus()` returns the same value.
 
 ## Card Swaps
 
@@ -79,6 +125,6 @@ What it does not cover:
 
 ## See Also
 
-- [M1Shield](M1Shield.md) - `isSDCardInserted()` and `getSDCardSelectPin()`
+- [M1Shield](M1Shield.md) - `isSDCardInserted()`, `getSDCardStatus()` and `getSDCardSelectPin()`
 - [FileBrowser](FileBrowser.md), [TextFileViewer](TextFileViewer.md), [BinaryFileViewer](BinaryFileViewer.md) - the screens that read the card
 - [SDCardLogger](SDCardLogger.md) - logging to a file on the card

@@ -168,7 +168,7 @@ Several bus pins are also the pins of a built-in Mega peripheral. Those peripher
 | 14               | OUT*                            | Serial3 TX                      |
 | 15               | WR*                             | Serial3 RX                      |
 | 16               | MUX                             | Serial2 TX                      |
-| 17               | Edge pin 39, on the shield only | Serial2 RX                      |
+| 17               | DETECT_5V, on the shield only   | Serial2 RX                      |
 | 18               | IN*                             | Serial1 TX, external interrupt  |
 | 19               | RD*                             | Serial1 RX, external interrupt  |
 | 2                | RAS*                            | PWM, external interrupt         |
@@ -184,7 +184,7 @@ What that means in a sketch:
 - `Serial` (pins 0 and 1, the USB connection) is not affected. Use it for logging.
 - Do not call `analogWrite()` on pins 2, 3, 44, 45 or 46. It turns the pin into an output and drives it.
 - Do not connect anything else to these pins. A0 to A7 are not available as analog inputs, and pins 2, 3, 18 and 19 are not available as interrupt inputs.
-- On the shield, pin 17 is wired straight to edge pin 39 (see [Power and Ground](#power-and-ground)). The library does not use it. Never make it an output.
+- On the shield, pin 17 is wired straight to edge pin 39 (see [Power and Ground](#power-and-ground)). The library only reads it, for `Model1.isPowered()`. Never make it an output.
 
 ### Power and Ground
 
@@ -197,7 +197,19 @@ Edge pin 39 is not the same on every Model I. In RetroStack's board files it is 
 
 WARNING: **Do not connect edge pin 39 to the Arduino's 5V pin.** Where pin 39 is +5V, that would tie the Model I's supply to the Arduino's own supply, and each could then feed current into the other. Where pin 39 is ground, it would short the Arduino's 5V to ground. Power the two systems from their own supplies and connect only the grounds.
 
-The shield does not use pin 39 for power either. It routes it only to Mega pin 17 (net `DETECT_5V`), which the library does not read or drive.
+The shield does not use pin 39 for power either. It routes it only to Mega pin 17, as the net `DETECT_5V`:
+
+| Model I Edge Pin | Shield J1 Pin | Signal    | Arduino Mega Pin | AVR Port | Used by the Library As                             |
+| ---------------- | ------------- | --------- | ---------------- | -------- | -------------------------------------------------- |
+| 39               | 40            | DETECT_5V | 17               | PH0      | Input only, without pull-up (`Model1.isPowered()`) |
+
+The net has two ends and nothing in between: J1 pin 40 and Mega pin 17, with no resistor in series and none to ground or to 5V. The pin is `PIN_DETECT_5V_ON` on `PIN_DETECT_5V_PORT` in `src/port_config.h`.
+
+- The library reads the pin and never drives it. `Model1.isPowered()` is `true` while it reads HIGH, and `Model1.activateTestSignal()` logs one warning when it reads LOW. See [Power Detection](Model1.md#power-detection).
+- The internal pull-up stays off. A pull-up would make a pin that is connected to nothing read HIGH, which is the answer for a Model I that is switched on.
+- Without a pull-down the pin floats whenever nothing drives it: with direct wiring that leaves pin 17 open, and on a shield that is not plugged into a Model I. `isPowered()` can then return either value.
+- On a Model I whose pin 39 is ground, the pin reads LOW all the time and `isPowered()` is always `false`.
+- Never make pin 17 an output: on a Model I with +5V on pin 39 it would drive against that supply, and where pin 39 is ground a HIGH output would be shorted.
 
 ## Connection Diagram
 

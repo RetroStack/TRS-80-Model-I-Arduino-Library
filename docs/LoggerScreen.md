@@ -146,6 +146,7 @@ void disableBuffer() {
 #include <CompositeLogger.h>
 #include <SerialLogger.h>
 #include <LoggerScreen.h>
+#include <utils.h> // freeMemory()
 
 SerialLogger serialLogger;
 LoggerScreen* screenLogger = new LoggerScreen("Debug Log");
@@ -163,7 +164,7 @@ void setup() {
 
     // Now logs appear in both Serial Monitor and on screen
     multiLogger.info("Multi-destination logging active");
-    multiLogger.warn("System memory: %d bytes free", getFreeMemory());
+    multiLogger.warn("System memory: %d bytes free", freeMemory());
 }
 ```
 
@@ -446,10 +447,12 @@ void runDiagnostics() {
 ### Real-Time Monitoring
 
 ```cpp
+#include <utils.h> // freeMemory()
+
 LoggerScreen* monitor = new LoggerScreen("System Monitor");
 
 void loop() {
-    int memFree = getFreeMemory();
+    int memFree = freeMemory();
     int tempC = readTemperature();
 
     if (memFree < 512) {

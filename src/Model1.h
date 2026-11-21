@@ -9,6 +9,7 @@
 
 #include <Arduino.h>
 #include "M1Version.h"
+#include "M1MemoryMap.h"
 #include "ILogger.h"
 #include "AddressBus.h"
 #include "DataBus.h"
@@ -32,7 +33,7 @@ private:
     uint8_t _nextMemoryRefreshRow; // Next memory row to refresh
     volatile bool _activeRefresh;  // Flag indicating if memory refresh is active
     int _timer;                    // Timer selection for memory refresh
-    bool _unrefreshedTestLogged;   // Flag indicating if TEST* without memory refresh was logged since begin()
+    uint8_t _testWarningsLogged;   // Warnings of activateTestSignal() that were logged since begin(), one bit each
 
     void _setMutable();              // Enable bus modification
     void _setImmutable();            // Disable bus modification
@@ -107,6 +108,7 @@ public:
     // ---------- System Control Signals
     bool readSystemResetSignal();          // Read system reset signal state
     bool readInterruptAcknowledgeSignal(); // Read interrupt acknowledge signal state
+    bool isPowered() const;                // Check if the DETECT_5V line (pin 17, edge pin 39 on the shield) reads high: a Model 1 that supplies +5V there is switched on
 
     // ---------- Interrupt Request Signal
     bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000); // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged or TEST* is active

@@ -146,10 +146,49 @@ Convenience methods for determining memory regions:
 Example:
 
 ```cpp
-if (Model1.isVideoAddress(0x3C00)) {
+if (Model1.isVideoAddress(M1_VIDEO_START)) {
   // Handle video RAM
 }
 ```
+
+### Memory Map Constants
+
+Every address lies in exactly one of the eight ranges. Their bounds have names in `M1MemoryMap.h`, which `Model1.h` includes, so a sketch that includes `Model1.h` can use them:
+
+| Method                      | Range         | First Address               | Last Address              |
+| --------------------------- | ------------- | --------------------------- | ------------------------- |
+| `isROMAddress()`            | 0x0000-0x2FFF | `M1_ROM_START`              | `M1_ROM_END`              |
+| `isUnusedAddress()`         | 0x3000-0x37DF | `M1_UNUSED_START`           | `M1_UNUSED_END`           |
+| `isMemoryMappedIOAddress()` | 0x37E0-0x37FF | `M1_MEMORY_MAPPED_IO_START` | `M1_MEMORY_MAPPED_IO_END` |
+| `isKeyboardAddress()`       | 0x3800-0x3BFF | `M1_KEYBOARD_START`         | `M1_KEYBOARD_END`         |
+| `isVideoAddress()`          | 0x3C00-0x3FFF | `M1_VIDEO_START`            | `M1_VIDEO_END`            |
+| `isSystemAddress()`         | 0x4000-0x41FF | `M1_SYSTEM_START`           | `M1_SYSTEM_END`           |
+| `isLowerMemoryAddress()`    | 0x4200-0x7FFF | `M1_LOWER_RAM_START`        | `M1_LOWER_RAM_END`        |
+| `isHigherMemoryAddress()`   | 0x8000-0xFFFF | `M1_HIGHER_RAM_START`       | `M1_HIGHER_RAM_END`       |
+
+The other names in that file:
+
+| Constant               | Value  | Meaning                                                                                              |
+| ---------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
+| `M1_ROM_LENGTH`        | 0x1000 | Length of each of ROM A, B and C (4 KB), and the distance from the start of one ROM to the next      |
+| `M1_ROM_D_START`       | 0x3000 | First address of the optional ROM D                                                                  |
+| `M1_ROM_D_LENGTH`      | 0x0400 | Length of the optional ROM D (1 KB)                                                                  |
+| `M1_KEYBOARD_ALL_ROWS` | 0x38FF | Address that reads all eight keyboard rows at once. Row n alone is at `M1_KEYBOARD_START + (1 << n)` |
+| `M1_VIDEO_COLS`        | 64     | Character cells in a row of the screen                                                               |
+| `M1_VIDEO_ROWS`        | 16     | Rows on the screen                                                                                   |
+| `M1_RAM_START`         | 0x4000 | First address of RAM. The same address as `M1_SYSTEM_START`                                          |
+
+All of them are `constexpr`, so they also work as array sizes and in `static_assert`:
+
+```cpp
+uint8_t screen[M1_VIDEO_COLS * M1_VIDEO_ROWS]; // 1024 bytes, one per character cell
+
+for (uint16_t i = 0; i < sizeof(screen); i++) {
+  screen[i] = Model1.readMemory(M1_VIDEO_START + i);
+}
+```
+
+**ROM D is optional.** `isROMAddress()` covers ROM A, B and C. A fourth ROM, ROM D at 0x3000-0x33FF, is not fitted in every Model I, so its addresses belong to the unused range: for them `isUnusedAddress()` is `true` and `isROMAddress()` is `false`. The [`ROM`](ROM.md) class reads that range as ROM 3 all the same.
 
 ## Memory Access
 
@@ -188,8 +227,32 @@ _(Remember to `free()` the buffer returned by block read. It returns `nullptr`, 
 
 - **`bool readSystemResetSignal()`** - Returns true if the system reset signal (SYS_RES) is active
 - **`bool readInterruptAcknowledgeSignal()`** - Returns true if the CPU has acknowledged an interrupt request
+- **`bool isPowered()`** - Returns true if the DETECT_5V line (Arduino pin 17) reads HIGH
 
 These functions can be used for monitoring the CPU state without taking over the bus.
+
+### Power Detection
+
+`isPowered()` reads Arduino pin 17 (PH0; `PIN_DETECT_5V_ON` on `PIN_DETECT_5V_PORT` in `src/port_config.h`). The M1Shield wires that pin straight to edge pin 39 (net `DETECT_5V`), where a Model I supplies +5V while it is switched on, if its board revision has +5V on that pin at all. The pin is only ever read: the library never makes it an output and does not switch on its pull-up. The query needs neither `begin()` nor the TEST signal.
+
+What the answer tells you depends on the machine and on the wiring:
+
+| Setup                                                         | Pin 17   | `isPowered()`                         |
+| ------------------------------------------------------------- | -------- | ------------------------------------- |
+| M1Shield, Model I with +5V on edge pin 39, switched on        | HIGH     | `true`                                |
+| The same Model I, switched off                                | LOW      | `false`                               |
+| M1Shield, Model I with ground on edge pin 39                  | LOW      | `false`, also while it is switched on |
+| M1Shield that is not plugged into a Model I, or direct wiring | Floating | Not defined, it can be either         |
+
+So `true` is a sign of a running Model I only on a machine that supplies +5V on edge pin 39, connected through the shield. [Pin Mapping](PinMapping.md#power-and-ground) lists what is known about pin 39 on the different board revisions. The levels in the table follow from the shield's schematic and have not yet been measured on a Model I.
+
+```cpp
+if (!Model1.isPowered()) {
+  Serial.println(F("Switch the Model I on first"));
+}
+```
+
+`activateTestSignal()` reads the line as well. See [TEST Signal Control](#test-signal-control).
 
 ## Interrupt Control
 
@@ -229,6 +292,8 @@ Controls whether the Arduino takes control of the bus.
 `activateTestSignal()` needs `begin()` first. Before `begin()`, and after `end()`, the TEST* pin is an input and cannot assert the signal, so the call is refused: it logs one error, drives no bus line and the bus stays immutable.
 
 WARNING: While the TEST signal is active, the Model I's dynamic RAM is only refreshed if `begin(1)` or `begin(2)` selected a refresh timer. With the default `begin()` it is not, so release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
+
+`activateTestSignal()` does not check that the Model I is switched on, because it cannot tell on every setup. When a logger is set and the DETECT_5V line reads LOW ([`isPowered()`](#power-detection) is `false`), it logs one warning, once after each `begin()`, and then takes the bus exactly as it does otherwise. Driving the bus of a Model I that is switched off feeds current into it through its inputs, so test `isPowered()` yourself and hold back where your setup makes the answer reliable.
 
 ## WAIT Signal Control
 

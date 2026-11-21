@@ -10,6 +10,15 @@
 #include <Arduino.h>
 #include <SD.h>
 
+// What the card in the shield's slot amounts to
+enum SDCardStatus : uint8_t
+{
+    SD_CARD_STATUS_OK,           // A card is mounted
+    SD_CARD_STATUS_NO_CARD,      // Nothing answers: there is no card in the slot, or the slot is not connected
+    SD_CARD_STATUS_CARD_ERROR,   // Something answers, but not the way a card has to
+    SD_CARD_STATUS_NO_FAT_VOLUME // A card answers, but holds no FAT16 or FAT32 volume the SD library can mount
+};
+
 // Mounts the card in the shield's slot and remembers that it did, so code that
 // opens a file per operation does not initialise the card every time. open()
 // trusts a remembered mount only after the card has answered, which is how a
@@ -25,6 +34,8 @@ public:
     bool mount();           // Mount the card unless a mount is remembered
     bool remount();         // Mount the card again whatever is remembered; false if no card answered
     bool isMounted() const; // Check if a mount is remembered, without touching the card
+
+    SDCardStatus getStatus(); // Get what the card amounts to: ok while a mount is remembered, without touching the card; otherwise the card is asked, and mounted if it can be
 
     File open(const char *path, uint8_t mode = FILE_READ); // Open a file, mounting the card first if needed or if it does not answer; a closed file, card untouched, for a null or empty path
 };

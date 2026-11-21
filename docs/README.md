@@ -61,6 +61,7 @@ The library is organized into several key areas:
 - [**SerialLogger**](SerialLogger.md) - Serial port logging with formatted output and mute/unmute control.
 - [**SDCardLogger**](SDCardLogger.md) - Persistent logging to a file on the SD card, surviving resets and power cycles.
 - [**CompositeLogger**](CompositeLogger.md) - Multi-destination logging for simultaneous output to serial, display, and file systems.
+- **`int freeMemory()`** - Bytes of SRAM free between the heap and the stack at the moment of the call, from `utils.h`. The Mega has 8 KB of SRAM for variables, heap and stack together; a number near zero means that the stack is about to run into the heap. See [Free Memory](#free-memory).
 
 ### M1Shield Support
 
@@ -111,6 +112,21 @@ void setup() {
   Model1.deactivateTestSignal();
 }
 ```
+
+### Free Memory
+
+```cpp
+#include <utils.h>
+
+void setup() {
+  Serial.begin(115200);
+
+  Serial.print(F("Free memory: "));
+  Serial.println(freeMemory());
+}
+```
+
+`freeMemory()` measures the gap between the end of the heap and the stack pointer. Memory that was freed inside the heap is not counted, and the answer is smaller when the call comes from deep inside nested functions, because their stack frames are in use at that moment. It is 0 or negative when the stack has reached the heap.
 
 ### Using the M1Shield
 

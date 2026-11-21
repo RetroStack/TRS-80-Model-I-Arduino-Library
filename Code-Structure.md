@@ -53,6 +53,7 @@ This document provides a comprehensive reference of all classes and functions av
 - `uint16_t readCassetteOut() const` // Read analog from Model 1 cassette output
 - `uint8_t getSDCardSelectPin() const` // Get SD card chip select pin number
 - `bool isSDCardInserted() const` // Check if SD card is inserted and can be initialized
+- `SDCardStatus getSDCardStatus() const` // Get what the SD card amounts to: ok, no card, a card that does not answer correctly or no FAT volume; the value of SDCard.getStatus(), whose names are in SDCard.h
 - `void buzzerOn() const` // Activate buzzer sound
 - `void buzzerOff() const` // Deactivate buzzer sound
 - `void buzz(unsigned int durationMs) const` // Buzz for specified duration
@@ -129,6 +130,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool writeIO(uint8_t address, uint8_t data)` // Write to I/O port
 - `bool readSystemResetSignal()` // Read system reset signal state
 - `bool readInterruptAcknowledgeSignal()` // Read interrupt acknowledge signal state
+- `bool isPowered() const` // Check if the DETECT_5V line (pin 17, edge pin 39 on the shield) reads high: a Model 1 that supplies +5V there is switched on
 - `bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000)` // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged or TEST* is active
 - `void activateInterruptRequestSignal()` // Activate interrupt request signal
 - `void deactivateInterruptRequestSignal()` // Deactivate interrupt request signal
@@ -165,6 +167,24 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 **Enums:**
 
 - `enum PRINT_STYLE` // Memory display formatting: HEXADECIMAL, ASCII, BOTH
+
+**Memory map constants (M1MemoryMap.h):**
+
+The Model 1 address space range by range, as `constexpr` values. `Model1.h` includes the file; `Model1`, `Video`, `Keyboard` and `ROM` take their addresses from it. It has no other dependency, so it also compiles on the host.
+
+- `M1_ROM_START`, `M1_ROM_END` // ROM A to C, 0x0000-0x2FFF; what isROMAddress() tests
+- `M1_ROM_LENGTH` // Length of each of ROM A, B and C (0x1000), and the distance from the start of one ROM to the next
+- `M1_UNUSED_START`, `M1_UNUSED_END` // Unused range, 0x3000-0x37DF; what isUnusedAddress() tests
+- `M1_ROM_D_START`, `M1_ROM_D_LENGTH` // The optional ROM D, 0x3000 and 0x0400 (1 KB); it lies in the unused range
+- `M1_MEMORY_MAPPED_IO_START`, `M1_MEMORY_MAPPED_IO_END` // Memory-mapped I/O, 0x37E0-0x37FF
+- `M1_KEYBOARD_START`, `M1_KEYBOARD_END` // Keyboard matrix, 0x3800-0x3BFF; row n is read at M1_KEYBOARD_START + (1 << n)
+- `M1_KEYBOARD_ALL_ROWS` // Address that reads all eight keyboard rows at once, 0x38FF
+- `M1_VIDEO_START`, `M1_VIDEO_END` // Video memory, 0x3C00-0x3FFF
+- `M1_VIDEO_COLS`, `M1_VIDEO_ROWS` // Character cells in a row (64) and rows on the screen (16)
+- `M1_RAM_START` // First address of RAM, 0x4000
+- `M1_SYSTEM_START`, `M1_SYSTEM_END` // System part of RAM, 0x4000-0x41FF; what isSystemAddress() tests
+- `M1_LOWER_RAM_START`, `M1_LOWER_RAM_END` // Lower memory, 0x4200-0x7FFF; what isLowerMemoryAddress() tests
+- `M1_HIGHER_RAM_START`, `M1_HIGHER_RAM_END` // Higher memory, 0x8000-0xFFFF; what isHigherMemoryAddress() tests
 
 ## Screen (Screen.h)
 
@@ -649,6 +669,8 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `bool mount()` // Mount the card unless a mount is remembered
 - `bool remount()` // Mount the card again whatever is remembered; false if no card answered
 - `bool isMounted() const` // Check if a mount is remembered, without touching the card
+- `SDCardStatus getStatus()` // Get what the card amounts to: ok while a mount is remembered, without touching the card; otherwise the card is asked, and mounted if it can be
+- `enum SDCardStatus : uint8_t` // What the card in the slot amounts to: SD_CARD_STATUS_OK, SD_CARD_STATUS_NO_CARD, SD_CARD_STATUS_CARD_ERROR, SD_CARD_STATUS_NO_FAT_VOLUME
 - `File open(const char *path, uint8_t mode = FILE_READ)` // Open a file, mounting the card first if needed or if it does not answer
 
 ## ILogger (ILogger.h)
@@ -752,6 +774,8 @@ Holds the driver pointer and implements `getGFX()`, `display()`,
 
 Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections to Arduino Mega 2560 pins.
 
+- `PIN_DETECT_5V_ON`, `PIN_DETECT_5V_OFF`, `PIN_DETECT_5V_PORT` // Pin 17 (PH0), which the shield wires to edge pin 39; read by Model1.isPowered(), never an output and without a pull-up
+
 ## Port Macros (port_macros.h)
 
 - `pinConfigWrite(_pin, _mode)` // Configure pin as INPUT or OUTPUT using direct port manipulation
@@ -795,6 +819,7 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `enum LEDChannelDrive` // How a channel of an LED is driven: LED_CHANNEL_PWM, LED_CHANNEL_OFF, LED_CHANNEL_ON
 - `LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensity)` // How an LED channel is driven at an intensity: by PWM, unless its pin is a PWM output of the timer (1 or 2) that memory refresh runs from; then it is switched, on from half intensity (128) up
 - `ILogger* loggerInUse(ILogger* own, ILogger* fallback)` // The logger an object logs to: its own or, when it has none, the fallback; nullptr when there is neither
+- `int freeMemory()` // Bytes of SRAM free between the heap and the stack at this moment; 0 or less when they have met, and always 0 where there is no AVR to measure
 - `bool normalizeRootPath(const char* path, char* out, size_t outSize)` // Normalize a folder to confine a browser to; false and an empty result when it is empty, has a ".." segment or does not fit
 - `uint16_t saturatingSubtract(uint16_t a, uint16_t b)` // a - b, or 0 when b is larger
 - `uint16_t centeredOffset(uint16_t outer, uint16_t inner)` // Start of something centered in outer, 0 when it does not fit
@@ -875,8 +900,8 @@ reaches AVR registers or the Arduino core and can only be compile-checked.
 
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
 - `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance, pin use
-- `test_SDCard.cpp` - the SD mount helper: remembered mounts, and a card pulled, swapped or put back between two operations
-- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the columns of the 64- and 32-character layouts, the ROM signature search, the direction of a 16-bit bus, tone and note timing, `KeyboardChangeIterator` itself, and which LED channels give up PWM to a refresh timer
+- `test_SDCard.cpp` - the SD mount helper: remembered mounts, a card pulled, swapped or put back between two operations, and the status of an empty slot, a faulty card and a card without a FAT volume
+- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the columns of the 64- and 32-character layouts, the ROM signature search, the direction of a 16-bit bus, tone and note timing, `KeyboardChangeIterator` itself, which LED channels give up PWM to a refresh timer, and the memory map by name against the numbers it replaced, for all 65536 addresses
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
 - `test_input.cpp` - the input kernel: stick regions, one report per press, the 250 ms after a press, contact bounce on release, tap rhythms, repeat timing of a held direction, a stick held while a screen opens, what a screen is sent on each pass
 - `stub/` - the minimum Arduino surface those two need

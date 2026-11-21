@@ -121,6 +121,7 @@ Text from `print()` and `println()` is held back, up to 64 characters, and writt
 #include <Display_ST7789_320x240.h>
 #include <M1Shield.h>
 #include <SDCardLogger.h>
+#include <utils.h> // freeMemory()
 
 Display_ST7789_320x240 displayProvider;
 SDCardLogger logger("session.log");

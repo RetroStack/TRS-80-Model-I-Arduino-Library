@@ -11,6 +11,9 @@
  *   still held succeeds on a card that no longer answers.
  * - peek() on a file that never opened returns 0, not -1.
  * - An empty path opens the top folder, and a null path is read through.
+ * - begin() says only that it failed. Why shows below the file system: an
+ *   empty slot does not answer the first command, a faulty card gives up
+ *   later, and a card that answers may still hold no volume to mount.
  *
  * Run with: make -C extras/test
  *
@@ -37,6 +40,8 @@ struct FakeCard
     bool initialised; // begin() has run since the card went in
     bool hasFile;     // "FILE.TXT" is on the card
     bool fileIsEmpty; // "FILE.TXT" has no content
+    bool faulty;      // The card answers the first command and gives up after it
+    bool unformatted; // The card works, and holds no volume the library can mount
 
     Block held;         // The block the library read last
     bool heldHasFile;   // What the directory block said when it was read
@@ -46,11 +51,26 @@ struct FakeCard
     int opens;        // Calls to SD.open()
     int nullPaths;    // Calls to SD.open() with a null path, which the library would read through
     int openFiles;    // Files opened and not yet closed
+    int probes;       // Times the card was initialised below the file system, without a mount
     uint8_t lastPin;  // Chip select pin of the last begin()
     uint8_t lastMode; // Mode of the last open()
+    uint8_t probePin; // Chip select pin of the last initialisation without a mount
 };
 
 static FakeCard card;
+
+// What initialising the card below the file system comes to
+static uint8_t cardAnswer(uint8_t chipSelectPin)
+{
+    card.probes++;
+    card.probePin = chipSelectPin;
+
+    if (!card.inserted)
+    {
+        return SD_CARD_ERROR_CMD0;
+    }
+    return card.faulty ? 0x08 : 0; // SD_CARD_ERROR_ACMD41: the card does not leave its idle state
+}
 
 // A card with a non-empty FILE.TXT, in the slot, never mounted
 static void freshCard()
@@ -58,6 +78,7 @@ static void freshCard()
     card = FakeCard();
     card.inserted = true;
     card.hasFile = true;
+    sd2CardAnswer() = cardAnswer;
 }
 
 // Take the card out and put it back: it is there, but no longer initialised
@@ -100,12 +121,12 @@ bool SDClass::begin(uint8_t csPin)
 {
     card.begins++;
     card.lastPin = csPin;
-    card.initialised = card.inserted;
+    card.initialised = card.inserted && !card.faulty;
     if (card.initialised)
     {
         card.held = NO_BLOCK; // Mounting reads the boot sector
     }
-    return card.initialised;
+    return card.initialised && !card.unformatted;
 }
 
 File SDClass::open(const char *filepath, uint8_t mode)
@@ -428,6 +449,103 @@ static void testNoPath()
     }
 }
 
+static void testStatusWhileMounted()
+{
+    printf("status while a mount is remembered\n");
+    freshCard();
+    SDCardClass sd;
+    sd.mount();
+
+    CHECK(sd.getStatus() == SD_CARD_STATUS_OK, "a mounted card is ok");
+    CHECK(card.probes == 0 && card.begins == 1, "and the card is not touched to say so");
+
+    File missing = sd.open("NONE.TXT", FILE_READ);
+    CHECK(!missing && sd.getStatus() == SD_CARD_STATUS_OK, "a file that is not there leaves the card ok");
+
+    pull();
+    CHECK(sd.getStatus() == SD_CARD_STATUS_OK && card.probes == 0, "the status is what is remembered: a card pulled since is still ok");
+    CHECK(!sd.remount(), "remount() notices that the card is gone");
+    CHECK(sd.getStatus() == SD_CARD_STATUS_NO_CARD, "and from then on the status is no card");
+}
+
+static void testStatusAfterFailedMount()
+{
+    printf("status of an empty slot\n");
+    freshCard();
+    pull();
+    SDCardClass empty;
+    CHECK(!empty.mount(), "nothing mounts from an empty slot");
+    CHECK(empty.getStatus() == SD_CARD_STATUS_NO_CARD, "the status is no card");
+    CHECK(card.probes == 1 && card.probePin == 49, "the card was asked once, on the chip select pin of the slot");
+    CHECK(card.begins == 1, "and no mount was tried on a slot that does not answer");
+    CHECK(!empty.isMounted(), "nothing is remembered as mounted");
+
+    printf("status of a card that does not answer correctly\n");
+    freshCard();
+    card.faulty = true;
+    SDCardClass faulty;
+    CHECK(!faulty.mount(), "a faulty card does not mount");
+    CHECK(faulty.getStatus() == SD_CARD_STATUS_CARD_ERROR, "the status is a card error, not a missing card");
+    CHECK(card.probes == 1 && card.begins == 1, "the card was asked once and no mount was tried on it");
+    CHECK(!faulty.isMounted(), "nothing is remembered as mounted");
+
+    printf("status of a card without a FAT volume\n");
+    freshCard();
+    card.unformatted = true;
+    SDCardClass unformatted;
+    CHECK(!unformatted.mount(), "a card without a FAT volume does not mount");
+    CHECK(unformatted.getStatus() == SD_CARD_STATUS_NO_FAT_VOLUME, "the status is no FAT volume, not a missing card");
+    CHECK(card.probes == 1 && card.begins == 2, "the card answered, and one more mount showed that the volume is what is missing");
+    CHECK(!unformatted.isMounted(), "nothing is remembered as mounted");
+    File file = unformatted.open("FILE.TXT", FILE_READ);
+    CHECK(!file && card.opens == 0, "and no file is asked of it");
+}
+
+static void testStatusMountsGoodCard()
+{
+    printf("status of a card nothing has mounted yet\n");
+    freshCard();
+    SDCardClass sd;
+    CHECK(sd.getStatus() == SD_CARD_STATUS_OK, "a good card is ok before anything mounted it");
+    CHECK(card.probes == 1 && card.begins == 1 && sd.isMounted(), "because asking for the status mounted it");
+    File file = sd.open("FILE.TXT", FILE_READ);
+    CHECK(file && card.begins == 1, "files open on that mount");
+    CHECK(sd.getStatus() == SD_CARD_STATUS_OK && card.probes == 1, "and the next status is the remembered one");
+
+    printf("status after a card was put in\n");
+    freshCard();
+    pull();
+    SDCardClass late;
+    CHECK(!late.mount() && late.getStatus() == SD_CARD_STATUS_NO_CARD, "an empty slot is no card");
+    card.inserted = true;
+    CHECK(late.getStatus() == SD_CARD_STATUS_OK, "a card put in since is found by the next status");
+    CHECK(late.isMounted() && card.begins == 2, "which mounts it");
+
+    card.unformatted = true;
+    pullAndReinsert();
+    CHECK(!late.remount() && late.getStatus() == SD_CARD_STATUS_NO_FAT_VOLUME, "swapped for a card without a FAT volume, the status says so");
+}
+
+static void testMountingNeverAsksForStatus()
+{
+    printf("mounting costs what it did\n");
+    freshCard();
+    SDCardClass sd;
+    sd.mount();
+    sd.remount();
+    sd.open("FILE.TXT", FILE_READ).close();
+    pullAndReinsert();
+    sd.open("FILE.TXT", FILE_READ).close();
+    sd.open("NONE.TXT", FILE_READ).close();
+    CHECK(card.probes == 0, "mount(), remount() and open() on a card that works initialise it for the mount alone");
+
+    pull();
+    sd.remount();
+    sd.mount();
+    sd.open("FILE.TXT", FILE_READ).close();
+    CHECK(card.probes == 0, "and when they fail they do not look for the reason: that is left to getStatus()");
+}
+
 int main()
 {
     testMountsOnceAndRemembers();
@@ -441,6 +559,10 @@ int main()
     testRemountProbesEveryTime();
     testWriteMode();
     testNoPath();
+    testStatusWhileMounted();
+    testStatusAfterFailedMount();
+    testStatusMountsGoodCard();
+    testMountingNeverAsksForStatus();
 
     return checkSummary();
 }

@@ -411,6 +411,40 @@ if (M1Shield.isSDCardInserted()) {
 }
 ```
 
+### `SDCardStatus getSDCardStatus()`
+
+Returns what the card in the slot amounts to, so that a sketch can tell a missing card from one it cannot use. It is the value of [`SDCard.getStatus()`](SDCard.md#card-status).
+
+**Returns:** One of the `SDCardStatus` values. They are defined in `SDCard.h`; include it to name them.
+
+- `SD_CARD_STATUS_OK`: a card is mounted
+- `SD_CARD_STATUS_NO_CARD`: nothing answers, there is no card in the slot
+- `SD_CARD_STATUS_CARD_ERROR`: a card answers, but does not get through its initialisation
+- `SD_CARD_STATUS_NO_FAT_VOLUME`: the card works, but holds no FAT16 or FAT32 volume, as an exFAT or an unformatted card
+
+**Note:** While a card is mounted the answer is `SD_CARD_STATUS_OK` and the card is not touched. Otherwise the card is asked, which takes about two seconds when the slot is empty, and a card that turns out to be usable is mounted. To ask about the card as it is now, call `isSDCardInserted()` first.
+
+```cpp
+#include <M1Shield.h>
+#include <SDCard.h> // The SD_CARD_STATUS_ values
+
+if (!M1Shield.isSDCardInserted()) {
+    switch (M1Shield.getSDCardStatus()) {
+    case SD_CARD_STATUS_NO_CARD:
+        Serial.println(F("No SD card"));
+        break;
+    case SD_CARD_STATUS_CARD_ERROR:
+        Serial.println(F("SD card does not answer correctly"));
+        break;
+    case SD_CARD_STATUS_NO_FAT_VOLUME:
+        Serial.println(F("SD card is not formatted as FAT16 or FAT32"));
+        break;
+    case SD_CARD_STATUS_OK:
+        break; // A card was put in between the two calls
+    }
+}
+```
+
 ## Cassette Interface
 
 WARNING: **ADVANCED FEATURE: Incorrect usage can permanently damage your Arduino!**

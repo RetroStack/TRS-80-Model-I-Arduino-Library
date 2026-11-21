@@ -1052,6 +1052,12 @@ bool M1ShieldClass::isSDCardInserted() const
     return cardDetected;
 }
 
+// Get what the SD card in the slot amounts to
+SDCardStatus M1ShieldClass::getSDCardStatus() const
+{
+    return SDCard.getStatus();
+}
+
 // ========== Buzzer Methods ==========
 
 // Activate buzzer sound

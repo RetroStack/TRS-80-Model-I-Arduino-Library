@@ -10,10 +10,6 @@
 #include "SDCard.h"
 #include "utils.h"
 
-const uint8_t VIDEO_COLS = 64;
-const uint8_t VIDEO_ROWS = 16;
-const uint16_t VIDEO_MEM_START = 0x3C00;
-
 const uint8_t SPACE_CHARACTER = 0x20;
 
 // Constructor
@@ -31,8 +27,8 @@ Video::Video()
 
   _viewPort.x = 0;
   _viewPort.y = 0;
-  _viewPort.width = VIDEO_COLS;
-  _viewPort.height = VIDEO_ROWS;
+  _viewPort.width = M1_VIDEO_COLS;
+  _viewPort.height = M1_VIDEO_ROWS;
 }
 
 // Set the logger for debugging output
@@ -72,9 +68,9 @@ void Video::setViewPort(ViewPort viewPort)
     if (logger)
       logger->warnF(F("Video: X coordinate of viewport is larger than there is space. Reset to %d."), viewPort.x);
   }
-  if (viewPort.y >= VIDEO_ROWS)
+  if (viewPort.y >= M1_VIDEO_ROWS)
   {
-    viewPort.y = VIDEO_ROWS - 1;
+    viewPort.y = M1_VIDEO_ROWS - 1;
     if (logger)
       logger->warnF(F("Video: Y coordinate of viewport is larger than there is space. Reset to %d."), viewPort.y);
   }
@@ -97,9 +93,9 @@ void Video::setViewPort(ViewPort viewPort)
     if (logger)
       logger->warnF(F("Video: Width of viewport is larger than there is space. Reset to %d."), viewPort.width);
   }
-  if (viewPort.y + viewPort.height > VIDEO_ROWS)
+  if (viewPort.y + viewPort.height > M1_VIDEO_ROWS)
   {
-    viewPort.height = VIDEO_ROWS - viewPort.y;
+    viewPort.height = M1_VIDEO_ROWS - viewPort.y;
     if (logger)
       logger->warnF(F("Video: Height of viewport is larger than there is space. Reset to %d."), viewPort.height);
   }
@@ -115,7 +111,7 @@ void Video::setViewPort(ViewPort viewPort)
 // Get memory address for the start of a video row
 uint16_t Video::getRowAddress(uint8_t y)
 {
-  return VIDEO_MEM_START + ((_viewPort.y + y) * VIDEO_COLS);
+  return M1_VIDEO_START + ((_viewPort.y + y) * M1_VIDEO_COLS);
 }
 
 // Get memory address for a specific column in a row
@@ -239,7 +235,7 @@ uint8_t Video::getAbsoluteX(uint8_t x)
 uint8_t Video::getAbsoluteY(uint8_t y)
 {
   int yCoord = _viewPort.y + y;
-  return yCoord > VIDEO_ROWS ? VIDEO_ROWS : yCoord;
+  return yCoord > M1_VIDEO_ROWS ? M1_VIDEO_ROWS : yCoord;
 }
 
 // Clear screen with space characters
@@ -786,7 +782,7 @@ void Video::set32CharacterLayout(bool enabled)
 
   // A viewport counts the columns of its layout. That of the other layout
   // gives way to the whole screen, which also brings the cursor inside.
-  ViewPort wholeScreen = {0, 0, videoColumns(_wideCharacters), VIDEO_ROWS};
+  ViewPort wholeScreen = {0, 0, videoColumns(_wideCharacters), M1_VIDEO_ROWS};
   setViewPort(wholeScreen);
 }
 
