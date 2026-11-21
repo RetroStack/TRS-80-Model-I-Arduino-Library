@@ -64,7 +64,6 @@ private:
     uint16_t _pagingTimeoutMs;          // Timeout in milliseconds for auto-paging
     bool _isWaitingForPaging;           // True when console is full and waiting
     unsigned long _pagingWaitStartTime; // When the paging wait period started
-    bool _showPagingPrompt;             // Whether to show paging prompt message
     bool _pagingPaused;                 // True when paging timeout is paused by LEFT button
     bool _pagingBlocking;               // True while write() holds its caller until a waiting page is turned
 

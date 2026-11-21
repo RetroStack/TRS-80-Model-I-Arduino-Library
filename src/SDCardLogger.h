@@ -53,9 +53,6 @@ public:
 
     void setTimestampEnabled(bool enabled); // Start each log line with the time since power-on as HH:MM:SS, and each run with one session marker line (off by default); the Print path is written as it is
     bool isTimestampEnabled() const;        // Check if log lines start with a timestamp
-
-    using Print::print;
-    using Print::println;
 };
 
 #endif /* SDCARD_LOGGER_H */

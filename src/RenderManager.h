@@ -10,8 +10,6 @@
 #include <Arduino.h>
 #include "RenderTarget.h"
 
-// Maximum number of render targets that can be registered
-
 // Holds the registered render targets and drives them as a group.
 //
 // Registration order is significant: target 0 is the primary target, and is

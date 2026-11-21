@@ -8,7 +8,6 @@
 #define ADDRESS_BUS_H
 
 #include <Arduino.h>
-#include "ILogger.h"
 #include "BusBase.h"
 
 class AddressBus : public BusBase<AddressBus, uint16_t>

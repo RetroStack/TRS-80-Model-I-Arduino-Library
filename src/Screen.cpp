@@ -7,7 +7,6 @@
 #include "Screen.h"
 #include "M1Shield.h"
 #include "utils.h"
-#include <Adafruit_GFX.h>
 
 // Constructor - initialize screen as inactive
 Screen::Screen()

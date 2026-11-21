@@ -45,7 +45,7 @@ bool RenderManager::addRenderTarget(RenderTarget *target)
     return true;
 }
 
-// Remove a render target from the manager
+// Insert a render target at an index of the manager
 bool RenderManager::insertRenderTarget(RenderTarget *target, uint8_t index)
 {
     if (target == nullptr || _targetCount >= MAX_RENDER_TARGETS)
@@ -76,6 +76,7 @@ bool RenderManager::insertRenderTarget(RenderTarget *target, uint8_t index)
     return true;
 }
 
+// Remove a render target from the manager
 bool RenderManager::removeRenderTarget(RenderTarget *target)
 {
     if (target == nullptr || _targetCount == 0)

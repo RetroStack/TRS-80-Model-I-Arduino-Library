@@ -8,7 +8,6 @@
 #define KEYBOARD_CHANGE_ITERATOR_H
 
 #include <Arduino.h>
-#include <string.h>
 
 class KeyboardChangeIterator
 {

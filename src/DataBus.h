@@ -8,7 +8,6 @@
 #define DATA_BUS_H
 
 #include <Arduino.h>
-#include "ILogger.h"
 #include "BusBase.h"
 
 class DataBus : public BusBase<DataBus, uint8_t>

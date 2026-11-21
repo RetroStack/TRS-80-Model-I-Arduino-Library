@@ -9,8 +9,6 @@
 #include "utils.h"
 #include <Adafruit_GFX.h>
 
-// Display Configuration Constants
-
 // Horizontal Button Layout Constants
 constexpr uint16_t BUTTON_FOOTER_HEIGHT = 26;       // Height of expanded footer for horizontal buttons (2 rows of size-2 text)
 constexpr uint16_t BUTTON_SMALL_FOOTER_HEIGHT = 20; // Height of expanded footer for small displays
@@ -241,7 +239,6 @@ void ButtonScreen::_drawFooter()
     bool isSmall = isSmallDisplay();
     uint8_t textSize = isSmall ? 1 : 2;
     uint8_t textHeight = uiCharHeight(textSize);
-    uint8_t configTextHeight = uiCharHeight(textSize);
 
     // Buttons are light text on dark, inverted for the selection, on a 1-bit
     // panel, where the disabled gray would light the pixel as its text does

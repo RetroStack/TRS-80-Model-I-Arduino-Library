@@ -142,9 +142,6 @@ protected:
     const char *_getButtonItem(uint8_t index) const; // Get button item text by index (for derived classes)
 
 public:
-    // Content management methods
-
-public:
     ContentScreen();
     virtual ~ContentScreen(); // Destructor - frees dynamically allocated button memory
 

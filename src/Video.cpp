@@ -499,11 +499,9 @@ char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
     return nullptr;
   }
 
-  // Make sure this is filled with zeros in case the area is shorter than length
-  for (uint16_t i = 0; i < length + 1; i++)
-  {
-    buffer[i] = 0;
-  }
+  // The length was cut to what the viewport holds from here on, so the read
+  // below fills all of it and the terminator is all that is left to set
+  buffer[length] = 0;
 
   // Read in string
   for (uint16_t i = 0; i < length; i++)
@@ -899,7 +897,7 @@ char Video::convertModel1CharacterToLocal(char character)
 {
   character &= 0x7F; // Clear the high bit - No graphics support
 
-  if (character >= 0 && character < 32)
+  if (character < 32)
   {
     character += 64; // Shift to real upper-case
   }
@@ -912,7 +910,7 @@ char Video::convertLocalCharacterToModel1(char character)
 {
   character &= 0x7F; // Clear the high bit - No graphics support
 
-  if (!_hasLowerCaseMod && (character >= 96 && character < 128))
+  if (!_hasLowerCaseMod && character >= 96)
   {
     character -= 32; // Shift to upper-case
   }

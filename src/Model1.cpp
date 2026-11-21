@@ -228,7 +228,7 @@ bool Model1Class::_isMutable()
 bool Model1Class::_checkMutability()
 {
     bool mutability = _isMutable();
-    if (!_isMutable())
+    if (!mutability)
     {
         if (_logger)
             _logger->errF(F("Model1: System is not mutable, but a request to access the system was made."));
@@ -493,12 +493,6 @@ uint8_t *Model1Class::readMemory(uint16_t address, uint16_t length)
 // Write memory block
 bool Model1Class::writeMemory(uint16_t address, uint8_t *data, uint16_t length)
 {
-    if (!data)
-    {
-        if (_logger)
-            _logger->errF(F("Model1: writeMemory called with null data pointer"));
-        return false;
-    }
     return writeMemory(address, data, length, 0);
 }
 

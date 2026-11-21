@@ -574,7 +574,6 @@ void ContentScreen::_drawProgressBar()
     }
 }
 
-// Sets the button items (FlashString version)
 // Set button items from an array of String objects
 void ContentScreen::setButtonItems(String *buttonItems, uint8_t buttonItemCount)
 {
@@ -602,6 +601,7 @@ void ContentScreen::setButtonItems(String *buttonItems, uint8_t buttonItemCount)
     free(items);
 }
 
+// Sets the button items (FlashString version)
 void ContentScreen::setButtonItemsF(const __FlashStringHelper **buttonItems, uint8_t buttonItemCount)
 {
     if (buttonItems == nullptr || buttonItemCount <= 0)

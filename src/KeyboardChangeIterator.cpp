@@ -5,6 +5,7 @@
  */
 
 #include "KeyboardChangeIterator.h"
+#include <string.h>
 
 // Unused keys, but make them distinguishable in lookup table
 #define KEY_UNUSED_1 0xC2
@@ -188,8 +189,6 @@ String KeyboardChangeIterator::keyName() const
         {
             // For unknown/special keys, show hex value
             String hex = "0x";
-            if (keyVal < 16)
-                hex += "0";
             hex += String(keyVal, HEX);
             return hex;
         }

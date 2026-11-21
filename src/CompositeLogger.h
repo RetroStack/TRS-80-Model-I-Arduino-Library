@@ -51,9 +51,6 @@ public:
     size_t write(uint8_t ch) override;                         // Write single character to all registered loggers that are not muted; 0 when muted
     size_t write(const uint8_t *buffer, size_t size) override; // Write buffer to all registered loggers that are not muted; 0 when muted
     void flush() override;                                     // Flush all registered loggers, so that one that holds text back writes it
-
-    using Print::print;
-    using Print::println;
 };
 
 #endif /* COMPOSITE_LOGGER_H */

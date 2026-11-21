@@ -54,9 +54,8 @@ ConsoleScreen::ConsoleScreen() : ContentScreen()
     _pagingTimeoutMs = 5000;        // Default 5 second timeout
     _isWaitingForPaging = false;
     _pagingWaitStartTime = 0;
-    _showPagingPrompt = true; // Show prompts by default
-    _pagingPaused = false;    // Paging timeout not paused initially
-    _pagingBlocking = true;   // A page that waits holds write() until it is turned
+    _pagingPaused = false;  // Paging timeout not paused initially
+    _pagingBlocking = true; // A page that waits holds write() until it is turned
 
     // Set default button labels
     const char *buttonItems[1] = {"[M] Back"};
@@ -115,7 +114,7 @@ void ConsoleScreen::_updateLayout()
 
     // Without a footer the paging prompt takes the bottom of the content
     // area. The page ends above it there, so the prompt covers no text.
-    if (_pagingMode != PAGING_AUTO_CLEAR && _showPagingPrompt && _getFooterHeight() == 0)
+    if (_pagingMode != PAGING_AUTO_CLEAR && _getFooterHeight() == 0)
     {
         _pageHeight = saturatingSubtract(_pageHeight, _getOverlayHeight());
     }
@@ -245,7 +244,7 @@ void ConsoleScreen::_restoreOverlayContent()
 
     gfx.fillRect(_getContentLeft(), _getOverlayTop(), _getContentWidth(), _getOverlayHeight(), M1Shield.convertColor(_consoleBgColor));
 
-    if (_isWaitingForPaging && _showPagingPrompt)
+    if (_isWaitingForPaging)
     {
         _drawPagingMessage();
     }
@@ -258,7 +257,7 @@ void ConsoleScreen::_restoreOverlayContent()
 // goes, puts the prompt of a waiting page back instead.
 void ConsoleScreen::_drawFooter()
 {
-    if (_isWaitingForPaging && _showPagingPrompt && _getFooterHeight() > 0)
+    if (_isWaitingForPaging && _getFooterHeight() > 0)
     {
         _drawPagingMessage();
         return;
@@ -634,9 +633,6 @@ void ConsoleScreen::_drawPagingMessage()
 // Show the paging prompt on every enabled render target
 void ConsoleScreen::_showPagingMessage()
 {
-    if (!_showPagingPrompt)
-        return;
-
     M1Shield.renderAll([this]
                        {
                            _drawPagingMessage();

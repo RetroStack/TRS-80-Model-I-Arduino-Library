@@ -5,7 +5,6 @@
  */
 
 #include "FileBrowser.h"
-#include "M1Shield.h"
 #include "SDCard.h"
 #include "utils.h"
 #include <new>
@@ -918,7 +917,6 @@ void FileBrowser::reloadDirectory()
     _showDirectory(true);
 }
 
-// Handle file/directory selection
 // The empty-folder placeholder is a message, not a file
 bool FileBrowser::_isMenuItemEnabled(uint8_t index) const
 {
@@ -926,16 +924,11 @@ bool FileBrowser::_isMenuItemEnabled(uint8_t index) const
     return _fileCount > 0;
 }
 
+// Handle file/directory selection
 Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
 {
     if (index < 0 || index >= (int)_fileCount)
     {
-        return nullptr;
-    }
-
-    if (_fileCount == 0)
-    {
-        notifyF(F("Folder is empty"));
         return nullptr;
     }
 

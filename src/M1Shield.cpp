@@ -7,7 +7,6 @@
 #include "M1Shield.h"
 #include <new>
 #include <Adafruit_GFX.h>
-#include <SPI.h>
 #include <Arduino.h>
 #include "Model1.h"
 #include "Model1LowLevel.h"
@@ -699,7 +698,6 @@ bool M1ShieldClass::_applyPendingScreen()
     return opened;
 }
 
-// Get reference to render manager
 // Initialize and register an additional display panel
 bool M1ShieldClass::addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst)
 {
@@ -735,6 +733,7 @@ bool M1ShieldClass::addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc
     return true;
 }
 
+// Get reference to render manager
 RenderManager &M1ShieldClass::getRenderManager()
 {
     return _renderManager;
