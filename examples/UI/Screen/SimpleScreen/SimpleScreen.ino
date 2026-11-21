@@ -63,11 +63,14 @@ void setup()
 
     // Initialize the M1Shield hardware
     // This sets up display, buttons, joystick, LED, etc.
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
 
-    // Optional: Enable joystick input for screen control
-    // Uncomment the next line to allow joystick interaction
-    // M1Shield.activateJoystick();
+    // The joystick is switched off until it is activated. The screen takes
+    // joystick up and down like the Up and Down buttons.
+    M1Shield.activateJoystick();
 
     Serial.println("* M1Shield initialized!");
 

@@ -58,7 +58,10 @@ void setup()
     Serial.begin(115200);
 
     // Initialize the M1Shield with display
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
 
     // Create a binary file viewer
     // Note: The file "firmware.bin" should exist on your SD card

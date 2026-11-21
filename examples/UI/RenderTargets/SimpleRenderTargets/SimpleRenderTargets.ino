@@ -14,6 +14,7 @@
 
 #include <M1Shield.h>
 #include <ConsoleScreen.h>
+#include "MirrorTarget.h"
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -79,13 +80,30 @@ protected:
     }
 };
 
+// The second target: a 128x64 canvas that is printed to the Serial Monitor.
+// It costs 1024 bytes of SRAM.
+MirrorTarget serialMirror(128, 64);
+
 void setup()
 {
     Serial.begin(115200);
 
     // begin() registers the panel as target 0, the layout authority: every
     // size the UI computes comes from it, whatever else is registered later.
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
+
+    // The mirror becomes target 1, unless there was no memory for its canvas
+    if (serialMirror.isValid() && M1Shield.getRenderManager().addRenderTarget(&serialMirror))
+    {
+        Serial.println(F("Serial mirror registered"));
+    }
+    else
+    {
+        Serial.println(F("Serial mirror not registered"));
+    }
 
     M1Shield.setScreen(new MirrorConsole());
 
@@ -96,4 +114,7 @@ void setup()
 void loop()
 {
     M1Shield.loop();
+
+    // Print the frame drawn to the mirror, if there is a new one
+    serialMirror.flush();
 }

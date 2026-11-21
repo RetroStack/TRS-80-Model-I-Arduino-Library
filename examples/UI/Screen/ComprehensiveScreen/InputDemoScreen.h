@@ -2,7 +2,7 @@
  * InputDemoScreen.h
  *
  * Demonstrates ALL input capabilities of the Screen class:
- * - All button types (MENU, LEFT, RIGHT, UP, DOWN, JOYSTICK)
+ * - All button types (MENU, SELECT, LEFT, RIGHT, UP, DOWN, JOYSTICK)
  * - All joystick directions including diagonals
  * - Analog joystick offset values (offsetX, offsetY)
  * - Input combination detection
@@ -23,6 +23,7 @@ private:
     struct InputState
     {
         bool menuPressed;
+        bool selectPressed;
         bool leftPressed;
         bool rightPressed;
         bool upPressed;
@@ -36,7 +37,7 @@ private:
     } inputState;
 
     // Visual feedback
-    uint16_t buttonTestColors[6];   // Colors for each button when pressed (RGB565, converted when drawn)
+    uint16_t buttonTestColors[7];   // Colors for each button when pressed (RGB565, converted when drawn)
     unsigned long colorResetTime;
     unsigned long lastJoystickPoll; // When loop() last read the stick
 

@@ -66,6 +66,10 @@ void setup()
         Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
 
+    // The joystick is switched off until it is activated. The viewer pages
+    // and scrolls with it as it does with the buttons.
+    M1Shield.activateJoystick();
+
     Serial.println(F("M1Shield initialized"));
 
     // Create and configure text file viewer

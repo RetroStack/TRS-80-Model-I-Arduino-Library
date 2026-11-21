@@ -29,10 +29,23 @@ protected:
     }
 };
 
-// Where the menu button leads from the About screen: a fresh main screen
+// Where the menu button leads from the About screen and from the detail
+// screen of a setting: a fresh main screen
 static Screen *backToMainScreen(void *)
 {
     return new (std::nothrow) ComprehensiveButton();
+}
+
+// The detail screen of one setting, by its number in SettingsScreen. The menu
+// button on it comes back to the main screen, which then shows the new value.
+static Screen *openSetting(int type)
+{
+    SettingsScreen *settingsScreen = new (std::nothrow) SettingsScreen(type);
+    if (settingsScreen != nullptr)
+    {
+        settingsScreen->setBackScreen(backToMainScreen);
+    }
+    return settingsScreen;
 }
 
 ComprehensiveButton::ComprehensiveButton() : ButtonScreen()
@@ -103,10 +116,10 @@ Screen *ComprehensiveButton::_getSelectedButtonItemScreen(int index)
     }
     case 3: // Test - disabled, so stay on current screen
         return nullptr;
-    case 4: // Audio - will be disabled when audio is off
-        return nullptr;
+    case 4: // Audio - disabled while audio is off
+        return openSetting(0); // The audio setting of SettingsScreen
     case 5: // Debug
-        return nullptr;
+        return openSetting(5); // Its debug setting
     default:
         return nullptr;
     }

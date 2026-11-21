@@ -107,7 +107,7 @@ void setup()
     Serial.println("- ALL BUTTONS: Test complete input handling");
     Serial.println("- JOYSTICK: Test analog input and all directions");
     Serial.println(F("- MENU: Launch the selected demo, leave the animation demo"));
-    Serial.println(F("- SELECT: Leave the input demo"));
+    Serial.println(F("- SELECT: Shown by the input demo; pressed twice, leaves it"));
     Serial.println("- UP/DOWN: Adjust demo parameters");
     Serial.println("- LEFT/RIGHT: Change settings");
     Serial.println("- JOYSTICK PRESS: Special actions");

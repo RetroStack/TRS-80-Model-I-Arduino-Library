@@ -6,7 +6,7 @@ This example demonstrates advanced Model1 class capabilities for comprehensive T
 
 - Advanced bus control techniques and timing optimization
 - Comprehensive system diagnostics and performance analysis
-- Interrupt handling and timing measurement (see the known limitation below)
+- Requesting interrupts from the Z80 (see "The Interrupt Demonstration" below)
 - Signal integrity testing and analysis
 - Power and timing measurements
 - Advanced hardware interface techniques
@@ -19,7 +19,7 @@ This comprehensive example provides a complete hardware interface toolkit:
 2. **Performance Analysis**: Detailed timing and speed measurements
 3. **System Diagnostics**: Comprehensive hardware health checking
 4. **Signal Testing**: Signal integrity and timing verification
-5. **Interrupt Management**: Advanced interrupt handling techniques
+5. **Interrupt Requests**: Requests interrupts from the Z80 and reports how each request went
 6. **Hardware Monitoring**: Real-time hardware status monitoring
 7. **Diagnostic Reports**: Professional system analysis reports
 
@@ -106,12 +106,6 @@ System Health:
 - Clock System: HEALTHY
 - Power Supply: STABLE
 
-Interrupt Analysis:
-- Interrupt Latency: 45μs average
-- Handler Efficiency: 92%
-- Nested Interrupts: SUPPORTED
-- Real-time Response: EXCELLENT
-
 Advanced Features:
 - DMA Capability: AVAILABLE
 - Burst Transfers: SUPPORTED
@@ -159,12 +153,43 @@ This comprehensive hardware analysis pairs well with:
 
 The comprehensive Model1 example provides professional-grade hardware interface capabilities for advanced TRS-80 system development and analysis.
 
-## Known Limitation
+## The Interrupt Demonstration
 
-`demonstrateInterruptOperations()` currently reports `TIMEOUT` for every vector.
-The underlying `Model1.triggerInterrupt()` is fully implemented; whether the
-fault is the timeout window, the bus state the demonstration leaves behind, or
-the Model 1 side has not been established on hardware. The open points are
-listed under "Known Limitation of triggerInterrupt()" in `docs/Model1.md`. The
-rest of the sketch is unaffected -- treat that section as a work in progress
-rather than a reference.
+`demonstrateInterruptOperations()` calls
+`Model1.triggerInterrupt(interrupt, timeoutPolls)` as `docs/Model1.md`
+describes it and prints one of three results for every request:
+
+- `REFUSED`: the TEST signal was active. The CPU is off the bus then and
+  cannot acknowledge, so the library refuses the call and asserts nothing.
+  The demonstration makes one such request on purpose, before it releases the
+  TEST signal.
+- `ACKNOWLEDGED`: the CPU answered on INT_ACK* and was given the byte. The
+  time printed is how long the call took.
+- `TIMED OUT`: the CPU did not answer within the 10000 polls of INT_ACK* that
+  the sketch allows. The CPU acknowledges only while it has interrupts
+  enabled.
+
+```
+Requesting an interrupt with the TEST signal active:
+RST 38H (0xFF): REFUSED (the TEST signal is active)
+Requesting interrupts with the TEST signal released:
+RST 10H (0xD7): TIMED OUT (no acknowledge within 10000 polls of INT_ACK*)
+```
+
+The logger of the sketch prints the error of the library for a refused and
+for a timed out request as well, on the line before.
+
+The bytes offered are the Z80 restart instructions `RST 10H` to `RST 38H`
+(0xD7, 0xDF, 0xE7, 0xEF, 0xF7 and 0xFF). What the CPU does with the byte
+depends on its interrupt mode: in mode 0 it executes the byte, in mode 1 it
+ignores the byte and calls 0x0038, in mode 2 the byte is the low half of the
+address of an entry in the vector table.
+
+**Not confirmed on a real Model 1.** `triggerInterrupt()` has not yet been
+seen to be acknowledged on hardware. Which interrupt mode the Model 1 runs
+in, and whether its CPU has interrupts enabled while this sketch gives it the
+bus, can only be established there; the open points are listed under "Known
+Limitation of triggerInterrupt()" in `docs/Model1.md`. An acknowledged request
+interrupts whatever the Model 1 is running, and what happens next is up to the
+code the CPU is sent to: do not run this with a program on the Model 1 that
+you want to keep.

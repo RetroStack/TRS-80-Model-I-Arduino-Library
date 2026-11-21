@@ -37,7 +37,7 @@ Screen <- Base class - you control everything manually
 
 ### 1. Complete Input Handling (InputDemoScreen)
 
-- All button types: `BUTTON_MENU`, `BUTTON_LEFT`, `BUTTON_RIGHT`, `BUTTON_UP`, `BUTTON_DOWN`, `BUTTON_JOYSTICK`
+- All button types: `BUTTON_MENU`, `BUTTON_SELECT`, `BUTTON_LEFT`, `BUTTON_RIGHT`, `BUTTON_UP`, `BUTTON_DOWN`, `BUTTON_JOYSTICK`
 - All joystick directions including diagonals: `JOYSTICK_UP_LEFT`, `JOYSTICK_DOWN_RIGHT`, etc.
 - Input combination detection using bit flags: `if (action & BUTTON_UP)`
 - Analog joystick offsets: `offsetX` and `offsetY` parameters
@@ -106,7 +106,7 @@ public:
 ## Controls
 
 - **MENU Button**: Launch the selected demo; in the Animation demo, go back to the list of demos
-- **SELECT Button**: In the Input demo, go back to the list of demos
+- **SELECT Button**: In the Input demo it is shown like every other button; pressed a second time while it is still lit, it goes back to the list of demos
 - **ALL OTHER INPUTS**: Depend on current demo screen - each demonstrates different input handling
 
 ## Professional Patterns Demonstrated

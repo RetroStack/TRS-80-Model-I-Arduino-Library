@@ -1,5 +1,5 @@
 /*
- * FileViewerMenu.h - Screens for the ComprehensiveTextFileViewer example
+ * FileViewerMenu.h - The file menu of the ComprehensiveTextFileViewer example
  * Authors: Marcel Erz (RetroStack)
  * Released under the MIT License.
  */
@@ -11,6 +11,7 @@
 #include <M1Shield.h>
 #include <TextFileViewer.h>
 #include <MenuScreen.h>
+#include "EnhancedTextFileViewer.h"
 
 class FileViewerMenu : public MenuScreen
 {
@@ -44,7 +45,7 @@ protected:
         case 1:
             return createFileViewer("config.txt", F("Configuration"), false);
         case 2:
-            return createFileViewer("debug.log", F("Debug Log"), true); // Auto-paging for logs
+            return createFileViewer("debug.log", F("Debug Log"), true); // Auto-paging and a position bar for logs
         case 3:
             return createFileViewer("system.ini", F("System Settings"), false);
         }
@@ -60,7 +61,17 @@ private:
 
     TextFileViewer *createFileViewer(const char *filename, const __FlashStringHelper *title, bool autoPaging)
     {
-        TextFileViewer *viewer = new (std::nothrow) TextFileViewer(filename);
+        // A log gets the viewer of this sketch, which adds a position bar;
+        // the other files get the viewer of the library as it is
+        TextFileViewer *viewer = nullptr;
+        if (autoPaging)
+        {
+            viewer = new (std::nothrow) EnhancedTextFileViewer(filename);
+        }
+        else
+        {
+            viewer = new (std::nothrow) TextFileViewer(filename);
+        }
         if (viewer == nullptr)
         {
             return nullptr; // Out of memory: stay on the menu
@@ -86,65 +97,6 @@ private:
         viewer->setTextSize(1); // Small text for more content
 
         return viewer;
-    }
-};
-
-// Enhanced TextFileViewer with custom features
-//
-// It needs no timer of its own to follow a log file: with auto-paging on,
-// TextFileViewer looks at the file once a second and shows its last page
-// when it has grown. That redraw comes through _drawContent() below.
-class EnhancedTextFileViewer : public TextFileViewer
-{
-private:
-    bool showStatus;
-
-public:
-    EnhancedTextFileViewer(const char *filename) : TextFileViewer(filename)
-    {
-        showStatus = true;
-    }
-
-    void setShowStatus(bool show)
-    {
-        showStatus = show;
-    }
-
-protected:
-    void _drawContent() override
-    {
-        // Draw the file content
-        TextFileViewer::_drawContent();
-
-        // Add status information if enabled
-        if (showStatus)
-        {
-            drawStatusInfo();
-        }
-    }
-
-private:
-    void drawStatusInfo()
-    {
-        Adafruit_GFX &gfx = M1Shield.getGFX();
-        
-        uint16_t y = _getContentTop() + _getContentHeight() - 20;
-        uint16_t x = _getContentLeft() + 5;
-
-        // Status background
-        gfx.fillRect(x - 2, y - 2, 200, 16, M1Shield.convertColor(0x2104)); // Dark background
-
-        // Status text
-        String status = "Page " + String(getCurrentPage()) + "/" + String(getTotalPages());
-        if (isAutoPagingEnabled())
-        {
-            status += " [AUTO]";
-        }
-
-        gfx.setTextColor(M1Shield.convertColor(0xFFE0)); // Yellow text
-        gfx.setTextSize(1);
-        gfx.setCursor(x, y);
-        gfx.print(status);
     }
 };
 

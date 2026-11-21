@@ -7,7 +7,7 @@ This example demonstrates advanced usage of the TextFileViewer class with custom
 - Provides a menu-driven interface for viewing multiple files
 - Demonstrates different viewer configurations for different file types
 - Shows auto-paging functionality for log files
-- Includes custom status display and automatic refresh
+- Adds a position bar to the viewer that shows the log file
 - Demonstrates TextFileViewer inheritance for enhanced features
 
 ## What You'll Learn
@@ -122,9 +122,9 @@ Logging=debug
 
 ### Custom Enhancement
 
-- Enhanced TextFileViewer with status display
+- Enhanced TextFileViewer with a position bar, used for debug.log
 - Following a growing log through auto-paging
-- Custom drawing overlays
+- Custom drawing over what the parent class has drawn
 
 ### Configuration Options
 
@@ -165,17 +165,19 @@ Logging=debug
 
 ### EnhancedTextFileViewer Class
 
-- Extends TextFileViewer with custom features
-- Adds status information display
+- Lives in `EnhancedTextFileViewer.h` and `.cpp`; the menu opens debug.log with it
+- Extends TextFileViewer by overriding `_drawContent()`
+- Adds a position bar to the status row
 - Leaves following a log file to the auto-paging of TextFileViewer
 
 ## Advanced Features
 
 ### Status Display
 
-- Shows current page and total pages
-- Indicates auto-paging mode
-- Custom drawing with background
+- TextFileViewer itself shows the current page, the total pages and the auto-paging mode as text
+- EnhancedTextFileViewer adds a bar whose marker shows where the current page lies in the file
+- The marker is green while auto-paging is on and yellow otherwise
+- The bar is drawn on the 320 and 480 pixel wide panels; narrower ones have no room for it beside the status text
 
 ### Auto-Refresh
 

@@ -16,7 +16,7 @@ This example demonstrates basic M1Shield hardware testing and interaction.
 This simple example provides a straightforward introduction to M1Shield:
 
 1. **Display Initialization**: Sets up the display using the DisplayProvider system
-2. **Input Monitoring**: Reads all buttons (Menu, Up, Down, Left, Right) and joystick
+2. **Input Monitoring**: Reads all buttons (Menu, Select, Up, Down, Left, Right) and joystick
 3. **LED Feedback**: Provides visual feedback with different LED colors
 4. **Serial Output**: Shows clear input detection messages
 5. **Basic Graphics**: Displays simple test pattern on screen
@@ -25,13 +25,14 @@ This simple example provides a straightforward introduction to M1Shield:
 
 ### Simple Input Detection
 
-- **Button Monitoring**: Detects press/release for all 5 buttons
+- **Button Monitoring**: Detects press/release for all 6 buttons
 - **Joystick Reading**: Tracks movement and button press
 - **Clear Feedback**: Easy-to-understand Serial Monitor output
 
 ### LED Color Feedback
 
 - **Menu Button**: LED turns CYAN
+- **Select Button**: LED turns YELLOW
 - **Arrow Buttons**: LED turns BLUE
 - **Joystick Movement**: LED turns GREEN
 - **Joystick Press**: LED turns WHITE
@@ -75,6 +76,8 @@ Press buttons and move joystick...
 =====================================
 Menu: PRESSED
 Menu: RELEASED
+Select: PRESSED
+Select: RELEASED
 Up: PRESSED
 Joystick: UP
 Joystick: CENTER

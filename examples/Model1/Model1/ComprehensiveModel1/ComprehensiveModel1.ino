@@ -9,13 +9,18 @@ SerialLogger logger;
 // System state tracking
 struct SystemState
 {
-    bool busControlActive;
-    bool waitSignalActive;
     bool resetSignalActive;
     unsigned long lastOperationTime;
 };
 
 SystemState systemState = {};
+
+// How often triggerInterrupt() reads INT_ACK* before it gives up. Its timeout
+// counts polls, not time; docs/Model1.md has how long one poll takes. This is
+// ten times the default of the library: the CPU acknowledges only between two
+// instructions and only while it has interrupts enabled, and the longer wait
+// costs this sketch nothing.
+const uint16_t INTERRUPT_TIMEOUT_POLLS = 10000;
 
 // Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
 ISR(TIMER2_COMPA_vect)
@@ -39,7 +44,6 @@ void setup()
 
     // Take control of the TRS-80 bus
     Model1.activateTestSignal();
-    systemState.busControlActive = true;
 
     Serial.println(F("=== Comprehensive Model1 Example ==="));
     Serial.println(F("Advanced hardware interface operations and diagnostics"));
@@ -203,53 +207,76 @@ void demonstrateAdvancedMemoryOperations()
     free(readBack);
 }
 
-// KNOWN LIMITATION: this demonstration reports TIMEOUT on every vector.
+// Request one interrupt and print how it went.
 //
-// The driver it exercises is complete -- Model1Class::triggerInterrupt() asserts
-// INT*, polls INT_ACK* for the timeout, and places the vector on the data bus
-// when the CPU acknowledges. Whether the fault is in the timeout window (1000
-// polls of INT_ACK*, about 0.75 ms at 16 MHz), in an acknowledge too short for
-// a poll to see or to answer, in the state the bus is left in by
-// deactivateTestSignal() just above, or in the Model 1 side, where the CPU
-// must have interrupts enabled, has not been established on hardware. The open
-// points are listed in docs/Model1.md. Left in place because it exercises a
-// real API, but do not treat its output as a working reference.
+// triggerInterrupt() returns false for a call it refuses and for one that
+// timed out. It refuses while the TEST signal is active, so reading that
+// signal before the call tells the two apart.
+void reportInterrupt(uint8_t interrupt)
+{
+    const bool testSignalActive = Model1.hasActiveTestSignal();
+
+    unsigned long startTime = micros();
+    bool acknowledged = Model1.triggerInterrupt(interrupt, INTERRUPT_TIMEOUT_POLLS);
+    unsigned long responseTime = micros() - startTime;
+
+    // The address a restart instruction calls is in bits 3 to 5 of its opcode
+    Serial.print(F("RST "));
+    Serial.print(interrupt & 0x38, HEX);
+    Serial.print(F("H (0x"));
+    Serial.print(interrupt, HEX);
+    Serial.print(F("): "));
+
+    if (acknowledged)
+    {
+        Serial.print(F("ACKNOWLEDGED after "));
+        Serial.print(responseTime);
+        Serial.println(F(" us"));
+    }
+    else if (testSignalActive)
+    {
+        Serial.println(F("REFUSED (the TEST signal is active)"));
+    }
+    else
+    {
+        Serial.print(F("TIMED OUT (no acknowledge within "));
+        Serial.print(INTERRUPT_TIMEOUT_POLLS);
+        Serial.println(F(" polls of INT_ACK*)"));
+    }
+}
+
+// Request interrupts from the Z80, as docs/Model1.md describes it.
+//
+// triggerInterrupt() asserts INT*, polls INT_ACK* and answers the acknowledge
+// of the CPU with one byte. The CPU acknowledges only while it has interrupts
+// enabled, and not at all while the TEST signal holds it off the bus: the
+// library refuses the call then.
+//
+// What the CPU does with the byte depends on its interrupt mode. In mode 0 it
+// executes the byte as an instruction: the bytes offered here are the restart
+// instructions RST 10H to RST 38H, each of which calls the address in its
+// name. In mode 1 the CPU ignores the byte and calls 0x0038. In mode 2 the
+// byte is the low half of the address of an entry in the vector table.
 void demonstrateInterruptOperations()
 {
     Serial.println(F("--- Interrupt Operations ---"));
 
-    // Test interrupt triggering
-    Serial.println(F("Testing Z80 interrupt capabilities:"));
+    // The TEST signal is still active here: this request is refused
+    Serial.println(F("Requesting an interrupt with the TEST signal active:"));
+    reportInterrupt(0xFF);
 
+    // Hand the bus back, so that the CPU runs and can acknowledge
     Model1.deactivateTestSignal();
 
-    uint8_t interruptVectors[] = {0x10, 0x18, 0x20, 0x28, 0x30, 0x38};
-    const char *interruptNames[] = {"RST 10H", "RST 18H", "RST 20H", "RST 28H", "RST 30H", "RST 38H"};
+    Serial.println(F("Requesting interrupts with the TEST signal released:"));
+
+    const uint8_t restartOpcodes[] = {0xD7, 0xDF, 0xE7, 0xEF, 0xF7, 0xFF}; // RST 10H to RST 38H
 
     for (int i = 0; i < 6; i++)
     {
-        Serial.print(F("Testing interrupt "));
-        Serial.print(interruptNames[i]);
-        Serial.print(F(" (0x"));
-        Serial.print(interruptVectors[i], HEX);
-        Serial.print(F("): "));
+        reportInterrupt(restartOpcodes[i]);
 
-        unsigned long startTime = millis();
-        bool wasTriggered = Model1.triggerInterrupt(interruptVectors[i]);
-        unsigned long responseTime = millis() - startTime;
-
-        if (wasTriggered)
-        {
-            Serial.print(F("SUCCESS ("));
-            Serial.print(responseTime);
-            Serial.println(F("ms response)"));
-        }
-        else
-        {
-            Serial.println(F("TIMEOUT"));
-        }
-
-        delay(100); // Brief pause between interrupt tests
+        delay(100); // Brief pause between two requests
     }
 
     Model1.activateTestSignal();
@@ -264,7 +291,6 @@ void demonstrateAdvancedBusControl()
 
     Serial.println(F("Activating WAIT signal (freezing Z80)..."));
     Model1.activateWaitSignal();
-    systemState.waitSignalActive = true;
     delay(1000);
 
     Serial.println(F("Z80 should be frozen - testing memory access..."));
@@ -274,7 +300,6 @@ void demonstrateAdvancedBusControl()
 
     Serial.println(F("Deactivating WAIT signal (releasing Z80)..."));
     Model1.deactivateWaitSignal();
-    systemState.waitSignalActive = false;
 
     // Test rapid bus control switching
     Serial.println(F("Testing rapid bus control switching:"));
@@ -287,12 +312,10 @@ void demonstrateAdvancedBusControl()
 
         // Release control
         Model1.deactivateTestSignal();
-        systemState.busControlActive = false;
         delayMicroseconds(100);
 
         // Regain control
         Model1.activateTestSignal();
-        systemState.busControlActive = true;
 
         // Quick memory test to verify control
         uint8_t quickTest = Model1.readMemory(0x3C00);
@@ -307,12 +330,12 @@ void demonstrateSystemDiagnostics()
 {
     Serial.println(F("--- System Diagnostics ---"));
 
-    // System state analysis
+    // System state analysis: the library reads the TEST* and WAIT* lines
     Serial.println(F("Current system state:"));
     Serial.print(F("Bus control: "));
-    Serial.println(systemState.busControlActive ? F("ACTIVE") : F("INACTIVE"));
+    Serial.println(Model1.hasActiveTestSignal() ? F("ACTIVE") : F("INACTIVE"));
     Serial.print(F("Wait signal: "));
-    Serial.println(systemState.waitSignalActive ? F("ACTIVE") : F("INACTIVE"));
+    Serial.println(Model1.hasActiveWaitSignal() ? F("ACTIVE") : F("INACTIVE"));
 
     // Reset signal monitoring
     bool resetState = Model1.readSystemResetSignal();

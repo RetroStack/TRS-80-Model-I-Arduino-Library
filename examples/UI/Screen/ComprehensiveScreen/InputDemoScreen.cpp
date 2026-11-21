@@ -31,7 +31,7 @@ InputDemoScreen::InputDemoScreen()
     memset(&inputState, 0, sizeof(inputState));
 
     // Initialize button colors (all white initially)
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < 7; i++)
     {
         buttonTestColors[i] = 0xFFFF; // White
     }
@@ -154,7 +154,7 @@ void InputDemoScreen::updateAfterInput(ActionTaken action, int8_t offsetX, int8_
     M1Shield.renderAll([this, action]
                        {
                            // Update buttons if any button was pressed
-                           if (action & (BUTTON_MENU | BUTTON_LEFT | BUTTON_RIGHT | BUTTON_UP | BUTTON_DOWN | BUTTON_JOYSTICK))
+                           if (action & BUTTON_ANY)
                            {
                                updateButtonVisuals();
                            }
@@ -176,9 +176,9 @@ void InputDemoScreen::updateAfterInput(ActionTaken action, int8_t offsetX, int8_
 
 Screen *InputDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
-    // SELECT is the one button this demo does not show: it goes back to the
-    // list of demos
-    if (action & BUTTON_SELECT)
+    // SELECT is shown like every other button. Pressed again while it is
+    // still lit, it goes back to the list of demos.
+    if ((action & BUTTON_SELECT) && inputState.selectPressed)
     {
         return new (std::nothrow) ComprehensiveScreen();
     }
@@ -205,6 +205,13 @@ Screen *InputDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t 
         inputState.menuPressed = true;
         buttonTestColors[0] = 0xF800; // Red
         inputState.lastAction = "MENU";
+    }
+
+    if (action & BUTTON_SELECT)
+    {
+        inputState.selectPressed = true;
+        buttonTestColors[6] = 0xFD20; // Orange
+        inputState.lastAction = "SELECT";
     }
 
     if (action & BUTTON_LEFT)
@@ -293,6 +300,8 @@ void InputDemoScreen::drawControllerLayout()
         display.print("Buttons: ");
         if (inputState.menuPressed)
             display.print("M ");
+        if (inputState.selectPressed)
+            display.print(F("S "));
         if (inputState.leftPressed)
             display.print("L ");
         if (inputState.rightPressed)
@@ -330,6 +339,9 @@ void InputDemoScreen::drawControllerLayout()
 
         // MENU button (top left, above the LEFT button)
         drawButton(4, topY, 40, 25, "MENU", inputState.menuPressed, buttonTestColors[0]);
+
+        // SELECT button (top right, above the RIGHT button)
+        drawButton(centerX + spacing, topY, 40, 25, "SELECT", inputState.selectPressed, buttonTestColors[6]);
     }
 }
 
@@ -437,7 +449,7 @@ void InputDemoScreen::drawStatusArea()
         display.setCursor(0, 5 * SMALL_ROW);
         display.print("Try all inputs!");
         display.setCursor(0, 6 * SMALL_ROW);
-        display.print(F("SELECT: Back"));
+        display.print(F("SELECT twice: Back"));
     }
     else
     {
@@ -465,8 +477,8 @@ void InputDemoScreen::drawStatusArea()
         display.print("Try all buttons & joystick!");
 
         // The way out, at the right end of the first status line
-        display.setCursor(display.width() - 76, bottomY);
-        display.print(F("SELECT: Back"));
+        display.setCursor(display.width() - 112, bottomY);
+        display.print(F("SELECT twice: Back"));
     }
 }
 
@@ -503,13 +515,14 @@ void InputDemoScreen::drawButton(int x, int y, int w, int h, const char *label,
 
 void InputDemoScreen::resetButtonColors()
 {
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < 7; i++)
     {
         buttonTestColors[i] = 0xFFFF; // White
     }
 
     // Reset pressed states
     inputState.menuPressed = false;
+    inputState.selectPressed = false;
     inputState.leftPressed = false;
     inputState.rightPressed = false;
     inputState.upPressed = false;

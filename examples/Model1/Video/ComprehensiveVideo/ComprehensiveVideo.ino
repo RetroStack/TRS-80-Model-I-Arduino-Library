@@ -300,19 +300,22 @@ void demonstrateCharacterModes()
     video.println("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+-=[]{}|;:,.<>?");
     delay(2000);
 
-    // Switch to 32-character mode
+    // Switch to 32-character mode. The Model 1 then shows every second cell
+    // of video memory at double width, and the 32-column layout makes Video
+    // print into the cells it shows.
     cassette.set32CharacterMode();
     delay(500);
 
-    video.cls();
-    printWide("32-CHAR MODE:");
-    video.println();
-    printWide("ABCDEFGHIJKLMNOPQRSTUVWXYZ012345"); // 32 characters fill the row
-    printWide("NOTICE THE DOUBLING EFFECT");
+    video.cls(); // Still in the 64-column layout: clears the cells that are not shown as well
+    video.set32CharacterLayout(true);
+    video.println(F("32-CHAR MODE:"));
+    video.print(F("ABCDEFGHIJKLMNOPQRSTUVWXYZ012345")); // 32 characters fill the row
+    video.print(F("NOTICE THE DOUBLING EFFECT"));
     delay(3000);
 
-    // Switch back to 64-character mode
+    // Switch back to 64-character mode, and the layout with it
     cassette.set64CharacterMode();
+    video.set32CharacterLayout(false);
     delay(500);
 
     video.cls();
@@ -321,16 +324,4 @@ void demonstrateCharacterModes()
 
     Serial.println(F("Character mode switching completed"));
     delay(2000);
-}
-
-// In 32-character mode the Model 1 shows every second cell of video memory at
-// double width: the even columns. Video writes one cell after the other, so
-// each character is followed by a space for the cell that is not shown.
-void printWide(const char *text)
-{
-    for (; *text != '\0'; text++)
-    {
-        video.print(*text);
-        video.print(' ');
-    }
 }

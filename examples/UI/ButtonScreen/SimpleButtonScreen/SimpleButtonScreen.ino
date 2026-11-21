@@ -67,14 +67,19 @@ void setup()
     Serial.println(F("Button Screen"));
 
     // Initialize the M1Shield with display
-    if (!M1Shield.begin(displayProvider))
+    if (M1Shield.begin(displayProvider))
     {
-        Serial.println(F("Failed to initialize M1Shield!"));
-        while (1)
-            delay(100);
+        Serial.println(F("M1Shield initialized successfully"));
+    }
+    else
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
 
-    Serial.println(F("M1Shield initialized successfully"));
+    // The joystick is switched off until it is activated. The button screen
+    // moves and selects with it as it does with the buttons.
+    M1Shield.activateJoystick();
+
     Serial.println(F("Use left/right to navigate, up to select, menu to exit"));
 
     // Set the button screen as the active screen

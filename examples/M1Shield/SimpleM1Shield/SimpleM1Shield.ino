@@ -16,13 +16,14 @@
  *
  * WHAT THIS EXAMPLE DOES:
  * - Tests basic display initialization
- * - Monitors button presses (Menu, Up, Down, Left, Right)
+ * - Monitors button presses (Menu, Select, Up, Down, Left, Right)
  * - Reads joystick movement and button press
  * - Provides LED feedback for different inputs
  * - Shows clear Serial Monitor output
  *
  * CONTROLS & FEEDBACK:
  * - Menu Button: LED turns CYAN
+ * - Select Button: LED turns YELLOW
  * - Arrow Buttons: LED turns BLUE
  * - Joystick Movement: LED turns GREEN
  * - Joystick Press: LED turns WHITE
@@ -178,7 +179,7 @@ void drawSimpleDisplay()
 // ===================================================================
 void checkButtons()
 {
-    static bool lastMenu = false, lastUp = false, lastDown = false;
+    static bool lastMenu = false, lastSelect = false, lastUp = false, lastDown = false;
     static bool lastLeft = false, lastRight = false;
 
     // Menu button
@@ -188,6 +189,15 @@ void checkButtons()
         Serial.print("Menu: ");
         Serial.println(menu ? "PRESSED" : "RELEASED");
         lastMenu = menu;
+    }
+
+    // Select button
+    bool select = M1Shield.isSelectPressed();
+    if (select != lastSelect)
+    {
+        Serial.print(F("Select: "));
+        Serial.println(select ? F("PRESSED") : F("RELEASED"));
+        lastSelect = select;
     }
 
     // Directional buttons
@@ -278,6 +288,10 @@ void updateLED()
     else if (M1Shield.isMenuPressed())
     {
         M1Shield.setLEDColor(LEDColor::COLOR_CYAN);
+    }
+    else if (M1Shield.isSelectPressed())
+    {
+        M1Shield.setLEDColor(LEDColor::COLOR_YELLOW);
     }
     else if (M1Shield.isUpPressed() || M1Shield.isDownPressed() ||
              M1Shield.isLeftPressed() || M1Shield.isRightPressed())

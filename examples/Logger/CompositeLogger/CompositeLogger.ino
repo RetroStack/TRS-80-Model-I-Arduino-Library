@@ -63,6 +63,7 @@ Display_ST7789_320x240 displayProvider;
 #include <CompositeLogger.h>
 #include <SerialLogger.h>
 #include <LoggerScreen.h>
+#include <utils.h> // freeMemory()
 
 // Create logger instances
 SerialLogger serialLogger;
@@ -260,16 +261,17 @@ void logSystemStatus()
         multiLogger.warn("Low success rate detected");
     }
 
-    // Simulate memory and performance metrics
-    int freeMemory = random(400, 1200);
+    // The free memory is measured: the SRAM between the heap and the stack
+    // at this moment. The CPU usage is simulated.
+    int freeBytes = freeMemory();
     int cpuUsage = random(15, 45);
 
-    multiLogger.info("Free memory: %d bytes", freeMemory);
+    multiLogger.info("Free memory: %d bytes", freeBytes);
     multiLogger.info("CPU usage: %d%%", cpuUsage);
 
-    if (freeMemory < 500)
+    if (freeBytes < 500)
     {
-        multiLogger.warn("Low memory: %d bytes", freeMemory);
+        multiLogger.warn("Low memory: %d bytes", freeBytes);
     }
 
     if (cpuUsage > 80)

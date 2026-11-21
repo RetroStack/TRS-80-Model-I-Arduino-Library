@@ -273,22 +273,23 @@ bool testLED()
 // ===================================================================
 void analyzeInputs()
 {
-    static bool lastButtons[6] = {false}; // Menu, Up, Down, Left, Right, Joy
+    static bool lastButtons[7] = {false}; // Menu, Select, Up, Down, Left, Right, Joy
     static JoystickDirection lastJoyDir = CENTER;
     static unsigned long lastPressTime = 0;
 
-    bool currentButtons[6] = {
+    bool currentButtons[7] = {
         M1Shield.isMenuPressed(),
+        M1Shield.isSelectPressed(),
         M1Shield.isUpPressed(),
         M1Shield.isDownPressed(),
         M1Shield.isLeftPressed(),
         M1Shield.isRightPressed(),
         M1Shield.isJoystickPressed()};
 
-    const char *buttonNames[] = {"Menu", "Up", "Down", "Left", "Right", "JoyBtn"};
+    const char *buttonNames[] = {"Menu", "Select", "Up", "Down", "Left", "Right", "JoyBtn"};
 
     // Analyze button presses with timing
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < 7; i++)
     {
         if (currentButtons[i] != lastButtons[i])
         {
@@ -587,6 +588,10 @@ void updateAdvancedLED()
     else if (M1Shield.isMenuPressed())
     {
         M1Shield.setLEDColor(LEDColor::COLOR_CYAN);
+    }
+    else if (M1Shield.isSelectPressed())
+    {
+        M1Shield.setLEDColor(LEDColor::COLOR_YELLOW);
     }
     else if (M1Shield.isUpPressed() || M1Shield.isDownPressed() ||
              M1Shield.isLeftPressed() || M1Shield.isRightPressed())
