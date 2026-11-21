@@ -33,6 +33,7 @@ Model1Class::Model1Class()
 {
     _logger = nullptr;
     _timer = -1; // Set to default off
+    _unrefreshedTestLogged = false;
 
     // Defines the mutability of the bus systems and signals (e.g. activate TEST signal)
     _mutability = false;
@@ -66,6 +67,7 @@ void Model1Class::begin(int refreshTimer)
     _deactivateBusAccessSignals();
 
     _timer = refreshTimer;
+    _unrefreshedTestLogged = false;
 
     if (refreshTimer == 1)
     {
@@ -78,6 +80,14 @@ void Model1Class::begin(int refreshTimer)
     else
     {
         deactivateMemoryRefresh();
+    }
+
+    // The timer is no longer free for PWM, and its interrupt has no handler
+    // unless the sketch defines one
+    if (refreshTimer != -1 && _logger)
+    {
+        _logger->warnF(F("Model1: Timer %d runs memory refresh. The sketch has to define ISR(TIMER%d_COMPA_vect). The M1Shield LED switches %S on and off without PWM."),
+                       refreshTimer, refreshTimer, (refreshTimer == 1) ? PSTR("green and red") : PSTR("blue"));
     }
 }
 
@@ -290,16 +300,18 @@ void Model1Class::_releaseMemoryRefreshTimer()
 // Activate memory refresh
 void Model1Class::activateMemoryRefresh()
 {
+    // The timer is set up again from zero: an analogWrite() on one of its
+    // pins or a tone() since begin() leaves it with another mode or period
     if (_timer == 1)
     {
+        _setupMemoryRefreshTimer1();
         _activeRefresh = true;
-        TCNT1 = 0;
         TIMSK1 |= (1 << OCIE1A); // Enable timer compare interrupt
     }
     else if (_timer == 2)
     {
+        _setupMemoryRefreshTimer2();
         _activeRefresh = true;
-        TCNT2 = 0;
         TIMSK2 |= (1 << OCIE2A); // Enable timer compare interrupt
     }
     else
@@ -322,6 +334,12 @@ void Model1Class::deactivateMemoryRefresh()
         TIMSK2 &= ~(1 << OCIE2A); // Disable timer compare interrupt
     }
     _activeRefresh = false;
+}
+
+// Get the refresh timer selected in begin()
+int Model1Class::getRefreshTimer() const
+{
+    return _timer;
 }
 
 // Refresh the next memory row
@@ -878,6 +896,14 @@ void Model1Class::activateTestSignal()
         if (_logger)
             _logger->warnF(F("Model1: TEST* signal already active."));
         return;
+    }
+
+    // Said before the bus is taken, so that the line does not add to the time
+    // without refresh
+    if (_timer == -1 && _logger && !_unrefreshedTestLogged)
+    {
+        _unrefreshedTestLogged = true;
+        _logger->warnF(F("Model1: TEST* is activated without memory refresh. Dynamic RAM loses its contents while TEST* is held; begin(1) or begin(2) selects a refresh timer."));
     }
 
     // Activate the TEST* signal

@@ -285,6 +285,23 @@ bool needsCarriageReturn(char c, bool &afterCarriageReturn)
   return needed;
 }
 
+// How a channel of an LED is driven at `intensity`. `pinTimer` is the number
+// of the timer its pin is a PWM output of, and `refreshTimer` the timer that
+// memory refresh runs from: 1 or 2, anything else when there is none. PWM on a
+// pin writes the compare register and the mode of its timer, and those set the
+// period of the refresh. A channel on the refresh timer is switched instead,
+// on from half intensity up, so that zero and full intensity stay what they
+// are with PWM. Every other channel keeps PWM.
+LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensity)
+{
+  if ((refreshTimer != 1 && refreshTimer != 2) || pinTimer != refreshTimer)
+  {
+    return LED_CHANNEL_PWM;
+  }
+
+  return (intensity >= 128) ? LED_CHANNEL_ON : LED_CHANNEL_OFF;
+}
+
 // Collapse "." and ".." segments and squeeze repeated separators. The result
 // always starts with "/" and never ends with one (except for root itself). A
 // ".." that would climb above root is clamped there rather than escaping.

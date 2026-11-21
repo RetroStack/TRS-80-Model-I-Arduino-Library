@@ -773,6 +773,77 @@ static void testKeyboardChangeIterator()
     CHECK(isShift, "a key value can be told apart in a switch on the constants");
 }
 
+// Whether a channel on pinTimer is driven by PWM at every intensity while
+// refreshTimer is selected
+static bool alwaysPWM(int refreshTimer, int pinTimer)
+{
+    for (uint16_t intensity = 0; intensity <= 255; intensity++)
+    {
+        if (ledChannelDrive(refreshTimer, pinTimer, (uint8_t)intensity) != LED_CHANNEL_PWM)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Whether a channel on pinTimer is switched at every intensity while
+// refreshTimer is selected: off below 128, on from there up, never by PWM
+static bool alwaysSwitched(int refreshTimer, int pinTimer)
+{
+    for (uint16_t intensity = 0; intensity <= 255; intensity++)
+    {
+        const LEDChannelDrive expected = (intensity >= 128) ? LED_CHANNEL_ON : LED_CHANNEL_OFF;
+        if (ledChannelDrive(refreshTimer, pinTimer, (uint8_t)intensity) != expected)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void testLEDChannelDrive()
+{
+    printf("ledChannelDrive\n");
+
+    // A pin is on one of the timers 0 to 5, or on none (-1). Without a refresh
+    // timer nothing differs from analogWrite() on every channel.
+    bool unchanged = true;
+    for (int pinTimer = -1; pinTimer <= 5; pinTimer++)
+    {
+        unchanged = unchanged && alwaysPWM(-1, pinTimer);
+    }
+    CHECK(unchanged, "without a refresh timer every channel is driven by PWM at every intensity, a pin on no timer included");
+
+    // Timer 1 runs memory refresh: its compare register is the refresh period
+    CHECK(ledChannelDrive(1, 1, 250) == LED_CHANNEL_ON, "with refresh on timer 1, a channel on timer 1 at 250 is switched on instead of writing 5 to the compare register");
+    CHECK(ledChannelDrive(1, 1, 1) == LED_CHANNEL_OFF, "and at 1 it is switched off instead of writing 254");
+    CHECK(ledChannelDrive(1, 1, 127) == LED_CHANNEL_OFF && ledChannelDrive(1, 1, 128) == LED_CHANNEL_ON, "it is off at 127 and on at 128, half intensity");
+    CHECK(ledChannelDrive(1, 1, 0) == LED_CHANNEL_OFF && ledChannelDrive(1, 1, 255) == LED_CHANNEL_ON, "zero is off and full is on, as without a refresh timer");
+    CHECK(alwaysSwitched(1, 1), "no intensity from 0 to 255 leaves a channel on timer 1 on PWM");
+    CHECK(alwaysPWM(1, 2), "a channel on timer 2 keeps PWM at every intensity");
+    CHECK(alwaysPWM(1, -1) && alwaysPWM(1, 0) && alwaysPWM(1, 3) && alwaysPWM(1, 4) && alwaysPWM(1, 5), "and so does a channel on no timer or on timer 0, 3, 4 or 5");
+
+    // Timer 2 runs memory refresh
+    CHECK(ledChannelDrive(2, 2, 250) == LED_CHANNEL_ON && ledChannelDrive(2, 2, 1) == LED_CHANNEL_OFF, "with refresh on timer 2, a channel on timer 2 is switched on at 250 and off at 1");
+    CHECK(alwaysSwitched(2, 2), "no intensity from 0 to 255 leaves a channel on timer 2 on PWM");
+    CHECK(alwaysPWM(2, 1), "a channel on timer 1 keeps PWM at every intensity");
+    CHECK(alwaysPWM(2, -1) && alwaysPWM(2, 0) && alwaysPWM(2, 3) && alwaysPWM(2, 4) && alwaysPWM(2, 5), "and so does a channel on no timer or on timer 0, 3, 4 or 5");
+
+    // Only 1 and 2 are refresh timers
+    bool noOtherTimer = true;
+    const int notRefreshTimers[] = {-2, 0, 3, 4, 5, 257, 258};
+    for (size_t i = 0; i < sizeof(notRefreshTimers) / sizeof(notRefreshTimers[0]); i++)
+    {
+        for (int pinTimer = -2; pinTimer <= 5; pinTimer++)
+        {
+            noOtherTimer = noOtherTimer && alwaysPWM(notRefreshTimers[i], pinTimer);
+        }
+        noOtherTimer = noOtherTimer && alwaysPWM(notRefreshTimers[i], notRefreshTimers[i]);
+    }
+    CHECK(noOtherTimer, "a selection that is neither 1 nor 2 takes PWM from no channel, not even from one on a timer of that number");
+}
+
 int main()
 {
     testChunkLengthFullAddressSpace();
@@ -785,6 +856,7 @@ int main()
     testToneTiming();
     testNoteDuration();
     testKeyboardChangeIterator();
+    testLEDChannelDrive();
 
     return checkSummary();
 }

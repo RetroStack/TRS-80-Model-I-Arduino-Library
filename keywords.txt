@@ -168,6 +168,7 @@ KEY_UP	LITERAL1
 begin    KEYWORD2
 end    KEYWORD2
 nextUpdate    KEYWORD2
+getRefreshTimer	KEYWORD2
 readMemory  KEYWORD2
 writeMemory KEYWORD2
 copyMemory  KEYWORD2
@@ -556,6 +557,11 @@ toneCycles	KEYWORD2
 isExactMicrosecondDelay	KEYWORD2
 noteDurationMs	KEYWORD2
 needsCarriageReturn	KEYWORD2
+LEDChannelDrive	KEYWORD1
+ledChannelDrive	KEYWORD2
+LED_CHANNEL_PWM	LITERAL1
+LED_CHANNEL_OFF	LITERAL1
+LED_CHANNEL_ON	LITERAL1
 BackScreenFactory	KEYWORD1
 BackScreenContextFree	KEYWORD1
 _releaseBackScreen	KEYWORD2

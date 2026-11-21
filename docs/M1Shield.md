@@ -370,6 +370,23 @@ void setup() {
 }
 ```
 
+### LED Intensity and the Model1 Refresh Timers
+
+The LED channels are PWM outputs of two timers of the Mega: red (pin 12) and green (pin 11) belong to Timer 1, blue (pin 10) to Timer 2. `Model1.begin(1)` and `Model1.begin(2)` give one of these timers to memory refresh, and PWM on its pins would change the refresh period. `setLEDColor()` therefore asks `Model1.getRefreshTimer()` and drives the channels of a selected refresh timer without PWM:
+
+| Model1 was started with  | Channels switched on and off | Channels that keep PWM |
+| ------------------------ | ---------------------------- | ---------------------- |
+| `begin()` or `begin(-1)` | none                         | red, green, blue       |
+| `begin(1)`               | red, green                   | blue                   |
+| `begin(2)`               | blue                         | red, green             |
+
+- A switched channel is on at an intensity of 128 or more and off below it. Intensities of 0 and 255 look the same with and without PWM, so the predefined colors at full intensity do not change.
+- This holds from `Model1.begin(1)` or `Model1.begin(2)` until `Model1.end()` or the next `Model1.begin()`, whether or not refresh is running at that moment.
+- A color that mixes switched and dimmed channels changes its hue: after `begin(1)`, `setLEDColor(COLOR_WHITE, 100)` is a dim blue, and `setLEDColor(COLOR_WHITE, 200)` is full red and green with a dimmed blue.
+- Selecting or releasing a refresh timer does not update the LED. A channel on that timer that was dimmed goes back to the last on or off level it was given, so set the color again after `Model1.begin()` and `Model1.end()`.
+
+See [Refresh Timers, PWM and the RGB LED](Model1.md#refresh-timers-pwm-and-the-rgb-led) for the Model1 side.
+
 ## SD Card Detection
 
 The M1Shield provides hardware-level SD card detection functionality to check if an SD card is properly inserted and accessible.

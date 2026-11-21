@@ -32,6 +32,7 @@ private:
     uint8_t _nextMemoryRefreshRow; // Next memory row to refresh
     volatile bool _activeRefresh;  // Flag indicating if memory refresh is active
     int _timer;                    // Timer selection for memory refresh
+    bool _unrefreshedTestLogged;   // Flag indicating if TEST* without memory refresh was logged since begin()
 
     void _setMutable();              // Enable bus modification
     void _setImmutable();            // Disable bus modification
@@ -71,6 +72,7 @@ public:
 
     void activateMemoryRefresh();   // Enable memory refresh cycles
     void deactivateMemoryRefresh(); // Disable memory refresh cycles
+    int getRefreshTimer() const;    // Get the refresh timer selected in begin(): 1 or 2, -1 for none
 
     // ---------- Address Space
     bool isROMAddress(uint16_t address);            // Check if address is in ROM space

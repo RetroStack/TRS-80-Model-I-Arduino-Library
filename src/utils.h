@@ -44,6 +44,16 @@ bool isExactMicrosecondDelay(uint32_t us);                                      
 uint32_t noteDurationMs(int16_t bpm, float fraction);                           // Milliseconds of a note that is a fraction of a whole note of four beats; 0 when the tempo or the fraction is not positive
 bool needsCarriageReturn(char c, bool &afterCarriageReturn);                    // Whether a carriage return has to be written in front of a character so that every line ends in CR LF; afterCarriageReturn carries the state from one character to the next
 
+// How a channel of an LED is driven
+enum LEDChannelDrive : uint8_t
+{
+    LED_CHANNEL_PWM, // By PWM, at its intensity
+    LED_CHANNEL_OFF, // Switched off
+    LED_CHANNEL_ON   // Switched on
+};
+
+LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensity); // How an LED channel is driven at an intensity: by PWM, unless its pin is a PWM output of the timer (1 or 2) that memory refresh runs from; then it is switched, on from half intensity (128) up
+
 bool normalizePath(const char *path, char *out, size_t outSize);     // Collapse "." and ".." segments; returns false if the result does not fit
 bool normalizeRootPath(const char *path, char *out, size_t outSize); // Normalize a folder to confine a browser to; false, and an empty result, when it is empty, has a ".." segment or does not fit
 bool pathIsWithin(const char *path, const char *root);               // Component-wise containment test for two normalized paths; nothing is within an empty root

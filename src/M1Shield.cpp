@@ -729,12 +729,65 @@ void M1ShieldClass::_inactive() const
     digitalWrite(PIN_ACTIVE_LED, HIGH);
 }
 
+// Number of the timer a pin is a PWM output of, as the pin table of the core
+// has it, for the two timers that memory refresh can run from; -1 for a pin on
+// another timer or on none
+static int refreshTimerOfPin(uint8_t pin)
+{
+    switch (digitalPinToTimer(pin))
+    {
+    case TIMER1A:
+    case TIMER1B:
+    case TIMER1C:
+        return 1;
+    case TIMER2A:
+    case TIMER2B:
+        return 2;
+    default:
+        return -1;
+    }
+}
+
+// Drive one channel of the RGB LED, which is lit while its pin is low.
+//
+// A channel on the timer that Model1 runs memory refresh from is switched
+// through its port register. analogWrite() and digitalWrite() both write
+// registers of the timer a pin belongs to, which hold the mode and the period
+// of the refresh.
+static void writeLEDChannel(uint8_t pin, uint8_t intensity)
+{
+    const LEDChannelDrive drive = ledChannelDrive(Model1.getRefreshTimer(), refreshTimerOfPin(pin), intensity);
+
+    if (drive == LED_CHANNEL_PWM)
+    {
+        analogWrite(pin, 255 - intensity);
+        return;
+    }
+
+    const uint8_t bit = digitalPinToBitMask(pin);
+    volatile uint8_t *out = portOutputRegister(digitalPinToPort(pin));
+
+    pinMode(pin, OUTPUT);
+
+    const uint8_t oldSREG = SREG;
+    noInterrupts();
+    if (drive == LED_CHANNEL_ON)
+    {
+        *out &= ~bit;
+    }
+    else
+    {
+        *out |= bit;
+    }
+    SREG = oldSREG;
+}
+
 // Set RGB LED color using individual channel values
 void M1ShieldClass::setLEDColor(uint8_t r, uint8_t g, uint8_t b) const
 {
-    analogWrite(PIN_LED_RED, 255 - r);
-    analogWrite(PIN_LED_GREEN, 255 - g);
-    analogWrite(PIN_LED_BLUE, 255 - b);
+    writeLEDChannel(PIN_LED_RED, r);
+    writeLEDChannel(PIN_LED_GREEN, g);
+    writeLEDChannel(PIN_LED_BLUE, b);
 }
 
 // Set RGB LED color using predefined color constants

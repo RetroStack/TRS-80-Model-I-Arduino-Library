@@ -63,6 +63,10 @@ ISR(TIMER2_COMPA_vect)
 }
 ```
 
+Without that function the timer interrupt has no handler. As soon as refresh starts, which is at the first `activateTestSignal()`, the program jumps back to its start with the interrupt still switched on, and the interrupt fires again before `setup()` is reached. The sketch hangs, with the TEST signal still active, until the board is reset.
+
+If a logger was set before `begin()`, `begin(1)` and `begin(2)` log one warning that names the interrupt function the sketch has to define and the M1Shield LED channels that lose PWM to the timer. See [Refresh Timers, PWM and the RGB LED](#refresh-timers-pwm-and-the-rgb-led).
+
 You most likely never will need `end()`.
 
 `end()` leaves nothing asserted and nothing driven. It releases the bus if the TEST signal is active, deasserts WAIT* and INT*, and makes TEST*, WAIT* and INT* inputs again, as they were before `begin()`. If `begin(1)` or `begin(2)` selected a refresh timer, its interrupt is switched off and the timer is put back into the configuration the Arduino core gives it (8-bit phase-correct PWM at a prescaler of 64), so `analogWrite()` works on its pins again. After `end()`, `activateTestSignal()` is refused until `begin()` has been called again.
@@ -78,7 +82,7 @@ WARNING: **With the default `begin()` the Model I's dynamic RAM is not refreshed
 While the TEST signal is active, the Arduino drives RAS*, so the only refresh cycles the Model I's RAM gets are the ones this library produces:
 
 - After `begin(1)` or `begin(2)`, `activateTestSignal()` switches the timer interrupt on and `deactivateTestSignal()` switches it off again. Every interrupt has to call `Model1.nextUpdate()`, as shown above, which refreshes one of the 128 rows. The timer is set to one interrupt every 5.625 microseconds, which takes it through all 128 rows in 0.72 ms.
-- After `begin()` or `begin(-1)` the library produces no refresh cycles at all.
+- After `begin()` or `begin(-1)` the library produces no refresh cycles at all. If a logger is set, the first `activateTestSignal()` after such a `begin()` logs one warning about it.
 
 Dynamic RAM has to be refreshed every few milliseconds (typically every 2 ms for the Model I's RAM). If the TEST signal stays active for longer than that without refresh, the RAM contents can no longer be relied on.
 
@@ -86,6 +90,21 @@ What to do:
 
 - If the RAM contents have to survive, or the TEST signal stays active for more than a short burst of accesses, call `begin(1)` or `begin(2)` and provide the matching interrupt function.
 - Otherwise keep the default, but call `deactivateTestSignal()` as soon as the accesses are done. Do not print to `Serial`, wait, or handle user input while the TEST signal is active: collect the data first, release the bus, then process it.
+
+### Refresh Timers, PWM and the RGB LED
+
+A refresh timer counts up to the value in its compare register, OCR1A for Timer 1 or OCR2A for Timer 2, and raises its interrupt there. That value is the refresh period. The timer's pins are no longer free for PWM:
+
+| Refresh timer | Its PWM pins on the Mega 2560 | On the M1Shield                                  |
+| ------------- | ----------------------------- | ------------------------------------------------ |
+| Timer 1       | 11 (OC1A), 12 (OC1B)          | Green and red channel of the RGB LED             |
+| Timer 2       | 10 (OC2A), 9 (OC2B)           | Blue channel of the RGB LED, display chip select |
+
+- `analogWrite()` with a value from 1 to 254 on pin 11 (Timer 1) or pin 10 (Timer 2) writes that compare register: refresh gets slower, or the interrupt comes so often that the sketch stalls. On pin 12 or pin 9 it leaves the period alone, but there is no PWM to be had from a timer that runs refresh.
+- `M1Shield.setLEDColor()` takes this into account. It asks `getRefreshTimer()` and switches the LED channels of a selected timer on and off instead of using PWM; the other channels keep PWM. See [LED Intensity and the Model1 Refresh Timers](M1Shield.md#led-intensity-and-the-model1-refresh-timers).
+- Do not call `analogWrite()` on these pins yourself while a refresh timer is selected. `activateMemoryRefresh()` sets the timer up again whenever refresh starts, so the damage ends there, but refresh that is already running stays disturbed until then.
+- The Arduino `tone()` function runs on Timer 2 on the Mega and brings its own `TIMER2_COMPA_vect` function. A sketch that uses `begin(2)` and calls `tone()` does not link ("multiple definition of `__vector_13`"). With `begin(1)` the two do not meet.
+- The M1Shield buzzer is not affected: `buzzerOn()`, `buzzerOff()` and `buzz()` switch pin 4, which belongs to Timer 0, and do not use `tone()`.
 
 ## Loggers
 
@@ -97,8 +116,13 @@ This is often useful for debugging as it tells what went wrong.
 
 - **`void activateMemoryRefresh()`** - Enable DRAM memory refresh cycles
 - **`void deactivateMemoryRefresh()`** - Disable DRAM memory refresh cycles
+- **`int getRefreshTimer()`** - Get the refresh timer selected in `begin()`: `1` or `2`, `-1` for none
 
 `activateMemoryRefresh()` needs a refresh timer selected with `begin(1)` or `begin(2)`. Without one nothing would refresh, so it logs a warning and the state keeps reporting refresh as off.
+
+`activateMemoryRefresh()` sets the timer up again every time, mode and period included, before it switches the interrupt on. `activateTestSignal()` starts refresh through it.
+
+`getRefreshTimer()` reports the selection, not whether refresh is running: it is `1` or `2` from `begin(1)` or `begin(2)` until `end()` or the next `begin()`.
 
 ## Address Space Checks
 

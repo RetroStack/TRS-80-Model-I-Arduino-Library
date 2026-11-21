@@ -136,6 +136,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void activateWaitSignal()` // Activate wait signal
 - `void deactivateWaitSignal()` // Deactivate wait signal
 - `void nextUpdate()` // Execute next system update cycle
+- `int getRefreshTimer() const` // Get the refresh timer selected in begin(): 1 or 2, -1 for none
 - `char* getState()` // Get human-readable state string
 - `uint64_t getStateData()` // Get packed state data
 - `uint64_t getStateConfigData()` // Get packed configuration data
@@ -719,6 +720,8 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `bool isExactMicrosecondDelay(uint32_t us)` // Whether delayMicroseconds() waits a time exactly: up to 16383 us on a 16 MHz ATmega
 - `uint32_t noteDurationMs(int16_t bpm, float fraction)` // Milliseconds of a note that is a fraction of a whole note of four beats; 0 when the tempo or the fraction is not positive
 - `bool needsCarriageReturn(char c, bool &afterCarriageReturn)` // Whether a carriage return has to be written in front of a character so that every line ends in CR LF; afterCarriageReturn carries the state from one character to the next
+- `enum LEDChannelDrive` // How a channel of an LED is driven: LED_CHANNEL_PWM, LED_CHANNEL_OFF, LED_CHANNEL_ON
+- `LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensity)` // How an LED channel is driven at an intensity: by PWM, unless its pin is a PWM output of the timer (1 or 2) that memory refresh runs from; then it is switched, on from half intensity (128) up
 - `bool normalizeRootPath(const char* path, char* out, size_t outSize)` // Normalize a folder to confine a browser to; false and an empty result when it is empty, has a ".." segment or does not fit
 - `uint16_t saturatingSubtract(uint16_t a, uint16_t b)` // a - b, or 0 when b is larger
 - `uint16_t centeredOffset(uint16_t outer, uint16_t inner)` // Start of something centered in outer, 0 when it does not fit
@@ -793,7 +796,7 @@ reaches AVR registers or the Arduino core and can only be compile-checked.
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
 - `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance, pin use
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, and a card pulled, swapped or put back between two operations
-- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the ROM signature search, the direction of a 16-bit bus, tone and note timing, and `KeyboardChangeIterator` itself
+- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the ROM signature search, the direction of a 16-bit bus, tone and note timing, `KeyboardChangeIterator` itself, and which LED channels give up PWM to a refresh timer
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
 - `test_input.cpp` - the input kernel: stick regions, one report per press, the 250 ms after a press, contact bounce on release, tap rhythms, repeat timing of a held direction, a stick held while a screen opens, what a screen is sent on each pass
 - `stub/` - the minimum Arduino surface those two need
