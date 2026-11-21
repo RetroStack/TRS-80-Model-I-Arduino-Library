@@ -5,7 +5,8 @@
  * readable there when it and its background land on different sides of
  * rgb565IsMonoForeground(). The tests walk every background and text pair the
  * screens draw and require that, and they pin the values color panels get, so
- * that a change to the palette is a decision and not an accident.
+ * that a change to the palette is a decision and not an accident. The rule by
+ * which a display counts as small, and gets the small metrics, is pinned too.
  *
  * Run with: make -C extras/test
  *
@@ -14,6 +15,7 @@
  */
 
 #include "UITheme.h"
+#include "RenderTarget.h"
 #include "utils.h"
 #include "check.h"
 #include <cstdio>
@@ -223,9 +225,58 @@ static void testNotificationText()
     CHECK(onlyBlackOrWhite, "the text is black or white on every background");
 }
 
+// A target of a given size, to ask what the screens ask their target
+class SizedTarget : public RenderTarget
+{
+private:
+    uint16_t _width;
+    uint16_t _height;
+    Adafruit_GFX _gfx;
+
+public:
+    SizedTarget(uint16_t width, uint16_t height) : _width(width), _height(height) {}
+
+    const char *getName() const override { return "sized"; }
+    bool isEnabled() const override { return true; }
+    void setEnabled(bool) override {}
+    Adafruit_GFX &getGFX() override { return _gfx; }
+    uint16_t getScreenWidth() const override { return _width; }
+    uint16_t getScreenHeight() const override { return _height; }
+    uint16_t convertColor(uint16_t color) override { return color; }
+    bool display() override { return true; }
+};
+
+// The rule that picks the small header, footer, rows and text size
+static void testSmallDisplayRule()
+{
+    printf("small display rule\n");
+
+    CHECK(RenderTarget::isSmallSize(128, 64), "128x64 is small");
+    CHECK(RenderTarget::isSmallSize(128, 160), "128x160 is small: its width is");
+    CHECK(RenderTarget::isSmallSize(160, 128), "160x128 is small: its height is");
+    CHECK(!RenderTarget::isSmallSize(320, 240) && !RenderTarget::isSmallSize(240, 320), "320x240 is not small, either way up");
+    CHECK(RenderTarget::isSmallSize(128, 128) && !RenderTarget::isSmallSize(129, 129), "128 pixels is the last small size, 129 the first that is not");
+    CHECK(RenderTarget::isSmallSize(128, 480) && RenderTarget::isSmallSize(480, 128), "one dimension of 128 is enough, however large the other");
+    CHECK(RenderTarget::isSmallSize(0, 0) && RenderTarget::isSmallSize(0, 320), "a display without a size is small");
+    CHECK(!RenderTarget::isSmallSize(65535, 65535), "the largest size is not small");
+
+    bool sameAsRule = true;
+    const uint16_t sizes[] = {0, 1, 64, 127, 128, 129, 160, 240, 320, 480, 65535};
+    for (uint16_t width : sizes)
+    {
+        for (uint16_t height : sizes)
+        {
+            SizedTarget target(width, height);
+            sameAsRule = sameAsRule && target.isSmallDisplay() == RenderTarget::isSmallSize(width, height) && target.isSmallDisplay() == (width <= 128 || height <= 128);
+        }
+    }
+    CHECK(sameAsRule, "a target answers isSmallDisplay() by that rule for its own width and height");
+}
+
 int main()
 {
     testMetrics();
+    testSmallDisplayRule();
     testColorPanelValues();
     testMonoFixedPairs();
     testMonoRowsAndButtons();

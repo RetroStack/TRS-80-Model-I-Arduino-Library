@@ -24,7 +24,7 @@ that draws through a `DisplayProvider`.
 
 `M1Shield.renderAll()` runs a drawing operation once per enabled target, nominating each in turn. Because every draw call in the framework already goes through those accessors, **screens reach every target without a single call-site change** - a screen written before render targets existed mirrors correctly.
 
-Layout adapts per target for free: `Screen::isSmallDisplay()` reads the active target's height, so a 320x240 UI mirrored onto a 128x64 target picks up the small header, footer and progress bar on its own.
+Layout adapts per target for free: `Screen::isSmallDisplay()` reads the active target's size, so a 320x240 UI mirrored onto a 128x64 target picks up the small header, footer and progress bar on its own.
 
 ## Interface
 
@@ -45,11 +45,12 @@ public:
 
     virtual bool display() = 0;
 
-    bool isSmallDisplay() const;  // getScreenHeight() <= 128
+    static bool isSmallSize(uint16_t width, uint16_t height);  // height <= 128 || width <= 128
+    bool isSmallDisplay() const;  // isSmallSize() of the target's own width and height
 };
 ```
 
-`isSmallDisplay()` is non-virtual and is the single definition of the small-display rule.
+`isSmallSize()` is the single definition of the small-display rule: a display is small when either of its dimensions is 128 pixels or less. `isSmallDisplay()` is non-virtual and applies the rule to the size of the target; `Screen::isSmallDisplay()` applies it to the size `M1Shield` reports.
 
 `isMonochrome()` says whether the target only has lit and unlit pixels. Menus and button screens then draw their rows light on dark with the selection inverted (the 1-bit palette in `UITheme.h`), because the row grays of a color panel light the pixel just as the text does. A target that does not override it is treated as a color target; `M1Shield.isMonochrome()` answers for the target being drawn.
 

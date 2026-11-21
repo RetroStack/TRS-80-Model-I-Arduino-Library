@@ -14,6 +14,12 @@ void DataBus::_configurePort(uint8_t config)
   Model1LowLevel::configWriteDataBus(config);
 }
 
+// Put a value on the data lines
+void DataBus::_writePort(uint8_t value)
+{
+  Model1LowLevel::writeDataBus(value);
+}
+
 // Read 8-bit data value from bus
 uint8_t DataBus::readData()
 {
@@ -23,38 +29,14 @@ uint8_t DataBus::readData()
 // Write 8-bit data value to bus
 void DataBus::writeData(uint8_t data)
 {
-  if (!_writable)
-  {
-    if (_logger)
-      _logger->errF(F("DataBus: Data bus is not writable."));
-    return;
-  }
-  Model1LowLevel::writeDataBus(data);
+  _write(data, F("DataBus: Data bus is not writable."));
 }
 
 // Get the current state of the data bus
 char *DataBus::getState()
 {
-  const int LEN = 20;
-  char *buffer = (char *)malloc(LEN);
-  if (!buffer)
-  {
-    if (_logger)
-    {
-      _logger->errF(F("DataBus: Failed to allocate memory for state string"));
-    }
-    return nullptr;
-  }
-  char dataChars[9];
   uint8_t dataConfig = Model1LowLevel::configReadDataBus();
   uint8_t data = Model1LowLevel::readDataBus();
-  snprintf(
-      buffer,
-      LEN,
-      "DATA<%c-%c>(%s)",
-      busStatus(dataConfig),
-      _writable ? 'w' : 'r',
-      uint8ToBinary(data, dataChars));
-  return buffer;
+  return _getState(F("DataBus: Failed to allocate memory for state string"), "DATA", 20, busStatus(dataConfig), data);
 }
 

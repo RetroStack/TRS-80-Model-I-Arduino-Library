@@ -109,7 +109,8 @@ tracking shift separately.
   state queries return false, `keyName()` is empty, and `next()` does nothing.
 - The snapshots are copied into the iterator on construction, so the caller's
   buffers may be reused immediately.
-- Both snapshots are 8 bytes; the iterator adds a few bytes of position state.
+- Both snapshots are `KeyboardChangeIterator::ROWS` bytes, 8, one for each row
+  of the matrix; the iterator adds a few bytes of position state.
 
 ## See Also
 

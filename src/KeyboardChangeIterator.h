@@ -26,6 +26,8 @@ public:
         KEY_UP = 0xDA     // Up arrow
     };
 
+    static const uint8_t ROWS = 8; // Rows of the keyboard matrix; a keyboard state is one byte for each of them
+
     KeyboardChangeIterator(const uint8_t *previous, const uint8_t *current); // Constructor with previous and current keyboard states
 
     // The iterator starts on the first change. Once hasNext() is false there
@@ -49,11 +51,11 @@ public:
     bool isShiftPressed() const; // Check if shift key is currently pressed
 
 private:
-    uint8_t _previous[8]; // Previous keyboard state for comparison
-    uint8_t _current[8];  // Current keyboard state for comparison
-    uint8_t _byteIndex;   // Current byte being examined (0-7)
-    uint8_t _bitMask;     // Current bit mask for change detection
-    bool _found;          // True if a change has been found at current position
+    uint8_t _previous[ROWS]; // Previous keyboard state for comparison
+    uint8_t _current[ROWS];  // Current keyboard state for comparison
+    uint8_t _byteIndex;      // Current byte being examined (0-7)
+    uint8_t _bitMask;        // Current bit mask for change detection
+    bool _found;             // True if a change has been found at current position
 
     static const uint8_t _lookupTable[8][8] PROGMEM;      // Key values by row and column
     static const uint8_t _lookupTableShift[8][8] PROGMEM; // Key values by row and column while shift is down

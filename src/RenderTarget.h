@@ -38,8 +38,10 @@ public:
     // (OLED) transfer their framebuffer; direct-write targets (TFT) validate.
     virtual bool display() = 0;
 
-    // Single home for the small-display rule, shared by every target.
-    bool isSmallDisplay() const { return getScreenHeight() <= 128 || getScreenWidth() <= 128; }
+    // Single home for the small-display rule, shared by every target: a
+    // display is small when either of its dimensions is 128 pixels or less.
+    static bool isSmallSize(uint16_t width, uint16_t height) { return height <= 128 || width <= 128; }
+    bool isSmallDisplay() const { return isSmallSize(getScreenWidth(), getScreenHeight()); }
 
     // The provider behind this target, or nullptr for a target that is not a
     // display panel -- a serial mirror, for instance. Lets M1Shield resolve the

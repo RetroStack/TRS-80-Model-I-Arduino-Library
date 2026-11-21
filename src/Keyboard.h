@@ -15,10 +15,12 @@
 class Keyboard
 {
 private:
-  ILogger *_logger;          // Logger instance for debugging output
-  uint8_t _previousState[8]; // Previous keyboard state for change detection
+  ILogger *_logger;                                     // Logger instance for debugging output
+  uint8_t _previousState[KeyboardChangeIterator::ROWS]; // Previous keyboard state for change detection
 
   bool _checkMutability() const; // Check that the bus can be driven, logging once when it cannot
+
+  void _readMatrix(uint8_t (&state)[KeyboardChangeIterator::ROWS]) const; // Read the rows of the matrix as they are now into a keyboard state; the bus has to be checked before
 
 public:
   Keyboard(); // Constructor

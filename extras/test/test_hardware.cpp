@@ -595,6 +595,54 @@ static void testBusStatus16()
     CHECK(busStatus(0xFF) == 'o' && busStatus(0x00) == 'i' && busStatus(0x0F) == '?', "busStatus() answers for 8 bits as before");
 }
 
+// The digits of a value as the text of the bus state shows them
+static void testBinaryStrings()
+{
+    printf("uint8ToBinary and uint16ToBinary\n");
+
+    char buffer[18];
+
+    CHECK(strcmp(uint8ToBinary(0x00, buffer), "00000000") == 0, "0x00 is eight zeros");
+    CHECK(strcmp(uint8ToBinary(0xFF, buffer), "11111111") == 0, "0xFF is eight ones");
+    CHECK(strcmp(uint8ToBinary(0xA5, buffer), "10100101") == 0, "0xA5 is 10100101, bit 7 first");
+    CHECK(strcmp(uint8ToBinary(0x01, buffer), "00000001") == 0 && strcmp(uint8ToBinary(0x80, buffer), "10000000") == 0, "bit 0 is the last digit and bit 7 the first");
+    CHECK(strcmp(uint16ToBinary(0x0000, buffer), "0000000000000000") == 0, "0x0000 is sixteen zeros");
+    CHECK(strcmp(uint16ToBinary(0xC3A5, buffer), "1100001110100101") == 0, "0xC3A5 is 1100001110100101, bit 15 first");
+    CHECK(strcmp(uint16ToBinary(0x0001, buffer), "0000000000000001") == 0 && strcmp(uint16ToBinary(0x8000, buffer), "1000000000000000") == 0, "bit 0 is the last digit and bit 15 the first");
+    CHECK(uint8ToBinary(0x12, buffer) == buffer && uint16ToBinary(0x1234, buffer) == buffer, "the buffer is handed back");
+    CHECK(uint8ToBinary(0x12, nullptr) == nullptr && uint16ToBinary(0x1234, nullptr) == nullptr, "without a buffer the answer is nullptr");
+
+    // Nine and seventeen bytes are written, and none behind them
+    memset(buffer, '#', sizeof(buffer));
+    uint8ToBinary(0x5A, buffer);
+    CHECK(buffer[8] == '\0' && buffer[9] == '#', "8 bits take 8 digits and the terminating zero");
+    memset(buffer, '#', sizeof(buffer));
+    uint16ToBinary(0x5AA5, buffer);
+    CHECK(buffer[16] == '\0' && buffer[17] == '#', "16 bits take 16 digits and the terminating zero");
+
+    bool everyByte = true;
+    for (uint16_t value = 0; value <= 0xFF; value++)
+    {
+        uint8ToBinary((uint8_t)value, buffer);
+        for (uint8_t bit = 0; bit < 8; bit++)
+        {
+            everyByte = everyByte && buffer[7 - bit] == (((value >> bit) & 1) ? '1' : '0');
+        }
+    }
+    CHECK(everyByte, "each of the 256 bytes shows its own bits");
+
+    bool everyWord = true;
+    for (uint32_t value = 0; value <= 0xFFFF; value++)
+    {
+        uint16ToBinary((uint16_t)value, buffer);
+        for (uint8_t bit = 0; bit < 16; bit++)
+        {
+            everyWord = everyWord && buffer[15 - bit] == (((value >> bit) & 1) ? '1' : '0');
+        }
+    }
+    CHECK(everyWord, "each of the 65536 words shows its own bits");
+}
+
 static void testToneTiming()
 {
     printf("tone timing\n");
@@ -839,6 +887,16 @@ static void testKeyboardChangeIterator()
         break;
     }
     CHECK(isShift, "a key value can be told apart in a switch on the constants");
+
+    // A keyboard state is one byte for each row of the matrix
+    uint8_t before[KeyboardChangeIterator::ROWS];
+    uint8_t after[KeyboardChangeIterator::ROWS];
+    memset(before, 0, sizeof(before));
+    memset(after, 0, sizeof(after));
+    setKey(after, KeyboardChangeIterator::ROWS - 1, 7, true);
+    KeyboardChangeIterator last(before, after);
+    CHECK(KeyboardChangeIterator::ROWS == 8 && sizeof(before) == 8, "the matrix has 8 rows, and a state 8 bytes");
+    CHECK(last.hasNext() && last.row() == KeyboardChangeIterator::ROWS - 1 && last.keyIndex() == 63, "a change in the last column of the last row is found, as key 63");
 }
 
 // Whether a channel on pinTimer is driven by PWM at every intensity while
@@ -1033,6 +1091,7 @@ int main()
     testVideoLayout();
     testROMSignatures();
     testBusStatus16();
+    testBinaryStrings();
     testToneTiming();
     testNoteDuration();
     testKeyboardChangeIterator();

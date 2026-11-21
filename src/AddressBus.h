@@ -12,10 +12,11 @@
 
 class AddressBus : public BusBase<AddressBus, uint16_t>
 {
-    friend class BusBase<AddressBus, uint16_t>; // Calls _configurePort()
+    friend class BusBase<AddressBus, uint16_t>; // Calls _configurePort() and _writePort()
 
 private:
     void _configurePort(uint16_t config); // Set port configuration for direction control
+    void _writePort(uint16_t value);      // Put a value on the address lines
 
 public:
     uint16_t readMemoryAddress();              // Read 16-bit memory address from bus

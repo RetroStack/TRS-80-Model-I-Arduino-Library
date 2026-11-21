@@ -21,6 +21,8 @@ private:
   bool _checkROMNumber(uint8_t rom) const; // Validate ROM number is within valid range (0-3)
   bool _checkMutability() const;           // Check that the bus can be driven, logging once when it cannot
 
+  bool _dumpToSD(int rom, const char *filename); // Dump one ROM, or all ROMs as one image, as binary to an SD card file, replacing the file
+
 public:
   ROM(); // Constructor
 

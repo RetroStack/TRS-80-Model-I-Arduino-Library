@@ -12,10 +12,11 @@
 
 class DataBus : public BusBase<DataBus, uint8_t>
 {
-    friend class BusBase<DataBus, uint8_t>; // Calls _configurePort()
+    friend class BusBase<DataBus, uint8_t>; // Calls _configurePort() and _writePort()
 
 private:
     void _configurePort(uint8_t config); // Set port configuration for direction control
+    void _writePort(uint8_t value);      // Put a value on the data lines
 
 public:
     uint8_t readData();           // Read 8-bit data value from bus

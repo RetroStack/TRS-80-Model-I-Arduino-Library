@@ -63,6 +63,8 @@ private:
     void _setTestSignal(bool value);             // Set test signal state
     void _setWaitSignal(bool value);             // Set wait signal state
 
+    void _warnUnchanged(const __FlashStringHelper *message); // Warn that a signal is already in the state it was asked to take
+
 public:
     Model1Class(); // Constructor
 

@@ -50,13 +50,13 @@ KeyboardChangeIterator::KeyboardChangeIterator(const uint8_t *previous, const ui
     if (!previous || !current)
     {
         // Initialize with safe defaults if null pointers provided
-        memset(_previous, 0, 8);
-        memset(_current, 0, 8);
+        memset(_previous, 0, ROWS);
+        memset(_current, 0, ROWS);
         return; // _found is already false, no changes to iterate
     }
     
-    memcpy(_previous, previous, 8);
-    memcpy(_current, current, 8);
+    memcpy(_previous, previous, ROWS);
+    memcpy(_current, current, ROWS);
 
     _advanceToNextChange();
 }
@@ -205,7 +205,7 @@ bool KeyboardChangeIterator::isShiftPressed() const
 void KeyboardChangeIterator::_advanceToNextChange()
 {
     _found = false;
-    while (_byteIndex < 8)
+    while (_byteIndex < ROWS)
     {
         uint8_t prev = _previous[_byteIndex];
         uint8_t curr = _current[_byteIndex];

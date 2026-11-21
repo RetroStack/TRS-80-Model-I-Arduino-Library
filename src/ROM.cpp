@@ -9,6 +9,9 @@
 #include "ROMSignatures.h"
 #include "utils.h"
 
+// In place of a ROM number: all ROMs, for _dumpToSD()
+constexpr int ALL_ROMS = -1;
+
 // Constructor - initialize ROM interface
 ROM::ROM()
 {
@@ -27,13 +30,29 @@ ILogger *ROM::getLogger() const
   return loggerInUse(_logger, Model1.getLogger());
 }
 
+// Start address of a ROM. The ROM number has to be a valid one.
+static uint16_t romStart(uint8_t rom)
+{
+  return M1_ROM_START + (M1_ROM_LENGTH * rom);
+}
+
+// Length of a ROM. The ROM number has to be a valid one.
+static uint16_t romLength(uint8_t rom)
+{
+  if (rom == 3)
+  {
+    return M1_ROM_D_LENGTH; // Japanese ROM is 1k
+  }
+  return M1_ROM_LENGTH;
+}
+
 // Get starting memory address for specified ROM number
 uint16_t ROM::getROMStartAddress(uint8_t rom)
 {
   if (!_checkROMNumber(rom))
     return 0;
 
-  return M1_ROM_START + (M1_ROM_LENGTH * rom);
+  return romStart(rom);
 }
 
 // Get length of specified ROM
@@ -42,11 +61,7 @@ uint16_t ROM::getROMLength(uint8_t rom)
   if (!_checkROMNumber(rom))
     return 0;
 
-  if (rom == 3)
-  {
-    return M1_ROM_D_LENGTH; // Japanese ROM is 1k
-  }
-  return M1_ROM_LENGTH;
+  return romLength(rom);
 }
 
 // Calculate checksum for specified ROM
@@ -59,8 +74,8 @@ uint32_t ROM::getChecksum(uint8_t rom)
   if (!_checkMutability())
     return 0;
 
-  uint16_t addr = getROMStartAddress(rom);
-  uint16_t size = getROMLength(rom);
+  uint16_t addr = romStart(rom);
+  uint16_t size = romLength(rom);
 
   uint32_t checksum = 0;
   for (uint16_t i = 0; i < size; i++)
@@ -89,38 +104,63 @@ const __FlashStringHelper *ROM::identifyROM()
   return (const __FlashStringHelper *)findROMName(a, b, c, d);
 }
 
-// Dump single ROM contents as binary to SD card file
-bool ROM::dumpROMToSD(uint8_t rom, const char *filename)
+// Dump one ROM, or all of them as one image when `rom` is ALL_ROMS, as binary
+// to an SD card file
+bool ROM::_dumpToSD(int rom, const char *filename)
 {
+  const bool all = (rom == ALL_ROMS);
   ILogger *logger = getLogger();
 
   if (!filename)
   {
     if (logger)
-      logger->errF(F("ROM: dumpROMToSD() called with null filename"));
+      logger->errF(F("ROM: %S() called with null filename"), all ? F("dumpAllROMsToSD") : F("dumpROMToSD"));
     return false;
   }
 
-  if (!_checkROMNumber(rom))
+  if (!all && !_checkROMNumber(rom))
     return false;
 
   // Verification of access, before anything on the card is touched
   if (!_checkMutability())
     return false;
 
-  uint16_t addr = getROMStartAddress(rom);
-  uint16_t size = getROMLength(rom);
+  // From the start of the first ROM over the length of every ROM up to the last
+  uint8_t first = all ? 0 : rom;
+  uint8_t last = all ? 3 : rom;
+  uint16_t addr = romStart(first);
+  uint16_t size = 0;
+  for (uint8_t i = first; i <= last; i++)
+  {
+    size += romLength(i);
+  }
 
   if (logger)
-    logger->infoF(F("ROM: Dumping ROM %d to %s (address: 0x%04X, size: %d bytes)"), rom, filename, addr, size);
+  {
+    if (all)
+      logger->infoF(F("ROM: Dumping all ROMs to %s (address: 0x%04X, total length: %d bytes)"), filename, addr, size);
+    else
+      logger->infoF(F("ROM: Dumping ROM %d to %s (address: 0x%04X, size: %d bytes)"), rom, filename, addr, size);
+  }
 
   // Use Model1's memory dump method for efficient and consistent SD card handling
   bool success = Model1.dumpMemoryToSD(addr, size, filename);
 
   if (success && logger)
-    logger->infoF(F("ROM: Successfully dumped ROM %d to %s"), rom, filename);
+  {
+    if (all)
+      logger->infoF(F("ROM: Successfully dumped all ROMs to %s"), filename);
+    else
+      logger->infoF(F("ROM: Successfully dumped ROM %d to %s"), rom, filename);
+  }
 
   return success;
+}
+
+// Dump single ROM contents as binary to SD card file
+bool ROM::dumpROMToSD(uint8_t rom, const char *filename)
+{
+  return _dumpToSD(rom, filename);
 }
 
 // Dump single ROM contents to SD card file named by an Arduino String object
@@ -141,39 +181,7 @@ bool ROM::dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename)
 // Dump all ROMs combined as binary to SD card file
 bool ROM::dumpAllROMsToSD(const char *filename)
 {
-  ILogger *logger = getLogger();
-
-  if (!filename)
-  {
-    if (logger)
-      logger->errF(F("ROM: dumpAllROMsToSD() called with null filename"));
-    return false;
-  }
-
-  // Verification of access, before anything on the card is touched
-  if (!_checkMutability())
-    return false;
-
-  // Calculate the start address (first ROM) and total length of all ROMs
-  uint16_t startAddr = getROMStartAddress(0); // Start of ROM 0
-  uint16_t totalLength = 0;
-
-  // Calculate total length by summing all ROM lengths
-  for (uint8_t rom = 0; rom < 4; rom++)
-  {
-    totalLength += getROMLength(rom);
-  }
-
-  if (logger)
-    logger->infoF(F("ROM: Dumping all ROMs to %s (address: 0x%04X, total length: %d bytes)"), filename, startAddr, totalLength);
-
-  // Use Model1's efficient memory dump method for the entire ROM region
-  bool success = Model1.dumpMemoryToSD(startAddr, totalLength, filename);
-
-  if (success && logger)
-    logger->infoF(F("ROM: Successfully dumped all ROMs to %s"), filename);
-
-  return success;
+  return _dumpToSD(ALL_ROMS, filename);
 }
 
 // Dump all ROMs combined to SD card file named by an Arduino String object
@@ -211,8 +219,8 @@ bool ROM::printROMContents(Print &output, uint8_t rom, PRINT_STYLE style, bool r
   if (!_checkMutability())
     return false;
 
-  uint16_t addr = getROMStartAddress(rom);
-  uint16_t size = getROMLength(rom);
+  uint16_t addr = romStart(rom);
+  uint16_t size = romLength(rom);
 
   return Model1.printMemoryContents(output, addr, size, style, relative, bytesPerLine);
 }

@@ -80,7 +80,8 @@ Abstract destination that screens are drawn to.
 - `uint16_t convertColor(uint16_t color)` // Convert a color to the target's format
 - `bool isMonochrome() const` // Virtual, default false; whether the target only has lit and unlit pixels
 - `bool display()` // Push what was drawn to the physical device
-- `bool isSmallDisplay() const` // Non-virtual; height <= 128
+- `bool isSmallDisplay() const` // Non-virtual; whether isSmallSize() holds for the width and height of the target
+- `static bool isSmallSize(uint16_t width, uint16_t height)` // The small-display rule: whether either dimension is 128 pixels or less
 
 ## RenderManager (RenderManager.h)
 
@@ -191,7 +192,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `Screen()` // Default constructor (inactive state)
 - `virtual ~Screen()` // Virtual destructor for proper cleanup
 - `bool isActive() const` // Check if screen is currently active
-- `bool isSmallDisplay() const` // Check if display is small (height <= 128px)
+- `bool isSmallDisplay() const` // Check if display is small (either dimension <= 128px)
 - `void setLogger(ILogger &logger)` // Set logger for debugging output
 - `ILogger* getLogger() const` // Get logger instance
 - `void setTitle(const char *title)` // Set screen title/name
@@ -459,6 +460,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 ## KeyboardChangeIterator (KeyboardChangeIterator.h)
 
 - `KEY_SPACE`, `KEY_SHIFT`, `KEY_ENTER`, `KEY_BREAK`, `KEY_CLEAR`, `KEY_RIGHT`, `KEY_LEFT`, `KEY_DOWN`, `KEY_UP` // Values of keyValue() for the keys without a character; enumerators of the class, used as `KeyboardChangeIterator::KEY_ENTER`
+- `static const uint8_t ROWS = 8` // Rows of the keyboard matrix; a keyboard state is one byte for each of them
 - `KeyboardChangeIterator(const uint8_t* previous, const uint8_t* current)` // Constructor with previous and current keyboard states
 - `bool hasNext() const` // Check if the iterator is on a change; the accessors answer 0, false and an empty name once it is not
 - `void next()` // Advance to next keyboard change

@@ -811,6 +811,13 @@ void Model1Class::_releaseExternalControlSignals()
     Model1LowLevel::writeWAIT(LOW);
 }
 
+// Warn that a signal is already in the state it was asked to take
+void Model1Class::_warnUnchanged(const __FlashStringHelper *message)
+{
+    if (_logger)
+        _logger->warnF(message);
+}
+
 // ---------- Interrupt Request Signal
 
 // Set the INT* signal
@@ -868,8 +875,7 @@ void Model1Class::activateInterruptRequestSignal()
 {
     if (hasActiveInterruptRequestSignal())
     {
-        if (_logger)
-            _logger->warnF(F("Model1: INT* signal already active."));
+        _warnUnchanged(F("Model1: INT* signal already active."));
         return;
     }
 
@@ -881,8 +887,7 @@ void Model1Class::deactivateInterruptRequestSignal()
 {
     if (!hasActiveInterruptRequestSignal())
     {
-        if (_logger)
-            _logger->warnF(F("Model1: INT* signal already deactivated."));
+        _warnUnchanged(F("Model1: INT* signal already deactivated."));
         return;
     }
 
@@ -917,8 +922,7 @@ void Model1Class::activateTestSignal()
 
     if (Model1LowLevel::readTEST() == LOW)
     {
-        if (_logger)
-            _logger->warnF(F("Model1: TEST* signal already active."));
+        _warnUnchanged(F("Model1: TEST* signal already active."));
         return;
     }
 
@@ -965,8 +969,7 @@ void Model1Class::deactivateTestSignal()
 {
     if (Model1LowLevel::readTEST() == HIGH)
     {
-        if (_logger)
-            _logger->warnF(F("Model1: TEST* signal already deactivated."));
+        _warnUnchanged(F("Model1: TEST* signal already deactivated."));
         return;
     }
 
@@ -1011,8 +1014,7 @@ void Model1Class::activateWaitSignal()
 {
     if (hasActiveWaitSignal())
     {
-        if (_logger)
-            _logger->warnF(F("Model1: WAIT* signal already active."));
+        _warnUnchanged(F("Model1: WAIT* signal already active."));
         return;
     }
 
@@ -1024,8 +1026,7 @@ void Model1Class::deactivateWaitSignal()
 {
     if (!hasActiveWaitSignal())
     {
-        if (_logger)
-            _logger->warnF(F("Model1: WAIT* signal already deactivated."));
+        _warnUnchanged(F("Model1: WAIT* signal already deactivated."));
         return;
     }
 

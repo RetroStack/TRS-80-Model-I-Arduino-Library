@@ -91,16 +91,9 @@ void Screen::refresh()
 // Check if current display is small (either dimension <= 128 pixels)
 bool Screen::isSmallDisplay() const
 {
-    // The rule lives on RenderTarget, which documents itself as its single
-    // home; this used to re-derive it, so there were two definitions and the
-    // documented one had no callers at all.
-    RenderTarget *target = M1Shield.getRenderManager().getActiveTarget();
-    if (target != nullptr)
-    {
-        return target->isSmallDisplay();
-    }
-
-    return M1Shield.getScreenHeight() <= 128 || M1Shield.getScreenWidth() <= 128;
+    // The rule lives on RenderTarget. M1Shield answers with the size of the
+    // active target, or with the size of its display when there is none.
+    return RenderTarget::isSmallSize(M1Shield.getScreenWidth(), M1Shield.getScreenHeight());
 }
 
 // Set screen title/name

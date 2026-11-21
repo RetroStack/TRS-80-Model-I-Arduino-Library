@@ -40,6 +40,18 @@ bool Keyboard::_checkMutability() const
   return false;
 }
 
+// Read the rows of the matrix as they are now, one byte for each row. Inlined
+// into update() and changes(), where the rows are read one right after the
+// other, without a call and a return around the scan.
+__attribute__((always_inline)) inline void Keyboard::_readMatrix(uint8_t (&state)[KeyboardChangeIterator::ROWS]) const
+{
+  for (int i = 0; i < KeyboardChangeIterator::ROWS; i++)
+  {
+    uint16_t keyMemAddress = M1_KEYBOARD_START + (1 << i);
+    state[i] = Model1.readMemory(keyMemAddress);
+  }
+}
+
 // Check if any key is currently pressed
 bool Keyboard::isKeyPressed() const
 {
@@ -96,11 +108,7 @@ void Keyboard::update()
   if (!_checkMutability())
     return;
 
-  for (int i = 0; i < 8; i++)
-  {
-    uint16_t keyMemAddress = M1_KEYBOARD_START + (1 << i);
-    _previousState[i] = Model1.readMemory(keyMemAddress);
-  }
+  _readMatrix(_previousState);
 }
 
 // Get iterator for keyboard state changes since last update
@@ -111,12 +119,8 @@ KeyboardChangeIterator Keyboard::changes()
   if (!_checkMutability())
     return KeyboardChangeIterator(_previousState, _previousState);
 
-  uint8_t keyboardState[8];
-  for (int i = 0; i < 8; i++)
-  {
-    uint16_t keyMemAddress = M1_KEYBOARD_START + (1 << i);
-    keyboardState[i] = Model1.readMemory(keyMemAddress);
-  }
+  uint8_t keyboardState[KeyboardChangeIterator::ROWS];
+  _readMatrix(keyboardState);
 
   KeyboardChangeIterator it(_previousState, keyboardState);
 

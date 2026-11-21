@@ -5,37 +5,36 @@
  */
 
 #include "utils.h"
+#include "M1MemoryMap.h"
 
-// Convert an 8-bit unsigned integer to a binary string
-char *uint8ToBinary(uint8_t value, char *buffer)
+// Convert the lowest `bits` bits of a value to a binary string, the highest
+// of them first
+static char *toBinary(uint16_t value, uint8_t bits, char *buffer)
 {
   if (!buffer)
   {
     return nullptr; // Cannot convert to null buffer
   }
 
-  for (int i = 7; i >= 0; i--)
+  buffer[bits] = '\0'; // Null-terminate the string
+  for (uint8_t i = bits; i > 0; i--)
   {
-    buffer[7 - i] = ((value >> i) & 1) ? '1' : '0';
+    buffer[i - 1] = (value & 1) ? '1' : '0';
+    value >>= 1;
   }
-  buffer[8] = '\0'; // Null-terminate the string
   return buffer;
+}
+
+// Convert an 8-bit unsigned integer to a binary string
+char *uint8ToBinary(uint8_t value, char *buffer)
+{
+  return toBinary(value, 8, buffer);
 }
 
 // Convert a 16-bit unsigned integer to a binary string
 char *uint16ToBinary(uint16_t value, char *buffer)
 {
-  if (!buffer)
-  {
-    return nullptr; // Cannot convert to null buffer
-  }
-
-  for (int i = 15; i >= 0; i--)
-  {
-    buffer[15 - i] = ((value >> i) & 1) ? '1' : '0';
-  }
-  buffer[16] = '\0'; // Null-terminate the string
-  return buffer;
+  return toBinary(value, 16, buffer);
 }
 
 // Convert a boolean value to a pin status character
@@ -202,7 +201,7 @@ bool advanceCursor(uint8_t &x, uint8_t &y, uint8_t width, uint8_t height)
 // double width, so text that is laid out for that mode has 32 columns.
 uint8_t videoColumns(bool wideCharacters)
 {
-  return wideCharacters ? 32 : 64;
+  return wideCharacters ? M1_VIDEO_COLS / 2 : M1_VIDEO_COLS;
 }
 
 // Offset of a column into the cells of its row: the column itself, or twice

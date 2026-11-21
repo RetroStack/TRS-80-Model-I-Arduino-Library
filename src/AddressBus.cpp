@@ -13,6 +13,12 @@ void AddressBus::_configurePort(uint16_t config)
     Model1LowLevel::configWriteAddressBus(config);
 }
 
+// Put a value on the address lines
+void AddressBus::_writePort(uint16_t value)
+{
+    Model1LowLevel::writeAddressBus(value);
+}
+
 // Read 16-bit memory address from bus
 uint16_t AddressBus::readMemoryAddress()
 {
@@ -22,13 +28,7 @@ uint16_t AddressBus::readMemoryAddress()
 // Write 16-bit memory address to bus
 void AddressBus::writeMemoryAddress(uint16_t address)
 {
-    if (!_writable)
-    {
-        if (_logger)
-            _logger->errF(F("AddressBus: Address bus is not writable."));
-        return;
-    }
-    Model1LowLevel::writeAddressBus(address);
+    _write(address, F("AddressBus: Address bus is not writable."));
 }
 
 // Write refresh address to bus
@@ -46,38 +46,14 @@ uint8_t AddressBus::readIOAddress()
 // Write 8-bit IO address to bus
 void AddressBus::writeIOAddress(uint8_t address)
 {
-    if (!_writable)
-    {
-        if (_logger)
-            _logger->errF(F("AddressBus: IO address bus is not writable."));
-        return;
-    }
-    Model1LowLevel::writeAddressBus(address);
+    _write(address, F("AddressBus: IO address bus is not writable."));
 }
 
 // Get current state of address bus
 char *AddressBus::getState()
 {
-    const int LEN = 31;
-    char *buffer = (char *)malloc(LEN);
-    if (!buffer)
-    {
-        if (_logger)
-        {
-            _logger->errF(F("AddressBus: Failed to allocate memory for state string"));
-        }
-        return nullptr;
-    }
-    char addrChars[17];
     uint16_t addrConfig = Model1LowLevel::configReadAddressBus();
     uint16_t addr = Model1LowLevel::readAddressBus();
-    snprintf(
-        buffer,
-        LEN,
-        "ADDR<%c-%c>(%s)",
-        busStatus16(addrConfig),
-        _writable ? 'w' : 'r',
-        uint16ToBinary(addr, addrChars));
-    return buffer;
+    return _getState(F("AddressBus: Failed to allocate memory for state string"), "ADDR", 31, busStatus16(addrConfig), addr);
 }
 

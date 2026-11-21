@@ -9,6 +9,7 @@
 
 #include <Arduino.h>
 #include "ILogger.h"
+#include "utils.h"
 
 // AddressBus and DataBus are the same class at two widths: the direction flag,
 // the logger, the readable/writable predicates and the direction switch are
@@ -47,6 +48,40 @@ protected:
     {
         static_cast<TDerived *>(this)->_configurePort((TWidth)0);
         setAsReadable();
+    }
+
+    // Put a value on the lines of the bus, which has to be writable; the
+    // message is logged when it is not. Always inlined: this is part of every
+    // bus cycle, where a call and a return would add to the cycle.
+    __attribute__((always_inline)) void _write(TWidth value, const __FlashStringHelper *message)
+    {
+        if (!_writable)
+        {
+            if (_logger)
+                _logger->errF(message);
+            return;
+        }
+        static_cast<TDerived *>(this)->_writePort(value);
+    }
+
+    // The state of the bus as a new string of `size` bytes, which the caller
+    // frees: the label, the status character of the direction of the pins,
+    // the flag and the levels `value` of the pins in binary. The message is
+    // logged when there is no memory for the string.
+    char *_getState(const __FlashStringHelper *message, const char *label, size_t size, char status, TWidth value)
+    {
+        char *buffer = (char *)malloc(size);
+        if (!buffer)
+        {
+            if (_logger)
+                _logger->errF(message);
+            return nullptr;
+        }
+
+        char levels[sizeof(TWidth) * 8 + 1];
+        snprintf(buffer, size, "%s<%c-%c>(%s)", label, status, _writable ? 'w' : 'r',
+                 (sizeof(TWidth) > 1) ? uint16ToBinary(value, levels) : uint8ToBinary(value, levels));
+        return buffer;
     }
 
 public:
