@@ -55,6 +55,8 @@ struct InputStatistics {
     unsigned long buttonPresses = 0;
     unsigned long joystickMoves = 0;
     unsigned long totalInputs = 0;
+    unsigned long responseCount = 0;
+    unsigned long totalResponseTime = 0;
     float averageResponseTime = 0.0;
     unsigned long fastestResponse = 999999;
     unsigned long slowestResponse = 0;

@@ -94,6 +94,8 @@ struct InputStatistics
     unsigned long joystickMoves = 0;
     unsigned long totalInputs = 0;
     unsigned long sessionStart = 0;
+    unsigned long responseCount = 0;     // Times between two button presses that were measured
+    unsigned long totalResponseTime = 0; // Sum of those times
     float averageResponseTime = 0.0;
     unsigned long fastestResponse = 999999;
     unsigned long slowestResponse = 0;
@@ -156,7 +158,10 @@ void setup()
     // Initialize M1Shield with comprehensive setup
     Serial.println("Initializing M1Shield hardware...");
     unsigned long initStart = millis();
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
     unsigned long initTime = millis() - initStart;
 
     Serial.print("Initialization completed in ");
@@ -205,9 +210,10 @@ void loop()
         lastDiagnostic = millis();
     }
 
-    // Calculate system load
+    // Calculate system load: the share of this pass that was work, the rest
+    // of it being the 10 ms delay below
     unsigned long loopTime = micros() - loopStart;
-    hardwareHealth.systemLoad = (loopTime / 1000.0) / 100.0; // Convert to percentage
+    hardwareHealth.systemLoad = loopTime / (loopTime + 10000.0) * 100.0;
 
     delay(10); // High-frequency monitoring
 }
@@ -241,7 +247,11 @@ bool testDisplay()
     gfx.fillScreen(M1Shield.convertColor(0x0000));
     gfx.fillRect(0, 0, 10, 10, M1Shield.convertColor(0xFFFF));
 
-    return M1Shield.isDisplayInitialized();
+    // Push the drawing to the panel. A TFT panel shows it as it is drawn, a
+    // buffered panel (the OLEDs) only now.
+    bool pushed = M1Shield.display();
+
+    return pushed && M1Shield.isDisplayInitialized();
 }
 
 bool testLED()
@@ -265,7 +275,7 @@ void analyzeInputs()
 {
     static bool lastButtons[6] = {false}; // Menu, Up, Down, Left, Right, Joy
     static JoystickDirection lastJoyDir = CENTER;
-    static unsigned long lastInputTime = 0;
+    static unsigned long lastPressTime = 0;
 
     bool currentButtons[6] = {
         M1Shield.isMenuPressed(),
@@ -282,16 +292,24 @@ void analyzeInputs()
     {
         if (currentButtons[i] != lastButtons[i])
         {
-            unsigned long responseTime = millis() - lastInputTime;
-
             if (currentButtons[i])
             { // Button pressed
+                unsigned long pressTime = millis();
+
                 inputStats.buttonPresses++;
                 inputStats.totalInputs++;
 
-                // Update response time statistics
-                if (lastInputTime > 0)
+                Serial.print("INPUT: ");
+                Serial.print(buttonNames[i]);
+                Serial.print(F(" pressed"));
+
+                // The response time is the time since the press before this
+                // one. The first press has none.
+                if (lastPressTime > 0)
                 {
+                    unsigned long responseTime = pressTime - lastPressTime;
+
+                    // Update response time statistics
                     if (responseTime < inputStats.fastestResponse)
                     {
                         inputStats.fastestResponse = responseTime;
@@ -302,19 +320,21 @@ void analyzeInputs()
                     }
 
                     // Update average response time
+                    inputStats.responseCount++;
+                    inputStats.totalResponseTime += responseTime;
                     inputStats.averageResponseTime =
-                        (inputStats.averageResponseTime + responseTime) / 2.0;
-                }
+                        (float)inputStats.totalResponseTime / inputStats.responseCount;
 
-                Serial.print("INPUT: ");
-                Serial.print(buttonNames[i]);
-                Serial.print(" pressed (Response: ");
-                Serial.print(responseTime);
-                Serial.println("ms)");
+                    Serial.print(F(" (Response: "));
+                    Serial.print(responseTime);
+                    Serial.print(F("ms)"));
+                }
+                Serial.println();
+
+                lastPressTime = pressTime;
             }
 
             lastButtons[i] = currentButtons[i];
-            lastInputTime = millis();
         }
     }
 
@@ -350,6 +370,9 @@ void initializeAdvancedDisplay()
     // Draw comprehensive interface
     drawAdvancedInterface();
 
+    // Push the drawing to the panel, as in testDisplay()
+    M1Shield.display();
+
     displayStats.frameCount++;
 }
 
@@ -373,6 +396,9 @@ void updateAdvancedDisplay()
             drawPerformanceMode();
             break;
         }
+
+        // Push the drawing to the panel, as in testDisplay()
+        M1Shield.display();
 
         displayStats.frameCount++;
         displayStats.drawCalls++;
@@ -433,10 +459,14 @@ void drawStatisticsMode()
     gfx.print("Total Inputs: ");
     gfx.print(inputStats.totalInputs);
 
-    gfx.setCursor(5, 75);
-    gfx.print("Avg Response: ");
-    gfx.print(inputStats.averageResponseTime, 1);
-    gfx.print("ms");
+    // There is an average once a time between two presses was measured
+    if (inputStats.responseCount > 0)
+    {
+        gfx.setCursor(5, 75);
+        gfx.print("Avg Response: ");
+        gfx.print(inputStats.averageResponseTime, 1);
+        gfx.print("ms");
+    }
 }
 
 void drawDiagnosticsMode()
@@ -592,7 +622,8 @@ void displayStatistics()
     Serial.print(inputRate, 2);
     Serial.println(" inputs/sec");
 
-    if (inputStats.totalInputs > 0)
+    // The response times exist once a time between two presses was measured
+    if (inputStats.responseCount > 0)
     {
         Serial.print("Avg Response: ");
         Serial.print(inputStats.averageResponseTime, 1);

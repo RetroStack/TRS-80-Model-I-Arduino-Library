@@ -105,7 +105,10 @@ void setup()
 
     // Initialize M1Shield hardware
     Serial.println("Initializing M1Shield...");
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
 
     // Check for SD card
     Serial.print("SD Card Status: ");
@@ -164,6 +167,10 @@ void drawSimpleDisplay()
     // Status area
     gfx.setCursor(10, 60);
     gfx.print("Status: Ready");
+
+    // Push the drawing to the panel. A TFT panel shows it as it is drawn, a
+    // buffered panel (the OLEDs) only now.
+    M1Shield.display();
 }
 
 // ===================================================================

@@ -58,6 +58,7 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
+#include <new>
 #include <M1Shield.h>
 #include <CompositeLogger.h>
 #include <SerialLogger.h>
@@ -104,13 +105,22 @@ void setup()
     Serial.println();
 
     // Initialize M1Shield
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
 
     // Optional: Enable joystick input
     // M1Shield.activateJoystick();
 
     // Create screen logger
-    screenLogger = new LoggerScreen("Multi-Log Demo");
+    screenLogger = new (std::nothrow) LoggerScreen("Multi-Log Demo");
+    if (!screenLogger)
+    {
+        Serial.println(F("Not enough memory for the screen logger."));
+        while (1)
+            delay(100);
+    }
     screenLogger->setTimestampEnabled(true);
     screenLogger->setColorCodingEnabled(true);
 
