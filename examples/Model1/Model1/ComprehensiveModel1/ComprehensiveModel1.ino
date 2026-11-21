@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <new>
 #include <Model1.h>
 #include <SerialLogger.h>
 
@@ -16,14 +17,22 @@ struct SystemState
 
 SystemState systemState = {};
 
+// Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
+}
+
 void setup()
 {
     // Initialize serial communication at high speed
     Serial.begin(115200);
     delay(1000);
 
-    // Initialize the Model 1 hardware interface
-    Model1.begin();
+    // Initialize the Model 1 hardware interface with RAM refresh on Timer 2:
+    // this sketch holds the TEST signal for most of the time it runs. The
+    // timings it prints include the share of the refresh interrupt.
+    Model1.begin(2);
 
     // Set up detailed logging
     Model1.setLogger(logger);
@@ -66,7 +75,7 @@ void demonstrateAdvancedMemoryOperations()
 
     // Memory region analysis
     Serial.println(F("TRS-80 Model I Memory Map Analysis:"));
-    Serial.println(F("0x0000-0x1FFF: ROM (8KB) - System BASIC"));
+    Serial.println(F("0x0000-0x2FFF: ROM (12KB) - System BASIC"));
     Serial.println(F("0x3C00-0x3FFF: Video RAM (1KB)"));
     Serial.println(F("0x4000-0x7FFF: User RAM (16KB)"));
     Serial.println();
@@ -114,11 +123,28 @@ void demonstrateAdvancedMemoryOperations()
     uint16_t blockAddr = 0x4000;
     uint16_t blockSize = 1024;
 
+    // The block is the start of the Model 1's RAM, where the Model 1 keeps
+    // data of its own. Keep a copy of it, to be written back after the test.
+    // readMemory() with a length returns a buffer it allocates, or nullptr
+    // when it cannot: check it before use.
+    uint8_t *originalBlock = Model1.readMemory(blockAddr, blockSize);
+    if (!originalBlock)
+    {
+        Serial.println(F("Could not keep a copy of the block - block test skipped"));
+        return;
+    }
+
     // Timed large block write
     unsigned long startTime = micros();
 
     // Create test pattern
-    uint8_t *testPattern = new uint8_t[blockSize];
+    uint8_t *testPattern = new (std::nothrow) uint8_t[blockSize];
+    if (!testPattern)
+    {
+        Serial.println(F("Not enough memory for the test pattern - block test skipped"));
+        free(originalBlock);
+        return;
+    }
     for (uint16_t i = 0; i < blockSize; i++)
     {
         testPattern[i] = (uint8_t)((i * 13) & 0xFF); // Pseudo-random pattern
@@ -131,6 +157,17 @@ void demonstrateAdvancedMemoryOperations()
     startTime = micros();
     uint8_t *readBack = Model1.readMemory(blockAddr, blockSize);
     unsigned long readTime = micros() - startTime;
+
+    // Put the Model 1's own contents back
+    Model1.writeMemory(blockAddr, originalBlock, blockSize);
+    free(originalBlock);
+
+    if (!readBack)
+    {
+        Serial.println(F("Could not read the block back - block test skipped"));
+        delete[] testPattern;
+        return;
+    }
 
     // Verify integrity
     bool dataIntact = true;
@@ -334,6 +371,9 @@ void demonstratePerformanceAnalysis()
     uint16_t testAddr = 0x4000;
     const int iterations = 1000;
 
+    // Keep the byte the Model 1 has at this address
+    uint8_t originalValue = Model1.readMemory(testAddr);
+
     // Single byte write timing
     unsigned long startTime = micros();
     for (int i = 0; i < iterations; i++)
@@ -350,6 +390,9 @@ void demonstratePerformanceAnalysis()
         (void)dummy; // Suppress unused variable warning
     }
     unsigned long readTime = micros() - startTime;
+
+    // Put the Model 1's own byte back
+    Model1.writeMemory(testAddr, originalValue);
 
     Serial.print(F("Single byte write ("));
     Serial.print(iterations);

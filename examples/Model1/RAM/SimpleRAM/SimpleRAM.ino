@@ -1,6 +1,11 @@
 #include <Arduino.h>
 #include <Model1.h>
 
+// The tests below write to the start of the Model 1's RAM at 0x4000, where the
+// Model 1 keeps data of its own. While the TEST signal is active its CPU is
+// halted and does not see that. Each test keeps what it overwrites and puts
+// it back before it releases the bus, so the Model 1 carries on unharmed.
+
 void setup()
 {
     // Initialize serial communication
@@ -50,8 +55,11 @@ void demonstrateBasicMemoryOperations()
     Model1.activateTestSignal();
 
     // Basic read/write operations
-    uint16_t testAddress = 0x4000; // User RAM area
+    uint16_t testAddress = 0x4000; // Start of RAM
     uint8_t testValue = 0xAA;      // Test pattern
+
+    // Keep the byte the Model 1 has at this address
+    uint8_t originalValue = Model1.readMemory(testAddress);
 
     Serial.print(F("Writing 0x"));
     Serial.print(testValue, HEX);
@@ -76,6 +84,9 @@ void demonstrateBasicMemoryOperations()
         Serial.println(F("Basic memory operation: FAILED"));
     }
 
+    // Put the Model 1's own byte back
+    Model1.writeMemory(testAddress, originalValue);
+
     // Release control of the bus
     Serial.println(F("Deactivating TEST signal..."));
     Model1.deactivateTestSignal();
@@ -97,10 +108,14 @@ void demonstrateDRAMRefresh()
     // Write test pattern
     uint16_t startAddr = 0x4000;
     uint8_t testPattern[] = {0x55, 0xAA, 0xFF, 0x00, 0x33, 0xCC};
+    uint8_t originalValues[6];
 
     Serial.println(F("Writing test pattern..."));
     for (int i = 0; i < 6; i++)
     {
+        // Keep the byte the Model 1 has at this address
+        originalValues[i] = Model1.readMemory(startAddr + i);
+
         Model1.writeMemory(startAddr + i, testPattern[i]);
     }
 
@@ -142,6 +157,9 @@ void demonstrateDRAMRefresh()
         Serial.println(F("DRAM refresh issue detected"));
     }
 
+    // Put the Model 1's own bytes back
+    Model1.writeMemory(startAddr, originalValues, 6);
+
     Model1.deactivateTestSignal();
     Serial.println();
 }
@@ -152,7 +170,7 @@ void demonstrateSimpleMemoryTest()
 
     Model1.activateTestSignal();
 
-    // Test a small range of user RAM
+    // Test a small range of RAM
     uint16_t testStart = 0x4000;
     uint16_t testLength = 256; // Test 256 bytes
 
@@ -160,6 +178,17 @@ void demonstrateSimpleMemoryTest()
     Serial.print(testLength);
     Serial.print(F(" bytes starting at 0x"));
     Serial.println(testStart, HEX);
+
+    // Keep a copy of what the Model 1 has in this range. The copy is a buffer
+    // the library allocates; there is none when memory is short.
+    uint8_t *originalContents = Model1.readMemory(testStart, testLength);
+    if (!originalContents)
+    {
+        Serial.println(F("Could not keep a copy of the range - test skipped"));
+        Model1.deactivateTestSignal();
+        Serial.println();
+        return;
+    }
 
     // Write test pattern
     Serial.println(F("Writing test pattern..."));
@@ -209,6 +238,10 @@ void demonstrateSimpleMemoryTest()
         Serial.print((float)errors / testLength * 100, 1);
         Serial.println(F("% error rate)"));
     }
+
+    // Put the Model 1's own contents back
+    Model1.writeMemory(testStart, originalContents, testLength);
+    free(originalContents);
 
     Model1.deactivateTestSignal();
     Serial.println();

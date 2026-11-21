@@ -20,14 +20,21 @@ ViewPort smallWindow = {20, 5, 24, 6};
 ViewPort narrowColumn = {60, 0, 4, 16};
 ViewPort statusBar = {0, 15, 64, 1};
 
+// Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
+}
+
 void setup()
 {
     // Initialize serial communication
     Serial.begin(115200);
     delay(1000);
 
-    // Initialize the Model 1 hardware interface
-    Model1.begin();
+    // Initialize the Model 1 hardware interface with RAM refresh on Timer 2:
+    // this sketch holds the TEST signal for as long as it runs
+    Model1.begin(2);
 
     // Set up logging
     video.setLogger(logger);
@@ -160,8 +167,9 @@ void demonstrateViewportAnalysis()
     video.setViewPort(mainWindow);
     video.cls();
 
+    // The heading and the ten lines below take eleven of the twelve rows. A
+    // newline on the last row would scroll the heading out of the viewport.
     video.println("VIEWPORT COORDINATE ANALYSIS:");
-    video.println();
 
     // Show how viewport coordinates translate to screen coordinates
     for (int vp_y = 0; vp_y < 5; vp_y++)

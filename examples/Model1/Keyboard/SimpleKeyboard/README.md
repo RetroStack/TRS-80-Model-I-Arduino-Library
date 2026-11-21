@@ -34,13 +34,12 @@ This example demonstrates basic keyboard input reading from the TRS-80 Model I k
 
 ## Special Keys Supported
 
-- **ENTER** (0x0D) - Return/Enter key
-- **BACKSPACE** (0x08) - Backspace key
+- **ENTER** (0xB0) - Enter key
 - **SPACE** (0x20) - Space bar
-- **BREAK** (0x1B) - Break key
-- **Arrow Keys** (0x1C-0x1F) - Directional navigation
-- **TAB** (0x09) - Tab key
-- **CLEAR** (0x0C) - Clear key
+- **BREAK** (0xB1) - Break key
+- **CLEAR** (0xB2) - Clear key
+- **Arrow Keys** (0xD7-0xDA) - Right, left, down and up
+- **SHIFT** (0x81) - Shift key
 
 ## Serial Output
 

@@ -2,8 +2,20 @@
 #include <Model1.h>
 #include <Keyboard.h>
 
-// Keyboard class instance for TRS-80 keyboard input
-Keyboard keyboard;
+// Keyboard class instances for TRS-80 keyboard input.
+//
+// A Keyboard object remembers the keyboard as it last saw it. Reading the
+// changes, with changes() or with getFirstJustPressedKey(), moves that memory
+// on, so every key press is reported once per object. Each of the two methods
+// shown below has an object of its own and therefore sees every key press.
+Keyboard simpleKeyboard;
+Keyboard iteratorKeyboard;
+
+// Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
+}
 
 void setup()
 {
@@ -11,14 +23,16 @@ void setup()
     Serial.begin(115200);
     delay(1000);
 
-    // Initialize the Model 1 hardware interface
-    Model1.begin();
+    // Initialize the Model 1 hardware interface with RAM refresh on Timer 2:
+    // this sketch holds the TEST signal for as long as it runs
+    Model1.begin(2);
 
     // Take control of the TRS-80 bus
     Model1.activateTestSignal();
 
     // Initialize keyboard state
-    keyboard.update();
+    simpleKeyboard.update();
+    iteratorKeyboard.update();
 
     Serial.println(F("=== Simple Keyboard Example ==="));
     Serial.println(F("Basic keyboard input demonstration"));
@@ -41,7 +55,7 @@ void loop()
 void demonstrateSimpleKeyDetection()
 {
     // Check for any key that was just pressed
-    uint8_t pressedKey = keyboard.getFirstJustPressedKey();
+    uint8_t pressedKey = simpleKeyboard.getFirstJustPressedKey();
 
     if (pressedKey != 0)
     {
@@ -70,7 +84,7 @@ void demonstrateSimpleKeyDetection()
 void demonstrateChangeIterator()
 {
     // Get all keyboard changes since the last scan
-    KeyboardChangeIterator it = keyboard.changes();
+    KeyboardChangeIterator it = iteratorKeyboard.changes();
 
     // Process all changes
     while (it.hasNext())
@@ -107,37 +121,35 @@ void demonstrateChangeIterator()
 
 void interpretSpecialKey(uint8_t keyCode)
 {
-    // Provide helpful interpretation of special TRS-80 keys
+    // Provide helpful interpretation of special TRS-80 keys. The keys without
+    // a character of their own are reported with the KEY_* values.
     switch (keyCode)
     {
-    case 0x0D:
+    case KeyboardChangeIterator::KEY_ENTER:
         Serial.println(F("  -> ENTER key"));
         break;
-    case 0x08:
-        Serial.println(F("  -> BACKSPACE key"));
-        break;
-    case 0x20:
+    case KeyboardChangeIterator::KEY_SPACE:
         Serial.println(F("  -> SPACE key"));
         break;
-    case 0x1B:
+    case KeyboardChangeIterator::KEY_BREAK:
         Serial.println(F("  -> BREAK key"));
         break;
-    case 0x09:
-        Serial.println(F("  -> TAB key"));
-        break;
-    case 0x0C:
+    case KeyboardChangeIterator::KEY_CLEAR:
         Serial.println(F("  -> CLEAR key"));
         break;
-    case 0x1E:
+    case KeyboardChangeIterator::KEY_SHIFT:
+        Serial.println(F("  -> SHIFT key"));
+        break;
+    case KeyboardChangeIterator::KEY_UP:
         Serial.println(F("  -> UP ARROW"));
         break;
-    case 0x1F:
+    case KeyboardChangeIterator::KEY_DOWN:
         Serial.println(F("  -> DOWN ARROW"));
         break;
-    case 0x1C:
+    case KeyboardChangeIterator::KEY_RIGHT:
         Serial.println(F("  -> RIGHT ARROW"));
         break;
-    case 0x1D:
+    case KeyboardChangeIterator::KEY_LEFT:
         Serial.println(F("  -> LEFT ARROW"));
         break;
     default:

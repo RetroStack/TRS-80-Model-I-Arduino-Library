@@ -20,14 +20,21 @@ struct ROMAnalysis
     size_t size;
 };
 
+// Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
+}
+
 void setup()
 {
     // Initialize serial communication
     Serial.begin(115200);
     delay(1000);
 
-    // Initialize the Model 1 hardware interface
-    Model1.begin();
+    // Initialize the Model 1 hardware interface with RAM refresh on Timer 2:
+    // this sketch holds the TEST signal for as long as it runs
+    Model1.begin(2);
 
     // Set up logging for detailed ROM operations
     Model1.setLogger(logger);
@@ -87,11 +94,10 @@ void demonstrateComprehensiveSystemAnalysis()
     for (int slot = 0; slot < 4; slot++)
     {
         analysis[slot].checksum = rom.getChecksum(slot);
-        analysis[slot].startAddress = 0x0000 + (slot * 0x0800); // Each ROM is 2KB
-        analysis[slot].endAddress = analysis[slot].startAddress + 0x07FF;
-        analysis[slot].size = 0x0800; // 2KB per ROM
-        analysis[slot].isPresent = (analysis[slot].checksum != 0x0000 &&
-                                    analysis[slot].checksum != 0xFFFF);
+        analysis[slot].startAddress = rom.getROMStartAddress(slot);
+        analysis[slot].size = rom.getROMLength(slot); // 4KB for ROM A, B and C, 1KB for ROM D
+        analysis[slot].endAddress = analysis[slot].startAddress + analysis[slot].size - 1;
+        analysis[slot].isPresent = !isEmptySlot(slot, analysis[slot].checksum);
         analysis[slot].isValid = analysis[slot].isPresent; // Basic validity check
 
         Serial.print(F("ROM "));
@@ -217,13 +223,13 @@ void demonstrateROMMemoryMapping()
     // Verify memory mapping by reading from different ROM areas
     Serial.println(F("Memory mapping verification:"));
 
-    for (int rom = 0; rom < 4; rom++)
+    for (int slot = 0; slot < 4; slot++)
     {
-        uint16_t testAddress = 0x0000 + (rom * 0x0800);
+        uint16_t testAddress = rom.getROMStartAddress(slot);
         uint8_t testByte = Model1.readMemory(testAddress);
 
         Serial.print(F("ROM "));
-        Serial.print((char)('A' + rom));
+        Serial.print((char)('A' + slot));
         Serial.print(F(" @ 0x"));
         Serial.print(testAddress, HEX);
         Serial.print(F(": 0x"));
@@ -294,7 +300,7 @@ void demonstrateROMComparison()
     {
         for (int j = i + 1; j < 4; j++)
         {
-            if (checksums[i] == checksums[j] && checksums[i] != 0x0000 && checksums[i] != 0xFFFF)
+            if (checksums[i] == checksums[j] && !isEmptySlot(i, checksums[i]))
             {
                 Serial.print(F("ROM "));
                 Serial.print((char)('A' + i));
@@ -306,7 +312,7 @@ void demonstrateROMComparison()
     }
 
     // Display full ROM contents for ROM A (if present)
-    if (checksums[0] != 0x0000 && checksums[0] != 0xFFFF)
+    if (!isEmptySlot(0, checksums[0]))
     {
         Serial.println(F("Displaying ROM A contents:"));
         rom.printROMContents(0);
@@ -315,4 +321,13 @@ void demonstrateROMComparison()
     {
         Serial.println(F("ROM A not present - skipping content display"));
     }
+}
+
+// A slot without a ROM reads the same byte at every address: 0xFF where the
+// data bus floats, 0x00 where it is pulled low. Its checksum is then the
+// length of the slot times that byte, cut to 16 bits like every checksum.
+bool isEmptySlot(uint8_t romSlot, uint16_t checksum)
+{
+    uint32_t allOnes = ((uint32_t)rom.getROMLength(romSlot) * 0xFF) & 0xFFFF;
+    return checksum == 0x0000 || checksum == allOnes;
 }

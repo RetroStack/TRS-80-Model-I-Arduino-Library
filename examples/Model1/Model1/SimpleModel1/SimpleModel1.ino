@@ -1,14 +1,21 @@
 #include <Arduino.h>
 #include <Model1.h>
 
+// Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
+}
+
 void setup()
 {
     // Initialize serial communication
     Serial.begin(115200);
     delay(1000);
 
-    // Initialize the Model 1 hardware interface
-    Model1.begin();
+    // Initialize the Model 1 hardware interface with RAM refresh on Timer 2:
+    // this sketch holds the TEST signal for as long as it runs
+    Model1.begin(2);
 
     // Take control of the TRS-80 bus
     Model1.activateTestSignal();
@@ -75,6 +82,17 @@ void demonstrateMemoryBlockOperations()
     Serial.println(F("--- Memory Block Operations ---"));
 
     uint16_t baseAddress = 0x3C40; // Second line of video RAM
+    const uint16_t testAreaLength = 30;
+
+    // Keep a copy of the test area. readMemory() with a length returns a
+    // buffer it allocates, or nullptr when it cannot: check it before use.
+    uint8_t *originalArea = Model1.readMemory(baseAddress, testAreaLength);
+    if (!originalArea)
+    {
+        Serial.println(F("Could not read the test area - demonstration skipped"));
+        Serial.println();
+        return;
+    }
 
     // Write data array
     uint8_t testData[] = {'H', 'E', 'L', 'L', 'O'};
@@ -84,12 +102,19 @@ void demonstrateMemoryBlockOperations()
     // Read back the data
     uint8_t *readData = Model1.readMemory(baseAddress, 5);
     Serial.print(F("Read back: "));
-    for (int i = 0; i < 5; i++)
+    if (readData)
     {
-        Serial.print((char)readData[i]);
+        for (int i = 0; i < 5; i++)
+        {
+            Serial.print((char)readData[i]);
+        }
+        free(readData); // Clean up allocated memory
+    }
+    else
+    {
+        Serial.print(F("(read failed)"));
     }
     Serial.println();
-    free(readData); // Clean up allocated memory
 
     // Demonstrate fill operation
     Serial.println(F("Filling 10 bytes with 'A' character..."));
@@ -99,9 +124,10 @@ void demonstrateMemoryBlockOperations()
     Serial.println(F("Copying first 5 bytes to position 20..."));
     Model1.copyMemory(baseAddress, baseAddress + 20, 5);
 
-    // Clear the test area
-    Serial.println(F("Clearing test area with spaces..."));
-    Model1.fillMemory(' ', baseAddress, 30);
+    // Put the original contents of the test area back
+    Serial.println(F("Restoring test area..."));
+    Model1.writeMemory(baseAddress, originalArea, testAreaLength);
+    free(originalArea);
 
     Serial.println();
 }

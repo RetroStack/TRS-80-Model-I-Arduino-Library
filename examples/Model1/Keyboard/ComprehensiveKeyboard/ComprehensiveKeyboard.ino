@@ -19,15 +19,20 @@ struct KeyStatistics
 
 struct KeyboardState
 {
-    uint8_t currentKeys[64]; // Track all currently pressed keys
+    uint8_t currentKeys[64]; // Value each held key was pressed with, by key index (0 while the key is up)
     uint8_t keyCount;
     bool shiftPressed;
-    bool ctrlPressed;
     unsigned long lastScanTime;
 };
 
 KeyStatistics stats = {};
 KeyboardState keyState = {};
+
+// Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
+}
 
 void setup()
 {
@@ -35,8 +40,9 @@ void setup()
     Serial.begin(115200);
     delay(1000);
 
-    // Initialize the Model 1 hardware interface
-    Model1.begin();
+    // Initialize the Model 1 hardware interface with RAM refresh on Timer 2:
+    // this sketch holds the TEST signal for as long as it runs
+    Model1.begin(2);
 
     // Take control of the TRS-80 bus
     Model1.activateTestSignal();
@@ -85,34 +91,38 @@ void demonstrateAdvancedKeyboardAnalysis()
 
     while (it.hasNext())
     {
+        uint8_t keyIndex = it.keyIndex();
         uint8_t keyValue = it.keyValue();
 
         if (it.wasJustPressed())
         {
-            handleKeyPress(keyValue);
+            handleKeyPress(keyIndex, keyValue);
         }
         else if (it.wasReleased())
         {
-            handleKeyRelease(keyValue);
+            handleKeyRelease(keyIndex, keyValue);
         }
 
         it.next();
     }
 }
 
-void handleKeyPress(uint8_t keyValue)
+void handleKeyPress(uint8_t keyIndex, uint8_t keyValue)
 {
-    // Update statistics
+    // Update statistics; the time since the key before this one is taken first
+    unsigned long currentTime = millis();
+    unsigned long timeSinceLastKey = currentTime - stats.lastKeyTime;
     stats.totalKeyPresses++;
-    stats.lastKeyTime = millis();
+    stats.lastKeyTime = currentTime;
 
     // Categorize the key
     categorizeKey(keyValue);
 
-    // Add to current keys list
-    if (keyState.keyCount < 64)
+    // Add to the held keys. A key is tracked by its index in the matrix (0-63):
+    // its value depends on SHIFT, which can change before the key is released.
+    if (keyState.currentKeys[keyIndex] == 0)
     {
-        keyState.currentKeys[keyState.keyCount] = keyValue;
+        keyState.currentKeys[keyIndex] = keyValue;
         keyState.keyCount++;
     }
 
@@ -120,24 +130,18 @@ void handleKeyPress(uint8_t keyValue)
     updateModifierState(keyValue, true);
 
     // Display detailed key information
-    displayKeyPressDetails(keyValue);
+    displayKeyPressDetails(keyValue, timeSinceLastKey);
 }
 
-void handleKeyRelease(uint8_t keyValue)
+void handleKeyRelease(uint8_t keyIndex, uint8_t keyValue)
 {
-    // Remove from current keys list
-    for (int i = 0; i < keyState.keyCount; i++)
+    // Remove from the held keys and name the key as it was pressed. A key that
+    // was already down when the sketch started is not among them.
+    if (keyState.currentKeys[keyIndex] != 0)
     {
-        if (keyState.currentKeys[i] == keyValue)
-        {
-            // Shift remaining keys down
-            for (int j = i; j < keyState.keyCount - 1; j++)
-            {
-                keyState.currentKeys[j] = keyState.currentKeys[j + 1];
-            }
-            keyState.keyCount--;
-            break;
-        }
+        keyValue = keyState.currentKeys[keyIndex];
+        keyState.currentKeys[keyIndex] = 0;
+        keyState.keyCount--;
     }
 
     // Update modifier states
@@ -162,8 +166,9 @@ void categorizeKey(uint8_t keyValue)
     {
         stats.numericKeys++;
     }
-    else if (keyValue < 32)
+    else if (keyValue < 32 || keyValue > 126)
     {
+        // The keys without a character: ENTER, BREAK, CLEAR, the arrows and SHIFT
         stats.controlKeys++;
     }
     else
@@ -174,24 +179,15 @@ void categorizeKey(uint8_t keyValue)
 
 void updateModifierState(uint8_t keyValue, bool pressed)
 {
-    // Update shift state (TRS-80 shift key codes may vary)
-    if (keyValue == 0x10 || keyValue == 0x11) // Adjust these values as needed
+    // SHIFT is the only modifier key on the Model 1 keyboard
+    if (keyValue == KeyboardChangeIterator::KEY_SHIFT)
     {
         keyState.shiftPressed = pressed;
     }
-
-    // Update control state
-    if (keyValue == 0x03 || keyValue == 0x17) // Adjust these values as needed
-    {
-        keyState.ctrlPressed = pressed;
-    }
 }
 
-void displayKeyPressDetails(uint8_t keyValue)
+void displayKeyPressDetails(uint8_t keyValue, unsigned long timeSinceLastKey)
 {
-    unsigned long currentTime = millis();
-    unsigned long timeSinceLastKey = currentTime - stats.lastKeyTime;
-
     Serial.print(F("Key press #"));
     Serial.print(stats.totalKeyPresses);
     Serial.print(F(": "));
@@ -208,14 +204,9 @@ void displayKeyPressDetails(uint8_t keyValue)
         Serial.print(F(" keys"));
     }
 
-    if (keyState.shiftPressed)
+    if (keyState.shiftPressed && keyValue != KeyboardChangeIterator::KEY_SHIFT)
     {
         Serial.print(F(" | +SHIFT"));
-    }
-
-    if (keyState.ctrlPressed)
-    {
-        Serial.print(F(" | +CTRL"));
     }
 
     Serial.println();
@@ -248,34 +239,24 @@ const char *getKeyName(uint8_t keyValue)
 {
     switch (keyValue)
     {
-    case 0x0D:
+    case KeyboardChangeIterator::KEY_ENTER:
         return "ENTER";
-    case 0x08:
-        return "BACKSPACE";
-    case 0x20:
+    case KeyboardChangeIterator::KEY_SPACE:
         return "SPACE";
-    case 0x1B:
+    case KeyboardChangeIterator::KEY_BREAK:
         return "BREAK";
-    case 0x09:
-        return "TAB";
-    case 0x0C:
+    case KeyboardChangeIterator::KEY_CLEAR:
         return "CLEAR";
-    case 0x1E:
+    case KeyboardChangeIterator::KEY_UP:
         return "UP";
-    case 0x1F:
+    case KeyboardChangeIterator::KEY_DOWN:
         return "DOWN";
-    case 0x1C:
+    case KeyboardChangeIterator::KEY_RIGHT:
         return "RIGHT";
-    case 0x1D:
+    case KeyboardChangeIterator::KEY_LEFT:
         return "LEFT";
-    case 0x10:
+    case KeyboardChangeIterator::KEY_SHIFT:
         return "SHIFT";
-    case 0x11:
-        return "SHIFT";
-    case 0x03:
-        return "CTRL";
-    case 0x17:
-        return "CTRL";
     default:
         return "UNKNOWN";
     }
@@ -293,11 +274,16 @@ void demonstrateKeyCombinations()
         if (currentTime - lastComboReport > 100)
         {
             Serial.print(F("Key combination detected: "));
-            for (int i = 0; i < keyState.keyCount; i++)
+            bool firstKey = true;
+            for (uint8_t i = 0; i < 64; i++)
             {
-                if (i > 0)
+                if (keyState.currentKeys[i] == 0)
+                    continue;
+
+                if (!firstKey)
                     Serial.print(F(" + "));
                 displayKeyInfo(keyState.currentKeys[i]);
+                firstKey = false;
             }
             Serial.println();
 
@@ -423,7 +409,8 @@ void displayPeriodicStatistics()
         Serial.println(stats.specialKeys);
         Serial.print(F("Control keys: "));
         Serial.println(stats.controlKeys);
-        Serial.println(F("========================\\n"));
+        Serial.println(F("========================"));
+        Serial.println();
 
         lastStats = currentTime;
     }

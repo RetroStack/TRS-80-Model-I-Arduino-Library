@@ -9,10 +9,17 @@ Video video;
 // Cassette class needed for 32/64 character mode selection
 Cassette cassette;
 
+// Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
+}
+
 void setup()
 {
-    // Initialize the Model 1 hardware interface
-    Model1.begin();
+    // Initialize the Model 1 hardware interface with RAM refresh on Timer 2:
+    // this sketch holds the TEST signal for as long as it runs
+    Model1.begin(2);
 
     // Take control of the TRS-80 bus (required for video operations)
     Model1.activateTestSignal();

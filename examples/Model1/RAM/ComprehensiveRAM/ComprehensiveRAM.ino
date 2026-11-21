@@ -26,6 +26,12 @@ MemoryRegion memoryRegions[] = {
     {0x7000, 4096, "High RAM"}   // High memory area
 };
 
+// The tests below write to video memory and to the Model 1's RAM from 0x4000,
+// where the Model 1 keeps data of its own. While the TEST signal is active its
+// CPU is halted and does not see that. Each test keeps a copy of the range it
+// overwrites and writes it back before it releases the bus, so the Model 1
+// carries on unharmed.
+
 void setup()
 {
     // Initialize serial communication at high speed for detailed output
@@ -115,7 +121,7 @@ void demonstrateMemoryMapping()
 
     // Test ROM regions (should be read-only)
     Serial.println(F("ROM Regions (Read-Only):"));
-    Serial.println(F("0x0000-0x1FFF | 8KB   | System ROM  | R/O"));
+    Serial.println(F("0x0000-0x2FFF | 12KB  | System ROM  | R/O"));
 
     Model1.deactivateTestSignal();
 }
@@ -133,6 +139,13 @@ void demonstrateAdvancedMemoryTests()
 
     uint16_t testAddr = 0x4000;
     uint16_t testSize = 1024;
+
+    uint8_t *savedContents = saveMemory(testAddr, testSize);
+    if (!savedContents)
+    {
+        Model1.deactivateTestSignal();
+        return;
+    }
 
     Serial.println(F("Testing memory patterns:"));
 
@@ -176,6 +189,8 @@ void demonstrateAdvancedMemoryTests()
     // Walking bit test
     Serial.println(F("Walking bit test:"));
     performWalkingBitTest(testAddr, 64); // Test 64 bytes
+
+    restoreMemory(testAddr, savedContents, testSize);
 
     Model1.deactivateTestSignal();
 }
@@ -238,7 +253,14 @@ void demonstrateMemoryRegionAnalysis()
         }
 
         // Quick integrity test
-        TestResult result = performQuickTest(region.start, min(region.length, (uint16_t)256));
+        uint16_t quickLength = min(region.length, (uint16_t)256);
+        uint8_t *savedContents = saveMemory(region.start, quickLength);
+        if (!savedContents)
+        {
+            continue;
+        }
+        TestResult result = performQuickTest(region.start, quickLength);
+        restoreMemory(region.start, savedContents, quickLength);
 
         Serial.print(F("Quick test (256 bytes): "));
         if (result.totalErrors == 0)
@@ -263,6 +285,13 @@ void demonstrateMemoryPerformance()
 
     uint16_t testAddr = 0x4000;
     uint16_t testSize = 1024;
+
+    uint8_t *savedContents = saveMemory(testAddr, testSize);
+    if (!savedContents)
+    {
+        Model1.deactivateTestSignal();
+        return;
+    }
 
     // Write performance test
     unsigned long startTime = micros();
@@ -293,6 +322,8 @@ void demonstrateMemoryPerformance()
     Serial.print((float)(testSize * 2) / (writeTime + readTime) * 1000000, 0);
     Serial.println(F(" bytes/second"));
 
+    restoreMemory(testAddr, savedContents, testSize);
+
     Model1.deactivateTestSignal();
 }
 
@@ -304,6 +335,13 @@ void demonstrateLongTermStabilityTest()
 
     uint16_t testAddr = 0x4000;
     uint16_t testSize = 512;
+
+    uint8_t *savedContents = saveMemory(testAddr, testSize);
+    if (!savedContents)
+    {
+        Model1.deactivateTestSignal();
+        return;
+    }
 
     Serial.println(F("Writing test pattern and monitoring for 30 seconds..."));
 
@@ -348,7 +386,29 @@ void demonstrateLongTermStabilityTest()
 
     Serial.println(F("Stability test complete"));
 
+    restoreMemory(testAddr, savedContents, testSize);
+
     Model1.deactivateTestSignal();
+}
+
+// Keep a copy of a range of the Model 1's memory before a test overwrites it.
+// The copy is a buffer the library allocates. Without one (nullptr) the test
+// must not run.
+uint8_t *saveMemory(uint16_t address, uint16_t length)
+{
+    uint8_t *saved = Model1.readMemory(address, length);
+    if (!saved)
+    {
+        Serial.println(F("Could not keep a copy of the range - test skipped"));
+    }
+    return saved;
+}
+
+// Write a copy made by saveMemory() back and release it
+void restoreMemory(uint16_t address, uint8_t *saved, uint16_t length)
+{
+    Model1.writeMemory(address, saved, length);
+    free(saved);
 }
 
 // Helper function for walking bit test

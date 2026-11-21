@@ -21,7 +21,10 @@ void setup()
     Serial.begin(115200);
     delay(1000);
 
-    // Initialize the Model 1 hardware interface
+    // Initialize the Model 1 hardware interface. No refresh timer is selected:
+    // its interrupt would stretch the tones this sketch plays. The sketch holds
+    // the TEST signal for as long as it runs, so the Model 1's RAM is not
+    // refreshed and loses its contents. Reset the Model 1 afterwards.
     Model1.begin();
 
     // Take control of the TRS-80 bus

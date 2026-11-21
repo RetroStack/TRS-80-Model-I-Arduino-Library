@@ -16,14 +16,21 @@ SerialLogger logger;
 // Buffer for video memory operations
 uint8_t videoMemoryBuffer[1024];
 
+// Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
+}
+
 void setup()
 {
     // Initialize serial communication
     Serial.begin(115200);
     delay(1000);
 
-    // Initialize the Model 1 hardware interface
-    Model1.begin();
+    // Initialize the Model 1 hardware interface with RAM refresh on Timer 2:
+    // this sketch holds the TEST signal for as long as it runs
+    Model1.begin(2);
 
     // Set up logging for video operations
     video.setLogger(logger);
@@ -298,9 +305,10 @@ void demonstrateCharacterModes()
     delay(500);
 
     video.cls();
-    video.println("32-CHAR MODE:");
-    video.println("ABCDEFGHIJKLMNOPQRSTUVWXYZ012345");
-    video.println("NOTICE THE DOUBLING EFFECT");
+    printWide("32-CHAR MODE:");
+    video.println();
+    printWide("ABCDEFGHIJKLMNOPQRSTUVWXYZ012345"); // 32 characters fill the row
+    printWide("NOTICE THE DOUBLING EFFECT");
     delay(3000);
 
     // Switch back to 64-character mode
@@ -313,4 +321,16 @@ void demonstrateCharacterModes()
 
     Serial.println(F("Character mode switching completed"));
     delay(2000);
+}
+
+// In 32-character mode the Model 1 shows every second cell of video memory at
+// double width: the even columns. Video writes one cell after the other, so
+// each character is followed by a space for the cell that is not shown.
+void printWide(const char *text)
+{
+    for (; *text != '\0'; text++)
+    {
+        video.print(*text);
+        video.print(' ');
+    }
 }

@@ -9,10 +9,17 @@ Video video;
 // Cassette class needed for 32/64 character mode selection
 Cassette cassette;
 
+// Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
+}
+
 void setup()
 {
-    // Initialize the Model 1 hardware interface
-    Model1.begin();
+    // Initialize the Model 1 hardware interface with RAM refresh on Timer 2:
+    // this sketch holds the TEST signal for as long as it runs
+    Model1.begin(2);
 
     // Take control of the TRS-80 bus
     Model1.activateTestSignal();
@@ -44,8 +51,8 @@ void loop()
     demonstrateBasicViewportOperations();
     delay(3000);
 
-    // Show clipping behavior
-    demonstrateViewportClipping();
+    // Show wrapping and clamping at the viewport edges
+    demonstrateViewportWrapping();
     delay(3000);
 
     // Show scrolling within viewport
@@ -75,14 +82,16 @@ void demonstrateViewportBoundaries()
     // Clear viewport with different character to show boundaries
     video.cls(' ');
 
-    // Draw border around viewport content area
-    video.print(0, 0, "+-----------------------------------------+");
+    // Draw border around viewport content area, as wide as the viewport. The
+    // bottom border ends in the last cell of the viewport, which does not
+    // scroll it: that waits for a character to follow.
+    video.print(0, 0, "+------------------------------------------+");
     for (int row = 1; row < 9; row++)
     {
         video.print(0, row, "I");
         video.print(43, row, "I");
     }
-    video.print(0, 9, "+-----------------------------------------+");
+    video.print(0, 9, "+------------------------------------------+");
 
     // Label the viewport
     video.print(15, 4, "VIEWPORT AREA");
@@ -116,20 +125,21 @@ void demonstrateBasicViewportOperations()
     video.print(")");
 }
 
-void demonstrateViewportClipping()
+void demonstrateViewportWrapping()
 {
     video.cls();
 
-    video.println("CLIPPING DEMONSTRATION:");
+    video.println("WRAPPING DEMONSTRATION:");
     video.println();
 
-    // Try to print text that would exceed viewport width
-    video.println("THIS IS A VERY LONG LINE THAT WILL BE CLIPPED WHEN IT EXCEEDS THE VIEWPORT WIDTH");
+    // Text that reaches the right edge of the viewport carries on at the start
+    // of the next row. Nothing is cut off.
+    video.println("THIS IS A VERY LONG LINE THAT CARRIES ON IN THE NEXT ROW WHEN IT REACHES THE EDGE");
     video.println();
 
-    // Try to position text near/past viewport edges
-    video.print(40, 5, "EDGE TEXT"); // Near right edge
-    video.print(45, 6, "CLIPPED");   // Past right edge - should be clipped
+    // Position text near/past viewport edges
+    video.print(40, 5, "EDGE TEXT"); // Near right edge - wraps into row 6
+    video.print(45, 6, "CLAMPED");   // Past right edge - starts in the last column (43) and wraps into row 7
 
     // Show that coordinates are relative to viewport
     video.print(0, 8, "LEFT EDGE");

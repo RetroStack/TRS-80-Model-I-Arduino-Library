@@ -51,9 +51,14 @@ This simple example provides a foundation for TRS-80 hardware interface:
 ```cpp
 #include <Model1.h>
 
+// Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect) {
+    Model1.nextUpdate();
+}
+
 void setup() {
     Serial.begin(115200);
-    Model1.begin();                 // Initialize hardware
+    Model1.begin(2);                // Initialize hardware with RAM refresh on Timer 2
     Model1.activateTestSignal();    // Take bus control
 }
 ```
