@@ -302,6 +302,11 @@ static void testSDBegin()
     owner.begin();
     owner.info("kept");
     CHECK(card.files["first.txt"] == "[INFO] kept\r\n" && card.files.count("other.txt") == 0, "the logger writes to the file named at construction, whatever the caller's buffer holds later");
+    freshCard();
+    SDCardLogger fromString(String("run1.txt"));
+    fromString.begin();
+    fromString.info("kept");
+    CHECK(card.files["run1.txt"] == "[INFO] kept\r\n", "a name given as a String is kept as well, after the String it came from is gone");
 }
 
 static void testSDLines()

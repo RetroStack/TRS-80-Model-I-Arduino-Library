@@ -127,6 +127,21 @@ bool ROM::dumpROMToSD(uint8_t rom, const char *filename)
   return success;
 }
 
+// Dump single ROM contents to SD card file named by an Arduino String object
+bool ROM::dumpROMToSD(uint8_t rom, String filename)
+{
+  return dumpROMToSD(rom, filename.c_str());
+}
+
+// Dump single ROM contents to SD card file named by a FlashString
+bool ROM::dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename)
+{
+  // The SD library takes the name from RAM. A name that cannot be copied is
+  // refused like a null one.
+  FlashBuffer name(filename);
+  return dumpROMToSD(rom, name.c_str());
+}
+
 // Dump all ROMs combined as binary to SD card file
 bool ROM::dumpAllROMsToSD(const char *filename)
 {
@@ -163,6 +178,21 @@ bool ROM::dumpAllROMsToSD(const char *filename)
     logger->infoF(F("ROM: Successfully dumped all ROMs to %s"), filename);
 
   return success;
+}
+
+// Dump all ROMs combined to SD card file named by an Arduino String object
+bool ROM::dumpAllROMsToSD(String filename)
+{
+  return dumpAllROMsToSD(filename.c_str());
+}
+
+// Dump all ROMs combined to SD card file named by a FlashString
+bool ROM::dumpAllROMsToSDF(const __FlashStringHelper *filename)
+{
+  // The SD library takes the name from RAM. A name that cannot be copied is
+  // refused like a null one.
+  FlashBuffer name(filename);
+  return dumpAllROMsToSD(name.c_str());
 }
 
 // Print ROM contents to the logger in use

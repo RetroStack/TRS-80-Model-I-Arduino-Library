@@ -19,8 +19,10 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
 - [Screen Clearing Methods](#screen-clearing-methods)
   - [cls](#bool-cls)
   - [cls (character)](#bool-clschar-character)
-  - [cls (string)](#bool-clschar-characters)
-  - [cls (string with length)](#bool-clschar-characters-uint16_t-length)
+  - [cls (string)](#bool-clsconst-char-characters)
+  - [cls (String object)](#bool-clsstring-characters)
+  - [clsF](#bool-clsfconst-__flashstringhelper-characters)
+  - [cls (string with length)](#bool-clsconst-char-characters-uint16_t-length)
   - [clsRaw](#bool-clsrawuint8_t-code)
 - [Cursor Management](#cursor-management)
   - [getX](#uint8_t-getx)
@@ -45,6 +47,8 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
 - [Text Output Methods](#text-output-methods)
   - [print (character with raw flag)](#bool-printconst-char-character-bool-raw)
   - [print (positioned string)](#bool-printuint8_t-x-uint8_t-y-const-char-str)
+  - [print (positioned String object)](#bool-printuint8_t-x-uint8_t-y-string-str)
+  - [printF (positioned FlashString)](#bool-printfuint8_t-x-uint8_t-y-const-__flashstringhelper-str)
   - [print (positioned string with length)](#bool-printuint8_t-x-uint8_t-y-const-char-str-uint16_t-length)
   - [writeRaw](#bool-writerawuint8_t-x-uint8_t-y-const-uint8_t-data-uint16_t-length)
   - [write methods](#write-methods)
@@ -184,7 +188,7 @@ Fills the viewport with the specified character.
 
 - `character`: Character to fill the viewport with
 
-### `bool cls(char* characters)`
+### `bool cls(const char* characters)`
 
 Repeats the given string to fill the viewport.
 
@@ -192,7 +196,23 @@ Repeats the given string to fill the viewport.
 
 - `characters`: String to repeat across the viewport
 
-### `bool cls(char* characters, uint16_t length)`
+### `bool cls(String characters)`
+
+Repeats the characters of an Arduino `String` to fill the viewport. It hands `characters.c_str()` to the C-string form.
+
+**Parameters:**
+
+- `characters`: String object to repeat across the viewport
+
+### `bool clsF(const __FlashStringHelper* characters)`
+
+Repeats a string held in flash to fill the viewport: `video.clsF(F("*-"))`. The characters are read from flash as they are written, so the string takes up neither SRAM nor heap.
+
+**Parameters:**
+
+- `characters`: FlashString (`F()` macro) to repeat across the viewport
+
+### `bool cls(const char* characters, uint16_t length)`
 
 Repeats the given string (with specified length) to fill the viewport.
 
@@ -354,7 +374,7 @@ Converts viewport-relative Y coordinate to absolute screen coordinate.
 
 Prints a single character with optional raw output.
 
-The three `print()` variants of this class return `false`, after one error in the log, when the bus is not mutable or the string is null. Nothing is printed and the cursor stays where it was.
+The `print()` variants of this class and `printF()` return `false`, after one error in the log, when the bus is not mutable or the string is null. Nothing is printed and the cursor stays where it was.
 
 **Parameters:**
 
@@ -370,6 +390,26 @@ Prints a string at the specified coordinates.
 - `x`: Column position (0-based, relative to viewport)
 - `y`: Row position (0-based, relative to viewport)
 - `str`: String to print
+
+### `bool print(uint8_t x, uint8_t y, String str)`
+
+Prints an Arduino `String` at the specified coordinates. It hands `str.c_str()` to the C-string form.
+
+**Parameters:**
+
+- `x`: Column position (0-based, relative to viewport)
+- `y`: Row position (0-based, relative to viewport)
+- `str`: String object to print
+
+### `bool printF(uint8_t x, uint8_t y, const __FlashStringHelper* str)`
+
+Prints a string held in flash at the specified coordinates: `video.printF(0, 0, F("READY"))`. The characters are read from flash one at a time as they are written, so the text takes up neither SRAM nor heap.
+
+**Parameters:**
+
+- `x`: Column position (0-based, relative to viewport)
+- `y`: Row position (0-based, relative to viewport)
+- `str`: FlashString (`F()` macro) to print
 
 ### `bool print(uint8_t x, uint8_t y, const char* str, uint16_t length)`
 
@@ -529,6 +569,8 @@ void loop() {
 
 ```cpp
 bool captureToSD(const char *filename, bool useLocalCharacterSet = true);
+bool captureToSD(String filename, bool useLocalCharacterSet = true);
+bool captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet = true);
 ```
 
 Writes the current viewport to a file, one row per line. With
@@ -540,6 +582,11 @@ is kept: the capture is appended to it after an empty line. Returns `false` if
 the bus is not mutable, the card cannot be initialised, the file cannot be
 opened or a write fails. The bus is checked first, so a capture that is refused
 because the bus is not mutable logs one error and does not touch the card.
+
+The file name is taken as a C-string, as an Arduino `String` or, with
+`captureToSDF()`, as a FlashString: `Video.captureToSDF(F("screen.txt"))`. The
+SD library needs the name in RAM, so the FlashString form copies it to the heap
+for the length of the call.
 
 ```cpp
 Model1.activateTestSignal();

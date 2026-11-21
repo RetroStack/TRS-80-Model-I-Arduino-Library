@@ -132,6 +132,17 @@ TextFileViewer::TextFileViewer(const char *filename) : ContentScreen()
     setButtonItems(buttonLabels, 4);
 }
 
+// Constructor with filename from Arduino String object
+TextFileViewer::TextFileViewer(String filename) : TextFileViewer(filename.c_str())
+{
+}
+
+// Constructor with filename from FlashString
+TextFileViewer::TextFileViewer(const __FlashStringHelper *filename) : TextFileViewer((const char *)nullptr)
+{
+    _filename = filename; // Copied from flash into the String that keeps it
+}
+
 // Destructor
 TextFileViewer::~TextFileViewer()
 {

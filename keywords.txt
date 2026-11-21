@@ -101,10 +101,12 @@ getSize KEYWORD2
 getAbsoluteX    KEYWORD2
 getAbsoluteY    KEYWORD2
 cls KEYWORD2
+clsF	KEYWORD2
 clsRaw	KEYWORD2
 scroll KEYWORD2
 read   KEYWORD2
 print   KEYWORD2
+printF	KEYWORD2
 setAutoScroll   KEYWORD2
 setLowerCaseMod   KEYWORD2
 isAutoScroll	KEYWORD2
@@ -234,6 +236,7 @@ getVersionRevision  KEYWORD2
 getVersion  KEYWORD2
 printMemoryContents  KEYWORD2
 dumpMemoryToSD   KEYWORD2
+dumpMemoryToSDF	KEYWORD2
 display KEYWORD2
 getDisplayProvider  KEYWORD2
 getGFX  KEYWORD2
@@ -471,11 +474,14 @@ inRenderPass	KEYWORD2
 addLogger	KEYWORD2
 beginRenderPass	KEYWORD2
 captureToSD	KEYWORD2
+captureToSDF	KEYWORD2
 clearScreen	KEYWORD2
 drawText	KEYWORD2
 drawTextF	KEYWORD2
 dumpAllROMsToSD	KEYWORD2
+dumpAllROMsToSDF	KEYWORD2
 dumpROMToSD	KEYWORD2
+dumpROMToSDF	KEYWORD2
 endRenderPass	KEYWORD2
 getPassTarget	KEYWORD2
 getProvider	KEYWORD2

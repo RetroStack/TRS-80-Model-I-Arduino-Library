@@ -1408,3 +1408,18 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
 
     return true;
 }
+
+// Dump memory to an SD card file named by an Arduino String object
+bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, String filename)
+{
+    return dumpMemoryToSD(address, length, filename.c_str());
+}
+
+// Dump memory to an SD card file named by a FlashString
+bool Model1Class::dumpMemoryToSDF(uint16_t address, uint32_t length, const __FlashStringHelper *filename)
+{
+    // The SD library takes the name from RAM. A name that cannot be copied is
+    // refused like a null one.
+    FlashBuffer name(filename);
+    return dumpMemoryToSD(address, length, name.c_str());
+}

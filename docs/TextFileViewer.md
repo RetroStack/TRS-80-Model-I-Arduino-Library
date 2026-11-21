@@ -15,9 +15,11 @@ TextFileViewer is a ContentScreen extension that provides efficient viewing of t
 
 ```cpp
 TextFileViewer(const char* filename)
+TextFileViewer(String filename)
+TextFileViewer(const __FlashStringHelper* filename)
 ```
 
-Creates a new TextFileViewer for the specified file. The file must exist on the SD card.
+Creates a new TextFileViewer for the specified file. The file must exist on the SD card. The name is given as a C-string, as an Arduino `String` or as a FlashString (`new TextFileViewer(F("readme.txt"))`), and the viewer keeps a copy of it.
 
 **Default Configuration:**
 

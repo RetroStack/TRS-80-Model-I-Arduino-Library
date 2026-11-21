@@ -207,8 +207,12 @@ void loop() {
 ## Dumping ROMs to SD Card
 
 ```cpp
-bool dumpROMToSD(uint8_t rom, const char *filename);  // One ROM, as raw binary
-bool dumpAllROMsToSD(const char *filename);           // All ROMs, concatenated
+bool dumpROMToSD(uint8_t rom, const char *filename);                 // One ROM, as raw binary
+bool dumpROMToSD(uint8_t rom, String filename);                      // ... named by an Arduino String
+bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename); // ... named by a FlashString
+bool dumpAllROMsToSD(const char *filename);                          // All ROMs, concatenated
+bool dumpAllROMsToSD(String filename);                               // ... named by an Arduino String
+bool dumpAllROMsToSDF(const __FlashStringHelper *filename);          // ... named by a FlashString
 ```
 
 Both require the TEST* signal to be active. A file that already exists is
@@ -217,6 +221,11 @@ the bus is not mutable, the card cannot be initialised, the file cannot be
 replaced or opened, or a write is short. The bus is checked first: a dump that
 is refused because the bus is not mutable logs one error and leaves an existing
 file as it is. The card is mounted through [`SDCard`](SDCard.md).
+
+The file name is taken as a C-string, as an Arduino `String` or, with the
+`...F()` forms, as a FlashString: `ROM.dumpROMToSDF(0, F("rom0.bin"))`. The SD
+library needs the name in RAM, so the FlashString forms copy it to the heap for
+the length of the call.
 
 ```cpp
 Model1.activateTestSignal();

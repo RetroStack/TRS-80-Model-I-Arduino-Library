@@ -201,6 +201,17 @@ LoggerScreen::LoggerScreen(const char *title) : ConsoleScreen(), _loggerAdapter(
     setButtonItems(buttonItems, 1);
 }
 
+// Constructor with title from Arduino String object
+LoggerScreen::LoggerScreen(String title) : LoggerScreen(title.c_str())
+{
+}
+
+// Constructor with title from FlashString
+LoggerScreen::LoggerScreen(const __FlashStringHelper *title) : LoggerScreen((const char *)nullptr)
+{
+    setTitleF(title);
+}
+
 // Destructor
 LoggerScreen::~LoggerScreen()
 {
@@ -365,7 +376,7 @@ uint16_t LoggerScreen::getLogBufferCount() const
 
 // Log informational messages
 // Log a String as a info message
-void LoggerScreen::info(const String &message)
+void LoggerScreen::info(String message)
 {
     info("%s", message.c_str());
 }
@@ -383,7 +394,7 @@ void LoggerScreen::infoF(const __FlashStringHelper *fmt, ...)
 }
 
 // Log a String as a warn message
-void LoggerScreen::warn(const String &message)
+void LoggerScreen::warn(String message)
 {
     warn("%s", message.c_str());
 }
@@ -401,7 +412,7 @@ void LoggerScreen::warnF(const __FlashStringHelper *fmt, ...)
 }
 
 // Log a String as a err message
-void LoggerScreen::err(const String &message)
+void LoggerScreen::err(String message)
 {
     err("%s", message.c_str());
 }
@@ -419,7 +430,7 @@ void LoggerScreen::errF(const __FlashStringHelper *fmt, ...)
 }
 
 // Log a String as a debug message
-void LoggerScreen::debug(const String &message)
+void LoggerScreen::debug(String message)
 {
     debug("%s", message.c_str());
 }

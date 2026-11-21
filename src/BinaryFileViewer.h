@@ -36,8 +36,10 @@ private:
     void _displayBinaryContent(); // Display the hex dump
 
 public:
-    BinaryFileViewer(const char *filename); // Constructor with filename, sets default button items
-    ~BinaryFileViewer();                    // Destructor
+    BinaryFileViewer(const char *filename);                // Constructor with filename, sets default button items
+    BinaryFileViewer(String filename);                     // Constructor with filename from Arduino String object
+    BinaryFileViewer(const __FlashStringHelper *filename); // Constructor with filename from FlashString (F() macro)
+    ~BinaryFileViewer();                                   // Destructor
 
     // File information
     uint32_t getCurrentOffset() const; // Get current file offset

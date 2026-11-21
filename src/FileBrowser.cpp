@@ -76,7 +76,7 @@ FileBrowser::ViewState::~ViewState()
 }
 
 // Constructor - handles all usage patterns intelligently
-FileBrowser::FileBrowser(const String &directoryOrPath, const String &targetFile, bool restrictToRoot) : MenuScreen()
+FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restrictToRoot) : MenuScreen()
 {
     String directory = directoryOrPath;
     String filename = targetFile;
@@ -842,15 +842,14 @@ String FileBrowser::_getFileSizeString(uint32_t size)
 }
 
 // Add file extension to open with TextFileViewer
-void FileBrowser::addTextExtension(const String &extension)
+void FileBrowser::addTextExtension(String extension)
 {
-    String ext = extension;
-    ext.toLowerCase();
+    extension.toLowerCase();
 
     // Check if already exists
     for (uint8_t i = 0; i < _textExtensionCount; i++)
     {
-        if (_textExtensions[i] == ext)
+        if (_textExtensions[i] == extension)
             return;
     }
 
@@ -862,7 +861,7 @@ void FileBrowser::addTextExtension(const String &extension)
     if (!_ensureTextExtensionCapacity((uint8_t)(_textExtensionCount + 1)))
         return;
 
-    _textExtensions[_textExtensionCount] = ext;
+    _textExtensions[_textExtensionCount] = extension;
     _textExtensionCount++;
 }
 
@@ -894,7 +893,7 @@ void FileBrowser::setTextExtensions(const String *extensions, uint8_t count)
 }
 
 // Public method to navigate to directory
-bool FileBrowser::navigateToDirectory(const String &directory)
+bool FileBrowser::navigateToDirectory(String directory)
 {
     return _navigateToDirectory(directory);
 }

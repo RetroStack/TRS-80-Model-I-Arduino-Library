@@ -71,17 +71,17 @@ private:
 
 public:
     // Constructor - supports all usage patterns with default parameters
-    FileBrowser(const String &directoryOrPath = "/", const String &targetFile = "", bool restrictToRoot = false);
+    FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false);
 
     ~FileBrowser(); // Destructor
 
     // Configuration
-    void addTextExtension(const String &extension);                  // Add file extension to open with TextFileViewer
+    void addTextExtension(String extension);                         // Add file extension to open with TextFileViewer
     void clearTextExtensions();                                      // Clear all text extensions (will use defaults)
     void setTextExtensions(const String *extensions, uint8_t count); // Set text extensions array
 
     // Directory navigation
-    bool navigateToDirectory(const String &directory); // Public method to navigate to directory
+    bool navigateToDirectory(String directory);        // Public method to navigate to directory
     String getCurrentDirectory() const;                // Get current directory path
     void reloadDirectory();                            // Mount the card again and reload the current directory
 

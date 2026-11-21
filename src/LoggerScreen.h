@@ -63,8 +63,10 @@ private:
     void _printLine(LogLevel level, unsigned long elapsed, const char *message);   // Print a log line on the console background: timestamp, level and message, laid out and colored as the settings are now
 
 public:
-    LoggerScreen(const char *title = "Logger"); // Constructor - create logger screen with optional title
-    virtual ~LoggerScreen();                    // Destructor
+    LoggerScreen(const char *title = "Logger");     // Constructor - create logger screen with optional title
+    LoggerScreen(String title);                     // Constructor with title from Arduino String object
+    LoggerScreen(const __FlashStringHelper *title); // Constructor with title from FlashString (F() macro)
+    virtual ~LoggerScreen();                        // Destructor
 
     bool open() override; // Override to replay buffered entries when opening
 
@@ -93,10 +95,10 @@ public:
     // The String and F() forms its three sibling loggers expose. LoggerScreen
     // does not inherit ILogger, so it could not pick them up the way they do;
     // without them the example kept every literal in SRAM.
-    void info(const String &message);
-    void warn(const String &message);
-    void err(const String &message);
-    void debug(const String &message);
+    void info(String message);
+    void warn(String message);
+    void err(String message);
+    void debug(String message);
 
     void infoF(const __FlashStringHelper *fmt, ...);
     void warnF(const __FlashStringHelper *fmt, ...);

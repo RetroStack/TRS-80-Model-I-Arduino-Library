@@ -28,6 +28,11 @@ SDCardLogger::SDCardLogger(const char *filename)
     _failed = _filename[0] == '\0';
 }
 
+// Constructor with filename from Arduino String object
+SDCardLogger::SDCardLogger(String filename) : SDCardLogger(filename.c_str())
+{
+}
+
 // Initialize SD card and prepare log file
 //
 // The file is opened for writing once, which creates it. An empty path opens

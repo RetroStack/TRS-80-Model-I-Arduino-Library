@@ -255,7 +255,7 @@ bool Video::cls(char character)
 }
 
 // Clear screen with character array
-bool Video::cls(char *characters)
+bool Video::cls(const char *characters)
 {
   if (!characters)
   {
@@ -275,8 +275,27 @@ bool Video::cls(char *characters)
   return cls(characters, length);
 }
 
+// Clear screen with the characters of an Arduino String object
+bool Video::cls(String characters)
+{
+  return cls(characters.c_str());
+}
+
+// Clear screen with the characters of a FlashString
+bool Video::clsF(const __FlashStringHelper *characters)
+{
+  const char *source = (const char *)characters;
+  return _cls(source, source ? strlen_P(source) : 0, true);
+}
+
 // Clear screen with character array of specified length
-bool Video::cls(char *characters, uint16_t length)
+bool Video::cls(const char *characters, uint16_t length)
+{
+  return _cls(characters, length, false);
+}
+
+// Clear screen with a character array that is read from RAM or, if asked, from flash
+bool Video::_cls(const char *characters, uint16_t length, bool fromFlash)
 {
   if (!characters)
   {
@@ -303,7 +322,9 @@ bool Video::cls(char *characters, uint16_t length)
     int rowAddress = getRowAddress(y);
     for (uint16_t x = 0; x < _viewPort.width; x++)
     {
-      if (!Model1.writeMemory(getColumnAddress(rowAddress, x), convertLocalCharacterToModel1(characters[i % length])))
+      const char *source = characters + (i % length);
+      char character = fromFlash ? (char)pgm_read_byte(source) : *source;
+      if (!Model1.writeMemory(getColumnAddress(rowAddress, x), convertLocalCharacterToModel1(character)))
         return false;
       i++;
     }
@@ -643,6 +664,37 @@ bool Video::print(uint8_t x, uint8_t y, const char *str)
   return write((const uint8_t *)str, length) == length;
 }
 
+// Print an Arduino String object to the screen
+bool Video::print(uint8_t x, uint8_t y, String str)
+{
+  return print(x, y, str.c_str());
+}
+
+// Print a FlashString to the screen, read from flash as it is written
+bool Video::printF(uint8_t x, uint8_t y, const __FlashStringHelper *str)
+{
+  if (!str)
+  {
+    ILogger *logger = getLogger();
+    if (logger)
+      logger->errF(F("Video: printF() called with null string"));
+    return false;
+  }
+
+  // Verification of access, before the cursor moves
+  if (!_checkMutability())
+    return false;
+
+  setXY(x, y);
+  const char *source = (const char *)str;
+  for (char character = pgm_read_byte(source); character != '\0'; character = pgm_read_byte(++source))
+  {
+    if (!_print(character, false))
+      return false;
+  }
+  return true;
+}
+
 // Print a block of characters to the screen
 bool Video::print(uint8_t x, uint8_t y, const char *str, uint16_t length)
 {
@@ -829,6 +881,21 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
     logger->infoF(F("Video: Successfully captured viewport to %s"), filename);
 
   return true;
+}
+
+// Capture current viewport to SD card file named by an Arduino String object
+bool Video::captureToSD(String filename, bool useLocalCharacterSet)
+{
+  return captureToSD(filename.c_str(), useLocalCharacterSet);
+}
+
+// Capture current viewport to SD card file named by a FlashString
+bool Video::captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet)
+{
+  // The SD library takes the name from RAM. A name that cannot be copied is
+  // refused like a null one.
+  FlashBuffer name(filename);
+  return captureToSD(name.c_str(), useLocalCharacterSet);
 }
 
 // Convert a character from Model 1 to local representation

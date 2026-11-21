@@ -203,9 +203,11 @@ Log lines are drawn on the console background. With color coding on, the timesta
 
 ```cpp
 LoggerScreen(const char* title = "Logger")
+LoggerScreen(String title)
+LoggerScreen(const __FlashStringHelper* title)
 ```
 
-Creates a new logger screen with the specified title.
+Creates a new logger screen with the specified title, given as a C-string, as an Arduino `String` or as a FlashString: `new LoggerScreen(F("System Monitor"))`.
 
 ### Configuration Methods
 

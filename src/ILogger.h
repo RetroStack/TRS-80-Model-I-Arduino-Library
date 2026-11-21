@@ -74,7 +74,7 @@ public:
     // directive that consumes arguments that were never passed.
 
     // Log informational message from Arduino String object
-    void info(const String &message)
+    void info(String message)
     {
         if (_accepts(LOGGER_LEVEL_INFO))
         {
@@ -83,7 +83,7 @@ public:
     }
 
     // Log warning message from Arduino String object
-    void warn(const String &message)
+    void warn(String message)
     {
         if (_accepts(LOGGER_LEVEL_WARN))
         {
@@ -92,7 +92,7 @@ public:
     }
 
     // Log error message from Arduino String object
-    void err(const String &message)
+    void err(String message)
     {
         if (_accepts(LOGGER_LEVEL_ERROR))
         {
@@ -101,7 +101,7 @@ public:
     }
 
     // Log debug message from Arduino String object
-    void debug(const String &message)
+    void debug(String message)
     {
         if (_accepts(LOGGER_LEVEL_DEBUG))
         {

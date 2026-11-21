@@ -33,6 +33,7 @@ protected:
 
 public:
     SDCardLogger(const char *filename = "log.txt"); // Constructor with optional filename, which is copied
+    SDCardLogger(String filename);                  // Constructor with filename from Arduino String object, which is copied
 
     bool begin(); // Initialize SD card and open the log file for writing once; false when either fails
 

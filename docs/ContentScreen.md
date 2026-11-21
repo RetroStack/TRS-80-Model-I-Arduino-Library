@@ -22,6 +22,7 @@ The `ContentScreen` class provides a structured layout template for screens with
   - [\_refreshContent](#void-_refreshcontent)
   - [\_restoreOverlayBand](#void-_restoreoverlayband)
   - [\_restoreOverlayContent](#void-_restoreoverlaycontent)
+  - [Error State](#error-state)
   - [Item Selection Helpers](#item-selection-helpers)
   - [Layout Getters](#layout-getters)
 - [Public Methods](#public-methods)
@@ -189,6 +190,14 @@ Puts back what an overlay band covered, on every enabled render target, and push
 **Virtual** - Draws again what a notification, alert or confirmation covered on a display without a footer, where the overlay takes the bottom of the content area. `ContentScreen` calls it for such a display when the overlay goes, inside a render pass and after it has cleared the band to the screen background. The band starts at `_getOverlayTop()` and is `_getOverlayHeight()` rows high. The default calls `_drawMainContent()`.
 
 Override it in a screen that cannot draw its content a second time. `ConsoleScreen` does: it keeps no copy of its text, so it fills the rows of the band with the console background and leaves the rest of the console as it is.
+
+### Error State
+
+- `void _setErrorState(const __FlashStringHelper* message)`
+- `void _setErrorState(const char* message)`
+- `void _setErrorState(String message)`
+
+Show a message centered in the primary content area in place of what `_drawContent()` draws, for a screen that is open and cannot show its content. The FlashString form keeps the pointer it is given. The C-string and `String` forms keep a copy of the text, so a message that is built at runtime can be shown: `_setErrorState(String("Cannot open ") + name)`. Without the memory for that copy the screen shows "Out of memory" instead. `_clearErrorState()` brings the content back and frees the copy.
 
 ### Item Selection Helpers
 
@@ -586,6 +595,14 @@ if (choice == CONFIRM_RIGHT) {
 }
 ```
 
+#### `ConfirmResult confirm(String text, String leftText = "Cancel", String rightText = "OK")`
+
+Shows a blocking confirmation dialog from Arduino String objects, with the same default button texts as the C-string form: `confirm(String("Delete ") + name + "?")`.
+
+**Returns:** `CONFIRM_LEFT` or `CONFIRM_RIGHT`
+
+#### `ConfirmResult confirmF(const __FlashStringHelper* text)`
+
 #### `ConfirmResult confirmF(const __FlashStringHelper* text, const __FlashStringHelper* leftText, const __FlashStringHelper* rightText)`
 
 Shows a blocking confirmation dialog from FlashString (F() macro).
@@ -593,18 +610,23 @@ Shows a blocking confirmation dialog from FlashString (F() macro).
 **Parameters:**
 
 - `text`: FlashString main message
-- `leftText`, `rightText`: FlashString button labels; both are required
-- `leftText`: Left button text (default: "Cancel")
-- `rightText`: Right button text (default: "OK")
+- `leftText`, `rightText`: FlashString button labels. Give both, or neither: with the message alone the buttons are "Cancel" and "OK", which are kept in flash as well
 
 **Returns:** `CONFIRM_LEFT` or `CONFIRM_RIGHT`
+
+The dialog measures and shortens its texts in RAM, so the FlashStrings are copied to the heap for as long as the dialog is shown.
 
 **Example:**
 
 ```cpp
-// Memory-efficient confirmation. All three arguments are FlashStrings and
-// none has a default: mixing F() with plain literals is exactly the pattern
-// the project's own rules forbid, and it does not compile.
+// Memory-efficient confirmation with the default buttons
+if (confirmF(F("Delete file?")) == CONFIRM_RIGHT) {
+    deleteFile();
+}
+
+// With button texts all three arguments are FlashStrings: mixing F() with
+// plain literals is exactly the pattern the project's own rules forbid, and
+// it does not compile.
 ConfirmResult result = confirmF(F("Format disk?"), F("Cancel"), F("Format"));
 if (result == CONFIRM_RIGHT) {
     formatDisk();

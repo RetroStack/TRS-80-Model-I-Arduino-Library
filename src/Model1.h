@@ -140,7 +140,9 @@ public:
     bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32); // Print memory contents to output; false if refused
 
     // ---------- SD Card Export
-    bool dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename); // Dump up to 65536 bytes of memory to an SD card file as binary, replacing the file
+    bool dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename);                 // Dump up to 65536 bytes of memory to an SD card file as binary, replacing the file
+    bool dumpMemoryToSD(uint16_t address, uint32_t length, String filename);                      // Dump memory to an SD card file named by an Arduino String object
+    bool dumpMemoryToSDF(uint16_t address, uint32_t length, const __FlashStringHelper *filename); // Dump memory to an SD card file named by a FlashString (F() macro)
 };
 
 extern Model1Class Model1;

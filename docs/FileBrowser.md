@@ -27,7 +27,7 @@ The FileBrowser class provides comprehensive SD card file and directory browsing
 ### Unified Constructor
 
 ```cpp
-FileBrowser(const String& directoryOrPath = "/", const String& targetFile = "", bool restrictToRoot = false)
+FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false)
 ```
 
 Creates a FileBrowser with intelligent parameter handling that supports all usage patterns.
@@ -103,7 +103,7 @@ FileBrowser* browser6 = new FileBrowser("/restricted", "target.txt", true);
 
 ### Public Navigation Methods
 
-#### `bool navigateToDirectory(const String& directory)`
+#### `bool navigateToDirectory(String directory)`
 
 Navigate to a specific directory programmatically.
 
@@ -123,7 +123,7 @@ Refresh the current directory contents and update the display. The card is mount
 
 ### Extension Configuration
 
-#### `void addTextExtension(const String& extension)`
+#### `void addTextExtension(String extension)`
 
 Add a file extension that should open with TextFileViewer.
 

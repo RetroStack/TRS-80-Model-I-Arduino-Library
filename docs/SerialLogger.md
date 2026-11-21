@@ -58,10 +58,10 @@ void debug(const char *fmt, ...);    // Debug messages with [DBUG] prefix
 
 ```cpp
 // String object support
-void info(const String &msg);
-void warn(const String &msg);
-void err(const String &msg);
-void debug(const String &msg);
+void info(String msg);
+void warn(String msg);
+void err(String msg);
+void debug(String msg);
 
 // F() macro support (flash strings)
 void info(const __FlashStringHelper *msg);

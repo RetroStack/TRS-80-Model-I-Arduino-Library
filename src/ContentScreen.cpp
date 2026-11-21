@@ -33,6 +33,7 @@ ContentScreen::ContentScreen() : Screen()
     _backScreenContext = nullptr;
     _backScreenContextFree = nullptr;
     _errorMessage = nullptr;      // Not in an error state
+    _errorText = nullptr;
     _buttonItems = nullptr;       // No button storage allocated initially
     _buttonItemCount = 0;
     _progressValue = 0;
@@ -48,6 +49,29 @@ ContentScreen::ContentScreen() : Screen()
 // Show a message in place of the content
 void ContentScreen::_setErrorState(const __FlashStringHelper *message)
 {
+    _setError(message, nullptr);
+}
+
+// Show a copy of a message in place of the content
+void ContentScreen::_setErrorState(const char *message)
+{
+    // The flash message stands in for the copy when there is no memory for it
+    _setError(message != nullptr ? F("Out of memory") : nullptr,
+              message != nullptr ? strdup(message) : nullptr);
+}
+
+// Show a copy of an Arduino String object in place of the content
+void ContentScreen::_setErrorState(String message)
+{
+    _setErrorState(message.c_str());
+}
+
+// Replace the error shown and redraw. The text, if there is one, is owned from
+// here on and shown in place of the flash message.
+void ContentScreen::_setError(const __FlashStringHelper *message, char *ownedText)
+{
+    free(_errorText);
+    _errorText = ownedText;
     _errorMessage = message;
 
     if (isActive())
@@ -64,12 +88,7 @@ void ContentScreen::_clearErrorState()
         return;
     }
 
-    _errorMessage = nullptr;
-
-    if (isActive())
-    {
-        refresh();
-    }
+    _setError(nullptr, nullptr);
 }
 
 // Whether an error is being shown instead of the content
@@ -185,6 +204,7 @@ ContentScreen::~ContentScreen()
     clearButtonItems();
     _clearNotification();
     _freeBackScreenContext();
+    free(_errorText);
 }
 
 // Draw the complete screen layout with header, content, footer, and progress bar
@@ -255,10 +275,12 @@ void ContentScreen::_drawMainContent()
         gfx.setTextSize(textSize);
 
         // _errorMessage is a flash pointer; copy it out before measuring.
-        FlashBuffer message(_errorMessage);
-        if (message.valid())
+        // _errorText is in RAM already.
+        FlashBuffer flashCopy(_errorText == nullptr ? _errorMessage : nullptr);
+        const char *message = (_errorText != nullptr) ? _errorText : flashCopy.c_str();
+        if (message != nullptr)
         {
-            _drawCenteredText(message.c_str(), primaryLeft, primaryTop + (primaryHeight / 2) - halfHeight,
+            _drawCenteredText(message, primaryLeft, primaryTop + (primaryHeight / 2) - halfHeight,
                               primaryWidth, charWidth);
         }
     }
@@ -1327,6 +1349,12 @@ ConfirmResult ContentScreen::confirm(String text, String leftText, String rightT
 {
     // Delegate to regular confirm method using c_str()
     return confirm(text.c_str(), leftText.c_str(), rightText.c_str());
+}
+
+// Show a confirmation dialog with FlashString and the default buttons
+ConfirmResult ContentScreen::confirmF(const __FlashStringHelper *text)
+{
+    return confirmF(text, F("Cancel"), F("OK"));
 }
 
 // Show a confirmation dialog with FlashString

@@ -159,6 +159,8 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to the logger; false without a logger or if refused
 - `bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to custom output; false if refused
 - `bool dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename)` // Dump up to 65536 bytes of memory to an SD card file as binary, replacing the file
+- `bool dumpMemoryToSD(uint16_t address, uint32_t length, String filename)` // Dump memory to an SD card file named by a String object
+- `bool dumpMemoryToSDF(uint16_t address, uint32_t length, const __FlashStringHelper *filename)` // Dump memory to an SD card file named by a FlashString
 
 **Enums:**
 
@@ -213,7 +215,8 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void alert(String text)` // Show blocking alert from String object
 - `void alertF(const __FlashStringHelper* text)` // Show blocking alert from FlashString
 - `ConfirmResult confirm(const char* text, const char* leftText = "Cancel", const char* rightText = "OK")` // Show blocking confirmation dialog with magenta background
-- `ConfirmResult confirm(String text, String leftText, String rightText)` // Show confirmation with String objects
+- `ConfirmResult confirm(String text, String leftText = "Cancel", String rightText = "OK")` // Show confirmation with String objects
+- `ConfirmResult confirmF(const __FlashStringHelper* text)` // Show confirmation with a FlashString and the buttons "Cancel" and "OK"
 - `ConfirmResult confirmF(const __FlashStringHelper* text, const __FlashStringHelper* leftText, const __FlashStringHelper* rightText)` // Show confirmation with FlashStrings
 - `typedef Screen* (*BackScreenFactory)(void* context)` // Builds the screen the menu button goes back to; owns the context it is handed
 - `typedef void (*BackScreenContextFree)(void* context)` // Releases a back context that no factory received
@@ -246,6 +249,8 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `virtual void _drawSecondaryContent()` // Virtual: render secondary content area below primary (default: empty)
 - `void _drawMainContent()` // Combines primary and secondary content areas with automatic borders and layout
 - `void _refreshContent()` // Redraw just the content areas on every enabled render target and push them; nothing is cleared first
+- `void _setErrorState(const char* message)` // Show a copy of a message in place of the content, as the FlashString form shows a message held in flash
+- `void _setErrorState(String message)` // Show a copy of a String object in place of the content
 - `bool _findEnabledItem(uint8_t& index, bool forward, uint8_t itemCount) const` // Settle on the item at index or, if it cannot be selected, the next one that can; false, index untouched, when there is none
 - `bool _stepEnabledItem(uint8_t& index, bool forward, uint8_t itemCount) const` // Move to the next item that can be selected, wrapping at either end; false, index untouched, when there is none
 - `uint8_t _getButtonItemCount() const` // Get number of button items (for derived classes like ButtonScreen)
@@ -329,6 +334,8 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 ## TextFileViewer (TextFileViewer.h)
 
 - `TextFileViewer(const char* filename)` // Constructor with filename to display
+- `TextFileViewer(String filename)` // Constructor with filename from String object
+- `TextFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
 - `~TextFileViewer()` // Destructor
 - `void setAutoPaging(bool enabled)` // Enable/disable auto-paging for log files
 - `void setTextColor(uint16_t color)` // Set text color
@@ -350,6 +357,8 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 ## BinaryFileViewer (BinaryFileViewer.h)
 
 - `BinaryFileViewer(const char* filename)` // Constructor with filename to display, sets default button items
+- `BinaryFileViewer(String filename)` // Constructor with filename from String object
+- `BinaryFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
 - `~BinaryFileViewer()` // Destructor
 - `uint32_t getCurrentOffset() const` // Get current file offset
 - `uint32_t getFileSize() const` // Get total file size
@@ -364,18 +373,20 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 
 ## FileBrowser (FileBrowser.h)
 
-- `FileBrowser(const String& directoryOrPath = "/", const String& targetFile = "", bool restrictToRoot = false)` // Unified constructor with intelligent parameter handling (supports file path parsing)
+- `FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false)` // Unified constructor with intelligent parameter handling (supports file path parsing)
 - `~FileBrowser()` // Destructor
-- `void addTextExtension(const String& extension)` // Add file extension to open with TextFileViewer
+- `void addTextExtension(String extension)` // Add file extension to open with TextFileViewer
 - `void clearTextExtensions()` // Clear all text extensions (will use defaults)
 - `void setTextExtensions(const String* extensions, uint8_t count)` // Set text extensions array
-- `bool navigateToDirectory(const String& directory)` // Public method to navigate to directory
+- `bool navigateToDirectory(String directory)` // Public method to navigate to directory
 - `String getCurrentDirectory() const` // Get current directory path
 - `void refresh()` // Refresh current directory contents
 
 ## LoggerScreen (LoggerScreen.h)
 
 - `LoggerScreen(const char* title = "Logger")` // Constructor with optional title
+- `LoggerScreen(String title)` // Constructor with title from String object
+- `LoggerScreen(const __FlashStringHelper* title)` // Constructor with title from FlashString
 - `virtual ~LoggerScreen()` // Destructor
 - `bool open() override` // Override to replay buffered entries when opening
 - `void setTimestampEnabled(bool enabled)` // Enable/disable timestamp display in log messages
@@ -455,8 +466,10 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `uint8_t getAbsoluteY(uint8_t y)` // Convert relative to absolute Y coordinate
 - `bool cls()` // Clear screen with spaces; false if refused
 - `bool cls(char character)` // Clear screen with specific character; false if refused
-- `bool cls(char* characters)` // Clear screen with character array; false if refused
-- `bool cls(char* characters, uint16_t length)` // Clear screen with character array of specific length; false if refused
+- `bool cls(const char* characters)` // Clear screen with character array; false if refused
+- `bool cls(String characters)` // Clear screen with the characters of a String object; false if refused
+- `bool clsF(const __FlashStringHelper* characters)` // Clear screen with the characters of a FlashString, read from flash as they are written; false if refused
+- `bool cls(const char* characters, uint16_t length)` // Clear screen with character array of specific length; false if refused
 - `bool clsRaw(uint8_t code)` // Clear screen with a character code written as it is, graphics codes included; false if refused
 - `bool scroll()` // Scroll screen up by one row; false if refused
 - `bool scroll(uint8_t rows)` // Scroll screen up by specified rows; false if refused
@@ -464,6 +477,8 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer (Print interface)
 - `bool print(const char character, bool raw)` // Print character with optional raw mode; false if refused
 - `bool print(uint8_t x, uint8_t y, const char* str)` // Print string at specific coordinates; false if refused
+- `bool print(uint8_t x, uint8_t y, String str)` // Print String object at specific coordinates; false if refused
+- `bool printF(uint8_t x, uint8_t y, const __FlashStringHelper* str)` // Print FlashString at specific coordinates, read from flash as it is written; false if refused
 - `bool print(uint8_t x, uint8_t y, const char* str, uint16_t length)` // Print string with length limit; false if refused
 - `bool writeRaw(uint8_t x, uint8_t y, const uint8_t* data, uint16_t length)` // Write character codes at specific coordinates as they are, graphics and control codes included; false if refused
 - `char* read(uint8_t x, uint8_t y, uint16_t length, bool raw)` // Read characters from video memory
@@ -474,6 +489,8 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void set32CharacterLayout(bool enabled)` // Lay text out for the 32-character mode, in 32 columns on every other cell, or for 64 columns; a change puts the viewport back to the whole screen. The mode itself is switched with Cassette::set32CharacterMode()
 - `bool is32CharacterLayout() const` // Check if text is laid out for the 32-character mode
 - `bool captureToSD(const char* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file
+- `bool captureToSD(String filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a String object
+- `bool captureToSDF(const __FlashStringHelper* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a FlashString
 - `char convertModel1CharacterToLocal(char character)` // Convert Model 1 character to local encoding
 - `char convertLocalCharacterToModel1(char character)` // Convert local character to Model 1 encoding
 
@@ -512,7 +529,11 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `uint32_t getChecksum(uint8_t rom)` // Calculate checksum for ROM number
 - `const __FlashStringHelper* identifyROM()` // Identify ROM type from checksum
 - `bool dumpROMToSD(uint8_t rom, const char* filename)` // Dump single ROM contents as binary to SD card file
+- `bool dumpROMToSD(uint8_t rom, String filename)` // Dump single ROM contents to SD card file named by a String object
+- `bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper* filename)` // Dump single ROM contents to SD card file named by a FlashString
 - `bool dumpAllROMsToSD(const char* filename)` // Dump all ROMs combined as binary to SD card file
+- `bool dumpAllROMsToSD(String filename)` // Dump all ROMs combined to SD card file named by a String object
+- `bool dumpAllROMsToSDF(const __FlashStringHelper* filename)` // Dump all ROMs combined to SD card file named by a FlashString
 - `bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to the logger in use; false without a logger or if refused
 - `bool printROMContents(Print &output, uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to custom output; false if refused
 
@@ -643,10 +664,10 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `virtual void warn(const char* fmt, ...) = 0` // Log warning message with printf-style formatting
 - `virtual void err(const char* fmt, ...) = 0` // Log error message with printf-style formatting
 - `virtual void debug(const char* fmt, ...) = 0` // Log debug message with printf-style formatting
-- `void info(const String& fmt, ...)` // Log info message from String object
-- `void warn(const String& fmt, ...)` // Log warning message from String object
-- `void err(const String& fmt, ...)` // Log error message from String object
-- `void debug(const String& fmt, ...)` // Log debug message from String object
+- `void info(String message)` // Log info message from String object
+- `void warn(String message)` // Log warning message from String object
+- `void err(String message)` // Log error message from String object
+- `void debug(String message)` // Log debug message from String object
 
 ## SerialLogger (SerialLogger.h)
 
@@ -664,6 +685,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 ## SDCardLogger (SDCardLogger.h)
 
 - `SDCardLogger(const char* filename = "log.txt")` // Constructor with optional filename, which is copied (up to 31 characters)
+- `SDCardLogger(String filename)` // Constructor with filename from String object, which is copied (up to 31 characters)
 - `bool begin()` // Initialize SD card and open the log file for writing once; false when either fails
 - `void flush()` // Write a line of the Print path that has not ended yet to SD card
 - `void info(const char* fmt, ...)` // Log info message to SD card

@@ -51,6 +51,7 @@ private:
     void *_backScreenContext;                     // Handed to that factory when it runs, owned until then
     BackScreenContextFree _backScreenContextFree; // Releases the context if the factory never receives it
     const __FlashStringHelper *_errorMessage;     // Drawn in place of the content when set
+    char *_errorText;                             // Own copy of an error message given from RAM, drawn in place of _errorMessage when set
 
     uint8_t _getPadding() const;                                                       // Gets the padding between areas
     void _drawNotification();                                                          // Draw notification overlay in place of footer
@@ -58,6 +59,7 @@ private:
     void _drawAlert(const char *text);                                                 // Draw alert dialog overlay in place of footer
     void _drawConfirm(const char *text, const char *leftText, const char *rightText);  // Draw confirm dialog overlay in place of footer
     void _freeBackScreenContext();                                                     // Release a back context that no factory received
+    void _setError(const __FlashStringHelper *message, char *ownedText);               // Replace the error shown and redraw: a flash message and, shown in its place, a text that this screen owns from then on
     void _freeButtonItems();                                                           // Free the button labels without redrawing
     static bool _isItemEnabledAt(uint8_t index, const void *screen);                   // _isItemEnabled() of a screen, as the index helpers in utils ask it
 
@@ -86,6 +88,8 @@ protected:
     // A screen that cannot show its content -- no card, unreadable file --
     // stays open and says so, rather than refusing to open.
     void _setErrorState(const __FlashStringHelper *message); // Show this instead of the content
+    void _setErrorState(const char *message);                // Show a copy of this instead of the content
+    void _setErrorState(String message);                     // Show a copy of this Arduino String object instead of the content
     void _clearErrorState();                                 // Resume drawing content
     bool _hasErrorState() const;                             // Whether an error is being shown
 
@@ -187,7 +191,8 @@ public:
     // Confirmation system methods
     // Blocking confirmation dialog with magenta background
     ConfirmResult confirm(const char *text, const char *leftText = "Cancel", const char *rightText = "OK");                             // Show character string with left/right button messages
-    ConfirmResult confirm(String text, String leftText, String rightText);                                                              // Show confirmation from Arduino String objects
+    ConfirmResult confirm(String text, String leftText = "Cancel", String rightText = "OK");                                            // Show confirmation from Arduino String objects
+    ConfirmResult confirmF(const __FlashStringHelper *text);                                                                            // Show confirmation from FlashString (F() macro) with the buttons "Cancel" and "OK"
     ConfirmResult confirmF(const __FlashStringHelper *text, const __FlashStringHelper *leftText, const __FlashStringHelper *rightText); // Show confirmation from FlashString (F() macro)
 };
 

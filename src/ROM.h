@@ -33,8 +33,12 @@ public:
   uint32_t getChecksum(uint8_t rom);        // Calculate checksum for specified ROM; 0 if refused
   const __FlashStringHelper *identifyROM(); // Identify ROM contents and return description string; nullptr if unknown or refused
 
-  bool dumpROMToSD(uint8_t rom, const char *filename); // Dump single ROM contents as binary to SD card file, replacing the file
-  bool dumpAllROMsToSD(const char *filename);          // Dump all ROMs combined as binary to SD card file, replacing the file
+  bool dumpROMToSD(uint8_t rom, const char *filename);                 // Dump single ROM contents as binary to SD card file, replacing the file
+  bool dumpROMToSD(uint8_t rom, String filename);                      // Dump single ROM contents to SD card file named by an Arduino String object
+  bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename); // Dump single ROM contents to SD card file named by a FlashString (F() macro)
+  bool dumpAllROMsToSD(const char *filename);                          // Dump all ROMs combined as binary to SD card file, replacing the file
+  bool dumpAllROMsToSD(String filename);                               // Dump all ROMs combined to SD card file named by an Arduino String object
+  bool dumpAllROMsToSDF(const __FlashStringHelper *filename);          // Dump all ROMs combined to SD card file named by a FlashString (F() macro)
 
   // Print ROM contents to the logger in use with specified formatting options; false without a logger or if refused
   bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32);

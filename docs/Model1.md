@@ -441,6 +441,8 @@ void loop() {
 
 ```cpp
 bool dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename);
+bool dumpMemoryToSD(uint16_t address, uint32_t length, String filename);
+bool dumpMemoryToSDF(uint16_t address, uint32_t length, const __FlashStringHelper *filename);
 ```
 
 Writes `length` bytes starting at `address` to a file as raw binary, reading in
@@ -451,6 +453,12 @@ is replaced, so the file always holds exactly the dumped region. Returns
 cannot be removed, a read fails, or a write is short. The bus is checked first:
 a dump that is refused because the bus is not mutable logs one error and leaves
 an existing file as it is.
+
+The file name is taken as a C-string, as an Arduino `String` or, with
+`dumpMemoryToSDF()`, as a FlashString:
+`Model1.dumpMemoryToSDF(0x3C00, 1024, F("video.bin"))`. The SD library needs
+the name in RAM, so the FlashString form copies it to the heap for the length
+of the call.
 
 ```cpp
 Model1.activateTestSignal();

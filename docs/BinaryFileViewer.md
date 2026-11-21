@@ -15,9 +15,11 @@ BinaryFileViewer is a ConsoleScreen extension that provides hex dump viewing of 
 
 ```cpp
 BinaryFileViewer(const char* filename)
+BinaryFileViewer(String filename)
+BinaryFileViewer(const __FlashStringHelper* filename)
 ```
 
-Creates a new BinaryFileViewer for the specified binary file. The file must exist on the SD card.
+Creates a new BinaryFileViewer for the specified binary file. The file must exist on the SD card. The name is given as a C-string, as an Arduino `String` or as a FlashString (`new BinaryFileViewer(F("firmware.bin"))`), and the viewer keeps a copy of it.
 
 **Default Configuration:**
 

@@ -52,10 +52,10 @@ virtual void debug(const char *fmt, ...) = 0;
 ### String Methods
 
 ```cpp
-void info(const String &message);      // Log a String as an info message
-void warn(const String &message);      // Log a String as a warning message
-void err(const String &message);       // Log a String as an error message
-void debug(const String &message);     // Log a String as a debug message
+void info(String message);      // Log a String as an info message
+void warn(String message);      // Log a String as a warning message
+void err(String message);       // Log a String as an error message
+void debug(String message);     // Log a String as a debug message
 ```
 
 These take the message itself, not a format string, and accept no additional

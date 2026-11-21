@@ -54,8 +54,10 @@ private:
     void _refreshPage();                                                    // Redraw header and content on every enabled render target
 
 public:
-    TextFileViewer(const char *filename); // Constructor with filename, sets default button items
-    ~TextFileViewer();                    // Destructor
+    TextFileViewer(const char *filename);                // Constructor with filename, sets default button items
+    TextFileViewer(String filename);                     // Constructor with filename from Arduino String object
+    TextFileViewer(const __FlashStringHelper *filename); // Constructor with filename from FlashString (F() macro)
+    ~TextFileViewer();                                   // Destructor
 
     // Configuration
     void setAutoPaging(bool enabled);        // Enable/disable auto-paging

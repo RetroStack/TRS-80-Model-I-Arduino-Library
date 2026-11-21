@@ -28,6 +28,17 @@ BinaryFileViewer::BinaryFileViewer(const char *filename)
     setButtonItems(buttons, 2);
 }
 
+// Constructor with filename from Arduino String object
+BinaryFileViewer::BinaryFileViewer(String filename) : BinaryFileViewer(filename.c_str())
+{
+}
+
+// Constructor with filename from FlashString
+BinaryFileViewer::BinaryFileViewer(const __FlashStringHelper *filename) : BinaryFileViewer((const char *)nullptr)
+{
+    _filename = filename; // Copied from flash into the String that keeps it
+}
+
 // Destructor
 BinaryFileViewer::~BinaryFileViewer()
 {
