@@ -42,16 +42,6 @@ private:
     void _drawAlert(const char *text);                                                 // Draw alert dialog overlay in place of footer
     void _drawConfirm(const char *text, const char *leftText, const char *rightText);  // Draw confirm dialog overlay in place of footer
 
-
-    // The band the notification and dialog overlays draw into. Normally the
-    // footer; on a small panel the footer has no height, so they borrow the
-    // bottom of the content area rather than not drawing at all.
-    uint16_t _getOverlayTop() const;    // Y coordinate of the overlay band
-    uint16_t _getOverlayHeight() const; // Height of the overlay band
-    uint8_t _getOverlayTextSize() const; // Text size the overlay band can carry
-
-
-
 protected:
     // Text fitting. Protected because MenuScreen, ButtonScreen and
     // ConsoleScreen each grew their own truncation when these were private.
@@ -105,6 +95,15 @@ protected:
     virtual uint16_t _getFooterHeight() const; // Get height of footer region (virtual for ButtonScreen override)
     uint16_t _getProgressBarTop() const;       // Get Y coordinate of progress bar region
     uint16_t _getProgressBarHeight() const;    // Get height of progress bar region
+
+    // The band the notification and dialog overlays draw into. Normally the
+    // footer; on a small panel the footer has no height, so they borrow the
+    // bottom of the content area rather than not drawing at all.
+    uint16_t _getOverlayTop() const;     // Y coordinate of the overlay band
+    uint16_t _getOverlayHeight() const;  // Height of the overlay band
+    uint8_t _getOverlayTextSize() const; // Text size the overlay band can carry
+    void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor,
+                          uint16_t textColor, uint8_t textSize); // Fill a full-width band and select the color and size of its text
 
     uint8_t _getButtonItemCount() const;             // Get number of button items (for derived classes)
     const char *_getButtonItem(uint8_t index) const; // Get button item text by index (for derived classes)

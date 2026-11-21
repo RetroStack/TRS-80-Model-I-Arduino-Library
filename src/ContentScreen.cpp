@@ -980,6 +980,23 @@ uint8_t ContentScreen::_getOverlayTextSize() const
     return isSmallDisplay() ? 1 : 2;
 }
 
+// Fill a band across the full width of the active target and select the color
+// and size of the text that goes into it
+//
+// Colors are raw RGB565 and converted here. The rectangle is an argument, not
+// read from _getOverlayTop() and _getOverlayHeight(), so a caller can paint a
+// band of its own. Nothing is pushed: the caller ends its render pass with
+// M1Shield.display().
+void ContentScreen::_drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor,
+                                     uint16_t textColor, uint8_t textSize)
+{
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+
+    gfx.fillRect(0, top, M1Shield.getScreenWidth(), height, M1Shield.convertColor(backgroundColor));
+    gfx.setTextColor(M1Shield.convertColor(textColor));
+    gfx.setTextSize(textSize);
+}
+
 // Draw text centered in a region, truncated and then clipped to it
 void ContentScreen::_drawCenteredText(const char *text, uint16_t x0, uint16_t y,
                                       uint16_t availableWidth, uint8_t charWidth)
@@ -1039,13 +1056,8 @@ void ContentScreen::_drawNotification()
     uint8_t charWidth = (textSize == 1) ? TEXT_SIZE_1_WIDTH : TEXT_SIZE_2_WIDTH;
     uint8_t halfHeight = (textSize == 1) ? TEXT_SIZE_1_HALF_HEIGHT : TEXT_SIZE_2_HALF_HEIGHT;
 
-    Adafruit_GFX &gfx = M1Shield.getGFX();
-
     // Draw notification background using custom color
-    gfx.fillRect(0, top, screenWidth, height, M1Shield.convertColor(_notificationBgColor));
-
-    gfx.setTextColor(M1Shield.convertColor(NOTIFICATION_COLOR_FG));
-    gfx.setTextSize(textSize);
+    _drawOverlayBand(top, height, _notificationBgColor, NOTIFICATION_COLOR_FG, textSize);
 
     uint16_t yPos = top + (height / 2) - halfHeight;
     _drawCenteredText(_notificationText, 2, yPos, screenWidth - 4, charWidth);
@@ -1242,12 +1254,8 @@ void ContentScreen::_drawAlert(const char *text)
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    // Draw alert background (cyan)
-    gfx.fillRect(0, top, screenWidth, height, M1Shield.convertColor(ALERT_COLOR_BG));
-
-    // Draw alert text (black on cyan) - using text size 2 for better visibility
-    gfx.setTextColor(M1Shield.convertColor(ALERT_COLOR_FG));
-    gfx.setTextSize(2);
+    // Draw alert band (black on cyan) - using text size 2 for better visibility
+    _drawOverlayBand(top, height, ALERT_COLOR_BG, ALERT_COLOR_FG, 2);
 
     // Calculate vertical center position
     uint16_t textY = top + (height - 16) / 2; // 16 is approximate height of size-2 text
@@ -1283,12 +1291,8 @@ void ContentScreen::_drawConfirm(const char *text, const char *leftText, const c
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    // Draw confirm background (magenta)
-    gfx.fillRect(0, top, screenWidth, height, M1Shield.convertColor(CONFIRM_COLOR_BG));
-
-    // Draw confirm text (black on magenta) - using text size 2 for better visibility
-    gfx.setTextColor(M1Shield.convertColor(CONFIRM_COLOR_FG));
-    gfx.setTextSize(2);
+    // Draw confirm band (black on magenta) - using text size 2 for better visibility
+    _drawOverlayBand(top, height, CONFIRM_COLOR_BG, CONFIRM_COLOR_FG, 2);
 
     // Calculate positions for text elements
     uint16_t textY = top + (height - 16) / 2; // 16 is approximate height of size-2 text, vertically center all text

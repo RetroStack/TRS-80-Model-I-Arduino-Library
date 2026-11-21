@@ -221,6 +221,9 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `virtual uint16_t _getFooterHeight() const` // Get height of footer region (virtual for ButtonScreen override)
 - `uint16_t _getProgressBarTop() const` // Get Y coordinate of progress bar region
 - `uint16_t _getProgressBarHeight() const` // Get height of progress bar region
+- `uint16_t _getOverlayTop() const` // Get Y coordinate of the band notifications and dialogs draw into (the footer; the bottom of the content area on small displays)
+- `uint16_t _getOverlayHeight() const` // Get height of the overlay band
+- `uint8_t _getOverlayTextSize() const` // Get the text size the overlay band can carry
 
 **Protected Methods for Derived Classes:**
 
@@ -229,6 +232,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void _drawMainContent()` // Combines primary and secondary content areas with automatic borders and layout
 - `uint8_t _getButtonItemCount() const` // Get number of button items (for derived classes like ButtonScreen)
 - `const char* _getButtonItem(uint8_t index) const` // Get button item text by index (for derived classes like ButtonScreen)
+- `void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor, uint16_t textColor, uint8_t textSize)` // Fill a full-width band and select the color and size of the text drawn into it
 
 **Enums:**
 

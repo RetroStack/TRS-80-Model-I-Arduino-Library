@@ -605,15 +605,11 @@ void ConsoleScreen::_drawPagingMessage()
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    // Draw paging background (bright yellow)
-    gfx.fillRect(0, top, screenWidth, height, M1Shield.convertColor(PAGING_COLOR_BG));
-
-    // Draw paging text (black on yellow) - using text size 2 for better visibility
-    gfx.setTextColor(M1Shield.convertColor(PAGING_COLOR_FG));
-
     // Use smaller text size for small displays to fit more content
-    uint8_t textSize = isSmallDisplay() ? 1 : 2;
-    gfx.setTextSize(textSize);
+    uint8_t textSize = _getOverlayTextSize();
+
+    // Draw paging band (black on cyan)
+    _drawOverlayBand(top, height, PAGING_COLOR_BG, PAGING_COLOR_FG, textSize);
 
     uint8_t charWidth = (textSize == 1) ? CHAR_WIDTH_SIZE_1 : CHAR_WIDTH_SIZE_2;
     uint8_t textHeight = (textSize == 1) ? CHAR_HEIGHT_SIZE_1 : CHAR_HEIGHT_SIZE_2;

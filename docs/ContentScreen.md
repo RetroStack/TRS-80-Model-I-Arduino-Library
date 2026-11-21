@@ -179,6 +179,13 @@ Access content area boundaries for positioning:
 - `uint16_t _getSecondaryContentWidth()`: Returns secondary content area width in pixels (default: full screen width)
 - `uint16_t _getSecondaryContentHeight()`: Returns secondary content area height in pixels (default: 0 - **override this to enable secondary content**)
 
+**Overlay Band (notifications, alerts and confirmations):**
+
+- `uint16_t _getOverlayTop()`: Returns Y coordinate of the band the overlays draw into (the footer; on small displays, where the footer has no height, the bottom of the content area)
+- `uint16_t _getOverlayHeight()`: Returns the height of that band in pixels
+- `uint8_t _getOverlayTextSize()`: Returns the text size the band can carry (1 on small displays, otherwise 2)
+- `void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor, uint16_t textColor, uint8_t textSize)`: Fills a band across the full width of the display and selects the color and size of the text drawn into it; colors are RGB565 and converted for the display
+
 **Secondary Content Design Pattern:**
 
 - **Secondary content appears below the primary content area**
