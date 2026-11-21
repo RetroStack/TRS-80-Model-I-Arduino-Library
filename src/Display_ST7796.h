@@ -15,7 +15,7 @@ class Display_ST7796 : public DisplayProviderTFT<Adafruit_ST7796S>
 public:
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
-        if (!_reset(new Adafruit_ST7796S(cs, dc, rst)))
+        if (!_reset(new (std::nothrow) Adafruit_ST7796S(cs, dc, rst)))
         {
             return false;
         }

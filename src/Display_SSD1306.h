@@ -1,5 +1,11 @@
 /*
  * Display_SSD1306.h - Factory for creating SSD1306 display instances
+ * Supports both SPI and I2C communication protocols
+ *
+ * Usage:
+ * - SPI mode: Display_SSD1306(true) or Display_SSD1306() - default is SPI
+ * - I2C mode: Display_SSD1306(false), or Display_SSD1306(false, 0x3D) for another address
+ *
  * Authors: Marcel Erz (RetroStack)
  * Released under the MIT License.
  */
@@ -7,6 +13,7 @@
 #ifndef DISPLAY_SSD1306_H
 #define DISPLAY_SSD1306_H
 
+#include <new>
 #include <Adafruit_SSD1306.h>
 #include <Wire.h>
 #include "DisplayProvider.h"
@@ -16,43 +23,48 @@ class Display_SSD1306 : public DisplayProvider
 {
 private:
     Adafruit_SSD1306 *_display; // Pointer to the SSD1306 display instance
+    bool _useSPI;               // True for SPI mode, false for I2C mode
     uint8_t _i2cAddress;        // I2C address for the display (typically 0x3C)
 
 public:
-    // Constructor
-    Display_SSD1306() : _display(nullptr), _i2cAddress(0x3C) {}
+    // Constructor with SPI/I2C mode selection and the address used in I2C mode
+    Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C) : _display(nullptr), _useSPI(useSPI), _i2cAddress(i2cAddress) {}
 
-    // Create SSD1306 display instance with SPI interface
+    // The driver instance has one owner
+    Display_SSD1306(const Display_SSD1306 &) = delete;
+    Display_SSD1306 &operator=(const Display_SSD1306 &) = delete;
+
+    // Create SSD1306 display instance on the selected bus (I2C mode ignores cs and dc)
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
-        if (_display)
+        destroy();
+
+        if (_useSPI)
         {
-            delete _display;
+            _display = new (std::nothrow) Adafruit_SSD1306(128, 64, &SPI, dc, rst, cs);
         }
-        _display = new Adafruit_SSD1306(128, 64, &SPI, dc, rst, cs);
-        if (_display->begin(SSD1306_SWITCHCAPVCC))
+        else
         {
-            _display->clearDisplay();
-            return true;
+            _display = new (std::nothrow) Adafruit_SSD1306(128, 64, &Wire, rst);
         }
-        return false;
+
+        // The driver reads the address in I2C mode only
+        if (!_display || !_display->begin(SSD1306_SWITCHCAPVCC, _i2cAddress))
+        {
+            destroy();
+            return false;
+        }
+
+        _display->clearDisplay();
+        return true;
     }
 
-    // Create SSD1306 display instance with I2C interface
+    // Select I2C mode at the given address and create the display instance
     bool createI2C(uint8_t i2cAddress = 0x3C, int8_t rst = -1)
     {
-        if (_display)
-        {
-            delete _display;
-        }
-        _display = new Adafruit_SSD1306(128, 64, &Wire, rst);
+        _useSPI = false;
         _i2cAddress = i2cAddress;
-        if (_display->begin(SSD1306_SWITCHCAPVCC, _i2cAddress))
-        {
-            _display->clearDisplay();
-            return true;
-        }
-        return false;
+        return create(-1, -1, rst);
     }
 
     Adafruit_GFX &getGFX() override
@@ -98,7 +110,7 @@ public:
 
     const char *getName() const override
     {
-        return "SSD1306";
+        return _useSPI ? "SSD1306" : "SSD1306 (I2C)";
     }
 
     uint16_t getScreenWidth() const override

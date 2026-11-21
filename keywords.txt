@@ -223,6 +223,7 @@ getJoystickY    KEYWORD2
 loop    KEYWORD2
 isDisplayInitialized    KEYWORD2
 create  KEYWORD2
+createI2C	KEYWORD2
 destroy KEYWORD2
 isActive    KEYWORD2
 refresh KEYWORD2

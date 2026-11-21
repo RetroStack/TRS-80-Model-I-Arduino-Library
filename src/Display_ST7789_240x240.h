@@ -15,7 +15,7 @@ class Display_ST7789_240x240 : public DisplayProviderTFT<Adafruit_ST7789>
 public:
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
-        if (!_reset(new Adafruit_ST7789(cs, dc, rst)))
+        if (!_reset(new (std::nothrow) Adafruit_ST7789(cs, dc, rst)))
         {
             return false;
         }

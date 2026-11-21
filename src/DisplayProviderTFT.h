@@ -7,6 +7,7 @@
 #ifndef DISPLAY_PROVIDER_TFT_H
 #define DISPLAY_PROVIDER_TFT_H
 
+#include <new>
 #include "DisplayProvider.h"
 
 // Every SPI TFT provider owns one Adafruit driver object and answers the same
@@ -26,7 +27,8 @@ protected:
     // Replaces any existing instance and reports whether the new one was
     // allocated. Call this first in create(): the hand-written providers tested
     // the pointer only after already calling init() through it, so the check
-    // could never have caught anything.
+    // could never have caught anything. Allocate with new (std::nothrow): plain
+    // new on AVR runs the constructor on a null pointer when memory is out.
     bool _reset(TDisplay *created)
     {
         destroy();
@@ -36,6 +38,10 @@ protected:
 
 public:
     DisplayProviderTFT() : _display(nullptr) {}
+
+    // The driver instance has one owner
+    DisplayProviderTFT(const DisplayProviderTFT &) = delete;
+    DisplayProviderTFT &operator=(const DisplayProviderTFT &) = delete;
 
     Adafruit_GFX &getGFX() override
     {

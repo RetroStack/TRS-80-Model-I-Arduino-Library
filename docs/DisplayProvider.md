@@ -248,14 +248,16 @@ void setup() {
 #include <Display_SSD1306.h>
 #include <M1Shield.h>
 
-Display_SSD1306 displayProvider;
+Display_SSD1306 displayProvider(false);  // false = I2C mode (default: SPI)
 
 void setup() {
-    // I2C mode - only needs address and optional reset pin
-    if (displayProvider.createI2C(0x3C, -1)) {  // Address=0x3C, RST=unused
-        M1Shield.begin(displayProvider);
+    // I2C mode - M1Shield.begin() brings the panel up on I2C at address 0x3C
+    if (M1Shield.begin(displayProvider)) {
         Serial.println("SSD1306 I2C display ready!");
     }
+
+    // Display name will show "SSD1306 (I2C)"
+    Serial.println(displayProvider.getName());
 }
 ```
 
@@ -269,12 +271,18 @@ void setup() {
 
 ### I2C Address Configuration
 
-```cpp
-// Common I2C addresses
-displayProvider.createI2C(0x3C);  // Default address (most common)
-displayProvider.createI2C(0x3D);  // Alternative address
+The second constructor argument is the I2C address:
 
-// With reset pin
+```cpp
+Display_SSD1306 displayProvider(false);        // Default address 0x3C (most common)
+Display_SSD1306 displayProvider(false, 0x3D);  // Alternative address
+```
+
+`createI2C()` selects I2C at run time instead and creates the panel right away. A provider that was switched this way stays on I2C at that address when `M1Shield.begin()` or `addDisplay()` creates it again. Those calls pass their own reset pin, so a reset pin given to `createI2C()` only applies to that call:
+
+```cpp
+displayProvider.createI2C(0x3C);     // Default address (most common)
+displayProvider.createI2C(0x3D);     // Alternative address
 displayProvider.createI2C(0x3C, 4);  // Address 0x3C, reset on pin 4
 ```
 

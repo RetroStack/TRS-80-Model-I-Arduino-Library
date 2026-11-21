@@ -15,7 +15,7 @@ class Display_ILI9341 : public DisplayProviderTFT<Adafruit_ILI9341>
 public:
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
-        if (!_reset(new Adafruit_ILI9341(cs, dc, rst)))
+        if (!_reset(new (std::nothrow) Adafruit_ILI9341(cs, dc, rst)))
         {
             return false;
         }

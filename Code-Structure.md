@@ -659,6 +659,8 @@ Holds the driver pointer and implements `getGFX()`, `display()`,
 **Available Display Drivers:**
 
 - `Display_ST7789_240x240, Display_ST7789_320x170, Display_ST7789_320x240, Display_ST7796, Display_ST7735, Display_ILI9341, Display_ILI9325, Display_HX8357, Display_SSD1306, Display_SH1106`
+- `Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C)` // SPI by default; false selects I2C at the given address
+- `bool Display_SSD1306::createI2C(uint8_t i2cAddress = 0x3C, int8_t rst = -1)` // Select I2C and create the display; later create() calls stay on I2C
 
 ## Port Configuration (port_config.h)
 

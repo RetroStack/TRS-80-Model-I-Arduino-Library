@@ -13,6 +13,7 @@
 #ifndef DISPLAY_SH1106_H
 #define DISPLAY_SH1106_H
 
+#include <new>
 #include <Wire.h>
 #include <SPI.h>
 #include <Adafruit_SH110X.h>
@@ -29,24 +30,33 @@ public:
     // Constructor with SPI/I2C mode selection
     Display_SH1106(bool useSPI = false) : _display(nullptr), _useSPI(useSPI) {}
 
+    // The driver instance has one owner
+    Display_SH1106(const Display_SH1106 &) = delete;
+    Display_SH1106 &operator=(const Display_SH1106 &) = delete;
+
     // Create SH1106 display instance with specified pins
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
-        if (_display)
-        {
-            delete _display;
-        }
+        destroy();
 
         if (_useSPI)
         {
             // SPI constructor - using hardware SPI
-            _display = new Adafruit_SH1106G(128, 64, &SPI, dc, rst, cs);
+            _display = new (std::nothrow) Adafruit_SH1106G(128, 64, &SPI, dc, rst, cs);
         }
         else
         {
             // I2C constructor
-            _display = new Adafruit_SH1106G(128, 64, &Wire, rst);
+            _display = new (std::nothrow) Adafruit_SH1106G(128, 64, &Wire, rst);
+        }
 
+        if (!_display)
+        {
+            return false;
+        }
+
+        if (!_useSPI)
+        {
             Wire.begin();
 
             // Give display a *long* power-on delay
@@ -66,6 +76,7 @@ public:
             // SPI initialization - no I2C address needed
             if (!_display->begin())
             {
+                destroy();
                 return false;
             }
         }
@@ -74,6 +85,7 @@ public:
             // I2C initialization with default address
             if (!_display->begin(0x3C, true))
             {
+                destroy();
                 return false;
             }
         }

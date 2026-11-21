@@ -15,7 +15,7 @@ class Display_ST7735 : public DisplayProviderTFT<Adafruit_ST7735>
 public:
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
-        if (!_reset(new Adafruit_ST7735(cs, dc, rst)))
+        if (!_reset(new (std::nothrow) Adafruit_ST7735(cs, dc, rst)))
         {
             return false;
         }
@@ -27,17 +27,17 @@ public:
 
     const char *getName() const override
     {
-        return "ST7735 128x160";
+        return "ST7735 160x128";
     }
 
     uint16_t getScreenWidth() const override
     {
-        return 128;
+        return 160;
     }
 
     uint16_t getScreenHeight() const override
     {
-        return 160;
+        return 128;
     }
 };
 

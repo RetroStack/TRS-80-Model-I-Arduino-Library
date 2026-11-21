@@ -15,7 +15,7 @@ class Display_HX8357 : public DisplayProviderTFT<Adafruit_HX8357>
 public:
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
-        if (!_reset(new Adafruit_HX8357(cs, dc, rst)))
+        if (!_reset(new (std::nothrow) Adafruit_HX8357(cs, dc, rst)))
         {
             return false;
         }
