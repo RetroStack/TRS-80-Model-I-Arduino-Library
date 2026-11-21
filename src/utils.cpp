@@ -856,3 +856,82 @@ const char *pinUseOf(int8_t pin, const PinUse *table, uint8_t count)
 
   return nullptr;
 }
+
+// Pixels a label covers in characters `charWidth` wide; 0 for no label. A
+// width that 16 bits cannot hold is the largest they can: wider than any panel
+// either way, where a product that wrapped would look narrow.
+static uint16_t labelWidth(const char *label, uint8_t charWidth)
+{
+  if (label == nullptr || charWidth == 0)
+  {
+    return 0;
+  }
+
+  size_t length = strlen(label);
+  if (length > (size_t)(0xFFFFu / charWidth))
+  {
+    return 0xFFFFu;
+  }
+  return (uint16_t)(length * charWidth);
+}
+
+// Where one label of a row of `count` goes in a footer `panelWidth` wide. The
+// labels are centered at equal distances, panelWidth / (count + 1) apart, and
+// the slot of a label is then the pixels it covers. That only holds while no
+// label reaches past an edge of the panel or into the label before it. When
+// one would, the panel is divided into `count` equal slots instead, one per
+// label in the order of the row, and a label wider than its slot is to be cut
+// to it. A label that is null or empty takes part in neither test and keeps
+// its place in the row. Every sum and difference is formed only where it
+// stays within 0 and `panelWidth`, so nothing depends on the width of int.
+LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t index, uint16_t panelWidth, uint8_t charWidth)
+{
+  LabelSlot slot = {0, 0};
+
+  if (labels == nullptr || index >= count)
+  {
+    return slot;
+  }
+
+  // The center of label i is distance * (i + 1), which lies on the panel
+  const uint16_t distance = (uint16_t)(panelWidth / (uint16_t)(count + 1u));
+  uint16_t previousEnd = 0;
+  bool spread = true;
+
+  for (uint8_t i = 0; i < count && spread; i++)
+  {
+    const uint16_t width = labelWidth(labels[i], charWidth);
+    const uint16_t center = (uint16_t)(distance * (uint16_t)(i + 1u));
+    const uint16_t half = (uint16_t)(width / 2u);
+
+    if (i == index)
+    {
+      slot.x = (uint16_t)(center - ((half < center) ? half : center));
+      slot.width = width;
+    }
+    if (width == 0)
+    {
+      continue;
+    }
+
+    // Past the left edge, into the label before it, or past the right edge
+    if (half > center ||
+        (uint16_t)(center - half) < previousEnd ||
+        (uint16_t)(width - half) > (uint16_t)(panelWidth - center))
+    {
+      spread = false;
+    }
+    else
+    {
+      previousEnd = (uint16_t)(center + (uint16_t)(width - half));
+    }
+  }
+
+  if (!spread)
+  {
+    slot.width = (uint16_t)(panelWidth / count);
+    slot.x = (uint16_t)(slot.width * index);
+  }
+
+  return slot;
+}

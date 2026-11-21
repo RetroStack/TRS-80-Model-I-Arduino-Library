@@ -21,6 +21,7 @@ private:
     bool _isItemEnabled(uint8_t index) const override; // Whether a button exists and is enabled by this class's own hook
     void _validateSelection();                         // Bring the selection back to a button that exists after the buttons changed
     void _adjustViewWindow();                          // Adjust the view window to ensure selected item is visible
+    void _showSelection();                             // Draw the buttons once after the selection moved, in place of a notification that covered them
 
 protected:
     void _drawContent() override = 0;           // Pure virtual method for content area rendering

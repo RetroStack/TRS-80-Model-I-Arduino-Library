@@ -176,9 +176,11 @@ Nothing is cleared first: `_drawContent()` and `_drawSecondaryContent()` have to
 
 On a display without a footer a notification takes the bottom of the content area. One that is active is drawn again on top of the content, so it stays visible.
 
+Called inside a render pass, it draws on the display of that pass alone and pushes nothing, so it can be one step of a larger redraw that pushes when it is done.
+
 ### `void _restoreOverlayBand()`
 
-Puts back what an overlay band covered, on every enabled render target, and pushes each one. On a display with a footer that is the footer. A display without one lent the band the bottom of its content area: there the band is cleared to the screen background and `_restoreOverlayContent()` draws the content again. It does nothing while the screen is not active.
+Puts back what an overlay band covered, on every enabled render target, and pushes each one (inside a render pass: on the display of that pass, which the pass pushes). On a display with a footer that is the footer. A display without one lent the band the bottom of its content area: there the band is cleared to the screen background and `_restoreOverlayContent()` draws the content again. It does nothing while the screen is not active.
 
 `ContentScreen` calls it when a notification, alert or confirmation goes. A screen that draws a band of its own with `_drawOverlayBand()` calls it to take that band away, as `ConsoleScreen` does for its paging prompt.
 
@@ -321,13 +323,19 @@ Utilities for content rendering:
 
 Clears the content area to background color while preserving header, footer, and progress bar areas.
 
+Inside `_drawContent()`, or any other render pass, it clears the area on the display that is being drawn and pushes nothing: the pass shows the frame once it is complete. Called from anywhere else, such as `loop()`, it clears the area on every enabled render target and pushes each one, so the cleared area is on screen when it returns, on a buffered OLED as well.
+
 #### `void clearSecondaryContentArea()`
 
 Clears the secondary content area to background color. Only performs clearing if the secondary content area has non-zero dimensions. This method is useful when you need to refresh or reset the secondary content display.
 
+It pushes by the same rule as `clearContentArea()`: not inside a render pass, and every enabled render target otherwise.
+
 #### `void drawText(uint16_t x, uint16_t y, const char* text, uint16_t color, uint8_t size = 1)`
 
 Draws text within the content area with clipping.
+
+The text goes to the display that is being drawn and is not pushed, so this is a call for `_drawContent()` and `_drawSecondaryContent()`. Outside a render pass it reaches the primary display only, and a buffered display does not show it until something pushes. To change the content from `loop()` or `actionTaken()`, change what `_drawContent()` draws and call `_refreshContent()`.
 
 **Parameters:**
 
@@ -747,6 +755,7 @@ Screen *MainMenu::_getSelectedMenuItemScreen(int index)
 
 - **Purpose**: Button labels and help text
 - **Height**: Automatically calculated based on button labels
+- **Labels**: Centered at equal distances across the width. Labels that would run into each other or off the display that way share the width in equal slots instead, and a label wider than its slot is cut to it and ends in `...`
 - **Content**: Action prompts, navigation hints, status text
 
 ### Progress Region

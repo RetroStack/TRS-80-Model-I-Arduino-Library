@@ -107,16 +107,21 @@ bool Screen::isSmallDisplay() const
 // Set screen title/name
 void Screen::setTitle(const char *title)
 {
-    clearTitle();
+    if (title == _title)
+    {
+        return; // The title as it is, or none where there is none
+    }
 
-    // Allocate and copy new title if provided
+    // The new title is copied before the current one is freed: it may point
+    // into it, as getTitle() + 2 does
+    char *copy = nullptr;
     if (title != nullptr && title[0] != '\0')
     {
         size_t titleLen = strlen(title);
-        _title = (char *)malloc(titleLen + 1); // +1 for null terminator
-        if (_title != nullptr)
+        copy = (char *)malloc(titleLen + 1); // +1 for null terminator
+        if (copy != nullptr)
         {
-            strcpy(_title, title); // Safe because we allocated exact size needed
+            strcpy(copy, title); // Safe because we allocated exact size needed
         }
         else if (getLogger())
         {
@@ -125,6 +130,9 @@ void Screen::setTitle(const char *title)
                               currentTitle ? currentTitle : "Unknown");
         }
     }
+
+    clearTitle();
+    _title = copy;
 }
 
 // Set screen title from Arduino String object

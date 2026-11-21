@@ -747,6 +747,8 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `PageWaitStep pageWaitStep(bool usesTimeout, bool usesButtons, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, bool left, bool right, bool other)` // Next step of a waiting page, from what its paging mode listens to, the time it has waited and the buttons pressed
 - `struct PinUse` // A run of pins that follow each other and what they are used for: `first`, `last`, `use`
 - `const char *pinUseOf(int8_t pin, const PinUse *table, uint8_t count)` // What a table of runs says a pin is used for; nullptr for a pin it does not list and for a negative pin, which is not connected
+- `struct LabelSlot` // The part of a footer one of its labels is drawn in: `x`, `width`
+- `LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t index, uint16_t panelWidth, uint8_t charWidth)` // Slot of one label in a row across a footer: the label itself, centered at an equal distance from its neighbors, or an equal share of the width when the labels would run into each other or off the panel
 
 ## UI Theme (UITheme.h)
 

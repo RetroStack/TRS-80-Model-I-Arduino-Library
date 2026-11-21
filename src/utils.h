@@ -150,4 +150,13 @@ struct PinUse
 
 const char *pinUseOf(int8_t pin, const PinUse *table, uint8_t count); // What a table of runs says a pin is used for; nullptr for a pin it does not list and for a negative pin, which is not connected
 
+// The part of a footer that one of its labels is drawn in
+struct LabelSlot
+{
+    uint16_t x;     // Left edge of the slot
+    uint16_t width; // Width of the slot; the label is centered in it and cut to it
+};
+
+LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t index, uint16_t panelWidth, uint8_t charWidth); // Slot of one label in a row of count labels across a footer: the label centered at an equal distance from its neighbors, or an equal share of the width when the labels would run into each other or off the panel
+
 #endif /* UTILS_H */

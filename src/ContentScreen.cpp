@@ -395,7 +395,9 @@ uint16_t ContentScreen::_getContentWidth() const
 // Get the top position of the secondary content area
 uint16_t ContentScreen::_getSecondaryContentTop() const
 {
-    return _getContentTop() + _getContentHeight();
+    // Below the primary area and the padding that _getContentHeight() set
+    // aside between the two, which holds the borders of both
+    return _getContentTop() + _getContentHeight() + _getPadding();
 }
 
 // Get the left position of the secondary content area
@@ -456,19 +458,16 @@ void ContentScreen::_drawFooter()
         // Calculate vertical center position for text in footer
         uint16_t textY = top + (_getFooterHeight() - UI_CHAR_HEIGHT) / 2; // Height of size-1 text
 
-        // Distribute buttons evenly across footer width
-        uint16_t xDistance = screenWidth / (_buttonItemCount + 1);
+        // Distribute buttons evenly across footer width. Labels that would
+        // run into each other or off the panel that way share the width in
+        // equal slots, and one that is wider than its slot is cut to it.
         for (uint8_t i = 0; i < _buttonItemCount; i++)
         {
             // Check if button is allocated and not empty
             if (_buttonItems[i] != nullptr && _buttonItems[i][0] != '\0')
             {
-                // Center each button label in its allocated space
-                uint16_t textWidth = uiCharWidth(1) * strlen(_buttonItems[i]);
-                uint16_t xPos = xDistance * (i + 1) - (textWidth / 2);
-
-                gfx.setCursor(xPos, textY);
-                gfx.print(_buttonItems[i]);
+                LabelSlot slot = footerLabelSlot(_buttonItems, _buttonItemCount, i, screenWidth, UI_CHAR_WIDTH);
+                _drawCenteredText(_buttonItems[i], slot.x, textY, slot.width, UI_CHAR_WIDTH);
             }
         }
     }
@@ -643,21 +642,24 @@ void ContentScreen::setButtonItemsF(const __FlashStringHelper **buttonItems, uin
 // Sets the button items
 void ContentScreen::setButtonItems(const char **buttonItems, uint8_t buttonItemCount)
 {
-    clearButtonItems();
+    // The new labels are copied before the current ones are freed: they may
+    // point into them, as the results of _getButtonItem() do
+    char **items = nullptr;
+    uint8_t itemCount = 0;
 
     // Allocate and copy new button labels if provided
     if (buttonItems != nullptr && buttonItemCount > 0)
     {
         // Allocate array of string pointers
-        _buttonItems = (char **)malloc(buttonItemCount * sizeof(char *));
-        if (_buttonItems != nullptr)
+        items = (char **)malloc(buttonItemCount * sizeof(char *));
+        if (items != nullptr)
         {
-            _buttonItemCount = buttonItemCount;
+            itemCount = buttonItemCount;
 
             // Initialize all pointers to nullptr first
             for (uint8_t i = 0; i < buttonItemCount; i++)
             {
-                _buttonItems[i] = nullptr;
+                items[i] = nullptr;
             }
 
             // Allocate and copy each button label
@@ -666,10 +668,10 @@ void ContentScreen::setButtonItems(const char **buttonItems, uint8_t buttonItemC
                 if (buttonItems[i] != nullptr && buttonItems[i][0] != '\0')
                 {
                     size_t labelLen = strlen(buttonItems[i]);
-                    _buttonItems[i] = (char *)malloc(labelLen + 1); // +1 for null terminator
-                    if (_buttonItems[i] != nullptr)
+                    items[i] = (char *)malloc(labelLen + 1); // +1 for null terminator
+                    if (items[i] != nullptr)
                     {
-                        strcpy(_buttonItems[i], buttonItems[i]); // Safe because we allocated exact size needed
+                        strcpy(items[i], buttonItems[i]); // Safe because we allocated exact size needed
                     }
                     else if (getLogger())
                     {
@@ -688,12 +690,25 @@ void ContentScreen::setButtonItems(const char **buttonItems, uint8_t buttonItemC
         }
     }
 
+    _freeButtonItems();
+    _buttonItems = items;
+    _buttonItemCount = itemCount;
+
     // Update footer immediately if screen is active
     _refreshFooter();
 }
 
 // Clear button items
 void ContentScreen::clearButtonItems()
+{
+    _freeButtonItems();
+
+    // Update footer immediately if screen is active
+    _refreshFooter();
+}
+
+// Free the button labels without redrawing
+void ContentScreen::_freeButtonItems()
 {
     if (_buttonItems != nullptr)
     {
@@ -708,9 +723,30 @@ void ContentScreen::clearButtonItems()
         _buttonItems = nullptr;
     }
     _buttonItemCount = 0;
+}
 
-    // Update footer immediately if screen is active
-    _refreshFooter();
+// Draw on every enabled render target and push each one
+//
+// Called inside a render pass, the callable draws on the target of that pass
+// and nothing is pushed: the frame is whole only when the pass that is running
+// has drawn the rest of it, and that pass pushes it then. A push from here
+// would put a half-drawn frame on a buffered display.
+//
+// The callable resolves getGFX() and every dimension itself, as they differ
+// from target to target.
+template <typename DrawFn>
+void ContentScreen::_drawOnEveryTarget(DrawFn draw)
+{
+    const bool ownPass = !M1Shield.getRenderManager().inRenderPass();
+
+    M1Shield.renderAll([&draw, ownPass]
+                       {
+                           draw();
+                           if (ownPass)
+                           {
+                               M1Shield.display();
+                           }
+                       });
 }
 
 // Set progress value (0-100)
@@ -727,13 +763,12 @@ void ContentScreen::setProgressValue(int value)
     // Update progress bar immediately if screen is active
     if (isActive())
     {
-        M1Shield.renderAll([this]
+        _drawOnEveryTarget([this]
                            {
                                Adafruit_GFX &gfx = M1Shield.getGFX();
                                gfx.startWrite();
                                _drawProgressBar();
                                gfx.endWrite();
-                               M1Shield.display();
                            });
     }
 }
@@ -750,7 +785,7 @@ void ContentScreen::clearContentArea()
     if (!isActive())
         return;
 
-    M1Shield.renderAll([this]
+    _drawOnEveryTarget([this]
                        {
                            // Geometry differs per target, so resolve it inside the pass
                            uint16_t x = _getContentLeft();
@@ -762,8 +797,6 @@ void ContentScreen::clearContentArea()
                            gfx.startWrite();
                            gfx.fillRect(x, y, width, height, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
                            gfx.endWrite();
-
-                           M1Shield.display();
                        });
 }
 
@@ -773,7 +806,7 @@ void ContentScreen::clearSecondaryContentArea()
     if (!isActive())
         return;
 
-    M1Shield.renderAll([this]
+    _drawOnEveryTarget([this]
                        {
                            // Geometry differs per target, so resolve it inside the pass
                            uint16_t x = _getSecondaryContentLeft();
@@ -788,8 +821,6 @@ void ContentScreen::clearSecondaryContentArea()
                                gfx.startWrite();
                                gfx.fillRect(x, y, width, height, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
                                gfx.endWrite();
-
-                               M1Shield.display();
                            }
                        });
 }
@@ -900,10 +931,9 @@ void ContentScreen::notify(const char *text, unsigned long durationMs, uint16_t 
     // Trigger immediate redraw to show notification
     if (isActive())
     {
-        M1Shield.renderAll([this]
+        _drawOnEveryTarget([this]
                            {
                                _drawNotification();
-                               M1Shield.display();
                            });
     }
 }
@@ -958,7 +988,7 @@ void ContentScreen::_refreshFooter()
     if (!isActive())
         return;
 
-    M1Shield.renderAll([this]
+    _drawOnEveryTarget([this]
                        {
                            Adafruit_GFX &gfx = M1Shield.getGFX();
                            gfx.startWrite();
@@ -971,7 +1001,6 @@ void ContentScreen::_refreshFooter()
                                _drawFooter();
                            }
                            gfx.endWrite();
-                           M1Shield.display();
                        });
 }
 
@@ -986,14 +1015,13 @@ void ContentScreen::_refreshContent()
     if (!isActive())
         return;
 
-    M1Shield.renderAll([this]
+    _drawOnEveryTarget([this]
                        {
                            _drawMainContent();
                            if (_notificationActive && _getFooterHeight() == 0)
                            {
                                _drawNotification();
                            }
-                           M1Shield.display();
                        });
 }
 
@@ -1007,7 +1035,7 @@ void ContentScreen::_restoreOverlayBand()
     if (!isActive())
         return;
 
-    M1Shield.renderAll([this]
+    _drawOnEveryTarget([this]
                        {
                            Adafruit_GFX &gfx = M1Shield.getGFX();
                            if (_getFooterHeight() > 0)
@@ -1022,7 +1050,6 @@ void ContentScreen::_restoreOverlayBand()
                                             M1Shield.convertColor(UI_COLOR_SCREEN_BG));
                                _restoreOverlayContent();
                            }
-                           M1Shield.display();
                        });
 }
 

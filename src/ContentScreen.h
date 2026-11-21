@@ -58,7 +58,11 @@ private:
     void _drawAlert(const char *text);                                                 // Draw alert dialog overlay in place of footer
     void _drawConfirm(const char *text, const char *leftText, const char *rightText);  // Draw confirm dialog overlay in place of footer
     void _freeBackScreenContext();                                                     // Release a back context that no factory received
+    void _freeButtonItems();                                                           // Free the button labels without redrawing
     static bool _isItemEnabledAt(uint8_t index, const void *screen);                   // _isItemEnabled() of a screen, as the index helpers in utils ask it
+
+    template <typename DrawFn>
+    void _drawOnEveryTarget(DrawFn draw); // Draw on every enabled render target and push each; inside a render pass, only on its target, which that pass pushes
 
 protected:
     // Text fitting. Protected because MenuScreen, ButtonScreen and

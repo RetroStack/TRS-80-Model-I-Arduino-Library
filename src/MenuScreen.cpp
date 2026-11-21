@@ -579,23 +579,8 @@ void MenuScreen::loop()
 // Refresh the menu content area (use this instead of _drawContent() for updating the menu efficiently)
 void MenuScreen::refreshMenu()
 {
-    // Refresh just the menu content area (efficient for when menu item values change)
-    if (!isActive())
-        return;
-
-    // An error takes the place of the menu, here as in a full redraw
-    if (_hasErrorState())
-    {
-        _refreshContent();
-        return;
-    }
-
-    // _drawContent() opens and closes its own SPI transaction, so it must not
-    // be bracketed here - doing so closed the transaction early and then ended
-    // it a second time.
-    M1Shield.renderAll([this]
-                       {
-                           _drawContent();
-                           M1Shield.display();
-                       });
+    // Refresh just the menu content area (efficient for when menu item values change).
+    // An error takes the place of the menu, here as in a full redraw, and a
+    // notification that sits on the rows of a display without a footer stays.
+    _refreshContent();
 }

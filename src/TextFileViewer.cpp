@@ -712,7 +712,10 @@ void TextFileViewer::_refreshPage()
     M1Shield.renderAll([this]
                        {
                            _drawHeader();
-                           _drawMainContent();
+
+                           // Part of this pass, which pushes: the content and, on a display
+                           // without a footer, the notification that sits on it
+                           _refreshContent();
                            M1Shield.display();
                        });
 }

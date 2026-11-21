@@ -1830,6 +1830,241 @@ static void testPinUseOf()
     CHECK(usedAs(8, reversed, 1, nullptr) && usedAs(9, reversed, 1, nullptr), "a run that ends before it starts holds no pin");
 }
 
+// What ContentScreen draws of a label in its slot: the label is centered in
+// the slot and cut to the whole characters the slot holds
+struct DrawnLabel
+{
+    int32_t start;  // First pixel
+    int32_t end;    // One past the last pixel
+    uint16_t chars; // Characters drawn
+};
+
+static DrawnLabel drawnLabel(const LabelSlot &slot, const char *label, uint8_t charWidth)
+{
+    uint16_t length = (label != nullptr) ? (uint16_t)strlen(label) : 0;
+    uint16_t fits = (uint16_t)(slot.width / charWidth);
+    uint16_t chars = (length < fits) ? length : fits;
+    int32_t width = (int32_t)chars * charWidth;
+    int32_t start = (int32_t)slot.x + ((slot.width > width) ? (slot.width - width) / 2 : 0);
+
+    return {start, start + width, chars};
+}
+
+static bool sameSlot(const LabelSlot &slot, uint16_t x, uint16_t width)
+{
+    return slot.x == x && slot.width == width;
+}
+
+// The slots of up to four labels across a footer of size-1 text
+static bool slotsAre(const char *const *labels, uint8_t count, uint16_t panelWidth, const uint16_t (*expected)[2])
+{
+    for (uint8_t i = 0; i < count; i++)
+    {
+        if (!sameSlot(footerLabelSlot(labels, count, i, panelWidth, 6), expected[i][0], expected[i][1]))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void testFooterLabelSlot()
+{
+    printf("footerLabelSlot\n");
+
+    // The footers the library sets. Where the labels have room they are
+    // centered at equal distances, panelWidth / (count + 1) apart, and a slot
+    // is the label itself.
+    const char *const menu[] = {"[M] Exit", "[<>] Select"};
+    const uint16_t menu320[][2] = {{82, 48}, {179, 66}};
+    const uint16_t menu480[][2] = {{136, 48}, {287, 66}};
+    const uint16_t menu240[][2] = {{56, 48}, {127, 66}};
+    CHECK(slotsAre(menu, 2, 320, menu320), "320 pixels, the menu footer: labels centered at 106 and 212");
+    CHECK(slotsAre(menu, 2, 480, menu480), "480 pixels, the menu footer: labels centered at 160 and 320");
+    CHECK(slotsAre(menu, 2, 240, menu240), "240 pixels, the menu footer: labels centered at 80 and 160");
+
+    const char *const back[] = {"[M] Back"};
+    CHECK(sameSlot(footerLabelSlot(back, 1, 0, 320, 6), 136, 48), "320 pixels, one label: centered on the panel");
+    CHECK(sameSlot(footerLabelSlot(back, 1, 0, 480, 6), 216, 48), "480 pixels, one label: centered on the panel");
+    CHECK(sameSlot(footerLabelSlot(back, 1, 0, 240, 6), 96, 48), "240 pixels, one label: centered on the panel");
+
+    // The four labels of the text viewer: 48, 54, 66 and 48 pixels
+    const char *const viewer[] = {"[M] Back", "[^v] Page", "[<>] Scroll", "[S] Auto"};
+    const uint16_t viewer320[][2] = {{40, 48}, {101, 54}, {159, 66}, {232, 48}};
+    const uint16_t viewer480[][2] = {{72, 48}, {165, 54}, {255, 66}, {360, 48}};
+    CHECK(slotsAre(viewer, 4, 320, viewer320), "320 pixels, the viewer footer: four labels 64 pixels apart, 4 pixels between the closest two");
+    CHECK(slotsAre(viewer, 4, 480, viewer480), "480 pixels, the viewer footer: four labels 96 pixels apart");
+
+    // At 240 pixels they would be 48 pixels apart: "[^v] Page" would run from
+    // 69 to 123 and "[<>] Scroll" from 111 to 177. Each gets a quarter of the
+    // panel instead, and the label that is wider than that is cut.
+    const uint16_t viewer240[][2] = {{0, 60}, {60, 60}, {120, 60}, {180, 60}};
+    CHECK(slotsAre(viewer, 4, 240, viewer240), "240 pixels, the viewer footer: four slots of 60 pixels");
+    DrawnLabel page = drawnLabel(footerLabelSlot(viewer, 4, 1, 240, 6), viewer[1], 6);
+    DrawnLabel scroll = drawnLabel(footerLabelSlot(viewer, 4, 2, 240, 6), viewer[2], 6);
+    DrawnLabel automatic = drawnLabel(footerLabelSlot(viewer, 4, 3, 240, 6), viewer[3], 6);
+    CHECK(page.chars == 9 && page.start == 63 && page.end == 117, "\"[^v] Page\" is drawn whole, from 63 to 117");
+    CHECK(scroll.chars == 10 && scroll.start == 120 && scroll.end == 180, "\"[<>] Scroll\" is cut to the 10 characters of its slot, from 120 to 180");
+    CHECK(automatic.chars == 8 && automatic.start == 186 && automatic.end == 234, "\"[S] Auto\" is drawn whole, from 186 to 234");
+
+    // A first label of 204 pixels. Centered at a third of the panel it would
+    // start left of the panel at 240 pixels and reach the second label at 320.
+    const char *const wide[] = {"A first label that is far too wide", "OK"};
+    const uint16_t wide240[][2] = {{0, 120}, {120, 120}};
+    const uint16_t wide320[][2] = {{0, 160}, {160, 160}};
+    const uint16_t wide480[][2] = {{58, 204}, {314, 12}};
+    CHECK(slotsAre(wide, 2, 240, wide240), "240 pixels, a label too wide for its place: two slots of half the panel");
+    CHECK(slotsAre(wide, 2, 320, wide320), "320 pixels, the same labels would overlap by 2 pixels: two slots of half the panel");
+    CHECK(slotsAre(wide, 2, 480, wide480), "480 pixels, the same labels have room: centered at 160 and 320");
+    CHECK(drawnLabel(footerLabelSlot(wide, 2, 0, 240, 6), wide[0], 6).chars == 20, "in half of 240 pixels the label is cut to 20 characters");
+    DrawnLabel ok = drawnLabel(footerLabelSlot(wide, 2, 1, 240, 6), wide[1], 6);
+    CHECK(ok.chars == 2 && ok.start == 174 && ok.end == 186, "and \"OK\" sits whole in the middle of the other half");
+
+    // A label wider than the panel has the whole panel and is cut to it
+    const char *const lone[] = {"One label that is wider than any panel this library drives, eighty-odd characters"};
+    CHECK(sameSlot(footerLabelSlot(lone, 1, 0, 480, 6), 0, 480), "480 pixels, one label of 81 characters: its slot is the panel");
+    CHECK(drawnLabel(footerLabelSlot(lone, 1, 0, 480, 6), lone[0], 6).chars == 80, "it is cut to the 80 characters the panel holds");
+    CHECK(sameSlot(footerLabelSlot(lone, 1, 0, 128, 6), 0, 128), "128 pixels: its slot is the panel there as well");
+
+    // A label that is missing keeps its place in the row
+    const char *const gap[] = {"Back", nullptr, "OK"};
+    CHECK(sameSlot(footerLabelSlot(gap, 3, 0, 320, 6), 68, 24) && sameSlot(footerLabelSlot(gap, 3, 2, 320, 6), 234, 12),
+          "320 pixels, the middle label of three missing: the others stay centered at 80 and 240");
+    CHECK(footerLabelSlot(gap, 3, 1, 320, 6).width == 0, "the missing label has a slot of no width");
+    const char *const gapWide[] = {"A first label that is far too wide", nullptr, "OK"};
+    CHECK(sameSlot(footerLabelSlot(gapWide, 3, 0, 240, 6), 0, 80) && sameSlot(footerLabelSlot(gapWide, 3, 2, 240, 6), 160, 80),
+          "240 pixels, slots of a third: the label after a missing one has the third slot");
+
+    // Every row of one to four labels of mixed lengths on the panel widths in
+    // use, against the pixels the labels cover
+    static const char text[] = "A label of forty-five characters, to be cut..";
+    const uint8_t lengths[] = {0, 1, 4, 8, 11, 16, 27, 45};
+    const uint8_t lengthCount = sizeof(lengths) / sizeof(lengths[0]);
+    const uint16_t widths[] = {128, 160, 240, 320, 480};
+    bool onPanel = true;
+    bool apart = true;
+    bool spreadKept = true;
+    bool whole = true;
+    bool usesSlot = true;
+    for (uint16_t width : widths)
+    {
+        for (uint8_t count = 1; count <= 4; count++)
+        {
+            uint16_t rows = 1;
+            for (uint8_t i = 0; i < count; i++)
+            {
+                rows = (uint16_t)(rows * lengthCount);
+            }
+            for (uint16_t row = 0; row < rows; row++)
+            {
+                // The lengths of this row, and its labels as the tails of one text
+                uint8_t length[4];
+                const char *labels[4];
+                uint16_t rest = row;
+                for (uint8_t i = 0; i < count; i++)
+                {
+                    length[i] = lengths[rest % lengthCount];
+                    rest = (uint16_t)(rest / lengthCount);
+                    labels[i] = (length[i] == 0 && i % 2 == 0) ? nullptr : text + (sizeof(text) - 1 - length[i]);
+                }
+
+                // Where the labels lie when centered at equal distances, and
+                // whether they have room there: on the panel and clear of each other
+                int32_t spread[4];
+                bool spreadFits = true;
+                int32_t spreadEnd = 0;
+                for (uint8_t i = 0; i < count; i++)
+                {
+                    spread[i] = (int32_t)(width / (count + 1)) * (i + 1) - (length[i] * 6) / 2;
+                    if (length[i] == 0)
+                    {
+                        continue;
+                    }
+                    if (spread[i] < spreadEnd || spread[i] + length[i] * 6 > width)
+                    {
+                        spreadFits = false;
+                    }
+                    spreadEnd = spread[i] + length[i] * 6;
+                }
+
+                int32_t previousEnd = 0;
+                for (uint8_t i = 0; i < count; i++)
+                {
+                    LabelSlot slot = footerLabelSlot(labels, count, i, width, 6);
+                    DrawnLabel drawn = drawnLabel(slot, labels[i], 6);
+
+                    if ((int32_t)slot.x + slot.width > width || drawn.end > width)
+                    {
+                        onPanel = false;
+                    }
+                    if (length[i] == 0)
+                    {
+                        continue;
+                    }
+                    if (drawn.start < previousEnd)
+                    {
+                        apart = false;
+                    }
+                    previousEnd = drawn.end;
+
+                    if (spreadFits && (drawn.start != spread[i] || drawn.chars != length[i]))
+                    {
+                        spreadKept = false;
+                    }
+                    // A label that fits its share of the panel is never cut
+                    if (length[i] * 6 <= width / count && drawn.chars != length[i])
+                    {
+                        whole = false;
+                    }
+                    // One that does not is cut to the characters its share holds
+                    if (length[i] * 6 > width / count && !spreadFits && drawn.chars != (width / count) / 6)
+                    {
+                        usesSlot = false;
+                    }
+                }
+            }
+        }
+    }
+    CHECK(onPanel, "every row: each slot and each label lies on the panel");
+    CHECK(apart, "every row: no label starts before the one to its left ends");
+    CHECK(spreadKept, "every row that has room: each label is whole and centered at its distance");
+    CHECK(whole, "every row: a label that fits its share of the panel is drawn whole");
+    CHECK(usesSlot, "every row without that room: a label wider than its share is cut to the characters the share holds");
+
+    // No labels, and questions that make no sense
+    CHECK(sameSlot(footerLabelSlot(menu, 0, 0, 320, 6), 0, 0), "a row of no labels has no slot");
+    CHECK(sameSlot(footerLabelSlot(menu, 2, 2, 320, 6), 0, 0), "an index past the row has no slot");
+    CHECK(sameSlot(footerLabelSlot(nullptr, 2, 0, 320, 6), 0, 0), "no labels at all: no slot");
+    CHECK(footerLabelSlot(menu, 2, 1, 0, 6).width == 0 && footerLabelSlot(menu, 2, 1, 0, 6).x == 0, "a panel of no width has slots of no width at 0");
+    CHECK(footerLabelSlot(menu, 2, 1, 320, 0).width == 0, "characters of no width make slots of no width");
+    CHECK(footerLabelSlot(menu, 2, 1, 320, 0).x <= 320, "which still start on the panel");
+
+    // A label whose width passes 65535 pixels is too wide, not narrow again:
+    // 10923 characters of 6 pixels are 65538, which 16 bits hold as 2
+    std::vector<char> huge(10923 + 1, 'x');
+    huge[10923] = '\0';
+    const char *const hugeRow[] = {huge.data(), "OK"};
+    CHECK(sameSlot(footerLabelSlot(hugeRow, 2, 0, 320, 6), 0, 160), "a label of 65538 pixels gets a slot of half the panel");
+    CHECK(sameSlot(footerLabelSlot(hugeRow, 2, 1, 320, 6), 160, 160), "and the label beside it the other half");
+
+    // 255 labels: more than one pixel each is not to be had
+    const char *many[255];
+    for (uint8_t i = 0; i < 255; i++)
+    {
+        many[i] = "x";
+    }
+    bool manyOnPanel = true;
+    for (uint8_t i = 0; i < 255; i++)
+    {
+        LabelSlot slot = footerLabelSlot(many, 255, i, 320, 6);
+        if ((int32_t)slot.x + slot.width > 320)
+        {
+            manyOnPanel = false;
+        }
+    }
+    CHECK(manyOnPanel, "255 labels on 320 pixels: every slot lies on the panel");
+}
+
 int main()
 {
     testChunkLength();
@@ -1849,6 +2084,7 @@ int main()
     testRgb565Luminance();
     testPageWaitStep();
     testPinUseOf();
+    testFooterLabelSlot();
 
     return checkSummary();
 }

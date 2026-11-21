@@ -121,16 +121,11 @@ uint16_t ComprehensiveContent::_getSecondaryContentHeight() const
 
 void ComprehensiveContent::refreshContent()
 {
-    // Optimized refresh using _drawMainContent() which handles both primary and secondary areas
-    // without redrawing header/footer, then updates display
+    // Optimized refresh using _refreshContent(), which draws both the primary and the
+    // secondary area on every render target without redrawing header/footer, then
+    // updates each display. Each drawing method handles its own area clearing.
     // Use this for content-only updates. Use refresh() when header/footer changes.
-    if (isActive())
-    {
-        // Use _drawMainContent() to handle both areas with proper clearing and borders
-        // Each drawing method now handles its own area clearing
-        _drawMainContent();
-        M1Shield.display(); // Push changes to display
-    }
+    _refreshContent();
 }
 
 void ComprehensiveContent::drawMainMenu()
@@ -722,11 +717,14 @@ void ComprehensiveContent::loop()
         }
         else
         {
-            // For other modes, use clearSecondaryContentArea() and redraw secondary content
-            // This leverages the built-in ContentScreen infrastructure
-            clearSecondaryContentArea();
-            _drawSecondaryContent();
-            M1Shield.display();
+            // For other modes, redraw the secondary content alone, on every render target.
+            // It clears its area with clearSecondaryContentArea() first; inside a render
+            // pass that reaches each display together with the new content.
+            M1Shield.renderAll([this]
+                               {
+                                   _drawSecondaryContent();
+                                   M1Shield.display();
+                               });
         }
     }
 }

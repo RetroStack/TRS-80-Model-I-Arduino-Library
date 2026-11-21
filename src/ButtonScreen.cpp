@@ -64,9 +64,9 @@ bool ButtonScreen::_isItemEnabled(uint8_t index) const
 // clearButtonItems() can change the buttons at any time; they redraw the
 // footer, but this class is not told. A selection whose button is still
 // there stays where it is, so that buttons can be relabeled under it. That
-// also holds across a moment without buttons, which is how setButtonItems()
-// replaces them: nothing is selected then, and the buttons that come next
-// find the position as it was.
+// also holds across a time without buttons, after clearButtonItems(): nothing
+// is selected then, and the buttons that come next find the position as it
+// was.
 void ButtonScreen::_validateSelection()
 {
     uint8_t buttonItemCount = _getButtonItemCount();
@@ -190,8 +190,7 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
             if (_stepEnabledItem(currentSelection, false, buttonItemCount))
             {
                 _setSelectedButtonItemIndex(currentSelection);
-                dismissNotification(); // It covers the buttons, and with them the selection
-                refreshButtons();
+                _showSelection();
             }
         }
         // Move right - find next enabled item, wrapping to the beginning
@@ -201,8 +200,7 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
             if (_stepEnabledItem(currentSelection, true, buttonItemCount))
             {
                 _setSelectedButtonItemIndex(currentSelection);
-                dismissNotification(); // It covers the buttons, and with them the selection
-                refreshButtons();
+                _showSelection();
             }
         }
     }
@@ -358,6 +356,20 @@ void ButtonScreen::_drawFooter()
             uint16_t borderX = itemX + itemWidth - 1;
             gfx.drawFastVLine(borderX, footerY, footerHeight, M1Shield.convertColor(UI_COLOR_BUTTON_DIVIDER));
         }
+    }
+}
+
+// Draw the buttons once after the selection moved. A notification covers
+// them, and with them the selection: taking it away puts the buttons back.
+void ButtonScreen::_showSelection()
+{
+    if (isNotificationActive())
+    {
+        dismissNotification();
+    }
+    else
+    {
+        refreshButtons();
     }
 }
 
