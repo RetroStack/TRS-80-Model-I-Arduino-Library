@@ -62,80 +62,58 @@
 class Model1LowLevel
 {
 public:
-    // ========== Control Signal Configuration and Write Functions ==========
+    // ========== Control Signals ==========
     //
-    // Four accessors per signal, identical but for the signal name, written out
-    // twelve times over. The pin macros in port_macros.h already paste tokens,
-    // so the same idiom generates them here: the emitted code, its `static
-    // inline` linkage and its inlining are exactly as before, but adding a
-    // signal is one line instead of four hand-copied functions.
+    // The bus control signals, each with the bit it takes in the packed state of
+    // getStateData() and getStateConfigData(). This is the one place a signal is
+    // listed: the four accessors of every signal and its line in each of the two
+    // packers are generated from it, with the token pasting the pin macros in
+    // port_macros.h already use. The packers read the signals in the order of
+    // the list.
     //
-    // configWrite<SIG>(mode)  - configure the pin as INPUT or OUTPUT
-    // write<SIG>(value)       - drive the pin HIGH or LOW
-#define M1LL_SIGNAL(SIG)                                    \
-    static inline void configWrite##SIG(uint8_t outputMode) \
-    {                                                       \
-        if (outputMode == OUTPUT)                           \
-            pinConfigWrite(SIG, OUTPUT);                    \
-        else                                                \
-            pinConfigWrite(SIG, INPUT);                     \
-    }                                                       \
-    static inline void write##SIG(uint8_t value)            \
-    {                                                       \
-        if (value == HIGH)                                  \
-            pinWrite(SIG, HIGH);                            \
-        else                                                \
-            pinWrite(SIG, LOW);                             \
-    }
+    // For every signal <SIG> of the list, as a static inline function:
+    //
+    //   void configWrite<SIG>(uint8_t outputMode)  - configure the pin as INPUT or OUTPUT
+    //   void write<SIG>(uint8_t value)             - drive the pin HIGH or LOW
+    //   uint8_t configRead<SIG>()                  - pin configuration, INPUT (0) or OUTPUT (1)
+    //   uint8_t read<SIG>()                        - pin level, HIGH (1) or LOW (0)
+    //
+    // Bits 39-33 are the memory control signals and bits 31-27 the system
+    // signals; bit 32 and bits 26-24 are spare.
+#define M1LL_SIGNALS(X) \
+    X(RD, 39)           \
+    X(WR, 38)           \
+    X(IN, 37)           \
+    X(OUT, 36)          \
+    X(RAS, 35)          \
+    X(CAS, 34)          \
+    X(MUX, 33)          \
+    X(SYS_RES, 31)      \
+    X(INT_ACK, 30)      \
+    X(INT, 29)          \
+    X(TEST, 28)         \
+    X(WAIT, 27)
 
-    M1LL_SIGNAL(RAS)
-    M1LL_SIGNAL(CAS)
-    M1LL_SIGNAL(MUX)
-    M1LL_SIGNAL(RD)
-    M1LL_SIGNAL(WR)
-    M1LL_SIGNAL(IN)
-    M1LL_SIGNAL(OUT)
-    M1LL_SIGNAL(INT)
-    M1LL_SIGNAL(TEST)
-    M1LL_SIGNAL(WAIT)
-    M1LL_SIGNAL(SYS_RES)
-    M1LL_SIGNAL(INT_ACK)
+    // The four accessors of one signal; its bit is for the packers
+#define M1LL_ACCESSORS(SIG, BIT)                                           \
+    static inline void configWrite##SIG(uint8_t outputMode)                \
+    {                                                                      \
+        if (outputMode == OUTPUT)                                          \
+            pinConfigWrite(SIG, OUTPUT);                                   \
+        else                                                               \
+            pinConfigWrite(SIG, INPUT);                                    \
+    }                                                                      \
+    static inline void write##SIG(uint8_t value)                           \
+    {                                                                      \
+        if (value == HIGH)                                                 \
+            pinWrite(SIG, HIGH);                                           \
+        else                                                               \
+            pinWrite(SIG, LOW);                                            \
+    }                                                                      \
+    static inline uint8_t configRead##SIG() { return pinConfigRead(SIG); } \
+    static inline uint8_t read##SIG() { return pinRead(SIG); }
 
-#undef M1LL_SIGNAL
-
-    // ========== Control Signal Configuration Readers ==========
-    // Read current pin configuration (INPUT/OUTPUT state)
-    // Returns: INPUT (0) or OUTPUT (1)
-
-    static inline uint8_t configReadRAS() { return pinConfigRead(RAS); }
-    static inline uint8_t configReadCAS() { return pinConfigRead(CAS); }
-    static inline uint8_t configReadMUX() { return pinConfigRead(MUX); }
-    static inline uint8_t configReadRD() { return pinConfigRead(RD); }
-    static inline uint8_t configReadWR() { return pinConfigRead(WR); }
-    static inline uint8_t configReadIN() { return pinConfigRead(IN); }
-    static inline uint8_t configReadOUT() { return pinConfigRead(OUT); }
-    static inline uint8_t configReadINT() { return pinConfigRead(INT); }
-    static inline uint8_t configReadTEST() { return pinConfigRead(TEST); }
-    static inline uint8_t configReadWAIT() { return pinConfigRead(WAIT); }
-    static inline uint8_t configReadSYS_RES() { return pinConfigRead(SYS_RES); }
-    static inline uint8_t configReadINT_ACK() { return pinConfigRead(INT_ACK); }
-
-    // ========== Control Signal Readers ==========
-    // Read current pin signal state (HIGH/LOW)
-    // Returns: HIGH (1) or LOW (0)
-
-    static inline uint8_t readRAS() { return pinRead(RAS); }
-    static inline uint8_t readCAS() { return pinRead(CAS); }
-    static inline uint8_t readMUX() { return pinRead(MUX); }
-    static inline uint8_t readRD() { return pinRead(RD); }
-    static inline uint8_t readWR() { return pinRead(WR); }
-    static inline uint8_t readIN() { return pinRead(IN); }
-    static inline uint8_t readOUT() { return pinRead(OUT); }
-    static inline uint8_t readINT() { return pinRead(INT); }
-    static inline uint8_t readTEST() { return pinRead(TEST); }
-    static inline uint8_t readWAIT() { return pinRead(WAIT); }
-    static inline uint8_t readSYS_RES() { return pinRead(SYS_RES); }
-    static inline uint8_t readINT_ACK() { return pinRead(INT_ACK); }
+    M1LL_SIGNALS(M1LL_ACCESSORS)
 
     // ========== Bus Control Functions ==========
     // Control 16-bit address bus and 8-bit data bus
@@ -185,6 +163,10 @@ public:
     }
 
     // ========== State Data Functions ==========
+    //
+    // One signal's line in a packer: its level or its configuration, at its bit
+#define M1LL_PACK_LEVEL(SIG, BIT) state |= ((uint64_t)read##SIG()) << BIT;
+#define M1LL_PACK_CONFIG(SIG, BIT) state |= ((uint64_t)configRead##SIG()) << BIT;
 
     /**
      * Returns the current state as packed data
@@ -209,25 +191,11 @@ public:
         // Pack data (8 bits) in bits 47-40
         state |= ((uint64_t)data) << 40;
 
-        // Pack memory control signals (8 bits) in bits 39-32
-        state |= ((uint64_t)readRD()) << 39;
-        state |= ((uint64_t)readWR()) << 38;
-        state |= ((uint64_t)readIN()) << 37;
-        state |= ((uint64_t)readOUT()) << 36;
-        state |= ((uint64_t)readRAS()) << 35;
-        state |= ((uint64_t)readCAS()) << 34;
-        state |= ((uint64_t)readMUX()) << 33;
-        // Bit 32 reserved for future memory control signal
+        // Pack the level of every control signal at its bit of the signal list:
+        // memory control signals in bits 39-33, system signals in bits 31-27
+        M1LL_SIGNALS(M1LL_PACK_LEVEL)
 
-        // Pack system signals (8 bits) in bits 31-24
-        state |= ((uint64_t)readSYS_RES()) << 31;
-        state |= ((uint64_t)readINT_ACK()) << 30;
-        state |= ((uint64_t)readINT()) << 29;
-        state |= ((uint64_t)readTEST()) << 28;
-        state |= ((uint64_t)readWAIT()) << 27;
-        // Bits 26-24 reserved for future system signals
-
-        // Bits 23-0 reserved for future expansion
+        // Bit 32, bits 26-24 and bits 23-0 are reserved
 
         return state;
     }
@@ -257,28 +225,19 @@ public:
         // Pack data config (8 bits) in bits 47-40
         state |= ((uint64_t)dataConfig) << 40;
 
-        // Pack memory control signal configs (8 bits) in bits 39-32
-        state |= ((uint64_t)configReadRD()) << 39;
-        state |= ((uint64_t)configReadWR()) << 38;
-        state |= ((uint64_t)configReadIN()) << 37;
-        state |= ((uint64_t)configReadOUT()) << 36;
-        state |= ((uint64_t)configReadRAS()) << 35;
-        state |= ((uint64_t)configReadCAS()) << 34;
-        state |= ((uint64_t)configReadMUX()) << 33;
-        // Bit 32 reserved for future memory control signal
+        // Pack the configuration of every control signal at its bit of the signal
+        // list: memory control signals in bits 39-33, system signals in bits 31-27
+        M1LL_SIGNALS(M1LL_PACK_CONFIG)
 
-        // Pack system signal configs (8 bits) in bits 31-24
-        state |= ((uint64_t)configReadSYS_RES()) << 31;
-        state |= ((uint64_t)configReadINT_ACK()) << 30;
-        state |= ((uint64_t)configReadINT()) << 29;
-        state |= ((uint64_t)configReadTEST()) << 28;
-        state |= ((uint64_t)configReadWAIT()) << 27;
-        // Bits 26-24 reserved for future system signals
-
-        // Bits 23-0 reserved for future expansion
+        // Bit 32, bits 26-24 and bits 23-0 are reserved
 
         return state;
     }
 };
+
+#undef M1LL_SIGNALS
+#undef M1LL_ACCESSORS
+#undef M1LL_PACK_LEVEL
+#undef M1LL_PACK_CONFIG
 
 #endif /* MODEL1_LOW_LEVEL_H */
