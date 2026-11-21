@@ -240,25 +240,7 @@ void MenuScreen::_drawContent()
             uint16_t usedWidth = (menuTextX - left) + configWidth + configGap;
             uint16_t availableWidth = (usedWidth < width) ? (width - usedWidth) : 0; // gap between text and config
 
-            // Truncate menu text if it would collide with config value
-            String menuText = String(_menuItems[itemIndex]);
-            uint16_t menuTextWidth = menuText.length() * textSizeWidth;
-
-            // Applied whether or not a config value is present: a plain long
-            // item used to run past the row and wrap onto the one below it.
-            // _truncateText() is ContentScreen's; this class used to carry its
-            // own copy, which had even invented a two-dot ellipsis.
-            if (menuTextWidth > availableWidth)
-            {
-                char *truncated = _truncateText(menuText.c_str(), availableWidth, textSizeWidth);
-                menuText = (truncated != nullptr) ? String(truncated) : String();
-                if (truncated != nullptr)
-                {
-                    free(truncated);
-                }
-            }
-
-            // Draw selection indicator and menu item text
+            // Draw selection indicator
             gfx.setCursor(menuTextStartX, y + textSizeHalfHeight);
             if (isSmall)
             {
@@ -268,7 +250,11 @@ void MenuScreen::_drawContent()
             {
                 gfx.print(isSelected ? "> " : "  ");
             }
-            gfx.print(menuText);
+
+            // Draw the menu item text behind it, truncated if it would
+            // collide with the config value or run past the row. That is so
+            // whether or not a config value is present.
+            _drawTruncatedText(_menuItems[itemIndex], menuTextX, y + textSizeHalfHeight, availableWidth, textSizeWidth, false);
 
             // Draw configuration value if available (right-aligned)
             if (configValue != nullptr)

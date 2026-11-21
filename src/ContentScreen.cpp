@@ -1241,6 +1241,21 @@ void ContentScreen::_drawOverlayBand(uint16_t top, uint16_t height, uint16_t bac
 void ContentScreen::_drawCenteredText(const char *text, uint16_t x0, uint16_t y,
                                       uint16_t availableWidth, uint8_t charWidth)
 {
+    _drawTruncatedText(text, x0, y, availableWidth, charWidth, true);
+}
+
+// Draw text truncated to a region
+//
+// The characters are written from the text itself, so nothing is allocated
+// and no text is lost for want of memory. A text that does not fit ends in
+// "..."; where only the dots fit, they stand alone.
+//
+// From the left edge of the region, nothing is drawn where not even the dots
+// fit. Centered, the text is also clipped to the region: where the dots do
+// not fit, the characters that do are drawn, and nothing is drawn past it.
+void ContentScreen::_drawTruncatedText(const char *text, uint16_t x0, uint16_t y, uint16_t availableWidth,
+                                       uint8_t charWidth, bool centered)
+{
     if (text == nullptr || charWidth == 0)
     {
         return;
@@ -1252,31 +1267,30 @@ void ContentScreen::_drawCenteredText(const char *text, uint16_t x0, uint16_t y,
         return;
     }
 
-    char *truncated = _truncateText(text, availableWidth, charWidth);
-    const char *toDraw = (truncated != nullptr) ? truncated : text;
+    uint16_t textLength = strlen(text);
+    TextFit fit = textFit(textLength, availableWidth, charWidth);
+    uint16_t xPos = x0;
 
-    // _truncateText returns null when it cannot allocate, and also when nothing
-    // meaningful fits. Callers used to fall back to printing the original
-    // string in full, which overran the region and painted over its neighbours.
-    uint16_t length = strlen(toDraw);
-    if (length > maxChars)
+    if (centered)
     {
-        length = maxChars;
-    }
+        if (fit.dots == 0)
+        {
+            fit.length = (textLength < maxChars) ? textLength : maxChars;
+        }
 
-    uint16_t textWidth = length * charWidth;
-    uint16_t xPos = x0 + ((availableWidth > textWidth) ? (availableWidth - textWidth) / 2 : 0);
+        uint16_t textWidth = (fit.length + fit.dots) * charWidth;
+        xPos += (availableWidth > textWidth) ? (availableWidth - textWidth) / 2 : 0;
+    }
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
     gfx.setCursor(xPos, y);
-    for (uint16_t i = 0; i < length; i++)
+    for (uint16_t i = 0; i < fit.length; i++)
     {
-        gfx.write(toDraw[i]);
+        gfx.write(text[i]);
     }
-
-    if (truncated != nullptr)
+    for (uint8_t i = 0; i < fit.dots; i++)
     {
-        free(truncated);
+        gfx.write('.');
     }
 }
 
@@ -1588,66 +1602,28 @@ char *ContentScreen::_truncateText(const char *text, uint16_t availableWidth, ui
     if (text == nullptr || text[0] == '\0')
         return nullptr;
 
-    uint16_t textLen = strlen(text);
-    uint16_t textWidth = textLen * charWidth;
-
-    // If text fits within available width, return a copy
-    if (textWidth <= availableWidth)
-    {
-        char *copy = (char *)malloc(textLen + 1);
-        if (copy == nullptr)
-        {
-            if (getLogger())
-            {
-                const char *currentTitle = getTitle();
-                getLogger()->errF(F("ContentScreen[%s]: Failed to allocate memory for text copy"),
-                                  currentTitle ? currentTitle : "Unknown");
-            }
-            return nullptr;
-        }
-        strcpy(copy, text);
-        return copy;
-    }
-
-    // Calculate maximum characters that fit including "..." (3 characters)
-    uint16_t maxChars = availableWidth / charWidth;
-    if (maxChars < 4) // Need at least 4 chars for "a..."
-    {
-        // If we can't even fit "a...", return just "..."
-        if (maxChars >= 3)
-        {
-            char *truncated = (char *)malloc(4);
-            if (truncated == nullptr)
-            {
-                if (getLogger())
-                {
-                    const char *currentTitle = getTitle();
-                    getLogger()->errF(F("ContentScreen[%s]: Failed to allocate memory for truncated text ..."),
-                                      currentTitle ? currentTitle : "Unknown");
-                }
-                return nullptr;
-            }
-            strcpy(truncated, "...");
-            return truncated;
-        }
+    // What _drawTruncatedText() draws from the left edge of a region, as a copy
+    TextFit fit = textFit(strlen(text), availableWidth, charWidth);
+    uint16_t length = fit.length + fit.dots;
+    if (length == 0)
         return nullptr; // Can't fit anything meaningful
-    }
 
-    // Create truncated text with "..." at end
-    uint16_t textChars = maxChars - 3; // Reserve 3 chars for "..."
-    char *truncated = (char *)malloc(maxChars + 1);
+    char *truncated = (char *)malloc(length + 1);
     if (truncated == nullptr)
     {
         if (getLogger())
         {
             const char *currentTitle = getTitle();
-            getLogger()->errF(F("ContentScreen[%s]: Failed to allocate memory for truncated text"),
+            getLogger()->errF(fit.dots == 0 ? F("ContentScreen[%s]: Failed to allocate memory for text copy")
+                                            : (fit.length == 0 ? F("ContentScreen[%s]: Failed to allocate memory for truncated text ...")
+                                                               : F("ContentScreen[%s]: Failed to allocate memory for truncated text")),
                               currentTitle ? currentTitle : "Unknown");
         }
         return nullptr;
     }
 
-    strncpy(truncated, text, textChars);
-    strcpy(truncated + textChars, "...");
+    memcpy(truncated, text, fit.length);
+    memset(truncated + fit.length, '.', fit.dots);
+    truncated[length] = '\0';
     return truncated;
 }

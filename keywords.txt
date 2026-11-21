@@ -631,6 +631,8 @@ areaTextPosition	KEYWORD2
 isListedEntryName	KEYWORD2
 fitPathTail	KEYWORD2
 copyStringAt	KEYWORD2
+TextFit	KEYWORD1
+textFit	KEYWORD2
 copyOverlapsAhead	KEYWORD2
 textPartLength	KEYWORD2
 clampIndex	KEYWORD2
@@ -661,6 +663,7 @@ _releaseBackScreen	KEYWORD2
 _restoreOverlayContent	KEYWORD2
 _restoreOverlayBand	KEYWORD2
 _getHeaderText	KEYWORD2
+_drawTruncatedText	KEYWORD2
 normalizeRootPath	KEYWORD2
 IndexEnabledFn	KEYWORD1
 ListPage	KEYWORD1

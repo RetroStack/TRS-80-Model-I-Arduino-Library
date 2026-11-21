@@ -249,6 +249,7 @@ Access content area boundaries for positioning:
 - `uint16_t _getOverlayHeight()`: Returns the height of that band in pixels
 - `uint8_t _getOverlayTextSize()`: Returns the text size the band can carry (1 on small displays, otherwise 2)
 - `void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor, uint16_t textColor, uint8_t textSize)`: Fills a band across the full width of the display and selects the color and size of the text drawn into it; colors are RGB565 and converted for the display
+- `void _drawTruncatedText(const char* text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth, bool centered)`: Draws text into a region `availableWidth` pixels wide that starts at `x0`, in the color and size that are set, for characters `charWidth` pixels wide. A text that does not fit ends in "...". It starts at the left edge of the region or, with `centered` set, is centered in it. The characters are written straight from `text`: nothing is allocated
 
 **Secondary Content Design Pattern:**
 

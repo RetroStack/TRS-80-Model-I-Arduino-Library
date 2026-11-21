@@ -599,7 +599,8 @@ void ConsoleScreen::_drawPagingMessage()
     _drawOverlayBand(top, height, UI_COLOR_PAGING_BG, UI_COLOR_PAGING_FG, textSize);
 
     // Prepare message text based on current paging mode
-    String message = "";
+    char countdown[38]; // "Next in ", the seconds in up to 10 digits, "s - [<] hold [>] go" and the terminating zero
+    const char *message;
     switch (_pagingMode)
     {
     case PAGING_WAIT_BUTTON:
@@ -617,7 +618,10 @@ void ConsoleScreen::_drawPagingMessage()
             // Drawn again after its time is up, the count stays at the end
             const unsigned long elapsed = millis() - _pagingWaitStartTime;
             unsigned long remaining = ((elapsed < _pagingTimeoutMs) ? (_pagingTimeoutMs - elapsed) : 0) / 1000 + 1;
-            message = "Next in " + String(remaining) + "s - [<] hold [>] go";
+            strcpy(countdown, "Next in ");
+            ultoa(remaining, countdown + 8, 10);
+            strcat(countdown, "s - [<] hold [>] go");
+            message = countdown;
         }
         break;
 
@@ -626,7 +630,7 @@ void ConsoleScreen::_drawPagingMessage()
     }
 
     // Centered in the band, 4 pixels clear of either edge, and cut to what fits
-    _drawCenteredText(message.c_str(), 4, overlayTextY(top, height, uiCharHeight(textSize)),
+    _drawCenteredText(message, 4, overlayTextY(top, height, uiCharHeight(textSize)),
                       saturatingSubtract(M1Shield.getScreenWidth(), 8), uiCharWidth(textSize));
 }
 

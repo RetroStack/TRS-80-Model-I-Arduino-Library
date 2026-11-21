@@ -2761,6 +2761,81 @@ static void testCopyStringAt()
     CHECK(copyStringAt(flash, 2, true, false, copy) && copy == nullptr, "and gives a null copy where they are not");
 }
 
+// What a row shows of a text that has to fit a width: the title in a header,
+// a label in a footer or in a button, an item in a menu row. A text that is
+// too long ends in "..." rather than being cut in the middle of a word
+// without a sign.
+static void testTextFit()
+{
+    printf("textFit\n");
+
+    TextFit fit = textFit(5, 60, 6);
+    CHECK(fit.length == 5 && fit.dots == 0, "a text that fits is shown whole");
+    fit = textFit(10, 60, 6);
+    CHECK(fit.length == 10 && fit.dots == 0, "also when it fills the width to the pixel");
+    fit = textFit(0, 60, 6);
+    CHECK(fit.length == 0 && fit.dots == 0, "an empty text shows nothing and is not cut");
+    fit = textFit(0, 0, 6);
+    CHECK(fit.length == 0 && fit.dots == 0, "not even in no width at all");
+
+    // Ten characters of room: seven of the text, then the dots
+    fit = textFit(11, 60, 6);
+    CHECK(fit.length == 7 && fit.dots == 3, "a text one character too long loses four characters to three dots");
+    fit = textFit(200, 60, 6);
+    CHECK(fit.length == 7 && fit.dots == 3, "however long it is");
+    fit = textFit(11, 65, 6);
+    CHECK(fit.length == 7 && fit.dots == 3, "pixels that do not make up a character hold none");
+    fit = textFit(10, 59, 6);
+    CHECK(fit.length == 6 && fit.dots == 3, "a text is cut as soon as it is a pixel too wide");
+
+    // The dots need three characters of room
+    fit = textFit(20, 24, 6);
+    CHECK(fit.length == 1 && fit.dots == 3, "with room for four characters, one is left of the text");
+    fit = textFit(20, 18, 6);
+    CHECK(fit.length == 0 && fit.dots == 3, "with room for three, the dots stand alone");
+    fit = textFit(20, 17, 6);
+    CHECK(fit.length == 0 && fit.dots == 0, "with room for two, nothing is shown");
+    fit = textFit(20, 6, 6);
+    CHECK(fit.length == 0 && fit.dots == 0, "nor with room for one");
+    fit = textFit(20, 0, 6);
+    CHECK(fit.length == 0 && fit.dots == 0, "nor with none");
+    fit = textFit(2, 17, 6);
+    CHECK(fit.length == 2 && fit.dots == 0, "a text of two characters still fits where the dots would not");
+
+    // The other text sizes
+    fit = textFit(30, 320, 12);
+    CHECK(fit.length == 23 && fit.dots == 3, "characters 12 pixels wide: 26 fit 320 pixels, 23 of them from the text");
+    fit = textFit(26, 320, 12);
+    CHECK(fit.length == 26 && fit.dots == 0, "and a text of 26 fits");
+    fit = textFit(30, 316, 18);
+    CHECK(fit.length == 14 && fit.dots == 3, "characters 18 pixels wide: 17 fit 316 pixels");
+
+    // Without a character width there is nothing to measure with
+    fit = textFit(20, 10, 0);
+    CHECK(fit.length == 20 && fit.dots == 0, "a character width of 0 cuts nothing");
+
+    // What is shown always fits, and nothing is cut that would have fitted
+    bool shownFits = true, cutOnlyWhenNeeded = true, dotsWhereverCut = true;
+    for (uint8_t charWidth = 6; charWidth <= 18; charWidth = (uint8_t)(charWidth + 6))
+    {
+        for (uint16_t width = 0; width <= 500; width++)
+        {
+            for (uint16_t length = 0; length <= 90; length++)
+            {
+                fit = textFit(length, width, charWidth);
+                const uint16_t shown = (uint16_t)(fit.length + fit.dots);
+                const bool whole = fit.length == length && fit.dots == 0;
+                if ((uint16_t)(shown * charWidth) > width) shownFits = false;
+                if (((uint16_t)(length * charWidth) <= width) != whole && length > 0) cutOnlyWhenNeeded = false;
+                if (!whole && fit.dots == 0 && shown != 0) dotsWhereverCut = false;
+            }
+        }
+    }
+    CHECK(shownFits, "what is shown never takes more than the width");
+    CHECK(cutOnlyWhenNeeded, "a text is cut exactly when it does not fit");
+    CHECK(dotsWhereverCut, "and a text that is cut either ends in the dots or is not shown");
+}
+
 int main()
 {
     testChunkLength();
@@ -2788,6 +2863,7 @@ int main()
     testIsListedEntryName();
     testFitPathTail();
     testCopyStringAt();
+    testTextFit();
 
     return checkSummary();
 }

@@ -1298,3 +1298,25 @@ bool copyStringAt(const void *strings, uint8_t index, bool inFlash, bool keepEmp
 
   return true;
 }
+
+// What is shown of a text that has to fit a width. A text that fits is shown
+// whole. One that does not is cut and ends in "...", which takes three of the
+// characters the width has room for. Where it has room for exactly three, the
+// dots stand alone; where it has room for fewer, nothing is shown. The width
+// of the text is its length times the character width, in 16 bits.
+TextFit textFit(uint16_t textLength, uint16_t availableWidth, uint8_t charWidth)
+{
+  if ((uint16_t)(textLength * charWidth) <= availableWidth)
+  {
+    return {textLength, 0};
+  }
+
+  // Not reached with a character width of 0: every text fits then
+  uint16_t maxChars = availableWidth / charWidth;
+  if (maxChars < 3)
+  {
+    return {0, 0};
+  }
+
+  return {(uint16_t)(maxChars - 3), 3};
+}

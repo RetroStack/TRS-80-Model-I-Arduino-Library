@@ -255,27 +255,9 @@ void ButtonScreen::_drawFooter()
         {
             gfx.setTextColor(M1Shield.convertColor(buttonColors.foreground));
 
-            // Truncate text to fit in item width
-            String itemText = String(buttonItemText);
-            uint8_t charWidth = uiCharWidth(textSize);
-            uint8_t maxChars = (itemWidth - 4) / charWidth; // 4 pixels margin
-
-            if (itemText.length() > maxChars && maxChars > 3)
-            {
-                itemText = itemText.substring(0, maxChars - 3) + "...";
-            }
-            else if (itemText.length() > maxChars)
-            {
-                itemText = itemText.substring(0, maxChars);
-            }
-
-            // Center text horizontally in item
-            uint16_t textWidth = itemText.length() * charWidth;
-            uint16_t textX = itemX + (itemWidth - textWidth) / 2;
-            uint16_t textY = footerY + 1; // Minimal margin from top
-
-            gfx.setCursor(textX, textY);
-            gfx.print(itemText);
+            // Centered in the item, 2 pixels clear of either edge and
+            // truncated to that width, with a minimal margin from the top
+            _drawCenteredText(buttonItemText, itemX + 2, footerY + 1, itemWidth - 4, uiCharWidth(textSize));
         }
 
         // Draw config value (second row)
@@ -292,27 +274,9 @@ void ButtonScreen::_drawFooter()
             gfx.setTextSize(1);
             gfx.setTextColor(M1Shield.convertColor(isSelected ? buttonColors.foreground : UI_COLOR_BUTTON_CONFIG_FG));
 
-            // Truncate config text to fit (use size-1 character width)
-            String configText = String(configValue);
-            uint8_t configCharWidth = UI_CHAR_WIDTH; // Always size-1 text
-            uint8_t maxChars = (itemWidth - 4) / configCharWidth;
-
-            if (configText.length() > maxChars && maxChars > 3)
-            {
-                configText = configText.substring(0, maxChars - 3) + "...";
-            }
-            else if (configText.length() > maxChars)
-            {
-                configText = configText.substring(0, maxChars);
-            }
-
-            // Center config text horizontally in item (use size-1 text width)
-            uint16_t configTextWidth = configText.length() * configCharWidth;
-            uint16_t textX = itemX + (itemWidth - configTextWidth) / 2;
-            uint16_t textY = footerY + textHeight + 1; // Minimal gap between rows
-
-            gfx.setCursor(textX, textY);
-            gfx.print(configText);
+            // Centered and truncated as the label is, at the width of
+            // size-1 text and with a minimal gap between the rows
+            _drawCenteredText(configValue, itemX + 2, footerY + textHeight + 1, itemWidth - 4, UI_CHAR_WIDTH);
 
             // Reset text size back to original for next iteration
             gfx.setTextSize(textSize);

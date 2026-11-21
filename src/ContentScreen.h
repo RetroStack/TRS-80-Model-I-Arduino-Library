@@ -74,6 +74,8 @@ protected:
     char *_truncateText(const char *text, uint16_t availableWidth, uint8_t charWidth); // Truncated copy with "..." if needed
     void _drawCenteredText(const char *text, uint16_t x0, uint16_t y,
                            uint16_t availableWidth, uint8_t charWidth); // Centered, truncated and clipped to the region
+    void _drawTruncatedText(const char *text, uint16_t x0, uint16_t y, uint16_t availableWidth,
+                            uint8_t charWidth, bool centered); // Drawn from the text itself, without a copy: truncated with "..." from the left edge of the region or, centered, in its middle and clipped to it
 
     Screen *_handleBackAction(ActionTaken action); // Back screen when the menu button was pressed, else nullptr
     void _releaseBackScreen(BackScreenFactory &factory, void *&context,
