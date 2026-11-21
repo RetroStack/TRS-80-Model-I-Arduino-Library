@@ -1,39 +1,17 @@
-#include "ComprehensiveButton.h"
+#include "ComprehensiveButtonScreen.h"
+#include "GlobalSettings.h"
 #include "SettingsScreen.h"
-#include "AdvancedHorizontalMenu.h"
+#include "SettingsButtonScreen.h"
 #include "InfoScreen.h"
-#include <ConsoleScreen.h>
+#include "AboutScreen.h"
 #include <M1Shield.h>
 #include <new>
-
-// Global settings that button items can modify
-GlobalSettings settings;
-
-// The screen behind "About": a console that prints a few lines once it is open
-class AboutScreen : public ConsoleScreen
-{
-public:
-    AboutScreen() : ConsoleScreen()
-    {
-        setTitleF(F("About"));
-    }
-
-protected:
-    void _executeOnce() override
-    {
-        cls();
-        println(F("TRS-80 Model I Library"));
-        println(F("ButtonScreen Demo v1.0"));
-        println();
-        println(F("MENU: Return"));
-    }
-};
 
 // Where the menu button leads from the About screen and from the detail
 // screen of a setting: a fresh main screen
 static Screen *backToMainScreen(void *)
 {
-    return new (std::nothrow) ComprehensiveButton();
+    return new (std::nothrow) ComprehensiveButtonScreen();
 }
 
 // The detail screen of one setting, by its number in SettingsScreen. The menu
@@ -48,7 +26,7 @@ static Screen *openSetting(int type)
     return settingsScreen;
 }
 
-ComprehensiveButton::ComprehensiveButton() : ButtonScreen()
+ComprehensiveButtonScreen::ComprehensiveButtonScreen() : ButtonScreen()
 {
     setTitleF(F("Comprehensive Demo"));
 
@@ -57,12 +35,11 @@ ComprehensiveButton::ComprehensiveButton() : ButtonScreen()
     setButtonItems(buttonItems, 6);
 }
 
-void ComprehensiveButton::_drawContent()
+void ComprehensiveButtonScreen::_drawContent()
 {
     auto &gfx = M1Shield.getGFX();
 
     uint16_t contentY = _getContentTop();
-    uint16_t contentHeight = _getContentHeight();
 
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(1);
@@ -76,33 +53,33 @@ void ComprehensiveButton::_drawContent()
 
     gfx.setCursor(15, y);
     gfx.print(F("Audio: "));
-    gfx.print(settings.audioEnabled ? F("ON") : F("OFF"));
+    gfx.print(buttonDemoSettings.audioEnabled ? F("ON") : F("OFF"));
     y += 10;
 
     gfx.setCursor(15, y);
     gfx.print(F("WiFi: "));
-    gfx.print(settings.wifiEnabled ? F("CONNECTED") : F("DISCONNECTED"));
+    gfx.print(buttonDemoSettings.wifiEnabled ? F("CONNECTED") : F("DISCONNECTED"));
     y += 10;
 
     gfx.setCursor(15, y);
     gfx.print(F("Debug: "));
-    gfx.print(settings.debugMode ? F("ENABLED") : F("DISABLED"));
+    gfx.print(buttonDemoSettings.debugMode ? F("ENABLED") : F("DISABLED"));
     y += 10;
 
     gfx.setCursor(15, y);
     gfx.print(F("Volume: "));
-    gfx.print(settings.volume);
+    gfx.print(buttonDemoSettings.volume);
     gfx.print(F("%"));
 }
 
-Screen *ComprehensiveButton::_getSelectedButtonItemScreen(int index)
+Screen *ComprehensiveButtonScreen::_getSelectedButtonItemScreen(int index)
 {
     switch (index)
     {
     case 0: // Settings
-        return new AdvancedHorizontalMenu();
+        return new (std::nothrow) SettingsButtonScreen();
     case 1: // Info
-        return new InfoScreen();
+        return new (std::nothrow) InfoScreen();
     case 2: // About
     {
         // Create a simple about screen that shows some info
@@ -125,7 +102,7 @@ Screen *ComprehensiveButton::_getSelectedButtonItemScreen(int index)
     }
 }
 
-const char *ComprehensiveButton::_getButtonItemConfigValue(uint8_t index)
+const char *ComprehensiveButtonScreen::_getButtonItemConfigValue(uint8_t index)
 {
     static char buffer[16]; // Static buffer for dynamic values
 
@@ -141,9 +118,9 @@ const char *ComprehensiveButton::_getButtonItemConfigValue(uint8_t index)
         return "N/A"; // Disabled item
     case 4:
         // Dynamic config based on audio settings
-        if (settings.audioEnabled)
+        if (buttonDemoSettings.audioEnabled)
         {
-            snprintf_P(buffer, sizeof(buffer), PSTR("%d%%"), settings.volume);
+            formatPercent(buffer, sizeof(buffer), buttonDemoSettings.volume);
             return buffer;
         }
         else
@@ -152,21 +129,21 @@ const char *ComprehensiveButton::_getButtonItemConfigValue(uint8_t index)
         }
     case 5:
         // Show debug status
-        return settings.debugMode ? "ON" : "OFF";
+        return buttonDemoSettings.debugMode ? "ON" : "OFF";
     default:
         return nullptr;
     }
 }
 
 // Demonstrate dynamic enable/disable functionality
-bool ComprehensiveButton::_isButtonItemEnabled(uint8_t index) const
+bool ComprehensiveButtonScreen::_isButtonItemEnabled(uint8_t index) const
 {
     switch (index)
     {
     case 3: // Test item - always disabled for demo
         return false;
     case 4: // Audio item - only enabled if audio is on
-        return settings.audioEnabled;
+        return buttonDemoSettings.audioEnabled;
     default:
         return true;
     }

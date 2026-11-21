@@ -1,5 +1,7 @@
 #include "InfoScreen.h"
-#include "ComprehensiveButton.h"
+#include "ComprehensiveButtonScreen.h"
+#include "GlobalSettings.h"
+#include <new>
 
 InfoScreen::InfoScreen() : ConsoleScreen()
 {
@@ -14,20 +16,20 @@ void InfoScreen::_executeOnce()
     println();
     println(F("Current Settings:"));
     print(F("Audio: "));
-    println(settings.audioEnabled ? F("ON") : F("OFF"));
+    println(buttonDemoSettings.audioEnabled ? F("ON") : F("OFF"));
     print(F("Brightness: "));
-    print(settings.brightness);
+    print(buttonDemoSettings.brightness);
     println(F("%"));
     print(F("Volume: "));
-    print(settings.volume);
+    print(buttonDemoSettings.volume);
     println(F("%"));
     print(F("WiFi: "));
-    println(settings.wifiEnabled ? F("ON") : F("OFF"));
+    println(buttonDemoSettings.wifiEnabled ? F("ON") : F("OFF"));
     print(F("Contrast: "));
-    print(settings.contrast);
+    print(buttonDemoSettings.contrast);
     println(F("%"));
     print(F("Debug: "));
-    println(settings.debugMode ? F("ON") : F("OFF"));
+    println(buttonDemoSettings.debugMode ? F("ON") : F("OFF"));
     println();
     println(F("MENU: Return"));
 }
@@ -36,7 +38,7 @@ Screen *InfoScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
 {
     if (action & BUTTON_MENU)
     {
-        return new ComprehensiveButton(); // Let ButtonScreen handle navigation back to previous screen
+        return new (std::nothrow) ComprehensiveButtonScreen(); // Back to the main screen
     }
     return ConsoleScreen::actionTaken(action, offsetX, offsetY);
 }

@@ -1,8 +1,9 @@
-#include "SimpleButton.h"
+#include "SimpleButtonScreen.h"
 #include "SelectionDisplay.h"
 #include <M1Shield.h>
+#include <new>
 
-SimpleButton::SimpleButton() : ButtonScreen()
+SimpleButtonScreen::SimpleButtonScreen() : ButtonScreen()
 {
     setTitleF(F("Button Screen Demo"));
 
@@ -12,7 +13,7 @@ SimpleButton::SimpleButton() : ButtonScreen()
     setButtonItems(buttonItems, 6);
 }
 
-void SimpleButton::_drawContent()
+void SimpleButtonScreen::_drawContent()
 {
     // Draw instructions in the content area
     auto &gfx = M1Shield.getGFX();
@@ -34,7 +35,7 @@ void SimpleButton::_drawContent()
     gfx.print(F("Press up/down to select"));
 }
 
-Screen *SimpleButton::_getSelectedButtonItemScreen(int index)
+Screen *SimpleButtonScreen::_getSelectedButtonItemScreen(int index)
 {
     if (index == -1)
     {
@@ -43,10 +44,10 @@ Screen *SimpleButton::_getSelectedButtonItemScreen(int index)
     }
 
     // Create appropriate screen for selection
-    return new SelectionDisplay(index);
+    return new (std::nothrow) SelectionDisplay(index);
 }
 
-const char *SimpleButton::_getButtonItemConfigValue(uint8_t index)
+const char *SimpleButtonScreen::_getButtonItemConfigValue(uint8_t index)
 {
     switch (index)
     {
@@ -67,7 +68,7 @@ const char *SimpleButton::_getButtonItemConfigValue(uint8_t index)
     }
 }
 
-bool SimpleButton::_isButtonItemEnabled(uint8_t index) const
+bool SimpleButtonScreen::_isButtonItemEnabled(uint8_t index) const
 {
     // For demo: disable the Reset option to show disabled state
     return index != 5;

@@ -5,11 +5,12 @@
 
 class InfoScreen : public ConsoleScreen
 {
+protected:
+    void _executeOnce() override;
+
 public:
     InfoScreen();
 
-protected:
-    void _executeOnce() override;
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 };
 

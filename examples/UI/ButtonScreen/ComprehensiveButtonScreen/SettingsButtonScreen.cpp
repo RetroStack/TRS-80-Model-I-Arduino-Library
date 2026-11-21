@@ -1,9 +1,10 @@
-#include "AdvancedHorizontalMenu.h"
-#include "SettingsScreen.h"
+#include "SettingsButtonScreen.h"
+#include "ComprehensiveButtonScreen.h"
+#include "GlobalSettings.h"
 #include <M1Shield.h>
-#include "ComprehensiveButton.h"
+#include <new>
 
-AdvancedHorizontalMenu::AdvancedHorizontalMenu() : ButtonScreen()
+SettingsButtonScreen::SettingsButtonScreen() : ButtonScreen()
 {
     setTitleF(F("Advanced Settings"));
     _lastUpdate = 0;
@@ -14,7 +15,7 @@ AdvancedHorizontalMenu::AdvancedHorizontalMenu() : ButtonScreen()
     setButtonItems(buttonItems, 6);
 }
 
-void AdvancedHorizontalMenu::_drawContent()
+void SettingsButtonScreen::_drawContent()
 {
     auto &gfx = M1Shield.getGFX();
 
@@ -58,56 +59,50 @@ void AdvancedHorizontalMenu::_drawContent()
     }
 }
 
-Screen *AdvancedHorizontalMenu::_getSelectedButtonItemScreen(int index)
+Screen *SettingsButtonScreen::_getSelectedButtonItemScreen(int index)
 {
     if (index == -1)
     {
         // Exit was requested
-        return new ComprehensiveButton();
+        return new (std::nothrow) ComprehensiveButtonScreen();
     }
 
     // Handle toggling/cycling values directly instead of navigating to other screens
     switch (index)
     {
     case 0: // Audio - toggle on/off
-        settings.audioEnabled = !settings.audioEnabled;
+        buttonDemoSettings.audioEnabled = !buttonDemoSettings.audioEnabled;
         refreshButtons(); // Update display to show new value
         break;
 
     case 1: // Brightness - cycle through values
-        settings.brightness += 25;
-        if (settings.brightness > 100)
-            settings.brightness = 25;
+        cyclePercent(buttonDemoSettings.brightness);
         refreshButtons();
         break;
 
     case 2: // Volume - adjust if audio is enabled
-        if (settings.audioEnabled)
+        if (buttonDemoSettings.audioEnabled)
         {
-            settings.volume += 25;
-            if (settings.volume > 100)
-                settings.volume = 25;
+            cyclePercent(buttonDemoSettings.volume);
             refreshButtons();
         }
         break;
 
     case 3: // Network - toggle WiFi
-        settings.wifiEnabled = !settings.wifiEnabled;
+        buttonDemoSettings.wifiEnabled = !buttonDemoSettings.wifiEnabled;
         refreshButtons();
         break;
 
     case 4: // View (Contrast) - cycle if brightness allows
-        if (settings.brightness > 10)
+        if (buttonDemoSettings.brightness > 10)
         {
-            settings.contrast += 25;
-            if (settings.contrast > 100)
-                settings.contrast = 25;
+            cyclePercent(buttonDemoSettings.contrast);
             refreshButtons();
         }
         break;
 
     case 5: // Debug - toggle debug mode
-        settings.debugMode = !settings.debugMode;
+        buttonDemoSettings.debugMode = !buttonDemoSettings.debugMode;
         refreshButtons();
         break;
     }
@@ -115,24 +110,24 @@ Screen *AdvancedHorizontalMenu::_getSelectedButtonItemScreen(int index)
     return nullptr; // Stay on current screen after toggling
 }
 
-const char *AdvancedHorizontalMenu::_getButtonItemConfigValue(uint8_t index)
+const char *SettingsButtonScreen::_getButtonItemConfigValue(uint8_t index)
 {
     static char buffer[16]; // Static buffer for return values
 
     switch (index)
     {
     case 0: // Audio
-        strcpy_P(buffer, settings.audioEnabled ? PSTR("ON") : PSTR("OFF"));
+        strcpy_P(buffer, buttonDemoSettings.audioEnabled ? PSTR("ON") : PSTR("OFF"));
         break;
 
     case 1: // Brightness
-        snprintf_P(buffer, sizeof(buffer), PSTR("%d%%"), settings.brightness);
+        formatPercent(buffer, sizeof(buffer), buttonDemoSettings.brightness);
         break;
 
     case 2: // Volume
-        if (settings.audioEnabled)
+        if (buttonDemoSettings.audioEnabled)
         {
-            snprintf_P(buffer, sizeof(buffer), PSTR("%d%%"), settings.volume);
+            formatPercent(buffer, sizeof(buffer), buttonDemoSettings.volume);
         }
         else
         {
@@ -141,15 +136,15 @@ const char *AdvancedHorizontalMenu::_getButtonItemConfigValue(uint8_t index)
         break;
 
     case 3: // Network
-        strcpy_P(buffer, settings.wifiEnabled ? PSTR("WIFI") : PSTR("OFF"));
+        strcpy_P(buffer, buttonDemoSettings.wifiEnabled ? PSTR("WIFI") : PSTR("OFF"));
         break;
 
     case 4: // View (Contrast)
-        snprintf_P(buffer, sizeof(buffer), PSTR("%d%%"), settings.contrast);
+        formatPercent(buffer, sizeof(buffer), buttonDemoSettings.contrast);
         break;
 
     case 5: // Debug - animated status
-        if (settings.debugMode)
+        if (buttonDemoSettings.debugMode)
         {
             const char *frames[] = {"ACT.", "ACT-", "ACT\\", "ACT|"};
             strcpy(buffer, frames[_animationFrame % 4]);
@@ -168,22 +163,22 @@ const char *AdvancedHorizontalMenu::_getButtonItemConfigValue(uint8_t index)
 }
 
 // Dynamic enable/disable based on current state
-bool AdvancedHorizontalMenu::_isButtonItemEnabled(uint8_t index) const
+bool SettingsButtonScreen::_isButtonItemEnabled(uint8_t index) const
 {
     switch (index)
     {
     case 2: // Volume - only enabled if audio is on
-        return settings.audioEnabled;
+        return buttonDemoSettings.audioEnabled;
 
     case 4: // View options - disabled if brightness too low
-        return settings.brightness > 10;
+        return buttonDemoSettings.brightness > 10;
 
     default:
         return true;
     }
 }
 
-Screen *AdvancedHorizontalMenu::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
+Screen *SettingsButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
     const uint8_t selectedBefore = _getSelectedButtonItemIndex();
 
@@ -199,7 +194,7 @@ Screen *AdvancedHorizontalMenu::actionTaken(ActionTaken action, int8_t offsetX, 
     return nextScreen;
 }
 
-void AdvancedHorizontalMenu::loop()
+void SettingsButtonScreen::loop()
 {
     ButtonScreen::loop();
 
@@ -213,9 +208,8 @@ void AdvancedHorizontalMenu::loop()
         const uint8_t tipBefore = _animationFrame / 60;
         _animationFrame = (_animationFrame + 1) % 180;
 
-        // Force a redraw to update animated config values
-        // _needsRedraw = true;  // This variable may not exist in ButtonScreen
-        refreshButtons(); // Use the public refresh method instead
+        // Redraw the buttons to update animated config values
+        refreshButtons();
 
         // The content shows the tip, so it is drawn again when the tip changes
         if (_animationFrame / 60 != tipBefore)

@@ -1,18 +1,18 @@
-#ifndef SIMPLE_BUTTON_H
-#define SIMPLE_BUTTON_H
+#ifndef SIMPLE_BUTTON_SCREEN_H
+#define SIMPLE_BUTTON_SCREEN_H
 
 #include <ButtonScreen.h>
 
-class SimpleButton : public ButtonScreen
+class SimpleButtonScreen : public ButtonScreen
 {
-public:
-    SimpleButton();
-
 protected:
     void _drawContent() override;
     Screen *_getSelectedButtonItemScreen(int index) override;
     const char *_getButtonItemConfigValue(uint8_t index) override;
     bool _isButtonItemEnabled(uint8_t index) const override;
+
+public:
+    SimpleButtonScreen();
 };
 
-#endif /* SIMPLE_BUTTON_H */
+#endif /* SIMPLE_BUTTON_SCREEN_H */

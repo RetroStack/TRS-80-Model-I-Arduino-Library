@@ -1,22 +1,16 @@
 /*
- * SimpleButtonScreen.ino - Simple button screen demonstration
+ * M1Shield Simple ButtonScreen Example
  *
- * Demonstrates the ButtonScreen class with horizontal navigation,
- * config values, and enabled/disabled button items.
+ * Horizontal button navigation with config values and a disabled item.
+ * See README.md for complete documentation.
  *
- * Hardware: Arduino Mega 2560 with M1Shield
- *
- * Usage:
- * - Use left/right arrows to navigate button items horizontally
- * - Press up arrow or joystick to select an item
- * - Press menu button to exit
- *
- * Author: Marcel Erz (RetroStack)
- * Released under the MIT License.
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
+#include <new>
 #include <M1Shield.h>
-#include "SimpleButton.h"
+#include "SimpleButtonScreen.h"
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -83,7 +77,7 @@ void setup()
     Serial.println(F("Use left/right to navigate, up to select, menu to exit"));
 
     // Set the button screen as the active screen
-    M1Shield.setScreen(new SimpleButton());
+    M1Shield.setScreen(new (std::nothrow) SimpleButtonScreen());
 }
 
 void loop()

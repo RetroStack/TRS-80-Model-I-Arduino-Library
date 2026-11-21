@@ -1,21 +1,16 @@
 /*
- * ComprehensiveButtonScreen.ino - Comprehensive button screen demonstration
+ * M1Shield Comprehensive ButtonScreen Example
  *
- * Demonstrates advanced features of the ButtonScreen class including:
- * - Dynamic button item updates
- * - FlashString button items
- * - Real-time configuration values
- * - Complex state management
- * - Multiple button screens
+ * Button screens with config values that change, items that switch off and screens behind them.
+ * See README.md for complete documentation.
  *
- * Hardware: Arduino Mega 2560 with M1Shield
- *
- * Author: Marcel Erz (RetroStack)
- * Released under the MIT License.
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
+#include <new>
 #include <M1Shield.h>
-#include "ComprehensiveButton.h"
+#include "ComprehensiveButtonScreen.h"
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -79,7 +74,7 @@ void setup()
     Serial.println(F("- Complex navigation"));
 
     // Start with main menu
-    M1Shield.setScreen(new ComprehensiveButton());
+    M1Shield.setScreen(new (std::nothrow) ComprehensiveButtonScreen());
 }
 
 void loop()

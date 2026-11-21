@@ -1,5 +1,6 @@
 #include "SelectionDisplay.h"
-#include "SimpleButton.h"
+#include "SimpleButtonScreen.h"
+#include <new>
 
 SelectionDisplay::SelectionDisplay(int option) : ConsoleScreen(), _selectedOption(option)
 {
@@ -45,7 +46,7 @@ Screen *SelectionDisplay::actionTaken(ActionTaken action, int8_t offsetX, int8_t
 {
     if (action & BUTTON_MENU)
     {
-        return new SimpleButton(); // Return to the main SimpleButton screen
+        return new (std::nothrow) SimpleButtonScreen(); // Return to the main screen
     }
     return ConsoleScreen::actionTaken(action, offsetX, offsetY);
 }

@@ -8,11 +8,12 @@ class SelectionDisplay : public ConsoleScreen
 private:
     int _selectedOption;
 
+protected:
+    void _executeOnce() override;
+
 public:
     SelectionDisplay(int option);
 
-protected:
-    void _executeOnce() override;
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 };
 
