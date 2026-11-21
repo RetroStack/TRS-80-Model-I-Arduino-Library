@@ -86,13 +86,17 @@ Sets the active viewport for all video operations.
 
 - `viewPort`: ViewPort structure defining the active screen region
 
+A viewport that reaches past the 64x16 screen is cut to it, and a width or height of 0 is raised to 1; each correction is a warning in the log. The cursor stays where it is when that is inside the new viewport. When it is not, it moves to the last column or row of the viewport, so nothing is ever printed outside of it.
+
 ### `void setAutoScroll(bool autoScroll)`
 
-Enables or disables automatic scrolling when the cursor reaches the bottom of the viewport.
+Selects what happens when the output runs past the last row of the viewport.
 
 **Parameters:**
 
-- `autoScroll`: true to enable auto-scrolling, false to wrap to top
+- `autoScroll`: true to scroll the viewport up by a row, false to carry on at the top row
+
+_With auto-scroll off nothing is cleared: the output overwrites what the top rows hold, one cell at a time. Call `cls()` first for an empty viewport._
 
 ### `void setLowerCaseMod(bool hasLowerCaseMod)`
 
@@ -285,7 +289,7 @@ The three `print()` variants of this class return `false`, after one error in th
 **Parameters:**
 
 - `character`: Character to print
-- `raw`: If true, prints as-is; if false, applies character conversion
+- `raw`: If true, the byte goes into video memory as it is, and that includes 0, `\t`, `\n` and `\r`; if false, the character is converted and those four act as control characters
 
 ### `bool print(uint8_t x, uint8_t y, const char* str)`
 
@@ -389,7 +393,8 @@ _By default, all Print methods use `convertLocalCharacterToModel1` automatically
 ## Behavior Details
 
 - If printing moves past the right edge, the cursor wraps to the next line.
-- If the cursor moves past the bottom edge, `autoScroll` determines whether scrolling or wrapping occurs (starting from the top again).
+- A newline on the last row scrolls the viewport up by a row with `autoScroll` on, and moves the cursor to the top row with it off.
+- Writing the last cell of the viewport leaves the viewport as it is, so a viewport can be filled to its last cell. With `autoScroll` on, the row is scrolled when the next character or newline is printed; until then `getX()` and `getY()` give the start of the last row, where that character will go. `setY()`, `setXY()`, a positioned `print()`, `cls()` and `setViewPort()` drop the scroll that is owed; `setX()` moves the column and keeps it. `scroll()` makes it before its own. With `autoScroll` off, the cursor goes to the top left cell at once.
 - All writes are relative to the viewport.
 - Lowercase conversion affects whether letters appear as uppercase.
 
@@ -437,7 +442,9 @@ bool captureToSD(const char *filename, bool useLocalCharacterSet = true);
 
 Writes the current viewport to a file, one row per line. With
 `useLocalCharacterSet` true the Model 1 character codes are translated to
-ASCII; pass `false` to write the raw bytes instead. A file that already exists
+ASCII; pass `false` to write the bytes of video memory as they were read. Both
+end every row with a line break; for an image of video memory and nothing else
+use `Model1.dumpMemoryToSD(0x3C00, 1024, filename)`. A file that already exists
 is kept: the capture is appended to it after an empty line. Returns `false` if
 the bus is not mutable, the card cannot be initialised, the file cannot be
 opened or a write fails. The bus is checked first, so a capture that is refused

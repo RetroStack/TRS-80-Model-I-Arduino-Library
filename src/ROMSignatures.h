@@ -1,0 +1,109 @@
+/*
+ * ROMSignatures.h - Checksums of the known system ROMs and the search through them
+ * Authors: Ven Reddy, Marcel Erz (RetroStack)
+ * Released under the MIT License.
+ */
+
+#ifndef ROM_SIGNATURES_H
+#define ROM_SIGNATURES_H
+
+#include <Arduino.h>
+
+// Used by ROM.cpp alone. It is a header of its own so that the native tests
+// can search the table the library ships with.
+
+struct ROMSignature
+{
+  const char *name;
+  uint16_t romA;
+  uint16_t romB;
+  uint16_t romC;
+  uint16_t romD;
+};
+
+// List of system ROM names
+const char DIAG_ROM[] PROGMEM = "ADB Diagnostic ROM";
+const char SYS80_ROM5[] PROGMEM = "System-80-ROM-5 Black Label";
+const char SYS80_ROM4[] PROGMEM = "System-80-ROM-4 Blue Label";
+const char SYS80_ROM3[] PROGMEM = "System-80-ROM-3 Blue Label";
+const char SYS80_ROM2[] PROGMEM = "System-80-ROM-2 Black Label";
+const char SYS80_ROM1[] PROGMEM = "System-80-ROM-1 Black Label";
+const char LNW80_ROM2[] PROGMEM = "LNW-80 Rom 2";
+const char LNW80_ROM1[] PROGMEM = "LNW-80 Rom 1";
+const char HT1080Z[] PROGMEM = "HT-1080z v2.2 HT-1080Z";
+const char L2V1_3_TEC_KANA[] PROGMEM = "LII v1.3 TEC Kana";
+const char L2V1_3_TEC[] PROGMEM = "LII v1.3 TEC";
+const char L2V1_3_HD_PATCH[] PROGMEM = "LII v1.3 HD Patch";
+const char L2V1_3_LC_PATCH[] PROGMEM = "LII v1.3 Lower-Case Patch";
+const char L2V1_3[] PROGMEM = "LII v1.3";
+const char L2V1_2_DELAY_PATCH[] PROGMEM = "LII v1.2 Delay Patch";
+const char L2V1_2[] PROGMEM = "LII v1.2";
+const char L2V1_1B[] PROGMEM = "LII v1.1b";
+const char L2V1_1A[] PROGMEM = "LII v1.1a";
+const char L2V1_0[] PROGMEM = "LII v1.0";
+const char L1V1_2[] PROGMEM = "LI v1.2";
+const char L1V1_1[] PROGMEM = "LI v1.1";
+const char L1V1_0[] PROGMEM = "LI v1.0";
+
+// Information sourced from https://www.trs-80.com/wordpress/roms/checksums-mod-1/
+// Entries in reverse order
+const ROMSignature ROM_SIGNATURES[] PROGMEM = {
+    {SYS80_ROM5, 0xA74E, 0xDA67, 0x40BA, 0x0000},
+    {SYS80_ROM4, 0xA74E, 0xDA67, 0x40BA, 0xB4AD},
+    {SYS80_ROM3, 0xA94F, 0xDA67, 0x40BA, 0xB4AD},
+    {SYS80_ROM2, 0xA94F, 0xDA67, 0x40BA, 0x0000},
+    {SYS80_ROM1, 0xA94F, 0xDA67, 0x40BA, 0x0000},
+    {LNW80_ROM2, 0xAB79, 0xDA56, 0x40BA, 0x0000},
+    {LNW80_ROM1, 0xAB79, 0xDA45, 0x40BA, 0x0000},
+    {HT1080Z, 0xC437, 0xDA30, 0x40BA, 0x0000},
+    {L2V1_3_TEC_KANA, 0xA1CA, 0xDA45, 0x3DC0, 0x75AA},
+    {L2V1_3_TEC, 0xA1CA, 0xDA45, 0x3DC0, 0x0000},
+    {L2V1_3_HD_PATCH, 0xB77B, 0xDA45, 0x3DF9, 0x0000},
+    {L2V1_3_LC_PATCH, 0xB058, 0xDA45, 0x4006, 0x0000},
+    {L2V1_3, 0xB078, 0xDA45, 0x4006, 0x0000},
+    {L2V1_2_DELAY_PATCH, 0xAD8C, 0xDA45, 0x40BA, 0x0000},
+    {L2V1_2, 0xAE60, 0xDA45, 0x40BA, 0x0000},
+    {L2V1_1B, 0xAE60, 0xDA45, 0x3E3E, 0x0000},
+    {L2V1_1A, 0xAE60, 0xDA45, 0x40E0, 0x0000},
+    {L2V1_0, 0xAE5D, 0xDA84, 0x4002, 0x0000},
+    {L1V1_2, 0x5D0C, 0x99C2, 0x0000, 0x0000},
+    {L1V1_1, 0x5A51, 0x9F9A, 0x0000, 0x0000},
+    {L1V1_0, 0xF6CE, 0x0000, 0x0000, 0x0000},
+    {DIAG_ROM, 0xAE31, 0x0000, 0x0000, 0x0000},
+};
+
+// Name of the ROM set with these four checksums, nullptr when it is not in the
+// table. A and B are compared as they are. A C or D of 0 in the table stands
+// for any checksum, and of the entries that match the one that names more of C
+// and D is taken, wherever it stands in the table: System-80 ROM-4 names the D
+// that ROM-5 leaves open. System-80 ROM-1 and ROM-2 carry the same four values
+// and cannot be told apart; the answer is ROM-2, the first of them.
+static inline const char *findROMName(uint16_t a, uint16_t b, uint16_t c, uint16_t d)
+{
+  const char *name = nullptr;
+  uint8_t bestNamed = 0; // Checksums C and D the best match names, plus one
+
+  size_t signatureCount = sizeof(ROM_SIGNATURES) / sizeof(ROM_SIGNATURES[0]);
+  for (size_t i = 0; i < signatureCount; ++i)
+  {
+    ROMSignature s;
+    memcpy_P(&s, &ROM_SIGNATURES[i], sizeof(ROMSignature));
+
+    if (s.romA != a || s.romB != b)
+      continue;
+
+    if ((s.romC != 0 && s.romC != c) || (s.romD != 0 && s.romD != d))
+      continue;
+
+    uint8_t named = 1 + (s.romC != 0 ? 1 : 0) + (s.romD != 0 ? 1 : 0);
+    if (named > bestNamed)
+    {
+      bestNamed = named;
+      name = s.name;
+    }
+  }
+
+  return name;
+}
+
+#endif /* ROM_SIGNATURES_H */

@@ -8,6 +8,7 @@
 #include <SD.h>
 #include "Model1.h"
 #include "SDCard.h"
+#include "utils.h"
 
 const uint8_t VIDEO_COLS = 64;
 const uint8_t VIDEO_ROWS = 16;
@@ -24,6 +25,7 @@ Video::Video()
   _cursorPositionY = 0;
 
   _autoScroll = true;
+  _scrollPending = false;
   _hasLowerCaseMod = false;
 
   _viewPort.x = 0;
@@ -65,6 +67,19 @@ void Video::setViewPort(ViewPort viewPort)
     if (_logger)
       _logger->warnF(F("Video: Y coordinate of viewport is larger than there is space. Reset to %d."), viewPort.y);
   }
+  // A viewport holds at least one cell, for the cursor to be on
+  if (viewPort.width == 0)
+  {
+    viewPort.width = 1;
+    if (_logger)
+      _logger->warnF(F("Video: Width of viewport is 0. Reset to %d."), viewPort.width);
+  }
+  if (viewPort.height == 0)
+  {
+    viewPort.height = 1;
+    if (_logger)
+      _logger->warnF(F("Video: Height of viewport is 0. Reset to %d."), viewPort.height);
+  }
   if (viewPort.x + viewPort.width > VIDEO_COLS)
   {
     viewPort.width = VIDEO_COLS - viewPort.x;
@@ -79,6 +94,11 @@ void Video::setViewPort(ViewPort viewPort)
   }
 
   _viewPort = viewPort;
+
+  // The cursor stays inside the viewport. A scroll owed to the old one is dropped.
+  _cursorPositionX = clampIndex(_cursorPositionX, _viewPort.width);
+  _cursorPositionY = clampIndex(_cursorPositionY, _viewPort.height);
+  _scrollPending = false;
 }
 
 // Get memory address for the start of a video row
@@ -130,6 +150,9 @@ uint8_t Video::getY() const
 // Set cursor Y position with bounds checking
 void Video::setY(uint8_t y)
 {
+  // The cursor is put on a row: no scroll is owed for it
+  _scrollPending = false;
+
   if (y >= _viewPort.height)
   {
     if (_logger)
@@ -269,6 +292,7 @@ bool Video::cls(char *characters, uint16_t length)
   }
   _cursorPositionX = 0;
   _cursorPositionY = 0;
+  _scrollPending = false;
   return true;
 }
 
@@ -298,6 +322,10 @@ bool Video::scroll(uint8_t rows)
 
   // Verification of access, once for the whole viewport
   if (!_checkMutability())
+    return false;
+
+  // The row owed since the last cell was written comes first
+  if (!_settlePendingScroll())
     return false;
 
   // If there are more rows than available, just cap it at the maximum number of rows
@@ -337,6 +365,38 @@ bool Video::scroll(uint8_t rows)
     _cursorPositionY = 0;
   }
   return true;
+}
+
+// Scroll the row that is owed since the last cell of the viewport was written
+bool Video::_settlePendingScroll()
+{
+  if (!_scrollPending)
+    return true;
+
+  _scrollPending = false;
+  if (!scroll(1))
+  {
+    _scrollPending = true;
+    return false;
+  }
+
+  // The cursor waited below the last row, which is the last row now
+  _cursorPositionY = _viewPort.height - 1;
+  return true;
+}
+
+// Carry on after the last row, where the cursor rests at its start
+bool Video::_leaveLastRow(bool scrollNow)
+{
+  if (!_autoScroll)
+  {
+    _cursorPositionY = 0; // Wrap to the top; what is on the screen stays
+    return true;
+  }
+
+  // The viewport scrolls when a character needs the room
+  _scrollPending = true;
+  return scrollNow ? _settlePendingScroll() : true;
 }
 
 // Read a block of characters from the screen
@@ -455,62 +515,52 @@ bool Video::_print(const char character, bool raw)
   if (!_checkMutability())
     return false;
 
-  if (character == '\0')
+  // Raw output puts every byte into video memory. Otherwise the control
+  // characters act on the cursor.
+  if (!raw)
   {
-    return true;
-  }
-  else if (character == '\n')
-  {
-    _cursorPositionX = 0;
-    _cursorPositionY++;
-  }
-  else if (character == '\r')
-  {
-    return true; // Do nothing
-  }
-  else if (character == '\t')
-  {
-    // Distance to the next tab stop, not the distance past the last one
-    uint8_t len = 4 - (_cursorPositionX % 4);
-    for (int i = 0; i < len; i++)
+    if (character == '\0' || character == '\r')
     {
-      print(' ');
+      return true; // Do nothing
     }
-    return true;
-  }
-  else
-  {
-    uint16_t address = getAddress(_cursorPositionX, _cursorPositionY);
-    uint8_t data = character;
-    if (!raw)
+    if (character == '\t')
     {
-      data = convertLocalCharacterToModel1(character);
+      // Distance to the next tab stop, not the distance past the last one
+      uint8_t len = 4 - (_cursorPositionX % 4);
+      for (int i = 0; i < len; i++)
+      {
+        print(' ');
+      }
+      return true;
     }
-    if (!Model1.writeMemory(address, data))
-      return false;
-    _cursorPositionX++;
   }
 
-  // Check if we need to wrap the cursor position
-  if (_cursorPositionX >= _viewPort.width)
+  // The last cell was written before this character: it needs the room now
+  if (!_settlePendingScroll())
+    return false;
+
+  if (!raw && character == '\n')
   {
     _cursorPositionX = 0;
-    _cursorPositionY++;
+    if (nextCursorRow(_cursorPositionY, _viewPort.height))
+      return true;
+    return _leaveLastRow(true);
   }
 
-  // Check if we need to scroll the screen
-  if (_cursorPositionY >= _viewPort.height)
+  uint16_t address = getAddress(_cursorPositionX, _cursorPositionY);
+  uint8_t data = character;
+  if (!raw)
   {
-    if (_autoScroll)
-    {
-      return scroll(_cursorPositionY - _viewPort.height + 1);
-    }
-    else
-    {
-      return cls();
-    }
+    data = convertLocalCharacterToModel1(character);
   }
-  return true;
+  if (!Model1.writeMemory(address, data))
+    return false;
+
+  // After the last cell the viewport is full, and stays as it is until the
+  // next character arrives
+  if (advanceCursor(_cursorPositionX, _cursorPositionY, _viewPort.width, _viewPort.height))
+    return true;
+  return _leaveLastRow(false);
 }
 
 // Print a single character to the screen
@@ -628,12 +678,6 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
       if (useLocalCharacterSet)
       {
         character = convertModel1CharacterToLocal(character);
-      }
-
-      // Replace null characters and non-printable characters with spaces for readability
-      if (character == 0 || (character < 32 && character != '\t' && character != '\n'))
-      {
-        character = ' ';
       }
 
       written = videoFile.write(character) == 1;

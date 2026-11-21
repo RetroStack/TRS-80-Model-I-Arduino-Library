@@ -79,6 +79,10 @@ Calculates a 16-bit checksum over the ROM data.
 
 Tries to identify the ROM based on known checksums. Returns a string with the ROM name or `nullptr` if unknown.
 
+The checksums of ROM A and B have to match an entry of the table. For ROM C and D an entry may leave the checksum open, and of the entries that match, the one that names more of them is reported: System-80 ROM-4 and ROM-5 differ in ROM D alone, which only the ROM-4 entry names.
+
+System-80 ROM-1 and ROM-2 carry the same four checksums in the table and cannot be told apart. Both are reported as "System-80-ROM-2 Black Label".
+
 **Returns:**
 
 - ROM identification string if known

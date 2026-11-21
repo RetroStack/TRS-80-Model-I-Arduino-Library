@@ -34,6 +34,9 @@ void asmWait(uint16_t wait);                                    // Precise nanos
 uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize); // Length of the chunk at an offset, 0 when the range is exhausted
 bool copyOverlapsAhead(uint16_t source, uint16_t destination, uint16_t length); // Whether a copy's destination starts inside its source range past the first byte, so that copying upwards would overwrite bytes it has not read; addresses wrap at 64 KB
 uint16_t textPartLength(const char *text, uint16_t maxLength);                  // Length of the leading part of a text that fits maxLength, ending before a ", " where one is in reach; 0 when there is nothing to take
+uint8_t clampIndex(uint8_t index, uint8_t count);                               // The index, or the last one a range of count has when it lies past it; 0 for an empty range
+bool nextCursorRow(uint8_t &y, uint8_t height);                                 // Move a row index one row down; false on the last of height rows, where it stays
+bool advanceCursor(uint8_t &x, uint8_t &y, uint8_t width, uint8_t height);      // Move a cursor one cell on, row by row; false from the last cell, where it rests at the start of the last row
 
 bool normalizePath(const char *path, char *out, size_t outSize);     // Collapse "." and ".." segments; returns false if the result does not fit
 bool normalizeRootPath(const char *path, char *out, size_t outSize); // Normalize a folder to confine a browser to; false, and an empty result, when it is empty, has a ".." segment or does not fit

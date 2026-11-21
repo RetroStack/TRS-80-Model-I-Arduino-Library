@@ -37,10 +37,13 @@ private:
   uint8_t _cursorPositionX; // Current cursor X position (0-63)
   uint8_t _cursorPositionY; // Current cursor Y position (0-15)
   bool _autoScroll;         // Enable automatic scrolling when cursor reaches bottom
+  bool _scrollPending;      // The last cell was written: the viewport scrolls before the next character
   bool _hasLowerCaseMod;    // True if lowercase modification is available
 
   bool _checkMutability() const;               // Check that the bus can be driven, logging once when it cannot
   bool _print(const char character, bool raw); // Internal character printing with raw mode option; false if refused
+  bool _settlePendingScroll();                 // Scroll the row owed since the last cell was written; false if refused
+  bool _leaveLastRow(bool scrollNow);          // Scroll, now or with the next character, or wrap to the top; false if refused
 
 public:
   Video(); // Constructor

@@ -41,8 +41,9 @@ test_SDCard: test_SDCard.cpp ../../src/SDCard.cpp
 test_UITheme: test_UITheme.cpp ../../src/utils.cpp
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
 
-# The helpers of the hardware classes live in utils.cpp as well.
-test_hardware: test_hardware.cpp ../../src/utils.cpp
+# The helpers of the hardware classes live in utils.cpp as well. The test is
+# the last source, so that the .d file lists the headers it includes.
+test_hardware: ../../src/utils.cpp test_hardware.cpp
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
 
 # The kernel takes pin levels, stick readings and the time as plain values.

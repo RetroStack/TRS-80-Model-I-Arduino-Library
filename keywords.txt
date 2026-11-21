@@ -134,6 +134,9 @@ getROMLength  KEYWORD2
 getChecksum  KEYWORD2
 identifyROM  KEYWORD2
 printROMContents  KEYWORD2
+ROMSignature	KEYWORD1
+ROM_SIGNATURES	LITERAL1
+findROMName	KEYWORD2
 isKeyPressed    KEYWORD2
 update    KEYWORD2
 changes    KEYWORD2
@@ -528,6 +531,9 @@ PAGE_WAIT_PAUSE	LITERAL1
 PAGE_WAIT_TURN	LITERAL1
 copyOverlapsAhead	KEYWORD2
 textPartLength	KEYWORD2
+clampIndex	KEYWORD2
+nextCursorRow	KEYWORD2
+advanceCursor	KEYWORD2
 BackScreenFactory	KEYWORD1
 BackScreenContextFree	KEYWORD1
 _releaseBackScreen	KEYWORD2

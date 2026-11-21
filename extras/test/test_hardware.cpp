@@ -18,6 +18,12 @@
 #include <string>
 #include <vector>
 
+// What the headers below use of the Arduino core beyond stub/Arduino.h. On the
+// host flash and RAM are one address space.
+inline void *memcpy_P(void *destination, const void *source, size_t length) { return std::memcpy(destination, source, length); }
+
+#include "ROMSignatures.h"
+
 // Walks a range the way Model1::dumpMemoryToSD() does and reports how many
 // bytes and chunks it covered. Returns false if the walk did not terminate.
 static bool walkRange(uint32_t total, uint16_t chunkSize, uint32_t &covered, uint32_t &chunks)
@@ -274,11 +280,204 @@ static void testTextPartLength()
     CHECK(anyLimitWorks, "with every limit from 1 to 230 the parts fit and only drop separators");
 }
 
+static void testClampIndex()
+{
+    printf("clampIndex\n");
+
+    CHECK(clampIndex(0, 16) == 0, "the first index of a range stays");
+    CHECK(clampIndex(15, 16) == 15, "the last index of a range stays");
+    CHECK(clampIndex(16, 16) == 15, "the index after the last comes back to the last");
+    CHECK(clampIndex(12, 8) == 7, "row 12 comes back to row 7 of an 8-row viewport");
+    CHECK(clampIndex(20, 1) == 0, "a range of one has index 0 only");
+    CHECK(clampIndex(255, 64) == 63, "index 255 comes back to the last of 64");
+    CHECK(clampIndex(5, 0) == 0, "an empty range gives 0, not 255");
+    CHECK(clampIndex(0, 0) == 0, "index 0 of an empty range stays 0");
+
+    bool allInside = true;
+    for (uint16_t count = 1; count <= 255; count++)
+    {
+        for (uint16_t index = 0; index <= 255; index++)
+        {
+            uint8_t clamped = clampIndex((uint8_t)index, (uint8_t)count);
+            uint8_t expected = (index < count) ? (uint8_t)index : (uint8_t)(count - 1);
+            allInside = allInside && clamped == expected;
+        }
+    }
+    CHECK(allInside, "every index is kept or brought to the last one, for every range of 1 to 255");
+}
+
+// Whether a cursor that starts at the top left of a viewport passes every cell
+// once, row by row, and has no cell to move to after the last
+static bool cursorWalksViewport(uint8_t width, uint8_t height)
+{
+    uint8_t x = 0;
+    uint8_t y = 0;
+
+    for (uint16_t cell = 0; cell + 1 < (uint16_t)(width * height); cell++)
+    {
+        if (x != cell % width || y != cell / width || !advanceCursor(x, y, width, height))
+        {
+            return false;
+        }
+    }
+
+    return x == width - 1 && y == height - 1 && !advanceCursor(x, y, width, height) && x == 0 && y == height - 1;
+}
+
+static void testCursor()
+{
+    printf("nextCursorRow\n");
+
+    uint8_t y = 0;
+    CHECK(nextCursorRow(y, 16) && y == 1, "the first row moves down to the second");
+    y = 14;
+    CHECK(nextCursorRow(y, 16) && y == 15, "row 14 of 16 moves down to the last row");
+    y = 15;
+    CHECK(!nextCursorRow(y, 16), "the last row has no row below it");
+    CHECK(y == 15, "and the row stays the last row, inside the viewport");
+    y = 0;
+    CHECK(!nextCursorRow(y, 1) && y == 0, "the row of a one-row viewport is its last");
+    y = 12;
+    CHECK(!nextCursorRow(y, 8) && y == 7, "a row left past an 8-row viewport comes back to row 7");
+    y = 255;
+    CHECK(!nextCursorRow(y, 16) && y == 15, "row 255 comes back to the last row and does not wrap to row 0");
+    y = 3;
+    CHECK(!nextCursorRow(y, 0) && y == 0, "with no rows the row rests at 0");
+
+    printf("advanceCursor\n");
+
+    uint8_t x = 0;
+    y = 0;
+    CHECK(advanceCursor(x, y, 64, 16) && x == 1 && y == 0, "a cell inside a row is followed by the next column");
+    x = 63;
+    y = 0;
+    CHECK(advanceCursor(x, y, 64, 16) && x == 0 && y == 1, "the end of a row is followed by the start of the next row");
+    x = 62;
+    y = 15;
+    CHECK(advanceCursor(x, y, 64, 16) && x == 63 && y == 15, "the cell before the last is followed by the last cell");
+    x = 63;
+    y = 15;
+    bool moved = advanceCursor(x, y, 64, 16);
+    CHECK(!moved, "the last cell of the screen has no next cell");
+    CHECK(x == 0 && y == 15, "and the cursor rests at the start of the last row, inside the viewport");
+    x = 0;
+    y = 0;
+    moved = advanceCursor(x, y, 1, 1);
+    CHECK(!moved && x == 0 && y == 0, "the one cell of a 1x1 viewport is its last");
+    x = 255;
+    y = 0;
+    CHECK(advanceCursor(x, y, 64, 16) && x == 0 && y == 1, "a column left past the viewport is followed by the next row, not by column 0 of the same row");
+    x = 20;
+    y = 12;
+    moved = advanceCursor(x, y, 64, 8);
+    CHECK(moved && x == 21 && y == 7, "a row left past the viewport comes back to the last row inside a row as well");
+    x = 63;
+    y = 12;
+    moved = advanceCursor(x, y, 64, 8);
+    CHECK(!moved && x == 0 && y == 7, "a row left past the viewport comes back to the last row at the end of its row");
+    x = 5;
+    y = 5;
+    moved = advanceCursor(x, y, 0, 0);
+    CHECK(!moved && x == 0 && y == 0, "with no cells the cursor rests at 0, 0");
+
+    // Whatever the cursor was, the position after a step is a cell of the viewport
+    bool alwaysInside = true;
+    bool walksEveryCell = true;
+    for (uint8_t width = 1; width <= 64; width++)
+    {
+        for (uint8_t height = 1; height <= 16; height++)
+        {
+            for (uint16_t startX = 0; startX <= 255; startX += (startX < 66 ? 1 : 63))
+            {
+                for (uint16_t startY = 0; startY <= 255; startY += (startY < 18 ? 1 : 79))
+                {
+                    x = (uint8_t)startX;
+                    y = (uint8_t)startY;
+                    advanceCursor(x, y, width, height);
+                    alwaysInside = alwaysInside && x < width && y < height;
+
+                    y = (uint8_t)startY;
+                    nextCursorRow(y, height);
+                    alwaysInside = alwaysInside && y < height;
+                }
+            }
+            walksEveryCell = walksEveryCell && cursorWalksViewport(width, height);
+        }
+    }
+    CHECK(alwaysInside, "from any cursor, inside the viewport or not, the next position is inside it, for every viewport up to 64x16");
+    CHECK(walksEveryCell, "a cursor passes every cell of every viewport up to 64x16 once, row by row, and rests on the last row after the last cell");
+}
+
+// The name findROMName() gives, as text; "" when it gives none
+static std::string romName(uint16_t a, uint16_t b, uint16_t c, uint16_t d)
+{
+    const char *name = findROMName(a, b, c, d);
+    return name ? name : "";
+}
+
+static void testROMSignatures()
+{
+    printf("findROMName\n");
+
+    // System-80 ROM-4 and ROM-5 share A, B and C; only ROM-4 names D
+    CHECK(romName(0xA74E, 0xDA67, 0x40BA, 0xB4AD) == "System-80-ROM-4 Blue Label", "the checksums of System-80 ROM-4 are ROM-4, not the ROM-5 entry that leaves D open");
+    CHECK(romName(0xA74E, 0xDA67, 0x40BA, 0x1234) == "System-80-ROM-5 Black Label", "with any other D they are ROM-5");
+    CHECK(romName(0xA74E, 0xDA67, 0x40BA, 0x0000) == "System-80-ROM-5 Black Label", "with a D of 0 they are ROM-5");
+
+    CHECK(romName(0xA94F, 0xDA67, 0x40BA, 0xB4AD) == "System-80-ROM-3 Blue Label", "System-80 ROM-3 is found by its D");
+    CHECK(romName(0xA94F, 0xDA67, 0x40BA, 0x1234) == "System-80-ROM-2 Black Label", "System-80 ROM-2 and ROM-1 carry the same checksums: the answer is ROM-2");
+    CHECK(romName(0xA1CA, 0xDA45, 0x3DC0, 0x75AA) == "LII v1.3 TEC Kana", "LII v1.3 TEC Kana is found by its D");
+    CHECK(romName(0xA1CA, 0xDA45, 0x3DC0, 0x1234) == "LII v1.3 TEC", "LII v1.3 TEC is every other D");
+    CHECK(romName(0xAE60, 0xDA45, 0x40BA, 0x1234) == "LII v1.2", "LII v1.2 is found by its C");
+    CHECK(romName(0xAE60, 0xDA45, 0x3E3E, 0x1234) == "LII v1.1b", "LII v1.1b is found by its C");
+    CHECK(romName(0xAE60, 0xDA45, 0x40E0, 0x1234) == "LII v1.1a", "LII v1.1a is found by its C");
+    CHECK(romName(0xB078, 0xDA45, 0x4006, 0xF000) == "LII v1.3", "LII v1.3 is found whatever D reads");
+
+    CHECK(romName(0x1111, 0x2222, 0x3333, 0x4444) == "", "unknown checksums have no name");
+    CHECK(romName(0xB078, 0xDA46, 0x4006, 0x0000) == "", "a B that differs is no match");
+    CHECK(romName(0xAE60, 0xDA45, 0x1234, 0x0000) == "", "a C that differs from every named C is no match");
+
+    // Only C and D can be left open. A and B are compared as they are
+    CHECK(romName(0x5D0C, 0x99C2, 0x1234, 0x5678) == "LI v1.2", "a C and D of 0 in the table stand for any checksum");
+    CHECK(romName(0xF6CE, 0x0000, 0x1234, 0x5678) == "LI v1.0", "LI v1.0 is found when B reads 0");
+    CHECK(romName(0xF6CE, 0xF000, 0x1234, 0x5678) == "", "a B of 0 in the table is not left open");
+
+    // No entry hides another: each is found by its own checksums, with a value
+    // no entry names where it leaves one open. The two that cannot be told
+    // apart answer with the first of them.
+    const size_t count = sizeof(ROM_SIGNATURES) / sizeof(ROM_SIGNATURES[0]);
+    bool everyEntryFound = true;
+    size_t twins = 0;
+    for (size_t i = 0; i < count; i++)
+    {
+        const ROMSignature &entry = ROM_SIGNATURES[i];
+        const char *exact = findROMName(entry.romA, entry.romB, entry.romC, entry.romD);
+        const char *open = findROMName(entry.romA, entry.romB, entry.romC ? entry.romC : 0x0001, entry.romD ? entry.romD : 0x0001);
+
+        if (entry.name == SYS80_ROM1)
+        {
+            twins += (exact == SYS80_ROM2 && open == SYS80_ROM2) ? 1 : 0;
+            continue;
+        }
+        if (exact != entry.name || open != entry.name)
+        {
+            printf("    %s is answered as %s / %s\n", entry.name, exact ? exact : "(none)", open ? open : "(none)");
+            everyEntryFound = false;
+        }
+    }
+    CHECK(count == 22, "the table holds 22 ROM sets");
+    CHECK(everyEntryFound, "every entry is found by its own checksums");
+    CHECK(twins == 1, "but System-80 ROM-1, which is answered as ROM-2");
+}
+
 int main()
 {
     testChunkLengthFullAddressSpace();
     testCopyOverlap();
     testTextPartLength();
+    testClampIndex();
+    testCursor();
+    testROMSignatures();
 
     return checkSummary();
 }

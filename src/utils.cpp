@@ -149,6 +149,53 @@ uint16_t textPartLength(const char *text, uint16_t maxLength)
   return maxLength;
 }
 
+// The index, or the last one a range of `count` has when the index lies past
+// it. An empty range has no last index: the answer is 0 then, where count - 1
+// wraps to 255.
+uint8_t clampIndex(uint8_t index, uint8_t count)
+{
+  if (count == 0)
+  {
+    return 0;
+  }
+
+  return (index < count) ? index : (uint8_t)(count - 1);
+}
+
+// Moves a row index one row down in an area of `height` rows. The last row has
+// no row below it: the index stays there and the answer is false, which leaves
+// it to the caller to scroll or to start again at the top. An index that lay
+// past the area comes back to the last row as well.
+bool nextCursorRow(uint8_t &y, uint8_t height)
+{
+  if (height != 0 && y < (uint8_t)(height - 1))
+  {
+    y++;
+    return true;
+  }
+
+  y = clampIndex(y, height);
+  return false;
+}
+
+// Moves a cursor to the cell after it in an area of `width` by `height` cells:
+// the next column, or the start of the next row from the end of a row. From
+// the last cell there is none: the cursor rests at the start of the last row
+// and the answer is false. The result is a cell of the area whatever the
+// cursor was.
+bool advanceCursor(uint8_t &x, uint8_t &y, uint8_t width, uint8_t height)
+{
+  if (width != 0 && x < (uint8_t)(width - 1))
+  {
+    x++;
+    y = clampIndex(y, height);
+    return true;
+  }
+
+  x = 0;
+  return nextCursorRow(y, height);
+}
+
 // Collapse "." and ".." segments and squeeze repeated separators. The result
 // always starts with "/" and never ends with one (except for root itself). A
 // ".." that would climb above root is clamped there rather than escaping.

@@ -490,6 +490,14 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool dumpAllROMsToSD(const char* filename)` // Dump all ROMs combined as binary to SD card file
 - `bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to Serial; false if refused
 
+## ROM Signatures (ROMSignatures.h)
+
+The table `ROM::identifyROM()` searches. `ROM.cpp` alone includes it; it is a header of its own so that the native tests search the table the library ships with.
+
+- `struct ROMSignature` // A ROM set: `name` and the checksums `romA`, `romB`, `romC`, `romD`
+- `ROM_SIGNATURES` // The known ROM sets, in flash; a romC or romD of 0 stands for any checksum
+- `const char* findROMName(uint16_t a, uint16_t b, uint16_t c, uint16_t d)` // Name of the ROM set with these checksums, the entry that names more of C and D first; nullptr when unknown
+
 ## AddressBus (AddressBus.h)
 
 - `AddressBus()` // Constructor
@@ -697,6 +705,9 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `char busStatus(uint8_t value)` // Convert bus value to status character
 - `bool copyOverlapsAhead(uint16_t source, uint16_t destination, uint16_t length)` // Whether a copy's destination starts inside its source range past the first byte, so that the copy has to run downwards; addresses wrap at 64 KB
 - `uint16_t textPartLength(const char* text, uint16_t maxLength)` // Length of the leading part of a text that fits maxLength, ending before a ", " where one is in reach; 0 when there is nothing to take
+- `uint8_t clampIndex(uint8_t index, uint8_t count)` // The index, or the last one a range of count has when it lies past it; 0 for an empty range
+- `bool nextCursorRow(uint8_t &y, uint8_t height)` // Move a row index one row down; false on the last of height rows, where it stays
+- `bool advanceCursor(uint8_t &x, uint8_t &y, uint8_t width, uint8_t height)` // Move a cursor one cell on, row by row; false from the last cell, where it rests at the start of the last row
 - `bool normalizeRootPath(const char* path, char* out, size_t outSize)` // Normalize a folder to confine a browser to; false and an empty result when it is empty, has a ".." segment or does not fit
 - `uint16_t saturatingSubtract(uint16_t a, uint16_t b)` // a - b, or 0 when b is larger
 - `uint16_t centeredOffset(uint16_t outer, uint16_t inner)` // Start of something centered in outer, 0 when it does not fit
@@ -767,7 +778,7 @@ reaches AVR registers or the Arduino core and can only be compile-checked.
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
 - `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, and a card pulled, swapped or put back between two operations
-- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines
+- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the ROM signature search
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
 - `test_input.cpp` - the input kernel: stick regions, one report per press, the 250 ms after a press, contact bounce on release, tap rhythms, repeat timing of a held direction, a stick held while a screen opens, what a screen is sent on each pass
 - `stub/` - the minimum Arduino surface those two need
