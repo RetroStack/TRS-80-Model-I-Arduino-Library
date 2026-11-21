@@ -1,3 +1,13 @@
+/*
+ * Model 1 Comprehensive Model1 Example
+ *
+ * Memory regions, interrupt requests, bus control and access timings.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <new>
 #include <Model1.h>
@@ -5,15 +15,6 @@
 
 // Logger for detailed hardware operation debugging
 SerialLogger logger;
-
-// System state tracking
-struct SystemState
-{
-    bool resetSignalActive;
-    unsigned long lastOperationTime;
-};
-
-SystemState systemState = {};
 
 // How often triggerInterrupt() reads INT_ACK* before it gives up. Its timeout
 // counts polls, not time; docs/Model1.md has how long one poll takes. This is
@@ -85,7 +86,7 @@ void demonstrateAdvancedMemoryOperations()
     Serial.println();
 
     // Test different memory regions
-    uint16_t testAddresses[] = {0x0000, 0x3C00, 0x4000, 0x7000};
+    uint16_t testAddresses[] = {M1_ROM_START, M1_VIDEO_START, M1_RAM_START, 0x7000};
     const char *regionNames[] = {"ROM", "Video RAM", "User RAM Low", "User RAM High"};
 
     for (int i = 0; i < 4; i++)
@@ -96,35 +97,27 @@ void demonstrateAdvancedMemoryOperations()
         Serial.print(testAddresses[i], HEX);
         Serial.print(F(": "));
 
-        uint8_t originalValue = Model1.readMemory(testAddresses[i]);
-
         if (i == 0) // ROM region - read-only
         {
+            uint8_t romValue = Model1.readMemory(testAddresses[i]);
             Serial.print(F("Read 0x"));
-            Serial.print(originalValue, HEX);
+            Serial.print(romValue, HEX);
             Serial.println(F(" (ROM - read only)"));
         }
-        else // RAM regions - read/write
+        else if (probeWritable(testAddresses[i], 0x55)) // RAM regions - read/write
         {
-            Model1.writeMemory(testAddresses[i], 0x55);
-            uint8_t testRead = Model1.readMemory(testAddresses[i]);
-            Model1.writeMemory(testAddresses[i], originalValue); // Restore
-
-            if (testRead == 0x55)
-            {
-                Serial.println(F("R/W accessible"));
-            }
-            else
-            {
-                Serial.println(F("Access failed"));
-            }
+            Serial.println(F("R/W accessible"));
+        }
+        else
+        {
+            Serial.println(F("Access failed"));
         }
     }
 
     // Advanced block operations with timing
     Serial.println(F("Advanced block operations:"));
 
-    uint16_t blockAddr = 0x4000;
+    uint16_t blockAddr = M1_RAM_START;
     uint16_t blockSize = 1024;
 
     // The block is the start of the Model 1's RAM, where the Model 1 keeps
@@ -184,21 +177,8 @@ void demonstrateAdvancedMemoryOperations()
         }
     }
 
-    Serial.print(F("Block write ("));
-    Serial.print(blockSize);
-    Serial.print(F(" bytes): "));
-    Serial.print(writeTime);
-    Serial.print(F(" μs ("));
-    Serial.print((float)blockSize / writeTime * 1000000, 0);
-    Serial.println(F(" bytes/sec)"));
-
-    Serial.print(F("Block read ("));
-    Serial.print(blockSize);
-    Serial.print(F(" bytes): "));
-    Serial.print(readTime);
-    Serial.print(F(" μs ("));
-    Serial.print((float)blockSize / readTime * 1000000, 0);
-    Serial.println(F(" bytes/sec)"));
+    printBlockTiming(F("Block write"), blockSize, writeTime);
+    printBlockTiming(F("Block read"), blockSize, readTime);
 
     Serial.print(F("Data integrity: "));
     Serial.println(dataIntact ? F("PASS") : F("FAIL"));
@@ -294,7 +274,7 @@ void demonstrateAdvancedBusControl()
     delay(1000);
 
     Serial.println(F("Z80 should be frozen - testing memory access..."));
-    uint8_t testValue = Model1.readMemory(0x3C00);
+    uint8_t testValue = Model1.readMemory(M1_VIDEO_START);
     Serial.print(F("Memory read successful: 0x"));
     Serial.println(testValue, HEX);
 
@@ -318,7 +298,7 @@ void demonstrateAdvancedBusControl()
         Model1.activateTestSignal();
 
         // Quick memory test to verify control
-        uint8_t quickTest = Model1.readMemory(0x3C00);
+        uint8_t quickTest = Model1.readMemory(M1_VIDEO_START);
         Serial.print(F("Read 0x"));
         Serial.println(quickTest, HEX);
 
@@ -346,42 +326,20 @@ void demonstrateSystemDiagnostics()
     Serial.println(F("Memory map verification:"));
 
     // Test ROM area (should be readable but not writable)
-    uint8_t romTest = Model1.readMemory(0x0000);
+    uint8_t romTest = Model1.readMemory(M1_ROM_START);
     Serial.print(F("ROM @ 0x0000: 0x"));
     Serial.print(romTest, HEX);
     Serial.println(F(" (should be readable)"));
 
     // Test video RAM (should be readable and writable)
-    uint8_t originalVideo = Model1.readMemory(0x3C00);
-    Model1.writeMemory(0x3C00, 0x55);
-    uint8_t videoTest = Model1.readMemory(0x3C00);
-    Model1.writeMemory(0x3C00, originalVideo);
-
+    bool videoWritable = probeWritable(M1_VIDEO_START, 0x55);
     Serial.print(F("Video RAM test: "));
-    if (videoTest == 0x55)
-    {
-        Serial.println(F("PASS (R/W accessible)"));
-    }
-    else
-    {
-        Serial.println(F("FAIL (not writable)"));
-    }
+    Serial.println(videoWritable ? F("PASS (R/W accessible)") : F("FAIL (not writable)"));
 
     // Test user RAM
-    uint8_t originalRAM = Model1.readMemory(0x4000);
-    Model1.writeMemory(0x4000, 0xAA);
-    uint8_t ramTest = Model1.readMemory(0x4000);
-    Model1.writeMemory(0x4000, originalRAM);
-
+    bool ramWritable = probeWritable(M1_RAM_START, 0xAA);
     Serial.print(F("User RAM test: "));
-    if (ramTest == 0xAA)
-    {
-        Serial.println(F("PASS (R/W accessible)"));
-    }
-    else
-    {
-        Serial.println(F("FAIL (not writable)"));
-    }
+    Serial.println(ramWritable ? F("PASS (R/W accessible)") : F("FAIL (not writable)"));
 }
 
 void demonstratePerformanceAnalysis()
@@ -391,7 +349,7 @@ void demonstratePerformanceAnalysis()
     // Memory access timing analysis
     Serial.println(F("Memory access timing analysis:"));
 
-    uint16_t testAddr = 0x4000;
+    uint16_t testAddr = M1_RAM_START;
     const int iterations = 1000;
 
     // Keep the byte the Model 1 has at this address
@@ -417,17 +375,8 @@ void demonstratePerformanceAnalysis()
     // Put the Model 1's own byte back
     Model1.writeMemory(testAddr, originalValue);
 
-    Serial.print(F("Single byte write ("));
-    Serial.print(iterations);
-    Serial.print(F(" ops): "));
-    Serial.print((float)writeTime / iterations, 2);
-    Serial.println(F(" μs/op"));
-
-    Serial.print(F("Single byte read ("));
-    Serial.print(iterations);
-    Serial.print(F(" ops): "));
-    Serial.print((float)readTime / iterations, 2);
-    Serial.println(F(" μs/op"));
+    printPerOperation(F("Single byte write"), iterations, writeTime);
+    printPerOperation(F("Single byte read"), iterations, readTime);
 
     // I/O timing analysis
     Serial.println(F("I/O operation timing:"));
@@ -447,23 +396,48 @@ void demonstratePerformanceAnalysis()
     }
     unsigned long ioReadTime = micros() - startTime;
 
-    Serial.print(F("I/O write ("));
-    Serial.print(iterations);
-    Serial.print(F(" ops): "));
-    Serial.print((float)ioWriteTime / iterations, 2);
-    Serial.println(F(" μs/op"));
-
-    Serial.print(F("I/O read ("));
-    Serial.print(iterations);
-    Serial.print(F(" ops): "));
-    Serial.print((float)ioReadTime / iterations, 2);
-    Serial.println(F(" μs/op"));
+    printPerOperation(F("I/O write"), iterations, ioWriteTime);
+    printPerOperation(F("I/O read"), iterations, ioReadTime);
 
     // Calculate theoretical bandwidth
     float memoryBandwidth = 1000000.0 / ((float)(writeTime + readTime) / (iterations * 2));
     Serial.print(F("Theoretical memory bandwidth: "));
     Serial.print(memoryBandwidth, 0);
     Serial.println(F(" bytes/second"));
+}
 
-    systemState.lastOperationTime = millis();
+// Write a value to an address, read it back and put the byte that was there
+// back. True when the address returned the value written.
+bool probeWritable(uint16_t address, uint8_t pattern)
+{
+    uint8_t originalValue = Model1.readMemory(address);
+    Model1.writeMemory(address, pattern);
+    uint8_t readBack = Model1.readMemory(address);
+    Model1.writeMemory(address, originalValue);
+
+    return readBack == pattern;
+}
+
+// Print how long the transfer of a block took and the rate that makes
+void printBlockTiming(const __FlashStringHelper *label, uint16_t bytes, unsigned long totalMicros)
+{
+    Serial.print(label);
+    Serial.print(F(" ("));
+    Serial.print(bytes);
+    Serial.print(F(" bytes): "));
+    Serial.print(totalMicros);
+    Serial.print(F(" μs ("));
+    Serial.print((float)bytes / totalMicros * 1000000, 0);
+    Serial.println(F(" bytes/sec)"));
+}
+
+// Print how long one of a number of operations took on average
+void printPerOperation(const __FlashStringHelper *label, int operations, unsigned long totalMicros)
+{
+    Serial.print(label);
+    Serial.print(F(" ("));
+    Serial.print(operations);
+    Serial.print(F(" ops): "));
+    Serial.print((float)totalMicros / operations, 2);
+    Serial.println(F(" μs/op"));
 }

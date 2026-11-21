@@ -1,3 +1,13 @@
+/*
+ * Model 1 Simple ViewPort Example
+ *
+ * Video output constrained to one rectangular area of the screen.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 #include <Video.h>
@@ -66,8 +76,8 @@ void demonstrateViewportBoundaries()
     ViewPort fullScreen;
     fullScreen.x = 0;
     fullScreen.y = 0;
-    fullScreen.width = 64;
-    fullScreen.height = 16;
+    fullScreen.width = M1_VIDEO_COLS;
+    fullScreen.height = M1_VIDEO_ROWS;
     video.setViewPort(fullScreen);
     video.cls('.');
 

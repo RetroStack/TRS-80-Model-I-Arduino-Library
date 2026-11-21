@@ -1,3 +1,13 @@
+/*
+ * Model 1 Comprehensive Keyboard Example
+ *
+ * Key press statistics, key combinations and typing analysis on Serial.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 #include <Keyboard.h>
@@ -229,10 +239,16 @@ void displayKeyInfo(uint8_t keyValue)
     }
 
     Serial.print(F(" (0x"));
-    if (keyValue < 0x10)
-        Serial.print('0');
-    Serial.print(keyValue, HEX);
+    printHex2(keyValue);
     Serial.print(F(")"));
+}
+
+// Print a byte as two hex digits
+void printHex2(uint8_t value)
+{
+    if (value < 0x10)
+        Serial.print('0');
+    Serial.print(value, HEX);
 }
 
 const char *getKeyName(uint8_t keyValue)

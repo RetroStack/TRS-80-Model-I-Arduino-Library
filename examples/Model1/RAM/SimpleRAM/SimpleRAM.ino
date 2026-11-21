@@ -1,3 +1,13 @@
+/*
+ * Model 1 Simple RAM Example
+ *
+ * RAM reads and writes, refresh while the TEST signal is active, a small memory test.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 
@@ -5,6 +15,13 @@
 // Model 1 keeps data of its own. While the TEST signal is active its CPU is
 // halted and does not see that. Each test keeps what it overwrites and puts
 // it back before it releases the bus, so the Model 1 carries on unharmed.
+
+// Timer interrupt for DRAM refresh
+ISR(TIMER2_COMPA_vect)
+{
+    // Critical: Refresh DRAM to prevent data loss
+    Model1.nextUpdate();
+}
 
 void setup()
 {
@@ -22,13 +39,6 @@ void setup()
 
     // Give the system time to stabilize
     delay(2000);
-}
-
-// Timer interrupt for DRAM refresh
-ISR(TIMER2_COMPA_vect)
-{
-    // Critical: Refresh DRAM to prevent data loss
-    Model1.nextUpdate();
 }
 
 void loop()
@@ -55,8 +65,8 @@ void demonstrateBasicMemoryOperations()
     Model1.activateTestSignal();
 
     // Basic read/write operations
-    uint16_t testAddress = 0x4000; // Start of RAM
-    uint8_t testValue = 0xAA;      // Test pattern
+    uint16_t testAddress = M1_RAM_START; // Start of RAM
+    uint8_t testValue = 0xAA;            // Test pattern
 
     // Keep the byte the Model 1 has at this address
     uint8_t originalValue = Model1.readMemory(testAddress);
@@ -106,7 +116,7 @@ void demonstrateDRAMRefresh()
     Model1.activateTestSignal();
 
     // Write test pattern
-    uint16_t startAddr = 0x4000;
+    uint16_t startAddr = M1_RAM_START;
     uint8_t testPattern[] = {0x55, 0xAA, 0xFF, 0x00, 0x33, 0xCC};
     uint8_t originalValues[6];
 
@@ -171,7 +181,7 @@ void demonstrateSimpleMemoryTest()
     Model1.activateTestSignal();
 
     // Test a small range of RAM
-    uint16_t testStart = 0x4000;
+    uint16_t testStart = M1_RAM_START;
     uint16_t testLength = 256; // Test 256 bytes
 
     Serial.print(F("Testing "));

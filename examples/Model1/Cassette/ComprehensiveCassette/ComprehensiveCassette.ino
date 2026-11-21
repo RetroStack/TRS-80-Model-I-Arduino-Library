@@ -1,3 +1,13 @@
+/*
+ * Model 1 Comprehensive Cassette Example
+ *
+ * Timed mode switching, tones, a melody from flash and generated melodies.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 #include <Cassette.h>
@@ -23,7 +33,6 @@ struct CassetteAnalysis
     uint32_t songCount;
     int lowestNote;
     int highestNote;
-    float averageNoteDuration;
 };
 
 CassetteAnalysis analysis = {};
@@ -158,11 +167,12 @@ void demonstrateAdvancedSoundGeneration()
         Serial.print(testFrequencies[i]);
         Serial.println(F("Hz)"));
 
-        int frequency[] = {testFrequencies[i]};
-        float duration[] = {0.3};
-
+        // A tone of 540 ms and a gap of 60 ms, timed together
         unsigned long playStart = millis();
-        cassette.playSong(frequency, duration, 1, 120);
+        if (cassette.play(testFrequencies[i], 540))
+        {
+            delay(60);
+        }
         unsigned long playTime = millis() - playStart;
 
         Serial.print(F("  Actual play time: "));

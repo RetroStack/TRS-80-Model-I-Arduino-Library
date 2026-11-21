@@ -1,3 +1,13 @@
+/*
+ * Model 1 Simple Model1 Example
+ *
+ * Reading, writing, filling and copying Model 1 memory.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 
@@ -41,7 +51,7 @@ void demonstrateBasicMemoryOperations()
     Serial.println(F("--- Basic Memory Operations ---"));
 
     // Single byte read/write operations
-    uint16_t testAddress = 0x3C00; // Video RAM start
+    uint16_t testAddress = M1_VIDEO_START; // Video RAM start
 
     // Read current value
     uint8_t originalValue = Model1.readMemory(testAddress);
@@ -81,7 +91,7 @@ void demonstrateMemoryBlockOperations()
 {
     Serial.println(F("--- Memory Block Operations ---"));
 
-    uint16_t baseAddress = 0x3C40; // Second line of video RAM
+    uint16_t baseAddress = M1_VIDEO_START + M1_VIDEO_COLS; // Second line of video RAM
     const uint16_t testAreaLength = 30;
 
     // Keep a copy of the test area. readMemory() with a length returns a

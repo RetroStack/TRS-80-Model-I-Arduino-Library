@@ -1,3 +1,13 @@
+/*
+ * Model 1 Comprehensive ViewPort Example
+ *
+ * Several viewports, coordinate translation, viewport memory and edge cases.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 #include <Video.h>
@@ -14,11 +24,11 @@ Cassette cassette;
 SerialLogger logger;
 
 // Multiple viewport configurations for testing
-ViewPort fullScreen = {0, 0, 64, 16};
+ViewPort fullScreen = {0, 0, M1_VIDEO_COLS, M1_VIDEO_ROWS};
 ViewPort mainWindow = {5, 2, 54, 12};
 ViewPort smallWindow = {20, 5, 24, 6};
-ViewPort narrowColumn = {60, 0, 4, 16};
-ViewPort statusBar = {0, 15, 64, 1};
+ViewPort narrowColumn = {M1_VIDEO_COLS - 4, 0, 4, M1_VIDEO_ROWS};
+ViewPort statusBar = {0, M1_VIDEO_ROWS - 1, M1_VIDEO_COLS, 1};
 
 // Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
 ISR(TIMER2_COMPA_vect)
@@ -210,8 +220,8 @@ void demonstrateDynamicViewportSwitching()
     for (int size = 10; size <= 50; size += 5)
     {
         ViewPort dynamicViewPort;
-        dynamicViewPort.x = (64 - size) / 2;
-        dynamicViewPort.y = (16 - size / 3) / 2;
+        dynamicViewPort.x = (M1_VIDEO_COLS - size) / 2;
+        dynamicViewPort.y = (M1_VIDEO_ROWS - size / 3) / 2;
         dynamicViewPort.width = size;
         dynamicViewPort.height = size / 3;
 
@@ -304,12 +314,12 @@ void demonstrateViewportEdgeCases()
     delay(1000);
 
     // Test viewport at screen edges
-    ViewPort rightEdge = {63, 0, 1, 16};
+    ViewPort rightEdge = {M1_VIDEO_COLS - 1, 0, 1, M1_VIDEO_ROWS};
     video.setViewPort(rightEdge);
     video.cls('I');
     delay(1000);
 
-    ViewPort bottomEdge = {0, 15, 64, 1};
+    ViewPort bottomEdge = {0, M1_VIDEO_ROWS - 1, M1_VIDEO_COLS, 1};
     video.setViewPort(bottomEdge);
     video.cls('-');
     video.print(25, 0, "BOTTOM EDGE");

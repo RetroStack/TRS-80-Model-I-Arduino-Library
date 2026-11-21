@@ -1,3 +1,13 @@
+/*
+ * Model 1 Comprehensive Video Example
+ *
+ * Character conversion, a video memory dump, viewport queries and character modes.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 #include <Video.h>
@@ -14,7 +24,7 @@ Cassette cassette;
 SerialLogger logger;
 
 // Buffer for video memory operations
-uint8_t videoMemoryBuffer[1024];
+uint8_t videoMemoryBuffer[M1_VIDEO_COLS * M1_VIDEO_ROWS];
 
 // Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
 ISR(TIMER2_COMPA_vect)
@@ -147,9 +157,9 @@ void demonstrateMemoryOperations()
     video.println("CHECK SERIAL OUTPUT");
 
     // Quickly read video memory
-    for (uint16_t i = 0; i < 1024; i++)
+    for (uint16_t i = 0; i < sizeof(videoMemoryBuffer); i++)
     {
-        videoMemoryBuffer[i] = Model1.readMemory(0x3C00 + i);
+        videoMemoryBuffer[i] = Model1.readMemory(M1_VIDEO_START + i);
     }
 
     // Analyze and display memory contents
@@ -157,7 +167,7 @@ void demonstrateMemoryOperations()
     Serial.println(F("Address  | Hex Data                    | ASCII"));
     Serial.println(F("---------|-----------------------------|---------"));
 
-    for (uint16_t row = 0; row < 16; row++)
+    for (uint16_t row = 0; row < M1_VIDEO_ROWS; row++)
     {
         Serial.print(F("Row "));
         if (row < 10)
@@ -166,11 +176,11 @@ void demonstrateMemoryOperations()
         Serial.print(F("   | "));
 
         // Print hex values for one row (64 characters)
-        for (uint8_t col = 0; col < 64; col += 8)
+        for (uint8_t col = 0; col < M1_VIDEO_COLS; col += 8)
         {
-            for (uint8_t i = 0; i < 8 && (col + i) < 64; i++)
+            for (uint8_t i = 0; i < 8; i++)
             {
-                uint16_t addr = (col + i) + (row * 64);
+                uint16_t addr = (col + i) + (row * M1_VIDEO_COLS);
                 if (videoMemoryBuffer[addr] < 16)
                     Serial.print('0');
                 Serial.print(videoMemoryBuffer[addr], HEX);
@@ -181,9 +191,9 @@ void demonstrateMemoryOperations()
 
         // Print ASCII representation
         Serial.print(F("| "));
-        for (uint8_t col = 0; col < 64; col++)
+        for (uint8_t col = 0; col < M1_VIDEO_COLS; col++)
         {
-            uint16_t addr = col + (row * 64);
+            uint16_t addr = col + (row * M1_VIDEO_COLS);
             char ch = video.convertModel1CharacterToLocal(videoMemoryBuffer[addr]);
             if (ch >= 32 && ch <= 126)
                 Serial.print(ch);

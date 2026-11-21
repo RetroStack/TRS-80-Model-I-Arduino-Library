@@ -1,3 +1,13 @@
+/*
+ * Model 1 Simple Video Example
+ *
+ * Clearing, printing, cursor positioning and scrolling on the Model 1 screen.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 #include <Video.h>

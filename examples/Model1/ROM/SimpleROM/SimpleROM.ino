@@ -1,3 +1,13 @@
+/*
+ * Model 1 Simple ROM Example
+ *
+ * ROM identification and checksums.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 #include <ROM.h>
@@ -77,13 +87,8 @@ void demonstrateChecksumCalculation()
         Serial.print(F("ROM "));
         Serial.print((char)('A' + romSlot));
         Serial.print(F(" checksum: 0x"));
-        if (checksum < 0x1000)
-            Serial.print('0');
-        if (checksum < 0x100)
-            Serial.print('0');
-        if (checksum < 0x10)
-            Serial.print('0');
-        Serial.println(checksum, HEX);
+        printHex4(checksum);
+        Serial.println();
     }
 
     Serial.println();
@@ -134,4 +139,16 @@ bool isEmptySlot(uint8_t romSlot, uint16_t checksum)
 {
     uint32_t allOnes = ((uint32_t)rom.getROMLength(romSlot) * 0xFF) & 0xFFFF;
     return checksum == 0x0000 || checksum == allOnes;
+}
+
+// Print a 16-bit value as four hex digits
+void printHex4(uint16_t value)
+{
+    if (value < 0x1000)
+        Serial.print('0');
+    if (value < 0x100)
+        Serial.print('0');
+    if (value < 0x10)
+        Serial.print('0');
+    Serial.print(value, HEX);
 }

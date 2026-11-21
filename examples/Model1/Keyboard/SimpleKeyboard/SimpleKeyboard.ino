@@ -1,3 +1,13 @@
+/*
+ * Model 1 Simple Keyboard Example
+ *
+ * Key presses read in two ways and reported on Serial.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 #include <Keyboard.h>
@@ -71,9 +81,7 @@ void demonstrateSimpleKeyDetection()
 
         // Always show the hex value
         Serial.print(F("(0x"));
-        if (pressedKey < 0x10)
-            Serial.print('0');
-        Serial.print(pressedKey, HEX);
+        printHex2(pressedKey);
         Serial.println(F(")"));
 
         // Provide helpful information for special keys
@@ -105,9 +113,7 @@ void demonstrateChangeIterator()
 
             // Always show the hex value
             Serial.print(F("(0x"));
-            if (keyValue < 0x10)
-                Serial.print('0');
-            Serial.print(keyValue, HEX);
+            printHex2(keyValue);
             Serial.println(F(")"));
 
             // Provide helpful information for special keys
@@ -178,4 +184,12 @@ void interpretSpecialKey(uint8_t keyCode)
         }
         break;
     }
+}
+
+// Print a byte as two hex digits
+void printHex2(uint8_t value)
+{
+    if (value < 0x10)
+        Serial.print('0');
+    Serial.print(value, HEX);
 }

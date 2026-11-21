@@ -1,3 +1,13 @@
+/*
+ * Model 1 Comprehensive RAM Example
+ *
+ * Pattern tests, region dumps, access timings and a stability test of the RAM.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 #include <SerialLogger.h>
@@ -21,9 +31,9 @@ struct MemoryRegion
 
 // Define memory regions for testing
 MemoryRegion memoryRegions[] = {
-    {0x3C00, 1024, "Video RAM"}, // Video memory
-    {0x4000, 12288, "User RAM"}, // User memory (12KB)
-    {0x7000, 4096, "High RAM"}   // High memory area
+    {M1_VIDEO_START, M1_VIDEO_COLS * M1_VIDEO_ROWS, "Video RAM"}, // Video memory
+    {M1_RAM_START, 12288, "User RAM"},                            // User memory (12KB)
+    {0x7000, 4096, "High RAM"}                                    // High memory area
 };
 
 // The tests below write to video memory and to the Model 1's RAM from 0x4000,
@@ -31,6 +41,12 @@ MemoryRegion memoryRegions[] = {
 // CPU is halted and does not see that. Each test keeps a copy of the range it
 // overwrites and writes it back before it releases the bus, so the Model 1
 // carries on unharmed.
+
+// Critical DRAM refresh interrupt
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
+}
 
 void setup()
 {
@@ -48,12 +64,6 @@ void setup()
 
     // System initialization delay
     delay(2000);
-}
-
-// Critical DRAM refresh interrupt
-ISR(TIMER2_COMPA_vect)
-{
-    Model1.nextUpdate();
 }
 
 void loop()
@@ -137,7 +147,7 @@ void demonstrateAdvancedMemoryTests()
     const char *patternNames[] = {"All 0s", "All 1s", "0101 Pattern", "1010 Pattern",
                                   "0011 Pattern", "1100 Pattern", "0000/1111", "1111/0000"};
 
-    uint16_t testAddr = 0x4000;
+    uint16_t testAddr = M1_RAM_START;
     uint16_t testSize = 1024;
 
     uint8_t *savedContents = saveMemory(testAddr, testSize);
@@ -157,33 +167,7 @@ void demonstrateAdvancedMemoryTests()
         Serial.print(testPatterns[p], HEX);
         Serial.print(F("): "));
 
-        // Fill memory with pattern
-        for (uint16_t i = 0; i < testSize; i++)
-        {
-            Model1.writeMemory(testAddr + i, testPatterns[p]);
-        }
-
-        // Verify pattern
-        uint16_t errors = 0;
-        for (uint16_t i = 0; i < testSize; i++)
-        {
-            uint8_t readValue = Model1.readMemory(testAddr + i);
-            if (readValue != testPatterns[p])
-            {
-                errors++;
-            }
-        }
-
-        if (errors == 0)
-        {
-            Serial.println(F("PASS"));
-        }
-        else
-        {
-            Serial.print(F("FAIL - "));
-            Serial.print(errors);
-            Serial.println(F(" errors"));
-        }
+        printPassFail(fillAndVerify(testAddr, testSize, testPatterns[p]));
     }
 
     // Walking bit test
@@ -218,22 +202,13 @@ void demonstrateMemoryRegionAnalysis()
         {
             uint16_t addr = region.start + (row * 8);
             Serial.print(F("0x"));
-            if (addr < 0x1000)
-                Serial.print('0');
-            if (addr < 0x100)
-                Serial.print('0');
-            if (addr < 0x10)
-                Serial.print('0');
-            Serial.print(addr, HEX);
+            printHex4(addr);
             Serial.print(F(" | "));
 
             // Print hex bytes
             for (int col = 0; col < 8; col++)
             {
-                uint8_t byte = Model1.readMemory(addr + col);
-                if (byte < 0x10)
-                    Serial.print('0');
-                Serial.print(byte, HEX);
+                printHex2(Model1.readMemory(addr + col));
                 Serial.print(' ');
             }
 
@@ -283,7 +258,7 @@ void demonstrateMemoryPerformance()
 
     Model1.activateTestSignal();
 
-    uint16_t testAddr = 0x4000;
+    uint16_t testAddr = M1_RAM_START;
     uint16_t testSize = 1024;
 
     uint8_t *savedContents = saveMemory(testAddr, testSize);
@@ -333,7 +308,7 @@ void demonstrateLongTermStabilityTest()
 
     Model1.activateTestSignal();
 
-    uint16_t testAddr = 0x4000;
+    uint16_t testAddr = M1_RAM_START;
     uint16_t testSize = 512;
 
     uint8_t *savedContents = saveMemory(testAddr, testSize);
@@ -423,34 +398,63 @@ void performWalkingBitTest(uint16_t address, uint16_t length)
         Serial.print(pattern, HEX);
         Serial.print(F("): "));
 
-        // Write pattern
-        for (uint16_t i = 0; i < length; i++)
-        {
-            Model1.writeMemory(address + i, pattern);
-        }
+        printPassFail(fillAndVerify(address, length, pattern));
+    }
+}
 
-        // Verify pattern
-        uint16_t errors = 0;
-        for (uint16_t i = 0; i < length; i++)
-        {
-            uint8_t readValue = Model1.readMemory(address + i);
-            if (readValue != pattern)
-            {
-                errors++;
-            }
-        }
+// Fill a range with one byte and count the addresses that do not read it back
+uint16_t fillAndVerify(uint16_t address, uint16_t length, uint8_t pattern)
+{
+    for (uint16_t i = 0; i < length; i++)
+    {
+        Model1.writeMemory(address + i, pattern);
+    }
 
-        if (errors == 0)
+    uint16_t errors = 0;
+    for (uint16_t i = 0; i < length; i++)
+    {
+        uint8_t readValue = Model1.readMemory(address + i);
+        if (readValue != pattern)
         {
-            Serial.println(F("PASS"));
-        }
-        else
-        {
-            Serial.print(F("FAIL - "));
-            Serial.print(errors);
-            Serial.println(F(" errors"));
+            errors++;
         }
     }
+    return errors;
+}
+
+// Print the outcome of a fill-and-verify pass
+void printPassFail(uint16_t errors)
+{
+    if (errors == 0)
+    {
+        Serial.println(F("PASS"));
+    }
+    else
+    {
+        Serial.print(F("FAIL - "));
+        Serial.print(errors);
+        Serial.println(F(" errors"));
+    }
+}
+
+// Print a 16-bit value as four hex digits
+void printHex4(uint16_t value)
+{
+    if (value < 0x1000)
+        Serial.print('0');
+    if (value < 0x100)
+        Serial.print('0');
+    if (value < 0x10)
+        Serial.print('0');
+    Serial.print(value, HEX);
+}
+
+// Print a byte as two hex digits
+void printHex2(uint8_t value)
+{
+    if (value < 0x10)
+        Serial.print('0');
+    Serial.print(value, HEX);
 }
 
 // Helper function for quick memory test

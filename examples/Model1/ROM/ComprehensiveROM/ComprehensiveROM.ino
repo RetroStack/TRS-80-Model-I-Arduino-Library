@@ -1,3 +1,13 @@
+/*
+ * Model 1 Comprehensive ROM Example
+ *
+ * ROM checksums, a content dump, the ROM addresses and checksum stability.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 #include <ROM.h>
@@ -14,7 +24,6 @@ struct ROMAnalysis
 {
     uint16_t checksum;
     bool isPresent;
-    bool isValid;
     uint16_t startAddress;
     uint16_t endAddress;
     size_t size;
@@ -98,7 +107,6 @@ void demonstrateComprehensiveSystemAnalysis()
         analysis[slot].size = rom.getROMLength(slot); // 4KB for ROM A, B and C, 1KB for ROM D
         analysis[slot].endAddress = analysis[slot].startAddress + analysis[slot].size - 1;
         analysis[slot].isPresent = !isEmptySlot(slot, analysis[slot].checksum);
-        analysis[slot].isValid = analysis[slot].isPresent; // Basic validity check
 
         Serial.print(F("ROM "));
         Serial.print((char)('A' + slot));
@@ -108,13 +116,7 @@ void demonstrateComprehensiveSystemAnalysis()
         Serial.print(F("-0x"));
         Serial.print(analysis[slot].endAddress, HEX);
         Serial.print(F(" | Checksum: 0x"));
-        if (analysis[slot].checksum < 0x1000)
-            Serial.print('0');
-        if (analysis[slot].checksum < 0x100)
-            Serial.print('0');
-        if (analysis[slot].checksum < 0x10)
-            Serial.print('0');
-        Serial.print(analysis[slot].checksum, HEX);
+        printHex4(analysis[slot].checksum);
         Serial.print(F(" | Status: "));
         Serial.println(analysis[slot].isPresent ? F("Present") : F("Missing"));
     }
@@ -159,24 +161,15 @@ void demonstrateROMContentAnalysis()
 
     for (int row = 0; row < 8; row++)
     {
-        uint16_t address = 0x0000 + (row * 8);
+        uint16_t address = M1_ROM_START + (row * 8);
         Serial.print(F("0x"));
-        if (address < 0x1000)
-            Serial.print('0');
-        if (address < 0x100)
-            Serial.print('0');
-        if (address < 0x10)
-            Serial.print('0');
-        Serial.print(address, HEX);
+        printHex4(address);
         Serial.print(F(" | "));
 
         // Print hex bytes
         for (int col = 0; col < 8; col++)
         {
-            uint8_t byte = Model1.readMemory(address + col);
-            if (byte < 0x10)
-                Serial.print('0');
-            Serial.print(byte, HEX);
+            printHex2(Model1.readMemory(address + col));
             Serial.print(' ');
         }
 
@@ -198,15 +191,9 @@ void demonstrateROMContentAnalysis()
     // Look for common ROM signatures
     Serial.println(F("Looking for ROM signatures:"));
 
-    // Check for copyright strings or version info
-    uint8_t firstBytes[16];
-    for (int i = 0; i < 16; i++)
-    {
-        firstBytes[i] = Model1.readMemory(0x0000 + i);
-    }
-
-    // Look for jump instructions or reset vectors
-    if (firstBytes[0] == 0xC3 || firstBytes[0] == 0xF3)
+    // Look for the jump or the DI instruction a Z80 ROM starts with
+    uint8_t firstByte = Model1.readMemory(M1_ROM_START);
+    if (firstByte == 0xC3 || firstByte == 0xF3)
     {
         Serial.println(F("ROM appears to start with valid Z80 instructions"));
     }
@@ -233,9 +220,8 @@ void demonstrateROMMemoryMapping()
         Serial.print(F(" @ 0x"));
         Serial.print(testAddress, HEX);
         Serial.print(F(": 0x"));
-        if (testByte < 0x10)
-            Serial.print('0');
-        Serial.println(testByte, HEX);
+        printHex2(testByte);
+        Serial.println();
     }
 }
 
@@ -261,13 +247,7 @@ void demonstrateROMIntegrityCheck()
         if (checksum1 == checksum2 && checksum2 == checksum3)
         {
             Serial.print(F("STABLE (0x"));
-            if (checksum1 < 0x1000)
-                Serial.print('0');
-            if (checksum1 < 0x100)
-                Serial.print('0');
-            if (checksum1 < 0x10)
-                Serial.print('0');
-            Serial.print(checksum1, HEX);
+            printHex4(checksum1);
             Serial.println(F(")"));
         }
         else
@@ -330,4 +310,24 @@ bool isEmptySlot(uint8_t romSlot, uint16_t checksum)
 {
     uint32_t allOnes = ((uint32_t)rom.getROMLength(romSlot) * 0xFF) & 0xFFFF;
     return checksum == 0x0000 || checksum == allOnes;
+}
+
+// Print a 16-bit value as four hex digits
+void printHex4(uint16_t value)
+{
+    if (value < 0x1000)
+        Serial.print('0');
+    if (value < 0x100)
+        Serial.print('0');
+    if (value < 0x10)
+        Serial.print('0');
+    Serial.print(value, HEX);
+}
+
+// Print a byte as two hex digits
+void printHex2(uint8_t value)
+{
+    if (value < 0x10)
+        Serial.print('0');
+    Serial.print(value, HEX);
 }

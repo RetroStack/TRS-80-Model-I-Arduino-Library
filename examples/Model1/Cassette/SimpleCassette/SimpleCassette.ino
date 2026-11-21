@@ -1,3 +1,13 @@
+/*
+ * Model 1 Simple Cassette Example
+ *
+ * Character modes, a scale, single tones and the cassette remote.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 #include <Cassette.h>
@@ -102,26 +112,22 @@ void demonstrateSimpleSound()
     // Play some individual tones
     Serial.println(F("Playing individual tones:"));
 
-    // Play middle C
-    Serial.println(F("Middle C (262 Hz)"));
-    int middleC[] = {262};
-    float halfSecond[] = {0.5};
-    cassette.playSong(middleC, halfSecond, 1, 120);
-    delay(750);
-
-    // Play A440
-    Serial.println(F("A440 (440 Hz)"));
-    int a440[] = {440};
-    cassette.playSong(a440, halfSecond, 1, 120);
-    delay(750);
-
-    // Play high C
-    Serial.println(F("High C (523 Hz)"));
-    int highC[] = {523};
-    cassette.playSong(highC, halfSecond, 1, 120);
-    delay(750);
+    playTone(F("Middle C (262 Hz)"), 262);
+    playTone(F("A440 (440 Hz)"), 440);
+    playTone(F("High C (523 Hz)"), 523);
 
     Serial.println();
+}
+
+// Announce a tone, play it for 900 ms and pause before the next one
+void playTone(const __FlashStringHelper *label, uint16_t frequency)
+{
+    Serial.println(label);
+    if (cassette.play(frequency, 900))
+    {
+        delay(100);
+    }
+    delay(750);
 }
 
 void demonstrateRemoteControl()
