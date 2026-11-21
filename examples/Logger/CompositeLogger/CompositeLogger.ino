@@ -1,19 +1,19 @@
 /*
- * CompositeLogger.ino - Example demonstrating multi-destination logging
+ * CompositeLogger Example
  *
- * This example shows how to use CompositeLogger to send log messages to multiple
- * destinations simultaneously. It demonstrates logger registration, different log
- * levels, and dynamic logger management.
- *
- * ## What This Example Does:
- *
- * 1. **Creates Multiple Loggers**: Sets up SerialLogger and LoggerScreen, and demonstrates concepts
- * 2. **Registers Loggers**: Shows how to add multiple loggers to CompositeLogger
- * 3. **Multi-Destination Logging**: Demonstrates logging to multiple outputs
+ * One log call written to the Serial Monitor and to a LoggerScreen.
+ * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
- * Released under the MIT License.
+ * License: MIT
  */
+
+#include <new>
+#include <M1Shield.h>
+#include <CompositeLogger.h>
+#include <SerialLogger.h>
+#include <LoggerScreen.h>
+#include <utils.h> // freeMemory()
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -58,20 +58,12 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
-#include <new>
-#include <M1Shield.h>
-#include <CompositeLogger.h>
-#include <SerialLogger.h>
-#include <LoggerScreen.h>
-#include <utils.h> // freeMemory()
-
 // Create logger instances
 SerialLogger serialLogger;
 LoggerScreen *screenLogger;
 CompositeLogger multiLogger;
 
 // Application state
-int deviceCount = 0;
 int connectionAttempts = 0;
 int successfulConnections = 0;
 unsigned long lastScanTime = 0;

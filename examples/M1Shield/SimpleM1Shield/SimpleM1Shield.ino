@@ -1,42 +1,14 @@
 /*
- * ===================================================================
- * Simple M1Shield Example - Basic Hardware Testing
- * ===================================================================
+ * Simple M1Shield Example
  *
- * This is the perfect starting example for learning M1Shield basics!
- * Learn fundamental hardware interaction with clear, simple code.
- *
- * WHAT YOU'LL LEARN:
- * - How to initialize M1Shield with DisplayProvider system
- * - How to select the correct display type for your hardware
- * - How to read button and joystick input
- * - How to control the LED with different colors
- * - How to draw basic graphics on the display
- * - How to use Serial Monitor for debugging
- *
- * WHAT THIS EXAMPLE DOES:
- * - Tests basic display initialization
- * - Monitors button presses (Menu, Select, Up, Down, Left, Right)
- * - Reads joystick movement and button press
- * - Provides LED feedback for different inputs
- * - Shows clear Serial Monitor output
- *
- * CONTROLS & FEEDBACK:
- * - Menu Button: LED turns CYAN
- * - Select Button: LED turns YELLOW
- * - Arrow Buttons: LED turns BLUE
- * - Joystick Movement: LED turns GREEN
- * - Joystick Press: LED turns WHITE
- * - No Input: LED turns OFF
+ * Buttons, joystick, LED and display of the M1Shield, with every input reported on Serial.
+ * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
  */
 
-// ===================================================================
-// STEP 1: Select your display provider
-// ===================================================================
-// IMPORTANT: Uncomment ONLY ONE display provider that matches your hardware!
+#include <M1Shield.h>
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -80,8 +52,6 @@ Display_ST7789_320x240 displayProvider;
 // For monochrome SH1106 OLED displays (128x64)
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
-
-#include <M1Shield.h>
 
 // ===================================================================
 // SETUP FUNCTION - Runs once when Arduino starts
@@ -182,55 +152,25 @@ void checkButtons()
     static bool lastMenu = false, lastSelect = false, lastUp = false, lastDown = false;
     static bool lastLeft = false, lastRight = false;
 
-    // Menu button
-    bool menu = M1Shield.isMenuPressed();
-    if (menu != lastMenu)
-    {
-        Serial.print("Menu: ");
-        Serial.println(menu ? "PRESSED" : "RELEASED");
-        lastMenu = menu;
-    }
-
-    // Select button
-    bool select = M1Shield.isSelectPressed();
-    if (select != lastSelect)
-    {
-        Serial.print(F("Select: "));
-        Serial.println(select ? F("PRESSED") : F("RELEASED"));
-        lastSelect = select;
-    }
+    reportButton(F("Menu"), M1Shield.isMenuPressed(), lastMenu);
+    reportButton(F("Select"), M1Shield.isSelectPressed(), lastSelect);
 
     // Directional buttons
-    bool up = M1Shield.isUpPressed();
-    if (up != lastUp)
-    {
-        Serial.print("Up: ");
-        Serial.println(up ? "PRESSED" : "RELEASED");
-        lastUp = up;
-    }
+    reportButton(F("Up"), M1Shield.isUpPressed(), lastUp);
+    reportButton(F("Down"), M1Shield.isDownPressed(), lastDown);
+    reportButton(F("Left"), M1Shield.isLeftPressed(), lastLeft);
+    reportButton(F("Right"), M1Shield.isRightPressed(), lastRight);
+}
 
-    bool down = M1Shield.isDownPressed();
-    if (down != lastDown)
+// Report a button on Serial when its state differs from the one remembered
+void reportButton(const __FlashStringHelper *name, bool pressed, bool &lastPressed)
+{
+    if (pressed != lastPressed)
     {
-        Serial.print("Down: ");
-        Serial.println(down ? "PRESSED" : "RELEASED");
-        lastDown = down;
-    }
-
-    bool left = M1Shield.isLeftPressed();
-    if (left != lastLeft)
-    {
-        Serial.print("Left: ");
-        Serial.println(left ? "PRESSED" : "RELEASED");
-        lastLeft = left;
-    }
-
-    bool right = M1Shield.isRightPressed();
-    if (right != lastRight)
-    {
-        Serial.print("Right: ");
-        Serial.println(right ? "PRESSED" : "RELEASED");
-        lastRight = right;
+        Serial.print(name);
+        Serial.print(F(": "));
+        Serial.println(pressed ? F("PRESSED") : F("RELEASED"));
+        lastPressed = pressed;
     }
 }
 
@@ -240,13 +180,7 @@ void checkJoystick()
     static JoystickDirection lastDirection = CENTER;
 
     // Joystick button
-    bool joyButton = M1Shield.isJoystickPressed();
-    if (joyButton != lastJoyButton)
-    {
-        Serial.print("Joystick Button: ");
-        Serial.println(joyButton ? "PRESSED" : "RELEASED");
-        lastJoyButton = joyButton;
-    }
+    reportButton(F("Joystick Button"), M1Shield.isJoystickPressed(), lastJoyButton);
 
     // Joystick direction
     JoystickDirection direction = M1Shield.getJoystickDirection();

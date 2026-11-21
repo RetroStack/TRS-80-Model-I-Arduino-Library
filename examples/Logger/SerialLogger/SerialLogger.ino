@@ -1,3 +1,13 @@
+/*
+ * SerialLogger Example
+ *
+ * Log messages of the sketch and of Model1 on the Serial Monitor.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include <Arduino.h>
 #include <Model1.h>
 #include <SerialLogger.h>

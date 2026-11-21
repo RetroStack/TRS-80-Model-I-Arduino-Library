@@ -1,44 +1,14 @@
 /*
- * ===================================================================
- * Comprehensive M1Shield Example - Advanced Hardware Analysis
- * ===================================================================
+ * Comprehensive M1Shield Example
  *
- * This advanced example demonstrates comprehensive M1Shield capabilities
- * including performance analysis, advanced graphics, and diagnostics.
- *
- * WHAT YOU'LL LEARN:
- * - Advanced display provider configuration and optimization
- * - Comprehensive input analysis and statistics
- * - Performance monitoring and benchmarking
- * - Advanced graphics and visual effects
- * - Real-time hardware diagnostics
- * - Professional debugging techniques
- *
- * WHAT THIS EXAMPLE DOES:
- * - Comprehensive hardware initialization and testing
- * - Real-time performance monitoring
- * - Advanced input analysis with timing and statistics
- * - Multiple display modes and effects
- * - Detailed diagnostic reporting
- * - Interactive testing interface
- * - Hardware stress testing
- *
- * ADVANCED FEATURES:
- * - Input timing analysis and response measurement
- * - Display performance benchmarking
- * - Real-time statistics and monitoring
- * - Hardware health assessment
- * - Professional diagnostic interface
- * - Performance optimization analysis
+ * Input statistics, three display pages and periodic diagnostics on Serial.
+ * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
  */
 
-// ===================================================================
-// DISPLAY PROVIDER SELECTION
-// ===================================================================
-// Select your display provider (uncomment only one)
+#include <M1Shield.h>
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -83,8 +53,6 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
-#include <M1Shield.h>
-
 // ===================================================================
 // GLOBAL VARIABLES FOR ANALYSIS
 // ===================================================================
@@ -105,9 +73,6 @@ struct DisplayStatistics
 {
     unsigned long frameCount = 0;
     unsigned long drawCalls = 0;
-    float averageFPS = 0.0;
-    unsigned long lastFrameTime = 0;
-    unsigned long totalRenderTime = 0;
 };
 
 struct HardwareHealth
@@ -116,7 +81,6 @@ struct HardwareHealth
     bool inputHealthy = true;
     bool ledHealthy = true;
     float systemLoad = 0.0;
-    unsigned long uptime = 0;
 };
 
 InputStatistics inputStats;
@@ -141,7 +105,6 @@ void setup()
 
     // Initialize statistics
     inputStats.sessionStart = millis();
-    displayStats.lastFrameTime = millis();
 
     // Display provider information
     Serial.println("Display Provider Analysis:");
@@ -363,8 +326,6 @@ void analyzeInputs()
 // ===================================================================
 void initializeAdvancedDisplay()
 {
-    Adafruit_GFX &gfx = M1Shield.getGFX();
-
     // Clear screen with gradient background
     drawGradientBackground();
 
@@ -438,15 +399,7 @@ void drawStatisticsMode()
 {
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    // Clear content area
-    gfx.fillRect(0, 25, M1Shield.getScreenWidth(), M1Shield.getScreenHeight() - 25,
-                 M1Shield.convertColor(0x0000));
-
-    gfx.setTextColor(M1Shield.convertColor(0xFFFF));
-    gfx.setTextSize(1);
-
-    gfx.setCursor(5, 30);
-    gfx.print("STATISTICS MODE");
+    beginModePage(gfx, "STATISTICS MODE");
 
     gfx.setCursor(5, 45);
     gfx.print("Button Presses: ");
@@ -474,34 +427,12 @@ void drawDiagnosticsMode()
 {
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    // Clear content area
-    gfx.fillRect(0, 25, M1Shield.getScreenWidth(), M1Shield.getScreenHeight() - 25,
-                 M1Shield.convertColor(0x0000));
+    beginModePage(gfx, "DIAGNOSTICS MODE");
 
-    gfx.setTextColor(M1Shield.convertColor(0xFFFF));
-    gfx.setTextSize(1);
+    drawHealthLine(gfx, 45, "Display: ", hardwareHealth.displayHealthy);
+    drawHealthLine(gfx, 55, "Inputs: ", hardwareHealth.inputHealthy);
+    drawHealthLine(gfx, 65, "LED: ", hardwareHealth.ledHealthy);
 
-    gfx.setCursor(5, 30);
-    gfx.print("DIAGNOSTICS MODE");
-
-    gfx.setCursor(5, 45);
-    gfx.print("Display: ");
-    gfx.setTextColor(M1Shield.convertColor(hardwareHealth.displayHealthy ? 0x07E0 : 0xF800));
-    gfx.print(hardwareHealth.displayHealthy ? "HEALTHY" : "ERROR");
-
-    gfx.setTextColor(M1Shield.convertColor(0xFFFF));
-    gfx.setCursor(5, 55);
-    gfx.print("Inputs: ");
-    gfx.setTextColor(M1Shield.convertColor(hardwareHealth.inputHealthy ? 0x07E0 : 0xF800));
-    gfx.print(hardwareHealth.inputHealthy ? "HEALTHY" : "ERROR");
-
-    gfx.setTextColor(M1Shield.convertColor(0xFFFF));
-    gfx.setCursor(5, 65);
-    gfx.print("LED: ");
-    gfx.setTextColor(M1Shield.convertColor(hardwareHealth.ledHealthy ? 0x07E0 : 0xF800));
-    gfx.print(hardwareHealth.ledHealthy ? "HEALTHY" : "ERROR");
-
-    gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setCursor(5, 75);
     gfx.print("System Load: ");
     gfx.print(hardwareHealth.systemLoad, 1);
@@ -512,15 +443,7 @@ void drawPerformanceMode()
 {
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    // Clear content area
-    gfx.fillRect(0, 25, M1Shield.getScreenWidth(), M1Shield.getScreenHeight() - 25,
-                 M1Shield.convertColor(0x0000));
-
-    gfx.setTextColor(M1Shield.convertColor(0xFFFF));
-    gfx.setTextSize(1);
-
-    gfx.setCursor(5, 30);
-    gfx.print("PERFORMANCE MODE");
+    beginModePage(gfx, "PERFORMANCE MODE");
 
     gfx.setCursor(5, 45);
     gfx.print("Frames: ");
@@ -538,6 +461,36 @@ void drawPerformanceMode()
     gfx.setCursor(5, 75);
     gfx.print("Memory: ");
     gfx.print("OK"); // Simplified for this example
+}
+
+// Clear the content area and print the heading of a display mode
+void beginModePage(Adafruit_GFX &gfx, const char *title)
+{
+    gfx.fillRect(0, 25, M1Shield.getScreenWidth(), M1Shield.getScreenHeight() - 25,
+                 M1Shield.convertColor(0x0000));
+
+    gfx.setTextColor(M1Shield.convertColor(0xFFFF));
+    gfx.setTextSize(1);
+
+    gfx.setCursor(5, 30);
+    gfx.print(title);
+}
+
+// Print a label and, in its colour, the state of one part of the hardware.
+// The text colour is white again afterwards.
+void drawHealthLine(Adafruit_GFX &gfx, int16_t y, const char *label, bool healthy)
+{
+    gfx.setCursor(5, y);
+    gfx.print(label);
+    gfx.setTextColor(M1Shield.convertColor(healthy ? 0x07E0 : 0xF800));
+    gfx.print(healthText(healthy));
+    gfx.setTextColor(M1Shield.convertColor(0xFFFF));
+}
+
+// The word a health state is shown as, on the display and on Serial
+const char *healthText(bool healthy)
+{
+    return healthy ? "HEALTHY" : "ERROR";
 }
 
 // ===================================================================
@@ -660,15 +613,15 @@ void performDiagnostics()
 
     // Check display health
     Serial.print("Display Health: ");
-    Serial.println(hardwareHealth.displayHealthy ? "HEALTHY" : "ERROR");
+    Serial.println(healthText(hardwareHealth.displayHealthy));
 
     // Check input responsiveness
     Serial.print("Input Health: ");
-    Serial.println(hardwareHealth.inputHealthy ? "HEALTHY" : "ERROR");
+    Serial.println(healthText(hardwareHealth.inputHealthy));
 
     // Check LED functionality
     Serial.print("LED Health: ");
-    Serial.println(hardwareHealth.ledHealthy ? "HEALTHY" : "ERROR");
+    Serial.println(healthText(hardwareHealth.ledHealthy));
 
     // System performance
     Serial.print("System Performance: ");
