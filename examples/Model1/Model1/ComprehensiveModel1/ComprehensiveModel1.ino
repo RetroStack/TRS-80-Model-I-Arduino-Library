@@ -171,9 +171,11 @@ void demonstrateAdvancedMemoryOperations()
 // The driver it exercises is complete -- Model1Class::triggerInterrupt() asserts
 // INT*, polls INT_ACK* for the timeout, and places the vector on the data bus
 // when the CPU acknowledges. Whether the fault is in the timeout window (1000
-// iterations of a noop, so tens of microseconds at 16 MHz), in the state the
-// bus is left in by deactivateTestSignal() just above, or in the Model 1 side
-// has not been established on hardware. Left in place because it exercises a
+// polls of INT_ACK*, about 0.75 ms at 16 MHz), in an acknowledge too short for
+// a poll to see or to answer, in the state the bus is left in by
+// deactivateTestSignal() just above, or in the Model 1 side, where the CPU
+// must have interrupts enabled, has not been established on hardware. The open
+// points are listed in docs/Model1.md. Left in place because it exercises a
 // real API, but do not treat its output as a working reference.
 void demonstrateInterruptOperations()
 {

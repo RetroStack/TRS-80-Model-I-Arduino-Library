@@ -38,12 +38,12 @@ The `Model1` class provides the main interface for interacting with the TRS-80 M
 ## Initialization
 
 - **`void begin(int refreshTimer = -1)`** - Initializes hardware pins and optional memory refresh
-- **`void end()`** - Deinitializes hardware (called automatically in destructor)
+- **`void end()`** - Releases the bus, the TEST*, WAIT* and INT* signals and the refresh timer
 
 ## Initialization
 
 - **`void begin(int refreshTimer = -1)`** - Initializes hardware pins and optional memory refresh
-- **`void end()`** - Deinitializes hardware (called automatically in destructor)
+- **`void end()`** - Releases the bus, the TEST*, WAIT* and INT* signals and the refresh timer
 
 The `begin()` method initializes hardware pins and optional memory refresh:
 
@@ -64,6 +64,10 @@ ISR(TIMER2_COMPA_vect)
 ```
 
 You most likely never will need `end()`.
+
+`end()` leaves nothing asserted and nothing driven. It releases the bus if the TEST signal is active, deasserts WAIT* and INT*, and makes TEST*, WAIT* and INT* inputs again, as they were before `begin()`. If `begin(1)` or `begin(2)` selected a refresh timer, its interrupt is switched off and the timer is put back into the configuration the Arduino core gives it (8-bit phase-correct PWM at a prescaler of 64), so `analogWrite()` works on its pins again. After `end()`, `activateTestSignal()` is refused until `begin()` has been called again.
+
+`begin()` can be called again at any time, for example to select another refresh timer. It does what `end()` does first: a bus that is still taken is released in the right order, and the earlier timer selection does not survive.
 
 `begin()` configures the pins listed in the [Pin Mapping](PinMapping.md). Several of them are also the Mega's Serial1, Serial2 and Serial3 pins, so those serial ports cannot be used together with this library.
 
@@ -93,6 +97,8 @@ This is often useful for debugging as it tells what went wrong.
 
 - **`void activateMemoryRefresh()`** - Enable DRAM memory refresh cycles
 - **`void deactivateMemoryRefresh()`** - Disable DRAM memory refresh cycles
+
+`activateMemoryRefresh()` needs a refresh timer selected with `begin(1)` or `begin(2)`. Without one nothing would refresh, so it logs a warning and the state keeps reporting refresh as off.
 
 ## Address Space Checks
 
@@ -135,6 +141,8 @@ _(Remember to `free()` the buffer returned by block read. It returns `nullptr`, 
 - **`void fillMemory(uint8_t fill_data, uint16_t address, uint16_t length)`** - Fill memory with a byte
 - **`void fillMemory(uint8_t* fill_data, uint16_t length, uint16_t address, uint16_t length_in_bytes)`** - Fill `length_in_bytes` bytes from `address` by repeating a `length`-byte pattern
 
+`copyMemory()` copies overlapping ranges correctly in both directions: when the destination starts inside the source range, it copies from the last byte down. Addresses wrap at 0xFFFF. The one copy it refuses, with an error in the log, is a range longer than half the address space that overlaps itself at both ends.
+
 ## I/O Access
 
 **Note:** These also require the bus to be [active](#test-signal-control).
@@ -155,13 +163,26 @@ These functions can be used for monitoring the CPU state without taking over the
 
 ## Interrupt Control
 
-- **`bool triggerInterrupt(uint8_t interrupt, uint16_t timeout = 1000)`** - Trigger an interrupt vector
+- **`bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000)`** - Request an interrupt and answer its acknowledge with a byte
 - **`void activateInterruptRequestSignal()`** - Manually activate the interrupt request signal
 - **`void deactivateInterruptRequestSignal()`** - Manually deactivate the interrupt request signal
 
-The `triggerInterrupt()` method returns `true` if acknowledged within timeout. The `interrupt` parameter is the identifier provided to the CPU for resolution on the interrupt vector.
+`triggerInterrupt()` asserts INT*, waits for the CPU to acknowledge on INT_ACK*, puts `interrupt` on the data bus and releases INT* again. It returns `true` if the CPU acknowledged within the timeout.
+
+- **The timeout is a number of polls, not a time.** `timeoutPolls` is how often INT_ACK* is read before the call gives up. One poll takes about 0.75 microseconds on the 16 MHz Mega, so the default of 1000 waits for about 0.75 ms.
+- **The TEST signal must not be active.** TEST* holds the CPU off the bus, where it cannot acknowledge anything. With TEST* active the call is refused: it logs one error and returns `false` without asserting INT*.
+- **The CPU must have interrupts enabled.** The Z80 acknowledges a request only after an `EI` instruction, and only between two instructions.
+- **What `interrupt` means depends on the interrupt mode of the CPU.** In mode 0 the CPU executes the byte as an instruction (`0xFF` is `RST 38H`). In mode 1 it ignores the byte and calls 0x0038. In mode 2 the byte is the low half of the address of an entry in the vector table.
 
 _When using manual control, you have to manage the interrupt identifier yourself._
+
+### Known Limitation of triggerInterrupt()
+
+`triggerInterrupt()` has not been seen to work on hardware. The ComprehensiveModel1 example calls it with the TEST signal released and gets a timeout for every byte it tries. The cause has not been established. What is still to be checked on a Model I:
+
+- Whether the CPU had interrupts enabled when the request was made.
+- Whether a poll sees the acknowledge at all. By the Z80 timing diagram INT_ACK* is low for about one and a half clock periods, which is about 0.85 microseconds at the Model I's 1.77 MHz and close to the time between two polls.
+- Whether the byte is on the data bus in time. It gets there more than a microsecond after the poll that saw the acknowledge.
 
 ## TEST Signal Control
 
@@ -171,6 +192,8 @@ Controls whether the Arduino takes control of the bus.
 - **`void deactivateTestSignal()`** - Release control back to the CPU
 - **`bool hasActiveTestSignal()`** - Check if TEST signal is currently active
 - **`bool isMutable()`** - Check if the bus was taken with `activateTestSignal()` and can be driven
+
+`activateTestSignal()` needs `begin()` first. Before `begin()`, and after `end()`, the TEST* pin is an input and cannot assert the signal, so the call is refused: it logs one error, drives no bus line and the bus stays immutable.
 
 WARNING: While the TEST signal is active, the Model I's dynamic RAM is only refreshed if `begin(1)` or `begin(2)` selected a refresh timer. With the default `begin()` it is not, so release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
 
@@ -184,7 +207,7 @@ Controls whether the CPU is held in a wait state.
 ## State Reporting
 
 - **`char* getState()`** - Get current state string (heap-allocated)
-- **`void logState()`** - Log the current state using the configured logger
+- **`void logState()`** - Log the current state using the configured logger, as several lines that each fit a log line
 - **`uint64_t getStateData()`** - Get packed state data for efficient access (delegates to Model1LowLevel)
 - **`uint64_t getStateConfigData()`** - Get packed configuration state data for pin directions (delegates to Model1LowLevel)
 

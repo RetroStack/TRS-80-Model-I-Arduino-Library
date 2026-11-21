@@ -52,6 +52,10 @@ void Model1Class::begin(int refreshTimer)
         refreshTimer = -1;
     }
 
+    // Start from the released state. An earlier begin() may have left TEST*
+    // asserted, the bus driven or a refresh timer selected.
+    end();
+
     _addressBus.begin();
     _dataBus.begin();
 
@@ -61,10 +65,7 @@ void Model1Class::begin(int refreshTimer)
     _deactivateBusControlSignals();
     _deactivateBusAccessSignals();
 
-    if (refreshTimer != -1)
-    {
-        _timer = refreshTimer;
-    }
+    _timer = refreshTimer;
 
     if (refreshTimer == 1)
     {
@@ -106,6 +107,13 @@ void Model1Class::end()
 
     _addressBus.end();
     _dataBus.end();
+
+    // WAIT* and INT* may still be asserted, and all three external control
+    // signals are still driven
+    _releaseExternalControlSignals();
+
+    // The refresh interrupt is masked by now; the timer goes back as well
+    _releaseMemoryRefreshTimer();
 }
 
 // Set the logger for debugging output
@@ -258,19 +266,47 @@ void Model1Class::_setupMemoryRefreshTimer2()
     SREG = oldSREG;
 }
 
+// Give the selected refresh timer back
+void Model1Class::_releaseMemoryRefreshTimer()
+{
+    deactivateMemoryRefresh();
+
+    // The configuration the Arduino core starts both timers with, and which
+    // analogWrite() relies on: 8-bit phase correct PWM at a prescaler of 64
+    if (_timer == 1)
+    {
+        TCCR1A = (1 << WGM10);
+        TCCR1B = (1 << CS11) | (1 << CS10);
+    }
+    else if (_timer == 2)
+    {
+        TCCR2A = (1 << WGM20);
+        TCCR2B = (1 << CS22);
+    }
+
+    _timer = -1;
+}
+
 // Activate memory refresh
 void Model1Class::activateMemoryRefresh()
 {
-    _activeRefresh = true;
     if (_timer == 1)
     {
+        _activeRefresh = true;
         TCNT1 = 0;
         TIMSK1 |= (1 << OCIE1A); // Enable timer compare interrupt
     }
     else if (_timer == 2)
     {
+        _activeRefresh = true;
         TCNT2 = 0;
         TIMSK2 |= (1 << OCIE2A); // Enable timer compare interrupt
+    }
+    else
+    {
+        // Nothing would refresh; the state must not claim otherwise
+        if (_logger)
+            _logger->warnF(F("Model1: No refresh timer was selected in begin(). Memory refresh stays off."));
     }
 }
 
@@ -471,21 +507,26 @@ bool Model1Class::copyMemory(uint16_t src_address, uint16_t dst_address, uint16_
         return true; // Nothing to do; the requested state already holds
     }
 
+    // A destination inside the source range is filled from the last byte
+    // down, so that no byte is overwritten before it has been read
+    bool backward = copyOverlapsAhead(src_address, dst_address, length);
+    if (backward && copyOverlapsAhead(dst_address, src_address, length))
+    {
+        // More than half the address space, wrapping onto itself at both
+        // ends: neither direction keeps the source intact
+        if (_logger)
+            _logger->errF(F("Model1: Memory copy src:0x%04X dst:0x%04X len:%u overlaps at both ends and cannot be done"), src_address, dst_address, length);
+        return false;
+    }
+
     // Verification of access, once for the whole block
     if (!_checkMutability())
         return false;
 
-    // Check for potential dangerous address overlap
-    if ((src_address < dst_address && src_address + length > dst_address) ||
-        (dst_address < src_address && dst_address + length > src_address))
-    {
-        if (_logger)
-            _logger->warnF(F("Model1: Memory copy addresses overlap - src:0x%04X dst:0x%04X len:%d may cause data corruption"), src_address, dst_address, length);
-    }
-
     for (uint16_t i = 0; i < length; i++)
     {
-        if (!writeMemory(dst_address + i, readMemory(src_address + i)))
+        uint16_t offset = backward ? (uint16_t)(length - 1 - i) : i;
+        if (!writeMemory((uint16_t)(dst_address + offset), readMemory((uint16_t)(src_address + offset))))
             return false;
     }
     return true;
@@ -588,7 +629,7 @@ bool Model1Class::writeIO(uint8_t address, uint8_t data)
     _dataBus.setAsWritable();
 
     // Set address and then data
-    _addressBus.writeMemoryAddress(address);
+    _addressBus.writeIOAddress(address);
     _dataBus.writeData(data);
 
     // Timing of various signals
@@ -714,6 +755,26 @@ void Model1Class::_initExternalControlSignals()
     Model1LowLevel::configWriteWAIT(OUTPUT);
 }
 
+// Release external control signals
+void Model1Class::_releaseExternalControlSignals()
+{
+    // Inactive level first, for a signal that is still asserted
+    Model1LowLevel::writeINT(HIGH);
+    Model1LowLevel::writeTEST(HIGH);
+    Model1LowLevel::writeWAIT(HIGH);
+
+    Model1LowLevel::configWriteINT(INPUT);
+    Model1LowLevel::configWriteTEST(INPUT);
+    Model1LowLevel::configWriteWAIT(INPUT);
+
+    // Only now the latches go low, which switches the pull-ups off: the pins
+    // are inputs as they were before begin(). Low on a pin that is still an
+    // output would assert the signal.
+    Model1LowLevel::writeINT(LOW);
+    Model1LowLevel::writeTEST(LOW);
+    Model1LowLevel::writeWAIT(LOW);
+}
+
 // ---------- Interrupt Request Signal
 
 // Set the INT* signal
@@ -723,11 +784,19 @@ void Model1Class::_setInterruptRequestSignal(bool value)
 }
 
 // Trigger an interrupt
-bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeout)
+bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls)
 {
+    // TEST* holds the CPU off the bus, where it acknowledges nothing
+    if (Model1LowLevel::readTEST() == LOW)
+    {
+        if (_logger)
+            _logger->errF(F("Model1: Interrupt not triggered. The CPU cannot acknowledge while TEST* is active."));
+        return false;
+    }
+
     activateInterruptRequestSignal();
 
-    for (uint16_t i = 0; i < timeout; i++)
+    for (uint16_t i = 0; i < timeoutPolls; i++)
     {
         if (Model1LowLevel::readINT_ACK() == LOW)
         {
@@ -748,7 +817,7 @@ bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeout)
     deactivateInterruptRequestSignal();
 
     if (_logger)
-        _logger->errF(F("Model1: Interrupt trigger timeout - CPU did not respond within %d cycles"), timeout);
+        _logger->errF(F("Model1: Interrupt trigger timeout - CPU did not respond within %u polls of INT_ACK*"), timeoutPolls);
     return false; // CPU did not respond within timeout
 }
 
@@ -795,6 +864,15 @@ bool Model1Class::hasActiveTestSignal() const
 // Get current state as a string
 void Model1Class::activateTestSignal()
 {
+    // Only begin() makes TEST* an output. Before that a write to it asserts
+    // nothing, and the Model 1 still drives every line this would drive.
+    if (Model1LowLevel::configReadTEST() != OUTPUT)
+    {
+        if (_logger)
+            _logger->errF(F("Model1: TEST* is not an output. Call begin() before activateTestSignal()."));
+        return;
+    }
+
     if (Model1LowLevel::readTEST() == LOW)
     {
         if (_logger)
@@ -970,15 +1048,37 @@ uint64_t Model1Class::getStateConfigData() const
     return Model1LowLevel::getStateConfigData();
 }
 
-// Get current state as a string
+// Log current state to logger
 void Model1Class::logState()
 {
-    if (_logger)
+    if (!_logger)
+        return;
+
+    char *state = getState();
+    if (!state)
+        return; // getState() has logged why
+
+    // A line through the flash format path of the logger holds 127
+    // characters, so the state goes out in parts that end between two fields
+    const uint16_t PART_LENGTH = 100;
+    char *part = state;
+    while (*part)
     {
-        char *state = getState();
-        _logger->infoF(F("Model1: State: %s"), state);
-        free(state);
+        uint16_t length = textPartLength(part, PART_LENGTH);
+        if (length == 0)
+            break;
+
+        char next = part[length];
+        part[length] = '\0';
+        _logger->infoF(F("Model1: State: %s"), part);
+        part[length] = next;
+
+        part += length;
+        if (part[0] == ',' && part[1] == ' ')
+            part += 2;
     }
+
+    free(state);
 }
 
 // ---------- Version

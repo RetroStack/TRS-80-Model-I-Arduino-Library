@@ -164,5 +164,7 @@ The comprehensive Model1 example provides professional-grade hardware interface 
 `demonstrateInterruptOperations()` currently reports `TIMEOUT` for every vector.
 The underlying `Model1.triggerInterrupt()` is fully implemented; whether the
 fault is the timeout window, the bus state the demonstration leaves behind, or
-the Model 1 side has not been established on hardware. The rest of the sketch is
-unaffected -- treat that section as a work in progress rather than a reference.
+the Model 1 side has not been established on hardware. The open points are
+listed under "Known Limitation of triggerInterrupt()" in `docs/Model1.md`. The
+rest of the sketch is unaffected -- treat that section as a work in progress
+rather than a reference.

@@ -63,6 +63,8 @@ The same file tests the fixed-width arithmetic the UI shares. An `int` is 16 bit
 The hardware classes reach AVR registers and cannot run here. What they compute before they touch a register sits in `utils` and is tested in this file.
 
 - `chunkLength()` walks all 65536 bytes of the Model 1 address space, one more than a 16-bit length can name: the walk `Model1.dumpMemoryToSD()` makes ends after exactly 65536 bytes and 1024 chunks of 64, the last chunk is full, and a 16-bit total walks as before.
+- `copyOverlapsAhead()` tells `Model1.copyMemory()` when a copy has to run from the last byte down. The test copies on a 64 KB array in the order the helper asks for and compares the result with a copy made from a snapshot: a line moved right by one keeps every character, where a copy that always ran upwards smeared the first one across the line. Ranges that run past 0xFFFF are covered, which a sum of address and length misses because it wraps; so is every copy of 1 to 12 bytes over up to 14 bytes in both directions. A range longer than half the address space that overlaps itself at both ends is recognized, and refused, because neither direction copies it.
+- `textPartLength()` cuts the text of `Model1.getState()` into the parts `Model1.logState()` logs. The 220 characters of a state become three parts that each fit a log line, end between two fields and together are the whole text, where one line through the logger was cut after 127 characters. With every limit from 1 to 230 the parts fit and lose nothing but separators, and an empty text, a missing text and a limit of 0 end the walk.
 
 ## What Is Covered - `test_UITheme.cpp`
 

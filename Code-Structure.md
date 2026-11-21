@@ -126,7 +126,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool writeIO(uint8_t address, uint8_t data)` // Write to I/O port
 - `bool readSystemResetSignal()` // Read system reset signal state
 - `bool readInterruptAcknowledgeSignal()` // Read interrupt acknowledge signal state
-- `bool triggerInterrupt(uint8_t interrupt, uint16_t timeout = 1000)` // Trigger interrupt with timeout
+- `bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000)` // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged or TEST* is active
 - `void activateInterruptRequestSignal()` // Activate interrupt request signal
 - `void deactivateInterruptRequestSignal()` // Deactivate interrupt request signal
 - `bool hasActiveTestSignal()` // Check if test signal is active
@@ -691,6 +691,8 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `char* uint16ToBinary(uint16_t value, char* buffer)` // Convert 16-bit value to binary string
 - `char pinStatus(bool value)` // Convert boolean to pin status character
 - `char busStatus(uint8_t value)` // Convert bus value to status character
+- `bool copyOverlapsAhead(uint16_t source, uint16_t destination, uint16_t length)` // Whether a copy's destination starts inside its source range past the first byte, so that the copy has to run downwards; addresses wrap at 64 KB
+- `uint16_t textPartLength(const char* text, uint16_t maxLength)` // Length of the leading part of a text that fits maxLength, ending before a ", " where one is in reach; 0 when there is nothing to take
 - `bool normalizeRootPath(const char* path, char* out, size_t outSize)` // Normalize a folder to confine a browser to; false and an empty result when it is empty, has a ".." segment or does not fit
 - `uint16_t saturatingSubtract(uint16_t a, uint16_t b)` // a - b, or 0 when b is larger
 - `uint16_t centeredOffset(uint16_t outer, uint16_t inner)` // Start of something centered in outer, 0 when it does not fit
@@ -748,7 +750,7 @@ reaches AVR registers or the Arduino core and can only be compile-checked.
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
 - `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, and a card pulled, swapped or put back between two operations
-- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space
+- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
 - `stub/` - the minimum Arduino surface those two need
 - `check.h` - the `CHECK` macro and `checkSummary()` that every test includes

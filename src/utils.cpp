@@ -110,6 +110,45 @@ uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize)
   return (remaining < chunkSize) ? (uint16_t)remaining : chunkSize;
 }
 
+// Whether the destination of a copy starts inside its source range, past the
+// first byte. A copy that runs upwards then overwrites source bytes before it
+// has read them and has to run downwards instead. The distance is taken in 16
+// bits, as the Model 1 address space wraps: a sum of address and length would
+// wrap as well and miss a range that runs past 0xFFFF.
+bool copyOverlapsAhead(uint16_t source, uint16_t destination, uint16_t length)
+{
+  uint16_t distance = (uint16_t)(destination - source);
+  return distance != 0 && distance < length;
+}
+
+// Length of the leading part of `text` that fits `maxLength` characters. A
+// text that is longer is cut before the last ", " in reach, so a list of
+// fields breaks between two of them, and at `maxLength` when there is none.
+// Returns 0 when there is nothing to take, which ends a caller's walk.
+uint16_t textPartLength(const char *text, uint16_t maxLength)
+{
+  if (!text || maxLength == 0)
+  {
+    return 0;
+  }
+
+  size_t length = strlen(text);
+  if (length <= maxLength)
+  {
+    return (uint16_t)length;
+  }
+
+  for (uint16_t cut = maxLength; cut > 0; cut--)
+  {
+    if (text[cut] == ',' && text[cut + 1] == ' ')
+    {
+      return cut;
+    }
+  }
+
+  return maxLength;
+}
+
 // Collapse "." and ".." segments and squeeze repeated separators. The result
 // always starts with "/" and never ends with one (except for root itself). A
 // ".." that would climb above root is clamped there rather than escaping.

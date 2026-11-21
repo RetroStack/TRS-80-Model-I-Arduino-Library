@@ -41,11 +41,13 @@ private:
 
     void _refreshNextMemoryRow(); // Refresh next memory row in sequence
 
-    void _initSystemControlSignals();   // Initialize system control signal pins
-    void _initExternalControlSignals(); // Initialize external control signal pins
+    void _initSystemControlSignals();      // Initialize system control signal pins
+    void _initExternalControlSignals();    // Initialize external control signal pins
+    void _releaseExternalControlSignals(); // Deassert external control signals and make their pins inputs
 
-    void _setupMemoryRefreshTimer1(); // Configure timer 1 for memory refresh
-    void _setupMemoryRefreshTimer2(); // Configure timer 2 for memory refresh
+    void _setupMemoryRefreshTimer1();  // Configure timer 1 for memory refresh
+    void _setupMemoryRefreshTimer2();  // Configure timer 2 for memory refresh
+    void _releaseMemoryRefreshTimer(); // Stop refresh and give the selected timer back as the Arduino core configures it
 
     void _activateBusControlSignals();   // Enable bus control signals
     void _deactivateBusControlSignals(); // Disable bus control signals
@@ -103,9 +105,9 @@ public:
     bool readInterruptAcknowledgeSignal(); // Read interrupt acknowledge signal state
 
     // ---------- Interrupt Request Signal
-    bool triggerInterrupt(uint8_t interrupt, uint16_t timeout = 1000); // Trigger interrupt with timeout
-    void activateInterruptRequestSignal();                             // Activate interrupt request signal
-    void deactivateInterruptRequestSignal();                           // Deactivate interrupt request signal
+    bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000); // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged or TEST* is active
+    void activateInterruptRequestSignal();                                  // Activate interrupt request signal
+    void deactivateInterruptRequestSignal();                                // Deactivate interrupt request signal
 
     // ---------- Test Signal
     bool hasActiveTestSignal() const;  // Check if test signal is active
