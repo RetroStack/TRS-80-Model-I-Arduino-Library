@@ -20,7 +20,6 @@ DisplayRenderTarget::~DisplayRenderTarget()
 // Reset and create the panel this target draws to
 bool DisplayRenderTarget::begin(int8_t cs, int8_t dc, int8_t rst)
 {
-    // Same reset sequence M1Shield performs for the primary panel
     if (rst >= 0)
     {
         pinMode(rst, OUTPUT);
@@ -30,7 +29,17 @@ bool DisplayRenderTarget::begin(int8_t cs, int8_t dc, int8_t rst)
         delay(50);
     }
 
-    return _displayProvider->create(cs, dc, rst);
+    if (!_displayProvider->create(cs, dc, rst))
+    {
+        return false;
+    }
+
+    // Adafruit_GFX wraps text at the edge of the panel unless told not to.
+    // Every region of the UI cuts its own text off, so what is wider than the
+    // panel would spill onto the row below.
+    _displayProvider->getGFX().setTextWrap(false);
+
+    return true;
 }
 
 // Swap the backing provider

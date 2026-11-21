@@ -44,7 +44,7 @@ bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = 
 template <typename F> void renderAll(F draw);
 ```
 
-`addDisplay()` resets and creates the panel, then registers the target - and refuses to register one it could not initialize. It also refuses a panel sharing the primary's reset pin, which would reset the primary panel and leave it blank.
+`addDisplay()` resets and creates the panel and registers the target - and refuses one it could not initialize. It also refuses, before anything is driven, a pin that belongs to the Model I bus or to the shield itself. That includes the primary's reset pin, which would reset the primary panel and leave it blank. See [M1Shield](M1Shield.md#render-targets) for the pins that are free.
 
 `renderAll()` is public so a sketch can mirror its own partial redraws:
 

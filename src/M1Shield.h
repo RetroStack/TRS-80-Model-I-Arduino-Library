@@ -56,6 +56,8 @@ private:
 
     bool _applyPendingScreen(); // Switch to the screen asked for, unless a call into the current one is still running
 
+    bool _initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst, uint8_t index); // Register a target at an index and bring up its panel; logs why when it cannot
+
     void _active() const;   // Set shield to active state (internal)
     void _inactive() const; // Set shield to inactive state (internal)
 
@@ -69,7 +71,7 @@ public:
     // Does not initialize the display - begin(DisplayProvider &) does that,
     // and calls this first.
     bool begin();                          // Initialize shield hardware (no display)
-    bool begin(DisplayProvider &provider); // Initialize shield with custom display provider
+    bool begin(DisplayProvider &provider); // Initialize shield with custom display provider; false when the panel could not be created or registered
 
     void setLogger(ILogger &logger); // Set logger for debugging output
     ILogger *getLogger() const;      // Get logger instance
@@ -78,12 +80,12 @@ public:
     void deactivateJoystick(); // Deactivate joystick input
 
     bool isDisplayInitialized() const; // Check if display hardware was successfully initialized
-    Adafruit_GFX &getGFX();            // Get reference to underlying graphics context
+    Adafruit_GFX &getGFX();            // Get reference to underlying graphics context; without a display, one of 0 by 0 pixels that draws nothing
 
     uint16_t getScreenWidth() const;  // Get display width in pixels
     uint16_t getScreenHeight() const; // Get display height in pixels
 
-    DisplayProvider &getDisplayProvider() const; // Get reference to the display provider
+    DisplayProvider &getDisplayProvider() const; // Get reference to the display provider; without one, a provider of 0 by 0 pixels that does nothing
 
     bool display();                        // Update the display
     uint16_t convertColor(uint16_t color); // Convert a color value for the current display type
@@ -107,6 +109,8 @@ public:
     // The caller owns the target and its provider; neither is deleted here.
     // Returns false without registering anything if the panel fails to
     // initialize, so a half-set-up target can never end up in the manager.
+    // A pin of the Model 1 bus or one the shield uses itself is refused
+    // before anything is driven; pass -1 for a pin the panel does not have.
     bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1);
 
     // Run a drawing operation once per enabled render target.
@@ -119,6 +123,10 @@ public:
     // Targets are visited in reverse registration order, primary last, so any
     // state the drawing mutates ends the pass holding the primary's values.
     // A nested call draws once against the target the outer pass nominated.
+    //
+    // Text wrap is switched off on each target before it is drawn. The UI
+    // cuts its own text off at the edge; a target that wraps would spill it
+    // onto the row below.
     //
     // IMPORTANT: never capture by reference, and never let an Adafruit_GFX
     // reference cross into the callable. Resolve getGFX() *inside* it -
@@ -142,6 +150,7 @@ public:
             }
 
             _renderManager.beginRenderPass(target);
+            target->getGFX().setTextWrap(false);
             draw();
         }
 

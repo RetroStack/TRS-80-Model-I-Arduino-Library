@@ -1743,6 +1743,93 @@ static void testPageWaitStep()
     CHECK(pageWaitStep(true, false, false, 65536, 100, false, false, false) == PAGE_WAIT_TURN, "a wait of 65536 ms is not taken for one of 0 ms");
 }
 
+// Whether a table gives a pin the use with this name; no name stands for a
+// pin that is free
+static bool usedAs(int pin, const PinUse *table, uint8_t count, const char *name)
+{
+    const char *use = pinUseOf((int8_t)pin, table, count);
+    if (name == nullptr)
+    {
+        return use == nullptr;
+    }
+    return use != nullptr && strcmp(use, name) == 0;
+}
+
+static void testPinUseOf()
+{
+    printf("pinUseOf\n");
+
+    // Laid out like the pins of the shield: runs of bus lines, single pins,
+    // free pins between them, pin 0 and the last pin of the board
+    static const char control[] = "control";
+    static const char buzzer[] = "buzzer";
+    static const char address[] = "address";
+    static const char data[] = "data";
+    static const char serial[] = "serial";
+    static const char cassette[] = "cassette";
+    static const PinUse table[] = {
+        {2, 3, control},
+        {4, 4, buzzer},
+        {22, 37, address},
+        {54, 61, data},
+        {0, 0, serial},
+        {68, 69, cassette},
+    };
+    const uint8_t count = sizeof(table) / sizeof(table[0]);
+
+    CHECK(usedAs(2, table, count, "control"), "the first pin of a run is in use");
+    CHECK(usedAs(3, table, count, "control"), "the last pin of a run is in use");
+    CHECK(usedAs(30, table, count, "address"), "a pin inside a run is in use");
+    CHECK(usedAs(22, table, count, "address") && usedAs(37, table, count, "address"), "both ends of a long run are in use");
+    CHECK(usedAs(4, table, count, "buzzer"), "a run of one pin is in use");
+    CHECK(usedAs(54, table, count, "data") && usedAs(61, table, count, "data"), "a run later in the table is found");
+    CHECK(usedAs(69, table, count, "cassette"), "the last run of the table is found");
+    CHECK(usedAs(0, table, count, "serial"), "pin 0 is a pin like any other and can be in use");
+
+    CHECK(usedAs(1, table, count, nullptr), "the pin below a run is free");
+    CHECK(usedAs(5, table, count, nullptr), "the pin above a run is free");
+    CHECK(usedAs(21, table, count, nullptr) && usedAs(38, table, count, nullptr), "so are the pins next to a long run");
+    CHECK(usedAs(53, table, count, nullptr) && usedAs(62, table, count, nullptr), "and those next to a run later in the table");
+    CHECK(usedAs(70, table, count, nullptr) && usedAs(127, table, count, nullptr), "a pin past every run is free");
+
+    CHECK(usedAs(-1, table, count, nullptr), "-1, a line that is not connected, is never in use");
+    CHECK(usedAs(-128, table, count, nullptr), "nor is any other negative pin");
+
+    // Exactly the listed pins are in use: 2 + 1 + 16 + 8 + 1 + 2
+    int inUse = 0;
+    for (int pin = -128; pin <= 127; pin++)
+    {
+        if (pinUseOf((int8_t)pin, table, count) != nullptr)
+        {
+            inUse++;
+        }
+    }
+    CHECK(inUse == 30, "of all 256 values a pin can have, the 30 listed ones are in use");
+
+    // A negative pin is not taken for the pin its bits would be unsigned:
+    // -1 has the bits of 255 and -128 those of 128
+    static const PinUse high[] = {{128, 255, control}};
+    CHECK(usedAs(-1, high, 1, nullptr), "-1 is not taken for pin 255");
+    CHECK(usedAs(-128, high, 1, nullptr), "-128 is not taken for pin 128");
+    CHECK(usedAs(127, high, 1, nullptr), "127 lies below a run from 128");
+
+    // Where runs overlap, the first one that holds the pin answers
+    static const PinUse overlapping[] = {{10, 20, control}, {15, 25, data}};
+    CHECK(usedAs(15, overlapping, 2, "control") && usedAs(20, overlapping, 2, "control"), "overlapping runs: the first in the table answers");
+    CHECK(usedAs(21, overlapping, 2, "data"), "overlapping runs: the second answers past the end of the first");
+
+    // The answer is the string of the table itself, not a copy
+    CHECK(pinUseOf(4, table, count) == buzzer, "the use is the string the table points at");
+
+    CHECK(usedAs(4, table, 0, nullptr), "an empty table has every pin free");
+    CHECK(usedAs(4, nullptr, 0, nullptr), "so does no table at all");
+    CHECK(usedAs(22, table, 2, nullptr), "runs past the count given are not looked at");
+
+    // A run whose ends are the wrong way round holds no pin
+    static const PinUse reversed[] = {{9, 8, control}};
+    CHECK(usedAs(8, reversed, 1, nullptr) && usedAs(9, reversed, 1, nullptr), "a run that ends before it starts holds no pin");
+}
+
 int main()
 {
     testChunkLength();
@@ -1761,6 +1848,7 @@ int main()
     testHexViewLayout();
     testRgb565Luminance();
     testPageWaitStep();
+    testPinUseOf();
 
     return checkSummary();
 }

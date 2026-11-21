@@ -25,8 +25,12 @@ The provider is taken by reference and is required - a target with no surface to
 ## Adding a Second Panel
 
 Use `M1Shield.addDisplay()` rather than registering the target directly: it
-validates the reset pin and calls `begin()` on the target, neither of which
-`RenderManager::addRenderTarget()` does.
+validates the pins and calls `begin()` on the target, neither of which
+`RenderManager::addRenderTarget()` does. It refuses a pin of the Model I bus
+and a pin the shield uses itself; see [M1Shield](M1Shield.md#render-targets)
+for the pins that are free.
+
+`begin()` resets the panel, creates it and switches its text wrap off.
 
 A second panel must not share the primary's reset line. The Adafruit driver
 toggles reset while initialising, which would reset the primary panel and leave

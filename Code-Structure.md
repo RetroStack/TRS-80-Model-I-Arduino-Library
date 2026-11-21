@@ -740,6 +740,8 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `uint16_t rgb565TextColorOn(uint16_t background, bool monochrome)` // Black or white, whichever reads on a background
 - `enum PageWaitStep` // What a console page that waits to be turned does next: PAGE_WAIT_KEEP, PAGE_WAIT_PAUSE, PAGE_WAIT_TURN
 - `PageWaitStep pageWaitStep(bool usesTimeout, bool usesButtons, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, bool left, bool right, bool other)` // Next step of a waiting page, from what its paging mode listens to, the time it has waited and the buttons pressed
+- `struct PinUse` // A run of pins that follow each other and what they are used for: `first`, `last`, `use`
+- `const char *pinUseOf(int8_t pin, const PinUse *table, uint8_t count)` // What a table of runs says a pin is used for; nullptr for a pin it does not list and for a negative pin, which is not connected
 
 ## UI Theme (UITheme.h)
 
@@ -782,7 +784,7 @@ Host-compiled tests, run with `make -C extras/test`. Everything else in `src/`
 reaches AVR registers or the Arduino core and can only be compile-checked.
 
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
-- `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance
+- `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance, pin use
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, and a card pulled, swapped or put back between two operations
 - `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the ROM signature search, the direction of a 16-bit bus, tone and note timing, and `KeyboardChangeIterator` itself
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background

@@ -5,11 +5,14 @@
  */
 
 #include "M1Shield.h"
+#include <new>
 #include <Adafruit_GFX.h>
 #include <SPI.h>
 #include <Arduino.h>
 #include "Model1.h"
+#include "Model1LowLevel.h"
 #include "SDCard.h"
+#include "utils.h"
 
 // RGB LED pin assignments
 constexpr uint8_t PIN_ACTIVE_LED = 13; // Activity indicator LED pin
@@ -93,6 +96,131 @@ static ActionTaken actionOf(const InputEvents &events)
     return static_cast<ActionTaken>(action);
 }
 
+// What the pins with a fixed use are used for, as the log words it after "pin N is"
+static const char USE_CONTROL[] PROGMEM = "a Model 1 control signal";
+static const char USE_ADDRESS[] PROGMEM = "on the Model 1 address bus";
+static const char USE_DATA[] PROGMEM = "on the Model 1 data bus";
+static const char USE_EDGE_39[] PROGMEM = "wired to edge pin 39 of the Model 1";
+static const char USE_BUZZER[] PROGMEM = "the buzzer";
+static const char USE_DISPLAY[] PROGMEM = "used by the primary display";
+static const char USE_LED[] PROGMEM = "an LED";
+static const char USE_BUTTON[] PROGMEM = "a button";
+static const char USE_JOYSTICK[] PROGMEM = "the joystick";
+static const char USE_CASSETTE[] PROGMEM = "a cassette line";
+static const char USE_SD[] PROGMEM = "the SD card select";
+static const char USE_SPI[] PROGMEM = "on the SPI bus";
+
+// The pins a panel added with addDisplay() cannot have, kept in flash: the
+// Model 1 bus as port_config.h assigns it, and what the shield itself has on a
+// pin. Pin 53, the SPI select of the Mega, is free.
+static const PinUse FIXED_PINS[] PROGMEM = {
+    {2, 3, USE_CONTROL}, // RAS*, CAS*
+    {PIN_BUZZER, PIN_BUZZER, USE_BUZZER},
+    {PIN_TFT_DC, PIN_TFT_DC, USE_DISPLAY},
+    {PIN_TFT_CS, PIN_TFT_CS, USE_DISPLAY},
+    {PIN_LED_BLUE, PIN_LED_BLUE, USE_LED},
+    {PIN_LED_GREEN, PIN_LED_GREEN, USE_LED},
+    {PIN_LED_RED, PIN_LED_RED, USE_LED},
+    {PIN_ACTIVE_LED, PIN_ACTIVE_LED, USE_LED},
+    {14, 16, USE_CONTROL}, // OUT*, WR*, MUX
+    {17, 17, USE_EDGE_39},
+    {18, 19, USE_CONTROL}, // IN*, RD*
+    {22, 37, USE_ADDRESS}, // Ports A and C
+    {PIN_TFT_RST, PIN_TFT_RST, USE_DISPLAY},
+    {PIN_JOYSTICK_BUTTON, PIN_JOYSTICK_BUTTON, USE_JOYSTICK},
+    {PIN_SELECT, PIN_SELECT, USE_BUTTON},
+    {PIN_MENU, PIN_MENU, USE_BUTTON},
+    {PIN_CR2, PIN_CR2, USE_CASSETTE},
+    {PIN_CR1, PIN_CR1, USE_CASSETTE},
+    {44, 48, USE_CONTROL}, // INT_ACK*, SYS_RES*, WAIT*, TEST*, INT*
+    {49, 49, USE_SD},      // As SDCard.cpp has it
+    {MISO, MISO, USE_SPI},
+    {MOSI, MOSI, USE_SPI},
+    {SCK, SCK, USE_SPI},
+    {A0, A7, USE_DATA}, // Port F
+    {PIN_LEFT, PIN_LEFT, USE_BUTTON},
+    {PIN_RIGHT, PIN_RIGHT, USE_BUTTON},
+    {PIN_DOWN, PIN_DOWN, USE_BUTTON},
+    {PIN_UP, PIN_UP, USE_BUTTON},
+    {PIN_JOYSTICK_X, PIN_JOYSTICK_X, USE_JOYSTICK},
+    {PIN_JOYSTICK_Y, PIN_JOYSTICK_Y, USE_JOYSTICK},
+    {PIN_CASS_IN, PIN_CASS_IN, USE_CASSETTE},
+    {PIN_CASS_OUT, PIN_CASS_OUT, USE_CASSETTE},
+};
+
+constexpr uint8_t FIXED_PIN_COUNT = sizeof(FIXED_PINS) / sizeof(FIXED_PINS[0]);
+
+// What the Model 1 bus or the shield itself uses a pin for; nullptr for a pin
+// that is free and for one that is not connected
+static const char *fixedPinUse(int8_t pin)
+{
+    for (uint8_t i = 0; i < FIXED_PIN_COUNT; i++)
+    {
+        // One run at a time: the table as a whole stays in flash
+        PinUse run;
+        memcpy_P(&run, &FIXED_PINS[i], sizeof(run));
+
+        const char *use = pinUseOf(pin, &run, 1);
+        if (use != nullptr)
+        {
+            return use;
+        }
+    }
+
+    return nullptr;
+}
+
+namespace
+{
+    // What getGFX() hands out while there is no display: 0 by 0 pixels, so
+    // that text and shapes are clipped away and a pixel that is drawn all the
+    // same goes nowhere
+    class NullGFX : public Adafruit_GFX
+    {
+    public:
+        NullGFX() : Adafruit_GFX(0, 0) {}
+        void drawPixel(int16_t, int16_t, uint16_t) override {}
+    };
+
+    // Built when it is first asked for, so that only a sketch that can reach
+    // getGFX() holds it
+    Adafruit_GFX &nullGFX()
+    {
+        static NullGFX gfx;
+        return gfx;
+    }
+
+    // What getDisplayProvider() hands out while there is no display: a
+    // provider of 0 by 0 pixels that creates and updates nothing
+    class NullDisplayProvider : public DisplayProvider
+    {
+    public:
+        bool create(int8_t, int8_t, int8_t) override { return false; }
+        void destroy() override {}
+        Adafruit_GFX &getGFX() override { return nullGFX(); }
+        bool display() override { return false; }
+        uint16_t convertColor(uint16_t color) override { return color; }
+        const char *getName() const override { return "None"; }
+        uint16_t getScreenWidth() const override { return 0; }
+        uint16_t getScreenHeight() const override { return 0; }
+    };
+
+    // Say, once, that a display was asked for where there is none
+    void reportNoDisplay(ILogger *logger)
+    {
+        static bool reported = false;
+
+        if (reported || logger == nullptr)
+        {
+            return;
+        }
+
+        // Set before the line is written: a logger that draws comes back here
+        reported = true;
+        logger->errF(F("M1Shield: No display provider. An empty one that draws nothing stands in until begin(provider) has worked."));
+    }
+}
+
 // Define global instance
 M1ShieldClass M1Shield;
 
@@ -171,82 +299,93 @@ bool M1ShieldClass::begin()
     return true;
 }
 
-// Initialize M1Shield with display provider and configure pins
+// Initialize the shield and bring up its display as the primary render target
+//
+// The result is true only when the panel was created and registered. A panel
+// that an earlier call registered is given up first, whatever becomes of the
+// new one: creating a panel resets the one on these pins, and a provider that
+// is created again frees the driver the old target draws through.
 bool M1ShieldClass::begin(DisplayProvider &provider)
 {
     // Shared, display-independent initialization
     begin();
 
-    // Initialize display with error handling
-    // Manual Reset Sequence
-    if (PIN_TFT_RST >= 0)
-    {
-        pinMode(PIN_TFT_RST, OUTPUT);
-        digitalWrite(PIN_TFT_RST, LOW);
-        delay(50);
-        digitalWrite(PIN_TFT_RST, HIGH);
-        delay(50);
-    }
-
-    bool success = provider.create(PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST);
-
-    if (!success)
-    {
-        if (_logger)
-        {
-            _logger->errF(F("M1Shield: Failed to initialize display provider"));
-        }
-        return false;
-    }
-
-    _displayProvider = &provider;
-
-    // Adafruit_GFX wraps text at the screen edge by default, so anything wider
-    // than the panel spilled onto the row below instead of being clipped. Every
-    // region here manages its own truncation, so wrapping is never wanted.
-    provider.getGFX().setTextWrap(false);
-
-    // Initialize display based on the selected type
-    _screenWidth = provider.getScreenWidth();
-    _screenHeight = provider.getScreenHeight();
-
-    // Create and add display render target
     if (_displayTarget)
     {
         _renderManager.removeRenderTarget(_displayTarget);
         delete _displayTarget;
+        _displayTarget = nullptr;
     }
-    
-    // Index 0, not the tail: removing and re-appending demoted the panel below
-    // any target registered in between, and target 0 is the layout authority --
-    // the whole UI would reflow to the secondary panel's geometry.
-    _displayTarget = new DisplayRenderTarget(provider);
-    if (_displayTarget && _renderManager.insertRenderTarget(_displayTarget, 0))
+    _displayProvider = nullptr;
+    _screenWidth = 0;
+    _screenHeight = 0;
+
+    DisplayRenderTarget *target = new (std::nothrow) DisplayRenderTarget(provider);
+    if (!target)
     {
         if (_logger)
         {
-            _logger->infoF(F("M1Shield: Display render target created and added"));
+            _logger->errF(F("M1Shield: Display '%s' not added: out of memory"), provider.getName());
         }
+        return false;
     }
-    else
+
+    // Index 0, not the tail: target 0 is the layout authority, and behind
+    // targets that were registered before this call the whole UI would be
+    // laid out for one of them.
+    if (!_initPanel(*target, PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST, 0))
     {
-        if (_logger)
-        {
-            _logger->warnF(F("M1Shield: Failed to create or add display render target"));
-        }
-        if (_displayTarget)
-        {
-            delete _displayTarget;
-            _displayTarget = nullptr;
-        }
+        delete target;
+        return false;
+    }
+
+    _displayTarget = target;
+    _displayProvider = &provider;
+    _screenWidth = provider.getScreenWidth();
+    _screenHeight = provider.getScreenHeight();
+
+    if (_logger)
+    {
+        _logger->infoF(F("M1Shield: Display '%s' initialized (%ux%u)"), provider.getName(), _screenWidth, _screenHeight);
+    }
+
+    return true;
+}
+
+// Register a target at an index of the registry and bring up its panel on the
+// pins given
+//
+// The target is registered first, so that one the registry refuses is not
+// reset and created; it is taken out again when its panel cannot be created.
+// Whenever the result is false, one line in the log names the panel and says
+// why.
+bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst, uint8_t index)
+{
+    const __FlashStringHelper *reason = nullptr;
+
+    if (!_renderManager.insertRenderTarget(&target, index))
+    {
+        // The registry refuses a target it has, and any target when it is full
+        reason = (_renderManager.getRenderTargetCount() < RenderManager::MAX_RENDER_TARGETS)
+                     ? F("it is registered already")
+                     : F("no room for another render target");
+    }
+    else if (!target.begin(cs, dc, rst))
+    {
+        _renderManager.removeRenderTarget(&target);
+        reason = F("the panel could not be created");
+    }
+
+    if (reason == nullptr)
+    {
+        return true;
     }
 
     if (_logger)
     {
-        _logger->infoF(F("M1Shield: Display initialized successfully (%dx%d)"), _screenWidth, _screenHeight);
+        _logger->errF(F("M1Shield: Display '%s' not added: %S"), target.getName(), reason);
     }
-
-    return success;
+    return false;
 }
 
 // Enable joystick input processing
@@ -277,8 +416,9 @@ bool M1ShieldClass::isDisplayInitialized() const
 }
 
 // Get reference to the Adafruit_GFX display object.
-// Drawing goes through the primary render target; the provider is only used
-// before begin() has registered one.
+// Drawing goes through the active render target, or through the provider when
+// its target was taken out of the registry. With neither, what is drawn goes
+// to a GFX of 0 by 0 pixels.
 Adafruit_GFX &M1ShieldClass::getGFX()
 {
     RenderTarget *target = _renderManager.getActiveTarget();
@@ -287,15 +427,13 @@ Adafruit_GFX &M1ShieldClass::getGFX()
         return target->getGFX();
     }
 
-    if (!_displayProvider)
+    if (_displayProvider)
     {
-        if (_logger)
-        {
-            _logger->errF(F("M1Shield: Attempted to get GFX without initialized display provider"));
-        }
-        // This will likely cause a crash, but at least we log it
+        return _displayProvider->getGFX();
     }
-    return _displayProvider->getGFX();
+
+    reportNoDisplay(_logger);
+    return nullGFX();
 }
 
 // Get display screen width in pixels
@@ -329,15 +467,15 @@ DisplayProvider &M1ShieldClass::getDisplayProvider() const
         }
     }
 
-    if (!_displayProvider)
+    if (_displayProvider)
     {
-        if (_logger)
-        {
-            _logger->errF(F("M1Shield: Attempted to get display provider that is not initialized"));
-        }
-        // This will likely cause a crash, but at least we log it
+        return *_displayProvider;
     }
-    return *_displayProvider;
+
+    // No display, or a primary target that is not a panel
+    static NullDisplayProvider none;
+    reportNoDisplay(_logger);
+    return none;
 }
 
 // Set the logger for debugging and information output
@@ -379,7 +517,7 @@ bool M1ShieldClass::display()
 
     if (_logger)
     {
-        _logger->warnF(F("M1Shield: Attempted to update display without initialized display provider"));
+        _logger->warnF(F("M1Shield: Nothing to update, no render target is registered"));
     }
     return false;
 }
@@ -542,33 +680,27 @@ bool M1ShieldClass::_applyPendingScreen()
 // Initialize and register an additional display panel
 bool M1ShieldClass::addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst)
 {
-    // Sharing the primary's reset line would reset the primary panel: the
-    // Adafruit driver toggles reset unconditionally while initializing, and
-    // nothing re-initializes the primary afterwards, so it would go blank.
-    if (rst >= 0 && rst == PIN_TFT_RST)
+    // Creating the panel makes its pins outputs and drives them. On a pin
+    // with a fixed use that reaches the Model 1 or what the shield has there;
+    // on the reset pin of the primary it resets the primary, which nothing
+    // initializes again. A pin given as -1 is not connected and not driven.
+    const int8_t pins[] = {cs, dc, rst};
+    for (uint8_t i = 0; i < sizeof(pins); i++)
     {
-        if (_logger)
+        const char *use = fixedPinUse(pins[i]);
+        if (use != nullptr)
         {
-            _logger->errF(F("M1Shield: Additional display cannot share the primary reset pin"));
+            if (_logger)
+            {
+                _logger->errF(F("M1Shield: Display '%s' not added: pin %d is %S"), target.getName(), pins[i], use);
+            }
+            return false;
         }
-        return false;
     }
 
-    if (!target.begin(cs, dc, rst))
+    // At the tail of the registry
+    if (!_initPanel(target, cs, dc, rst, RenderManager::MAX_RENDER_TARGETS))
     {
-        if (_logger)
-        {
-            _logger->errF(F("M1Shield: Failed to initialize additional display"));
-        }
-        return false;
-    }
-
-    if (!_renderManager.addRenderTarget(&target))
-    {
-        if (_logger)
-        {
-            _logger->errF(F("M1Shield: No room to register additional render target"));
-        }
         return false;
     }
 
@@ -869,8 +1001,10 @@ void M1ShieldClass::buzz(unsigned int durationMs) const
 // Main loop - Process input and update current screen
 void M1ShieldClass::loop()
 {
-    // Keep track of TEST* signal and show state
-    if (Model1.hasActiveTestSignal())
+    // The activity LED shows TEST*, which is this board's to drive from
+    // Model1.begin() on. Before that the pin is an input that floats unless a
+    // Model 1 holds it up, and what it reads says nothing.
+    if (Model1LowLevel::configReadTEST() == OUTPUT && Model1.hasActiveTestSignal())
     {
         _active();
     }

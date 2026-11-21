@@ -45,7 +45,7 @@ It is a `constexpr bool` rather than an `#ifdef` on purpose: the compiler type-c
 
 ### Choosing pins
 
-The defaults are CS=5, DC=6, RST=7. Those are free in the **ATmega2560's** pin assignment — the TRS-80 bus claims ports A, C, F, L, J, H, E and D; the shield claims 4, 8–13, 38–43, 49 and A8–A15; and 50–53 are the hardware SPI bus. That leaves 5, 6, 7, 17, 20, 21 and 53.
+The defaults are CS=5, DC=6, RST=7. Those are free in the **ATmega2560's** pin assignment — the TRS-80 bus claims pins on ports A, C, F, L, J, H, E and D; the shield claims 4, 8–13, 17, 38–43, 49 and A8–A15; and 50–52 are the hardware SPI bus. That leaves 5, 6, 7, 20, 21 and 53. `M1Shield.addDisplay()` refuses a pin that the bus or the shield uses and logs which one it was; pass `-1` for a line the panel does not have.
 
 > **Whether those pins are physically broken out on your board is yours to verify.** Check your shield before wiring anything.
 

@@ -70,6 +70,12 @@ void setup() {
 }
 ```
 
+Returns `true` when the panel was created and registered as the primary render target. Returns `false` when the panel could not be created (no memory for its driver, or a panel that does not answer) or could not be registered (no memory, or eight render targets registered already). One error line in the log then names the provider and the reason, and no line reports success.
+
+After a `false` the shield has no display. Buttons, joystick, LEDs and buzzer work as after `begin()`. `isDisplayInitialized()` is `false`, and `getGFX()` and `getDisplayProvider()` hand out stand-ins that draw nothing (see [Display Access](#display-access)).
+
+Calling `begin(provider)` again replaces the primary panel. The panel that was registered before is given up first, also when the new one then fails: creating a panel resets the one on the display pins.
+
 ## Display Provider System
 
 The M1Shield uses a DisplayProvider architecture for flexible display support. Each display type has an optimized provider class:
@@ -126,6 +132,8 @@ void setup() {
 
 - **`Adafruit_GFX& getGFX()`** - Returns reference to graphics library for direct drawing
 - **`DisplayProvider& getDisplayProvider()`** - Returns reference to the display provider instance
+
+Both are safe to call without a display, that is, before `begin(provider)` and after one that returned `false`. `getGFX()` then returns a graphics context of 0 by 0 pixels: everything drawn to it is clipped away, and `width()` and `height()` are 0. `getDisplayProvider()` returns a provider named `"None"` that reports 0 by 0 pixels, whose `create()` and `display()` return `false` and whose `getGFX()` is that same empty context. `getDisplayProvider()` also returns it when the primary render target is not a display panel. The first such call logs one error; later ones are silent.
 
 ### Screen Dimensions
 
@@ -543,6 +551,9 @@ This method handles all shield operations including:
 - Screen update calls
 - Input event processing and screen navigation
 - Hardware state management
+- The activity LED (pin 13)
+
+**Activity LED:** `loop()` lights the activity LED while this board holds TEST* low, that is, between `Model1.activateTestSignal()` and `Model1.deactivateTestSignal()`. TEST* is only looked at once it is an output, which `Model1.begin()` makes it. In a sketch that never calls `Model1.begin()`, and after `Model1.end()`, the LED stays off.
 
 **Important:** Must be called regularly from main Arduino loop()
 
@@ -567,7 +578,11 @@ template <typename F> void renderAll(F draw);
 
 `begin(provider)` wraps the display provider in a `DisplayRenderTarget` and registers it as the primary render target. `getGFX()`, `getScreenWidth()`, `getScreenHeight()` and `convertColor()` resolve to whichever target is currently being drawn, so `renderAll()` can run one drawing operation across every enabled target **without any screen code changing**.
 
-`addDisplay()` initializes an additional panel on its own pins and registers it. It refuses a panel that fails to initialize, and refuses one sharing the primary's reset pin - that would reset the primary panel and leave it blank.
+`addDisplay()` initializes an additional panel on its own pins and registers it. It refuses a panel that fails to initialize, a target that is registered already and a ninth target, and logs one error that names the panel and the reason.
+
+It also refuses, before anything is driven, a chip-select, data/command or reset pin that already has a use: a pin of the Model I bus (see [Pin Mapping](PinMapping.md)), pin 17, which the shield wires to edge pin 39, and every pin the shield uses itself (buttons, joystick, LEDs, buzzer, cassette lines, SD card select, the SPI bus on 50 to 52, and the primary display's pins 8, 9 and 38). Creating a panel makes its pins outputs, so such a pin would be driven into the Model I or into the shield's own hardware; the primary's reset pin would reset the primary panel and leave it blank. The error names the pin and what it is. That leaves pins 5, 6, 7, 20, 21 and 53. Pass `-1` for a pin the panel does not have, for example chip select and data/command of an I2C panel, or a reset line that is not connected.
+
+`renderAll()` switches text wrap off on each target before it draws to it, as `begin(provider)` and `addDisplay()` do when they create a panel. The UI cuts its own text off at the edge of a region, and a target that wraps would spill it onto the row below. A sketch that wants wrapped text on a target has to switch it on again after each pass.
 
 See [RenderTarget](RenderTarget.md) for the interface and for writing a custom target.
 

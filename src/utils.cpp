@@ -822,3 +822,26 @@ PageWaitStep pageWaitStep(bool usesTimeout, bool usesButtons, bool paused, uint3
 
   return PAGE_WAIT_KEEP;
 }
+
+// What a pin is used for, from a table of runs of pins. The first run that
+// holds the pin answers. A negative pin stands for a line that is not
+// connected, so it is never in use.
+const char *pinUseOf(int8_t pin, const PinUse *table, uint8_t count)
+{
+  if (pin < 0)
+  {
+    return nullptr;
+  }
+
+  const uint8_t number = (uint8_t)pin;
+
+  for (uint8_t i = 0; i < count; i++)
+  {
+    if (number >= table[i].first && number <= table[i].last)
+    {
+      return table[i].use;
+    }
+  }
+
+  return nullptr;
+}

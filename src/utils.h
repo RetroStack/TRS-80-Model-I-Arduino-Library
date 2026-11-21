@@ -139,4 +139,14 @@ enum PageWaitStep : uint8_t
 
 PageWaitStep pageWaitStep(bool usesTimeout, bool usesButtons, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, bool left, bool right, bool other); // Next step of a waiting page, from what its paging mode listens to, the time it has waited and the buttons pressed
 
+// A run of pins that follow each other, and what they are used for
+struct PinUse
+{
+    uint8_t first;   // First pin of the run
+    uint8_t last;    // Last pin of the run
+    const char *use; // What the pins are used for
+};
+
+const char *pinUseOf(int8_t pin, const PinUse *table, uint8_t count); // What a table of runs says a pin is used for; nullptr for a pin it does not list and for a negative pin, which is not connected
+
 #endif /* UTILS_H */
