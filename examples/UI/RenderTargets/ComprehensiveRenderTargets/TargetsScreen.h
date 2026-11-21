@@ -15,13 +15,12 @@ class TargetsScreen : public ContentScreen
 private:
     uint8_t _selected; // Index of the highlighted render target
 
-public:
-    TargetsScreen();
-
 protected:
     void _drawContent() override;
 
 public:
+    TargetsScreen();
+
     void loop() override;
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 };

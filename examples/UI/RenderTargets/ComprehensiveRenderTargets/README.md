@@ -1,4 +1,4 @@
-# Render Targets Example
+# Comprehensive Render Targets Example
 
 Draws one UI to several destinations at once, and lets you switch each one on and off at runtime.
 
@@ -9,7 +9,7 @@ Out of the box this runs on a single panel plus a **serial mirror** target, so i
 - Registering more than one `RenderTarget`
 - One draw pass reaching every enabled target, with no screen code aware of it
 - Toggling a target at runtime with `setEnabled()`
-- Writing a custom `RenderTarget` (`MirrorTarget.h`)
+- Writing a custom `RenderTarget` (`MirrorTarget.h/.cpp`)
 - Adding a second physical panel with `M1Shield.addDisplay()`
 
 ## Controls
@@ -25,8 +25,8 @@ The screen lists each registered target's name, its dimensions, and whether it i
 
 | File | Purpose |
 |---|---|
-| `RenderTargets.ino` | Providers, targets, registration, second-panel pin block |
-| `MirrorTarget.h` | A custom `RenderTarget` backed by a `GFXcanvas1`, printed to Serial as ASCII |
+| `ComprehensiveRenderTargets.ino` | Providers, targets, registration, second-panel pin block |
+| `MirrorTarget.h/.cpp` | A custom `RenderTarget` backed by a `GFXcanvas1`, printed to Serial as ASCII |
 | `TargetsScreen.h/.cpp` | The `ContentScreen` that lists and toggles targets |
 
 ## The Serial Mirror
@@ -70,6 +70,6 @@ Layout adapts per target automatically: `isSmallDisplay()` reads the active targ
 
 ## See Also
 
-- [RenderTarget documentation](../../../docs/RenderTarget.md)
-- [M1Shield documentation](../../../docs/M1Shield.md)
-- [DisplayProvider documentation](../../../docs/DisplayProvider.md)
+- [RenderTarget documentation](../../../../docs/RenderTarget.md)
+- [M1Shield documentation](../../../../docs/M1Shield.md)
+- [DisplayProvider documentation](../../../../docs/DisplayProvider.md)

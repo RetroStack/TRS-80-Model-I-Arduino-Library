@@ -1,5 +1,5 @@
 /*
- * M1Shield Render Targets Example
+ * M1Shield Comprehensive Render Targets Example
  *
  * Draws one UI to several destinations at once and lets you switch each on
  * and off at runtime. See README.md for complete documentation.
@@ -11,6 +11,12 @@
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
  */
+
+#include <new>
+#include <M1Shield.h>
+#include <DisplayRenderTarget.h>
+#include "MirrorTarget.h"
+#include "TargetsScreen.h"
 
 // ---------------------------------------------------------------------------
 // STEP 1: the primary display
@@ -57,11 +63,6 @@ Display_ST7789_320x240 displayProvider;
 // For monochrome SH1106 OLED displays (128x64)
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
-
-#include <M1Shield.h>
-#include <DisplayRenderTarget.h>
-#include "MirrorTarget.h"
-#include "TargetsScreen.h"
 
 // ---------------------------------------------------------------------------
 // STEP 2: a second physical panel (optional)
@@ -141,7 +142,7 @@ void setup()
     Serial.print(F("Render targets registered: "));
     Serial.println(M1Shield.getRenderManager().getRenderTargetCount());
 
-    M1Shield.setScreen(new TargetsScreen());
+    M1Shield.setScreen(new (std::nothrow) TargetsScreen());
 }
 
 void loop()

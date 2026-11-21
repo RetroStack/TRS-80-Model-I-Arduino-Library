@@ -10,7 +10,7 @@ UI to the Serial Monitor.
   from it, no matter what else is registered afterwards
 - That ordinary drawing code reaches every enabled target without changing a
   single call site
-- How to write a small `RenderTarget` of your own (`MirrorTarget.h`) and
+- How to write a small `RenderTarget` of your own (`MirrorTarget.h/.cpp`) and
   register it once its canvas is known to exist
 
 ## What It Does

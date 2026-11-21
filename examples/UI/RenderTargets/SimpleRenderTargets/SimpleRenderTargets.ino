@@ -1,19 +1,16 @@
 /*
- * SimpleRenderTargets.ino - Drawing to more than one target
+ * M1Shield Simple Render Targets Example
  *
- * M1Shield keeps a list of render targets. The panel is target 0; anything
- * else registered is drawn to as well, from the same drawing code. This shows
- * the smallest case: the panel, plus a target that mirrors the UI to Serial.
- *
- * See ComprehensiveRenderTargets for a second physical panel, enabling and
- * disabling targets at runtime, and what the layout authority means.
+ * The panel plus a second render target that mirrors the UI to Serial.
+ * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
- * Released under the MIT License.
+ * License: MIT
  */
 
+#include <new>
 #include <M1Shield.h>
-#include <ConsoleScreen.h>
+#include "MirrorConsole.h"
 #include "MirrorTarget.h"
 
 // First, tell the system which display you have.
@@ -59,27 +56,6 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
-// A console is enough to show that one write reaches every target.
-class MirrorConsole : public ConsoleScreen
-{
-public:
-    MirrorConsole() : ConsoleScreen()
-    {
-        setTitleF(F("Render Targets"));
-        setTextSize(1);
-        // No drawing in the constructor: the screen is not active yet.
-    }
-
-protected:
-    void _executeOnce() override
-    {
-        cls();
-        println(F("This text is drawn once"));
-        println(F("and pushed to every"));
-        println(F("registered render target."));
-    }
-};
-
 // The second target: a 128x64 canvas that is printed to the Serial Monitor.
 // It costs 1024 bytes of SRAM.
 MirrorTarget serialMirror(128, 64);
@@ -105,7 +81,7 @@ void setup()
         Serial.println(F("Serial mirror not registered"));
     }
 
-    M1Shield.setScreen(new MirrorConsole());
+    M1Shield.setScreen(new (std::nothrow) MirrorConsole());
 
     Serial.println(F("Targets registered: "));
     Serial.println(M1Shield.getRenderManager().getRenderTargetCount());
