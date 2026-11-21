@@ -42,7 +42,7 @@ void TargetsScreen::_drawContent()
         row += target->isEnabled() ? F("[x] ") : F("[ ] ");
         row += target->getName();
 
-        drawText(x, y, row.c_str(), M1Shield.convertColor(0xFFFF), textSize);
+        drawText(x, y, row.c_str(), 0xFFFF, textSize);
         y += rowHeight;
 
         if (!isSmallDisplay())
@@ -52,14 +52,14 @@ void TargetsScreen::_drawContent()
             size += 'x';
             size += String(target->getScreenHeight());
 
-            drawText(x, y, size.c_str(), M1Shield.convertColor(0x7BEF), 1);
+            drawText(x, y, size.c_str(), 0x7BEF, 1);
             y += 10;
         }
     }
 
     if (count == 0)
     {
-        drawText(x, y, "No render targets", M1Shield.convertColor(0xFFFF), textSize);
+        drawText(x, y, "No render targets", 0xFFFF, textSize);
     }
 }
 

@@ -60,11 +60,11 @@ private:
         // Different colors for different file types
         if (autoPaging)
         {
-            viewer->setTextColor(M1Shield.convertColor(0x07E0)); // Green for logs
+            viewer->setTextColor(0x07E0); // Green for logs
         }
         else
         {
-            viewer->setTextColor(M1Shield.convertColor(0xFFFF)); // White for regular files
+            viewer->setTextColor(0xFFFF); // White for regular files
         }
 
         viewer->setTextSize(1); // Small text for more content

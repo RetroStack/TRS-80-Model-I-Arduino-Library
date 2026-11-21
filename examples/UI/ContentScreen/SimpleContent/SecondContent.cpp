@@ -26,13 +26,13 @@ void SecondContent::_drawContent()
     // This method draws content in the main area
     // (between header and footer)
 
-    drawTextF(10, 10, F("Welcome to Screen 2!"), M1Shield.convertColor(0x07E0), 2);
-    drawTextF(10, 40, F("This demonstrates screen"), M1Shield.convertColor(0xFFFF), 1);
-    drawTextF(10, 55, F("switching between"), M1Shield.convertColor(0xFFFF), 1);
-    drawTextF(10, 70, F("ContentScreen instances."), M1Shield.convertColor(0xFFFF), 1);
-    drawTextF(10, 95, F("MENU: Back to first screen"), M1Shield.convertColor(0x07FF), 1);
-    drawTextF(10, 110, F("UP: Show notification"), M1Shield.convertColor(0x07FF), 1);
-    drawTextF(10, 125, F("DOWN: Show confirmation"), M1Shield.convertColor(0x07FF), 1);
+    drawTextF(10, 10, F("Welcome to Screen 2!"), 0x07E0, 2);
+    drawTextF(10, 40, F("This demonstrates screen"), 0xFFFF, 1);
+    drawTextF(10, 55, F("switching between"), 0xFFFF, 1);
+    drawTextF(10, 70, F("ContentScreen instances."), 0xFFFF, 1);
+    drawTextF(10, 95, F("MENU: Back to first screen"), 0x07FF, 1);
+    drawTextF(10, 110, F("UP: Show notification"), 0x07FF, 1);
+    drawTextF(10, 125, F("DOWN: Show confirmation"), 0x07FF, 1);
 }
 
 void SecondContent::loop()

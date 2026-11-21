@@ -79,9 +79,9 @@ void setup()
     TextFileViewer *viewer = new TextFileViewer("readme.txt");
 
     // Configure appearance
-    viewer->setTextColor(M1Shield.convertColor(0xFFFF));       // White text
-    viewer->setBackgroundColor(M1Shield.convertColor(0x0000)); // Black background
-    viewer->setTextSize(1);                                    // Size 1 text
+    viewer->setTextColor(0xFFFF);       // White text
+    viewer->setBackgroundColor(0x0000); // Black background
+    viewer->setTextSize(1);             // Size 1 text
 
     // Enable auto-paging for log files (checks for updates every second)
     viewer->setAutoPaging(false); // Set to true for log files that are being appended

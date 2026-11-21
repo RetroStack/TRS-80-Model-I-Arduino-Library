@@ -32,8 +32,8 @@ ComprehensiveConsole::ComprehensiveConsole() : ConsoleScreen()
 
     // Configure console with advanced settings
     setTitleF(F("Comprehensive Console"));
-    setConsoleBackground(M1Shield.convertColor(0x0008)); // Very dark blue
-    setTextColor(M1Shield.convertColor(0xFFFF));         // White text
+    setConsoleBackground(0x0008); // Very dark blue
+    setTextColor(0xFFFF);         // White text
     setTextSize(1);
     setTabSize(8);
 
@@ -52,11 +52,11 @@ void ComprehensiveConsole::_executeOnce()
     // This is called 1 second after the console opens
     startTime = millis();
 
-    setTextColor(M1Shield.convertColor(0x07E0)); // Green
+    setTextColor(0x07E0); // Green
     println(F("=== One-Time Execution Triggered ==="));
     println();
 
-    setTextColor(M1Shield.convertColor(0xFFFF)); // White
+    setTextColor(0xFFFF); // White
     println(F("System initialization complete."));
     println(F("Auto-forward enabled (5s delay)."));
     println(F("Starting comprehensive demo..."));
@@ -130,44 +130,44 @@ void ComprehensiveConsole::switchToMode(ConsoleMode newMode)
     switch (newMode)
     {
     case MODE_WELCOME:
-        setTextColor(M1Shield.convertColor(0x07FF)); // Cyan
+        setTextColor(0x07FF); // Cyan
         println(F("--- WELCOME MODE ---"));
         showModeMenu();
         break;
 
     case MODE_SYSTEM_LOG:
         setPagingMode(PAGING_AUTO_CLEAR);
-        setTextColor(M1Shield.convertColor(0xFFE0)); // Yellow
+        setTextColor(0xFFE0); // Yellow
         println(F("--- SYSTEM LOG MODE ---"));
         println(F("Simulating system log messages..."));
         break;
 
     case MODE_DATA_STREAM:
-        setTextColor(M1Shield.convertColor(0x07E0)); // Green
+        setTextColor(0x07E0); // Green
         println(F("--- DATA STREAM MODE ---"));
         println(F("Real-time sensor data streaming..."));
         break;
 
     case MODE_INTERACTIVE:
-        setTextColor(M1Shield.convertColor(0xF81F)); // Magenta
+        setTextColor(0xF81F); // Magenta
         println(F("--- INTERACTIVE MODE ---"));
         showControls();
         break;
 
     case MODE_PAGING_DEMO:
-        setTextColor(M1Shield.convertColor(0x001F)); // Blue
+        setTextColor(0x001F); // Blue
         println(F("--- PAGING DEMO MODE ---"));
         demonstratePagingModes();
         break;
 
     case MODE_PERFORMANCE:
-        setTextColor(M1Shield.convertColor(0xF800)); // Red
+        setTextColor(0xF800); // Red
         println(F("--- PERFORMANCE MODE ---"));
         showPerformanceStats();
         break;
 
     case MODE_COLOR_DEMO:
-        setTextColor(M1Shield.convertColor(0xFFFF)); // White
+        setTextColor(0xFFFF); // White
         println(F("--- COLOR DEMO MODE ---"));
         showColorPalette();
         break;
@@ -178,7 +178,7 @@ void ComprehensiveConsole::switchToMode(ConsoleMode newMode)
 
 void ComprehensiveConsole::showModeMenu()
 {
-    setTextColor(M1Shield.convertColor(0xBDF7)); // Light gray
+    setTextColor(0xBDF7); // Light gray
     println(F("Available demonstration modes:"));
     println(F("1. System Log - Simulated log messages"));
     println(F("2. Data Stream - Real-time sensor data"));
@@ -188,7 +188,7 @@ void ComprehensiveConsole::showModeMenu()
     println(F("6. Color Demo - Color palette showcase"));
     println();
 
-    setTextColor(M1Shield.convertColor(0x07FF)); // Cyan
+    setTextColor(0x07FF); // Cyan
     println(F("Press UP/DOWN to navigate, MENU to select"));
     println(F("Press RIGHT to toggle auto-mode"));
     println();
@@ -196,7 +196,7 @@ void ComprehensiveConsole::showModeMenu()
 
 void ComprehensiveConsole::showControls()
 {
-    setTextColor(M1Shield.convertColor(0x8410)); // Gray
+    setTextColor(0x8410); // Gray
     println(F("Interactive Controls:"));
     println(F("  UP/DOWN - Navigate modes"));
     println(F("  LEFT/RIGHT - Special functions"));
@@ -211,9 +211,9 @@ void ComprehensiveConsole::runWelcomeMode()
     messageCount++;
 
     addTimestamp();
-    setTextColor(M1Shield.convertColor(0x07E0)); // Green
+    setTextColor(0x07E0); // Green
     print(F("WELCOME: "));
-    setTextColor(M1Shield.convertColor(0xFFFF)); // White
+    setTextColor(0xFFFF); // White
     print(F("Demo cycle "));
     print(messageCount);
     print(F(" - Auto-mode: "));
@@ -254,9 +254,9 @@ void ComprehensiveConsole::runInteractiveMode()
     messageCount++;
 
     addTimestamp();
-    setTextColor(M1Shield.convertColor(0xF81F)); // Magenta
+    setTextColor(0xF81F); // Magenta
     print(F("INTERACTIVE: "));
-    setTextColor(M1Shield.convertColor(0xFFFF)); // White
+    setTextColor(0xFFFF); // White
     println(F("Waiting for user input..."));
 
     if (messageCount % 3 == 0)
@@ -275,16 +275,16 @@ void ComprehensiveConsole::runPagingDemo()
         pagingDemoActive = true;
         setPagingMode(PAGING_WAIT_BUTTON);
 
-        setTextColor(M1Shield.convertColor(0x001F)); // Blue
+        setTextColor(0x001F); // Blue
         println(F("PAGING: Switched to WAIT_BUTTON mode"));
         println(F("Press any button to continue..."));
         return;
     }
 
     addTimestamp();
-    setTextColor(M1Shield.convertColor(0x001F)); // Blue
+    setTextColor(0x001F); // Blue
     print(F("PAGING: "));
-    setTextColor(M1Shield.convertColor(0xFFFF)); // White
+    setTextColor(0xFFFF); // White
     print(F("Step "));
     print(pagingStep);
     println(F(" - Demonstrating paging control"));
@@ -311,9 +311,9 @@ void ComprehensiveConsole::runPerformanceMode()
     }
 
     addTimestamp();
-    setTextColor(M1Shield.convertColor(0xF800)); // Red
+    setTextColor(0xF800); // Red
     print(F("PERF: "));
-    setTextColor(M1Shield.convertColor(0xFFFF)); // White
+    setTextColor(0xFFFF); // White
     print(F("Rate: "));
     print(averageMessageRate, 2);
     print(F(" msg/s, Total: "));
@@ -331,9 +331,9 @@ void ComprehensiveConsole::runColorDemo()
     int colorIndex = messageCount % 7;
 
     addTimestamp();
-    setTextColor(M1Shield.convertColor(colors[colorIndex]));
+    setTextColor(colors[colorIndex]);
     print(F("COLOR: "));
-    setTextColor(M1Shield.convertColor(0xFFFF)); // White
+    setTextColor(0xFFFF); // White
     print(F("Demonstrating color #"));
     print(colorIndex + 1);
     print(F(" - RGB value: 0x"));
@@ -343,7 +343,7 @@ void ComprehensiveConsole::runColorDemo()
 
 void ComprehensiveConsole::addTimestamp()
 {
-    setTextColor(M1Shield.convertColor(0x8410)); // Gray
+    setTextColor(0x8410); // Gray
     print(F("["));
     print(millis() / 1000);
     print(F("s] "));
@@ -355,25 +355,25 @@ void ComprehensiveConsole::addLogMessage(int level, const __FlashStringHelper *m
 
     switch (level)
     {
-    case 0:                                          // Info
-        setTextColor(M1Shield.convertColor(0x07E0)); // Green
+    case 0: // Info
+        setTextColor(0x07E0); // Green
         print(F("INFO: "));
         break;
-    case 1:                                          // Warning
-        setTextColor(M1Shield.convertColor(0xFFE0)); // Yellow
+    case 1: // Warning
+        setTextColor(0xFFE0); // Yellow
         print(F("WARN: "));
         break;
-    case 2:                                          // Debug
-        setTextColor(M1Shield.convertColor(0x07FF)); // Cyan
+    case 2: // Debug
+        setTextColor(0x07FF); // Cyan
         print(F("DEBUG: "));
         break;
-    case 3:                                          // Error
-        setTextColor(M1Shield.convertColor(0xF800)); // Red
+    case 3: // Error
+        setTextColor(0xF800); // Red
         print(F("ERROR: "));
         break;
     }
 
-    setTextColor(M1Shield.convertColor(0xFFFF)); // White
+    setTextColor(0xFFFF); // White
     println(message);
 }
 
@@ -389,10 +389,10 @@ void ComprehensiveConsole::updateSensorData()
 void ComprehensiveConsole::addFormattedData()
 {
     addTimestamp();
-    setTextColor(M1Shield.convertColor(0x07E0)); // Green
+    setTextColor(0x07E0); // Green
     print(F("DATA: "));
 
-    setTextColor(M1Shield.convertColor(0xFFFF)); // White
+    setTextColor(0xFFFF); // White
     for (int i = 0; i < 5; i++)
     {
         print(F("S"));
@@ -407,7 +407,7 @@ void ComprehensiveConsole::addFormattedData()
 
 void ComprehensiveConsole::showSystemInfo()
 {
-    setTextColor(M1Shield.convertColor(0x8410)); // Gray
+    setTextColor(0x8410); // Gray
     print(F("SYS: Uptime "));
     print((millis() - startTime) / 1000);
     print(F("s, Messages: "));
@@ -419,7 +419,7 @@ void ComprehensiveConsole::showSystemInfo()
 
 void ComprehensiveConsole::demonstratePagingModes()
 {
-    setTextColor(M1Shield.convertColor(0xBDF7)); // Light gray
+    setTextColor(0xBDF7); // Light gray
     println(F("Paging Modes Available:"));
     println(F("• PAGING_AUTO_CLEAR - Automatic clearing"));
     println(F("• PAGING_WAIT_BUTTON - Wait for button"));
@@ -430,7 +430,7 @@ void ComprehensiveConsole::demonstratePagingModes()
 
 void ComprehensiveConsole::showColorPalette()
 {
-    setTextColor(M1Shield.convertColor(0xFFFF)); // White
+    setTextColor(0xFFFF); // White
     println(F("Color Palette Demonstration:"));
 
     struct ColorDemo
@@ -450,7 +450,7 @@ void ComprehensiveConsole::showColorPalette()
 
     for (int i = 0; i < 7; i++)
     {
-        setTextColor(M1Shield.convertColor(colors[i].color));
+        setTextColor(colors[i].color);
         print(F("■ "));
         print(colors[i].name);
         print(F(" "));
@@ -460,7 +460,7 @@ void ComprehensiveConsole::showColorPalette()
 
 void ComprehensiveConsole::showPerformanceStats()
 {
-    setTextColor(M1Shield.convertColor(0xBDF7)); // Light gray
+    setTextColor(0xBDF7); // Light gray
     println(F("Performance Statistics:"));
     print(F("• Total Messages: "));
     println(totalMessages);
@@ -495,7 +495,7 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
     {
         // Clear screen
         cls();
-        setTextColor(M1Shield.convertColor(0x07FF)); // Cyan
+        setTextColor(0x07FF); // Cyan
         println(F("Screen cleared by user"));
         println();
         return nullptr;
@@ -505,7 +505,7 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
     {
         // Toggle auto-mode
         autoMode = !autoMode;
-        setTextColor(M1Shield.convertColor(0xFFE0)); // Yellow
+        setTextColor(0xFFE0); // Yellow
         print(F("Auto-mode "));
         println(autoMode ? F("ENABLED") : F("DISABLED"));
         return nullptr;
@@ -517,7 +517,7 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
         if (isWaitingForPaging())
         {
             continuePaging();
-            setTextColor(M1Shield.convertColor(0x07E0)); // Green
+            setTextColor(0x07E0); // Green
             println(F("Paging continued manually"));
         }
         else
