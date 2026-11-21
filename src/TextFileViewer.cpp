@@ -8,32 +8,91 @@
 #include <SD.h>
 #include "M1Shield.h"
 #include "SDCard.h"
+#include "utils.h"
 
 // Longest line this viewer will keep. A file with no newline in it -- any
-// binary renamed .txt -- otherwise grows a single String one realloc per byte
-// until only avr-libc's malloc margin separates the heap from the stack.
+// binary renamed .txt -- is otherwise one line as long as the file. A longer
+// line is cut here, and its last columns show dots in place of its text.
 constexpr uint16_t MAX_LINE_LENGTH = 512;
+constexpr uint8_t LINE_CUT_DOTS = 3;
 
-// Read one newline-terminated line, discarding anything past the cap.
-static String readLineCapped(File &file)
+// Most memory one page may take. A page is held as rows of one fixed width:
+// of each line the characters that one row of the display shows, and a
+// terminator. What a line has to the left or right of them is read again when
+// the view scrolls there. A page therefore costs lines x (columns + 1) bytes
+// whatever the file holds: at text size 1, 1080 on a 320x240 panel, 2400 on a
+// 480x320 one and 2700 on that one upright. The cap is half the SRAM of the
+// ATmega2560, and only refuses a geometry that none of its panels has.
+constexpr uint16_t MAX_PAGE_BYTES = 4096;
+
+// Read one line, up to and including its newline. Of its characters, those
+// from column `first` on go to `row`: at most `columns` of them, and then a
+// terminator. A null `row` reads past the line and keeps nothing. `length`
+// receives the length of the whole line, MAX_LINE_LENGTH at most. Returns
+// false when the card fails a read.
+static bool readLine(File &file, uint16_t first, char *row, uint16_t columns, uint16_t &length)
 {
-    String line;
-    line.reserve(64);
+    uint16_t kept = 0; // Characters in row so far
+    bool endsInCR = false;
+    bool cut = false;
 
+    length = 0;
+
+    // A read that fails returns -1 and does not move on, so available() stays
+    // positive: only the result of read() can end this loop then.
     while (file.available())
     {
-        char c = (char)file.read();
+        int c = file.read();
+        if (c < 0)
+        {
+            return false;
+        }
         if (c == '\n')
         {
             break;
         }
-        if (line.length() < MAX_LINE_LENGTH)
+        if (c == '\0')
         {
-            line += c;
+            continue; // Would end the row where it is drawn
         }
+        if (length >= MAX_LINE_LENGTH)
+        {
+            cut = true;
+            continue; // Read on to the newline
+        }
+
+        if (row != nullptr && length >= first && kept < columns)
+        {
+            row[kept++] = (char)c;
+        }
+        endsInCR = (c == '\r');
+        length++;
     }
 
-    return line;
+    if (cut)
+    {
+        // Only columns that are in the row; without a row, kept is 0
+        for (uint16_t column = MAX_LINE_LENGTH - LINE_CUT_DOTS; column < MAX_LINE_LENGTH; column++)
+        {
+            if (column >= first && (uint16_t)(column - first) < kept)
+            {
+                row[column - first] = '.';
+            }
+        }
+    }
+    else if (endsInCR)
+    {
+        length--; // The carriage return of a CRLF line end
+    }
+
+    if (row != nullptr)
+    {
+        // Not past the end of the line, which the carriage return may have been
+        uint16_t visible = saturatingSubtract(length, first);
+        row[(kept < visible) ? kept : visible] = '\0';
+    }
+
+    return true;
 }
 
 // Constructor
@@ -45,7 +104,9 @@ TextFileViewer::TextFileViewer(const char *filename) : ContentScreen()
     _lastFileSize = 0;
 
     // Current page data only
-    _currentPageLines = nullptr;
+    _pageBuffer = nullptr;
+    _pageColumns = 1;
+    _pageOffset = 0;
     _linesOnCurrentPage = 0;
     _maxLinesPerPage = 0;
 
@@ -80,21 +141,36 @@ TextFileViewer::~TextFileViewer()
 // Configuration methods
 void TextFileViewer::setAutoPaging(bool enabled)
 {
+    bool changed = (enabled != _autoPaging);
+
     _autoPaging = enabled;
     if (_autoPaging)
     {
         _lastCheck = millis();
     }
+
+    if (changed)
+    {
+        _refreshContent(); // The status line names the mode
+    }
 }
 
 void TextFileViewer::setTextColor(uint16_t color)
 {
-    _textColor = color;
+    if (color != _textColor)
+    {
+        _textColor = color;
+        _refreshContent();
+    }
 }
 
 void TextFileViewer::setBackgroundColor(uint16_t color)
 {
-    _backgroundColor = color;
+    if (color != _backgroundColor)
+    {
+        _backgroundColor = color;
+        _refreshContent();
+    }
 }
 
 void TextFileViewer::setTextSize(uint8_t size)
@@ -113,12 +189,9 @@ void TextFileViewer::setTextSize(uint8_t size)
     // it stale made the tail of the file unreachable when the text grew, and
     // underflowed the line count on the last page when it shrank.
     _totalPages = _calculateTotalPages();
-    if (_totalPages > 0 && _currentPage >= _totalPages)
-    {
-        _currentPage = _totalPages - 1;
-    }
+    _currentPage = pageClamp(_currentPage, _totalPages);
 
-    _loadCurrentPage(); // Reload current page with new layout
+    _showCurrentPage(); // Reload current page with new layout
 }
 
 // Navigation methods
@@ -131,7 +204,7 @@ bool TextFileViewer::nextPage()
 
     _currentPage++;
     _horizontalOffset = 0; // Reset horizontal scroll
-    return _loadCurrentPage();
+    return _showCurrentPage();
 }
 
 bool TextFileViewer::previousPage()
@@ -141,7 +214,7 @@ bool TextFileViewer::previousPage()
 
     _currentPage--;
     _horizontalOffset = 0; // Reset horizontal scroll
-    return _loadCurrentPage();
+    return _showCurrentPage();
 }
 
 bool TextFileViewer::goToPage(uint32_t page)
@@ -151,7 +224,7 @@ bool TextFileViewer::goToPage(uint32_t page)
 
     _currentPage = page;
     _horizontalOffset = 0; // Reset horizontal scroll
-    return _loadCurrentPage();
+    return _showCurrentPage();
 }
 
 bool TextFileViewer::goToLastPage()
@@ -161,7 +234,7 @@ bool TextFileViewer::goToLastPage()
 
     _currentPage = _totalPages - 1;
     _horizontalOffset = 0; // Reset horizontal scroll
-    return _loadCurrentPage();
+    return _showCurrentPage();
 }
 
 void TextFileViewer::scrollLeft()
@@ -169,6 +242,7 @@ void TextFileViewer::scrollLeft()
     if (_horizontalOffset > 0)
     {
         _horizontalOffset -= 5; // Scroll 5 characters at a time
+        _showCurrentPage(true); // The page holds only the columns that were showing
     }
 }
 
@@ -181,12 +255,17 @@ void TextFileViewer::scrollRight()
         _horizontalOffset < (_maxLineLength - maxCharsOnScreen))
     {
         _horizontalOffset += 5; // Scroll 5 characters at a time
+        _showCurrentPage(true); // The page holds only the columns that were showing
     }
 }
 
 void TextFileViewer::resetHorizontalScroll()
 {
-    _horizontalOffset = 0;
+    if (_horizontalOffset > 0)
+    {
+        _horizontalOffset = 0;
+        _showCurrentPage(true);
+    }
 }
 
 // Status methods
@@ -213,18 +292,7 @@ bool TextFileViewer::isFileLoaded() const
 // File operations
 bool TextFileViewer::refreshFile()
 {
-    // Count lines first, then reload current page
-    if (_countFileLines())
-    {
-        _totalPages = _calculateTotalPages();
-        // Ensure current page is still valid
-        if (_currentPage >= _totalPages && _totalPages > 0)
-        {
-            _currentPage = _totalPages - 1;
-        }
-        return _loadCurrentPage();
-    }
-    return false;
+    return _reloadFile(false);
 }
 
 // ContentScreen overrides
@@ -282,13 +350,18 @@ void TextFileViewer::loop()
         if (_checkFileUpdate())
         {
             // File was updated, go to last page
-            goToLastPage();
+            _reloadFile(true);
         }
     }
 }
 
 void TextFileViewer::_drawContent()
 {
+    // The background also wipes what the area showed before, so a redraw
+    // does not need the screen cleared first.
+    M1Shield.getGFX().fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(),
+                               M1Shield.convertColor(_backgroundColor));
+
     // drawText()/drawTextF() take content-relative coordinates and add the
     // content origin themselves; passing absolute ones shifted everything down
     // by a second header height.
@@ -313,19 +386,8 @@ void TextFileViewer::_drawContent()
     {
         if (yPos + _lineHeight <= textHeight)
         {
-            String displayLine = _currentPageLines[i];
-
-            // Handle horizontal scrolling
-            if (_horizontalOffset > 0 && displayLine.length() > _horizontalOffset)
-            {
-                displayLine = displayLine.substring(_horizontalOffset);
-            }
-            else if (_horizontalOffset > 0)
-            {
-                displayLine = ""; // Line is shorter than scroll offset
-            }
-
-            drawText(5, yPos, displayLine, _textColor, _textSize);
+            // Each row already starts at the horizontal scroll offset
+            drawText(5, yPos, _pageBuffer + (size_t)i * (_pageColumns + 1u), _textColor, _textSize);
             yPos += _lineHeight;
         }
     }
@@ -401,10 +463,26 @@ Screen *TextFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t o
 }
 
 // Private helper methods
-bool TextFileViewer::_loadCurrentPage()
+bool TextFileViewer::_loadCurrentPage(bool samePage)
 {
+    // Where the page starts is known for as long as the page itself is held
+    bool startKnown = samePage && _pageBuffer != nullptr;
+
     // Free existing page data
     _freeCurrentPage();
+
+    // Nothing to read: the file is empty, or it shrank and no longer has this page
+    uint16_t linesToRead = pageItemCount(_currentPage, _maxLinesPerPage, _totalFileLines);
+    if (linesToRead == 0)
+    {
+        return true; // Empty page is valid
+    }
+
+    uint32_t pageBytes = (uint32_t)linesToRead * ((uint32_t)_pageColumns + 1u);
+    if (pageBytes > MAX_PAGE_BYTES)
+    {
+        return false;
+    }
 
     // Open file for reading; the card is mounted on first use
     File file = SDCard.open(_filename.c_str(), FILE_READ);
@@ -413,57 +491,52 @@ bool TextFileViewer::_loadCurrentPage()
         return false;
     }
 
-    // Calculate which lines to read for current page
-    uint32_t startLine = _currentPage * _maxLinesPerPage;
-    uint32_t endLine = min(startLine + _maxLinesPerPage, _totalFileLines);
-    uint32_t linesToRead = endLine - startLine;
-
-    if (linesToRead == 0)
-    {
-        file.close();
-        return true; // Empty page is valid
-    }
-
     // Allocate memory for current page only
-    _currentPageLines = new String[linesToRead];
-    if (!_currentPageLines)
+    _pageBuffer = (char *)malloc((size_t)pageBytes);
+    if (_pageBuffer == nullptr)
     {
         file.close();
         return false;
     }
-    _linesOnCurrentPage = 0;
-    _maxLineLength = 0;
+
+    bool readOk = true;
+    uint16_t lineLength = 0;
 
     // Skip to start line
-    uint32_t currentLine = 0;
-    while (file.available() && currentLine < startLine)
+    if (!startKnown || !file.seek(_pageOffset))
     {
-        readLineCapped(file);
-        currentLine++;
+        uint32_t startLine = pageFirstIndex(_currentPage, _maxLinesPerPage);
+        for (uint32_t line = 0; readOk && line < startLine && file.available(); line++)
+        {
+            readOk = readLine(file, 0, nullptr, 0, lineLength);
+        }
+        _pageOffset = file.position();
     }
 
     // Read lines for current page
-    while (file.available() && _linesOnCurrentPage < linesToRead)
+    while (readOk && _linesOnCurrentPage < linesToRead && file.available())
     {
-        String line = readLineCapped(file);
-        // Remove carriage return if present
-        if (line.endsWith("\r"))
+        char *row = _pageBuffer + (size_t)_linesOnCurrentPage * (_pageColumns + 1u);
+        readOk = readLine(file, _horizontalOffset, row, _pageColumns, lineLength);
+        if (readOk)
         {
-            line.remove(line.length() - 1);
+            // Track maximum line length for horizontal scrolling
+            if (lineLength > _maxLineLength)
+            {
+                _maxLineLength = lineLength;
+            }
+
+            _linesOnCurrentPage++;
         }
-
-        _currentPageLines[_linesOnCurrentPage] = line;
-
-        // Track maximum line length for horizontal scrolling
-        if (line.length() > _maxLineLength)
-        {
-            _maxLineLength = line.length();
-        }
-
-        _linesOnCurrentPage++;
     }
 
     file.close();
+
+    if (!readOk)
+    {
+        _freeCurrentPage(); // A page that was only partly read is not shown
+        return false;
+    }
 
     // Update title to show filename and page info
     String title = "File: " + _filename + " (" + String(getCurrentPage()) + "/" + String(getTotalPages()) + ")";
@@ -474,10 +547,10 @@ bool TextFileViewer::_loadCurrentPage()
 
 void TextFileViewer::_freeCurrentPage()
 {
-    if (_currentPageLines)
+    if (_pageBuffer)
     {
-        delete[] _currentPageLines;
-        _currentPageLines = nullptr;
+        free(_pageBuffer);
+        _pageBuffer = nullptr;
     }
     _linesOnCurrentPage = 0;
     _maxLineLength = 0;
@@ -495,7 +568,8 @@ bool TextFileViewer::_countFileLines()
     // Count lines without loading content. This reads the whole file, which is
     // seconds on a large one, and used to show nothing at all -- the progress
     // bar existed but no library operation ever drove it.
-    _totalFileLines = 0;
+    uint32_t lines = 0;
+    uint16_t lineLength = 0;
     _lastFileSize = file.size();
     const uint32_t totalBytes = _lastFileSize;
     uint8_t lastShown = 0;
@@ -504,8 +578,13 @@ bool TextFileViewer::_countFileLines()
 
     while (file.available())
     {
-        readLineCapped(file);
-        _totalFileLines++;
+        if (!readLine(file, 0, nullptr, 0, lineLength))
+        {
+            file.close();
+            setProgressValue(0); // Nothing is in progress any more
+            return false;
+        }
+        lines++;
 
         if (totalBytes > 0)
         {
@@ -521,15 +600,13 @@ bool TextFileViewer::_countFileLines()
     setProgressValue(100);
 
     file.close();
+    _totalFileLines = lines; // Only a count that reached the end replaces the last one
     return true;
 }
 
 uint32_t TextFileViewer::_calculateTotalPages()
 {
-    if (_totalFileLines == 0 || _maxLinesPerPage == 0)
-        return 0;
-
-    return (_totalFileLines + _maxLinesPerPage - 1) / _maxLinesPerPage; // Ceiling division
+    return pageCount(_totalFileLines, _maxLinesPerPage);
 }
 
 void TextFileViewer::_calculateLayout()
@@ -546,6 +623,19 @@ void TextFileViewer::_calculateLayout()
     {
         _maxLinesPerPage = 1;
     }
+
+    // Columns of a row, counted as scrollRight() counts them, on the widest
+    // enabled target: each draws the same rows and clips what it cannot show.
+    // Nothing is drawn in this pass, so there is nothing to push.
+    _pageColumns = 1;
+    M1Shield.renderAll([this]
+                       {
+                           uint16_t columns = _getContentWidth() / _charWidth;
+                           if (columns > _pageColumns)
+                           {
+                               _pageColumns = columns;
+                           }
+                       });
 }
 
 bool TextFileViewer::_checkFileUpdate()
@@ -560,13 +650,70 @@ bool TextFileViewer::_checkFileUpdate()
     unsigned long currentSize = file.size();
     file.close();
 
-    bool fileChanged = (currentSize != _lastFileSize);
-    if (fileChanged)
+    return currentSize != _lastFileSize;
+}
+
+bool TextFileViewer::_reloadFile(bool follow)
+{
+    // Count lines first, then reload current page
+    if (!_countFileLines())
     {
-        // Refresh file data
-        refreshFile();
+        _setErrorState(F("Cannot read file"));
+        return false;
     }
 
-    return fileChanged;
+    _totalPages = _calculateTotalPages();
+
+    // Ensure current page is still valid. One past the end is the last page.
+    _currentPage = pageClamp(follow ? _totalPages : _currentPage, _totalPages);
+    if (follow)
+    {
+        _horizontalOffset = 0; // Reset horizontal scroll
+    }
+
+    return _showCurrentPage(false, true);
+}
+
+bool TextFileViewer::_showCurrentPage(bool samePage, bool fileWasRead)
+{
+    if (!_loadCurrentPage(samePage))
+    {
+        _setErrorState(F("Cannot load file"));
+        return false;
+    }
+
+    if (_hasErrorState())
+    {
+        // The error stays until the card has answered again. A page without
+        // lines loads without asking it.
+        if (fileWasRead || _pageBuffer != nullptr)
+        {
+            _clearErrorState(); // Redraws the whole screen
+        }
+    }
+    else if (samePage)
+    {
+        _refreshContent(); // The title is the same
+    }
+    else
+    {
+        _refreshPage();
+    }
+
+    return true;
+}
+
+// The title counts the pages, so a page turn redraws the header as well
+void TextFileViewer::_refreshPage()
+{
+    if (!isActive())
+        return;
+
+    M1Shield.renderAll([this]
+                       {
+                           _drawHeader();
+                           _drawMainContent();
+                           M1Shield.display();
+                       });
 }
 

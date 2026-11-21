@@ -419,6 +419,151 @@ static void testPageMaths()
     CHECK(roundTrips, "every index lies on the page it is said to fall on");
     CHECK(lastItemOnLastPage, "the last item is always on the last page");
     CHECK(lastPageInRange, "the last page starts inside the total, up to the largest total");
+
+    printf("pageItemCount\n");
+
+    // 45 lines at 20 per page, as the text viewer pages a file
+    CHECK(pageItemCount(0, 20, 45) == 20, "a full first page");
+    CHECK(pageItemCount(1, 20, 45) == 20, "a full middle page");
+    CHECK(pageItemCount(2, 20, 45) == 5, "the last page holds the remainder");
+    CHECK(pageItemCount(2, 20, 60) == 20, "an exactly full last page");
+    CHECK(pageItemCount(0, 20, 1) == 1, "a single item");
+    CHECK(pageItemCount(0, 20, 0) == 0, "nothing to show leaves page 0 empty");
+    CHECK(pageItemCount(0, 0, 45) == 0, "nothing per page shows nothing");
+    CHECK(pageItemCount(7, 0, 45) == 0, "nothing per page shows nothing on a later page");
+
+    // The page that is showing can end up past the end: the file was
+    // truncated, or fewer pages are left after a recount. `end - start` is
+    // then negative, which unsigned arithmetic turns into a count of billions.
+    CHECK(pageItemCount(3, 20, 60) == 0, "the page after the last is empty");
+    CHECK(pageItemCount(2, 20, 0) == 0, "a file emptied while page 3 was showing leaves nothing to read");
+    CHECK(pageItemCount(3, 20, 45) == 0, "a page past the end of a file that shrank is empty");
+    CHECK(pageItemCount(5, 20, 1) == 0, "a far page of a one-line file is empty");
+    CHECK(pageItemCount(1, 65535, 10) == 0, "the second page of a file smaller than one page is empty");
+    CHECK(pageItemCount(0xFFFFFFFFul, 1, 0) == 0, "the largest page of nothing is empty");
+
+    CHECK(pageItemCount(0, 65535, 10) == 10, "fewer items than the largest page size");
+    CHECK(pageItemCount(0, 65535, 65535) == 65535, "the largest page, exactly full");
+    CHECK(pageItemCount(1, 65535, 65536) == 1, "one item over the largest page");
+    CHECK(pageItemCount(0xFFFFFFFEul, 1, 0xFFFFFFFFul) == 1, "the last page of the largest total at one per page");
+    CHECK(pageItemCount(0xFFFFFFFFul, 1, 0xFFFFFFFFul) == 0, "one page past the largest total");
+    CHECK(pageItemCount(65536ul, 65535, 0xFFFFFFFFul) == 65535, "the last page of the largest total at the largest page size");
+    CHECK(pageItemCount(65537ul, 65535, 0xFFFFFFFFul) == 0, "one page past it");
+
+    // 0x80000000 * 2 wraps to 0, which would pass for the first page
+    CHECK(pageItemCount(0x80000000ul, 2, 10) == 0, "a page whose start does not fit in 32 bits is past the end");
+    CHECK(pageItemCount(0x00010001ul, 65535, 0xFFFFFFFFul) == 0, "nor does a start that wraps at the largest page size");
+
+    bool firstPageHoldsWhatFits = true;
+    bool lastPageHoldsTheRest = true;
+    bool nothingPastTheEnd = true;
+    for (uint32_t total : EDGES_32)
+    {
+        for (uint16_t perPage : PAGE_SIZES)
+        {
+            uint32_t pages = pageCount(total, perPage);
+
+            if (pageItemCount(0, perPage, total) != ((total < perPage) ? total : perPage))
+            {
+                printf("       the first page of %lu items at %u per page holds %lu\n", (unsigned long)total,
+                       perPage, (unsigned long)pageItemCount(0, perPage, total));
+                firstPageHoldsWhatFits = false;
+            }
+
+            if (pages > 0)
+            {
+                uint32_t rest = total - pageFirstIndex(pages - 1, perPage);
+                if (pageItemCount(pages - 1, perPage, total) != rest || rest == 0 || rest > perPage)
+                {
+                    printf("       the last page of %lu items at %u per page holds %lu\n", (unsigned long)total,
+                           perPage, (unsigned long)pageItemCount(pages - 1, perPage, total));
+                    lastPageHoldsTheRest = false;
+                }
+            }
+
+            for (uint32_t page : EDGES_32)
+            {
+                if (page >= pages && pageItemCount(page, perPage, total) != 0)
+                {
+                    printf("       page %lu of %lu items at %u per page holds %lu\n", (unsigned long)page,
+                           (unsigned long)total, perPage, (unsigned long)pageItemCount(page, perPage, total));
+                    nothingPastTheEnd = false;
+                }
+            }
+        }
+    }
+    CHECK(firstPageHoldsWhatFits, "the first page holds what fits, or everything");
+    CHECK(lastPageHoldsTheRest, "the last page holds the rest: at least one item, at most a page");
+    CHECK(nothingPastTheEnd, "no page at or past the page count holds anything");
+
+    bool pagesAddUp = true;
+    for (uint32_t total = 0; total <= 300; total++)
+    {
+        for (uint16_t perPage = 1; perPage <= 40; perPage++)
+        {
+            uint32_t sum = 0;
+            for (uint32_t page = 0; page < pageCount(total, perPage) + 2; page++)
+            {
+                sum += pageItemCount(page, perPage, total);
+            }
+            if (sum != total)
+            {
+                printf("       the pages of %lu items at %u per page hold %lu\n", (unsigned long)total, perPage,
+                       (unsigned long)sum);
+                pagesAddUp = false;
+            }
+        }
+    }
+    CHECK(pagesAddUp, "the pages of a list hold every item once, and the two after them nothing");
+
+    printf("pageClamp\n");
+
+    CHECK(pageClamp(0, 5) == 0, "the first page stays");
+    CHECK(pageClamp(4, 5) == 4, "the last page stays");
+    CHECK(pageClamp(5, 5) == 4, "one past the end lands on the last page");
+    CHECK(pageClamp(9, 5) == 4, "far past the end lands on the last page");
+    CHECK(pageClamp(0, 1) == 0, "the only page stays");
+    CHECK(pageClamp(3, 1) == 0, "past the only page lands on it");
+    CHECK(pageClamp(0, 0) == 0, "page 0 of nothing stays");
+    CHECK(pageClamp(0xFFFFFFFEul, 0xFFFFFFFFul) == 0xFFFFFFFEul, "the largest last page stays");
+    CHECK(pageClamp(0xFFFFFFFFul, 0xFFFFFFFFul) == 0xFFFFFFFEul, "one past the largest last page");
+
+    // With no pages left there is no last page to land on. Page 0 is the one
+    // position that is correct again as soon as the list has an item.
+    CHECK(pageClamp(2, 0) == 0, "no pages left: back to page 0");
+    CHECK(pageClamp(1, 0) == 0, "no pages left, from page 1: back to page 0");
+    CHECK(pageClamp(0xFFFFFFFFul, 0) == 0, "no pages left, from the largest page: back to page 0");
+
+    bool clampedPageExists = true;
+    bool clampedPageHasItems = true;
+    for (uint32_t total : EDGES_32)
+    {
+        for (uint16_t perPage : PAGE_SIZES)
+        {
+            uint32_t pages = pageCount(total, perPage);
+            for (uint32_t page : EDGES_32)
+            {
+                uint32_t clamped = pageClamp(page, pages);
+                if ((pages > 0) ? (clamped >= pages || (page < pages && clamped != page)) : (clamped != 0))
+                {
+                    printf("       page %lu of %lu is clamped to %lu\n", (unsigned long)page,
+                           (unsigned long)pages, (unsigned long)clamped);
+                    clampedPageExists = false;
+                }
+
+                // What the viewer does after a recount: clamp, then read
+                if ((pageItemCount(clamped, perPage, total) == 0) != (total == 0))
+                {
+                    printf("       page %lu of %lu items at %u per page: clamped to %lu, which holds %lu\n",
+                           (unsigned long)page, (unsigned long)total, perPage, (unsigned long)clamped,
+                           (unsigned long)pageItemCount(clamped, perPage, total));
+                    clampedPageHasItems = false;
+                }
+            }
+        }
+    }
+    CHECK(clampedPageExists, "a clamped page exists and an existing page is left alone; page 0 when there are none");
+    CHECK(clampedPageHasItems, "a clamped page has items to read unless there are none at all");
 }
 
 // The monochrome display providers' conversion as they compute it, in

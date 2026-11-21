@@ -41,9 +41,11 @@ uint16_t centeredOffset(uint16_t outer, uint16_t inner); // Where something of s
 
 bool stepIndex(uint8_t &index, uint8_t count, bool forward); // Move one item through a list, wrapping at either end; false, index untouched, when the list is empty
 
-uint32_t pageCount(uint32_t total, uint16_t perPage);     // Pages needed for total items, 0 when either is 0
-uint32_t pageOfIndex(uint32_t index, uint16_t perPage);   // Page (0-based) an item index falls on
-uint32_t pageFirstIndex(uint32_t page, uint16_t perPage); // Index of the first item on a page
+uint32_t pageCount(uint32_t total, uint16_t perPage);                    // Pages needed for total items, 0 when either is 0
+uint32_t pageOfIndex(uint32_t index, uint16_t perPage);                  // Page (0-based) an item index falls on
+uint32_t pageFirstIndex(uint32_t page, uint16_t perPage);                // Index of the first item on a page
+uint16_t pageItemCount(uint32_t page, uint16_t perPage, uint32_t total); // Items on a page, 0 for a page past the end
+uint32_t pageClamp(uint32_t page, uint32_t pages);                       // The page, or the last one when it lies past the end; 0 when there are no pages
 
 uint8_t rgb565Luminance(uint16_t color);     // Luminance (0-255) of an RGB565 color, in integer arithmetic
 bool rgb565IsMonoForeground(uint16_t color); // Whether a color is light enough to be a lit pixel on a 1-bit panel

@@ -38,6 +38,7 @@ The same file tests the fixed-width arithmetic the UI shares. An `int` is 16 bit
 - `saturatingSubtract()` and `centeredOffset()` give 0 where the plain expression wraps, such as 16-pixel text in a 10-pixel band.
 - `stepIndex()` wraps at both ends of a list, refuses an empty list instead of naming item 0 or 255, and brings back an index left past the end of a list that shrank.
 - `pageCount()`, `pageOfIndex()` and `pageFirstIndex()` agree with one another up to the largest 32-bit total, do not divide by zero, and are not cut to 8 or 16 bits.
+- `pageItemCount()` and `pageClamp()` answer for a page that lies past the end, which is where a viewer stands after its file was truncated: such a page holds nothing instead of an end-minus-start that wraps to billions, the pages of a list hold every item exactly once, and with no pages left the position returns to page 0.
 - `rgb565Luminance()` and `rgb565IsMonoForeground()` are compared with the floating-point formula in the monochrome display providers for all 65,536 colors, in 32-bit float as the ATmega evaluates it and in 64-bit double. Every color lights the same pixel; the luminance itself differs by at most 1, and the test prints for which colors.
 
 ## What Is Covered - `test_SDCard.cpp`

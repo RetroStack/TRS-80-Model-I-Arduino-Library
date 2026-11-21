@@ -922,6 +922,22 @@ void ContentScreen::_refreshFooter()
                        });
 }
 
+// Redraw just the content areas on every enabled render target
+//
+// Nothing is cleared first: _drawContent() and _drawSecondaryContent() have to
+// paint over what they drew before.
+void ContentScreen::_refreshContent()
+{
+    if (!isActive())
+        return;
+
+    M1Shield.renderAll([this]
+                       {
+                           _drawMainContent();
+                           M1Shield.display();
+                       });
+}
+
 // Height of the band the overlays draw into
 uint16_t ContentScreen::_getOverlayHeight() const
 {

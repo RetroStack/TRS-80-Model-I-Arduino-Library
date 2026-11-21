@@ -19,7 +19,9 @@ private:
     unsigned long _lastFileSize; // Last known file size for change detection
 
     // Current page content only (memory efficient)
-    String *_currentPageLines;    // Array of text lines for current page only
+    char *_pageBuffer;            // Current page only: per line, a row of _pageColumns characters and a terminator
+    uint16_t _pageColumns;        // Characters kept of each line: what one row of the display shows
+    uint32_t _pageOffset;         // Position in the file of the first line of the current page
     uint16_t _linesOnCurrentPage; // Number of lines actually loaded on current page
     uint16_t _maxLinesPerPage;    // Maximum lines that can fit on one page
 
@@ -38,12 +40,17 @@ private:
     uint8_t _charWidth;        // Width per character in pixels
 
     // File operations - load only what's needed
-    bool _loadCurrentPage();         // Load only the current page from file
-    void _freeCurrentPage();         // Free current page memory
-    bool _countFileLines();          // Count total lines in file without loading content
-    uint32_t _calculateTotalPages(); // Calculate total pages based on lines per page
-    void _calculateLayout();         // Calculate lines per page and layout
-    bool _checkFileUpdate();         // Check if file has been updated (for auto-paging)
+    bool _loadCurrentPage(bool samePage = false); // Load only the current page from file; samePage starts at _pageOffset
+    void _freeCurrentPage();                      // Free current page memory
+    bool _countFileLines();                       // Count total lines in file without loading content
+    uint32_t _calculateTotalPages();              // Calculate total pages based on lines per page
+    void _calculateLayout();                      // Calculate lines per page and layout
+    bool _checkFileUpdate();                      // Check if file has been updated (for auto-paging)
+
+    // Showing what was loaded
+    bool _reloadFile(bool follow);                                          // Count the file again, then show the page it was on or, to follow, the last
+    bool _showCurrentPage(bool samePage = false, bool fileWasRead = false); // Load the current page and redraw it, or show the error
+    void _refreshPage();                                                    // Redraw header and content on every enabled render target
 
 public:
     TextFileViewer(const char *filename); // Constructor with filename, sets default button items
@@ -52,7 +59,7 @@ public:
     // Configuration
     void setAutoPaging(bool enabled);        // Enable/disable auto-paging
     void setTextColor(uint16_t color);       // Set text color
-    void setBackgroundColor(uint16_t color); // Set background color
+    void setBackgroundColor(uint16_t color); // Set background color of the content area
     void setTextSize(uint8_t size);          // Set text size
 
     // Navigation

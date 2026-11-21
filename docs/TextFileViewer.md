@@ -48,6 +48,8 @@ void setTextSize(uint8_t size)
 
 Customize the visual appearance. Text size affects both line height and character width for scrolling calculations.
 
+`setBackgroundColor()` sets the color the content area is filled with; the text is drawn on it. The header, footer and progress bar keep the colors of the UI. Both colors are raw RGB565 values, which the viewer converts for each display when it draws. A change made while the viewer is open is redrawn at once.
+
 ### Auto-Paging
 
 ```cpp
@@ -68,7 +70,7 @@ bool goToPage(uint32_t page)
 bool goToLastPage()
 ```
 
-Navigate between pages. All methods return `true` if successful, `false` if the operation couldn't be performed.
+Navigate between pages. All methods return `true` if successful, `false` if the operation couldn't be performed. A page that was loaded is redrawn together with the header, whose title shows the page number. Nothing is redrawn when there is no such page, for example `nextPage()` on the last one.
 
 ### Horizontal Scrolling
 
@@ -78,7 +80,7 @@ void scrollRight()
 void resetHorizontalScroll()
 ```
 
-Scroll horizontally to view long lines. Character width is calculated based on text size.
+Scroll horizontally to view long lines. Character width is calculated based on text size. The page is read from the card again for the columns that scrolled into view, and its content is redrawn; nothing happens at either end of the scroll range.
 
 ## Information Methods
 
@@ -89,7 +91,7 @@ bool isFileLoaded() const
 bool refreshFile()                   // Refresh file information
 ```
 
-Get current status and refresh file content for real-time viewing.
+Get current status and refresh file content for real-time viewing. `refreshFile()` counts the lines again and redraws the page it was on, or the last page if the file has become shorter.
 
 ## Input Handling
 
@@ -104,7 +106,8 @@ TextFileViewer responds to standard ContentScreen inputs:
 
 The class is designed for Arduino efficiency:
 
-- Only current page content is stored in memory
+- Only current page content is stored in memory, and of each line only the columns one row of the display shows: a page takes lines x (columns + 1) bytes whatever the file contains (1080 bytes on a 320x240 display at text size 1)
+- A line can be scrolled up to its 512th character; a longer line is cut there and ends in `...`
 - File position tracking minimizes SD card seeks
 - Dynamic page calculation based on display size
 - Automatic cleanup of resources
@@ -113,6 +116,7 @@ The class is designed for Arduino efficiency:
 
 - Returns `false` for invalid operations (e.g., next page when on last page)
 - Graceful handling of missing or corrupted files
+- A read error, a card that was removed or a page that does not fit in memory replaces the content with an error message; the viewer keeps running, and the next page turn or scroll that succeeds brings the text back
 - Safe operation with zero-length files
 
 ## Example Usage

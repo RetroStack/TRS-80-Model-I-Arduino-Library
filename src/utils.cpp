@@ -288,6 +288,35 @@ uint32_t pageFirstIndex(uint32_t page, uint16_t perPage)
   return page * perPage;
 }
 
+// Number of items on `page` when `total` items are shown `perPage` to a page:
+// a full page, or what is left on the last one. A page at or past pageCount()
+// holds nothing. That is asked first, because `page * perPage` only fits 32
+// bits for a page that exists, and because the end of a page past the end
+// lies before its start: subtracting the two would wrap to billions.
+uint16_t pageItemCount(uint32_t page, uint16_t perPage, uint32_t total)
+{
+  if (page >= pageCount(total, perPage))
+  {
+    return 0;
+  }
+
+  uint32_t remaining = total - pageFirstIndex(page, perPage);
+  return (remaining < perPage) ? (uint16_t)remaining : perPage;
+}
+
+// `page` if it is one of `pages` pages, otherwise the last of them. With no
+// pages there is no last one, and the answer is page 0: the position that is
+// valid again as soon as there is something to show.
+uint32_t pageClamp(uint32_t page, uint32_t pages)
+{
+  if (page < pages)
+  {
+    return page;
+  }
+
+  return (pages == 0) ? 0 : pages - 1;
+}
+
 // Luminance of an RGB565 color on a 0-255 scale. Each channel is widened to
 // 8 bits and weighted with the ITU-R BT.709 factors (0.2126, 0.7152, 0.0722),
 // held as ten-thousandths so that no floating point is needed.

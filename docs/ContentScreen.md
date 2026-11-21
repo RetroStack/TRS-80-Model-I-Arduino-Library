@@ -19,6 +19,7 @@ The `ContentScreen` class provides a structured layout template for screens with
   - [\_drawContent](#void-_drawcontent)
   - [\_drawSecondaryContent](#void-_drawsecondarycontent)
   - [\_drawMainContent](#void-_drawmaincontent)
+  - [\_refreshContent](#void-_refreshcontent)
   - [Layout Getters](#layout-getters)
 - [Public Methods](#public-methods)
   - [Progress Control](#progress-control)
@@ -160,6 +161,12 @@ protected:
 - Calls `_drawContent()` for primary content rendering
 - Calls `_drawSecondaryContent()` if secondary area has non-zero size
 - Draws decorative borders around both content areas (when not on small displays)
+
+### `void _refreshContent()`
+
+Redraws the primary and secondary content areas, with their borders, on every enabled render target and pushes each one. Header, footer and progress bar are left as they are, so this is the call for a change that only affects the content. It does nothing while the screen is not active.
+
+Nothing is cleared first: `_drawContent()` and `_drawSecondaryContent()` have to paint over what they drew before, for example by filling their area.
 
 ### Layout Getters
 

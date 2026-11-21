@@ -233,6 +233,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `virtual void _drawContent() = 0` // Pure virtual: render primary content area
 - `virtual void _drawSecondaryContent()` // Virtual: render secondary content area below primary (default: empty)
 - `void _drawMainContent()` // Combines primary and secondary content areas with automatic borders and layout
+- `void _refreshContent()` // Redraw just the content areas on every enabled render target and push them; nothing is cleared first
 - `uint8_t _getButtonItemCount() const` // Get number of button items (for derived classes like ButtonScreen)
 - `const char* _getButtonItem(uint8_t index) const` // Get button item text by index (for derived classes like ButtonScreen)
 - `void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor, uint16_t textColor, uint8_t textSize)` // Fill a full-width band and select the color and size of the text drawn into it
@@ -308,7 +309,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `~TextFileViewer()` // Destructor
 - `void setAutoPaging(bool enabled)` // Enable/disable auto-paging for log files
 - `void setTextColor(uint16_t color)` // Set text color
-- `void setBackgroundColor(uint16_t color)` // Set background color
+- `void setBackgroundColor(uint16_t color)` // Set background color of the content area (raw RGB565)
 - `void setTextSize(uint8_t size)` // Set text size (affects line height and character width)
 - `bool nextPage()` // Go to next page
 - `bool previousPage()` // Go to previous page
@@ -683,6 +684,8 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `uint32_t pageCount(uint32_t total, uint16_t perPage)` // Pages needed for total items, 0 when either is 0
 - `uint32_t pageOfIndex(uint32_t index, uint16_t perPage)` // Page (0-based) an item index falls on
 - `uint32_t pageFirstIndex(uint32_t page, uint16_t perPage)` // Index of the first item on a page
+- `uint16_t pageItemCount(uint32_t page, uint16_t perPage, uint32_t total)` // Items on a page, 0 for a page past the end
+- `uint32_t pageClamp(uint32_t page, uint32_t pages)` // The page, or the last one when it lies past the end; 0 when there are no pages
 - `uint8_t rgb565Luminance(uint16_t color)` // Luminance (0-255) of an RGB565 color, integer arithmetic
 - `bool rgb565IsMonoForeground(uint16_t color)` // Whether a 1-bit panel lights the pixel for a color
 - `uint16_t rgb565TextColorOn(uint16_t background, bool monochrome)` // Black or white, whichever reads on a background
