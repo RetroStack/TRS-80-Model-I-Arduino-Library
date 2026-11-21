@@ -1,0 +1,71 @@
+/*
+ * InputKernel.h - Buttons and joystick of the shield as a state machine on plain values
+ * Authors: Marcel Erz (RetroStack)
+ * Released under the MIT License.
+ */
+
+#ifndef INPUT_KERNEL_H
+#define INPUT_KERNEL_H
+
+#include <Arduino.h>
+
+// The kernel reads no pin and no clock. Its caller passes the level of every
+// button, the two readings of the stick and the time, so that it also runs on
+// the host. Times are millis() cut to 16 bits: every interval measured here is
+// far shorter than the 65 seconds that leaves.
+
+// Analog joystick direction enumeration
+enum JoystickDirection
+{
+    CENTER,    // Joystick at rest position (center)
+    LEFT,      // Joystick moved left
+    RIGHT,     // Joystick moved right
+    UP,        // Joystick moved up
+    DOWN,      // Joystick moved down
+    UP_LEFT,   // Joystick moved diagonally up-left
+    UP_RIGHT,  // Joystick moved diagonally up-right
+    DOWN_LEFT, // Joystick moved diagonally down-left
+    DOWN_RIGHT // Joystick moved diagonally down-right
+};
+
+// The buttons, in the order they are polled
+enum InputButton : uint8_t
+{
+    INPUT_BUTTON_JOYSTICK, // Push button of the stick; only polled while the joystick is active
+    INPUT_BUTTON_MENU,     // Menu button
+    INPUT_BUTTON_SELECT,   // Select button
+    INPUT_BUTTON_LEFT,     // Left directional button
+    INPUT_BUTTON_RIGHT,    // Right directional button
+    INPUT_BUTTON_UP,       // Up directional button
+    INPUT_BUTTON_DOWN,     // Down directional button
+    INPUT_BUTTON_COUNT     // Number of buttons
+};
+
+// What the kernel remembers between two passes. All zero is the state of a
+// shield that nobody touches.
+struct InputState
+{
+    uint16_t holdUntil[INPUT_BUTTON_COUNT]; // Per button, the time up to which it counts as pressed whatever it reads
+    uint16_t directionSent;                 // When the direction the stick is held in was last sent
+    uint8_t pressed;                        // Bit per InputButton that counts as pressed
+    uint8_t direction;                      // JoystickDirection the stick is held in
+    bool repeating;                         // Whether that direction has repeated yet; the first repeat waits longer
+};
+
+// What one pass over the inputs amounts to
+struct InputEvents
+{
+    uint8_t pressed;             // Bit per InputButton whose press this pass reports
+    JoystickDirection direction; // Direction of the stick this pass sends, CENTER when it sends none
+    int8_t offsetX;              // Stick position relative to its center, 0 while the joystick is not active
+    int8_t offsetY;              // The same for the other axis
+    bool dispatch;               // Whether the screen is to be told about this pass
+};
+
+JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y); // Direction two stick readings (0-255) amount to
+
+bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now); // Advance one button by one reading; true on the reading that is its press
+
+InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActive, uint8_t joystickX, uint8_t joystickY, uint16_t now); // Advance every button and the stick by one pass; buttonsDown has a bit per InputButton that reads as held down
+
+#endif /* INPUT_KERNEL_H */

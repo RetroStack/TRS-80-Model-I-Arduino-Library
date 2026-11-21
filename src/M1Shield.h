@@ -11,6 +11,7 @@
 #include <Adafruit_GFX.h>
 #include "M1Version.h"
 #include "Screen.h"
+#include "InputKernel.h"
 #include "DisplayProvider.h"
 #include "ILogger.h"
 #include "RenderManager.h"
@@ -29,20 +30,6 @@ enum LEDColor
     COLOR_WHITE,   // White color - maximum brightness
 };
 
-// Analog joystick direction enumeration
-enum JoystickDirection
-{
-    CENTER,    // Joystick at rest position (center)
-    LEFT,      // Joystick moved left
-    RIGHT,     // Joystick moved right
-    UP,        // Joystick moved up
-    DOWN,      // Joystick moved down
-    UP_LEFT,   // Joystick moved diagonally up-left
-    UP_RIGHT,  // Joystick moved diagonally up-right
-    DOWN_LEFT, // Joystick moved diagonally down-left
-    DOWN_RIGHT // Joystick moved diagonally down-right
-};
-
 // Hardware abstraction layer for the TRS-80 Model I Arduino Shield
 class M1ShieldClass
 {
@@ -54,18 +41,7 @@ private:
     RenderManager _renderManager;      // Manages multiple render targets
     DisplayRenderTarget *_displayTarget; // Display render target (automatically created)
 
-    // Button debouncing state tracking
-    unsigned long _menuPressed;     // Last menu button press timestamp
-    unsigned long _selectPressed;   // Last select button press timestamp
-    unsigned long _upPressed;       // Last up button press timestamp
-    unsigned long _downPressed;     // Last down button press timestamp
-    unsigned long _leftPressed;     // Last left button press timestamp
-    unsigned long _rightPressed;    // Last right button press timestamp
-    unsigned long _joystickPressed; // Last joystick button press timestamp
-
-    ActionTaken _joystickDirection;    // Direction currently held on the stick, NONE when centered
-    unsigned long _joystickRepeatTime; // When the held direction last fired
-    unsigned long _joystickRepeatDelay; // Interval until it may fire again
+    InputState _input; // Debouncing state of the buttons and repeat state of the joystick
 
     // Display properties
     uint16_t _screenWidth;  // Display width in pixels
@@ -75,9 +51,8 @@ private:
 
     uint8_t _screenCallDepth; // Calls into the current screen that have not returned yet
 
-    // Internal debouncing helper for button state detection
-    unsigned long _getDebouncedState(int pin, unsigned long pressedState) const;
-    bool _wasPressed(int pin, unsigned long &state); // Edge detection shared by every was*Pressed()
+    bool _isButtonDown(InputButton button) const; // Current level of a button, shared by every is*Pressed()
+    bool _wasPressed(InputButton button);         // Edge detection shared by every was*Pressed()
 
     bool _applyPendingScreen(); // Switch to the screen asked for, unless a call into the current one is still running
 

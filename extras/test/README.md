@@ -6,12 +6,13 @@ Host-compiled tests for the parts of this library that do not touch hardware.
 make -C extras/test
 ```
 
-Most of `src/` reaches AVR registers or the Arduino core and can only be compile-checked. Four parts are exceptions and are tested here:
+Most of `src/` reaches AVR registers or the Arduino core and can only be compile-checked. Five parts are exceptions and are tested here:
 
 - `RenderManager` depends solely on the `RenderTarget` interface.
 - The free helpers in `utils` operate on plain types, so the logic they carry runs on the host even though their callers cannot.
 - `SDCard` depends on the SD library alone, and the test puts a card of its own behind that interface.
 - `UITheme.h` is constants and selection between them, with no dependency at all.
+- `InputKernel` is handed the level of every button, the readings of the stick and the time, and reads no pin and no clock itself.
 
 ## What Is Covered
 
@@ -74,6 +75,20 @@ The hardware classes reach AVR registers and cannot run here. What they compute 
 - On such a panel the selected row is the inverse of the others, and a disabled row is light on dark.
 - The palette color panels get is pinned to the values the screens carried before they shared the header, so changing a color is a decision.
 - The notification text is black on the default yellow, white below half luminance, and shows on all 65,536 backgrounds on a monochrome panel.
+
+## What Is Covered - `test_input.cpp`
+
+`M1Shield.loop()` reads seven buttons, the stick and the clock, and `InputKernel` decides what they amount to: which press is new, where the stick points, when a held direction repeats and whether the screen is told. The tests play inputs into the kernel pass by pass, as `loop()` does, and compare what was sent, and when, with a list written out in the test.
+
+- All 65,536 pairs of stick readings fall in the region a table gives them: a dead zone from 100 to 155 on both axes, four sides and four corners.
+- A press is reported once however long the button is held, each button reports itself alone, and the button of the stick is polled only while the joystick is active.
+- A button counts as pressed for 250 ms from its press whatever it reads. Contacts that bounce and a second tap inside that time are the same press: taps 251 ms apart are all reported, of taps 200 ms apart every second one is lost.
+- After those 250 ms the first pass that finds the button up lets it go, so contacts that bounce as it comes up after a longer hold are reported as a second press.
+- `inputButtonStep()`, which the `was...Pressed()` methods call, and the pass over all buttons work on the same state: a press is reported to whichever asks first.
+- Each of the eight directions is sent on the pass that finds it, again after 400 ms and then every 120 ms. Turning to another direction or touching the center starts over, and buttons pressed meanwhile neither send the direction again nor delay its repeat.
+- While the stick is off center the screen is called on every pass, with no action on the passes between two repeats.
+- The offsets are the readings less 127, stop at +127, and are 0 while the joystick is not active.
+- Times are 16 bits of milliseconds. A hold of 65.6 s, a window and a repeat with the clock wrapping inside them behave like any other.
 
 ## What Is Covered - `test_version.cpp`
 

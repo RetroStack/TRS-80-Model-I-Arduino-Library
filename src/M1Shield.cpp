@@ -11,12 +11,6 @@
 #include "Model1.h"
 #include "SDCard.h"
 
-// Hardware timing constants
-constexpr unsigned long DEBOUNCE_TIME = 250; // Button debounce time in milliseconds
-
-constexpr unsigned long JOYSTICK_REPEAT_DELAY = 400; // Hold time before a direction repeats
-constexpr unsigned long JOYSTICK_REPEAT_RATE = 120;  // Interval between repeats after that
-
 // RGB LED pin assignments
 constexpr uint8_t PIN_ACTIVE_LED = 13; // Activity indicator LED pin
 constexpr uint8_t PIN_LED_BLUE = 10;   // Blue channel of RGB LED
@@ -36,9 +30,6 @@ constexpr uint8_t PIN_JOYSTICK_BUTTON = 39;
 constexpr uint8_t PIN_JOYSTICK_X = A12;
 constexpr uint8_t PIN_JOYSTICK_Y = A13;
 
-constexpr uint8_t JOYSTICK_CENTER_MIN = 100;
-constexpr uint8_t JOYSTICK_CENTER_MAX = 155;
-
 // Display pin definitions
 constexpr int8_t PIN_TFT_CS = 9;   // Chip Select
 constexpr int8_t PIN_TFT_DC = 8;   // Data/Command
@@ -52,6 +43,56 @@ constexpr uint8_t PIN_CASS_OUT = A15; // Cassette output from the perspective of
 
 constexpr uint8_t PIN_BUZZER = 4; // Buzzer
 
+// A button: the pin it is read on and the action its press sends to a screen
+struct ButtonEntry
+{
+    uint8_t pin;
+    ActionTaken action;
+};
+
+// The buttons in the order of InputButton, kept in flash
+static const ButtonEntry BUTTONS[INPUT_BUTTON_COUNT] PROGMEM = {
+    {PIN_JOYSTICK_BUTTON, BUTTON_JOYSTICK},
+    {PIN_MENU, BUTTON_MENU},
+    {PIN_SELECT, BUTTON_SELECT},
+    {PIN_LEFT, BUTTON_LEFT},
+    {PIN_RIGHT, BUTTON_RIGHT},
+    {PIN_UP, BUTTON_UP},
+    {PIN_DOWN, BUTTON_DOWN},
+};
+
+static_assert(INPUT_BUTTON_JOYSTICK == 0 && INPUT_BUTTON_MENU == 1 && INPUT_BUTTON_SELECT == 2 && INPUT_BUTTON_LEFT == 3 &&
+                  INPUT_BUTTON_RIGHT == 4 && INPUT_BUTTON_UP == 5 && INPUT_BUTTON_DOWN == 6 && INPUT_BUTTON_COUNT == 7,
+              "BUTTONS is not in the order of InputButton");
+
+// The action a direction of the stick is sent to a screen as: the bit of its number less one
+constexpr uint16_t joystickAction(JoystickDirection direction)
+{
+    return (direction == CENTER) ? 0 : (uint16_t)(1u << (direction - 1));
+}
+
+static_assert(joystickAction(LEFT) == JOYSTICK_LEFT && joystickAction(RIGHT) == JOYSTICK_RIGHT &&
+                  joystickAction(UP) == JOYSTICK_UP && joystickAction(DOWN) == JOYSTICK_DOWN &&
+                  joystickAction(UP_LEFT) == JOYSTICK_UP_LEFT && joystickAction(UP_RIGHT) == JOYSTICK_UP_RIGHT &&
+                  joystickAction(DOWN_LEFT) == JOYSTICK_DOWN_LEFT && joystickAction(DOWN_RIGHT) == JOYSTICK_DOWN_RIGHT,
+              "JoystickDirection and the joystick bits of ActionTaken do not line up");
+
+// The actions one pass over the inputs sends to a screen
+static ActionTaken actionOf(const InputEvents &events)
+{
+    uint16_t action = joystickAction(events.direction);
+
+    for (uint8_t button = 0; button < INPUT_BUTTON_COUNT; button++)
+    {
+        if (events.pressed & (1u << button))
+        {
+            action |= pgm_read_word(&BUTTONS[button].action);
+        }
+    }
+
+    return static_cast<ActionTaken>(action);
+}
+
 // Define global instance
 M1ShieldClass M1Shield;
 
@@ -61,16 +102,7 @@ M1ShieldClass::M1ShieldClass() : _screen(nullptr),
                                  _displayProvider(nullptr),
                                  _logger(nullptr),
                                  _displayTarget(nullptr),
-                                 _menuPressed(0),
-                                 _selectPressed(0),
-                                 _upPressed(0),
-                                 _downPressed(0),
-                                 _leftPressed(0),
-                                 _rightPressed(0),
-                                 _joystickPressed(0),
-                                 _joystickDirection(NONE),
-                                 _joystickRepeatTime(0),
-                                 _joystickRepeatDelay(0),
+                                 _input(),
                                  _screenWidth(0),
                                  _screenHeight(0),
                                  _activeJoystick(false),
@@ -606,35 +638,16 @@ void M1ShieldClass::setLEDColor(LEDColor color, uint8_t intensity) const
     }
 }
 
-// Edge-detect one button, advancing its stored state
-bool M1ShieldClass::_wasPressed(int pin, unsigned long &state)
+// Check if a button reads as held down at this moment
+bool M1ShieldClass::_isButtonDown(InputButton button) const
 {
-    unsigned long newState = _getDebouncedState(pin, state);
-    bool pressed = (state == 0 && newState != 0);
-    state = newState;
-    return pressed;
+    return (digitalRead(pgm_read_byte(&BUTTONS[button].pin)) == LOW);
 }
 
-// Get debounced button state with timing control
-unsigned long M1ShieldClass::_getDebouncedState(int pin, unsigned long previousState) const
+// Edge-detect one button, advancing its stored state
+bool M1ShieldClass::_wasPressed(InputButton button)
 {
-    if (digitalRead(pin) == LOW)
-    {
-        // First edge of a press is timestamped; later polls keep that stamp, so
-        // wasPressed() reports a held button exactly once.
-        return (previousState == 0) ? millis() : previousState;
-    }
-
-    // Released. Contact bounce reads HIGH for a few milliseconds in the middle
-    // of a single physical press, and clearing the state on the first such read
-    // let the next LOW look like a fresh press -- so one press was reported
-    // several times. Hold it until the debounce window has actually elapsed.
-    if (previousState != 0 && (millis() - previousState) < DEBOUNCE_TIME)
-    {
-        return previousState;
-    }
-
-    return 0;
+    return inputButtonStep(_input, button, _isButtonDown(button), (uint16_t)millis());
 }
 
 // --- Button Input ---
@@ -642,73 +655,73 @@ unsigned long M1ShieldClass::_getDebouncedState(int pin, unsigned long previousS
 // Check if menu button is currently pressed
 bool M1ShieldClass::isMenuPressed() const
 {
-    return (digitalRead(PIN_MENU) == LOW);
+    return _isButtonDown(INPUT_BUTTON_MENU);
 }
 
 // Check if menu button was just pressed (debounced)
 bool M1ShieldClass::wasMenuPressed()
 {
-    return _wasPressed(PIN_MENU, _menuPressed);
+    return _wasPressed(INPUT_BUTTON_MENU);
 }
 
 // Check if select button is currently pressed
 bool M1ShieldClass::isSelectPressed() const
 {
-    return (digitalRead(PIN_SELECT) == LOW);
+    return _isButtonDown(INPUT_BUTTON_SELECT);
 }
 
 // Check if select button was just pressed (debounced)
 bool M1ShieldClass::wasSelectPressed()
 {
-    return _wasPressed(PIN_SELECT, _selectPressed);
+    return _wasPressed(INPUT_BUTTON_SELECT);
 }
 
 // Check if left button is currently pressed
 bool M1ShieldClass::isLeftPressed() const
 {
-    return (digitalRead(PIN_LEFT) == LOW);
+    return _isButtonDown(INPUT_BUTTON_LEFT);
 }
 
 // Check if left button was just pressed (debounced)
 bool M1ShieldClass::wasLeftPressed()
 {
-    return _wasPressed(PIN_LEFT, _leftPressed);
+    return _wasPressed(INPUT_BUTTON_LEFT);
 }
 
 // Check if right button is currently pressed
 bool M1ShieldClass::isRightPressed() const
 {
-    return (digitalRead(PIN_RIGHT) == LOW);
+    return _isButtonDown(INPUT_BUTTON_RIGHT);
 }
 
 // Check if right button was just pressed (debounced)
 bool M1ShieldClass::wasRightPressed()
 {
-    return _wasPressed(PIN_RIGHT, _rightPressed);
+    return _wasPressed(INPUT_BUTTON_RIGHT);
 }
 
 // Check if up button is currently pressed
 bool M1ShieldClass::isUpPressed() const
 {
-    return (digitalRead(PIN_UP) == LOW);
+    return _isButtonDown(INPUT_BUTTON_UP);
 }
 
 // Check if up button was just pressed (debounced)
 bool M1ShieldClass::wasUpPressed()
 {
-    return _wasPressed(PIN_UP, _upPressed);
+    return _wasPressed(INPUT_BUTTON_UP);
 }
 
 // Check if down button is currently pressed
 bool M1ShieldClass::isDownPressed() const
 {
-    return (digitalRead(PIN_DOWN) == LOW);
+    return _isButtonDown(INPUT_BUTTON_DOWN);
 }
 
 // Check if down button was just pressed (debounced)
 bool M1ShieldClass::wasDownPressed()
 {
-    return _wasPressed(PIN_DOWN, _downPressed);
+    return _wasPressed(INPUT_BUTTON_DOWN);
 }
 
 // --- Joystick Input ---
@@ -716,13 +729,13 @@ bool M1ShieldClass::wasDownPressed()
 // Check if joystick button is currently pressed
 bool M1ShieldClass::isJoystickPressed() const
 {
-    return (digitalRead(PIN_JOYSTICK_BUTTON) == LOW);
+    return _isButtonDown(INPUT_BUTTON_JOYSTICK);
 }
 
 // Check if joystick button was just pressed (debounced)
 bool M1ShieldClass::wasJoystickPressed()
 {
-    return _wasPressed(PIN_JOYSTICK_BUTTON, _joystickPressed);
+    return _wasPressed(INPUT_BUTTON_JOYSTICK);
 }
 
 // Get joystick direction based on analog position
@@ -731,27 +744,7 @@ JoystickDirection M1ShieldClass::getJoystickDirection() const
     uint8_t x = getJoystickX();
     uint8_t y = getJoystickY();
 
-    // Diagonal directions
-    if (x < JOYSTICK_CENTER_MIN && y < JOYSTICK_CENTER_MIN)
-        return UP_LEFT;
-    if (x > JOYSTICK_CENTER_MAX && y < JOYSTICK_CENTER_MIN)
-        return UP_RIGHT;
-    if (x < JOYSTICK_CENTER_MIN && y > JOYSTICK_CENTER_MAX)
-        return DOWN_LEFT;
-    if (x > JOYSTICK_CENTER_MAX && y > JOYSTICK_CENTER_MAX)
-        return DOWN_RIGHT;
-
-    // Cardinal directions
-    if (x < JOYSTICK_CENTER_MIN)
-        return LEFT;
-    if (x > JOYSTICK_CENTER_MAX)
-        return RIGHT;
-    if (y < JOYSTICK_CENTER_MIN)
-        return UP;
-    if (y > JOYSTICK_CENTER_MAX)
-        return DOWN;
-
-    return CENTER;
+    return inputJoystickDirection(x, y);
 }
 
 // Check if joystick is in center position
@@ -887,137 +880,31 @@ void M1ShieldClass::loop()
     if (!_screen)
         return;
 
-    // Figure out what action has been taken and send to screen
-    ActionTaken action = NONE;
-    int8_t offsetX = 0;
-    int8_t offsetY = 0;
-    bool joystickMoved = false;
-    ActionTaken direction = NONE;
-
+    // Read the stick and every button, and have the kernel say what they amount to
+    uint8_t x = 0;
+    uint8_t y = 0;
     if (_activeJoystick)
     {
-        // Get joystick coordinates
-        uint8_t x = getJoystickX();
-        uint8_t y = getJoystickY();
+        x = getJoystickX();
+        y = getJoystickY();
+    }
 
-        // Calculate center point (around 127 for 0-255 range)
-        int16_t centerX = 127;
-        int16_t centerY = 127;
-
-        // Convert to signed coordinates relative to center using proper arithmetic
-        // Use int16_t for intermediate calculation to avoid overflow, then clamp to int8_t range
-        int16_t tempX = (int16_t)x - centerX;
-        int16_t tempY = (int16_t)y - centerY;
-
-        // Clamp to int8_t range (-128 to +127)
-        offsetX = (int8_t)constrain(tempX, -128, 127);
-        offsetY = (int8_t)constrain(tempY, -128, 127);
-
-        // Only consider it "moved" if beyond the deadzone
-        if (x < JOYSTICK_CENTER_MIN || x > JOYSTICK_CENTER_MAX ||
-            y < JOYSTICK_CENTER_MIN || y > JOYSTICK_CENTER_MAX)
+    uint8_t buttonsDown = 0;
+    for (uint8_t button = 0; button < INPUT_BUTTON_COUNT; button++)
+    {
+        if (_isButtonDown(static_cast<InputButton>(button)))
         {
-            joystickMoved = true;
-
-            // Diagonal directions for Joystick
-            if (x < JOYSTICK_CENTER_MIN && y < JOYSTICK_CENTER_MIN)
-            {
-                direction = JOYSTICK_UP_LEFT;
-            }
-            else if (x > JOYSTICK_CENTER_MAX && y < JOYSTICK_CENTER_MIN)
-            {
-                direction = JOYSTICK_UP_RIGHT;
-            }
-            else if (x < JOYSTICK_CENTER_MIN && y > JOYSTICK_CENTER_MAX)
-            {
-                direction = JOYSTICK_DOWN_LEFT;
-            }
-            else if (x > JOYSTICK_CENTER_MAX && y > JOYSTICK_CENTER_MAX)
-            {
-                direction = JOYSTICK_DOWN_RIGHT;
-            }
-
-            // Cardinal directions for Joystick
-            else if (x < JOYSTICK_CENTER_MIN)
-            {
-                direction = JOYSTICK_LEFT;
-            }
-            else if (x > JOYSTICK_CENTER_MAX)
-            {
-                direction = JOYSTICK_RIGHT;
-            }
-            else if (y < JOYSTICK_CENTER_MIN)
-            {
-                direction = JOYSTICK_UP;
-            }
-            else if (y > JOYSTICK_CENTER_MAX)
-            {
-                direction = JOYSTICK_DOWN;
-            }
-        }
-
-        // The buttons run through _getDebouncedState(), which reports a held
-        // button once. The stick had no such gate: its direction was rebuilt
-        // from the current reading on every loop(), so holding it off-centre
-        // re-sent the direction hundreds of times a second -- and since LEFT is
-        // folded into the select mask, that re-triggered the selected item
-        // continuously. Fire on entering a direction, then auto-repeat.
-        unsigned long now = millis();
-        if (direction != _joystickDirection)
-        {
-            _joystickDirection = direction;
-            _joystickRepeatTime = now;
-            _joystickRepeatDelay = JOYSTICK_REPEAT_DELAY;
-
-            if (direction != NONE)
-            {
-                action = static_cast<ActionTaken>(action | direction);
-            }
-        }
-        else if (direction != NONE && (now - _joystickRepeatTime) >= _joystickRepeatDelay)
-        {
-            _joystickRepeatTime = now;
-            _joystickRepeatDelay = JOYSTICK_REPEAT_RATE;
-            action = static_cast<ActionTaken>(action | direction);
-        }
-
-        if (wasJoystickPressed())
-        {
-            action = static_cast<ActionTaken>(action | BUTTON_JOYSTICK);
+            buttonsDown |= (uint8_t)(1u << button);
         }
     }
 
-    // Get button states
-    if (wasMenuPressed())
-    {
-        action = static_cast<ActionTaken>(action | BUTTON_MENU);
-    }
-    if (wasSelectPressed())
-    {
-        action = static_cast<ActionTaken>(action | BUTTON_SELECT);
-    }
-    if (wasLeftPressed())
-    {
-        action = static_cast<ActionTaken>(action | BUTTON_LEFT);
-    }
-    if (wasRightPressed())
-    {
-        action = static_cast<ActionTaken>(action | BUTTON_RIGHT);
-    }
-    if (wasUpPressed())
-    {
-        action = static_cast<ActionTaken>(action | BUTTON_UP);
-    }
-    if (wasDownPressed())
-    {
-        action = static_cast<ActionTaken>(action | BUTTON_DOWN);
-    }
+    const InputEvents events = inputPoll(_input, buttonsDown, _activeJoystick, x, y, (uint16_t)millis());
 
     // Was any action taken or joystick moved beyond deadzone?
-    if (action != ActionTaken::NONE || joystickMoved)
+    if (events.dispatch)
     {
         _screenCallDepth++;
-        Screen *newScreen = _screen->actionTaken(action, offsetX, offsetY);
+        Screen *newScreen = _screen->actionTaken(actionOf(events), events.offsetX, events.offsetY);
 
         // Was a new screen returned? It takes over once the call has returned,
         // like one the screen asked for with setScreen().

@@ -16,7 +16,7 @@ CXX      ?= g++
 CXXFLAGS ?= -std=c++11 -Wall -Wextra -I ../../src -I stub
 DEPFLAGS := -MMD -MP
 
-TESTS := test_RenderManager test_utils test_version test_SDCard test_UITheme test_hardware
+TESTS := test_RenderManager test_utils test_version test_SDCard test_UITheme test_hardware test_input
 
 .PHONY: all clean
 all: $(TESTS)
@@ -43,6 +43,10 @@ test_UITheme: test_UITheme.cpp ../../src/utils.cpp
 
 # The helpers of the hardware classes live in utils.cpp as well.
 test_hardware: test_hardware.cpp ../../src/utils.cpp
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
+
+# The kernel takes pin levels, stick readings and the time as plain values.
+test_input: test_input.cpp ../../src/InputKernel.cpp
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
 
 # check.h is included by the test sources only. A binary built from several

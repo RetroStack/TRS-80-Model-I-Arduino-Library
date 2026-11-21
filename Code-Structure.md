@@ -62,7 +62,7 @@ This document provides a comprehensive reference of all classes and functions av
 **Enums:**
 
 - `enum LEDColor` // RGB LED color definitions: COLOR_OFF, COLOR_RED, COLOR_GREEN, COLOR_BLUE, COLOR_YELLOW, COLOR_MAGENTA, COLOR_CYAN, COLOR_WHITE
-- `enum JoystickDirection` // 8-directional joystick states: CENTER, UP, DOWN, LEFT, RIGHT, UP_LEFT, UP_RIGHT, DOWN_LEFT, DOWN_RIGHT
+- `enum JoystickDirection` // 8-directional joystick states: CENTER, UP, DOWN, LEFT, RIGHT, UP_LEFT, UP_RIGHT, DOWN_LEFT, DOWN_RIGHT (declared in InputKernel.h, which M1Shield.h includes)
 
 ## RenderTarget (RenderTarget.h)
 
@@ -746,6 +746,18 @@ Text metrics and the color palette every screen draws with. Constants and inline
 - `UIColorPair uiMenuRowColors(bool monochrome, bool alternate, bool selected, bool enabled)` // Colors of a menu row
 - `UIColorPair uiButtonColors(bool monochrome, bool selected, bool enabled)` // Colors of a footer button
 
+## Input Kernel (InputKernel.h)
+
+What the buttons and the stick of the shield amount to, as a state machine on plain values. It reads no pin and no clock, so it also compiles on the host. `M1Shield.loop()`, the `was...Pressed()` methods and `getJoystickDirection()` go through it.
+
+- `enum JoystickDirection` // Where the stick points: CENTER, LEFT, RIGHT, UP, DOWN, UP_LEFT, UP_RIGHT, DOWN_LEFT, DOWN_RIGHT
+- `enum InputButton : uint8_t` // The buttons in the order they are polled: INPUT_BUTTON_JOYSTICK, INPUT_BUTTON_MENU, INPUT_BUTTON_SELECT, INPUT_BUTTON_LEFT, INPUT_BUTTON_RIGHT, INPUT_BUTTON_UP, INPUT_BUTTON_DOWN; INPUT_BUTTON_COUNT is their number
+- `struct InputState` // What the kernel remembers between two passes, 19 bytes: `holdUntil`, `directionSent`, `pressed`, `direction`, `repeating`
+- `struct InputEvents` // What one pass over the inputs amounts to: `pressed`, `direction`, `offsetX`, `offsetY`, `dispatch`
+- `JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y)` // Direction two stick readings (0-255) amount to
+- `bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now)` // Advance one button by one reading; true on the reading that is its press
+- `InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActive, uint8_t joystickX, uint8_t joystickY, uint16_t now)` // Advance every button and the stick by one pass; times are millis() cut to 16 bits
+
 ## Native Tests (extras/test/)
 
 Host-compiled tests, run with `make -C extras/test`. Everything else in `src/`
@@ -756,5 +768,6 @@ reaches AVR registers or the Arduino core and can only be compile-checked.
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, and a card pulled, swapped or put back between two operations
 - `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
+- `test_input.cpp` - the input kernel: stick regions, one report per press, the 250 ms after a press, tap rhythms, repeat timing of a held direction, what a screen is sent on each pass
 - `stub/` - the minimum Arduino surface those two need
 - `check.h` - the `CHECK` macro and `checkSummary()` that every test includes
