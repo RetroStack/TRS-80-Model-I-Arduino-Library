@@ -6,10 +6,11 @@ Host-compiled tests for the parts of this library that do not touch hardware.
 make -C extras/test
 ```
 
-Most of `src/` reaches AVR registers or the Arduino core and can only be compile-checked. Two parts are exceptions and are tested here:
+Most of `src/` reaches AVR registers or the Arduino core and can only be compile-checked. Three parts are exceptions and are tested here:
 
 - `RenderManager` depends solely on the `RenderTarget` interface.
 - The free helpers in `utils` operate on plain types, so the logic they carry runs on the host even though their callers cannot.
+- `SDCard` depends on the SD library alone, and the test puts a card of its own behind that interface.
 
 ## What Is Covered
 
@@ -38,6 +39,15 @@ The same file tests the fixed-width arithmetic the UI shares. An `int` is 16 bit
 - `pageCount()`, `pageOfIndex()` and `pageFirstIndex()` agree with one another up to the largest 32-bit total, do not divide by zero, and are not cut to 8 or 16 bits.
 - `rgb565Luminance()` and `rgb565IsMonoForeground()` are compared with the floating-point formula in the monochrome display providers for all 65,536 colors, in 32-bit float as the ATmega evaluates it and in 64-bit double. Every color lights the same pixel; the luminance itself differs by at most 1, and the test prints for which colors.
 
+## What Is Covered - `test_SDCard.cpp`
+
+`SDCard.cpp` is compiled unchanged against `stub/SD.h`, and the test file supplies the card behind that header. The card models the three properties of the SD library the helper depends on: a card answers nothing until `begin()` has initialised it, the library keeps the one block it read last and answers from it without asking the card, and `peek()` on a file that never opened returns 0.
+
+- A mount is made once and reused; `mount()` does not touch the card while one is remembered, and `remount()` always does.
+- A card pulled and put back between two operations is mounted again by the next `open()`, whichever block the library still holds, for reading and for writing.
+- A card swapped for one without the file does not open the file from memory.
+- A missing file, an empty file and a missing card each cost one fresh mount and no more, and leave no file open.
+
 ## What Is Covered - `test_version.cpp`
 
 `M1Version.h` is the version a sketch and `Model1.getVersion()` see; `library.properties` is the version the Arduino tooling sees. The test fails when the two differ, so a release cannot bump one and forget the other.
@@ -45,6 +55,8 @@ The same file tests the fixed-width arithmetic the UI shares. An `int` is 16 bit
 ## Stubs
 
 `stub/Arduino.h` and `stub/Adafruit_GFX.h` provide the minimum the headers need — fixed-width integer types, and an empty polymorphic `Adafruit_GFX` that the manager never calls through. The stubs grow only when a test needs them; `utils.cpp` guards its inline AVR assembly behind `#ifdef __AVR__` so the translation unit compiles on the host untouched.
+
+`stub/SD.h` declares the part of the SD library that `SDCard.cpp` calls and defines none of it. `test_SDCard.cpp` supplies the definitions, so the behavior of the card is in the test that depends on it.
 
 ## Adding a Test
 

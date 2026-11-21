@@ -560,6 +560,16 @@ inlines away on the bus-cycle path.
 - `static uint64_t getStateData()` // Get packed 64-bit state data
 - `static uint64_t getStateConfigData()` // Get packed 64-bit configuration data
 
+## SDCardClass (SDCard.h)
+
+The shield's SD card slot, as the global `SDCard`. Every mount in the library goes through it.
+
+- `uint8_t getSelectPin() const` // Get SD card chip select pin number
+- `bool mount()` // Mount the card unless a mount is remembered
+- `bool remount()` // Mount the card again whatever is remembered; false if no card answered
+- `bool isMounted() const` // Check if a mount is remembered, without touching the card
+- `File open(const char *path, uint8_t mode = FILE_READ)` // Open a file, mounting the card first if needed or if it does not answer
+
 ## ILogger (ILogger.h)
 
 - `virtual void info(const char* fmt, ...) = 0` // Log info message with printf-style formatting
@@ -675,5 +685,6 @@ reaches AVR registers or the Arduino core and can only be compile-checked.
 
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
 - `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, list stepping, page maths, RGB565 luminance
+- `test_SDCard.cpp` - the SD mount helper: remembered mounts, and a card pulled, swapped or put back between two operations
 - `stub/` - the minimum Arduino surface those two need
 - `check.h` - the `CHECK` macro and `checkSummary()` that every test includes

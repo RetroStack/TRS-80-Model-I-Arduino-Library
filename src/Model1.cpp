@@ -7,10 +7,7 @@
 #include "Model1.h"
 #include "utils.h"
 #include <SD.h>
-// Only dumpMemoryToSD() needs the shield, and only for the card select pin.
-// Including this from Model1.h instead pulled Adafruit_GFX and the whole UI
-// header chain into every hardware-only sketch.
-#include "M1Shield.h"
+#include "SDCard.h"
 #include "Model1LowLevel.h"
 
 // Refresh trigger
@@ -1151,20 +1148,17 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint16_t length, const char *
         return false;
     }
 
-    // Initialize SD card if not already done
-    if (!SD.begin(M1Shield.getSDCardSelectPin()))
-    {
-        if (_logger)
-            _logger->errF(F("Model1: Failed to initialize SD card"));
-        return false;
-    }
-
-    // Open file for writing (binary mode)
-    File memoryFile = SD.open(filename, FILE_WRITE);
+    // Open file for writing (binary mode); the card is mounted on first use
+    File memoryFile = SDCard.open(filename, FILE_WRITE);
     if (!memoryFile)
     {
         if (_logger)
-            _logger->errF(F("Model1: Failed to open file %s for writing"), filename);
+        {
+            if (!SDCard.isMounted())
+                _logger->errF(F("Model1: Failed to initialize SD card"));
+            else
+                _logger->errF(F("Model1: Failed to open file %s for writing"), filename);
+        }
         return false;
     }
 

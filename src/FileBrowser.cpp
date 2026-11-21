@@ -6,6 +6,7 @@
 
 #include "FileBrowser.h"
 #include "M1Shield.h"
+#include "SDCard.h"
 #include "utils.h"
 
 // Longest path this browser will build. SD short names are 12 characters, so
@@ -180,7 +181,11 @@ bool FileBrowser::open()
     // screen and leave _screen null -- a frozen panel that no button reaches.
     // Stay open and say what is wrong instead; the menu button still leads out
     // if a back destination was set.
-    if (!SD.begin(M1Shield.getSDCardSelectPin()))
+    //
+    // The card is mounted here even when a mount is remembered: the root
+    // folder of a FAT16 card opens without a read from the card, so a card
+    // that was swapped would go unnoticed.
+    if (!SDCard.remount())
     {
         _setErrorState(F("No SD card"));
         return true;

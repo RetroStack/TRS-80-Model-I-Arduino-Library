@@ -5,6 +5,7 @@
  */
 
 #include "SDCardLogger.h"
+#include "SDCard.h"
 
 // Constructor with optional filename parameter
 SDCardLogger::SDCardLogger(const char *filename)
@@ -17,13 +18,8 @@ SDCardLogger::SDCardLogger(const char *filename)
 // Initialize SD card and prepare log file
 bool SDCardLogger::begin()
 {
-    // Initialize SD card
-    if (!SD.begin(M1Shield.getSDCardSelectPin()))
-    {
-        return false;
-    }
-
-    return true;
+    // Initialize SD card on every call, whatever mount is remembered
+    return SDCard.remount();
 }
 
 // Internal logging method with format string and arguments

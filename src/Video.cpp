@@ -7,7 +7,7 @@
 #include "Video.h"
 #include <SD.h>
 #include "Model1.h"
-#include "M1Shield.h"
+#include "SDCard.h"
 
 const uint8_t VIDEO_COLS = 64;
 const uint8_t VIDEO_ROWS = 16;
@@ -527,18 +527,21 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
     return false;
   }
 
-  // Initialize SD card if not already done
-  if (!SD.begin(M1Shield.getSDCardSelectPin()))
+  // Check if file already exists, before opening it for writing creates it.
+  // The card is mounted on first use.
+  File existingFile = SDCard.open(filename, FILE_READ);
+  if (!SDCard.isMounted())
   {
     if (_logger)
       _logger->errF(F("Video: Failed to initialize SD card"));
     return false;
   }
 
-  // Check if file already exists
-  bool fileExists = SD.exists(filename);
+  bool fileExists = existingFile;
+  existingFile.close();
 
-  // Open file for writing
+  // Open file for writing. The card has just answered, so this goes straight
+  // to the SD library.
   File videoFile = SD.open(filename, FILE_WRITE);
   if (!videoFile)
   {

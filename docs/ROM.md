@@ -181,7 +181,7 @@ bool dumpAllROMsToSD(const char *filename);           // All ROMs, concatenated
 
 Both require the TEST* signal to be active, and both return `false` if the card
 cannot be initialised, the file cannot be opened, or a write is short. The card
-select pin comes from `M1Shield.getSDCardSelectPin()`.
+is mounted through [`SDCard`](SDCard.md).
 
 ```cpp
 Model1.activateTestSignal();

@@ -10,7 +10,6 @@
 #include <Arduino.h>
 #include <SD.h>
 #include "ILogger.h"
-#include "M1Shield.h"
 
 class SDCardLogger : public ILogger
 {

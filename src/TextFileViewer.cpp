@@ -7,6 +7,7 @@
 #include "TextFileViewer.h"
 #include <SD.h>
 #include "M1Shield.h"
+#include "SDCard.h"
 
 // Longest line this viewer will keep. A file with no newline in it -- any
 // binary renamed .txt -- otherwise grows a single String one realloc per byte
@@ -405,14 +406,8 @@ bool TextFileViewer::_loadCurrentPage()
     // Free existing page data
     _freeCurrentPage();
 
-    // Initialize SD card
-    if (!SD.begin(M1Shield.getSDCardSelectPin()))
-    {
-        return false;
-    }
-
-    // Open file for reading
-    File file = SD.open(_filename.c_str(), FILE_READ);
+    // Open file for reading; the card is mounted on first use
+    File file = SDCard.open(_filename.c_str(), FILE_READ);
     if (!file)
     {
         return false;
@@ -490,14 +485,8 @@ void TextFileViewer::_freeCurrentPage()
 
 bool TextFileViewer::_countFileLines()
 {
-    // Initialize SD card
-    if (!SD.begin(M1Shield.getSDCardSelectPin()))
-    {
-        return false;
-    }
-
-    // Open file for reading
-    File file = SD.open(_filename.c_str(), FILE_READ);
+    // Open file for reading; the card is mounted on first use
+    File file = SDCard.open(_filename.c_str(), FILE_READ);
     if (!file)
     {
         return false;
@@ -562,12 +551,7 @@ void TextFileViewer::_calculateLayout()
 bool TextFileViewer::_checkFileUpdate()
 {
     // Check if file size has changed (simple but effective)
-    if (!SD.begin(M1Shield.getSDCardSelectPin()))
-    {
-        return false;
-    }
-
-    File file = SD.open(_filename.c_str(), FILE_READ);
+    File file = SDCard.open(_filename.c_str(), FILE_READ);
     if (!file)
     {
         return false;

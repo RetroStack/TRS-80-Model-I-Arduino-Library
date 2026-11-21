@@ -7,9 +7,9 @@
 #include "M1Shield.h"
 #include <Adafruit_GFX.h>
 #include <SPI.h>
-#include <SD.h>
 #include <Arduino.h>
 #include "Model1.h"
+#include "SDCard.h"
 
 // Hardware timing constants
 constexpr unsigned long DEBOUNCE_TIME = 250; // Button debounce time in milliseconds
@@ -51,9 +51,6 @@ constexpr uint8_t PIN_CASS_IN = A14;  // Cassette input from the perspective of 
 constexpr uint8_t PIN_CASS_OUT = A15; // Cassette output from the perspective of the Model 1
 
 constexpr uint8_t PIN_BUZZER = 4; // Buzzer
-
-// SD Card pin
-constexpr uint8_t PIN_SD_SELECT = 49; // SD card chip select pin
 
 // Define global instance
 M1ShieldClass M1Shield;
@@ -768,14 +765,14 @@ uint16_t M1ShieldClass::readCassetteOut() const
 // Get SD card chip select pin number
 uint8_t M1ShieldClass::getSDCardSelectPin() const
 {
-    return PIN_SD_SELECT;
+    return SDCard.getSelectPin();
 }
 
 // Check if SD card is inserted and can be initialized
 bool M1ShieldClass::isSDCardInserted() const
 {
-    // Try to initialize the SD card with the configured chip select pin
-    bool cardDetected = SD.begin(PIN_SD_SELECT);
+    // Try to initialize the SD card on every call, whatever mount is remembered
+    bool cardDetected = SDCard.remount();
 
     if (cardDetected && _logger)
     {

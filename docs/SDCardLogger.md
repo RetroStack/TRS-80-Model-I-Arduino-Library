@@ -24,7 +24,7 @@ The `SDCardLogger` class implements the `ILogger` interface and appends formatte
 
 ## Overview
 
-`SDCardLogger` writes each log line to a file on the SD card, opening the file in append mode for every message. The SD chip select pin is taken from `M1Shield.getSDCardSelectPin()`, so the shield must be initialized before the logger.
+`SDCardLogger` writes each log line to a file on the SD card, opening the file in append mode for every message. The card is mounted through [`SDCard`](SDCard.md), which owns the chip select pin of the shield's card slot.
 
 ## Features
 
@@ -49,7 +49,7 @@ Creates a logger that appends to `filename` on the SD card. The pointer is store
 bool begin();
 ```
 
-Initializes the SD card via `SD.begin(M1Shield.getSDCardSelectPin())`. Returns `false` if the card cannot be initialized.
+Initializes the SD card via `SDCard.remount()`. Returns `false` if the card cannot be initialized.
 
 > **Check the return value.** If `begin()` fails, the logging methods still accept calls but every message is silently discarded, so a missing or unreadable card produces a system that appears to run normally and logs nothing.
 

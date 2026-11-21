@@ -16,7 +16,7 @@ CXX      ?= g++
 CXXFLAGS ?= -std=c++11 -Wall -Wextra -I ../../src -I stub
 DEPFLAGS := -MMD -MP
 
-TESTS := test_RenderManager test_utils test_version
+TESTS := test_RenderManager test_utils test_version test_SDCard
 
 .PHONY: all clean
 all: $(TESTS)
@@ -31,6 +31,10 @@ test_utils: test_utils.cpp ../../src/utils.cpp
 # library.properties is a prerequisite so that a version bump there reruns the
 # comparison; it is not a compiler input, and the filter drops it.
 test_version: test_version.cpp ../../library.properties
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
+
+# SDCard.cpp is built against stub/SD.h; the test supplies the card behind it.
+test_SDCard: test_SDCard.cpp ../../src/SDCard.cpp
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
 
 # check.h is included by the test sources only. A binary built from several
