@@ -17,8 +17,8 @@
 // Uncomment exactly one and comment out the rest.
 
 // For ST7789 240x320 displays (most common, landscape becomes 320x240)
-// #include <Display_ST7789_320x240.h>
-// Display_ST7789_320x240 displayProvider;
+#include <Display_ST7789_320x240.h>
+Display_ST7789_320x240 displayProvider;
 
 // For ST7789 240x240 square displays
 // #include <Display_ST7789_240x240.h>
@@ -53,8 +53,8 @@
 // Display_SSD1306 displayProvider;
 
 // For monochrome SH1106 OLED displays (128x64)
-#include <Display_SH1106.h>
-Display_SH1106 displayProvider;
+// #include <Display_SH1106.h>
+// Display_SH1106 displayProvider;
 
 void setup()
 {

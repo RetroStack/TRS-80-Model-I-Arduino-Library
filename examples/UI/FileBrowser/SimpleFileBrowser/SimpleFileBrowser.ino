@@ -28,8 +28,8 @@
 // Uncomment exactly one and comment out the rest.
 
 // For ST7789 240x320 displays (most common, landscape becomes 320x240)
-// #include <Display_ST7789_320x240.h>
-// Display_ST7789_320x240 displayProvider;
+#include <Display_ST7789_320x240.h>
+Display_ST7789_320x240 displayProvider;
 
 // For ST7789 240x240 square displays
 // #include <Display_ST7789_240x240.h>
@@ -52,8 +52,8 @@
 // Display_ILI9325 displayProvider;
 
 // For ILI9341 240x320 displays (landscape becomes 320x240)
-#include <Display_ILI9341.h>
-Display_ILI9341 displayProvider;
+// #include <Display_ILI9341.h>
+// Display_ILI9341 displayProvider;
 
 // For large HX8357 320x480 displays
 // #include <Display_HX8357.h>

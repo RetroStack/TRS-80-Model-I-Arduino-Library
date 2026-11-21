@@ -18,7 +18,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: arduino/arduino-lint-action@e9a30879471dcbf7d9fe3481b26e60b652cca297 # v1.0.2
         with:
-          library-manager: update
+          # "submit" until the library is in the Library Manager index;
+          # "update" fails every library that is not indexed yet (rule LP018).
+          library-manager: submit
 
   native-tests:
     name: Native tests
@@ -46,6 +48,13 @@ jobs:
               version: 1.11.0
             - name: Adafruit BusIO
               version: 1.17.4
+            # No example selects these two by default; they are installed so
+            # that a sketch switched to ILI9341 or SH1106 in a pull request
+            # fails on its own code, not on a missing driver.
+            - name: Adafruit ILI9341
+              version: 1.6.3
+            - name: Adafruit SH110X
+              version: 2.1.15
             - name: SD
               version: 1.3.0
           # Informational only: this reports warnings, it does not fail the
