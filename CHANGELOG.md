@@ -7,35 +7,259 @@ covers twelve areas: dead code, documentation, messages, duplication,
 structure, bugs, logging, UI usability, inconsistencies, support, partly
 implemented features and security.
 
+### Breaking
+
+- `SDCardLogger.h` no longer includes `M1Shield.h`. A sketch that got
+  `M1Shield.h` through it has to include it itself.
+- Display providers cannot be copied. Write `Display_SH1106 p(true);`, not
+  `Display_SH1106 p = Display_SH1106(true);`.
+- `actionTaken()` is never called with `NONE`. A screen that read the joystick
+  offsets from such calls has to poll `M1Shield.getJoystickX()` and
+  `getJoystickY()` in its `loop()`.
+- A joystick direction held while a screen takes over is silent on the new
+  screen until the stick has been centred.
+- `M1Shield.setScreen()` from inside the current screen takes effect once
+  M1Shield's call into that screen returns, and answers true whatever `open()`
+  says. A screen whose `open()` fails stays current, not deleted.
+- `LoggerScreen` starts in `PAGING_AUTO_CLEAR` and does not hold a log call on
+  a full page; `setPagingMode(PAGING_WAIT_BOTH)` brings the wait back.
+  `PAGING_AUTO_CLEAR` keeps a full page until the next character needs room.
+- A waiting `ConsoleScreen` page consumes the press that turns it: where
+  buttons turn the page, MENU does so and does not leave the screen. An
+  overriding `actionTaken()` has to call `ConsoleScreen::actionTaken()`. In
+  the waiting modes a panel without a footer shows one row less.
+- `LoggerScreen` lines read `HH:MM:SS [INFO] message`: the time always has 8
+  characters and no brackets (it was `[MM:SS]` in the first hour).
+  `isTimestampEnabled()` answers false before a display is known.
+- Logger levels are `LOGGER_LEVEL_DEBUG`, `LOGGER_LEVEL_INFO`,
+  `LOGGER_LEVEL_WARN` and `LOGGER_LEVEL_ERROR` in `ILogger::Level`; the
+  unreleased 2.0.0 names `INFO`, `WARN`, `ERR` and `DEBUG` clashed with
+  macros. A logger written against them has to rename.
+- `setBackScreen(factory, context = nullptr, freeContext = nullptr)` replaces
+  the unreleased 2.0.0 shape: the factory takes a `void *` context instead of
+  a `String`, and `freeContext` releases a context no factory received.
+- `Model1.dumpMemoryToSD()`, `ROM::dumpROMToSD()` and `dumpAllROMsToSD()`
+  replace an existing file where they appended. Use a new name to keep a dump.
+- `Model1.triggerInterrupt(interrupt, timeoutPolls)` counts polls of INT_ACK*
+  (about 0.75 us each) and refuses while TEST* is active, where the CPU cannot
+  acknowledge. Release TEST* first.
+- `Model1.end()` leaves TEST*, WAIT* and INT* as inputs without pull-ups and
+  puts the refresh timer back as the Arduino core sets it up; `begin()` runs
+  `end()` first. `activateTestSignal()` refuses before `begin()`.
+- `Video` scrolls after the last cell of its viewport only when the next
+  character or newline comes (`setY()`, `setXY()`, `cls()` and a positioned
+  `print()` drop that scroll, `setX()` keeps it). With auto-scroll off,
+  running past the last row wraps to the top; call `cls()` for the old clear.
+- `Display_ST7735` reports 160x128, as it is rotated, and the name
+  `ST7735 160x128`. A layout written for 128x160 has to change.
+- With a refresh timer selected, `setLEDColor()` switches the LED channels of
+  that timer (on from an intensity of 128) instead of dimming them: green and
+  red after `Model1.begin(1)`, blue after `begin(2)`.
+- `SDCardLogger::begin()` fails when it cannot open the file for writing (not
+  8.3, a directory) or the path exceeds 31 characters. After a failed write it
+  reports once on Serial and drops every line until `begin()`.
+- `mute()` on a `SerialLogger` or `SDCardLogger` also drops `print()`,
+  `println()` and `write()`.
+
 ### Fixed
 
-- `Model1.getVersion()`, `getVersionMajor()`, `getVersionMinor()` and
-  `getVersionRevision()` reported 1.4.0 in the 2.0.0 release. They now report
-  the library's version, and a test fails when the source and
+- **Version:** `Model1.getVersion()`, `getVersionMajor()`, `getVersionMinor()`
+  and `getVersionRevision()` reported 1.4.0 in the 2.0.0 release. They now
+  report the library's version, and a test fails when the source and
   `library.properties` disagree.
-- `docs/PinMapping.md` mapped the data bus and every control signal to pins
-  the library does not use; wiring by it would have connected the wrong lines.
-  The tables are regenerated from `port_config.h` and checked against the
-  shield netlist.
-- `docs/M1Shield.md` gave pins 2 and 3 for CR1 and CR2 (those are RAS* and
-  CAS*; the cassette remote pins are 43 and 42) and stated the short-circuit
-  warning the wrong way round.
-- The samples in `docs/Model1LowLevel.md` drove the address bus, the data bus
-  and RD*/WR* without taking the bus with TEST* first.
-- CI: the example job failed on every run because three sketches selected a
-  panel whose driver the job did not install, and Arduino Lint failed on a
+- **Docs:** `docs/PinMapping.md` mapped the data bus and every control signal
+  to pins the library does not use; wiring by it would have connected the
+  wrong lines. The tables are regenerated from `port_config.h` and checked
+  against the shield netlist.
+- **Docs:** `docs/M1Shield.md` gave pins 2 and 3 for CR1 and CR2 (those are
+  RAS* and CAS*; the cassette remote pins are 43 and 42) and stated the
+  short-circuit warning the wrong way round.
+- **Docs:** the samples in `docs/Model1LowLevel.md` drove the address bus, the
+  data bus and RD*/WR* without taking the bus with TEST* first.
+- **CI:** the example job failed on every run because three sketches selected
+  a panel whose driver the job did not install, and Arduino Lint failed on a
   tracked `.development` file and on a Library Manager check that only applies
   to libraries already in the index.
+- **Files:** `TextFileViewer` stayed on page 1: page turns, scrolling and the
+  setters did not redraw, and `setBackgroundColor()` did nothing.
+- **Files:** `TextFileViewer` looped for ever on a pulled card, asked for
+  billions of lines when its file was emptied and could need 10 KB a page;
+  after a failed page turn both viewers skipped a page.
+- **Files:** `BinaryFileViewer` loaded a row more than it drew, so 8 bytes of
+  every page never showed on 320x240; its rows ran off narrower panels, and
+  opened on its own it never mounted the card.
+- **Files:** `FileBrowser` lost its root restriction, extensions, title and
+  selection once a file had been viewed.
+- **Files:** a restricted `FileBrowser` was let out of its folder by a root
+  that was too long, climbed out through ".." or had a dot in its name. It
+  shows "Invalid root folder" for a root it cannot use.
+- **Files:** an unreadable folder left rows nothing could select, and a
+  listing too long for the heap was cut silently ("Not all files shown" now).
+- **Menus:** `setBackScreen()` was ignored on `MenuScreen`, `ButtonScreen` and
+  `FileBrowser`, whose "[M] Back" did nothing.
+- **Menus:** `setMenuItems()` dropped a null or uncopied entry and moved the
+  later items down, so a menu ran another item's action than it showed.
+- **Menus:** an empty menu gave its hooks index 255 and ran item 0 on SELECT.
+- **Menus:** `ButtonScreen` showed no selection when its first button was
+  disabled, and SELECT could run a button `setButtonItems()` had removed.
+- **Menus:** `setTitle()` and `setButtonItems()` read freed memory when given
+  their own storage back, as in `setTitle(getTitle() + 2)`.
+- **Menus:** footer labels that did not fit overlapped or started left of the
+  panel, and a second panel of another size could show a menu page or a footer
+  without the selected item.
+- **Menus:** on SSD1306 and SH1106 panels unselected menu rows, `FileBrowser`
+  entries and disabled buttons were white text on a white bar.
+- **Dialogs:** `alert()` and `confirm()` showed no text on small panels.
+- **Dialogs:** on a panel without a footer the band of a notification or
+  dialog stayed after it was gone, and a redraw of the footer or the content
+  painted over a live notification.
+- **Dialogs:** notification text was always black, whatever the background.
+- **Dialogs:** `clearContentArea()` and `setProgressValue()` called from a
+  draw hook pushed a half-drawn frame, which a buffered OLED showed.
+- **Console:** a page break inside one `write()` lost the text after it.
+- **Console:** a waiting page was served inside `write()` only,
+  `setPagingMode(PAGING_AUTO_CLEAR)` on one blocked the next `print()` for
+  ever, and panels without a footer showed no paging prompt.
+- **Console:** the adapter from `LoggerScreen::asLogger()` was deleted with
+  its screen and left freed memory in whatever held it.
+- **Console:** a full `LoggerScreen` page held the log call, and whatever was
+  logging, for five seconds or for good.
+- **Console:** with colour coding, `LoggerScreen` lines sat on black whatever
+  the console background, and later text kept the colour of the last level.
+- **Input:** contacts that bounced as a button came up after more than 250 ms
+  counted as a second press. A release now takes 40 ms without contact.
+- **Input:** a stick held on a menu item selected again on the screen it
+  opened; one resting off-centre kept cancelling a console's auto-forward.
+- **Input:** `setScreen()` from inside the current screen deleted the object
+  whose method was running, and a screen whose `open()` returned false left
+  M1Shield without a screen or a working button.
+- **Displays:** `Display_ST7735` reported 128x160 while rotated to 160x128, so
+  everything below row 128 was drawn off the panel.
+- **Displays:** `Display_SSD1306` could not be used on I2C through M1Shield.
+- **Displays:** `M1Shield.begin(provider)` returned true for a panel it could
+  not register, and `getGFX()` dereferenced null without a display.
+- **Displays:** `addDisplay()` drove pins of the Model 1 bus or of the shield
+  when it was given them. It refuses and names them.
+- **Displays:** `setLEDColor()` at an intermediate intensity overwrote the
+  refresh timer's period, so refresh slowed down or the sketch stalled; the
+  activity LED followed a floating pin in sketches without `Model1.begin()`.
+- **Model1:** block operations on a bus that had not been taken read zeros and
+  reported success (`dumpMemoryToSD()` wrote a file of zeros). `Model1`,
+  `Video`, `ROM`, `Cassette` and `Keyboard` check once and tell the caller.
+- **Model1:** `end()` left WAIT* and INT* asserted and `analogWrite()` broken
+  on the refresh timer's pins; `activateTestSignal()` before `begin()` drove
+  the bus against the Model 1.
+- **Model1:** `copyMemory()` to a destination inside its source smeared the
+  first byte across it, `logState()` lost the signals from RAS to WAIT, and
+  the buses' `begin()` and `end()` never wrote the direction registers.
+- **Video:** `setViewPort()` left the cursor outside the new viewport, where
+  the next character could land in the Model 1's system RAM, and a viewport
+  could not be filled: writing its last cell scrolled it.
+- **Video:** `print(character, true)` interpreted tab, newline and carriage
+  return; `captureToSD(filename, false)` turned codes below 0x20 into spaces.
+- **ROM:** `identifyROM()` reported a System-80 ROM-4 machine as ROM-5.
+- **Keyboard:** `KeyboardChangeIterator` read past its tables after the last
+  change; on a bus that had not been taken every key was reported released.
+- **Cassette:** the first `writeRaw()` or `readRaw()` switched a machine in
+  32-character mode to 64 characters, and `play()` below 31 Hz was off pitch.
+- **Loggers:** `SerialLogger` and `SDCardLogger` wrote `println()` as CR CR
+  LF, `SDCardLogger` opened the file for every character of `print(F())`, and
+  a `CompositeLogger` added to itself recursed until the stack was gone.
+- **Examples:** the Keyboard sketches tested for codes `keyValue()` never
+  returns, so ENTER, BREAK, CLEAR and the arrows were never named; the ROM
+  sketches printed slot ranges that did not match their checksums.
+- **Examples:** the RAM and Model1 sketches overwrote up to 1 KB from 0x4000
+  and let the CPU run on it; they put it back. Sketches that hold TEST*
+  throughout select the Timer 2 refresh.
+- **Examples:** on an OLED six UI sketches were black on black (colours
+  converted twice) and the M1Shield sketches stayed blank (no
+  `M1Shield.display()`); screens opened from the example menus had no way out.
 
 ### Added
 
 - `M1Version.h`: `M1_VERSION_MAJOR`, `M1_VERSION_MINOR`, `M1_VERSION_REVISION`
   and `M1_VERSION` (one comparable number), available at compile time.
   `Model1.h` and `M1Shield.h` include it.
-- Documentation of the Mega peripherals that share pins with the bus
-  (Serial1, Serial2, Serial3 and several PWM pins) and cannot be used alongside
-  the library, and of the DRAM-refresh consequence of holding TEST* with the
+- `SDCard` (`SDCard.h`, a global like `Model1`): `mount()`, `remount()`,
+  `isMounted()`, `getSelectPin()` and `open()`, which mounts as needed and
+  recovers when a card was pulled and put back. See `docs/SDCard.md`.
+- `UITheme.h`: the character cell (`UI_CHAR_WIDTH`, `UI_CHAR_HEIGHT`), every
+  colour of the screens as `UI_COLOR_*`, and a 1-bit palette
+  (`uiMenuRowColors()`, `uiButtonColors()`) chosen by the new `isMonochrome()`
+  of `RenderTarget`, `DisplayProvider` and `M1Shield`.
+- `InputKernel.h`: the debouncing and joystick repeat of M1Shield as pure
+  functions around `inputPoll()`. `ROMSignatures.h`: the table
+  `ROM_SIGNATURES` and `findROMName()`.
+- `Model1`: `isMutable()`, `getRefreshTimer()`, `isMemoryRefreshActive()`,
+  `hasActiveInterruptRequestSignal()`, `hasActiveWaitSignal()`, `getLogger()`,
+  and a `dumpMemoryToSD()` length of up to 65536, the whole address space.
+- `Video`: `set32CharacterLayout()` and `is32CharacterLayout()` lay text out
+  in 32 columns on every other cell, to go with
+  `Cassette::set32CharacterMode()`; `writeRaw(x, y, data, length)`,
+  `clsRaw(code)`, `isAutoScroll()`, `hasLowerCaseMod()`.
+- `Keyboard`: `isKeyPressed(row, column)`, `readRow(row)` and
+  `isShiftPressed()` read the matrix as it is now and leave `changes()` alone.
+  `KeyboardChangeIterator::KEY_ENTER`, `KEY_BREAK`, `KEY_CLEAR` and six more
+  name the values of `keyValue()`.
+- `ROM::printROMContents(Print &, rom, ...)`, `Cassette::isRemoteActive()` and
+  `isCharGenB()`, `M1Shield.getScreen()` and `isJoystickActive()`, and
+  `getLogger()` on `Video`, `ROM`, `Keyboard` and `Cassette`.
+- `Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C)`: the bus is
+  chosen in the constructor, as on `Display_SH1106`.
+- Every logger, through `ILogger`: `mute()`, `unmute()`, `isMuted()`,
+  `setMinimumLevel()`, `getMinimumLevel()`. Only `mute()` drops printed text.
+- `SerialLogger` and `SDCardLogger`: `setTimestampEnabled()` and
+  `isTimestampEnabled()`, off by default, for lines that start with
+  `HH:MM:SS`; `SDCardLogger::flush()` and a forwarding
+  `CompositeLogger::flush()`.
+- `CompositeLogger::addLogger()`, `removeLogger()` and `hasLogger()` take a
+  reference too. For a logger of a sketch: `ILogger::LOG_MESSAGE_SIZE` and the
+  protected `_logFormatted()` and `_accepts()`.
+- `LoggerScreen::setTextSize()`; a long message continues under the message,
+  and the time is drawn in its own colour.
+- For derived screens: `ContentScreen::_refreshContent()`,
+  `_drawOverlayBand()`, `_restoreOverlayBand()`, `_restoreOverlayContent()`,
+  `_findEnabledItem()` and `_stepEnabledItem()`;
+  `ConsoleScreen::_setPagingBlocking()`.
+- Native tests for the version, `SDCard`, `UITheme.h`, the input kernel, the
+  loggers and the hardware arithmetic (`make -C extras/test`), with pure
+  helpers in `utils.h` such as `formatElapsedTime()` and `busStatus16()`.
+- Documentation of the Mega peripherals that share pins with the bus (Serial1,
+  Serial2, Serial3 and several PWM pins) and cannot be used alongside the
+  library, and of the DRAM-refresh consequence of holding TEST* with the
   default `begin()`.
+- Documentation: "Back Navigation" in `docs/ContentScreen.md`; refresh timers,
+  the LED and `tone()` in `docs/Model1.md`, which also says that
+  `triggerInterrupt()` has not been seen to work on hardware.
+
+### Changed
+
+- Calls that reach the bus return `bool` where they returned `void`, false
+  when the bus cannot be driven: `Video::cls()`, `scroll()` and its `print()`
+  forms, `ROM::printROMContents()`, `Model1.printMemoryContents()`, the
+  `Cassette` players and setters. Existing calls compile unchanged.
+- `Video`, `ROM`, `Keyboard` and `Cassette` log to the logger of `Model1` when
+  they have none; a screen takes M1Shield's logger when it is constructed.
+- `Model1.begin(1)` and `begin(2)` log the interrupt function the sketch has
+  to define, and `activateTestSignal()` without a refresh timer warns once.
+- Notification text is black or white by the luminance of its background: on a
+  colour panel a notification on red, blue or magenta has white text.
+- `TextFileViewer` holds a page as one block (1080 bytes on 320x240 at text
+  size 1, at most 4096) and ends a line cut at 512 characters in "...".
+  `BinaryFileViewer` shows 8 bytes a row on 240 pixels and 4 on 128.
+- The adapter of `LoggerScreen::asLogger()` is created by the first call,
+  outlives its screen and is never freed; `asLogger()` returns `nullptr` when
+  there is no memory for it.
+- A log message is formatted once (`ILogger::LOG_MESSAGE_SIZE`, 255 bytes);
+  `F()` lines keep 254 characters, not 127. Worst-case stack of
+  `CompositeLogger.infoF()` into a `LoggerScreen` adapter and a
+  `SerialLogger`: 884 bytes, down from 1211; 928 with the new line layout.
+- An `SDCardLogger` takes 106 bytes of SRAM where it took 8. Without a
+  display, `getGFX()` and `getDisplayProvider()` hand out objects that draw
+  nothing: 80 bytes of SRAM when a sketch reaches one, 120 with both.
+- The 37 example sketches at the last full measurement, which predates the
+  additions above and a few of the fixes: 1,146,174 bytes of flash in total
+  (was 1,081,364, +6.0%) and 66,336 of static SRAM (was 64,943, +2.1%).
 
 ## 23rd June 2024 - Initial Version (0.9)
 
