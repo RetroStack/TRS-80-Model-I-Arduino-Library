@@ -36,6 +36,7 @@ The `ContentScreen` class provides a structured layout template for screens with
     - [clearContentArea](#void-clearcontentarea)
     - [clearSecondaryContentArea](#void-clearsecondarycontentarea)
     - [drawText](#text-drawing-functions)
+    - [drawSecondaryText](#void-drawsecondarytextuint16_t-x-uint16_t-y-const-char-text-uint16_t-color-uint8_t-size--1)
   - [Notification System](#notification-system)
     - [notify](#notification-functions)
     - [isNotificationActive](#bool-isnotificationactive-const)
@@ -55,12 +56,13 @@ The `ContentScreen` class provides a structured layout template for screens with
 
 All text-related functions in ContentScreen support three string formats for maximum flexibility:
 
-| Function Type     | C-String                        | Arduino String                                      | F-String (Flash)                      |
-| ----------------- | ------------------------------- | --------------------------------------------------- | ------------------------------------- |
-| **Drawing**       | `drawText(x, y, "Text", color)` | `drawText(x, y, String("Text"), color)`             | `drawTextF(x, y, F("Text"), color)`   |
-| **Notifications** | `notify("Text")`                | `notify(String("Text"))`                            | `notifyF(F("Text"))`                  |
-| **Alerts**        | `alert("Text")`                 | `alert(String("Text"))`                             | `alertF(F("Text"))`                   |
-| **Confirmations** | `confirm("Text", "L", "R")`     | `confirm(String("Text"), String("L"), String("R"))` | `confirmF(F("Text"), F("L"), F("R"))` |
+| Function Type     | C-String                                 | Arduino String                                      | F-String (Flash)                             |
+| ----------------- | ---------------------------------------- | --------------------------------------------------- | -------------------------------------------- |
+| **Drawing**       | `drawText(x, y, "Text", color)`          | `drawText(x, y, String("Text"), color)`             | `drawTextF(x, y, F("Text"), color)`          |
+| **Secondary**     | `drawSecondaryText(x, y, "Text", color)` | `drawSecondaryText(x, y, String("Text"), color)`    | `drawSecondaryTextF(x, y, F("Text"), color)` |
+| **Notifications** | `notify("Text")`                         | `notify(String("Text"))`                            | `notifyF(F("Text"))`                         |
+| **Alerts**        | `alert("Text")`                          | `alert(String("Text"))`                             | `alertF(F("Text"))`                          |
+| **Confirmations** | `confirm("Text", "L", "R")`              | `confirm(String("Text"), String("L"), String("R"))` | `confirmF(F("Text"), F("L"), F("R"))`        |
 
 **When to use each:**
 
@@ -129,8 +131,9 @@ protected:
         uint16_t w = _getContentWidth();
         uint16_t h = _getContentHeight();
 
-        // Your content rendering here
-        drawText(x, y, "Custom content");
+        // Your content rendering here. drawText() counts from the top left
+        // corner of the content area, so it takes neither x nor y.
+        drawText(0, 0, "Custom content", 0xFFFF);
     }
 };
 ```
@@ -143,21 +146,18 @@ protected:
 class MyDualContentScreen : public ContentScreen {
 protected:
     void _drawContent() override {
-        // Primary content area rendering
-        drawText(_getContentLeft() + 10, _getContentTop() + 10, "Main content");
+        // Primary content area rendering, 10 pixels in from its corner
+        drawText(10, 10, "Main content", 0xFFFF);
     }
 
     void _drawSecondaryContent() override {
-        // Secondary content area rendering (only called if height > 0)
-        uint16_t x = _getSecondaryContentLeft();
-        uint16_t y = _getSecondaryContentTop();
-        drawText(x + 10, y + 5, "Secondary content below main");
+        // Secondary content area rendering (only called if height > 0).
+        // drawSecondaryText() counts from the corner of the secondary area.
+        drawSecondaryText(10, 5, "Secondary content below main", 0xFFFF);
     }
 
     // Only height needs to be overridden - position is automatic
     uint16_t _getSecondaryContentHeight() const override { return 40; }
-    uint16_t _getSecondaryContentWidth() const override { return 100; }
-    uint16_t _getSecondaryContentHeight() const override { return 80; }
 };
 ```
 
@@ -373,6 +373,36 @@ Draws text within the content area from FlashString (F() macro) for memory effic
 drawTextF(10, 20, F("Status: Ready"), M1Shield.GREEN, 1);
 drawTextF(10, 40, F("Memory: 75% free"), M1Shield.YELLOW, 1);
 drawTextF(10, 60, F("Connection: Active"), M1Shield.BLUE, 2);
+```
+
+#### `void drawSecondaryText(uint16_t x, uint16_t y, const char* text, uint16_t color, uint8_t size = 1)`
+
+#### `void drawSecondaryText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size = 1)`
+
+#### `void drawSecondaryTextF(uint16_t x, uint16_t y, const __FlashStringHelper* text, uint16_t color, uint8_t size = 1)`
+
+Draw text within the secondary content area, as `drawText()` and `drawTextF()` do within the primary one. `drawText()` cannot reach the secondary area: it counts from the corner of the primary area and skips everything below it.
+
+Like `drawText()`, these are calls for a draw hook, here `_drawSecondaryContent()`: the text goes to the display that is being drawn and is not pushed. To change the text from `loop()` or `actionTaken()`, change what `_drawSecondaryContent()` draws and call `_refreshContent()`.
+
+Text that starts outside the area is skipped. Nothing is drawn on a screen without a secondary area, or on a display for which `_getSecondaryContentHeight()` returns 0. `drawSecondaryTextF()` hands the FlashString to the display, which reads it from flash as it draws, so the text is never copied to RAM.
+
+**Parameters:**
+
+- `x`: X position relative to the secondary content area
+- `y`: Y position relative to the secondary content area
+- `text`: Text to display
+- `color`: Text color as RGB565, converted for each display
+- `size`: Text size multiplier (default: 1)
+
+**Example:**
+
+```cpp
+void _drawSecondaryContent() override {
+    clearSecondaryContentArea();
+    drawSecondaryTextF(5, 5, F("Status:"), 0xFFFF);
+    drawSecondaryText(53, 5, String(_currentValue), 0x07E0); // Green
+}
 ```
 
 **Memory Benefits:**
@@ -798,13 +828,14 @@ The simplest way to enable secondary content is to override only the height meth
 class MyContentScreen : public ContentScreen {
 protected:
     void _drawContent() override {
-        // Primary content rendering
-        drawText(_getContentLeft() + 10, _getContentTop() + 10, "Main Content");
+        // Primary content rendering, relative to the primary content area
+        drawText(10, 10, "Main Content", 0xFFFF);
     }
 
     void _drawSecondaryContent() override {
-        // Secondary content rendering (only called if height > 0)
-        drawText(_getSecondaryContentLeft() + 10, _getSecondaryContentTop() + 10, "Status Info");
+        // Secondary content rendering (only called if height > 0),
+        // relative to the secondary content area
+        drawSecondaryText(10, 10, "Status Info", 0xFFFF);
     }
 
     uint16_t _getSecondaryContentHeight() const override {
@@ -833,12 +864,10 @@ protected:
     }
 
     void _drawSecondaryContent() override {
-        // Custom positioned secondary content
-        uint16_t x = _getSecondaryContentLeft();
-        uint16_t y = _getSecondaryContentTop();
-
-        drawText(x, y + 5, "Secondary Area");
-        drawText(x, y + 20, "Custom Layout");
+        // Custom positioned secondary content. The coordinates count from
+        // the corner of the area, wherever the overrides above put it.
+        drawSecondaryText(0, 5, "Secondary Area", 0xFFFF);
+        drawSecondaryText(0, 20, "Custom Layout", 0xFFFF);
     }
 };
 ```
@@ -850,6 +879,7 @@ protected:
 3. **Border Management**: Borders around both areas are drawn automatically by `_drawMainContent()`
 4. **Clearing**: Use `clearSecondaryContentArea()` to refresh the secondary area
 5. **Performance**: Secondary content is only rendered when height > 0
+6. **Text**: Use `drawSecondaryText()` or `drawSecondaryTextF()` with coordinates relative to the secondary area; `drawText()` draws into the primary area only
 
 ### Use Cases for Secondary Content
 

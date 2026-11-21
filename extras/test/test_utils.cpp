@@ -2486,6 +2486,53 @@ static void testConsolePaging()
     }
 }
 
+static void testAreaTextPosition()
+{
+    printf("areaTextPosition\n");
+
+    // The secondary content area of a 320x240 panel, 40 rows high
+    const uint16_t left = 1, top = 163, width = 318, height = 40;
+    uint16_t x = 5, y = 5;
+    CHECK(areaTextPosition(left, top, width, height, x, y) && x == 6 && y == 168, "a position inside the area is moved by the corner of the area");
+    x = 0;
+    y = 0;
+    CHECK(areaTextPosition(left, top, width, height, x, y) && x == 1 && y == 163, "0,0 is the top left pixel of the area");
+    x = 317;
+    y = 39;
+    CHECK(areaTextPosition(left, top, width, height, x, y) && x == 318 && y == 202, "the last column and row of the area are inside");
+
+    x = 318;
+    y = 5;
+    CHECK(!areaTextPosition(left, top, width, height, x, y) && x == 318 && y == 5, "the column behind the area is outside, and the position stays as it was");
+    x = 5;
+    y = 40;
+    CHECK(!areaTextPosition(left, top, width, height, x, y) && x == 5 && y == 40, "the row below the area is outside, and the position stays as it was");
+
+    // An area without a size, as on a screen or a display that has none
+    x = 0;
+    y = 0;
+    CHECK(!areaTextPosition(left, top, width, 0, x, y), "nothing lies inside an area without a height");
+    CHECK(!areaTextPosition(left, top, 0, height, x, y), "nor inside one without a width");
+
+    // Sums that do not fit 16 bits. Added first and compared after, as an
+    // inline expression would on the ATmega, these wrap around to a position
+    // inside the area or left of it.
+    x = 65535;
+    y = 5;
+    CHECK(!areaTextPosition(left, top, width, height, x, y) && x == 65535, "a column that wraps around when the left edge is added is outside");
+    x = 5;
+    y = 65400;
+    CHECK(!areaTextPosition(left, top, width, height, x, y) && y == 65400, "a row that wraps around into the area when the top edge is added is outside");
+    x = 65535;
+    y = 0;
+    CHECK(!areaTextPosition(left, top, 0, height, x, y), "and nothing wraps around into an area without a width");
+
+    // An area at the far end of the range still takes its own positions
+    x = 499;
+    y = 9;
+    CHECK(areaTextPosition(65000, 65500, 500, 10, x, y) && x == 65499 && y == 65509, "an area that ends at 65500 and 65510 holds its last column and row");
+}
+
 int main()
 {
     testChunkLength();
@@ -2509,6 +2556,7 @@ int main()
     testConsoleCharStep();
     testPageFullStep();
     testConsolePaging();
+    testAreaTextPosition();
 
     return checkSummary();
 }

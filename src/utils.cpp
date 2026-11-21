@@ -1151,3 +1151,19 @@ PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom)
 
   return needsRoom ? PAGE_FULL_TURN : PAGE_FULL_KEEP;
 }
+
+// Where a position relative to an area lies on the panel. The position is
+// compared with the size of the area before the corner of the area is added:
+// a sum that does not fit 16 bits would wrap around and pass for a position
+// inside the area or left of it. An area without a size holds no position.
+bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, uint16_t areaHeight, uint16_t &x, uint16_t &y)
+{
+  if (x >= areaWidth || y >= areaHeight)
+  {
+    return false;
+  }
+
+  x = (uint16_t)(areaLeft + x);
+  y = (uint16_t)(areaTop + y);
+  return true;
+}

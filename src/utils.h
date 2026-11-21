@@ -220,4 +220,6 @@ enum PageFullStep : uint8_t
 
 PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom); // What happens to a full page, from what its paging mode listens to and whether a character is waiting for room on it
 
+bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, uint16_t areaHeight, uint16_t &x, uint16_t &y); // Turn a position relative to an area of a panel into the position on the panel; false, position untouched, when it lies outside the area, as every position does in an area without a size
+
 #endif /* UTILS_H */

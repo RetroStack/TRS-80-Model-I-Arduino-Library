@@ -62,6 +62,7 @@ private:
     void _setError(const __FlashStringHelper *message, char *ownedText);               // Replace the error shown and redraw: a flash message and, shown in its place, a text that this screen owns from then on
     void _freeButtonItems();                                                           // Free the button labels without redrawing
     static bool _isItemEnabledAt(uint8_t index, const void *screen);                   // _isItemEnabled() of a screen, as the index helpers in utils ask it
+    bool _beginSecondaryText(uint16_t x, uint16_t y, uint16_t color, uint8_t size);    // Set the display being drawn up for text at a position in the secondary content area; false when the screen is not active or the position lies outside that area
 
     template <typename DrawFn>
     void _drawOnEveryTarget(DrawFn draw); // Draw on every enabled render target and push each; inside a render pass, only on its target, which that pass pushes
@@ -172,6 +173,9 @@ public:
     void drawText(uint16_t x, uint16_t y, const char *text, uint16_t color, uint8_t size = 1);                 // Draw text within content area with clipping
     void drawText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size = 1);                      // Draw text in content area from Arduino String object
     void drawTextF(uint16_t x, uint16_t y, const __FlashStringHelper *text, uint16_t color, uint8_t size = 1); // Draw text in content area from FlashString (F() macro)
+    void drawSecondaryText(uint16_t x, uint16_t y, const char *text, uint16_t color, uint8_t size = 1);                 // Draw text within secondary content area with clipping
+    void drawSecondaryText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size = 1);                      // Draw text in secondary content area from Arduino String object
+    void drawSecondaryTextF(uint16_t x, uint16_t y, const __FlashStringHelper *text, uint16_t color, uint8_t size = 1); // Draw text in secondary content area from FlashString (F() macro)
 
     // Notification system methods
     // Non-blocking temporary notification message with customizable background color (defaults to yellow)

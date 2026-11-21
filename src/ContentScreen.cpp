@@ -908,6 +908,65 @@ void ContentScreen::drawTextF(uint16_t x, uint16_t y, const __FlashStringHelper 
     drawText(x, y, copy.c_str(), color, size);
 }
 
+// Draw text in the secondary content area
+void ContentScreen::drawSecondaryText(uint16_t x, uint16_t y, const char *text, uint16_t color, uint8_t size)
+{
+    if (text == nullptr || text[0] == '\0')
+    {
+        return; // Nothing to draw
+    }
+
+    if (_beginSecondaryText(x, y, color, size))
+    {
+        M1Shield.getGFX().print(text);
+    }
+}
+
+// Draw text in the secondary content area using String
+void ContentScreen::drawSecondaryText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size)
+{
+    drawSecondaryText(x, y, text.c_str(), color, size);
+}
+
+// Draw text in the secondary content area from program memory
+void ContentScreen::drawSecondaryTextF(uint16_t x, uint16_t y, const __FlashStringHelper *text, uint16_t color, uint8_t size)
+{
+    if (text == nullptr)
+    {
+        return; // Nothing to draw
+    }
+
+    // The display reads the text from flash as it draws it
+    if (_beginSecondaryText(x, y, color, size))
+    {
+        M1Shield.getGFX().print(text);
+    }
+}
+
+// Set the display being drawn up for text in the secondary content area
+bool ContentScreen::_beginSecondaryText(uint16_t x, uint16_t y, uint16_t color, uint8_t size)
+{
+    if (!isActive())
+        return false;
+
+    // Convert relative coordinates to absolute screen coordinates. Text that
+    // starts outside the area is skipped, and so is all text on a screen or a
+    // display whose secondary area has no size.
+    if (!areaTextPosition(_getSecondaryContentLeft(), _getSecondaryContentTop(),
+                          _getSecondaryContentWidth(), _getSecondaryContentHeight(), x, y))
+    {
+        return false;
+    }
+
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+
+    // Set text properties and place the cursor
+    gfx.setTextColor(M1Shield.convertColor(color));
+    gfx.setTextSize(size);
+    gfx.setCursor(x, y);
+    return true;
+}
+
 // =====================================================================================
 // Notification System Implementation
 // =====================================================================================

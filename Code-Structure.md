@@ -206,6 +206,9 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void drawText(uint16_t x, uint16_t y, const char* text, uint16_t color, uint8_t size = 1)` // Draw text within content area with clipping
 - `void drawText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size = 1)` // Draw text in content area from String object
 - `void drawTextF(uint16_t x, uint16_t y, const __FlashStringHelper* text, uint16_t color, uint8_t size = 1)` // Draw text from FlashString
+- `void drawSecondaryText(uint16_t x, uint16_t y, const char* text, uint16_t color, uint8_t size = 1)` // Draw text within secondary content area with clipping; nothing on a screen or display without one
+- `void drawSecondaryText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size = 1)` // Draw text in secondary content area from String object
+- `void drawSecondaryTextF(uint16_t x, uint16_t y, const __FlashStringHelper* text, uint16_t color, uint8_t size = 1)` // Draw text in secondary content area from FlashString, read from flash as it is drawn
 - `void notify(const char* text, unsigned long durationMs = 3000, uint16_t backgroundColor = 0xFFE0)` // Show notification with customizable background color (default: yellow)
 - `void notify(String text, unsigned long durationMs = 3000, uint16_t backgroundColor = 0xFFE0)` // Show notification from String object with custom background
 - `void notifyF(const __FlashStringHelper* text, unsigned long durationMs = 3000, uint16_t backgroundColor = 0xFFE0)` // Show notification from FlashString with custom background
@@ -828,6 +831,7 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `ConsoleCharStep consoleCharStep(ConsoleCursor &cursor, const ConsolePage &page, char c, uint16_t &x, uint16_t &y)` // Take one character of console text: move the cursor as it asks and say what it does; x and y are where it is shown, set for CONSOLE_CHAR_DRAW alone
 - `enum PageFullStep` // What a console does about a page that is full: PAGE_FULL_KEEP, PAGE_FULL_WAIT, PAGE_FULL_TURN
 - `PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom)` // What happens to a full page, from what its paging mode listens to and whether a character is waiting for room on it
+- `bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, uint16_t areaHeight, uint16_t &x, uint16_t &y)` // Turn a position relative to an area of a panel into the position on the panel; false, position untouched, when it lies outside the area, as every position does in an area without a size
 
 ## UI Theme (UITheme.h)
 
