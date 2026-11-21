@@ -28,7 +28,8 @@ enum JoystickDirection
     DOWN_RIGHT // Joystick moved diagonally down-right
 };
 
-// The buttons, in the order they are polled
+// The buttons, in the order they are polled. The four directions come last:
+// they are the ones that are sent again while they are held.
 enum InputButton : uint8_t
 {
     INPUT_BUTTON_JOYSTICK, // Push button of the stick; only polled while the joystick is active
@@ -45,21 +46,25 @@ enum InputButton : uint8_t
 // shield that nobody touches.
 struct InputState
 {
-    uint16_t holdUntil[INPUT_BUTTON_COUNT]; // Per button, the time up to which it counts as pressed whatever it reads
-    uint16_t directionSent;                 // When the direction the stick is held in was last sent
-    uint8_t pressed;                        // Bit per InputButton that counts as pressed
-    uint8_t direction;                      // JoystickDirection the stick is held in
-    uint8_t repeat;                         // How far the repeat of that direction has come: sent once, repeating or dropped
+    uint16_t holdUntil[INPUT_BUTTON_COUNT];                      // Per button, the time up to which it counts as pressed whatever it reads
+    uint16_t repeatSent[INPUT_BUTTON_COUNT - INPUT_BUTTON_LEFT]; // Per direction button, LEFT first, when it was last sent
+    uint16_t directionSent;                                      // When the direction the stick is held in was last sent
+    uint8_t pressed;                                             // Bit per InputButton that counts as pressed
+    uint8_t repeatArmed;                                         // Bit per InputButton that is sent again while it stays down
+    uint8_t repeatRunning;                                       // Bit per InputButton among those that has been sent again before
+    uint8_t direction;                                           // JoystickDirection the stick is held in
+    uint8_t repeat;                                              // How far the repeat of that direction has come: sent once, repeating or dropped
 };
 
 // What one pass over the inputs amounts to
 struct InputEvents
 {
     uint8_t pressed;             // Bit per InputButton whose press this pass reports
+    uint8_t repeated;            // Bit per InputButton that is held and sent again by this pass
     JoystickDirection direction; // Direction of the stick this pass sends, CENTER when it sends none
     int8_t offsetX;              // Stick position relative to its center, 0 while the joystick is not active
     int8_t offsetY;              // The same for the other axis
-    bool dispatch;               // Whether the pass has a press or a direction for the screen
+    bool dispatch;               // Whether the pass has a press, a repeat or a direction for the screen
 };
 
 JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y); // Direction two stick readings (0-255) amount to

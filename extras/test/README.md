@@ -99,18 +99,19 @@ The hardware classes reach AVR registers and cannot run here. What they compute 
 
 ## What Is Covered - `test_input.cpp`
 
-`M1Shield.loop()` reads seven buttons, the stick and the clock, and `InputKernel` decides what they amount to: which press is new, where the stick points, when a held direction repeats and whether the screen is told. The tests play inputs into the kernel pass by pass, as `loop()` does, and compare what was sent, and when, with a list written out in the test.
+`M1Shield.loop()` reads seven buttons, the stick and the clock, and `InputKernel` decides what they amount to: which press is new, where the stick points, when a held direction or direction button repeats and whether the screen is told. The tests play inputs into the kernel pass by pass, as `loop()` does, and compare what was sent, and when, with a list written out in the test.
 
 - All 65,536 pairs of stick readings fall in the region a table gives them: a dead zone from 100 to 155 on both axes, four sides and four corners.
 - A press is reported once however long the button is held, each button reports itself alone, and the button of the stick is polled only while the joystick is active.
-- A button counts as pressed for 250 ms from its press whatever it reads. Contacts that bounce and a second tap inside that time are the same press: taps 251 ms apart are all reported, of taps 200 ms apart every second one is lost.
-- After those 250 ms the button is let go once it has read up for 40 ms since it last read down. Contacts that bounce as it comes up are not a second press, whether it was held for 250 ms or for 65 s, where the first pass that found it up used to let it go. Taps 251 ms apart are reported as before, down to 51 ms between two of them.
-- `inputButtonStep()`, which the `was...Pressed()` methods call, and the pass over all buttons work on the same state: a press is reported to whichever asks first.
+- A button counts as pressed for 40 ms from its press whatever it reads, so contacts that bounce as it goes down are the same press.
+- After those 40 ms the button is let go once it has read up for 40 ms since it last read down. Contacts that bounce as it comes up are not a second press, whether it was held for 250 ms or for 65 s. Taps 60 ms apart are all reported, down to 40 ms between two of them; let go for 39 ms, they are one press.
+- A held LEFT, RIGHT, UP or DOWN is sent on its press, again after 400 ms and then every 120 ms, on passes that find it down, and stops when it is let go: the delay and the rate of the stick. Each held button repeats from its own press. MENU, SELECT and the button of the stick are sent once.
+- `inputButtonStep()`, which the `was...Pressed()` methods call, and the pass over all buttons work on the same state: a press is reported to whichever asks first. Asked on its own, a held button is one press and never a repeat, and a press that was taken there does not repeat in the pass.
 - Each of the eight directions is sent on the pass that finds it, again after 400 ms and then every 120 ms. Turning to another direction or touching the center starts over, and buttons pressed meanwhile neither send the direction again nor delay its repeat.
 - A pass with no press and no direction is not for the screen. A stick held right for a second has it called six times; it used to be called on the other 994 passes as well, with no action.
-- `inputDropHeld()`, which `M1Shield` calls when a screen takes over, silences the direction the stick is held in at that moment. It does not repeat, and turning the stick elsewhere sends nothing either, until it has been at the center. Buttons are not affected.
+- `inputDropHeld()`, which `M1Shield` calls when a screen takes over, silences the direction the stick is held in at that moment. It does not repeat, and turning the stick elsewhere sends nothing either, until it has been at the center. A button that is held at that moment does not repeat and is not pressed anew; its next press, after it was let go for 40 ms, is sent and repeats.
 - The offsets are the readings less 127, stop at +127, and are 0 while the joystick is not active.
-- Times are 16 bits of milliseconds. A hold of 65.6 s, a window and a repeat with the clock wrapping inside them behave like any other.
+- Times are 16 bits of milliseconds. A hold of 65.6 s, a window and a repeat of the stick or of a button with the clock wrapping inside them behave like any other.
 
 ## What Is Covered - `test_version.cpp`
 

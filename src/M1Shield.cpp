@@ -45,7 +45,7 @@ constexpr uint8_t PIN_CASS_OUT = A15; // Cassette output from the perspective of
 
 constexpr uint8_t PIN_BUZZER = 4; // Buzzer
 
-// A button: the pin it is read on and the action its press sends to a screen
+// A button: the pin it is read on and the action it sends to a screen
 struct ButtonEntry
 {
     uint8_t pin;
@@ -79,14 +79,15 @@ static_assert(joystickAction(LEFT) == JOYSTICK_LEFT && joystickAction(RIGHT) == 
                   joystickAction(DOWN_LEFT) == JOYSTICK_DOWN_LEFT && joystickAction(DOWN_RIGHT) == JOYSTICK_DOWN_RIGHT,
               "JoystickDirection and the joystick bits of ActionTaken do not line up");
 
-// The actions one pass over the inputs sends to a screen
+// The actions one pass over the inputs sends to a screen: the direction of
+// the stick, the buttons that were pressed and those that are held and repeat
 static ActionTaken actionOf(const InputEvents &events)
 {
     uint16_t action = joystickAction(events.direction);
 
     for (uint8_t button = 0; button < INPUT_BUTTON_COUNT; button++)
     {
-        if (events.pressed & (1u << button))
+        if ((events.pressed | events.repeated) & (1u << button))
         {
             action |= pgm_read_word(&BUTTONS[button].action);
         }
@@ -662,7 +663,7 @@ bool M1ShieldClass::_applyPendingScreen()
         _screen = _pendingScreen;
         _pendingScreen = nullptr;
 
-        // A stick that is still held acted on the screen before, not on this one
+        // A stick or a button that is still held acted on the screen before, not on this one
         inputDropHeld(_input);
 
         // Log new screen opening with context if available

@@ -43,7 +43,7 @@ private:
     RenderManager _renderManager;      // Manages multiple render targets
     DisplayRenderTarget *_displayTarget; // Display render target (automatically created)
 
-    InputState _input; // Debouncing state of the buttons and repeat state of the joystick
+    InputState _input; // Debouncing state of the buttons and repeat state of the direction buttons and the joystick
 
     // Display properties
     uint16_t _screenWidth;  // Display width in pixels

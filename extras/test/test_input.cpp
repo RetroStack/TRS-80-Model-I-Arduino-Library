@@ -31,7 +31,8 @@ static const uint8_t MENU_BIT = 1u << INPUT_BUTTON_MENU, SELECT_BIT = 1u << INPU
 //   250           one pass per millisecond for 250 ms
 //   3x100         three passes, 100 ms apart
 // Every pass that reports something is written down as "<ms since the
-// start>:<buttons pressed and direction sent, joined by +>".
+// start>:<buttons pressed and direction sent, joined by +>". A button that is
+// sent again because it is held has a * behind its name.
 struct Rig
 {
     InputState state;
@@ -41,8 +42,10 @@ struct Rig
     std::string log;
     uint32_t dispatched; // Passes that told the screen
     uint32_t empty;      // Those among them with no button and no direction
+    uint32_t presses;    // Presses of buttons that were reported
+    uint32_t repeats;    // Times a held button was sent again
 
-    explicit Rig(uint16_t startAt = 1000) : state(), start(startAt), now(startAt), down(0), x(127), y(127), joystick(false), dispatched(0), empty(0) {}
+    explicit Rig(uint16_t startAt = 1000) : state(), start(startAt), now(startAt), down(0), x(127), y(127), joystick(false), dispatched(0), empty(0), presses(0), repeats(0) {}
 
     // One pass, then the clock moves on
     InputEvents pass(uint16_t thenMs = 1)
@@ -55,6 +58,12 @@ struct Rig
             if (events.pressed & (1u << button))
             {
                 what += std::string(what.empty() ? "" : "+") + BUTTON_NAMES[button];
+                presses++;
+            }
+            if (events.repeated & (1u << button))
+            {
+                what += std::string(what.empty() ? "" : "+") + BUTTON_NAMES[button] + "*";
+                repeats++;
             }
         }
         if (events.direction != CENTER)
@@ -143,6 +152,36 @@ static bool plays(const std::string &script, const std::string &expected, uint16
     return rig.log == expected;
 }
 
+// The times at which a script on a fresh shield reports something, as "0 400 520"
+static std::string times(const std::string &script)
+{
+    Rig rig;
+    rig.play(script);
+
+    std::string result;
+    for (size_t at = 0; at < rig.log.size();)
+    {
+        size_t end = rig.log.find(' ', at);
+        end = (end == std::string::npos) ? rig.log.size() : end;
+        result += std::string(result.empty() ? "" : " ") + rig.log.substr(at, rig.log.find(':', at) - at);
+        at = end + 1;
+    }
+    return result;
+}
+
+// was...Pressed() asked for one button every 10 ms for a while, as a dialog
+// does that keeps M1Shield.loop() waiting; how often the answer was yes
+static unsigned asked(Rig &rig, InputButton button, unsigned ms)
+{
+    unsigned presses = 0;
+    for (unsigned t = 0; t < ms; t += 10)
+    {
+        presses += inputButtonStep(rig.state, button, (rig.down & (1u << button)) != 0, rig.now) ? 1 : 0;
+        rig.now = (uint16_t)(rig.now + 10);
+    }
+    return presses;
+}
+
 static void testJoystickDirection()
 {
     printf("direction of the stick\n");
@@ -174,10 +213,11 @@ static void testButtonPress()
     printf("a press is reported once\n");
 
     CHECK(INPUT_BUTTON_COUNT == 7, "there are seven buttons");
-    CHECK(sizeof(InputState) <= 20, "their state and that of the stick take 19 bytes, which a host pads to 20");
+    CHECK(sizeof(InputState) <= 30, "their state and that of the stick take 29 bytes, which a host pads to 30");
 
     bool alone = true;
     bool once = true;
+    bool silent = true;
     for (uint8_t button = INPUT_BUTTON_MENU; button < INPUT_BUTTON_COUNT; button++)
     {
         Rig rig;
@@ -185,11 +225,13 @@ static void testButtonPress()
         InputEvents first = rig.pass();
         rig.play("2000");
 
-        alone = alone && first.pressed == rig.down && first.direction == CENTER && first.dispatch && first.offsetX == 0 && first.offsetY == 0;
-        once = once && rig.dispatched == 1;
+        alone = alone && first.pressed == rig.down && first.repeated == 0 && first.direction == CENTER && first.dispatch && first.offsetX == 0 && first.offsetY == 0;
+        once = once && rig.presses == 1;
+        silent = silent && (button >= INPUT_BUTTON_LEFT || rig.dispatched == 1);
     }
     CHECK(alone, "each button reports itself and nothing else on the pass that sees it go down");
-    CHECK(once, "and nothing more while it is held for two seconds");
+    CHECK(once, "and no further press while it is held for two seconds");
+    CHECK(silent, "MENU and SELECT are sent that once and nothing more");
 
     Rig two;
     CHECK(two.play("+LEFT +SELECT 100") == "0:SELECT+LEFT" && two.dispatched == 1, "two buttons that go down together are reported in one pass");
@@ -203,24 +245,25 @@ static void testButtonPress()
 
 static void testPressWindow()
 {
-    printf("the 250 ms after a press\n");
+    printf("the 40 ms after a press\n");
 
-    CHECK(plays("+MENU 1 -MENU 250 +MENU 1 -MENU 400", "0:MENU 251:MENU"), "a tap of 1 ms holds the button for 250 ms; once a pass has seen it up after that, a press is a new one");
-    CHECK(plays("+MENU 1 -MENU 248 +MENU 600", "0:MENU"), "a press 249 ms after the first is taken for the same press, however long it is held");
-    CHECK(plays("+MENU 100 -MENU 150 +MENU 600", "0:MENU"), "so is one at 250 ms, when no pass saw the button up after the window");
+    CHECK(plays("+MENU 1 -MENU 40 +MENU 1 -MENU 400", "0:MENU 41:MENU"), "a tap of 1 ms holds the button for 40 ms; once a pass has seen it up after that, a press is a new one");
+    CHECK(plays("+MENU 1 -MENU 38 +MENU 600", "0:MENU"), "a press 39 ms after the first is taken for the same press, however long it is held");
+    CHECK(plays("+MENU 20 -MENU 20 +MENU 600", "0:MENU"), "so is one at 40 ms, when no pass saw the button up after the window");
     CHECK(plays("+SELECT 1 -SELECT 1 +SELECT 1 -SELECT 1 +SELECT 1 -SELECT 1 +SELECT 1 -SELECT 1 +SELECT 600", "0:SELECT"), "contacts that bounce as the button goes down are one press");
-    CHECK(plays("+DOWN 60 -DOWN 90 +DOWN 60 -DOWN 190 +DOWN 60 -DOWN 400", "0:DOWN 400:DOWN"), "a second tap 150 ms after the first is lost, a third at 400 ms is reported");
-    CHECK(plays("+UP 100 -UP 1 +UP 1 -UP 1 +UP 1 -UP 1 +UP 1 -UP 600", "0:UP"), "contacts that bounce as the button comes up within the window are not a press");
-    CHECK(plays("+MENU 10 -MENU +SELECT 10 -SELECT 240 +MENU +SELECT 100", "0:MENU 10:SELECT 260:MENU"), "every button has a window of its own");
+    CHECK(plays("+DOWN 1 -DOWN 3 +DOWN 2 -DOWN 5 +DOWN 1 -DOWN 8 +DOWN 300", "0:DOWN"), "on a direction button as well");
+    CHECK(plays("+DOWN 60 -DOWN 90 +DOWN 60 -DOWN 190 +DOWN 60 -DOWN 400", "0:DOWN 150:DOWN 400:DOWN"), "a second tap 150 ms after the first is reported, and so is a third 250 ms after that");
+    CHECK(plays("+UP 100 -UP 1 +UP 1 -UP 1 +UP 1 -UP 1 +UP 1 -UP 600", "0:UP"), "contacts that bounce as the button comes up are not a press");
+    CHECK(plays("+MENU 10 -MENU +SELECT 10 -SELECT 30 +MENU +SELECT 100", "0:MENU 10:SELECT 50:MENU"), "every button has a window of its own");
 }
 
 // Eight taps of a button, a new one every `period` ms, each held for `held` ms
-static std::string taps(unsigned period, unsigned held)
+static std::string taps(const std::string &button, unsigned period, unsigned held)
 {
     std::string script;
     for (int i = 0; i < 8; i++)
     {
-        script += "+LEFT " + std::to_string(held) + " -LEFT " + std::to_string(period - held) + " ";
+        script += "+" + button + " " + std::to_string(held) + " -" + button + " " + std::to_string(period - held) + " ";
     }
     return script;
 }
@@ -229,13 +272,18 @@ static void testTapRhythm()
 {
     printf("tap rhythms\n");
 
+    const char *fast = "0:LEFT 60:LEFT 120:LEFT 180:LEFT 240:LEFT 300:LEFT 360:LEFT 420:LEFT";
+    CHECK(plays(taps("LEFT", 60, 10), fast), "short taps 60 ms apart are all reported");
+    CHECK(plays(taps("LEFT", 60, 20), fast), "so are taps let go for only 40 ms in between");
+    CHECK(plays(taps("MENU", 60, 21), "0:MENU"), "let go for 39 ms in between, eight taps are one press");
+    CHECK(plays(taps("LEFT", 125, 60), "0:LEFT 125:LEFT 250:LEFT 375:LEFT 500:LEFT 625:LEFT 750:LEFT 875:LEFT"), "taps 125 ms apart are all reported");
+    CHECK(plays(taps("LEFT", 200, 60), "0:LEFT 200:LEFT 400:LEFT 600:LEFT 800:LEFT 1000:LEFT 1200:LEFT 1400:LEFT"), "and taps 200 ms apart");
+
     const char *all = "0:LEFT 251:LEFT 502:LEFT 753:LEFT 1004:LEFT 1255:LEFT 1506:LEFT 1757:LEFT";
-    CHECK(plays(taps(251, 60), all), "short taps 251 ms apart are all reported");
-    CHECK(plays(taps(251, 125), all), "so are taps held for half of the 251 ms");
-    CHECK(plays(taps(251, 200), all), "and taps let go for only 51 ms in between");
-    CHECK(plays(taps(400, 300), "0:LEFT 400:LEFT 800:LEFT 1200:LEFT 1600:LEFT 2000:LEFT 2400:LEFT 2800:LEFT"), "slow taps held beyond the window are all reported");
-    CHECK(plays(taps(200, 60), "0:LEFT 400:LEFT 800:LEFT 1200:LEFT"), "of taps 200 ms apart every second one is lost");
-    CHECK(plays(taps(125, 60), "0:LEFT 375:LEFT 750:LEFT"), "of taps 125 ms apart only every third is reported");
+    CHECK(plays(taps("LEFT", 251, 60), all), "short taps 251 ms apart are all reported");
+    CHECK(plays(taps("LEFT", 251, 125), all), "so are taps held for half of the 251 ms");
+    CHECK(plays(taps("LEFT", 251, 200), all), "and taps let go for only 51 ms in between");
+    CHECK(plays(taps("LEFT", 400, 300), "0:LEFT 400:LEFT 800:LEFT 1200:LEFT 1600:LEFT 2000:LEFT 2400:LEFT 2800:LEFT"), "slow taps held for 300 ms are all reported, and none of them repeats");
 }
 
 static void testReleaseBounce()
@@ -289,8 +337,17 @@ static void testLongHold()
     CHECK(rig.play("+MENU 65636") == "0:MENU" && rig.dispatched == 1, "a button held for 65.6 s is one press");
     CHECK(rig.play("-MENU 60 +MENU 10") == "0:MENU 160:MENU", "and a press 60 ms after it was let go is a new one"); // 65696 ms, as 16 bits show it
 
-    CHECK(plays("+MENU 1 -MENU 249 +MENU 100", "0:MENU", 65400) && plays("+MENU 1 -MENU 250 +MENU 100", "0:MENU 251:MENU", 65400), "the window is the same 250 ms when the clock wraps inside it");
+    CHECK(plays("+MENU 1 -MENU 39 +MENU 100", "0:MENU", 65520) && plays("+MENU 1 -MENU 40 +MENU 100", "0:MENU 41:MENU", 65520), "the window is the same 40 ms when the clock wraps inside it");
     CHECK(plays("on >right 1000", "0:right 400:right 520:right 640:right 760:right 880:right", 65000), "a direction repeats on time when the clock wraps");
+    CHECK(plays("+DOWN 1000", "0:DOWN 400:DOWN* 520:DOWN* 640:DOWN* 760:DOWN* 880:DOWN*", 65000) && plays("+DOWN 1000", "0:DOWN 400:DOWN* 520:DOWN* 640:DOWN* 760:DOWN* 880:DOWN*", 65400),
+          "so does a held direction button, whether the clock wraps before its first repeat or between two");
+
+    Rig held;
+    held.play("+DOWN 65636");
+    CHECK(held.presses == 1 && held.repeats == 544, "held for 65.6 s, it is one press and a repeat every 120 ms from 400 ms on");
+    held.play("-DOWN 60 +DOWN 450");
+    CHECK(held.presses == 2 && held.repeats == 545, "and its next press is sent and repeats after 400 ms");
+    CHECK(plays("+DOWN 100 drop 65636", "0:DOWN"), "a dropped button that stays down for 65.6 s stays silent");
 }
 
 static void testSparsePasses()
@@ -377,7 +434,97 @@ static void testDroppedStick()
     CHECK(plays("on >right 100 drop 500 >center 1 >right 450", "0:right 601:right 1001:right"), "one pass at the center, and a direction is sent at once and repeats as ever");
     CHECK(plays("on >right 100 drop off 500 on 500", "0:right"), "switching the joystick off and on does not bring a dropped direction back");
     CHECK(plays("on drop 100 >right 450", "100:right 500:right"), "dropping with the stick at the center changes nothing");
-    CHECK(plays("on +UP 100 >down 100 drop +MENU 500 -UP 300 +UP 100", "0:UP 100:down 200:MENU 1000:UP"), "buttons are not dropped: a held one stays one press and others are reported");
+    CHECK(plays("on +UP 100 >down 100 drop +MENU 500 -UP 300 +UP 100", "0:UP 100:down 200:MENU 1000:UP"), "a held button stays one press across the drop, and buttons pressed after it are reported");
+}
+
+static void testHeldButton()
+{
+    printf("a held direction button\n");
+
+    bool timing = true;
+    for (uint8_t button = INPUT_BUTTON_LEFT; button <= INPUT_BUTTON_DOWN; button++)
+    {
+        const std::string name = BUTTON_NAMES[button];
+        timing = timing && plays("+" + name + " 1000 -" + name + " 1000",
+                                 "0:" + name + " 400:" + name + "* 520:" + name + "* 640:" + name + "* 760:" + name + "* 880:" + name + "*");
+    }
+    CHECK(timing, "each of the four is sent on its press, again after 400 ms and then every 120 ms, and stops when it is let go");
+    CHECK(times("+DOWN 3000") == times("on >down 3000") && times("+DOWN 3000").size() > 100, "that is the delay and the rate of the stick");
+
+    Rig twoSeconds;
+    twoSeconds.play("+DOWN 2000 -DOWN 1000");
+    CHECK(twoSeconds.dispatched == 15 && twoSeconds.presses == 1 && twoSeconds.repeats == 14, "held for two seconds, it is sent 15 times: its press and 14 repeats");
+
+    CHECK(plays("+DOWN 399 -DOWN 600", "0:DOWN"), "let go a millisecond before its first repeat, it is not sent again");
+    CHECK(plays("+DOWN 450 -DOWN 50 +DOWN 450", "0:DOWN 400:DOWN* 500:DOWN 900:DOWN*"), "a new press waits the 400 ms again");
+    CHECK(plays("+UP 200 -UP 5 +UP 600", "0:UP 400:UP* 520:UP* 640:UP* 760:UP*"), "contacts that open for 5 ms during the hold neither restart nor delay the repeat");
+    CHECK(plays("+UP 398 -UP 4 +UP 300", "0:UP 402:UP* 522:UP* 642:UP*"), "a repeat that is due while the button reads up goes out when it reads down again");
+    CHECK(plays("+DOWN 8x150", "0:DOWN 450:DOWN* 600:DOWN* 750:DOWN* 900:DOWN* 1050:DOWN*"), "a repeat goes out on the first pass at or after its time, and the next one counts from that pass");
+
+    Rig single;
+    single.play("on +JOY +MENU +SELECT 3000");
+    CHECK(single.log == "0:JOY+MENU+SELECT" && single.dispatched == 1, "MENU, SELECT and the button of the stick held for three seconds are sent once");
+}
+
+static void testButtonsHeldTogether()
+{
+    printf("held buttons together\n");
+
+    CHECK(plays("+UP 100 +DOWN 600", "0:UP 100:DOWN 400:UP* 500:DOWN* 520:UP* 620:DOWN* 640:UP*"), "each of two held direction buttons repeats from its own press");
+    CHECK(plays("+LEFT +RIGHT 600", "0:LEFT+RIGHT 400:LEFT*+RIGHT* 520:LEFT*+RIGHT*"), "two that went down together repeat in the same passes");
+    CHECK(plays("+LEFT +RIGHT +UP +DOWN 500", "0:LEFT+RIGHT+UP+DOWN 400:LEFT*+RIGHT*+UP*+DOWN*"), "so do all four");
+    CHECK(plays("+UP +DOWN 450 -UP 300", "0:UP+DOWN 400:UP*+DOWN* 520:DOWN* 640:DOWN*"), "letting go of one leaves the other repeating");
+    CHECK(plays("+DOWN 400 +UP 500", "0:DOWN 400:UP+DOWN* 520:DOWN* 640:DOWN* 760:DOWN* 800:UP* 880:DOWN*"), "a press on the pass of a repeat goes out with it");
+    CHECK(plays("+MENU +DOWN 450 +SELECT 100", "0:MENU+DOWN 400:DOWN* 450:SELECT 520:DOWN*"), "MENU and SELECT are sent once beside it and do not delay the repeat");
+    CHECK(plays("on >right 100 +DOWN 450", "0:right 100:DOWN 400:right 500:DOWN* 520:right"), "a held button and a held stick repeat side by side");
+}
+
+static void testDroppedButton()
+{
+    printf("a button that is held while a screen opens\n");
+
+    CHECK(plays("+DOWN 450 drop 3000", "0:DOWN 400:DOWN*"), "a held button that was dropped does not repeat");
+    CHECK(plays("+DOWN 100 drop 3000", "0:DOWN"), "nor does one that was dropped before its first repeat");
+    CHECK(plays("+DOWN 100 drop 500 -DOWN 39 +DOWN 1000", "0:DOWN"), "let go for 39 ms, it is still the same press and stays silent");
+    CHECK(plays("+DOWN 100 drop 500 -DOWN 40 +DOWN 450", "0:DOWN 640:DOWN 1040:DOWN*"), "let go for 40 ms, its next press is sent and repeats as ever");
+    CHECK(plays("+LEFT +RIGHT 450 drop 1000 -LEFT 50 +LEFT 450", "0:LEFT+RIGHT 400:LEFT*+RIGHT* 1500:LEFT 1900:LEFT*"), "every button held at that moment is dropped, and each comes back by itself");
+    CHECK(plays("+UP 100 drop +DOWN 500", "0:UP 100:DOWN 500:DOWN*"), "a button pressed after the drop repeats");
+    CHECK(plays("drop 100 +DOWN 450", "100:DOWN 500:DOWN*"), "dropping with nothing held changes nothing");
+    CHECK(plays("on >right +DOWN 450 drop 2000", "0:DOWN+right 400:DOWN*+right"), "the stick and the buttons are dropped together");
+
+    Rig rig;
+    rig.play("+SELECT +DOWN 100 drop 3000");
+    CHECK(rig.presses == 2 && rig.dispatched == 1, "a button that stays down across the drop is not pressed anew");
+}
+
+static void testAskedDirectly()
+{
+    printf("a held button that is asked for on its own\n");
+
+    InputState state = InputState();
+    unsigned presses = 0;
+    for (uint16_t ms = 0; ms < 3000; ms++)
+    {
+        presses += inputButtonStep(state, INPUT_BUTTON_DOWN, true, (uint16_t)(1000 + ms)) ? 1 : 0;
+    }
+    CHECK(presses == 1, "a direction button held for three seconds is one press to whoever asks for it on its own");
+
+    Rig held;
+    held.play("+DOWN 500");
+    CHECK(held.log == "0:DOWN 400:DOWN*" && asked(held, INPUT_BUTTON_DOWN, 1000) == 0, "a hold that repeats in the pass is not a press when it is asked for on its own");
+
+    Rig first;
+    first.play("+RIGHT");
+    CHECK(asked(first, INPUT_BUTTON_RIGHT, 10) == 1 && first.play("3000").empty() && first.dispatched == 0, "a press that was taken on its own is not sent by the pass, and does not repeat there however long the button stays down");
+
+    // RIGHT opens a dialog, is let go, and its next press answers the dialog
+    Rig dialog;
+    dialog.play("+RIGHT 100 -RIGHT");
+    unsigned answers = asked(dialog, INPUT_BUTTON_RIGHT, 300);
+    dialog.play("+RIGHT");
+    answers += asked(dialog, INPUT_BUTTON_RIGHT, 10);
+    CHECK(answers == 1 && dialog.play("3000") == "0:RIGHT", "nor does the press that answers a dialog which the same button opened");
+    CHECK(dialog.play("-RIGHT 50 +RIGHT 450") == "0:RIGHT 3460:RIGHT 3860:RIGHT*", "the press after that is sent and repeats");
 }
 
 static void testButtonAndStick()
@@ -420,6 +567,10 @@ int main()
     testDirectionRepeat();
     testOffCenterDispatch();
     testDroppedStick();
+    testHeldButton();
+    testButtonsHeldTogether();
+    testDroppedButton();
+    testAskedDirectly();
     testButtonAndStick();
     testJoystickSwitchedOff();
 

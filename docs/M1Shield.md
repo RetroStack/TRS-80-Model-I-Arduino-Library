@@ -254,6 +254,13 @@ joystick push button.
 - **`bool wasRightPressed()`** - Right button was pressed since last call
 - **`bool wasJoystickPressed()`** - Joystick button was pressed since last call
 
+**Timing:**
+
+- **Debounce (40 ms on both edges)**: The first reading that finds a button down is its press. From then on the button counts as held until it has read up for 40 ms, so contacts that bounce as it goes down or as it comes up are one press. Taps are each reported as long as the button is let go for 40 ms between two of them.
+- **Hold-to-repeat**: Up, Down, Left and Right repeat while they are held. `M1Shield.loop()` sends the action of such a button to the screen's `actionTaken()` on its press, again after 400 ms and then every 120 ms until it is let go: the delay and the rate of the joystick. Menu, Select and the joystick push button are sent once per press, however long they are held.
+- **`was...Pressed()` never repeats**: it reports each press once, however long the button is held. A press it has reported is not sent to the screen and does not repeat there. `is...Pressed()` is the level of the pin at that moment and is not debounced.
+- **Screen changes**: A button, or a direction of the joystick, that is still held when a new screen takes over sends nothing to that screen. It acts again once it has been let go (the joystick: has been at the center) and is pressed anew.
+
 ### Joystick Input
 
 Analog joystick with direction detection, activation control, and raw value access:

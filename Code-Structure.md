@@ -914,8 +914,8 @@ What the buttons and the stick of the shield amount to, as a state machine on pl
 
 - `enum JoystickDirection` // Where the stick points: CENTER, LEFT, RIGHT, UP, DOWN, UP_LEFT, UP_RIGHT, DOWN_LEFT, DOWN_RIGHT
 - `enum InputButton : uint8_t` // The buttons in the order they are polled: INPUT_BUTTON_JOYSTICK, INPUT_BUTTON_MENU, INPUT_BUTTON_SELECT, INPUT_BUTTON_LEFT, INPUT_BUTTON_RIGHT, INPUT_BUTTON_UP, INPUT_BUTTON_DOWN; INPUT_BUTTON_COUNT is their number
-- `struct InputState` // What the kernel remembers between two passes, 19 bytes: `holdUntil`, `directionSent`, `pressed`, `direction`, `repeat`
-- `struct InputEvents` // What one pass over the inputs amounts to: `pressed`, `direction`, `offsetX`, `offsetY`, `dispatch`
+- `struct InputState` // What the kernel remembers between two passes, 29 bytes: `holdUntil`, `repeatSent`, `directionSent`, `pressed`, `repeatArmed`, `repeatRunning`, `direction`, `repeat`
+- `struct InputEvents` // What one pass over the inputs amounts to: `pressed`, `repeated`, `direction`, `offsetX`, `offsetY`, `dispatch`
 - `JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y)` // Direction two stick readings (0-255) amount to
 - `bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now)` // Advance one button by one reading; true on the reading that is its press
 - `void inputDropHeld(InputState &state)` // What is held at this moment sends nothing more until it has been let go; M1Shield calls it when a screen takes over
@@ -931,6 +931,6 @@ reaches AVR registers or the Arduino core and can only be compile-checked.
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, a card pulled, swapped or put back between two operations, and the status of an empty slot, a faulty card and a card without a FAT volume
 - `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the columns of the 64- and 32-character layouts, the ROM signature search, the direction of a 16-bit bus, tone and note timing, `KeyboardChangeIterator` itself, which LED channels give up PWM to a refresh timer, and the memory map by name against the numbers it replaced, for all 65536 addresses
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
-- `test_input.cpp` - the input kernel: stick regions, one report per press, the 250 ms after a press, contact bounce on release, tap rhythms, repeat timing of a held direction, a stick held while a screen opens, what a screen is sent on each pass
+- `test_input.cpp` - the input kernel: stick regions, one report per press, the 40 ms after a press, contact bounce on release, tap rhythms, repeat timing of a held direction and of a held direction button, a stick or a button held while a screen opens, a button asked for on its own, what a screen is sent on each pass
 - `stub/` - the minimum Arduino surface those two need
 - `check.h` - the `CHECK` macro and `checkSummary()` that every test includes

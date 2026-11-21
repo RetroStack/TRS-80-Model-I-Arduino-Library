@@ -143,6 +143,8 @@ virtual Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) 
 - **offsetY**: Vertical offset for touch/pointer input (0-based)
 - **Returns**: Screen pointer for navigation (nullptr = stay on current screen)
 
+**Repeated actions:** `actionTaken()` is called when a button is pressed or the joystick is moved into a direction. While Up, Down, Left or Right stays down, or the joystick stays in a direction, it is called again with the same action: 400 ms after the first call and then every 120 ms until the input is let go. A repeat looks exactly like a press, so a held Down scrolls a list, and an action that must happen once per press belongs on Menu, Select or the joystick button, which are sent once. An input that is still held when a screen opens is not sent to that screen until it has been let go and pressed again. See [M1Shield](M1Shield.md#button-input) for the timings.
+
 ### Input Detection
 
 Use bitwise operations to check for input combinations:
@@ -591,7 +593,7 @@ Screens cannot be copied to prevent:
 - **Single Active Screen**: Only one screen should be active at a time
 - **Thread Safety**: Designed for single-threaded Arduino main loop usage
 - **Memory Efficiency**: Screens freed automatically during navigation
-- **Input Frequency**: `actionTaken()` called when input state changes
+- **Input Frequency**: `actionTaken()` called when a button is pressed or the joystick takes a direction, and again while a direction button or the joystick is held (see [Input Processing](#input-processing))
 - **Loop Frequency**: `loop()` called every frame (typically 60Hz)
 - **Rendering**: `_drawScreen()` called once when screen opens, `refresh()` for forced redraws
 
