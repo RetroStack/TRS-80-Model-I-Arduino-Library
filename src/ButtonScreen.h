@@ -14,13 +14,13 @@
 class ButtonScreen : public ContentScreen
 {
 private:
-    uint8_t _selectedButtonItemIndex; // Currently selected button item index (0-based)
-    uint8_t _viewStartIndex;          // Index of the leftmost visible button item
+    uint8_t _selectedButtonItemIndex; // Currently selected button item index (0-based); selects nothing while there is no such button
+    uint8_t _viewStartIndex;          // Index of the leftmost visible button item on the primary target
 
-    uint8_t _getMaxVisibleItems() const;                                  // Calculate maximum items that can fit horizontally
-    uint8_t _findNextEnabledItem(uint8_t startIndex, bool forward) const; // Next enabled item, via ContentScreen
-    bool _isItemEnabled(uint8_t index) const override { return _isButtonItemEnabled(index); } // Bridge to this class's own hook
-    void _adjustViewWindow();                                             // Adjust the view window to ensure selected item is visible
+    uint8_t _getMaxVisibleItems() const;               // Calculate maximum items that can fit horizontally, at least one
+    bool _isItemEnabled(uint8_t index) const override; // Whether a button exists and is enabled by this class's own hook
+    void _validateSelection();                         // Bring the selection back to a button that exists after the buttons changed
+    void _adjustViewWindow();                          // Adjust the view window to ensure selected item is visible
 
 protected:
     void _drawContent() override = 0;           // Pure virtual method for content area rendering
@@ -58,7 +58,7 @@ public:
     ButtonScreen();          // Constructor
     virtual ~ButtonScreen(); // Destructor - ContentScreen handles button items cleanup
 
-    bool open() override; // Initialize view when screen opens
+    bool open() override; // Settle the selection and the view, then open the screen
 
     void loop() override; // Main loop processing for button screen updates
 

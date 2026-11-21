@@ -269,7 +269,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 
 - `ButtonScreen()` // Constructor with horizontal button defaults
 - `virtual ~ButtonScreen()` // Destructor - ContentScreen handles button items cleanup
-- `bool open()` // Initialize view when screen opens, finding first enabled item
+- `bool open()` // Open with a button selected: one selected beforehand if it is enabled, otherwise the next enabled one
 - `virtual void loop()` // Main loop processing for horizontal button screen updates
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input for horizontal navigation (left/right/select/back)
 - `void refreshButtons()` // Refresh the horizontal button display
@@ -700,6 +700,8 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `bool stepEnabledIndex(uint8_t &index, uint8_t count, bool forward, IndexEnabledFn isEnabled, const void* context)` // One step to the next item that can be selected, with wrap-around; false when there is none
 - `struct ListPage` // The part of a list one page shows: `firstIndex`, `itemCount`, `hasMore`
 - `ListPage listPageOf(uint8_t index, uint8_t count, uint8_t perPage)` // The page that holds an item of a list, at perPage rows to a page
+- `struct ListWindow` // The part of a list a row of cells shows: `firstIndex`, `itemCount`
+- `ListWindow listWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t visible)` // The window of visible cells that holds an item, moved from start only as far as that takes
 - `struct HexViewLayout` // How a hex dump divides a content area: `addressDigits`, `bytesPerRow`, `rowsPerPage`, `margin`, `showAscii`
 - `HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8_t charWidth, uint8_t charHeight, uint32_t fileSize)` // Rows and columns of a hex dump of a file that fit a content area whole
 - `uint8_t rgb565Luminance(uint16_t color)` // Luminance (0-255) of an RGB565 color, integer arithmetic

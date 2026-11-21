@@ -432,6 +432,42 @@ ListPage listPageOf(uint8_t index, uint8_t count, uint8_t perPage)
   return shown;
 }
 
+// The items a row of `visible` cells shows of a list of `count`, as a window
+// that holds item `index` and has moved from `start` only as far as that
+// takes: an item before the window becomes its first, an item after it its
+// last. The window never passes the end of the list, so a start left behind
+// by a list that shrank comes back, and a list that fits the row is shown
+// from its first item. A row of fewer cells than the row `start` was kept for
+// gets a window of its own around the item. An index at or past `count`
+// stands for the last item; an empty list or a row without cells shows
+// nothing.
+ListWindow listWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t visible)
+{
+  ListWindow shown = {0, (count < visible) ? count : visible};
+  if (count <= visible || visible == 0)
+  {
+    return shown;
+  }
+
+  uint8_t lastStart = (uint8_t)(count - visible);
+  if (index >= count)
+  {
+    index = (uint8_t)(count - 1u);
+  }
+
+  if (index < start)
+  {
+    start = index;
+  }
+  else if ((uint8_t)(index - start) >= visible)
+  {
+    start = (uint8_t)(index - (uint8_t)(visible - 1u));
+  }
+
+  shown.firstIndex = (start > lastStart) ? lastStart : start;
+  return shown;
+}
+
 // Characters in one row of a hex dump: the address and ": ", then "hh " for
 // each byte and, with the character column, a space and a character per byte
 static uint16_t hexViewColumns(uint8_t addressDigits, uint8_t bytesPerRow, bool showAscii)

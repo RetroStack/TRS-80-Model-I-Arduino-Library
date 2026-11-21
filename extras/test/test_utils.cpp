@@ -466,6 +466,13 @@ static void testEnabledIndex()
     CHECK(settlesOn(LAST_OFF, 3, 5, true, 0), "past the end with the last item disabled: forward wraps to the first");
     CHECK(settlesOn(LAST_OFF, 3, 5, false, 1), "past the end with the last item disabled: backward to the one before");
 
+    // ButtonScreen learns that its buttons changed when it next draws or
+    // handles a key, with the selection it had for the buttons before
+    CHECK(settlesOn(ALL, 2, 5, true, 1), "the last of 6 buttons was selected and 2 are left: the second is selected");
+    CHECK(settlesOn(ONLY_FIRST, 2, 5, true, 0), "and with the second disabled, the first");
+    CHECK(settlesOn(ALL, 1, 3, true, 0), "one button left: it is selected");
+    CHECK(refusesToSettle(ALL, 0, 5, true), "no button left: nothing is selected");
+
     // Nothing can be selected in an empty list, nor in one whose items are
     // all disabled. Answering 0, the start or count - 1 names an item the
     // caller then draws as selected and activates.
@@ -1122,6 +1129,98 @@ static void testListPage()
     CHECK(pageIs(pageShown(255, 255, 6, 6), 252, 3, false), "index 255 of 255 items shows the last page");
 }
 
+static bool windowIs(const ListWindow &window, uint8_t firstIndex, uint8_t itemCount)
+{
+    return window.firstIndex == firstIndex && window.itemCount == itemCount;
+}
+
+static void testListWindow()
+{
+    printf("listWindowOf\n");
+
+    // 6 buttons in a footer with room for 3
+    CHECK(windowIs(listWindowOf(0, 0, 6, 3), 0, 3), "the first item, with the window at the start");
+    CHECK(windowIs(listWindowOf(0, 2, 6, 3), 0, 3), "the last visible item does not move the window");
+    CHECK(windowIs(listWindowOf(0, 3, 6, 3), 1, 3), "an item one past the window moves it by one");
+    CHECK(windowIs(listWindowOf(1, 5, 6, 3), 3, 3), "the last item moves the window to the end");
+    CHECK(windowIs(listWindowOf(3, 4, 6, 3), 3, 3), "an item inside the window does not move it");
+    CHECK(windowIs(listWindowOf(3, 2, 6, 3), 2, 3), "an item one before the window moves it by one");
+    CHECK(windowIs(listWindowOf(3, 0, 6, 3), 0, 3), "the first item moves the window to the start");
+    CHECK(windowIs(listWindowOf(0, 1, 2, 3), 0, 2), "a list shorter than the row is shown whole");
+    CHECK(windowIs(listWindowOf(0, 2, 3, 3), 0, 3), "a list that fits the row exactly");
+    CHECK(windowIs(listWindowOf(0, 4, 6, 1), 4, 1), "a row of one cell shows the item itself");
+
+    // The start ButtonScreen keeps is left behind when the buttons change.
+    // count - start then went below zero, and min() made 255 cells of it.
+    CHECK(windowIs(listWindowOf(3, 1, 2, 3), 0, 2), "6 buttons scrolled to the end, then 2: both are shown, not 255");
+    CHECK(windowIs(listWindowOf(3, 3, 4, 3), 1, 3), "then 4 with the last selected: the last three");
+    CHECK(windowIs(listWindowOf(3, 0, 0, 3), 0, 0), "then none: nothing is shown");
+    CHECK(windowIs(listWindowOf(200, 1, 4, 3), 1, 3), "a start far past the end comes back to hold the item");
+    CHECK(windowIs(listWindowOf(5, 9, 6, 3), 3, 3), "an index past the end stands for the last item");
+
+    // A second panel has room for fewer buttons than the panel the start was
+    // kept for, or for more
+    CHECK(windowIs(listWindowOf(0, 2, 6, 1), 2, 1), "one cell beside a window of three: the selected button");
+    CHECK(windowIs(listWindowOf(3, 5, 6, 1), 5, 1), "one cell, last button selected");
+    CHECK(windowIs(listWindowOf(1, 3, 6, 2), 2, 2), "two cells beside a window of three");
+    CHECK(windowIs(listWindowOf(3, 5, 6, 4), 2, 4), "four cells beside a window of three end with the last button");
+    CHECK(windowIs(listWindowOf(3, 5, 6, 8), 0, 6), "a row with room for all starts at the first");
+
+    CHECK(windowIs(listWindowOf(2, 4, 6, 0), 0, 0), "a row without a cell shows nothing");
+    CHECK(windowIs(listWindowOf(0, 254, 255, 3), 252, 3), "the last of 255 items");
+    CHECK(windowIs(listWindowOf(252, 0, 255, 3), 0, 3), "back to the first of 255 items");
+    CHECK(windowIs(listWindowOf(255, 254, 255, 255), 0, 255), "255 items in 255 cells");
+    CHECK(windowIs(listWindowOf(255, 255, 255, 1), 254, 1), "start and index 255 in a list of 255");
+
+    bool insideTheList = true;
+    bool holdsTheItem = true;
+    bool settles = true;
+    bool movesOnlyWhenNeeded = true;
+    static const uint8_t STARTS[] = {0, 1, 2, 3, 5, 8, 12, 13, 200, 255};
+    for (uint8_t count = 0; count <= 12; count++)
+    {
+        for (uint8_t visible = 0; visible <= 8; visible++)
+        {
+            uint8_t fits = (count < visible) ? count : visible;
+            for (uint8_t start : STARTS)
+            {
+                for (uint8_t index = 0; index <= count + 1; index++)
+                {
+                    ListWindow window = listWindowOf(start, index, count, visible);
+                    uint8_t item = (index < count) ? index : (uint8_t)(count - 1);
+
+                    if (window.itemCount != fits || (uint16_t)window.firstIndex + window.itemCount > count)
+                    {
+                        insideTheList = false;
+                        continue;
+                    }
+                    if (fits > 0 && (item < window.firstIndex || item - window.firstIndex >= fits))
+                    {
+                        holdsTheItem = false;
+                    }
+
+                    ListWindow again = listWindowOf(window.firstIndex, index, count, visible);
+                    if (again.firstIndex != window.firstIndex || again.itemCount != window.itemCount)
+                    {
+                        settles = false;
+                    }
+
+                    // A start that already shows the item and a full row stays
+                    bool startWasGood = fits > 0 && (uint16_t)start + fits <= count && item >= start && item - start < fits;
+                    if (startWasGood && window.firstIndex != start)
+                    {
+                        movesOnlyWhenNeeded = false;
+                    }
+                }
+            }
+        }
+    }
+    CHECK(insideTheList, "the window shows as many items as fit and never one past the end");
+    CHECK(holdsTheItem, "the window holds the item for every start, list and row");
+    CHECK(settles, "asking again from the window that was given gives the same window");
+    CHECK(movesOnlyWhenNeeded, "a window that already holds the item is not moved");
+}
+
 // The character cell the hex view is drawn in
 static const uint8_t HEX_CELL_WIDTH = 6;
 static const uint8_t HEX_CELL_HEIGHT = 8;
@@ -1437,6 +1536,7 @@ int main()
     testEnabledIndex();
     testPageMaths();
     testListPage();
+    testListWindow();
     testHexViewLayout();
     testRgb565Luminance();
 

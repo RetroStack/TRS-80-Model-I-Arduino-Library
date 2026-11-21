@@ -63,6 +63,15 @@ struct ListPage
 
 ListPage listPageOf(uint8_t index, uint8_t count, uint8_t perPage); // The page that holds an item of a list, at perPage rows to a page
 
+// The part of a list that a row of cells shows
+struct ListWindow
+{
+    uint8_t firstIndex; // Index of the item in the first cell
+    uint8_t itemCount;  // Cells that hold an item
+};
+
+ListWindow listWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t visible); // The window of visible cells that holds an item, moved from start only as far as that takes
+
 // How a hex dump divides a content area
 struct HexViewLayout
 {

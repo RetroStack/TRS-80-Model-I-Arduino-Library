@@ -63,6 +63,8 @@ void clearButtonItems();
 
 Set horizontal button items using ContentScreen's button items system. The ButtonScreen displays these horizontally in the expanded footer instead of as traditional footer buttons.
 
+The buttons can be replaced while the screen is open. The selection keeps its position when a button is still there, so labels can change under it, and moves to the last button when the list became shorter. With no buttons the footer is empty and nothing is selected or activated.
+
 ```cpp
 void refreshButtons();
 ```
@@ -87,7 +89,7 @@ Handle user input:
 bool open() override;
 ```
 
-Initialize the horizontal menu when screen opens, finding the first enabled item.
+Open the screen with a button selected. A selection made before the screen opens is kept when that button is enabled; otherwise the next enabled button is selected, which for a new screen is the first enabled one. Returns `false` when the parent's `open()` does.
 
 ```cpp
 void loop() override;
