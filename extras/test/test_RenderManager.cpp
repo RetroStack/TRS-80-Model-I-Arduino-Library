@@ -12,6 +12,7 @@
  */
 
 #include "RenderManager.h"
+#include "check.h"
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -31,9 +32,6 @@ public:
     uint16_t convertColor(uint16_t c) override { return c; }
     bool display() override { pushed.push_back(std::string("display:") + _name); return true; }
 };
-
-static int failures = 0;
-#define CHECK(cond, msg) do { if (!(cond)) { printf("  FAIL %s\n", msg); failures++; } else printf("  ok   %s\n", msg); } while (0)
 
 int main() {
     printf("RenderManager behaviour\n");
@@ -129,6 +127,5 @@ int main() {
         CHECK(im.getRenderTarget(2) == &tail, "clamped insert landed last");
     }
 
-    printf(failures ? "\n%d FAILURE(S)\n" : "\nall checks passed\n", failures);
-    return failures ? 1 : 0;
+    return checkSummary();
 }

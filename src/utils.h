@@ -36,6 +36,18 @@ uint16_t chunkLength(uint32_t offset, uint16_t total, uint16_t chunkSize); // Le
 bool normalizePath(const char *path, char *out, size_t outSize); // Collapse "." and ".." segments; returns false if the result does not fit
 bool pathIsWithin(const char *path, const char *root);           // Component-wise containment test for two normalized paths
 
+uint16_t saturatingSubtract(uint16_t a, uint16_t b);     // a - b, or 0 when b is larger
+uint16_t centeredOffset(uint16_t outer, uint16_t inner); // Where something of size inner starts when centered in outer, 0 when it does not fit
+
+bool stepIndex(uint8_t &index, uint8_t count, bool forward); // Move one item through a list, wrapping at either end; false, index untouched, when the list is empty
+
+uint32_t pageCount(uint32_t total, uint16_t perPage);     // Pages needed for total items, 0 when either is 0
+uint32_t pageOfIndex(uint32_t index, uint16_t perPage);   // Page (0-based) an item index falls on
+uint32_t pageFirstIndex(uint32_t page, uint16_t perPage); // Index of the first item on a page
+
+uint8_t rgb565Luminance(uint16_t color);     // Luminance (0-255) of an RGB565 color, in integer arithmetic
+bool rgb565IsMonoForeground(uint16_t color); // Whether a color is light enough to be a lit pixel on a 1-bit panel
+
 // Copies a flash string into RAM for the duration of a scope, then frees it.
 // The copy-out-of-flash-and-delegate idiom was hand-written at a dozen sites,
 // which had already drifted three ways: some used a heap buffer, one used a

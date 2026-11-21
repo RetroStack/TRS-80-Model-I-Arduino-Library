@@ -31,6 +31,13 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 - Path normalization collapses `.` and `..`, squeezes repeated separators, and clamps a climb above root instead of escaping it.
 - Containment compares whole path components, so `/logs` does not contain `/logsecret`.
 
+The same file tests the fixed-width arithmetic the UI shares. An `int` is 16 bits on the ATmega, so `uint16_t - uint16_t` stays unsigned there and wraps to about 65,000, where a host promotes to a 32-bit `int` and goes negative. The host cannot reproduce that, so the helpers never form a difference that could be negative, and the tests pin the boundaries: equal operands, one either side, 0, 255/256 and 65535.
+
+- `saturatingSubtract()` and `centeredOffset()` give 0 where the plain expression wraps, such as 16-pixel text in a 10-pixel band.
+- `stepIndex()` wraps at both ends of a list, refuses an empty list instead of naming item 0 or 255, and brings back an index left past the end of a list that shrank.
+- `pageCount()`, `pageOfIndex()` and `pageFirstIndex()` agree with one another up to the largest 32-bit total, do not divide by zero, and are not cut to 8 or 16 bits.
+- `rgb565Luminance()` and `rgb565IsMonoForeground()` are compared with the floating-point formula in the monochrome display providers for all 65,536 colors, in 32-bit float as the ATmega evaluates it and in 64-bit double. Every color lights the same pixel; the luminance itself differs by at most 1, and the test prints for which colors.
+
 ## What Is Covered - `test_version.cpp`
 
 `M1Version.h` is the version a sketch and `Model1.getVersion()` see; `library.properties` is the version the Arduino tooling sees. The test fails when the two differ, so a release cannot bump one and forget the other.
@@ -41,4 +48,4 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 
 ## Adding a Test
 
-Add `test_<Thing>.cpp`, list it in `TESTS` in the `Makefile`, and give it a rule. A test returns non-zero on failure so `make` and CI stop.
+Add `test_<Thing>.cpp`, list it in `TESTS` in the `Makefile`, and give it a rule. Include `check.h` instead of defining the harness again: `CHECK(condition, "what is expected")` prints one line per expectation, and `main()` ends with `return checkSummary();`, which is non-zero on failure so `make` and CI stop.

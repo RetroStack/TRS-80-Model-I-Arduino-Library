@@ -33,6 +33,11 @@ test_utils: test_utils.cpp ../../src/utils.cpp
 test_version: test_version.cpp ../../library.properties
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
 
+# check.h is included by the test sources only. A binary built from several
+# sources is left with a .d file that describes the last of them alone, so the
+# shared harness is named here: a change to it rebuilds every test.
+$(TESTS): check.h
+
 -include $(TESTS:=.d)
 
 clean:

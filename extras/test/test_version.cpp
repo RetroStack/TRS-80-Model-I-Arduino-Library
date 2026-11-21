@@ -12,21 +12,9 @@
  */
 
 #include "M1Version.h"
+#include "check.h"
 #include <cstdio>
 #include <cstring>
-
-static int failures = 0;
-#define CHECK(cond, msg)                     \
-    do                                       \
-    {                                        \
-        if (!(cond))                         \
-        {                                    \
-            printf("  FAIL %s\n", msg);      \
-            failures++;                      \
-        }                                    \
-        else                                 \
-            printf("  ok   %s\n", msg);      \
-    } while (0)
 
 // Read the value of "version=" from library.properties. Returns false if the
 // file or the line is missing.
@@ -84,12 +72,5 @@ int main()
           "M1_VERSION combines the three parts");
     CHECK(M1_VERSION >= 20000L, "M1_VERSION compares as 2.0.0 or later");
 
-    if (failures)
-    {
-        printf("%d check(s) failed\n", failures);
-        return 1;
-    }
-
-    printf("all checks passed\n");
-    return 0;
+    return checkSummary();
 }

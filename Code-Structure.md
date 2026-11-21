@@ -659,6 +659,14 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `char* uint16ToBinary(uint16_t value, char* buffer)` // Convert 16-bit value to binary string
 - `char pinStatus(bool value)` // Convert boolean to pin status character
 - `char busStatus(uint8_t value)` // Convert bus value to status character
+- `uint16_t saturatingSubtract(uint16_t a, uint16_t b)` // a - b, or 0 when b is larger
+- `uint16_t centeredOffset(uint16_t outer, uint16_t inner)` // Start of something centered in outer, 0 when it does not fit
+- `bool stepIndex(uint8_t &index, uint8_t count, bool forward)` // One step through a list with wrap-around; false when the list is empty
+- `uint32_t pageCount(uint32_t total, uint16_t perPage)` // Pages needed for total items, 0 when either is 0
+- `uint32_t pageOfIndex(uint32_t index, uint16_t perPage)` // Page (0-based) an item index falls on
+- `uint32_t pageFirstIndex(uint32_t page, uint16_t perPage)` // Index of the first item on a page
+- `uint8_t rgb565Luminance(uint16_t color)` // Luminance (0-255) of an RGB565 color, integer arithmetic
+- `bool rgb565IsMonoForeground(uint16_t color)` // Whether a 1-bit panel lights the pixel for a color
 
 ## Native Tests (extras/test/)
 
@@ -666,5 +674,6 @@ Host-compiled tests, run with `make -C extras/test`. Everything else in `src/`
 reaches AVR registers or the Arduino core and can only be compile-checked.
 
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
-- `test_utils.cpp` - `chunkLength()`, `normalizePath()` and `pathIsWithin()`
+- `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, list stepping, page maths, RGB565 luminance
 - `stub/` - the minimum Arduino surface those two need
+- `check.h` - the `CHECK` macro and `checkSummary()` that every test includes

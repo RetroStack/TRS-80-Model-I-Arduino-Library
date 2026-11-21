@@ -218,6 +218,99 @@ bool pathIsWithin(const char *path, const char *root)
   return path[rootLength] == '\0' || path[rootLength] == '/';
 }
 
+// Difference of two 16-bit quantities that stops at 0. An int is 16 bits on
+// the ATmega, so a plain `a - b` on uint16_t operands stays unsigned there and
+// wraps to about 65,000 when b is larger. The subtraction below only runs when
+// it cannot go negative, so the result does not depend on the width of int.
+uint16_t saturatingSubtract(uint16_t a, uint16_t b)
+{
+  return (a > b) ? (uint16_t)(a - b) : 0;
+}
+
+// Where to start something `inner` wide (or high) so that it sits centered in
+// `outer`. A spare odd pixel goes to the far side. Returns 0 when it does not
+// fit, which keeps the start inside the container.
+uint16_t centeredOffset(uint16_t outer, uint16_t inner)
+{
+  return (uint16_t)(saturatingSubtract(outer, inner) / 2u);
+}
+
+// Move `index` one item forward or backward through a list of `count` items,
+// wrapping at either end. Returns false and leaves `index` alone when the list
+// is empty, so "nothing to select" cannot be mistaken for item 0. An index at
+// or past `count` counts as the position just after the last item: forward
+// wraps to the first item, backward lands on the last.
+bool stepIndex(uint8_t &index, uint8_t count, bool forward)
+{
+  if (count == 0)
+  {
+    return false;
+  }
+
+  uint8_t last = (uint8_t)(count - 1u);
+  if (forward)
+  {
+    index = (index >= last) ? 0 : (uint8_t)(index + 1u);
+  }
+  else
+  {
+    index = (index == 0 || index > last) ? last : (uint8_t)(index - 1u);
+  }
+
+  return true;
+}
+
+// Number of pages needed to show `total` items at `perPage` items per page.
+// No items need no pages, and nothing per page shows none. A division plus a
+// remainder test, because rounding up with `(total + perPage - 1) / perPage`
+// wraps for totals near the top of 32 bits.
+uint32_t pageCount(uint32_t total, uint16_t perPage)
+{
+  if (perPage == 0)
+  {
+    return 0;
+  }
+
+  return total / perPage + ((total % perPage != 0) ? 1u : 0u);
+}
+
+// Page (0-based) that item `index` falls on; page 0 when nothing fits on a page
+uint32_t pageOfIndex(uint32_t index, uint16_t perPage)
+{
+  return (perPage == 0) ? 0 : index / perPage;
+}
+
+// Index of the first item on `page`, as a 32-bit product so that it is not cut
+// to the width of the operands. For a page below pageCount() the result is
+// below the total, so it always fits.
+uint32_t pageFirstIndex(uint32_t page, uint16_t perPage)
+{
+  return page * perPage;
+}
+
+// Luminance of an RGB565 color on a 0-255 scale. Each channel is widened to
+// 8 bits and weighted with the ITU-R BT.709 factors (0.2126, 0.7152, 0.0722),
+// held as ten-thousandths so that no floating point is needed.
+uint8_t rgb565Luminance(uint16_t color)
+{
+  uint8_t r = (uint8_t)((uint16_t)(((color >> 11) & 0x1Fu) * 255u) / 31u);
+  uint8_t g = (uint8_t)((uint16_t)(((color >> 5) & 0x3Fu) * 255u) / 63u);
+  uint8_t b = (uint8_t)((uint16_t)((color & 0x1Fu) * 255u) / 31u);
+
+  // At most 255 * 10000, which needs 32 bits
+  uint32_t weighted = (uint32_t)2126 * r + (uint32_t)7152 * g + (uint32_t)722 * b;
+  return (uint8_t)(weighted / 10000u);
+}
+
+// Whether a 1-bit panel lights the pixel for this color. The threshold is low
+// on purpose: a UI is light text on a dark background, and a saturated color
+// such as pure red (luminance 54) has to stay visible. Half scale would suit a
+// photograph and turns red text black.
+bool rgb565IsMonoForeground(uint16_t color)
+{
+  return rgb565Luminance(color) >= 32;
+}
+
 // Copy a flash string into RAM
 FlashBuffer::FlashBuffer(const __FlashStringHelper *text) : _buffer(nullptr)
 {
