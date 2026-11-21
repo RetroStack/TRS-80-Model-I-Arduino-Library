@@ -131,6 +131,69 @@ bool ContentScreen::_stepEnabledItem(uint8_t &index, bool forward, uint8_t itemC
     return stepEnabledIndex(index, itemCount, forward, _isItemEnabledAt, this);
 }
 
+// What an input asks of a list of items that follow each other along one axis
+//
+// An input along the axis selects the item before or after the selected one.
+// An input across it activates the selected item, as the select button and
+// the push of the stick do, and the menu button leaves the screen. Of inputs
+// that arrive together, activating comes first, then leaving, then the item
+// before. A diagonal of the stick counts for the axis the stick is further
+// out on, and for neither when it is as far out on both.
+ContentScreen::ItemAction ContentScreen::_itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical)
+{
+    const uint16_t diagonals = JOYSTICK_UP_LEFT | JOYSTICK_UP_RIGHT | JOYSTICK_DOWN_LEFT | JOYSTICK_DOWN_RIGHT;
+    const int8_t alongOffset = vertical ? offsetY : offsetX;
+    const int8_t acrossOffset = vertical ? offsetX : offsetY;
+    const uint8_t along = (uint8_t)abs(alongOffset);
+    const uint8_t across = (uint8_t)abs(acrossOffset);
+
+    // The inputs that count for each axis: the straight ones for both, and
+    // the diagonals for the one the stick is further out on
+    uint16_t alongInputs = action & (uint16_t)~diagonals;
+    uint16_t acrossInputs = alongInputs;
+    if (along > across)
+    {
+        alongInputs = action;
+    }
+    else if (across > along)
+    {
+        acrossInputs = action;
+    }
+
+    if (acrossInputs & (BUTTON_SELECT | BUTTON_JOYSTICK | (vertical ? (LEFT_ANY | RIGHT_ANY) : (UP_ANY | DOWN_ANY))))
+    {
+        return ITEM_ACTION_ACTIVATE;
+    }
+    if (action & BUTTON_MENU)
+    {
+        return ITEM_ACTION_BACK;
+    }
+    if (alongInputs & (vertical ? UP_ANY : LEFT_ANY))
+    {
+        return ITEM_ACTION_PREVIOUS;
+    }
+    if (alongInputs & (vertical ? DOWN_ANY : RIGHT_ANY))
+    {
+        return ITEM_ACTION_NEXT;
+    }
+    return ITEM_ACTION_NONE;
+}
+
+// The copy made of a flash string, as it is given
+//
+// Without the memory for it there is no copy. That is logged with the line
+// given, which takes the title of the screen as its one argument.
+const char *ContentScreen::_flashTextOrLog(const char *copy, const __FlashStringHelper *failureFormat) const
+{
+    if (copy == nullptr && getLogger())
+    {
+        const char *title = getTitle();
+        getLogger()->errF(failureFormat, title ? title : "Unknown");
+    }
+
+    return copy;
+}
+
 // Set where the menu button leads
 void ContentScreen::setBackScreen(BackScreenFactory factory, void *context, BackScreenContextFree freeContext)
 {
@@ -172,6 +235,25 @@ Screen *ContentScreen::_handleBackAction(ActionTaken action)
     }
 
     return factory(context);
+}
+
+// Begin to handle an input on a screen whose menu button only leads back
+//
+// A screen that is not active takes no input, and the menu button builds the
+// back screen where one is set. In both cases result is what actionTaken()
+// has to return and the input is dealt with. Otherwise it is the caller's to
+// handle, the menu button included where no back screen is set or it could
+// not be built.
+bool ContentScreen::_beginAction(ActionTaken action, Screen *&result)
+{
+    result = nullptr;
+    if (!isActive())
+    {
+        return false;
+    }
+
+    result = _handleBackAction(action);
+    return result == nullptr;
 }
 
 // Hand the back destination over to the caller and forget it

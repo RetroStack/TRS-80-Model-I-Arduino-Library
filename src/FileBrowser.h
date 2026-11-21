@@ -55,8 +55,10 @@ private:
     // Directory operations
     bool _showDirectory(bool remount);                                                // List the current directory, or show why it cannot be listed
     bool _settleRoot();                                                               // Let the card decide whether the root names the folder to stay in or a file in it; false, root untouched, when it cannot
+    uint16_t _scanDirectory(File &dir, bool keep);                                    // Go once through the listing of the current directory, whose folder on the card is open: count the entries it has a place for and, if asked to, keep them in _files
     bool _loadDirectoryContents();                                                    // Load files and directories into _files array
     bool _navigateToDirectory(const String &dir);                                     // Go to a directory and list it; stays where it was if that fails
+    static void _appendToPath(String &path, const String &name);                      // Extend the path of a folder to that of an entry in it
     String _normalizePath(const String &path);                                        // Normalize directory path
     String _getParentDirectory(const String &path);                                   // Get parent directory path
     void _parseFilePath(const String &filePath, String &directory, String &filename); // Parse file path into directory and filename components

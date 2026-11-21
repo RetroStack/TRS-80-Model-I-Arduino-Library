@@ -380,11 +380,10 @@ bool FileBrowser::_showDirectory(bool remount)
     if (problem != nullptr)
     {
         // No entry and no row is left, so that the two cannot disagree. The
-        // message goes up first: the menu redraws when its rows are cleared,
-        // and then shows the message and not an empty list.
+        // rows go without a redraw: the message draws the screen, once.
         _fileCount = 0;
+        _freeMenuItems();
         _setErrorState(problem);
-        clearMenuItems();
         return false;
     }
 
@@ -442,6 +441,106 @@ bool FileBrowser::_settleRoot()
     return true;
 }
 
+// One pass over the listing of the current directory: the entry for the
+// folder above, where the browser may go there, and then the entries of the
+// folder itself, which the caller has opened. Hidden entries and files
+// without a name are never listed. Returns how many entries the pass came
+// past that a listing has a place for.
+//
+// A pass that does not keep the entries is for that count, which is the
+// capacity they need. _isValidFile() is not asked then but by the pass that
+// keeps the entries, so that it is asked once for each file: the count is of
+// everything the folder could list. Counted in 16 bits so a directory with
+// more than 255 visible entries cannot wrap.
+//
+// A pass that keeps the entries adds them to the array. An entry that
+// belongs in the listing and finds no room in the array makes the listing
+// incomplete.
+uint16_t FileBrowser::_scanDirectory(File &dir, bool keep)
+{
+    uint16_t entryCount = 0;
+
+    // ".." entry if not at root or if root restriction allows it
+    if (_currentDirectory != "/" && (!_hasRootRestriction || _currentDirectory != _rootDirectory))
+    {
+        entryCount++;
+
+        if (keep)
+        {
+            if (_fileCount < _fileCapacity)
+            {
+                _files[_fileCount].name = "..";
+                _files[_fileCount].isDirectory = true;
+                _files[_fileCount].size = 0;
+
+                // Kept only with its name, as every entry below is
+                if (_files[_fileCount].name.length() > 0)
+                {
+                    _fileCount++;
+                }
+                else
+                {
+                    _isListingIncomplete = true;
+                }
+            }
+            else
+            {
+                _isListingIncomplete = true;
+            }
+        }
+    }
+
+    // Directory entries
+    File entry = dir.openNextFile();
+    while (entry)
+    {
+        bool isDirectory = entry.isDirectory();
+
+        // A pass that keeps the entries copies the name first and judges the
+        // entry by that copy, which is what it stores. A pass that only
+        // counts makes no copy.
+        String entryName(keep ? entry.name() : nullptr);
+        const char *name = keep ? entryName.c_str() : entry.name();
+
+        // Hidden entries and files without a name are never listed
+        if (isListedEntryName(name, isDirectory))
+        {
+            entryCount++;
+
+            // Of the rest, folders are always kept, and files unless the
+            // filter leaves them out
+            if (keep && (isDirectory || _isValidFile(entryName)))
+            {
+                if (_fileCount >= _fileCapacity)
+                {
+                    _isListingIncomplete = true;
+                    entry.close();
+                    break;
+                }
+
+                _files[_fileCount].name = entryName;
+                _files[_fileCount].isDirectory = isDirectory;
+                _files[_fileCount].size = isDirectory ? 0 : entry.size();
+
+                // A name that could not be copied ends the listing: an entry
+                // without one cannot be shown, sorted or opened
+                if (_files[_fileCount].name.length() == 0)
+                {
+                    _isListingIncomplete = true;
+                    entry.close();
+                    break;
+                }
+                _fileCount++;
+            }
+        }
+
+        entry.close();
+        entry = dir.openNextFile();
+    }
+
+    return entryCount;
+}
+
 // Load files and directories into _files array. The listing is cut short,
 // and marked as incomplete, at what the heap has room for; the entries that
 // were read stay usable.
@@ -465,32 +564,9 @@ bool FileBrowser::_loadDirectoryContents()
 
     setProgressValue(0); // A scan starts from an empty bar
 
-    // First pass: count entries to determine required capacity. _isValidFile()
-    // is not asked here but in the second pass, so that it is asked once for
-    // each file: the count is of everything the folder could list.
-    // Counted in 16 bits so a directory with more than 255 visible entries
-    // cannot wrap; the count is clamped to the uint8_t capacity below.
-    uint16_t entryCount = 0;
-
-    // Count ".." entry if applicable
-    if (_currentDirectory != "/" && (!_hasRootRestriction || _currentDirectory != _rootDirectory))
-    {
-        entryCount++;
-    }
-
-    // Count directory entries
-    File entry = dir.openNextFile();
-    while (entry)
-    {
-        // Hidden entries and files without a name are never listed
-        if (isListedEntryName(entry.name(), entry.isDirectory()))
-        {
-            entryCount++;
-        }
-
-        entry.close();
-        entry = dir.openNextFile();
-    }
+    // First pass: count entries to determine required capacity. The count is
+    // clamped to the uint8_t capacity below.
+    uint16_t entryCount = _scanDirectory(dir, false);
 
     setProgressValue(50); // Counting pass done; the reading pass follows
 
@@ -528,69 +604,8 @@ bool FileBrowser::_loadDirectoryContents()
         return false;
     }
 
-    // Second pass: add entries to array. An entry that belongs in the
-    // listing and finds no room in the array makes the listing incomplete.
-    // Add ".." entry if not at root or if root restriction allows it
-    if (_currentDirectory != "/" && (!_hasRootRestriction || _currentDirectory != _rootDirectory))
-    {
-        if (_fileCount < _fileCapacity)
-        {
-            _files[_fileCount].name = "..";
-            _files[_fileCount].isDirectory = true;
-            _files[_fileCount].size = 0;
-
-            // Kept only with its name, as every entry below is
-            if (_files[_fileCount].name.length() > 0)
-            {
-                _fileCount++;
-            }
-            else
-            {
-                _isListingIncomplete = true;
-            }
-        }
-        else
-        {
-            _isListingIncomplete = true;
-        }
-    }
-
-    // Read directory entries
-    entry = dir.openNextFile();
-    while (entry)
-    {
-        String entryName = entry.name();
-
-        // Hidden entries and files without a name are never listed. Of the
-        // rest, folders always are, and files unless the filter leaves them out.
-        bool isDirectory = entry.isDirectory();
-        if (isListedEntryName(entryName.c_str(), isDirectory) && (isDirectory || _isValidFile(entryName)))
-        {
-            if (_fileCount >= _fileCapacity)
-            {
-                _isListingIncomplete = true;
-                entry.close();
-                break;
-            }
-
-            _files[_fileCount].name = entryName;
-            _files[_fileCount].isDirectory = isDirectory;
-            _files[_fileCount].size = isDirectory ? 0 : entry.size();
-
-            // A name that could not be copied ends the listing: an entry
-            // without one cannot be shown, sorted or opened
-            if (_files[_fileCount].name.length() == 0)
-            {
-                _isListingIncomplete = true;
-                entry.close();
-                break;
-            }
-            _fileCount++;
-        }
-
-        entry.close();
-        entry = dir.openNextFile();
-    }
+    // Second pass: add entries to array
+    _scanDirectory(dir, true);
 
     setProgressValue(100);
 
@@ -661,9 +676,7 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     {
         // Relative path
         newPath = _currentDirectory;
-        if (!newPath.endsWith("/"))
-            newPath += "/";
-        newPath += dir;
+        _appendToPath(newPath, dir);
         newPath = _normalizePath(newPath);
     }
 
@@ -699,6 +712,14 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     }
 
     return true;
+}
+
+// Extend the path of a folder to that of an entry in it
+void FileBrowser::_appendToPath(String &path, const String &name)
+{
+    if (!path.endsWith("/"))
+        path += "/";
+    path += name;
 }
 
 // Normalize directory path
@@ -948,9 +969,7 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
     {
         // Open file with appropriate viewer
         String fullPath = _currentDirectory;
-        if (!fullPath.endsWith("/"))
-            fullPath += "/";
-        fullPath += selected.name;
+        _appendToPath(fullPath, selected.name);
 
         // The viewer is given the way back to this browser as it is now. A
         // restricted browser does not open a file without it: the way back

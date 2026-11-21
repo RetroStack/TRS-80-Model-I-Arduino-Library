@@ -417,17 +417,12 @@ Screen *TextFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t o
     (void)offsetX; // Parameter not used
     (void)offsetY; // Parameter not used
 
-    if (!isActive())
+    // Nothing is taken while the viewer is not active, and the menu button
+    // leads back
+    Screen *result;
+    if (!_beginAction(action, result))
     {
-        return nullptr;
-    }
-
-    // The menu button is advertised as back on every one of these screens; it
-    // used to fall through and return nullptr, leaving the screen with no exit.
-    Screen *backScreen = _handleBackAction(action);
-    if (backScreen != nullptr)
-    {
-        return backScreen;
+        return result;
     }
 
     // Handle navigation actions. A failed turn leaves the viewer on its

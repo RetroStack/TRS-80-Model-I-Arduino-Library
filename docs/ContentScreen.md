@@ -208,6 +208,14 @@ For a screen that keeps a selection in a list of items. Both ask `_isItemEnabled
 
 Both return `false` and leave `index` untouched when the list is empty or none of its items can be selected.
 
+- `static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical)`: Says what an input asks of a list whose items follow each other from top to bottom (`vertical`) or from left to right. `MenuScreen` and `ButtonScreen` read their inputs through it. The answer is one of `ITEM_ACTION_ACTIVATE`, `ITEM_ACTION_BACK`, `ITEM_ACTION_PREVIOUS`, `ITEM_ACTION_NEXT` and `ITEM_ACTION_NONE`:
+  - An input along the list selects the item before or after: up and down in a vertical list, left and right in a horizontal one.
+  - An input across the list activates the selected item, as the select button and the push of the joystick do.
+  - The menu button leaves the screen.
+  - Of inputs that arrive together, activating comes first, then leaving, then the item before.
+  - A diagonal of the joystick counts for the axis the stick is further out on, by `offsetX` and `offsetY`, and for neither when it is as far out on both.
+- `const char* _flashTextOrLog(const char* copy, const __FlashStringHelper* failureFormat) const`: Returns `copy`, the copy that was made of a flash string in memory. When there was no memory for it and `copy` is `nullptr`, it logs `failureFormat`, a line with one `%s` for the title of the screen. `MenuScreen` and `ButtonScreen` show a config value from flash through it.
+
 ### Layout Getters
 
 Access content area boundaries for positioning:
@@ -729,6 +737,10 @@ Returns whether a back destination is set.
 #### `void _releaseBackScreen(BackScreenFactory& factory, void*& context, BackScreenContextFree& freeContext)`
 
 Protected. Hands the back destination to the caller and makes the screen forget it; the caller owns the context from then on. `FileBrowser` uses it to pass its own back destination through a file viewer.
+
+#### `bool _beginAction(ActionTaken action, Screen*& result)`
+
+Protected. Begins `actionTaken()` on a screen whose menu button only leads back, as the file viewers do. It returns `false` when the screen is not active, or when the menu button was pressed and the back screen was built: `result` is then what `actionTaken()` has to return, `nullptr` or the back screen. It returns `true` when the input is the screen's to handle. That includes the menu button where no back destination is set or its factory returned `nullptr`.
 
 **Example:**
 

@@ -63,9 +63,12 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
         return nullptr;
     }
 
+    // The rows follow each other from top to bottom: up and down move the
+    // selection, left and right activate it
+    const ItemAction itemAction = _itemActionOf(action, offsetX, offsetY, true);
+
     // Menu selection - activate the selected item (only if enabled)
-    if (action & (BUTTON_SELECT | BUTTON_LEFT | BUTTON_RIGHT | BUTTON_JOYSTICK | JOYSTICK_LEFT | JOYSTICK_RIGHT) ||
-        ((action & (JOYSTICK_UP_LEFT | JOYSTICK_UP_RIGHT | JOYSTICK_DOWN_LEFT | JOYSTICK_DOWN_RIGHT)) && abs(offsetX) > abs(offsetY)))
+    if (itemAction == ITEM_ACTION_ACTIVATE)
     {
         uint8_t selectedIndex = _getSelectedMenuItemIndex();
         if (_isItemEnabled(selectedIndex))
@@ -86,7 +89,7 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
 
     // Exit menu - to the back screen when one is set, otherwise the subclass
     // decides, with index -1 standing for "back"
-    if (action & BUTTON_MENU)
+    if (itemAction == ITEM_ACTION_BACK)
     {
         if (getLogger())
         {
@@ -99,28 +102,15 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
         return _getSelectedMenuItemScreen(-1);
     }
 
-    // Navigate menu items - handle directional input and skip disabled items
-    if (action != NONE)
+    // Navigate menu items - move up to the previous enabled item, wrapping to
+    // the end, or down to the next one, wrapping to the beginning
+    if (itemAction != ITEM_ACTION_NONE)
     {
         uint8_t currentSelection = _getSelectedMenuItemIndex();
 
-        // Move up - find previous enabled item, wrapping to the end
-        if (action & (BUTTON_UP | JOYSTICK_UP) ||
-            ((action & (JOYSTICK_UP_LEFT | JOYSTICK_UP_RIGHT)) && abs(offsetY) > abs(offsetX)))
+        if (_stepEnabledItem(currentSelection, itemAction == ITEM_ACTION_NEXT, _menuItemCount))
         {
-            if (_stepEnabledItem(currentSelection, false, _menuItemCount))
-            {
-                _setSelectedMenuItemIndex(currentSelection);
-            }
-        }
-        // Move down - find next enabled item, wrapping to the beginning
-        else if (action & (BUTTON_DOWN | JOYSTICK_DOWN) ||
-                 ((action & (JOYSTICK_DOWN_LEFT | JOYSTICK_DOWN_RIGHT)) && abs(offsetY) > abs(offsetX)))
-        {
-            if (_stepEnabledItem(currentSelection, true, _menuItemCount))
-            {
-                _setSelectedMenuItemIndex(currentSelection);
-            }
+            _setSelectedMenuItemIndex(currentSelection);
         }
     }
 
@@ -222,29 +212,11 @@ void MenuScreen::_drawContent()
             // Calculate available space for menu text and config value
             // Check FlashString version first, then fall back to regular string
             const __FlashStringHelper *configValueF = _getMenuItemConfigValueF(itemIndex);
-            const char *configValue = nullptr;
-            // Released when this block ends; the explicit free lived about a
-            // hundred lines further down.
+            // The copy is released when this block ends
             FlashBuffer configCopy(configValueF);
-
-            if (configValueF != nullptr)
-            {
-                if (configCopy.valid())
-                {
-                    configValue = configCopy.c_str();
-                }
-                else if (getLogger())
-                {
-                    const char *currentTitle = getTitle();
-                    getLogger()->errF(F("MenuScreen[%s]: Failed to allocate memory for config value display"),
-                                      currentTitle ? currentTitle : "Unknown");
-                }
-            }
-            else
-            {
-                // Fall back to regular string method
-                configValue = _getMenuItemConfigValue(itemIndex);
-            }
+            const char *configValue = (configValueF != nullptr)
+                                          ? _flashTextOrLog(configCopy.c_str(), F("MenuScreen[%s]: Failed to allocate memory for config value display"))
+                                          : _getMenuItemConfigValue(itemIndex); // Fall back to regular string method
 
             uint16_t configWidth = 0;
             uint16_t configX = 0;

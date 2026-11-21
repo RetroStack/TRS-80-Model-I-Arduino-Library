@@ -86,6 +86,21 @@ protected:
     bool _findEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const; // Settle on the item at index or, if it cannot be selected, the next one that can; false, index untouched, when there is none
     bool _stepEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const; // Move to the next item that can be selected, wrapping at either end; false, index untouched, when there is none
 
+    // What an input asks of a list of items that follow each other along one
+    // axis. MenuScreen reads its inputs through this for rows from top to
+    // bottom, ButtonScreen for buttons from left to right.
+    enum ItemAction : uint8_t
+    {
+        ITEM_ACTION_NONE,     // Nothing
+        ITEM_ACTION_ACTIVATE, // Activate the selected item
+        ITEM_ACTION_BACK,     // Leave the screen
+        ITEM_ACTION_PREVIOUS, // Select the item before the selected one
+        ITEM_ACTION_NEXT      // Select the item after the selected one
+    };
+    static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical); // What an input asks of a list whose items follow each other from top to bottom (vertical) or from left to right
+    const char *_flashTextOrLog(const char *copy, const __FlashStringHelper *failureFormat) const;      // The copy made of a flash string as it is given; when it is nullptr, for want of memory, the line given is logged, which takes the title of the screen
+    bool _beginAction(ActionTaken action, Screen *&result);                                             // Begin to handle an input on a screen whose menu button only leads back; false, with what actionTaken() has to return in result, when the screen is not active or the back screen was built
+
     // A screen that cannot show its content -- no card, unreadable file --
     // stays open and says so, rather than refusing to open.
     void _setErrorState(const __FlashStringHelper *message); // Show this instead of the content

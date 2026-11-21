@@ -133,9 +133,12 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
     // The buttons may have changed since the selection was made
     _validateSelection();
 
+    // The buttons follow each other from left to right: left and right move
+    // the selection, up and down activate it
+    const ItemAction itemAction = _itemActionOf(action, offsetX, offsetY, false);
+
     // Menu selection - activate the selected item (only if enabled)
-    if (action & (BUTTON_SELECT | BUTTON_UP | BUTTON_DOWN | BUTTON_JOYSTICK | JOYSTICK_UP | JOYSTICK_DOWN) ||
-        ((action & (JOYSTICK_UP_LEFT | JOYSTICK_UP_RIGHT | JOYSTICK_DOWN_LEFT | JOYSTICK_DOWN_RIGHT)) && abs(offsetY) > abs(offsetX)))
+    if (itemAction == ITEM_ACTION_ACTIVATE)
     {
         uint8_t selectedIndex = _getSelectedButtonItemIndex();
         if (_isItemEnabled(selectedIndex))
@@ -160,7 +163,7 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
 
     // Exit menu - to the back screen when one is set, otherwise the subclass
     // decides, with index -1 standing for "back"
-    if (action & BUTTON_MENU)
+    if (itemAction == ITEM_ACTION_BACK)
     {
         if (getLogger())
         {
@@ -175,31 +178,17 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
         return _getSelectedButtonItemScreen(-1);
     }
 
-    // Navigate button items horizontally - handle directional input and skip disabled items
-    if (action != NONE)
+    // Navigate button items horizontally - move left to the previous enabled
+    // item, wrapping to the end, or right to the next one, wrapping to the
+    // beginning
+    if (itemAction != ITEM_ACTION_NONE)
     {
         uint8_t currentSelection = _getSelectedButtonItemIndex();
-        uint8_t buttonItemCount = _getButtonItemCount();
 
-        // Move left - find previous enabled item, wrapping to the end
-        if (action & (BUTTON_LEFT | JOYSTICK_LEFT) ||
-            ((action & (JOYSTICK_UP_LEFT | JOYSTICK_DOWN_LEFT)) && abs(offsetX) > abs(offsetY)))
+        if (_stepEnabledItem(currentSelection, itemAction == ITEM_ACTION_NEXT, _getButtonItemCount()))
         {
-            if (_stepEnabledItem(currentSelection, false, buttonItemCount))
-            {
-                _setSelectedButtonItemIndex(currentSelection);
-                _showSelection();
-            }
-        }
-        // Move right - find next enabled item, wrapping to the beginning
-        else if (action & (BUTTON_RIGHT | JOYSTICK_RIGHT) ||
-                 ((action & (JOYSTICK_UP_RIGHT | JOYSTICK_DOWN_RIGHT)) && abs(offsetX) > abs(offsetY)))
-        {
-            if (_stepEnabledItem(currentSelection, true, buttonItemCount))
-            {
-                _setSelectedButtonItemIndex(currentSelection);
-                _showSelection();
-            }
+            _setSelectedButtonItemIndex(currentSelection);
+            _showSelection();
         }
     }
 
@@ -291,28 +280,11 @@ void ButtonScreen::_drawFooter()
 
         // Draw config value (second row)
         const __FlashStringHelper *configValueF = _getButtonItemConfigValueF(itemIndex);
-        const char *configValue = nullptr;
-        // Released when this block ends; the explicit free lived about a
-        // hundred lines further down.
+        // The copy is released when this block ends
         FlashBuffer configCopy(configValueF);
-
-        if (configValueF != nullptr)
-        {
-            if (configCopy.valid())
-            {
-                configValue = configCopy.c_str();
-            }
-            else if (getLogger())
-            {
-                const char *title = getTitle();
-                getLogger()->errF(F("ButtonScreen[%s]: Failed to allocate memory for config value display"),
-                                  title ? title : "Unknown");
-            }
-        }
-        else
-        {
-            configValue = _getButtonItemConfigValue(itemIndex);
-        }
+        const char *configValue = (configValueF != nullptr)
+                                      ? _flashTextOrLog(configCopy.c_str(), F("ButtonScreen[%s]: Failed to allocate memory for config value display"))
+                                      : _getButtonItemConfigValue(itemIndex);
 
         if (configValue != nullptr)
         {
