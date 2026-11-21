@@ -47,6 +47,7 @@ uint32_t pageFirstIndex(uint32_t page, uint16_t perPage); // Index of the first 
 
 uint8_t rgb565Luminance(uint16_t color);     // Luminance (0-255) of an RGB565 color, in integer arithmetic
 bool rgb565IsMonoForeground(uint16_t color); // Whether a color is light enough to be a lit pixel on a 1-bit panel
+uint16_t rgb565TextColorOn(uint16_t background, bool monochrome); // Black or white, whichever reads on a background of this color
 
 // Copies a flash string into RAM for the duration of a scope, then frees it.
 // The copy-out-of-flash-and-delegate idiom was hand-written at a dozen sites,

@@ -365,6 +365,21 @@ uint16_t M1ShieldClass::convertColor(uint16_t color)
     return color; // Return original color if no display provider
 }
 
+// Whether the display being drawn only has lit and unlit pixels
+bool M1ShieldClass::isMonochrome() const
+{
+    RenderTarget *target = _renderManager.getActiveTarget();
+    if (target)
+    {
+        return target->isMonochrome();
+    }
+    if (_displayProvider)
+    {
+        return _displayProvider->isMonochrome();
+    }
+    return false; // No display, so nothing to adapt to
+}
+
 // Set and switch to a new screen, replacing the current one
 bool M1ShieldClass::setScreen(Screen *screen)
 {

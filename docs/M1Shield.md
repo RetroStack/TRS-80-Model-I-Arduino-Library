@@ -140,6 +140,7 @@ void setup() {
 ### Color Conversion
 
 - **`uint16_t convertColor(uint16_t color)`** - Converts 16-bit RGB565 color values to the optimal format for the current display
+- **`bool isMonochrome() const`** - Returns true if the current display only has lit and unlit pixels (SSD1306, SH1106); during `renderAll()` it answers for the target being drawn
 
 ### Display Updates and OLED Compatibility
 

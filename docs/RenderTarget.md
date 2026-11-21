@@ -41,6 +41,7 @@ public:
     virtual uint16_t getScreenWidth() const = 0;
     virtual uint16_t getScreenHeight() const = 0;
     virtual uint16_t convertColor(uint16_t color) = 0;
+    virtual bool isMonochrome() const { return false; }
 
     virtual bool display() = 0;
 
@@ -49,6 +50,8 @@ public:
 ```
 
 `isSmallDisplay()` is non-virtual and is the single definition of the small-display rule.
+
+`isMonochrome()` says whether the target only has lit and unlit pixels. Menus and button screens then draw their rows light on dark with the selection inverted (the 1-bit palette in `UITheme.h`), because the row grays of a color panel light the pixel just as the text does. A target that does not override it is treated as a color target; `M1Shield.isMonochrome()` answers for the target being drawn.
 
 ## Writing a Custom Target
 
@@ -71,6 +74,7 @@ public:
     uint16_t getScreenWidth() const override  { return _canvas.width(); }
     uint16_t getScreenHeight() const override { return _canvas.height(); }
     uint16_t convertColor(uint16_t c) override { return c ? 1 : 0; }
+    bool isMonochrome() const override         { return true; }
 
     bool display() override {
         // Emit the canvas buffer over serial, dump it to SD, etc.

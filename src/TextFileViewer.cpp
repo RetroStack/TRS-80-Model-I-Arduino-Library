@@ -57,11 +57,11 @@ TextFileViewer::TextFileViewer(const char *filename) : ContentScreen()
     _maxLineLength = 0;
 
     // Default display settings
-    _textColor = 0xFFFF;       // White
-    _backgroundColor = 0x0000; // Black
+    _textColor = UI_COLOR_TEXT_FG;
+    _backgroundColor = UI_COLOR_TEXT_BG;
     _textSize = 1;
-    _lineHeight = 8; // 8 pixels per line for text size 1
-    _charWidth = 6;  // 6 pixels per character for text size 1
+    _lineHeight = UI_CHAR_HEIGHT;
+    _charWidth = UI_CHAR_WIDTH;
 
     // Set default title
     setTitleF(F("Text File Viewer"));
@@ -105,9 +105,9 @@ void TextFileViewer::setTextSize(uint8_t size)
     }
 
     _textSize = size;
-    _lineHeight = 8 * size; // Adjust line height based on text size
-    _charWidth = 6 * size;  // Adjust character width based on text size
-    _calculateLayout();     // Recalculate layout with new text size
+    _lineHeight = uiCharHeight(size); // Adjust line height based on text size
+    _charWidth = uiCharWidth(size);   // Adjust character width based on text size
+    _calculateLayout();               // Recalculate layout with new text size
 
     // The page count depends on _maxLinesPerPage, which just changed. Leaving
     // it stale made the tail of the file unreachable when the text grew, and
@@ -343,7 +343,7 @@ void TextFileViewer::_drawContent()
             statusInfo += " | Auto";
         }
 
-        drawText(5, textHeight, statusInfo, 0x7BEF, 1);
+        drawText(5, textHeight, statusInfo, UI_COLOR_STATUS_FG, 1);
     }
 }
 

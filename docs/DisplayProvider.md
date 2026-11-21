@@ -450,6 +450,7 @@ public:
     virtual Adafruit_GFX &getGFX() = 0;
     virtual bool display() = 0;
     virtual uint16_t convertColor(uint16_t color) = 0;
+    virtual bool isMonochrome() const { return false; }
     virtual const char * getName() const = 0;
     virtual uint16_t getScreenWidth() const = 0;
     virtual uint16_t getScreenHeight() const = 0;
@@ -486,6 +487,11 @@ public:
   - Converts RGB565 colors to display-native format
   - Some displays may require color channel swapping or different formats
   - Returns converted color value ready for use with drawing operations
+
+- **`isMonochrome()`**: Whether the panel only has lit and unlit pixels
+
+  - `true` for `Display_SSD1306` and `Display_SH1106`, `false` by default
+  - Menus and button screens use it to pick a palette that stays readable on one bit
 
 - **`name()`**: Get human-readable display name
 

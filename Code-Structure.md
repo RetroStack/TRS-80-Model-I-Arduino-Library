@@ -17,6 +17,7 @@ This document provides a comprehensive reference of all classes and functions av
 - `DisplayProvider& getDisplayProvider() const` // Get display provider reference
 - `bool display()` // Update/refresh display
 - `uint16_t convertColor(uint16_t color)` // Convert color for current display
+- `bool isMonochrome() const` // Whether the current display only has lit and unlit pixels
 - `bool setScreen(Screen *screen)` // Set active screen with lifecycle management
 - `void setLogger(ILogger &logger)` // Set logger for debugging output
 - `ILogger* getLogger() const` // Get logger instance
@@ -74,6 +75,7 @@ Abstract destination that screens are drawn to.
 - `uint16_t getScreenWidth() const` // Target width in pixels
 - `uint16_t getScreenHeight() const` // Target height in pixels
 - `uint16_t convertColor(uint16_t color)` // Convert a color to the target's format
+- `bool isMonochrome() const` // Virtual, default false; whether the target only has lit and unlit pixels
 - `bool display()` // Push what was drawn to the physical device
 - `bool isSmallDisplay() const` // Non-virtual; height <= 128
 
@@ -106,6 +108,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool begin(int8_t cs, int8_t dc, int8_t rst = -1)` // Reset and create the panel
 - `void setDisplayProvider(DisplayProvider &provider)` // Swap the backing provider
 - `DisplayProvider& getDisplayProvider() const` // Get the backing provider
+- `bool isMonochrome() const` // Forwards to the provider
 
 ## Model1Class (Model1.h)
 
@@ -638,6 +641,7 @@ Holds the driver pointer and implements `getGFX()`, `display()`,
 - `virtual Adafruit_GFX& getGFX() = 0` // Get Adafruit_GFX interface for drawing
 - `virtual bool display() = 0` // Update display with buffered content (for buffered displays)
 - `virtual uint16_t convertColor(uint16_t color) = 0` // Convert RGB565 color to display-specific format
+- `virtual bool isMonochrome() const` // Default false; true in Display_SSD1306 and Display_SH1106
 - `virtual const char* getName() const = 0` // Get display driver name
 - `virtual uint16_t getScreenWidth() const = 0` // Get display width in pixels
 - `virtual uint16_t getScreenHeight() const = 0` // Get display height in pixels
@@ -681,6 +685,29 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `uint32_t pageFirstIndex(uint32_t page, uint16_t perPage)` // Index of the first item on a page
 - `uint8_t rgb565Luminance(uint16_t color)` // Luminance (0-255) of an RGB565 color, integer arithmetic
 - `bool rgb565IsMonoForeground(uint16_t color)` // Whether a 1-bit panel lights the pixel for a color
+- `uint16_t rgb565TextColorOn(uint16_t background, bool monochrome)` // Black or white, whichever reads on a background
+
+## UI Theme (UITheme.h)
+
+Text metrics and the color palette every screen draws with. Constants and inline selection only, so it also compiles on the host. Colors are raw RGB565; screens pass them through `M1Shield.convertColor()`.
+
+- `UI_CHAR_WIDTH`, `UI_CHAR_HEIGHT` // Character cell of the classic font at text size 1 (6x8)
+- `uint16_t uiCharWidth(uint8_t textSize)`, `uint16_t uiCharHeight(uint8_t textSize)` // Character cell at a text size
+- `UI_COLOR_SCREEN_BG`, `UI_COLOR_SCREEN_FG` // Content area, borders and messages drawn on it
+- `UI_COLOR_HEADER_BG`, `UI_COLOR_HEADER_FG`, `UI_COLOR_FOOTER_BG`, `UI_COLOR_FOOTER_FG` // Header and footer
+- `UI_COLOR_PROGRESS_BG`, `UI_COLOR_PROGRESS_FG`, `UI_COLOR_PROGRESS_SMALL_FG` // Progress bar
+- `UI_COLOR_NOTIFICATION_BG` // Default notification background; its text comes from rgb565TextColorOn()
+- `UI_COLOR_ALERT_BG`, `UI_COLOR_ALERT_FG`, `UI_COLOR_CONFIRM_BG`, `UI_COLOR_CONFIRM_FG`, `UI_COLOR_PAGING_BG`, `UI_COLOR_PAGING_FG` // Alert, confirmation and console paging prompt
+- `UI_COLOR_ROW_BG`, `UI_COLOR_ROW_ALT_BG`, `UI_COLOR_ROW_FG`, `UI_COLOR_PAGE_INDICATOR_FG` // Menu rows
+- `UI_COLOR_SELECTED_BG`, `UI_COLOR_SELECTED_FG`, `UI_COLOR_DISABLED_BG`, `UI_COLOR_DISABLED_ALT_BG`, `UI_COLOR_DISABLED_FG` // Selected and disabled rows and buttons
+- `UI_COLOR_BUTTON_BG`, `UI_COLOR_BUTTON_FG`, `UI_COLOR_BUTTON_CONFIG_FG`, `UI_COLOR_BUTTON_DIVIDER` // Footer buttons of ButtonScreen
+- `UI_COLOR_TEXT_BG`, `UI_COLOR_TEXT_FG`, `UI_COLOR_STATUS_FG`, `UI_COLOR_ERROR_FG`, `UI_COLOR_HEX_ADDRESS_FG`, `UI_COLOR_HEX_BYTES_FG` // Console and file viewers
+- `UI_COLOR_LOG_INFO_FG`, `UI_COLOR_LOG_WARN_FG`, `UI_COLOR_LOG_ERROR_FG`, `UI_COLOR_LOG_DEBUG_FG`, `UI_COLOR_LOG_TIMESTAMP_FG` // LoggerScreen levels
+- `UI_MONO_ROW_BG`, `UI_MONO_ROW_FG`, `UI_MONO_SELECTED_BG`, `UI_MONO_SELECTED_FG` // Rows and buttons on a 1-bit panel: light on dark, selection inverted, disabled like enabled
+- `struct UIColorPair` // A background and the text drawn on it
+- `UIColorPair uiMonoColors(bool selected, bool enabled)` // Row or button colors on a 1-bit panel
+- `UIColorPair uiMenuRowColors(bool monochrome, bool alternate, bool selected, bool enabled)` // Colors of a menu row
+- `UIColorPair uiButtonColors(bool monochrome, bool selected, bool enabled)` // Colors of a footer button
 
 ## Native Tests (extras/test/)
 
@@ -690,5 +717,6 @@ reaches AVR registers or the Arduino core and can only be compile-checked.
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
 - `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, list stepping, page maths, RGB565 luminance
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, and a card pulled, swapped or put back between two operations
+- `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
 - `stub/` - the minimum Arduino surface those two need
 - `check.h` - the `CHECK` macro and `checkSummary()` that every test includes

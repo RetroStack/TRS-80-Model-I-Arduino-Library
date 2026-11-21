@@ -10,27 +10,11 @@
 #include <Adafruit_GFX.h>
 
 // Display Configuration Constants
-constexpr uint8_t TEXT_SIZE_1_WIDTH = 6;       // Width of size-1 text characters
-
-constexpr uint8_t TEXT_SIZE_2_WIDTH = 12;      // Width of size-2 text characters
 constexpr uint8_t TEXT_SIZE_2_HALF_HEIGHT = 6; // Half-height of size-2 text for centering
 
-
-// Menu Layout Constants
-constexpr uint16_t ROW_HEIGHT = 26;                       // Height of each menu row in pixels
-constexpr uint16_t ROW_SMALL_HEIGHT = 10;                 // Small height of each menu row in pixels
-constexpr uint16_t ROW_COLOR_BG1 = 0x4208;                // Background color for odd rows (dark blue)
-constexpr uint16_t ROW_COLOR_FG1 = 0xFFFF;                // Foreground color for odd rows
-constexpr uint16_t ROW_COLOR_BG2 = 0x39C7;                // Background color for even rows (darker blue)
-constexpr uint16_t ROW_COLOR_FG2 = 0xFFFF;                // Foreground color for even rows
-constexpr uint16_t SELECTED_ROW_COLOR_BG = 0xFFE0;        // Background color for selected row (bright yellow)
-constexpr uint16_t SELECTED_ROW_COLOR_FG = 0x0000;        // Foreground color for selected row
-constexpr uint16_t DISABLED_ROW_COLOR_BG1 = 0x2104;       // Background color for disabled odd rows (darker)
-constexpr uint16_t DISABLED_ROW_COLOR_FG1 = 0x7BEF;       // Foreground color for disabled odd rows (gray)
-constexpr uint16_t DISABLED_ROW_COLOR_BG2 = 0x18E3;       // Background color for disabled even rows (darker)
-constexpr uint16_t DISABLED_ROW_COLOR_FG2 = 0x7BEF;       // Foreground color for disabled even rows (gray)
-constexpr uint16_t NEXT_PAGE_INDICATOR_COLOR_FG = 0xFFFF; // Color for next page indicator text
-constexpr uint16_t TABLE_COLOR_BG = 0x0000;               // Color for table background
+// Menu Layout Constants (the character cell and the row colors come from UITheme.h)
+constexpr uint16_t ROW_HEIGHT = 26;       // Height of each menu row in pixels
+constexpr uint16_t ROW_SMALL_HEIGHT = 10; // Small height of each menu row in pixels
 
 // Constructor
 MenuScreen::MenuScreen() : ContentScreen()
@@ -192,7 +176,7 @@ void MenuScreen::_drawContent()
     {
         gfx.setTextSize(1);
         rowHeight = ROW_SMALL_HEIGHT;
-        textSizeWidth = TEXT_SIZE_1_WIDTH;
+        textSizeWidth = uiCharWidth(1);
         textSizeHalfHeight = 1;
         leftPadding = 0;
         configGap = 2;
@@ -202,7 +186,7 @@ void MenuScreen::_drawContent()
     {
         gfx.setTextSize(2);
         rowHeight = ROW_HEIGHT;
-        textSizeWidth = TEXT_SIZE_2_WIDTH;
+        textSizeWidth = uiCharWidth(2);
         textSizeHalfHeight = TEXT_SIZE_2_HALF_HEIGHT;
         leftPadding = 5;
         configGap = 6;
@@ -216,41 +200,27 @@ void MenuScreen::_drawContent()
     if (_menuItemCount == 0)
     {
         gfx.setTextSize(isSmall ? 1 : 2);
-        gfx.setTextColor(M1Shield.convertColor(ROW_COLOR_FG1));
+        gfx.setTextColor(M1Shield.convertColor(UI_COLOR_ROW_FG));
         _drawCenteredText("No items", left, top + (rowHeight / 2),
-                          width, isSmall ? TEXT_SIZE_1_WIDTH : TEXT_SIZE_2_WIDTH);
+                          width, textSizeWidth);
         return;
     }
+
+    // Rows are light text on dark, inverted for the selection, on a 1-bit
+    // panel, where the row grays would light the pixel as the text does
+    bool isMono = M1Shield.isMonochrome();
 
     for (uint8_t i = 0; i < itemsPerPage; i++, itemIndex++)
     {
         int y = top + (i * rowHeight);
         bool isEnabled = _isMenuItemEnabled(itemIndex);
 
-        // Render selected item with highlight colors (only if enabled)
-        if (!isEnabled)
-        {
-            uint16_t bgColor = (i % 2 == 0) ? DISABLED_ROW_COLOR_BG1 : DISABLED_ROW_COLOR_BG2;
-            uint16_t fgColor = (i % 2 == 0) ? DISABLED_ROW_COLOR_FG1 : DISABLED_ROW_COLOR_FG2;
+        // Disabled rows are grayed out, the selected row is highlighted and
+        // the others alternate between two backgrounds
+        UIColorPair rowColors = uiMenuRowColors(isMono, i % 2 != 0, itemIndex == _selectedMenuItemIndex, isEnabled);
 
-            gfx.fillRect(left, y, width, rowHeight, M1Shield.convertColor(bgColor));
-            gfx.setTextColor(M1Shield.convertColor(fgColor));
-        }
-        // Render disabled items with grayed out colors
-        else if (itemIndex == _selectedMenuItemIndex && isEnabled)
-        {
-            gfx.fillRect(left, y, width, rowHeight, M1Shield.convertColor(SELECTED_ROW_COLOR_BG));
-            gfx.setTextColor(M1Shield.convertColor(SELECTED_ROW_COLOR_FG));
-        }
-        // Render normal enabled items with alternating row colors
-        else
-        {
-            uint16_t bgColor = (i % 2 == 0) ? ROW_COLOR_BG1 : ROW_COLOR_BG2;
-            uint16_t fgColor = (i % 2 == 0) ? ROW_COLOR_FG1 : ROW_COLOR_FG2;
-
-            gfx.fillRect(left, y, width, rowHeight, M1Shield.convertColor(bgColor));
-            gfx.setTextColor(M1Shield.convertColor(fgColor));
-        }
+        gfx.fillRect(left, y, width, rowHeight, M1Shield.convertColor(rowColors.background));
+        gfx.setTextColor(M1Shield.convertColor(rowColors.foreground));
 
         if (itemIndex < _menuItemCount)
         {
@@ -360,15 +330,15 @@ void MenuScreen::_drawContent()
         if (totalPages > 1 && _currentPage < totalPages - 1)
         {
             // Draw three small filled rectangles as dots (3x3 pixels each, spaced 6 pixels apart)
-            gfx.fillRect(centerX - 9, dotY, 3, 3, M1Shield.convertColor(NEXT_PAGE_INDICATOR_COLOR_FG)); // Left dot
-            gfx.fillRect(centerX - 1, dotY, 3, 3, M1Shield.convertColor(NEXT_PAGE_INDICATOR_COLOR_FG)); // Center dot
-            gfx.fillRect(centerX + 7, dotY, 3, 3, M1Shield.convertColor(NEXT_PAGE_INDICATOR_COLOR_FG)); // Right dot
+            gfx.fillRect(centerX - 9, dotY, 3, 3, M1Shield.convertColor(UI_COLOR_PAGE_INDICATOR_FG)); // Left dot
+            gfx.fillRect(centerX - 1, dotY, 3, 3, M1Shield.convertColor(UI_COLOR_PAGE_INDICATOR_FG)); // Center dot
+            gfx.fillRect(centerX + 7, dotY, 3, 3, M1Shield.convertColor(UI_COLOR_PAGE_INDICATOR_FG)); // Right dot
         }
         else
         {
-            gfx.fillRect(centerX - 9, dotY, 3, 3, M1Shield.convertColor(TABLE_COLOR_BG)); // Left dot
-            gfx.fillRect(centerX - 1, dotY, 3, 3, M1Shield.convertColor(TABLE_COLOR_BG)); // Center dot
-            gfx.fillRect(centerX + 7, dotY, 3, 3, M1Shield.convertColor(TABLE_COLOR_BG)); // Right dot
+            gfx.fillRect(centerX - 9, dotY, 3, 3, M1Shield.convertColor(UI_COLOR_SCREEN_BG)); // Left dot
+            gfx.fillRect(centerX - 1, dotY, 3, 3, M1Shield.convertColor(UI_COLOR_SCREEN_BG)); // Center dot
+            gfx.fillRect(centerX + 7, dotY, 3, 3, M1Shield.convertColor(UI_COLOR_SCREEN_BG)); // Right dot
         }
     }
 

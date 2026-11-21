@@ -107,6 +107,7 @@ public:
 
     bool display();                        // Update the display
     uint16_t convertColor(uint16_t color); // Convert a color value for the current display type
+    bool isMonochrome() const;             // Whether the current display only has lit and unlit pixels
 
     bool setScreen(Screen *screen); // Set the active screen and perform transition
 

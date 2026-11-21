@@ -103,10 +103,10 @@ public:
     void clearScreen(); // Clear the console and reset the cursor to top-left
 
     // Console Configuration Methods
-    void setTextColor(uint16_t foreground, uint16_t background = 0x0000); // Set text color for subsequent output
-    void setConsoleBackground(uint16_t color);                            // Set console background color
-    void setTextSize(uint8_t size);                                       // Set text size for subsequent output
-    void setTabSize(uint8_t size);                                        // Set tab size in characters
+    void setTextColor(uint16_t foreground, uint16_t background = UI_COLOR_TEXT_BG); // Set text color for subsequent output
+    void setConsoleBackground(uint16_t color);                                      // Set console background color
+    void setTextSize(uint8_t size);                                                 // Set text size for subsequent output
+    void setTabSize(uint8_t size);                                                  // Set tab size in characters
 
     // Console Paging Configuration Methods
     void setPagingMode(ConsolePagingMode mode);                      // Set console paging behavior mode

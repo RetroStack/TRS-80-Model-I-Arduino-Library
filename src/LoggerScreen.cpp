@@ -97,7 +97,7 @@ LoggerScreen::LoggerScreen(const char *title) : ConsoleScreen(), _loggerAdapter(
 
     // Set up console appearance for logging
     setTextColor(COLOR_INFO);
-    setConsoleBackground(0x0000); // Black background
+    setConsoleBackground(UI_COLOR_TEXT_BG); // Black background
     setTextSize(1);               // Small text for more lines
 
     // Update button labels for logger screen

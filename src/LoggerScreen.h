@@ -33,11 +33,11 @@ private:
     uint16_t _bufferCount; // Number of entries currently in buffer
 
     // Color definitions for log levels
-    static const uint16_t COLOR_INFO = 0xFFFF;      // White for info messages
-    static const uint16_t COLOR_WARN = 0xFFE0;      // Yellow for warnings
-    static const uint16_t COLOR_ERROR = 0xF800;     // Red for errors
-    static const uint16_t COLOR_DEBUG = 0x07FF;     // Cyan for debug messages
-    static const uint16_t COLOR_TIMESTAMP = 0x7BEF; // Light gray for timestamps
+    static const uint16_t COLOR_INFO = UI_COLOR_LOG_INFO_FG;           // White for info messages
+    static const uint16_t COLOR_WARN = UI_COLOR_LOG_WARN_FG;           // Yellow for warnings
+    static const uint16_t COLOR_ERROR = UI_COLOR_LOG_ERROR_FG;         // Red for errors
+    static const uint16_t COLOR_DEBUG = UI_COLOR_LOG_DEBUG_FG;         // Cyan for debug messages
+    static const uint16_t COLOR_TIMESTAMP = UI_COLOR_LOG_TIMESTAMP_FG; // Light gray for timestamps
 
     void _logMessage(const char *level, uint16_t color, const char *fmt, va_list args); // Internal helper to format and display log messages
 

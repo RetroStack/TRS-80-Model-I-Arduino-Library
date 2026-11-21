@@ -8,37 +8,22 @@
 #include "M1Shield.h"
 #include <Adafruit_GFX.h>
 
-// Paging message styling
-constexpr uint16_t PAGING_COLOR_BG = 0x07FF; // Paging background (cyan)
-constexpr uint16_t PAGING_COLOR_FG = 0x0000; // Paging text color (black)
-
-// Text size constants for different sizes
-constexpr uint8_t CHAR_WIDTH_SIZE_1 = 6;   // Width of size-1 characters
-constexpr uint8_t CHAR_HEIGHT_SIZE_1 = 8;  // Height of size-1 characters
-constexpr uint8_t CHAR_WIDTH_SIZE_2 = 12;  // Width of size-2 characters
-constexpr uint8_t CHAR_HEIGHT_SIZE_2 = 16; // Height of size-2 characters
-constexpr uint8_t CHAR_WIDTH_SIZE_3 = 18;  // Width of size-3 characters
-constexpr uint8_t CHAR_HEIGHT_SIZE_3 = 24; // Height of size-3 characters
-
-// Default console settings
+// Default console settings (text metrics and colors come from UITheme.h)
 constexpr uint8_t DEFAULT_TAB_SIZE = 4;
-constexpr uint16_t DEFAULT_TEXT_COLOR = 0xFFFF;
-constexpr uint16_t DEFAULT_TEXT_BG_COLOR = 0x0000;
-constexpr uint16_t DEFAULT_CONSOLE_BG_COLOR = 0x0000;
 
 // Constructor - initialize console with default settings
 ConsoleScreen::ConsoleScreen() : ContentScreen()
 {
     // Initialize text settings
     _textSize = 1;
-    _charWidth = CHAR_WIDTH_SIZE_1;
-    _lineHeight = CHAR_HEIGHT_SIZE_1;
+    _charWidth = UI_CHAR_WIDTH;
+    _lineHeight = UI_CHAR_HEIGHT;
 
     // Colours are stored raw (RGB565) and converted at draw time, so the same
     // console renders correctly on panels with different colour formats.
-    _textColor = DEFAULT_TEXT_COLOR;
-    _textBgColor = DEFAULT_TEXT_BG_COLOR;
-    _consoleBgColor = DEFAULT_CONSOLE_BG_COLOR;
+    _textColor = UI_COLOR_TEXT_FG;
+    _textBgColor = UI_COLOR_TEXT_BG;
+    _consoleBgColor = UI_COLOR_TEXT_BG;
     _tabSize = DEFAULT_TAB_SIZE;
 
     // Initialize cursor position
@@ -410,25 +395,8 @@ void ConsoleScreen::setTextSize(uint8_t size)
     _textSize = size;
 
     // Update character dimensions
-    switch (_textSize)
-    {
-    case 1:
-        _charWidth = CHAR_WIDTH_SIZE_1;
-        _lineHeight = CHAR_HEIGHT_SIZE_1;
-        break;
-    case 2:
-        _charWidth = CHAR_WIDTH_SIZE_2;
-        _lineHeight = CHAR_HEIGHT_SIZE_2;
-        break;
-    case 3:
-        _charWidth = CHAR_WIDTH_SIZE_3;
-        _lineHeight = CHAR_HEIGHT_SIZE_3;
-        break;
-    default:
-        _charWidth = CHAR_WIDTH_SIZE_1 * _textSize;
-        _lineHeight = CHAR_HEIGHT_SIZE_1 * _textSize;
-        break;
-    }
+    _charWidth = uiCharWidth(_textSize);
+    _lineHeight = uiCharHeight(_textSize);
 }
 
 // Set tab size
@@ -609,10 +577,10 @@ void ConsoleScreen::_drawPagingMessage()
     uint8_t textSize = _getOverlayTextSize();
 
     // Draw paging band (black on cyan)
-    _drawOverlayBand(top, height, PAGING_COLOR_BG, PAGING_COLOR_FG, textSize);
+    _drawOverlayBand(top, height, UI_COLOR_PAGING_BG, UI_COLOR_PAGING_FG, textSize);
 
-    uint8_t charWidth = (textSize == 1) ? CHAR_WIDTH_SIZE_1 : CHAR_WIDTH_SIZE_2;
-    uint8_t textHeight = (textSize == 1) ? CHAR_HEIGHT_SIZE_1 : CHAR_HEIGHT_SIZE_2;
+    uint8_t charWidth = uiCharWidth(textSize);
+    uint8_t textHeight = uiCharHeight(textSize);
 
     // Calculate vertical center position
     uint16_t textY = top + (height - textHeight) / 2;

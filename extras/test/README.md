@@ -6,11 +6,12 @@ Host-compiled tests for the parts of this library that do not touch hardware.
 make -C extras/test
 ```
 
-Most of `src/` reaches AVR registers or the Arduino core and can only be compile-checked. Three parts are exceptions and are tested here:
+Most of `src/` reaches AVR registers or the Arduino core and can only be compile-checked. Four parts are exceptions and are tested here:
 
 - `RenderManager` depends solely on the `RenderTarget` interface.
 - The free helpers in `utils` operate on plain types, so the logic they carry runs on the host even though their callers cannot.
 - `SDCard` depends on the SD library alone, and the test puts a card of its own behind that interface.
+- `UITheme.h` is constants and selection between them, with no dependency at all.
 
 ## What Is Covered
 
@@ -47,6 +48,15 @@ The same file tests the fixed-width arithmetic the UI shares. An `int` is 16 bit
 - A card pulled and put back between two operations is mounted again by the next `open()`, whichever block the library still holds, for reading and for writing.
 - A card swapped for one without the file does not open the file from memory.
 - A missing file, an empty file and a missing card each cost one fresh mount and no more, and leave no file open.
+
+## What Is Covered - `test_UITheme.cpp`
+
+`UITheme.h` holds the character cell and the palette every screen draws with, and `rgb565TextColorOn()` picks the text of a notification. A monochrome panel shows a color as a lit or an unlit pixel, so text is readable there only when it and its background fall on different sides of `rgb565IsMonoForeground()`.
+
+- Every background and text pair the screens draw is readable on a monochrome panel: header, footer, progress bar, alert, confirmation, paging prompt, content-area messages, viewer and logger text, and menu rows and footer buttons in every combination of selected, enabled and alternate.
+- On such a panel the selected row is the inverse of the others, and a disabled row is light on dark.
+- The palette color panels get is pinned to the values the screens carried before they shared the header, so changing a color is a decision.
+- The notification text is black on the default yellow, white below half luminance, and shows on all 65,536 backgrounds on a monochrome panel.
 
 ## What Is Covered - `test_version.cpp`
 

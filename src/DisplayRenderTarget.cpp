@@ -93,6 +93,12 @@ uint16_t DisplayRenderTarget::convertColor(uint16_t color)
     return _displayProvider->convertColor(color);
 }
 
+// Whether the panel only has lit and unlit pixels
+bool DisplayRenderTarget::isMonochrome() const
+{
+    return _displayProvider->isMonochrome();
+}
+
 // Push the framebuffer to the panel
 bool DisplayRenderTarget::display()
 {

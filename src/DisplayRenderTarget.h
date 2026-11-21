@@ -46,6 +46,7 @@ public:
     uint16_t getScreenWidth() const override;
     uint16_t getScreenHeight() const override;
     uint16_t convertColor(uint16_t color) override;
+    bool isMonochrome() const override;
 
     bool display() override;
 };

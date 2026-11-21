@@ -311,6 +311,16 @@ bool rgb565IsMonoForeground(uint16_t color)
   return rgb565Luminance(color) >= 32;
 }
 
+// Black or white text for a background: black from half luminance up, white
+// below it. A 1-bit panel has no half: it lights every background from the
+// threshold of rgb565IsMonoForeground() up, however dim it is in color, so
+// there the text is black on exactly those and white on the rest.
+uint16_t rgb565TextColorOn(uint16_t background, bool monochrome)
+{
+  bool light = monochrome ? rgb565IsMonoForeground(background) : (rgb565Luminance(background) >= 128);
+  return light ? 0x0000 : 0xFFFF;
+}
+
 // Copy a flash string into RAM
 FlashBuffer::FlashBuffer(const __FlashStringHelper *text) : _buffer(nullptr)
 {

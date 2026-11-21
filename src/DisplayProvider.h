@@ -20,6 +20,7 @@ public:
 
     virtual bool display() = 0;                        // Update physical display with current buffer contents
     virtual uint16_t convertColor(uint16_t color) = 0; // Convert 16-bit color to display-specific format
+    virtual bool isMonochrome() const { return false; } // Whether the panel only has lit and unlit pixels
 
     virtual const char *getName() const = 0; // Get display provider name
     virtual uint16_t getScreenWidth() const = 0;   // Get display width in pixels

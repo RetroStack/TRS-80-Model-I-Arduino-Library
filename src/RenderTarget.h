@@ -32,6 +32,7 @@ public:
     virtual uint16_t getScreenWidth() const = 0;       // Target width in pixels
     virtual uint16_t getScreenHeight() const = 0;      // Target height in pixels
     virtual uint16_t convertColor(uint16_t color) = 0; // Convert a color to this target's format
+    virtual bool isMonochrome() const { return false; } // Whether the target only has lit and unlit pixels (see UITheme.h)
 
     // Push whatever has been drawn to the physical device. Buffered targets
     // (OLED) transfer their framebuffer; direct-write targets (TFT) validate.

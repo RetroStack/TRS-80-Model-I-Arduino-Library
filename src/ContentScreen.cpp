@@ -9,46 +9,22 @@
 #include "utils.h"
 #include <Adafruit_GFX.h>
 
-// Text sizing constants for layout calculations
-constexpr uint8_t TEXT_SIZE_1_WIDTH = 6;       // Width of size-1 text characters
+// Vertical text offsets for centering. Tuned by eye, not half the character
+// height; the character cell itself and every color come from UITheme.h.
 constexpr uint8_t TEXT_SIZE_1_HALF_HEIGHT = 3; // Half-height of size-1 text for centering
-
-constexpr uint8_t TEXT_SIZE_2_WIDTH = 12;      // Width of size-2 text characters
 constexpr uint8_t TEXT_SIZE_2_HALF_HEIGHT = 6; // Half-height of size-2 text for centering
-
-constexpr uint8_t TEXT_SIZE_3_WIDTH = 18;      // Width of size-3 text characters
-
-// Color scheme constants for consistent theming
-constexpr uint16_t SCREEN_COLOR_BG = 0x0000; // Background color for content area
-constexpr uint16_t SCREEN_COLOR_FG = 0xFFFF; // Foreground color for borders and text
 
 // Header region styling
 constexpr uint16_t HEADER_HEIGHT = 34;       // Height of header region in pixels (reduced by 6 pixels)
 constexpr uint16_t HEADER_SMALL_HEIGHT = 10; // Height of small header region in pixels (reduced by 6 pixels)
-constexpr uint16_t HEADER_COLOR_BG = 0x07E0; // Header background (bright green)
-constexpr uint16_t HEADER_COLOR_FG = 0x0000; // Header text color (black on green)
 
 // Footer region styling
-constexpr uint16_t FOOTER_HEIGHT = 20;       // Height of footer region in pixels (increased for text size 2)
-constexpr uint16_t FOOTER_SMALL_HEIGHT = 0;  // Height of small footer region in pixels
-constexpr uint16_t FOOTER_COLOR_BG = 0x0000; // Footer background color
-constexpr uint16_t FOOTER_COLOR_FG = 0xFFFF; // Footer text color
+constexpr uint16_t FOOTER_HEIGHT = 20;      // Height of footer region in pixels (increased for text size 2)
+constexpr uint16_t FOOTER_SMALL_HEIGHT = 0; // Height of small footer region in pixels
 
 // Progress bar styling
-constexpr uint16_t PROGRESSBAR_HEIGHT = 10;             // Height of progress bar in pixels
-constexpr uint16_t PROGRESSBAR_SMALL_HEIGHT = 2;        // Height of small progress bar in pixels
-constexpr uint16_t PROGRESSBAR_COLOR_BG = 0x0000;       // Progress bar background
-constexpr uint16_t PROGRESSBAR_COLOR_FG = 0xFFE0;       // Progress bar foreground (yellow)
-constexpr uint16_t PROGRESSBAR_SMALL_COLOR_FG = 0xFFFF; // Progress bar foreground (white)
-
-// Notification styling
-constexpr uint16_t NOTIFICATION_COLOR_FG = 0x0000; // Notification text color (black)
-
-// Alert and Confirmation styling
-constexpr uint16_t ALERT_COLOR_BG = 0x07FF;   // Alert background (cyan)
-constexpr uint16_t ALERT_COLOR_FG = 0x0000;   // Alert text color (black)
-constexpr uint16_t CONFIRM_COLOR_BG = 0xF81F; // Confirm background (magenta)
-constexpr uint16_t CONFIRM_COLOR_FG = 0x0000; // Confirm text color (black)
+constexpr uint16_t PROGRESSBAR_HEIGHT = 10;      // Height of progress bar in pixels
+constexpr uint16_t PROGRESSBAR_SMALL_HEIGHT = 2; // Height of small progress bar in pixels
 
 // Constructor
 ContentScreen::ContentScreen() : Screen()
@@ -63,7 +39,7 @@ ContentScreen::ContentScreen() : Screen()
     _notificationText = nullptr;
     _notificationStartTime = 0;
     _notificationDuration = 0;
-    _notificationBgColor = 0xFFE0; // Default to yellow background
+    _notificationBgColor = UI_COLOR_NOTIFICATION_BG;
     _notificationActive = false;
 }
 
@@ -175,7 +151,7 @@ void ContentScreen::_drawScreen()
     uint16_t screenWidth = M1Shield.getScreenWidth();
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
-    gfx.fillScreen(M1Shield.convertColor(SCREEN_COLOR_BG));
+    gfx.fillScreen(M1Shield.convertColor(UI_COLOR_SCREEN_BG));
 
     // Render all layout regions in order
     _drawHeader();
@@ -198,7 +174,7 @@ void ContentScreen::_drawScreen()
     {
         // Draw separator line above progress bar
         uint16_t progressTop = _getProgressBarTop();
-        gfx.drawFastHLine(0, progressTop - 1, screenWidth, M1Shield.convertColor(SCREEN_COLOR_FG));
+        gfx.drawFastHLine(0, progressTop - 1, screenWidth, M1Shield.convertColor(UI_COLOR_SCREEN_FG));
     }
 }
 
@@ -225,12 +201,12 @@ void ContentScreen::_drawMainContent()
     {
         Adafruit_GFX &gfx = M1Shield.getGFX();
         uint8_t textSize = isSmallDisplay() ? 1 : 2;
-        uint8_t charWidth = (textSize == 1) ? TEXT_SIZE_1_WIDTH : TEXT_SIZE_2_WIDTH;
+        uint8_t charWidth = uiCharWidth(textSize);
         uint8_t halfHeight = (textSize == 1) ? TEXT_SIZE_1_HALF_HEIGHT : TEXT_SIZE_2_HALF_HEIGHT;
 
         gfx.fillRect(primaryLeft, primaryTop, primaryWidth, primaryHeight,
-                     M1Shield.convertColor(SCREEN_COLOR_BG));
-        gfx.setTextColor(M1Shield.convertColor(SCREEN_COLOR_FG));
+                     M1Shield.convertColor(UI_COLOR_SCREEN_BG));
+        gfx.setTextColor(M1Shield.convertColor(UI_COLOR_SCREEN_FG));
         gfx.setTextSize(textSize);
 
         // _errorMessage is a flash pointer; copy it out before measuring.
@@ -256,7 +232,7 @@ void ContentScreen::_drawMainContent()
     if (!isSmallDisplay())
     {
         Adafruit_GFX &gfx = M1Shield.getGFX();
-        uint16_t borderColor = M1Shield.convertColor(SCREEN_COLOR_FG);
+        uint16_t borderColor = M1Shield.convertColor(UI_COLOR_SCREEN_FG);
 
         // Draw border around primary content area
         gfx.drawRect(primaryLeft - 1, primaryTop - 1, primaryWidth + 2, primaryHeight + 2, borderColor);
@@ -323,25 +299,25 @@ void ContentScreen::_drawHeader()
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
     // Draw header background and centered title
-    gfx.fillRect(0, top, screenWidth, _getHeaderHeight(), M1Shield.convertColor(HEADER_COLOR_BG));
+    gfx.fillRect(0, top, screenWidth, _getHeaderHeight(), M1Shield.convertColor(UI_COLOR_HEADER_BG));
 
     // Check whether title is set
     const char *title = getTitle();
     if (title != nullptr && title[0] != '\0')
     {
-        gfx.setTextColor(M1Shield.convertColor(HEADER_COLOR_FG));
+        gfx.setTextColor(M1Shield.convertColor(UI_COLOR_HEADER_FG));
 
         if (isSmallDisplay())
         {
             gfx.setTextSize(1);
             // Center vertically in the 10-pixel header (10 - 8) / 2 = 1 pixel from top
-            _drawCenteredText(title, 2, top + 1, screenWidth - 4, TEXT_SIZE_1_WIDTH);
+            _drawCenteredText(title, 2, top + 1, screenWidth - 4, uiCharWidth(1));
         }
         else
         {
             gfx.setTextSize(3);
             // Center vertically in the 34-pixel header (34 - 24) / 2 = 5 pixels from top
-            _drawCenteredText(title, 2, top + 5, screenWidth - 4, TEXT_SIZE_3_WIDTH);
+            _drawCenteredText(title, 2, top + 5, screenWidth - 4, uiCharWidth(3));
         }
     }
 }
@@ -426,16 +402,16 @@ void ContentScreen::_drawFooter()
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
     // Draw footer background
-    gfx.fillRect(0, top, screenWidth, _getFooterHeight(), M1Shield.convertColor(FOOTER_COLOR_BG));
+    gfx.fillRect(0, top, screenWidth, _getFooterHeight(), M1Shield.convertColor(UI_COLOR_FOOTER_BG));
 
     // Render button labels if configured
     if (_buttonItems != nullptr && _buttonItemCount > 0)
     {
-        gfx.setTextColor(M1Shield.convertColor(FOOTER_COLOR_FG));
+        gfx.setTextColor(M1Shield.convertColor(UI_COLOR_FOOTER_FG));
         gfx.setTextSize(1);
 
         // Calculate vertical center position for text in footer
-        uint16_t textY = top + (_getFooterHeight() - 8) / 2; // 8 is approximate height of size-1 text
+        uint16_t textY = top + (_getFooterHeight() - UI_CHAR_HEIGHT) / 2; // Height of size-1 text
 
         // Distribute buttons evenly across footer width
         uint16_t xDistance = screenWidth / (_buttonItemCount + 1);
@@ -445,7 +421,7 @@ void ContentScreen::_drawFooter()
             if (_buttonItems[i] != nullptr && _buttonItems[i][0] != '\0')
             {
                 // Center each button label in its allocated space
-                uint16_t textWidth = TEXT_SIZE_1_WIDTH * strlen(_buttonItems[i]);
+                uint16_t textWidth = uiCharWidth(1) * strlen(_buttonItems[i]);
                 uint16_t xPos = xDistance * (i + 1) - (textWidth / 2);
 
                 gfx.setCursor(xPos, textY);
@@ -524,13 +500,13 @@ void ContentScreen::_drawProgressBar()
 
     if (progressWidth > 0)
     {
-        gfx.fillRect(0, top, progressWidth, height, M1Shield.convertColor(isSmall ? PROGRESSBAR_SMALL_COLOR_FG : PROGRESSBAR_COLOR_FG));
+        gfx.fillRect(0, top, progressWidth, height, M1Shield.convertColor(isSmall ? UI_COLOR_PROGRESS_SMALL_FG : UI_COLOR_PROGRESS_FG));
     }
 
     // Draw remaining (empty) portion in black
     if (progressWidth < screenWidth)
     {
-        gfx.fillRect(progressWidth, top, screenWidth - progressWidth, height, M1Shield.convertColor(PROGRESSBAR_COLOR_BG));
+        gfx.fillRect(progressWidth, top, screenWidth - progressWidth, height, M1Shield.convertColor(UI_COLOR_PROGRESS_BG));
     }
 }
 
@@ -741,7 +717,7 @@ void ContentScreen::clearContentArea()
 
                            Adafruit_GFX &gfx = M1Shield.getGFX();
                            gfx.startWrite();
-                           gfx.fillRect(x, y, width, height, M1Shield.convertColor(SCREEN_COLOR_BG));
+                           gfx.fillRect(x, y, width, height, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
                            gfx.endWrite();
 
                            M1Shield.display();
@@ -767,7 +743,7 @@ void ContentScreen::clearSecondaryContentArea()
                            {
                                Adafruit_GFX &gfx = M1Shield.getGFX();
                                gfx.startWrite();
-                               gfx.fillRect(x, y, width, height, M1Shield.convertColor(SCREEN_COLOR_BG));
+                               gfx.fillRect(x, y, width, height, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
                                gfx.endWrite();
 
                                M1Shield.display();
@@ -1053,11 +1029,13 @@ void ContentScreen::_drawNotification()
         return;
 
     uint8_t textSize = _getOverlayTextSize();
-    uint8_t charWidth = (textSize == 1) ? TEXT_SIZE_1_WIDTH : TEXT_SIZE_2_WIDTH;
+    uint8_t charWidth = uiCharWidth(textSize);
     uint8_t halfHeight = (textSize == 1) ? TEXT_SIZE_1_HALF_HEIGHT : TEXT_SIZE_2_HALF_HEIGHT;
 
-    // Draw notification background using custom color
-    _drawOverlayBand(top, height, _notificationBgColor, NOTIFICATION_COLOR_FG, textSize);
+    // The background is the caller's choice, so the text takes whichever of
+    // black and white reads on it on the target being drawn.
+    uint16_t textColor = rgb565TextColorOn(_notificationBgColor, M1Shield.isMonochrome());
+    _drawOverlayBand(top, height, _notificationBgColor, textColor, textSize);
 
     uint16_t yPos = top + (height / 2) - halfHeight;
     _drawCenteredText(_notificationText, 2, yPos, screenWidth - 4, charWidth);
@@ -1255,24 +1233,24 @@ void ContentScreen::_drawAlert(const char *text)
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
     // Draw alert band (black on cyan) - using text size 2 for better visibility
-    _drawOverlayBand(top, height, ALERT_COLOR_BG, ALERT_COLOR_FG, 2);
+    _drawOverlayBand(top, height, UI_COLOR_ALERT_BG, UI_COLOR_ALERT_FG, 2);
 
     // Calculate vertical center position
-    uint16_t textY = top + (height - 16) / 2; // 16 is approximate height of size-2 text
+    uint16_t textY = top + (height - uiCharHeight(2)) / 2; // Height of size-2 text
 
     // Draw left indicator "<" (left-aligned)
     gfx.setCursor(2, textY);
     gfx.print("<");
 
     // Calculate available width for main text (account for indicators and margins)
-    uint16_t indicatorWidth = TEXT_SIZE_2_WIDTH;                      // Width of "<" or ">"
+    uint16_t indicatorWidth = uiCharWidth(2);                         // Width of "<" or ">"
     uint16_t availableWidth = screenWidth - (2 * indicatorWidth) - 8; // 8 pixels total margin
 
     // Centered between the two indicators, clipped to the space between them
-    _drawCenteredText(text, indicatorWidth + 4, textY, availableWidth, TEXT_SIZE_2_WIDTH);
+    _drawCenteredText(text, indicatorWidth + 4, textY, availableWidth, uiCharWidth(2));
 
     // Draw right indicator ">" (right-aligned)
-    uint16_t rightIndicatorX = screenWidth - TEXT_SIZE_2_WIDTH - 2; // TEXT_SIZE_2_WIDTH for ">" character
+    uint16_t rightIndicatorX = screenWidth - uiCharWidth(2) - 2; // One size-2 character for ">"
     gfx.setCursor(rightIndicatorX, textY);
     gfx.print(">");
 }
@@ -1292,10 +1270,10 @@ void ContentScreen::_drawConfirm(const char *text, const char *leftText, const c
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
     // Draw confirm band (black on magenta) - using text size 2 for better visibility
-    _drawOverlayBand(top, height, CONFIRM_COLOR_BG, CONFIRM_COLOR_FG, 2);
+    _drawOverlayBand(top, height, UI_COLOR_CONFIRM_BG, UI_COLOR_CONFIRM_FG, 2);
 
     // Calculate positions for text elements
-    uint16_t textY = top + (height - 16) / 2; // 16 is approximate height of size-2 text, vertically center all text
+    uint16_t textY = top + (height - uiCharHeight(2)) / 2; // Height of size-2 text, vertically center all text
 
     // Calculate space used by button text to determine available space for main message
     uint16_t leftButtonWidth = 0;
@@ -1303,12 +1281,12 @@ void ContentScreen::_drawConfirm(const char *text, const char *leftText, const c
 
     if (leftText != nullptr && leftText[0] != '\0')
     {
-        leftButtonWidth = TEXT_SIZE_2_WIDTH * (strlen(leftText) + 1) + 4; // +1 for "<", +4 for margins
+        leftButtonWidth = uiCharWidth(2) * (strlen(leftText) + 1) + 4; // +1 for "<", +4 for margins
     }
 
     if (rightText != nullptr && rightText[0] != '\0')
     {
-        rightButtonWidth = TEXT_SIZE_2_WIDTH * (strlen(rightText) + 1) + 4; // +1 for ">", +4 for margins
+        rightButtonWidth = uiCharWidth(2) * (strlen(rightText) + 1) + 4; // +1 for ">", +4 for margins
     }
 
     // Calculate available width for main message. Clamp: on a 128px-wide
@@ -1328,12 +1306,12 @@ void ContentScreen::_drawConfirm(const char *text, const char *leftText, const c
     // Main message, centered in whatever the button labels left over. When that
     // is nothing, availableWidth is 0 and nothing is drawn -- printing the full
     // message here used to paint straight over both button labels.
-    _drawCenteredText(text, (screenWidth - availableWidth) / 2, textY, availableWidth, TEXT_SIZE_2_WIDTH);
+    _drawCenteredText(text, (screenWidth - availableWidth) / 2, textY, availableWidth, uiCharWidth(2));
 
     // Right button text (right-aligned) - when provided, show as indicator
     if (rightText != nullptr && rightText[0] != '\0')
     {
-        uint16_t rightTextWidth = TEXT_SIZE_2_WIDTH * (strlen(rightText) + 1);
+        uint16_t rightTextWidth = uiCharWidth(2) * (strlen(rightText) + 1);
         uint16_t rightTextX = screenWidth - rightTextWidth - 2; // Small margin from right edge
         gfx.setCursor(rightTextX, textY);
         gfx.print(rightText);

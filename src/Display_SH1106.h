@@ -17,6 +17,7 @@
 #include <SPI.h>
 #include <Adafruit_SH110X.h>
 #include "DisplayProvider.h"
+#include "utils.h"
 
 class Display_SH1106 : public DisplayProvider
 {
@@ -99,24 +100,18 @@ public:
     uint16_t convertColor(uint16_t color) override
     {
         // SH1106 is monochrome: convert to black (0) or white (1)
-        // Extract RGB components from RGB565 format
-        uint8_t r = (color >> 11) & 0x1F; // 5 bits red
-        uint8_t g = (color >> 5) & 0x3F;  // 6 bits green
-        uint8_t b = color & 0x1F;         // 5 bits blue
-
-        // Scale to 8-bit values
-        r = (r * 255) / 31;
-        g = (g * 255) / 63;
-        b = (b * 255) / 31;
-
-        // Calculate luminance using standard weights (ITU-R BT.709)
-        uint16_t luminance = (uint16_t)(0.2126 * r + 0.7152 * g + 0.0722 * b);
 
         // A 50% threshold is right for dithering a photograph and wrong for a
-        // light-on-dark UI: pure red has a BT.709 luminance of 53, so an error
-        // message drawn in it disappeared into the black background. Anything
-        // meaningfully brighter than black is foreground on a 1-bit panel.
-        return (luminance >= 32) ? SH110X_WHITE : SH110X_BLACK;
+        // light-on-dark UI: pure red has a BT.709 luminance of 54, and an error
+        // message drawn in it has to stay visible on a black background.
+        // Anything meaningfully brighter than black is foreground on a 1-bit
+        // panel, which is the rule rgb565IsMonoForeground() holds.
+        return rgb565IsMonoForeground(color) ? SH110X_WHITE : SH110X_BLACK;
+    }
+
+    bool isMonochrome() const override
+    {
+        return true;
     }
 
     void destroy() override

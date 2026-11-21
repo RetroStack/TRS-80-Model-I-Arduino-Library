@@ -9,6 +9,7 @@
 
 #include <Arduino.h>
 #include "Screen.h"
+#include "UITheme.h"
 
 // Result values for confirmation dialogs
 enum ConfirmResult
@@ -146,9 +147,9 @@ public:
 
     // Notification system methods
     // Non-blocking temporary notification message with customizable background color (defaults to yellow)
-    void notify(const char *text, unsigned long durationMs = 3000, uint16_t backgroundColor = 0xFFE0);                 // Show a notification that temporarily replaces the footer
-    void notify(String text, unsigned long durationMs = 3000, uint16_t backgroundColor = 0xFFE0);                      // Show a notification from Arduino String object
-    void notifyF(const __FlashStringHelper *text, unsigned long durationMs = 3000, uint16_t backgroundColor = 0xFFE0); // Show a notification from FlashString (F() macro)
+    void notify(const char *text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG);                 // Show a notification that temporarily replaces the footer
+    void notify(String text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG);                      // Show a notification from Arduino String object
+    void notifyF(const __FlashStringHelper *text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG); // Show a notification from FlashString (F() macro)
 
     bool isNotificationActive() const; // Check if a notification is currently active
     void dismissNotification();        // Manually dismiss current notification

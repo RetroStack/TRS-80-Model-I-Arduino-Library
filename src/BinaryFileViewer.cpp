@@ -123,7 +123,7 @@ uint16_t BinaryFileViewer::_getLinesPerPage() const
 {
     // Get available content height
     uint16_t availableHeight = _getContentHeight();
-    uint16_t lineHeight = 8; // Default text size line height
+    uint16_t lineHeight = UI_CHAR_HEIGHT; // Default text size line height
 
     // Calculate lines, with minimum of 5
     uint16_t calculatedLines = availableHeight / lineHeight;
@@ -138,7 +138,7 @@ uint16_t BinaryFileViewer::_getBytesPerLine() const
 {
     // Get available content width
     uint16_t contentWidth = _getContentWidth();
-    uint16_t charWidth = 6; // Default character width
+    uint16_t charWidth = UI_CHAR_WIDTH; // Default character width
     uint16_t maxChars = contentWidth / charWidth;
 
     // Format: "XXXXXXXX: " (10 chars) + hex bytes (3 chars each) + " " (1 char) + ASCII (1 char each)
@@ -186,8 +186,8 @@ void BinaryFileViewer::_drawContent()
         // Try to open file first
         if (!_openFile())
         {
-            drawTextF(10, 10, F("Error: Could not open file"), 0xF800, 1);
-            drawText(10, 25, _filename, 0xF800, 1);
+            drawTextF(10, 10, F("Error: Could not open file"), UI_COLOR_ERROR_FG, 1);
+            drawText(10, 25, _filename, UI_COLOR_ERROR_FG, 1);
             return;
         }
     }
@@ -195,7 +195,7 @@ void BinaryFileViewer::_drawContent()
     // Load current page if needed
     if (!_loadCurrentPage())
     {
-        drawTextF(10, 10, F("Error loading file data"), 0xF800, 1);
+        drawTextF(10, 10, F("Error loading file data"), UI_COLOR_ERROR_FG, 1);
         return;
     }
 
@@ -206,7 +206,7 @@ void BinaryFileViewer::_displayBinaryContent()
 {
     if (!_fileOpen || !_pageBuffer)
     {
-        drawTextF(10, 10, F("File not available"), 0xFFFF, 1);
+        drawTextF(10, 10, F("File not available"), UI_COLOR_TEXT_FG, 1);
         return;
     }
 
@@ -214,7 +214,7 @@ void BinaryFileViewer::_displayBinaryContent()
     // loaded and simply clips if it is narrower.
     uint16_t linesPerPage = (_pageLines > 0) ? _pageLines : _getLinesPerPage();
     uint16_t bytesPerLine = (_pageBytesPerLine > 0) ? _pageBytesPerLine : _getBytesPerLine();
-    uint16_t lineHeight = 8; // Text size 1 line height
+    uint16_t lineHeight = UI_CHAR_HEIGHT; // Text size 1 line height
     // drawText() adds the content origin itself; these were absolute, so the
     // dump started a second header height down the panel.
     uint16_t startX = 5;
@@ -253,8 +253,8 @@ void BinaryFileViewer::_displayBinaryContent()
         addressPart += ": ";
 
         // Draw address in yellow
-        drawText(currentX, currentY, addressPart, 0xFFE0, 1);
-        currentX += addressPart.length() * 6; // 6 pixels per character
+        drawText(currentX, currentY, addressPart, UI_COLOR_HEX_ADDRESS_FG, 1);
+        currentX += addressPart.length() * UI_CHAR_WIDTH;
 
         // Build and display hex bytes
         String hexPart = "";
@@ -276,8 +276,8 @@ void BinaryFileViewer::_displayBinaryContent()
         }
 
         // Draw hex bytes in cyan
-        drawText(currentX, currentY, hexPart, 0x07FF, 1);
-        currentX += hexPart.length() * 6;
+        drawText(currentX, currentY, hexPart, UI_COLOR_HEX_BYTES_FG, 1);
+        currentX += hexPart.length() * UI_CHAR_WIDTH;
 
         // Build and display ASCII representation
         String asciiPart = " ";
@@ -307,7 +307,7 @@ void BinaryFileViewer::_displayBinaryContent()
         }
 
         // Draw ASCII in white
-        drawText(currentX, currentY, asciiPart, 0xFFFF, 1);
+        drawText(currentX, currentY, asciiPart, UI_COLOR_TEXT_FG, 1);
     }
 }
 

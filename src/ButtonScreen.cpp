@@ -16,15 +16,6 @@ constexpr uint16_t BUTTON_FOOTER_HEIGHT = 26;       // Height of expanded footer
 constexpr uint16_t BUTTON_SMALL_FOOTER_HEIGHT = 20; // Height of expanded footer for small displays
 constexpr uint16_t BUTTON_MIN_WIDTH = 100;          // Minimum width of button items to calculate number of buttons
 
-// Color Constants
-constexpr uint16_t BUTTON_COLOR_BG = 0x0000;          // Background color for horizontal buttons
-constexpr uint16_t BUTTON_COLOR_FG = 0xFFFF;          // Foreground color for horizontal buttons
-constexpr uint16_t BUTTON_SELECTED_COLOR_BG = 0xFFE0; // Background color for selected item (bright yellow)
-constexpr uint16_t BUTTON_SELECTED_COLOR_FG = 0x0000; // Foreground color for selected item
-constexpr uint16_t BUTTON_DISABLED_COLOR_BG = 0x2104; // Background color for disabled items
-constexpr uint16_t BUTTON_DISABLED_COLOR_FG = 0x7BEF; // Foreground color for disabled items (gray)
-constexpr uint16_t BUTTON_CONFIG_COLOR = 0xCCCC;      // Color for config values
-
 // Constructor
 ButtonScreen::ButtonScreen() : ContentScreen()
 {
@@ -239,7 +230,7 @@ void ButtonScreen::_drawFooter()
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
     // Clear footer background
-    gfx.fillRect(0, footerY, screenWidth, footerHeight, M1Shield.convertColor(BUTTON_COLOR_BG));
+    gfx.fillRect(0, footerY, screenWidth, footerHeight, M1Shield.convertColor(UI_COLOR_BUTTON_BG));
 
     uint8_t maxVisible = _getMaxVisibleItems();
     uint8_t itemsToShow = min(maxVisible, buttonItemCount - _viewStartIndex);
@@ -252,8 +243,12 @@ void ButtonScreen::_drawFooter()
 
     bool isSmall = isSmallDisplay();
     uint8_t textSize = isSmall ? 1 : 2;
-    uint8_t textHeight = isSmall ? 8 : 16;
-    uint8_t configTextHeight = isSmall ? 8 : 16;
+    uint8_t textHeight = uiCharHeight(textSize);
+    uint8_t configTextHeight = uiCharHeight(textSize);
+
+    // Buttons are light text on dark, inverted for the selection, on a 1-bit
+    // panel, where the disabled gray would light the pixel as its text does
+    bool isMono = M1Shield.isMonochrome();
 
     gfx.setTextSize(textSize);
 
@@ -266,35 +261,20 @@ void ButtonScreen::_drawFooter()
         bool isEnabled = _isButtonItemEnabled(itemIndex);
 
         // Choose colors based on state
-        uint16_t bgColor, fgColor;
-        if (!isEnabled)
-        {
-            bgColor = BUTTON_DISABLED_COLOR_BG;
-            fgColor = BUTTON_DISABLED_COLOR_FG;
-        }
-        else if (isSelected)
-        {
-            bgColor = BUTTON_SELECTED_COLOR_BG;
-            fgColor = BUTTON_SELECTED_COLOR_FG;
-        }
-        else
-        {
-            bgColor = BUTTON_COLOR_BG;
-            fgColor = BUTTON_COLOR_FG;
-        }
+        UIColorPair buttonColors = uiButtonColors(isMono, isSelected, isEnabled);
 
         // Draw item background
-        gfx.fillRect(itemX, footerY, itemWidth, footerHeight, M1Shield.convertColor(bgColor));
+        gfx.fillRect(itemX, footerY, itemWidth, footerHeight, M1Shield.convertColor(buttonColors.background));
 
         // Draw button item text (first row)
         const char *buttonItemText = _getButtonItem(itemIndex);
         if (buttonItemText != nullptr)
         {
-            gfx.setTextColor(M1Shield.convertColor(fgColor));
+            gfx.setTextColor(M1Shield.convertColor(buttonColors.foreground));
 
             // Truncate text to fit in item width
             String itemText = String(buttonItemText);
-            uint8_t charWidth = isSmall ? 6 : 12;
+            uint8_t charWidth = uiCharWidth(textSize);
             uint8_t maxChars = (itemWidth - 4) / charWidth; // 4 pixels margin
 
             if (itemText.length() > maxChars && maxChars > 3)
@@ -344,11 +324,11 @@ void ButtonScreen::_drawFooter()
         {
             // Set text size to 1 for config values (second row)
             gfx.setTextSize(1);
-            gfx.setTextColor(M1Shield.convertColor(isSelected ? fgColor : BUTTON_CONFIG_COLOR));
+            gfx.setTextColor(M1Shield.convertColor(isSelected ? buttonColors.foreground : UI_COLOR_BUTTON_CONFIG_FG));
 
             // Truncate config text to fit (use size-1 character width)
             String configText = String(configValue);
-            uint8_t configCharWidth = 6; // Always 6 pixels for size-1 text
+            uint8_t configCharWidth = UI_CHAR_WIDTH; // Always size-1 text
             uint8_t maxChars = (itemWidth - 4) / configCharWidth;
 
             if (configText.length() > maxChars && maxChars > 3)
@@ -377,7 +357,7 @@ void ButtonScreen::_drawFooter()
         if (i < itemsToShow - 1 && !isSmall)
         {
             uint16_t borderX = itemX + itemWidth - 1;
-            gfx.drawFastVLine(borderX, footerY, footerHeight, M1Shield.convertColor(0x4444));
+            gfx.drawFastVLine(borderX, footerY, footerHeight, M1Shield.convertColor(UI_COLOR_BUTTON_DIVIDER));
         }
     }
 }

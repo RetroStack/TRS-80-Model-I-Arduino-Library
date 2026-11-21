@@ -346,7 +346,7 @@ Shows a notification that temporarily replaces the footer area with customizable
 **Visual Appearance:**
 
 - **Background**: Customizable color for semantic meaning (default: yellow)
-- **Text Color**: Black text for maximum contrast
+- **Text Color**: Black on a light background, white on a dark one (below half luminance, such as red or blue); on a monochrome panel, whichever of the two the background is not
 - **Positioning**: Replaces footer area temporarily
 - **Duration**: Configurable timeout with automatic restoration
 
