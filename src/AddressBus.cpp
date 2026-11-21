@@ -75,7 +75,7 @@ char *AddressBus::getState()
         buffer,
         LEN,
         "ADDR<%c-%c>(%s)",
-        busStatus(addrConfig),
+        busStatus16(addrConfig),
         _writable ? 'w' : 'r',
         uint16ToBinary(addr, addrChars));
     return buffer;

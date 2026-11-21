@@ -53,6 +53,8 @@ Synchronizes the internal cassette state with the hardware I/O port.
 
 _This should be done ones for initialization or whenever a change is expected._
 
+The port holds the display mode next to the cassette bits, and every write to it writes the internal state. `writeRaw()` and `readRaw()` therefore call `update()` themselves when the state has never been read, so that their first write does not switch a machine in 32-character mode to 64 characters.
+
 ### `bool writeRaw(bool value1, bool value2)`
 
 Sets the two cassette audio output bits directly.
@@ -76,6 +78,8 @@ _This method allows direct reading of the cassette input signal for custom tape 
 
 Plays a tone at the specified frequency and duration.
 
+A tone lasts a whole number of periods, and at least one: a duration shorter than one period plays one. From 31 Hz, the lowest note constant, half a period is timed with `delayMicroseconds()`. A lower frequency, down to 1 Hz, is longer than that function waits exactly and is timed against `micros()`. 0 Hz is refused.
+
 ### `bool playSong(int* melody, float* durations, size_t numNotes, int bpm)`
 
 Plays a melody sequence given note frequencies and note durations.
@@ -86,6 +90,8 @@ Plays a melody sequence given note frequencies and note durations.
 - `durations`: Array of note durations as fractions (0.25 = quarter note, 0.5 = half note, etc.)
 - `numNotes`: Number of notes in the melody
 - `bpm`: Beats per minute for tempo control
+
+`playSong()` and `playSongPGM()` refuse a tempo of 0 or less with an error in the log and return `false`. A note whose duration is 0 or less is left out.
 
 ### `bool playSongPGM(const int* melody, const float* durations, size_t numNotes, int bpm)`
 

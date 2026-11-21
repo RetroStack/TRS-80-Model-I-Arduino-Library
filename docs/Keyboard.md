@@ -48,6 +48,10 @@ _This is often useful for debugging as it tells what went wrong._
 
 ## Keyboard State Methods
 
+`update()`, `changes()` and `getFirstJustPressedKey()` each scan the keyboard and keep that scan as the state the next call compares with. A change is therefore reported once, to whichever of them is called first: call `update()` once in `setup()`, and one of the other two per pass of `loop()`. Calling `update()` in every pass leaves the call after it nothing to report, and `getFirstJustPressedKey()` followed by `changes()` leaves the iterator empty.
+
+When the bus is not mutable, the keyboard cannot be read. Each of the four methods then checks once, logs one error through the logger of the keyboard, reads nothing and reports nothing: `isKeyPressed()` returns false, `changes()` has no changes, `getFirstJustPressedKey()` returns 0, and the saved state stays as it was.
+
 ### `bool isKeyPressed()`
 
 Returns `true` if any key on the keyboard is currently pressed.
@@ -66,7 +70,7 @@ Scans for the first key that has just been pressed since the last update and ret
 
 **Returns:** Key code of the first pressed key, or 0 if no key was just pressed
 
-_This recognizes only the first of all changes. If you want to get a full picture, use the `changes()` function._
+_This recognizes only the first of all changes. The other keys that changed in the same scan are not reported again. If you want to get a full picture, use the `changes()` function._
 
 ### `KeyboardChangeIterator changes()`
 
@@ -139,7 +143,9 @@ Returns true if the key is pressed in the current state.
 
 Returns the key code from the lookup tables (ASCII or special code).
 
-**Returns:** ASCII character or special key code
+**Returns:** ASCII character or special key code; 0 when the iterator is past its last change
+
+The code depends on Shift. A key that was just pressed is looked up with the Shift state of the current scan, a key that was released with the Shift state of the previous scan, the one it was still held in. So 1 pressed with Shift and released together with Shift is `!` both times. When Shift changes in a scan of its own between the press and the release of a key, the two codes still differ, because two scans are all the iterator has. Use `keyIndex()`, which does not depend on Shift, to pair a release with its press.
 
 #### `string keyName()`
 
@@ -189,19 +195,28 @@ _This affects character case for letter keys._
 
 ## Special Key Codes
 
-In addition to standard ASCII characters, some keys have unique codes:
+In addition to standard ASCII characters, some keys have unique codes. They are constants of the `KeyboardChangeIterator` class, for the values of `keyValue()` and of `getFirstJustPressedKey()`:
 
-| Key         | Code | Hex Value | Description     |
-| ----------- | ---- | --------- | --------------- |
-| `KEY_SPACE` | 32   | 0x20      | Space character |
-| `KEY_SHIFT` | 129  | 0x81      | Shift key       |
-| `KEY_ENTER` | 176  | 0xB0      | Enter key       |
-| `KEY_BREAK` | 177  | 0xB1      | Break key       |
-| `KEY_CLEAR` | 178  | 0xB2      | Clear key       |
-| `KEY_RIGHT` | 215  | 0xD7      | Right arrow     |
-| `KEY_LEFT`  | 216  | 0xD8      | Left arrow      |
-| `KEY_DOWN`  | 217  | 0xD9      | Down arrow      |
-| `KEY_UP`    | 218  | 0xDA      | Up arrow        |
+| Key                                 | Code | Hex Value | Description     |
+| ----------------------------------- | ---- | --------- | --------------- |
+| `KeyboardChangeIterator::KEY_SPACE` | 32   | 0x20      | Space character |
+| `KeyboardChangeIterator::KEY_SHIFT` | 129  | 0x81      | Shift key       |
+| `KeyboardChangeIterator::KEY_ENTER` | 176  | 0xB0      | Enter key       |
+| `KeyboardChangeIterator::KEY_BREAK` | 177  | 0xB1      | Break key       |
+| `KeyboardChangeIterator::KEY_CLEAR` | 178  | 0xB2      | Clear key       |
+| `KeyboardChangeIterator::KEY_RIGHT` | 215  | 0xD7      | Right arrow     |
+| `KeyboardChangeIterator::KEY_LEFT`  | 216  | 0xD8      | Left arrow      |
+| `KeyboardChangeIterator::KEY_DOWN`  | 217  | 0xD9      | Down arrow      |
+| `KeyboardChangeIterator::KEY_UP`    | 218  | 0xDA      | Up arrow        |
+
+```cpp
+uint8_t key = keyboard.getFirstJustPressedKey();
+if (key == KeyboardChangeIterator::KEY_ENTER) {
+  Serial.println("ENTER");
+}
+```
+
+None of these are the ASCII control codes: ENTER is 0xB0, not 0x0D, and BREAK is 0xB1, not 0x1B.
 
 **Character Encoding:**
 
@@ -229,25 +244,20 @@ void setup() {
 
   Model1.begin();
   Model1.activateTestSignal();
+
+  // Take the keys that are down now as the starting point
+  keyboard.update();
 }
 
 void loop() {
-  // Update keyboard state
-  keyboard.update();
-
   // Check if any key is pressed
   if (keyboard.isKeyPressed()) {
     Serial.println("A key is pressed");
   }
 
-  // Get first pressed key
-  uint8_t firstKey = keyboard.getFirstJustPressedKey();
-  if (firstKey != 0) {
-    Serial.print("First key pressed: ");
-    Serial.println(firstKey, HEX);
-  }
-
-  // Iterate through all changed keys
+  // Iterate through all changed keys. This is the one call per pass that
+  // takes the changes: update() or getFirstJustPressedKey() here as well
+  // would leave it nothing to report.
   KeyboardChangeIterator it = keyboard.changes();
   while (it.hasNext()) {
     if (it.wasJustPressed()) {

@@ -64,30 +64,31 @@ char busStatus(uint8_t value)
 
 // Precise nanosecond delay using inline assembly for 16MHz ATMega
 // 1 cycle = 62.5 ns, each loop iteration = 4 cycles except final (3 cycles)
-// Total cycles = (wait - 1)*4 + 3 = 4*wait -1 cycles
-// Calling overhead is 190ns
+// Loop cycles = (wait - 1)*4 + 3 = 4*wait - 1, for every wait from 1 to 65535
+// The countdown is 16 bits wide: its low byte in r16, its high byte in place
+// in the register the argument arrives in. r16 is a call-saved register, and
+// saving and restoring it is part of the delay the callers are tuned to.
+// As avr-gcc 7.3 builds it with -Os and LTO, a call with a constant costs 17
+// cycles around the loop (load 2, call 5, push 2, mov 1, pop 2, ret 5), so
+// Total cycles = 4*wait + 16
 // Examples:
-//   wait=1: ~252 ns total delay (3 cycles + call overhead)
-//   wait=2: ~512 ns total delay (7 cycles + call overhead)
-//   wait=3: ~772 ns total delay (11 cycles + call overhead)
-//   wait=4: ~1032 ns total delay (15 cycles + call overhead)
-//   wait=5: ~1292 ns total delay (19 cycles + call overhead)
-// To get ~1 us delay, use wait=4
-// To get ~2 us delay, use wait=8
-// Usage: asmWait(3); // ~772 ns delay including overhead
+//   wait=1: 20 cycles, 1.25 us
+//   wait=3: 28 cycles, 1.75 us
+//   wait=4: 32 cycles, 2 us
+//   wait=16: 80 cycles, 5 us
 void asmWait(uint16_t wait)
 {
   if (wait == 0)
     return;
 #ifdef __AVR__
   __asm__ volatile(
-      " mov r16,%0\n" // set wait countdown
-      "1: nop\n"      // noop
-      " dec r16\n"    // decrement
-      " brne 1b\n"    // 1 cycle if branching, 2 if not
+      " mov r16,%A0\n"  // low byte of the countdown
+      "1: subi r16,1\n" // decrement the low byte
+      " sbci %B0,0\n"   // and the high byte with its borrow; zero only when both are
+      " brne 1b\n"      // 2 cycles if branching, 1 if not
+      : "+d"(wait)      // the high byte is counted down in the argument
       :
-      : "r"(wait) // input operands if any, here
-      : "r16"     // clobbered regs here
+      : "r16" // clobbered regs here
   );
 #else
   (void)wait; // Host builds have no cycle-accurate delay to emulate
@@ -194,6 +195,83 @@ bool advanceCursor(uint8_t &x, uint8_t &y, uint8_t width, uint8_t height)
 
   x = 0;
   return nextCursorRow(y, height);
+}
+
+// Convert the direction of a 16-bit bus to a character
+// 'o' when all 16 pins are outputs, 'i' when all are inputs, '?' for a mix
+char busStatus16(uint16_t value)
+{
+  if (value == 0xffff) // Output
+  {
+    return 'o';
+  }
+  else if (value == 0x0000) // Input
+  {
+    return 'i';
+  }
+  else // Some pins one way, some the other
+  {
+    return '?';
+  }
+}
+
+// Microseconds in half a period of a tone of `frequency` Hz, rounded down.
+// 0 Hz has no period; the answer is 0.
+uint32_t toneHalfPeriod(uint16_t frequency)
+{
+  if (frequency == 0)
+  {
+    return 0;
+  }
+
+  return (uint32_t)500000 / frequency;
+}
+
+// Whole periods of a tone that fit `durationMs`, given half a period in
+// microseconds. A tone that is shorter than one period is one period long, so
+// that it can be heard at all. The product wraps at 32 bits, which is at 71
+// minutes.
+uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod)
+{
+  if (durationMs == 0 || halfPeriod == 0)
+  {
+    return 0;
+  }
+
+  uint32_t cycles = (uint32_t)(durationMs * (uint32_t)1000) / (uint32_t)(halfPeriod * 2);
+  return (cycles == 0) ? 1 : cycles;
+}
+
+// Whether delayMicroseconds() waits `us` microseconds exactly. On a 16 MHz
+// ATmega it multiplies its 16-bit argument by four, which wraps above 16383:
+// 25000 us, half a period of 20 Hz, comes out as about 8600.
+bool isExactMicrosecondDelay(uint32_t us)
+{
+  return us <= 16383;
+}
+
+// Milliseconds of a note that lasts `fraction` of a whole note of four beats
+// at `bpm` beats per minute, rounded down. A tempo or a fraction that is not
+// positive, or not a number, gives 0 where the division and the conversion
+// from float are undefined, and a result past 32 bits gives the largest value.
+uint32_t noteDurationMs(int16_t bpm, float fraction)
+{
+  if (bpm <= 0)
+  {
+    return 0;
+  }
+
+  float duration = (240000.0f / (float)bpm) * fraction;
+  if (!(duration > 0.0f))
+  {
+    return 0;
+  }
+  if (duration >= 4294967296.0f)
+  {
+    return 0xFFFFFFFF;
+  }
+
+  return (uint32_t)duration;
 }
 
 // Collapse "." and ".." segments and squeeze repeated separators. The result

@@ -6,6 +6,7 @@
 
 #include "Cassette.h"
 #include "Model1.h"
+#include "utils.h"
 
 // Local port
 #define CASSETTE_PORT 0xff
@@ -26,6 +27,7 @@ Cassette::Cassette()
 {
     _logger = nullptr;
     _state = CASSETTE_DEFAULT_STATE;
+    _stateRead = false;
 }
 
 // Set logger for debugging output
@@ -42,6 +44,17 @@ bool Cassette::_checkMutability() const
 
     if (_logger)
         _logger->errF(F("Cassette: Bus is not mutable. Call Model1.activateTestSignal() first."));
+    return false;
+}
+
+// Check that a tempo can be played
+bool Cassette::_checkTempo(int bpm) const
+{
+    if (bpm > 0)
+        return true;
+
+    if (_logger)
+        _logger->errF(F("Cassette: Invalid tempo %d bpm - cannot play"), bpm);
     return false;
 }
 
@@ -102,11 +115,26 @@ bool Cassette::update()
     }
 
     _state = data;
+    _stateRead = true;
     return true;
 }
 
 // Write raw cassette data
 bool Cassette::writeRaw(bool value1, bool value2)
+{
+    // The port is read once before the state is first written to it. A state
+    // that was never read holds 0 for the mode and the character generator,
+    // and writing it would switch both.
+    if (!_stateRead && !update())
+        return false;
+
+    return _writeOutputs(value1, value2);
+}
+
+// Set the two output bits of the state and write it to the port. Inlined into
+// the tone loop of play(), where a call and a return would add to every half
+// period.
+__attribute__((always_inline)) inline bool Cassette::_writeOutputs(bool value1, bool value2)
 {
     // Verification of access, before the cached state changes
     if (!_checkMutability())
@@ -140,6 +168,10 @@ bool Cassette::readRaw()
     if (!_checkMutability())
         return false;
 
+    // The write below takes the state, which has to have been read once
+    if (!_stateRead && !update())
+        return false;
+
     uint8_t input = Model1.readIO(CASSETTE_PORT);
 
     // Reset flip-flop
@@ -152,6 +184,16 @@ bool Cassette::readRaw()
     else
     {
         return false;
+    }
+}
+
+// Wait a number of microseconds by the clock, for times that are longer than
+// delayMicroseconds() waits exactly
+static void waitMicroseconds(uint32_t us)
+{
+    uint32_t start = micros();
+    while ((uint32_t)(micros() - start) < us)
+    {
     }
 }
 
@@ -182,14 +224,31 @@ bool Cassette::play(uint16_t frequency, uint32_t durationMs)
     if (!update())
         return false;
 
-    uint32_t halfPeriod = 500000UL / frequency;
-    uint32_t cycles = (durationMs * 1000UL) / (halfPeriod * 2);
+    uint32_t halfPeriod = toneHalfPeriod(frequency);
+    uint32_t cycles = toneCycles(durationMs, halfPeriod);
+
+    // Below 31 Hz half a period is longer than delayMicroseconds() waits
+    // exactly, and is waited against the clock
+    if (!isExactMicrosecondDelay(halfPeriod))
+    {
+        for (uint32_t i = 0; i < cycles; i++)
+        {
+            if (!writeRaw(true, true))
+                return false;
+            waitMicroseconds(halfPeriod);
+            if (!writeRaw(true, false))
+                return false;
+            waitMicroseconds(halfPeriod);
+        }
+        return true;
+    }
+
     for (uint32_t i = 0; i < cycles; i++)
     {
-        if (!writeRaw(true, true))
+        if (!_writeOutputs(true, true))
             return false;
         delayMicroseconds(halfPeriod);
-        if (!writeRaw(true, false))
+        if (!_writeOutputs(true, false))
             return false;
         delayMicroseconds(halfPeriod);
     }
@@ -208,17 +267,21 @@ bool Cassette::playSong(int *melody, float *durations, size_t numNotes, int bpm)
     return false;
   }
 
+    if (!_checkTempo(bpm))
+        return false;
+
     // Verification of access, once for the whole song
     if (!_checkMutability())
         return false;
 
-    // Compute duration of a whole note in milliseconds
-    float wholeNoteMs = (60000.0 * 4) / bpm;
-
     for (size_t i = 0; i < numNotes; i++)
     {
         int note = melody[i];
-        unsigned long durationMs = wholeNoteMs * durations[i];
+        uint32_t durationMs = noteDurationMs(bpm, durations[i]);
+
+        // A note without a duration is left out
+        if (durationMs == 0)
+            continue;
 
         if (note == REST)
         {
@@ -246,18 +309,22 @@ bool Cassette::playSongPGM(const int *melody, const float *durations, size_t num
     return false;
   }
 
+    if (!_checkTempo(bpm))
+        return false;
+
     // Verification of access, once for the whole song
     if (!_checkMutability())
         return false;
-
-    // Compute duration of a whole note in milliseconds
-    float wholeNoteMs = (60000.0 * 4) / bpm;
 
     for (size_t i = 0; i < numNotes; i++)
     {
         int note = pgm_read_word(&melody[i]);
         float duration = pgm_read_float(&durations[i]);
-        unsigned long durationMs = wholeNoteMs * duration;
+        uint32_t durationMs = noteDurationMs(bpm, duration);
+
+        // A note without a duration is left out
+        if (durationMs == 0)
+            continue;
 
         if (note == REST)
         {

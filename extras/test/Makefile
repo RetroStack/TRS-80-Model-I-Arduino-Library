@@ -42,9 +42,11 @@ test_UITheme: test_UITheme.cpp ../../src/utils.cpp
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
 
 # The helpers of the hardware classes live in utils.cpp as well. The test is
-# the last source, so that the .d file lists the headers it includes.
+# the last source, so that the .d file lists what it includes. That is a .cpp
+# among others, KeyboardChangeIterator.cpp, which cannot be compiled by itself
+# here: the two sources are named instead of filtered from the prerequisites.
 test_hardware: ../../src/utils.cpp test_hardware.cpp
-	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ ../../src/utils.cpp test_hardware.cpp
 
 # The kernel takes pin levels, stick readings and the time as plain values.
 test_input: test_input.cpp ../../src/InputKernel.cpp

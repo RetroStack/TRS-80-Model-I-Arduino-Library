@@ -13,9 +13,26 @@
 class KeyboardChangeIterator
 {
 public:
+    // Values of keyValue() for the keys that have no character of their own
+    enum
+    {
+        KEY_SPACE = 0x20, // Space bar
+        KEY_SHIFT = 0x81, // Shift key
+        KEY_ENTER = 0xB0, // Enter key
+        KEY_BREAK = 0xB1, // Break key
+        KEY_CLEAR = 0xB2, // Clear key
+        KEY_RIGHT = 0xD7, // Right arrow
+        KEY_LEFT = 0xD8,  // Left arrow
+        KEY_DOWN = 0xD9,  // Down arrow
+        KEY_UP = 0xDA     // Up arrow
+    };
+
     KeyboardChangeIterator(const uint8_t *previous, const uint8_t *current); // Constructor with previous and current keyboard states
 
-    bool hasNext() const; // Check if there are more changes to iterate
+    // The iterator starts on the first change. Once hasNext() is false there
+    // is no key: the accessors answer 0, false and an empty name.
+
+    bool hasNext() const; // Check if the iterator is on a change
     void next();          // Advance to next change
 
     uint8_t keyIndex() const; // Get linear key index (0-63)
@@ -27,7 +44,7 @@ public:
     bool wasJustPressed() const; // Check if key was just pressed (transition from released to pressed)
     bool wasReleased() const;    // Check if key was just released (transition from pressed to released)
 
-    uint8_t keyValue() const; // Get TRS-80 key value/scan code
+    uint8_t keyValue() const; // Get the character of the key or its KEY_* value, with the shift state of the snapshot it is down in
     String keyName() const;   // Get human-readable key name
 
     bool isShiftPressed() const; // Check if shift key is currently pressed
@@ -38,6 +55,9 @@ private:
     uint8_t _byteIndex;   // Current byte being examined (0-7)
     uint8_t _bitMask;     // Current bit mask for change detection
     bool _found;          // True if a change has been found at current position
+
+    static const uint8_t _lookupTable[8][8] PROGMEM;      // Key values by row and column
+    static const uint8_t _lookupTableShift[8][8] PROGMEM; // Key values by row and column while shift is down
 
     void _advanceToNextChange(); // Move iterator to next keyboard state change
     uint8_t _bitIndex() const;   // Get bit index within current byte

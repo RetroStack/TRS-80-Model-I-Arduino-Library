@@ -395,20 +395,21 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 
 - `Keyboard()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
-- `bool isKeyPressed() const` // Check if any key is currently pressed
-- `void update()` // Update keyboard state and detect changes
-- `uint8_t getFirstJustPressedKey()` // Get first key that was just pressed
-- `KeyboardChangeIterator changes()` // Get iterator for recent keyboard changes
+- `bool isKeyPressed() const` // Check if any key is currently pressed; false if refused
+- `void update()` // Update keyboard state and detect changes; the state stays as it is if refused
+- `uint8_t getFirstJustPressedKey()` // Get first key that was just pressed; 0 if none or refused
+- `KeyboardChangeIterator changes()` // Get iterator for recent keyboard changes; no changes if refused
 
 ## KeyboardChangeIterator (KeyboardChangeIterator.h)
 
+- `KEY_SPACE`, `KEY_SHIFT`, `KEY_ENTER`, `KEY_BREAK`, `KEY_CLEAR`, `KEY_RIGHT`, `KEY_LEFT`, `KEY_DOWN`, `KEY_UP` // Values of keyValue() for the keys without a character; enumerators of the class, used as `KeyboardChangeIterator::KEY_ENTER`
 - `KeyboardChangeIterator(const uint8_t* previous, const uint8_t* current)` // Constructor with previous and current keyboard states
-- `bool hasNext() const` // Check if more changes are available
+- `bool hasNext() const` // Check if the iterator is on a change; the accessors answer 0, false and an empty name once it is not
 - `void next()` // Advance to next keyboard change
 - `uint8_t keyIndex() const` // Get current key index in iteration
 - `uint8_t row() const` // Get keyboard row for current key
 - `uint8_t column() const` // Get keyboard column for current key
-- `uint8_t keyValue() const` // Get ASCII value for current key
+- `uint8_t keyValue() const` // Get the character of the current key or its KEY_* value; a released key with the shift state it was held in
 - `String keyName() const` // Get human-readable name for current key
 - `bool wasPressed() const` // Check if key was pressed in previous state
 - `bool isPressed() const` // Check if key is pressed in current state
@@ -514,8 +515,8 @@ The table `ROM::identifyROM()` searches. `ROM.cpp` alone includes it; it is a he
 Shared base for `AddressBus` and `DataBus`. CRTP rather than virtual, so it
 inlines away on the bus-cycle path.
 
-- `void begin()` // Initialize bus pins and configuration
-- `void end()` // Reset bus to default state
+- `void begin()` // Initialize bus pins and configuration: inputs, written to the port whatever the flag says
+- `void end()` // Reset bus to default state: inputs, written to the port whatever the flag says
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
 - `bool isReadable() const` // Check if bus is in read mode
 - `bool isWritable() const` // Check if bus is in write mode
@@ -697,7 +698,7 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 
 - `asmShortNoop()` // Wait exactly 1 CPU cycle (62.5ns @ 16MHz)
 - `asmNoop()` // Wait exactly 2 CPU cycles (125ns @ 16MHz)
-- `void asmWait(uint16_t wait)` // Assembly-based precise delay
+- `void asmWait(uint16_t wait)` // Assembly-based precise delay: 4 * wait - 1 cycles in the loop, for 1 to 65535
 - `void asmWait(uint16_t outerLoopCount, uint16_t innerLoopCount)` // Nested loop delay
 - `char* uint8ToBinary(uint8_t value, char* buffer)` // Convert 8-bit value to binary string
 - `char* uint16ToBinary(uint16_t value, char* buffer)` // Convert 16-bit value to binary string
@@ -708,6 +709,11 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `uint8_t clampIndex(uint8_t index, uint8_t count)` // The index, or the last one a range of count has when it lies past it; 0 for an empty range
 - `bool nextCursorRow(uint8_t &y, uint8_t height)` // Move a row index one row down; false on the last of height rows, where it stays
 - `bool advanceCursor(uint8_t &x, uint8_t &y, uint8_t width, uint8_t height)` // Move a cursor one cell on, row by row; false from the last cell, where it rests at the start of the last row
+- `char busStatus16(uint16_t value)` // Convert the direction of a 16-bit bus to a status character; '?' for a mix of inputs and outputs
+- `uint32_t toneHalfPeriod(uint16_t frequency)` // Microseconds in half a period of a tone; 0 for a frequency of 0
+- `uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod)` // Whole periods of a tone in a duration, at least one when there is a duration; 0 when there is nothing to play
+- `bool isExactMicrosecondDelay(uint32_t us)` // Whether delayMicroseconds() waits a time exactly: up to 16383 us on a 16 MHz ATmega
+- `uint32_t noteDurationMs(int16_t bpm, float fraction)` // Milliseconds of a note that is a fraction of a whole note of four beats; 0 when the tempo or the fraction is not positive
 - `bool normalizeRootPath(const char* path, char* out, size_t outSize)` // Normalize a folder to confine a browser to; false and an empty result when it is empty, has a ".." segment or does not fit
 - `uint16_t saturatingSubtract(uint16_t a, uint16_t b)` // a - b, or 0 when b is larger
 - `uint16_t centeredOffset(uint16_t outer, uint16_t inner)` // Start of something centered in outer, 0 when it does not fit
@@ -778,7 +784,7 @@ reaches AVR registers or the Arduino core and can only be compile-checked.
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
 - `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, and a card pulled, swapped or put back between two operations
-- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the ROM signature search
+- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the ROM signature search, the direction of a 16-bit bus, tone and note timing, and `KeyboardChangeIterator` itself
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
 - `test_input.cpp` - the input kernel: stick regions, one report per press, the 250 ms after a press, contact bounce on release, tap rhythms, repeat timing of a held direction, a stick held while a screen opens, what a screen is sent on each pass
 - `stub/` - the minimum Arduino surface those two need

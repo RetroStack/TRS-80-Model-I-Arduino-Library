@@ -37,11 +37,23 @@ protected:
         _writable = writableOption;
     }
 
+    // Make the pins inputs whatever the flag says. The direction register may
+    // have been written without it, through Model1LowLevel or before begin().
+    // The flag is brought in line by setAsReadable() and not set here: with
+    // begin() and end() among its callers avr-gcc keeps setAsReadable() a
+    // function of its own. Set here, it is expanded into every write cycle,
+    // which then ends 10 processor cycles sooner.
+    void _release()
+    {
+        static_cast<TDerived *>(this)->_configurePort((TWidth)0);
+        setAsReadable();
+    }
+
 public:
     BusBase() : _logger(nullptr), _writable(false) {}
 
-    void begin() { setAsReadable(); } // Initialize bus pins and configuration
-    void end() { setAsReadable(); }   // Reset bus to default state
+    void begin() { _release(); } // Initialize bus pins and configuration
+    void end() { _release(); }   // Reset bus to default state
 
     void setLogger(ILogger &logger) { _logger = &logger; } // Set logger for debugging output
 

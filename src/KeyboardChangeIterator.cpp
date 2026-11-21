@@ -6,16 +6,6 @@
 
 #include "KeyboardChangeIterator.h"
 
-#define KEY_ENTER 0xB0
-#define KEY_CLEAR 0xB2
-#define KEY_BREAK 0xB1
-#define KEY_UP 0xDA    // Up arrow
-#define KEY_DOWN 0xD9  // Down arrow
-#define KEY_LEFT 0xD8  // Left arrow
-#define KEY_RIGHT 0xD7 // Right arrow
-#define KEY_SPACE 0x20 // Space character
-#define KEY_SHIFT 0x81 // Shift key
-
 // Unused keys, but make them distinguishable in lookup table
 #define KEY_UNUSED_1 0xC2
 #define KEY_UNUSED_2 0xC3
@@ -31,7 +21,7 @@
 #define KEY_UNUSED_12 0xCD
 
 // Look-up table for uppercase characters
-const uint8_t lookupTable[8][8] PROGMEM = {
+const uint8_t KeyboardChangeIterator::_lookupTable[8][8] PROGMEM = {
     {'@', 'a', 'b', 'c', 'd', 'e', 'f', 'g'},                                                                         // 3801
     {'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o'},                                                                         // 3802
     {'p', 'q', 'r', 's', 't', 'u', 'v', 'w'},                                                                         // 3804
@@ -41,7 +31,7 @@ const uint8_t lookupTable[8][8] PROGMEM = {
     {KEY_ENTER, KEY_CLEAR, KEY_BREAK, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE},                              // 3840
     {KEY_SHIFT, KEY_UNUSED_6, KEY_UNUSED_7, KEY_UNUSED_8, KEY_UNUSED_9, KEY_UNUSED_10, KEY_UNUSED_11, KEY_UNUSED_12}, // 3860
 };
-const uint8_t lookupTableShift[8][8] PROGMEM = {
+const uint8_t KeyboardChangeIterator::_lookupTableShift[8][8] PROGMEM = {
     {'@', 'A', 'B', 'C', 'D', 'E', 'F', 'G'},                                                                         // 3801
     {'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O'},                                                                         // 3802
     {'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W'},                                                                         // 3804
@@ -79,6 +69,10 @@ bool KeyboardChangeIterator::hasNext() const
 // Advance to next change
 void KeyboardChangeIterator::next()
 {
+    // The end is final: the position does not move on from it
+    if (!_found)
+        return;
+
     _bitMask <<= 1;
 
     if (_bitMask == 0)
@@ -93,31 +87,31 @@ void KeyboardChangeIterator::next()
 // Get linear key index (0-63)
 uint8_t KeyboardChangeIterator::keyIndex() const
 {
-    return _byteIndex * 8 + _bitIndex();
+    return row() * 8 + column();
 }
 
 // Get keyboard row (0-7)
 uint8_t KeyboardChangeIterator::row() const
 {
-    return _byteIndex;
+    return _found ? _byteIndex : 0;
 }
 
 // Get keyboard column (0-7)
 uint8_t KeyboardChangeIterator::column() const
 {
-    return _bitIndex();
+    return _found ? _bitIndex() : 0;
 }
 
 // Check if key was pressed in previous state
 bool KeyboardChangeIterator::wasPressed() const
 {
-    return (_previous[_byteIndex] & _bitMask) != 0;
+    return _found && (_previous[_byteIndex] & _bitMask) != 0;
 }
 
 // Check if key is pressed in current state
 bool KeyboardChangeIterator::isPressed() const
 {
-    return (_current[_byteIndex] & _bitMask) != 0;
+    return _found && (_current[_byteIndex] & _bitMask) != 0;
 }
 
 // Check if key was just pressed (transition from released to pressed)
@@ -132,24 +126,34 @@ bool KeyboardChangeIterator::wasReleased() const
     return wasPressed() && !isPressed();
 }
 
-// Get TRS-80 key value/scan code
+// Get the character of the key or its KEY_* value
 uint8_t KeyboardChangeIterator::keyValue() const
 {
+    if (!_found)
+        return 0;
+
     uint8_t r = row();
     uint8_t c = column();
-    if (isShiftPressed())
+
+    // A key that went up is named as it was held, by the shift state of the
+    // previous snapshot: shift may have gone up or down in the same scan
+    bool shift = wasReleased() ? (_previous[7] & 0x01) > 0 : isShiftPressed();
+    if (shift)
     {
-        return pgm_read_byte(&(lookupTableShift[r][c]));
+        return pgm_read_byte(&(_lookupTableShift[r][c]));
     }
     else
     {
-        return pgm_read_byte(&(lookupTable[r][c]));
+        return pgm_read_byte(&(_lookupTable[r][c]));
     }
 }
 
 // Get human-readable key name
 String KeyboardChangeIterator::keyName() const
 {
+    if (!_found)
+        return String();
+
     uint8_t keyVal = keyValue();
 
     // Handle special keys

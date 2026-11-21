@@ -108,10 +108,13 @@ class Cassette
 private:
     ILogger *_logger; // Logger instance for debugging output
     uint8_t _state;   // Current cassette interface state
+    bool _stateRead;  // The state has been read from the port, which has to happen before it is first written back
 
-    bool _checkMutability() const; // Check that the bus can be driven, logging once when it cannot
-    uint8_t _read();               // Read data from cassette interface
-    bool _write(uint8_t data);     // Write data to cassette interface; false if refused
+    bool _checkMutability() const;                // Check that the bus can be driven, logging once when it cannot
+    bool _checkTempo(int bpm) const;              // Check that a tempo is positive, logging when it is not
+    uint8_t _read();                              // Read data from cassette interface
+    bool _write(uint8_t data);                    // Write data to cassette interface; false if refused
+    bool _writeOutputs(bool value1, bool value2); // Set the two output bits of the state and write it; false if refused
 
 public:
     Cassette(); // Constructor

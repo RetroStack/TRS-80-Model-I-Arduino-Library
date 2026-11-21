@@ -37,6 +37,11 @@ uint16_t textPartLength(const char *text, uint16_t maxLength);                  
 uint8_t clampIndex(uint8_t index, uint8_t count);                               // The index, or the last one a range of count has when it lies past it; 0 for an empty range
 bool nextCursorRow(uint8_t &y, uint8_t height);                                 // Move a row index one row down; false on the last of height rows, where it stays
 bool advanceCursor(uint8_t &x, uint8_t &y, uint8_t width, uint8_t height);      // Move a cursor one cell on, row by row; false from the last cell, where it rests at the start of the last row
+char busStatus16(uint16_t value);                                               // Get status character of a 16-bit bus ('o' for output, 'i' for input, '?' for unknown or mixed)
+uint32_t toneHalfPeriod(uint16_t frequency);                                    // Microseconds in half a period of a tone; 0 for a frequency of 0
+uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod);                  // Whole periods of a tone in a duration, at least one when there is a duration; 0 when there is nothing to play
+bool isExactMicrosecondDelay(uint32_t us);                                      // Whether delayMicroseconds() waits a time exactly: up to 16383 us on a 16 MHz ATmega
+uint32_t noteDurationMs(int16_t bpm, float fraction);                           // Milliseconds of a note that is a fraction of a whole note of four beats; 0 when the tempo or the fraction is not positive
 
 bool normalizePath(const char *path, char *out, size_t outSize);     // Collapse "." and ".." segments; returns false if the result does not fit
 bool normalizeRootPath(const char *path, char *out, size_t outSize); // Normalize a folder to confine a browser to; false, and an empty result, when it is empty, has a ".." segment or does not fit
