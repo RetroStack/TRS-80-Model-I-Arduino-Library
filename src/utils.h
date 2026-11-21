@@ -37,6 +37,8 @@ uint16_t textPartLength(const char *text, uint16_t maxLength);                  
 uint8_t clampIndex(uint8_t index, uint8_t count);                               // The index, or the last one a range of count has when it lies past it; 0 for an empty range
 bool nextCursorRow(uint8_t &y, uint8_t height);                                 // Move a row index one row down; false on the last of height rows, where it stays
 bool advanceCursor(uint8_t &x, uint8_t &y, uint8_t width, uint8_t height);      // Move a cursor one cell on, row by row; false from the last cell, where it rests at the start of the last row
+uint8_t videoColumns(bool wideCharacters);                                      // Columns of a row of the Model 1 screen: 64, or 32 when text is laid out for the 32-character mode
+uint16_t videoColumnOffset(uint16_t column, bool wideCharacters);               // Offset of a column into the 64 cells of its row: the column, or twice the column when text is laid out for the 32-character mode
 char busStatus16(uint16_t value);                                               // Get status character of a 16-bit bus ('o' for output, 'i' for input, '?' for unknown or mixed)
 uint32_t toneHalfPeriod(uint16_t frequency);                                    // Microseconds in half a period of a tone; 0 for a frequency of 0
 uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod);                  // Whole periods of a tone in a duration, at least one when there is a duration; 0 when there is nothing to play

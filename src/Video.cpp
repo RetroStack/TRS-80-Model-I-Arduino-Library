@@ -27,6 +27,7 @@ Video::Video()
   _autoScroll = true;
   _scrollPending = false;
   _hasLowerCaseMod = false;
+  _wideCharacters = false;
 
   _viewPort.x = 0;
   _viewPort.y = 0;
@@ -62,11 +63,12 @@ bool Video::_checkMutability() const
 void Video::setViewPort(ViewPort viewPort)
 {
   ILogger *logger = getLogger();
+  const uint8_t columns = videoColumns(_wideCharacters);
 
   // Validate and auto-correct viewport
-  if (viewPort.x >= VIDEO_COLS)
+  if (viewPort.x >= columns)
   {
-    viewPort.x = VIDEO_COLS - 1;
+    viewPort.x = columns - 1;
     if (logger)
       logger->warnF(F("Video: X coordinate of viewport is larger than there is space. Reset to %d."), viewPort.x);
   }
@@ -89,9 +91,9 @@ void Video::setViewPort(ViewPort viewPort)
     if (logger)
       logger->warnF(F("Video: Height of viewport is 0. Reset to %d."), viewPort.height);
   }
-  if (viewPort.x + viewPort.width > VIDEO_COLS)
+  if (viewPort.x + viewPort.width > columns)
   {
-    viewPort.width = VIDEO_COLS - viewPort.x;
+    viewPort.width = columns - viewPort.x;
     if (logger)
       logger->warnF(F("Video: Width of viewport is larger than there is space. Reset to %d."), viewPort.width);
   }
@@ -119,7 +121,7 @@ uint16_t Video::getRowAddress(uint8_t y)
 // Get memory address for a specific column in a row
 uint16_t Video::getColumnAddress(uint16_t rowAddress, uint8_t x)
 {
-  return rowAddress + _viewPort.x + x;
+  return rowAddress + videoColumnOffset(_viewPort.x + x, _wideCharacters);
 }
 
 // Get memory address for specific x,y coordinates
@@ -229,7 +231,8 @@ uint16_t Video::getSize() const
 uint8_t Video::getAbsoluteX(uint8_t x)
 {
   int xCoord = _viewPort.x + x;
-  return xCoord > VIDEO_COLS ? VIDEO_COLS : xCoord;
+  const uint8_t columns = videoColumns(_wideCharacters);
+  return xCoord > columns ? columns : xCoord;
 }
 
 // Convert relative Y coordinate to absolute screen coordinate
@@ -381,18 +384,26 @@ bool Video::scroll(uint8_t rows)
   {
     for (uint16_t y = rows; y < _viewPort.height; y++)
     {
-      uint16_t src = getColumnAddress(getRowAddress(y), 0);
-      uint16_t dst = getColumnAddress(getRowAddress(y - rows), 0);
-      if (!Model1.copyMemory(src, dst, _viewPort.width))
-        return false;
+      // Column by column: in the 32-character layout a column is every other cell
+      uint16_t src = getRowAddress(y);
+      uint16_t dst = getRowAddress(y - rows);
+      for (uint8_t x = 0; x < _viewPort.width; x++)
+      {
+        if (!Model1.writeMemory(getColumnAddress(dst, x), Model1.readMemory(getColumnAddress(src, x))))
+          return false;
+      }
     }
   }
 
   // Fill the bottom rows with spaces
   for (uint8_t y = _viewPort.height - rows; y < _viewPort.height; y++)
   {
-    if (!Model1.fillMemory(SPACE_CHARACTER, getColumnAddress(getRowAddress(y), 0), _viewPort.width))
-      return false;
+    uint16_t rowAddress = getRowAddress(y);
+    for (uint8_t x = 0; x < _viewPort.width; x++)
+    {
+      if (!Model1.writeMemory(getColumnAddress(rowAddress, x), SPACE_CHARACTER))
+        return false;
+    }
   }
 
   // Move the current cursor position up by the number of scrolled rows
@@ -711,6 +722,26 @@ bool Video::isAutoScroll() const
 bool Video::hasLowerCaseMod() const
 {
   return _hasLowerCaseMod;
+}
+
+// Lay text out for the 32-character mode or for 64 columns
+void Video::set32CharacterLayout(bool enabled)
+{
+  if (enabled == _wideCharacters)
+    return;
+
+  _wideCharacters = enabled;
+
+  // A viewport counts the columns of its layout. That of the other layout
+  // gives way to the whole screen, which also brings the cursor inside.
+  ViewPort wholeScreen = {0, 0, videoColumns(_wideCharacters), VIDEO_ROWS};
+  setViewPort(wholeScreen);
+}
+
+// Check if text is laid out for the 32-character mode
+bool Video::is32CharacterLayout() const
+{
+  return _wideCharacters;
 }
 
 // Capture current viewport to SD card file

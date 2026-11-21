@@ -155,6 +155,8 @@ Returns `true` if the video is in 64-character mode. When the bus is not mutable
 
 Switches video mode to 32 characters per line.
 
+The Model I then shows every other cell of video memory at double width. To print text for that mode with the `Video` class, switch its layout as well with `video.set32CharacterLayout(true)`, and back with `video.set32CharacterLayout(false)` after `set64CharacterMode()`. The layout of a `Video` never writes this port; the mode is switched here only.
+
 ### `bool set64CharacterMode()`
 
 Switches video mode to 64 characters per line. (default)

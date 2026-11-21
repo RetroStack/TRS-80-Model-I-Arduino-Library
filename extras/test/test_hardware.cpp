@@ -451,6 +451,73 @@ static std::string romName(uint16_t a, uint16_t b, uint16_t c, uint16_t d)
     return name ? name : "";
 }
 
+// Whether every column of a row has a cell of its own among the 64 of the row,
+// `step` cells after the one before
+static bool columnsAreApart(bool wideCharacters, uint8_t step)
+{
+    for (uint8_t column = 0; column < videoColumns(wideCharacters); column++)
+    {
+        uint16_t offset = videoColumnOffset(column, wideCharacters);
+        if (offset != (uint16_t)(column * step) || offset > (uint16_t)(64 - step))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// How many of the 1024 bytes of video memory a screen of that layout
+// addresses, or 2000 when two cells share a byte or a cell lies outside
+static uint16_t cellsAddressed(bool wideCharacters)
+{
+    std::vector<bool> taken(1024, false);
+    uint16_t count = 0;
+
+    for (uint8_t row = 0; row < 16; row++)
+    {
+        for (uint8_t column = 0; column < videoColumns(wideCharacters); column++)
+        {
+            uint16_t address = (uint16_t)(row * 64u + videoColumnOffset(column, wideCharacters));
+            if (address >= 1024 || taken[address])
+            {
+                return 2000;
+            }
+            taken[address] = true;
+            count++;
+        }
+    }
+
+    return count;
+}
+
+static void testVideoLayout()
+{
+    printf("videoColumns\n");
+    CHECK(videoColumns(false) == 64, "a row has 64 columns");
+    CHECK(videoColumns(true) == 32, "and 32 when text is laid out for the 32-character mode");
+
+    printf("videoColumnOffset\n");
+    CHECK(videoColumnOffset(0, false) == 0 && videoColumnOffset(1, false) == 1 && videoColumnOffset(63, false) == 63, "in 64 columns a column is its own cell: 0, 1 and 63");
+    CHECK(columnsAreApart(false, 1) && cellsAddressed(false) == 1024, "the 64 by 16 columns take every byte of video memory once");
+    CHECK(videoColumnOffset(0, true) == 0 && videoColumnOffset(1, true) == 2 && videoColumnOffset(2, true) == 4 && videoColumnOffset(31, true) == 62, "in 32 columns column x is cell 2x: 0, 2, 4 and, for the last one, 62");
+    CHECK(columnsAreApart(true, 2), "every one of the 32 columns is two cells after the one before and inside the row");
+    CHECK(cellsAddressed(true) == 512, "the 32 by 16 columns take 512 bytes of video memory, none of them twice");
+    CHECK(videoColumnOffset(318, false) == 318, "a column past the row is not held back in 64 columns: the cell follows from it as before");
+    CHECK(videoColumnOffset(318, true) == 636 && videoColumnOffset(32, true) == 64, "nor in 32 columns, where column 32 is the first cell of the next row");
+    CHECK(videoColumnOffset(40000u, true) == 14464u, "the offset is 16 bits wide and wraps there, as the address it is added to does");
+
+    printf("the cursor in a layout\n");
+    CHECK(clampIndex(40, videoColumns(false)) == 40 && clampIndex(64, videoColumns(false)) == 63, "in 64 columns a cursor at column 40 stays, one at 64 comes back to 63");
+    CHECK(clampIndex(40, videoColumns(true)) == 31 && clampIndex(31, videoColumns(true)) == 31 && clampIndex(32, videoColumns(true)) == 31, "in 32 columns a cursor at column 40 or 32 comes back to 31, and 31 stays");
+    uint8_t x = 31;
+    uint8_t y = 0;
+    CHECK(advanceCursor(x, y, videoColumns(true), 16) && x == 0 && y == 1, "after column 31 the cursor wraps to the next row");
+    x = 31;
+    y = 15;
+    CHECK(!advanceCursor(x, y, videoColumns(true), 16) && x == 0 && y == 15, "and from the last of the 512 cells it rests at the start of the last row");
+}
+
 static void testROMSignatures()
 {
     printf("findROMName\n");
@@ -851,6 +918,7 @@ int main()
     testTextPartLength();
     testClampIndex();
     testCursor();
+    testVideoLayout();
     testROMSignatures();
     testBusStatus16();
     testToneTiming();

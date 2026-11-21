@@ -39,6 +39,7 @@ private:
   bool _autoScroll;         // Enable automatic scrolling when cursor reaches bottom
   bool _scrollPending;      // The last cell was written: the viewport scrolls before the next character
   bool _hasLowerCaseMod;    // True if lowercase modification is available
+  bool _wideCharacters;     // True if text is laid out for the 32-character mode: 32 columns, on every other cell
 
   bool _checkMutability() const;               // Check that the bus can be driven, logging once when it cannot
   bool _print(const char character, bool raw); // Internal character printing with raw mode option; false if refused
@@ -100,6 +101,9 @@ public:
   void setLowerCaseMod(bool hasLowerCaseMod); // Set whether lowercase modification is available
   bool isAutoScroll() const;                  // Check if automatic scrolling is enabled
   bool hasLowerCaseMod() const;               // Check if lowercase modification is set as available
+
+  void set32CharacterLayout(bool enabled); // Lay text out for the 32-character mode, in 32 columns on every other cell, or for 64 columns; a change puts the viewport back to the whole screen. The mode itself is switched with Cassette::set32CharacterMode()
+  bool is32CharacterLayout() const;        // Check if text is laid out for the 32-character mode
 
   bool captureToSD(const char *filename, bool useLocalCharacterSet = true); // Capture current viewport to SD card file
 

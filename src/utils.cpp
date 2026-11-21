@@ -197,6 +197,23 @@ bool advanceCursor(uint8_t &x, uint8_t &y, uint8_t width, uint8_t height)
   return nextCursorRow(y, height);
 }
 
+// Columns of a row of the Model 1 screen. A row is 64 cells of video memory.
+// In its 32-character mode the Model 1 shows every other one of them at
+// double width, so text that is laid out for that mode has 32 columns.
+uint8_t videoColumns(bool wideCharacters)
+{
+  return wideCharacters ? 32 : 64;
+}
+
+// Offset of a column into the cells of its row: the column itself, or twice
+// the column when text is laid out for the 32-character mode, which shows the
+// cells at even offsets. A column past the row is not held back; the offset
+// wraps at 16 bits, as the address does that it is added to.
+uint16_t videoColumnOffset(uint16_t column, bool wideCharacters)
+{
+  return wideCharacters ? (uint16_t)(column * 2u) : column;
+}
+
 // Convert the direction of a 16-bit bus to a character
 // 'o' when all 16 pins are outputs, 'i' when all are inputs, '?' for a mix
 char busStatus16(uint16_t value)

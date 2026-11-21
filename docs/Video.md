@@ -14,6 +14,8 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
   - [setLowerCaseMod](#void-setlowercasemodbool-haslowercasemod)
   - [isAutoScroll](#bool-isautoscroll)
   - [hasLowerCaseMod](#bool-haslowercasemod)
+  - [set32CharacterLayout](#void-set32characterlayoutbool-enabled)
+  - [is32CharacterLayout](#bool-is32characterlayout)
 - [Screen Clearing Methods](#screen-clearing-methods)
   - [cls](#bool-cls)
   - [cls (character)](#bool-clschar-character)
@@ -69,7 +71,7 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
 Video()
 ```
 
-Creates a Video instance using the full 64x16 screen viewport. The cursor starts at position (0,0), auto-scroll is enabled, and lowercase modification is disabled by default.
+Creates a Video instance using the full 64x16 screen viewport. The cursor starts at position (0,0), auto-scroll is enabled, and lowercase modification and the 32-character layout are disabled by default.
 
 ## Configuration Methods
 
@@ -99,7 +101,7 @@ Sets the active viewport for all video operations.
 
 - `viewPort`: ViewPort structure defining the active screen region
 
-A viewport that reaches past the 64x16 screen is cut to it, and a width or height of 0 is raised to 1; each correction is a warning in the log. The cursor stays where it is when that is inside the new viewport. When it is not, it moves to the last column or row of the viewport, so nothing is ever printed outside of it.
+A viewport that reaches past the 64x16 screen is cut to it, and a width or height of 0 is raised to 1; each correction is a warning in the log. In the [32-character layout](#void-set32characterlayoutbool-enabled) the screen is 32x16 columns, and the viewport counts those. The cursor stays where it is when that is inside the new viewport. When it is not, it moves to the last column or row of the viewport, so nothing is ever printed outside of it.
 
 ### `void setAutoScroll(bool autoScroll)`
 
@@ -132,6 +134,39 @@ Returns whether auto-scroll is on, as set with `setAutoScroll()`.
 Returns whether lowercase support is on, as set with `setLowerCaseMod()`. It reports the setting; the hardware is not asked.
 
 **Returns:** true when lowercase characters are written as they are, false (the default) when they are converted to uppercase
+
+### `void set32CharacterLayout(bool enabled)`
+
+Lays text out for the 32-character mode of the Model I.
+
+**Parameters:**
+
+- `enabled`: true for 32 columns, false for 64 columns (the default)
+
+In its 32-character mode the Model I shows every other cell of video memory at double width: of the 64 cells of a row, the 32 at even addresses. A Video that prints into consecutive cells would have every second character hidden. With this layout on, a row has 32 columns and column `x` is the cell at offset `2 * x` of the row. Everything that takes or gives a column counts in those 32: the viewport, the cursor, the wrap at the right edge, tab stops, `cls()`, `clsRaw()`, `scroll()`, the positioned `print()`, `writeRaw()`, `read()`, `getAddress()` and `captureToSD()`. The cells in between, which the Model I does not show in that mode, are neither read nor written.
+
+The layout does not switch the mode of the display. `Cassette::set32CharacterMode()` and `Cassette::set64CharacterMode()` do that, through the port that class owns, and this method leaves the port alone. Use the two together:
+
+```cpp
+cassette.set32CharacterMode();    // The Model I shows 32 wide characters per row
+video.set32CharacterLayout(true); // and Video prints into the cells it shows
+video.cls();
+video.print(0, 0, "32 CHARACTERS PER ROW");
+
+cassette.set64CharacterMode();
+video.set32CharacterLayout(false);
+video.cls();
+```
+
+A change of layout puts the viewport back to the whole screen, 32x16 or 64x16, because a viewport counts the columns of the layout it was set in. The cursor stays where it is, or moves to the last column when it lies past it, and a scroll that was owed for the last cell is dropped. Set the viewport after choosing the layout. A call with the layout that is already in use changes nothing.
+
+With the layout on while the display is in 64-character mode, text shows with a gap after every character. The cells in between keep what they held before the layout was switched on; a `cls()` in the 64-column layout clears them.
+
+### `bool is32CharacterLayout()`
+
+Returns whether text is laid out for the 32-character mode, as set with `set32CharacterLayout()`. It reports the setting of this object; the mode of the display is `Cassette::is64CharacterMode()`.
+
+**Returns:** true for 32 columns, false (the default) for 64 columns
 
 ## Screen Clearing Methods
 
@@ -280,7 +315,7 @@ Calculates the memory address for a specific column within a row.
 - `rowAddress`: Starting address of the row
 - `x`: Column position (0-based)
 
-**Returns:** Memory address of the specific position
+**Returns:** Memory address of the specific position. In the 32-character layout a column is two cells wide, so the address is that of every other cell.
 
 ### `uint16_t getAddress(uint8_t x, uint8_t y)`
 
@@ -301,7 +336,7 @@ Converts viewport-relative X coordinate to absolute screen coordinate.
 
 - `x`: Relative X coordinate
 
-**Returns:** Absolute X coordinate
+**Returns:** Absolute X coordinate, in columns of the layout in use
 
 ### `uint8_t getAbsoluteY(uint8_t y)`
 
@@ -449,14 +484,15 @@ _By default, all Print methods use `convertLocalCharacterToModel1` automatically
 
 - If printing moves past the right edge, the cursor wraps to the next line.
 - A newline on the last row scrolls the viewport up by a row with `autoScroll` on, and moves the cursor to the top row with it off.
-- Writing the last cell of the viewport leaves the viewport as it is, so a viewport can be filled to its last cell. With `autoScroll` on, the row is scrolled when the next character or newline is printed; until then `getX()` and `getY()` give the start of the last row, where that character will go. `setY()`, `setXY()`, a positioned `print()`, `cls()` and `setViewPort()` drop the scroll that is owed; `setX()` moves the column and keeps it. `scroll()` makes it before its own. With `autoScroll` off, the cursor goes to the top left cell at once.
+- Writing the last cell of the viewport leaves the viewport as it is, so a viewport can be filled to its last cell. With `autoScroll` on, the row is scrolled when the next character or newline is printed; until then `getX()` and `getY()` give the start of the last row, where that character will go. `setY()`, `setXY()`, a positioned `print()`, `writeRaw()`, `cls()`, `clsRaw()`, `setViewPort()` and a change of layout with `set32CharacterLayout()` drop the scroll that is owed; `setX()` moves the column and keeps it. `scroll()` makes it before its own. With `autoScroll` off, the cursor goes to the top left cell at once.
 - All writes are relative to the viewport.
+- In the 32-character layout a column is every other cell of video memory, and all of the above counts in columns.
 - Lowercase conversion affects whether letters appear as uppercase.
 
 ## Notes
 
 - Always call `activateTestSignal()` on the `Model1` instance before using these methods.
-- `ViewPort` coordinates and sizes must be within the 64x16 bounds.
+- `ViewPort` coordinates and sizes must be within the 64x16 bounds, or 32x16 in the 32-character layout.
 
 ## Example
 

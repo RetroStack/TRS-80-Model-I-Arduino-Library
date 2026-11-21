@@ -109,6 +109,8 @@ setAutoScroll   KEYWORD2
 setLowerCaseMod   KEYWORD2
 isAutoScroll	KEYWORD2
 hasLowerCaseMod	KEYWORD2
+set32CharacterLayout	KEYWORD2
+is32CharacterLayout	KEYWORD2
 convertModel1CharacterToLocal   KEYWORD2
 convertLocalCharacterToModel1   KEYWORD2
 info    KEYWORD2
@@ -575,6 +577,8 @@ textPartLength	KEYWORD2
 clampIndex	KEYWORD2
 nextCursorRow	KEYWORD2
 advanceCursor	KEYWORD2
+videoColumns	KEYWORD2
+videoColumnOffset	KEYWORD2
 busStatus16	KEYWORD2
 toneHalfPeriod	KEYWORD2
 toneCycles	KEYWORD2

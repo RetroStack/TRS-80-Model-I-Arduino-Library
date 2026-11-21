@@ -470,6 +470,8 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void setLowerCaseMod(bool hasLowerCaseMod)` // Configure lowercase character support
 - `bool isAutoScroll() const` // Check if automatic scrolling is enabled
 - `bool hasLowerCaseMod() const` // Check if lowercase character support is set as available
+- `void set32CharacterLayout(bool enabled)` // Lay text out for the 32-character mode, in 32 columns on every other cell, or for 64 columns; a change puts the viewport back to the whole screen. The mode itself is switched with Cassette::set32CharacterMode()
+- `bool is32CharacterLayout() const` // Check if text is laid out for the 32-character mode
 - `bool captureToSD(const char* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file
 - `char convertModel1CharacterToLocal(char character)` // Convert Model 1 character to local encoding
 - `char convertLocalCharacterToModel1(char character)` // Convert local character to Model 1 encoding
@@ -738,6 +740,8 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `uint8_t clampIndex(uint8_t index, uint8_t count)` // The index, or the last one a range of count has when it lies past it; 0 for an empty range
 - `bool nextCursorRow(uint8_t &y, uint8_t height)` // Move a row index one row down; false on the last of height rows, where it stays
 - `bool advanceCursor(uint8_t &x, uint8_t &y, uint8_t width, uint8_t height)` // Move a cursor one cell on, row by row; false from the last cell, where it rests at the start of the last row
+- `uint8_t videoColumns(bool wideCharacters)` // Columns of a row of the Model 1 screen: 64, or 32 when text is laid out for the 32-character mode
+- `uint16_t videoColumnOffset(uint16_t column, bool wideCharacters)` // Offset of a column into the 64 cells of its row: the column, or twice the column when text is laid out for the 32-character mode
 - `char busStatus16(uint16_t value)` // Convert the direction of a 16-bit bus to a status character; '?' for a mix of inputs and outputs
 - `uint32_t toneHalfPeriod(uint16_t frequency)` // Microseconds in half a period of a tone; 0 for a frequency of 0
 - `uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod)` // Whole periods of a tone in a duration, at least one when there is a duration; 0 when there is nothing to play
@@ -827,7 +831,7 @@ reaches AVR registers or the Arduino core and can only be compile-checked.
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
 - `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance, pin use
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, and a card pulled, swapped or put back between two operations
-- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the ROM signature search, the direction of a 16-bit bus, tone and note timing, `KeyboardChangeIterator` itself, and which LED channels give up PWM to a refresh timer
+- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the columns of the 64- and 32-character layouts, the ROM signature search, the direction of a 16-bit bus, tone and note timing, `KeyboardChangeIterator` itself, and which LED channels give up PWM to a refresh timer
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
 - `test_input.cpp` - the input kernel: stick regions, one report per press, the 250 ms after a press, contact bounce on release, tap rhythms, repeat timing of a held direction, a stick held while a screen opens, what a screen is sent on each pass
 - `stub/` - the minimum Arduino surface those two need
