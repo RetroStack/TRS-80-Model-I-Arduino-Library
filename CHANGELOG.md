@@ -1,5 +1,42 @@
 # TRS-80 Model 1 - Arduino Library - Changelog
 
+## 2.1.0 - 21 November 2026 - Second Sweep: Correctness, Completion and Usability
+
+A second whole-codebase review, following the one that produced 2.0.0. It
+covers twelve areas: dead code, documentation, messages, duplication,
+structure, bugs, logging, UI usability, inconsistencies, support, partly
+implemented features and security.
+
+### Fixed
+
+- `Model1.getVersion()`, `getVersionMajor()`, `getVersionMinor()` and
+  `getVersionRevision()` reported 1.4.0 in the 2.0.0 release. They now report
+  the library's version, and a test fails when the source and
+  `library.properties` disagree.
+- `docs/PinMapping.md` mapped the data bus and every control signal to pins
+  the library does not use; wiring by it would have connected the wrong lines.
+  The tables are regenerated from `port_config.h` and checked against the
+  shield netlist.
+- `docs/M1Shield.md` gave pins 2 and 3 for CR1 and CR2 (those are RAS* and
+  CAS*; the cassette remote pins are 43 and 42) and stated the short-circuit
+  warning the wrong way round.
+- The samples in `docs/Model1LowLevel.md` drove the address bus, the data bus
+  and RD*/WR* without taking the bus with TEST* first.
+- CI: the example job failed on every run because three sketches selected a
+  panel whose driver the job did not install, and Arduino Lint failed on a
+  tracked `.development` file and on a Library Manager check that only applies
+  to libraries already in the index.
+
+### Added
+
+- `M1Version.h`: `M1_VERSION_MAJOR`, `M1_VERSION_MINOR`, `M1_VERSION_REVISION`
+  and `M1_VERSION` (one comparable number), available at compile time.
+  `Model1.h` and `M1Shield.h` include it.
+- Documentation of the Mega peripherals that share pins with the bus
+  (Serial1, Serial2, Serial3 and several PWM pins) and cannot be used alongside
+  the library, and of the DRAM-refresh consequence of holding TEST* with the
+  default `begin()`.
+
 ## 23rd June 2024 - Initial Version (0.9)
 
 This is the initial version written by Ven Reddy
