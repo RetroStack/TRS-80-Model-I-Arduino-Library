@@ -288,6 +288,162 @@ static void testCenteredOffset()
     CHECK(centered, "the margins differ by at most one pixel for every pairing of the boundary values");
 }
 
+static void testOverlayTextY()
+{
+    printf("overlayTextY\n");
+
+    // The bands the screens have, each with the text it carries
+    CHECK(overlayTextY(208, 20, 16) == 210, "size-2 text in a 20-pixel footer starts 2 below its top");
+    CHECK(overlayTextY(202, 26, 16) == 207, "size-2 text in a 26-pixel button footer starts 5 below its top");
+    CHECK(overlayTextY(52, 10, 8) == 53, "size-1 text in the 10-pixel band of a small panel starts 1 below its top");
+    CHECK(overlayTextY(42, 20, 8) == 48, "size-1 text in the 20-pixel button footer of a small panel starts 6 below its top");
+    CHECK(overlayTextY(52, 8, 8) == 52, "text as high as its band starts at the top of the band");
+    CHECK(overlayTextY(52, 9, 8) == 52, "one spare pixel goes below the text");
+
+    // Size-2 text in the 10-pixel band is what alert() and confirm() drew on a
+    // small panel. (10 - 16) / 2 is 32765 in 16-bit unsigned arithmetic; added
+    // to the top of the band and taken as the int16_t a cursor is set with,
+    // that is a line some 32,000 pixels above the panel.
+    CHECK(overlayTextY(52, 10, 16) == 52, "16-pixel text in a 10-pixel band starts at the top of the band");
+    CHECK((int16_t)overlayTextY(52, 10, 16) >= 0, "and is not negative as the int16_t a cursor takes");
+    CHECK(overlayTextY(118, 9, 8) == 118, "8-pixel text in a 9-pixel band starts at its top");
+    CHECK(overlayTextY(52, 0, 8) == 52, "text in a band of no height starts at its top");
+    CHECK(overlayTextY(0, 10, 16) == 0, "a band at the top of the panel keeps its text on the panel");
+    CHECK(overlayTextY(310, 10, 65535) == 310, "text of any height starts no higher than the band");
+    CHECK(overlayTextY(0, 65535, 1) == 32767, "the lowest start in the highest band is 32767");
+
+    bool atTop = true;
+    bool centered = true;
+    const uint16_t tops[] = {0, 1, 42, 52, 118, 208, 300, 470};
+    for (uint16_t top : tops)
+    {
+        for (uint16_t height = 0; height <= 40; height++)
+        {
+            for (uint16_t text = 0; text <= 40; text++)
+            {
+                int32_t above = (int32_t)overlayTextY(top, height, text) - top;
+                int32_t below = (int32_t)height - text - above;
+                if (text > height && above != 0)
+                {
+                    atTop = false;
+                }
+                if (text <= height && below != above && below != above + 1)
+                {
+                    printf("       overlayTextY(%u, %u, %u) leaves %d above and %d below\n", top, height, text, (int)above, (int)below);
+                    centered = false;
+                }
+            }
+        }
+    }
+    CHECK(atTop, "every band up to 40 pixels: text higher than the band starts at its top");
+    CHECK(centered, "every band up to 40 pixels: text that fits has the same room above and below, or one pixel more below");
+}
+
+// The layout of a confirmation with labels of so many characters. A label is
+// drawn with its marker, "<Left" from 2 pixels inside the left edge of the
+// panel and "Right>" up to 2 pixels inside the right edge.
+static ConfirmLayout confirmOf(uint16_t panelWidth, uint8_t glyphWidth, uint8_t leftChars, uint8_t rightChars)
+{
+    return confirmLayout(panelWidth, (uint16_t)(leftChars * glyphWidth), (uint16_t)(rightChars * glyphWidth), glyphWidth);
+}
+
+static bool sameConfirm(const ConfirmLayout &layout, uint16_t messageX, uint16_t messageWidth)
+{
+    return layout.messageX == messageX && layout.messageWidth == messageWidth;
+}
+
+static void testConfirmLayout()
+{
+    printf("confirmLayout\n");
+
+    // "Cancel" and "OK", the labels confirm() has by default, in size-2 text.
+    // "<Cancel" covers pixels 2 to 85 and "OK>" starts at 282.
+    ConfirmLayout wide = confirmOf(320, 12, 6, 2);
+    CHECK(wide.messageWidth == 184, "320 pixels, default labels: 184 pixels are left for the message");
+    CHECK(wide.messageX == 92, "they start 6 pixels after \"<Cancel\"");
+    CHECK(wide.messageX + wide.messageWidth == 276, "they end 6 pixels before \"OK>\"");
+
+    // The same labels in size-1 text on a small panel: "<Cancel" ends at 43
+    ConfirmLayout narrow = confirmOf(128, 6, 6, 2);
+    CHECK(narrow.messageWidth == 52, "128 pixels, size-1 text: 52 pixels are left, 8 characters");
+    CHECK(narrow.messageX == 50, "they start 6 pixels after \"<Cancel\"");
+
+    // In size-2 text those labels need 136 of the 128 pixels
+    ConfirmLayout none = confirmOf(128, 12, 6, 2);
+    CHECK(none.messageWidth == 0, "128 pixels, size-2 text: no width is left");
+    CHECK(none.messageX <= 128, "a region of no width still lies on the panel");
+
+    CHECK(sameConfirm(confirmOf(320, 12, 0, 2), 4, 272), "no left label: the message starts 4 pixels inside the panel");
+    CHECK(sameConfirm(confirmOf(320, 12, 6, 0), 92, 224), "no right label: the message ends 4 pixels inside the panel");
+    CHECK(sameConfirm(confirmOf(320, 12, 0, 0), 4, 312), "no labels: the message has the panel less 4 pixels either side");
+    CHECK(sameConfirm(confirmOf(320, 12, 4, 4), 68, 184), "labels of one length: the region is centered on the panel");
+    // "<Stay here" ends at 121 and "Go back now>" starts at 174
+    CHECK(sameConfirm(confirmOf(320, 12, 9, 11), 128, 40), "\"Stay here\" and \"Go back now\": 40 pixels between them");
+    CHECK(sameConfirm(confirmOf(320, 12, 11, 9), 152, 40), "the labels swapped: the same 40 pixels, further right");
+
+    // Around the panel that the labels and margins fill exactly: 76 pixels
+    CHECK(sameConfirm(confirmOf(77, 6, 6, 2), 50, 1), "one pixel more than the labels need is one pixel for the message");
+    CHECK(confirmOf(76, 6, 6, 2).messageWidth == 0, "exactly what the labels need leaves no width");
+    CHECK(confirmOf(75, 6, 6, 2).messageWidth == 0, "one pixel less leaves no width, not 65535");
+    CHECK(confirmOf(64, 6, 6, 2).messageWidth == 0, "a 64-pixel panel has no room beside the default labels");
+
+    // Widths no panel has. A label with its marker and margins passes 65535
+    // here, and the sum of two labels does so sooner.
+    CHECK(confirmLayout(320, 65535, 0, 12).messageWidth == 0, "a left label of 65535 pixels leaves no width");
+    CHECK(confirmLayout(320, 0, 65535, 12).messageWidth == 0, "a right label of 65535 pixels leaves no width");
+    CHECK(confirmLayout(320, 65520, 0, 12).messageWidth == 0, "a left label whose marker passes 65535 leaves no width");
+    CHECK(confirmLayout(320, 40000, 40000, 12).messageWidth == 0, "two labels that together pass 65535 leave no width");
+    CHECK(confirmLayout(320, 65535, 65535, 255).messageX <= 320, "the region of no width lies on the panel then as well");
+    CHECK(sameConfirm(confirmLayout(65535, 0, 0, 6), 4, 65527), "the widest panel without labels keeps its width");
+    CHECK(sameConfirm(confirmLayout(0, 0, 0, 6), 0, 0), "a panel of no width has no region");
+    CHECK(sameConfirm(confirmLayout(3, 0, 0, 6), 3, 0), "a panel narrower than a margin has none either");
+
+    // Every pairing of labels up to 30 characters on the panel widths in use,
+    // against the pixels the labels cover
+    bool clear = true;
+    bool allUsed = true;
+    bool onPanel = true;
+    const uint16_t widths[] = {64, 96, 128, 160, 240, 320, 480};
+    const uint8_t glyphs[] = {6, 12, 18};
+    for (uint16_t width : widths)
+    {
+        for (uint8_t glyph : glyphs)
+        {
+            for (uint8_t leftChars = 0; leftChars <= 30; leftChars++)
+            {
+                for (uint8_t rightChars = 0; rightChars <= 30; rightChars++)
+                {
+                    ConfirmLayout layout = confirmOf(width, glyph, leftChars, rightChars);
+
+                    // One past the last pixel of the left label, the first of the right one
+                    int32_t leftEnd = leftChars ? 2 + glyph * (leftChars + 1) : 0;
+                    int32_t rightStart = rightChars ? (int32_t)width - 2 - glyph * (rightChars + 1) : width;
+                    int32_t start = leftEnd + (leftChars ? 6 : 4);
+                    int32_t end = rightStart - (rightChars ? 6 : 4);
+                    int32_t messageEnd = (int32_t)layout.messageX + layout.messageWidth;
+
+                    if (layout.messageX > width || messageEnd > width)
+                    {
+                        onPanel = false;
+                    }
+                    if (layout.messageWidth > 0 && (layout.messageX < start || messageEnd > end))
+                    {
+                        clear = false;
+                    }
+                    if (layout.messageWidth != ((end > start) ? end - start : 0) ||
+                        (layout.messageWidth > 0 && layout.messageX != start))
+                    {
+                        allUsed = false;
+                    }
+                }
+            }
+        }
+    }
+    CHECK(onPanel, "every pairing: the region lies on the panel");
+    CHECK(clear, "every pairing: the region keeps 6 pixels from either label");
+    CHECK(allUsed, "every pairing: the region is all the room between the labels");
+}
+
 // One step from `from` in a list of `count`, expecting to land on `expected`
 static bool stepsTo(uint8_t from, uint8_t count, bool forward, uint8_t expected)
 {
@@ -1532,6 +1688,8 @@ int main()
     testNormalizeRootPath();
     testSaturatingSubtract();
     testCenteredOffset();
+    testOverlayTextY();
+    testConfirmLayout();
     testStepIndex();
     testEnabledIndex();
     testPageMaths();

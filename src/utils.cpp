@@ -286,6 +286,47 @@ uint16_t centeredOffset(uint16_t outer, uint16_t inner)
   return (uint16_t)(saturatingSubtract(outer, inner) / 2u);
 }
 
+// Y coordinate of text `textHeight` high that sits centered in a band from
+// `bandTop` down, with a spare odd pixel below it. Text higher than the band
+// starts at the top of the band: the difference of the two heights is never
+// formed, so it cannot wrap to a line tens of thousands of pixels away.
+uint16_t overlayTextY(uint16_t bandTop, uint16_t bandHeight, uint16_t textHeight)
+{
+  return (uint16_t)(bandTop + centeredOffset(bandHeight, textHeight));
+}
+
+// What is left of `width` beside one label of a confirmation. 4 pixels go to
+// the margin between the message and the label or, without a label, the edge
+// of the panel. A label takes its text, the "<" or ">" beside it and 2 pixels
+// on either side of the two. Each step stops at 0, so a label wider than the
+// panel leaves nothing instead of wrapping.
+static uint16_t widthBesideLabel(uint16_t width, uint16_t labelWidth, uint8_t glyphWidth)
+{
+  width = saturatingSubtract(width, 4);
+  if (labelWidth == 0)
+  {
+    return width;
+  }
+
+  return saturatingSubtract(saturatingSubtract(width, labelWidth), (uint16_t)(glyphWidth + 4u));
+}
+
+// The region the message of a confirmation is centered in: between a label
+// drawn from 2 pixels inside the left edge of a panel and one drawn up to 2
+// pixels inside the right edge, 6 pixels clear of each. The label widths are
+// those of their text without the marker, 0 for a label that is not shown,
+// and `glyphWidth` is the width of the marker. Labels that leave no room give
+// a region of no width that still starts on the panel.
+ConfirmLayout confirmLayout(uint16_t panelWidth, uint16_t leftLabelWidth, uint16_t rightLabelWidth, uint8_t glyphWidth)
+{
+  uint16_t besideLeft = widthBesideLabel(panelWidth, leftLabelWidth, glyphWidth);
+
+  ConfirmLayout layout;
+  layout.messageX = (uint16_t)(panelWidth - besideLeft); // Never more than the panel has
+  layout.messageWidth = widthBesideLabel(besideLeft, rightLabelWidth, glyphWidth);
+  return layout;
+}
+
 // Move `index` one item forward or backward through a list of `count` items,
 // wrapping at either end. Returns false and leaves `index` alone when the list
 // is empty, so "nothing to select" cannot be mistaken for item 0. An index at

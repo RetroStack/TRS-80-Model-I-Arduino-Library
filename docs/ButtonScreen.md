@@ -69,7 +69,7 @@ The buttons can be replaced while the screen is open. The selection keeps its po
 void refreshButtons();
 ```
 
-Refresh the horizontal menu display without full screen redraw.
+Refresh the horizontal menu display without full screen redraw. A notification is shown where the buttons are: while one is active it stays, and the buttons are drawn when it goes.
 
 ### Navigation and Input
 
@@ -79,7 +79,7 @@ Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override
 
 Handle user input:
 
-- **LEFT/RIGHT**: Navigate between button items horizontally
+- **LEFT/RIGHT**: Navigate between button items horizontally. A notification that is showing is dismissed first, because it covers the buttons
 - **UP/SELECT**: Activate selected button item (if enabled)
 - **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation). When none is set, `_getSelectedButtonItemScreen(-1)` decides
 

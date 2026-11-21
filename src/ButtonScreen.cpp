@@ -190,6 +190,7 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
             if (_stepEnabledItem(currentSelection, false, buttonItemCount))
             {
                 _setSelectedButtonItemIndex(currentSelection);
+                dismissNotification(); // It covers the buttons, and with them the selection
                 refreshButtons();
             }
         }
@@ -200,6 +201,7 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
             if (_stepEnabledItem(currentSelection, true, buttonItemCount))
             {
                 _setSelectedButtonItemIndex(currentSelection);
+                dismissNotification(); // It covers the buttons, and with them the selection
                 refreshButtons();
             }
         }
@@ -362,6 +364,7 @@ void ButtonScreen::_drawFooter()
 // Refresh the horizontal button display
 void ButtonScreen::refreshButtons()
 {
-    // _drawFooter() is virtual, so this redraws the horizontal button area
+    // _drawFooter() is virtual, so this redraws the horizontal button area.
+    // A notification that covers the buttons stays; they follow when it goes.
     _refreshFooter();
 }

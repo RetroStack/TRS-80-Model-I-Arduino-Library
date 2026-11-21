@@ -39,6 +39,7 @@ bool pathIsWithin(const char *path, const char *root);               // Componen
 
 uint16_t saturatingSubtract(uint16_t a, uint16_t b);     // a - b, or 0 when b is larger
 uint16_t centeredOffset(uint16_t outer, uint16_t inner); // Where something of size inner starts when centered in outer, 0 when it does not fit
+uint16_t overlayTextY(uint16_t bandTop, uint16_t bandHeight, uint16_t textHeight); // Y of text centered in a band, the top of the band when the text is higher than it
 
 bool stepIndex(uint8_t &index, uint8_t count, bool forward); // Move one item through a list, wrapping at either end; false, index untouched, when the list is empty
 
@@ -83,6 +84,15 @@ struct HexViewLayout
 };
 
 HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8_t charWidth, uint8_t charHeight, uint32_t fileSize); // Rows and columns of a hex dump of a file that fit a content area whole
+
+// Where the message of a confirmation goes between its two labels
+struct ConfirmLayout
+{
+    uint16_t messageX;     // Left edge of the region the message is centered in
+    uint16_t messageWidth; // Width of that region, 0 when the labels leave none
+};
+
+ConfirmLayout confirmLayout(uint16_t panelWidth, uint16_t leftLabelWidth, uint16_t rightLabelWidth, uint8_t glyphWidth); // Region for the message between a "<Left" label at the left edge of a panel and a "Right>" label at its right edge
 
 uint8_t rgb565Luminance(uint16_t color);     // Luminance (0-255) of an RGB565 color, in integer arithmetic
 bool rgb565IsMonoForeground(uint16_t color); // Whether a color is light enough to be a lit pixel on a 1-bit panel

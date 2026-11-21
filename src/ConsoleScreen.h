@@ -120,7 +120,8 @@ public:
     void continuePaging();                                           // Manually trigger page continuation
 
 protected:
-    void _drawContent() override; // Draw the console content area
+    void _drawContent() override;           // Draw the console content area
+    void _restoreOverlayContent() override; // Blank the rows an overlay band covered and keep the text around them
 };
 
 #endif /* CONSOLE_SCREEN_H */

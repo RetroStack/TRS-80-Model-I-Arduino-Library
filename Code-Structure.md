@@ -243,6 +243,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `uint8_t _getButtonItemCount() const` // Get number of button items (for derived classes like ButtonScreen)
 - `const char* _getButtonItem(uint8_t index) const` // Get button item text by index (for derived classes like ButtonScreen)
 - `void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor, uint16_t textColor, uint8_t textSize)` // Fill a full-width band and select the color and size of the text drawn into it
+- `virtual void _restoreOverlayContent()` // Draw again what an overlay band covered on a display without a footer (default: the content areas; ConsoleScreen blanks the rows of the band)
 - `void _releaseBackScreen(BackScreenFactory& factory, void*& context, BackScreenContextFree& freeContext)` // Hand the back destination to the caller, who owns its context from then on
 
 **Enums:**
@@ -689,6 +690,7 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `bool normalizeRootPath(const char* path, char* out, size_t outSize)` // Normalize a folder to confine a browser to; false and an empty result when it is empty, has a ".." segment or does not fit
 - `uint16_t saturatingSubtract(uint16_t a, uint16_t b)` // a - b, or 0 when b is larger
 - `uint16_t centeredOffset(uint16_t outer, uint16_t inner)` // Start of something centered in outer, 0 when it does not fit
+- `uint16_t overlayTextY(uint16_t bandTop, uint16_t bandHeight, uint16_t textHeight)` // Y of text centered in a band, the top of the band when the text is higher than it
 - `bool stepIndex(uint8_t &index, uint8_t count, bool forward)` // One step through a list with wrap-around; false when the list is empty
 - `uint32_t pageCount(uint32_t total, uint16_t perPage)` // Pages needed for total items, 0 when either is 0
 - `uint32_t pageOfIndex(uint32_t index, uint16_t perPage)` // Page (0-based) an item index falls on
@@ -704,6 +706,8 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `ListWindow listWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t visible)` // The window of visible cells that holds an item, moved from start only as far as that takes
 - `struct HexViewLayout` // How a hex dump divides a content area: `addressDigits`, `bytesPerRow`, `rowsPerPage`, `margin`, `showAscii`
 - `HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8_t charWidth, uint8_t charHeight, uint32_t fileSize)` // Rows and columns of a hex dump of a file that fit a content area whole
+- `struct ConfirmLayout` // Where the message of a confirmation goes: `messageX`, `messageWidth`
+- `ConfirmLayout confirmLayout(uint16_t panelWidth, uint16_t leftLabelWidth, uint16_t rightLabelWidth, uint8_t glyphWidth)` // Region for the message between the two labels of a confirmation, of no width when they leave none
 - `uint8_t rgb565Luminance(uint16_t color)` // Luminance (0-255) of an RGB565 color, integer arithmetic
 - `bool rgb565IsMonoForeground(uint16_t color)` // Whether a 1-bit panel lights the pixel for a color
 - `uint16_t rgb565TextColorOn(uint16_t background, bool monochrome)` // Black or white, whichever reads on a background
@@ -736,7 +740,7 @@ Host-compiled tests, run with `make -C extras/test`. Everything else in `src/`
 reaches AVR registers or the Arduino core and can only be compile-checked.
 
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
-- `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, list stepping, page maths, hex view layout, RGB565 luminance
+- `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, and a card pulled, swapped or put back between two operations
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
 - `stub/` - the minimum Arduino surface those two need

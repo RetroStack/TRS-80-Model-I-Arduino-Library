@@ -183,6 +183,17 @@ void ConsoleScreen::_drawContent()
     gfx.fillRect(_contentLeft, _contentTop, _contentWidth, _contentHeight, M1Shield.convertColor(_consoleBgColor));
 }
 
+// Blank the rows of the console that an overlay band covered
+//
+// The console keeps no copy of its text, so drawing its content again would
+// empty it. This way only the text in those rows is lost.
+void ConsoleScreen::_restoreOverlayContent()
+{
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+
+    gfx.fillRect(_getContentLeft(), _getOverlayTop(), _getContentWidth(), _getOverlayHeight(), M1Shield.convertColor(_consoleBgColor));
+}
+
 // Move to the next line (newline operation)
 void ConsoleScreen::_newLine()
 {

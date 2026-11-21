@@ -20,6 +20,7 @@ The `ContentScreen` class provides a structured layout template for screens with
   - [\_drawSecondaryContent](#void-_drawsecondarycontent)
   - [\_drawMainContent](#void-_drawmaincontent)
   - [\_refreshContent](#void-_refreshcontent)
+  - [\_restoreOverlayContent](#void-_restoreoverlaycontent)
   - [Item Selection Helpers](#item-selection-helpers)
   - [Layout Getters](#layout-getters)
 - [Public Methods](#public-methods)
@@ -171,6 +172,14 @@ protected:
 Redraws the primary and secondary content areas, with their borders, on every enabled render target and pushes each one. Header, footer and progress bar are left as they are, so this is the call for a change that only affects the content. It does nothing while the screen is not active.
 
 Nothing is cleared first: `_drawContent()` and `_drawSecondaryContent()` have to paint over what they drew before, for example by filling their area.
+
+On a display without a footer a notification takes the bottom of the content area. One that is active is drawn again on top of the content, so it stays visible.
+
+### `void _restoreOverlayContent()`
+
+**Virtual** - Draws again what a notification, alert or confirmation covered on a display without a footer, where the overlay takes the bottom of the content area. `ContentScreen` calls it for such a display when the overlay goes, inside a render pass and after it has cleared the band to the screen background. The band starts at `_getOverlayTop()` and is `_getOverlayHeight()` rows high. The default calls `_drawMainContent()`.
+
+Override it in a screen that cannot draw its content a second time. `ConsoleScreen` does: it keeps no copy of its text, so it fills the rows of the band with the console background and leaves the rest of the console as it is.
 
 ### Item Selection Helpers
 
@@ -466,7 +475,7 @@ if (M1Shield.wasMenuPressed() && isNotificationActive()) {
 - **Single Notification**: Only one notification can be active at a time (new ones replace existing)
 - **Memory Management**: Notification text is dynamically allocated and automatically freed
 - **Screen Updates**: Calling `notify()` automatically triggers a screen refresh if the screen is active
-- **Small Display Handling**: Notifications are not shown on small displays (OLED) to preserve space
+- **Small Display Handling**: Text size 1. A screen without a footer there shows the notification on the bottom line of its content area; when it goes, that line is cleared and the content is drawn again
 
 #### Use Cases
 
@@ -526,7 +535,7 @@ Shows a blocking confirmation dialog that requires user choice.
 
 **Parameters:**
 
-- `text`: Main confirmation message (center-aligned)
+- `text`: Main confirmation message (centered between the two button texts, shortened when it does not fit there)
 - `leftText`: Left button text (default: "Cancel", left-aligned)
 - `rightText`: Right button text (default: "OK", right-aligned)
 
@@ -594,7 +603,7 @@ if (result == CONFIRM_RIGHT) {
 - **M1Shield Processing**: `M1Shield.loop()` continues during blocking to maintain system responsiveness
 - **Screen Restoration**: Original screen content is automatically restored after dialog dismissal
 - **Conflict Prevention**: Any active notifications are cleared before showing dialogs
-- **Small Display Handling**: Dialogs are not shown on small displays (OLED) and return safely
+- **Small Display Handling**: Text size 1. A screen without a footer there shows the dialog on the bottom line of its content area; when it is answered, that line is cleared and the content is drawn again
 - **Memory Management**: All text is properly allocated and freed automatically
 
 #### Multi-Step Confirmations

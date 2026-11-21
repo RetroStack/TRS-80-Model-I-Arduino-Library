@@ -57,6 +57,7 @@ private:
     void _clearNotification();                                                         // Clear notification text and free memory
     void _drawAlert(const char *text);                                                 // Draw alert dialog overlay in place of footer
     void _drawConfirm(const char *text, const char *leftText, const char *rightText);  // Draw confirm dialog overlay in place of footer
+    void _restoreOverlayBand();                                                        // Put back what an overlay band covered: the footer, or the content where there is none
     void _freeBackScreenContext();                                                     // Release a back context that no factory received
     static bool _isItemEnabledAt(uint8_t index, const void *screen);                   // _isItemEnabled() of a screen, as the index helpers in utils ask it
 
@@ -88,7 +89,7 @@ protected:
 
     void _drawHeader();         // Draw the header region with title
     virtual void _drawFooter(); // Draw the footer region with button labels (virtual for customization)
-    void _refreshFooter();      // Redraw just the footer on every enabled render target
+    void _refreshFooter();      // Redraw the footer, or the notification shown in its place, on every enabled render target
     void _refreshContent();     // Redraw just the content areas on every enabled render target
     void _drawProgressBar();    // Draw the progress bar region
 
@@ -127,6 +128,7 @@ protected:
     uint8_t _getOverlayTextSize() const; // Text size the overlay band can carry
     void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor,
                           uint16_t textColor, uint8_t textSize); // Fill a full-width band and select the color and size of its text
+    virtual void _restoreOverlayContent();                       // Draw again what the band covered where it borrowed from the content area (virtual for screens that cannot redraw their content)
 
     uint8_t _getButtonItemCount() const;             // Get number of button items (for derived classes)
     const char *_getButtonItem(uint8_t index) const; // Get button item text by index (for derived classes)

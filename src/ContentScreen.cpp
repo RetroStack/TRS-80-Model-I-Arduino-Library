@@ -309,11 +309,9 @@ void ContentScreen::loop()
             // Check if notification should expire
             if (currentTime - _notificationStartTime >= _notificationDuration)
             {
-                // Notification has expired - clear it and redraw footer immediately
+                // Notification has expired - clear it and put back what it covered
                 _clearNotification();
-
-                // Immediately redraw the footer to show the change
-                _refreshFooter();
+                _restoreOverlayBand();
             }
         }
     }
@@ -942,12 +940,15 @@ void ContentScreen::dismissNotification()
     {
         _clearNotification();
 
-        // Restore footer efficiently (no need for full screen refresh)
-        _refreshFooter();
+        // Put back what it covered (no need for full screen refresh)
+        _restoreOverlayBand();
     }
 }
 
 // Redraw just the footer on every enabled render target
+//
+// A notification is shown in place of the footer. While one is active it is
+// the notification that is drawn again, and the footer follows when it goes.
 //
 // Note the getGFX() call is inside the lambda: it must re-resolve for each
 // target. Hoisting it out would draw every target into the primary's canvas,
@@ -961,7 +962,14 @@ void ContentScreen::_refreshFooter()
                        {
                            Adafruit_GFX &gfx = M1Shield.getGFX();
                            gfx.startWrite();
-                           _drawFooter();
+                           if (_notificationActive)
+                           {
+                               _drawNotification();
+                           }
+                           else
+                           {
+                               _drawFooter();
+                           }
                            gfx.endWrite();
                            M1Shield.display();
                        });
@@ -970,7 +978,9 @@ void ContentScreen::_refreshFooter()
 // Redraw just the content areas on every enabled render target
 //
 // Nothing is cleared first: _drawContent() and _drawSecondaryContent() have to
-// paint over what they drew before.
+// paint over what they drew before. On a target without a footer an active
+// notification sits on the bottom of the content area, so it is drawn again
+// on top.
 void ContentScreen::_refreshContent()
 {
     if (!isActive())
@@ -979,8 +989,51 @@ void ContentScreen::_refreshContent()
     M1Shield.renderAll([this]
                        {
                            _drawMainContent();
+                           if (_notificationActive && _getFooterHeight() == 0)
+                           {
+                               _drawNotification();
+                           }
                            M1Shield.display();
                        });
+}
+
+// Put back what an overlay band covered, on every enabled render target
+//
+// On a target with a footer that is the footer. A target without one lent the
+// band the bottom of its content area: there the band is cleared, because a
+// screen need not fill its whole area, and the content drawn again over it.
+void ContentScreen::_restoreOverlayBand()
+{
+    if (!isActive())
+        return;
+
+    M1Shield.renderAll([this]
+                       {
+                           Adafruit_GFX &gfx = M1Shield.getGFX();
+                           if (_getFooterHeight() > 0)
+                           {
+                               gfx.startWrite();
+                               _drawFooter();
+                               gfx.endWrite();
+                           }
+                           else
+                           {
+                               gfx.fillRect(0, _getOverlayTop(), M1Shield.getScreenWidth(), _getOverlayHeight(),
+                                            M1Shield.convertColor(UI_COLOR_SCREEN_BG));
+                               _restoreOverlayContent();
+                           }
+                           M1Shield.display();
+                       });
+}
+
+// Draw again what an overlay band covered at the bottom of the content area
+//
+// Runs in a render pass, for a target without a footer, after the band has
+// been cleared. A screen that cannot draw its content a second time overrides
+// this and repaints the rows of the band alone.
+void ContentScreen::_restoreOverlayContent()
+{
+    _drawMainContent();
 }
 
 // Height of the band the overlays draw into
@@ -1157,8 +1210,8 @@ void ContentScreen::alert(const char *text)
         getLogger()->infoF(F("ContentScreen: Alert confirmed"));
     }
 
-    // Restore the footer efficiently (no need for full screen refresh)
-    _refreshFooter();
+    // Put back what the dialog covered (no need for full screen refresh)
+    _restoreOverlayBand();
 }
 
 // Show an alert dialog with Strings
@@ -1222,8 +1275,8 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
                 getLogger()->infoF(F("ContentScreen: Confirmed with left button '%s'"), leftText);
             }
 
-            // Restore the footer efficiently and return left choice
-            _refreshFooter();
+            // Put back what the dialog covered and return left choice
+            _restoreOverlayBand();
             return CONFIRM_LEFT;
         }
         else if (M1Shield.wasRightPressed())
@@ -1233,8 +1286,8 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
                 getLogger()->infoF(F("ContentScreen: Confirmed with right button '%s'"), rightText);
             }
 
-            // Restore the footer efficiently and return right choice
-            _refreshFooter();
+            // Put back what the dialog covered and return right choice
+            _restoreOverlayBand();
             return CONFIRM_RIGHT;
         }
 
@@ -1293,25 +1346,29 @@ void ContentScreen::_drawAlert(const char *text)
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    // Draw alert band (black on cyan) - using text size 2 for better visibility
-    _drawOverlayBand(top, height, UI_COLOR_ALERT_BG, UI_COLOR_ALERT_FG, 2);
+    // The text is as large as the band can carry
+    uint8_t textSize = _getOverlayTextSize();
+    uint8_t charWidth = uiCharWidth(textSize);
+
+    // Draw alert band (black on cyan)
+    _drawOverlayBand(top, height, UI_COLOR_ALERT_BG, UI_COLOR_ALERT_FG, textSize);
 
     // Calculate vertical center position
-    uint16_t textY = top + (height - uiCharHeight(2)) / 2; // Height of size-2 text
+    uint16_t textY = overlayTextY(top, height, uiCharHeight(textSize));
 
     // Draw left indicator "<" (left-aligned)
     gfx.setCursor(2, textY);
     gfx.print("<");
 
     // Calculate available width for main text (account for indicators and margins)
-    uint16_t indicatorWidth = uiCharWidth(2);                         // Width of "<" or ">"
+    uint16_t indicatorWidth = charWidth;                              // Width of "<" or ">"
     uint16_t availableWidth = screenWidth - (2 * indicatorWidth) - 8; // 8 pixels total margin
 
     // Centered between the two indicators, clipped to the space between them
-    _drawCenteredText(text, indicatorWidth + 4, textY, availableWidth, uiCharWidth(2));
+    _drawCenteredText(text, indicatorWidth + 4, textY, availableWidth, charWidth);
 
     // Draw right indicator ">" (right-aligned)
-    uint16_t rightIndicatorX = screenWidth - uiCharWidth(2) - 2; // One size-2 character for ">"
+    uint16_t rightIndicatorX = screenWidth - charWidth - 2; // One character for ">"
     gfx.setCursor(rightIndicatorX, textY);
     gfx.print(">");
 }
@@ -1330,50 +1387,39 @@ void ContentScreen::_drawConfirm(const char *text, const char *leftText, const c
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    // Draw confirm band (black on magenta) - using text size 2 for better visibility
-    _drawOverlayBand(top, height, UI_COLOR_CONFIRM_BG, UI_COLOR_CONFIRM_FG, 2);
+    // The text is as large as the band can carry
+    uint8_t textSize = _getOverlayTextSize();
+    uint8_t charWidth = uiCharWidth(textSize);
+
+    // Draw confirm band (black on magenta)
+    _drawOverlayBand(top, height, UI_COLOR_CONFIRM_BG, UI_COLOR_CONFIRM_FG, textSize);
 
     // Calculate positions for text elements
-    uint16_t textY = top + (height - uiCharHeight(2)) / 2; // Height of size-2 text, vertically center all text
+    uint16_t textY = overlayTextY(top, height, uiCharHeight(textSize)); // Vertically center all text
 
-    // Calculate space used by button text to determine available space for main message
-    uint16_t leftButtonWidth = 0;
-    uint16_t rightButtonWidth = 0;
-
-    if (leftText != nullptr && leftText[0] != '\0')
-    {
-        leftButtonWidth = uiCharWidth(2) * (strlen(leftText) + 1) + 4; // +1 for "<", +4 for margins
-    }
-
-    if (rightText != nullptr && rightText[0] != '\0')
-    {
-        rightButtonWidth = uiCharWidth(2) * (strlen(rightText) + 1) + 4; // +1 for ">", +4 for margins
-    }
-
-    // Calculate available width for main message. Clamp: on a 128px-wide
-    // panel two long button labels underflow this and _truncateText then
-    // never truncates, overprinting both buttons.
-    uint16_t usedWidth = leftButtonWidth + rightButtonWidth + 8; // 8 additional margin
-    uint16_t availableWidth = (usedWidth < screenWidth) ? (screenWidth - usedWidth) : 0;
+    // The main message gets the region between the two button labels
+    bool hasLeftText = (leftText != nullptr && leftText[0] != '\0');
+    bool hasRightText = (rightText != nullptr && rightText[0] != '\0');
+    uint16_t leftTextWidth = hasLeftText ? charWidth * strlen(leftText) : 0;
+    uint16_t rightTextWidth = hasRightText ? charWidth * strlen(rightText) : 0;
+    ConfirmLayout layout = confirmLayout(screenWidth, leftTextWidth, rightTextWidth, charWidth);
 
     // Left button text (left-aligned) - when provided, show as indicator
-    if (leftText != nullptr && leftText[0] != '\0')
+    if (hasLeftText)
     {
         gfx.setCursor(2, textY); // Small margin from left edge
         gfx.print("<");
         gfx.print(leftText);
     }
 
-    // Main message, centered in whatever the button labels left over. When that
-    // is nothing, availableWidth is 0 and nothing is drawn -- printing the full
-    // message here used to paint straight over both button labels.
-    _drawCenteredText(text, (screenWidth - availableWidth) / 2, textY, availableWidth, uiCharWidth(2));
+    // Main message, centered in that region. When the labels leave none, its
+    // width is 0 and nothing is drawn rather than painted over the labels.
+    _drawCenteredText(text, layout.messageX, textY, layout.messageWidth, charWidth);
 
     // Right button text (right-aligned) - when provided, show as indicator
-    if (rightText != nullptr && rightText[0] != '\0')
+    if (hasRightText)
     {
-        uint16_t rightTextWidth = uiCharWidth(2) * (strlen(rightText) + 1);
-        uint16_t rightTextX = screenWidth - rightTextWidth - 2; // Small margin from right edge
+        uint16_t rightTextX = screenWidth - rightTextWidth - charWidth - 2; // Room for ">" and a small margin from right edge
         gfx.setCursor(rightTextX, textY);
         gfx.print(rightText);
         gfx.print(">");
