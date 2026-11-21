@@ -10,21 +10,36 @@ on:
 permissions:
   contents: read
 
+# What the jobs resolve is named, so that a run can be repeated: the runner
+# image and the Arduino Lint release where they are used, every library a
+# sketch compiles where it is installed, and the two below, which several
+# steps share. The Library Manager also installs what the drivers declare as
+# dependencies (touch, seesaw and image libraries) at whatever is current; no
+# sketch includes them, so they are not compiled.
+env:
+  ARDUINO_CLI_VERSION: "1.4.1"
+  AVR_CORE_VERSION: "1.8.7"
+  # The --warnings level at which this repository's own sources are held to
+  # no warning at all. "more" and "all" add -Wall and -Wextra, where src/
+  # still has warnings of its own; raise this once those are gone.
+  OWN_WARNINGS_LEVEL: default
+
 jobs:
   lint:
     name: Arduino Lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: arduino/arduino-lint-action@e9a30879471dcbf7d9fe3481b26e60b652cca297 # v1.0.2
         with:
+          version: 1.3.0
           # "submit" until the library is in the Library Manager index;
           # "update" fails every library that is not indexed yet (rule LP018).
           library-manager: submit
 
   native-tests:
     name: Native tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Run native tests
@@ -32,12 +47,16 @@ jobs:
 
   compile-examples:
     name: Compile examples
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: arduino/compile-sketches@d7af6619a62e765d91f0a4d65b40cf061537a15d # v1.1.3
         with:
+          cli-version: ${{ env.ARDUINO_CLI_VERSION }}
           fqbn: arduino:avr:mega
+          platforms: |
+            - name: arduino:avr
+              version: ${{ env.AVR_CORE_VERSION }}
           sketch-paths: |
             - examples
           libraries: |
@@ -57,15 +76,87 @@ jobs:
               version: 2.1.15
             - name: SD
               version: 1.3.0
-          # Informational only: this reports warnings, it does not fail the
-          # job. A real gate would mean -Werror, and the Adafruit drivers
-          # themselves emit warnings (-Wdelete-non-virtual-dtor among them), so
-          # those would have to be quietened first. Read the report on a PR.
+          # A count per sketch of every warning at --warnings all, those of
+          # the Adafruit drivers and of the core included. It is reported and
+          # fails nothing; the step below fails on this repository's own.
           enable-warnings-report: true
+          # Flash and SRAM of every sketch, compared with the parent commit on
+          # a push and with the tip of the base branch on a pull request. The
+          # step's log has a "Change in flash" and a "Change in RAM for global
+          # variables" line per sketch.
+          enable-deltas-report: true
+          # arduino-cli 1.x keeps its build cache under ~/.cache, where the
+          # action does not clear it between compiles, and a file that is not
+          # compiled again repeats no warning. Without --clean the compile of
+          # the commit compared with would count the changed files alone.
+          cli-compile-flags: |
+            - --clean
+
+      # The same step as in compile-providers.
+      - name: Warnings from this repository's own sources
+        shell: bash
+        env:
+          SKETCH_ROOT: examples
+        run: |
+          # compile-sketches links its arduino-cli from a temporary folder and
+          # removes the link when it ends. The core and the libraries it
+          # installed stay where they are, so only the same release of the
+          # program is fetched again.
+          curl --fail --silent --show-error --location \
+            "https://downloads.arduino.cc/arduino-cli/arduino-cli_${ARDUINO_CLI_VERSION}_Linux_64bit.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" arduino-cli
+          export ARDUINO_DIRECTORIES_DATA="$HOME/.arduino15"
+          export ARDUINO_DIRECTORIES_USER="$HOME/Arduino"
+
+          # For its comparison compile-sketches checks another commit out and
+          # returns to this one. A compile of anything else proves nothing.
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::error::The checkout is not at $GITHUB_SHA"
+            exit 1
+          fi
+
+          work="$RUNNER_TEMP/own-warnings"
+          mkdir -p "$work"
+          count=0
+          while IFS= read -r sketch; do
+            count=$((count + 1))
+            log="$work/$count.log"
+            if ! "$RUNNER_TEMP/arduino-cli" compile --fqbn arduino:avr:mega \
+                --library "$GITHUB_WORKSPACE" --warnings "$OWN_WARNINGS_LEVEL" \
+                --verbose --build-path "$work/build" --clean "$sketch" > "$log" 2>&1; then
+              cat "$log"
+              echo "::error::$sketch does not compile"
+              exit 1
+            fi
+            # The log names every file that was compiled. Without one from
+            # src/ of this checkout, another copy of the library was built.
+            if ! grep -qF "$GITHUB_WORKSPACE/src/" "$log"; then
+              echo "::error::$sketch was not compiled against this checkout"
+              exit 1
+            fi
+          done < <(find "$SKETCH_ROOT" -name '*.ino' -exec dirname {} \; | sort -u)
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No sketch under $SKETCH_ROOT"
+            exit 1
+          fi
+
+          # A warning is this repository's own when the file it is reported
+          # in lies in the checkout. The drivers are in ~/Arduino/libraries
+          # and the core is in ~/.arduino15, so theirs are left out. A header
+          # of src/ warns once per sketch that includes it; each is kept once.
+          own="$(cat "$work"/*.log \
+            | awk -v root="$GITHUB_WORKSPACE/" 'index($0, root) == 1 && / warning: / { print substr($0, length(root) + 1) }' \
+            | sort -u)"
+          if [ -n "$own" ]; then
+            echo "$own"
+            echo "$own" | sed -n -E 's/%/%25/g; s/^([^:]+):([0-9]+):([0-9]+): warning: (.*)$/::error file=\1,line=\2,col=\3::\4/p'
+            exit 1
+          fi
+          echo "No warning from this repository's own sources at --warnings $OWN_WARNINGS_LEVEL. Sketches compiled: $count."
 
   compile-providers:
     name: Compile ${{ matrix.provider }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -109,7 +200,11 @@ jobs:
 
       - uses: arduino/compile-sketches@d7af6619a62e765d91f0a4d65b40cf061537a15d # v1.1.3
         with:
+          cli-version: ${{ env.ARDUINO_CLI_VERSION }}
           fqbn: arduino:avr:mega
+          platforms: |
+            - name: arduino:avr
+              version: ${{ env.AVR_CORE_VERSION }}
           sketch-paths: |
             - ci-sketches/${{ matrix.provider }}
           libraries: |
@@ -130,3 +225,65 @@ jobs:
               version: 2.1.15
             - name: SD
               version: 1.3.0
+
+      # The same step as in compile-examples.
+      - name: Warnings from this repository's own sources
+        shell: bash
+        env:
+          SKETCH_ROOT: ci-sketches/${{ matrix.provider }}
+        run: |
+          # compile-sketches links its arduino-cli from a temporary folder and
+          # removes the link when it ends. The core and the libraries it
+          # installed stay where they are, so only the same release of the
+          # program is fetched again.
+          curl --fail --silent --show-error --location \
+            "https://downloads.arduino.cc/arduino-cli/arduino-cli_${ARDUINO_CLI_VERSION}_Linux_64bit.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" arduino-cli
+          export ARDUINO_DIRECTORIES_DATA="$HOME/.arduino15"
+          export ARDUINO_DIRECTORIES_USER="$HOME/Arduino"
+
+          # For its comparison compile-sketches checks another commit out and
+          # returns to this one. A compile of anything else proves nothing.
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::error::The checkout is not at $GITHUB_SHA"
+            exit 1
+          fi
+
+          work="$RUNNER_TEMP/own-warnings"
+          mkdir -p "$work"
+          count=0
+          while IFS= read -r sketch; do
+            count=$((count + 1))
+            log="$work/$count.log"
+            if ! "$RUNNER_TEMP/arduino-cli" compile --fqbn arduino:avr:mega \
+                --library "$GITHUB_WORKSPACE" --warnings "$OWN_WARNINGS_LEVEL" \
+                --verbose --build-path "$work/build" --clean "$sketch" > "$log" 2>&1; then
+              cat "$log"
+              echo "::error::$sketch does not compile"
+              exit 1
+            fi
+            # The log names every file that was compiled. Without one from
+            # src/ of this checkout, another copy of the library was built.
+            if ! grep -qF "$GITHUB_WORKSPACE/src/" "$log"; then
+              echo "::error::$sketch was not compiled against this checkout"
+              exit 1
+            fi
+          done < <(find "$SKETCH_ROOT" -name '*.ino' -exec dirname {} \; | sort -u)
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No sketch under $SKETCH_ROOT"
+            exit 1
+          fi
+
+          # A warning is this repository's own when the file it is reported
+          # in lies in the checkout. The drivers are in ~/Arduino/libraries
+          # and the core is in ~/.arduino15, so theirs are left out. A header
+          # of src/ warns once per sketch that includes it; each is kept once.
+          own="$(cat "$work"/*.log \
+            | awk -v root="$GITHUB_WORKSPACE/" 'index($0, root) == 1 && / warning: / { print substr($0, length(root) + 1) }' \
+            | sort -u)"
+          if [ -n "$own" ]; then
+            echo "$own"
+            echo "$own" | sed -n -E 's/%/%25/g; s/^([^:]+):([0-9]+):([0-9]+): warning: (.*)$/::error file=\1,line=\2,col=\3::\4/p'
+            exit 1
+          fi
+          echo "No warning from this repository's own sources at --warnings $OWN_WARNINGS_LEVEL. Sketches compiled: $count."

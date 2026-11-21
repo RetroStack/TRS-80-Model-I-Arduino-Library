@@ -34,6 +34,8 @@ Compile every example that uses the code you changed. The display providers (`sr
 
 `.github/workflows/build.yml` runs Arduino Lint, the native tests, every example and one generated sketch per display provider, on pull requests and on pushes to `main`. `Display_ILI9325` is left out, because the library with its driver is not published.
 
+A compiler warning in a file of this repository fails the run; warnings of the Adafruit drivers and of the Arduino core do not. The check uses `--warnings default`, as the command above does, with `--clean`: a file that is not compiled again repeats no warning, so a second compile without it looks clean whatever the first one said. The log of the example job also shows, per sketch, what the change does to flash and SRAM.
+
 ## Conventions
 
 The project standard is [.github/copilot-instructions.md](.github/copilot-instructions.md). It is addressed to Copilot and holds for people as well: the string forms, naming, header guards, the layout of an example, the rules for screens, and what is documented where. Read it before a first change.
