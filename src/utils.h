@@ -119,4 +119,14 @@ public:
     bool valid() const { return _buffer != nullptr; }
 };
 
+// What a console page that waits to be turned does next
+enum PageWaitStep : uint8_t
+{
+    PAGE_WAIT_KEEP,  // Stay as it is
+    PAGE_WAIT_PAUSE, // Hold the timeout, so that only a button turns the page
+    PAGE_WAIT_TURN   // Turn the page
+};
+
+PageWaitStep pageWaitStep(bool usesTimeout, bool usesButtons, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, bool left, bool right, bool other); // Next step of a waiting page, from what its paging mode listens to, the time it has waited and the buttons pressed
+
 #endif /* UTILS_H */

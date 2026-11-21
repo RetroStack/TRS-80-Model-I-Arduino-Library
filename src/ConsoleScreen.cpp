@@ -6,6 +6,7 @@
 
 #include "ConsoleScreen.h"
 #include "M1Shield.h"
+#include "utils.h"
 #include <Adafruit_GFX.h>
 
 // Default console settings (text metrics and colors come from UITheme.h)
@@ -16,6 +17,7 @@ ConsoleScreen::ConsoleScreen() : ContentScreen()
 {
     // Initialize text settings
     _textSize = 1;
+    _drawTextSize = 1;
     _charWidth = UI_CHAR_WIDTH;
     _lineHeight = UI_CHAR_HEIGHT;
 
@@ -30,7 +32,9 @@ ConsoleScreen::ConsoleScreen() : ContentScreen()
     _currentX = 0;
     _currentY = 0;
 
-    // Cache will be updated when screen becomes active
+    // Page and cache will be updated when text is written
+    _pageWidth = 0;
+    _pageHeight = 0;
     _contentLeft = 0;
     _contentTop = 0;
     _contentWidth = 0;
@@ -53,9 +57,6 @@ ConsoleScreen::ConsoleScreen() : ContentScreen()
     _pagingWaitStartTime = 0;
     _showPagingPrompt = true; // Show prompts by default
     _pagingPaused = false;    // Paging timeout not paused initially
-
-    // Initialize bulk write optimization
-    _inBulkWrite = false;
 
     // Set default button labels
     const char *buttonItems[1] = {"[M] Back"};
@@ -97,9 +98,39 @@ void ConsoleScreen::_updateDimensions()
     _contentHeight = _getContentHeight();
 }
 
+// Settle the text size and the page that text is laid out in
+//
+// Both come from the active target. Outside a render pass that is the primary
+// one, which decides the layout for every target, so that all of them break
+// lines and pages at the same characters.
+void ConsoleScreen::_updateLayout()
+{
+    // Only allow small text on very small displays
+    _drawTextSize = isSmallDisplay() ? 1 : _textSize;
+    _charWidth = uiCharWidth(_drawTextSize);
+    _lineHeight = uiCharHeight(_drawTextSize);
+
+    _pageWidth = _getContentWidth();
+    _pageHeight = _getContentHeight();
+
+    // Without a footer the paging prompt takes the bottom of the content
+    // area. The page ends above it there, so the prompt covers no text.
+    if (_pagingMode != PAGING_AUTO_CLEAR && _showPagingPrompt && _getFooterHeight() == 0)
+    {
+        _pageHeight = saturatingSubtract(_pageHeight, _getOverlayHeight());
+    }
+}
+
 // Main loop processing for console screen updates
 void ConsoleScreen::loop()
 {
+    // A page that waits to be turned is turned here when its timeout has run
+    // out or a button asks for it, whether or not anything else is written
+    if (_isWaitingForPaging)
+    {
+        _pollPaging();
+    }
+
     // Check for one-time execution
     if (!_hasExecutedOnce && (millis() - _screenOpenTime >= 100))
     {
@@ -158,6 +189,15 @@ Screen *ConsoleScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
         {
             _executeOnceCompleteTime = 0; // Cancel pending auto-forward
         }
+
+        // M1Shield.loop() has taken the press before loop() could poll for it.
+        // One that pauses or turns a page that waits to be turned goes no further.
+        if (_isWaitingForPaging &&
+            _servicePaging((action & BUTTON_LEFT) != 0, (action & BUTTON_RIGHT) != 0,
+                           (action & (BUTTON_MENU | BUTTON_SELECT | BUTTON_UP | BUTTON_DOWN | BUTTON_JOYSTICK)) != 0))
+        {
+            return nullptr;
+        }
     }
 
     // Handle back/menu button to exit console. LoggerScreen inherits this, so
@@ -181,6 +221,18 @@ void ConsoleScreen::_drawContent()
 
     // Fill console background
     gfx.fillRect(_contentLeft, _contentTop, _contentWidth, _contentHeight, M1Shield.convertColor(_consoleBgColor));
+
+    // The text is gone, so what is written next starts a fresh page
+    _resetPage();
+}
+
+// Start a fresh page: cursor at the top left and no page waiting
+void ConsoleScreen::_resetPage()
+{
+    _currentX = 0;
+    _currentY = 0;
+    _isWaitingForPaging = false;
+    _pagingPaused = false;
 }
 
 // Blank the rows of the console that an overlay band covered
@@ -195,48 +247,21 @@ void ConsoleScreen::_restoreOverlayContent()
 }
 
 // Move to the next line (newline operation)
-void ConsoleScreen::_newLine()
+//
+// Returns false when the page has no room for that line.
+bool ConsoleScreen::_newLine()
 {
-    _updateDimensions();
-
     _currentX = 0;
     _currentY += _lineHeight;
 
-    // Check if we've reached the bottom of the screen
-    if (_currentY + _lineHeight >= _contentHeight)
-    {
-        // _handlePaging() can clear the console or draw the paging prompt, and
-        // both push the display. Close the bulk transaction around it so a push
-        // never happens while one is open - Adafruit_SPITFT does not nest them.
-        Adafruit_GFX &gfx = M1Shield.getGFX();
-        const bool bulk = _inBulkWrite;
-        if (bulk)
-        {
-            gfx.endWrite();
-        }
-
-        const bool advanced = _handlePaging();
-
-        if (bulk)
-        {
-            gfx.startWrite();
-            gfx.setTextColor(M1Shield.convertColor(_textColor), M1Shield.convertColor(_textBgColor));
-            gfx.setTextSize(_textSize);
-        }
-
-        if (!advanced)
-        {
-            // Waiting for user action - don't advance cursor further
-            _currentY -= _lineHeight; // Revert the Y advance
-        }
-    }
+    return _currentY + _lineHeight < _pageHeight;
 }
 
 // Process tab character - move to next tab stop
-void ConsoleScreen::_processTab()
+//
+// Returns false when that is on a line the page has no room for.
+bool ConsoleScreen::_processTab()
 {
-    _updateDimensions();
-
     // Calculate current character position
     uint16_t charPos = _currentX / _charWidth;
 
@@ -245,14 +270,64 @@ void ConsoleScreen::_processTab()
     uint16_t nextTabX = nextTabStop * _charWidth;
 
     // Check if tab stop fits on current line
-    if (nextTabX < _contentWidth)
+    if (nextTabX < _pageWidth)
     {
         _currentX = nextTabX;
+        return true;
     }
-    else
+
+    return _newLine();
+}
+
+// Move the cursor through text until the text or the page ends
+//
+// Returns the number of characters taken. A character that finds the page
+// full is not among them, unless it is the newline or tab that filled it, and
+// pageFull is set. With draw set, each character is also drawn on the active
+// target, wherever all of it lies inside the content area of that target.
+size_t ConsoleScreen::_layoutText(const uint8_t *text, size_t size, bool draw, bool &pageFull)
+{
+    // Resolved per target - never hoist this out
+    Adafruit_GFX *gfx = draw ? &M1Shield.getGFX() : nullptr;
+
+    size_t taken = 0;
+    while (taken < size && !pageFull)
     {
-        _newLine();
+        const char c = (char)text[taken];
+
+        if (c == '\n')
+        {
+            pageFull = !_newLine();
+        }
+        else if (c == '\t')
+        {
+            pageFull = !_processTab();
+        }
+        else if (c >= 32 && c <= 126) // Printable ASCII characters
+        {
+            // Check if character would exceed line width. The first one of a
+            // line always stays on it, so that every line takes a character.
+            if (_currentX > 0 && _currentX + _charWidth > _pageWidth && !_newLine())
+            {
+                pageFull = true;
+                break;
+            }
+
+            if (gfx != nullptr && _currentX + _charWidth <= _contentWidth && _currentY + _lineHeight <= _contentHeight)
+            {
+                gfx->setCursor(_contentLeft + _currentX, _contentTop + _currentY);
+                gfx->print(c);
+            }
+
+            // Advance cursor position
+            _currentX += _charWidth;
+        }
+        // Ignore other control characters
+
+        taken++;
     }
+
+    return taken;
 }
 
 // Print Interface Implementation
@@ -260,35 +335,7 @@ void ConsoleScreen::_processTab()
 // Write a single character to the console (Print interface)
 size_t ConsoleScreen::write(uint8_t c)
 {
-    // Block execution if we're waiting for paging action
-    _waitForPagingIfNeeded();
-
-    // Each target replays the character from the same starting cursor.
-    // renderAll visits the primary last, so its post-write cursor survives.
-    const uint16_t startX = _currentX;
-    const uint16_t startY = _currentY;
-    const bool startWaiting = _isWaitingForPaging;
-    const unsigned long startWaitTime = _pagingWaitStartTime;
-
-    M1Shield.renderAll([this, c, startX, startY, startWaiting, startWaitTime]
-                       {
-                           _currentX = startX;
-                           _currentY = startY;
-                           // Paging is per-target state too: a shorter panel
-                           // reaches the bottom first, and its paging wait used
-                           // to survive into the primary's pass and clear it
-                           // early. renderAll visits the primary last, so its
-                           // result is the one that stands.
-                           _isWaitingForPaging = startWaiting;
-                           _pagingWaitStartTime = startWaitTime;
-                           _processChar((char)c);
-                           if (isActive())
-                           {
-                               M1Shield.display();
-                           }
-                       });
-
-    return 1; // Always successful since _processChar handles all characters
+    return write(&c, 1);
 }
 
 // Write buffer of characters to console (Print interface optimization)
@@ -297,50 +344,66 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
     if (!isActive() || size == 0)
         return 0;
 
-    // Block execution if we're waiting for paging action
-    _waitForPagingIfNeeded();
+    // A page that an earlier call left waiting: unless its time is up, the
+    // prompt is shown again, in case something has drawn over it since
+    if (_isWaitingForPaging && !_servicePaging(false, false, false))
+    {
+        _showPagingMessage();
+    }
 
-    // Each target replays the whole buffer from the same starting cursor.
-    // renderAll visits the primary last, so its post-write cursor survives.
-    const uint16_t startX = _currentX;
-    const uint16_t startY = _currentY;
-    const bool startWaiting = _isWaitingForPaging;
-    const unsigned long startWaitTime = _pagingWaitStartTime;
+    size_t written = 0;
+    while (written < size)
+    {
+        // Block execution if we're waiting for paging action
+        _waitForPagingIfNeeded();
 
-    M1Shield.renderAll([this, buffer, size, startX, startY, startWaiting, startWaitTime]
-                       {
-                           _currentX = startX;
-                           _currentY = startY;
-                           // See write(uint8_t): paging state is per-target.
-                           _isWaitingForPaging = startWaiting;
-                           _pagingWaitStartTime = startWaitTime;
+        _updateLayout();
 
-                           // Resolved per target - never hoist this out
-                           Adafruit_GFX &gfx = M1Shield.getGFX();
+        // Laid out once without drawing: that tells how much of the text the
+        // page takes, whichever targets it is then drawn on
+        const uint8_t *text = buffer + written;
+        const uint16_t startX = _currentX;
+        const uint16_t startY = _currentY;
+        bool pageFull = false;
+        const size_t taken = _layoutText(text, size - written, false, pageFull);
 
-                           // Start bulk write transaction for better SPI performance
-                           gfx.startWrite();
+        // Each target replays that part from the same starting cursor
+        if (taken > 0)
+        {
+            M1Shield.renderAll([this, text, taken, startX, startY]
+                               {
+                                   _currentX = startX;
+                                   _currentY = startY;
+                                   _updateDimensions();
 
-                           // Set text properties once for the entire bulk operation
-                           gfx.setTextColor(M1Shield.convertColor(_textColor), M1Shield.convertColor(_textBgColor));
-                           gfx.setTextSize(_textSize);
+                                   // Resolved per target - never hoist this out
+                                   Adafruit_GFX &gfx = M1Shield.getGFX();
 
-                           _inBulkWrite = true;
+                                   // Start bulk write transaction for better SPI performance
+                                   gfx.startWrite();
 
-                           const uint8_t *cursor = buffer;
-                           for (size_t i = 0; i < size; i++)
-                           {
-                               // Process character without individual display updates
-                               _processChar((char)*cursor++);
-                           }
+                                   // Set text properties once for the entire bulk operation
+                                   gfx.setTextColor(M1Shield.convertColor(_textColor), M1Shield.convertColor(_textBgColor));
+                                   gfx.setTextSize(_drawTextSize);
 
-                           _inBulkWrite = false;
+                                   bool ignored = false;
+                                   _layoutText(text, taken, true, ignored);
 
-                           gfx.endWrite();
+                                   gfx.endWrite();
 
-                           // Single display update after processing entire buffer
-                           M1Shield.display();
-                       });
+                                   // Single display update after processing the whole part
+                                   M1Shield.display();
+                               });
+        }
+
+        written += taken;
+
+        // What is left of the text goes on the next page
+        if (pageFull)
+        {
+            _handlePaging();
+        }
+    }
 
     return size;
 }
@@ -350,8 +413,18 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
 // Clear screen and reset cursor to top-left
 void ConsoleScreen::cls()
 {
+    // Reset cursor to top-left. A page that waits to be turned is turned by
+    // this, and its prompt goes with it.
+    const bool wasWaiting = _isWaitingForPaging;
+    _resetPage();
+
     if (!isActive())
         return;
+
+    if (wasWaiting)
+    {
+        _restoreOverlayBand();
+    }
 
     M1Shield.renderAll([this]
                        {
@@ -361,10 +434,6 @@ void ConsoleScreen::cls()
                            Adafruit_GFX &gfx = M1Shield.getGFX();
                            gfx.fillRect(_contentLeft, _contentTop, _contentWidth, _contentHeight,
                                         M1Shield.convertColor(_consoleBgColor));
-
-                           // Reset cursor to top-left
-                           _currentX = 0;
-                           _currentY = 0;
 
                            M1Shield.display();
                        });
@@ -394,20 +463,15 @@ void ConsoleScreen::setConsoleBackground(uint16_t color)
 }
 
 // Set text size
+//
+// The size is kept as asked for. Which size a display shows is settled when
+// text is written, because the display need not be known before that.
 void ConsoleScreen::setTextSize(uint8_t size)
 {
-    // Only allow small text on very small displays
-    if (isSmallDisplay())
-        return;
-
     if (size < 1)
         size = 1;
 
     _textSize = size;
-
-    // Update character dimensions
-    _charWidth = uiCharWidth(_textSize);
-    _lineHeight = uiCharHeight(_textSize);
 }
 
 // Set tab size
@@ -418,204 +482,111 @@ void ConsoleScreen::setTabSize(uint8_t size)
     _tabSize = size;
 }
 
-// Process a single character input
-void ConsoleScreen::_processChar(char c)
-{
-    if (c == '\n')
-    {
-        _newLine();
-    }
-    else if (c == '\t')
-    {
-        _processTab();
-    }
-    else if (c >= 32 && c <= 126) // Printable ASCII characters
-    {
-        _renderChar(c);
-    }
-    // Ignore other control characters
-}
-
-// Render a single character to the console
-void ConsoleScreen::_renderChar(char c)
-{
-    _updateDimensions();
-
-    if (!isActive())
-        return;
-
-    Adafruit_GFX &gfx = M1Shield.getGFX();
-
-    // Check if character would exceed line width
-    if (_currentX + _charWidth > _contentWidth)
-    {
-        _newLine();
-    }
-
-    // Calculate absolute screen position
-    uint16_t x = _contentLeft + _currentX;
-    uint16_t y = _contentTop + _currentY;
-
-    // Only set text properties if not in bulk write mode (already set)
-    if (!_inBulkWrite)
-    {
-        gfx.setTextColor(M1Shield.convertColor(_textColor), M1Shield.convertColor(_textBgColor));
-        gfx.setTextSize(_textSize);
-    }
-
-    gfx.setCursor(x, y);
-    gfx.print(c);
-
-    // Advance cursor position
-    _currentX += _charWidth;
-}
-
 // Wait for paging input if needed
 void ConsoleScreen::_waitForPagingIfNeeded()
 {
-    if (!_isWaitingForPaging)
-        return;
-
-    // Show paging prompt once when we start waiting
-    if (_showPagingPrompt)
-    {
-        _showPagingMessage();
-    }
-
     // Block execution until paging wait is resolved
     while (_isWaitingForPaging)
     {
-        // Check for pause/resume with LEFT/RIGHT buttons (for timeout-based modes)
-        if ((_pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH))
+        if (!_pollPaging())
         {
-            if (M1Shield.wasLeftPressed() && !_pagingPaused)
-            {
-                // LEFT button pauses the timeout
-                _pagingPaused = true;
-                _showPagingMessage(); // Update the message to show paused state
-            }
-            else if (M1Shield.wasRightPressed())
-            {
-                _pagingPaused = false;
-                // RIGHT button continues immediately when not paused
-                _clearPagingMessage();
-                cls(); // Clear and reset console
-                _isWaitingForPaging = false;
-                break;
-            }
+            // Small delay to prevent excessive CPU usage
+            delay(10);
         }
-
-        // Check for other button presses to continue (for button-based modes)
-        if ((_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH) &&
-            (M1Shield.wasMenuPressed() || M1Shield.wasLeftPressed() || M1Shield.wasRightPressed() ||
-             M1Shield.wasUpPressed() || M1Shield.wasDownPressed() || M1Shield.wasJoystickPressed()))
-        {
-            _clearPagingMessage();
-            cls(); // Clear and reset console
-            _isWaitingForPaging = false;
-            break;
-        }
-
-        // Check for timeout expiration (for timeout-based modes)
-        if ((_pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH) &&
-            _shouldEndPagingWait())
-        {
-            _clearPagingMessage();
-            cls(); // Clear and reset console
-            _isWaitingForPaging = false;
-            break;
-        }
-
-        // Small delay to prevent excessive CPU usage
-        delay(10);
     }
+}
+
+// Let a page that waits to be turned take its next step, with the buttons
+// polled here
+//
+// Only the buttons the paging mode listens to are polled. A press of another
+// one stays for M1Shield.loop() to report. Returns false when the page stays
+// as it is.
+bool ConsoleScreen::_pollPaging()
+{
+    const bool left = M1Shield.wasLeftPressed();
+    const bool right = M1Shield.wasRightPressed();
+    const bool other = (_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH) &&
+                       (M1Shield.wasMenuPressed() || M1Shield.wasSelectPressed() || M1Shield.wasUpPressed() ||
+                        M1Shield.wasDownPressed() || M1Shield.wasJoystickPressed());
+
+    return _servicePaging(left, right, other);
 }
 
 // ========== Paging Management Methods ==========
 
-// Handle paging behavior based on current mode
-bool ConsoleScreen::_handlePaging()
+// Handle a full page based on current mode
+void ConsoleScreen::_handlePaging()
 {
-    switch (_pagingMode)
+    if (_pagingMode == PAGING_AUTO_CLEAR)
     {
-    case PAGING_AUTO_CLEAR:
         // Original behavior - clear immediately
         cls();
-        return true;
-
-    case PAGING_WAIT_TIMEOUT:
-    case PAGING_WAIT_BUTTON:
-    case PAGING_WAIT_BOTH:
-        // Start waiting for paging action
-        _isWaitingForPaging = true;
-        _pagingWaitStartTime = millis();
-        if (_showPagingPrompt)
-        {
-            _showPagingMessage();
-        }
-        return false; // Don't continue yet
+        return;
     }
 
-    return true; // Default fallback
+    // Start waiting for paging action
+    _isWaitingForPaging = true;
+    _pagingWaitStartTime = millis();
+    _showPagingMessage();
 }
 
-// Check if console is currently waiting for paging action
-bool ConsoleScreen::_shouldEndPagingWait()
+// Let a page that waits to be turned take its next step
+//
+// The step follows from the paging mode, the time the page has waited and the
+// buttons pressed. LEFT and RIGHT are named because they hold the timeout and
+// turn the page; other stands for any other button. Returns false when the
+// page stays as it is.
+bool ConsoleScreen::_servicePaging(bool left, bool right, bool other)
 {
-    if (!_isWaitingForPaging || _pagingPaused)
-        return false;
+    const bool usesTimeout = (_pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH);
+    const bool usesButtons = (_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH);
 
-    unsigned long elapsed = millis() - _pagingWaitStartTime;
+    switch (pageWaitStep(usesTimeout, usesButtons, _pagingPaused, millis() - _pagingWaitStartTime,
+                         _pagingTimeoutMs, left, right, other))
+    {
+    case PAGE_WAIT_PAUSE:
+        _pagingPaused = true;
+        _showPagingMessage(); // Update the message to show paused state
+        return true;
 
-    // Only check timeout for modes that use it
-    return (_pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH) &&
-           (elapsed >= _pagingTimeoutMs);
+    case PAGE_WAIT_TURN:
+        continuePaging();
+        return true;
+
+    case PAGE_WAIT_KEEP:
+        break;
+    }
+
+    return false;
 }
 
-// Show paging message in footer area (similar to ContentScreen alerts)
+// Draw the paging prompt into the overlay band of the active target
 void ConsoleScreen::_drawPagingMessage()
 {
     if (!isActive())
         return;
 
-    uint16_t screenWidth = M1Shield.getScreenWidth();
-    uint16_t top = _getFooterTop();
-    uint16_t height = _getFooterHeight();
+    uint16_t top = _getOverlayTop();
+    uint16_t height = _getOverlayHeight();
+    if (height == 0)
+        return;
 
-    Adafruit_GFX &gfx = M1Shield.getGFX();
-
-    // Use smaller text size for small displays to fit more content
+    // The text is as large as the band can carry
     uint8_t textSize = _getOverlayTextSize();
 
     // Draw paging band (black on cyan)
     _drawOverlayBand(top, height, UI_COLOR_PAGING_BG, UI_COLOR_PAGING_FG, textSize);
 
-    uint8_t charWidth = uiCharWidth(textSize);
-    uint8_t textHeight = uiCharHeight(textSize);
-
-    // Calculate vertical center position
-    uint16_t textY = top + (height - textHeight) / 2;
-
     // Prepare message text based on current paging mode
     String message = "";
     switch (_pagingMode)
     {
-    case PAGING_WAIT_TIMEOUT:
-        if (_pagingPaused)
-        {
-            message = "Paused - [>] go";
-        }
-        else
-        {
-            unsigned long remaining = (_pagingTimeoutMs - (millis() - _pagingWaitStartTime)) / 1000 + 1;
-            message = "Next in " + String(remaining) + "s - [<] hold [>] go";
-        }
-        break;
-
     case PAGING_WAIT_BUTTON:
         message = "Any button to continue";
         break;
 
+    case PAGING_WAIT_TIMEOUT:
     case PAGING_WAIT_BOTH:
         if (_pagingPaused)
         {
@@ -632,34 +603,17 @@ void ConsoleScreen::_drawPagingMessage()
         return; // No message to show
     }
 
-    // Calculate available width and truncate if necessary
-    uint16_t availableWidth = screenWidth - 8; // 4 pixels margin on each side
-    uint16_t maxChars = availableWidth / charWidth;
-
-    if (message.length() > maxChars)
-    {
-        // Truncate with ellipsis
-        if (maxChars > 3)
-        {
-            message = message.substring(0, maxChars - 3) + "...";
-        }
-        else
-        {
-            message = message.substring(0, maxChars);
-        }
-    }
-
-    // Center text horizontally
-    uint16_t textWidth = charWidth * message.length();
-    uint16_t xPos = (screenWidth - textWidth) / 2;
-
-    gfx.setCursor(xPos, textY);
-    gfx.print(message);
+    // Centered in the band, 4 pixels clear of either edge, and cut to what fits
+    _drawCenteredText(message.c_str(), 4, overlayTextY(top, height, uiCharHeight(textSize)),
+                      saturatingSubtract(M1Shield.getScreenWidth(), 8), uiCharWidth(textSize));
 }
 
 // Show the paging prompt on every enabled render target
 void ConsoleScreen::_showPagingMessage()
 {
+    if (!_showPagingPrompt)
+        return;
+
     M1Shield.renderAll([this]
                        {
                            _drawPagingMessage();
@@ -667,21 +621,33 @@ void ConsoleScreen::_showPagingMessage()
                        });
 }
 
-// Clear paging message and restore normal footer
-void ConsoleScreen::_clearPagingMessage()
-{
-    if (!isActive())
-        return;
-
-    _drawFooter();
-}
-
 // ========== Paging Configuration Methods ==========
 
 // Set paging mode
+//
+// A page that waits to be turned is from here on turned as the new mode asks:
+// at once when that mode waits for nothing, and otherwise with a fresh
+// timeout and the prompt of that mode.
 void ConsoleScreen::setPagingMode(ConsolePagingMode mode)
 {
+    if (mode == _pagingMode)
+        return;
+
     _pagingMode = mode;
+
+    if (!_isWaitingForPaging)
+        return;
+
+    if (mode == PAGING_AUTO_CLEAR)
+    {
+        continuePaging();
+    }
+    else
+    {
+        _pagingPaused = false;
+        _pagingWaitStartTime = millis();
+        _showPagingMessage();
+    }
 }
 
 // Set paging timeout
@@ -713,9 +679,7 @@ void ConsoleScreen::continuePaging()
 {
     if (_isWaitingForPaging)
     {
-        _clearPagingMessage();
-        cls();
-        _isWaitingForPaging = false;
+        cls(); // Clears the prompt and the page, and ends the wait
     }
 }
 

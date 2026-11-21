@@ -57,7 +57,6 @@ private:
     void _clearNotification();                                                         // Clear notification text and free memory
     void _drawAlert(const char *text);                                                 // Draw alert dialog overlay in place of footer
     void _drawConfirm(const char *text, const char *leftText, const char *rightText);  // Draw confirm dialog overlay in place of footer
-    void _restoreOverlayBand();                                                        // Put back what an overlay band covered: the footer, or the content where there is none
     void _freeBackScreenContext();                                                     // Release a back context that no factory received
     static bool _isItemEnabledAt(uint8_t index, const void *screen);                   // _isItemEnabled() of a screen, as the index helpers in utils ask it
 
@@ -128,6 +127,7 @@ protected:
     uint8_t _getOverlayTextSize() const; // Text size the overlay band can carry
     void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor,
                           uint16_t textColor, uint8_t textSize); // Fill a full-width band and select the color and size of its text
+    void _restoreOverlayBand();                                  // Put back what the band covered on every enabled render target: the footer, or the content where there is none
     virtual void _restoreOverlayContent();                       // Draw again what the band covered where it borrowed from the content area (virtual for screens that cannot redraw their content)
 
     uint8_t _getButtonItemCount() const;             // Get number of button items (for derived classes)

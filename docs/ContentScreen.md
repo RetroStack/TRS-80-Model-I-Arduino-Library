@@ -20,6 +20,7 @@ The `ContentScreen` class provides a structured layout template for screens with
   - [\_drawSecondaryContent](#void-_drawsecondarycontent)
   - [\_drawMainContent](#void-_drawmaincontent)
   - [\_refreshContent](#void-_refreshcontent)
+  - [\_restoreOverlayBand](#void-_restoreoverlayband)
   - [\_restoreOverlayContent](#void-_restoreoverlaycontent)
   - [Item Selection Helpers](#item-selection-helpers)
   - [Layout Getters](#layout-getters)
@@ -174,6 +175,12 @@ Redraws the primary and secondary content areas, with their borders, on every en
 Nothing is cleared first: `_drawContent()` and `_drawSecondaryContent()` have to paint over what they drew before, for example by filling their area.
 
 On a display without a footer a notification takes the bottom of the content area. One that is active is drawn again on top of the content, so it stays visible.
+
+### `void _restoreOverlayBand()`
+
+Puts back what an overlay band covered, on every enabled render target, and pushes each one. On a display with a footer that is the footer. A display without one lent the band the bottom of its content area: there the band is cleared to the screen background and `_restoreOverlayContent()` draws the content again. It does nothing while the screen is not active.
+
+`ContentScreen` calls it when a notification, alert or confirmation goes. A screen that draws a band of its own with `_drawOverlayBand()` calls it to take that band away, as `ConsoleScreen` does for its paging prompt.
 
 ### `void _restoreOverlayContent()`
 

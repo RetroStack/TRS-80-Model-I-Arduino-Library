@@ -24,11 +24,12 @@ class ConsoleScreen : public ContentScreen, public Print
 {
 private:
     // Text positioning and rendering state
-    uint16_t _currentX;   // Current horizontal cursor position (pixels)
-    uint16_t _currentY;   // Current vertical cursor position (pixels)
-    uint16_t _lineHeight; // Height of each text line (pixels)
-    uint16_t _charWidth;  // Width of each character (pixels)
-    uint8_t _textSize;    // Text size (1, 2, 3, etc.)
+    uint16_t _currentX;    // Current horizontal cursor position on the page (pixels)
+    uint16_t _currentY;    // Current vertical cursor position on the page (pixels)
+    uint16_t _lineHeight;  // Height of each text line (pixels)
+    uint16_t _charWidth;   // Width of each character (pixels)
+    uint8_t _textSize;     // Text size asked for (1, 2, 3, etc.)
+    uint8_t _drawTextSize; // Text size drawn with: the one asked for, or 1 on a small display
 
     // Color settings
     uint16_t _textColor;      // Current text foreground color
@@ -38,10 +39,11 @@ private:
     // Tab settings
     uint8_t _tabSize; // Number of characters per tab stop
 
-    // Bulk operation optimization
-    bool _inBulkWrite; // Flag to track if we're in a bulk write operation
+    // The page: the part of the primary target's content area that text is laid out in
+    uint16_t _pageWidth;  // Width of the page
+    uint16_t _pageHeight; // Height of the page
 
-    // Screen dimensions (cached for efficiency)
+    // Content area of the target being drawn (cached for efficiency)
     uint16_t _contentLeft;   // Left edge of content area
     uint16_t _contentTop;    // Top edge of content area
     uint16_t _contentWidth;  // Width of content area
@@ -66,19 +68,20 @@ private:
     bool _pagingPaused;                 // True when paging timeout is paused by LEFT button
 
     void _updateDimensions(); // Update cached screen dimensions from ContentScreen
+    void _updateLayout();     // Settle the text size and the page that text is laid out in
 
-    void _processChar(char c); // Process a single character for output
-    void _renderChar(char c);  // Render a single character at the current cursor position
+    size_t _layoutText(const uint8_t *text, size_t size, bool draw, bool &pageFull); // Move the cursor through text until the text or the page ends, drawing on the active target if asked; returns the characters taken
 
-    void _newLine();    // Move to the next line (newline operation)
-    void _processTab(); // Process tab character - move to next tab stop
+    bool _newLine();    // Move to the next line (newline operation); false when the page has no room for it
+    bool _processTab(); // Process tab character - move to next tab stop; false when that is on a line the page has no room for
+    void _resetPage();  // Start a fresh page: cursor at the top left and no page waiting
 
-    bool _handlePaging();          // Check if console has reached the bottom and handle paging
-    bool _shouldEndPagingWait();   // Check if paging timeout has expired
-    void _showPagingMessage();     // Display paging prompt message on every enabled target
-    void _drawPagingMessage();     // Draw the paging prompt into the active target
-    void _clearPagingMessage();    // Clear paging prompt from footer and restore normal footer
-    void _waitForPagingIfNeeded(); // Block execution until paging wait is resolved
+    void _handlePaging();                                   // Clear a full page at once or leave it waiting to be turned
+    bool _servicePaging(bool left, bool right, bool other); // Let a waiting page take its next step; false when it stays as it is
+    bool _pollPaging();                                     // Poll the buttons and let a waiting page take its next step; false when it stays as it is
+    void _showPagingMessage();                              // Display paging prompt message on every enabled target
+    void _drawPagingMessage();                              // Draw the paging prompt into the active target
+    void _waitForPagingIfNeeded();                          // Block execution until paging wait is resolved
 
 protected:
     // Optional one-time execution method called 1 second after console opens
@@ -99,13 +102,13 @@ public:
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle user input actions
 
     // Console Control Methods
-    void cls();     // Clear screen and reset cursor to top-left
+    void cls();     // Clear screen and reset cursor to top-left; a page that waits to be turned is turned
     void clearScreen(); // Clear the console and reset the cursor to top-left
 
     // Console Configuration Methods
     void setTextColor(uint16_t foreground, uint16_t background = UI_COLOR_TEXT_BG); // Set text color for subsequent output
     void setConsoleBackground(uint16_t color);                                      // Set console background color
-    void setTextSize(uint8_t size);                                                 // Set text size for subsequent output
+    void setTextSize(uint8_t size);                                                 // Set text size for subsequent output (a small display always shows size 1)
     void setTabSize(uint8_t size);                                                  // Set tab size in characters
 
     // Console Paging Configuration Methods

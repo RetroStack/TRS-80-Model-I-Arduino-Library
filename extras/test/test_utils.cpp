@@ -1680,6 +1680,69 @@ static void testHexViewLayout()
     CHECK(tall.rowsPerPage == 255, "rows stop at 255, so a page of 32-byte rows fits 16 bits");
 }
 
+// A step with only the buttons varying, for a page that has waited `elapsedMs`
+// of a 5-second timeout
+static PageWaitStep stepOf(bool usesTimeout, bool usesButtons, bool paused, uint32_t elapsedMs, bool left, bool right, bool other)
+{
+    return pageWaitStep(usesTimeout, usesButtons, paused, elapsedMs, 5000, left, right, other);
+}
+
+static void testPageWaitStep()
+{
+    printf("pageWaitStep\n");
+
+    // A mode that waits for a timeout only (PAGING_WAIT_TIMEOUT)
+    CHECK(stepOf(true, false, false, 0, false, false, false) == PAGE_WAIT_KEEP, "timeout mode: a page that has just filled waits");
+    CHECK(stepOf(true, false, false, 4999, false, false, false) == PAGE_WAIT_KEEP, "timeout mode: it still waits one millisecond before the timeout");
+    CHECK(stepOf(true, false, false, 5000, false, false, false) == PAGE_WAIT_TURN, "timeout mode: it is turned when the timeout is reached");
+    CHECK(stepOf(true, false, false, 0xFFFFFFFFul, false, false, false) == PAGE_WAIT_TURN, "timeout mode: and after any longer wait");
+    CHECK(stepOf(true, false, false, 100, true, false, false) == PAGE_WAIT_PAUSE, "timeout mode: LEFT holds the timeout");
+    CHECK(stepOf(true, false, false, 100, false, true, false) == PAGE_WAIT_TURN, "timeout mode: RIGHT turns the page at once");
+    CHECK(stepOf(true, false, false, 100, false, false, true) == PAGE_WAIT_KEEP, "timeout mode: no other button is a paging button");
+    CHECK(stepOf(true, false, true, 60000, false, false, false) == PAGE_WAIT_KEEP, "timeout mode: a held timeout never turns the page");
+    CHECK(stepOf(true, false, true, 60000, true, false, false) == PAGE_WAIT_KEEP, "timeout mode: LEFT on a held timeout changes nothing");
+    CHECK(stepOf(true, false, true, 60000, false, false, true) == PAGE_WAIT_KEEP, "timeout mode: nor does another button");
+    CHECK(stepOf(true, false, true, 60000, false, true, false) == PAGE_WAIT_TURN, "timeout mode: RIGHT turns a held page");
+    CHECK(stepOf(true, false, false, 5000, true, false, false) == PAGE_WAIT_PAUSE, "timeout mode: LEFT pressed as the timeout runs out still holds it");
+
+    // A mode that waits for a button only (PAGING_WAIT_BUTTON)
+    CHECK(stepOf(false, true, false, 0, false, false, false) == PAGE_WAIT_KEEP, "button mode: a page waits");
+    CHECK(stepOf(false, true, false, 0xFFFFFFFFul, false, false, false) == PAGE_WAIT_KEEP, "button mode: however long, no timeout turns it");
+    CHECK(stepOf(false, true, false, 0, true, false, false) == PAGE_WAIT_TURN, "button mode: LEFT turns the page, there being no timeout to hold");
+    CHECK(stepOf(false, true, false, 0, false, true, false) == PAGE_WAIT_TURN, "button mode: RIGHT turns the page");
+    CHECK(stepOf(false, true, false, 0, false, false, true) == PAGE_WAIT_TURN, "button mode: any other button turns the page");
+    CHECK(stepOf(false, true, true, 0, true, false, false) == PAGE_WAIT_TURN, "button mode: a hold left over from another mode does not keep LEFT from turning it");
+
+    // A mode that waits for whichever comes first (PAGING_WAIT_BOTH)
+    CHECK(stepOf(true, true, false, 4999, false, false, false) == PAGE_WAIT_KEEP, "both: a page waits until the timeout");
+    CHECK(stepOf(true, true, false, 5000, false, false, false) == PAGE_WAIT_TURN, "both: and is turned by it");
+    CHECK(stepOf(true, true, false, 100, true, false, false) == PAGE_WAIT_PAUSE, "both: LEFT holds the timeout");
+    CHECK(stepOf(true, true, false, 100, false, true, false) == PAGE_WAIT_TURN, "both: RIGHT turns the page");
+    CHECK(stepOf(true, true, false, 100, false, false, true) == PAGE_WAIT_TURN, "both: any other button turns the page");
+    CHECK(stepOf(true, true, true, 60000, false, false, false) == PAGE_WAIT_KEEP, "both: a held timeout never turns the page");
+    CHECK(stepOf(true, true, true, 60000, true, false, false) == PAGE_WAIT_KEEP, "both: LEFT on a held timeout changes nothing");
+    CHECK(stepOf(true, true, true, 60000, false, false, true) == PAGE_WAIT_TURN, "both: any other button turns a held page");
+    CHECK(stepOf(true, true, false, 100, true, false, true) == PAGE_WAIT_TURN, "both: LEFT together with another button turns the page");
+
+    // A mode that waits for nothing (PAGING_AUTO_CLEAR) cannot end a wait, so
+    // a page left waiting when the mode was chosen has to be turned
+    bool turned = true;
+    for (uint8_t bits = 0; bits < 16; bits++)
+    {
+        if (stepOf(false, false, (bits & 1) != 0, 0, (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0) != PAGE_WAIT_TURN)
+        {
+            turned = false;
+        }
+    }
+    CHECK(turned, "no timeout and no buttons: the page is turned whatever else holds");
+
+    // The timeout is a 16-bit count of milliseconds, the wait a 32-bit one
+    CHECK(pageWaitStep(true, false, false, 0, 0, false, false, false) == PAGE_WAIT_TURN, "a timeout of 0 turns the page at once");
+    CHECK(pageWaitStep(true, false, false, 65534, 65535, false, false, false) == PAGE_WAIT_KEEP, "the longest timeout is not reached after 65534 ms");
+    CHECK(pageWaitStep(true, false, false, 65535, 65535, false, false, false) == PAGE_WAIT_TURN, "and is reached after 65535 ms");
+    CHECK(pageWaitStep(true, false, false, 65536, 100, false, false, false) == PAGE_WAIT_TURN, "a wait of 65536 ms is not taken for one of 0 ms");
+}
+
 int main()
 {
     testChunkLength();
@@ -1697,6 +1760,7 @@ int main()
     testListWindow();
     testHexViewLayout();
     testRgb565Luminance();
+    testPageWaitStep();
 
     return checkSummary();
 }

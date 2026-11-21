@@ -243,6 +243,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `uint8_t _getButtonItemCount() const` // Get number of button items (for derived classes like ButtonScreen)
 - `const char* _getButtonItem(uint8_t index) const` // Get button item text by index (for derived classes like ButtonScreen)
 - `void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor, uint16_t textColor, uint8_t textSize)` // Fill a full-width band and select the color and size of the text drawn into it
+- `void _restoreOverlayBand()` // Put back what an overlay band covered on every enabled render target and push them: the footer, or the content on a display without one
 - `virtual void _restoreOverlayContent()` // Draw again what an overlay band covered on a display without a footer (default: the content areas; ConsoleScreen blanks the rows of the band)
 - `void _releaseBackScreen(BackScreenFactory& factory, void*& context, BackScreenContextFree& freeContext)` // Hand the back destination to the caller, who owns its context from then on
 
@@ -713,6 +714,8 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `uint8_t rgb565Luminance(uint16_t color)` // Luminance (0-255) of an RGB565 color, integer arithmetic
 - `bool rgb565IsMonoForeground(uint16_t color)` // Whether a 1-bit panel lights the pixel for a color
 - `uint16_t rgb565TextColorOn(uint16_t background, bool monochrome)` // Black or white, whichever reads on a background
+- `enum PageWaitStep` // What a console page that waits to be turned does next: PAGE_WAIT_KEEP, PAGE_WAIT_PAUSE, PAGE_WAIT_TURN
+- `PageWaitStep pageWaitStep(bool usesTimeout, bool usesButtons, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, bool left, bool right, bool other)` // Next step of a waiting page, from what its paging mode listens to, the time it has waited and the buttons pressed
 
 ## UI Theme (UITheme.h)
 

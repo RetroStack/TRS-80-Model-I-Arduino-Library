@@ -621,3 +621,39 @@ FlashBuffer::~FlashBuffer()
     free(_buffer);
   }
 }
+
+// The next step of a console page that waits to be turned. A paging mode
+// listens to a timeout, to the buttons, or to both. RIGHT turns the page in
+// every mode. LEFT holds a timeout, and a held timeout no longer turns the
+// page; where there is no timeout, LEFT is a button like any other. `other`
+// stands for every button but those two and only counts where the mode
+// listens to the buttons. A mode that listens to nothing has no reason to
+// wait, so a page left waiting when the mode changed is turned.
+PageWaitStep pageWaitStep(bool usesTimeout, bool usesButtons, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, bool left, bool right, bool other)
+{
+  if (!usesTimeout && !usesButtons)
+  {
+    return PAGE_WAIT_TURN;
+  }
+
+  if (right || (usesButtons && other))
+  {
+    return PAGE_WAIT_TURN;
+  }
+
+  if (left)
+  {
+    if (!usesTimeout)
+    {
+      return PAGE_WAIT_TURN;
+    }
+    return paused ? PAGE_WAIT_KEEP : PAGE_WAIT_PAUSE;
+  }
+
+  if (usesTimeout && !paused && elapsedMs >= timeoutMs)
+  {
+    return PAGE_WAIT_TURN;
+  }
+
+  return PAGE_WAIT_KEEP;
+}

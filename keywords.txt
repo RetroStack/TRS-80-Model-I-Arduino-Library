@@ -501,10 +501,16 @@ hexViewLayout	KEYWORD2
 ConfirmLayout	KEYWORD1
 confirmLayout	KEYWORD2
 overlayTextY	KEYWORD2
+PageWaitStep	KEYWORD1
+pageWaitStep	KEYWORD2
+PAGE_WAIT_KEEP	LITERAL1
+PAGE_WAIT_PAUSE	LITERAL1
+PAGE_WAIT_TURN	LITERAL1
 BackScreenFactory	KEYWORD1
 BackScreenContextFree	KEYWORD1
 _releaseBackScreen	KEYWORD2
 _restoreOverlayContent	KEYWORD2
+_restoreOverlayBand	KEYWORD2
 normalizeRootPath	KEYWORD2
 IndexEnabledFn	KEYWORD1
 ListPage	KEYWORD1
