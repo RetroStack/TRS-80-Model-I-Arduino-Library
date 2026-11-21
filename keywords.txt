@@ -129,6 +129,9 @@ asLogger    KEYWORD2
 write    KEYWORD2
 mute    KEYWORD2
 unmute  KEYWORD2
+flush	KEYWORD2
+_logFormatted	KEYWORD2
+LOG_MESSAGE_SIZE	LITERAL1
 getROMStartAddress  KEYWORD2
 getROMLength  KEYWORD2
 getChecksum  KEYWORD2
@@ -550,6 +553,7 @@ toneHalfPeriod	KEYWORD2
 toneCycles	KEYWORD2
 isExactMicrosecondDelay	KEYWORD2
 noteDurationMs	KEYWORD2
+needsCarriageReturn	KEYWORD2
 BackScreenFactory	KEYWORD1
 BackScreenContextFree	KEYWORD1
 _releaseBackScreen	KEYWORD2

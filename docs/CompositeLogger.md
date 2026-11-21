@@ -118,7 +118,7 @@ multiLogger.println(sensorValue);
 ### `bool addLogger(ILogger* logger)`
 
 - **Parameters**: `logger` - Pointer to ILogger instance to register
-- **Returns**: `true` if successfully added, `false` if maximum capacity reached or logger already registered
+- **Returns**: `true` if successfully added, `false` if maximum capacity reached, logger already registered or `logger` is the composite itself
 - **Note**: Prevents duplicate registrations and null pointer additions
 
 ### `bool removeLogger(ILogger* logger)`

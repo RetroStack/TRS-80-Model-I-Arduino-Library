@@ -14,17 +14,26 @@
 class SDCardLogger : public ILogger
 {
 private:
-    const char *_filename;
-    bool _silent = false; // Flag to suppress output when true
+    static const uint8_t FILENAME_SIZE = 32; // Bytes kept for the path of the log file, the terminating zero included
+    static const uint8_t LINE_SIZE = 64;     // Characters of the Print path held back until their line ends
 
-    bool _warnedOpenFailed; // Only complain to Serial about an unopenable file once
+    char _filename[FILENAME_SIZE];     // Path of the log file, empty when the one given does not fit
+    char _line[LINE_SIZE];             // Characters written through the Print path whose line has not ended yet
+    uint8_t _lineLength = 0;           // Number of characters held in _line
+    bool _silent = false;              // Flag to suppress output when true
+    bool _afterCarriageReturn = false; // Whether the last character written through the Print path was a carriage return
+    bool _failed = false;              // Set when the file cannot be written; the card is left alone until begin() succeeds
 
-    void _log(const char *level, const char *fmt, va_list arguments); // Internal logging implementation with variable arguments
+    void _log(Level level, const char *fmt, va_list arguments); // Format a message and log it at a level
+    void _append(const char *prefix, const char *message);      // Append the characters held back and, if given, a log line to the file with one open
+
+protected:
+    void _logFormatted(Level level, const char *message) override; // Append a formatted message as one line, unless muted
 
 public:
-    SDCardLogger(const char *filename = "log.txt"); // Constructor with optional filename
+    SDCardLogger(const char *filename = "log.txt"); // Constructor with optional filename, which is copied
 
-    bool begin(); // Initialize SD card and log file
+    bool begin(); // Initialize SD card and open the log file for writing once; false when either fails
 
     void info(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log informational message to SD card
     void warn(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log warning message to SD card
@@ -36,10 +45,11 @@ public:
     using ILogger::info;
     using ILogger::warn;
 
-    size_t write(uint8_t ch) override;                         // Write single character to SD card
-    size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to SD card
+    size_t write(uint8_t ch) override;                         // Write single character to SD card when its line ends; 0 when muted or failed
+    size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to SD card, one open per line; 0 when muted or failed
+    void flush() override;                                     // Write a line that has not ended yet to SD card
 
-    void mute();   // Disable all logging output (silent mode)
+    void mute();   // Disable all logging output, the Print path included (silent mode)
     void unmute(); // Re-enable logging output
 
     using Print::print;

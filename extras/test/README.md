@@ -60,6 +60,14 @@ The same file tests the fixed-width arithmetic the UI shares. An `int` is 16 bit
 - A card swapped for one without the file does not open the file from memory.
 - A missing file, an empty file and a missing card each cost one fresh mount and no more, and leave no file open.
 
+## What Is Covered - `test_loggers.cpp`
+
+`SerialLogger.cpp`, `SDCardLogger.cpp` and `CompositeLogger.cpp` are compiled unchanged against `stub/Print.h` and `stub/SD.h`; the test file supplies the serial port and the card, and defines `INFO`, `WARN`, `ERR` and `DEBUG` as macros before it includes them, as a sketch may.
+
+- A muted logger writes nothing through `print()`, `println()` and `write()` either, and reports 0. A line ends in one CR LF whether it was handed a line feed or a CR LF.
+- `SDCardLogger::begin()` fails without a card and for a name the card does not open, the logger keeps its own copy of the name, a line or a `println()` is one open of the file, and after a failed write the card is left alone until `begin()` succeeds again.
+- `CompositeLogger` refuses itself, two composites that hold each other pass a line on once, and a line reaches every logger formatted once, one that implements the level methods alone included.
+
 ## What Is Covered - `test_hardware.cpp`
 
 The hardware classes reach AVR registers and cannot run here. What they compute before they touch a register sits in `utils`, or in a source that needs nothing but the stub, and is tested in this file. The file supplies what such a source uses of the Arduino core that `stub/Arduino.h` does not have: two ways to read flash, and a `String` with the few operations `KeyboardChangeIterator::keyName()` needs.
@@ -106,7 +114,7 @@ The hardware classes reach AVR registers and cannot run here. What they compute 
 
 `stub/Arduino.h` and `stub/Adafruit_GFX.h` provide the minimum the headers need — fixed-width integer types, and an empty polymorphic `Adafruit_GFX` that the manager never calls through. The stubs grow only when a test needs them; `utils.cpp` guards its inline AVR assembly behind `#ifdef __AVR__` so the translation unit compiles on the host untouched.
 
-`stub/SD.h` declares the part of the SD library that `SDCard.cpp` calls and defines none of it. `test_SDCard.cpp` supplies the definitions, so the behavior of the card is in the test that depends on it.
+`stub/SD.h` declares the part of the SD library that `SDCard.cpp` and `SDCardLogger.cpp` call and defines none of it. `test_SDCard.cpp` and `test_loggers.cpp` each supply the definitions, so the behavior of the card is in the test that depends on it. `stub/Print.h` is the `Print` and `String` the loggers build on.
 
 ## Adding a Test
 

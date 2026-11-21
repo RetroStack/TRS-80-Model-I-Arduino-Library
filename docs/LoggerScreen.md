@@ -447,7 +447,7 @@ void setupLogging() {
 
 ## Performance Considerations
 
-- **Memory Usage**: Uses string buffers for formatting (256 bytes for log lines)
+- **Memory Usage**: Uses one string buffer for formatting (255 bytes for a log line)
 - **Display Updates**: Each log message triggers a screen update
 - **Color Changes**: Color coding requires additional text color changes
 - **Scrolling**: Automatic screen clearing when full provides consistent performance

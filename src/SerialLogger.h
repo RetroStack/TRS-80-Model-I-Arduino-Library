@@ -13,9 +13,13 @@
 class SerialLogger : public ILogger
 {
 private:
-    bool _silent = false; // Flag to suppress output when true
+    bool _silent = false;              // Flag to suppress output when true
+    bool _afterCarriageReturn = false; // Whether the last character written through the Print path was a carriage return
 
-    void _log(const char *level, const char *fmt, va_list arguments); // Internal logging implementation with variable arguments
+    void _log(Level level, const char *fmt, va_list arguments); // Format a message and log it at a level
+
+protected:
+    void _logFormatted(Level level, const char *message) override; // Write a formatted message as one line, unless muted
 
 public:
     void info(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log informational message to serial output
@@ -28,10 +32,10 @@ public:
     using ILogger::info;
     using ILogger::warn;
 
-    size_t write(uint8_t ch) override;                         // Write single character to serial output
-    size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to serial output
+    size_t write(uint8_t ch) override;                         // Write single character to serial output, a line feed as CR LF; 0 when muted
+    size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to serial output; 0 when muted
 
-    void mute();   // Disable all logging output (silent mode)
+    void mute();   // Disable all logging output, the Print path included (silent mode)
     void unmute(); // Re-enable logging output
 
     using Print::print;

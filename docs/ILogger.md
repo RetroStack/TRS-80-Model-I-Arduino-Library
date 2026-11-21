@@ -198,6 +198,10 @@ public:
 
 The `using` declarations are necessary to prevent method hiding when you declare the `const char*` versions in your derived class.
 
+The loggers of the library format a message into `ILogger::LOG_MESSAGE_SIZE` bytes (255, the terminating zero included) and cut off what is longer. `ILogger` has a virtual destructor, so a logger can be deleted through an `ILogger*`.
+
+A logger may also override the protected `_logFormatted(Level level, const char *message)`. It receives a message that is already formatted: every `F()` line, and every line a `CompositeLogger` forwards. Without the override such a message goes to the level methods as the argument of `"%s"` and is formatted into the logger's own buffer a second time.
+
 ## Available Implementations
 
 - **SerialLogger**: Logs to Arduino Serial interface

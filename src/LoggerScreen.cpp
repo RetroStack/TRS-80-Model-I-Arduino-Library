@@ -302,15 +302,8 @@ void LoggerScreen::infoF(const __FlashStringHelper *fmt, ...)
 
     va_list args;
     va_start(args, fmt);
-
-    // vsnprintf_P reads the format straight out of flash, so nothing is copied
-    // into RAM but the result.
-    char formatted[128];
-    vsnprintf_P(formatted, sizeof(formatted), (const char *)fmt, args);
-    formatted[sizeof(formatted) - 1] = '\0';
+    _logMessage(_levelLabel(LEVEL_INFO), COLOR_INFO, (const char *)fmt, args, true);
     va_end(args);
-
-    info("%s", formatted);
 }
 
 // Log a String as a warn message
@@ -327,15 +320,8 @@ void LoggerScreen::warnF(const __FlashStringHelper *fmt, ...)
 
     va_list args;
     va_start(args, fmt);
-
-    // vsnprintf_P reads the format straight out of flash, so nothing is copied
-    // into RAM but the result.
-    char formatted[128];
-    vsnprintf_P(formatted, sizeof(formatted), (const char *)fmt, args);
-    formatted[sizeof(formatted) - 1] = '\0';
+    _logMessage(_levelLabel(LEVEL_WARN), COLOR_WARN, (const char *)fmt, args, true);
     va_end(args);
-
-    warn("%s", formatted);
 }
 
 // Log a String as a err message
@@ -352,15 +338,8 @@ void LoggerScreen::errF(const __FlashStringHelper *fmt, ...)
 
     va_list args;
     va_start(args, fmt);
-
-    // vsnprintf_P reads the format straight out of flash, so nothing is copied
-    // into RAM but the result.
-    char formatted[128];
-    vsnprintf_P(formatted, sizeof(formatted), (const char *)fmt, args);
-    formatted[sizeof(formatted) - 1] = '\0';
+    _logMessage(_levelLabel(LEVEL_ERROR), COLOR_ERROR, (const char *)fmt, args, true);
     va_end(args);
-
-    err("%s", formatted);
 }
 
 // Log a String as a debug message
@@ -377,15 +356,8 @@ void LoggerScreen::debugF(const __FlashStringHelper *fmt, ...)
 
     va_list args;
     va_start(args, fmt);
-
-    // vsnprintf_P reads the format straight out of flash, so nothing is copied
-    // into RAM but the result.
-    char formatted[128];
-    vsnprintf_P(formatted, sizeof(formatted), (const char *)fmt, args);
-    formatted[sizeof(formatted) - 1] = '\0';
+    _logMessage(_levelLabel(LEVEL_DEBUG), COLOR_DEBUG, (const char *)fmt, args, true);
     va_end(args);
-
-    debug("%s", formatted);
 }
 
 // Level label for the current panel width
@@ -446,36 +418,27 @@ void LoggerScreen::debug(const char *fmt, ...)
 }
 
 // Log messages
-void LoggerScreen::_logMessage(const char *level, uint16_t color, const char *fmt, va_list args)
+//
+// The line is built in one buffer: the timestamp and the level, and the
+// message formatted straight behind them, by vsnprintf_P when the format
+// string is held in flash.
+void LoggerScreen::_logMessage(const char *level, uint16_t color, const char *fmt, va_list args, bool flashFormat)
 {
-    // Format the user message
-    const int MSG_LEN = 200;
-    char messageBuffer[MSG_LEN];
-    vsnprintf(messageBuffer, MSG_LEN, fmt, args);
-
-    // Build complete log line
-    const int LINE_LEN = 256;
-    char logLine[LINE_LEN];
+    char logLine[ILogger::LOG_MESSAGE_SIZE];
 
     if (_showTimestamps)
     {
         char timestamp[16];
         _getTimestamp(timestamp, sizeof(timestamp));
-
-        if (_useColorCoding)
-        {
-            // We'll handle color in the display code
-            snprintf(logLine, LINE_LEN, "[%s] [%s] %s", timestamp, level, messageBuffer);
-        }
-        else
-        {
-            snprintf(logLine, LINE_LEN, "[%s] [%s] %s", timestamp, level, messageBuffer);
-        }
+        snprintf(logLine, sizeof(logLine), "[%s] [%s] ", timestamp, level);
     }
     else
     {
-        snprintf(logLine, LINE_LEN, "[%s] %s", level, messageBuffer);
+        snprintf(logLine, sizeof(logLine), "[%s] ", level);
     }
+
+    const size_t prefixLength = strlen(logLine);
+    (flashFormat ? vsnprintf_P : vsnprintf)(logLine + prefixLength, sizeof(logLine) - prefixLength, fmt, args);
 
     // Add to buffer regardless of whether screen is active
     _addToBuffer(logLine, color);

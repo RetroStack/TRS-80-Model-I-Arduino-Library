@@ -39,7 +39,7 @@ private:
     static const uint16_t COLOR_DEBUG = UI_COLOR_LOG_DEBUG_FG;         // Cyan for debug messages
     static const uint16_t COLOR_TIMESTAMP = UI_COLOR_LOG_TIMESTAMP_FG; // Light gray for timestamps
 
-    void _logMessage(const char *level, uint16_t color, const char *fmt, va_list args); // Internal helper to format and display log messages
+    void _logMessage(const char *level, uint16_t color, const char *fmt, va_list args, bool flashFormat = false); // Internal helper to format and display log messages; flashFormat for a format string held in flash
 
 public:
     enum LogLevel

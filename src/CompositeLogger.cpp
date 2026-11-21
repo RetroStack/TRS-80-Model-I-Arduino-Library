@@ -19,8 +19,9 @@ CompositeLogger::CompositeLogger() : _loggerCount(0)
 // Add a logger to the composite logger
 bool CompositeLogger::addLogger(ILogger *logger)
 {
-    // Check for null pointer
-    if (logger == nullptr)
+    // Check for null pointer, and for this logger itself: it would forward
+    // every line to itself without end
+    if (logger == nullptr || logger == this)
     {
         return false;
     }
@@ -110,100 +111,84 @@ bool CompositeLogger::hasLogger(ILogger *logger) const
     return false;
 }
 
-// Log informational messages
-void CompositeLogger::info(const char *fmt, ...)
+// Format a message once and forward it at a level
+void CompositeLogger::_log(Level level, const char *fmt, va_list arguments)
 {
-    // Create formatted string once
-    const int LEN = 255;
-    char buffer[LEN];
+    char buffer[LOG_MESSAGE_SIZE];
+    vsnprintf(buffer, sizeof(buffer), fmt, arguments);
 
-    va_list arguments;
-    va_start(arguments, fmt);
-    vsnprintf(buffer, LEN, fmt, arguments);
-    va_end(arguments);
+    _logFormatted(level, buffer);
+}
 
-    // Forward formatted string to each registered logger
+// Forward a formatted message to each registered logger
+//
+// A composite that is registered in one of its own loggers gets its line back
+// while it forwards it. That line is dropped, so every logger takes it once.
+void CompositeLogger::_logFormatted(Level level, const char *message)
+{
+    if (_forwarding)
+        return;
+
+    _forwarding = true;
     for (uint8_t i = 0; i < _loggerCount; i++)
     {
         if (_loggers[i] != nullptr)
         {
-            _loggers[i]->info("%s", buffer);
+            _forwardFormatted(*_loggers[i], level, message);
         }
     }
+    _forwarding = false;
+}
+
+// Log informational messages
+void CompositeLogger::info(const char *fmt, ...)
+{
+    va_list arguments;
+    va_start(arguments, fmt);
+    _log(LOGGER_LEVEL_INFO, fmt, arguments);
+    va_end(arguments);
 }
 
 // Log warning messages
 void CompositeLogger::warn(const char *fmt, ...)
 {
-    // Create formatted string once
-    const int LEN = 255;
-    char buffer[LEN];
-
     va_list arguments;
     va_start(arguments, fmt);
-    vsnprintf(buffer, LEN, fmt, arguments);
+    _log(LOGGER_LEVEL_WARN, fmt, arguments);
     va_end(arguments);
-
-    // Forward formatted string to each registered logger
-    for (uint8_t i = 0; i < _loggerCount; i++)
-    {
-        if (_loggers[i] != nullptr)
-        {
-            _loggers[i]->warn("%s", buffer);
-        }
-    }
 }
 
 // Log error messages
 void CompositeLogger::err(const char *fmt, ...)
 {
-    // Create formatted string once
-    const int LEN = 255;
-    char buffer[LEN];
-
     va_list arguments;
     va_start(arguments, fmt);
-    vsnprintf(buffer, LEN, fmt, arguments);
+    _log(LOGGER_LEVEL_ERROR, fmt, arguments);
     va_end(arguments);
-
-    // Forward formatted string to each registered logger
-    for (uint8_t i = 0; i < _loggerCount; i++)
-    {
-        if (_loggers[i] != nullptr)
-        {
-            _loggers[i]->err("%s", buffer);
-        }
-    }
 }
 
 // Log debug messages
 void CompositeLogger::debug(const char *fmt, ...)
 {
-    // Create formatted string once
-    const int LEN = 255;
-    char buffer[LEN];
-
     va_list arguments;
     va_start(arguments, fmt);
-    vsnprintf(buffer, LEN, fmt, arguments);
+    _log(LOGGER_LEVEL_DEBUG, fmt, arguments);
     va_end(arguments);
-
-    // Forward formatted string to each registered logger
-    for (uint8_t i = 0; i < _loggerCount; i++)
-    {
-        if (_loggers[i] != nullptr)
-        {
-            _loggers[i]->debug("%s", buffer);
-        }
-    }
 }
 
 // Log raw byte data
 size_t CompositeLogger::write(uint8_t ch)
 {
+    // Data that comes back while it is being forwarded is dropped
+    if (_forwarding)
+    {
+        return 0;
+    }
+
     size_t totalWritten = 0;
 
     // Forward to each registered logger
+    _forwarding = true;
     for (uint8_t i = 0; i < _loggerCount; i++)
     {
         if (_loggers[i] != nullptr)
@@ -211,6 +196,7 @@ size_t CompositeLogger::write(uint8_t ch)
             totalWritten += _loggers[i]->write(ch);
         }
     }
+    _forwarding = false;
 
     return totalWritten;
 }
@@ -218,14 +204,17 @@ size_t CompositeLogger::write(uint8_t ch)
 // Log raw byte data from buffer
 size_t CompositeLogger::write(const uint8_t *buffer, size_t size)
 {
-    if (!buffer)
+    // Can't log an error in a logger about null buffer, just return 0. Data
+    // that comes back while it is being forwarded is dropped as well.
+    if (!buffer || _forwarding)
     {
-        return 0; // Can't log an error in a logger about null buffer, just return 0
+        return 0;
     }
 
     size_t totalWritten = 0;
 
     // Forward to each registered logger
+    _forwarding = true;
     for (uint8_t i = 0; i < _loggerCount; i++)
     {
         if (_loggers[i] != nullptr)
@@ -233,6 +222,7 @@ size_t CompositeLogger::write(const uint8_t *buffer, size_t size)
             totalWritten += _loggers[i]->write(buffer, size);
         }
     }
+    _forwarding = false;
 
     return totalWritten;
 }

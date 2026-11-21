@@ -17,11 +17,17 @@ private:
     static const uint8_t MAX_LOGGERS = 8; // Maximum number of loggers that can be registered
     ILogger *_loggers[MAX_LOGGERS];       // Array of registered logger pointers
     uint8_t _loggerCount;                 // Current number of registered loggers
+    bool _forwarding = false;             // True while this logger forwards to its loggers; what comes back to it in that time is dropped
+
+    void _log(Level level, const char *fmt, va_list arguments); // Format a message once and forward it at a level
+
+protected:
+    void _logFormatted(Level level, const char *message) override; // Forward a formatted message to all registered loggers
 
 public:
     CompositeLogger(); // Constructor - initializes empty composite logger
 
-    bool addLogger(ILogger *logger);    // Add a logger to the composite logger
+    bool addLogger(ILogger *logger);    // Add a logger to the composite logger; false for no logger, this logger itself, one that is registered already or a full list
     bool removeLogger(ILogger *logger); // Remove a specific logger from the composite logger
     void clearLoggers();                // Remove all registered loggers
     uint8_t getLoggerCount() const;     // Get the number of currently registered loggers

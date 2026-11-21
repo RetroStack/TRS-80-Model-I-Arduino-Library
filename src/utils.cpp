@@ -274,6 +274,17 @@ uint32_t noteDurationMs(int16_t bpm, float fraction)
   return (uint32_t)duration;
 }
 
+// Whether a carriage return has to be written in front of a character so that
+// every line ends in CR LF: true for a line feed that does not follow a
+// carriage return. `afterCarriageReturn` carries that from one character to
+// the next and starts out false.
+bool needsCarriageReturn(char c, bool &afterCarriageReturn)
+{
+  const bool needed = c == '\n' && !afterCarriageReturn;
+  afterCarriageReturn = c == '\r';
+  return needed;
+}
+
 // Collapse "." and ".." segments and squeeze repeated separators. The result
 // always starts with "/" and never ends with one (except for root itself). A
 // ".." that would climb above root is clamped there rather than escaping.

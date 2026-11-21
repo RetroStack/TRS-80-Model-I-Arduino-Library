@@ -16,7 +16,7 @@ CXX      ?= g++
 CXXFLAGS ?= -std=c++11 -Wall -Wextra -I ../../src -I stub
 DEPFLAGS := -MMD -MP
 
-TESTS := test_RenderManager test_utils test_version test_SDCard test_UITheme test_hardware test_input
+TESTS := test_RenderManager test_utils test_version test_SDCard test_UITheme test_hardware test_input test_loggers
 
 .PHONY: all clean
 all: $(TESTS)
@@ -51,6 +51,12 @@ test_hardware: ../../src/utils.cpp test_hardware.cpp
 # The kernel takes pin levels, stick readings and the time as plain values.
 test_input: test_input.cpp ../../src/InputKernel.cpp
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
+
+# The loggers are built against stub/Print.h and stub/SD.h. The test supplies
+# the serial port and the card, and includes SerialLogger.cpp and
+# SDCardLogger.cpp itself, below that port. It is the last source, as above.
+test_loggers: ../../src/CompositeLogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ ../../src/CompositeLogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp
 
 # check.h is included by the test sources only. A binary built from several
 # sources is left with a .d file that describes the last of them alone, so the

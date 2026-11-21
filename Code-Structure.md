@@ -604,6 +604,9 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 
 ## ILogger (ILogger.h)
 
+- `static const size_t LOG_MESSAGE_SIZE = 255` // Bytes a message is formatted into, the terminating zero included; a longer message is cut off
+- `virtual ~ILogger()` // Lets a logger be deleted through this interface
+- `virtual void _logFormatted(Level level, const char* message)` // Protected: log a message that is already formatted; the default hands it to the level methods as the argument of "%s"
 - `virtual void info(const char* fmt, ...) = 0` // Log info message with printf-style formatting
 - `virtual void warn(const char* fmt, ...) = 0` // Log warning message with printf-style formatting
 - `virtual void err(const char* fmt, ...) = 0` // Log error message with printf-style formatting
@@ -626,8 +629,9 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 
 ## SDCardLogger (SDCardLogger.h)
 
-- `SDCardLogger(const char* filename = "log.txt")` // Constructor with optional filename
-- `bool begin()` // Initialize SD card and prepare log file
+- `SDCardLogger(const char* filename = "log.txt")` // Constructor with optional filename, which is copied (up to 31 characters)
+- `bool begin()` // Initialize SD card and open the log file for writing once; false when either fails
+- `void flush()` // Write a line of the Print path that has not ended yet to SD card
 - `void info(const char* fmt, ...)` // Log info message to SD card
 - `void warn(const char* fmt, ...)` // Log warning message to SD card
 - `void err(const char* fmt, ...)` // Log error message to SD card
@@ -640,7 +644,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 ## CompositeLogger (CompositeLogger.h)
 
 - `CompositeLogger()` // Constructor initializing empty logger list
-- `bool addLogger(ILogger* logger)` // Add logger to composite (max 8 loggers)
+- `bool addLogger(ILogger* logger)` // Add logger to composite (max 8 loggers); false for the composite itself
 - `bool removeLogger(ILogger* logger)` // Remove specific logger from composite
 - `void clearLoggers()` // Remove all registered loggers
 - `uint8_t getLoggerCount() const` // Get number of registered loggers
@@ -714,6 +718,7 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod)` // Whole periods of a tone in a duration, at least one when there is a duration; 0 when there is nothing to play
 - `bool isExactMicrosecondDelay(uint32_t us)` // Whether delayMicroseconds() waits a time exactly: up to 16383 us on a 16 MHz ATmega
 - `uint32_t noteDurationMs(int16_t bpm, float fraction)` // Milliseconds of a note that is a fraction of a whole note of four beats; 0 when the tempo or the fraction is not positive
+- `bool needsCarriageReturn(char c, bool &afterCarriageReturn)` // Whether a carriage return has to be written in front of a character so that every line ends in CR LF; afterCarriageReturn carries the state from one character to the next
 - `bool normalizeRootPath(const char* path, char* out, size_t outSize)` // Normalize a folder to confine a browser to; false and an empty result when it is empty, has a ".." segment or does not fit
 - `uint16_t saturatingSubtract(uint16_t a, uint16_t b)` // a - b, or 0 when b is larger
 - `uint16_t centeredOffset(uint16_t outer, uint16_t inner)` // Start of something centered in outer, 0 when it does not fit

@@ -41,7 +41,7 @@ The `SDCardLogger` class implements the `ILogger` interface and appends formatte
 SDCardLogger(const char *filename = "log.txt")
 ```
 
-Creates a logger that appends to `filename` on the SD card. The pointer is stored, not copied - pass a string literal or a buffer that outlives the logger.
+Creates a logger that appends to `filename` on the SD card. The path is copied, so the buffer it came from may be reused. It may be up to 31 characters long, and the SD library opens only 8.3 names (`session.log`, not `system_log.txt`).
 
 ## Initialization
 
@@ -49,9 +49,11 @@ Creates a logger that appends to `filename` on the SD card. The pointer is store
 bool begin();
 ```
 
-Initializes the SD card via `SDCard.remount()`. Returns `false` if the card cannot be initialized.
+Initializes the SD card via `SDCard.remount()` and opens the log file for writing once, which creates it. Returns `false` if the card cannot be initialized or the file cannot be opened, for example because its name is not an 8.3 name.
 
 > **Check the return value.** If `begin()` fails, the logging methods still accept calls but every message is silently discarded, so a missing or unreadable card produces a system that appears to run normally and logs nothing.
+
+If the card is removed or a write fails later, the logger reports that once on `Serial` and then discards every message without touching the card, so the sketch is not held up. It does not look for the card again by itself: call `begin()` again once the card is back.
 
 Call `M1Shield.begin(...)` before `SDCardLogger::begin()`, since the chip select pin comes from the shield.
 
@@ -94,7 +96,10 @@ void unmute();    // Re-enable logging output
 ```cpp
 size_t write(uint8_t ch) override;
 size_t write(const uint8_t *buffer, size_t size) override;
+void flush() override;    // Write a line that has not ended yet
 ```
+
+Text from `print()` and `println()` is held back, up to 64 characters, and written with one open when its line ends, with the next log message or on `flush()`. A muted logger discards it and `write()` returns 0.
 
 ## Usage Examples
 
@@ -160,7 +165,7 @@ Messages are appended one per line, with the same prefixes the other loggers use
 
 - Formatting uses `vsnprintf()` into a 255-byte stack buffer; longer messages are truncated.
 - The file is opened in append mode and closed for each message, so the log is consistent on disk even if the board resets mid-run.
-- Each call currently performs **two** open/close cycles - one for the level prefix and one for the message body.
+- Each message is one open/close cycle: the level prefix and the message body are written together.
 - When muted, the logging methods return before touching the card.
 
 ## Performance Considerations
