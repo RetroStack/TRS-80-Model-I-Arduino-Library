@@ -24,24 +24,21 @@ class ComprehensiveScreen : public Screen
 {
 private:
     // Track which demo we're currently showing
-    int currentDemo;
+    int _currentDemo;
 
     // Track screen state for lifecycle demonstration
-    bool isActive;
-    unsigned long activationTime;
-    int screenActivations;
+    unsigned long _activationTime;
+    int _screenActivations;
 
-    // Performance tracking
-    unsigned long lastFrameTime;
-    int frameCount;
-    float averageFPS;
+protected:
+    // Core Screen method that EVERY screen must implement
+    void _drawScreen() override;
 
 public:
     ComprehensiveScreen();
     ~ComprehensiveScreen();
 
     // Core Screen methods that EVERY screen must implement
-    void _drawScreen() override;
     void loop() override;
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 

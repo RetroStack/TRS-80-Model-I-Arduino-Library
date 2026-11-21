@@ -73,10 +73,10 @@ Focused demonstration of input handling:
 class InputDemoScreen : public Screen {
 private:
     struct InputState {
-        bool menuPressed, leftPressed, rightPressed;
+        bool pressed[BUTTON_COUNT];
         int joystickX, joystickY;
         String lastAction;
-    } inputState;
+    } _inputState;
 };
 ```
 
@@ -87,8 +87,11 @@ Advanced animation and dynamic content:
 ```cpp
 class AnimationDemoScreen : public Screen {
 private:
-    unsigned long animationStartTime;
-    float animationProgress;
+    struct AnimationState {
+        float ballX, ballY;
+        float ballVelX, ballVelY;
+        int bounceCount;
+    } _animationState;
 public:
     void loop() override;    // Real-time updates
 };

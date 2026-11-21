@@ -19,27 +19,42 @@
 class InputDemoScreen : public Screen
 {
 private:
+    // The buttons the demo shows; _buttons describes them in this order
+    enum ButtonIndex : uint8_t
+    {
+        INDEX_MENU,
+        INDEX_SELECT,
+        INDEX_LEFT,
+        INDEX_RIGHT,
+        INDEX_UP,
+        INDEX_DOWN,
+        INDEX_JOYSTICK,
+        BUTTON_COUNT
+    };
+
+    // What the demo knows about one button
+    struct ButtonInfo
+    {
+        ActionTaken action; // Bit of the button in the action of actionTaken()
+        const char *name;   // Shown as the last action; its first letter stands for the button on a small display
+        uint16_t color;     // Color of the button while it is lit (RGB565, converted when drawn)
+    };
+    static const ButtonInfo _buttons[BUTTON_COUNT];
+
     // Track all possible inputs
     struct InputState
     {
-        bool menuPressed;
-        bool selectPressed;
-        bool leftPressed;
-        bool rightPressed;
-        bool upPressed;
-        bool downPressed;
-        bool joystickPressed;
+        bool pressed[BUTTON_COUNT]; // Whether each button is lit
         int joystickX;
         int joystickY;
         unsigned long lastInputTime;
         int totalInputs;
         String lastAction;
-    } inputState;
+    } _inputState;
 
     // Visual feedback
-    uint16_t buttonTestColors[7];   // Colors for each button when pressed (RGB565, converted when drawn)
-    unsigned long colorResetTime;
-    unsigned long lastJoystickPoll; // When loop() last read the stick
+    unsigned long _colorResetTime;
+    unsigned long _lastJoystickPoll; // When loop() last read the stick
 
     // Where the parts of the large layout go
     struct Layout
@@ -52,15 +67,6 @@ private:
         int radius;       // Radius of the joystick circle
     };
 
-public:
-    InputDemoScreen();
-
-    void _drawScreen() override;
-    void loop() override;
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
-    bool open() override;
-
-private:
     // New organized layout methods
     void drawControllerLayout();    // Button layout like a real controller
     void drawJoystickArea();        // Prominent joystick visualization
@@ -68,17 +74,25 @@ private:
     void getLayout(Layout &layout); // Work the large layout out from the size of the display
 
     // Selective update methods for performance optimization
-    void updateAfterInput(ActionTaken action, int8_t offsetX, int8_t offsetY);
+    void updateAfterInput(ActionTaken action);
     void updateButtonVisuals();  // Update only button area
     void updateJoystickVisual(); // Update only joystick area
     void updateStatusVisual();   // Update only status area
     void pollJoystick();         // Follow the stick between two inputs
 
     // Utility methods
-    void drawButton(int x, int y, int w, int h, const char *label, bool pressed, uint16_t pressedColor);
+    void drawButton(int x, int y, int w, int h, const char *label, ButtonIndex button);
     void resetButtonColors();
-    uint16_t getActionColor(ActionTaken action);
-    const char *getActionName(ActionTaken action);
+
+protected:
+    void _drawScreen() override;
+
+public:
+    InputDemoScreen();
+
+    void loop() override;
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
+    bool open() override;
 };
 
 #endif /* INPUT_DEMO_SCREEN_H */

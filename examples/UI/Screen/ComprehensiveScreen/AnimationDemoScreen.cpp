@@ -9,28 +9,28 @@
 #include <new>
 
 AnimationDemoScreen::AnimationDemoScreen()
-    : Screen(), showPerformanceStats(true), animationSpeed(1)
+    : Screen(), _showPerformanceStats(true), _animationSpeed(1)
 {
     // Set the screen title
     setTitle("Animation Demo");
 
     // Initialize animation state
-    animationState.ballX = 50.0;
-    animationState.ballY = 50.0;
-    animationState.prevBallX = 50.0;
-    animationState.prevBallY = 50.0;
-    animationState.ballVelX = 2.0;
-    animationState.ballVelY = 1.5;
-    animationState.ballRadius = 8.0;
-    animationState.ballColor = 0xFFE0; // Yellow
-    animationState.bounceCount = 0;
-    animationState.animationPaused = false;
-    animationState.needsFullRedraw = true;
+    _animationState.ballX = 50.0;
+    _animationState.ballY = 50.0;
+    _animationState.prevBallX = 50.0;
+    _animationState.prevBallY = 50.0;
+    _animationState.ballVelX = 2.0;
+    _animationState.ballVelY = 1.5;
+    _animationState.ballRadius = 8.0;
+    _animationState.ballColor = 0xFFE0; // Yellow
+    _animationState.bounceCount = 0;
+    _animationState.animationPaused = false;
+    _animationState.needsFullRedraw = true;
 
     // Initialize performance stats
-    memset(&performanceStats, 0, sizeof(performanceStats));
-    performanceStats.minFPS = 999.0;
-    performanceStats.needsStatsUpdate = false;
+    memset(&_performanceStats, 0, sizeof(_performanceStats));
+    _performanceStats.minFPS = 999.0;
+    _performanceStats.needsStatsUpdate = false;
 }
 
 bool AnimationDemoScreen::open()
@@ -47,9 +47,9 @@ bool AnimationDemoScreen::open()
     }
 
     resetAnimation();
-    performanceStats.frameCount = 0;
-    performanceStats.lastFPSUpdate = millis();
-    animationState.needsFullRedraw = true; // Force full redraw on open
+    _performanceStats.frameCount = 0;
+    _performanceStats.lastFPSUpdate = millis();
+    _animationState.needsFullRedraw = true; // Force full redraw on open
 
     return true;
 }
@@ -59,13 +59,13 @@ void AnimationDemoScreen::close()
     Serial.println("=== AnimationDemoScreen::close() ===");
     Serial.print("Final performance stats:");
     Serial.print(" FPS: ");
-    Serial.print(performanceStats.currentFPS);
+    Serial.print(_performanceStats.currentFPS);
     Serial.print(" Max: ");
-    Serial.print(performanceStats.maxFPS);
+    Serial.print(_performanceStats.maxFPS);
     Serial.print(" Min: ");
-    Serial.print(performanceStats.minFPS);
+    Serial.print(_performanceStats.minFPS);
     Serial.print(" Bounces: ");
-    Serial.println(animationState.bounceCount);
+    Serial.println(_animationState.bounceCount);
 
     // CRITICAL: Call base class close() to properly deactivate the screen
     Screen::close();
@@ -80,13 +80,13 @@ void AnimationDemoScreen::_drawScreen()
     Adafruit_GFX &display = M1Shield.getGFX();
 
     // Only do full screen redraw when necessary
-    if (animationState.needsFullRedraw)
+    if (_animationState.needsFullRedraw)
     {
         // Clear the entire screen
         display.fillScreen(M1Shield.convertColor(0x0000)); // Black background
 
         // Draw performance stats
-        if (showPerformanceStats)
+        if (_showPerformanceStats)
         {
             drawPerformanceStats();
         }
@@ -97,7 +97,7 @@ void AnimationDemoScreen::_drawScreen()
     else
     {
         // Just update performance stats area if needed
-        if (showPerformanceStats && performanceStats.needsStatsUpdate)
+        if (_showPerformanceStats && _performanceStats.needsStatsUpdate)
         {
             updatePerformanceStatsArea();
         }
@@ -105,7 +105,7 @@ void AnimationDemoScreen::_drawScreen()
 
     // Always draw the animated ball (efficiently). A paused ball stays where
     // it is, but a full redraw has wiped it.
-    if (!animationState.animationPaused || animationState.needsFullRedraw)
+    if (!_animationState.animationPaused || _animationState.needsFullRedraw)
     {
         drawAnimatedBall();
     }
@@ -119,8 +119,8 @@ void AnimationDemoScreen::redraw()
 {
     refresh();
 
-    animationState.needsFullRedraw = false;
-    performanceStats.needsStatsUpdate = false;
+    _animationState.needsFullRedraw = false;
+    _performanceStats.needsStatsUpdate = false;
 }
 
 // Rows the ball moves between: below the top margin, above the text at the bottom
@@ -130,7 +130,7 @@ void AnimationDemoScreen::getAnimationBounds(int &startY, int &endY)
     endY = M1Shield.getScreenHeight() - (isSmallDisplay() ? 22 : 40);
 
     // A display too low for a top margin does without one
-    if (endY - startY < 4 * (int)animationState.ballRadius)
+    if (endY - startY < 4 * (int)_animationState.ballRadius)
     {
         startY = 0;
     }
@@ -143,7 +143,7 @@ void AnimationDemoScreen::loop()
     updatePerformanceMonitoring();
 
     // Force screen refresh for animation
-    if (!animationState.animationPaused)
+    if (!_animationState.animationPaused)
     {
         redraw();
     }
@@ -173,10 +173,10 @@ Screen *AnimationDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int
 
     if (action & BUTTON_LEFT)
     {
-        showPerformanceStats = !showPerformanceStats;
-        animationState.needsFullRedraw = true; // Redraw when toggling stats
+        _showPerformanceStats = !_showPerformanceStats;
+        _animationState.needsFullRedraw = true; // Redraw when toggling stats
         Serial.print("Performance stats: ");
-        Serial.println(showPerformanceStats ? "ON" : "OFF");
+        Serial.println(_showPerformanceStats ? "ON" : "OFF");
     }
 
     if (action & BUTTON_RIGHT)
@@ -196,19 +196,19 @@ Screen *AnimationDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int
 
 void AnimationDemoScreen::updateAnimation()
 {
-    if (animationState.animationPaused)
+    if (_animationState.animationPaused)
         return;
 
     // Store previous position for efficient clearing
-    animationState.prevBallX = animationState.ballX;
-    animationState.prevBallY = animationState.ballY;
+    _animationState.prevBallX = _animationState.ballX;
+    _animationState.prevBallY = _animationState.ballY;
 
     // Get access to the display
     Adafruit_GFX &display = M1Shield.getGFX();
 
     // Update ball position (the velocity already carries the animation speed)
-    animationState.ballX += animationState.ballVelX;
-    animationState.ballY += animationState.ballVelY;
+    _animationState.ballX += _animationState.ballVelX;
+    _animationState.ballY += _animationState.ballVelY;
 
     // Get animation bounds
     int startY, endY;
@@ -217,39 +217,39 @@ void AnimationDemoScreen::updateAnimation()
     // Bounce off walls
     bool bounced = false;
 
-    if (animationState.ballX <= animationState.ballRadius ||
-        animationState.ballX >= display.width() - animationState.ballRadius)
+    if (_animationState.ballX <= _animationState.ballRadius ||
+        _animationState.ballX >= display.width() - _animationState.ballRadius)
     {
-        animationState.ballVelX = -animationState.ballVelX;
+        _animationState.ballVelX = -_animationState.ballVelX;
         bounced = true;
     }
 
-    if (animationState.ballY <= startY + animationState.ballRadius ||
-        animationState.ballY >= endY - animationState.ballRadius)
+    if (_animationState.ballY <= startY + _animationState.ballRadius ||
+        _animationState.ballY >= endY - _animationState.ballRadius)
     {
-        animationState.ballVelY = -animationState.ballVelY;
+        _animationState.ballVelY = -_animationState.ballVelY;
         bounced = true;
     }
 
     if (bounced)
     {
-        animationState.bounceCount++;
+        _animationState.bounceCount++;
         // Change color on bounce: three bright channels, packed as RGB565
         const uint16_t red = random(128, 256);
         const uint16_t green = random(128, 256);
         const uint16_t blue = random(128, 256);
-        animationState.ballColor = ((red >> 3) << 11) | ((green >> 2) << 5) | (blue >> 3);
+        _animationState.ballColor = ((red >> 3) << 11) | ((green >> 2) << 5) | (blue >> 3);
 
         // Update stats when bounce count changes (but not full redraw)
-        if (showPerformanceStats)
+        if (_showPerformanceStats)
         {
-            performanceStats.needsStatsUpdate = true;
+            _performanceStats.needsStatsUpdate = true;
         }
     } // Keep ball in bounds
-    animationState.ballX = constrain(animationState.ballX, animationState.ballRadius,
-                                     display.width() - animationState.ballRadius);
-    animationState.ballY = constrain(animationState.ballY, startY + animationState.ballRadius,
-                                     endY - animationState.ballRadius);
+    _animationState.ballX = constrain(_animationState.ballX, _animationState.ballRadius,
+                                     display.width() - _animationState.ballRadius);
+    _animationState.ballY = constrain(_animationState.ballY, startY + _animationState.ballRadius,
+                                     endY - _animationState.ballRadius);
 }
 
 void AnimationDemoScreen::drawAnimatedBall()
@@ -258,25 +258,32 @@ void AnimationDemoScreen::drawAnimatedBall()
     Adafruit_GFX &display = M1Shield.getGFX();
 
     // First, erase the ball from its previous position by drawing black circles
-    if (animationState.prevBallX != animationState.ballX || animationState.prevBallY != animationState.ballY)
+    if (_animationState.prevBallX != _animationState.ballX || _animationState.prevBallY != _animationState.ballY)
     {
         // Erase the filled circle
-        display.fillCircle((int)animationState.prevBallX, (int)animationState.prevBallY,
-                           (int)animationState.ballRadius, M1Shield.convertColor(0x0000)); // Black
+        display.fillCircle((int)_animationState.prevBallX, (int)_animationState.prevBallY,
+                           (int)_animationState.ballRadius, M1Shield.convertColor(0x0000)); // Black
 
         // Erase the trail circle
-        display.drawCircle((int)animationState.prevBallX, (int)animationState.prevBallY,
-                           (int)animationState.ballRadius + 1, M1Shield.convertColor(0x0000)); // Black
+        display.drawCircle((int)_animationState.prevBallX, (int)_animationState.prevBallY,
+                           (int)_animationState.ballRadius + 1, M1Shield.convertColor(0x0000)); // Black
     }
 
     // Now draw the ball at its new position
-    display.fillCircle((int)animationState.ballX, (int)animationState.ballY,
-                       (int)animationState.ballRadius, M1Shield.convertColor(animationState.ballColor));
+    display.fillCircle((int)_animationState.ballX, (int)_animationState.ballY,
+                       (int)_animationState.ballRadius, M1Shield.convertColor(_animationState.ballColor));
 
     // Draw trail effect for better visibility
-    display.drawCircle((int)animationState.ballX, (int)animationState.ballY,
-                       (int)animationState.ballRadius + 1,
+    display.drawCircle((int)_animationState.ballX, (int)_animationState.ballY,
+                       (int)_animationState.ballRadius + 1,
                        M1Shield.convertColor(0x4208)); // Dark gray
+}
+
+int AnimationDemoScreen::getStatsTop()
+{
+    Adafruit_GFX &display = M1Shield.getGFX();
+
+    return isSmallDisplay() ? display.height() - 20 : display.height() - 35;
 }
 
 void AnimationDemoScreen::drawPerformanceStats()
@@ -284,7 +291,7 @@ void AnimationDemoScreen::drawPerformanceStats()
     // Get access to the display
     Adafruit_GFX &display = M1Shield.getGFX();
 
-    int y = isSmallDisplay() ? display.height() - 20 : display.height() - 35;
+    int y = getStatsTop();
 
     display.setTextSize(1);
     display.setTextColor(M1Shield.convertColor(0xFFFF));
@@ -292,23 +299,23 @@ void AnimationDemoScreen::drawPerformanceStats()
     // Current FPS
     display.setCursor(10, y);
     display.print("FPS: ");
-    display.print(performanceStats.currentFPS, 1);
+    display.print(_performanceStats.currentFPS, 1);
 
     if (!isSmallDisplay())
     {
         // Max/Min FPS
         display.setCursor(80, y);
         display.print("Max: ");
-        display.print(performanceStats.maxFPS, 1);
+        display.print(_performanceStats.maxFPS, 1);
 
         display.setCursor(150, y);
         display.print("Min: ");
-        display.print(performanceStats.minFPS, 1);
+        display.print(_performanceStats.minFPS, 1);
 
         // Bounce count
         display.setCursor(220, y);
         display.print("Bounces: ");
-        display.print(animationState.bounceCount);
+        display.print(_animationState.bounceCount);
     }
 }
 
@@ -317,37 +324,13 @@ void AnimationDemoScreen::updatePerformanceStatsArea()
     // Get access to the display
     Adafruit_GFX &display = M1Shield.getGFX();
 
-    int y = isSmallDisplay() ? display.height() - 20 : display.height() - 35;
     int statsHeight = 10; // Height of text area
 
     // Clear only the stats area with black background
-    display.fillRect(0, y, display.width(), statsHeight, M1Shield.convertColor(0x0000));
+    display.fillRect(0, getStatsTop(), display.width(), statsHeight, M1Shield.convertColor(0x0000));
 
     // Redraw the stats in the cleared area
-    display.setTextSize(1);
-    display.setTextColor(M1Shield.convertColor(0xFFFF));
-
-    // Current FPS
-    display.setCursor(10, y);
-    display.print("FPS: ");
-    display.print(performanceStats.currentFPS, 1);
-
-    if (!isSmallDisplay())
-    {
-        // Max/Min FPS
-        display.setCursor(80, y);
-        display.print("Max: ");
-        display.print(performanceStats.maxFPS, 1);
-
-        display.setCursor(150, y);
-        display.print("Min: ");
-        display.print(performanceStats.minFPS, 1);
-
-        // Bounce count
-        display.setCursor(220, y);
-        display.print("Bounces: ");
-        display.print(animationState.bounceCount);
-    }
+    drawPerformanceStats();
 }
 
 void AnimationDemoScreen::drawControls()
@@ -364,7 +347,7 @@ void AnimationDemoScreen::drawControls()
     {
         display.setCursor(10, y);
         display.print("UP/DN:Speed LEFT:Stats RIGHT:Reset JOY:");
-        display.print(animationState.animationPaused ? "Resume" : "Pause");
+        display.print(_animationState.animationPaused ? "Resume" : "Pause");
     }
 
     // The way out, on the line above the controls; a small display has only this line
@@ -375,31 +358,31 @@ void AnimationDemoScreen::drawControls()
 void AnimationDemoScreen::updatePerformanceMonitoring()
 {
     unsigned long currentTime = millis();
-    performanceStats.frameCount++;
+    _performanceStats.frameCount++;
 
     // Calculate FPS every 500ms
-    if (currentTime - performanceStats.lastFPSUpdate >= 500)
+    if (currentTime - _performanceStats.lastFPSUpdate >= 500)
     {
-        performanceStats.currentFPS = performanceStats.frameCount * 1000.0 /
-                                      (currentTime - performanceStats.lastFPSUpdate);
+        _performanceStats.currentFPS = _performanceStats.frameCount * 1000.0 /
+                                      (currentTime - _performanceStats.lastFPSUpdate);
 
         // Update min/max
-        if (performanceStats.currentFPS > performanceStats.maxFPS)
+        if (_performanceStats.currentFPS > _performanceStats.maxFPS)
         {
-            performanceStats.maxFPS = performanceStats.currentFPS;
+            _performanceStats.maxFPS = _performanceStats.currentFPS;
         }
-        if (performanceStats.currentFPS < performanceStats.minFPS && performanceStats.currentFPS > 0)
+        if (_performanceStats.currentFPS < _performanceStats.minFPS && _performanceStats.currentFPS > 0)
         {
-            performanceStats.minFPS = performanceStats.currentFPS;
+            _performanceStats.minFPS = _performanceStats.currentFPS;
         }
 
-        performanceStats.frameCount = 0;
-        performanceStats.lastFPSUpdate = currentTime;
+        _performanceStats.frameCount = 0;
+        _performanceStats.lastFPSUpdate = currentTime;
 
         // Trigger stats area update when FPS updates (not full redraw)
-        if (showPerformanceStats)
+        if (_showPerformanceStats)
         {
-            performanceStats.needsStatsUpdate = true;
+            _performanceStats.needsStatsUpdate = true;
         }
     }
 }
@@ -413,55 +396,55 @@ void AnimationDemoScreen::resetAnimation()
     int startY, endY;
     getAnimationBounds(startY, endY);
 
-    animationState.ballX = display.width() / 2.0;
-    animationState.ballY = (startY + endY) / 2.0;
-    animationState.prevBallX = animationState.ballX;
-    animationState.prevBallY = animationState.ballY;
-    animationState.ballVelX = 2.0 * animationSpeed;
-    animationState.ballVelY = 1.5 * animationSpeed;
-    animationState.bounceCount = 0;
-    animationState.ballColor = 0xFFE0; // Yellow
-    animationState.animationPaused = false;
-    animationState.needsFullRedraw = true; // Force full redraw on reset
+    _animationState.ballX = display.width() / 2.0;
+    _animationState.ballY = (startY + endY) / 2.0;
+    _animationState.prevBallX = _animationState.ballX;
+    _animationState.prevBallY = _animationState.ballY;
+    _animationState.ballVelX = 2.0 * _animationSpeed;
+    _animationState.ballVelY = 1.5 * _animationSpeed;
+    _animationState.bounceCount = 0;
+    _animationState.ballColor = 0xFFE0; // Yellow
+    _animationState.animationPaused = false;
+    _animationState.needsFullRedraw = true; // Force full redraw on reset
 
     // Reset performance stats
-    performanceStats.frameCount = 0;
-    performanceStats.maxFPS = 0;
-    performanceStats.minFPS = 999.0;
-    performanceStats.lastFPSUpdate = millis();
-    performanceStats.needsStatsUpdate = false;
+    _performanceStats.frameCount = 0;
+    _performanceStats.maxFPS = 0;
+    _performanceStats.minFPS = 999.0;
+    _performanceStats.lastFPSUpdate = millis();
+    _performanceStats.needsStatsUpdate = false;
 
     Serial.println("Animation reset!");
 }
 
 void AnimationDemoScreen::pauseToggleAnimation()
 {
-    animationState.animationPaused = !animationState.animationPaused;
-    animationState.needsFullRedraw = true; // The controls line names what the joystick button does next
+    _animationState.animationPaused = !_animationState.animationPaused;
+    _animationState.needsFullRedraw = true; // The controls line names what the joystick button does next
     Serial.print("Animation ");
-    Serial.println(animationState.animationPaused ? "PAUSED" : "RESUMED");
+    Serial.println(_animationState.animationPaused ? "PAUSED" : "RESUMED");
 }
 
 void AnimationDemoScreen::adjustAnimationSpeed(bool increase)
 {
     if (increase)
     {
-        animationSpeed++;
-        if (animationSpeed > 5)
-            animationSpeed = 5;
+        _animationSpeed++;
+        if (_animationSpeed > 5)
+            _animationSpeed = 5;
     }
     else
     {
-        animationSpeed--;
-        if (animationSpeed < 1)
-            animationSpeed = 1;
+        _animationSpeed--;
+        if (_animationSpeed < 1)
+            _animationSpeed = 1;
     }
 
     // Update velocity to match new speed
-    float speedMultiplier = animationSpeed / 1.0;
-    animationState.ballVelX = (animationState.ballVelX > 0 ? 2.0 : -2.0) * speedMultiplier;
-    animationState.ballVelY = (animationState.ballVelY > 0 ? 1.5 : -1.5) * speedMultiplier;
+    float speedMultiplier = _animationSpeed / 1.0;
+    _animationState.ballVelX = (_animationState.ballVelX > 0 ? 2.0 : -2.0) * speedMultiplier;
+    _animationState.ballVelY = (_animationState.ballVelY > 0 ? 1.5 : -1.5) * speedMultiplier;
 
     Serial.print("Animation speed: ");
-    Serial.println(animationSpeed);
+    Serial.println(_animationSpeed);
 }

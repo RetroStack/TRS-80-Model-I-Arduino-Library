@@ -8,8 +8,8 @@
  * License: MIT
  */
 
+#include <new>
 #include <M1Shield.h>
-#include <Screen.h>
 #include <SerialLogger.h>
 #include <Model1.h>
 #include "ComprehensiveScreen.h" // Our comprehensive screen examples
@@ -73,7 +73,6 @@ void setup()
     M1Shield.setLogger(logger); // <-- Sets logger onto all attached screen automatically
     Model1.setLogger(logger);
 
-    // Set up logging for our screen
     // Initialize the M1Shield hardware
     if (!M1Shield.begin(displayProvider))
     {
@@ -84,7 +83,7 @@ void setup()
     M1Shield.activateJoystick();
 
     // Set our comprehensive screen as the active screen
-    if (M1Shield.setScreen(new ComprehensiveScreen()))
+    if (M1Shield.setScreen(new (std::nothrow) ComprehensiveScreen()))
     {
         Serial.println("Screen demo loaded successfully!");
     }

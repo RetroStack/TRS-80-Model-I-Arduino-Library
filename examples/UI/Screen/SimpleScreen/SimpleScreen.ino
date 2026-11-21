@@ -9,6 +9,7 @@
  */
 
 // Include the libraries we need
+#include <new>            // std::nothrow
 #include <M1Shield.h>     // Main M1Shield functions
 #include "SimpleScreen.h" // Our simple screen
 
@@ -74,8 +75,9 @@ void setup()
 
     Serial.println("* M1Shield initialized!");
 
-    // Create our simple screen and tell M1Shield to use it
-    M1Shield.setScreen(new SimpleScreen());
+    // Create our simple screen and tell M1Shield to use it. With std::nothrow,
+    // new returns null when memory is short, and setScreen() refuses a null.
+    M1Shield.setScreen(new (std::nothrow) SimpleScreen());
     Serial.println("* Simple screen loaded!");
     Serial.println("Ready! Try pressing buttons on your M1Shield.");
 }

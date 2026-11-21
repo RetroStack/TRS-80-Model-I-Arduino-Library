@@ -27,11 +27,10 @@ private:
         float ballVelX, ballVelY;
         float ballRadius;
         uint16_t ballColor; // RGB565, converted when drawn
-        unsigned long animationStartTime;
         int bounceCount;
         bool animationPaused;
         bool needsFullRedraw;
-    } animationState;
+    } _animationState;
 
     // Performance monitoring
     struct PerformanceStats
@@ -41,29 +40,18 @@ private:
         float currentFPS;
         float maxFPS;
         float minFPS;
-        unsigned long frameTime;
-        unsigned long maxFrameTime;
         bool needsStatsUpdate;
-    } performanceStats;
+    } _performanceStats;
 
     // User controls
-    bool showPerformanceStats;
-    int animationSpeed;
+    bool _showPerformanceStats;
+    int _animationSpeed;
 
-public:
-    AnimationDemoScreen();
-
-    void _drawScreen() override;
-    void loop() override;
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
-    bool open() override;
-    void close() override;
-
-private:
     void redraw();
     void getAnimationBounds(int &startY, int &endY);
     void updateAnimation();
     void drawAnimatedBall();
+    int getStatsTop(); // Row of the line of performance stats
     void drawPerformanceStats();
     void updatePerformanceStatsArea();
     void drawControls();
@@ -71,6 +59,17 @@ private:
     void resetAnimation();
     void pauseToggleAnimation();
     void adjustAnimationSpeed(bool increase);
+
+protected:
+    void _drawScreen() override;
+
+public:
+    AnimationDemoScreen();
+
+    void loop() override;
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
+    bool open() override;
+    void close() override;
 };
 
 #endif /* ANIMATION_DEMO_SCREEN_H */
