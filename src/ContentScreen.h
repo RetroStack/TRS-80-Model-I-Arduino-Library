@@ -80,8 +80,7 @@ protected:
     bool _stepEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const; // Move to the next item that can be selected, wrapping at either end; false, index untouched, when there is none
 
     // A screen that cannot show its content -- no card, unreadable file --
-    // stays open and says so, rather than refusing to open and leaving the
-    // device with no screen at all.
+    // stays open and says so, rather than refusing to open.
     void _setErrorState(const __FlashStringHelper *message); // Show this instead of the content
     void _clearErrorState();                                 // Resume drawing content
     bool _hasErrorState() const;                             // Whether an error is being shown

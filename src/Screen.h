@@ -61,7 +61,7 @@ protected:
     virtual void _drawScreen() = 0; // Pure virtual method for initial screen rendering
 
 public:
-    Screen();                    // Default constructor initializes screen in inactive state
+    Screen();                    // Default constructor initializes screen in inactive state, with the logger M1Shield has at that time
     virtual ~Screen();           // Virtual destructor ensures proper cleanup of derived classes
     bool isSmallDisplay() const; // Check if the current display is considered small (either dimension <= 128 pixels)
 

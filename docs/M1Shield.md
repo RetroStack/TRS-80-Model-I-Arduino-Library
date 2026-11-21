@@ -598,6 +598,14 @@ Advanced screen management system for complex applications:
 - **`bool setScreen(Screen* screen)`** - Set active screen; takes ownership of the pointer and deletes the outgoing screen
 - **`void loop()`** - Process input, dispatch to the active screen and handle screen transitions. Call this once per sketch `loop()`.
 
+What `setScreen()` has done when it returns depends on where it is called from:
+
+- **From the sketch** (`setup()`, `loop()`): the outgoing screen has been closed and deleted, and after that the new screen was opened. The result is that of the new screen's `open()`.
+- **From inside the current screen** (its `actionTaken()`, `loop()`, `open()`, `close()` or anything they call, while `M1Shield` is the caller of that method): nothing has changed yet and the result is `true`. The current screen stays whole until `M1Shield`'s call into it has returned; then it is closed and deleted, and the new screen is opened. A second request made before that replaces the first, which is deleted without having been opened.
+- **A screen returned from `actionTaken()`** is treated like the case before: the switch happens as soon as `actionTaken()` has returned.
+
+Passing the current screen, or returning `this` from `actionTaken()`, changes nothing. A screen whose `open()` returns `false` is not deleted: it stays the current screen, is activated and drawn as it is, and keeps receiving input, so that it can be left again. The outgoing screen is always released before the new one opens, so the two never hold their memory at the same time.
+
 **Screen Lifecycle:**
 
 1. Create screen instance

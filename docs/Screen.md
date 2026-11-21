@@ -245,6 +245,8 @@ The `actionTaken()` method return value controls screen transitions:
 - **`Screen*`**: Navigate to specified screen
 - **`this`**: Explicitly stay on current screen (same as nullptr)
 
+The switch happens once `actionTaken()` has returned: the current screen is closed and deleted, then the new one is opened. `M1Shield.setScreen()` called from inside a screen waits in the same way, so a screen is never deleted while one of its own methods is running; see [M1Shield](M1Shield.md#screen-management). A screen whose `open()` returns `false` stays the current screen and keeps receiving input.
+
 ### Navigation Patterns
 
 ```cpp
@@ -702,6 +704,11 @@ void loop() {
 void setLogger(ILogger &logger);  // Attach a logger
 ILogger *getLogger() const;       // The attached logger, or nullptr
 ```
+
+A screen starts out with the logger `M1Shield` has when the screen is
+constructed, so call `M1Shield.setLogger()` before creating screens: what their
+constructors log is then kept. A screen that still has no logger when it is
+passed to `M1Shield.setScreen()` is given the one of `M1Shield` there.
 
 With no logger attached, diagnostics are discarded silently -- this is the
 first thing to set up when something is not behaving. Any `ILogger` works:

@@ -323,11 +323,9 @@ bool FileBrowser::open()
         return false;
     }
 
-    // A failure here does not return false: setScreen() would delete this
-    // screen and leave the device with none, a frozen panel that no button
-    // reaches. The browser stays open and says what is wrong instead. Nothing
-    // can be selected then, and the menu button leads out through the back
-    // destination when one was set with setBackScreen().
+    // A failure here does not return false: the browser is open and says what
+    // is wrong. Nothing can be selected then, and the menu button leads out
+    // through the back destination when one was set with setBackScreen().
     //
     // The card is mounted here even when a mount is remembered: the root
     // folder of a FAT16 card opens without a read from the card, so a card

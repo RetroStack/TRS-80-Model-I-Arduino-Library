@@ -13,8 +13,12 @@
 Screen::Screen()
 {
     _active = false;
-    _logger = nullptr;
     _title = nullptr;
+
+    // The logger of M1Shield, if it has one by now, so that what the
+    // constructors of the derived classes log is not lost. setLogger()
+    // replaces it.
+    _logger = M1Shield.getLogger();
 }
 
 // Destructor - cleanup title memory

@@ -57,6 +57,7 @@ M1ShieldClass M1Shield;
 
 // Constructor - Initialize M1Shield with default values
 M1ShieldClass::M1ShieldClass() : _screen(nullptr),
+                                 _pendingScreen(nullptr),
                                  _displayProvider(nullptr),
                                  _logger(nullptr),
                                  _displayTarget(nullptr),
@@ -72,7 +73,8 @@ M1ShieldClass::M1ShieldClass() : _screen(nullptr),
                                  _joystickRepeatDelay(0),
                                  _screenWidth(0),
                                  _screenHeight(0),
-                                 _activeJoystick(false)
+                                 _activeJoystick(false),
+                                 _screenCallDepth(0)
 {
 }
 
@@ -381,6 +383,12 @@ bool M1ShieldClass::isMonochrome() const
 }
 
 // Set and switch to a new screen, replacing the current one
+//
+// Ownership of the screen passes to M1Shield. Called while no method of the
+// current screen is running, the switch is complete on return and the result
+// is that of open(). Called from inside the current screen, the switch waits
+// until M1Shield's call into that screen has returned, because the switch
+// deletes that screen; the result is then true.
 bool M1ShieldClass::setScreen(Screen *screen)
 {
     if (!screen)
@@ -392,26 +400,10 @@ bool M1ShieldClass::setScreen(Screen *screen)
         return false;
     }
 
-    // Free up the old screen to avoid memory leaks
-    if (_screen)
+    // Already the current screen, or already about to become it
+    if (screen == _screen || screen == _pendingScreen)
     {
-        if (_logger)
-        {
-            // Log screen closing with title if available
-            const char *title = _screen->getTitle();
-            if (title)
-            {
-                _logger->infoF(F("M1Shield: Closing screen '%s'"), title);
-            }
-            else
-            {
-                _logger->infoF(F("M1Shield: Closing current screen"));
-            }
-        }
-
-        _screen->close();
-        delete _screen;
-        _screen = nullptr;
+        return true;
     }
 
     // Automatically propagate logger from M1Shield to screen if screen doesn't have one
@@ -420,40 +412,95 @@ bool M1ShieldClass::setScreen(Screen *screen)
         screen->setLogger(*_logger);
     }
 
-    // Log new screen opening with context if available
-    if (_logger)
+    // The last screen asked for wins. One that it overtakes was never opened.
+    delete _pendingScreen;
+    _pendingScreen = screen;
+
+    if (_screenCallDepth > 0)
     {
-        const char *title = screen->getTitle();
-        if (title)
-        {
-            _logger->infoF(F("M1Shield: Opening screen '%s'"), title);
-        }
-        else
-        {
-            _logger->infoF(F("M1Shield: Opening new screen"));
-        }
+        return true;
     }
 
-    if (!screen->open())
+    return _applyPendingScreen();
+}
+
+// Switch to the screen that was asked for
+//
+// Nothing happens while a call into the current screen is still running. The
+// current screen is closed and deleted before the new one opens, so that the
+// two never hold their memory together. A screen may ask for a further one
+// while it closes or opens, hence the loop. Returns whether the screen that
+// took over opened.
+bool M1ShieldClass::_applyPendingScreen()
+{
+    bool opened = true;
+
+    while (_screenCallDepth == 0 && _pendingScreen != nullptr)
     {
+        if (_screen)
+        {
+            if (_logger)
+            {
+                // Log screen closing with title if available
+                const char *title = _screen->getTitle();
+                if (title)
+                {
+                    _logger->infoF(F("M1Shield: Closing screen '%s'"), title);
+                }
+                else
+                {
+                    _logger->infoF(F("M1Shield: Closing current screen"));
+                }
+            }
+
+            _screenCallDepth++;
+            _screen->close();
+            _screenCallDepth--;
+
+            delete _screen;
+        }
+
+        _screen = _pendingScreen;
+        _pendingScreen = nullptr;
+
+        // Log new screen opening with context if available
         if (_logger)
         {
-            _logger->errF(F("M1Shield: Failed to open new screen"));
+            const char *title = _screen->getTitle();
+            if (title)
+            {
+                _logger->infoF(F("M1Shield: Opening screen '%s'"), title);
+            }
+            else
+            {
+                _logger->infoF(F("M1Shield: Opening new screen"));
+            }
         }
-        // Screen failed to open, clean up
-        delete screen;
-        _screen = nullptr;
-        return false;
+
+        _screenCallDepth++;
+        opened = _screen->open();
+        if (!opened)
+        {
+            // The screen stays the current one. Activated and drawn as it is,
+            // it has the buttons and can be left again.
+            _screen->Screen::open();
+        }
+        _screenCallDepth--;
+
+        if (_logger)
+        {
+            if (opened)
+            {
+                _logger->infoF(F("M1Shield: Screen transition completed successfully"));
+            }
+            else
+            {
+                _logger->errF(F("M1Shield: Failed to open new screen"));
+            }
+        }
     }
 
-    _screen = screen;
-
-    if (_logger)
-    {
-        _logger->infoF(F("M1Shield: Screen transition completed successfully"));
-    }
-
-    return true;
+    return opened;
 }
 
 // Get reference to render manager
@@ -969,20 +1016,24 @@ void M1ShieldClass::loop()
     // Was any action taken or joystick moved beyond deadzone?
     if (action != ActionTaken::NONE || joystickMoved)
     {
+        _screenCallDepth++;
         Screen *newScreen = _screen->actionTaken(action, offsetX, offsetY);
 
-        // Was a new screen returned?
+        // Was a new screen returned? It takes over once the call has returned,
+        // like one the screen asked for with setScreen().
         if (newScreen != nullptr)
         {
             setScreen(newScreen);
         }
+        _screenCallDepth--;
+
+        _applyPendingScreen();
     }
 
-    // Execute a loop within the screen in case it needs it.
-    // setScreen() above may have failed to open the new screen and left
-    // _screen as nullptr, so re-check before dispatching.
-    if (_screen)
-    {
-        _screen->loop();
-    }
+    // Execute a loop within the screen in case it needs it
+    _screenCallDepth++;
+    _screen->loop();
+    _screenCallDepth--;
+
+    _applyPendingScreen();
 }

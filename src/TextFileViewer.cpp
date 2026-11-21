@@ -303,8 +303,8 @@ bool TextFileViewer::open()
 
     _calculateLayout();
 
-    // Returning false here deletes the screen and leaves the device with none,
-    // so a file the browser could not read froze it. Stay open and say so.
+    // A file that cannot be read does not fail the open: the viewer is open
+    // and says so.
     if (!_countFileLines())
     {
         _setErrorState(F("Cannot read file"));

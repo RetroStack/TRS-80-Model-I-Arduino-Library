@@ -48,6 +48,7 @@ class M1ShieldClass
 {
 private:
     Screen *_screen;                   // Currently active screen
+    Screen *_pendingScreen;            // Screen asked for that has not taken over yet, nullptr when none
     DisplayProvider *_displayProvider; // Display provider instance
     ILogger *_logger;                  // Logger instance for debugging output
     RenderManager _renderManager;      // Manages multiple render targets
@@ -72,9 +73,13 @@ private:
 
     bool _activeJoystick; // True if joystick is currently active
 
+    uint8_t _screenCallDepth; // Calls into the current screen that have not returned yet
+
     // Internal debouncing helper for button state detection
     unsigned long _getDebouncedState(int pin, unsigned long pressedState) const;
     bool _wasPressed(int pin, unsigned long &state); // Edge detection shared by every was*Pressed()
+
+    bool _applyPendingScreen(); // Switch to the screen asked for, unless a call into the current one is still running
 
     void _active() const;   // Set shield to active state (internal)
     void _inactive() const; // Set shield to inactive state (internal)
@@ -109,6 +114,10 @@ public:
     uint16_t convertColor(uint16_t color); // Convert a color value for the current display type
     bool isMonochrome() const;             // Whether the current display only has lit and unlit pixels
 
+    // Takes ownership of the screen. The current screen is closed and deleted
+    // before the new one opens. Asked for from inside the current screen, the
+    // switch waits until M1Shield's call into that screen has returned. A
+    // screen whose open() fails stays the current one and keeps the buttons.
     bool setScreen(Screen *screen); // Set the active screen and perform transition
 
     // The render-target registry. addRenderTarget() on it does not validate a

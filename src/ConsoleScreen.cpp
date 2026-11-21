@@ -152,9 +152,9 @@ void ConsoleScreen::loop()
             Screen *newScreen = actionTaken(BUTTON_MENU, 0, 0);
             if (newScreen != nullptr)
             {
-                // setScreen() closes and deletes the current screen before it
-                // opens the new one, and the current screen is this one. Nothing
-                // below this call may touch a member again.
+                // M1Shield switches once its call into this screen has
+                // returned. Until then this screen is whole, also for a
+                // subclass that goes on after its call to this loop().
                 M1Shield.setScreen(newScreen);
                 return;
             }
