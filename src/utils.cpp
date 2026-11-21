@@ -952,3 +952,100 @@ LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t inde
 
   return slot;
 }
+
+// Move a console cursor to the start of the next line. A page has room for a
+// line whose bottom edge lies above its own, and the cursor is full when it
+// has none for this one. The test is formed without a sum and a line top past
+// 65535 stays there, so nothing depends on the width of int and no line comes
+// back to the top of the page by wrapping.
+static void consoleNewLine(ConsoleCursor &cursor, const ConsolePage &page)
+{
+  cursor.x = 0;
+  cursor.y = (cursor.y > (uint16_t)(0xFFFFu - page.lineHeight)) ? 0xFFFFu : (uint16_t)(cursor.y + page.lineHeight);
+  cursor.full = !(page.lineHeight < page.height && cursor.y < (uint16_t)(page.height - page.lineHeight));
+}
+
+// One character of console text. A newline moves the cursor to the start of
+// the next line. A tab moves it to the next tab stop, or to the next line when
+// that stop is not on this one. A printable character is shown at the cursor
+// and moves it one character on; one that does not fit on its line any more
+// goes to the next line first, except for the first character of a line, which
+// always stays on it, so that every line takes a character however narrow the
+// page is. Every other character does nothing.
+//
+// A full cursor stands on a line the page has no room for. A character that
+// would be shown there or would move the cursor is not taken: the caller turns
+// the page, which resets the cursor, and hands the character in again. That
+// also holds for the printable character whose move to the next line filled
+// the page. On a fresh page every character is taken.
+ConsoleCharStep consoleCharStep(ConsoleCursor &cursor, const ConsolePage &page, char c, uint16_t &x, uint16_t &y)
+{
+  const bool printable = (c >= 32 && c <= 126);
+
+  if (!printable && c != '\n' && c != '\t')
+  {
+    return CONSOLE_CHAR_SKIP;
+  }
+
+  if (cursor.full)
+  {
+    return CONSOLE_CHAR_TURN;
+  }
+
+  if (c == '\n')
+  {
+    consoleNewLine(cursor, page);
+    return CONSOLE_CHAR_MOVE;
+  }
+
+  if (c == '\t')
+  {
+    // Characters of no width and tab stops no characters apart count as 1
+    const uint16_t charWidth = (page.charWidth > 0) ? page.charWidth : 1;
+    const uint8_t tabSize = (page.tabSize > 0) ? page.tabSize : 1;
+
+    const uint16_t column = (uint16_t)(cursor.x / charWidth);
+    const uint32_t stop = ((uint32_t)(column / tabSize) + 1u) * tabSize;
+    const uint32_t stopX = stop * charWidth;
+
+    if (stopX < page.width)
+    {
+      cursor.x = (uint16_t)stopX;
+    }
+    else
+    {
+      consoleNewLine(cursor, page);
+    }
+    return CONSOLE_CHAR_MOVE;
+  }
+
+  // Its right edge would lie past that of the page
+  if (cursor.x > 0 && (page.charWidth > page.width || cursor.x > (uint16_t)(page.width - page.charWidth)))
+  {
+    consoleNewLine(cursor, page);
+    if (cursor.full)
+    {
+      return CONSOLE_CHAR_TURN;
+    }
+  }
+
+  x = cursor.x;
+  y = cursor.y;
+  cursor.x = (uint16_t)(cursor.x + page.charWidth);
+  return CONSOLE_CHAR_DRAW;
+}
+
+// What a console does about a full page. A paging mode that listens to a
+// timeout or to the buttons shows its prompt and waits, whether or not more
+// text follows. One that listens to nothing has nobody to wait for: the page
+// stays on the screen for as long as nothing needs room on it, so that its
+// last line can be read, and is turned when a character does.
+PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom)
+{
+  if (usesTimeout || usesButtons)
+  {
+    return PAGE_FULL_WAIT;
+  }
+
+  return needsRoom ? PAGE_FULL_TURN : PAGE_FULL_KEEP;
+}

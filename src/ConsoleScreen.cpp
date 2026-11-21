@@ -29,8 +29,7 @@ ConsoleScreen::ConsoleScreen() : ContentScreen()
     _tabSize = DEFAULT_TAB_SIZE;
 
     // Initialize cursor position
-    _currentX = 0;
-    _currentY = 0;
+    _cursor = {0, 0, false};
 
     // Page and cache will be updated when text is written
     _pageWidth = 0;
@@ -230,8 +229,7 @@ void ConsoleScreen::_drawContent()
 // Start a fresh page: cursor at the top left and no page waiting
 void ConsoleScreen::_resetPage()
 {
-    _currentX = 0;
-    _currentY = 0;
+    _cursor = {0, 0, false};
     _isWaitingForPaging = false;
     _pagingPaused = false;
 }
@@ -239,91 +237,68 @@ void ConsoleScreen::_resetPage()
 // Blank the rows of the console that an overlay band covered
 //
 // The console keeps no copy of its text, so drawing its content again would
-// empty it. This way only the text in those rows is lost.
+// empty it. This way only the text in those rows is lost. A page that waits to
+// be turned had its prompt in those rows, and gets it back.
 void ConsoleScreen::_restoreOverlayContent()
 {
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
     gfx.fillRect(_getContentLeft(), _getOverlayTop(), _getContentWidth(), _getOverlayHeight(), M1Shield.convertColor(_consoleBgColor));
-}
 
-// Move to the next line (newline operation)
-//
-// Returns false when the page has no room for that line.
-bool ConsoleScreen::_newLine()
-{
-    _currentX = 0;
-    _currentY += _lineHeight;
-
-    return _currentY + _lineHeight < _pageHeight;
-}
-
-// Process tab character - move to next tab stop
-//
-// Returns false when that is on a line the page has no room for.
-bool ConsoleScreen::_processTab()
-{
-    // Calculate current character position
-    uint16_t charPos = _currentX / _charWidth;
-
-    // Calculate next tab stop
-    uint16_t nextTabStop = ((charPos / _tabSize) + 1) * _tabSize;
-    uint16_t nextTabX = nextTabStop * _charWidth;
-
-    // Check if tab stop fits on current line
-    if (nextTabX < _pageWidth)
+    if (_isWaitingForPaging && _showPagingPrompt)
     {
-        _currentX = nextTabX;
-        return true;
+        _drawPagingMessage();
+    }
+}
+
+// Draw the footer, or the paging prompt that stands in its place while a
+// page waits to be turned
+//
+// Whatever draws the footer again, such as a notification or a dialog that
+// goes, puts the prompt of a waiting page back instead.
+void ConsoleScreen::_drawFooter()
+{
+    if (_isWaitingForPaging && _showPagingPrompt && _getFooterHeight() > 0)
+    {
+        _drawPagingMessage();
+        return;
     }
 
-    return _newLine();
+    ContentScreen::_drawFooter();
 }
 
-// Move the cursor through text until the text or the page ends
+// Move the cursor through text until the text ends or the page has to be
+// turned
 //
-// Returns the number of characters taken. A character that finds the page
-// full is not among them, unless it is the newline or tab that filled it, and
-// pageFull is set. With draw set, each character is also drawn on the active
-// target, wherever all of it lies inside the content area of that target.
-size_t ConsoleScreen::_layoutText(const uint8_t *text, size_t size, bool draw, bool &pageFull)
+// Returns the number of characters taken. A character that needs room on a
+// full page is not among them. With draw set, each character is also drawn on
+// the active target, wherever all of it lies inside the content area of that
+// target.
+size_t ConsoleScreen::_layoutText(const uint8_t *text, size_t size, bool draw)
 {
     // Resolved per target - never hoist this out
     Adafruit_GFX *gfx = draw ? &M1Shield.getGFX() : nullptr;
 
+    const ConsolePage page = {_pageWidth, _pageHeight, _charWidth, _lineHeight, _tabSize};
+
     size_t taken = 0;
-    while (taken < size && !pageFull)
+    while (taken < size)
     {
         const char c = (char)text[taken];
+        uint16_t x = 0;
+        uint16_t y = 0;
 
-        if (c == '\n')
+        const ConsoleCharStep step = consoleCharStep(_cursor, page, c, x, y);
+        if (step == CONSOLE_CHAR_TURN)
         {
-            pageFull = !_newLine();
+            break;
         }
-        else if (c == '\t')
-        {
-            pageFull = !_processTab();
-        }
-        else if (c >= 32 && c <= 126) // Printable ASCII characters
-        {
-            // Check if character would exceed line width. The first one of a
-            // line always stays on it, so that every line takes a character.
-            if (_currentX > 0 && _currentX + _charWidth > _pageWidth && !_newLine())
-            {
-                pageFull = true;
-                break;
-            }
 
-            if (gfx != nullptr && _currentX + _charWidth <= _contentWidth && _currentY + _lineHeight <= _contentHeight)
-            {
-                gfx->setCursor(_contentLeft + _currentX, _contentTop + _currentY);
-                gfx->print(c);
-            }
-
-            // Advance cursor position
-            _currentX += _charWidth;
+        if (step == CONSOLE_CHAR_DRAW && gfx != nullptr && x + _charWidth <= _contentWidth && y + _lineHeight <= _contentHeight)
+        {
+            gfx->setCursor(_contentLeft + x, _contentTop + y);
+            gfx->print(c);
         }
-        // Ignore other control characters
 
         taken++;
     }
@@ -364,18 +339,15 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
         // Laid out once without drawing: that tells how much of the text the
         // page takes, whichever targets it is then drawn on
         const uint8_t *text = buffer + written;
-        const uint16_t startX = _currentX;
-        const uint16_t startY = _currentY;
-        bool pageFull = false;
-        const size_t taken = _layoutText(text, size - written, false, pageFull);
+        const ConsoleCursor start = _cursor;
+        const size_t taken = _layoutText(text, size - written, false);
 
         // Each target replays that part from the same starting cursor
         if (taken > 0)
         {
-            M1Shield.renderAll([this, text, taken, startX, startY]
+            M1Shield.renderAll([this, text, taken, start]
                                {
-                                   _currentX = startX;
-                                   _currentY = startY;
+                                   _cursor = start;
                                    _updateDimensions();
 
                                    // Resolved per target - never hoist this out
@@ -388,8 +360,7 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
                                    gfx.setTextColor(M1Shield.convertColor(_textColor), M1Shield.convertColor(_textBgColor));
                                    gfx.setTextSize(_drawTextSize);
 
-                                   bool ignored = false;
-                                   _layoutText(text, taken, true, ignored);
+                                   _layoutText(text, taken, true);
 
                                    gfx.endWrite();
 
@@ -400,10 +371,10 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
 
         written += taken;
 
-        // What is left of the text goes on the next page
-        if (pageFull)
+        // The page is full. Text that is left needs room on the next one.
+        if (_cursor.full)
         {
-            _handlePaging();
+            _handlePaging(written < size);
         }
     }
 
@@ -423,13 +394,15 @@ void ConsoleScreen::cls()
     if (!isActive())
         return;
 
-    if (wasWaiting)
-    {
-        _restoreOverlayBand();
-    }
-
-    M1Shield.renderAll([this]
+    M1Shield.renderAll([this, wasWaiting]
                        {
+                           // Inside this pass the band is put back on its
+                           // target alone and pushed with the cleared page
+                           if (wasWaiting)
+                           {
+                               _restoreOverlayBand();
+                           }
+
                            // Dimensions and colour are per-target
                            _updateDimensions();
 
@@ -551,20 +524,32 @@ bool ConsoleScreen::_pollPaging()
 
 // ========== Paging Management Methods ==========
 
-// Handle a full page based on current mode
-void ConsoleScreen::_handlePaging()
+// Deal with a full page as the paging mode asks
+//
+// A mode that waits shows its prompt as soon as the page is full. Without a
+// wait the page stays on the screen, so that its last line can be read, and
+// is cleared when a character needs room: needsRoom tells whether one does.
+void ConsoleScreen::_handlePaging(bool needsRoom)
 {
-    if (_pagingMode == PAGING_AUTO_CLEAR)
-    {
-        // Original behavior - clear immediately
-        cls();
-        return;
-    }
+    const bool usesTimeout = (_pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH);
+    const bool usesButtons = (_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH);
 
-    // Start waiting for paging action
-    _isWaitingForPaging = true;
-    _pagingWaitStartTime = millis();
-    _showPagingMessage();
+    switch (pageFullStep(usesTimeout, usesButtons, needsRoom))
+    {
+    case PAGE_FULL_TURN:
+        cls();
+        break;
+
+    case PAGE_FULL_WAIT:
+        // Start waiting for paging action
+        _isWaitingForPaging = true;
+        _pagingWaitStartTime = millis();
+        _showPagingMessage();
+        break;
+
+    case PAGE_FULL_KEEP:
+        break;
+    }
 }
 
 // Let a page that waits to be turned take its next step
@@ -630,7 +615,9 @@ void ConsoleScreen::_drawPagingMessage()
         }
         else
         {
-            unsigned long remaining = (_pagingTimeoutMs - (millis() - _pagingWaitStartTime)) / 1000 + 1;
+            // Drawn again after its time is up, the count stays at the end
+            const unsigned long elapsed = millis() - _pagingWaitStartTime;
+            unsigned long remaining = ((elapsed < _pagingTimeoutMs) ? (_pagingTimeoutMs - elapsed) : 0) / 1000 + 1;
             message = "Next in " + String(remaining) + "s - [<] hold [>] go";
         }
         break;

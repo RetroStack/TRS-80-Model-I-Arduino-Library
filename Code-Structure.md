@@ -752,6 +752,12 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `const char *pinUseOf(int8_t pin, const PinUse *table, uint8_t count)` // What a table of runs says a pin is used for; nullptr for a pin it does not list and for a negative pin, which is not connected
 - `struct LabelSlot` // The part of a footer one of its labels is drawn in: `x`, `width`
 - `LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t index, uint16_t panelWidth, uint8_t charWidth)` // Slot of one label in a row across a footer: the label itself, centered at an equal distance from its neighbors, or an equal share of the width when the labels would run into each other or off the panel
+- `struct ConsolePage` // The page a console lays its text out on, in pixels: `width`, `height`, `charWidth`, `lineHeight`, `tabSize`
+- `struct ConsoleCursor` // Where a console places its next character: `x`, `y`, and `full` when the page has no room for that line
+- `enum ConsoleCharStep` // What a character does on a console page: CONSOLE_CHAR_SKIP, CONSOLE_CHAR_MOVE, CONSOLE_CHAR_DRAW, CONSOLE_CHAR_TURN
+- `ConsoleCharStep consoleCharStep(ConsoleCursor &cursor, const ConsolePage &page, char c, uint16_t &x, uint16_t &y)` // Take one character of console text: move the cursor as it asks and say what it does; x and y are where it is shown, set for CONSOLE_CHAR_DRAW alone
+- `enum PageFullStep` // What a console does about a page that is full: PAGE_FULL_KEEP, PAGE_FULL_WAIT, PAGE_FULL_TURN
+- `PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom)` // What happens to a full page, from what its paging mode listens to and whether a character is waiting for room on it
 
 ## UI Theme (UITheme.h)
 

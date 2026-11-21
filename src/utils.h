@@ -169,4 +169,43 @@ struct LabelSlot
 
 LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t index, uint16_t panelWidth, uint8_t charWidth); // Slot of one label in a row of count labels across a footer: the label centered at an equal distance from its neighbors, or an equal share of the width when the labels would run into each other or off the panel
 
+// The page a console lays its text out on, in pixels
+struct ConsolePage
+{
+    uint16_t width;      // Width of the page
+    uint16_t height;     // Height of the page
+    uint16_t charWidth;  // Width of a character
+    uint16_t lineHeight; // Height of a line
+    uint8_t tabSize;     // Characters from one tab stop to the next
+};
+
+// Where a console places its next character
+struct ConsoleCursor
+{
+    uint16_t x; // Left edge of the character, from the left edge of the page
+    uint16_t y; // Top edge of its line, from the top edge of the page
+    bool full;  // Whether the page has no room for that line
+};
+
+// What a character does on a console page
+enum ConsoleCharStep : uint8_t
+{
+    CONSOLE_CHAR_SKIP, // Nothing: it is neither shown nor does it move the cursor
+    CONSOLE_CHAR_MOVE, // It moves the cursor and shows nothing: a newline or a tab
+    CONSOLE_CHAR_DRAW, // It is shown, and the cursor moves past it
+    CONSOLE_CHAR_TURN  // It needs room the page does not have: it is not taken, the page has to be turned first
+};
+
+ConsoleCharStep consoleCharStep(ConsoleCursor &cursor, const ConsolePage &page, char c, uint16_t &x, uint16_t &y); // Take one character of console text: move the cursor as it asks and say what it does; x and y are where it is shown, set for CONSOLE_CHAR_DRAW alone
+
+// What a console does about a page that is full
+enum PageFullStep : uint8_t
+{
+    PAGE_FULL_KEEP, // Leave it on the screen
+    PAGE_FULL_WAIT, // Show the prompt and wait for it to be turned
+    PAGE_FULL_TURN  // Turn it now
+};
+
+PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom); // What happens to a full page, from what its paging mode listens to and whether a character is waiting for room on it
+
 #endif /* UTILS_H */

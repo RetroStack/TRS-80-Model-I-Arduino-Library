@@ -9,11 +9,12 @@
 
 #include <Arduino.h>
 #include "ContentScreen.h"
+#include "utils.h"
 
 // Auto-paging behavior when console reaches bottom of screen
 enum ConsolePagingMode
 {
-    PAGING_AUTO_CLEAR,   // Clear immediately and continue (original behavior)
+    PAGING_AUTO_CLEAR,   // Keep a full page until more text arrives, then clear it and continue without waiting
     PAGING_WAIT_TIMEOUT, // Wait for timeout before clearing (default)
     PAGING_WAIT_BUTTON,  // Wait for right button press before clearing
     PAGING_WAIT_BOTH     // Wait for timeout OR button press (whichever comes first)
@@ -24,8 +25,7 @@ class ConsoleScreen : public ContentScreen, public Print
 {
 private:
     // Text positioning and rendering state
-    uint16_t _currentX;    // Current horizontal cursor position on the page (pixels)
-    uint16_t _currentY;    // Current vertical cursor position on the page (pixels)
+    ConsoleCursor _cursor; // Where the next character goes on the page, and whether the page is full
     uint16_t _lineHeight;  // Height of each text line (pixels)
     uint16_t _charWidth;   // Width of each character (pixels)
     uint8_t _textSize;     // Text size asked for (1, 2, 3, etc.)
@@ -71,13 +71,11 @@ private:
     void _updateDimensions(); // Update cached screen dimensions from ContentScreen
     void _updateLayout();     // Settle the text size and the page that text is laid out in
 
-    size_t _layoutText(const uint8_t *text, size_t size, bool draw, bool &pageFull); // Move the cursor through text until the text or the page ends, drawing on the active target if asked; returns the characters taken
+    size_t _layoutText(const uint8_t *text, size_t size, bool draw); // Move the cursor through text until the text ends or a character finds the page full, drawing on the active target if asked; returns the characters taken
 
-    bool _newLine();    // Move to the next line (newline operation); false when the page has no room for it
-    bool _processTab(); // Process tab character - move to next tab stop; false when that is on a line the page has no room for
-    void _resetPage();  // Start a fresh page: cursor at the top left and no page waiting
+    void _resetPage(); // Start a fresh page: cursor at the top left and no page waiting
 
-    void _handlePaging();                                   // Clear a full page at once or leave it waiting to be turned
+    void _handlePaging(bool needsRoom);                     // Deal with a full page as the paging mode asks, given whether a character is waiting for room on it
     bool _servicePaging(bool left, bool right, bool other); // Let a waiting page take its next step; false when it stays as it is
     bool _pollPaging();                                     // Poll the buttons and let a waiting page take its next step; false when it stays as it is
     void _showPagingMessage();                              // Display paging prompt message on every enabled target
@@ -130,7 +128,8 @@ public:
 
 protected:
     void _drawContent() override;           // Draw the console content area
-    void _restoreOverlayContent() override; // Blank the rows an overlay band covered and keep the text around them
+    void _drawFooter() override;            // Draw the footer, or the paging prompt in its place while a page waits to be turned
+    void _restoreOverlayContent() override; // Blank the rows an overlay band covered and keep the text around them; a waiting page gets its prompt back
 };
 
 #endif /* CONSOLE_SCREEN_H */

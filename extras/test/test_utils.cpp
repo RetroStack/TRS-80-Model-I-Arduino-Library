@@ -21,6 +21,7 @@
 #include "check.h"
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include <vector>
 
 // Walk a range exactly as the chunked loops in Model1 do, and report how many
@@ -2065,6 +2066,389 @@ static void testFooterLabelSlot()
     CHECK(manyOnPanel, "255 labels on 320 pixels: every slot lies on the panel");
 }
 
+// One character taken by a cursor on a page; the place it is shown at comes
+// back in x and y, which are left alone when it is not shown
+static ConsoleCharStep charStep(ConsoleCursor &cursor, const ConsolePage &page, char c, uint16_t &x, uint16_t &y)
+{
+    return consoleCharStep(cursor, page, c, x, y);
+}
+
+static bool cursorAt(const ConsoleCursor &cursor, uint16_t x, uint16_t y, bool full)
+{
+    return cursor.x == x && cursor.y == y && cursor.full == full;
+}
+
+static void testConsoleCharStep()
+{
+    printf("consoleCharStep\n");
+
+    // 10 characters of 6 by 8 pixels to a line. A line has room while its
+    // bottom edge lies above that of the page: 4 lines on 36 pixels.
+    const ConsolePage page = {60, 36, 6, 8, 4};
+    ConsoleCursor cursor = {0, 0, false};
+    uint16_t x = 999, y = 999;
+
+    CHECK(charStep(cursor, page, 'A', x, y) == CONSOLE_CHAR_DRAW && x == 0 && y == 0, "the first character is shown at the top left");
+    CHECK(cursorAt(cursor, 6, 0, false), "and the cursor moves one character on");
+    CHECK(charStep(cursor, page, 'B', x, y) == CONSOLE_CHAR_DRAW && x == 6 && y == 0, "the next one is shown beside it");
+
+    x = 999;
+    y = 999;
+    CHECK(charStep(cursor, page, '\n', x, y) == CONSOLE_CHAR_MOVE && cursorAt(cursor, 0, 8, false), "a newline moves the cursor to the start of the next line");
+    CHECK(x == 999 && y == 999, "and names no place, as nothing is shown");
+
+    CHECK(charStep(cursor, page, '\r', x, y) == CONSOLE_CHAR_SKIP && cursorAt(cursor, 0, 8, false), "a carriage return does nothing");
+    CHECK(charStep(cursor, page, '\0', x, y) == CONSOLE_CHAR_SKIP && charStep(cursor, page, 31, x, y) == CONSOLE_CHAR_SKIP, "nor does any other control character");
+    CHECK(charStep(cursor, page, 127, x, y) == CONSOLE_CHAR_SKIP && charStep(cursor, page, (char)0x80, x, y) == CONSOLE_CHAR_SKIP && charStep(cursor, page, (char)0xFF, x, y) == CONSOLE_CHAR_SKIP, "nor DEL or a character past ASCII");
+    CHECK(cursorAt(cursor, 0, 8, false), "none of them moved the cursor");
+    CHECK(charStep(cursor, page, ' ', x, y) == CONSOLE_CHAR_DRAW && charStep(cursor, page, '~', x, y) == CONSOLE_CHAR_DRAW, "space and tilde, the ends of the printable range, are shown");
+
+    // Tab stops every 4 characters
+    cursor = {0, 0, false};
+    CHECK(charStep(cursor, page, '\t', x, y) == CONSOLE_CHAR_MOVE && cursorAt(cursor, 24, 0, false), "a tab at the start of a line moves to the first stop");
+    cursor = {6, 0, false};
+    charStep(cursor, page, '\t', x, y);
+    CHECK(cursorAt(cursor, 24, 0, false), "a tab from between two stops moves to the next one");
+    charStep(cursor, page, '\t', x, y);
+    CHECK(cursorAt(cursor, 48, 0, false), "a tab from a stop moves to the one after it");
+    charStep(cursor, page, '\t', x, y);
+    CHECK(cursorAt(cursor, 0, 8, false), "a tab whose stop is not on the line moves to the next line");
+    cursor = {54, 0, false};
+    charStep(cursor, page, '\t', x, y);
+    CHECK(cursorAt(cursor, 0, 8, false), "a stop at the right edge itself is not on the line either");
+
+    // The end of a line
+    cursor = {54, 0, false};
+    CHECK(charStep(cursor, page, 'J', x, y) == CONSOLE_CHAR_DRAW && x == 54 && y == 0 && cursorAt(cursor, 60, 0, false), "a character that ends at the right edge stays on its line");
+    CHECK(charStep(cursor, page, 'K', x, y) == CONSOLE_CHAR_DRAW && x == 0 && y == 8 && cursorAt(cursor, 6, 8, false), "the one after it starts the next line");
+    const ConsolePage ragged = {62, 36, 6, 8, 4};
+    cursor = {60, 0, false};
+    CHECK(charStep(cursor, ragged, 'K', x, y) == CONSOLE_CHAR_DRAW && x == 0 && y == 8, "a character that would reach past the right edge by a pixel starts the next line");
+
+    // The end of the page
+    cursor = {0, 16, false};
+    CHECK(charStep(cursor, page, '\n', x, y) == CONSOLE_CHAR_MOVE && cursorAt(cursor, 0, 24, false), "the fourth of four lines has room");
+    CHECK(charStep(cursor, page, 'x', x, y) == CONSOLE_CHAR_DRAW && x == 0 && y == 24, "and takes text");
+    CHECK(charStep(cursor, page, '\n', x, y) == CONSOLE_CHAR_MOVE && cursorAt(cursor, 0, 32, true), "the newline after it is taken and leaves the cursor full");
+    x = 999;
+    y = 999;
+    CHECK(charStep(cursor, page, 'y', x, y) == CONSOLE_CHAR_TURN && cursorAt(cursor, 0, 32, true) && x == 999 && y == 999, "a full cursor takes no printable character: the page is to be turned first");
+    CHECK(charStep(cursor, page, '\n', x, y) == CONSOLE_CHAR_TURN && charStep(cursor, page, '\t', x, y) == CONSOLE_CHAR_TURN && cursorAt(cursor, 0, 32, true), "nor a newline or a tab");
+    CHECK(charStep(cursor, page, '\r', x, y) == CONSOLE_CHAR_SKIP && cursorAt(cursor, 0, 32, true), "a character that does nothing needs no room and is taken");
+    cursor = {0, 0, false};
+    CHECK(charStep(cursor, page, 'y', x, y) == CONSOLE_CHAR_DRAW && x == 0 && y == 0, "on the turned page the character is shown at the top left");
+
+    cursor = {60, 24, false};
+    CHECK(charStep(cursor, page, 'z', x, y) == CONSOLE_CHAR_TURN && cursor.full, "a character past the end of the last line is not taken and leaves the cursor full");
+    cursor = {48, 24, false};
+    CHECK(charStep(cursor, page, '\t', x, y) == CONSOLE_CHAR_MOVE && cursor.full, "a tab past the end of the last line is taken and leaves the cursor full");
+    const ConsolePage exact = {60, 32, 6, 8, 4};
+    cursor = {0, 16, false};
+    charStep(cursor, exact, '\n', x, y);
+    CHECK(cursor.full, "a line that ends at the bottom edge itself has no room");
+
+    // Text larger than the page: every line still takes a character, so
+    // that text always gets through
+    const ConsolePage narrow = {4, 36, 6, 8, 4};
+    cursor = {0, 0, false};
+    CHECK(charStep(cursor, narrow, 'A', x, y) == CONSOLE_CHAR_DRAW && x == 0 && y == 0, "a page narrower than a character: the first character of a line stays on it");
+    CHECK(charStep(cursor, narrow, 'B', x, y) == CONSOLE_CHAR_DRAW && x == 0 && y == 8, "and the second starts the next line");
+    const ConsolePage low = {60, 5, 6, 8, 4};
+    cursor = {0, 0, false};
+    CHECK(charStep(cursor, low, 'A', x, y) == CONSOLE_CHAR_DRAW && !cursor.full, "a page lower than a line: a fresh page takes text on its first line");
+    charStep(cursor, low, '\n', x, y);
+    CHECK(cursor.full, "and is full after it");
+    bool fresh = true;
+    static const char firsts[] = {'A', '\n', '\t'};
+    for (char first : firsts)
+    {
+        cursor = {0, 0, false};
+        if (charStep(cursor, narrow, first, x, y) == CONSOLE_CHAR_TURN)
+        {
+            fresh = false;
+        }
+        cursor = {0, 0, false};
+        if (charStep(cursor, low, first, x, y) == CONSOLE_CHAR_TURN)
+        {
+            fresh = false;
+        }
+    }
+    CHECK(fresh, "a fresh page takes every character, however small it is");
+
+    // Sizes that cannot occur in a console must not stop the layout
+    const ConsolePage noChar = {60, 36, 0, 8, 4};
+    cursor = {0, 0, false};
+    CHECK(charStep(cursor, noChar, '\t', x, y) == CONSOLE_CHAR_MOVE, "characters of no width: a tab does not divide by zero");
+    const ConsolePage noTab = {60, 36, 6, 8, 0};
+    cursor = {0, 0, false};
+    CHECK(charStep(cursor, noTab, '\t', x, y) == CONSOLE_CHAR_MOVE && cursorAt(cursor, 6, 0, false), "tab stops no characters apart: a tab moves one character on");
+
+    // Sums that pass 16 bits: taken as 16-bit values they would come back
+    // small and look as if they fitted
+    const ConsolePage widest = {65535, 36, 6, 8, 4};
+    cursor = {65530, 0, false};
+    CHECK(charStep(cursor, widest, 'A', x, y) == CONSOLE_CHAR_DRAW && x == 0 && y == 8, "a character that would end at pixel 65536 starts the next line");
+    cursor = {65529, 0, false};
+    CHECK(charStep(cursor, widest, 'A', x, y) == CONSOLE_CHAR_DRAW && x == 65529 && y == 0 && cursor.x == 65535, "one that ends at pixel 65535 stays on its line");
+    const ConsolePage highest = {60, 65535, 6, 8, 4};
+    cursor = {0, 65512, false};
+    charStep(cursor, highest, '\n', x, y);
+    CHECK(cursorAt(cursor, 0, 65520, false), "a line that ends at pixel 65528 of 65535 has room");
+    charStep(cursor, highest, '\n', x, y);
+    CHECK(cursorAt(cursor, 0, 65528, true), "a line that would end at pixel 65536 has none");
+    cursor = {0, 65530, false};
+    charStep(cursor, highest, '\n', x, y);
+    CHECK(cursorAt(cursor, 0, 65535, true), "a line top past 65535 stays there and does not come back to the top of the page");
+    const ConsolePage wideTabs = {480, 320, 330, 8, 200};
+    cursor = {0, 0, false};
+    charStep(cursor, wideTabs, '\t', x, y);
+    CHECK(cursorAt(cursor, 0, 8, false), "a tab stop at pixel 66000 is not taken for one at pixel 464");
+}
+
+static void testPageFullStep()
+{
+    printf("pageFullStep\n");
+
+    CHECK(pageFullStep(true, false, false) == PAGE_FULL_WAIT, "timeout mode: a page that has filled shows its prompt and waits");
+    CHECK(pageFullStep(true, false, true) == PAGE_FULL_WAIT, "timeout mode: also when more text is waiting for room");
+    CHECK(pageFullStep(false, true, false) == PAGE_FULL_WAIT && pageFullStep(false, true, true) == PAGE_FULL_WAIT, "button mode: the same");
+    CHECK(pageFullStep(true, true, false) == PAGE_FULL_WAIT && pageFullStep(true, true, true) == PAGE_FULL_WAIT, "both: the same");
+
+    CHECK(pageFullStep(false, false, false) == PAGE_FULL_KEEP, "no timeout and no buttons: a full page stays while nothing needs room on it");
+    CHECK(pageFullStep(false, false, true) == PAGE_FULL_TURN, "no timeout and no buttons: it is turned when a character needs room");
+}
+
+// A console as ConsoleScreen runs the two kernels: text is taken until it
+// ends or a character finds the page full, and a full page is then dealt with
+// as its paging mode asks. What the page shows is kept line by line.
+struct ModelConsole
+{
+    ConsolePage page;
+    ConsoleCursor cursor;
+    bool usesTimeout;
+    bool usesButtons;
+    bool waiting;                   // The prompt is shown and the page waits to be turned
+    int turns;                      // Pages turned so far
+    int prompts;                    // Times the prompt was shown
+    std::vector<std::string> lines; // The lines the page shows, from the top
+
+    ModelConsole(uint8_t rows, bool timeout, bool buttons)
+    {
+        // Ten characters to a line; four spare pixels below the last line
+        page = {60, (uint16_t)(rows * 8u + 4u), 6, 8, 4};
+        cursor = {0, 0, false};
+        usesTimeout = timeout;
+        usesButtons = buttons;
+        waiting = false;
+        turns = 0;
+        prompts = 0;
+    }
+
+    void turn()
+    {
+        lines.clear();
+        cursor = {0, 0, false};
+        waiting = false;
+        turns++;
+    }
+
+    void write(const std::string &text)
+    {
+        size_t written = 0;
+        while (written < text.size())
+        {
+            // A page that waits is turned by a button or its timeout before
+            // write() goes on
+            if (waiting)
+            {
+                turn();
+            }
+
+            while (written < text.size())
+            {
+                uint16_t x = 0, y = 0;
+                const ConsoleCharStep step = consoleCharStep(cursor, page, text[written], x, y);
+                if (step == CONSOLE_CHAR_TURN)
+                {
+                    break;
+                }
+                if (step == CONSOLE_CHAR_DRAW)
+                {
+                    const size_t row = y / page.lineHeight;
+                    const size_t column = x / page.charWidth;
+                    if (lines.size() <= row)
+                    {
+                        lines.resize(row + 1);
+                    }
+                    if (lines[row].size() <= column)
+                    {
+                        lines[row].resize(column + 1, ' ');
+                    }
+                    lines[row][column] = text[written];
+                }
+                written++;
+            }
+
+            if (cursor.full)
+            {
+                switch (pageFullStep(usesTimeout, usesButtons, written < text.size()))
+                {
+                case PAGE_FULL_TURN:
+                    turn();
+                    break;
+                case PAGE_FULL_WAIT:
+                    waiting = true;
+                    prompts++;
+                    break;
+                case PAGE_FULL_KEEP:
+                    break;
+                }
+            }
+        }
+    }
+};
+
+static std::string consoleLine(int number)
+{
+    char line[16];
+    snprintf(line, sizeof(line), "Line %d", number);
+    return line;
+}
+
+// Lines first to last, as a page shows them
+static std::vector<std::string> consoleLines(int first, int last)
+{
+    std::vector<std::string> lines;
+    for (int number = first; number <= last; number++)
+    {
+        lines.push_back(consoleLine(number));
+    }
+    return lines;
+}
+
+static void testConsolePaging()
+{
+    printf("console paging\n");
+
+    const int rows = 4;
+
+    // A paging mode that waits for nothing (PAGING_AUTO_CLEAR)
+    {
+        ModelConsole console(rows, false, false);
+        for (int number = 1; number <= rows; number++)
+        {
+            console.write(consoleLine(number) + "\n");
+        }
+        CHECK(console.lines == consoleLines(1, rows), "auto clear: exactly one page written, and every line of it is still shown");
+        CHECK(console.turns == 0 && console.prompts == 0, "auto clear: nothing was turned and nothing asked");
+        CHECK(console.cursor.full, "auto clear: the page is full");
+
+        console.write("\r");
+        CHECK(console.lines == consoleLines(1, rows) && console.turns == 0, "auto clear: a carriage return needs no room and leaves the full page alone");
+        console.write("");
+        CHECK(console.lines == consoleLines(1, rows) && console.turns == 0, "auto clear: so does writing nothing");
+
+        console.write("N");
+        CHECK(console.turns == 1 && console.lines == std::vector<std::string>(1, "N"), "auto clear: the next character turns the page and is alone on the new one");
+    }
+    {
+        ModelConsole console(rows, false, false);
+        for (int number = 1; number <= rows; number++)
+        {
+            console.write(consoleLine(number) + "\n");
+        }
+        console.write("\n");
+        CHECK(console.turns == 1 && console.lines.empty() && console.cursor.y == 8 && !console.cursor.full, "auto clear: a newline on a full page turns it and leaves the first line of the new one empty");
+    }
+
+    // N lines on a page of R show the last ((N - 1) mod R) + 1 of them,
+    // written line by line and in one piece, with either line ending
+    static const char *const endings[] = {"\n", "\r\n"};
+    for (const char *ending : endings)
+    {
+        bool lineByLine = true;
+        bool inOnePiece = true;
+        bool turnsCounted = true;
+        for (int count = 1; count <= 3 * rows; count++)
+        {
+            const int shown = ((count - 1) % rows) + 1;
+            const std::vector<std::string> expected = consoleLines(count - shown + 1, count);
+
+            ModelConsole byLine(rows, false, false);
+            std::string all;
+            for (int number = 1; number <= count; number++)
+            {
+                byLine.write(consoleLine(number) + ending);
+                all += consoleLine(number) + ending;
+            }
+            ModelConsole atOnce(rows, false, false);
+            atOnce.write(all);
+
+            if (byLine.lines != expected)
+            {
+                lineByLine = false;
+            }
+            if (atOnce.lines != expected)
+            {
+                inOnePiece = false;
+            }
+            if (byLine.turns != (count - 1) / rows || atOnce.turns != (count - 1) / rows)
+            {
+                turnsCounted = false;
+            }
+        }
+        const bool crlf = (ending[0] == '\r');
+        CHECK(lineByLine, crlf ? "auto clear: 1 to 12 lines ending CR LF on a page of 4, line by line: the last ((N - 1) mod 4) + 1 are shown" : "auto clear: 1 to 12 lines on a page of 4, line by line: the last ((N - 1) mod 4) + 1 are shown");
+        CHECK(inOnePiece, crlf ? "auto clear: and the same when they are written in one piece" : "auto clear: the same when they are written in one piece");
+        CHECK(turnsCounted, crlf ? "auto clear: with a page turned once per full page before them" : "auto clear: a page is turned once per full page before them");
+    }
+
+    // A page filled to its last cell without a newline
+    {
+        ModelConsole console(rows, false, false);
+        console.write(std::string(rows * 10, 'x'));
+        CHECK(console.turns == 0 && (int)console.lines.size() == rows && console.lines[rows - 1] == std::string(10, 'x'), "auto clear: text that ends in the last cell of the page is all shown");
+        console.write("y");
+        CHECK(console.turns == 1 && console.lines == std::vector<std::string>(1, "y"), "auto clear: the character after it turns the page");
+    }
+
+    // The paging modes that wait: the prompt comes when the page fills
+    static const struct
+    {
+        bool usesTimeout;
+        bool usesButtons;
+        const char *full;
+        const char *next;
+    } waits[] = {
+        {true, false, "timeout mode: the line that fills the page brings the prompt, with every line shown", "timeout mode: what is written next goes on a fresh page"},
+        {false, true, "button mode: the line that fills the page brings the prompt, with every line shown", "button mode: what is written next goes on a fresh page"},
+        {true, true, "both: the line that fills the page brings the prompt, with every line shown", "both: what is written next goes on a fresh page"},
+    };
+    for (const auto &mode : waits)
+    {
+        ModelConsole console(rows, mode.usesTimeout, mode.usesButtons);
+        for (int number = 1; number < rows; number++)
+        {
+            console.write(consoleLine(number) + "\n");
+        }
+        const bool quietBefore = (!console.waiting && console.prompts == 0);
+        console.write(consoleLine(rows) + "\n");
+        CHECK(quietBefore && console.waiting && console.prompts == 1 && console.turns == 0 && console.lines == consoleLines(1, rows), mode.full);
+        console.write(consoleLine(rows + 1) + "\n");
+        CHECK(console.turns == 1 && console.prompts == 1 && !console.waiting && console.lines == consoleLines(rows + 1, rows + 1), mode.next);
+    }
+    {
+        ModelConsole console(rows, true, true);
+        std::string all;
+        for (int number = 1; number <= 2 * rows + 1; number++)
+        {
+            all += consoleLine(number) + "\n";
+        }
+        console.write(all);
+        CHECK(console.prompts == 2 && console.turns == 2 && console.lines == consoleLines(2 * rows + 1, 2 * rows + 1), "both: two pages and a line in one piece ask twice and end with the line alone");
+    }
+}
+
 int main()
 {
     testChunkLength();
@@ -2085,6 +2469,9 @@ int main()
     testPageWaitStep();
     testPinUseOf();
     testFooterLabelSlot();
+    testConsoleCharStep();
+    testPageFullStep();
+    testConsolePaging();
 
     return checkSummary();
 }
