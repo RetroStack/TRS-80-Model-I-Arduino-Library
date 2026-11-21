@@ -55,8 +55,8 @@ test_input: test_input.cpp ../../src/InputKernel.cpp
 # The loggers are built against stub/Print.h and stub/SD.h. The test supplies
 # the serial port and the card, and includes SerialLogger.cpp and
 # SDCardLogger.cpp itself, below that port. It is the last source, as above.
-test_loggers: ../../src/CompositeLogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp
-	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ ../../src/CompositeLogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp
+test_loggers: ../../src/CompositeLogger.cpp ../../src/ILogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ ../../src/CompositeLogger.cpp ../../src/ILogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp
 
 # check.h is included by the test sources only. A binary built from several
 # sources is left with a .d file that describes the last of them alone, so the

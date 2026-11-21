@@ -129,9 +129,12 @@ bool CompositeLogger::hasLogger(ILogger &logger) const
     return hasLogger(&logger);
 }
 
-// Format a message once and forward it at a level
+// Format a message once and forward it at a level, unless muted or below the minimum level
 void CompositeLogger::_log(Level level, const char *fmt, va_list arguments)
 {
+    if (!_accepts(level))
+        return;
+
     char buffer[LOG_MESSAGE_SIZE];
     vsnprintf(buffer, sizeof(buffer), fmt, arguments);
 
@@ -163,9 +166,6 @@ void CompositeLogger::_logFormatted(Level level, const char *message)
 // Log informational messages
 void CompositeLogger::info(const char *fmt, ...)
 {
-    if (!_accepts(LOGGER_LEVEL_INFO))
-        return;
-
     va_list arguments;
     va_start(arguments, fmt);
     _log(LOGGER_LEVEL_INFO, fmt, arguments);
@@ -175,9 +175,6 @@ void CompositeLogger::info(const char *fmt, ...)
 // Log warning messages
 void CompositeLogger::warn(const char *fmt, ...)
 {
-    if (!_accepts(LOGGER_LEVEL_WARN))
-        return;
-
     va_list arguments;
     va_start(arguments, fmt);
     _log(LOGGER_LEVEL_WARN, fmt, arguments);
@@ -187,9 +184,6 @@ void CompositeLogger::warn(const char *fmt, ...)
 // Log error messages
 void CompositeLogger::err(const char *fmt, ...)
 {
-    if (!_accepts(LOGGER_LEVEL_ERROR))
-        return;
-
     va_list arguments;
     va_start(arguments, fmt);
     _log(LOGGER_LEVEL_ERROR, fmt, arguments);
@@ -199,9 +193,6 @@ void CompositeLogger::err(const char *fmt, ...)
 // Log debug messages
 void CompositeLogger::debug(const char *fmt, ...)
 {
-    if (!_accepts(LOGGER_LEVEL_DEBUG))
-        return;
-
     va_list arguments;
     va_start(arguments, fmt);
     _log(LOGGER_LEVEL_DEBUG, fmt, arguments);

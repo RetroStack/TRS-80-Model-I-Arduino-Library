@@ -55,9 +55,12 @@ bool SDCardLogger::begin()
     return !_failed;
 }
 
-// Format a message and log it at a level
+// Format a message and log it at a level, unless muted or below the minimum level
 void SDCardLogger::_log(Level level, const char *fmt, va_list arguments)
 {
+    if (!_accepts(level))
+        return;
+
     char buffer[LOG_MESSAGE_SIZE];
     vsnprintf(buffer, sizeof(buffer), fmt, arguments);
 
@@ -76,9 +79,10 @@ void SDCardLogger::_logFormatted(Level level, const char *message)
 
 // Append the characters held back and, if given, a log line to the file
 //
-// With timestamps the log line starts with the time since power-on, as
-// formatElapsedTime() writes it, and a space. The first time anything is
-// appended after begin() while timestamps are on, a line with that time and
+// The log line starts with the prefix of its level, which is given as it is
+// held in flash. With timestamps the time since power-on comes in front of
+// that, as formatElapsedTime() writes it, and a space. The first time anything
+// is appended after begin() while timestamps are on, a line with that time and
 // SESSION_MARKER goes in front of it all, so that one run can be told from
 // the next in a file that is appended to forever. Without timestamps the
 // file gets what it always got.
@@ -87,7 +91,7 @@ void SDCardLogger::_logFormatted(Level level, const char *message)
 // is reported once on Serial, the one output that is always available, and
 // from then on the card is left alone until begin() succeeds: a card that is
 // gone would hold up every line for as long as the SD library waits for it.
-void SDCardLogger::_append(const char *prefix, const char *message)
+void SDCardLogger::_append(const __FlashStringHelper *prefix, const char *message)
 {
     const uint8_t held = _lineLength;
     _lineLength = 0;
@@ -116,7 +120,9 @@ void SDCardLogger::_append(const char *prefix, const char *message)
     written = written && put(logFile, _line, held);
     if (written && message != nullptr)
     {
-        written = put(logFile, timestamp, strlen(timestamp)) && put(logFile, prefix, strlen(prefix)) && put(logFile, message, strlen(message)) && put(logFile, "\r\n", 2);
+        char levelPrefix[LEVEL_PREFIX_SIZE];
+        strcpy_P(levelPrefix, (const char *)prefix);
+        written = put(logFile, timestamp, strlen(timestamp)) && put(logFile, levelPrefix, strlen(levelPrefix)) && put(logFile, message, strlen(message)) && put(logFile, "\r\n", 2);
     }
     logFile.close();
 
@@ -183,9 +189,6 @@ void SDCardLogger::flush()
 // Log info message with format string
 void SDCardLogger::info(const char *fmt, ...)
 {
-    if (!_accepts(LOGGER_LEVEL_INFO))
-        return;
-
     va_list arguments;
     va_start(arguments, fmt);
 
@@ -197,9 +200,6 @@ void SDCardLogger::info(const char *fmt, ...)
 // Log warning message with format string
 void SDCardLogger::warn(const char *fmt, ...)
 {
-    if (!_accepts(LOGGER_LEVEL_WARN))
-        return;
-
     va_list arguments;
     va_start(arguments, fmt);
 
@@ -211,9 +211,6 @@ void SDCardLogger::warn(const char *fmt, ...)
 // Log error message with format string
 void SDCardLogger::err(const char *fmt, ...)
 {
-    if (!_accepts(LOGGER_LEVEL_ERROR))
-        return;
-
     va_list arguments;
     va_start(arguments, fmt);
 
@@ -225,9 +222,6 @@ void SDCardLogger::err(const char *fmt, ...)
 // Log debug message with format string
 void SDCardLogger::debug(const char *fmt, ...)
 {
-    if (!_accepts(LOGGER_LEVEL_DEBUG))
-        return;
-
     va_list arguments;
     va_start(arguments, fmt);
 

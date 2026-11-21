@@ -62,6 +62,15 @@ namespace
             }
         }
 
+        // Collect the first characters of a text that is held in flash
+        void putFlash(const char *text, uint8_t length)
+        {
+            for (uint8_t i = 0; i < length; i++)
+            {
+                put((char)pgm_read_byte(text + i));
+            }
+        }
+
         // Collect a time span as formatElapsedTime() writes it
         void putElapsedTime(uint32_t milliseconds)
         {
@@ -87,9 +96,32 @@ class LoggerScreen::LoggerAdapter : public ILogger
 private:
     LoggerScreen *_parent; // Screen logged to, nullptr once that screen is gone
 
+    // Format a message and log it to the screen at a level
+    void _log(Level level, const char *fmt, va_list args)
+    {
+        if (_parent != nullptr && _accepts(level))
+        {
+            _parent->_logMessage(level, fmt, args);
+        }
+    }
+
+protected:
+    // Log a formatted message to the screen as it is
+    void _logFormatted(Level level, const char *message) override
+    {
+        if (_parent != nullptr && _accepts(level))
+        {
+            _parent->_logLine(level, message);
+        }
+    }
+
 public:
     LoggerAdapter(LoggerScreen *parent) : _parent(parent) {}
     virtual ~LoggerAdapter() = default;
+
+    // The level prefixes of the logger family, for the screen that draws them
+    using ILogger::_levelPrefix;
+    using ILogger::LEVEL_PREFIX_SIZE;
 
     // Forget the screen
     void detach()
@@ -100,48 +132,36 @@ public:
     // Log informational messages
     void info(const char *fmt, ...) override
     {
-        if (_parent == nullptr || !_accepts(LOGGER_LEVEL_INFO))
-            return;
-
         va_list args;
         va_start(args, fmt);
-        _parent->_logMessage(LoggerScreen::LEVEL_INFO, fmt, args);
+        _log(LOGGER_LEVEL_INFO, fmt, args);
         va_end(args);
     }
 
     // Log warning messages
     void warn(const char *fmt, ...) override
     {
-        if (_parent == nullptr || !_accepts(LOGGER_LEVEL_WARN))
-            return;
-
         va_list args;
         va_start(args, fmt);
-        _parent->_logMessage(LoggerScreen::LEVEL_WARN, fmt, args);
+        _log(LOGGER_LEVEL_WARN, fmt, args);
         va_end(args);
     }
 
     // Log error messages
     void err(const char *fmt, ...) override
     {
-        if (_parent == nullptr || !_accepts(LOGGER_LEVEL_ERROR))
-            return;
-
         va_list args;
         va_start(args, fmt);
-        _parent->_logMessage(LoggerScreen::LEVEL_ERROR, fmt, args);
+        _log(LOGGER_LEVEL_ERROR, fmt, args);
         va_end(args);
     }
 
     // Log debug messages
     void debug(const char *fmt, ...) override
     {
-        if (_parent == nullptr || !_accepts(LOGGER_LEVEL_DEBUG))
-            return;
-
         va_list args;
         va_start(args, fmt);
-        _parent->_logMessage(LoggerScreen::LEVEL_DEBUG, fmt, args);
+        _log(LOGGER_LEVEL_DEBUG, fmt, args);
         va_end(args);
     }
 
@@ -339,7 +359,7 @@ void LoggerScreen::setLogBufferSize(uint16_t size)
             {
                 _logBuffer[i].message = nullptr;
                 _logBuffer[i].elapsed = 0;
-                _logBuffer[i].level = LEVEL_INFO;
+                _logBuffer[i].level = ILogger::LOGGER_LEVEL_INFO;
             }
         }
     }
@@ -389,7 +409,7 @@ void LoggerScreen::infoF(const __FlashStringHelper *fmt, ...)
 
     va_list args;
     va_start(args, fmt);
-    _logMessage(LEVEL_INFO, (const char *)fmt, args, true);
+    _logMessage(ILogger::LOGGER_LEVEL_INFO, (const char *)fmt, args, true);
     va_end(args);
 }
 
@@ -407,7 +427,7 @@ void LoggerScreen::warnF(const __FlashStringHelper *fmt, ...)
 
     va_list args;
     va_start(args, fmt);
-    _logMessage(LEVEL_WARN, (const char *)fmt, args, true);
+    _logMessage(ILogger::LOGGER_LEVEL_WARN, (const char *)fmt, args, true);
     va_end(args);
 }
 
@@ -425,7 +445,7 @@ void LoggerScreen::errF(const __FlashStringHelper *fmt, ...)
 
     va_list args;
     va_start(args, fmt);
-    _logMessage(LEVEL_ERROR, (const char *)fmt, args, true);
+    _logMessage(ILogger::LOGGER_LEVEL_ERROR, (const char *)fmt, args, true);
     va_end(args);
 }
 
@@ -443,37 +463,15 @@ void LoggerScreen::debugF(const __FlashStringHelper *fmt, ...)
 
     va_list args;
     va_start(args, fmt);
-    _logMessage(LEVEL_DEBUG, (const char *)fmt, args, true);
+    _logMessage(ILogger::LOGGER_LEVEL_DEBUG, (const char *)fmt, args, true);
     va_end(args);
-}
-
-// Level label for the current panel width
-const char *LoggerScreen::_levelLabel(LogLevel level) const
-{
-    // Padded to four characters so the columns line up. The adapter used to
-    // carry its own copy of these, spelling debug "DEBUG" -- five characters,
-    // breaking the alignment -- and never abbreviating on a small panel.
-    const bool small = isSmallDisplay();
-    switch (level)
-    {
-    case LEVEL_INFO:
-        return small ? "I" : "INFO";
-    case LEVEL_WARN:
-        return small ? "W" : "WARN";
-    case LEVEL_ERROR:
-        return small ? "E" : "ERR ";
-    case LEVEL_DEBUG:
-        return small ? "D" : "DBUG";
-    }
-
-    return "";
 }
 
 void LoggerScreen::info(const char *fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
-    _logMessage(LEVEL_INFO, fmt, args);
+    _logMessage(ILogger::LOGGER_LEVEL_INFO, fmt, args);
     va_end(args);
 }
 
@@ -482,7 +480,7 @@ void LoggerScreen::warn(const char *fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
-    _logMessage(LEVEL_WARN, fmt, args);
+    _logMessage(ILogger::LOGGER_LEVEL_WARN, fmt, args);
     va_end(args);
 }
 
@@ -491,7 +489,7 @@ void LoggerScreen::err(const char *fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
-    _logMessage(LEVEL_ERROR, fmt, args);
+    _logMessage(ILogger::LOGGER_LEVEL_ERROR, fmt, args);
     va_end(args);
 }
 
@@ -500,20 +498,20 @@ void LoggerScreen::debug(const char *fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
-    _logMessage(LEVEL_DEBUG, fmt, args);
+    _logMessage(ILogger::LOGGER_LEVEL_DEBUG, fmt, args);
     va_end(args);
 }
 
 // Color of the lines of a level
-uint16_t LoggerScreen::_levelColor(LogLevel level)
+uint16_t LoggerScreen::_levelColor(ILogger::Level level)
 {
     switch (level)
     {
-    case LEVEL_WARN:
+    case ILogger::LOGGER_LEVEL_WARN:
         return COLOR_WARN;
-    case LEVEL_ERROR:
+    case ILogger::LOGGER_LEVEL_ERROR:
         return COLOR_ERROR;
-    case LEVEL_DEBUG:
+    case ILogger::LOGGER_LEVEL_DEBUG:
         return COLOR_DEBUG;
     default:
         return COLOR_INFO;
@@ -529,13 +527,21 @@ uint16_t LoggerScreen::_getColumns() const
 // Log messages
 //
 // The message is formatted once, by vsnprintf_P when the format string is
-// held in flash. It is kept and printed without timestamp and level: those
-// are put in front of it when the line is drawn.
-void LoggerScreen::_logMessage(LogLevel level, const char *fmt, va_list args, bool flashFormat)
+// held in flash.
+void LoggerScreen::_logMessage(ILogger::Level level, const char *fmt, va_list args, bool flashFormat)
 {
     char message[ILogger::LOG_MESSAGE_SIZE];
     (flashFormat ? vsnprintf_P : vsnprintf)(message, sizeof(message), fmt, args);
 
+    _logLine(level, message);
+}
+
+// Log a message that is formatted already
+//
+// It is kept and printed without timestamp and level: those are put in front
+// of it when the line is drawn.
+void LoggerScreen::_logLine(ILogger::Level level, const char *message)
+{
     const unsigned long elapsed = millis() - _startTime;
 
     // Add to buffer regardless of whether screen is active
@@ -551,7 +557,9 @@ void LoggerScreen::_logMessage(LogLevel level, const char *fmt, va_list args, bo
 // Print one log line on the background of the console
 //
 // The line is "HH:MM:SS [LEVEL] message", without the time when timestamps
-// are off. With color coding the time is gray and the rest in the color of
+// are off. The level is the label of the logger family, the four characters
+// between the brackets of its prefix, and on a small display the first of
+// them. With color coding the time is gray and the rest in the color of
 // the level, without it all of the line is in the text color set. The text
 // colors of the console are left as they were.
 //
@@ -559,7 +567,7 @@ void LoggerScreen::_logMessage(LogLevel level, const char *fmt, va_list args, bo
 // as logLineIndent() says, and so does what follows a line feed in it. A
 // message with a tab is left to the console to wrap, which alone knows the
 // tab stops.
-void LoggerScreen::_printLine(LogLevel level, unsigned long elapsed, const char *message)
+void LoggerScreen::_printLine(ILogger::Level level, unsigned long elapsed, const char *message)
 {
     const uint16_t foreground = _getTextColor();
     const uint16_t background = _getTextBackground();
@@ -582,12 +590,12 @@ void LoggerScreen::_printLine(LogLevel level, unsigned long elapsed, const char 
         }
     }
 
-    const char *label = _levelLabel(level);
-    const uint8_t labelLength = (uint8_t)strlen(label);
+    const char *label = (const char *)LoggerAdapter::_levelPrefix(level) + 1;
+    const uint8_t labelLength = isSmallDisplay() ? 1 : LoggerAdapter::LEVEL_PREFIX_SIZE - 4;
 
     setTextColor(_useColorCoding ? _levelColor(level) : foreground, lineBackground);
     writer.put('[');
-    writer.put(label, labelLength);
+    writer.putFlash(label, labelLength);
     writer.put(']');
     writer.put(' ');
     prefixLength += labelLength + 3;
@@ -630,7 +638,7 @@ void LoggerScreen::_printLine(LogLevel level, unsigned long elapsed, const char 
 }
 
 // Add entry to circular buffer
-void LoggerScreen::_addToBuffer(LogLevel level, unsigned long elapsed, const char *message)
+void LoggerScreen::_addToBuffer(ILogger::Level level, unsigned long elapsed, const char *message)
 {
     // Skip if buffer is not allocated
     if (!_logBuffer || _bufferSize == 0)
@@ -695,7 +703,7 @@ void LoggerScreen::_replayBuffer()
         if (!_logBuffer[pos].message)
             continue;
 
-        _printLine((LogLevel)_logBuffer[pos].level, _logBuffer[pos].elapsed, _logBuffer[pos].message);
+        _printLine((ILogger::Level)_logBuffer[pos].level, _logBuffer[pos].elapsed, _logBuffer[pos].message);
     }
 
     _setPagingBlocking(true);

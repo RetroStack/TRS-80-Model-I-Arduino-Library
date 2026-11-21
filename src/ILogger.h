@@ -177,15 +177,10 @@ protected:
         }
     }
 
-    // Prefix the serial and SD card loggers start a line of a level with
-    static const char *_levelPrefix(Level level)
-    {
-        if (level == LOGGER_LEVEL_WARN)
-            return "[WARN] ";
-        if (level == LOGGER_LEVEL_ERROR)
-            return "[ERR ] ";
-        return level == LOGGER_LEVEL_DEBUG ? "[DBUG] " : "[INFO] ";
-    }
+    static const uint8_t LEVEL_PREFIX_SIZE = 8; // Bytes of the prefix of a level, the terminating zero included
+
+    // Prefix the loggers of the library start a line of a level with, as "[INFO] ". It is held in flash, once for all of them
+    static const __FlashStringHelper *_levelPrefix(Level level);
 
     void _dispatch(Level level, const char *message)
     {

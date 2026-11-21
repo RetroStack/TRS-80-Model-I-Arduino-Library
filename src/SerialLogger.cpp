@@ -7,9 +7,12 @@
 #include "SerialLogger.h"
 #include "utils.h"
 
-// Format a message and log it at a level
+// Format a message and log it at a level, unless muted or below the minimum level
 void SerialLogger::_log(Level level, const char *fmt, va_list arguments)
 {
+    if (!_accepts(level))
+        return;
+
     char buffer[LOG_MESSAGE_SIZE];
     vsnprintf(buffer, sizeof(buffer), fmt, arguments);
 
@@ -72,9 +75,6 @@ size_t SerialLogger::write(const uint8_t *buffer, size_t size)
 // Log info message with format string
 void SerialLogger::info(const char *fmt, ...)
 {
-    if (!_accepts(LOGGER_LEVEL_INFO))
-        return;
-
     va_list arguments;
     va_start(arguments, fmt);
 
@@ -86,9 +86,6 @@ void SerialLogger::info(const char *fmt, ...)
 // Log warning message with format string
 void SerialLogger::warn(const char *fmt, ...)
 {
-    if (!_accepts(LOGGER_LEVEL_WARN))
-        return;
-
     va_list arguments;
     va_start(arguments, fmt);
 
@@ -100,9 +97,6 @@ void SerialLogger::warn(const char *fmt, ...)
 // Log error message with format string
 void SerialLogger::err(const char *fmt, ...)
 {
-    if (!_accepts(LOGGER_LEVEL_ERROR))
-        return;
-
     va_list arguments;
     va_start(arguments, fmt);
 
@@ -114,9 +108,6 @@ void SerialLogger::err(const char *fmt, ...)
 // Log debug message with format string
 void SerialLogger::debug(const char *fmt, ...)
 {
-    if (!_accepts(LOGGER_LEVEL_DEBUG))
-        return;
-
     va_list arguments;
     va_start(arguments, fmt);
 

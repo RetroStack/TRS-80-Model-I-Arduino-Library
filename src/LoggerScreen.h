@@ -25,7 +25,7 @@ private:
     {
         char *message;         // Dynamically allocated message, without timestamp and level
         unsigned long elapsed; // Time since the start time at which it was logged (ms)
-        uint8_t level;         // LogLevel it was logged at
+        uint8_t level;         // ILogger::Level it was logged at
     };
 
     LogEntry *_logBuffer;  // Circular buffer for log entries
@@ -49,18 +49,17 @@ public:
         LEVEL_DEBUG
     };
 
-    const char *_levelLabel(LogLevel level) const; // Level label sized for the current panel
-
 private:
-    static uint16_t _levelColor(LogLevel level); // Color of the lines of a level
+    static uint16_t _levelColor(ILogger::Level level); // Color of the lines of a level
 
     uint16_t _getColumns() const; // Characters a row of the console takes
 
-    void _logMessage(LogLevel level, const char *fmt, va_list args, bool flashFormat = false); // Internal helper to format and display log messages; flashFormat for a format string held in flash
+    void _logMessage(ILogger::Level level, const char *fmt, va_list args, bool flashFormat = false); // Internal helper to format and display log messages; flashFormat for a format string held in flash
+    void _logLine(ILogger::Level level, const char *message);                                        // Buffer a formatted message and display it if the screen is active
 
-    void _addToBuffer(LogLevel level, unsigned long elapsed, const char *message); // Add entry to circular buffer
-    void _replayBuffer();                                                          // Replay all buffered entries to console, without waiting for a page to be turned
-    void _printLine(LogLevel level, unsigned long elapsed, const char *message);   // Print a log line on the console background: timestamp, level and message, laid out and colored as the settings are now
+    void _addToBuffer(ILogger::Level level, unsigned long elapsed, const char *message); // Add entry to circular buffer
+    void _replayBuffer();                                                                // Replay all buffered entries to console, without waiting for a page to be turned
+    void _printLine(ILogger::Level level, unsigned long elapsed, const char *message);   // Print a log line on the console background: timestamp, level and message, laid out and colored as the settings are now
 
 public:
     LoggerScreen(const char *title = "Logger");     // Constructor - create logger screen with optional title

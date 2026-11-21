@@ -25,8 +25,8 @@ private:
     bool _afterCarriageReturn = false; // Whether the last character written through the Print path was a carriage return
     bool _failed = false;              // Set when the file cannot be written; the card is left alone until begin() succeeds
 
-    void _log(Level level, const char *fmt, va_list arguments); // Format a message and log it at a level
-    void _append(const char *prefix, const char *message);      // Append the session marker if it is due, the characters held back and, if given, a log line to the file with one open
+    void _log(Level level, const char *fmt, va_list arguments);           // Format a message and log it at a level
+    void _append(const __FlashStringHelper *prefix, const char *message); // Append the session marker if it is due, the characters held back and, if given, a log line to the file with one open
 
 protected:
     void _logFormatted(Level level, const char *message) override; // Append a formatted message as one line, unless muted or below the minimum level
