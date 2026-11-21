@@ -1,11 +1,17 @@
+/*
+ * M1Shield Comprehensive Text File Viewer Example
+ *
+ * A menu of text files; a log opens in a viewer that adds a position bar.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
+#include <new>
 #include <M1Shield.h>
-#include <TextFileViewer.h>
-#include <MenuScreen.h>
 #include "FileViewerMenu.h"
 
-// ============================================
-// Display Provider Configuration
-// ============================================
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
 
@@ -49,9 +55,6 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
-// ============================================
-// File Viewer Application
-// ============================================
 // Note: For dynamic file browsing and selection, see FileBrowser class
 // which provides interactive directory navigation and file selection.
 
@@ -66,7 +69,7 @@ void setup()
     }
 
     // Start with the file menu
-    M1Shield.setScreen(new FileViewerMenu());
+    M1Shield.setScreen(new (std::nothrow) FileViewerMenu());
 }
 
 void loop()

@@ -1,15 +1,14 @@
 /*
- * Simple Text File Viewer Example
+ * M1Shield Simple Text File Viewer Example
  *
- * This example demonstrates the TextFileViewer class for displaying text files
- * from SD card with paging, scrolling, and auto-update capabilities.
+ * Shows a text file from the SD card with paging and horizontal scrolling.
+ * See README.md for complete documentation.
  *
- * Hardware Required:
- * - Arduino Mega 2560
- * - M1Shield with display
- * - SD card with text files
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
+#include <new>
 #include <M1Shield.h>
 #include <TextFileViewer.h>
 
@@ -74,11 +73,16 @@ void setup()
 
     // Create and configure text file viewer
     // Change "readme.txt" to your desired file on SD card
-    // 
-    // TIP: For browsing files instead of viewing a specific file, 
+    //
+    // TIP: For browsing files instead of viewing a specific file,
     // consider using FileBrowser which provides directory navigation:
     // M1Shield.setScreen(new FileBrowser("/path/to/your/file.txt"));
-    TextFileViewer *viewer = new TextFileViewer("readme.txt");
+    TextFileViewer *viewer = new (std::nothrow) TextFileViewer("readme.txt");
+    if (viewer == nullptr)
+    {
+        Serial.println(F("Not enough memory for the viewer."));
+        return;
+    }
 
     // Configure appearance
     viewer->setTextColor(0xFFFF);       // White text

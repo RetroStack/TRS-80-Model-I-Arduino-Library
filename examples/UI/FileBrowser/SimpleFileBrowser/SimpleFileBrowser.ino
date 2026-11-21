@@ -1,28 +1,16 @@
 /*
- * SimpleFileBrowser.ino - Basic SD Card File Browser Example
+ * M1Shield Simple FileBrowser Example
  *
- * This example demonstrates how to use the FileBrowser class to browse
- * directories and files on the SD card, automatically opening appropriate
- * viewers for different file types.
- *
- * Features demonstrated:
- * - Directory navigation with ".." support
- * - File type detection (text vs binary)
- * - Automatic viewer selection
- * - File size display
- * - Pre-selection of specific files
- *
- * Hardware: Arduino Mega 2560 + M1Shield + SD Card
+ * Browses the SD card and opens each file in the viewer for its type.
+ * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
  */
 
+#include <new>
 #include <M1Shield.h>
 #include <FileBrowser.h>
-
-// Uncomment ONE of these display provider lines based on your hardware:
-// See M1Shield.h for all supported displays and their setup requirements
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -79,17 +67,10 @@ void setup()
         Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
 
-    // Create and set the file browser screen
-    //
-    // Simplified constructor examples (all use the same constructor with defaults):
-    // M1Shield.setScreen(new FileBrowser());                          // Browse from root
-    // M1Shield.setScreen(new FileBrowser("/", "config.txt"));         // Pre-select file in root
-    // M1Shield.setScreen(new FileBrowser("/logs"));                   // Browse specific directory
-    // M1Shield.setScreen(new FileBrowser("/logs", "error.log"));      // Browse directory with file selection
-    // M1Shield.setScreen(new FileBrowser("/logs/system.log"));        // Auto-parse file path (navigate to /logs, select system.log)
-    // M1Shield.setScreen(new FileBrowser("/data", "config.txt", true)); // Restricted browsing
-
-    M1Shield.setScreen(new FileBrowser());
+    // Create and set the file browser screen, here browsing from the root.
+    // README.md lists the other forms of the constructor: a start directory,
+    // a file to pre-select, a path to a file, and restricted browsing.
+    M1Shield.setScreen(new (std::nothrow) FileBrowser());
 
     Serial.println("FileBrowser loaded and ready!");
     Serial.println();

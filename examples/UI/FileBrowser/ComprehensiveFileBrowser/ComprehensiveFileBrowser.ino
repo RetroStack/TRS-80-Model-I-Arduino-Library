@@ -1,29 +1,15 @@
 /*
- * ComprehensiveFileBrowser.ino - Advanced SD Card File Browser Example
+ * M1Shield Comprehensive FileBrowser Example
  *
- * This example demonstrates advanced FileBrowser features including:
- * - Directory restrictions (root directory limiting)
- * - Pre-selection of specific files
- * - Custom file type extensions
- * - Starting from specific directories
- * - Multiple browser configurations
- *
- * Features demonstrated:
- * - Root directory restriction
- * - Target file pre-selection and auto-scroll
- * - Custom text file extensions
- * - Directory-specific browsing
- * - Menu integration for multiple browsers
- *
- * Hardware: Arduino Mega 2560 + M1Shield + SD Card
+ * A menu of FileBrowser configurations: restricted roots, pre-selected files, custom file types.
+ * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
  */
 
+#include <new>
 #include <M1Shield.h>
-#include <FileBrowser.h>
-#include <MenuScreen.h>
 #include "FileBrowserMenu.h"
 
 // First, tell the system which display you have.
@@ -82,7 +68,7 @@ void setup()
     }
 
     // Create and set the main menu
-    M1Shield.setScreen(new FileBrowserMenu());
+    M1Shield.setScreen(new (std::nothrow) FileBrowserMenu());
 
     Serial.println("FileBrowser menu loaded and ready!");
     Serial.println();

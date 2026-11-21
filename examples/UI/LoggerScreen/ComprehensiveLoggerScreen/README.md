@@ -1,4 +1,4 @@
-# LoggerScreen with Rotational Buffer Example
+# Comprehensive LoggerScreen Example
 
 An example demonstrating LoggerScreen's visual logging capabilities including the rotational buffer feature for preserving log history.
 

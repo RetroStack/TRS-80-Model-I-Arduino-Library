@@ -17,14 +17,14 @@ static const uint16_t MIN_MARKER_WIDTH = 4;
 
 EnhancedTextFileViewer::EnhancedTextFileViewer(const char *filename) : TextFileViewer(filename)
 {
-    showStatus = true;
+    _showStatus = true;
 }
 
 void EnhancedTextFileViewer::setShowStatus(bool show)
 {
-    if (show != showStatus)
+    if (show != _showStatus)
     {
-        showStatus = show;
+        _showStatus = show;
         _refreshContent();
     }
 }
@@ -35,7 +35,7 @@ void EnhancedTextFileViewer::_drawContent()
     TextFileViewer::_drawContent();
 
     // Add the position bar if enabled
-    if (showStatus)
+    if (_showStatus)
     {
         drawStatusInfo();
     }

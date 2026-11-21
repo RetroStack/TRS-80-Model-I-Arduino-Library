@@ -1,11 +1,11 @@
 /*
- * LoggerScreen.ino - Visual Logging with Rotational Buffer Example
+ * M1Shield Comprehensive LoggerScreen Example
  *
- * This example demonstrates LoggerScreen usage including the rotational
- * buffer feature for preserving log history. See README.md for complete documentation.
+ * Visual logging with the rotational buffer that keeps log history.
+ * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
- * Released under the MIT License.
+ * License: MIT
  */
 
 #include <new>
@@ -55,8 +55,6 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
-// ----------------------------------
-
 // The logger screen. M1Shield owns it once setScreen() has it and deletes it
 // when another screen takes over. This sketch never shows another screen, so
 // the pointer stays good for as long as the sketch runs. A sketch that does
@@ -67,8 +65,6 @@ LoggerScreen *logger;
 // Variables for demonstrating rotational buffer
 int messageCount = 0;
 unsigned long lastLogTime = 0;
-bool bufferDemoComplete = false;
-bool screenActivated = false;
 
 void setup()
 {
@@ -131,7 +127,6 @@ void setup()
     // NOW activate the screen - this will replay all buffered entries
     Serial.println("Activating logger screen - buffer will be replayed");
     M1Shield.setScreen(logger);
-    screenActivated = true;
 
     Serial.println("Logger screen activated with buffer replay");
     Serial.println(F("New entries follow every 4 seconds; the buffer keeps the last 15"));
@@ -145,7 +140,7 @@ void loop()
     unsigned long currentTime = millis();
 
     // Continue logging new messages every 4 seconds after screen activation
-    if (screenActivated && currentTime - lastLogTime >= 4000)
+    if (currentTime - lastLogTime >= 4000)
     {
         lastLogTime = currentTime;
         messageCount++;
@@ -187,5 +182,4 @@ void loop()
             logger->info("Session complete - restarting message cycle");
         }
     }
-
 }

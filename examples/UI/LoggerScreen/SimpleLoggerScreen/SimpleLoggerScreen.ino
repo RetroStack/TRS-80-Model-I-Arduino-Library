@@ -1,17 +1,14 @@
 /*
- * SimpleLoggerScreen.ino - The smallest useful LoggerScreen
+ * M1Shield Simple LoggerScreen Example
  *
- * A LoggerScreen is an ILogger that draws to the panel instead of a serial
- * port, so anything that takes a logger can write to the screen. This shows
- * the whole of it: construct one, hand it to M1Shield, log.
- *
- * See ComprehensiveLoggerScreen for the rotational buffer, colour coding,
- * timestamps and replay-on-activate.
+ * The smallest useful LoggerScreen: construct one, hand it to M1Shield, log.
+ * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
- * Released under the MIT License.
+ * License: MIT
  */
 
+#include <new>
 #include <M1Shield.h>
 #include <LoggerScreen.h>
 
@@ -69,7 +66,12 @@ void setup()
 
     // Screens are created with new, never as globals: a global constructor
     // runs before begin(), so there would be no display to measure yet.
-    LoggerScreen *logger = new LoggerScreen("Simple Logger");
+    LoggerScreen *logger = new (std::nothrow) LoggerScreen("Simple Logger");
+    if (logger == nullptr)
+    {
+        Serial.println(F("Not enough memory for the logger screen."));
+        return;
+    }
 
     // The footer of a LoggerScreen offers "[M] Close". This one is the only
     // screen and has nowhere to close to, so the footer stays empty.

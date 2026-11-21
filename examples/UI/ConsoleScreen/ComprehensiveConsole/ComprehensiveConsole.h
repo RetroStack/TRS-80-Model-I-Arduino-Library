@@ -33,38 +33,24 @@ class ComprehensiveConsole : public ConsoleScreen
 {
 private:
     // State management
-    ConsoleMode currentMode;
-    unsigned long lastUpdate;
-    unsigned long modeStartTime;
-    int messageCount;
-    int dataStreamCount;
-    bool autoMode;
+    ConsoleMode _currentMode;
+    unsigned long _lastUpdate;
+    unsigned long _modeStartTime;
+    int _messageCount;
+    bool _autoMode;
 
     // Performance tracking
-    unsigned long startTime;
-    int totalMessages;
-    float averageMessageRate;
+    unsigned long _startTime;
+    int _totalMessages;
+    float _averageMessageRate;
 
     // Data simulation
-    float sensorData[5];
-    int logLevel;
+    float _sensorData[5];
 
     // Paging demonstration
-    bool pagingDemoActive;
-    int pagingStep;
+    bool _pagingDemoActive;
+    int _pagingStep;
 
-public:
-    ComprehensiveConsole();
-
-    // Override ConsoleScreen methods
-    void loop() override;
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
-
-protected:
-    // Override one-time execution
-    void _executeOnce() override;
-
-private:
     // Mode-specific methods
     void switchToMode(ConsoleMode newMode);
     void runWelcomeMode();
@@ -86,6 +72,17 @@ private:
     void showColorPalette();
     void addFormattedData();
     void showPerformanceStats();
+
+protected:
+    // Override one-time execution
+    void _executeOnce() override;
+
+public:
+    ComprehensiveConsole();
+
+    // Override ConsoleScreen methods
+    void loop() override;
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 };
 
 #endif /* COMPREHENSIVE_CONSOLE_H */

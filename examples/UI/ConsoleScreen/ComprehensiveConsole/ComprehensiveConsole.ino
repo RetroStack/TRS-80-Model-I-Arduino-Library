@@ -8,6 +8,10 @@
  * License: MIT
  */
 
+#include <new>
+#include <M1Shield.h>
+#include "ComprehensiveConsole.h"
+
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
 
@@ -51,10 +55,6 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
-// Include required libraries
-#include <M1Shield.h>
-#include "ComprehensiveConsole.h"
-
 void setup()
 {
     // Initialize serial for debugging
@@ -71,7 +71,7 @@ void setup()
     M1Shield.activateJoystick();
 
     // Set our console screen as active
-    M1Shield.setScreen(new ComprehensiveConsole());
+    M1Shield.setScreen(new (std::nothrow) ComprehensiveConsole());
 
     Serial.println("Comprehensive ConsoleScreen loaded and ready!");
 }

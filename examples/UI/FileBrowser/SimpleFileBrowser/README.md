@@ -22,7 +22,7 @@ This simple FileBrowser example demonstrates:
 
 ## Constructor Examples
 
-The example includes commented examples showing different ways to create a FileBrowser using the unified constructor:
+The sketch browses from the root. These are the ways to create a FileBrowser using the unified constructor:
 
 ```cpp
 // Basic browsing from root

@@ -16,9 +16,17 @@
 class SimpleConsole : public ConsoleScreen
 {
 private:
-    unsigned long lastUpdate;
-    int messageCount;
-    bool showingWelcome;
+    unsigned long _lastUpdate;
+    int _messageCount;
+
+    // Helper methods
+    void showWelcomeMessage();
+    void addStatusMessage();
+    void showControls();
+
+protected:
+    // One-time initialization after screen opens
+    void _executeOnce() override;
 
 public:
     SimpleConsole();
@@ -26,16 +34,6 @@ public:
     // Override ConsoleScreen methods
     void loop() override;
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
-
-protected:
-    // One-time initialization after screen opens
-    void _executeOnce() override;
-
-private:
-    // Helper methods
-    void showWelcomeMessage();
-    void addStatusMessage();
-    void showControls();
 };
 
 #endif /* SIMPLE_CONSOLE_H */

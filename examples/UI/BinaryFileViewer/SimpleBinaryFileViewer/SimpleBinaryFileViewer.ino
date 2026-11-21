@@ -1,10 +1,16 @@
+/*
+ * M1Shield Simple Binary File Viewer Example
+ *
+ * Shows a file from the SD card as a hex dump with paging.
+ * See README.md for complete documentation.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
+#include <new>
 #include <M1Shield.h>
 #include <BinaryFileViewer.h>
-
-// ============================================
-// Display Provider Configuration
-// ============================================
-// Uncomment ONE of the following display configurations
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -49,10 +55,6 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
-// ============================================
-// Example Application
-// ============================================
-
 void setup()
 {
     Serial.begin(115200);
@@ -69,7 +71,12 @@ void setup()
     // TIP: For browsing files instead of viewing a specific file,
     // consider using FileBrowser which provides directory navigation:
     // M1Shield.setScreen(new FileBrowser("/path/to/your/file.bin"));
-    BinaryFileViewer *viewer = new BinaryFileViewer("firmware.bin");
+    BinaryFileViewer *viewer = new (std::nothrow) BinaryFileViewer("firmware.bin");
+    if (viewer == nullptr)
+    {
+        Serial.println(F("Not enough memory for the viewer."));
+        return;
+    }
 
     // Optional: Set custom title
     viewer->setTitleF(F("Firmware Hex Dump"));

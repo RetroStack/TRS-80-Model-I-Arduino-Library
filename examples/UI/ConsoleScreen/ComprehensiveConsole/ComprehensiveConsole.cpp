@@ -7,27 +7,24 @@
  */
 
 #include "ComprehensiveConsole.h"
-#include <M1Shield.h>
 
 ComprehensiveConsole::ComprehensiveConsole() : ConsoleScreen()
 {
-    currentMode = MODE_WELCOME;
-    lastUpdate = 0;
-    modeStartTime = 0;
-    messageCount = 0;
-    dataStreamCount = 0;
-    autoMode = false;
-    startTime = 0;
-    totalMessages = 0;
-    averageMessageRate = 0.0;
-    logLevel = 0;
-    pagingDemoActive = false;
-    pagingStep = 0;
+    _currentMode = MODE_WELCOME;
+    _lastUpdate = 0;
+    _modeStartTime = 0;
+    _messageCount = 0;
+    _autoMode = false;
+    _startTime = 0;
+    _totalMessages = 0;
+    _averageMessageRate = 0.0;
+    _pagingDemoActive = false;
+    _pagingStep = 0;
 
     // Initialize sensor data
     for (int i = 0; i < 5; i++)
     {
-        sensorData[i] = 20.0 + random(0, 200) / 10.0;
+        _sensorData[i] = 20.0 + random(0, 200) / 10.0;
     }
 
     // Configure console with advanced settings
@@ -47,7 +44,7 @@ ComprehensiveConsole::ComprehensiveConsole() : ConsoleScreen()
 void ComprehensiveConsole::_executeOnce()
 {
     // This is called 1 second after the console opens
-    startTime = millis();
+    _startTime = millis();
 
     setTextColor(0x07E0); // Green
     println(F("=== One-Time Execution Triggered ==="));
@@ -70,66 +67,66 @@ void ComprehensiveConsole::loop()
     unsigned long now = millis();
 
     // Mode-specific updates
-    switch (currentMode)
+    switch (_currentMode)
     {
     case MODE_WELCOME:
-        if (now - lastUpdate >= 2000)
+        if (now - _lastUpdate >= 2000)
             runWelcomeMode();
         break;
 
     case MODE_SYSTEM_LOG:
-        if (now - lastUpdate >= 1500)
+        if (now - _lastUpdate >= 1500)
             runSystemLogMode();
         break;
 
     case MODE_DATA_STREAM:
-        if (now - lastUpdate >= 800)
+        if (now - _lastUpdate >= 800)
             runDataStreamMode();
         break;
 
     case MODE_INTERACTIVE:
-        if (now - lastUpdate >= 3000)
+        if (now - _lastUpdate >= 3000)
             runInteractiveMode();
         break;
 
     case MODE_PAGING_DEMO:
-        if (now - lastUpdate >= 1000)
+        if (now - _lastUpdate >= 1000)
             runPagingDemo();
         break;
 
     case MODE_PERFORMANCE:
-        if (now - lastUpdate >= 2000)
+        if (now - _lastUpdate >= 2000)
             runPerformanceMode();
         break;
 
     case MODE_COLOR_DEMO:
-        if (now - lastUpdate >= 1200)
+        if (now - _lastUpdate >= 1200)
             runColorDemo();
         break;
     }
 
     // Auto-mode progression
-    if (autoMode && now - modeStartTime >= 15000) // 15 seconds per mode
+    if (_autoMode && now - _modeStartTime >= 15000) // 15 seconds per mode
     {
-        ConsoleMode nextMode = (ConsoleMode)((currentMode + 1) % MODE_COUNT);
+        ConsoleMode nextMode = (ConsoleMode)((_currentMode + 1) % MODE_COUNT);
         switchToMode(nextMode);
     }
 }
 
 void ComprehensiveConsole::switchToMode(ConsoleMode newMode)
 {
-    currentMode = newMode;
-    modeStartTime = millis();
-    lastUpdate = millis();
-    messageCount = 0;
+    _currentMode = newMode;
+    _modeStartTime = millis();
+    _lastUpdate = millis();
+    _messageCount = 0;
 
     // Only the paging demo waits for a button when a page is full. Left on,
     // that would hold up every other mode at each full page.
     if (newMode != MODE_PAGING_DEMO)
     {
         setPagingMode(PAGING_AUTO_CLEAR);
-        pagingDemoActive = false;
-        pagingStep = 0;
+        _pagingDemoActive = false;
+        _pagingStep = 0;
     }
 
     // Mode-specific setup
@@ -212,27 +209,27 @@ void ComprehensiveConsole::showControls()
 
 void ComprehensiveConsole::runWelcomeMode()
 {
-    lastUpdate = millis();
-    messageCount++;
+    _lastUpdate = millis();
+    _messageCount++;
 
     addTimestamp();
     setTextColor(0x07E0); // Green
     print(F("WELCOME: "));
     setTextColor(0xFFFF); // White
     print(F("Demo cycle "));
-    print(messageCount);
+    print(_messageCount);
     print(F(" - Auto-mode: "));
-    println(autoMode ? F("ON") : F("OFF"));
+    println(_autoMode ? F("ON") : F("OFF"));
 }
 
 void ComprehensiveConsole::runSystemLogMode()
 {
-    lastUpdate = millis();
-    messageCount++;
-    totalMessages++;
+    _lastUpdate = millis();
+    _messageCount++;
+    _totalMessages++;
 
     // Simulate different log levels
-    int level = messageCount % 4;
+    int level = _messageCount % 4;
 
     const __FlashStringHelper *messages[] = {
         F("System boot sequence completed"),
@@ -245,9 +242,8 @@ void ComprehensiveConsole::runSystemLogMode()
 
 void ComprehensiveConsole::runDataStreamMode()
 {
-    lastUpdate = millis();
-    dataStreamCount++;
-    totalMessages++;
+    _lastUpdate = millis();
+    _totalMessages++;
 
     updateSensorData();
     addFormattedData();
@@ -255,8 +251,8 @@ void ComprehensiveConsole::runDataStreamMode()
 
 void ComprehensiveConsole::runInteractiveMode()
 {
-    lastUpdate = millis();
-    messageCount++;
+    _lastUpdate = millis();
+    _messageCount++;
 
     addTimestamp();
     setTextColor(0xF81F); // Magenta
@@ -264,7 +260,7 @@ void ComprehensiveConsole::runInteractiveMode()
     setTextColor(0xFFFF); // White
     println(F("Waiting for user input..."));
 
-    if (messageCount % 3 == 0)
+    if (_messageCount % 3 == 0)
     {
         showSystemInfo();
     }
@@ -272,12 +268,12 @@ void ComprehensiveConsole::runInteractiveMode()
 
 void ComprehensiveConsole::runPagingDemo()
 {
-    lastUpdate = millis();
-    pagingStep++;
+    _lastUpdate = millis();
+    _pagingStep++;
 
-    if (!pagingDemoActive)
+    if (!_pagingDemoActive)
     {
-        pagingDemoActive = true;
+        _pagingDemoActive = true;
         setPagingMode(PAGING_WAIT_BUTTON);
 
         setTextColor(0x001F); // Blue
@@ -291,28 +287,28 @@ void ComprehensiveConsole::runPagingDemo()
     print(F("PAGING: "));
     setTextColor(0xFFFF); // White
     print(F("Step "));
-    print(pagingStep);
+    print(_pagingStep);
     println(F(" - Demonstrating paging control"));
 
-    if (pagingStep >= 10)
+    if (_pagingStep >= 10)
     {
         setPagingMode(PAGING_AUTO_CLEAR);
-        pagingDemoActive = false;
-        pagingStep = 0;
+        _pagingDemoActive = false;
+        _pagingStep = 0;
     }
 }
 
 void ComprehensiveConsole::runPerformanceMode()
 {
-    lastUpdate = millis();
-    messageCount++;
-    totalMessages++;
+    _lastUpdate = millis();
+    _messageCount++;
+    _totalMessages++;
 
     // Calculate performance metrics
-    unsigned long uptime = millis() - startTime;
+    unsigned long uptime = millis() - _startTime;
     if (uptime > 0)
     {
-        averageMessageRate = (float)totalMessages / (uptime / 1000.0);
+        _averageMessageRate = (float)_totalMessages / (uptime / 1000.0);
     }
 
     addTimestamp();
@@ -320,20 +316,20 @@ void ComprehensiveConsole::runPerformanceMode()
     print(F("PERF: "));
     setTextColor(0xFFFF); // White
     print(F("Rate: "));
-    print(averageMessageRate, 2);
+    print(_averageMessageRate, 2);
     print(F(" msg/s, Total: "));
-    print(totalMessages);
+    print(_totalMessages);
     println(F(" messages"));
 }
 
 void ComprehensiveConsole::runColorDemo()
 {
-    lastUpdate = millis();
-    messageCount++;
+    _lastUpdate = millis();
+    _messageCount++;
 
     // Cycle through different colors
     uint16_t colors[] = {0xF800, 0x07E0, 0x001F, 0xFFE0, 0xF81F, 0x07FF, 0xFFFF};
-    int colorIndex = messageCount % 7;
+    int colorIndex = _messageCount % 7;
 
     addTimestamp();
     setTextColor(colors[colorIndex]);
@@ -386,8 +382,8 @@ void ComprehensiveConsole::updateSensorData()
 {
     for (int i = 0; i < 5; i++)
     {
-        sensorData[i] += (random(-50, 51) / 100.0);
-        sensorData[i] = constrain(sensorData[i], 0.0, 50.0);
+        _sensorData[i] += (random(-50, 51) / 100.0);
+        _sensorData[i] = constrain(_sensorData[i], 0.0, 50.0);
     }
 }
 
@@ -403,7 +399,7 @@ void ComprehensiveConsole::addFormattedData()
         print(F("S"));
         print(i + 1);
         print(F(":"));
-        print(sensorData[i], 1);
+        print(_sensorData[i], 1);
         if (i < 4)
             print(F("\t"));
     }
@@ -414,11 +410,11 @@ void ComprehensiveConsole::showSystemInfo()
 {
     setTextColor(0x8410); // Gray
     print(F("SYS: Uptime "));
-    print((millis() - startTime) / 1000);
+    print((millis() - _startTime) / 1000);
     print(F("s, Messages: "));
-    print(totalMessages);
+    print(_totalMessages);
     print(F(", Mode: "));
-    print(currentMode);
+    print(_currentMode);
     println();
 }
 
@@ -468,12 +464,12 @@ void ComprehensiveConsole::showPerformanceStats()
     setTextColor(0xBDF7); // Light gray
     println(F("Performance Statistics:"));
     print(F("- Total Messages: "));
-    println(totalMessages);
+    println(_totalMessages);
     print(F("- Average Rate: "));
-    print(averageMessageRate, 2);
+    print(_averageMessageRate, 2);
     println(F(" msg/s"));
     print(F("- Uptime: "));
-    print((millis() - startTime) / 1000);
+    print((millis() - _startTime) / 1000);
     println(F(" seconds"));
     println();
 }
@@ -492,7 +488,7 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
     if (action & BUTTON_UP)
     {
         // Previous mode
-        ConsoleMode prevMode = (ConsoleMode)((currentMode - 1 + MODE_COUNT) % MODE_COUNT);
+        ConsoleMode prevMode = (ConsoleMode)((_currentMode - 1 + MODE_COUNT) % MODE_COUNT);
         switchToMode(prevMode);
         return nullptr;
     }
@@ -500,7 +496,7 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
     if (action & BUTTON_DOWN)
     {
         // Next mode
-        ConsoleMode nextMode = (ConsoleMode)((currentMode + 1) % MODE_COUNT);
+        ConsoleMode nextMode = (ConsoleMode)((_currentMode + 1) % MODE_COUNT);
         switchToMode(nextMode);
         return nullptr;
     }
@@ -518,10 +514,10 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
     if (action & BUTTON_RIGHT)
     {
         // Toggle auto-mode
-        autoMode = !autoMode;
+        _autoMode = !_autoMode;
         setTextColor(0xFFE0); // Yellow
         print(F("Auto-mode "));
-        println(autoMode ? F("ENABLED") : F("DISABLED"));
+        println(_autoMode ? F("ENABLED") : F("DISABLED"));
         return nullptr;
     }
 

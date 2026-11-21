@@ -16,12 +16,10 @@ class HexDumpViewer : public BinaryFileViewer
 private:
     void _reportPosition(); // Set the progress bar to the place in the file and print that place on Serial
 
-protected:
-    bool open() override; // Let the viewer read the first page, then report what it found
-
 public:
     HexDumpViewer(const char *filename); // Constructor with the name of the file on the card, which becomes the title
 
+    bool open() override;                                                             // Let the viewer read the first page, then report what it found
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Jump on the select button, leave the rest to the viewer
 };
 

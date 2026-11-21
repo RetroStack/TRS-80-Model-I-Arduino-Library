@@ -6,13 +6,11 @@
  */
 
 #include "SimpleConsole.h"
-#include <M1Shield.h>
 
 SimpleConsole::SimpleConsole() : ConsoleScreen()
 {
-    lastUpdate = 0;
-    messageCount = 0;
-    showingWelcome = true;
+    _lastUpdate = 0;
+    _messageCount = 0;
 
     // Configure console appearance - these are safe to set in constructor
     setTitleF(F("Simple Console"));
@@ -70,16 +68,16 @@ void SimpleConsole::loop()
     ConsoleScreen::loop();
 
     // Add automatic status messages every 3 seconds
-    if (millis() - lastUpdate >= 3000)
+    if (millis() - _lastUpdate >= 3000)
     {
-        lastUpdate = millis();
+        _lastUpdate = millis();
         addStatusMessage();
     }
 }
 
 void SimpleConsole::addStatusMessage()
 {
-    messageCount++;
+    _messageCount++;
 
     // Timestamp
     setTextColor(0x8410); // Gray
@@ -88,7 +86,7 @@ void SimpleConsole::addStatusMessage()
     print(F("s] "));
 
     // Message with varying colors
-    switch (messageCount % 4)
+    switch (_messageCount % 4)
     {
     case 0:
         setTextColor(0x07E0); // Green
@@ -109,7 +107,7 @@ void SimpleConsole::addStatusMessage()
         print(F("DEBUG: "));
         setTextColor(0xFFFF); // White
         print(F("Message #"));
-        println(messageCount);
+        println(_messageCount);
         break;
 
     case 3:
@@ -123,7 +121,7 @@ void SimpleConsole::addStatusMessage()
     // Add some sample data
     setTextColor(0xBDF7); // Light gray
     print(F("  Temp: "));
-    print(20.0 + (messageCount % 10), 1);
+    print(20.0 + (_messageCount % 10), 1);
     print(F(" C, Uptime: "));
     print(millis() / 1000);
     println(F("s"));
@@ -145,7 +143,7 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
         // Clear screen and show welcome message
         cls();
         showWelcomeMessage();
-        messageCount = 0;
+        _messageCount = 0;
         return nullptr;
     }
 
@@ -176,7 +174,7 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
         print(F("STATUS: "));
         setTextColor(0xFFFF); // White
         print(F("Messages: "));
-        print(messageCount);
+        print(_messageCount);
         print(F(", Uptime: "));
         print(millis() / 1000);
         println(F("s"));
