@@ -392,19 +392,27 @@ The M1Shield provides direct access to the TRS-80 Model I cassette interface, in
 
 ### WARNING: Critical Safety Warning
 
-**CR1 and CR2 pins may be electrically connected on some Model I systems!**
+**CR1 and CR2 can be electrically connected to each other!**
 
-- Setting one as OUTPUT and the other as INPUT while connected will create a short circuit
+CR1 and CR2 are the two cassette remote lines. On the Model I they are the two contacts of the cassette motor relay, so they are joined whenever that relay is closed. The shield wires them straight to two Arduino pins, with no resistor in between.
+
+- **Never configure both pins as OUTPUT.** If the pins are joined and the two outputs are at different levels (one HIGH, one LOW), the outputs short against each other
 - This can cause permanent damage to your Arduino
-- Always test with a multimeter to verify if CR1 and CR2 are connected before use
-- When in doubt, configure both pins the same way (both INPUT or both OUTPUT)
+- One pin as OUTPUT and the other as INPUT is safe: an input does not drive the line
+- Both pins as INPUT is safe. This is the state the pins are in until you call `setCR1Mode(true)` or `setCR2Mode(true)`; `M1Shield.begin()` does not touch them
+- The library does not stop you: `setCR1Mode(true)` followed by `setCR2Mode(true)` makes both pins outputs
+- The connection can appear while your sketch is running, when the relay closes. Finding the pins separate once, with a multimeter or with the test below, does not make two outputs safe
+- When changing which pin drives, make the old output an INPUT first, so that there is never a moment with two outputs
+- When in doubt, leave both pins as INPUT
 
 ### Pin Assignments
 
+These are the pins the code uses (`PIN_CR1`, `PIN_CR2`, `PIN_CASS_IN` and `PIN_CASS_OUT` in `src/M1Shield.cpp`). Pins 2 and 3 are not cassette pins: they carry the RAS* and CAS* bus signals.
+
 | Arduino Pin | Function                | Direction    | Model I Connection      |
 | ----------- | ----------------------- | ------------ | ----------------------- |
-| Pin 2       | CR1 (Cassette Remote 1) | Configurable | Cassette Remote Control |
-| Pin 3       | CR2 (Cassette Remote 2) | Configurable | Cassette Remote Control |
+| Pin 43      | CR1 (Cassette Remote 1) | Configurable | Cassette Remote Control |
+| Pin 42      | CR2 (Cassette Remote 2) | Configurable | Cassette Remote Control |
 | A14         | Cassette Input          | Output       | Model I Cassette Input  |
 | A15         | Cassette Output         | Input        | Model I Cassette Output |
 
@@ -428,12 +436,12 @@ The M1Shield provides direct access to the TRS-80 Model I cassette interface, in
 void setup() {
     M1Shield.begin(displayProvider);
 
-    // Test if CR1 and CR2 are connected (IMPORTANT!)
+    // Show whether CR1 and CR2 are connected right now
     testCRConnection();
 
-    // Configure based on your specific Model I
+    // One output at most: CR2 becomes an input first, then CR1 an output
+    M1Shield.setCR2Mode(false);  // CR2 as input (never make both pins outputs!)
     M1Shield.setCR1Mode(true);   // CR1 as output for remote control
-    M1Shield.setCR2Mode(false);  // CR2 as input (only if separate from CR1!)
 }
 
 void controlCassette() {
@@ -442,10 +450,11 @@ void controlCassette() {
     M1Shield.writeCR1(false);    // Stop cassette
 }
 
-// Critical: Test CR1/CR2 connectivity before use
+// Reports whether CR1 and CR2 are connected at this moment.
+// It uses one output and one input, which is safe either way.
 void testCRConnection() {
-    M1Shield.setCR1Mode(true);   // CR1 as output
-    M1Shield.setCR2Mode(false);  // CR2 as input
+    M1Shield.setCR2Mode(false);  // CR2 as input first
+    M1Shield.setCR1Mode(true);   // then CR1 as output
 
     M1Shield.writeCR1(true);
     delay(10);
@@ -459,7 +468,8 @@ void testCRConnection() {
         Serial.println("WARNING: CR1 and CR2 are connected!");
         Serial.println("Use only one as output to prevent damage!");
     } else {
-        Serial.println("CR1 and CR2 appear to be separate");
+        Serial.println("CR1 and CR2 are not connected right now");
+        Serial.println("They can still become connected: use only one as output!");
     }
 
     // Reset to safe state

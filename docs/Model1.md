@@ -48,7 +48,7 @@ The `Model1` class provides the main interface for interacting with the TRS-80 M
 The `begin()` method initializes hardware pins and optional memory refresh:
 
 - `refreshTimer`:
-  - `-1`: No DRAM refresh.
+  - `-1`: No DRAM refresh. This is the default.
   - `1`: Timer 1 refresh.
   - `2`: Timer 2 refresh.
 
@@ -64,6 +64,24 @@ ISR(TIMER2_COMPA_vect)
 ```
 
 You most likely never will need `end()`.
+
+`begin()` configures the pins listed in the [Pin Mapping](PinMapping.md). Several of them are also the Mega's Serial1, Serial2 and Serial3 pins, so those serial ports cannot be used together with this library.
+
+### DRAM Refresh While the TEST Signal Is Active
+
+WARNING: **With the default `begin()` the Model I's dynamic RAM is not refreshed while the TEST signal is active.**
+
+While the TEST signal is active, the Arduino drives RAS*, so the only refresh cycles the Model I's RAM gets are the ones this library produces:
+
+- After `begin(1)` or `begin(2)`, `activateTestSignal()` switches the timer interrupt on and `deactivateTestSignal()` switches it off again. Every interrupt has to call `Model1.nextUpdate()`, as shown above, which refreshes one of the 128 rows. The timer is set to one interrupt every 5.625 microseconds, which takes it through all 128 rows in 0.72 ms.
+- After `begin()` or `begin(-1)` the library produces no refresh cycles at all.
+
+Dynamic RAM has to be refreshed every few milliseconds (typically every 2 ms for the Model I's RAM). If the TEST signal stays active for longer than that without refresh, the RAM contents can no longer be relied on.
+
+What to do:
+
+- If the RAM contents have to survive, or the TEST signal stays active for more than a short burst of accesses, call `begin(1)` or `begin(2)` and provide the matching interrupt function.
+- Otherwise keep the default, but call `deactivateTestSignal()` as soon as the accesses are done. Do not print to `Serial`, wait, or handle user input while the TEST signal is active: collect the data first, release the bus, then process it.
 
 ## Loggers
 
@@ -152,6 +170,8 @@ Controls whether the Arduino takes control of the bus.
 - **`void activateTestSignal()`** - Take control of the bus and make it mutable
 - **`void deactivateTestSignal()`** - Release control back to the CPU
 - **`bool hasActiveTestSignal()`** - Check if TEST signal is currently active
+
+WARNING: While the TEST signal is active, the Model I's dynamic RAM is only refreshed if `begin(1)` or `begin(2)` selected a refresh timer. With the default `begin()` it is not, so release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
 
 ## WAIT Signal Control
 
@@ -314,9 +334,17 @@ The same numbers are available at compile time from `M1Version.h`, which `Model1
 ```cpp
 #include <Model1.h>
 
+// Refreshes the Model I's RAM while the TEST signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect) {
+  Model1.nextUpdate();
+}
+
 void setup() {
   Serial.begin(115200);
-  Model1.begin();
+
+  // Timer 2 refresh: this sketch prints while it holds the bus, which takes
+  // far longer than the RAM can go without refresh
+  Model1.begin(2);
 
   // Take control of the bus
   Model1.activateTestSignal();
@@ -343,6 +371,7 @@ void loop() {
 - Always call `activateTestSignal()` before memory or I/O operations.
 - Remember to `free()` buffers returned by `readMemory()` block operations.
 - Use proper timer interrupt handlers when enabling memory refresh.
+- With the default `begin()` there is no memory refresh while the TEST signal is active. Use `begin(1)` or `begin(2)`, or release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
 
 ## Dumping Memory to SD Card
 
@@ -361,3 +390,5 @@ Model1.dumpMemoryToSD(0x3C00, 1024, "video.bin");  // Video RAM
 Model1.dumpMemoryToSD(0x0000, 0xFFFF, "all.bin");  // The whole address space
 Model1.deactivateTestSignal();
 ```
+
+A dump keeps the TEST signal active for as long as the card takes to write. When the range includes RAM, initialize with `begin(1)` or `begin(2)`, or the RAM is not refreshed while it is being read. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).

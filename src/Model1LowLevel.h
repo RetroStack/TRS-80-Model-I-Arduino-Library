@@ -140,7 +140,7 @@ public:
     // ========== Bus Control Functions ==========
     // Control 16-bit address bus and 8-bit data bus
     // Address bus: pins 22-37 (ADDR_LOW: 22-29, ADDR_HIGH: 30-37)
-    // Data bus: pins 14-21
+    // Data bus: port F, analog pins A0-A7 (digital pins 54-61)
 
     static inline void writeAddressBus(uint16_t address)
     {

@@ -24,6 +24,9 @@
 // Byte port for Data Bus
 #define BUS_DATA_PORT F
 
+// Pins 14-16, 18 and 19 below are also the Serial1-3 pins and 2, 3, 44-46 are PWM pins,
+// so those peripherals cannot be used with this library (see docs/PinMapping.md).
+
 // Port L, Bit(0) 4, Pin 45
 const uint8_t PIN_SYS_RES_ON = 0b00000001 << 4;
 const uint8_t PIN_SYS_RES_OFF = ~(0b00000001 << 4);

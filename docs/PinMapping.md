@@ -10,7 +10,8 @@ This document provides the complete pin mapping between the TRS-80 Model I 40-pi
   - [Address Bus (16-bit)](#address-bus-16-bit)
   - [Data Bus (8-bit)](#data-bus-8-bit)
   - [Control Signals](#control-signals)
-  - [Clock and Special Signals](#clock-and-special-signals)
+  - [M1Shield Pins](#m1shield-pins)
+  - [Pins Shared with Mega Peripherals](#pins-shared-with-mega-peripherals)
   - [Power and Ground](#power-and-ground)
 - [Connection Diagram](#connection-diagram)
 - [Verification Procedure](#verification-procedure)
@@ -30,6 +31,8 @@ The TRS-80 Model I uses a 40-pin edge connector to interface with external devic
 
 **Important:** This mapping is designed specifically for the Arduino Mega 2560. Other Arduino boards do not have sufficient GPIO pins for this application.
 
+**The code is the reference.** The Arduino pins on this page mirror `src/port_config.h` (the bus) and the pin constants at the top of `src/M1Shield.cpp` (the shield). Those files are what the library actually drives. If this page and the code ever disagree, trust the code, and note that this page has to change whenever `port_config.h` does.
+
 ## Safety Warnings
 
 WARNING: **CRITICAL SAFETY INFORMATION:**
@@ -38,92 +41,199 @@ WARNING: **CRITICAL SAFETY INFORMATION:**
 2. **Signal Levels:** Both systems operate at 5V logic levels, but ensure proper ground connections
 3. **Double-Check Wiring:** Incorrect connections can damage both the TRS-80 and Arduino
 4. **Use the M1Shield:** For beginners, the dedicated M1Shield is much safer and easier to use
+5. **No Serial1, Serial2 or Serial3:** Their pins carry bus control signals. Starting one of them puts a second driver on a Model I control line. See [Pins Shared with Mega Peripherals](#pins-shared-with-mega-peripherals)
+6. **No Power Through Edge Pin 39:** Connect only the grounds. Never join the Model I's +5V to the Arduino's 5V pin. See [Power and Ground](#power-and-ground)
+7. **DRAM Refresh:** With the default `Model1.begin()` the library runs no DRAM refresh while it holds TEST*, so the contents of the Model I's dynamic RAM decay if TEST* stays active for long. See [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active)
 
 ## Pin Mapping Table
 
+How to read the columns:
+
+- **Model I Edge Pin** - contact number on the Model I's expansion edge connector (1 to 40).
+- **Shield J1 Pin** - pin number on the M1Shield's 2x20 header J1 ("Edge Connector IDC" in the schematic) that carries the same signal. Within every pair the two numbers are swapped: edge pin 1 is J1 pin 2, edge pin 2 is J1 pin 1, and so on up to edge pin 40, which is J1 pin 39. If you wire directly, use the edge pin column.
+- **Arduino Mega Pin** and **AVR Port** - where the library drives or reads the signal, from `src/port_config.h`, translated with the Arduino AVR core's pin table for the Mega (`variants/mega/pins_arduino.h`).
+- A `*` after a signal name means active low. The names are the ones the code uses, for example `Model1LowLevel::writeTEST()` and `PIN_TEST_PORT` for TEST*.
+
+How these numbers were checked:
+
+- The Arduino pins were compared with the shield's netlist (`Shield/TRS80_Model_I_Arduino_Mega_Shield.kicad_pcb`). The shield connects every signal to the same Mega pin as the code.
+- The J1 pin numbers come from that same netlist.
+- The edge pin numbers follow the connector numbering in RetroStack's KiCad board files for the Model I main board (revisions A, D, E and G). They agree with the J1 numbers, under the pair swap described above, for all 40 pins.
+- Nothing on this page was measured on a physical machine. Do the [continuity test](#2-continuity-testing) before you apply power.
+
 ### Address Bus (16-bit)
 
-| TRS-80 Edge Pin | Signal | Arduino Mega Pin | Arduino Port |
-| --------------- | ------ | ---------------- | ------------ |
-| A01             | A0     | 22               | PA0          |
-| A02             | A1     | 23               | PA1          |
-| A03             | A2     | 24               | PA2          |
-| A04             | A3     | 25               | PA3          |
-| A05             | A4     | 26               | PA4          |
-| A06             | A5     | 27               | PA5          |
-| A07             | A6     | 28               | PA6          |
-| A08             | A7     | 29               | PA7          |
-| A09             | A8     | 37               | PC0          |
-| A10             | A9     | 36               | PC1          |
-| A11             | A10    | 35               | PC2          |
-| A12             | A11    | 34               | PC3          |
-| A13             | A12    | 33               | PC4          |
-| A14             | A13    | 32               | PC5          |
-| A15             | A14    | 31               | PC6          |
-| A16             | A15    | 30               | PC7          |
+| Model I Edge Pin | Shield J1 Pin | Signal | Arduino Mega Pin | AVR Port |
+| ---------------- | ------------- | ------ | ---------------- | -------- |
+| 25               | 26            | A0     | 22               | PA0      |
+| 27               | 28            | A1     | 23               | PA1      |
+| 40               | 39            | A2     | 24               | PA2      |
+| 34               | 33            | A3     | 25               | PA3      |
+| 31               | 32            | A4     | 26               | PA4      |
+| 35               | 36            | A5     | 27               | PA5      |
+| 38               | 37            | A6     | 28               | PA6      |
+| 36               | 35            | A7     | 29               | PA7      |
+| 11               | 12            | A8     | 37               | PC0      |
+| 17               | 18            | A9     | 36               | PC1      |
+| 4                | 3             | A10    | 35               | PC2      |
+| 9                | 10            | A11    | 34               | PC3      |
+| 5                | 6             | A12    | 33               | PC4      |
+| 6                | 5             | A13    | 32               | PC5      |
+| 10               | 9             | A14    | 31               | PC6      |
+| 7                | 8             | A15    | 30               | PC7      |
+
+Note that the high byte runs backwards on the Arduino header: A8 is pin 37 and A15 is pin 30.
+
+The address bus pins are inputs, except while TEST* is active: `Model1.activateTestSignal()` makes all 16 of them outputs and `Model1.deactivateTestSignal()` makes them inputs again.
 
 ### Data Bus (8-bit)
 
-| TRS-80 Edge Pin | Signal | Arduino Mega Pin | Arduino Port |
-| --------------- | ------ | ---------------- | ------------ |
-| B01             | D0     | 39               | PG2          |
-| B02             | D1     | 40               | PG1          |
-| B03             | D2     | 41               | PG0          |
-| B04             | D3     | 42               | PL7          |
-| B05             | D4     | 43               | PL6          |
-| B06             | D5     | 44               | PL5          |
-| B07             | D6     | 45               | PL4          |
-| B08             | D7     | 46               | PL3          |
+| Model I Edge Pin | Shield J1 Pin | Signal | Arduino Mega Pin | AVR Port |
+| ---------------- | ------------- | ------ | ---------------- | -------- |
+| 30               | 29            | D0     | A0 (54)          | PF0      |
+| 22               | 21            | D1     | A1 (55)          | PF1      |
+| 32               | 31            | D2     | A2 (56)          | PF2      |
+| 26               | 25            | D3     | A3 (57)          | PF3      |
+| 18               | 17            | D4     | A4 (58)          | PF4      |
+| 28               | 27            | D5     | A5 (59)          | PF5      |
+| 24               | 23            | D6     | A6 (60)          | PF6      |
+| 20               | 19            | D7     | A7 (61)          | PF7      |
+
+WARNING: **Two different things are called A0 to A7 here.** The data bus is on the Arduino's _analog input_ pins A0 to A7 (digital pin numbers 54 to 61). The TRS-80's _address lines_ A0 to A7 are on Arduino pins 22 to 29. Do not wire the TRS-80 address lines to the Arduino pins labelled A0 to A7.
+
+The data bus pins are inputs. The library makes them outputs only for the length of a write (`writeMemory()`, `writeIO()`) and while `triggerInterrupt()` answers an interrupt acknowledge.
 
 ### Control Signals
 
-| TRS-80 Edge Pin | Signal | Arduino Mega Pin | Arduino Port | Description                 |
-| --------------- | ------ | ---------------- | ------------ | --------------------------- |
-| A17             | /MREQ  | 47               | PL2          | Memory Request (active low) |
-| A18             | /IORQ  | 48               | PL1          | I/O Request (active low)    |
-| A19             | /RD    | 49               | PL0          | Read (active low)           |
-| A20             | /WR    | 50               | PB3          | Write (active low)          |
-| B09             | /WAIT  | 51               | PB2          | Wait State (active low)     |
-| B10             | /INT   | 52               | PB1          | Interrupt (active low)      |
-| B11             | /TEST  | 53               | PB0          | Test Signal (active low)    |
-| B12             | /RESET | 2                | PE4          | Reset (active low)          |
+| Model I Edge Pin | Shield J1 Pin | Signal   | Arduino Mega Pin | AVR Port | Used by the Library As                                                              |
+| ---------------- | ------------- | -------- | ---------------- | -------- | ----------------------------------------------------------------------------------- |
+| 23               | 24            | TEST*    | 47               | PL2      | Output, HIGH from `Model1.begin()` on. LOW takes the bus (`activateTestSignal()`)   |
+| 33               | 34            | WAIT*    | 46               | PL3      | Output, HIGH from `Model1.begin()` on. LOW while `activateWaitSignal()` is in force |
+| 21               | 22            | INT*     | 48               | PL1      | Output, HIGH from `Model1.begin()` on. LOW requests an interrupt                    |
+| 2                | 1             | SYS_RES* | 45               | PL4      | Input only (`readSystemResetSignal()`)                                              |
+| 14               | 13            | INT_ACK* | 44               | PL5      | Input only (`readInterruptAcknowledgeSignal()`)                                     |
+| 1                | 2             | RAS*     | 2                | PE4      | Input. Output (idle HIGH) only while TEST* is active                                |
+| 3                | 4             | CAS*     | 3                | PE5      | Input. Output (idle HIGH) only while TEST* is active                                |
+| 16               | 15            | MUX      | 16               | PH1      | Input. Output (idle LOW) only while TEST* is active                                 |
+| 15               | 16            | RD*      | 19               | PD2      | Input. Output (idle HIGH) only while TEST* is active                                |
+| 13               | 14            | WR*      | 15               | PJ0      | Input. Output (idle HIGH) only while TEST* is active                                |
+| 19               | 20            | IN*      | 18               | PD3      | Input. Output (idle HIGH) only while TEST* is active                                |
+| 12               | 11            | OUT*     | 14               | PJ1      | Input. Output (idle HIGH) only while TEST* is active                                |
 
-### Clock and Special Signals
+These twelve are all the control signals the library has. SYS_RES* and INT_ACK* are called SYSRES* and INTAK* on the Model I and in the shield schematic.
 
-| TRS-80 Edge Pin | Signal | Arduino Mega Pin | Arduino Port | Description                  |
-| --------------- | ------ | ---------------- | ------------ | ---------------------------- |
-| B13             | CLK    | 3                | PE5          | System Clock                 |
-| B14             | /RFSH  | 4                | PG5          | DRAM Refresh (active low)    |
-| B15             | /HALT  | 5                | PE3          | Halt State (active low)      |
-| B16             | /BUSAK | 6                | PH3          | Bus Acknowledge (active low) |
-| B17             | /BUSRQ | 7                | PH4          | Bus Request (active low)     |
+The library does not use, and the shield does not connect, any other Z80 signal: there is no /MREQ, /IORQ, /RFSH, /HALT, /BUSRQ, /BUSAK or clock connection. The reset line is SYS_RES*, and the library only reads it.
+
+Before `Model1.begin()` runs, every pin above is an input. After it, the Arduino drives TEST*, WAIT* and INT* all the time, so no other device may drive those three lines.
+
+### M1Shield Pins
+
+These pins belong to the shield's own hardware. They are listed here because they are not free for anything else when the shield is fitted, and because a direct-wiring setup that also uses the `M1Shield` class has to match them. They come from the pin constants at the top of `src/M1Shield.cpp`.
+
+| Function                       | Constant in `M1Shield.cpp` | Arduino Mega Pin | AVR Port |
+| ------------------------------ | -------------------------- | ---------------- | -------- |
+| Activity LED                   | `PIN_ACTIVE_LED`           | 13               | PB7      |
+| RGB LED, blue                  | `PIN_LED_BLUE`             | 10               | PB4      |
+| RGB LED, green                 | `PIN_LED_GREEN`            | 11               | PB5      |
+| RGB LED, red                   | `PIN_LED_RED`              | 12               | PB6      |
+| Menu button                    | `PIN_MENU`                 | 41               | PG0      |
+| Select button                  | `PIN_SELECT`               | 40               | PG1      |
+| Left button                    | `PIN_LEFT`                 | A8 (62)          | PK0      |
+| Right button                   | `PIN_RIGHT`                | A9 (63)          | PK1      |
+| Down button                    | `PIN_DOWN`                 | A10 (64)         | PK2      |
+| Up button                      | `PIN_UP`                   | A11 (65)         | PK3      |
+| Joystick button                | `PIN_JOYSTICK_BUTTON`      | 39               | PG2      |
+| Joystick X axis                | `PIN_JOYSTICK_X`           | A12 (66)         | PK4      |
+| Joystick Y axis                | `PIN_JOYSTICK_Y`           | A13 (67)         | PK5      |
+| Display chip select            | `PIN_TFT_CS`               | 9                | PH6      |
+| Display data/command           | `PIN_TFT_DC`               | 8                | PH5      |
+| Display reset                  | `PIN_TFT_RST`              | 38               | PD7      |
+| Cassette remote 1 (CR1)        | `PIN_CR1`                  | 43               | PL6      |
+| Cassette remote 2 (CR2)        | `PIN_CR2`                  | 42               | PL7      |
+| Cassette input of the Model I  | `PIN_CASS_IN`              | A14 (68)         | PK6      |
+| Cassette output of the Model I | `PIN_CASS_OUT`             | A15 (69)         | PK7      |
+| Buzzer                         | `PIN_BUZZER`               | 4                | PG5      |
+| SD card chip select            | `PIN_SD_SELECT`            | 49               | PL0      |
+
+The display and the SD card also use the Mega's hardware SPI pins (50 MISO, 51 MOSI, 52 SCK), and the shield brings the I2C pins (20 SDA, 21 SCL) out on a header.
+
+CR1 and CR2 need care of their own: see the cassette section of the [M1Shield documentation](M1Shield.md#cassette-interface).
+
+### Pins Shared with Mega Peripherals
+
+Several bus pins are also the pins of a built-in Mega peripheral. Those peripherals cannot be used together with this library.
+
+| Arduino Mega Pin | Bus Signal                      | Mega Peripheral on the Same Pin |
+| ---------------- | ------------------------------- | ------------------------------- |
+| 14               | OUT*                            | Serial3 TX                      |
+| 15               | WR*                             | Serial3 RX                      |
+| 16               | MUX                             | Serial2 TX                      |
+| 17               | Edge pin 39, on the shield only | Serial2 RX                      |
+| 18               | IN*                             | Serial1 TX, external interrupt  |
+| 19               | RD*                             | Serial1 RX, external interrupt  |
+| 2                | RAS*                            | PWM, external interrupt         |
+| 3                | CAS*                            | PWM, external interrupt         |
+| 44               | INT_ACK*                        | PWM                             |
+| 45               | SYS_RES*                        | PWM                             |
+| 46               | WAIT*                           | PWM                             |
+| A0-A7 (54-61)    | D0-D7                           | Analog inputs                   |
+
+What that means in a sketch:
+
+- **Never call `Serial1.begin()`, `Serial2.begin()` or `Serial3.begin()`.** `begin()` switches on the UART's transmitter and receiver, and from then on the UART controls both pins, whatever direction the library has set. The TX pin is driven all the time, also while the Model I itself is driving that line. The RX pin is forced to be an input, so the library can no longer drive it. Serial1 therefore fights the Model I on IN* and takes RD* away from the library, Serial3 does the same to OUT* and WR*, and Serial2 drives MUX.
+- `Serial` (pins 0 and 1, the USB connection) is not affected. Use it for logging.
+- Do not call `analogWrite()` on pins 2, 3, 44, 45 or 46. It turns the pin into an output and drives it.
+- Do not connect anything else to these pins. A0 to A7 are not available as analog inputs, and pins 2, 3, 18 and 19 are not available as interrupt inputs.
+- On the shield, pin 17 is wired straight to edge pin 39 (see [Power and Ground](#power-and-ground)). The library does not use it. Never make it an output.
 
 ### Power and Ground
 
-| TRS-80 Edge Pin    | Signal | Arduino Connection | Notes              |
-| ------------------ | ------ | ------------------ | ------------------ |
-| A39, A40           | +5V    | 5V                 | Power supply       |
-| A38, B38, B39, B40 | GND    | GND                | Ground connections |
+| Model I Edge Pin | Shield J1 Pin | Signal                                | Arduino Connection | Notes                                        |
+| ---------------- | ------------- | ------------------------------------- | ------------------ | -------------------------------------------- |
+| 8, 29, 37        | 7, 30, 38     | GND                                   | GND                | Ground connections. Connect all of them      |
+| 39               | 40            | +5V or GND, depending on the revision | None               | Not a power connection. Leave it unconnected |
+
+Edge pin 39 is not the same on every Model I. In RetroStack's board files it is +5V on revisions A, D and E and ground on revision G. Measure it on your machine before you connect anything to it.
+
+WARNING: **Do not connect edge pin 39 to the Arduino's 5V pin.** Where pin 39 is +5V, that would tie the Model I's supply to the Arduino's own supply, and each could then feed current into the other. Where pin 39 is ground, it would short the Arduino's 5V to ground. Power the two systems from their own supplies and connect only the grounds.
+
+The shield does not use pin 39 for power either. It routes it only to Mega pin 17 (net `DETECT_5V`), which the library does not read or drive.
 
 ## Connection Diagram
 
 ```
-TRS-80 Model I Edge Connector (40-pin)
-=====================================
+TRS-80 Model I Expansion Edge Connector (40 contacts, 20 on each side)
+=======================================================================
 
-      A Side (Component Side)           B Side (Solder Side)
-   +5V  A40 -------------------- A01  A0     +5V  B40 -------------------- B01  D0
-   +5V  A39 -------------------- A02  A1     GND  B39 -------------------- B02  D1
-   GND  A38 -------------------- A03  A2     GND  B38 -------------------- B03  D2
-        ...                     ...              ...                     ...
-        A20 -------------------- A17 /MREQ      B12 -------------------- B09 /WAIT
+  Odd-numbered side          Even-numbered side
+
+   1  RAS*                    2  SYS_RES*
+   3  CAS*                    4  A10
+   5  A12                     6  A13
+   7  A15                     8  GND
+   9  A11                    10  A14
+  11  A8                     12  OUT*
+  13  WR*                    14  INT_ACK*
+  15  RD*                    16  MUX
+  17  A9                     18  D4
+  19  IN*                    20  D7
+  21  INT*                   22  D1
+  23  TEST*                  24  D6
+  25  A0                     26  D3
+  27  A1                     28  D5
+  29  GND                    30  D0
+  31  A4                     32  D2
+  33  WAIT*                  34  A3
+  35  A5                     36  A7
+  37  GND                    38  A6
+  39  +5V or GND (see above) 40  A2
 ```
 
 **Pin Numbering:**
 
-- A01-A40: Component side (top)
-- B01-B40: Solder side (bottom)
-- Numbers increase from edge connector fingers toward the board
+- The connector has 40 contacts, 20 on each side of the board edge. Pins 1 and 2 are opposite each other, as are 3 and 4, and so on
+- In RetroStack's board files the odd-numbered contacts are on the solder side (bottom) and the even-numbered contacts on the component side (top)
+- This page does not tell you which end of the connector is pin 1. Take that from the markings on your board or from the Model I's technical manual, then confirm it with a continuity tester: pins 8, 29 and 37 must all be connected to the Model I's ground
 
 ## Verification Procedure
 
@@ -132,26 +242,39 @@ Before connecting your TRS-80 to the Arduino, follow this verification procedure
 ### 1. Visual Inspection
 
 ```arduino
-// Test sketch to verify pin assignments
+// Test sketch to verify pin assignments.
+// It only reads: every bus pin stays an input.
+
+// Every pin the library uses for the Model I bus
+const uint8_t BUS_PINS[] = {
+  22, 23, 24, 25, 26, 27, 28, 29,   // A0-A7  (Port A)
+  37, 36, 35, 34, 33, 32, 31, 30,   // A8-A15 (Port C)
+  54, 55, 56, 57, 58, 59, 60, 61,   // D0-D7  (Port F, analog pins A0-A7)
+  2, 3, 16,                         // RAS*, CAS*, MUX
+  19, 15, 18, 14,                   // RD*, WR*, IN*, OUT*
+  48, 47, 46, 45, 44                // INT*, TEST*, WAIT*, SYS_RES*, INT_ACK*
+};
+
 void setup() {
   Serial.begin(115200);
   Serial.println("TRS-80 Arduino Pin Mapping Test");
 
-  // Configure all pins as inputs with pullups for safety
-  for (int pin = 2; pin <= 53; pin++) {
-    pinMode(pin, INPUT_PULLUP);
+  // Configure all bus pins as inputs with pullups for safety
+  for (uint8_t i = 0; i < sizeof(BUS_PINS); i++) {
+    pinMode(BUS_PINS[i], INPUT_PULLUP);
   }
 
-  Serial.println("All pins configured as inputs with pullups");
+  Serial.println("All bus pins configured as inputs with pullups");
   Serial.println("Safe to connect TRS-80 edge connector");
 }
 
 void loop() {
   // Read and display some key signals
   Serial.print("A0: "); Serial.print(digitalRead(22));
-  Serial.print(" D0: "); Serial.print(digitalRead(39));
-  Serial.print(" /MREQ: "); Serial.print(digitalRead(47));
-  Serial.print(" /IORQ: "); Serial.print(digitalRead(48));
+  Serial.print(" D0: "); Serial.print(digitalRead(54));
+  Serial.print(" RD*: "); Serial.print(digitalRead(19));
+  Serial.print(" WR*: "); Serial.print(digitalRead(15));
+  Serial.print(" TEST*: "); Serial.print(digitalRead(47));
   Serial.println();
 
   delay(1000);
@@ -193,7 +316,7 @@ void loop() {
 
 **System Crashes:**
 
-- Never assert /TEST signal during TRS-80 boot
+- Never assert the TEST* signal during TRS-80 boot
 - Use proper power sequencing
 - Check for short circuits
 
@@ -213,7 +336,7 @@ void loop() {
 
 - **Pre-verified connections** - No wiring errors
 - **Built-in protection** - Overcurrent and ESD protection
-- **Integrated display** - ST7789, ST7735, ILI9341, ILI9488, HX8357, ILI9325 support
+- **Integrated display** - ST7789, ST7735, ST7796, ILI9341, ILI9325, HX8357, SSD1306, SH1106 support
 - **User interface** - Buttons, joystick, LED
 - **Professional reliability** - PCB quality connections
 - **Easier debugging** - Known-good hardware
@@ -260,10 +383,9 @@ void loop() {
 
 The pin assignments were chosen based on:
 
-1. **Port Grouping:** Address and data buses use complete ports for efficient bit manipulation
-2. **Signal Integrity:** Critical signals avoid pins with special functions (PWM, interrupts)
-3. **Arduino Constraints:** Avoid pins 0-1 (Serial), 13 (LED), and other special functions
-4. **Performance:** Group related signals on same ports for atomic operations
-5. **Future Expansion:** Reserve some pins for additional features
+1. **Port Grouping:** The address bus uses all of ports A and C and the data bus all of port F, so each byte is read or written with a single port access
+2. **Signal Grouping:** TEST*, WAIT*, INT*, SYS_RES* and INT_ACK* share port L. RAS* and CAS* share port E
+3. **Arduino Constraints:** Pins 0-1 (Serial) stay free, so `Serial` works for logging. The control signals do not avoid special-function pins: several of them sit on the Serial1, Serial2, Serial3 and PWM pins. See [Pins Shared with Mega Peripherals](#pins-shared-with-mega-peripherals)
+4. **Future Expansion:** Reserve some pins for additional features
 
-This mapping provides reliable operation while maintaining compatibility with standard Arduino libraries and development practices.
+The mapping is fixed at compile time in `src/port_config.h`. It is not compatible with sketches or libraries that use Serial1, Serial2, Serial3, PWM on the pins listed above, or the analog inputs A0 to A7.

@@ -10,6 +10,7 @@ The `Model1LowLevel` class provides direct, low-level access to all TRS-80 Model
 
 - [Overview](#overview)
 - [Features](#features)
+- [Taking the Bus First](#taking-the-bus-first)
 - [Configuration Functions](#configuration-functions)
 - [Configuration Readers](#configuration-readers)
 - [Signal Writers](#signal-writers)
@@ -29,9 +30,53 @@ The `Model1LowLevel` class provides direct, low-level access to all TRS-80 Model
 - **High Performance**: Static inline functions with zero call overhead
 - **Macro Integration**: Uses optimized port macros for maximum speed
 
+## Taking the Bus First
+
+WARNING: **Never make a bus pin an output while the Model I owns the bus.**
+
+The Model I drives the address bus, the data bus and the RAS*, CAS*, MUX, RD*, WR*, IN* and OUT* lines itself. If the Arduino drives one of them at the same time, two outputs fight on the same line. That can damage the Model I, the Arduino or both.
+
+Asserting TEST* is what makes the Model I let go of those lines. So TEST* has to go low, and the Model I has to be given time to release the bus, before any of those pins becomes an output. The `Model1` class does this for you:
+
+`Model1.activateTestSignal()`
+
+1. drives TEST* low,
+2. waits 4 microseconds,
+3. makes the address bus an output (the data bus stays an input),
+4. sets RAS* high, MUX low and CAS* high and makes them outputs,
+5. sets RD*, WR*, IN* and OUT* high and makes them outputs.
+
+`Model1.deactivateTestSignal()`
+
+1. makes RD*, WR*, IN* and OUT* inputs,
+2. makes RAS*, MUX and CAS* inputs,
+3. makes the address bus an input,
+4. drives TEST* high,
+5. waits 4 microseconds.
+
+Every sample on this page that drives a bus pin is bracketed by those two calls:
+
+```cpp
+Model1.begin();                 // Once: every bus pin an input, TEST* an output at high
+Model1.activateTestSignal();    // Take the bus
+// ... drive the bus with Model1LowLevel ...
+Model1.deactivateTestSignal();  // Give it back
+```
+
+Rules for the part in between:
+
+- Finish every cycle you start. Bring each strobe back to its idle level (RAS*, CAS*, RD*, WR*, IN* and OUT* high, MUX low) before you release the bus.
+- If you make the data bus an output with `configWriteDataBus()`, make it an input again with `configWriteDataBus(0x00)` before you call `deactivateTestSignal()`. `Model1` keeps its own record of the data bus direction and does not undo a change it did not make.
+- Do not turn a control line into an input while you hold the bus. Nothing would drive it.
+- Keep it short. With the default `Model1.begin()` nothing refreshes the Model I's dynamic RAM while TEST* is active. See [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active).
+
+Reading (`read...()`, `configRead...()`, `getStateData()`, `getStateConfigData()`) never needs the bus and is always safe.
+
+The Arduino pins behind these functions, and the Mega peripherals that must not be used because they share those pins (Serial1, Serial2 and Serial3 among them), are listed in the [Pin Mapping](PinMapping.md).
+
 ## Configuration Functions
 
-Set pin direction (INPUT/OUTPUT mode).
+Set pin direction (INPUT/OUTPUT mode). A bus pin may only become an output while the bus is taken: see [Taking the Bus First](#taking-the-bus-first).
 
 - **`static void configWriteRAS(uint8_t outputMode)`** - Configure RAS (Row Address Strobe) pin direction
 - **`static void configWriteCAS(uint8_t outputMode)`** - Configure CAS (Column Address Strobe) pin direction
@@ -51,13 +96,19 @@ Set pin direction (INPUT/OUTPUT mode).
 **Example:**
 
 ```cpp
-// Configure individual pins
-Model1LowLevel::configWriteRAS(OUTPUT);  // Set RAS as output
-Model1LowLevel::configWriteCAS(INPUT);   // Set CAS as input
+Model1.begin();
+Model1.activateTestSignal();                    // Take the bus first
 
-// Configure buses
+// Configure individual pins and the address bus.
+// activateTestSignal() has already made these outputs; the calls only show the syntax.
+Model1LowLevel::configWriteRAS(OUTPUT);         // Set RAS as output
 Model1LowLevel::configWriteAddressBus(0xFFFF);  // All address pins as output
+
+// Configure the data bus. It is an input until a write cycle needs it.
 Model1LowLevel::configWriteDataBus(0xFF);       // All data pins as output
+Model1LowLevel::configWriteDataBus(0x00);       // All data pins as input again
+
+Model1.deactivateTestSignal();                  // Release the bus: every bus pin is an input again
 ```
 
 ## Configuration Readers
@@ -95,7 +146,7 @@ uint8_t dataConfig = Model1LowLevel::configReadDataBus();
 
 ## Signal Writers
 
-Write pin states (HIGH/LOW). Pin must be configured as OUTPUT first.
+Write pin states (HIGH/LOW). Pin must be configured as OUTPUT first, and a bus pin may only be an output while the bus is taken: see [Taking the Bus First](#taking-the-bus-first).
 
 - **`static void writeRAS(uint8_t value)`** - Write RAS (Row Address Strobe) signal state
 - **`static void writeCAS(uint8_t value)`** - Write CAS (Column Address Strobe) signal state
@@ -120,17 +171,24 @@ Write pin states (HIGH/LOW). Pin must be configured as OUTPUT first.
 **Example:**
 
 ```cpp
-// Configure and write individual signals
-Model1LowLevel::configWriteRAS(OUTPUT);
-Model1LowLevel::writeRAS(HIGH);  // Write RAS high
-
-Model1LowLevel::configWriteWR(OUTPUT);
-Model1LowLevel::writeWR(LOW);    // Write WR low
+Model1.begin();
+Model1.activateTestSignal();              // Take the bus first: RAS is now an output, written high
 
 // Write bus values
-Model1LowLevel::writeAddressBus(0x1234);  // Write address to 0x1234
-Model1LowLevel::writeDataBus(0xFF);       // Write data to 0xFF
+Model1LowLevel::writeAddressBus(0x0005);  // Write address to 0x0005
+
+// Write individual signals: one RAS-only (refresh) cycle for the row on the
+// address bus, the same cycle Model1.nextUpdate() performs
+noInterrupts();                           // No interrupt may stretch the pulse
+Model1LowLevel::writeRAS(LOW);            // Write RAS low
+delayMicroseconds(2);
+Model1LowLevel::writeRAS(HIGH);           // Write RAS high
+interrupts();
+
+Model1.deactivateTestSignal();            // Release the bus
 ```
+
+`writeDataBus()` and the WR signal belong inside a complete write cycle. See [Memory Address/Data Bus Control](#memory-addressdata-bus-control).
 
 ## Signal Readers
 
@@ -268,64 +326,123 @@ bool allAddressPinsOutput = (addressBusConfig == 0xFFFF);
 ### Basic Signal Control
 
 ```cpp
-#include "Model1LowLevel.h"
+#include <Model1.h>
+#include <Model1LowLevel.h>
 
 void setup() {
-    // Configure RAS as output and write it high
-    Model1LowLevel::configWriteRAS(OUTPUT);
-    Model1LowLevel::writeRAS(HIGH);
+    Serial.begin(115200);
 
-    // Configure WR as input to read external signal
-    Model1LowLevel::configWriteWR(INPUT);
+    // Every bus pin becomes an input; TEST, WAIT and INT become outputs, written high
+    Model1.begin();
 
-    // Read the current state
+    // Reading never needs the bus. WR is an input here and shows what the Model I does.
     uint8_t wrState = Model1LowLevel::readWR();
     if (wrState == HIGH) {
         Serial.println("WR signal is high");
     }
+
+    // Driving a bus signal is only safe while TEST is active
+    Model1.activateTestSignal();          // RAS is now an output, written high
+
+    noInterrupts();                       // No interrupt may stretch the pulse
+    Model1LowLevel::writeRAS(LOW);        // Write RAS low ...
+    delayMicroseconds(2);
+    Model1LowLevel::writeRAS(HIGH);       // ... and high again: one RAS-only (refresh) cycle
+    interrupts();
+
+    Model1.deactivateTestSignal();        // RAS is an input again
+}
+
+void loop() {
 }
 ```
 
 ### Memory Address/Data Bus Control
 
+Use `Model1.readMemory()` and `Model1.writeMemory()` unless you need a cycle of your own: they run the cycle below and refuse to run when the bus has not been taken. The two functions here bypass that check. They use the signal order of `Model1::writeMemory()` and `Model1::readMemory()` (RAS, then RD or WR, MUX and CAS), and they must only be called between `Model1.activateTestSignal()` and `Model1.deactivateTestSignal()`.
+
 ```cpp
+#include <Model1.h>
+#include <Model1LowLevel.h>
+
 void writeToMemory(uint16_t address, uint8_t data) {
-    // Configure buses as outputs
-    Model1LowLevel::configWriteAddressBus(0xFFFF);  // All address pins output
-    Model1LowLevel::configWriteDataBus(0xFF);       // All data pins output
+    uint8_t oldSREG = SREG;
+    noInterrupts();                             // No interrupt may stretch the cycle
 
     // Write address and data
+    Model1LowLevel::configWriteDataBus(0xFF);   // All data pins output
     Model1LowLevel::writeAddressBus(address);
     Model1LowLevel::writeDataBus(data);
 
-    // Control write signal
-    Model1LowLevel::configWriteWR(OUTPUT);
-    Model1LowLevel::writeWR(LOW);   // Assert write
-    delayMicroseconds(1);           // Hold time
-    Model1LowLevel::writeWR(HIGH);  // Deassert write
+    // Control signals
+    Model1LowLevel::writeRAS(LOW);
+    delayMicroseconds(2);
+    Model1LowLevel::writeWR(LOW);               // Assert write
+    Model1LowLevel::writeMUX(HIGH);
+    Model1LowLevel::writeCAS(LOW);
+    delayMicroseconds(2);                       // Hold time
+
+    // Back to idle
+    Model1LowLevel::writeWR(HIGH);              // Deassert write
+    Model1LowLevel::writeCAS(HIGH);
+    Model1LowLevel::writeRAS(HIGH);
+    Model1LowLevel::writeMUX(LOW);
+    Model1LowLevel::configWriteDataBus(0x00);   // All data pins input again
+
+    SREG = oldSREG;
 }
 
 uint8_t readFromMemory(uint16_t address) {
-    // Write address
-    Model1LowLevel::configWriteAddressBus(0xFFFF);
+    uint8_t oldSREG = SREG;
+    noInterrupts();                             // No interrupt may stretch the cycle
+
+    // Write address; the data bus stays an input
     Model1LowLevel::writeAddressBus(address);
 
-    // Configure data bus as input
-    Model1LowLevel::configWriteDataBus(0x00);
-
-    // Control read signal
-    Model1LowLevel::configWriteRD(OUTPUT);
-    Model1LowLevel::writeRD(LOW);   // Assert read
-    delayMicroseconds(1);           // Access time
+    // Control signals
+    Model1LowLevel::writeRAS(LOW);
+    Model1LowLevel::writeRD(LOW);               // Assert read
+    Model1LowLevel::writeMUX(HIGH);
+    Model1LowLevel::writeCAS(LOW);
+    delayMicroseconds(2);                       // Access time
 
     // Read data
     uint8_t data = Model1LowLevel::readDataBus();
 
-    Model1LowLevel::writeRD(HIGH);  // Deassert read
+    // Back to idle
+    Model1LowLevel::writeCAS(HIGH);
+    Model1LowLevel::writeRD(HIGH);              // Deassert read
+    Model1LowLevel::writeRAS(HIGH);
+    Model1LowLevel::writeMUX(LOW);
 
+    SREG = oldSREG;
     return data;
 }
+
+void setup() {
+    Serial.begin(115200);
+    Model1.begin();
+
+    // Take the bus, do the work, release the bus. Nothing slow in between:
+    // with the default begin() the Model I's RAM is not refreshed while TEST is active.
+    Model1.activateTestSignal();
+    uint8_t before = readFromMemory(0x3C00);    // First cell of the video RAM
+    writeToMemory(0x3C00, 0x2A);
+    uint8_t after = readFromMemory(0x3C00);
+    writeToMemory(0x3C00, before);              // Put the old value back
+    Model1.deactivateTestSignal();
+
+    Serial.print("Was 0x");
+    Serial.print(before, HEX);
+    Serial.print(", read back 0x");
+    Serial.println(after, HEX);
+}
+
+void loop() {
+}
 ```
+
+The waits use `delayMicroseconds(2)`. Do not shorten them to `delayMicroseconds(1)`: on a 16 MHz board that call returns immediately, and the Arduino build can inline it away completely, which leaves no wait at all. `Model1` itself uses shorter, cycle-counted waits. This sample has not been timed on a Model I.
 
 ### Configuration Checking
 
