@@ -30,6 +30,8 @@ constexpr uint16_t PROGRESSBAR_SMALL_HEIGHT = 2; // Height of small progress bar
 ContentScreen::ContentScreen() : Screen()
 {
     _backScreenFactory = nullptr; // No back destination until one is set
+    _backScreenContext = nullptr;
+    _backScreenContextFree = nullptr;
     _errorMessage = nullptr;      // Not in an error state
     _buttonItems = nullptr;       // No button storage allocated initially
     _buttonItemCount = 0;
@@ -112,10 +114,17 @@ uint8_t ContentScreen::_findNextEnabledItem(uint8_t startIndex, bool forward, ui
 }
 
 // Set where the menu button leads
-void ContentScreen::setBackScreen(BackScreenFactory factory, const String &context)
+void ContentScreen::setBackScreen(BackScreenFactory factory, void *context, BackScreenContextFree freeContext)
 {
+    // The destination being replaced never ran, so its context is still owned here
+    if (context != _backScreenContext)
+    {
+        _freeBackScreenContext();
+    }
+
     _backScreenFactory = factory;
     _backScreenContext = context;
+    _backScreenContextFree = freeContext;
 }
 
 // Whether a back destination has been set
@@ -127,12 +136,36 @@ bool ContentScreen::hasBackScreen() const
 // Build the back screen if the menu button was pressed
 Screen *ContentScreen::_handleBackAction(ActionTaken action)
 {
-    if ((action & BUTTON_MENU) && _backScreenFactory != nullptr)
+    if (!(action & BUTTON_MENU) || _backScreenFactory == nullptr)
     {
-        return _backScreenFactory(_backScreenContext);
+        return nullptr;
     }
 
-    return nullptr;
+    BackScreenFactory factory = _backScreenFactory;
+    void *context = _backScreenContext;
+
+    // A context changes hands exactly once. The factory owns it from here on,
+    // so nothing stays behind that could pass it on or release it again.
+    if (context != nullptr)
+    {
+        _backScreenFactory = nullptr;
+        _backScreenContext = nullptr;
+        _backScreenContextFree = nullptr;
+    }
+
+    return factory(context);
+}
+
+// Release a back context that no factory received
+void ContentScreen::_freeBackScreenContext()
+{
+    if (_backScreenContext != nullptr && _backScreenContextFree != nullptr)
+    {
+        _backScreenContextFree(_backScreenContext);
+    }
+
+    _backScreenContext = nullptr;
+    _backScreenContextFree = nullptr;
 }
 
 // Destructor
@@ -140,6 +173,7 @@ ContentScreen::~ContentScreen()
 {
     clearButtonItems();
     _clearNotification();
+    _freeBackScreenContext();
 }
 
 // Draw the complete screen layout with header, content, footer, and progress bar

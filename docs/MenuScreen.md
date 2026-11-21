@@ -202,7 +202,7 @@ The `actionTaken()` method processes user input for menu navigation including:
 
 - Up/Down: Navigate between menu items with wraparound
 - Right/Left/Select: Activate selected menu item
-- Menu: Return to previous screen
+- Menu: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation). When none is set, `_getSelectedMenuItemScreen(-1)` decides
 - Page navigation for multi-page menus
 
 ## Navigation System

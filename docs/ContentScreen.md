@@ -39,6 +39,9 @@ The `ContentScreen` class provides a structured layout template for screens with
   - [Alert and Confirmation System](#alert-and-confirmation-system)
     - [alert](#alert-functions)
     - [confirm](#confirmation-functions)
+  - [Back Navigation](#back-navigation)
+    - [setBackScreen](#void-setbackscreenbackscreenfactory-factory-void-context--nullptr-backscreencontextfree-freecontext--nullptr)
+    - [hasBackScreen](#bool-hasbackscreen-const)
 - [Layout Regions](#layout-regions)
 - [Secondary Content Area Usage](#secondary-content-area-usage)
 - [Implementation Pattern](#implementation-pattern)
@@ -611,6 +614,90 @@ if (step1 == CONFIRM_RIGHT) {
 - **Save Dialogs**: Unsaved changes, export operations, configuration updates
 - **Action Verification**: Irreversible operations, dangerous commands
 - **Multi-Step Processes**: Complex workflows requiring multiple confirmations
+
+### Back Navigation
+
+A screen can be told where the menu button leads back to. `MenuScreen`, `ButtonScreen`, `FileBrowser`, `ConsoleScreen`, `LoggerScreen`, `TextFileViewer` and `BinaryFileViewer` all honour it. A screen of your own that derives from `ContentScreen` directly does so by returning `_handleBackAction(action)` from its `actionTaken()` when that is not `nullptr`.
+
+The destination is a factory function, not a screen pointer: `M1Shield.setScreen()` deletes the outgoing screen, so the screen to go back to no longer exists and has to be built again.
+
+#### `void setBackScreen(BackScreenFactory factory, void* context = nullptr, BackScreenContextFree freeContext = nullptr)`
+
+Sets the factory that builds the screen the menu button goes to. `setBackScreen(nullptr)` removes it.
+
+- `factory`: `Screen* (*)(void* context)`. Returns the new screen, or `nullptr` to stay. A lambda without captures works: `setBackScreen([](void*) -> Screen* { return new MainMenu(); })`.
+- `context`: optional, whatever the factory needs to rebuild the screen.
+- `freeContext`: optional, `void (*)(void* context)`. Releases a context the factory never received.
+
+**Who owns the context:**
+
+- The screen owns it from the call on.
+- When the menu button is pressed, the factory receives it and owns it from then on: it uses it up or releases it, also when it returns `nullptr`. The screen forgets a destination that had a context, so a context reaches the factory once.
+- When the screen is destroyed, or given another destination, before that, it passes the context to `freeContext`.
+- A destination without a context stays set, and its factory runs again on every press.
+
+#### `bool hasBackScreen() const`
+
+Returns whether a back destination is set.
+
+**Example:**
+
+```cpp
+class MainMenu : public MenuScreen
+{
+public:
+    explicit MainMenu(uint8_t selected = 0)
+    {
+        const char *items[] = {"Browse Logs", "Read Me"};
+        setMenuItems(items, 2);
+        _setSelectedMenuItemIndex(selected);
+    }
+
+protected:
+    Screen *_getSelectedMenuItemScreen(int index) override;
+};
+
+// No context: MENU builds a fresh main menu
+Screen *backToMainMenu(void *)
+{
+    return new MainMenu();
+}
+
+// With a context: MENU builds the main menu with the same row selected.
+// The factory owns the context once it is called, so it releases it.
+Screen *backToMainMenuAt(void *context)
+{
+    uint8_t *selected = static_cast<uint8_t *>(context);
+    MainMenu *menu = new MainMenu(*selected);
+    delete selected;
+    return menu;
+}
+
+// Called instead when the screen goes away without MENU having been pressed
+void freeSelected(void *context)
+{
+    delete static_cast<uint8_t *>(context);
+}
+
+Screen *MainMenu::_getSelectedMenuItemScreen(int index)
+{
+    if (index == 0)
+    {
+        FileBrowser *browser = new FileBrowser("/logs");
+        browser->setBackScreen(backToMainMenu);
+        return browser;
+    }
+
+    if (index == 1)
+    {
+        TextFileViewer *viewer = new TextFileViewer("/readme.txt");
+        viewer->setBackScreen(backToMainMenuAt, new uint8_t(1), freeSelected);
+        return viewer;
+    }
+
+    return nullptr;
+}
+```
 
 ## Layout Regions
 

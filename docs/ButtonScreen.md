@@ -79,7 +79,7 @@ Handle user input:
 
 - **LEFT/RIGHT**: Navigate between button items horizontally
 - **UP/SELECT**: Activate selected button item (if enabled)
-- **MENU**: Exit menu (return to previous screen)
+- **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation). When none is set, `_getSelectedButtonItemScreen(-1)` decides
 
 ### Lifecycle
 

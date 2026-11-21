@@ -90,12 +90,17 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
         return nullptr;
     }
 
-    // Exit menu - return to previous screen
+    // Exit menu - to the back screen when one is set, otherwise the subclass
+    // decides, with index -1 standing for "back"
     if (action & BUTTON_MENU)
     {
         if (getLogger())
         {
             getLogger()->infoF(F("MenuScreen: Exiting menu via menu button"));
+        }
+        if (hasBackScreen())
+        {
+            return _handleBackAction(action);
         }
         return _getSelectedMenuItemScreen(-1);
     }

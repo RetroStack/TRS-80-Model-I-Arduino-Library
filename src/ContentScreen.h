@@ -21,6 +21,20 @@ enum ConfirmResult
 // Template base class providing structured screen layouts
 class ContentScreen : public Screen
 {
+public:
+    // Where the menu button goes back to. A factory rather than a screen
+    // pointer: setScreen() closes and deletes the current screen before opening
+    // the next, so a stored pointer to the previous screen would already be
+    // dangling by the time the user pressed back.
+    //
+    // The optional context is whatever the factory needs to rebuild that
+    // screen. The screen owns it until back is taken; the factory then
+    // receives it, owns it from there on and is not called again. A screen
+    // that is destroyed, or given another back destination, first passes the
+    // context to the free function instead.
+    typedef Screen *(*BackScreenFactory)(void *context);  // Builds the back screen and takes over the context
+    typedef void (*BackScreenContextFree)(void *context); // Releases a context that no factory received
+
 private:
     char **_buttonItems;      // Dynamic array of button label buffers (allocated as needed)
     uint8_t _buttonItemCount; // Number of button labels currently set
@@ -33,15 +47,17 @@ private:
     bool _notificationActive;             // Whether notification is currently active
     uint16_t _notificationBgColor;        // Custom notification background color
 
-    Screen *(*_backScreenFactory)(const String &context); // Builds the screen the menu button returns to
-    String _backScreenContext;                            // Passed to that factory when it runs
-    const __FlashStringHelper *_errorMessage;             // Drawn in place of the content when set
+    BackScreenFactory _backScreenFactory;         // Builds the screen the menu button returns to
+    void *_backScreenContext;                     // Handed to that factory when it runs, owned until then
+    BackScreenContextFree _backScreenContextFree; // Releases the context if the factory never receives it
+    const __FlashStringHelper *_errorMessage;     // Drawn in place of the content when set
 
     uint8_t _getPadding() const;                                                       // Gets the padding between areas
     void _drawNotification();                                                          // Draw notification overlay in place of footer
     void _clearNotification();                                                         // Clear notification text and free memory
     void _drawAlert(const char *text);                                                 // Draw alert dialog overlay in place of footer
     void _drawConfirm(const char *text, const char *leftText, const char *rightText);  // Draw confirm dialog overlay in place of footer
+    void _freeBackScreenContext();                                                     // Release a back context that no factory received
 
 protected:
     // Text fitting. Protected because MenuScreen, ButtonScreen and
@@ -121,13 +137,10 @@ public:
     virtual void loop() override;                                                        // Base implementation handles notification timeouts, derived classes can override
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override = 0; // Handle input events
 
-    // Where the menu button goes back to. A factory rather than a screen
-    // pointer: setScreen() closes and deletes the current screen before opening
-    // the next, so a stored pointer to the previous screen would already be
-    // dangling by the time the user pressed back.
-    typedef Screen *(*BackScreenFactory)(const String &context);
-    void setBackScreen(BackScreenFactory factory, const String &context = String()); // Set where back leads
-    bool hasBackScreen() const;                                                      // Whether a back destination is set
+    // Back navigation, see BackScreenFactory above
+    void setBackScreen(BackScreenFactory factory, void *context = nullptr,
+                       BackScreenContextFree freeContext = nullptr); // Set where the menu button leads
+    bool hasBackScreen() const;                                      // Whether a back destination is set
 
     // Progress control
     void setProgressValue(int value); // Set progress bar value (0-100)

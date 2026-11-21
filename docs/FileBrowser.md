@@ -317,7 +317,8 @@ Use cases:
 ## Navigation Controls
 
 - **UP/DOWN**: Navigate through files and directories
-- **RIGHT/MENU**: Select file or enter directory
+- **RIGHT**: Select file or enter directory
+- **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation), from the listing and from an error message such as "No SD card" alike. Does nothing when none is set
 - **LEFT**: Return to parent directory (when available)
 
 ## File Size Display

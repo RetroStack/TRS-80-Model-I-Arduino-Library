@@ -13,12 +13,16 @@
 // this allows deep nesting while keeping the working buffer off the heap.
 constexpr size_t MAX_PATH_LENGTH = 128;
 
-// Rebuilds a browser at a given directory. Handed to the file viewers as their
-// back destination -- a factory rather than a pointer, because setScreen()
-// destroys this browser before the viewer opens.
-static Screen *createFileBrowserAt(const String &directory)
+// Rebuilds a browser at the directory named by the context, a heap copy of
+// the path that is released here. Handed to the file viewers as their back
+// destination -- a factory rather than a pointer, because setScreen() destroys
+// this browser before the viewer opens.
+static Screen *createFileBrowserAt(void *context)
 {
-    return new FileBrowser(directory);
+    char *directory = static_cast<char *>(context);
+    FileBrowser *browser = new FileBrowser(directory != nullptr ? directory : "/");
+    free(directory);
+    return browser;
 }
 
 // Constructor - handles all usage patterns intelligently
@@ -177,10 +181,11 @@ bool FileBrowser::open()
         return false;
     }
 
-    // A failure here used to return false, which makes setScreen() delete this
-    // screen and leave _screen null -- a frozen panel that no button reaches.
-    // Stay open and say what is wrong instead; the menu button still leads out
-    // if a back destination was set.
+    // A failure here does not return false: setScreen() would delete this
+    // screen and leave the device with none, a frozen panel that no button
+    // reaches. The browser stays open and says what is wrong instead. Nothing
+    // can be selected then, and the menu button leads out through the back
+    // destination when one was set with setBackScreen().
     //
     // The card is mounted here even when a mount is remembered: the root
     // folder of a FAT16 card opens without a read from the card, so a card
@@ -677,7 +682,8 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
 
         if (viewer != nullptr)
         {
-            viewer->setBackScreen(createFileBrowserAt, _currentDirectory);
+            // The viewer owns the copy of the path until back is taken
+            viewer->setBackScreen(createFileBrowserAt, strdup(_currentDirectory.c_str()), free);
         }
 
         return viewer;

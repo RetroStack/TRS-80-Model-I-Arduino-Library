@@ -160,7 +160,8 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
         return nullptr;
     }
 
-    // Exit menu - return to previous screen
+    // Exit menu - to the back screen when one is set, otherwise the subclass
+    // decides, with index -1 standing for "back"
     if (action & BUTTON_MENU)
     {
         if (getLogger())
@@ -168,6 +169,10 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
             const char *title = getTitle();
             getLogger()->infoF(F("ButtonScreen[%s]: Exiting button screen via menu button"),
                                title ? title : "Unknown");
+        }
+        if (hasBackScreen())
+        {
+            return _handleBackAction(action);
         }
         return _getSelectedButtonItemScreen(-1);
     }

@@ -207,6 +207,10 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `ConfirmResult confirm(const char* text, const char* leftText = "Cancel", const char* rightText = "OK")` // Show blocking confirmation dialog with magenta background
 - `ConfirmResult confirm(String text, String leftText, String rightText)` // Show confirmation with String objects
 - `ConfirmResult confirmF(const __FlashStringHelper* text, const __FlashStringHelper* leftText, const __FlashStringHelper* rightText)` // Show confirmation with FlashStrings
+- `typedef Screen* (*BackScreenFactory)(void* context)` // Builds the screen the menu button goes back to; owns the context it is handed
+- `typedef void (*BackScreenContextFree)(void* context)` // Releases a back context that no factory received
+- `void setBackScreen(BackScreenFactory factory, void* context = nullptr, BackScreenContextFree freeContext = nullptr)` // Set where the menu button leads; the screen owns the context until back is taken
+- `bool hasBackScreen() const` // Check if a back destination is set
 
 **Layout Methods for Content Positioning:**
 
