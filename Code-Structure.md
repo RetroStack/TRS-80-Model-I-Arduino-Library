@@ -309,6 +309,10 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool isAutoForwardEnabled() const` // Check if auto-forward is enabled
 - `unsigned long getAutoForwardDelay() const` // Get current auto-forward delay
 - `virtual void _executeOnce()` // Optional one-time execution method called 1 second after console opens
+- `uint16_t _getTextColor() const` // Get the text foreground color set for output
+- `uint16_t _getTextBackground() const` // Get the text background color set for output
+- `uint16_t _getConsoleBackground() const` // Get the background color of the console area
+- `void _setPagingBlocking(bool blocking)` // Set whether write() holds its caller while a page waits to be turned (default) or turns that page and writes on
 
 **Enums:**
 
@@ -385,7 +389,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void warn(const char* fmt, ...)` // Log warning message with printf-style formatting
 - `void err(const char* fmt, ...)` // Log error message with printf-style formatting
 - `void debug(const char* fmt, ...)` // Log debug message with printf-style formatting
-- `ILogger* asLogger()` // Get ILogger adapter for CompositeLogger compatibility
+- `ILogger* asLogger()` // Get ILogger adapter for CompositeLogger compatibility; created by the first call, outlives the screen and then does nothing; nullptr when out of memory
 
 ## Keyboard (Keyboard.h)
 

@@ -9,6 +9,7 @@ The `LoggerScreen` is a visual logging destination that extends `ConsoleScreen` 
   - [Basic Logger Screen](#basic-logger-screen)
   - [Rotational Buffer Usage](#rotational-buffer-usage)
   - [Integration with CompositeLogger](#integration-with-compositelogger)
+  - [Paging](#paging)
   - [Configuration Options](#configuration-options)
 - [API Reference](#api-reference)
   - [Constructor](#constructor)
@@ -163,6 +164,19 @@ void setup() {
 }
 ```
 
+**Lifetime of the adapter:** `M1Shield` deletes a `LoggerScreen` when another screen replaces it, but the adapter returned by `asLogger()` is never deleted. Whatever still holds the pointer (a `CompositeLogger`, `M1Shield.setLogger()`, `Model1.setLogger()`, another screen) can go on calling it: once its screen is gone the adapter takes every call and does nothing. The price is that the adapter's few bytes of heap stay allocated for every `LoggerScreen` that handed one out, so a sketch that creates logger screens over and over should not call `asLogger()` on each of them. `removeLogger()` on the `CompositeLogger` saves it the wasted call.
+
+### Paging
+
+A `LoggerScreen` starts in `PAGING_AUTO_CLEAR`: a full page is cleared at once and logging continues at the top, so a log call never waits. This differs from `ConsoleScreen`, whose default `PAGING_WAIT_BOTH` holds the caller until the page is turned. A sketch that wants each page to stay can still choose a waiting mode; every caller that logs to the screen, including `Model1` or a `CompositeLogger`, is then held while a full page waits:
+
+```cpp
+logger->setPagingMode(PAGING_WAIT_TIMEOUT); // Each full page stays for the timeout; log calls wait
+logger->setPagingTimeout(2000);
+```
+
+The replay of buffered entries when the screen opens never waits, whatever the mode: a page that fills is cleared and the replay runs on to the last entry.
+
 ### Configuration Options
 
 ```cpp
@@ -177,6 +191,8 @@ logger->setConsoleBackground(M1Shield.convertColor(0x0010));    // Dark blue bac
 // Reset timestamp counter
 logger->resetTimestamp();
 ```
+
+Log lines are drawn on the console background. With color coding on, a line takes the color of its level; with it off, the text color set with `setTextColor()`. Text the sketch prints itself keeps the colors set with `setTextColor()`.
 
 ## API Reference
 
@@ -261,7 +277,7 @@ Serial.println(" entries");
 
 #### `ILogger* asLogger()`
 
-Get an ILogger adapter for this LoggerScreen. Use this method to add the LoggerScreen to a CompositeLogger:
+Get an ILogger adapter for this LoggerScreen. The adapter is created by the first call; every later call returns the same one. It returns `nullptr` when there is no memory for it. The adapter outlives the screen and does nothing once the screen is gone (see [Integration with CompositeLogger](#integration-with-compositelogger)). Use this method to add the LoggerScreen to a CompositeLogger:
 
 ```cpp
 LoggerScreen* screen = new LoggerScreen("Debug");

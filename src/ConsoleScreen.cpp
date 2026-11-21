@@ -57,6 +57,7 @@ ConsoleScreen::ConsoleScreen() : ContentScreen()
     _pagingWaitStartTime = 0;
     _showPagingPrompt = true; // Show prompts by default
     _pagingPaused = false;    // Paging timeout not paused initially
+    _pagingBlocking = true;   // A page that waits holds write() until it is turned
 
     // Set default button labels
     const char *buttonItems[1] = {"[M] Back"};
@@ -345,8 +346,9 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
         return 0;
 
     // A page that an earlier call left waiting: unless its time is up, the
-    // prompt is shown again, in case something has drawn over it since
-    if (_isWaitingForPaging && !_servicePaging(false, false, false))
+    // prompt is shown again, in case something has drawn over it since.
+    // Without blocking there is no need, the page is turned below.
+    if (_isWaitingForPaging && _pagingBlocking && !_servicePaging(false, false, false))
     {
         _showPagingMessage();
     }
@@ -482,9 +484,43 @@ void ConsoleScreen::setTabSize(uint8_t size)
     _tabSize = size;
 }
 
+// Text foreground color set for output
+uint16_t ConsoleScreen::_getTextColor() const
+{
+    return _textColor;
+}
+
+// Text background color set for output
+uint16_t ConsoleScreen::_getTextBackground() const
+{
+    return _textBgColor;
+}
+
+// Background color of the console area
+uint16_t ConsoleScreen::_getConsoleBackground() const
+{
+    return _consoleBgColor;
+}
+
+// Set whether write() holds its caller while a page waits to be turned
+//
+// Without blocking, a page that fills still waits as its paging mode asks,
+// but text that arrives while it waits turns it and is written on.
+void ConsoleScreen::_setPagingBlocking(bool blocking)
+{
+    _pagingBlocking = blocking;
+}
+
 // Wait for paging input if needed
 void ConsoleScreen::_waitForPagingIfNeeded()
 {
+    // Without blocking, what is written next turns a page that waits
+    if (!_pagingBlocking)
+    {
+        continuePaging();
+        return;
+    }
+
     // Block execution until paging wait is resolved
     while (_isWaitingForPaging)
     {

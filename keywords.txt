@@ -286,6 +286,10 @@ continuePaging  KEYWORD2
 setAutoForward  KEYWORD2
 isAutoForwardEnabled    KEYWORD2
 getAutoForwardDelay KEYWORD2
+_getTextColor	KEYWORD2
+_getTextBackground	KEYWORD2
+_getConsoleBackground	KEYWORD2
+_setPagingBlocking	KEYWORD2
 setAutoPaging   KEYWORD2
 setBackgroundColor  KEYWORD2
 nextPage    KEYWORD2

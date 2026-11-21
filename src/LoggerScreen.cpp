@@ -7,19 +7,34 @@
 #include "LoggerScreen.h"
 #include "M1Shield.h"
 #include <Arduino.h>
+#include <new>
 
+// The ILogger that asLogger() hands out
+//
+// It outlives its screen: whoever was given the pointer may keep it for
+// longer than the screen lives. A screen that is destroyed detaches it, and
+// from then on it takes every call and does nothing.
 class LoggerScreen::LoggerAdapter : public ILogger
 {
 private:
-    LoggerScreen *_parent;
+    LoggerScreen *_parent; // Screen logged to, nullptr once that screen is gone
 
 public:
     LoggerAdapter(LoggerScreen *parent) : _parent(parent) {}
     virtual ~LoggerAdapter() = default;
 
+    // Forget the screen
+    void detach()
+    {
+        _parent = nullptr;
+    }
+
     // Log informational messages
     void info(const char *fmt, ...) override
     {
+        if (_parent == nullptr)
+            return;
+
         va_list args;
         va_start(args, fmt);
         _parent->_logMessage(_parent->_levelLabel(LoggerScreen::LEVEL_INFO), _parent->COLOR_INFO, fmt, args);
@@ -29,6 +44,9 @@ public:
     // Log warning messages
     void warn(const char *fmt, ...) override
     {
+        if (_parent == nullptr)
+            return;
+
         va_list args;
         va_start(args, fmt);
         _parent->_logMessage(_parent->_levelLabel(LoggerScreen::LEVEL_WARN), _parent->COLOR_WARN, fmt, args);
@@ -38,6 +56,9 @@ public:
     // Log error messages
     void err(const char *fmt, ...) override
     {
+        if (_parent == nullptr)
+            return;
+
         va_list args;
         va_start(args, fmt);
         _parent->_logMessage(_parent->_levelLabel(LoggerScreen::LEVEL_ERROR), _parent->COLOR_ERROR, fmt, args);
@@ -47,6 +68,9 @@ public:
     // Log debug messages
     void debug(const char *fmt, ...) override
     {
+        if (_parent == nullptr)
+            return;
+
         va_list args;
         va_start(args, fmt);
         _parent->_logMessage(_parent->_levelLabel(LoggerScreen::LEVEL_DEBUG), _parent->COLOR_DEBUG, fmt, args);
@@ -62,14 +86,14 @@ public:
     // This will be called for each byte written to the logger
     size_t write(uint8_t ch) override
     {
-        return _parent->write(ch);
+        return _parent != nullptr ? _parent->write(ch) : 0;
     }
 
     // Log raw byte output
     // This will be called for each byte written to the logger
     size_t write(const uint8_t *buffer, size_t size) override
     {
-        return _parent->write(buffer, size);
+        return _parent != nullptr ? _parent->write(buffer, size) : 0;
     }
 };
 
@@ -100,18 +124,23 @@ LoggerScreen::LoggerScreen(const char *title) : ConsoleScreen(), _loggerAdapter(
     setConsoleBackground(UI_COLOR_TEXT_BG); // Black background
     setTextSize(1);               // Small text for more lines
 
+    // A full page is cleared and written on at once, so that a log call
+    // never waits for a page to be turned
+    setPagingMode(PAGING_AUTO_CLEAR);
+
     // Update button labels for logger screen
     const char *buttonItems[1] = {"[M] Close"};
     setButtonItems(buttonItems, 1);
-
-    // Create the logger adapter
-    _loggerAdapter = new LoggerAdapter(this);
 }
 
 // Destructor
 LoggerScreen::~LoggerScreen()
 {
-    delete _loggerAdapter;
+    // The adapter is not deleted: whoever holds the pointer may still call it
+    if (_loggerAdapter != nullptr)
+    {
+        _loggerAdapter->detach();
+    }
 
     // Clean up dynamically allocated messages
     if (_logBuffer)
@@ -127,8 +156,16 @@ LoggerScreen::~LoggerScreen()
 }
 
 // Get the logger adapter interface
+//
+// The adapter is created when it is first asked for. nullptr when there is
+// no memory for it.
 ILogger *LoggerScreen::asLogger()
 {
+    if (_loggerAdapter == nullptr)
+    {
+        _loggerAdapter = new (std::nothrow) LoggerAdapter(this);
+    }
+
     return _loggerAdapter;
 }
 
@@ -206,7 +243,7 @@ void LoggerScreen::setLogBufferSize(uint16_t size)
     // Create new buffer if size > 0
     if (size > 0)
     {
-        _logBuffer = new LogEntry[size];
+        _logBuffer = new (std::nothrow) LogEntry[size];
         if (_logBuffer) // Check allocation success
         {
             _bufferSize = size;
@@ -446,20 +483,23 @@ void LoggerScreen::_logMessage(const char *level, uint16_t color, const char *fm
     // Display the log line if screen is active
     if (isActive())
     {
-        if (_useColorCoding)
-        {
-            // Set color for this log level
-            setTextColor(color);
-
-            // Print the log line using ConsoleScreen's println
-            ConsoleScreen::println(logLine);
-        }
-        else
-        {
-            // Simple monochrome output
-            ConsoleScreen::println(logLine);
-        }
+        _printLine(logLine, color);
     }
+}
+
+// Print one log line on the background of the console
+//
+// The line is in the color of its level when color coding is on, otherwise
+// in the text color set. The text colors of the console are left as they
+// were.
+void LoggerScreen::_printLine(const char *logLine, uint16_t color)
+{
+    const uint16_t foreground = _getTextColor();
+    const uint16_t background = _getTextBackground();
+
+    setTextColor(_useColorCoding ? color : foreground, _getConsoleBackground());
+    ConsoleScreen::println(logLine);
+    setTextColor(foreground, background);
 }
 
 // Get the current timestamp
@@ -500,7 +540,7 @@ void LoggerScreen::_addToBuffer(const char *logLine, uint16_t color)
 
     // Allocate memory for the new message
     size_t msgLen = strlen(logLine) + 1;
-    _logBuffer[_bufferHead].message = new char[msgLen];
+    _logBuffer[_bufferHead].message = new (std::nothrow) char[msgLen];
     if (_logBuffer[_bufferHead].message)
     {
         strcpy(_logBuffer[_bufferHead].message, logLine);
@@ -537,6 +577,10 @@ void LoggerScreen::_replayBuffer()
         startPos = _bufferHead;
     }
 
+    // The history runs through without a stop, whatever the paging mode: a
+    // page that fills is turned by the entry that follows it
+    _setPagingBlocking(false);
+
     // Replay entries in chronological order
     for (uint16_t i = 0; i < _bufferCount; i++)
     {
@@ -546,11 +590,8 @@ void LoggerScreen::_replayBuffer()
         if (!_logBuffer[pos].message)
             continue;
 
-        if (_useColorCoding)
-        {
-            setTextColor(_logBuffer[pos].color);
-        }
-
-        ConsoleScreen::println(_logBuffer[pos].message);
+        _printLine(_logBuffer[pos].message, _logBuffer[pos].color);
     }
+
+    _setPagingBlocking(true);
 }

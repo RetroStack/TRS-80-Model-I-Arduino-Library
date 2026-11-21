@@ -66,6 +66,7 @@ private:
     unsigned long _pagingWaitStartTime; // When the paging wait period started
     bool _showPagingPrompt;             // Whether to show paging prompt message
     bool _pagingPaused;                 // True when paging timeout is paused by LEFT button
+    bool _pagingBlocking;               // True while write() holds its caller until a waiting page is turned
 
     void _updateDimensions(); // Update cached screen dimensions from ContentScreen
     void _updateLayout();     // Settle the text size and the page that text is laid out in
@@ -86,6 +87,11 @@ private:
 protected:
     // Optional one-time execution method called 1 second after console opens
     virtual void _executeOnce() {};
+
+    uint16_t _getTextColor() const;         // Text foreground color set for output
+    uint16_t _getTextBackground() const;    // Text background color set for output
+    uint16_t _getConsoleBackground() const; // Background color of the console area
+    void _setPagingBlocking(bool blocking); // Whether write() holds its caller while a page waits to be turned (the default), or turns that page and writes on
 
 public:
     ConsoleScreen();          // Constructor - initialize console with default settings

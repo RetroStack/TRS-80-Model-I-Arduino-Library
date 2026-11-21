@@ -57,7 +57,8 @@ private:
     void _getTimestamp(char *buffer, size_t bufferSize); // Get current timestamp string for logging
 
     void _addToBuffer(const char *logLine, uint16_t color); // Add entry to circular buffer
-    void _replayBuffer();                                   // Replay all buffered entries to console
+    void _replayBuffer();                                   // Replay all buffered entries to console, without waiting for a page to be turned
+    void _printLine(const char *logLine, uint16_t color);   // Print a log line on the console background, in the color of its level when color coding is on
 
 public:
     LoggerScreen(const char *title = "Logger"); // Constructor - create logger screen with optional title
@@ -98,12 +99,17 @@ public:
     void errF(const __FlashStringHelper *fmt, ...);
     void debugF(const __FlashStringHelper *fmt, ...);
 
-    ILogger *asLogger(); // Get an ILogger adapter for this LoggerScreen
+    // The adapter is created by the first call and is never deleted, because
+    // whoever was given the pointer (M1Shield, a CompositeLogger, Model1) may
+    // keep it for longer than this screen lives. Once the screen is destroyed
+    // the adapter takes every call and does nothing. The few bytes of the
+    // adapter stay allocated for each LoggerScreen that handed one out.
+    ILogger *asLogger(); // Get an ILogger adapter for this LoggerScreen, nullptr when there is no memory for it
 
 private:
     // Inner class that implements ILogger and forwards to the parent LoggerScreen
     class LoggerAdapter;
-    LoggerAdapter *_loggerAdapter;
+    LoggerAdapter *_loggerAdapter; // Adapter handed out by asLogger(), nullptr until then
 };
 
 #endif /* LOGGER_SCREEN_H */
