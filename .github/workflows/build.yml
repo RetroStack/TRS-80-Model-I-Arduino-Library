@@ -44,6 +44,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Run native tests
         run: make -C extras/test
+      # The same tests with AddressSanitizer and UndefinedBehaviorSanitizer,
+      # for what a comparison of results does not notice: a write past a
+      # buffer, memory used after it was freed or never freed, undefined
+      # arithmetic. The Makefile builds every test again, because the flags
+      # differ from those of the step above.
+      - name: Run native tests under the sanitizers
+        run: make -C extras/test SANITIZE=1
 
   compile-examples:
     name: Compile examples

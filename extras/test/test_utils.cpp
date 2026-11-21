@@ -106,6 +106,19 @@ static void testNormalizePath()
     CHECK(!normalizePath(nullptr, out, sizeof(out)), "null path rejected");
     CHECK(!normalizePath("/logs", nullptr, sizeof(out)), "null output rejected");
     CHECK(!normalizePath("/logs", out, 1), "capacity below the root case rejected");
+
+    // The edge of the buffer. Only part of it is handed over, and the bytes
+    // behind that part are marked, so that a write one too far shows.
+    char edge[8];
+    memset(edge, '#', sizeof(edge));
+    CHECK(normalizePath("/logs", edge, 6) && strcmp(edge, "/logs") == 0, "a result that fills the buffer exactly is accepted");
+    CHECK(edge[6] == '#' && edge[7] == '#', "and nothing is written behind it");
+    memset(edge, '#', sizeof(edge));
+    CHECK(!normalizePath("/logs", edge, 5), "a result one character too long is refused");
+    CHECK(edge[5] == '#' && edge[6] == '#' && edge[7] == '#', "and nothing is written behind the buffer it did not fit");
+    memset(edge, '#', sizeof(edge));
+    CHECK(normalizePath("/a/b/", edge, 5) && strcmp(edge, "/a/b") == 0, "two segments that fill the buffer exactly are accepted");
+    CHECK(edge[5] == '#', "and nothing is written behind them");
 }
 
 static void testPathIsWithin()

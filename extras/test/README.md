@@ -6,6 +6,8 @@ Host-compiled tests for the parts of this library that do not touch hardware.
 make -C extras/test
 ```
 
+`make -C extras/test SANITIZE=1` builds and runs the same tests with AddressSanitizer and UndefinedBehaviorSanitizer. They stop a test at a write past a buffer, at memory used after it was freed and at undefined arithmetic, none of which a comparison of results has to notice. CI runs the tests both ways. Going from one to the other builds every test again: the `Makefile` keeps the flags of the last build in `build.flags`.
+
 Most of `src/` reaches AVR registers or the Arduino core and can only be compile-checked. Five parts are exceptions and are tested here:
 
 - `RenderManager` depends solely on the `RenderTarget` interface.
@@ -14,7 +16,7 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 - `UITheme.h` is constants and selection between them, with no dependency at all.
 - `InputKernel` is handed the level of every button, the readings of the stick and the time, and reads no pin and no clock itself.
 
-## What Is Covered
+## What Is Covered - `test_RenderManager.cpp`
 
 `test_RenderManager.cpp` exercises the render-target registry and the render-pass state:
 
@@ -26,12 +28,12 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 - `displayAll()` pushing only enabled targets
 - Removing the *active* target ending the pass, so a pass can never point at a target that is gone
 
-## What Is Covered — `test_utils.cpp`
+## What Is Covered - `test_utils.cpp`
 
 `chunkLength()`, `normalizePath()` and `pathIsWithin()` exist so that logic which used to sit inline in `Model1` and `FileBrowser` — where nothing could execute it — can be tested:
 
 - Chunked walks of a 65535-byte range terminate and cover every byte exactly once. A `uint16_t` offset stepping by the chunk size wraps to 0 at 65536 and restarts the range; the tests pin the boundary cases that exposed it.
-- Path normalization collapses `.` and `..`, squeezes repeated separators, and clamps a climb above root instead of escaping it.
+- Path normalization collapses `.` and `..`, squeezes repeated separators, and clamps a climb above root instead of escaping it. A result that fills its buffer exactly is accepted, one character more is refused, and the bytes behind the buffer are checked to be untouched.
 - Containment compares whole path components, so `/logs` does not contain `/logsecret`. Nothing is within an empty root.
 - `normalizeRootPath()` normalizes the folder a `FileBrowser` is confined to, and refuses what `normalizePath()` resolves or clamps: an empty path, a `..` segment and a result that does not fit come back as a failure with an empty result, never as `/`, which would confine the browser to the whole card. The edge of the buffer is pinned at the exact fit and one character past it.
 - `normalizeRootPath()` and `pathIsWithin()` take a dot for part of a name. A restricted `FileBrowser` given `/GAMES.OLD` keeps that path whole as its root, where splitting it as a file name confined the browser to the top folder; and while the card has not said whether such a path is a folder or a file, nothing lies within the root but the path itself.
@@ -122,4 +124,6 @@ The hardware classes reach AVR registers and cannot run here. What they compute 
 
 ## Adding a Test
 
-Add `test_<Thing>.cpp`, list it in `TESTS` in the `Makefile`, and give it a rule. Include `check.h` instead of defining the harness again: `CHECK(condition, "what is expected")` prints one line per expectation, and `main()` ends with `return checkSummary();`, which is non-zero on failure so `make` and CI stop.
+Add `test_<Thing>.cpp`, list `test_<Thing>` in `TESTS` in the `Makefile`, and give it a rule like the others: its sources as prerequisites and `$(call build,...)` as the recipe. Keep the binary named after its source and without an extension. `.gitignore` ignores every `extras/test/test_*` that has none, so a new binary stays out of `git status` with nothing more to list. Run the new test with `SANITIZE=1` as well; CI does.
+
+Include `check.h` instead of defining the harness again: `CHECK(condition, "what is expected")` prints one line per expectation, and `main()` ends with `return checkSummary();`, which is non-zero on failure so `make` and CI stop.

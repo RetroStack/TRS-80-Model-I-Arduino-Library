@@ -7,6 +7,9 @@
 *.stl    binary
 *.png    binary
 *.zip    binary
-*.kicad_pcb binary
-*.kicad_sch binary
-*.kicad_pro binary
+
+# KiCad files are text. Their bytes are left as they are (-text) and they are
+# never merged line by line (-merge), but a change to one shows as a diff.
+*.kicad_pcb -text -merge diff
+*.kicad_sch -text -merge diff
+*.kicad_pro -text -merge diff

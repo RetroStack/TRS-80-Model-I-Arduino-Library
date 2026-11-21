@@ -5,7 +5,7 @@
  * compiled and run on the host. Everything else in the library reaches AVR
  * registers and can only be compile-checked.
  *
- * Run with: make -C test
+ * Run with: make -C extras/test
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
@@ -19,21 +19,33 @@
 
 static std::vector<std::string> pushed;
 
-class FakeTarget : public RenderTarget {
-    const char *_name; bool _enabled; Adafruit_GFX _gfx;
+class FakeTarget : public RenderTarget
+{
+private:
+    const char *_name;
+    bool _enabled;
+    Adafruit_GFX _gfx;
+
 public:
-    FakeTarget(const char *n, bool e = true) : _name(n), _enabled(e) {}
+    FakeTarget(const char *name, bool enabled = true) : _name(name), _enabled(enabled) {}
+
     const char *getName() const override { return _name; }
     bool isEnabled() const override { return _enabled; }
-    void setEnabled(bool e) override { _enabled = e; }
+    void setEnabled(bool enabled) override { _enabled = enabled; }
     Adafruit_GFX &getGFX() override { return _gfx; }
     uint16_t getScreenWidth() const override { return 320; }
     uint16_t getScreenHeight() const override { return 240; }
-    uint16_t convertColor(uint16_t c) override { return c; }
-    bool display() override { pushed.push_back(std::string("display:") + _name); return true; }
+    uint16_t convertColor(uint16_t color) override { return color; }
+
+    bool display() override
+    {
+        pushed.push_back(std::string("display:") + _name);
+        return true;
+    }
 };
 
-int main() {
+int main()
+{
     printf("RenderManager behaviour\n");
     RenderManager m;
     FakeTarget a("A"), b("B"), c("C", false);
@@ -92,9 +104,11 @@ int main() {
 
     // Capacity
     RenderManager full;
-    FakeTarget many[RenderManager::MAX_RENDER_TARGETS + 1] = {
-        {"0"},{"1"},{"2"},{"3"},{"4"},{"5"},{"6"},{"7"},{"8"}};
-    for (uint8_t i = 0; i < RenderManager::MAX_RENDER_TARGETS; i++) full.addRenderTarget(&many[i]);
+    FakeTarget many[RenderManager::MAX_RENDER_TARGETS + 1] = {{"0"}, {"1"}, {"2"}, {"3"}, {"4"}, {"5"}, {"6"}, {"7"}, {"8"}};
+    for (uint8_t i = 0; i < RenderManager::MAX_RENDER_TARGETS; i++)
+    {
+        full.addRenderTarget(&many[i]);
+    }
     CHECK(full.getRenderTargetCount() == RenderManager::MAX_RENDER_TARGETS, "fills to capacity");
     CHECK(!full.addRenderTarget(&many[RenderManager::MAX_RENDER_TARGETS]), "rejects past capacity");
     CHECK(!full.addRenderTarget(nullptr), "rejects null");

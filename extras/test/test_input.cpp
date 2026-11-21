@@ -112,8 +112,7 @@ struct Rig
         }
         else
         {
-            printf("  FAIL script word \"%s\" is not known\n", text.c_str());
-            checkFailures()++;
+            CHECK(false, ("script word \"" + text + "\" is not known").c_str());
         }
     }
 

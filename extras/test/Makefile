@@ -1,12 +1,16 @@
 # Native (host) tests. Run with: make -C extras/test
+# Under the sanitizers:          make -C extras/test SANITIZE=1
 #
 # These compile the hardware-independent parts of the library with a normal
 # host compiler and actually execute them, which the AVR build cannot do.
 #
-# -MMD -MP emits a .d file per binary listing every header it pulled in, and the
+# One compiler run builds a test from all of its sources. A second run with
+# -MM -MP writes a .d file that lists the headers of every one of them, and the
 # -include below feeds those back as prerequisites, so a change to a header in
 # src/ forces a rebuild. Without it make only watched the .cpp files, and a
 # header change left a stale binary that still ran and still reported a pass.
+# -MMD in the first run cannot do this for a test with several sources: each
+# source writes the same .d file, and the last one is all that is left.
 #
 # The recipes filter $^ down to %.cpp because those .d prerequisites otherwise
 # land on the command line as extra inputs, which the compiler rejects with
@@ -14,56 +18,80 @@
 
 CXX      ?= g++
 CXXFLAGS ?= -std=c++11 -Wall -Wextra -I ../../src -I stub
-DEPFLAGS := -MMD -MP
+
+# SANITIZE=1 builds every test with AddressSanitizer and
+# UndefinedBehaviorSanitizer. Undefined behavior ends the test with a failure,
+# where it would otherwise print a line and carry on to a pass, and -g puts
+# file and line into a report.
+ifeq ($(SANITIZE),1)
+SANFLAGS := -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer
+endif
 
 TESTS := test_RenderManager test_utils test_version test_SDCard test_UITheme test_hardware test_input test_loggers
 
-.PHONY: all clean
+# Build $@ from the sources given, then write its .d file from the same sources
+define build
+$(CXX) $(CXXFLAGS) $(SANFLAGS) -o $@ $(1)
+$(CXX) $(CXXFLAGS) $(SANFLAGS) -MM -MP -MT $@ $(1) > $@.d
+endef
+
+# A test whose .d file could not be written does not stay behind as up to date
+.DELETE_ON_ERROR:
+
+.PHONY: all clean FORCE
 all: $(TESTS)
 	@for t in $(TESTS); do echo "--- $$t"; ./$$t || exit 1; done
 
 test_RenderManager: test_RenderManager.cpp ../../src/RenderManager.cpp
-	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
+	$(call build,$(filter %.cpp,$^))
 
 test_utils: test_utils.cpp ../../src/utils.cpp
-	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
+	$(call build,$(filter %.cpp,$^))
 
 # library.properties is a prerequisite so that a version bump there reruns the
 # comparison; it is not a compiler input, and the filter drops it.
 test_version: test_version.cpp ../../library.properties
-	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
+	$(call build,$(filter %.cpp,$^))
 
 # SDCard.cpp is built against stub/SD.h; the test supplies the card behind it.
 test_SDCard: test_SDCard.cpp ../../src/SDCard.cpp
-	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
+	$(call build,$(filter %.cpp,$^))
 
 # utils.cpp supplies the luminance the palette is judged by.
 test_UITheme: test_UITheme.cpp ../../src/utils.cpp
-	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
+	$(call build,$(filter %.cpp,$^))
 
-# The helpers of the hardware classes live in utils.cpp as well. The test is
-# the last source, so that the .d file lists what it includes. That is a .cpp
-# among others, KeyboardChangeIterator.cpp, which cannot be compiled by itself
-# here: the two sources are named instead of filtered from the prerequisites.
+# The helpers of the hardware classes live in utils.cpp as well. The test
+# includes a .cpp among others, KeyboardChangeIterator.cpp, which the .d file
+# then lists and which cannot be compiled by itself here: the two sources are
+# named instead of filtered from the prerequisites.
 test_hardware: ../../src/utils.cpp test_hardware.cpp
-	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ ../../src/utils.cpp test_hardware.cpp
+	$(call build,../../src/utils.cpp test_hardware.cpp)
 
 # The kernel takes pin levels, stick readings and the time as plain values.
 test_input: test_input.cpp ../../src/InputKernel.cpp
-	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
+	$(call build,$(filter %.cpp,$^))
 
 # The loggers are built against stub/Print.h and stub/SD.h. The test supplies
 # the serial port and the card, and includes SerialLogger.cpp and
-# SDCardLogger.cpp itself, below that port. It is the last source, as above.
+# SDCardLogger.cpp itself, below that port, so its sources are named as above.
 test_loggers: ../../src/CompositeLogger.cpp ../../src/ILogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp
-	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ ../../src/CompositeLogger.cpp ../../src/ILogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp
+	$(call build,../../src/CompositeLogger.cpp ../../src/ILogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp)
 
-# check.h is included by the test sources only. A binary built from several
-# sources is left with a .d file that describes the last of them alone, so the
-# shared harness is named here: a change to it rebuilds every test.
-$(TESTS): check.h
+# make does not see the flags a binary was built with. build.flags holds the
+# compiler and its flags and is written again only when they differ, so that
+# `make SANITIZE=1` after a plain build builds every test again instead of
+# running the binaries that are there without a sanitizer, and the other way
+# round.
+BUILD_FLAGS := $(CXX) $(CXXFLAGS) $(SANFLAGS)
+build.flags: FORCE
+	@echo '$(BUILD_FLAGS)' | cmp -s - $@ || echo '$(BUILD_FLAGS)' > $@
+
+$(TESTS): build.flags
 
 -include $(TESTS:=.d)
 
+# clang on macOS leaves a .dSYM folder beside a binary it built with -g
 clean:
-	rm -f $(TESTS) $(TESTS:=.d)
+	rm -f $(TESTS) $(TESTS:=.d) build.flags
+	rm -rf $(TESTS:=.dSYM)
