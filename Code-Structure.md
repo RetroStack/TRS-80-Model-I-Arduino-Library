@@ -241,6 +241,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `uint8_t _getButtonItemCount() const` // Get number of button items (for derived classes like ButtonScreen)
 - `const char* _getButtonItem(uint8_t index) const` // Get button item text by index (for derived classes like ButtonScreen)
 - `void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor, uint16_t textColor, uint8_t textSize)` // Fill a full-width band and select the color and size of the text drawn into it
+- `void _releaseBackScreen(BackScreenFactory& factory, void*& context, BackScreenContextFree& freeContext)` // Hand the back destination to the caller, who owns its context from then on
 
 **Enums:**
 
@@ -682,6 +683,7 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `char* uint16ToBinary(uint16_t value, char* buffer)` // Convert 16-bit value to binary string
 - `char pinStatus(bool value)` // Convert boolean to pin status character
 - `char busStatus(uint8_t value)` // Convert bus value to status character
+- `bool normalizeRootPath(const char* path, char* out, size_t outSize)` // Normalize a folder to confine a browser to; false and an empty result when it is empty, has a ".." segment or does not fit
 - `uint16_t saturatingSubtract(uint16_t a, uint16_t b)` // a - b, or 0 when b is larger
 - `uint16_t centeredOffset(uint16_t outer, uint16_t inner)` // Start of something centered in outer, 0 when it does not fit
 - `bool stepIndex(uint8_t &index, uint8_t count, bool forward)` // One step through a list with wrap-around; false when the list is empty

@@ -31,7 +31,8 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 
 - Chunked walks of a 65535-byte range terminate and cover every byte exactly once. A `uint16_t` offset stepping by the chunk size wraps to 0 at 65536 and restarts the range; the tests pin the boundary cases that exposed it.
 - Path normalization collapses `.` and `..`, squeezes repeated separators, and clamps a climb above root instead of escaping it.
-- Containment compares whole path components, so `/logs` does not contain `/logsecret`.
+- Containment compares whole path components, so `/logs` does not contain `/logsecret`. Nothing is within an empty root.
+- `normalizeRootPath()` normalizes the folder a `FileBrowser` is confined to, and refuses what `normalizePath()` resolves or clamps: an empty path, a `..` segment and a result that does not fit come back as a failure with an empty result, never as `/`, which would confine the browser to the whole card. The edge of the buffer is pinned at the exact fit and one character past it.
 
 The same file tests the fixed-width arithmetic the UI shares. An `int` is 16 bits on the ATmega, so `uint16_t - uint16_t` stays unsigned there and wraps to about 65,000, where a host promotes to a 32-bit `int` and goes negative. The host cannot reproduce that, so the helpers never form a difference that could be negative, and the tests pin the boundaries: equal operands, one either side, 0, 255/256 and 65535.
 

@@ -67,6 +67,8 @@ protected:
                            uint16_t availableWidth, uint8_t charWidth); // Centered, truncated and clipped to the region
 
     Screen *_handleBackAction(ActionTaken action); // Back screen when the menu button was pressed, else nullptr
+    void _releaseBackScreen(BackScreenFactory &factory, void *&context,
+                            BackScreenContextFree &freeContext); // Hand the back destination to the caller, who owns its context from then on
 
     // Wrap-around scan for the next selectable item. MenuScreen and
     // ButtonScreen had line-for-line identical copies of this, differing only

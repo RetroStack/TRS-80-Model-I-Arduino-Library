@@ -8,21 +8,60 @@
 #include "M1Shield.h"
 #include "SDCard.h"
 #include "utils.h"
+#include <new>
 
 // Longest path this browser will build. SD short names are 12 characters, so
 // this allows deep nesting while keeping the working buffer off the heap.
 constexpr size_t MAX_PATH_LENGTH = 128;
 
-// Rebuilds a browser at the directory named by the context, a heap copy of
-// the path that is released here. Handed to the file viewers as their back
-// destination -- a factory rather than a pointer, because setScreen() destroys
-// this browser before the viewer opens.
-static Screen *createFileBrowserAt(void *context)
+// What a file viewer holds of the browser it was opened from, so that going
+// back rebuilds that browser and not a default one. setScreen() deletes the
+// browser before the viewer opens, so the strings and the extension list move
+// in here instead of being copied, and a browser built from the state takes
+// them out again. Whatever is still inside when the state is destroyed is
+// released with it: the browser's own back context through the function that
+// came with it.
+struct FileBrowser::ViewState
 {
-    char *directory = static_cast<char *>(context);
-    FileBrowser *browser = new FileBrowser(directory != nullptr ? directory : "/");
-    free(directory);
-    return browser;
+    String rootDirectory;                         // Empty for a browser without a usable root
+    String currentDirectory;                      // Folder the file was opened from
+    String selectedFilename;                      // The file, to select it again
+    String *textExtensions;                       // The browser's extension array itself
+    char *title;                                  // Copy of the title, nullptr for none
+    BackScreenFactory backScreenFactory;          // The browser's own back destination
+    void *backScreenContext;                      // Its context, owned by the state while it is in here
+    BackScreenContextFree backScreenContextFree;  // What releases that context
+    uint8_t textExtensionCount;
+    uint8_t textExtensionCapacity;
+    bool hasRootRestriction;
+
+    ViewState();
+    ~ViewState();
+    ViewState(const ViewState &) = delete;
+    ViewState &operator=(const ViewState &) = delete;
+};
+
+FileBrowser::ViewState::ViewState()
+{
+    textExtensions = nullptr;
+    title = nullptr;
+    backScreenFactory = nullptr;
+    backScreenContext = nullptr;
+    backScreenContextFree = nullptr;
+    textExtensionCount = 0;
+    textExtensionCapacity = 0;
+    hasRootRestriction = false;
+}
+
+FileBrowser::ViewState::~ViewState()
+{
+    if (backScreenContext != nullptr && backScreenContextFree != nullptr)
+    {
+        backScreenContextFree(backScreenContext);
+    }
+
+    delete[] textExtensions;
+    free(title);
 }
 
 // Constructor - handles all usage patterns intelligently
@@ -47,19 +86,29 @@ FileBrowser::FileBrowser(const String &directoryOrPath, const String &targetFile
     }
 
     // Set up directory paths
-    _currentDirectory = _normalizePath(directory);
     _targetFilename = filename;
+    _hasRootRestriction = restrictToRoot;
 
-    // Handle root restriction
     if (restrictToRoot)
     {
-        _rootDirectory = _currentDirectory;
-        _hasRootRestriction = true;
+        // The folder the browser is confined to has to be exactly the one
+        // that was asked for. One that cannot be represented leaves the root
+        // empty; nothing lies within an empty root, and open() says so
+        // instead of listing anything. A path ending in ".." was split above
+        // into a folder and a file of that name, which would hide the
+        // segment from the check.
+        char root[MAX_PATH_LENGTH];
+        bool endsInParent = targetFile.length() == 0 && filename == "..";
+        if (!endsInParent && normalizeRootPath(directory.c_str(), root, sizeof(root)))
+        {
+            _rootDirectory = root;
+        }
+        _currentDirectory = _rootDirectory;
     }
     else
     {
+        _currentDirectory = _normalizePath(directory);
         _rootDirectory = "/";
-        _hasRootRestriction = false;
     }
 
     // Set default text file extensions
@@ -74,6 +123,84 @@ FileBrowser::FileBrowser(const String &directoryOrPath, const String &targetFile
     setTitleF(F("File Browser"));
     const char *buttons[] = {"[M] Back", "[<>] Open"};
     setButtonItems(buttons, 2);
+}
+
+// Rebuild the browser a file viewer was opened from. Everything is taken out
+// of the state, so that destroying the state afterwards releases nothing the
+// browser now uses.
+FileBrowser::FileBrowser(ViewState &state) : MenuScreen()
+{
+    _files = nullptr;
+    _fileCount = 0;
+    _fileCapacity = 0;
+
+    _rootDirectory = static_cast<String &&>(state.rootDirectory);
+    _currentDirectory = static_cast<String &&>(state.currentDirectory);
+    _targetFilename = static_cast<String &&>(state.selectedFilename);
+    _hasRootRestriction = state.hasRootRestriction;
+
+    _textExtensions = state.textExtensions;
+    _textExtensionCount = state.textExtensionCount;
+    _textExtensionCapacity = state.textExtensionCapacity;
+    state.textExtensions = nullptr;
+
+    setTitle(state.title);
+    const char *buttons[] = {"[M] Back", "[<>] Open"};
+    setButtonItems(buttons, 2);
+
+    setBackScreen(state.backScreenFactory, state.backScreenContext, state.backScreenContextFree);
+    state.backScreenContext = nullptr;
+}
+
+// Hand this browser's configuration and place over to a file viewer. Strings
+// and the extension array move, and only the title is copied, so nothing here
+// can fail half way. The browser is left without a root and without entries,
+// which lets it go nowhere and open nothing until setScreen() deletes it.
+void FileBrowser::_moveToViewState(ViewState &state, String &selectedFilename)
+{
+    state.rootDirectory = static_cast<String &&>(_rootDirectory);
+    state.currentDirectory = static_cast<String &&>(_currentDirectory);
+    state.selectedFilename = static_cast<String &&>(selectedFilename);
+    state.hasRootRestriction = _hasRootRestriction;
+
+    state.textExtensions = _textExtensions;
+    state.textExtensionCount = _textExtensionCount;
+    state.textExtensionCapacity = _textExtensionCapacity;
+    _textExtensions = nullptr;
+    _textExtensionCount = 0;
+    _textExtensionCapacity = 0;
+
+    const char *title = getTitle();
+    state.title = (title != nullptr) ? strdup(title) : nullptr;
+
+    _releaseBackScreen(state.backScreenFactory, state.backScreenContext, state.backScreenContextFree);
+
+    _fileCount = 0;
+}
+
+// Back destination of the file viewers: the browser they were opened from
+Screen *FileBrowser::_createFromViewState(void *context)
+{
+    ViewState *state = static_cast<ViewState *>(context);
+
+    // An unrestricted browser that had no memory for a state when the file
+    // was opened: the way back is a browser of the whole card
+    if (state == nullptr)
+    {
+        return new (std::nothrow) FileBrowser();
+    }
+
+    // If there is no memory for the browser, the state still holds
+    // everything and releases it
+    FileBrowser *browser = new (std::nothrow) FileBrowser(*state);
+    delete state;
+    return browser;
+}
+
+// Release a state that no browser was rebuilt from
+void FileBrowser::_freeViewState(void *context)
+{
+    delete static_cast<ViewState *>(context);
 }
 
 // Destructor
@@ -190,29 +317,48 @@ bool FileBrowser::open()
     // The card is mounted here even when a mount is remembered: the root
     // folder of a FAT16 card opens without a read from the card, so a card
     // that was swapped would go unnoticed.
-    if (!SDCard.remount())
+    if (_showDirectory(true) && _targetFilename.length() > 0)
     {
-        _setErrorState(F("No SD card"));
-        return true;
-    }
-
-    if (!_loadDirectoryContents())
-    {
-        _setErrorState(F("Cannot read folder"));
-        return true;
-    }
-
-    _clearErrorState();
-
-    // Update menu items from loaded files
-    _updateMenuItems();
-
-    // Pre-select target file if specified
-    if (_targetFilename.length() > 0)
-    {
+        // Pre-select target file if specified
         _findAndSelectFile(_targetFilename);
     }
 
+    return true;
+}
+
+// List the current directory, or show why it cannot be listed. Every path
+// that loads a folder ends here, so they all fail the same way: no rows, and
+// the reason in their place. A success takes an earlier reason off the screen.
+bool FileBrowser::_showDirectory(bool remount)
+{
+    const __FlashStringHelper *problem = nullptr;
+
+    if (_rootDirectory.length() == 0)
+    {
+        problem = F("Invalid root folder");
+    }
+    else if (!(remount ? SDCard.remount() : SDCard.mount()))
+    {
+        problem = F("No SD card");
+    }
+    else if (!_loadDirectoryContents())
+    {
+        problem = F("Cannot read folder");
+    }
+
+    if (problem != nullptr)
+    {
+        // The rows go before the message is shown: clearing them redraws the
+        // menu, which would paint over it
+        _fileCount = 0;
+        clearMenuItems();
+        _setErrorState(problem);
+        return false;
+    }
+
+    // Update menu items from loaded files
+    _updateMenuItems();
+    _clearErrorState();
     return true;
 }
 
@@ -279,9 +425,14 @@ bool FileBrowser::_loadDirectoryContents()
     }
     _ensureFileCapacity((uint8_t)entryCount);
 
-    // Reset directory position for second pass
+    // Reset directory position for second pass. A File that did not open
+    // must not be read: the SD library does not check it.
     dir.close();
     dir = SD.open(_currentDirectory.c_str());
+    if (!dir)
+    {
+        return false;
+    }
 
     // Second pass: add entries to array
     // Add ".." entry if not at root or if root restriction allows it
@@ -369,9 +520,15 @@ bool FileBrowser::_loadDirectoryContents()
     return true;
 }
 
-// Navigate to specified directory
+// Go to the specified directory and list it
 bool FileBrowser::_navigateToDirectory(const String &dir)
 {
+    // Without a root there is nowhere the browser is allowed to be
+    if (_rootDirectory.length() == 0)
+    {
+        return false;
+    }
+
     String newPath;
 
     if (dir == "..")
@@ -400,8 +557,9 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
         return false;
     }
 
-    // Verify directory exists
-    File testDir = SD.open(newPath.c_str());
+    // Verify directory exists. A card that was not mounted, because there was
+    // none when the browser opened, gets its chance here.
+    File testDir = SDCard.mount() ? SD.open(newPath.c_str()) : File();
     if (!testDir || !testDir.isDirectory())
     {
         if (testDir)
@@ -411,7 +569,17 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     }
     testDir.close();
 
-    _currentDirectory = newPath;
+    // The folder becomes the current one only if it can be listed, so that a
+    // failure leaves the browser at a folder reloadDirectory() can read. The
+    // strings change places without being copied.
+    String previousDirectory = static_cast<String &&>(_currentDirectory);
+    _currentDirectory = static_cast<String &&>(newPath);
+    if (!_showDirectory(false))
+    {
+        _currentDirectory = static_cast<String &&>(previousDirectory);
+        return false;
+    }
+
     return true;
 }
 
@@ -585,19 +753,7 @@ void FileBrowser::setTextExtensions(const String *extensions, uint8_t count)
 // Public method to navigate to directory
 bool FileBrowser::navigateToDirectory(const String &directory)
 {
-    if (_navigateToDirectory(directory))
-    {
-        if (_loadDirectoryContents())
-        {
-            _updateMenuItems();
-            if (isActive())
-            {
-                refreshMenu();
-            }
-            return true;
-        }
-    }
-    return false;
+    return _navigateToDirectory(directory);
 }
 
 // Get current directory path
@@ -606,17 +762,11 @@ String FileBrowser::getCurrentDirectory() const
     return _currentDirectory;
 }
 
-// Refresh current directory contents
+// Refresh current directory contents. The card is mounted again first, which
+// makes this the way out of "No SD card" once a card is in the slot.
 void FileBrowser::reloadDirectory()
 {
-    if (_loadDirectoryContents())
-    {
-        _updateMenuItems();
-        if (isActive())
-        {
-            refreshMenu();
-        }
-    }
+    _showDirectory(true);
 }
 
 // Handle file/directory selection
@@ -640,23 +790,14 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
         return nullptr;
     }
 
-    const FileEntry &selected = _files[index];
+    FileEntry &selected = _files[index];
 
     if (selected.isDirectory)
     {
         // Navigate to directory
         if (_navigateToDirectory(selected.name))
         {
-            if (_loadDirectoryContents())
-            {
-                _updateMenuItems();
-                refreshMenu();
-                notifyF(F("Folder opened"));
-            }
-            else
-            {
-                notifyF(F("Cannot read folder"));
-            }
+            notifyF(F("Folder opened"));
         }
         return nullptr; // Stay on this screen
     }
@@ -668,23 +809,36 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
             fullPath += "/";
         fullPath += selected.name;
 
-        // Give the viewer a way back here; without one, opening a file from
-        // the browser was a one-way trip that only a reset escaped.
-        ContentScreen *viewer;
-        if (_isTextFile(selected.name))
+        // The viewer is given the way back to this browser as it is now. A
+        // restricted browser does not open a file without it: the way back
+        // would be a browser that is confined to nothing.
+        ViewState *state = new (std::nothrow) ViewState();
+        ContentScreen *viewer = nullptr;
+        if (state != nullptr || !_hasRootRestriction)
         {
-            viewer = new TextFileViewer(fullPath.c_str());
-        }
-        else
-        {
-            viewer = new BinaryFileViewer(fullPath.c_str());
+            if (_isTextFile(selected.name))
+            {
+                viewer = new (std::nothrow) TextFileViewer(fullPath.c_str());
+            }
+            else
+            {
+                viewer = new (std::nothrow) BinaryFileViewer(fullPath.c_str());
+            }
         }
 
-        if (viewer != nullptr)
+        if (viewer == nullptr)
         {
-            // The viewer owns the copy of the path until back is taken
-            viewer->setBackScreen(createFileBrowserAt, strdup(_currentDirectory.c_str()), free);
+            delete state;
+            notifyF(F("Out of memory"));
+            return nullptr;
         }
+
+        // Nothing is taken out of this browser before the viewer exists
+        if (state != nullptr)
+        {
+            _moveToViewState(*state, selected.name);
+        }
+        viewer->setBackScreen(_createFromViewState, state, _freeViewState);
 
         return viewer;
     }

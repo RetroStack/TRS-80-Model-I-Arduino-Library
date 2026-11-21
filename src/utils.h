@@ -33,8 +33,9 @@ void asmWait(uint16_t wait);                                    // Precise nanos
 
 uint16_t chunkLength(uint32_t offset, uint16_t total, uint16_t chunkSize); // Length of the chunk at an offset, 0 when the range is exhausted
 
-bool normalizePath(const char *path, char *out, size_t outSize); // Collapse "." and ".." segments; returns false if the result does not fit
-bool pathIsWithin(const char *path, const char *root);           // Component-wise containment test for two normalized paths
+bool normalizePath(const char *path, char *out, size_t outSize);     // Collapse "." and ".." segments; returns false if the result does not fit
+bool normalizeRootPath(const char *path, char *out, size_t outSize); // Normalize a folder to confine a browser to; false, and an empty result, when it is empty, has a ".." segment or does not fit
+bool pathIsWithin(const char *path, const char *root);               // Component-wise containment test for two normalized paths; nothing is within an empty root
 
 uint16_t saturatingSubtract(uint16_t a, uint16_t b);     // a - b, or 0 when b is larger
 uint16_t centeredOffset(uint16_t outer, uint16_t inner); // Where something of size inner starts when centered in outer, 0 when it does not fit

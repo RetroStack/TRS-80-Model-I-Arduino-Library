@@ -126,6 +126,74 @@ static void testPathIsWithin()
     CHECK(pathIsWithin("/logs/a", "/logs/"), "trailing separator on root tolerated");
     CHECK(!pathIsWithin(nullptr, "/logs"), "null path rejected");
     CHECK(!pathIsWithin("/logs", nullptr), "null root rejected");
+
+    // An empty root is what a refused root leaves behind. It must confine,
+    // not release: nothing lies within it.
+    CHECK(!pathIsWithin("/logs", ""), "nothing is within an empty root");
+    CHECK(!pathIsWithin("/", ""), "not even the top folder is within an empty root");
+    CHECK(!pathIsWithin("", ""), "nor is an empty path");
+    CHECK(!pathIsWithin("", "/logs"), "an empty path is within no root");
+}
+
+// The folder a browser is confined to. A folder to navigate to may be
+// resolved and clamped; this one has to come out as exactly the folder that
+// was asked for, or not at all. Falling back to "/" would confine the browser
+// to the whole card.
+static void testNormalizeRootPath()
+{
+    char out[32];
+
+    printf("normalizeRootPath\n");
+
+    CHECK(normalizeRootPath("/logs", out, sizeof(out)) && strcmp(out, "/logs") == 0, "plain root accepted");
+    CHECK(normalizeRootPath("/", out, sizeof(out)) && strcmp(out, "/") == 0, "the top folder accepted when it is asked for");
+    CHECK(normalizeRootPath("logs", out, sizeof(out)) && strcmp(out, "/logs") == 0, "leading separator added");
+    CHECK(normalizeRootPath("/logs/", out, sizeof(out)) && strcmp(out, "/logs") == 0, "trailing separator removed");
+    CHECK(normalizeRootPath("//logs///a//", out, sizeof(out)) && strcmp(out, "/logs/a") == 0, "repeated separators squeezed");
+    CHECK(normalizeRootPath("/logs/./x", out, sizeof(out)) && strcmp(out, "/logs/x") == 0, "dot segment dropped: still the same folder");
+    CHECK(normalizeRootPath("/logs/.", out, sizeof(out)) && strcmp(out, "/logs") == 0, "trailing dot segment dropped");
+    CHECK(normalizeRootPath("/logs/..a", out, sizeof(out)) && strcmp(out, "/logs/..a") == 0, "a name that starts with two dots is a name");
+    CHECK(normalizeRootPath("/logs/...", out, sizeof(out)) && strcmp(out, "/logs/...") == 0, "three dots are a name");
+
+    // A parent segment names a different folder than the text before it
+    CHECK(!normalizeRootPath("/logs/../secret", out, sizeof(out)), "parent segment refused");
+    CHECK(out[0] == '\0', "a refused root leaves no path behind");
+    CHECK(!normalizeRootPath("/logs/..", out, sizeof(out)) && out[0] == '\0', "parent segment at the end refused, not resolved to the top folder");
+    CHECK(!normalizeRootPath("/logs/../", out, sizeof(out)) && out[0] == '\0', "the same with a trailing separator");
+    CHECK(!normalizeRootPath("/..", out, sizeof(out)) && out[0] == '\0', "climbing above the top refused, not clamped");
+    CHECK(!normalizeRootPath("../logs", out, sizeof(out)) && out[0] == '\0', "leading parent segment refused");
+    CHECK(!normalizeRootPath("/logs/../logs", out, sizeof(out)) && out[0] == '\0', "refused even when it leads back to the same folder");
+
+    // An empty path is what a failed allocation hands over
+    CHECK(!normalizeRootPath("", out, sizeof(out)) && out[0] == '\0', "empty path refused, not taken for the top folder");
+    CHECK(!normalizeRootPath(nullptr, out, sizeof(out)) && out[0] == '\0', "null path refused");
+
+    // The boundary of the buffer: 7 characters and the terminator fit in 8
+    char exact[8];
+    CHECK(normalizeRootPath("/abcdef", exact, sizeof(exact)) && strcmp(exact, "/abcdef") == 0, "a root that fills the buffer exactly is accepted");
+    CHECK(normalizeRootPath("/abcdef/", exact, sizeof(exact)) && strcmp(exact, "/abcdef") == 0, "a separator beyond the exact fit does not count");
+    CHECK(!normalizeRootPath("/abcdefg", exact, sizeof(exact)), "one character more is refused");
+    CHECK(exact[0] == '\0', "and leaves no path behind, least of all the top folder");
+    CHECK(!normalizeRootPath("/abc/defgh", exact, sizeof(exact)) && exact[0] == '\0', "a root that overflows in its second segment leaves nothing of its first");
+
+    // As the browser calls it: a 128-byte buffer
+    char buffer[128];
+    char path[201];
+    memset(path, 'a', sizeof(path));
+    path[0] = '/';
+    path[127] = '\0';
+    CHECK(normalizeRootPath(path, buffer, sizeof(buffer)) && strlen(buffer) == 127, "127 characters fit the browser's buffer");
+    path[127] = 'a';
+    path[128] = '\0';
+    CHECK(!normalizeRootPath(path, buffer, sizeof(buffer)) && buffer[0] == '\0', "128 characters are refused");
+    path[128] = 'a';
+    path[200] = '\0';
+    CHECK(!normalizeRootPath(path, buffer, sizeof(buffer)) && buffer[0] == '\0', "200 characters are refused");
+
+    CHECK(!normalizeRootPath("/logs", nullptr, sizeof(out)), "null output refused");
+    CHECK(!normalizeRootPath("/logs", out, 1), "capacity below the top folder refused");
+    out[0] = 'x';
+    CHECK(!normalizeRootPath("/logs", out, 0) && out[0] == 'x', "no capacity refused, and nothing written");
 }
 
 // Values on either side of every width the helpers could wrap at
@@ -992,6 +1060,7 @@ int main()
     testChunkLength();
     testNormalizePath();
     testPathIsWithin();
+    testNormalizeRootPath();
     testSaturatingSubtract();
     testCenteredOffset();
     testStepIndex();

@@ -499,3 +499,5 @@ HexViewLayout	KEYWORD1
 hexViewLayout	KEYWORD2
 BackScreenFactory	KEYWORD1
 BackScreenContextFree	KEYWORD1
+_releaseBackScreen	KEYWORD2
+normalizeRootPath	KEYWORD2

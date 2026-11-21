@@ -44,6 +44,17 @@ Creates a FileBrowser with intelligent parameter handling that supports all usag
   restriction applies to `navigateToDirectory()` as well as to the on-screen
   navigation.
 
+  The restriction lasts through a visit to a file viewer: the browser that
+  MENU leads back to from the viewer has the same root, folder, selected file,
+  text extensions, title and back destination as the one the file was opened
+  from. A class derived from `FileBrowser` comes back as a plain `FileBrowser`
+  with that configuration. A restricted browser that has no memory left to
+  keep those shows "Out of memory" and does not open the file.
+
+  A root the browser cannot represent is refused, never replaced by `/`: an
+  empty path, a path with a `..` segment, or one longer than 127 characters.
+  The browser then shows "Invalid root folder" and lists nothing.
+
 **Smart Parameter Logic:**
 
 - If `targetFile` is empty and `directoryOrPath` contains a file extension, the path is automatically parsed
@@ -106,7 +117,7 @@ Get the current directory path.
 
 #### `void reloadDirectory()`
 
-Refresh the current directory contents and update the display.
+Refresh the current directory contents and update the display. The card is mounted again first, so this is also how a browser showing "No SD card" recovers once a card is in the slot. If the folder cannot be read, the reason replaces the listing.
 
 ## File Type Management
 
@@ -333,7 +344,9 @@ Files show size in human-readable format:
 
 The FileBrowser handles common error conditions:
 
-- **SD Card Not Present**: Shows error notification
+- **SD Card Not Present**: Shows "No SD card" in place of the listing, when the browser opens and on `reloadDirectory()`
+- **Folder Cannot Be Read**: Shows "Cannot read folder" in place of the listing; the browser stays at the folder it was in
+- **Root Cannot Be Represented**: Shows "Invalid root folder" and lists nothing
 - **Directory Not Found**: Shows error notification
 - **Access Denied**: Shows restriction notification
 - **Empty Directory**: Shows "<Empty Directory>" message

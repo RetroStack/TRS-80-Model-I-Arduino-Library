@@ -156,6 +156,18 @@ Screen *ContentScreen::_handleBackAction(ActionTaken action)
     return factory(context);
 }
 
+// Hand the back destination over to the caller and forget it
+void ContentScreen::_releaseBackScreen(BackScreenFactory &factory, void *&context, BackScreenContextFree &freeContext)
+{
+    factory = _backScreenFactory;
+    context = _backScreenContext;
+    freeContext = _backScreenContextFree;
+
+    _backScreenFactory = nullptr;
+    _backScreenContext = nullptr;
+    _backScreenContextFree = nullptr;
+}
+
 // Release a back context that no factory received
 void ContentScreen::_freeBackScreenContext()
 {

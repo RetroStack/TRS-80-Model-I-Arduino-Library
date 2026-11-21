@@ -182,11 +182,62 @@ bool normalizePath(const char *path, char *out, size_t outSize)
   return true;
 }
 
+// Normalize the folder a browser is to be confined to. Stricter than
+// normalizePath(), because the result has to be exactly the folder that was
+// asked for: a ".." segment is refused rather than resolved, since it makes
+// the path name another folder than the text in front of it, and so is an
+// empty path, which is what a string that could not be allocated looks like.
+// A refusal, a result that does not fit included, leaves `out` empty, and
+// pathIsWithin() finds nothing within an empty root. Nothing here falls back
+// to "/": that would confine the browser to the whole card.
+bool normalizeRootPath(const char *path, char *out, size_t outSize)
+{
+  if (!out || outSize == 0)
+  {
+    return false;
+  }
+  out[0] = '\0';
+
+  if (!path || path[0] == '\0')
+  {
+    return false;
+  }
+
+  const char *p = path;
+  while (*p)
+  {
+    while (*p == '/')
+    {
+      p++;
+    }
+
+    const char *segment = p;
+    while (*p && *p != '/')
+    {
+      p++;
+    }
+
+    if ((size_t)(p - segment) == 2 && segment[0] == '.' && segment[1] == '.')
+    {
+      return false;
+    }
+  }
+
+  if (!normalizePath(path, out, outSize))
+  {
+    out[0] = '\0'; // Drop the part that did fit
+    return false;
+  }
+
+  return true;
+}
+
 // Containment test comparing whole path components, so "/logs" does not
-// contain "/logsecret". Both arguments must already be normalized.
+// contain "/logsecret". Both arguments must already be normalized. An empty
+// root contains nothing: it stands for a root that could not be represented.
 bool pathIsWithin(const char *path, const char *root)
 {
-  if (!path || !root)
+  if (!path || !root || root[0] == '\0')
   {
     return false;
   }

@@ -26,8 +26,10 @@ private:
         uint32_t size;
     };
 
+    struct ViewState; // What a file viewer holds of the browser it was opened from
+
     String _currentDirectory;       // Current directory path
-    String _rootDirectory;          // Root directory (can't go above this)
+    String _rootDirectory;          // Root directory (can't go above this); empty when the browser has none it can use
     String _targetFilename;         // File to pre-select and scroll to
     FileEntry *_files;              // Dynamic array of current directory contents
     uint8_t _fileCount;             // Number of files in _files array
@@ -42,9 +44,16 @@ private:
     bool _ensureTextExtensionCapacity(uint8_t minCapacity); // Ensure _textExtensions array has minimum capacity; false if it could not grow
     void _cleanupArrays();                                  // Free allocated arrays
 
+    // Going back from a file viewer
+    explicit FileBrowser(ViewState &state);                              // Rebuild the browser a file viewer was opened from
+    void _moveToViewState(ViewState &state, String &selectedFilename);   // Hand this browser's configuration and place over to a viewer
+    static Screen *_createFromViewState(void *context);                  // Back destination of the file viewers
+    static void _freeViewState(void *context);                           // Release a state that no browser was rebuilt from
+
     // Directory operations
+    bool _showDirectory(bool remount);                                                // List the current directory, or show why it cannot be listed
     bool _loadDirectoryContents();                                                    // Load files and directories into _files array
-    bool _navigateToDirectory(const String &dir);                                     // Navigate to specified directory
+    bool _navigateToDirectory(const String &dir);                                     // Go to a directory and list it; stays where it was if that fails
     String _normalizePath(const String &path);                                        // Normalize directory path
     String _getParentDirectory(const String &path);                                   // Get parent directory path
     void _parseFilePath(const String &filePath, String &directory, String &filename); // Parse file path into directory and filename components
@@ -71,7 +80,7 @@ public:
     // Directory navigation
     bool navigateToDirectory(const String &directory); // Public method to navigate to directory
     String getCurrentDirectory() const;                // Get current directory path
-    void reloadDirectory();                            // Reload the current directory from the card
+    void reloadDirectory();                            // Mount the card again and reload the current directory
 
 protected:
     bool open() override;                                        // Initialize and load directory

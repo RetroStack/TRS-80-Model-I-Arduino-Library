@@ -640,6 +640,10 @@ Sets the factory that builds the screen the menu button goes to. `setBackScreen(
 
 Returns whether a back destination is set.
 
+#### `void _releaseBackScreen(BackScreenFactory& factory, void*& context, BackScreenContextFree& freeContext)`
+
+Protected. Hands the back destination to the caller and makes the screen forget it; the caller owns the context from then on. `FileBrowser` uses it to pass its own back destination through a file viewer.
+
 **Example:**
 
 ```cpp
