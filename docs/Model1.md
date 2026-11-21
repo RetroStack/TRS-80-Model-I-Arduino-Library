@@ -298,6 +298,17 @@ PRINT_STYLE options:
 - **`uint8_t getVersionRevision()`** - Get revision number
 - **`char* getVersion()`** - Get version string (heap-allocated)
 
+The same numbers are available at compile time from `M1Version.h`, which `Model1.h` and `M1Shield.h` include:
+
+- **`M1_VERSION_MAJOR`**, **`M1_VERSION_MINOR`**, **`M1_VERSION_REVISION`** - The three parts
+- **`M1_VERSION`** - One comparable number: major x 10000 + minor x 100 + revision
+
+```cpp
+#if M1_VERSION < 20000
+#error "This sketch needs library version 2.0.0 or later"
+#endif
+```
+
 ## Example Workflow
 
 ```cpp

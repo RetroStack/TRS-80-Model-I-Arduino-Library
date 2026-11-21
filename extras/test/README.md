@@ -31,6 +31,10 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 - Path normalization collapses `.` and `..`, squeezes repeated separators, and clamps a climb above root instead of escaping it.
 - Containment compares whole path components, so `/logs` does not contain `/logsecret`.
 
+## What Is Covered - `test_version.cpp`
+
+`M1Version.h` is the version a sketch and `Model1.getVersion()` see; `library.properties` is the version the Arduino tooling sees. The test fails when the two differ, so a release cannot bump one and forget the other.
+
 ## Stubs
 
 `stub/Arduino.h` and `stub/Adafruit_GFX.h` provide the minimum the headers need — fixed-width integer types, and an empty polymorphic `Adafruit_GFX` that the manager never calls through. The stubs grow only when a test needs them; `utils.cpp` guards its inline AVR assembly behind `#ifdef __AVR__` so the translation unit compiles on the host untouched.

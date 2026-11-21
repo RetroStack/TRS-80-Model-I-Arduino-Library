@@ -8,6 +8,7 @@
 #define MODEL1_H
 
 #include <Arduino.h>
+#include "M1Version.h"
 #include "ILogger.h"
 #include "AddressBus.h"
 #include "DataBus.h"

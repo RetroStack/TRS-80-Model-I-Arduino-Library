@@ -140,6 +140,11 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `uint8_t getVersionMinor()` // Get minor version number
 - `uint8_t getVersionRevision()` // Get revision number
 - `char* getVersion()` // Get version string
+
+**Version macros (M1Version.h):**
+
+- `M1_VERSION_MAJOR`, `M1_VERSION_MINOR`, `M1_VERSION_REVISION` // Library version parts, available at compile time
+- `M1_VERSION` // major * 10000 + minor * 100 + revision, for #if comparisons
 - `void printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to Serial
 - `void printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to custom output
 - `bool dumpMemoryToSD(uint16_t address, uint16_t length, const char *filename)` // Dump memory region to SD card file as binary

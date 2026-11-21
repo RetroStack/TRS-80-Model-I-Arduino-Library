@@ -9,6 +9,7 @@
 
 #include <Arduino.h>
 #include <Adafruit_GFX.h>
+#include "M1Version.h"
 #include "Screen.h"
 #include "DisplayProvider.h"
 #include "ILogger.h"

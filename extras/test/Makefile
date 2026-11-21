@@ -16,7 +16,7 @@ CXX      ?= g++
 CXXFLAGS ?= -std=c++11 -Wall -Wextra -I ../../src -I stub
 DEPFLAGS := -MMD -MP
 
-TESTS := test_RenderManager test_utils
+TESTS := test_RenderManager test_utils test_version
 
 .PHONY: all clean
 all: $(TESTS)
@@ -26,6 +26,11 @@ test_RenderManager: test_RenderManager.cpp ../../src/RenderManager.cpp
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
 
 test_utils: test_utils.cpp ../../src/utils.cpp
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
+
+# library.properties is a prerequisite so that a version bump there reruns the
+# comparison; it is not a compiler input, and the filter drops it.
+test_version: test_version.cpp ../../library.properties
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
 
 -include $(TESTS:=.d)

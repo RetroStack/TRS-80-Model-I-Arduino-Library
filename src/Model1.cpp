@@ -28,11 +28,6 @@
 //   (124+1) x 62.5ns = 7.8125us -> 7.8125us * 128 rows => 1.0ms
 #define CTC_TRIGGER 89
 
-// Version constants
-#define M1_VERSION_MAJOR 1
-#define M1_VERSION_MINOR 4
-#define M1_VERSION_REVISION 0
-
 // Define global instance
 Model1Class Model1;
 
