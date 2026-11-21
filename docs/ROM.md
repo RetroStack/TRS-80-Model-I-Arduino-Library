@@ -8,6 +8,7 @@ The `ROM` class provides high-level utilities for interacting with TRS-80 Model 
 - [Constructor](#constructor)
 - [Configuration Methods](#configuration-methods)
   - [setLogger](#void-setloggerilogger-logger)
+  - [getLogger](#ilogger-getlogger)
 - [ROM Information Methods](#rom-information-methods)
   - [getROMStartAddress](#uint16_t-getromstartaddressuint8_t-rom)
   - [getROMLength](#uint16_t-getromlengthuint8_t-rom)
@@ -15,6 +16,7 @@ The `ROM` class provides high-level utilities for interacting with TRS-80 Model 
   - [identifyROM](#const-__flashstringhelper-identifyrom)
 - [Content Methods](#content-methods)
   - [printROMContents](#bool-printromcontentsuint8_t-rom-print_style-style--both-bool-relative--true-uint16_t-bytesperline--32)
+  - [printROMContents (output)](#bool-printromcontentsprint-output-uint8_t-rom-print_style-style--both-bool-relative--true-uint16_t-bytesperline--32)
 - [Constants](#constants)
 - [Notes](#notes)
 - [Example](#example)
@@ -42,6 +44,14 @@ Sets the logger used for errors and warnings.
 - `logger`: Reference to an ILogger implementation
 
 _This is often useful for debugging as it tells what went wrong._
+
+Without a logger of its own, a ROM logs to the logger of `Model1`, so `Model1.setLogger()` alone is enough to see its errors.
+
+### `ILogger* getLogger()`
+
+Returns the logger in use: the one set with `setLogger()`, else the one of `Model1`.
+
+**Returns:** The logger, or `nullptr` when neither has one
 
 ## ROM Information Methods
 
@@ -101,9 +111,25 @@ Logs a human-readable hexdump of the ROM contents in hex and ASCII.
 - `relative`: If true, shows relative addresses; if false, shows absolute addresses
 - `bytesPerLine`: Number of bytes to display per line (default: 32)
 
-**Returns:** `false` when nothing was printed: no logger is set, the ROM index is invalid or the bus is not mutable
+**Returns:** `false` when nothing was printed: there is no logger, the ROM index is invalid or the bus is not mutable
 
-_You need to provide a logger for this function._
+_This form prints through the logger in use and nowhere else: the logger of the ROM or, without one, the logger of `Model1`. With neither it prints nothing and returns `false`; it does not fall back to `Serial`._
+
+### `bool printROMContents(Print &output, uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)`
+
+Prints the same hexdump to any `Print`: `Serial`, an open SD card file, a console screen or a logger. No logger is needed.
+
+**Parameters:**
+
+- `output`: Where the dump is printed
+- `rom`, `style`, `relative`, `bytesPerLine`: As above
+
+**Returns:** `false` when nothing was printed: the ROM index is invalid or the bus is not mutable
+
+```cpp
+rom.printROMContents(Serial, 0);                        // ROM A to the serial port
+rom.printROMContents(Serial, 3, HEXADECIMAL, true, 16); // ROM D, hex only, 16 bytes per line
+```
 
 ## Constants
 
@@ -120,7 +146,7 @@ _You need to provide a logger for this function._
 - Remember to call `Model1.deactivateTestSignal()` when finished
 - ROM identification is based on a database of known ROM checksums
 - The checksum calculation covers the entire ROM content
-- Content printing requires a logger to be set via `setLogger()`
+- `printROMContents(rom)` requires a logger, set via `setLogger()` here or on `Model1`; `printROMContents(output, rom)` does not
 
 ## Example
 

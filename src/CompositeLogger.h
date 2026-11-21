@@ -28,11 +28,14 @@ public:
     CompositeLogger(); // Constructor - initializes empty composite logger
 
     bool addLogger(ILogger *logger);    // Add a logger to the composite logger; false for no logger, this logger itself, one that is registered already or a full list
+    bool addLogger(ILogger &logger);    // Add a logger given by reference; false for this logger itself, one that is registered already or a full list
     bool removeLogger(ILogger *logger); // Remove a specific logger from the composite logger
+    bool removeLogger(ILogger &logger); // Remove a specific logger given by reference
     void clearLoggers();                // Remove all registered loggers
     uint8_t getLoggerCount() const;     // Get the number of currently registered loggers
 
     bool hasLogger(ILogger *logger) const; // Check if a specific logger is registered
+    bool hasLogger(ILogger &logger) const; // Check if a specific logger given by reference is registered
 
     // ILogger interface implementation
     void info(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log informational message to all registered loggers

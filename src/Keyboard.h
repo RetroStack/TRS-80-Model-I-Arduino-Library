@@ -24,10 +24,14 @@ public:
   Keyboard(); // Constructor
 
   void setLogger(ILogger &logger); // Set logger for debugging output
+  ILogger *getLogger() const;      // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
 
   void update(); // Update keyboard state by reading current values; the state stays as it is if refused
 
   bool isKeyPressed() const;        // Check if any key is currently pressed; false if refused
+  bool isKeyPressed(uint8_t row, uint8_t column) const; // Check if the key at a row and column (0-7 each) is pressed now, leaving changes() as it is; false if refused or out of range
+  uint8_t readRow(uint8_t row) const;                   // Read the keys of a row (0-7) as they are now, bit 0 for column 0, leaving changes() as it is; 0 if refused or out of range
+  bool isShiftPressed() const;                          // Check if the shift key is pressed now, leaving changes() as it is; false if refused
   KeyboardChangeIterator changes(); // Get iterator for keyboard state changes since last update; no changes if refused
   uint8_t getFirstJustPressedKey(); // Get first key that was just pressed (0 if none or refused)
 };

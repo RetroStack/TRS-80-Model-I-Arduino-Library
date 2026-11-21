@@ -25,6 +25,7 @@ public:
   ROM(); // Constructor
 
   void setLogger(ILogger &logger); // Set logger for debugging output
+  ILogger *getLogger() const;      // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
 
   uint16_t getROMStartAddress(uint8_t rom); // Get starting memory address for specified ROM number
   uint16_t getROMLength(uint8_t rom);       // Get byte length of specified ROM
@@ -35,8 +36,10 @@ public:
   bool dumpROMToSD(uint8_t rom, const char *filename); // Dump single ROM contents as binary to SD card file, replacing the file
   bool dumpAllROMsToSD(const char *filename);          // Dump all ROMs combined as binary to SD card file, replacing the file
 
-  // Print ROM contents with specified formatting options; false if refused
+  // Print ROM contents to the logger in use with specified formatting options; false without a logger or if refused
   bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32);
+  // Print ROM contents to output with specified formatting options; false if refused
+  bool printROMContents(Print &output, uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32);
 };
 
 #endif /* ROM_H */

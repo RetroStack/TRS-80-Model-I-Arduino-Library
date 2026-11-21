@@ -36,14 +36,21 @@ void Cassette::setLogger(ILogger &logger)
     _logger = &logger;
 }
 
+// Get the logger in use
+ILogger *Cassette::getLogger() const
+{
+    return loggerInUse(_logger, Model1.getLogger());
+}
+
 // Check that the bus can be driven
 bool Cassette::_checkMutability() const
 {
     if (Model1.isMutable())
         return true;
 
-    if (_logger)
-        _logger->errF(F("Cassette: Bus is not mutable. Call Model1.activateTestSignal() first."));
+    ILogger *logger = getLogger();
+    if (logger)
+        logger->errF(F("Cassette: Bus is not mutable. Call Model1.activateTestSignal() first."));
     return false;
 }
 
@@ -53,8 +60,9 @@ bool Cassette::_checkTempo(int bpm) const
     if (bpm > 0)
         return true;
 
-    if (_logger)
-        _logger->errF(F("Cassette: Invalid tempo %d bpm - cannot play"), bpm);
+    ILogger *logger = getLogger();
+    if (logger)
+        logger->errF(F("Cassette: Invalid tempo %d bpm - cannot play"), bpm);
     return false;
 }
 
@@ -202,21 +210,24 @@ bool Cassette::play(uint16_t frequency, uint32_t durationMs)
 {
     if (frequency == 0)
     {
-        if (_logger)
-            _logger->errF(F("Cassette: Invalid frequency 0 Hz - cannot play"));
+        ILogger *logger = getLogger();
+        if (logger)
+            logger->errF(F("Cassette: Invalid frequency 0 Hz - cannot play"));
         return false;
     }
 
     if (frequency > 10000)
     {
-        if (_logger)
-            _logger->warnF(F("Cassette: High frequency %d Hz may not be suitable for cassette playback"), frequency);
+        ILogger *logger = getLogger();
+        if (logger)
+            logger->warnF(F("Cassette: High frequency %d Hz may not be suitable for cassette playback"), frequency);
     }
 
     if (durationMs == 0)
     {
-        if (_logger)
-            _logger->warnF(F("Cassette: Duration 0ms - no output generated"));
+        ILogger *logger = getLogger();
+        if (logger)
+            logger->warnF(F("Cassette: Duration 0ms - no output generated"));
         return true; // Nothing to play; no action taken
     }
 
@@ -262,8 +273,9 @@ bool Cassette::playSong(int *melody, float *durations, size_t numNotes, int bpm)
   // logs; these two dereferenced whatever they were handed.
   if (!melody || !durations)
   {
-    if (_logger)
-      _logger->errF(F("Cassette: playSong called with a null melody or durations pointer"));
+    ILogger *logger = getLogger();
+    if (logger)
+      logger->errF(F("Cassette: playSong called with a null melody or durations pointer"));
     return false;
   }
 
@@ -304,8 +316,9 @@ bool Cassette::playSongPGM(const int *melody, const float *durations, size_t num
   // logs; these two dereferenced whatever they were handed.
   if (!melody || !durations)
   {
-    if (_logger)
-      _logger->errF(F("Cassette: playSong called with a null melody or durations pointer"));
+    ILogger *logger = getLogger();
+    if (logger)
+      logger->errF(F("Cassette: playSong called with a null melody or durations pointer"));
     return false;
   }
 
@@ -358,6 +371,12 @@ bool Cassette::deactivateRemote()
     return _write(_state);
 }
 
+// Check if remote control is active in the cached state
+bool Cassette::isRemoteActive() const
+{
+    return bitRead(_state, CASSETTE_BIT_CASSREMOTE);
+}
+
 // Set character generator A
 bool Cassette::setCharGenA()
 {
@@ -374,6 +393,12 @@ bool Cassette::setCharGenB()
         return false;
     bitSet(_state, CASSETTE_BIT_CHARGEN_INV);
     return _write(_state);
+}
+
+// Check if character generator B is selected in the cached state
+bool Cassette::isCharGenB() const
+{
+    return bitRead(_state, CASSETTE_BIT_CHARGEN_INV);
 }
 
 // Check if cassette is in 64-character mode

@@ -122,6 +122,7 @@ public:
     bool update(); // Update cassette interface state; false if refused
 
     void setLogger(ILogger &logger); // Set logger for debugging output
+    ILogger *getLogger() const;      // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
 
     bool writeRaw(bool value1, bool value2); // Write raw boolean values to cassette output; false if refused
     bool readRaw();                          // Read raw boolean value from cassette input
@@ -132,9 +133,11 @@ public:
 
     bool activateRemote();   // Activate cassette recorder remote control; false if refused
     bool deactivateRemote(); // Deactivate cassette recorder remote control; false if refused
+    bool isRemoteActive() const; // Check if the remote control was last set active; the port is not read
 
     bool setCharGenA(); // Set character generator to A variant; false if refused
     bool setCharGenB(); // Set character generator to B variant; false if refused
+    bool isCharGenB() const; // Check if the character generator was last set to the B variant; the port is not read
 
     bool is64CharacterMode(); // Not const: refreshes the cached state from hardware  // Check if display is in 64-character mode
     bool set32CharacterMode(); // Set display to 32-character mode; false if refused

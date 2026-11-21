@@ -8,14 +8,18 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
 - [Constructor](#constructor)
 - [Configuration Methods](#configuration-methods)
   - [setLogger](#void-setloggerilogger-logger)
+  - [getLogger](#ilogger-getlogger)
   - [setViewPort](#void-setviewportviewport-viewport)
   - [setAutoScroll](#void-setautoscrollbool-autoscroll)
   - [setLowerCaseMod](#void-setlowercasemodbool-haslowercasemod)
+  - [isAutoScroll](#bool-isautoscroll)
+  - [hasLowerCaseMod](#bool-haslowercasemod)
 - [Screen Clearing Methods](#screen-clearing-methods)
   - [cls](#bool-cls)
   - [cls (character)](#bool-clschar-character)
   - [cls (string)](#bool-clschar-characters)
   - [cls (string with length)](#bool-clschar-characters-uint16_t-length)
+  - [clsRaw](#bool-clsrawuint8_t-code)
 - [Cursor Management](#cursor-management)
   - [getX](#uint8_t-getx)
   - [setX](#void-setxuint8_t-x)
@@ -40,6 +44,7 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
   - [print (character with raw flag)](#bool-printconst-char-character-bool-raw)
   - [print (positioned string)](#bool-printuint8_t-x-uint8_t-y-const-char-str)
   - [print (positioned string with length)](#bool-printuint8_t-x-uint8_t-y-const-char-str-uint16_t-length)
+  - [writeRaw](#bool-writerawuint8_t-x-uint8_t-y-const-uint8_t-data-uint16_t-length)
   - [write methods](#write-methods)
 - [Reading Methods](#reading-methods)
   - [read](#char-readuint8_t-x-uint8_t-y-uint16_t-length-bool-raw)
@@ -78,6 +83,14 @@ Sets the logger used for errors and warnings.
 
 _This is often useful for debugging as it tells what went wrong._
 
+Without a logger of its own, a Video logs to the logger of `Model1`, so `Model1.setLogger()` alone is enough to see its errors and warnings.
+
+### `ILogger* getLogger()`
+
+Returns the logger in use: the one set with `setLogger()`, else the one of `Model1`.
+
+**Returns:** The logger, or `nullptr` when neither has one
+
 ### `void setViewPort(ViewPort viewPort)`
 
 Sets the active viewport for all video operations.
@@ -107,6 +120,18 @@ Enables or disables lowercase character support.
 - `hasLowerCaseMod`: true if the system has lowercase modification, false for uppercase-only
 
 _Without lowercase mod enabled, all lowercase characters will be converted to uppercase._
+
+### `bool isAutoScroll()`
+
+Returns whether auto-scroll is on, as set with `setAutoScroll()`.
+
+**Returns:** true when the viewport scrolls at its last row (the default), false when the output carries on at the top row
+
+### `bool hasLowerCaseMod()`
+
+Returns whether lowercase support is on, as set with `setLowerCaseMod()`. It reports the setting; the hardware is not asked.
+
+**Returns:** true when lowercase characters are written as they are, false (the default) when they are converted to uppercase
 
 ## Screen Clearing Methods
 
@@ -140,6 +165,16 @@ Repeats the given string (with specified length) to fill the viewport.
 
 - `characters`: String to repeat across the viewport
 - `length`: Length of the string to use
+
+### `bool clsRaw(uint8_t code)`
+
+Fills the viewport with a character code that goes into video memory as it is, and moves the cursor to the top left cell. Unlike `cls()`, nothing is converted, so the graphics codes 0x80 to 0xBF can be used: `clsRaw(0xBF)` fills the viewport with solid blocks.
+
+**Parameters:**
+
+- `code`: Character code to fill the viewport with
+
+**Returns:** `false`, after one error in the log, when the bus is not mutable
 
 ## Cursor Management
 
@@ -311,6 +346,26 @@ Prints a string with specified length at the specified coordinates.
 - `y`: Row position (0-based, relative to viewport)
 - `str`: String to print
 - `length`: Number of characters to print
+
+### `bool writeRaw(uint8_t x, uint8_t y, const uint8_t* data, uint16_t length)`
+
+Writes a block of character codes at the specified coordinates as they are. This is the raw form of the positioned `print()`: no code is converted and none acts as a control character, so graphics codes (0x80 to 0xBF), 0, `\t`, `\n` and `\r` all go into video memory.
+
+**Parameters:**
+
+- `x`: Column position (0-based, relative to viewport)
+- `y`: Row position (0-based, relative to viewport)
+- `data`: Character codes to write
+- `length`: Number of codes to write
+
+**Returns:** `false`, after one error in the log, when the bus is not mutable or `data` is null; nothing is written and the cursor stays where it was. A length of 0 writes nothing and returns `true`.
+
+The block moves the cursor like printed text: it wraps at the right edge of the viewport and the cursor ends behind the last code. A block that ends in the last cell of the viewport leaves the viewport as it is; see [Behavior Details](#behavior-details).
+
+```cpp
+const uint8_t bar[4] = {0xBF, 0xBF, 0xBF, 0xBF};
+video.writeRaw(10, 5, bar, 4); // Four solid blocks from column 10 of row 5
+```
 
 ### Write Methods
 

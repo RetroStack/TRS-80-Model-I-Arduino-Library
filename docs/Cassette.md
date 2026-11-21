@@ -8,6 +8,7 @@ The `Cassette` class provides control over the TRS-80 Model I cassette interface
 - [Setters](#setters)
 
   - [setLogger](#void-setlogger-ilogger-logger)
+  - [getLogger](#ilogger-getlogger)
 
 - [Methods](#methods)
 
@@ -19,10 +20,12 @@ The `Cassette` class provides control over the TRS-80 Model I cassette interface
   - [playSongPGM](#bool-playsongpgmconst-int-const-float-size_t-int)
   - [activateRemote](#bool-activateremote)
   - [deactivateRemote](#bool-deactivateremote)
+  - [isRemoteActive](#bool-isremoteactive)
 
 - [Video Methods](#video-methods)
   - [setCharGenA](#bool-setchargena)
   - [setCharGenB](#bool-setchargenb)
+  - [isCharGenB](#bool-ischargenb)
   - [is64CharacterMode](#bool-is64charactermode)
   - [set32CharacterMode](#bool-set32charactermode)
   - [set64CharacterMode](#bool-set64charactermode)
@@ -43,9 +46,15 @@ Sets the logger used for errors and warnings.
 
 _This is often useful for debugging as it tells what went wrong._
 
+Without a logger of its own, a Cassette logs to the logger of `Model1`, so `Model1.setLogger()` alone is enough to see its errors and warnings.
+
+### `ILogger* getLogger()`
+
+Returns the logger in use: the one set with `setLogger()`, else the one of `Model1`; `nullptr` when neither has one.
+
 ## Methods
 
-Every method here and under [Video Methods](#video-methods) that returns `bool`, apart from `readRaw()` and `is64CharacterMode()`, returns `false` when it was refused: the bus is not mutable, or an argument is invalid. A bus that is not mutable is logged as one error per call, nothing is written to the port, and a tone or a song returns at once.
+Every method here and under [Video Methods](#video-methods) that returns `bool`, apart from `readRaw()`, `is64CharacterMode()` and the two queries `isRemoteActive()` and `isCharGenB()`, returns `false` when it was refused: the bus is not mutable, or an argument is invalid. A bus that is not mutable is logged as one error per call, nothing is written to the port, and a tone or a song returns at once.
 
 ### `bool update()`
 
@@ -114,6 +123,10 @@ Activates the cassette motor relay to start tape movement.
 
 Deactivates the cassette motor relay.
 
+### `bool isRemoteActive()`
+
+Returns `true` if the motor relay was last switched on with `activateRemote()`. The answer comes from the state this object keeps; the port cannot be read back for this bit and no bus access takes place. It is `false` for a new object and after a refused `activateRemote()`.
+
 ## Video Methods
 
 The cassette interface also includes video-related methods to control display modes and select character generators. Tandy designed this I/O port to reuse existing flip-flop circuits instead of dedicating a separate port, combining cassette and video functions in a single register.
@@ -129,6 +142,10 @@ _This only works on the Japanese (TEC) versions of the Model 1._
 Selects Character Generator B. Requires hardware jumpers configured accordingly.
 
 _This only works on the Japanese (TEC) versions of the Model 1._
+
+### `bool isCharGenB()`
+
+Returns `true` if Character Generator B was last selected with `setCharGenB()`, `false` for A. Like `isRemoteActive()` it answers from the state this object keeps, without a bus access, and says nothing about the jumpers of the machine.
 
 ### `bool is64CharacterMode()`
 

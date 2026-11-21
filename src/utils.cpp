@@ -302,6 +302,15 @@ LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensit
   return (intensity >= 128) ? LED_CHANNEL_ON : LED_CHANNEL_OFF;
 }
 
+// The logger an object logs to. A logger that was set on the object itself
+// wins. Without one the object uses `fallback`, the logger of the class it
+// reaches the hardware through, so that one logger set there covers every
+// object on top of it.
+ILogger *loggerInUse(ILogger *own, ILogger *fallback)
+{
+  return own ? own : fallback;
+}
+
 // Collapse "." and ".." segments and squeeze repeated separators. The result
 // always starts with "/" and never ends with one (except for root itself). A
 // ".." that would climb above root is clamped there rather than escaping.

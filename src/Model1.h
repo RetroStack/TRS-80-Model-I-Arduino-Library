@@ -69,10 +69,12 @@ public:
     void end();                        // Shutdown Model 1 interface
 
     void setLogger(ILogger &logger); // Set logger for debugging output
+    ILogger *getLogger() const;      // Get logger instance; nullptr when none is set
 
     void activateMemoryRefresh();   // Enable memory refresh cycles
     void deactivateMemoryRefresh(); // Disable memory refresh cycles
     int getRefreshTimer() const;    // Get the refresh timer selected in begin(): 1 or 2, -1 for none
+    bool isMemoryRefreshActive() const; // Check if memory refresh cycles are running
 
     // ---------- Address Space
     bool isROMAddress(uint16_t address);            // Check if address is in ROM space
@@ -110,6 +112,7 @@ public:
     bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000); // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged or TEST* is active
     void activateInterruptRequestSignal();                                  // Activate interrupt request signal
     void deactivateInterruptRequestSignal();                                // Deactivate interrupt request signal
+    bool hasActiveInterruptRequestSignal() const;                           // Check if interrupt request signal is active
 
     // ---------- Test Signal
     bool hasActiveTestSignal() const;  // Check if test signal is active
@@ -120,6 +123,7 @@ public:
     // ---------- Wait Signal
     void activateWaitSignal();   // Activate wait signal
     void deactivateWaitSignal(); // Deactivate wait signal
+    bool hasActiveWaitSignal() const; // Check if wait signal is active
 
     // ---------- State
     char *getState();              // Get current state as string
@@ -132,7 +136,7 @@ public:
     uint8_t getVersionRevision() const; // Get revision number
     char *getVersion();           // Get full version string
 
-    bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32);                // Print memory contents to serial; false if refused
+    bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32);                // Print memory contents to the logger; false without a logger or if refused
     bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32); // Print memory contents to output; false if refused
 
     // ---------- SD Card Export

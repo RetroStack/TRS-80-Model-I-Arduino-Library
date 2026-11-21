@@ -9,6 +9,7 @@ The `CompositeLogger` is a logger implementation that forwards log events to mul
 - [Logger Management Methods](#logger-management-methods)
   - [addLogger](#bool-addloggerilogger-logger)
   - [removeLogger](#bool-removeloggerilogger-logger)
+  - [By reference](#by-reference)
   - [clearLoggers](#void-clearloggers)
   - [getLoggerCount](#uint8_t-getloggercount-const)
   - [hasLogger](#bool-hasloggerilogger-logger-const)
@@ -138,6 +139,24 @@ Removes all registered loggers from the composite logger.
 
 - **Parameters**: `logger` - Pointer to ILogger instance to check
 - **Returns**: `true` if logger is currently registered, `false` otherwise
+
+### By reference
+
+```cpp
+bool addLogger(ILogger &logger);
+bool removeLogger(ILogger &logger);
+bool hasLogger(ILogger &logger) const;
+```
+
+The same three methods take the logger by reference, the way every `setLogger()` of the library does. They do what the pointer forms do and refuse what those refuse: `addLogger()` returns `false` for the composite itself, a logger that is registered already and a ninth logger. A logger added one way can be found and removed the other way.
+
+```cpp
+SerialLogger serialLogger;
+CompositeLogger multiLogger;
+
+multiLogger.addLogger(serialLogger);    // Same as addLogger(&serialLogger)
+multiLogger.removeLogger(serialLogger); // Same as removeLogger(&serialLogger)
+```
 
 ## Logging Methods
 

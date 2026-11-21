@@ -8,11 +8,16 @@ The `Keyboard` class provides high-level access to the TRS-80 Model I keyboard. 
 - [Constructor](#constructor)
 - [Configuration Methods](#configuration-methods)
   - [setLogger](#void-setloggerilogger-logger)
+  - [getLogger](#ilogger-getlogger)
 - [Keyboard State Methods](#keyboard-state-methods)
   - [isKeyPressed](#bool-iskeypressed)
   - [update](#void-update)
   - [getFirstJustPressedKey](#uint8_t-getfirstjustpressedkey)
   - [changes](#keyboardchangeiterator-changes)
+- [Live Queries](#live-queries)
+  - [isKeyPressed (row, column)](#bool-iskeypresseduint8_t-row-uint8_t-column)
+  - [readRow](#uint8_t-readrowuint8_t-row)
+  - [isShiftPressed](#bool-isshiftpressed)
 - [KeyboardChangeIterator Class](#keyboardchangeiterator-class)
   - [Constructor](#keyboardchangeiterator-constructor)
   - [Navigation Methods](#navigation-methods)
@@ -46,11 +51,19 @@ Sets the logger used for errors and warnings.
 
 _This is often useful for debugging as it tells what went wrong._
 
+Without a logger of its own, a Keyboard logs to the logger of `Model1`, so `Model1.setLogger()` alone is enough to see its errors.
+
+### `ILogger* getLogger()`
+
+Returns the logger in use: the one set with `setLogger()`, else the one of `Model1`.
+
+**Returns:** The logger, or `nullptr` when neither has one
+
 ## Keyboard State Methods
 
 `update()`, `changes()` and `getFirstJustPressedKey()` each scan the keyboard and keep that scan as the state the next call compares with. A change is therefore reported once, to whichever of them is called first: call `update()` once in `setup()`, and one of the other two per pass of `loop()`. Calling `update()` in every pass leaves the call after it nothing to report, and `getFirstJustPressedKey()` followed by `changes()` leaves the iterator empty.
 
-When the bus is not mutable, the keyboard cannot be read. Each of the four methods then checks once, logs one error through the logger of the keyboard, reads nothing and reports nothing: `isKeyPressed()` returns false, `changes()` has no changes, `getFirstJustPressedKey()` returns 0, and the saved state stays as it was.
+When the bus is not mutable, the keyboard cannot be read. Each of the four methods then checks once, logs one error through the logger in use, reads nothing and reports nothing: `isKeyPressed()` returns false, `changes()` has no changes, `getFirstJustPressedKey()` returns 0, and the saved state stays as it was.
 
 ### `bool isKeyPressed()`
 
@@ -79,6 +92,48 @@ Returns an iterator over keys whose state has changed since the last call to `up
 **Returns:** Iterator for enumerating key state changes
 
 Use this to detect both presses and releases of all keys that have changed.
+
+## Live Queries
+
+These three read the matrix as it is at the moment of the call. They do not touch the state that `update()`, `changes()` and `getFirstJustPressedKey()` compare with, so they can be called as often as needed, between those calls as well, and no change is lost to them. They also see what the change methods cannot: a key that was already down at the first `update()` never shows up in `changes()`, and is reported here.
+
+Each call checks the bus once and reads one row. When the bus is not mutable it logs one error and reports the key as not pressed. A row or column above 7 is logged as one error and reported as not pressed, without a bus access.
+
+### `bool isKeyPressed(uint8_t row, uint8_t column)`
+
+Returns `true` if the key at a position of the matrix is down now.
+
+**Parameters:**
+
+- `row`: Row of the matrix (0-7); row `n` is read at address `0x3800 + (1 << n)`
+- `column`: Column of the matrix (0-7), which is the bit of the row
+
+**Returns:** true if that key is down, false otherwise, when refused or out of range
+
+`row()` and `column()` of a `KeyboardChangeIterator` give the position of a key in the same terms.
+
+### `uint8_t readRow(uint8_t row)`
+
+Returns the eight keys of a row as they are now.
+
+**Parameters:**
+
+- `row`: Row of the matrix (0-7)
+
+**Returns:** One bit per column, bit 0 for column 0, set while the key is down; 0 when refused or out of range
+
+### `bool isShiftPressed()`
+
+Returns `true` if the SHIFT key is down now. It is the key at row 7, column 0.
+
+```cpp
+keyboard.update(); // SHIFT may be down already; changes() will not report it
+
+if (keyboard.isShiftPressed())
+{
+    // Held right now
+}
+```
 
 ## KeyboardChangeIterator Class
 

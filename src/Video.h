@@ -49,6 +49,7 @@ public:
   Video(); // Constructor
 
   void setLogger(ILogger &logger);     // Set logger for debugging output
+  ILogger *getLogger() const;          // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
   void setViewPort(ViewPort viewPort); // Set viewport boundaries for video operations
 
   uint16_t getRowAddress(uint8_t y);                         // Get memory address for specified row
@@ -80,6 +81,7 @@ public:
   bool cls(char character);                    // Clear screen with specified character; false if refused
   bool cls(char *characters);                  // Clear screen with character array; false if refused
   bool cls(char *characters, uint16_t length); // Clear screen with character array of specified length; false if refused
+  bool clsRaw(uint8_t code);                   // Clear screen with a character code written as it is, graphics codes included; false if refused
 
   bool scroll();             // Scroll screen up by one row; false if refused
   bool scroll(uint8_t rows); // Scroll screen up by specified number of rows; false if refused
@@ -92,9 +94,12 @@ public:
   bool print(const char character, bool raw);                         // Print character with raw option; false if refused
   bool print(uint8_t x, uint8_t y, const char *str);                  // Print string at specified position; false if refused
   bool print(uint8_t x, uint8_t y, const char *str, uint16_t length); // Print string at specified position with length limit; false if refused
+  bool writeRaw(uint8_t x, uint8_t y, const uint8_t *data, uint16_t length); // Write character codes at specified position as they are, graphics and control codes included; false if refused
 
   void setAutoScroll(bool autoScroll);        // Enable or disable automatic scrolling
   void setLowerCaseMod(bool hasLowerCaseMod); // Set whether lowercase modification is available
+  bool isAutoScroll() const;                  // Check if automatic scrolling is enabled
+  bool hasLowerCaseMod() const;               // Check if lowercase modification is set as available
 
   bool captureToSD(const char *filename, bool useLocalCharacterSet = true); // Capture current viewport to SD card file
 

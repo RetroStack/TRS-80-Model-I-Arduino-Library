@@ -10,6 +10,7 @@ This document provides a comprehensive reference of all classes and functions av
 - `bool begin(DisplayProvider &provider)` // Initialize hardware and display
 - `void activateJoystick()` // Enable joystick input
 - `void deactivateJoystick()` // Disable joystick input
+- `bool isJoystickActive() const` // Check if joystick input is activated
 - `bool isDisplayInitialized() const` // Check display initialization status
 - `Adafruit_GFX& getGFX()` // Get direct graphics context
 - `uint16_t getScreenWidth() const` // Get display width in pixels
@@ -19,7 +20,8 @@ This document provides a comprehensive reference of all classes and functions av
 - `uint16_t convertColor(uint16_t color)` // Convert color for current display
 - `bool isMonochrome() const` // Whether the current display only has lit and unlit pixels
 - `bool setScreen(Screen *screen)` // Set active screen with lifecycle management
-- `void setLogger(ILogger &logger)` // Set logger for debugging output
+- `Screen* getScreen() const` // Get the active screen, nullptr when there is none; M1Shield keeps owning it
+- `void setLogger(ILogger &logger)` // Set logger for debugging output; the active screen takes it as well if it has none
 - `ILogger* getLogger() const` // Get logger instance
 - `void setLEDColor(uint8_t r, uint8_t g, uint8_t b) const` // Set RGB LED with individual channels
 - `void setLEDColor(LEDColor color, uint8_t intensity = 255) const` // Set LED with predefined color
@@ -116,6 +118,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void begin()` // Initialize TRS-80 interface
 - `void end()` // Deinitialize TRS-80 interface
 - `void setLogger(ILogger &logger)` // Set logger for debugging
+- `ILogger* getLogger() const` // Get logger instance; nullptr when none is set
 - `uint8_t readMemory(uint16_t address)` // Read byte from memory address
 - `bool writeMemory(uint16_t address, uint8_t data)` // Write byte to memory address
 - `void readMemory(uint16_t address, uint8_t *buffer, uint16_t length)` // Read buffer from memory
@@ -129,14 +132,17 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000)` // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged or TEST* is active
 - `void activateInterruptRequestSignal()` // Activate interrupt request signal
 - `void deactivateInterruptRequestSignal()` // Deactivate interrupt request signal
+- `bool hasActiveInterruptRequestSignal() const` // Check if interrupt request signal is active
 - `bool hasActiveTestSignal()` // Check if test signal is active
 - `bool isMutable() const` // Check if the bus was taken with activateTestSignal() and can be driven
 - `void activateTestSignal()` // Activate test signal (enables bus access)
 - `void deactivateTestSignal()` // Deactivate test signal
 - `void activateWaitSignal()` // Activate wait signal
 - `void deactivateWaitSignal()` // Deactivate wait signal
+- `bool hasActiveWaitSignal() const` // Check if wait signal is active
 - `void nextUpdate()` // Execute next system update cycle
 - `int getRefreshTimer() const` // Get the refresh timer selected in begin(): 1 or 2, -1 for none
+- `bool isMemoryRefreshActive() const` // Check if memory refresh cycles are running
 - `char* getState()` // Get human-readable state string
 - `uint64_t getStateData()` // Get packed state data
 - `uint64_t getStateConfigData()` // Get packed configuration data
@@ -150,7 +156,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 
 - `M1_VERSION_MAJOR`, `M1_VERSION_MINOR`, `M1_VERSION_REVISION` // Library version parts, available at compile time
 - `M1_VERSION` // major * 10000 + minor * 100 + revision, for #if comparisons
-- `bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to Serial; false if refused
+- `bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to the logger; false without a logger or if refused
 - `bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to custom output; false if refused
 - `bool dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename)` // Dump up to 65536 bytes of memory to an SD card file as binary, replacing the file
 
@@ -397,7 +403,11 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 
 - `Keyboard()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
+- `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
 - `bool isKeyPressed() const` // Check if any key is currently pressed; false if refused
+- `bool isKeyPressed(uint8_t row, uint8_t column) const` // Check if the key at a row and column (0-7 each) is pressed now, leaving changes() as it is; false if refused or out of range
+- `uint8_t readRow(uint8_t row) const` // Read the keys of a row (0-7) as they are now, bit 0 for column 0, leaving changes() as it is; 0 if refused or out of range
+- `bool isShiftPressed() const` // Check if the shift key is pressed now, leaving changes() as it is; false if refused
 - `void update()` // Update keyboard state and detect changes; the state stays as it is if refused
 - `uint8_t getFirstJustPressedKey()` // Get first key that was just pressed; 0 if none or refused
 - `KeyboardChangeIterator changes()` // Get iterator for recent keyboard changes; no changes if refused
@@ -423,6 +433,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 
 - `Video()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
+- `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
 - `void setViewPort(ViewPort viewPort)` // Set display viewport area
 - `uint16_t getRowAddress(uint8_t y)` // Get video memory address for row
 - `uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x)` // Get column address within row
@@ -445,6 +456,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool cls(char character)` // Clear screen with specific character; false if refused
 - `bool cls(char* characters)` // Clear screen with character array; false if refused
 - `bool cls(char* characters, uint16_t length)` // Clear screen with character array of specific length; false if refused
+- `bool clsRaw(uint8_t code)` // Clear screen with a character code written as it is, graphics codes included; false if refused
 - `bool scroll()` // Scroll screen up by one row; false if refused
 - `bool scroll(uint8_t rows)` // Scroll screen up by specified rows; false if refused
 - `size_t write(uint8_t ch)` // Write single character (Print interface)
@@ -452,9 +464,12 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool print(const char character, bool raw)` // Print character with optional raw mode; false if refused
 - `bool print(uint8_t x, uint8_t y, const char* str)` // Print string at specific coordinates; false if refused
 - `bool print(uint8_t x, uint8_t y, const char* str, uint16_t length)` // Print string with length limit; false if refused
+- `bool writeRaw(uint8_t x, uint8_t y, const uint8_t* data, uint16_t length)` // Write character codes at specific coordinates as they are, graphics and control codes included; false if refused
 - `char* read(uint8_t x, uint8_t y, uint16_t length, bool raw)` // Read characters from video memory
 - `void setAutoScroll(bool autoScroll)` // Enable/disable automatic scrolling
 - `void setLowerCaseMod(bool hasLowerCaseMod)` // Configure lowercase character support
+- `bool isAutoScroll() const` // Check if automatic scrolling is enabled
+- `bool hasLowerCaseMod() const` // Check if lowercase character support is set as available
 - `bool captureToSD(const char* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file
 - `char convertModel1CharacterToLocal(char character)` // Convert Model 1 character to local encoding
 - `char convertLocalCharacterToModel1(char character)` // Convert local character to Model 1 encoding
@@ -467,6 +482,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 
 - `Cassette()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
+- `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
 - `bool update()` // Update cassette state; false if refused
 - `bool writeRaw(bool value1, bool value2)` // Write raw values to cassette interface; false if refused
 - `bool readRaw()` // Read raw value from cassette interface
@@ -475,8 +491,10 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool playSongPGM(const int* melody, const float* durations, size_t numNotes, int bpm)` // Play song from PROGMEM arrays; false if refused
 - `bool activateRemote()` // Activate cassette remote control; false if refused
 - `bool deactivateRemote()` // Deactivate cassette remote control; false if refused
+- `bool isRemoteActive() const` // Check if the remote control was last set active; the port is not read
 - `bool setCharGenA()` // Set character generator to set A; false if refused
 - `bool setCharGenB()` // Set character generator to set B; false if refused
+- `bool isCharGenB() const` // Check if the character generator was last set to set B; the port is not read
 - `bool is64CharacterMode()` // Check if in 64-character display mode
 - `bool set32CharacterMode()` // Set 32-character display mode; false if refused
 - `bool set64CharacterMode()` // Set 64-character display mode; false if refused
@@ -485,13 +503,15 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 
 - `ROM()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
+- `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
 - `uint16_t getROMStartAddress(uint8_t rom)` // Get start address for ROM number
 - `uint16_t getROMLength(uint8_t rom)` // Get length for ROM number
 - `uint32_t getChecksum(uint8_t rom)` // Calculate checksum for ROM number
 - `const __FlashStringHelper* identifyROM()` // Identify ROM type from checksum
 - `bool dumpROMToSD(uint8_t rom, const char* filename)` // Dump single ROM contents as binary to SD card file
 - `bool dumpAllROMsToSD(const char* filename)` // Dump all ROMs combined as binary to SD card file
-- `bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to Serial; false if refused
+- `bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to the logger in use; false without a logger or if refused
+- `bool printROMContents(Print &output, uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to custom output; false if refused
 
 ## ROM Signatures (ROMSignatures.h)
 
@@ -647,10 +667,13 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 
 - `CompositeLogger()` // Constructor initializing empty logger list
 - `bool addLogger(ILogger* logger)` // Add logger to composite (max 8 loggers); false for the composite itself
+- `bool addLogger(ILogger& logger)` // Add logger given by reference, with the same refusals
 - `bool removeLogger(ILogger* logger)` // Remove specific logger from composite
+- `bool removeLogger(ILogger& logger)` // Remove specific logger given by reference
 - `void clearLoggers()` // Remove all registered loggers
 - `uint8_t getLoggerCount() const` // Get number of registered loggers
 - `bool hasLogger(ILogger* logger) const` // Check if specific logger is registered
+- `bool hasLogger(ILogger& logger) const` // Check if specific logger given by reference is registered
 - `void info(const char* fmt, ...)` // Forward info message to all registered loggers
 - `void warn(const char* fmt, ...)` // Forward warning message to all registered loggers
 - `void err(const char* fmt, ...)` // Forward error message to all registered loggers
@@ -723,6 +746,7 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `bool needsCarriageReturn(char c, bool &afterCarriageReturn)` // Whether a carriage return has to be written in front of a character so that every line ends in CR LF; afterCarriageReturn carries the state from one character to the next
 - `enum LEDChannelDrive` // How a channel of an LED is driven: LED_CHANNEL_PWM, LED_CHANNEL_OFF, LED_CHANNEL_ON
 - `LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensity)` // How an LED channel is driven at an intensity: by PWM, unless its pin is a PWM output of the timer (1 or 2) that memory refresh runs from; then it is switched, on from half intensity (128) up
+- `ILogger* loggerInUse(ILogger* own, ILogger* fallback)` // The logger an object logs to: its own or, when it has none, the fallback; nullptr when there is neither
 - `bool normalizeRootPath(const char* path, char* out, size_t outSize)` // Normalize a folder to confine a browser to; false and an empty result when it is empty, has a ".." segment or does not fit
 - `uint16_t saturatingSubtract(uint16_t a, uint16_t b)` // a - b, or 0 when b is larger
 - `uint16_t centeredOffset(uint16_t outer, uint16_t inner)` // Start of something centered in outer, 0 when it does not fit

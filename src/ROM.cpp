@@ -7,6 +7,7 @@
 #include "ROM.h"
 #include "Model1.h"
 #include "ROMSignatures.h"
+#include "utils.h"
 
 #define ROM_START 0x00
 #define ROM_1K_LENGTH 1024
@@ -22,6 +23,12 @@ ROM::ROM()
 void ROM::setLogger(ILogger &logger)
 {
   _logger = &logger;
+}
+
+// Get the logger in use
+ILogger *ROM::getLogger() const
+{
+  return loggerInUse(_logger, Model1.getLogger());
 }
 
 // Get starting memory address for specified ROM number
@@ -89,10 +96,12 @@ const __FlashStringHelper *ROM::identifyROM()
 // Dump single ROM contents as binary to SD card file
 bool ROM::dumpROMToSD(uint8_t rom, const char *filename)
 {
+  ILogger *logger = getLogger();
+
   if (!filename)
   {
-    if (_logger)
-      _logger->errF(F("ROM: dumpROMToSD() called with null filename"));
+    if (logger)
+      logger->errF(F("ROM: dumpROMToSD() called with null filename"));
     return false;
   }
 
@@ -106,14 +115,14 @@ bool ROM::dumpROMToSD(uint8_t rom, const char *filename)
   uint16_t addr = getROMStartAddress(rom);
   uint16_t size = getROMLength(rom);
 
-  if (_logger)
-    _logger->infoF(F("ROM: Dumping ROM %d to %s (address: 0x%04X, size: %d bytes)"), rom, filename, addr, size);
+  if (logger)
+    logger->infoF(F("ROM: Dumping ROM %d to %s (address: 0x%04X, size: %d bytes)"), rom, filename, addr, size);
 
   // Use Model1's memory dump method for efficient and consistent SD card handling
   bool success = Model1.dumpMemoryToSD(addr, size, filename);
 
-  if (success && _logger)
-    _logger->infoF(F("ROM: Successfully dumped ROM %d to %s"), rom, filename);
+  if (success && logger)
+    logger->infoF(F("ROM: Successfully dumped ROM %d to %s"), rom, filename);
 
   return success;
 }
@@ -121,10 +130,12 @@ bool ROM::dumpROMToSD(uint8_t rom, const char *filename)
 // Dump all ROMs combined as binary to SD card file
 bool ROM::dumpAllROMsToSD(const char *filename)
 {
+  ILogger *logger = getLogger();
+
   if (!filename)
   {
-    if (_logger)
-      _logger->errF(F("ROM: dumpAllROMsToSD() called with null filename"));
+    if (logger)
+      logger->errF(F("ROM: dumpAllROMsToSD() called with null filename"));
     return false;
   }
 
@@ -142,23 +153,31 @@ bool ROM::dumpAllROMsToSD(const char *filename)
     totalLength += getROMLength(rom);
   }
 
-  if (_logger)
-    _logger->infoF(F("ROM: Dumping all ROMs to %s (address: 0x%04X, total length: %d bytes)"), filename, startAddr, totalLength);
+  if (logger)
+    logger->infoF(F("ROM: Dumping all ROMs to %s (address: 0x%04X, total length: %d bytes)"), filename, startAddr, totalLength);
 
   // Use Model1's efficient memory dump method for the entire ROM region
   bool success = Model1.dumpMemoryToSD(startAddr, totalLength, filename);
 
-  if (success && _logger)
-    _logger->infoF(F("ROM: Successfully dumped all ROMs to %s"), filename);
+  if (success && logger)
+    logger->infoF(F("ROM: Successfully dumped all ROMs to %s"), filename);
 
   return success;
 }
 
-// Print ROM contents with specified formatting options
+// Print ROM contents to the logger in use
 bool ROM::printROMContents(uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
 {
-  if (!_logger)
+  ILogger *logger = getLogger();
+  if (!logger)
     return false;
+
+  return printROMContents(*logger, rom, style, relative, bytesPerLine);
+}
+
+// Print ROM contents with specified formatting options
+bool ROM::printROMContents(Print &output, uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
+{
   if (!_checkROMNumber(rom))
     return false;
 
@@ -169,7 +188,7 @@ bool ROM::printROMContents(uint8_t rom, PRINT_STYLE style, bool relative, uint16
   uint16_t addr = getROMStartAddress(rom);
   uint16_t size = getROMLength(rom);
 
-  return Model1.printMemoryContents(*_logger, addr, size, style, relative, bytesPerLine);
+  return Model1.printMemoryContents(output, addr, size, style, relative, bytesPerLine);
 }
 
 // Check if the specified ROM number is valid
@@ -177,8 +196,9 @@ bool ROM::_checkROMNumber(uint8_t rom) const
 {
   if (rom > 3)
   {
-    if (_logger)
-      _logger->errF(F("ROM: Invalid ROM number: %d. Valid range is 0-3."), rom);
+    ILogger *logger = getLogger();
+    if (logger)
+      logger->errF(F("ROM: Invalid ROM number: %d. Valid range is 0-3."), rom);
     return false;
   }
   return true;
@@ -190,7 +210,8 @@ bool ROM::_checkMutability() const
   if (Model1.isMutable())
     return true;
 
-  if (_logger)
-    _logger->errF(F("ROM: Bus is not mutable. Call Model1.activateTestSignal() first."));
+  ILogger *logger = getLogger();
+  if (logger)
+    logger->errF(F("ROM: Bus is not mutable. Call Model1.activateTestSignal() first."));
   return false;
 }

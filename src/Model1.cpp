@@ -134,6 +134,12 @@ void Model1Class::setLogger(ILogger &logger)
     _dataBus.setLogger(logger);
 }
 
+// Get the logger for debugging output
+ILogger *Model1Class::getLogger() const
+{
+    return _logger;
+}
+
 // ----------------------------------------
 // ---------- Address Space
 // ----------------------------------------
@@ -340,6 +346,12 @@ void Model1Class::deactivateMemoryRefresh()
 int Model1Class::getRefreshTimer() const
 {
     return _timer;
+}
+
+// Check if memory refresh is running
+bool Model1Class::isMemoryRefreshActive() const
+{
+    return _activeRefresh;
 }
 
 // Refresh the next memory row
@@ -839,10 +851,16 @@ bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls)
     return false; // CPU did not respond within timeout
 }
 
+// Check if INT* signal is active
+bool Model1Class::hasActiveInterruptRequestSignal() const
+{
+    return Model1LowLevel::readINT() == LOW;
+}
+
 // Activate the INT* signal
 void Model1Class::activateInterruptRequestSignal()
 {
-    if (Model1LowLevel::readINT() == LOW)
+    if (hasActiveInterruptRequestSignal())
     {
         if (_logger)
             _logger->warnF(F("Model1: INT* signal already active."));
@@ -855,7 +873,7 @@ void Model1Class::activateInterruptRequestSignal()
 // Deactivate the INT* signal
 void Model1Class::deactivateInterruptRequestSignal()
 {
-    if (Model1LowLevel::readINT() == HIGH)
+    if (!hasActiveInterruptRequestSignal())
     {
         if (_logger)
             _logger->warnF(F("Model1: INT* signal already deactivated."));
@@ -968,10 +986,16 @@ void Model1Class::_setWaitSignal(bool value)
     Model1LowLevel::writeWAIT(value ? LOW : HIGH);
 }
 
+// Check if WAIT signal is active
+bool Model1Class::hasActiveWaitSignal() const
+{
+    return Model1LowLevel::readWAIT() == LOW;
+}
+
 // Activate WAIT signal
 void Model1Class::activateWaitSignal()
 {
-    if (Model1LowLevel::readWAIT() == LOW)
+    if (hasActiveWaitSignal())
     {
         if (_logger)
             _logger->warnF(F("Model1: WAIT* signal already active."));
@@ -984,7 +1008,7 @@ void Model1Class::activateWaitSignal()
 // Get current state as a string
 void Model1Class::deactivateWaitSignal()
 {
-    if (Model1LowLevel::readWAIT() == HIGH)
+    if (!hasActiveWaitSignal())
     {
         if (_logger)
             _logger->warnF(F("Model1: WAIT* signal already deactivated."));

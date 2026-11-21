@@ -46,6 +46,7 @@ static SerialPort Serial;
 #include "SerialLogger.cpp"
 #include "SDCardLogger.cpp"
 #include "CompositeLogger.h"
+#include "utils.h"
 
 struct FakeCard
 {
@@ -229,6 +230,43 @@ static void testComposite()
     CHECK(firstSink.out == "I:once\np" && secondSink.out == "I:once\np", "two composites that hold each other pass a line and printed text to every logger once");
 }
 
+static void testCompositeByReference()
+{
+    printf("CompositeLogger takes its loggers by reference as well\n");
+    CompositeLogger composite;
+    SketchLogger first, second;
+    CHECK(composite.addLogger(first) && composite.getLoggerCount() == 1 && composite.hasLogger(&first), "a logger added by reference is registered, and found by its pointer");
+    CHECK(composite.hasLogger(first) && !composite.hasLogger(second), "hasLogger() by reference finds it, and not one that was never added");
+    CHECK(!composite.addLogger(first) && !composite.addLogger(&first) && composite.getLoggerCount() == 1, "it is refused a second time, by reference and by pointer");
+    CHECK(composite.addLogger(&second) && !composite.addLogger(second), "a logger added by pointer is refused by reference");
+    CHECK(!composite.addLogger(composite) && !composite.hasLogger(composite) && composite.getLoggerCount() == 2, "the composite itself is refused by reference");
+    composite.info("line");
+    CHECK(first.out == "I:line\n" && second.out == "I:line\n", "both loggers take a line once");
+    CHECK(composite.removeLogger(first) && !composite.hasLogger(first) && composite.hasLogger(second) && composite.getLoggerCount() == 1, "removeLogger() by reference removes that logger and leaves the other");
+    CHECK(!composite.removeLogger(first), "and says so when the logger is not registered");
+    composite.info("more");
+    CHECK(first.out == "I:line\n" && second.out == "I:line\nI:more\n", "a removed logger takes no further line");
+
+    CompositeLogger full;
+    SketchLogger sinks[9];
+    bool eightTaken = true;
+    for (int i = 0; i < 8; i++)
+    {
+        eightTaken = eightTaken && full.addLogger(sinks[i]);
+    }
+    CHECK(eightTaken && !full.addLogger(sinks[8]) && full.getLoggerCount() == 8 && !full.hasLogger(sinks[8]), "a list of eight is full: the ninth logger is refused by reference");
+}
+
+static void testLoggerInUse()
+{
+    printf("The logger an object of the hardware layer logs to\n");
+    SketchLogger own, shared;
+    CHECK(loggerInUse(&own, &shared) == &own, "its own logger wins over the one of Model1");
+    CHECK(loggerInUse(nullptr, &shared) == &shared, "without its own it logs to the one of Model1");
+    CHECK(loggerInUse(&own, nullptr) == &own, "its own logger is used when Model1 has none");
+    CHECK(loggerInUse(nullptr, nullptr) == nullptr, "with neither there is no logger");
+}
+
 static void testSDBegin()
 {
     printf("SDCardLogger begin() and file name\n");
@@ -335,6 +373,8 @@ int main()
 {
     testSerial();
     testComposite();
+    testCompositeByReference();
+    testLoggerInUse();
     testSDBegin();
     testSDLines();
     testSDFailures();

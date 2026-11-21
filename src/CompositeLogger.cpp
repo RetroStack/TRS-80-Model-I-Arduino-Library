@@ -45,6 +45,12 @@ bool CompositeLogger::addLogger(ILogger *logger)
     return true;
 }
 
+// Add a logger given by reference
+bool CompositeLogger::addLogger(ILogger &logger)
+{
+    return addLogger(&logger);
+}
+
 // Remove a logger from the composite logger
 bool CompositeLogger::removeLogger(ILogger *logger)
 {
@@ -74,6 +80,12 @@ bool CompositeLogger::removeLogger(ILogger *logger)
     }
 
     return false; // Logger not found
+}
+
+// Remove a logger given by reference
+bool CompositeLogger::removeLogger(ILogger &logger)
+{
+    return removeLogger(&logger);
 }
 
 // Clear all loggers from the composite logger
@@ -109,6 +121,12 @@ bool CompositeLogger::hasLogger(ILogger *logger) const
     }
 
     return false;
+}
+
+// Check if a logger given by reference is registered
+bool CompositeLogger::hasLogger(ILogger &logger) const
+{
+    return hasLogger(&logger);
 }
 
 // Format a message once and forward it at a level

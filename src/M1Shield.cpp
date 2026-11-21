@@ -404,6 +404,12 @@ void M1ShieldClass::deactivateJoystick()
     _activeJoystick = false;
 }
 
+// Check if joystick input processing is enabled
+bool M1ShieldClass::isJoystickActive() const
+{
+    return _activeJoystick;
+}
+
 // Check if display has been properly initialized
 bool M1ShieldClass::isDisplayInitialized() const
 {
@@ -486,6 +492,13 @@ DisplayProvider &M1ShieldClass::getDisplayProvider() const
 void M1ShieldClass::setLogger(ILogger &logger)
 {
     _logger = &logger;
+
+    // The active screen takes it as well if it has none, as a screen does
+    // that is set from now on
+    if (_screen && !_screen->getLogger())
+    {
+        _screen->setLogger(logger);
+    }
 }
 
 // Get the current logger instance
@@ -596,6 +609,12 @@ bool M1ShieldClass::setScreen(Screen *screen)
     }
 
     return _applyPendingScreen();
+}
+
+// Get the active screen, which stays owned by M1Shield
+Screen *M1ShieldClass::getScreen() const
+{
+    return _screen;
 }
 
 // Switch to the screen that was asked for

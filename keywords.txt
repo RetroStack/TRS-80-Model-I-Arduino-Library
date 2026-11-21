@@ -101,11 +101,14 @@ getSize KEYWORD2
 getAbsoluteX    KEYWORD2
 getAbsoluteY    KEYWORD2
 cls KEYWORD2
+clsRaw	KEYWORD2
 scroll KEYWORD2
 read   KEYWORD2
 print   KEYWORD2
 setAutoScroll   KEYWORD2
 setLowerCaseMod   KEYWORD2
+isAutoScroll	KEYWORD2
+hasLowerCaseMod	KEYWORD2
 convertModel1CharacterToLocal   KEYWORD2
 convertLocalCharacterToModel1   KEYWORD2
 info    KEYWORD2
@@ -141,6 +144,7 @@ ROMSignature	KEYWORD1
 ROM_SIGNATURES	LITERAL1
 findROMName	KEYWORD2
 isKeyPressed    KEYWORD2
+readRow	KEYWORD2
 update    KEYWORD2
 changes    KEYWORD2
 getFirstJustPressedKey    KEYWORD2
@@ -169,6 +173,7 @@ begin    KEYWORD2
 end    KEYWORD2
 nextUpdate    KEYWORD2
 getRefreshTimer	KEYWORD2
+isMemoryRefreshActive	KEYWORD2
 readMemory  KEYWORD2
 writeMemory KEYWORD2
 copyMemory  KEYWORD2
@@ -180,11 +185,13 @@ readInterruptAcknowledgeSignal  KEYWORD2
 triggerInterrupt  KEYWORD2
 activateInterruptRequestSignal  KEYWORD2
 deactivateInterruptRequestSignal KEYWORD2
+hasActiveInterruptRequestSignal	KEYWORD2
 activateTestSignal KEYWORD2
 deactivateTestSignal    KEYWORD2
 isMutable	KEYWORD2
 activateWaitSignal  KEYWORD2
 deactivateWaitSignal    KEYWORD2
+hasActiveWaitSignal	KEYWORD2
 getState    KEYWORD2
 getStateData    KEYWORD2
 getStateConfigData  KEYWORD2
@@ -198,8 +205,10 @@ play    KEYWORD2
 playSong    KEYWORD2
 setCharGenA    KEYWORD2
 setCharGenB    KEYWORD2
+isCharGenB	KEYWORD2
 activateRemote  KEYWORD2
 deactivateRemote    KEYWORD2
+isRemoteActive	KEYWORD2
 isROMAddress    KEYWORD2
 isUnusedAddress KEYWORD2
 isMemoryMappedIOAddress KEYWORD2
@@ -220,6 +229,7 @@ getGFX  KEYWORD2
 getScreenWidth  KEYWORD2
 getScreenHeight KEYWORD2
 setScreen   KEYWORD2
+getScreen	KEYWORD2
 setLEDColor KEYWORD2
 isMenuPressed   KEYWORD2
 wasMenuPressed  KEYWORD2
@@ -237,6 +247,7 @@ getJoystickDirection    KEYWORD2
 isJoystickCentered  KEYWORD2
 getJoystickX    KEYWORD2
 getJoystickY    KEYWORD2
+isJoystickActive	KEYWORD2
 InputButton	KEYWORD1
 InputState	KEYWORD1
 InputEvents	KEYWORD1
@@ -575,6 +586,7 @@ ledChannelDrive	KEYWORD2
 LED_CHANNEL_PWM	LITERAL1
 LED_CHANNEL_OFF	LITERAL1
 LED_CHANNEL_ON	LITERAL1
+loggerInUse	KEYWORD2
 BackScreenFactory	KEYWORD1
 BackScreenContextFree	KEYWORD1
 _releaseBackScreen	KEYWORD2

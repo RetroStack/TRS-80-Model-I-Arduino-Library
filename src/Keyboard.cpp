@@ -6,6 +6,7 @@
 
 #include "Keyboard.h"
 #include "Model1.h"
+#include "utils.h"
 
 #define KEYBOARD_ALL_ADDRESS 0x38FF
 #define KEYBOARD_MEM_ADDRESS 0x3800
@@ -24,14 +25,21 @@ void Keyboard::setLogger(ILogger &logger)
   _logger = &logger;
 }
 
+// Get the logger in use
+ILogger *Keyboard::getLogger() const
+{
+  return loggerInUse(_logger, Model1.getLogger());
+}
+
 // Check that the bus can be driven
 bool Keyboard::_checkMutability() const
 {
   if (Model1.isMutable())
     return true;
 
-  if (_logger)
-    _logger->errF(F("Keyboard: Bus is not mutable. Call Model1.activateTestSignal() first."));
+  ILogger *logger = getLogger();
+  if (logger)
+    logger->errF(F("Keyboard: Bus is not mutable. Call Model1.activateTestSignal() first."));
   return false;
 }
 
@@ -43,6 +51,44 @@ bool Keyboard::isKeyPressed() const
     return false;
 
   return Model1.readMemory(KEYBOARD_ALL_ADDRESS) > 0;
+}
+
+// Read the keys of one row of the matrix as they are now
+uint8_t Keyboard::readRow(uint8_t row) const
+{
+  if (row > 7)
+  {
+    ILogger *logger = getLogger();
+    if (logger)
+      logger->errF(F("Keyboard: Invalid row: %d. Valid range is 0-7."), row);
+    return 0;
+  }
+
+  // Verification of access
+  if (!_checkMutability())
+    return 0;
+
+  return Model1.readMemory(KEYBOARD_MEM_ADDRESS + (1 << row));
+}
+
+// Check if the key at a row and column of the matrix is pressed now
+bool Keyboard::isKeyPressed(uint8_t row, uint8_t column) const
+{
+  if (column > 7)
+  {
+    ILogger *logger = getLogger();
+    if (logger)
+      logger->errF(F("Keyboard: Invalid column: %d. Valid range is 0-7."), column);
+    return false;
+  }
+
+  return (readRow(row) & (1 << column)) > 0;
+}
+
+// Check if the shift key is pressed now
+bool Keyboard::isShiftPressed() const
+{
+  return isKeyPressed(7, 0); // Column 0 of the row at 0x3880
 }
 
 // Update keyboard state by reading current values

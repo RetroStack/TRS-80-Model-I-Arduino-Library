@@ -78,6 +78,7 @@ public:
 
     void activateJoystick();   // Activate joystick input
     void deactivateJoystick(); // Deactivate joystick input
+    bool isJoystickActive() const; // Check if joystick input is activated
 
     bool isDisplayInitialized() const; // Check if display hardware was successfully initialized
     Adafruit_GFX &getGFX();            // Get reference to underlying graphics context; without a display, one of 0 by 0 pixels that draws nothing
@@ -96,6 +97,7 @@ public:
     // switch waits until M1Shield's call into that screen has returned. A
     // screen whose open() fails stays the current one and keeps the buttons.
     bool setScreen(Screen *screen); // Set the active screen and perform transition
+    Screen *getScreen() const;      // Get the active screen, nullptr when there is none; M1Shield keeps owning it, and it is deleted when the next screen takes over
 
     // The render-target registry. addRenderTarget() on it does not validate a
     // reset pin or call begin() on the target -- addDisplay() above is the door

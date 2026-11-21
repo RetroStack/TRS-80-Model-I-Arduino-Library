@@ -260,6 +260,7 @@ Analog joystick with direction detection, activation control, and raw value acce
 
 - **`void activateJoystick()`** - Enable joystick for screen actions
 - **`void deactivateJoystick()`** - Disable joystick for screen actions
+- **`bool isJoystickActive()`** - Check if the joystick is enabled for screen actions
 - **`JoystickDirection getJoystickDirection()`** - Get current direction
 - **`bool isJoystickCentered()`** - Check if joystick is centered
 - **`uint8_t getJoystickX()`** - Raw X value (0-255, 128 = center)
@@ -601,6 +602,8 @@ It also refuses, before anything is driven, a chip-select, data/command or reset
 
 `renderAll()` switches text wrap off on each target before it draws to it, as `begin(provider)` and `addDisplay()` do when they create a panel. The UI cuts its own text off at the edge of a region, and a target that wraps would spill it onto the row below. A sketch that wants wrapped text on a target has to switch it on again after each pass.
 
+The number of registered targets, the primary panel, panels added with `addDisplay()` and any other target together, is `M1Shield.getRenderManager().getRenderTargetCount()`.
+
 See [RenderTarget](RenderTarget.md) for the interface and for writing a custom target.
 
 ## Buzzer
@@ -628,6 +631,7 @@ M1Shield.buzzerOff();
 Advanced screen management system for complex applications:
 
 - **`bool setScreen(Screen* screen)`** - Set active screen; takes ownership of the pointer and deletes the outgoing screen
+- **`Screen* getScreen()`** - Get the active screen, or `nullptr` when none was set
 - **`void loop()`** - Process input, dispatch to the active screen and handle screen transitions. Call this once per sketch `loop()`.
 
 What `setScreen()` has done when it returns depends on where it is called from:
@@ -637,6 +641,8 @@ What `setScreen()` has done when it returns depends on where it is called from:
 - **A screen returned from `actionTaken()`** is treated like the case before: the switch happens as soon as `actionTaken()` has returned.
 
 Passing the current screen, or returning `this` from `actionTaken()`, changes nothing. A screen whose `open()` returns `false` is not deleted: it stays the current screen, is activated and drawn as it is, and keeps receiving input, so that it can be left again. The outgoing screen is always released before the new one opens, so the two never hold their memory at the same time.
+
+`getScreen()` does not hand the screen over: `M1Shield` keeps owning it and deletes it when the next screen takes over. Do not `delete` the pointer and do not keep it across a `setScreen()` or a `loop()`, either of which can switch screens. A screen that was asked for from inside the current screen is returned once it has taken over.
 
 **Screen Lifecycle:**
 
@@ -904,6 +910,12 @@ With no logger attached, diagnostics are discarded silently -- this is the
 first thing to set up when something is not behaving. Any `ILogger` works:
 `SerialLogger`, `SDCardLogger`, `LoggerScreen`, or a `CompositeLogger` fanning
 out to several at once.
+
+A screen takes the logger of `M1Shield` when it has none of its own: at its
+construction, when it is passed to `setScreen()`, and, for the screen that is
+active at that moment, when `setLogger()` is called. A screen that already has
+a logger keeps it. `Model1` has its own `setLogger()`, which covers `Video`,
+`ROM`, `Keyboard` and `Cassette`; the logger of `M1Shield` does not reach it.
 
 ```cpp
 SerialLogger logger;

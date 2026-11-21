@@ -109,20 +109,26 @@ A refresh timer counts up to the value in its compare register, OCR1A for Timer 
 ## Loggers
 
 - **`void setLogger(ILogger &logger)`** - Sets the logger used for errors and warnings
+- **`ILogger* getLogger()`** - Get the logger that was set, `nullptr` when there is none
 
 This is often useful for debugging as it tells what went wrong.
+
+The logger set here covers the whole hardware stack: a `Video`, `ROM`, `Keyboard` or `Cassette` object without a logger of its own logs to this one. A logger set on such an object with its own `setLogger()` wins for that object.
 
 ## Memory Refresh
 
 - **`void activateMemoryRefresh()`** - Enable DRAM memory refresh cycles
 - **`void deactivateMemoryRefresh()`** - Disable DRAM memory refresh cycles
 - **`int getRefreshTimer()`** - Get the refresh timer selected in `begin()`: `1` or `2`, `-1` for none
+- **`bool isMemoryRefreshActive()`** - Check if memory refresh cycles are running
 
 `activateMemoryRefresh()` needs a refresh timer selected with `begin(1)` or `begin(2)`. Without one nothing would refresh, so it logs a warning and the state keeps reporting refresh as off.
 
 `activateMemoryRefresh()` sets the timer up again every time, mode and period included, before it switches the interrupt on. `activateTestSignal()` starts refresh through it.
 
 `getRefreshTimer()` reports the selection, not whether refresh is running: it is `1` or `2` from `begin(1)` or `begin(2)` until `end()` or the next `begin()`.
+
+`isMemoryRefreshActive()` reports whether refresh is running: `true` from `activateMemoryRefresh()`, which `activateTestSignal()` calls when a timer is selected, until `deactivateMemoryRefresh()`, `deactivateTestSignal()` or `end()`. Without a refresh timer it is always `false`.
 
 ## Address Space Checks
 
@@ -190,6 +196,9 @@ These functions can be used for monitoring the CPU state without taking over the
 - **`bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000)`** - Request an interrupt and answer its acknowledge with a byte
 - **`void activateInterruptRequestSignal()`** - Manually activate the interrupt request signal
 - **`void deactivateInterruptRequestSignal()`** - Manually deactivate the interrupt request signal
+- **`bool hasActiveInterruptRequestSignal()`** - Check if the interrupt request signal (INT*) is currently active
+
+`hasActiveInterruptRequestSignal()` reads the level of the INT* line, as `hasActiveTestSignal()` does for TEST*: it is `true` between `activateInterruptRequestSignal()` and `deactivateInterruptRequestSignal()`. Before `begin()` and after `end()` the pin is an input and the query reports what the Model I holds on the line.
 
 `triggerInterrupt()` asserts INT*, waits for the CPU to acknowledge on INT_ACK*, puts `interrupt` on the data bus and releases INT* again. It returns `true` if the CPU acknowledged within the timeout.
 
@@ -227,6 +236,9 @@ Controls whether the CPU is held in a wait state.
 
 - **`void activateWaitSignal()`** - Put CPU in wait state
 - **`void deactivateWaitSignal()`** - Release CPU from wait state
+- **`bool hasActiveWaitSignal()`** - Check if the WAIT signal is currently active
+
+`hasActiveWaitSignal()` reads the level of the WAIT* line: it is `true` between `activateWaitSignal()` and `deactivateWaitSignal()`. Before `begin()` and after `end()` the pin is an input and the query reports what the Model I holds on the line.
 
 ## State Reporting
 
@@ -350,10 +362,12 @@ if (!((config >> 39) & 1)) {  // RAS is configured as INPUT
 
 ## Memory Display
 
-- **`bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)`** - Print memory contents to Serial
+- **`bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)`** - Print memory contents to the logger set with `setLogger()`
 - **`bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)`** - Print memory contents to specified output stream
 
 Both return `false` and print nothing when the bus is not mutable; one error is logged.
+
+The first form prints through the logger and nowhere else: without a logger it prints nothing and returns `false`. To print to `Serial`, a file or a screen, use the second form, for example `Model1.printMemoryContents(Serial, 0x3C00, 1024)`.
 
 PRINT_STYLE options:
 
