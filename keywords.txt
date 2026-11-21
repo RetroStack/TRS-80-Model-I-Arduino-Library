@@ -585,6 +585,10 @@ toneCycles	KEYWORD2
 isExactMicrosecondDelay	KEYWORD2
 noteDurationMs	KEYWORD2
 needsCarriageReturn	KEYWORD2
+ELAPSED_TIME_SIZE	LITERAL1
+formatElapsedTime	KEYWORD2
+logLineIndent	KEYWORD2
+logRowLength	KEYWORD2
 LEDChannelDrive	KEYWORD1
 ledChannelDrive	KEYWORD2
 LED_CHANNEL_PWM	LITERAL1

@@ -14,17 +14,18 @@
 class LoggerScreen : public ConsoleScreen
 {
 private:
-    bool _showTimestamps;     // Whether to include timestamps in log messages
+    bool _showTimestamps;     // Choice made with setTimestampEnabled(); without one the size of the display decides
     bool _timestampsExplicit; // True once setTimestampEnabled() has been called
     bool _useColorCoding;     // Whether to use color coding for different log levels
+    uint8_t _textSize;        // Text size asked for, which the rows of a log line are laid out for
     unsigned long _startTime; // Start time for relative timestamps
 
     // Rotational logging buffer
     struct LogEntry
     {
-        char *message;           // Dynamically allocated log message
-        uint16_t color;          // Color for the message
-        unsigned long timestamp; // Timestamp when logged
+        char *message;         // Dynamically allocated message, without timestamp and level
+        unsigned long elapsed; // Time since the start time at which it was logged (ms)
+        uint8_t level;         // LogLevel it was logged at
     };
 
     LogEntry *_logBuffer;  // Circular buffer for log entries
@@ -39,8 +40,6 @@ private:
     static const uint16_t COLOR_DEBUG = UI_COLOR_LOG_DEBUG_FG;         // Cyan for debug messages
     static const uint16_t COLOR_TIMESTAMP = UI_COLOR_LOG_TIMESTAMP_FG; // Light gray for timestamps
 
-    void _logMessage(const char *level, uint16_t color, const char *fmt, va_list args, bool flashFormat = false); // Internal helper to format and display log messages; flashFormat for a format string held in flash
-
 public:
     enum LogLevel
     {
@@ -53,12 +52,15 @@ public:
     const char *_levelLabel(LogLevel level) const; // Level label sized for the current panel
 
 private:
+    static uint16_t _levelColor(LogLevel level); // Color of the lines of a level
 
-    void _getTimestamp(char *buffer, size_t bufferSize); // Get current timestamp string for logging
+    uint16_t _getColumns() const; // Characters a row of the console takes
 
-    void _addToBuffer(const char *logLine, uint16_t color); // Add entry to circular buffer
-    void _replayBuffer();                                   // Replay all buffered entries to console, without waiting for a page to be turned
-    void _printLine(const char *logLine, uint16_t color);   // Print a log line on the console background, in the color of its level when color coding is on
+    void _logMessage(LogLevel level, const char *fmt, va_list args, bool flashFormat = false); // Internal helper to format and display log messages; flashFormat for a format string held in flash
+
+    void _addToBuffer(LogLevel level, unsigned long elapsed, const char *message); // Add entry to circular buffer
+    void _replayBuffer();                                                          // Replay all buffered entries to console, without waiting for a page to be turned
+    void _printLine(LogLevel level, unsigned long elapsed, const char *message);   // Print a log line on the console background: timestamp, level and message, laid out and colored as the settings are now
 
 public:
     LoggerScreen(const char *title = "Logger"); // Constructor - create logger screen with optional title
@@ -66,11 +68,13 @@ public:
 
     bool open() override; // Override to replay buffered entries when opening
 
-    void setTimestampEnabled(bool enabled); // Enable or disable timestamp display in log messages
-    bool isTimestampEnabled() const;        // Check if timestamps are enabled
+    void setTimestampEnabled(bool enabled); // Enable or disable timestamp display in log messages; lines already logged follow when they are replayed
+    bool isTimestampEnabled() const;        // Check if timestamps are enabled: the choice made, or without one whether the display is larger than a small one
 
-    void setColorCodingEnabled(bool enabled); // Enable or disable color coding for different log levels
+    void setColorCodingEnabled(bool enabled); // Enable or disable color coding: timestamps gray and each line in the color of its level, or all in the text color
     bool isColorCodingEnabled() const;        // Check if color coding is enabled
+
+    void setTextSize(uint8_t size); // Set text size for subsequent output (a small display always shows size 1); the rows of a log line are laid out for it
 
     void resetTimestamp(); // Reset the timestamp reference point to current time
 

@@ -302,6 +302,82 @@ bool needsCarriageReturn(char c, bool &afterCarriageReturn)
   return needed;
 }
 
+// Write a time span of `milliseconds` into `buffer` as HH:MM:SS. That is
+// always 8 characters and the terminating zero, ELAPSED_TIME_SIZE bytes, so
+// that the times of a log stand in one column. The hours count on past 24 and
+// start again at 00 after 99: a millisecond counter of 32 bits runs for 1193
+// hours.
+void formatElapsedTime(uint32_t milliseconds, char *buffer)
+{
+  if (!buffer)
+  {
+    return;
+  }
+
+  const uint32_t seconds = milliseconds / 1000;
+  const uint32_t minutes = seconds / 60;
+  const uint8_t fields[3] = {(uint8_t)((minutes / 60) % 100), (uint8_t)(minutes % 60), (uint8_t)(seconds % 60)};
+
+  for (uint8_t i = 0; i < 3; i++)
+  {
+    *buffer++ = (char)('0' + fields[i] / 10);
+    *buffer++ = (char)('0' + fields[i] % 10);
+    *buffer++ = (i < 2) ? ':' : '\0';
+  }
+}
+
+// Columns that the rows a log line wraps onto are indented by. `columns` is
+// the number of characters a row takes and `prefixLength` the length of what
+// stands in front of the message, timestamp and level. The rows start under
+// the message when that leaves the message half a row or more. Otherwise they
+// are indented by 2 columns, which still tells them from the start of a line.
+// 0 when a row has no room behind the prefix: such a line is not laid out.
+uint8_t logLineIndent(uint16_t columns, uint8_t prefixLength)
+{
+  if (columns <= prefixLength)
+  {
+    return 0;
+  }
+
+  return ((uint16_t)(prefixLength * 2) <= columns) ? prefixLength : 2;
+}
+
+// Length of the leading part of `text` that one row with `room` columns takes.
+// The part ends behind a line feed, which is counted in and takes no column,
+// or in front of the first character that the row has no column for.
+// Characters a console does not show take no column either. A row takes one
+// character at least, so that a text always comes to its end.
+uint16_t logRowLength(const char *text, uint16_t room)
+{
+  if (!text)
+  {
+    return 0;
+  }
+
+  uint16_t length = 0;
+  uint16_t used = 0;
+  while (text[length] != '\0')
+  {
+    const char c = text[length];
+    if (c >= 32 && c <= 126) // Printable ASCII characters
+    {
+      if (used >= room && used > 0)
+      {
+        break;
+      }
+      used++;
+    }
+
+    length++;
+    if (c == '\n')
+    {
+      break;
+    }
+  }
+
+  return length;
+}
+
 // How a channel of an LED is driven at `intensity`. `pinTimer` is the number
 // of the timer its pin is a PWM output of, and `refreshTimer` the timer that
 // memory refresh runs from: 1 or 2, anything else when there is none. PWM on a

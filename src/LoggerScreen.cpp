@@ -6,8 +6,74 @@
 
 #include "LoggerScreen.h"
 #include "M1Shield.h"
+#include "utils.h"
 #include <Arduino.h>
 #include <new>
+
+namespace
+{
+    // Collects the text of a log line, so that it reaches the console in few
+    // writes: each write updates the display
+    class LineWriter
+    {
+    private:
+        static const uint8_t SIZE = 32; // Characters collected for one write
+
+        ConsoleScreen &_console; // Console written to
+        char _text[SIZE];        // Characters that are not written yet
+        uint8_t _length;         // Number of characters in _text
+
+    public:
+        explicit LineWriter(ConsoleScreen &console) : _console(console), _length(0) {}
+
+        // Write what is collected, in the text color that is set at this moment
+        void flush()
+        {
+            if (_length > 0)
+            {
+                _console.write((const uint8_t *)_text, _length);
+                _length = 0;
+            }
+        }
+
+        // Collect one character, repeated if asked
+        void put(char c, uint8_t count = 1)
+        {
+            for (uint8_t i = 0; i < count; i++)
+            {
+                if (_length == SIZE)
+                {
+                    flush();
+                }
+                _text[_length++] = c;
+            }
+        }
+
+        // Collect the first characters of a text
+        void put(const char *text, uint16_t length)
+        {
+            for (uint16_t i = 0; i < length; i++)
+            {
+                if (_length == SIZE)
+                {
+                    flush();
+                }
+                _text[_length++] = text[i];
+            }
+        }
+
+        // Collect a time span as formatElapsedTime() writes it
+        void putElapsedTime(uint32_t milliseconds)
+        {
+            if (_length + ELAPSED_TIME_SIZE > SIZE)
+            {
+                flush();
+            }
+            formatElapsedTime(milliseconds, _text + _length);
+            _length += ELAPSED_TIME_SIZE - 1;
+        }
+    };
+}
 
 // The ILogger that asLogger() hands out
 //
@@ -37,7 +103,7 @@ public:
 
         va_list args;
         va_start(args, fmt);
-        _parent->_logMessage(_parent->_levelLabel(LoggerScreen::LEVEL_INFO), _parent->COLOR_INFO, fmt, args);
+        _parent->_logMessage(LoggerScreen::LEVEL_INFO, fmt, args);
         va_end(args);
     }
 
@@ -49,7 +115,7 @@ public:
 
         va_list args;
         va_start(args, fmt);
-        _parent->_logMessage(_parent->_levelLabel(LoggerScreen::LEVEL_WARN), _parent->COLOR_WARN, fmt, args);
+        _parent->_logMessage(LoggerScreen::LEVEL_WARN, fmt, args);
         va_end(args);
     }
 
@@ -61,7 +127,7 @@ public:
 
         va_list args;
         va_start(args, fmt);
-        _parent->_logMessage(_parent->_levelLabel(LoggerScreen::LEVEL_ERROR), _parent->COLOR_ERROR, fmt, args);
+        _parent->_logMessage(LoggerScreen::LEVEL_ERROR, fmt, args);
         va_end(args);
     }
 
@@ -73,7 +139,7 @@ public:
 
         va_list args;
         va_start(args, fmt);
-        _parent->_logMessage(_parent->_levelLabel(LoggerScreen::LEVEL_DEBUG), _parent->COLOR_DEBUG, fmt, args);
+        _parent->_logMessage(LoggerScreen::LEVEL_DEBUG, fmt, args);
         va_end(args);
     }
 
@@ -105,9 +171,9 @@ LoggerScreen::LoggerScreen(const char *title) : ConsoleScreen(), _loggerAdapter(
 
     // Initialize logger settings
     // The display size is not known at construction time - for a global
-    // LoggerScreen no target is registered yet and getScreenHeight() reads 0,
-    // which made isSmallDisplay() true and disabled timestamps permanently.
-    // The size-based default is applied in open() instead.
+    // LoggerScreen no target is registered yet and getScreenHeight() reads 0.
+    // Without a choice of the sketch, isTimestampEnabled() works the
+    // size-based default out each time a line is drawn.
     _showTimestamps = true;
     _timestampsExplicit = false;
     _useColorCoding = true;
@@ -172,13 +238,6 @@ ILogger *LoggerScreen::asLogger()
 // Override open to replay buffered entries
 bool LoggerScreen::open()
 {
-    // Apply the size-based default now that a display is actually known,
-    // unless the caller has already made an explicit choice.
-    if (!_timestampsExplicit)
-    {
-        _showTimestamps = !isSmallDisplay();
-    }
-
     // Call parent implementation first
     bool result = ConsoleScreen::open();
 
@@ -199,9 +258,14 @@ void LoggerScreen::setTimestampEnabled(bool enabled)
 }
 
 // Check whether timestamps are enabled
+//
+// The choice made with setTimestampEnabled() counts. Without one, timestamps
+// are on unless the display is small, where they leave the message little of
+// a row. That is worked out on every call, because the display is not known
+// before the screen is opened.
 bool LoggerScreen::isTimestampEnabled() const
 {
-    return _showTimestamps;
+    return _timestampsExplicit ? _showTimestamps : !isSmallDisplay();
 }
 
 // Set whether to show color coding in log messages
@@ -214,6 +278,16 @@ void LoggerScreen::setColorCodingEnabled(bool enabled)
 bool LoggerScreen::isColorCodingEnabled() const
 {
     return _useColorCoding;
+}
+
+// Set text size
+//
+// The console keeps the size to itself, so it is remembered here as well:
+// the rows of a log line are laid out for it.
+void LoggerScreen::setTextSize(uint8_t size)
+{
+    _textSize = (size < 1) ? 1 : size;
+    ConsoleScreen::setTextSize(size);
 }
 
 // Reset the timestamp
@@ -251,8 +325,8 @@ void LoggerScreen::setLogBufferSize(uint16_t size)
             for (uint16_t i = 0; i < size; i++)
             {
                 _logBuffer[i].message = nullptr;
-                _logBuffer[i].color = COLOR_INFO;
-                _logBuffer[i].timestamp = 0;
+                _logBuffer[i].elapsed = 0;
+                _logBuffer[i].level = LEVEL_INFO;
             }
         }
     }
@@ -302,7 +376,7 @@ void LoggerScreen::infoF(const __FlashStringHelper *fmt, ...)
 
     va_list args;
     va_start(args, fmt);
-    _logMessage(_levelLabel(LEVEL_INFO), COLOR_INFO, (const char *)fmt, args, true);
+    _logMessage(LEVEL_INFO, (const char *)fmt, args, true);
     va_end(args);
 }
 
@@ -320,7 +394,7 @@ void LoggerScreen::warnF(const __FlashStringHelper *fmt, ...)
 
     va_list args;
     va_start(args, fmt);
-    _logMessage(_levelLabel(LEVEL_WARN), COLOR_WARN, (const char *)fmt, args, true);
+    _logMessage(LEVEL_WARN, (const char *)fmt, args, true);
     va_end(args);
 }
 
@@ -338,7 +412,7 @@ void LoggerScreen::errF(const __FlashStringHelper *fmt, ...)
 
     va_list args;
     va_start(args, fmt);
-    _logMessage(_levelLabel(LEVEL_ERROR), COLOR_ERROR, (const char *)fmt, args, true);
+    _logMessage(LEVEL_ERROR, (const char *)fmt, args, true);
     va_end(args);
 }
 
@@ -356,7 +430,7 @@ void LoggerScreen::debugF(const __FlashStringHelper *fmt, ...)
 
     va_list args;
     va_start(args, fmt);
-    _logMessage(_levelLabel(LEVEL_DEBUG), COLOR_DEBUG, (const char *)fmt, args, true);
+    _logMessage(LEVEL_DEBUG, (const char *)fmt, args, true);
     va_end(args);
 }
 
@@ -386,7 +460,7 @@ void LoggerScreen::info(const char *fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
-    _logMessage(_levelLabel(LEVEL_INFO), COLOR_INFO, fmt, args);
+    _logMessage(LEVEL_INFO, fmt, args);
     va_end(args);
 }
 
@@ -395,7 +469,7 @@ void LoggerScreen::warn(const char *fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
-    _logMessage(_levelLabel(LEVEL_WARN), COLOR_WARN, fmt, args);
+    _logMessage(LEVEL_WARN, fmt, args);
     va_end(args);
 }
 
@@ -404,7 +478,7 @@ void LoggerScreen::err(const char *fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
-    _logMessage(_levelLabel(LEVEL_ERROR), COLOR_ERROR, fmt, args);
+    _logMessage(LEVEL_ERROR, fmt, args);
     va_end(args);
 }
 
@@ -413,82 +487,137 @@ void LoggerScreen::debug(const char *fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
-    _logMessage(_levelLabel(LEVEL_DEBUG), COLOR_DEBUG, fmt, args);
+    _logMessage(LEVEL_DEBUG, fmt, args);
     va_end(args);
+}
+
+// Color of the lines of a level
+uint16_t LoggerScreen::_levelColor(LogLevel level)
+{
+    switch (level)
+    {
+    case LEVEL_WARN:
+        return COLOR_WARN;
+    case LEVEL_ERROR:
+        return COLOR_ERROR;
+    case LEVEL_DEBUG:
+        return COLOR_DEBUG;
+    default:
+        return COLOR_INFO;
+    }
+}
+
+// Characters a row of the console takes
+uint16_t LoggerScreen::_getColumns() const
+{
+    return _getContentWidth() / uiCharWidth(isSmallDisplay() ? 1 : _textSize);
 }
 
 // Log messages
 //
-// The line is built in one buffer: the timestamp and the level, and the
-// message formatted straight behind them, by vsnprintf_P when the format
-// string is held in flash.
-void LoggerScreen::_logMessage(const char *level, uint16_t color, const char *fmt, va_list args, bool flashFormat)
+// The message is formatted once, by vsnprintf_P when the format string is
+// held in flash. It is kept and printed without timestamp and level: those
+// are put in front of it when the line is drawn.
+void LoggerScreen::_logMessage(LogLevel level, const char *fmt, va_list args, bool flashFormat)
 {
-    char logLine[ILogger::LOG_MESSAGE_SIZE];
+    char message[ILogger::LOG_MESSAGE_SIZE];
+    (flashFormat ? vsnprintf_P : vsnprintf)(message, sizeof(message), fmt, args);
 
-    if (_showTimestamps)
-    {
-        char timestamp[16];
-        _getTimestamp(timestamp, sizeof(timestamp));
-        snprintf(logLine, sizeof(logLine), "[%s] [%s] ", timestamp, level);
-    }
-    else
-    {
-        snprintf(logLine, sizeof(logLine), "[%s] ", level);
-    }
-
-    const size_t prefixLength = strlen(logLine);
-    (flashFormat ? vsnprintf_P : vsnprintf)(logLine + prefixLength, sizeof(logLine) - prefixLength, fmt, args);
+    const unsigned long elapsed = millis() - _startTime;
 
     // Add to buffer regardless of whether screen is active
-    _addToBuffer(logLine, color);
+    _addToBuffer(level, elapsed, message);
 
     // Display the log line if screen is active
     if (isActive())
     {
-        _printLine(logLine, color);
+        _printLine(level, elapsed, message);
     }
 }
 
 // Print one log line on the background of the console
 //
-// The line is in the color of its level when color coding is on, otherwise
-// in the text color set. The text colors of the console are left as they
-// were.
-void LoggerScreen::_printLine(const char *logLine, uint16_t color)
+// The line is "HH:MM:SS [LEVEL] message", without the time when timestamps
+// are off. With color coding the time is gray and the rest in the color of
+// the level, without it all of the line is in the text color set. The text
+// colors of the console are left as they were.
+//
+// A message that is longer than its row goes on in the rows below, indented
+// as logLineIndent() says, and so does what follows a line feed in it. A
+// message with a tab is left to the console to wrap, which alone knows the
+// tab stops.
+void LoggerScreen::_printLine(LogLevel level, unsigned long elapsed, const char *message)
 {
     const uint16_t foreground = _getTextColor();
     const uint16_t background = _getTextBackground();
+    const uint16_t lineBackground = _getConsoleBackground();
 
-    setTextColor(_useColorCoding ? color : foreground, _getConsoleBackground());
-    ConsoleScreen::println(logLine);
-    setTextColor(foreground, background);
-}
+    LineWriter writer(*this);
+    uint8_t prefixLength = 0;
 
-// Get the current timestamp
-void LoggerScreen::_getTimestamp(char *buffer, size_t bufferSize)
-{
-    unsigned long elapsed = millis() - _startTime;
-    unsigned long seconds = elapsed / 1000;
-    unsigned long minutes = seconds / 60;
-    unsigned long hours = minutes / 60;
-
-    seconds %= 60;
-    minutes %= 60;
-    hours %= 24; // Roll over after 24 hours
-
-    if (hours > 0)
+    if (isTimestampEnabled())
     {
-        snprintf(buffer, bufferSize, "%02lu:%02lu:%02lu", hours, minutes, seconds);
+        setTextColor(_useColorCoding ? COLOR_TIMESTAMP : foreground, lineBackground);
+        writer.putElapsedTime(elapsed);
+        writer.put(' ');
+        prefixLength = ELAPSED_TIME_SIZE;
+
+        // The rest of the line has another color
+        if (_useColorCoding)
+        {
+            writer.flush();
+        }
+    }
+
+    const char *label = _levelLabel(level);
+    const uint8_t labelLength = (uint8_t)strlen(label);
+
+    setTextColor(_useColorCoding ? _levelColor(level) : foreground, lineBackground);
+    writer.put('[');
+    writer.put(label, labelLength);
+    writer.put(']');
+    writer.put(' ');
+    prefixLength += labelLength + 3;
+
+    const uint16_t columns = _getColumns();
+    const uint8_t indent = (strchr(message, '\t') == nullptr) ? logLineIndent(columns, prefixLength) : 0;
+
+    if (indent == 0)
+    {
+        writer.put(message, (uint16_t)strlen(message));
     }
     else
     {
-        snprintf(buffer, bufferSize, "%02lu:%02lu", minutes, seconds);
+        // One row of the message per turn. A row that a line feed ended is
+        // followed by another one, even when nothing is left for it.
+        uint16_t room = columns - prefixLength;
+        const char *text = message;
+        while (true)
+        {
+            const uint16_t taken = logRowLength(text, room);
+            const bool lineFeed = taken > 0 && text[taken - 1] == '\n';
+            writer.put(text, lineFeed ? (uint16_t)(taken - 1) : taken);
+            text += taken;
+
+            if (*text == '\0' && !lineFeed)
+            {
+                break;
+            }
+
+            writer.put('\n');
+            writer.put(' ', indent);
+            room = columns - indent;
+        }
     }
+
+    writer.put('\n');
+    writer.flush();
+
+    setTextColor(foreground, background);
 }
 
 // Add entry to circular buffer
-void LoggerScreen::_addToBuffer(const char *logLine, uint16_t color)
+void LoggerScreen::_addToBuffer(LogLevel level, unsigned long elapsed, const char *message)
 {
     // Skip if buffer is not allocated
     if (!_logBuffer || _bufferSize == 0)
@@ -502,13 +631,13 @@ void LoggerScreen::_addToBuffer(const char *logLine, uint16_t color)
     }
 
     // Allocate memory for the new message
-    size_t msgLen = strlen(logLine) + 1;
+    size_t msgLen = strlen(message) + 1;
     _logBuffer[_bufferHead].message = new (std::nothrow) char[msgLen];
     if (_logBuffer[_bufferHead].message)
     {
-        strcpy(_logBuffer[_bufferHead].message, logLine);
-        _logBuffer[_bufferHead].color = color;
-        _logBuffer[_bufferHead].timestamp = millis();
+        strcpy(_logBuffer[_bufferHead].message, message);
+        _logBuffer[_bufferHead].elapsed = elapsed;
+        _logBuffer[_bufferHead].level = level;
 
         // Move head to next position (circular)
         _bufferHead = (_bufferHead + 1) % _bufferSize;
@@ -553,7 +682,7 @@ void LoggerScreen::_replayBuffer()
         if (!_logBuffer[pos].message)
             continue;
 
-        _printLine(_logBuffer[pos].message, _logBuffer[pos].color);
+        _printLine((LogLevel)_logBuffer[pos].level, _logBuffer[pos].elapsed, _logBuffer[pos].message);
     }
 
     _setPagingBlocking(true);

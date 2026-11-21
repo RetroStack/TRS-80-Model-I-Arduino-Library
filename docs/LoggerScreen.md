@@ -18,6 +18,7 @@ The `LoggerScreen` is a visual logging destination that extends `ConsoleScreen` 
     - [isTimestampEnabled](#bool-istimestampenabled-const)
     - [setColorCodingEnabled](#void-setcolorcodingenabledbool-enabled)
     - [isColorCodingEnabled](#bool-iscolorcodingenabled-const)
+    - [setTextSize](#void-settextsizeuint8_t-size)
     - [resetTimestamp](#void-resettimestamp)
   - [Buffer Management](#buffer-management)
     - [setLogBufferSize](#void-setlogbuffersizeuint16_t-size)
@@ -44,8 +45,9 @@ The `LoggerScreen` is a visual logging destination that extends `ConsoleScreen` 
 - **Rotational Buffer**: Optional circular buffer to preserve log history when screen is inactive
 - **Automatic Replay**: Buffered entries are automatically replayed when screen opens
 - **ILogger Compatibility**: Works with CompositeLogger through adapter pattern
-- **Color-Coded Levels**: Different colors for INFO (white), WARN (yellow), ERR (red), and DEBUG (cyan)
-- **Timestamps**: Optional relative timestamps showing elapsed time
+- **Color-Coded Levels**: Different colors for INFO (white), WARN (yellow), ERR (red), and DEBUG (cyan), with gray timestamps
+- **Timestamps**: Optional relative timestamps showing elapsed time as `HH:MM:SS`
+- **Hanging Indent**: The rows a long line wraps onto start under its message
 - **Auto-Scrolling**: Automatic screen clearing when full for continuous logging
 - **Print Interface**: Inherited from ConsoleScreen for direct text output
 - **Real-Time Feedback**: Immediate visual feedback for debugging and monitoring
@@ -134,8 +136,9 @@ void disableBuffer() {
 - **Circular Buffer**: Oldest entries are overwritten when buffer is full
 - **Persistent Logging**: Entries are captured even when screen is inactive
 - **Automatic Replay**: All buffered entries shown when screen opens
-- **Color Preservation**: Replayed entries maintain original colors
-- **Memory Efficient**: Buffer size is configurable (0 = disabled)
+- **Logged Time**: A replayed entry shows the time it was logged at, not the time of the replay
+- **Current Settings**: Replayed entries are drawn with the timestamp and color settings of the moment they are replayed
+- **Configurable Size**: Buffer size is configurable (0 = disabled); see [setLogBufferSize](#void-setlogbuffersizeuint16_t-size) for what it costs
 
 ### Integration with CompositeLogger
 
@@ -192,7 +195,7 @@ logger->setConsoleBackground(M1Shield.convertColor(0x0010));    // Dark blue bac
 logger->resetTimestamp();
 ```
 
-Log lines are drawn on the console background. With color coding on, a line takes the color of its level; with it off, the text color set with `setTextColor()`. Text the sketch prints itself keeps the colors set with `setTextColor()`.
+Log lines are drawn on the console background. With color coding on, the timestamp is gray and the rest of the line takes the color of its level; with it off, all of the line is in the text color set with `setTextColor()`. Text the sketch prints itself keeps the colors set with `setTextColor()`.
 
 ## API Reference
 
@@ -212,15 +215,23 @@ Creates a new logger screen with the specified title.
 
 Control whether timestamps are displayed in log messages.
 
+Without a call to `setTimestampEnabled()` the size of the display decides: timestamps are shown, except on a small display (128 pixels or less in either direction), where they would leave the message 8 of the 21 columns. That default is worked out whenever a line is drawn, so it also holds for lines that were logged before the screen was opened. A call to `setTimestampEnabled()` settles it either way, on every display. `isTimestampEnabled()` returns what a line drawn now would get; before the display is known, that is the answer for a small one.
+
+The setting applies when a line is drawn, not when it is logged: buffered lines are replayed with or without their timestamps as it is set at that time.
+
 #### `void setColorCodingEnabled(bool enabled)`
 
 #### `bool isColorCodingEnabled() const`
 
-Control whether different log levels use different colors.
+Control whether log lines are colored. Switched on (the default), the timestamp is gray and level and message are in the color of the level. Switched off, the whole line is in the text color set with `setTextColor()`. Like the timestamps, this applies when a line is drawn, replayed lines included.
+
+#### `void setTextSize(uint8_t size)`
+
+Set the text size, as `ConsoleScreen::setTextSize()` does; a small display always shows size 1. `LoggerScreen` has its own method because it lays out the rows of a wrapped log line for that size. Call it on the `LoggerScreen` itself: a call through a `ConsoleScreen` pointer or reference reaches the console alone, and log lines are then wrapped for the size set before.
 
 #### `void resetTimestamp()`
 
-Reset the timestamp reference point to the current time.
+Reset the timestamp reference point to the current time. Lines logged from then on count from `00:00:00`; lines already in the buffer keep the time they were logged at.
 
 ### Buffer Management
 
@@ -238,6 +249,8 @@ Configure the size of the rotational log buffer. Set to 0 to disable buffering.
 logger->setLogBufferSize(50);  // Buffer 50 entries
 logger->setLogBufferSize(0);   // Disable buffering
 ```
+
+**Memory:** the buffer lives on the heap, in the same 8 KB of SRAM as everything else. Setting it up takes 7 bytes for each entry, whether used or not (plus 2 bytes for the block). Each line it holds takes the length of its message plus 3 bytes: the message is kept as it was logged, without timestamp and level, with its terminating zero and 2 bytes of heap bookkeeping. A message can have up to 254 characters. A buffer of 20 entries that holds messages of 40 characters takes about 1 KB; `setLogBufferSize(50)` takes about 2.5 KB with such messages. A line for which there is no memory left is not buffered. Calling `setLogBufferSize()` again drops what the buffer holds.
 
 #### `uint16_t getLogBufferSize() const`
 
@@ -328,14 +341,22 @@ void setTabSize(uint8_t size)
 
 ## Visual Output Format
 
+A log line is the time, the level and the message:
+
+```
+HH:MM:SS [LEVEL] message
+```
+
 ### With Timestamps (Default)
 
 ```
-[12:34] [INFO] System initialized
-[12:35] [WARN] Low memory: 512 bytes
-[12:36] [ERR ] Sensor timeout on pin 7
-[12:37] [DBUG] Variable x=42, state=READY
+00:12:34 [INFO] System initialized
+00:12:35 [WARN] Low memory: 512 bytes
+00:12:36 [ERR ] Sensor timeout on pin 7
+00:12:37 [DBUG] Variable x=42, state=READY
 ```
+
+The time is the time since the screen was created or since `resetTimestamp()`, as hours, minutes and seconds. It always has 8 characters, so the levels stand in one column from the first line on. The hours do not stop at 24: a day and an hour after the start the time reads `25:00:00`. They run to `99:59:59` and then start again at `00:00:00`.
 
 ### Without Timestamps
 
@@ -346,13 +367,42 @@ void setTabSize(uint8_t size)
 [DBUG] Variable x=42, state=READY
 ```
 
+### Small Displays
+
+A display of 128 pixels has 21 columns. The level is cut to its first letter there, and timestamps are off unless the sketch switches them on:
+
+```
+[I] System ready
+[W] Low memory
+```
+
+With `setTimestampEnabled(true)`:
+
+```
+00:12:34 [I] System i
+  nitialized
+```
+
+### Wrapped Lines
+
+A message that is longer than its row continues in the rows below. Those rows start under the message, so that a wrapped line cannot be taken for a new one. A row ends at the last column, not between words. On a display of 320 pixels, which has 53 columns:
+
+```
+00:12:38 [WARN] Cassette remote was still active when
+                 the test started
+```
+
+Where that would leave the message less than half of a row (a small display with timestamps, or a large text size), the rows are indented by 2 columns instead. A line feed in a message continues the same way. A message that holds a tab is wrapped by the console, from the left edge.
+
 ### Color Coding
 
 - **INFO**: White text - normal system information
 - **WARN**: Yellow text - warnings and non-critical issues
 - **ERR**: Red text - errors and critical problems
 - **DEBUG**: Cyan text - debug information and detailed tracing
-- **Timestamps**: Light gray text for easy distinction
+- **Timestamps**: Gray text for easy distinction
+
+With `setColorCodingEnabled(false)` all of it, the timestamp included, is in the text color of the console. On a monochrome display every color is drawn lit.
 
 ## Use Cases
 
@@ -447,9 +497,8 @@ void setupLogging() {
 
 ## Performance Considerations
 
-- **Memory Usage**: Uses one string buffer for formatting (255 bytes for a log line)
-- **Display Updates**: Each log message triggers a screen update
-- **Color Changes**: Color coding requires additional text color changes
+- **Memory Usage**: Uses one string buffer for formatting (255 bytes on the stack for a message) and none for the rest of the line; the optional buffer of past lines is on the heap (see [setLogBufferSize](#void-setlogbuffersizeuint16_t-size))
+- **Display Updates**: A log line goes to the console in pieces of up to 32 characters, and each piece updates the display: once for a short line, and once more when timestamps and color coding are both on, because the gray timestamp is written by itself
 - **Scrolling**: Automatic screen clearing when full provides consistent performance
 
 ## Integration with M1Shield

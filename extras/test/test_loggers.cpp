@@ -369,6 +369,51 @@ static void testSDFailures()
     CHECK(Serial.out == "SDCardLogger: cannot write log.txt\r\n" && card.opens == opens && card.openPath.empty(), "a write the card refuses is reported once, the file is closed and the card is left alone");
 }
 
+// formatElapsedTime() of a time span, with bytes behind the buffer it may use to show what it leaves alone
+static std::string elapsed(uint32_t milliseconds)
+{
+    char buffer[ELAPSED_TIME_SIZE + 4];
+    memset(buffer, '#', sizeof(buffer));
+    formatElapsedTime(milliseconds, buffer);
+    return std::string(buffer, sizeof(buffer));
+}
+
+// What elapsed() returns for a time that is formatted as text
+static std::string stamp(const char *text)
+{
+    return std::string(text) + std::string(1, '\0') + "####";
+}
+
+static void testLogLineHelpers()
+{
+    printf("formatElapsedTime, logLineIndent and logRowLength\n");
+    const uint32_t SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE;
+    CHECK(ELAPSED_TIME_SIZE == 9, "a time is 8 characters and the terminating zero");
+    CHECK(elapsed(0) == stamp("00:00:00") && elapsed(1999) == stamp("00:00:01"), "a time starts at 00:00:00 and counts whole seconds");
+    CHECK(elapsed(59 * SECOND + 999) == stamp("00:00:59") && elapsed(MINUTE) == stamp("00:01:00"), "60 seconds are a minute");
+    CHECK(elapsed(HOUR - 1) == stamp("00:59:59") && elapsed(HOUR) == stamp("01:00:00"), "the width is the same before and after the first hour");
+    CHECK(elapsed(24 * HOUR) == stamp("24:00:00") && elapsed(25 * HOUR + MINUTE + SECOND) == stamp("25:01:01"), "the hours count on past 24");
+    CHECK(elapsed(100 * HOUR - 1) == stamp("99:59:59") && elapsed(100 * HOUR) == stamp("00:00:00"), "they start again at 00 after 99");
+    CHECK(elapsed(123 * HOUR + 45 * MINUTE + 6 * SECOND) == stamp("23:45:06"), "and keep their last two digits from then on");
+    CHECK(elapsed(0xFFFFFFFFul) == stamp("93:02:47"), "the longest time millis() can tell, 1193:02:47, has the same width");
+    formatElapsedTime(0, nullptr);
+
+    CHECK(logLineIndent(53, 16) == 16 && logLineIndent(39, 16) == 16, "on a 320 and a 240 pixel panel the rows of a wrapped line go under the message, behind timestamp and level");
+    CHECK(logLineIndent(21, 4) == 4, "and so they do on a 128 pixel panel without timestamps");
+    CHECK(logLineIndent(21, 13) == 2, "with timestamps that would leave 8 of its 21 columns: the rows are indented by 2");
+    CHECK(logLineIndent(32, 16) == 16 && logLineIndent(31, 16) == 2, "the message keeps half a row or more, or the indent is 2");
+    CHECK(logLineIndent(17, 16) == 2 && logLineIndent(16, 16) == 0 && logLineIndent(10, 16) == 0 && logLineIndent(0, 7) == 0, "a row with no room behind the prefix, or of no width, gets no indent");
+    CHECK(logLineIndent(3, 2) == 2 && logLineIndent(2, 1) == 1 && logLineIndent(5, 0) == 0, "an indent always leaves a column for the text");
+
+    CHECK(logRowLength("hello", 10) == 5 && logRowLength("", 10) == 0 && logRowLength(nullptr, 10) == 0, "a text that fits its row is taken whole");
+    CHECK(logRowLength("hello world", 5) == 5 && logRowLength("hello world", 6) == 6, "a longer one up to the last character that fits");
+    CHECK(logRowLength("hello\nworld", 10) == 6, "a row ends behind a line feed, which is counted in");
+    CHECK(logRowLength("hello\nworld", 5) == 6 && logRowLength("hello\n", 5) == 6, "also when the row is full in front of it, so that no empty row follows");
+    CHECK(logRowLength("\nworld", 5) == 1, "a line feed alone is an empty row");
+    CHECK(logRowLength("\r\x01" "ab", 1) == 3 && logRowLength("ab\rc", 2) == 3 && logRowLength("\xC3\xA4" "bc", 1) == 3, "characters a console does not show take no column");
+    CHECK(logRowLength("abc", 0) == 1, "a row takes one character at least");
+}
+
 int main()
 {
     testSerial();
@@ -378,5 +423,6 @@ int main()
     testSDBegin();
     testSDLines();
     testSDFailures();
+    testLogLineHelpers();
     return checkSummary();
 }

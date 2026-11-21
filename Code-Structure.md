@@ -382,6 +382,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool isTimestampEnabled() const` // Check if timestamps are enabled
 - `void setColorCodingEnabled(bool enabled)` // Enable/disable color coding for different log levels
 - `bool isColorCodingEnabled() const` // Check if color coding is enabled
+- `void setTextSize(uint8_t size)` // Set text size as ConsoleScreen does; the rows of a wrapped log line are laid out for it
 - `void resetTimestamp()` // Reset timestamp reference point to current time
 
 ### Rotational Buffer Management
@@ -748,6 +749,10 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `bool isExactMicrosecondDelay(uint32_t us)` // Whether delayMicroseconds() waits a time exactly: up to 16383 us on a 16 MHz ATmega
 - `uint32_t noteDurationMs(int16_t bpm, float fraction)` // Milliseconds of a note that is a fraction of a whole note of four beats; 0 when the tempo or the fraction is not positive
 - `bool needsCarriageReturn(char c, bool &afterCarriageReturn)` // Whether a carriage return has to be written in front of a character so that every line ends in CR LF; afterCarriageReturn carries the state from one character to the next
+- `ELAPSED_TIME_SIZE` // Bytes formatElapsedTime() writes, the terminating zero included (9)
+- `void formatElapsedTime(uint32_t milliseconds, char* buffer)` // Write a time span as HH:MM:SS, always 8 characters and the terminating zero; the hours count past 24 and start again at 00 after 99
+- `uint8_t logLineIndent(uint16_t columns, uint8_t prefixLength)` // Columns the rows a log line wraps onto are indented by: the length of the prefix when that leaves the message half a row or more, else 2; 0 when a row has no room behind the prefix
+- `uint16_t logRowLength(const char* text, uint16_t room)` // Length of the leading part of a text that one row with room columns takes: up to and including a line feed, or up to the last character that fits; characters a console does not show take no column
 - `enum LEDChannelDrive` // How a channel of an LED is driven: LED_CHANNEL_PWM, LED_CHANNEL_OFF, LED_CHANNEL_ON
 - `LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensity)` // How an LED channel is driven at an intensity: by PWM, unless its pin is a PWM output of the timer (1 or 2) that memory refresh runs from; then it is switched, on from half intensity (128) up
 - `ILogger* loggerInUse(ILogger* own, ILogger* fallback)` // The logger an object logs to: its own or, when it has none, the fallback; nullptr when there is neither
