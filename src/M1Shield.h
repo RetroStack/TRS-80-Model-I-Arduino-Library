@@ -57,6 +57,9 @@ private:
     bool _wasPressed(InputButton button);         // Edge detection shared by every was*Pressed()
 
     bool _applyPendingScreen(); // Switch to the screen asked for, unless a call into the current one is still running
+    void _releaseScreen();      // Close and delete the current screen, if there is one
+
+    void _releaseDisplayTarget(); // Take the primary display target out of the registry and delete it, if there is one
 
     bool _initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst, uint8_t index); // Register a target at an index and bring up its panel; logs why when it cannot
 

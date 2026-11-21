@@ -22,30 +22,24 @@ RenderManager::~RenderManager()
     clearRenderTargets();
 }
 
-// Add a render target to the manager
-bool RenderManager::addRenderTarget(RenderTarget *target)
+// Index of a target in the list; the number of targets when it is not registered
+uint8_t RenderManager::_indexOf(const RenderTarget *target) const
 {
-    if (target == nullptr || _targetCount >= MAX_RENDER_TARGETS)
+    uint8_t index = 0;
+    while (index < _targetCount && _targets[index] != target)
     {
-        return false;
+        index++;
     }
-
-    // Check if target is already registered
-    for (uint8_t i = 0; i < _targetCount; i++)
-    {
-        if (_targets[i] == target)
-        {
-            return false; // Already registered
-        }
-    }
-
-    // Add target to array
-    _targets[_targetCount] = target;
-    _targetCount++;
-    return true;
+    return index;
 }
 
-// Insert a render target at an index of the manager
+// Add a render target to the manager, behind the ones it has
+bool RenderManager::addRenderTarget(RenderTarget *target)
+{
+    return insertRenderTarget(target, _targetCount);
+}
+
+// Insert a render target at an index, or behind the ones the manager has when the index lies beyond them
 bool RenderManager::insertRenderTarget(RenderTarget *target, uint8_t index)
 {
     if (target == nullptr || _targetCount >= MAX_RENDER_TARGETS)
@@ -53,12 +47,9 @@ bool RenderManager::insertRenderTarget(RenderTarget *target, uint8_t index)
         return false;
     }
 
-    for (uint8_t i = 0; i < _targetCount; i++)
+    if (_indexOf(target) < _targetCount)
     {
-        if (_targets[i] == target)
-        {
-            return false; // Already registered
-        }
+        return false; // Already registered
     }
 
     if (index > _targetCount)
@@ -79,34 +70,26 @@ bool RenderManager::insertRenderTarget(RenderTarget *target, uint8_t index)
 // Remove a render target from the manager
 bool RenderManager::removeRenderTarget(RenderTarget *target)
 {
-    if (target == nullptr || _targetCount == 0)
+    const uint8_t index = _indexOf(target);
+    if (target == nullptr || index >= _targetCount)
     {
-        return false;
+        return false; // No target, or target not found
     }
 
-    // Find target in array
-    for (uint8_t i = 0; i < _targetCount; i++)
+    // Shift remaining targets down
+    for (uint8_t j = index; j < _targetCount - 1; j++)
     {
-        if (_targets[i] == target)
-        {
-            // Shift remaining targets down
-            for (uint8_t j = i; j < _targetCount - 1; j++)
-            {
-                _targets[j] = _targets[j + 1];
-            }
-            _targets[_targetCount - 1] = nullptr;
-            _targetCount--;
-
-            // Never leave a pass pointing at a target that is gone
-            if (_current == target)
-            {
-                _current = nullptr;
-            }
-            return true;
-        }
+        _targets[j] = _targets[j + 1];
     }
+    _targets[_targetCount - 1] = nullptr;
+    _targetCount--;
 
-    return false; // Target not found
+    // Never leave a pass pointing at a target that is gone
+    if (_current == target)
+    {
+        _current = nullptr;
+    }
+    return true;
 }
 
 // Clear all render targets

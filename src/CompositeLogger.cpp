@@ -51,35 +51,37 @@ bool CompositeLogger::addLogger(ILogger &logger)
     return addLogger(&logger);
 }
 
+// Index of a logger in the list; the number of loggers when it is not registered
+uint8_t CompositeLogger::_indexOf(const ILogger *logger) const
+{
+    uint8_t index = 0;
+    while (index < _loggerCount && _loggers[index] != logger)
+    {
+        index++;
+    }
+    return index;
+}
+
 // Remove a logger from the composite logger
 bool CompositeLogger::removeLogger(ILogger *logger)
 {
-    // Check for null pointer
-    if (logger == nullptr)
+    const uint8_t index = _indexOf(logger);
+    if (logger == nullptr || index >= _loggerCount)
     {
-        return false;
+        return false; // No logger, or logger not found
     }
 
-    // Find the logger in our array
-    for (uint8_t i = 0; i < _loggerCount; i++)
+    // Shift remaining loggers down to fill the gap
+    for (uint8_t j = index; j < _loggerCount - 1; j++)
     {
-        if (_loggers[i] == logger)
-        {
-            // Shift remaining loggers down to fill the gap
-            for (uint8_t j = i; j < _loggerCount - 1; j++)
-            {
-                _loggers[j] = _loggers[j + 1];
-            }
-
-            // Clear the last slot and decrement count
-            _loggers[_loggerCount - 1] = nullptr;
-            _loggerCount--;
-
-            return true;
-        }
+        _loggers[j] = _loggers[j + 1];
     }
 
-    return false; // Logger not found
+    // Clear the last slot and decrement count
+    _loggers[_loggerCount - 1] = nullptr;
+    _loggerCount--;
+
+    return true;
 }
 
 // Remove a logger given by reference
@@ -107,20 +109,7 @@ uint8_t CompositeLogger::getLoggerCount() const
 // Check if a specific logger is registered
 bool CompositeLogger::hasLogger(ILogger *logger) const
 {
-    if (logger == nullptr)
-    {
-        return false;
-    }
-
-    for (uint8_t i = 0; i < _loggerCount; i++)
-    {
-        if (_loggers[i] == logger)
-        {
-            return true;
-        }
-    }
-
-    return false;
+    return logger != nullptr && _indexOf(logger) < _loggerCount;
 }
 
 // Check if a logger given by reference is registered

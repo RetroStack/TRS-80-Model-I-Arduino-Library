@@ -20,6 +20,7 @@ private:
     bool _forwarding = false;             // True while this logger forwards to its loggers; what comes back to it in that time is dropped
 
     void _log(Level level, const char *fmt, va_list arguments); // Format a message once and forward it at a level
+    uint8_t _indexOf(const ILogger *logger) const;              // Index of a logger in the list; the number of loggers when it is not registered
 
 protected:
     void _logFormatted(Level level, const char *message) override; // Forward a formatted message to all registered loggers

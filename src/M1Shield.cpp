@@ -244,21 +244,8 @@ M1ShieldClass::M1ShieldClass() : _screen(nullptr),
 // Destructor - Clean up screen and display resources
 M1ShieldClass::~M1ShieldClass()
 {
-    // Close and delete the current screen if it exists
-    if (_screen)
-    {
-        _screen->close();
-        delete _screen;
-        _screen = nullptr;
-    }
-
-    // Clean up display render target
-    if (_displayTarget)
-    {
-        _renderManager.removeRenderTarget(_displayTarget);
-        delete _displayTarget;
-        _displayTarget = nullptr;
-    }
+    _releaseScreen();
+    _releaseDisplayTarget();
 
     // Clean up display instance if it exists through the provider
     if (_displayProvider)
@@ -313,12 +300,7 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
     // Shared, display-independent initialization
     begin();
 
-    if (_displayTarget)
-    {
-        _renderManager.removeRenderTarget(_displayTarget);
-        delete _displayTarget;
-        _displayTarget = nullptr;
-    }
+    _releaseDisplayTarget();
     _displayProvider = nullptr;
     _screenWidth = 0;
     _screenHeight = 0;
@@ -353,6 +335,18 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
     }
 
     return true;
+}
+
+// Take the primary display target out of the registry and delete it, if there
+// is one
+void M1ShieldClass::_releaseDisplayTarget()
+{
+    if (_displayTarget)
+    {
+        _renderManager.removeRenderTarget(_displayTarget);
+        delete _displayTarget;
+        _displayTarget = nullptr;
+    }
 }
 
 // Register a target at an index of the registry and bring up its panel on the
@@ -616,6 +610,23 @@ Screen *M1ShieldClass::getScreen() const
     return _screen;
 }
 
+// Close and delete the current screen, if there is one
+//
+// The close counts as a call into that screen, so a screen it asks for does
+// not take over in here: it stays the pending one.
+void M1ShieldClass::_releaseScreen()
+{
+    if (_screen)
+    {
+        _screenCallDepth++;
+        _screen->close();
+        _screenCallDepth--;
+
+        delete _screen;
+        _screen = nullptr;
+    }
+}
+
 // Switch to the screen that was asked for
 //
 // Nothing happens while a call into the current screen is still running. The
@@ -645,11 +656,7 @@ bool M1ShieldClass::_applyPendingScreen()
                 }
             }
 
-            _screenCallDepth++;
-            _screen->close();
-            _screenCallDepth--;
-
-            delete _screen;
+            _releaseScreen();
         }
 
         _screen = _pendingScreen;

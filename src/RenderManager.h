@@ -28,6 +28,8 @@ private:
     uint8_t _targetCount;
     RenderTarget *_current; // Target being drawn during a render pass; nullptr otherwise
 
+    uint8_t _indexOf(const RenderTarget *target) const; // Index of a target in the list; the number of targets when it is not registered
+
 public:
     RenderManager();
     ~RenderManager();
