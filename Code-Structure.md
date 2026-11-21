@@ -399,11 +399,13 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false)` // Unified constructor with intelligent parameter handling (supports file path parsing)
 - `~FileBrowser()` // Destructor
 - `void addTextExtension(String extension)` // Add file extension to open with TextFileViewer
-- `void clearTextExtensions()` // Clear all text extensions (will use defaults)
+- `void clearTextExtensions()` // Empty the list of text extensions: every file then opens with BinaryFileViewer
+- `void resetTextExtensions()` // Put the built-in list of text extensions back: log and txt
 - `void setTextExtensions(const String* extensions, uint8_t count)` // Set text extensions array
 - `bool navigateToDirectory(String directory)` // Public method to navigate to directory
 - `String getCurrentDirectory() const` // Get current directory path
-- `void refresh()` // Refresh current directory contents
+- `void reloadDirectory()` // Mount the card again and reload the current directory
+- `virtual bool _isValidFile(const String& filename)` // Protected hook: whether a file is listed, asked once for each file of a folder that is being listed; every file by default. Folders are not asked about and are always listed
 
 ## LoggerScreen (LoggerScreen.h)
 
@@ -857,6 +859,7 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `enum PageFullStep` // What a console does about a page that is full: PAGE_FULL_KEEP, PAGE_FULL_WAIT, PAGE_FULL_TURN
 - `PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom)` // What happens to a full page, from what its paging mode listens to and whether a character is waiting for room on it
 - `bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, uint16_t areaHeight, uint16_t &x, uint16_t &y)` // Turn a position relative to an area of a panel into the position on the panel; false, position untouched, when it lies outside the area, as every position does in an area without a size
+- `bool isListedEntryName(const char* name, bool isDirectory)` // Whether a directory listing has a place for an entry: not for one whose name starts with a dot, ".." aside, and not for a file without a name
 
 ## UI Theme (UITheme.h)
 

@@ -42,7 +42,7 @@ private:
     // File operations - load only what's needed
     bool _loadCurrentPage(bool samePage = false); // Load only the current page from file; samePage starts at _pageOffset
     void _freeCurrentPage();                      // Free current page memory
-    bool _countFileLines();                       // Count total lines in file without loading content
+    bool _countFileLines(bool showProgress);      // Count total lines in file without loading content, on the progress bar if asked to
     uint32_t _calculateTotalPages();              // Calculate total pages based on lines per page
     void _calculateLayout();                      // Calculate lines per page and layout
     bool _checkFileUpdate();                      // Check if file has been updated (for auto-paging)

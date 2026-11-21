@@ -135,12 +135,7 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
     }
 
     // Set default text file extensions
-    if (_ensureTextExtensionCapacity(2))
-    {
-        _textExtensions[0] = "log";
-        _textExtensions[1] = "txt";
-        _textExtensionCount = 2;
-    }
+    resetTextExtensions();
 
     // Set title and button items
     setTitleF(F("File Browser"));
@@ -469,7 +464,11 @@ bool FileBrowser::_loadDirectoryContents()
         return false;
     }
 
-    // First pass: count entries to determine required capacity.
+    setProgressValue(0); // A scan starts from an empty bar
+
+    // First pass: count entries to determine required capacity. _isValidFile()
+    // is not asked here but in the second pass, so that it is asked once for
+    // each file: the count is of everything the folder could list.
     // Counted in 16 bits so a directory with more than 255 visible entries
     // cannot wrap; the count is clamped to the uint8_t capacity below.
     uint16_t entryCount = 0;
@@ -484,19 +483,8 @@ bool FileBrowser::_loadDirectoryContents()
     File entry = dir.openNextFile();
     while (entry)
     {
-        String entryName = entry.name();
-
-        // Skip hidden files and current directory
-        if (entryName.startsWith(".") && entryName != "..")
-        {
-            entry.close();
-            entry = dir.openNextFile();
-            continue;
-        }
-
-        // Only count files that pass our filter
-        bool isDirectory = entry.isDirectory();
-        if (isDirectory || _isValidFile(entryName))
+        // Hidden entries and files without a name are never listed
+        if (isListedEntryName(entry.name(), entry.isDirectory()))
         {
             entryCount++;
         }
@@ -530,11 +518,7 @@ bool FileBrowser::_loadDirectoryContents()
         }
         capacity--;
     }
-    if (!_ensureFileCapacity(capacity))
-    {
-        capacity = 0;
-    }
-    _isListingIncomplete = capacity < entryCount;
+    _ensureFileCapacity(capacity); // Without the array, no entry below finds room
 
     // Reset directory position for second pass. A File that did not open
     // must not be read: the SD library does not check it.
@@ -545,19 +529,26 @@ bool FileBrowser::_loadDirectoryContents()
         return false;
     }
 
-    // Second pass: add entries to array
+    // Second pass: add entries to array. An entry that belongs in the
+    // listing and finds no room in the array makes the listing incomplete.
     // Add ".." entry if not at root or if root restriction allows it
-    if (_currentDirectory != "/" && (!_hasRootRestriction || _currentDirectory != _rootDirectory) &&
-        _fileCount < _fileCapacity)
+    if (_currentDirectory != "/" && (!_hasRootRestriction || _currentDirectory != _rootDirectory))
     {
-        _files[_fileCount].name = "..";
-        _files[_fileCount].isDirectory = true;
-        _files[_fileCount].size = 0;
-
-        // Kept only with its name, as every entry below is
-        if (_files[_fileCount].name.length() > 0)
+        if (_fileCount < _fileCapacity)
         {
-            _fileCount++;
+            _files[_fileCount].name = "..";
+            _files[_fileCount].isDirectory = true;
+            _files[_fileCount].size = 0;
+
+            // Kept only with its name, as every entry below is
+            if (_files[_fileCount].name.length() > 0)
+            {
+                _fileCount++;
+            }
+            else
+            {
+                _isListingIncomplete = true;
+            }
         }
         else
         {
@@ -571,18 +562,18 @@ bool FileBrowser::_loadDirectoryContents()
     {
         String entryName = entry.name();
 
-        // Skip hidden files and current directory
-        if (entryName.startsWith(".") && entryName != "..")
-        {
-            entry.close();
-            entry = dir.openNextFile();
-            continue;
-        }
-
-        // Only add files that pass our filter
+        // Hidden entries and files without a name are never listed. Of the
+        // rest, folders always are, and files unless the filter leaves them out.
         bool isDirectory = entry.isDirectory();
-        if ((isDirectory || _isValidFile(entryName)) && _fileCount < _fileCapacity)
+        if (isListedEntryName(entryName.c_str(), isDirectory) && (isDirectory || _isValidFile(entryName)))
         {
+            if (_fileCount >= _fileCapacity)
+            {
+                _isListingIncomplete = true;
+                entry.close();
+                break;
+            }
+
             _files[_fileCount].name = entryName;
             _files[_fileCount].isDirectory = isDirectory;
             _files[_fileCount].size = isDirectory ? 0 : entry.size();
@@ -644,6 +635,7 @@ bool FileBrowser::_loadDirectoryContents()
         }
     }
 
+    setProgressValue(0); // Nothing is in progress any more
     return true;
 }
 
@@ -738,13 +730,15 @@ String FileBrowser::_getParentDirectory(const String &path)
     return path.substring(0, lastSlash);
 }
 
-// Check if file should be shown
+// Whether a file is listed. Every file is: this is where a subclass narrows
+// the listing. It is asked once for each file of a folder that is being
+// listed, with the name of the file and no path, and never about a hidden
+// file or one without a name. Folders are not put to it. They are always
+// listed, so that no file a subclass wants shown is out of reach.
 bool FileBrowser::_isValidFile(const String &filename)
 {
-    // Everything except the FAT volume label, which is not a file the user can
-    // open. This used to be `return true` with the argument unread, which read
-    // at both call sites as though a filter were being applied.
-    return filename.length() > 0;
+    (void)filename;
+    return true;
 }
 
 // Check if file should open with TextFileViewer
@@ -865,10 +859,23 @@ void FileBrowser::addTextExtension(String extension)
     _textExtensionCount++;
 }
 
-// Clear all text extensions
+// Empty the list of text extensions. No file is a text file then, and every
+// file opens with BinaryFileViewer, until extensions are added again.
 void FileBrowser::clearTextExtensions()
 {
     _textExtensionCount = 0;
+}
+
+// Put the built-in list of text extensions back, in place of whatever the
+// list holds. Without the memory for it the list stays as it is.
+void FileBrowser::resetTextExtensions()
+{
+    if (_ensureTextExtensionCapacity(2))
+    {
+        _textExtensions[0] = "log";
+        _textExtensions[1] = "txt";
+        _textExtensionCount = 2;
+    }
 }
 
 // Set text extensions array

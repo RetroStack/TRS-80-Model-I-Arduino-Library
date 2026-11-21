@@ -133,7 +133,17 @@ Add a file extension that should open with TextFileViewer.
 
 #### `void clearTextExtensions()`
 
-Clear all text file extensions (will revert to empty list).
+Empties the list of text file extensions. No file is a text file then, and every file opens with BinaryFileViewer, until extensions are added again with `addTextExtension()` or `setTextExtensions()`. Nothing falls back to the defaults.
+
+#### `void resetTextExtensions()`
+
+Puts the built-in list back in place of whatever the list holds: `log` and `txt`.
+
+```cpp
+browser->clearTextExtensions();
+browser->addTextExtension("cfg"); // Only .cfg opens as text
+browser->resetTextExtensions();   // .log and .txt open as text again, .cfg does not
+```
 
 #### ````cpp
 
@@ -165,7 +175,7 @@ By default, these extensions open with TextFileViewer:
 - `txt` - Text files
 - `log` - Log files
 
-All other file types open with BinaryFileViewer for hex dump viewing.
+All other file types open with BinaryFileViewer for hex dump viewing. `resetTextExtensions()` returns to this list after it was changed.
 
 ## Configuration Methods
 
@@ -179,7 +189,26 @@ The FileBrowser automatically shows:
 
 ### File Filtering
 
-Currently shows all files and directories. Future versions may include filtering options.
+By default every file and every folder is listed, except entries whose names start with a dot. The text extensions do not filter: they only choose the viewer a file opens with.
+
+A subclass narrows the listing by overriding [`_isValidFile()`](#virtual-bool-_isvalidfileconst-string-filename):
+
+```cpp
+// Lists the cassette images of a folder and nothing else
+class CassetteBrowser : public FileBrowser {
+public:
+    CassetteBrowser() : FileBrowser("/tapes") {}
+
+protected:
+    bool _isValidFile(const String &filename) override {
+        String name = filename;
+        name.toLowerCase();
+        return name.endsWith(".cas");
+    }
+};
+```
+
+Folders and the ".." entry are not filtered, so every folder stays reachable. A folder with nothing left to list shows "Folder is empty".
 
 ## Protected Methods
 
@@ -204,6 +233,20 @@ Provides configuration values displayed on the right side of menu items:
 - **Directories**: Shows "DIR"
 - **Parent Directory**: Shows "UP"
 - **Files**: Shows file size in human-readable format
+
+### Filter Hook
+
+#### `virtual bool _isValidFile(const String &filename)`
+
+Decides whether a file is listed. The default returns `true` for every file.
+
+- Called once for each file of a folder, every time that folder is listed (when the browser opens, on navigation and on `reloadDirectory()`)
+- `filename` is the name of the file without its path, as the card reports it; `getCurrentDirectory()` is the folder being listed
+- Not called for folders or for "..", which are always listed
+- Not called for entries whose names start with a dot, which are never listed
+- A listing of a folder with more entries than fit stops at the first file that finds no room; the files after it are not asked about
+
+The array of entries is sized for the whole folder before its files are filtered. In a large folder a filter therefore saves the names and menu rows of the files it leaves out, but not their slots in that array (11 bytes each on the Mega 2560).
 
 ## Usage Examples
 
@@ -272,11 +315,19 @@ protected:
 class AppFileBrowser : public FileBrowser {
 public:
     AppFileBrowser() : FileBrowser("/appdata", "", true) {
-        // Only show application files
+        // Open the application's files as text
         clearTextExtensions();
         addTextExtension("cfg");
         addTextExtension("dat");
         addTextExtension("log");
+    }
+
+protected:
+    // Only show application files
+    bool _isValidFile(const String &filename) override {
+        String name = filename;
+        name.toLowerCase();
+        return name.endsWith(".cfg") || name.endsWith(".dat") || name.endsWith(".log");
     }
 };
 ```

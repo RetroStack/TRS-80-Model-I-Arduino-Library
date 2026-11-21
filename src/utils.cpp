@@ -1189,3 +1189,23 @@ bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, u
   y = (uint16_t)(areaTop + y);
   return true;
 }
+
+// What a directory listing has a place for, before anything is filtered out.
+// A name that starts with a dot is hidden, for files and folders alike; ".."
+// alone is the folder above and is not. A file is opened by its name, so one
+// without a name is left out. A folder without one stays an entry: whoever
+// lists it can then say that the listing has a gap.
+bool isListedEntryName(const char *name, bool isDirectory)
+{
+  if (name == nullptr || name[0] == '\0')
+  {
+    return isDirectory;
+  }
+
+  if (name[0] == '.')
+  {
+    return name[1] == '.' && name[2] == '\0';
+  }
+
+  return true;
+}

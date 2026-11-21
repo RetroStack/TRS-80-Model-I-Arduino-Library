@@ -2533,6 +2533,38 @@ static void testAreaTextPosition()
     CHECK(areaTextPosition(65000, 65500, 500, 10, x, y) && x == 65499 && y == 65509, "an area that ends at 65500 and 65510 holds its last column and row");
 }
 
+// What a FileBrowser lists of a folder before any filter of a subclass is
+// asked. The rule is on the name alone, apart from one thing: a folder is an
+// entry of the listing whatever its name is.
+static void testIsListedEntryName()
+{
+    printf("isListedEntryName\n");
+
+    CHECK(isListedEntryName("README.TXT", false), "a file with a name is listed");
+    CHECK(isListedEntryName("GAME.CAS", false) && isListedEntryName("DUMP.BIN", false), "whatever its extension is");
+    CHECK(isListedEntryName("NOTES", false) && isListedEntryName("A.B.C", false), "and with none or with several dots in it");
+    CHECK(isListedEntryName("LOGS", true), "a folder is listed");
+
+    // A name with a leading dot is hidden, for files and folders alike
+    CHECK(!isListedEntryName(".HIDDEN", false), "a file whose name starts with a dot is not listed");
+    CHECK(!isListedEntryName(".TRASH", true), "nor is a folder whose name starts with one");
+    CHECK(!isListedEntryName(".", true) && !isListedEntryName(".", false), "the folder itself is not an entry of its own listing");
+    CHECK(!isListedEntryName("..X", false) && !isListedEntryName("...", true), "two leading dots hide a name as one does");
+
+    // ".." alone is the way up, not a hidden name
+    CHECK(isListedEntryName("..", true), "the folder above is listed");
+
+    // A file is opened by its name. One without a name could not be, so it
+    // is left out. A folder without one stays an entry: it is for the
+    // browser to say that it could not show it.
+    CHECK(!isListedEntryName("", false), "a file without a name is not listed");
+    CHECK(!isListedEntryName(nullptr, false), "and neither is one with no name at all");
+    CHECK(isListedEntryName("", true) && isListedEntryName(nullptr, true), "a folder without a name is still an entry");
+
+    // Only the first character decides what is hidden
+    CHECK(isListedEntryName("A.", false) && isListedEntryName("A..", false) && isListedEntryName("X.HID", true), "a dot further into the name hides nothing");
+}
+
 int main()
 {
     testChunkLength();
@@ -2557,6 +2589,7 @@ int main()
     testPageFullStep();
     testConsolePaging();
     testAreaTextPosition();
+    testIsListedEntryName();
 
     return checkSummary();
 }

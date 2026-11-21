@@ -61,7 +61,6 @@ private:
     String _getParentDirectory(const String &path);                                   // Get parent directory path
     void _parseFilePath(const String &filePath, String &directory, String &filename); // Parse file path into directory and filename components
     bool _isFilePath(const String &path);                                             // Check if path contains a filename
-    bool _isValidFile(const String &filename);                                        // Check if file should be shown
     bool _isTextFile(const String &filename);                                         // Check if file should open with TextFileViewer
     void _findAndSelectFile(const String &filename);                                  // Find file in current directory and select it
 
@@ -77,7 +76,8 @@ public:
 
     // Configuration
     void addTextExtension(String extension);                         // Add file extension to open with TextFileViewer
-    void clearTextExtensions();                                      // Clear all text extensions (will use defaults)
+    void clearTextExtensions();                                      // Empty the list of text extensions: every file then opens with BinaryFileViewer
+    void resetTextExtensions();                                      // Put the built-in list of text extensions back: log and txt
     void setTextExtensions(const String *extensions, uint8_t count); // Set text extensions array
 
     // Directory navigation
@@ -90,6 +90,8 @@ protected:
     bool _isMenuItemEnabled(uint8_t index) const override; // The empty-folder placeholder is not selectable
     Screen *_getSelectedMenuItemScreen(int index) override;      // Handle file/directory selection
     const char *_getMenuItemConfigValue(uint8_t index) override; // Show file sizes
+
+    virtual bool _isValidFile(const String &filename); // Whether a file is listed, asked once for each file of a folder that is being listed; every file by default. Folders are not asked about and are always listed
 };
 
 #endif /* FILE_BROWSER_H */

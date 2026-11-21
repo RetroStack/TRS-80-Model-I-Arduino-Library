@@ -224,4 +224,6 @@ PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom); /
 
 bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, uint16_t areaHeight, uint16_t &x, uint16_t &y); // Turn a position relative to an area of a panel into the position on the panel; false, position untouched, when it lies outside the area, as every position does in an area without a size
 
+bool isListedEntryName(const char *name, bool isDirectory); // Whether a directory listing has a place for an entry: not for one whose name starts with a dot, ".." aside, and not for a file without a name
+
 #endif /* UTILS_H */

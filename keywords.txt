@@ -435,9 +435,11 @@ readCassetteOut KEYWORD2
 FileBrowser KEYWORD1
 addTextExtension    KEYWORD2
 clearTextExtensions KEYWORD2
+resetTextExtensions	KEYWORD2
 setTextExtensions   KEYWORD2
 navigateToDirectory KEYWORD2
 getCurrentDirectory KEYWORD2
+_isValidFile	KEYWORD2
 # M1Shield SD Card Methods
 getSDCardSelectPin  KEYWORD2
 isSDCardInserted    KEYWORD2
@@ -624,6 +626,7 @@ PAGE_FULL_KEEP	LITERAL1
 PAGE_FULL_WAIT	LITERAL1
 PAGE_FULL_TURN	LITERAL1
 areaTextPosition	KEYWORD2
+isListedEntryName	KEYWORD2
 copyOverlapsAhead	KEYWORD2
 textPartLength	KEYWORD2
 clampIndex	KEYWORD2

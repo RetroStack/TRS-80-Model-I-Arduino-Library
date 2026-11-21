@@ -308,7 +308,7 @@ bool TextFileViewer::open()
 
     // A file that cannot be read does not fail the open: the viewer is open
     // and says so.
-    if (!_countFileLines())
+    if (!_countFileLines(true))
     {
         _setErrorState(F("Cannot read file"));
         return true;
@@ -569,7 +569,7 @@ void TextFileViewer::_freeCurrentPage()
     _maxLineLength = 0;
 }
 
-bool TextFileViewer::_countFileLines()
+bool TextFileViewer::_countFileLines(bool showProgress)
 {
     // Open file for reading; the card is mounted on first use
     File file = SDCard.open(_filename.c_str(), FILE_READ);
@@ -587,19 +587,25 @@ bool TextFileViewer::_countFileLines()
     const uint32_t totalBytes = _lastFileSize;
     uint8_t lastShown = 0;
 
-    setProgressValue(0);
+    if (showProgress)
+    {
+        setProgressValue(0);
+    }
 
     while (file.available())
     {
         if (!readLine(file, 0, nullptr, 0, lineLength))
         {
             file.close();
-            setProgressValue(0); // Nothing is in progress any more
+            if (showProgress)
+            {
+                setProgressValue(0); // Nothing is in progress any more
+            }
             return false;
         }
         lines++;
 
-        if (totalBytes > 0)
+        if (showProgress && totalBytes > 0)
         {
             uint8_t percent = (uint8_t)(((uint32_t)file.position() * 100) / totalBytes);
             if (percent != lastShown)
@@ -610,7 +616,11 @@ bool TextFileViewer::_countFileLines()
         }
     }
 
-    setProgressValue(100);
+    // The bar has reached the end of the file; it does not stay full
+    if (showProgress)
+    {
+        setProgressValue(0);
+    }
 
     file.close();
     _totalFileLines = lines; // Only a count that reached the end replaces the last one
@@ -668,8 +678,10 @@ bool TextFileViewer::_checkFileUpdate()
 
 bool TextFileViewer::_reloadFile(bool follow)
 {
-    // Count lines first, then reload current page
-    if (!_countFileLines())
+    // Count lines first, then reload current page. A reload that follows
+    // the file is the one auto-paging makes, as often as once a second while
+    // the file grows: that one leaves the progress bar alone.
+    if (!_countFileLines(!follow))
     {
         _setErrorState(F("Cannot read file"));
         return false;
