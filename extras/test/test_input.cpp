@@ -27,6 +27,7 @@ static const uint8_t MENU_BIT = 1u << INPUT_BUTTON_MENU, SELECT_BIT = 1u << INPU
 //   +MENU -MENU   press or let go of a button
 //   >right >3,90  push the stick all the way in a direction, or to two readings
 //   on off        switch the joystick on or off
+//   drop          what is held now is to send nothing more, as when a screen opens
 //   250           one pass per millisecond for 250 ms
 //   3x100         three passes, 100 ms apart
 // Every pass that reports something is written down as "<ms since the
@@ -88,6 +89,10 @@ struct Rig
         if (text == "on" || text == "off")
         {
             joystick = (text == "on");
+        }
+        else if (text == "drop")
+        {
+            inputDropHeld(state);
         }
         else if ((text[0] == '+' || text[0] == '-') && button < INPUT_BUTTON_COUNT)
         {
@@ -238,13 +243,19 @@ static void testReleaseBounce()
 {
     printf("contacts that bounce as a button comes up\n");
 
-    // Held for a while, then the contacts open, close for a millisecond and open for good
-    bool reported = true;
-    for (unsigned held : {250u, 300u, 1000u, 5000u})
+    // Held for a while, then the contacts open and close four times before they open for good
+    bool once = true;
+    for (unsigned held : {250u, 300u, 1000u, 5000u, 65636u})
     {
-        reported = reported && plays("+SELECT " + std::to_string(held) + " -SELECT 1 +SELECT 1 -SELECT 600", "0:SELECT " + std::to_string(held + 1) + ":SELECT");
+        once = once && plays("+SELECT " + std::to_string(held) + " -SELECT 1 +SELECT 1 -SELECT 2 +SELECT 1 -SELECT 5 +SELECT 2 -SELECT 9 +SELECT 1 -SELECT 600", "0:SELECT");
     }
-    CHECK(reported, "after a hold of 250 ms or more, the bounce is reported as a second press");
+    CHECK(once, "however long the button was held, the bounce is not a second press");
+
+    CHECK(plays("+SELECT 300 -SELECT 39 +SELECT 100", "0:SELECT"), "a button that reads up for 39 ms after a hold and is down again is still the same press");
+    CHECK(plays("+SELECT 300 -SELECT 40 +SELECT 100", "0:SELECT 340:SELECT"), "one that reads up for 40 ms has been let go, and its next press is a new one");
+    CHECK(plays("+SELECT 300 -SELECT 20 +SELECT 1 -SELECT 39 +SELECT 100", "0:SELECT"), "each contact starts the 40 ms again");
+    CHECK(plays("+SELECT 9x30 -SELECT 1x30 +SELECT 1x30", "0:SELECT") && plays("+SELECT 9x30 -SELECT 2x30 +SELECT 1x30", "0:SELECT 330:SELECT"),
+          "with 30 ms between passes, it takes two passes in a row that find the button up to let it go");
 }
 
 static void testButtonStep()
@@ -256,7 +267,8 @@ static void testButtonStep()
     CHECK(inputButtonStep(state, INPUT_BUTTON_MENU, true, 1001), "the first reading that finds it down is");
     CHECK(!inputButtonStep(state, INPUT_BUTTON_MENU, true, 1002) && !inputButtonStep(state, INPUT_BUTTON_MENU, true, 1800), "later readings of the held button are not");
     CHECK(!inputButtonStep(state, INPUT_BUTTON_MENU, false, 1801), "nor is the reading that finds it up again");
-    CHECK(inputButtonStep(state, INPUT_BUTTON_MENU, true, 1802), "the next reading that finds it down is a press again");
+    CHECK(!inputButtonStep(state, INPUT_BUTTON_MENU, true, 1802), "or one that finds it down a millisecond later");
+    CHECK(!inputButtonStep(state, INPUT_BUTTON_MENU, false, 1842) && inputButtonStep(state, INPUT_BUTTON_MENU, true, 1843), "found up 40 ms after that, it is let go and its next reading down is a press again");
 
     // The single button and the pass over all of them work on the same state
     Rig shared;
@@ -278,7 +290,7 @@ static void testLongHold()
     CHECK(rig.play("+MENU 65636") == "0:MENU" && rig.dispatched == 1, "a button held for 65.6 s is one press");
     CHECK(rig.play("-MENU 60 +MENU 10") == "0:MENU 160:MENU", "and a press 60 ms after it was let go is a new one"); // 65696 ms, as 16 bits show it
 
-    CHECK(plays("+MENU 1 -MENU 248 +MENU 1 -MENU 1 +MENU 100", "0:MENU 251:MENU", 65400), "the window is the same 250 ms when the clock wraps inside it");
+    CHECK(plays("+MENU 1 -MENU 249 +MENU 100", "0:MENU", 65400) && plays("+MENU 1 -MENU 250 +MENU 100", "0:MENU 251:MENU", 65400), "the window is the same 250 ms when the clock wraps inside it");
     CHECK(plays("on >right 1000", "0:right 400:right 520:right 640:right 760:right 880:right", 65000), "a direction repeats on time when the clock wraps");
 }
 
@@ -342,15 +354,31 @@ static void testOffCenterDispatch()
 
     Rig rig;
     CHECK(rig.play("on >right 1000") == "0:right 400:right 520:right 640:right 760:right 880:right", "a stick held right for a second sends right six times");
-    CHECK(rig.dispatched == 1000 && rig.empty == 994, "and the screen is called on each of the 994 passes in between, with no action");
+    CHECK(rig.dispatched == 6 && rig.empty == 0, "and the screen is not called on the 994 passes in between");
 
     rig.pass(); // The repeat that is due at 1000 ms
     InputEvents between = rig.pass();
-    CHECK(between.dispatch && between.pressed == 0 && between.direction == CENTER && between.offsetX == 127 && between.offsetY == 0, "such a call carries the offsets of the stick");
+    CHECK(!between.dispatch && between.pressed == 0 && between.direction == CENTER, "a pass with no button and no direction is not for the screen");
+
+    Rig resting;
+    resting.play("on >98,127 5000");
+    CHECK(resting.dispatched == 40 && resting.empty == 0, "a stick that rests just outside the dead zone for five seconds calls the screen 40 times, not 5000");
 
     Rig off;
     off.play(">right 1000");
     CHECK(off.dispatched == 0, "while the joystick is not active, a stick held right sends nothing");
+}
+
+static void testDroppedStick()
+{
+    printf("a stick that is held while a screen opens\n");
+
+    CHECK(plays("on >right 450 drop 3000", "0:right 400:right"), "a held direction that was dropped does not repeat");
+    CHECK(plays("on >right 100 drop 100 >up-right 500 >left 500 >down 500", "0:right"), "nor is another direction sent that the stick turns to without the center");
+    CHECK(plays("on >right 100 drop 500 >center 1 >right 450", "0:right 601:right 1001:right"), "one pass at the center, and a direction is sent at once and repeats as ever");
+    CHECK(plays("on >right 100 drop off 500 on 500", "0:right"), "switching the joystick off and on does not bring a dropped direction back");
+    CHECK(plays("on drop 100 >right 450", "100:right 500:right"), "dropping with the stick at the center changes nothing");
+    CHECK(plays("on +UP 100 >down 100 drop +MENU 500 -UP 300 +UP 100", "0:UP 100:down 200:MENU 1000:UP"), "buttons are not dropped: a held one stays one press and others are reported");
 }
 
 static void testButtonAndStick()
@@ -372,7 +400,7 @@ static void testJoystickSwitchedOff()
 
     Rig rig;
     rig.play("on >right 100 off 100");
-    CHECK(rig.dispatched == 100, "nothing is sent while the joystick is off");
+    CHECK(rig.dispatched == 1, "nothing is sent while the joystick is off");
     CHECK(rig.play("on 300") == "0:right 400:right", "still held when it is switched on again 100 ms later, the direction repeats 400 ms after it was first sent");
 
     CHECK(plays("on >right 100 off 900 on 200", "0:right 1000:right 1120:right"), "switched on after the repeat was due, it repeats at once and goes on every 120 ms");
@@ -392,6 +420,7 @@ int main()
     testStickOffsets();
     testDirectionRepeat();
     testOffCenterDispatch();
+    testDroppedStick();
     testButtonAndStick();
     testJoystickSwitchedOff();
 

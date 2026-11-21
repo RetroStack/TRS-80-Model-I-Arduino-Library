@@ -495,6 +495,9 @@ bool M1ShieldClass::_applyPendingScreen()
         _screen = _pendingScreen;
         _pendingScreen = nullptr;
 
+        // A stick that is still held acted on the screen before, not on this one
+        inputDropHeld(_input);
+
         // Log new screen opening with context if available
         if (_logger)
         {
@@ -900,7 +903,7 @@ void M1ShieldClass::loop()
 
     const InputEvents events = inputPoll(_input, buttonsDown, _activeJoystick, x, y, (uint16_t)millis());
 
-    // Was any action taken or joystick moved beyond deadzone?
+    // Was any action taken?
     if (events.dispatch)
     {
         _screenCallDepth++;

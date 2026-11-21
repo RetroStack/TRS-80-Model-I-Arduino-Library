@@ -49,7 +49,7 @@ struct InputState
     uint16_t directionSent;                 // When the direction the stick is held in was last sent
     uint8_t pressed;                        // Bit per InputButton that counts as pressed
     uint8_t direction;                      // JoystickDirection the stick is held in
-    bool repeating;                         // Whether that direction has repeated yet; the first repeat waits longer
+    uint8_t repeat;                         // How far the repeat of that direction has come: sent once, repeating or dropped
 };
 
 // What one pass over the inputs amounts to
@@ -59,12 +59,14 @@ struct InputEvents
     JoystickDirection direction; // Direction of the stick this pass sends, CENTER when it sends none
     int8_t offsetX;              // Stick position relative to its center, 0 while the joystick is not active
     int8_t offsetY;              // The same for the other axis
-    bool dispatch;               // Whether the screen is to be told about this pass
+    bool dispatch;               // Whether the pass has a press or a direction for the screen
 };
 
 JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y); // Direction two stick readings (0-255) amount to
 
 bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now); // Advance one button by one reading; true on the reading that is its press
+
+void inputDropHeld(InputState &state); // What is held at this moment sends nothing more until it has been let go
 
 InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActive, uint8_t joystickX, uint8_t joystickY, uint16_t now); // Advance every button and the stick by one pass; buttonsDown has a bit per InputButton that reads as held down
 

@@ -83,10 +83,11 @@ The hardware classes reach AVR registers and cannot run here. What they compute 
 - All 65,536 pairs of stick readings fall in the region a table gives them: a dead zone from 100 to 155 on both axes, four sides and four corners.
 - A press is reported once however long the button is held, each button reports itself alone, and the button of the stick is polled only while the joystick is active.
 - A button counts as pressed for 250 ms from its press whatever it reads. Contacts that bounce and a second tap inside that time are the same press: taps 251 ms apart are all reported, of taps 200 ms apart every second one is lost.
-- After those 250 ms the first pass that finds the button up lets it go, so contacts that bounce as it comes up after a longer hold are reported as a second press.
+- After those 250 ms the button is let go once it has read up for 40 ms since it last read down. Contacts that bounce as it comes up are not a second press, whether it was held for 250 ms or for 65 s, where the first pass that found it up used to let it go. Taps 251 ms apart are reported as before, down to 51 ms between two of them.
 - `inputButtonStep()`, which the `was...Pressed()` methods call, and the pass over all buttons work on the same state: a press is reported to whichever asks first.
 - Each of the eight directions is sent on the pass that finds it, again after 400 ms and then every 120 ms. Turning to another direction or touching the center starts over, and buttons pressed meanwhile neither send the direction again nor delay its repeat.
-- While the stick is off center the screen is called on every pass, with no action on the passes between two repeats.
+- A pass with no press and no direction is not for the screen. A stick held right for a second has it called six times; it used to be called on the other 994 passes as well, with no action.
+- `inputDropHeld()`, which `M1Shield` calls when a screen takes over, silences the direction the stick is held in at that moment. It does not repeat, and turning the stick elsewhere sends nothing either, until it has been at the center. Buttons are not affected.
 - The offsets are the readings less 127, stop at +127, and are 0 while the joystick is not active.
 - Times are 16 bits of milliseconds. A hold of 65.6 s, a window and a repeat with the clock wrapping inside them behave like any other.
 
