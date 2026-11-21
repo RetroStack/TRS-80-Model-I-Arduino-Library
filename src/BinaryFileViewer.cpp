@@ -122,6 +122,25 @@ bool BinaryFileViewer::_showCurrentPage()
     return true;
 }
 
+// Make the page at an offset the current one and show it
+//
+// A page that cannot be loaded leaves the viewer at the offset it was at,
+// with the error in its place. The next turn then starts from there, where
+// one that had kept the new offset would pass over a page.
+bool BinaryFileViewer::_showPageAt(uint32_t offset)
+{
+    const uint32_t previousOffset = _currentOffset;
+
+    _currentOffset = offset;
+    if (_showCurrentPage())
+    {
+        return true;
+    }
+
+    _currentOffset = previousOffset;
+    return false;
+}
+
 void BinaryFileViewer::_freePageBuffer()
 {
     if (_pageBuffer)
@@ -279,8 +298,7 @@ bool BinaryFileViewer::nextPage()
     uint32_t pageSize = _bufferSize;
     if (_currentOffset + pageSize < _fileSize)
     {
-        _currentOffset += pageSize;
-        return _showCurrentPage();
+        return _showPageAt(_currentOffset + pageSize);
     }
     return false;
 }
@@ -291,8 +309,7 @@ bool BinaryFileViewer::previousPage()
         return false;
 
     uint32_t pageSize = _bufferSize;
-    _currentOffset = (_currentOffset >= pageSize) ? (_currentOffset - pageSize) : 0;
-    return _showCurrentPage();
+    return _showPageAt((_currentOffset >= pageSize) ? (_currentOffset - pageSize) : 0);
 }
 
 bool BinaryFileViewer::goToPage(uint32_t page)
@@ -303,11 +320,11 @@ bool BinaryFileViewer::goToPage(uint32_t page)
     if (page >= totalPages)
         return false;
 
-    _currentOffset = page * pageSize;
-    if (_currentOffset >= _fileSize)
-        _currentOffset = _fileSize - 1;
+    uint32_t offset = page * pageSize;
+    if (offset >= _fileSize)
+        offset = _fileSize - 1;
 
-    return _showCurrentPage();
+    return _showPageAt(offset);
 }
 
 bool BinaryFileViewer::goToOffset(uint32_t offset)
@@ -315,8 +332,7 @@ bool BinaryFileViewer::goToOffset(uint32_t offset)
     if (offset >= _fileSize)
         return false;
 
-    _currentOffset = offset;
-    return _showCurrentPage();
+    return _showPageAt(offset);
 }
 
 bool BinaryFileViewer::goToLastPage()
@@ -363,15 +379,25 @@ Screen *BinaryFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t
         return backScreen;
     }
 
+    // A failed turn leaves the viewer at its offset with the error in place
+    // of the page. A button that has no page to turn to from there shows the
+    // page the viewer is on again, so that every button brings the page back
+    // once the card answers.
     if (action & UP_ANY)
     {
-        previousPage();
+        if (!previousPage() && _currentOffset == 0 && _hasErrorState())
+        {
+            _showCurrentPage();
+        }
         return nullptr;
     }
 
     if (action & DOWN_ANY)
     {
-        nextPage();
+        if (!nextPage() && _currentOffset + _bufferSize >= _fileSize && _hasErrorState())
+        {
+            _showCurrentPage();
+        }
         return nullptr;
     }
 
@@ -380,7 +406,10 @@ Screen *BinaryFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t
         // Go to first page
         if (_currentOffset > 0)
         {
-            _currentOffset = 0;
+            _showPageAt(0);
+        }
+        else if (_hasErrorState())
+        {
             _showCurrentPage();
         }
         return nullptr;

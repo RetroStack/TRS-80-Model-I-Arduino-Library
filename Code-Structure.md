@@ -264,6 +264,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void setMenuItemsF(const __FlashStringHelper** menuItems, uint8_t menuItemCount)` // Set menu items from FlashString array with deep copy
 - `void clearMenuItems()` // Clear and free all dynamically allocated menu items
 - `void _freeMenuItems()` // Free the menu items and reset the selection without redrawing
+- `uint8_t _getStoredMenuItemCount() const` // Get the number of menu items that hold text: fewer than were set with text when memory ran out while they were copied
 - `virtual Screen* _getSelectedMenuItemScreen(int index) = 0` // Pure virtual: get screen for selected menu item
 - `virtual const char* _getMenuItemConfigValue(uint8_t index)` // Optional: get configuration value string for menu item
 - `virtual const __FlashStringHelper* _getMenuItemConfigValueF(uint8_t index)` // Optional: get configuration FlashString for menu item

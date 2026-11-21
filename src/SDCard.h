@@ -26,7 +26,7 @@ public:
     bool remount();         // Mount the card again whatever is remembered; false if no card answered
     bool isMounted() const; // Check if a mount is remembered, without touching the card
 
-    File open(const char *path, uint8_t mode = FILE_READ); // Open a file, mounting the card first if needed or if it does not answer
+    File open(const char *path, uint8_t mode = FILE_READ); // Open a file, mounting the card first if needed or if it does not answer; a closed file, card untouched, for a null or empty path
 };
 
 extern SDCardClass SDCard; // Global instance for the shield's SD card slot

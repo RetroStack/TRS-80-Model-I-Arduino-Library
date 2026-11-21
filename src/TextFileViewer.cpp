@@ -202,9 +202,7 @@ bool TextFileViewer::nextPage()
     if (_totalPages == 0 || _currentPage + 1 >= _totalPages)
         return false;
 
-    _currentPage++;
-    _horizontalOffset = 0; // Reset horizontal scroll
-    return _showCurrentPage();
+    return _turnToPage(_currentPage + 1);
 }
 
 bool TextFileViewer::previousPage()
@@ -212,9 +210,7 @@ bool TextFileViewer::previousPage()
     if (_currentPage == 0)
         return false;
 
-    _currentPage--;
-    _horizontalOffset = 0; // Reset horizontal scroll
-    return _showCurrentPage();
+    return _turnToPage(_currentPage - 1);
 }
 
 bool TextFileViewer::goToPage(uint32_t page)
@@ -222,9 +218,7 @@ bool TextFileViewer::goToPage(uint32_t page)
     if (page >= _totalPages)
         return false;
 
-    _currentPage = page;
-    _horizontalOffset = 0; // Reset horizontal scroll
-    return _showCurrentPage();
+    return _turnToPage(page);
 }
 
 bool TextFileViewer::goToLastPage()
@@ -232,9 +226,7 @@ bool TextFileViewer::goToLastPage()
     if (_totalPages == 0)
         return false;
 
-    _currentPage = _totalPages - 1;
-    _horizontalOffset = 0; // Reset horizontal scroll
-    return _showCurrentPage();
+    return _turnToPage(_totalPages - 1);
 }
 
 void TextFileViewer::scrollLeft()
@@ -427,14 +419,24 @@ Screen *TextFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t o
         return backScreen;
     }
 
-    // Handle navigation actions
+    // Handle navigation actions. A failed turn leaves the viewer on its
+    // page with the error in place of the text. UP on the first page and
+    // DOWN on the last have no page to turn to: there they show the page the
+    // viewer is on again, so that either button brings the text back once
+    // the card answers.
     if (action & UP_ANY)
     {
-        previousPage();
+        if (!previousPage() && _currentPage == 0 && _hasErrorState())
+        {
+            _showCurrentPage();
+        }
     }
     else if (action & DOWN_ANY)
     {
-        nextPage();
+        if (!nextPage() && _currentPage + 1 >= _totalPages && _hasErrorState())
+        {
+            _showCurrentPage();
+        }
     }
     else if (action & LEFT_ANY)
     {
@@ -701,6 +703,28 @@ bool TextFileViewer::_showCurrentPage(bool samePage, bool fileWasRead)
     }
 
     return true;
+}
+
+// Make a page the current one and show it from its first column
+//
+// A page that cannot be loaded leaves the viewer on the page it was on, with
+// the error in its place. The next turn then starts from there, where one
+// that had kept the new page would pass over it.
+bool TextFileViewer::_turnToPage(uint32_t page)
+{
+    const uint32_t previousPage = _currentPage;
+    const uint16_t previousOffset = _horizontalOffset;
+
+    _currentPage = page;
+    _horizontalOffset = 0; // Reset horizontal scroll
+    if (_showCurrentPage())
+    {
+        return true;
+    }
+
+    _currentPage = previousPage;
+    _horizontalOffset = previousOffset;
+    return false;
 }
 
 // The title counts the pages, so a page turn redraws the header as well

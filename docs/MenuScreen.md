@@ -275,6 +275,7 @@ Page 1 of 3        Page 2 of 3        Page 3 of 3
 - **`void _setSelectedMenuItemIndex(uint8_t index)`** - Set the currently selected menu item by index
 - **`uint8_t _getSelectedMenuItemIndex() const`** - Get the index of the currently selected menu item
 - **`void _freeMenuItems()`** - Free the menu items and reset the selection without redrawing, for a subclass that needs their memory before it sets new ones. `clearMenuItems()` does the same and redraws
+- **`uint8_t _getStoredMenuItemCount() const`** - Get the number of menu items that hold text. `setMenuItems()` keeps an item it has no memory to copy as an empty row that cannot be selected, and keeps no item when it cannot allocate the list. A subclass that set every item with a text compares this with the number it set to find out whether all of them arrived
 
 ### Menu Configuration
 

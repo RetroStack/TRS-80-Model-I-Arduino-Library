@@ -38,6 +38,7 @@ private:
     uint8_t _textExtensionCount;    // Number of text extensions
     uint8_t _textExtensionCapacity; // Current capacity of _textExtensions array
     bool _hasRootRestriction;       // Whether root directory restriction is active
+    bool _isRootUnsettled;          // Whether the root still holds the path as it was given, which the card has to tell apart as a folder or a file
     bool _isListingIncomplete;      // Whether the current directory has entries that _files does not hold
 
     // Dynamic array management
@@ -53,6 +54,7 @@ private:
 
     // Directory operations
     bool _showDirectory(bool remount);                                                // List the current directory, or show why it cannot be listed
+    bool _settleRoot();                                                               // Let the card decide whether the root names the folder to stay in or a file in it; false, root untouched, when it cannot
     bool _loadDirectoryContents();                                                    // Load files and directories into _files array
     bool _navigateToDirectory(const String &dir);                                     // Go to a directory and list it; stays where it was if that fails
     String _normalizePath(const String &path);                                        // Normalize directory path
@@ -64,7 +66,7 @@ private:
     void _findAndSelectFile(const String &filename);                                  // Find file in current directory and select it
 
     // Menu generation
-    bool _updateMenuItems();                  // Update menu items from _files array; false, menu untouched, without the memory to hand them over
+    bool _updateMenuItems();                  // Update menu items from _files array; false without the memory to hand any of them over, and the listing incomplete when only some rows could be kept
     String _getFileSizeString(uint32_t size); // Convert file size to readable string
 
 public:

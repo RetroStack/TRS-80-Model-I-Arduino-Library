@@ -10,6 +10,7 @@
  *   not go to the card, so looking a file up in a directory block that is
  *   still held succeeds on a card that no longer answers.
  * - peek() on a file that never opened returns 0, not -1.
+ * - An empty path opens the top folder, and a null path is read through.
  *
  * Run with: make -C extras/test
  *
@@ -43,6 +44,7 @@ struct FakeCard
 
     int begins;       // Calls to SD.begin()
     int opens;        // Calls to SD.open()
+    int nullPaths;    // Calls to SD.open() with a null path, which the library would read through
     int openFiles;    // Files opened and not yet closed
     uint8_t lastPin;  // Chip select pin of the last begin()
     uint8_t lastMode; // Mode of the last open()
@@ -111,9 +113,22 @@ File SDClass::open(const char *filepath, uint8_t mode)
     card.opens++;
     card.lastMode = mode;
 
+    if (filepath == nullptr)
+    {
+        card.nullPaths++;
+        return File(false);
+    }
+
     if (!readBlock(DIRECTORY_BLOCK))
     {
         return File(false);
+    }
+
+    // The library takes a path with no name in it for the top folder
+    if (filepath[0] == '\0')
+    {
+        card.openFiles++;
+        return File(true);
     }
 
     bool found = card.heldHasFile && strcmp(filepath, "FILE.TXT") == 0;
@@ -373,6 +388,46 @@ static void testWriteMode()
     CHECK(card.openFiles == 1, "and only the file handed out is open");
 }
 
+// What a String that could not be allocated hands over as a path
+static void testNoPath()
+{
+    printf("no path\n");
+    static const char *const paths[] = {nullptr, ""};
+    static const uint8_t modes[] = {FILE_READ, FILE_WRITE};
+
+    for (const char *path : paths)
+    {
+        const bool isNull = (path == nullptr);
+
+        for (uint8_t mode : modes)
+        {
+            const bool reading = (mode == FILE_READ);
+
+            // Nothing mounted yet
+            freshCard();
+            SDCardClass sd;
+            File file = sd.open(path, mode);
+            CHECK(!file, isNull ? (reading ? "a null path opens nothing for reading" : "a null path opens nothing for writing")
+                                : (reading ? "an empty path opens nothing for reading, not the top folder" : "an empty path opens nothing for writing"));
+            CHECK(card.begins == 0 && card.opens == 0 && card.nullPaths == 0, "and the card is not touched for it");
+            CHECK(!sd.isMounted() && card.openFiles == 0, "nothing is mounted and nothing left open");
+
+            // On a remembered mount
+            freshCard();
+            SDCardClass mounted;
+            mounted.mount();
+            File again = mounted.open(path, mode);
+            CHECK(!again, "the same on a remembered mount");
+            CHECK(card.begins == 1 && card.opens == 0 && card.nullPaths == 0, "where the card is not touched either");
+            CHECK(mounted.isMounted(), "and the mount stays remembered: no path says nothing about the card");
+            CHECK(card.openFiles == 0, "nothing is left open");
+
+            File real = mounted.open("FILE.TXT", FILE_READ);
+            CHECK(real && card.begins == 1, "a file opens afterwards without another mount");
+        }
+    }
+}
+
 int main()
 {
     testMountsOnceAndRemembers();
@@ -385,6 +440,7 @@ int main()
     testEmptyFile();
     testRemountProbesEveryTime();
     testWriteMode();
+    testNoPath();
 
     return checkSummary();
 }

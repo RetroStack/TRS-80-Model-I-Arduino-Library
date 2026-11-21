@@ -134,6 +134,18 @@ static void testPathIsWithin()
     CHECK(!pathIsWithin("/", ""), "not even the top folder is within an empty root");
     CHECK(!pathIsWithin("", ""), "nor is an empty path");
     CHECK(!pathIsWithin("", "/logs"), "an empty path is within no root");
+
+    // A dot is part of a name. A browser confined to a folder with one in
+    // its name is confined to that folder, not to the one above it.
+    CHECK(pathIsWithin("/GAMES.OLD", "/GAMES.OLD") && pathIsWithin("/GAMES.OLD/SAVES", "/GAMES.OLD"), "a root with a dot in its name holds itself and what is below it");
+    CHECK(!pathIsWithin("/", "/GAMES.OLD"), "the top folder is not within it");
+    CHECK(!pathIsWithin("/GAMES", "/GAMES.OLD") && !pathIsWithin("/GAMES.OLD2", "/GAMES.OLD"), "nor is a sibling that shares its name up to or past the dot");
+
+    // A root that may name a file is kept as the path that was given until
+    // the card has said what it is. Nothing lies within it but that path:
+    // not the folder the file would be in, and not the folders around it.
+    CHECK(!pathIsWithin("/logs", "/logs/boot.log") && !pathIsWithin("/", "/logs/boot.log"), "the folder of a path is not within that path");
+    CHECK(!pathIsWithin("/logs/other.log", "/logs/boot.log") && !pathIsWithin("/logs/sub", "/logs/boot.log"), "nor is anything beside it");
 }
 
 // The folder a browser is confined to. A folder to navigate to may be
@@ -155,6 +167,13 @@ static void testNormalizeRootPath()
     CHECK(normalizeRootPath("/logs/.", out, sizeof(out)) && strcmp(out, "/logs") == 0, "trailing dot segment dropped");
     CHECK(normalizeRootPath("/logs/..a", out, sizeof(out)) && strcmp(out, "/logs/..a") == 0, "a name that starts with two dots is a name");
     CHECK(normalizeRootPath("/logs/...", out, sizeof(out)) && strcmp(out, "/logs/...") == 0, "three dots are a name");
+
+    // A name with a dot in it may be a folder. It stays whole: cutting it
+    // off as a file name would leave the folder above as the root.
+    CHECK(normalizeRootPath("/GAMES.OLD", out, sizeof(out)) && strcmp(out, "/GAMES.OLD") == 0, "a folder with a dot in its name is the root, not the top folder");
+    CHECK(normalizeRootPath("/GAMES.OLD/", out, sizeof(out)) && strcmp(out, "/GAMES.OLD") == 0, "with or without a trailing separator");
+    CHECK(normalizeRootPath("/logs/v1.2", out, sizeof(out)) && strcmp(out, "/logs/v1.2") == 0, "below another folder as well");
+    CHECK(normalizeRootPath("/a.b/c.d/e", out, sizeof(out)) && strcmp(out, "/a.b/c.d/e") == 0, "and with dots in the folders above it");
 
     // A parent segment names a different folder than the text before it
     CHECK(!normalizeRootPath("/logs/../secret", out, sizeof(out)), "parent segment refused");
@@ -1761,13 +1780,15 @@ static void testPinUseOf()
     printf("pinUseOf\n");
 
     // Laid out like the pins of the shield: runs of bus lines, single pins,
-    // free pins between them, pin 0 and the last pin of the board
+    // free pins between them, pin 0, the last pin of the board and the
+    // numbers above it, which name no pin
     static const char control[] = "control";
     static const char buzzer[] = "buzzer";
     static const char address[] = "address";
     static const char data[] = "data";
     static const char serial[] = "serial";
     static const char cassette[] = "cassette";
+    static const char none[] = "none";
     static const PinUse table[] = {
         {2, 3, control},
         {4, 4, buzzer},
@@ -1775,6 +1796,7 @@ static void testPinUseOf()
         {54, 61, data},
         {0, 0, serial},
         {68, 69, cassette},
+        {70, 127, none},
     };
     const uint8_t count = sizeof(table) / sizeof(table[0]);
 
@@ -1791,12 +1813,26 @@ static void testPinUseOf()
     CHECK(usedAs(5, table, count, nullptr), "the pin above a run is free");
     CHECK(usedAs(21, table, count, nullptr) && usedAs(38, table, count, nullptr), "so are the pins next to a long run");
     CHECK(usedAs(53, table, count, nullptr) && usedAs(62, table, count, nullptr), "and those next to a run later in the table");
-    CHECK(usedAs(70, table, count, nullptr) && usedAs(127, table, count, nullptr), "a pin past every run is free");
+
+    // The board has pins 0 to 69. The table closes the numbers above them
+    // with a run of their own, so that none is taken for a pin that is free.
+    CHECK(usedAs(70, table, count, "none") && usedAs(127, table, count, "none"), "a number past the last pin of the board is in use, as no pin at all");
+    bool noneFree = true;
+    for (int pin = 70; pin <= 127; pin++)
+    {
+        if (pinUseOf((int8_t)pin, table, count) == nullptr)
+        {
+            noneFree = false;
+        }
+    }
+    CHECK(noneFree, "none of the numbers from 70 to 127 is free");
+    CHECK(usedAs(69, table, count, "cassette") && usedAs(62, table, count, nullptr), "the pins of the board below them keep their own use, or none");
 
     CHECK(usedAs(-1, table, count, nullptr), "-1, a line that is not connected, is never in use");
     CHECK(usedAs(-128, table, count, nullptr), "nor is any other negative pin");
 
-    // Exactly the listed pins are in use: 2 + 1 + 16 + 8 + 1 + 2
+    // Exactly the listed pins are in use: 2 + 1 + 16 + 8 + 1 + 2, and the 58
+    // numbers past the board
     int inUse = 0;
     for (int pin = -128; pin <= 127; pin++)
     {
@@ -1805,7 +1841,7 @@ static void testPinUseOf()
             inUse++;
         }
     }
-    CHECK(inUse == 30, "of all 256 values a pin can have, the 30 listed ones are in use");
+    CHECK(inUse == 88, "of all 256 values a pin can have, the 30 listed pins and the 58 numbers past the board are in use");
 
     // A negative pin is not taken for the pin its bits would be unsigned:
     // -1 has the bits of 255 and -128 those of 128
@@ -1818,6 +1854,7 @@ static void testPinUseOf()
     static const PinUse overlapping[] = {{10, 20, control}, {15, 25, data}};
     CHECK(usedAs(15, overlapping, 2, "control") && usedAs(20, overlapping, 2, "control"), "overlapping runs: the first in the table answers");
     CHECK(usedAs(21, overlapping, 2, "data"), "overlapping runs: the second answers past the end of the first");
+    CHECK(usedAs(26, overlapping, 2, nullptr) && usedAs(127, overlapping, 2, nullptr), "a pin past every run of a table is free");
 
     // The answer is the string of the table itself, not a copy
     CHECK(pinUseOf(4, table, count) == buzzer, "the use is the string the table points at");

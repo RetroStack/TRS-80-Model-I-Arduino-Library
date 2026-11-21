@@ -589,5 +589,6 @@ listPageOf	KEYWORD2
 _findEnabledItem	KEYWORD2
 _stepEnabledItem	KEYWORD2
 _freeMenuItems	KEYWORD2
+_getStoredMenuItemCount	KEYWORD2
 ListWindow	KEYWORD1
 listWindowOf	KEYWORD2

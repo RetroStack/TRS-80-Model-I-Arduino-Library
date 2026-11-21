@@ -39,6 +39,15 @@ bool SDCardClass::isMounted() const
 // Open a file, mounting the card as needed
 File SDCardClass::open(const char *path, uint8_t mode)
 {
+    // No path names no file: a String that could not be allocated hands one
+    // over. The SD library would read through a null pointer, and opens the
+    // top folder for an empty path. The card is left alone and the mount as
+    // it is remembered, as this says nothing about either.
+    if (path == nullptr || path[0] == '\0')
+    {
+        return File();
+    }
+
     if (_mounted)
     {
         // A remembered mount is trusted only once the card has answered. The

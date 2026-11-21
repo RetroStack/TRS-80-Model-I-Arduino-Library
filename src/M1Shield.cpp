@@ -109,10 +109,13 @@ static const char USE_JOYSTICK[] PROGMEM = "the joystick";
 static const char USE_CASSETTE[] PROGMEM = "a cassette line";
 static const char USE_SD[] PROGMEM = "the SD card select";
 static const char USE_SPI[] PROGMEM = "on the SPI bus";
+static const char USE_NO_PIN[] PROGMEM = "not a pin of the board";
 
 // The pins a panel added with addDisplay() cannot have, kept in flash: the
-// Model 1 bus as port_config.h assigns it, and what the shield itself has on a
-// pin. Pin 53, the SPI select of the Mega, is free.
+// Model 1 bus as port_config.h assigns it, what the shield itself has on a
+// pin, and the numbers past the last pin of the board, which the core would
+// look up beyond the end of its pin tables. Pin 53, the SPI select of the
+// Mega, is free.
 static const PinUse FIXED_PINS[] PROGMEM = {
     {2, 3, USE_CONTROL}, // RAS*, CAS*
     {PIN_BUZZER, PIN_BUZZER, USE_BUZZER},
@@ -146,6 +149,7 @@ static const PinUse FIXED_PINS[] PROGMEM = {
     {PIN_JOYSTICK_Y, PIN_JOYSTICK_Y, USE_JOYSTICK},
     {PIN_CASS_IN, PIN_CASS_IN, USE_CASSETTE},
     {PIN_CASS_OUT, PIN_CASS_OUT, USE_CASSETTE},
+    {NUM_DIGITAL_PINS, 127, USE_NO_PIN},
 };
 
 constexpr uint8_t FIXED_PIN_COUNT = sizeof(FIXED_PINS) / sizeof(FIXED_PINS[0]);

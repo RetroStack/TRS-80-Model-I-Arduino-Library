@@ -50,6 +50,7 @@ private:
     // Showing what was loaded
     bool _reloadFile(bool follow);                                          // Count the file again, then show the page it was on or, to follow, the last
     bool _showCurrentPage(bool samePage = false, bool fileWasRead = false); // Load the current page and redraw it, or show the error
+    bool _turnToPage(uint32_t page);                                        // Make a page the current one and show it; a page that cannot be loaded leaves the viewer on the page it was on
     void _refreshPage();                                                    // Redraw header and content on every enabled render target
 
 public:

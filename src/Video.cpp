@@ -488,6 +488,12 @@ size_t Video::write(const uint8_t *buffer, size_t size)
     return 0; // Not an error, just nothing to write
   }
 
+  // A line ending by itself is how println() ends what it has just printed.
+  // On a bus that cannot be driven that text was refused and has said so, and
+  // the line ending is refused without saying it a second time.
+  if (size == 2 && buffer[0] == '\r' && buffer[1] == '\n' && !Model1.isMutable())
+    return 0;
+
   // Verification of access, once for the whole buffer
   if (!_checkMutability())
     return 0;

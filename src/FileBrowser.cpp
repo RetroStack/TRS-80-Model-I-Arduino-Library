@@ -89,9 +89,16 @@ FileBrowser::FileBrowser(const String &directoryOrPath, const String &targetFile
     _textExtensions = nullptr;
     _textExtensionCount = 0;
     _textExtensionCapacity = 0;
+    _isRootUnsettled = false;
 
-    // Smart path parsing logic
-    if (filename.length() == 0 && _isFilePath(directoryOrPath))
+    // A path whose last part has a dot in it, given without a file to
+    // select, may name a file to select or a folder to browse
+    const bool mayBeFilePath = filename.length() == 0 && _isFilePath(directoryOrPath);
+
+    // Smart path parsing logic. A browser that is not confined takes such a
+    // path for a file: if it names a folder, that folder is selected in the
+    // one above it, and nothing is out of reach.
+    if (mayBeFilePath && !restrictToRoot)
     {
         // First parameter contains a file path - parse it
         _parseFilePath(directoryOrPath, directory, filename);
@@ -106,14 +113,18 @@ FileBrowser::FileBrowser(const String &directoryOrPath, const String &targetFile
         // The folder the browser is confined to has to be exactly the one
         // that was asked for. One that cannot be represented leaves the root
         // empty; nothing lies within an empty root, and open() says so
-        // instead of listing anything. A path ending in ".." was split above
-        // into a folder and a file of that name, which would hide the
-        // segment from the check.
+        // instead of listing anything.
+        //
+        // A path that may name a file is kept whole. Taking it for a file
+        // here would confine the browser to the folder above the one that
+        // was asked for whenever it names a folder. Only the card can tell,
+        // and it is asked when the folder is first listed. Until then the
+        // root is the path itself, which nothing but that path lies within.
         char root[MAX_PATH_LENGTH];
-        bool endsInParent = targetFile.length() == 0 && filename == "..";
-        if (!endsInParent && normalizeRootPath(directory.c_str(), root, sizeof(root)))
+        if (normalizeRootPath(directory.c_str(), root, sizeof(root)))
         {
             _rootDirectory = root;
+            _isRootUnsettled = mayBeFilePath;
         }
         _currentDirectory = _rootDirectory;
     }
@@ -146,6 +157,7 @@ FileBrowser::FileBrowser(ViewState &state) : MenuScreen()
     _fileCount = 0;
     _fileCapacity = 0;
     _isListingIncomplete = false;
+    _isRootUnsettled = false; // A file was opened from it, so it had been listed
 
     _rootDirectory = static_cast<String &&>(state.rootDirectory);
     _currentDirectory = static_cast<String &&>(state.currentDirectory);
@@ -290,7 +302,9 @@ bool FileBrowser::_ensureTextExtensionCapacity(uint8_t minCapacity)
     if (newCapacity < minCapacity)
         newCapacity = minCapacity;
 
-    String *newExtensions = new String[newCapacity];
+    // Plain new would run the constructors without looking at what the
+    // allocation returned
+    String *newExtensions = new (std::nothrow) String[newCapacity];
     if (!newExtensions)
     {
         // Out of memory - keep the existing array rather than losing it
@@ -354,6 +368,10 @@ bool FileBrowser::_showDirectory(bool remount)
     {
         problem = F("No SD card");
     }
+    else if (_isRootUnsettled && !_settleRoot())
+    {
+        problem = F("Invalid root folder");
+    }
     else if (!_loadDirectoryContents())
     {
         problem = F("Cannot read folder");
@@ -382,6 +400,51 @@ bool FileBrowser::_showDirectory(bool remount)
     {
         notifyF(F("Not all files shown"));
     }
+    return true;
+}
+
+// Settle a root that still holds the path as the browser was given it, by
+// what the card has there. A folder is the folder the browser is confined to.
+// A file leaves the folder it is in as the root and becomes the file to
+// select. A path the card does not have, or cannot open, is neither: the
+// root stays as it is, nothing lies within it but the path itself, and the
+// card is asked again when a folder is next listed.
+//
+// The root is cut short where it stands. A second string for the folder
+// could fail to be allocated.
+bool FileBrowser::_settleRoot()
+{
+    File entry = SD.open(_rootDirectory.c_str());
+    if (!entry)
+    {
+        return false;
+    }
+
+    const bool isDirectory = entry.isDirectory();
+    entry.close();
+
+    if (!isDirectory)
+    {
+        const int lastSlash = _rootDirectory.lastIndexOf('/');
+        if (lastSlash < 0)
+        {
+            return false;
+        }
+
+        _targetFilename = _rootDirectory.substring(lastSlash + 1);
+        _rootDirectory.remove((lastSlash > 0) ? (unsigned int)lastSlash : 1u);
+        _currentDirectory = _rootDirectory;
+
+        // A copy that failed leaves no folder to list, and the browser
+        // without a root
+        if (_currentDirectory.length() == 0)
+        {
+            _rootDirectory.remove(0);
+            return false;
+        }
+    }
+
+    _isRootUnsettled = false;
     return true;
 }
 
@@ -478,6 +541,7 @@ bool FileBrowser::_loadDirectoryContents()
     dir = SD.open(_currentDirectory.c_str());
     if (!dir)
     {
+        setProgressValue(0); // Nothing is in progress any more
         return false;
     }
 
@@ -716,6 +780,11 @@ void FileBrowser::_findAndSelectFile(const String &filename)
 }
 
 // Update menu items from _files array. Row and entry share an index.
+//
+// The menu copies every name and may run out of memory doing so. A row it
+// could not copy stays in its place without text and cannot be selected: the
+// listing then counts as incomplete. With no row copied at all there is
+// nothing to show, and that is reported as a failure.
 bool FileBrowser::_updateMenuItems()
 {
     if (_fileCount == 0)
@@ -726,7 +795,7 @@ bool FileBrowser::_updateMenuItems()
         // something you could open.
         const char *emptyItems[] = {"Folder is empty"};
         setMenuItems(emptyItems, 1);
-        return true;
+        return _getStoredMenuItemCount() == 1;
     }
 
     // Create menu item array
@@ -742,6 +811,16 @@ bool FileBrowser::_updateMenuItems()
 
     setMenuItems(menuItems, _fileCount);
     delete[] menuItems;
+
+    const uint8_t stored = _getStoredMenuItemCount();
+    if (stored == 0)
+    {
+        return false;
+    }
+    if (stored < _fileCount)
+    {
+        _isListingIncomplete = true;
+    }
     return true;
 }
 

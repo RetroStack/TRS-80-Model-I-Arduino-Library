@@ -27,9 +27,10 @@ private:
     uint16_t _bytesInBuffer; // Actual bytes loaded in buffer
 
     // File operations
-    bool _loadCurrentPage(); // Load current page into buffer
-    bool _showCurrentPage(); // Load the current page and redraw it, or show the error
-    void _freePageBuffer();  // Free page buffer memory
+    bool _loadCurrentPage();           // Load current page into buffer
+    bool _showCurrentPage();           // Load the current page and redraw it, or show the error
+    bool _showPageAt(uint32_t offset); // Make the page at an offset the current one and show it; a page that cannot be loaded leaves the viewer at the offset it was at
+    void _freePageBuffer();            // Free page buffer memory
 
     // Display methods
     void _displayBinaryContent(); // Display the hex dump

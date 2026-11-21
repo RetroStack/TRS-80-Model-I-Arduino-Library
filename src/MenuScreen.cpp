@@ -533,6 +533,26 @@ uint8_t MenuScreen::_getSelectedMenuItemIndex() const
     return _selectedMenuItemIndex;
 }
 
+// Get the number of menu items that hold text
+//
+// setMenuItems() keeps an item it could not copy as a slot without text, and
+// keeps no item at all when it could not allocate the array. A caller that
+// gave every item a text finds out here whether all of them arrived.
+uint8_t MenuScreen::_getStoredMenuItemCount() const
+{
+    uint8_t stored = 0;
+
+    for (uint8_t i = 0; i < _menuItemCount; i++)
+    {
+        if (_menuItems[i] != nullptr)
+        {
+            stored++;
+        }
+    }
+
+    return stored;
+}
+
 // Clear the menu items
 void MenuScreen::clearMenuItems()
 {

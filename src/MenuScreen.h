@@ -32,6 +32,8 @@ protected:
 
     uint8_t _getSelectedMenuItemIndex() const; // Get the index of the currently selected menu item
 
+    uint8_t _getStoredMenuItemCount() const; // Get the number of menu items that hold text: fewer than were set with text when memory ran out while they were copied
+
     // Abstract method to get the screen for a selected menu item
     virtual Screen *_getSelectedMenuItemScreen(int index) = 0;
 
