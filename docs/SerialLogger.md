@@ -75,7 +75,18 @@ void debug(const __FlashStringHelper *msg);
 ```cpp
 void mute();      // Disable all logging output
 void unmute();    // Re-enable logging output
+bool isMuted() const;                 // Check if the logger is muted
+
+void setMinimumLevel(Level level);    // Drop the lines below a level, e.g. ILogger::LOGGER_LEVEL_WARN
+Level getMinimumLevel() const;        // Get the lowest level that is logged
+
+void setTimestampEnabled(bool enabled);   // Start each log line with the time since the start (off by default)
+bool isTimestampEnabled() const;          // Check if log lines start with a timestamp
 ```
+
+`mute()`, `unmute()`, `isMuted()`, `setMinimumLevel()` and `getMinimumLevel()` come from [ILogger](ILogger.md#muting-and-minimum-level), which describes the levels and their order. The minimum level starts at `LOGGER_LEVEL_DEBUG`, where every line is written.
+
+`setTimestampEnabled(true)` puts the time since the board started in front of every log line, as `HH:MM:SS` and a space. It is the format of the [LoggerScreen](LoggerScreen.md#visual-output-format) timestamps: always 8 characters, the hours count on past 24 and start again at `00` after 99. The time is `millis()`, so it counts from power-on or reset. Text written through the Print path gets no timestamp.
 
 ### Print Interface
 
@@ -155,6 +166,15 @@ Messages are formatted with prefixes for easy identification:
 [WARN] Low memory: 512 bytes free
 [ERR ] Connection timeout after 5000ms
 [DBUG] Variable x=42, state=READY
+```
+
+With `setTimestampEnabled(true)`:
+
+```
+00:00:02 [INFO] System initialized
+00:00:02 [WARN] Low memory: 512 bytes free
+00:01:17 [ERR ] Connection timeout after 5000ms
+00:01:17 [DBUG] Variable x=42, state=READY
 ```
 
 ## Implementation Details

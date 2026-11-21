@@ -13,6 +13,7 @@ The `ILogger` interface provides a standardized logging system for the TRS-80 Mo
   - [String Methods](#string-methods)
   - [F() Macro Support (Flash Strings)](#f-macro-support-flash-strings)
   - [Print Interface](#print-interface)
+  - [Muting and Minimum Level](#muting-and-minimum-level)
 - [Usage Examples](#usage-examples)
   - [Basic Logging](#basic-logging)
   - [Printf-style Formatting](#printf-style-formatting)
@@ -80,7 +81,35 @@ virtual size_t write(uint8_t ch) = 0;
 virtual size_t write(const uint8_t *buffer, size_t size) = 0;
 ```
 
-## Usage Examples
+### Muting and Minimum Level
+
+```cpp
+enum Level { LOGGER_LEVEL_DEBUG, LOGGER_LEVEL_INFO, LOGGER_LEVEL_WARN, LOGGER_LEVEL_ERROR };
+
+void mute();                          // Drop everything: lines of every level and the Print path
+void unmute();                        // Log again, from the minimum level up
+bool isMuted() const;                 // Check if the logger is muted
+
+void setMinimumLevel(Level level);    // Drop the lines below a level
+Level getMinimumLevel() const;        // Get the lowest level that is logged
+```
+
+Every logger has these, so code that holds an `ILogger&` or `ILogger*` can use them without knowing which logger it is:
+
+```cpp
+ILogger *logger = M1Shield.getLogger();
+logger->setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);   // Warnings and errors only
+logger->mute();                                        // Nothing at all
+logger->unmute();                                      // Warnings and errors again
+```
+
+The levels are ordered from the least to the most severe: `LOGGER_LEVEL_DEBUG`, `LOGGER_LEVEL_INFO`, `LOGGER_LEVEL_WARN`, `LOGGER_LEVEL_ERROR`. A logger logs the lines at its minimum level and above. The default is `LOGGER_LEVEL_DEBUG`: every line passes, as it did before there was a minimum level. To drop every line, `mute()` the logger. `mute()` and the minimum level are independent: `unmute()` leaves the minimum level as it was set.
+
+The Print path (`print()`, `println()`, `write()`) has no level. The minimum level does not affect it; only `mute()` drops it, and a muted `write()` returns 0.
+
+A line that is dropped costs little: an `F()` line is not formatted, and a format line returns before its message is formatted.
+
+Both settings are held in one byte of the logger and need no virtual method, so they add no entry to the vtable of any logger class.
 
 ### Basic Logging
 
@@ -201,6 +230,22 @@ The `using` declarations are necessary to prevent method hiding when you declare
 The loggers of the library format a message into `ILogger::LOG_MESSAGE_SIZE` bytes (255, the terminating zero included) and cut off what is longer. `ILogger` has a virtual destructor, so a logger can be deleted through an `ILogger*`.
 
 A logger may also override the protected `_logFormatted(Level level, const char *message)`. It receives a message that is already formatted: every `F()` line, and every line a `CompositeLogger` forwards. Without the override such a message goes to the level methods as the argument of `"%s"` and is formatted into the logger's own buffer a second time.
+
+`mute()` and `setMinimumLevel()` work on a logger of your own without any code for whatever `ILogger` does itself: the `F()` forms, the `String` forms and every line and printed text that reaches the logger through a `CompositeLogger`. The level methods and `write()` are yours, and a direct call to them is yours to filter. The protected `bool _accepts(Level level) const` tells whether a line of a level is to be logged (the logger is not muted and the level is not below its minimum level); ask it first, as the loggers of the library do, and ask `isMuted()` in `write()`:
+
+```cpp
+void MyLogger::info(const char *fmt, ...) {
+    if (!_accepts(LOGGER_LEVEL_INFO))
+        return;
+    // format and write
+}
+
+size_t MyLogger::write(uint8_t ch) {
+    if (isMuted())
+        return 0;
+    // write
+}
+```
 
 ## Available Implementations
 

@@ -20,15 +20,16 @@ private:
     char _filename[FILENAME_SIZE];     // Path of the log file, empty when the one given does not fit
     char _line[LINE_SIZE];             // Characters written through the Print path whose line has not ended yet
     uint8_t _lineLength = 0;           // Number of characters held in _line
-    bool _silent = false;              // Flag to suppress output when true
+    bool _timestamps = false;          // Whether a log line starts with the time since power-on
+    bool _sessionPending = false;      // Set by begin(): the session marker is still to be written, which happens with timestamps only
     bool _afterCarriageReturn = false; // Whether the last character written through the Print path was a carriage return
     bool _failed = false;              // Set when the file cannot be written; the card is left alone until begin() succeeds
 
     void _log(Level level, const char *fmt, va_list arguments); // Format a message and log it at a level
-    void _append(const char *prefix, const char *message);      // Append the characters held back and, if given, a log line to the file with one open
+    void _append(const char *prefix, const char *message);      // Append the session marker if it is due, the characters held back and, if given, a log line to the file with one open
 
 protected:
-    void _logFormatted(Level level, const char *message) override; // Append a formatted message as one line, unless muted
+    void _logFormatted(Level level, const char *message) override; // Append a formatted message as one line, unless muted or below the minimum level
 
 public:
     SDCardLogger(const char *filename = "log.txt"); // Constructor with optional filename, which is copied
@@ -49,8 +50,8 @@ public:
     size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to SD card, one open per line; 0 when muted or failed
     void flush() override;                                     // Write a line that has not ended yet to SD card
 
-    void mute();   // Disable all logging output, the Print path included (silent mode)
-    void unmute(); // Re-enable logging output
+    void setTimestampEnabled(bool enabled); // Start each log line with the time since power-on as HH:MM:SS, and each run with one session marker line (off by default); the Print path is written as it is
+    bool isTimestampEnabled() const;        // Check if log lines start with a timestamp
 
     using Print::print;
     using Print::println;

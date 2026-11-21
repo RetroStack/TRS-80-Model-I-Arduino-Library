@@ -142,6 +142,8 @@ void CompositeLogger::_log(Level level, const char *fmt, va_list arguments)
 //
 // A composite that is registered in one of its own loggers gets its line back
 // while it forwards it. That line is dropped, so every logger takes it once.
+// A logger that is muted, or whose minimum level lies above the level, is
+// passed over.
 void CompositeLogger::_logFormatted(Level level, const char *message)
 {
     if (_forwarding)
@@ -161,6 +163,9 @@ void CompositeLogger::_logFormatted(Level level, const char *message)
 // Log informational messages
 void CompositeLogger::info(const char *fmt, ...)
 {
+    if (!_accepts(LOGGER_LEVEL_INFO))
+        return;
+
     va_list arguments;
     va_start(arguments, fmt);
     _log(LOGGER_LEVEL_INFO, fmt, arguments);
@@ -170,6 +175,9 @@ void CompositeLogger::info(const char *fmt, ...)
 // Log warning messages
 void CompositeLogger::warn(const char *fmt, ...)
 {
+    if (!_accepts(LOGGER_LEVEL_WARN))
+        return;
+
     va_list arguments;
     va_start(arguments, fmt);
     _log(LOGGER_LEVEL_WARN, fmt, arguments);
@@ -179,6 +187,9 @@ void CompositeLogger::warn(const char *fmt, ...)
 // Log error messages
 void CompositeLogger::err(const char *fmt, ...)
 {
+    if (!_accepts(LOGGER_LEVEL_ERROR))
+        return;
+
     va_list arguments;
     va_start(arguments, fmt);
     _log(LOGGER_LEVEL_ERROR, fmt, arguments);
@@ -188,6 +199,9 @@ void CompositeLogger::err(const char *fmt, ...)
 // Log debug messages
 void CompositeLogger::debug(const char *fmt, ...)
 {
+    if (!_accepts(LOGGER_LEVEL_DEBUG))
+        return;
+
     va_list arguments;
     va_start(arguments, fmt);
     _log(LOGGER_LEVEL_DEBUG, fmt, arguments);
@@ -197,19 +211,20 @@ void CompositeLogger::debug(const char *fmt, ...)
 // Log raw byte data
 size_t CompositeLogger::write(uint8_t ch)
 {
-    // Data that comes back while it is being forwarded is dropped
-    if (_forwarding)
+    // Data that comes back while it is being forwarded is dropped, and so
+    // is all of it while this logger is muted
+    if (_forwarding || isMuted())
     {
         return 0;
     }
 
     size_t totalWritten = 0;
 
-    // Forward to each registered logger
+    // Forward to each registered logger that is not muted
     _forwarding = true;
     for (uint8_t i = 0; i < _loggerCount; i++)
     {
-        if (_loggers[i] != nullptr)
+        if (_loggers[i] != nullptr && !_loggers[i]->isMuted())
         {
             totalWritten += _loggers[i]->write(ch);
         }
@@ -223,19 +238,20 @@ size_t CompositeLogger::write(uint8_t ch)
 size_t CompositeLogger::write(const uint8_t *buffer, size_t size)
 {
     // Can't log an error in a logger about null buffer, just return 0. Data
-    // that comes back while it is being forwarded is dropped as well.
-    if (!buffer || _forwarding)
+    // that comes back while it is being forwarded is dropped as well, and so
+    // is all of it while this logger is muted.
+    if (!buffer || _forwarding || isMuted())
     {
         return 0;
     }
 
     size_t totalWritten = 0;
 
-    // Forward to each registered logger
+    // Forward to each registered logger that is not muted
     _forwarding = true;
     for (uint8_t i = 0; i < _loggerCount; i++)
     {
-        if (_loggers[i] != nullptr)
+        if (_loggers[i] != nullptr && !_loggers[i]->isMuted())
         {
             totalWritten += _loggers[i]->write(buffer, size);
         }
@@ -243,4 +259,28 @@ size_t CompositeLogger::write(const uint8_t *buffer, size_t size)
     _forwarding = false;
 
     return totalWritten;
+}
+
+// Flush each registered logger
+//
+// A logger that holds text back until its line ends, as the SD card logger
+// does, writes it. Muting changes nothing about that: what is held was taken
+// before.
+void CompositeLogger::flush()
+{
+    // A flush that comes back while it is being forwarded is dropped
+    if (_forwarding)
+    {
+        return;
+    }
+
+    _forwarding = true;
+    for (uint8_t i = 0; i < _loggerCount; i++)
+    {
+        if (_loggers[i] != nullptr)
+        {
+            _loggers[i]->flush();
+        }
+    }
+    _forwarding = false;
 }

@@ -630,7 +630,14 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 ## ILogger (ILogger.h)
 
 - `static const size_t LOG_MESSAGE_SIZE = 255` // Bytes a message is formatted into, the terminating zero included; a longer message is cut off
+- `enum Level` // Levels of a log line, from the least to the most severe: LOGGER_LEVEL_DEBUG, LOGGER_LEVEL_INFO, LOGGER_LEVEL_WARN, LOGGER_LEVEL_ERROR
 - `virtual ~ILogger()` // Lets a logger be deleted through this interface
+- `void mute()` // Drop everything from now on: lines of every level and the Print path
+- `void unmute()` // Log again, from the minimum level up
+- `bool isMuted() const` // Check if the logger is muted
+- `void setMinimumLevel(Level level)` // Drop the lines below a level; LOGGER_LEVEL_DEBUG, the default, lets every line pass; the Print path has no level and is not affected
+- `Level getMinimumLevel() const` // Get the lowest level that is logged
+- `bool _accepts(Level level) const` // Protected: whether a line of a level is logged, which is when the logger is not muted and the level is not below its minimum level
 - `virtual void _logFormatted(Level level, const char* message)` // Protected: log a message that is already formatted; the default hands it to the level methods as the argument of "%s"
 - `virtual void info(const char* fmt, ...) = 0` // Log info message with printf-style formatting
 - `virtual void warn(const char* fmt, ...) = 0` // Log warning message with printf-style formatting
@@ -649,8 +656,10 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `void debug(const char* fmt, ...)` // Log debug message to Serial
 - `size_t write(uint8_t ch)` // Write single character to Serial
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to Serial
-- `void mute()` // Disable all logging output
-- `void unmute()` // Re-enable logging output
+- `void setTimestampEnabled(bool enabled)` // Start each log line with the time since power-on as HH:MM:SS (off by default); the Print path is written as it is
+- `bool isTimestampEnabled() const` // Check if log lines start with a timestamp
+
+(mute, unmute, isMuted, setMinimumLevel, getMinimumLevel come from `ILogger`)
 
 ## SDCardLogger (SDCardLogger.h)
 
@@ -663,8 +672,10 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `void debug(const char* fmt, ...)` // Log debug message to SD card
 - `size_t write(uint8_t ch)` // Write single character to SD card
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to SD card
-- `void mute()` // Disable all logging output
-- `void unmute()` // Re-enable logging output
+- `void setTimestampEnabled(bool enabled)` // Start each log line with the time since power-on as HH:MM:SS, and each run with one session marker line (off by default); the Print path is written as it is
+- `bool isTimestampEnabled() const` // Check if log lines start with a timestamp
+
+(mute, unmute, isMuted, setMinimumLevel, getMinimumLevel come from `ILogger`)
 
 ## CompositeLogger (CompositeLogger.h)
 
@@ -683,6 +694,9 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `void debug(const char* fmt, ...)` // Forward debug message to all registered loggers
 - `size_t write(uint8_t ch)` // Forward character write to all registered loggers
 - `size_t write(const uint8_t* buffer, size_t size)` // Forward buffer write to all registered loggers
+- `void flush()` // Flush all registered loggers, so that one that holds text back writes it
+
+(mute, unmute, isMuted, setMinimumLevel, getMinimumLevel come from `ILogger`)
 
 ## DisplayProviderTFT (DisplayProviderTFT.h)
 

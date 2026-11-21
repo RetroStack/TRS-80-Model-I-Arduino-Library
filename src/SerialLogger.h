@@ -13,13 +13,13 @@
 class SerialLogger : public ILogger
 {
 private:
-    bool _silent = false;              // Flag to suppress output when true
+    bool _timestamps = false;          // Whether a log line starts with the time since power-on
     bool _afterCarriageReturn = false; // Whether the last character written through the Print path was a carriage return
 
     void _log(Level level, const char *fmt, va_list arguments); // Format a message and log it at a level
 
 protected:
-    void _logFormatted(Level level, const char *message) override; // Write a formatted message as one line, unless muted
+    void _logFormatted(Level level, const char *message) override; // Write a formatted message as one line, unless muted or below the minimum level
 
 public:
     void info(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log informational message to serial output
@@ -35,8 +35,8 @@ public:
     size_t write(uint8_t ch) override;                         // Write single character to serial output, a line feed as CR LF; 0 when muted
     size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to serial output; 0 when muted
 
-    void mute();   // Disable all logging output, the Print path included (silent mode)
-    void unmute(); // Re-enable logging output
+    void setTimestampEnabled(bool enabled); // Start each log line with the time since power-on as HH:MM:SS (off by default); the Print path is written as it is
+    bool isTimestampEnabled() const;        // Check if log lines start with a timestamp
 
     using Print::print;
     using Print::println;

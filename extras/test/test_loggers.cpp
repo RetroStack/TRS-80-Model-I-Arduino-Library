@@ -3,9 +3,10 @@
  *
  * SerialLogger.cpp, SDCardLogger.cpp and CompositeLogger.cpp are compiled as
  * they are, against stub/Print.h and stub/SD.h. The serial port keeps every
- * byte it is sent. The card answers nothing until begin() has initialised it,
- * opens only 8.3 names, creates a file opened for writing and opens the root
- * directory for an empty path, as the SD library does.
+ * byte it is sent, and the clock stands where the test puts it. The card
+ * answers nothing until begin() has initialised it, opens only 8.3 names,
+ * creates a file opened for writing and opens the root directory for an empty
+ * path, as the SD library does.
  *
  * Run with: make -C extras/test
  *
@@ -42,7 +43,15 @@ struct SerialPort : public Print
 
 static SerialPort Serial;
 
+static uint32_t clockMs = 0; // What millis() returns
+
+static unsigned long millis()
+{
+    return clockMs;
+}
+
 // The two loggers that write to Serial are compiled into this file, below it
+// and below the clock
 #include "SerialLogger.cpp"
 #include "SDCardLogger.cpp"
 #include "CompositeLogger.h"
@@ -369,6 +378,263 @@ static void testSDFailures()
     CHECK(Serial.out == "SDCardLogger: cannot write log.txt\r\n" && card.opens == opens && card.openPath.empty(), "a write the card refuses is reported once, the file is closed and the card is left alone");
 }
 
+// One message at every level, through the format, the flash and the String form of each
+static void logEveryLevel(ILogger &logger)
+{
+    logger.debug("m");
+    logger.info("m");
+    logger.warn("m");
+    logger.err("m");
+    logger.debugF(F("m"));
+    logger.infoF(F("m"));
+    logger.warnF(F("m"));
+    logger.errF(F("m"));
+    logger.debug(String("m"));
+    logger.info(String("m"));
+    logger.warn(String("m"));
+    logger.err(String("m"));
+}
+
+// What logEveryLevel() leaves in a logger that drops the levels below `minimum`: each line is `prefix` of its level, "m" and `lineEnd`
+static std::string linesFrom(int minimum, const char *const prefix[4], const char *lineEnd)
+{
+    std::string lines;
+    for (int form = 0; form < 3; form++)
+    {
+        for (int level = minimum; level < 4; level++)
+        {
+            lines += std::string(prefix[level]) + "m" + lineEnd;
+        }
+    }
+    return lines;
+}
+
+static const char *const LIBRARY_PREFIX[4] = {"[DBUG] ", "[INFO] ", "[WARN] ", "[ERR ] "}; // Prefixes of the serial and SD card loggers, from the lowest level up
+static const char *const SKETCH_PREFIX[4] = {"D:", "I:", "W:", "E:"};                      // Prefixes of SketchLogger
+
+static void testMinimumLevel()
+{
+    printf("Minimum level\n");
+    CHECK(ILogger::LOGGER_LEVEL_DEBUG < ILogger::LOGGER_LEVEL_INFO && ILogger::LOGGER_LEVEL_INFO < ILogger::LOGGER_LEVEL_WARN && ILogger::LOGGER_LEVEL_WARN < ILogger::LOGGER_LEVEL_ERROR, "the levels are public and ordered: debug, info, warning, error");
+
+    freshCard();
+    SerialLogger serial;
+    SDCardLogger sd;
+    sd.begin();
+    std::string &file = card.files["log.txt"];
+    SketchLogger sketch;
+    CompositeLogger composite;
+    composite.addLogger(&sketch);
+    ILogger *const loggers[] = {&serial, &sd, &composite, &sketch};
+    bool allStartOpen = true;
+    for (ILogger *logger : loggers)
+    {
+        allStartOpen = allStartOpen && logger->getMinimumLevel() == ILogger::LOGGER_LEVEL_DEBUG && !logger->isMuted();
+    }
+    CHECK(allStartOpen, "every logger starts with debug as its minimum level, and not muted");
+
+    bool serialRight = true, sdRight = true, compositeRight = true, sinkRight = true;
+    for (int minimum = 0; minimum < 4; minimum++)
+    {
+        const ILogger::Level level = static_cast<ILogger::Level>(minimum);
+        Serial.out.clear();
+        serial.setMinimumLevel(level);
+        logEveryLevel(serial);
+        serialRight = serialRight && serial.getMinimumLevel() == level && Serial.out == linesFrom(minimum, LIBRARY_PREFIX, "\r\n");
+
+        file.clear();
+        sd.setMinimumLevel(level);
+        logEveryLevel(sd);
+        sdRight = sdRight && file == linesFrom(minimum, LIBRARY_PREFIX, "\r\n");
+
+        sketch.out.clear();
+        composite.setMinimumLevel(level);
+        logEveryLevel(composite);
+        compositeRight = compositeRight && sketch.out == linesFrom(minimum, SKETCH_PREFIX, "\n");
+
+        // The same through a sink that has the minimum level, in a composite that has none
+        sketch.out.clear();
+        composite.setMinimumLevel(ILogger::LOGGER_LEVEL_DEBUG);
+        sketch.setMinimumLevel(level);
+        logEveryLevel(composite);
+        sinkRight = sinkRight && sketch.out == linesFrom(minimum, SKETCH_PREFIX, "\n");
+        sketch.setMinimumLevel(ILogger::LOGGER_LEVEL_DEBUG);
+    }
+    CHECK(serialRight, "SerialLogger drops the lines below its minimum level and writes the ones from it up, in the format, flash and String form");
+    CHECK(sdRight, "SDCardLogger does the same");
+    CHECK(compositeRight, "a CompositeLogger with a minimum level forwards only the lines from it up");
+    CHECK(sinkRight, "a logger with a minimum level takes only those lines from a composite, also a logger a sketch wrote");
+
+    Serial.out.clear();
+    file.clear();
+    CHECK(serial.println("raw") == 5 && sd.println("raw") == 5 && Serial.out == "raw\r\n" && file == "raw\r\n", "the print path has no level: it is written whatever the minimum level");
+
+    composite.clearLoggers();
+    composite.addLogger(&serial);
+    composite.addLogger(&sketch);
+    sketch.out.clear();
+    Serial.out.clear();
+    serial.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);
+    logEveryLevel(composite);
+    CHECK(Serial.out == linesFrom(2, LIBRARY_PREFIX, "\r\n") && sketch.out == linesFrom(0, SKETCH_PREFIX, "\n"), "the minimum level of one logger in a composite leaves the other loggers their lines");
+}
+
+static void testMute()
+{
+    printf("mute() on every logger\n");
+    freshCard();
+    SerialLogger serial;
+    SDCardLogger sd;
+    sd.begin();
+    std::string &file = card.files["log.txt"];
+    SketchLogger sketch;
+    CompositeLogger composite;
+    composite.addLogger(&serial);
+    composite.addLogger(&sd);
+    composite.addLogger(&sketch);
+
+    ILogger &any = composite;
+    any.setMinimumLevel(ILogger::LOGGER_LEVEL_INFO);
+    any.mute();
+    CHECK(any.isMuted() && any.getMinimumLevel() == ILogger::LOGGER_LEVEL_INFO, "a logger held as an ILogger can be muted and asked, and keeps its minimum level");
+    logEveryLevel(composite);
+    CHECK(composite.println("text") == 0 && composite.write(static_cast<uint8_t>('x')) == 0, "the print path of a muted composite reports nothing written");
+    composite.flush();
+    CHECK(Serial.out.empty() && file.empty() && sketch.out.empty(), "a muted composite forwards nothing to any of its loggers");
+    any.unmute();
+    composite.debug("below");
+    composite.info("back");
+    CHECK(!any.isMuted() && Serial.out == "[INFO] back\r\n" && file == "[INFO] back\r\n" && sketch.out == "I:back\n", "after unmute() it forwards again, from its minimum level up");
+    composite.setMinimumLevel(ILogger::LOGGER_LEVEL_DEBUG);
+
+    ILogger *const sinks[] = {&serial, &sd, &sketch};
+    const std::string *const outputs[] = {&Serial.out, &file, &sketch.out};
+    const char *const names[] = {"a muted SerialLogger in a composite takes no line and no printed text, and the other loggers take theirs",
+                                 "a muted SDCardLogger in a composite takes none either",
+                                 "nor does a muted logger a sketch wrote"};
+    for (int muted = 0; muted < 3; muted++)
+    {
+        Serial.out.clear();
+        file.clear();
+        sketch.out.clear();
+        sinks[muted]->mute();
+        logEveryLevel(composite);
+        composite.println("text");
+        bool right = sinks[muted]->isMuted();
+        for (int i = 0; i < 3; i++)
+        {
+            const std::string expected = (i == muted) ? "" : linesFrom(0, i == 2 ? SKETCH_PREFIX : LIBRARY_PREFIX, i == 2 ? "\n" : "\r\n") + "text\r\n";
+            right = right && *outputs[i] == expected;
+        }
+        CHECK(right, names[muted]);
+        sinks[muted]->unmute();
+    }
+
+    Serial.out.clear();
+    sketch.out.clear();
+    sketch.mute();
+    ILogger &plain = sketch;
+    plain.infoF(F("flash"));
+    plain.info(String("string"));
+    CHECK(sketch.out.empty(), "a muted logger of a sketch drops flash and String lines by itself");
+    plain.info("own");
+    CHECK(sketch.out == "I:own\n", "its own level methods and write() are its own business");
+    sketch.unmute();
+
+    const unsigned formatted = flashFormatCount();
+    serial.mute();
+    serial.infoF(F("muted %d"), 1);
+    composite.mute();
+    composite.errF(F("muted %d"), 2);
+    composite.unmute();
+    serial.unmute();
+    serial.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);
+    serial.infoF(F("below %d"), 3);
+    CHECK(flashFormatCount() == formatted && Serial.out.empty(), "a flash line that is muted or below the minimum level is dropped before it is formatted");
+    serial.warnF(F("at %d"), 4);
+    CHECK(flashFormatCount() == formatted + 1 && Serial.out == "[WARN] at 4\r\n", "one that passes is formatted once");
+}
+
+static void testTimestamps()
+{
+    printf("Timestamps on SerialLogger and SDCardLogger\n");
+    freshCard();
+    clockMs = 3723004;
+    SerialLogger serial;
+    SDCardLogger sd;
+    CompositeLogger composite;
+    composite.addLogger(&serial);
+    composite.addLogger(&sd);
+    CHECK(!serial.isTimestampEnabled() && !sd.isTimestampEnabled(), "timestamps are off unless asked for");
+    sd.begin();
+    std::string &file = card.files["log.txt"];
+    composite.info("plain");
+    CHECK(Serial.out == "[INFO] plain\r\n" && file == "[INFO] plain\r\n", "without them a line is what it was, and the file gets no session marker");
+
+    Serial.out.clear();
+    serial.setTimestampEnabled(true);
+    serial.info("value %d", 7);
+    serial.errF(F("flash"));
+    clockMs += 1000;
+    composite.warn("through");
+    serial.println("raw");
+    CHECK(serial.isTimestampEnabled() && Serial.out == "01:02:03 [INFO] value 7\r\n01:02:03 [ERR ] flash\r\n01:02:04 [WARN] through\r\nraw\r\n", "with them each log line of SerialLogger starts with the time since the start and a space; printed text has none");
+    Serial.out.clear();
+    serial.setTimestampEnabled(false);
+    serial.info("off");
+    CHECK(Serial.out == "[INFO] off\r\n", "switched off again, the lines are bare again");
+
+    file.clear();
+    int opens = card.opens;
+    sd.setTimestampEnabled(true);
+    clockMs = 5000;
+    sd.info("first");
+    CHECK(file == "00:00:05 [----] Logging started\r\n00:00:05 [INFO] first\r\n" && card.opens == opens + 1, "the first line SDCardLogger writes with timestamps comes behind one session marker, with one open for both");
+    file.clear();
+    clockMs = 65000;
+    sd.warnF(F("second"));
+    sd.print("held ");
+    sd.err("third");
+    sd.println("raw");
+    CHECK(file == "00:01:05 [WARN] second\r\nheld 00:01:05 [ERR ] third\r\nraw\r\n", "the lines after it have their time and no marker; printed text is written as it is");
+
+    file.clear();
+    clockMs = 100 * 3600000ul + 2000;
+    CHECK(sd.begin(), "begin() succeeds again on the card that is still there");
+    sd.println("raw first");
+    sd.info("after");
+    CHECK(file == "00:00:02 [----] Logging started\r\nraw first\r\n00:00:02 [INFO] after\r\n", "after another begin() the marker is written once more, in front of whatever comes first");
+
+    file.clear();
+    sd.setTimestampEnabled(false);
+    sd.begin();
+    sd.info("bare");
+    sd.setTimestampEnabled(true);
+    sd.info("stamped");
+    CHECK(file == "[INFO] bare\r\n00:00:02 [----] Logging started\r\n00:00:02 [INFO] stamped\r\n", "timestamps switched on later bring the marker with their first line");
+    clockMs = 0;
+}
+
+static void testFlushForwarding()
+{
+    printf("CompositeLogger::flush()\n");
+    freshCard();
+    SDCardLogger sd;
+    sd.begin();
+    std::string &file = card.files["log.txt"];
+    CompositeLogger outer, inner;
+    inner.addLogger(&sd);
+    inner.addLogger(&outer);
+    outer.addLogger(&inner);
+    outer.print("partial");
+    CHECK(file.empty(), "an SD card logger in a composite holds a line back that has not ended");
+    outer.flush();
+    CHECK(file == "partial", "flush() on the composite reaches it, also through a second composite that holds the first");
+    outer.mute();
+    outer.flush();
+    CHECK(file == "partial", "flushed twice, the text is written once");
+}
+
 // formatElapsedTime() of a time span, with bytes behind the buffer it may use to show what it leaves alone
 static std::string elapsed(uint32_t milliseconds)
 {
@@ -424,5 +690,9 @@ int main()
     testSDLines();
     testSDFailures();
     testLogLineHelpers();
+    testMinimumLevel();
+    testMute();
+    testTimestamps();
+    testFlushForwarding();
     return checkSummary();
 }

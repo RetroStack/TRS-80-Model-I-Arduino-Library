@@ -19,6 +19,8 @@ The `CompositeLogger` is a logger implementation that forwards log events to mul
   - [err](#void-errconst-char-fmt-)
   - [debug](#void-debugconst-char-fmt-)
   - [write](#size_t-writeuint8_t-ch--size_t-writeconst-uint8_t-buffer-size_t-size)
+  - [flush](#void-flush)
+- [Muting and Minimum Level](#muting-and-minimum-level)
 - [Configuration](#configuration)
 - [Use Cases](#use-cases)
 - [Performance Considerations](#performance-considerations)
@@ -175,6 +177,43 @@ Standard logging methods with printf-style formatting. All calls are forwarded t
 ### `size_t write(uint8_t ch)` / `size_t write(const uint8_t *buffer, size_t size)`
 
 Print interface methods that forward output to all registered loggers. Returns the total number of bytes written across all loggers.
+
+### `void flush()`
+
+Calls `flush()` on every registered logger. An [SDCardLogger](SDCardLogger.md) holds text from `print()` back until its line ends; `flush()` on the composite makes it write what it holds.
+
+## Muting and Minimum Level
+
+```cpp
+void mute();                          // Forward nothing: no line of any level and no printed text
+void unmute();                        // Forward again, from the minimum level up
+bool isMuted() const;                 // Check if the composite is muted
+
+void setMinimumLevel(Level level);    // Forward only the lines at a level and above
+Level getMinimumLevel() const;        // Get the lowest level that is forwarded
+```
+
+These come from [ILogger](ILogger.md#muting-and-minimum-level), which describes the levels and their order. They exist twice in a composite set-up, and both apply:
+
+- **On the composite**: `multiLogger.mute()` silences every destination at once, and `multiLogger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN)` forwards warnings and errors only. A line the composite drops is not formatted. A muted `write()` returns 0.
+- **On a registered logger**: `serialLogger.mute()` silences that destination only; the others still get every line and all printed text. A minimum level on one logger filters that destination only. This also works for the adapter of a [LoggerScreen](LoggerScreen.md#ilogger-compatibility) and for a logger of your own.
+
+```cpp
+SerialLogger serialLogger;
+SDCardLogger cardLogger;
+CompositeLogger multiLogger;
+
+multiLogger.addLogger(&serialLogger);
+multiLogger.addLogger(&cardLogger);
+
+cardLogger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);   // The card gets warnings and errors
+multiLogger.info("Serial only");
+multiLogger.err("Serial and card");
+
+multiLogger.mute();                                       // Neither gets anything
+```
+
+`flush()` is forwarded whether or not anything is muted: what a logger holds back was accepted before.
 
 ## Configuration
 

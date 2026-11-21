@@ -17,10 +17,21 @@ void SerialLogger::_log(Level level, const char *fmt, va_list arguments)
 }
 
 // Write a formatted message as one line
+//
+// With timestamps the line starts with the time since power-on, as
+// formatElapsedTime() writes it, and a space.
 void SerialLogger::_logFormatted(Level level, const char *message)
 {
-    if (_silent)
+    if (!_accepts(level))
         return;
+
+    if (_timestamps)
+    {
+        char timestamp[ELAPSED_TIME_SIZE];
+        formatElapsedTime(millis(), timestamp);
+        Serial.print(timestamp);
+        Serial.write(' ');
+    }
 
     Serial.print(_levelPrefix(level));
     Serial.println(message);
@@ -33,7 +44,7 @@ void SerialLogger::_logFormatted(Level level, const char *message)
 // Returns the number of characters written, 0 when muted.
 size_t SerialLogger::write(uint8_t ch)
 {
-    if (_silent)
+    if (isMuted())
         return 0;
 
     size_t result = 0;
@@ -47,7 +58,7 @@ size_t SerialLogger::write(uint8_t ch)
 // Write buffer to serial output
 size_t SerialLogger::write(const uint8_t *buffer, size_t size)
 {
-    if (_silent)
+    if (isMuted())
         return 0;
 
     size_t result = 0;
@@ -61,7 +72,7 @@ size_t SerialLogger::write(const uint8_t *buffer, size_t size)
 // Log info message with format string
 void SerialLogger::info(const char *fmt, ...)
 {
-    if (_silent)
+    if (!_accepts(LOGGER_LEVEL_INFO))
         return;
 
     va_list arguments;
@@ -75,7 +86,7 @@ void SerialLogger::info(const char *fmt, ...)
 // Log warning message with format string
 void SerialLogger::warn(const char *fmt, ...)
 {
-    if (_silent)
+    if (!_accepts(LOGGER_LEVEL_WARN))
         return;
 
     va_list arguments;
@@ -89,7 +100,7 @@ void SerialLogger::warn(const char *fmt, ...)
 // Log error message with format string
 void SerialLogger::err(const char *fmt, ...)
 {
-    if (_silent)
+    if (!_accepts(LOGGER_LEVEL_ERROR))
         return;
 
     va_list arguments;
@@ -103,7 +114,7 @@ void SerialLogger::err(const char *fmt, ...)
 // Log debug message with format string
 void SerialLogger::debug(const char *fmt, ...)
 {
-    if (_silent)
+    if (!_accepts(LOGGER_LEVEL_DEBUG))
         return;
 
     va_list arguments;
@@ -114,14 +125,14 @@ void SerialLogger::debug(const char *fmt, ...)
     va_end(arguments);
 }
 
-// Disable logging output
-void SerialLogger::mute()
+// Set whether each log line starts with a timestamp
+void SerialLogger::setTimestampEnabled(bool enabled)
 {
-    _silent = true;
+    _timestamps = enabled;
 }
 
-// Enable logging output
-void SerialLogger::unmute()
+// Check whether log lines start with a timestamp
+bool SerialLogger::isTimestampEnabled() const
 {
-    _silent = false;
+    return _timestamps;
 }

@@ -14,7 +14,52 @@ class ILogger : public Print
 public:
     static const size_t LOG_MESSAGE_SIZE = 255; // Bytes a message is formatted into, the terminating zero included; a longer message is cut off
 
+    // Levels of a log line, from the least to the most severe
+    enum Level : uint8_t
+    {
+        LOGGER_LEVEL_DEBUG,
+        LOGGER_LEVEL_INFO,
+        LOGGER_LEVEL_WARN,
+        LOGGER_LEVEL_ERROR
+    };
+
     virtual ~ILogger() {} // Lets a logger be deleted through this interface
+
+    // Muting and the minimum level are kept here and are not virtual: a
+    // logger pays one byte for them and no entry in its vtable. This class
+    // applies them to what it formats or forwards itself, the String and F()
+    // forms and the lines of a CompositeLogger. The level methods and write()
+    // are the logger's own: each of them asks _accepts() or isMuted() first.
+
+    // Drop everything from now on: lines of every level and the Print path
+    void mute()
+    {
+        _threshold |= MUTED;
+    }
+
+    // Log again, from the minimum level up
+    void unmute()
+    {
+        _threshold &= (uint8_t)~MUTED;
+    }
+
+    // Check if the logger is muted
+    bool isMuted() const
+    {
+        return (_threshold & MUTED) != 0;
+    }
+
+    // Drop the lines below a level; LOGGER_LEVEL_DEBUG, the default, lets every line pass. The Print path has no level and is not affected
+    void setMinimumLevel(Level level)
+    {
+        _threshold = (uint8_t)((_threshold & MUTED) | level);
+    }
+
+    // Get the lowest level that is logged
+    Level getMinimumLevel() const
+    {
+        return (Level)(_threshold & (uint8_t)~MUTED);
+    }
 
     // The format attribute makes the compiler check these call sites. Index 2 is
     // the format and 3 the first variadic argument, because `this` is index 1.
@@ -31,25 +76,37 @@ public:
     // Log informational message from Arduino String object
     void info(const String &message)
     {
-        info("%s", message.c_str());
+        if (_accepts(LOGGER_LEVEL_INFO))
+        {
+            info("%s", message.c_str());
+        }
     }
 
     // Log warning message from Arduino String object
     void warn(const String &message)
     {
-        warn("%s", message.c_str());
+        if (_accepts(LOGGER_LEVEL_WARN))
+        {
+            warn("%s", message.c_str());
+        }
     }
 
     // Log error message from Arduino String object
     void err(const String &message)
     {
-        err("%s", message.c_str());
+        if (_accepts(LOGGER_LEVEL_ERROR))
+        {
+            err("%s", message.c_str());
+        }
     }
 
     // Log debug message from Arduino String object
     void debug(const String &message)
     {
-        debug("%s", message.c_str());
+        if (_accepts(LOGGER_LEVEL_DEBUG))
+        {
+            debug("%s", message.c_str());
+        }
     }
 
     // F() macro versions with format string support (more memory efficient)
@@ -90,14 +147,17 @@ public:
         va_end(args);
     }
 
+private:
+    static const uint8_t MUTED = 0x80; // Bit of _threshold that mute() sets
+
+    uint8_t _threshold = LOGGER_LEVEL_DEBUG; // Lowest level that is logged; with MUTED set it lies above every level
+
 protected:
-    enum Level
+    // Whether a line of a level is logged: the logger is not muted and the level is not below its minimum level
+    bool _accepts(Level level) const
     {
-        LOGGER_LEVEL_INFO,
-        LOGGER_LEVEL_WARN,
-        LOGGER_LEVEL_ERROR,
-        LOGGER_LEVEL_DEBUG
-    };
+        return level >= _threshold;
+    }
 
     // Log a message that is already formatted. A logger that can write such a
     // message out as it is overrides this, so that the message is not formatted
@@ -108,10 +168,13 @@ protected:
         _dispatch(level, message);
     }
 
-    // Hand a formatted message to another logger
+    // Hand a formatted message to another logger, unless that logger drops the lines of the level
     static void _forwardFormatted(ILogger &logger, Level level, const char *message)
     {
-        logger._logFormatted(level, message);
+        if (logger._accepts(level))
+        {
+            logger._logFormatted(level, message);
+        }
     }
 
     // Prefix the serial and SD card loggers start a line of a level with
@@ -145,10 +208,11 @@ protected:
 
     // Formats a flash-held format string, which vsnprintf_P reads straight out
     // of flash, and logs the result. This is the one buffer a line takes up
-    // on its way through loggers that override _logFormatted().
+    // on its way through loggers that override _logFormatted(). A line the
+    // logger drops is not formatted.
     void _formatFlash(Level level, const __FlashStringHelper *fmt, va_list args)
     {
-        if (fmt == nullptr)
+        if (fmt == nullptr || !_accepts(level))
         {
             return;
         }

@@ -89,7 +89,18 @@ void debug(const __FlashStringHelper *msg);
 ```cpp
 void mute();      // Disable all logging output
 void unmute();    // Re-enable logging output
+bool isMuted() const;                 // Check if the logger is muted
+
+void setMinimumLevel(Level level);    // Drop the lines below a level, e.g. ILogger::LOGGER_LEVEL_WARN
+Level getMinimumLevel() const;        // Get the lowest level that is logged
+
+void setTimestampEnabled(bool enabled);   // Start each log line with the time since the start, and each run with a marker line (off by default)
+bool isTimestampEnabled() const;          // Check if log lines start with a timestamp
 ```
+
+`mute()`, `unmute()`, `isMuted()`, `setMinimumLevel()` and `getMinimumLevel()` come from [ILogger](ILogger.md#muting-and-minimum-level), which describes the levels and their order. The minimum level starts at `LOGGER_LEVEL_DEBUG`, where every line is written. A minimum level of `LOGGER_LEVEL_WARN` keeps the informational lines of the library, each of which costs an open and a close, off the card.
+
+`setTimestampEnabled(true)` puts the time since the board started in front of every log line, as `HH:MM:SS` and a space. It is the format of the [LoggerScreen](LoggerScreen.md#visual-output-format) timestamps: always 8 characters, the hours count on past 24 and start again at `00` after 99. The time is `millis()`, so it starts at zero with every power-on or reset. Because the file is appended to and never emptied, the logger also writes one marker line per run, so that the runs can be told apart: the first time it writes to the file after `begin()` succeeded while timestamps are on, the line `HH:MM:SS [----] Logging started` goes in front. A later `begin()`, for instance after the card was put back, brings another marker. Text written through the Print path gets no timestamp. With timestamps off, which is the default, the file gets neither timestamps nor markers.
 
 ### Print Interface
 
@@ -159,6 +170,16 @@ Messages are appended one per line, with the same prefixes the other loggers use
 [WARN] Low memory: 512 bytes free
 [ERR ] Connection timeout after 5000ms
 [DBUG] Variable x=42, state=READY
+```
+
+With `setTimestampEnabled(true)`, two runs in one file:
+
+```
+00:00:02 [----] Logging started
+00:00:02 [INFO] System initialized
+00:14:51 [WARN] Low memory: 512 bytes free
+00:00:01 [----] Logging started
+00:00:01 [INFO] System initialized
 ```
 
 ## Implementation Details

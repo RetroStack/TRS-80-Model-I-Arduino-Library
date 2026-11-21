@@ -17,9 +17,19 @@
 #include <cstdio>
 #include <string>
 
+// Messages formatted from a format string in flash so far. A function-local
+// static, so every translation unit of a test binary counts into the same
+// total.
+inline unsigned &flashFormatCount()
+{
+    static unsigned count = 0;
+    return count;
+}
+
 // On the host a format string in flash is an ordinary one
 inline int vsnprintf_P(char *buffer, size_t size, const char *fmt, va_list args)
 {
+    flashFormatCount()++;
     return vsnprintf(buffer, size, fmt, args);
 }
 

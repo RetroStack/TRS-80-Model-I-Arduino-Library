@@ -8,6 +8,9 @@
 #include "SDCard.h"
 #include "utils.h"
 
+// Line that starts a run in a file with timestamps, behind its timestamp
+static const char SESSION_MARKER[] PROGMEM = "[----] Logging started\r\n";
+
 // Write text to an open file; false when the card did not take all of it
 static bool put(File &file, const char *text, size_t length)
 {
@@ -42,6 +45,8 @@ bool SDCardLogger::begin()
     _failed = !logFile || logFile.isDirectory();
     logFile.close();
 
+    _sessionPending = !_failed;
+
     return !_failed;
 }
 
@@ -57,7 +62,7 @@ void SDCardLogger::_log(Level level, const char *fmt, va_list arguments)
 // Append a formatted message as one line
 void SDCardLogger::_logFormatted(Level level, const char *message)
 {
-    if (_silent)
+    if (!_accepts(level))
         return;
 
     _append(_levelPrefix(level), message);
@@ -65,6 +70,13 @@ void SDCardLogger::_logFormatted(Level level, const char *message)
 }
 
 // Append the characters held back and, if given, a log line to the file
+//
+// With timestamps the log line starts with the time since power-on, as
+// formatElapsedTime() writes it, and a space. The first time anything is
+// appended after begin() while timestamps are on, a line with that time and
+// SESSION_MARKER goes in front of it all, so that one run can be told from
+// the next in a file that is appended to forever. Without timestamps the
+// file gets what it always got.
 //
 // All of it goes out with one open. A file that cannot be opened or written
 // is reported once on Serial, the one output that is always available, and
@@ -78,12 +90,28 @@ void SDCardLogger::_append(const char *prefix, const char *message)
     if (_failed)
         return;
 
+    char timestamp[ELAPSED_TIME_SIZE + 1] = "";
+    if (_timestamps)
+    {
+        formatElapsedTime(millis(), timestamp);
+        timestamp[ELAPSED_TIME_SIZE - 1] = ' ';
+        timestamp[ELAPSED_TIME_SIZE] = '\0';
+    }
+
     File logFile = SD.open(_filename, FILE_WRITE);
     const bool opened = logFile;
-    bool written = opened && put(logFile, _line, held);
+    bool written = opened;
+    if (written && _timestamps && _sessionPending)
+    {
+        char marker[sizeof(SESSION_MARKER)];
+        strcpy_P(marker, SESSION_MARKER);
+        written = put(logFile, timestamp, ELAPSED_TIME_SIZE) && put(logFile, marker, sizeof(marker) - 1);
+        _sessionPending = false;
+    }
+    written = written && put(logFile, _line, held);
     if (written && message != nullptr)
     {
-        written = put(logFile, prefix, strlen(prefix)) && put(logFile, message, strlen(message)) && put(logFile, "\r\n", 2);
+        written = put(logFile, timestamp, strlen(timestamp)) && put(logFile, prefix, strlen(prefix)) && put(logFile, message, strlen(message)) && put(logFile, "\r\n", 2);
     }
     logFile.close();
 
@@ -110,7 +138,7 @@ size_t SDCardLogger::write(uint8_t ch)
 // Returns the number of characters taken, 0 when muted or after a failure.
 size_t SDCardLogger::write(const uint8_t *buffer, size_t size)
 {
-    if (_silent || _failed || buffer == nullptr)
+    if (isMuted() || _failed || buffer == nullptr)
         return 0;
 
     size_t result = 0;
@@ -150,7 +178,7 @@ void SDCardLogger::flush()
 // Log info message with format string
 void SDCardLogger::info(const char *fmt, ...)
 {
-    if (_silent)
+    if (!_accepts(LOGGER_LEVEL_INFO))
         return;
 
     va_list arguments;
@@ -164,7 +192,7 @@ void SDCardLogger::info(const char *fmt, ...)
 // Log warning message with format string
 void SDCardLogger::warn(const char *fmt, ...)
 {
-    if (_silent)
+    if (!_accepts(LOGGER_LEVEL_WARN))
         return;
 
     va_list arguments;
@@ -178,7 +206,7 @@ void SDCardLogger::warn(const char *fmt, ...)
 // Log error message with format string
 void SDCardLogger::err(const char *fmt, ...)
 {
-    if (_silent)
+    if (!_accepts(LOGGER_LEVEL_ERROR))
         return;
 
     va_list arguments;
@@ -192,7 +220,7 @@ void SDCardLogger::err(const char *fmt, ...)
 // Log debug message with format string
 void SDCardLogger::debug(const char *fmt, ...)
 {
-    if (_silent)
+    if (!_accepts(LOGGER_LEVEL_DEBUG))
         return;
 
     va_list arguments;
@@ -203,14 +231,14 @@ void SDCardLogger::debug(const char *fmt, ...)
     va_end(arguments);
 }
 
-// Disable logging output
-void SDCardLogger::mute()
+// Set whether each log line starts with a timestamp and each run with a session marker
+void SDCardLogger::setTimestampEnabled(bool enabled)
 {
-    _silent = true;
+    _timestamps = enabled;
 }
 
-// Enable logging output
-void SDCardLogger::unmute()
+// Check whether log lines start with a timestamp
+bool SDCardLogger::isTimestampEnabled() const
 {
-    _silent = false;
+    return _timestamps;
 }

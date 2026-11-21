@@ -79,7 +79,9 @@ namespace
 //
 // It outlives its screen: whoever was given the pointer may keep it for
 // longer than the screen lives. A screen that is destroyed detaches it, and
-// from then on it takes every call and does nothing.
+// from then on it takes every call and does nothing. Muted, or for a line
+// below its minimum level, it passes nothing on to the screen: such a line
+// is neither drawn nor buffered.
 class LoggerScreen::LoggerAdapter : public ILogger
 {
 private:
@@ -98,7 +100,7 @@ public:
     // Log informational messages
     void info(const char *fmt, ...) override
     {
-        if (_parent == nullptr)
+        if (_parent == nullptr || !_accepts(LOGGER_LEVEL_INFO))
             return;
 
         va_list args;
@@ -110,7 +112,7 @@ public:
     // Log warning messages
     void warn(const char *fmt, ...) override
     {
-        if (_parent == nullptr)
+        if (_parent == nullptr || !_accepts(LOGGER_LEVEL_WARN))
             return;
 
         va_list args;
@@ -122,7 +124,7 @@ public:
     // Log error messages
     void err(const char *fmt, ...) override
     {
-        if (_parent == nullptr)
+        if (_parent == nullptr || !_accepts(LOGGER_LEVEL_ERROR))
             return;
 
         va_list args;
@@ -134,7 +136,7 @@ public:
     // Log debug messages
     void debug(const char *fmt, ...) override
     {
-        if (_parent == nullptr)
+        if (_parent == nullptr || !_accepts(LOGGER_LEVEL_DEBUG))
             return;
 
         va_list args;
@@ -152,14 +154,14 @@ public:
     // This will be called for each byte written to the logger
     size_t write(uint8_t ch) override
     {
-        return _parent != nullptr ? _parent->write(ch) : 0;
+        return (_parent != nullptr && !isMuted()) ? _parent->write(ch) : 0;
     }
 
     // Log raw byte output
     // This will be called for each byte written to the logger
     size_t write(const uint8_t *buffer, size_t size) override
     {
-        return _parent != nullptr ? _parent->write(buffer, size) : 0;
+        return (_parent != nullptr && !isMuted()) ? _parent->write(buffer, size) : 0;
     }
 };
 

@@ -298,6 +298,17 @@ CompositeLogger composite;
 composite.addLogger(screen->asLogger());  // Use asLogger()
 ```
 
+The adapter is an `ILogger`, so it has `mute()`, `unmute()`, `isMuted()`, `setMinimumLevel()` and `getMinimumLevel()` (see [ILogger](ILogger.md#muting-and-minimum-level)):
+
+```cpp
+ILogger* screenSink = screen->asLogger();
+screenSink->setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);  // The screen shows warnings and errors
+screenSink->mute();                                       // The screen shows nothing more
+screenSink->unmute();
+```
+
+They apply to what is logged through the adapter, directly or as one of the loggers of a `CompositeLogger`. A line the adapter drops is neither drawn nor put into the buffer of the screen. The logging methods of the `LoggerScreen` itself (`screen->info(...)`) are not affected.
+
 ### Logging Interface
 
 #### `void info(const char *fmt, ...)`
