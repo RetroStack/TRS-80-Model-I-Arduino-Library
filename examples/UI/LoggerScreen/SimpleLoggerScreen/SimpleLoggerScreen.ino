@@ -62,11 +62,19 @@ void setup()
 {
     Serial.begin(115200);
 
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
 
     // Screens are created with new, never as globals: a global constructor
     // runs before begin(), so there would be no display to measure yet.
     LoggerScreen *logger = new LoggerScreen("Simple Logger");
+
+    // The footer of a LoggerScreen offers "[M] Close". This one is the only
+    // screen and has nowhere to close to, so the footer stays empty.
+    logger->clearButtonItems();
+
     M1Shield.setScreen(logger);
 
     // The four levels. On a colour panel each gets its own colour; on a

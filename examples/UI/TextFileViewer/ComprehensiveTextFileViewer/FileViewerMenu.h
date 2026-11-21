@@ -7,6 +7,7 @@
 #ifndef FILE_VIEWER_MENU_H
 #define FILE_VIEWER_MENU_H
 
+#include <new>
 #include <M1Shield.h>
 #include <TextFileViewer.h>
 #include <MenuScreen.h>
@@ -23,10 +24,14 @@ public:
             "View README.TXT",
             "View CONFIG.TXT",
             "View DEBUG.LOG",
-            "View SYSTEM.INI",
-            "Exit"};
+            "View SYSTEM.INI"};
 
-        setMenuItems(menuItems, 5);
+        setMenuItems(menuItems, 4);
+
+        // This menu is the first screen: there is nothing for the menu button
+        // to exit to, so the footer does not offer it
+        const char *buttons[] = {"[<>] Select"};
+        setButtonItems(buttons, 1);
     }
 
 protected:
@@ -42,16 +47,27 @@ protected:
             return createFileViewer("debug.log", F("Debug Log"), true); // Auto-paging for logs
         case 3:
             return createFileViewer("system.ini", F("System Settings"), false);
-        case 4:
-            return nullptr; // Exit
         }
         return nullptr;
     }
 
 private:
+    // Where the menu button leads from a viewer: a fresh file menu
+    static Screen *backToMenu(void *)
+    {
+        return new (std::nothrow) FileViewerMenu();
+    }
+
     TextFileViewer *createFileViewer(const char *filename, const __FlashStringHelper *title, bool autoPaging)
     {
-        TextFileViewer *viewer = new TextFileViewer(filename);
+        TextFileViewer *viewer = new (std::nothrow) TextFileViewer(filename);
+        if (viewer == nullptr)
+        {
+            return nullptr; // Out of memory: stay on the menu
+        }
+
+        // The menu button in the viewer comes back to this menu
+        viewer->setBackScreen(backToMenu);
 
         // Configure the viewer
         viewer->setTitleF(title);
@@ -74,18 +90,19 @@ private:
 };
 
 // Enhanced TextFileViewer with custom features
+//
+// It needs no timer of its own to follow a log file: with auto-paging on,
+// TextFileViewer looks at the file once a second and shows its last page
+// when it has grown. That redraw comes through _drawContent() below.
 class EnhancedTextFileViewer : public TextFileViewer
 {
 private:
     bool showStatus;
-    unsigned long lastRefresh;
-    static const unsigned long REFRESH_INTERVAL = 2000; // 2 seconds
 
 public:
     EnhancedTextFileViewer(const char *filename) : TextFileViewer(filename)
     {
         showStatus = true;
-        lastRefresh = 0;
     }
 
     void setShowStatus(bool show)
@@ -103,20 +120,6 @@ protected:
         if (showStatus)
         {
             drawStatusInfo();
-        }
-    }
-
-    void loop() override
-    {
-        TextFileViewer::loop();
-
-        // Auto-refresh for log files
-        if (isAutoPagingEnabled() && millis() - lastRefresh > REFRESH_INTERVAL)
-        {
-            if (refreshFile())
-            {
-                lastRefresh = millis();
-            }
         }
     }
 

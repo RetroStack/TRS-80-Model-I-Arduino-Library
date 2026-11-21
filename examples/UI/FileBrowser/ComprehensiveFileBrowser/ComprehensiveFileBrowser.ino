@@ -76,7 +76,10 @@ void setup()
     Serial.println("=== Comprehensive FileBrowser Example ===");
 
     // Initialize M1Shield
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
 
     // Create and set the main menu
     M1Shield.setScreen(new FileBrowserMenu());

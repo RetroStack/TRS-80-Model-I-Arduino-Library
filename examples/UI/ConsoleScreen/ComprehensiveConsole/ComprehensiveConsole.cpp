@@ -42,9 +42,6 @@ ComprehensiveConsole::ComprehensiveConsole() : ConsoleScreen()
 
     // Enable auto-forward with 5 second delay
     setAutoForward(true, 5000);
-
-    // Clear screen - welcome will be shown in _executeOnce
-    cls();
 }
 
 void ComprehensiveConsole::_executeOnce()
@@ -126,6 +123,15 @@ void ComprehensiveConsole::switchToMode(ConsoleMode newMode)
     lastUpdate = millis();
     messageCount = 0;
 
+    // Only the paging demo waits for a button when a page is full. Left on,
+    // that would hold up every other mode at each full page.
+    if (newMode != MODE_PAGING_DEMO)
+    {
+        setPagingMode(PAGING_AUTO_CLEAR);
+        pagingDemoActive = false;
+        pagingStep = 0;
+    }
+
     // Mode-specific setup
     switch (newMode)
     {
@@ -136,7 +142,6 @@ void ComprehensiveConsole::switchToMode(ConsoleMode newMode)
         break;
 
     case MODE_SYSTEM_LOG:
-        setPagingMode(PAGING_AUTO_CLEAR);
         setTextColor(0xFFE0); // Yellow
         println(F("--- SYSTEM LOG MODE ---"));
         println(F("Simulating system log messages..."));
@@ -421,10 +426,10 @@ void ComprehensiveConsole::demonstratePagingModes()
 {
     setTextColor(0xBDF7); // Light gray
     println(F("Paging Modes Available:"));
-    println(F("• PAGING_AUTO_CLEAR - Automatic clearing"));
-    println(F("• PAGING_WAIT_BUTTON - Wait for button"));
-    println(F("• PAGING_WAIT_TIMEOUT - Wait with timeout"));
-    println(F("• PAGING_WAIT_BOTH - Wait for both"));
+    println(F("- PAGING_AUTO_CLEAR - Automatic clearing"));
+    println(F("- PAGING_WAIT_BUTTON - Wait for button"));
+    println(F("- PAGING_WAIT_TIMEOUT - Wait with timeout"));
+    println(F("- PAGING_WAIT_BOTH - Wait for both"));
     println();
 }
 
@@ -451,7 +456,7 @@ void ComprehensiveConsole::showColorPalette()
     for (int i = 0; i < 7; i++)
     {
         setTextColor(colors[i].color);
-        print(F("■ "));
+        print(F("# "));
         print(colors[i].name);
         print(F(" "));
     }
@@ -462,12 +467,12 @@ void ComprehensiveConsole::showPerformanceStats()
 {
     setTextColor(0xBDF7); // Light gray
     println(F("Performance Statistics:"));
-    print(F("• Total Messages: "));
+    print(F("- Total Messages: "));
     println(totalMessages);
-    print(F("• Average Rate: "));
+    print(F("- Average Rate: "));
     print(averageMessageRate, 2);
     println(F(" msg/s"));
-    print(F("• Uptime: "));
+    print(F("- Uptime: "));
     print((millis() - startTime) / 1000);
     println(F(" seconds"));
     println();
@@ -475,6 +480,15 @@ void ComprehensiveConsole::showPerformanceStats()
 
 Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
+    // The parent first: it cancels a pending auto-forward and lets a page that
+    // waits to be turned have the press. Such a press is spent on the page.
+    const bool pageWaited = isWaitingForPaging();
+    Screen *backScreen = ConsoleScreen::actionTaken(action, offsetX, offsetY);
+    if (backScreen != nullptr || pageWaited)
+    {
+        return backScreen;
+    }
+
     if (action & BUTTON_UP)
     {
         // Previous mode

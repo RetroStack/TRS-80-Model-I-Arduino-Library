@@ -31,7 +31,7 @@ The screen lists each registered target's name, its dimensions, and whether it i
 
 ## The Serial Mirror
 
-`MirrorTarget` owns a 1-bit offscreen canvas, so it receives the same drawing the panel does, and prints it to Serial as ASCII art (throttled to once every 5 seconds so it cannot flood the port).
+`MirrorTarget` owns a 1-bit offscreen canvas, so it receives the same drawing the panel does, and prints it to Serial as ASCII art (throttled to once every 5 seconds so it cannot flood the port). The sketch's `loop()` calls `flush()` for that, so the frame printed is the last one drawn. Printing holds the sketch up: a 128x64 frame is 8320 bytes, about 0.7 s at 115200 baud.
 
 **It costs 1024 bytes of SRAM** for the default 128×64 canvas — 12.5% of the Mega's 8 KB. Construct it as `MirrorTarget(64, 32)` for 256 bytes if your sketch is tight.
 

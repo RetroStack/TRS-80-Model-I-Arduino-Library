@@ -28,7 +28,7 @@ The example follows this sequence:
 2. **Pre-fills buffer** with 10 historical log entries (while screen inactive)
 3. **Activates screen** - all buffered entries are replayed in chronological order
 4. **Continues logging** new real-time messages every 4 seconds
-5. **Preserves history** - closing and reopening shows recent log history
+5. **Keeps recent history** - the buffer holds the 15 most recent entries; they are replayed once, when the screen opens
 
 The screen displays a scrolling log with:
 
@@ -42,7 +42,7 @@ The screen displays a scrolling log with:
 
 ## Controls
 
-- **Menu Button**: Close logger screen (press again to see buffer replay)
+- **Menu Button**: No action (the logger is the only screen of this example, so there is nowhere to go back to)
 - **Other Buttons**: No action (focus on logging display)
 
 ## Key Features Demonstrated

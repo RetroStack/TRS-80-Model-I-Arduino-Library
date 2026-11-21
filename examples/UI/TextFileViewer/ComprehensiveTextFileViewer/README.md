@@ -123,7 +123,7 @@ Logging=debug
 ### Custom Enhancement
 
 - Enhanced TextFileViewer with status display
-- Automatic refresh timers
+- Following a growing log through auto-paging
 - Custom drawing overlays
 
 ### Configuration Options
@@ -153,7 +153,7 @@ Logging=debug
 - UP/DOWN: Previous/Next page
 - LEFT/RIGHT: Horizontal scrolling
 - A Button: Next page
-- B Button: Return to menu
+- MENU Button: Return to menu
 
 ## Code Architecture
 
@@ -167,7 +167,7 @@ Logging=debug
 
 - Extends TextFileViewer with custom features
 - Adds status information display
-- Implements automatic refresh for logs
+- Leaves following a log file to the auto-paging of TextFileViewer
 
 ## Advanced Features
 
@@ -179,9 +179,9 @@ Logging=debug
 
 ### Auto-Refresh
 
-- Monitors file changes every 2 seconds
+- With auto-paging on, TextFileViewer checks the file once a second
 - Updates display when content grows
-- Maintains current position when possible
+- Jumps to the last page when it does
 
 ### Memory Management
 

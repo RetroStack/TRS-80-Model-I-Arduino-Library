@@ -12,6 +12,10 @@
  * 128x64 costs 1024 bytes - 12.5% of the Mega's 8KB. Drop to 64x32 (256
  * bytes) if your sketch is tight.
  *
+ * TIME: printing a frame holds the sketch up until the port has taken it.
+ * A 128x64 frame is 64 lines of 130 bytes, about 0.7 s at 115200 baud, and
+ * the buttons are not read meanwhile. A 64x32 frame takes a quarter of that.
+ *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
  */
@@ -28,12 +32,13 @@ class MirrorTarget : public RenderTarget
 private:
     GFXcanvas1 _canvas;
     bool _enabled;
+    bool _pending; // A frame has been drawn that flush() has not printed yet
     unsigned long _lastDump;
     unsigned long _dumpIntervalMs;
 
 public:
     MirrorTarget(uint16_t width = 128, uint16_t height = 64, unsigned long dumpIntervalMs = 5000)
-        : _canvas(width, height), _enabled(true), _lastDump(0), _dumpIntervalMs(dumpIntervalMs)
+        : _canvas(width, height), _enabled(true), _pending(false), _lastDump(0), _dumpIntervalMs(dumpIntervalMs)
     {
     }
 
@@ -60,7 +65,12 @@ public:
     // One bit per pixel: anything non-black becomes set.
     uint16_t convertColor(uint16_t color) override { return color ? 1 : 0; }
 
-    // Print the canvas to Serial, throttled so it cannot flood the port.
+    // Lit and unlit pixels only, so menus and buttons use their 1-bit palette.
+    bool isMonochrome() const override { return true; }
+
+    // Take note that the canvas holds a new frame. Printing is left to
+    // flush(): a render pass may push more than once, and a frame drawn
+    // inside the interval would otherwise never be printed.
     bool display() override
     {
         if (_canvas.getBuffer() == nullptr)
@@ -68,12 +78,26 @@ public:
             return false;
         }
 
+        _pending = true;
+        return true;
+    }
+
+    // Print the canvas to Serial if it holds a frame that has not been
+    // printed, throttled so it cannot flood the port. Call it from loop().
+    void flush()
+    {
+        if (!_pending || _canvas.getBuffer() == nullptr)
+        {
+            return;
+        }
+
         unsigned long now = millis();
         if (now - _lastDump < _dumpIntervalMs)
         {
-            return true; // Drawn, just not printed this time
+            return; // The frame waits for the interval to pass
         }
         _lastDump = now;
+        _pending = false;
 
         Serial.print(F("--- mirror "));
         Serial.print(_canvas.width());
@@ -89,8 +113,6 @@ public:
             }
             Serial.println();
         }
-
-        return true;
     }
 };
 

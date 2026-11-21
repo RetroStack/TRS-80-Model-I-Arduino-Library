@@ -14,8 +14,9 @@ TargetsScreen::TargetsScreen() : ContentScreen(), _selected(0)
 {
     setTitleF(F("Render Targets"));
 
-    const char *buttons[] = {"Toggle", "Exit"};
-    setButtonItems(buttons, 2);
+    // This is the only screen, so the footer offers no exit
+    const char *buttons[] = {"Toggle"};
+    setButtonItems(buttons, 1);
 }
 
 void TargetsScreen::_drawContent()
@@ -26,8 +27,10 @@ void TargetsScreen::_drawContent()
     const uint8_t rowHeight = isSmallDisplay() ? 10 : 16;
     const uint8_t textSize = isSmallDisplay() ? 1 : 2;
 
-    uint16_t x = _getContentLeft() + 2;
-    uint16_t y = _getContentTop() + 2;
+    // drawText() takes positions relative to the content area
+    const uint16_t contentHeight = _getContentHeight();
+    uint16_t x = 2;
+    uint16_t y = 2;
 
     for (uint8_t i = 0; i < count; i++)
     {
@@ -35,6 +38,12 @@ void TargetsScreen::_drawContent()
         if (!target)
         {
             continue;
+        }
+
+        // A target whose row does not fit the content area is left out
+        if (y + rowHeight > contentHeight)
+        {
+            break;
         }
 
         // "> " marks the highlighted row, "[x]" its enabled state
@@ -45,7 +54,7 @@ void TargetsScreen::_drawContent()
         drawText(x, y, row.c_str(), 0xFFFF, textSize);
         y += rowHeight;
 
-        if (!isSmallDisplay())
+        if (!isSmallDisplay() && y + 10 <= contentHeight)
         {
             String size = F("      ");
             size += String(target->getScreenWidth());

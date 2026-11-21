@@ -8,6 +8,7 @@
  * Released under the MIT License.
  */
 
+#include <new>
 #include <M1Shield.h>
 #include <LoggerScreen.h>
 
@@ -56,7 +57,11 @@ Display_ST7789_320x240 displayProvider;
 
 // ----------------------------------
 
-// Create logger screen instance
+// The logger screen. M1Shield owns it once setScreen() has it and deletes it
+// when another screen takes over. This sketch never shows another screen, so
+// the pointer stays good for as long as the sketch runs. A sketch that does
+// leave its logger screen logs through logger->asLogger() instead: that
+// ILogger outlives the screen and drops what it is given afterwards.
 LoggerScreen *logger;
 
 // Variables for demonstrating rotational buffer
@@ -72,12 +77,25 @@ void setup()
     Serial.println("=== LoggerScreen with Rotational Buffer Example ===");
 
     // Initialize M1Shield
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
 
     Serial.println("M1Shield initialized");
 
     // Create logger screen with title
-    logger = new LoggerScreen("Logger with Buffer");
+    logger = new (std::nothrow) LoggerScreen("Logger with Buffer");
+    if (!logger)
+    {
+        Serial.println(F("Not enough memory for the logger screen."));
+        while (1)
+            delay(100);
+    }
+
+    // The footer of a LoggerScreen offers "[M] Close". This one is the only
+    // screen and has nowhere to close to, so the footer stays empty.
+    logger->clearButtonItems();
 
     // Configure rotational buffer for 15 log entries
     logger->setLogBufferSize(15);
@@ -116,7 +134,7 @@ void setup()
     screenActivated = true;
 
     Serial.println("Logger screen activated with buffer replay");
-    Serial.println("Press Menu button to close and reopen logger");
+    Serial.println(F("New entries follow every 4 seconds; the buffer keeps the last 15"));
 }
 
 void loop()
@@ -151,7 +169,7 @@ void loop()
             logger->err("Error #%d: Sensor timeout occurred", messageCount);
             break;
         case 0:
-            logger->info("Status: All systems operational, uptime %ds", millis() / 1000);
+            logger->info("Status: All systems operational, uptime %lus", millis() / 1000);
             break;
         }
 

@@ -41,9 +41,9 @@ void SimpleConsole::showWelcomeMessage()
 
     setTextColor(0xFFFF); // White
     println(F("This example demonstrates:"));
-    println(F("• Text output with colors"));
-    println(F("• Automatic scrolling"));
-    println(F("• Real-time status updates"));
+    println(F("- Text output with colors"));
+    println(F("- Automatic scrolling"));
+    println(F("- Real-time status updates"));
     println();
 
     showControls();
@@ -124,13 +124,22 @@ void SimpleConsole::addStatusMessage()
     setTextColor(0xBDF7); // Light gray
     print(F("  Temp: "));
     print(20.0 + (messageCount % 10), 1);
-    print(F("°C, Uptime: "));
+    print(F(" C, Uptime: "));
     print(millis() / 1000);
     println(F("s"));
 }
 
 Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
+    // The parent first: a page that waits to be turned has the press, and
+    // such a press is spent on the page
+    const bool pageWaited = isWaitingForPaging();
+    Screen *backScreen = ConsoleScreen::actionTaken(action, offsetX, offsetY);
+    if (backScreen != nullptr || pageWaited)
+    {
+        return backScreen;
+    }
+
     if (action & BUTTON_MENU)
     {
         // Clear screen and show welcome message

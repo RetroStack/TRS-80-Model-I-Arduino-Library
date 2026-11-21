@@ -7,6 +7,7 @@
 #ifndef FILE_BROWSER_MENU_H
 #define FILE_BROWSER_MENU_H
 
+#include <new>
 #include <M1Shield.h>
 #include <FileBrowser.h>
 #include <MenuScreen.h>
@@ -28,55 +29,75 @@ public:
 
         setTitleF(F("FileBrowser Examples"));
 
-        const char *buttons[] = {"Exit", "Select >"};
-        setButtonItems(buttons, 2);
+        // This menu is the first screen: there is nothing for the menu button
+        // to exit to, so the footer does not offer it
+        const char *buttons[] = {"Select >"};
+        setButtonItems(buttons, 1);
     }
 
 protected:
     Screen *_getSelectedMenuItemScreen(int index) override
     {
+        FileBrowser *browser = nullptr;
+
         switch (index)
         {
         case 0:
             // Basic browsing from root
-            return new FileBrowser();
+            browser = new (std::nothrow) FileBrowser();
+            break;
 
         case 1:
             // Browse logs directory with root restriction
             // User cannot navigate above /logs directory
-            return new FileBrowser("/logs", "", true);
+            browser = new (std::nothrow) FileBrowser("/logs", "", true);
+            break;
 
         case 2:
             // Browse data directory and pre-select "config.txt"
-            return new FileBrowser("/data", "config.txt");
+            browser = new (std::nothrow) FileBrowser("/data", "config.txt");
+            break;
 
         case 3:
-        {
             // Custom file type configuration
-            FileBrowser *browser = new FileBrowser("/");
-            browser->clearTextExtensions();
-            browser->addTextExtension("cfg");
-            browser->addTextExtension("ini");
-            browser->addTextExtension("conf");
-            browser->addTextExtension("log");
-            browser->addTextExtension("txt");
-            return browser;
-        }
+            browser = new (std::nothrow) FileBrowser("/");
+            if (browser != nullptr)
+            {
+                browser->clearTextExtensions();
+                browser->addTextExtension("cfg");
+                browser->addTextExtension("ini");
+                browser->addTextExtension("conf");
+                browser->addTextExtension("log");
+                browser->addTextExtension("txt");
+            }
+            break;
 
         case 4:
-        {
             // Documents-only browser (restricted to documents folder)
-            FileBrowser *browser = new FileBrowser("/documents", "", true);
-            browser->clearTextExtensions();
-            browser->addTextExtension("txt");
-            browser->addTextExtension("md");
-            browser->addTextExtension("doc");
-            return browser;
+            browser = new (std::nothrow) FileBrowser("/documents", "", true);
+            if (browser != nullptr)
+            {
+                browser->clearTextExtensions();
+                browser->addTextExtension("txt");
+                browser->addTextExtension("md");
+                browser->addTextExtension("doc");
+            }
+            break;
         }
 
-        default:
-            return nullptr;
+        // The menu button in the browser comes back to this menu. A menu
+        // button on this menu arrives here as index -1 and opens nothing.
+        if (browser != nullptr)
+        {
+            browser->setBackScreen(backToMenu);
         }
+        return browser;
+    }
+
+    // Where the menu button leads from a browser: a fresh menu
+    static Screen *backToMenu(void *)
+    {
+        return new (std::nothrow) FileBrowserMenu();
     }
 
     const char *_getMenuItemConfigValue(uint8_t index) override

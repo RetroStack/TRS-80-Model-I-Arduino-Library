@@ -109,7 +109,10 @@ void setup()
     Serial.println(F("=== Render Targets Example ==="));
 
     // The primary panel registers itself as render target 0
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
 
     // A second physical panel, if one is wired
     if (SECOND_PANEL_PRESENT)
@@ -145,4 +148,7 @@ void loop()
 {
     // Handle all M1Shield operations
     M1Shield.loop();
+
+    // Print the last frame drawn to the mirror, at most once per interval
+    serialMirror.flush();
 }

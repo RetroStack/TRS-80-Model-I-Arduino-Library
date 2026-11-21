@@ -60,7 +60,10 @@ void setup()
     Serial.begin(115200);
 
     // Initialize the M1Shield with display
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
 
     // Start with the file menu
     M1Shield.setScreen(new FileViewerMenu());

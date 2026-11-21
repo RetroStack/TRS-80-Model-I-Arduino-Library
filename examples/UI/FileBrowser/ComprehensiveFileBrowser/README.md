@@ -103,8 +103,8 @@ browser->addTextExtension("conf");
 ## Controls
 
 - **UP/DOWN**: Navigate through menu options or files
-- **RIGHT/MENU**: Select menu option or file/directory
-- **LEFT**: Return to previous menu level or parent directory
+- **RIGHT/LEFT/SELECT**: Select menu option or file/directory
+- **MENU**: Return from a browser to the menu, and from a file to its browser
 
 ## Implementation Patterns
 

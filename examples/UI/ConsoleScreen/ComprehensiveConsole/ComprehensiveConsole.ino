@@ -62,7 +62,10 @@ void setup()
     Serial.println("=== Comprehensive ConsoleScreen Example ===");
 
     // Initialize M1Shield
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
+    }
 
     // Optional: Enable joystick for enhanced control
     M1Shield.activateJoystick();
