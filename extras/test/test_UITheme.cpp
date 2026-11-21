@@ -176,6 +176,36 @@ static void testMonoRowsAndButtons()
           "a disabled button is light text on dark");
 }
 
+// The pair a 1-bit panel draws a row or a button in, asked for directly
+static void testMonoColors()
+{
+    printf("1-bit panel: the two pairs\n");
+
+    CHECK(UI_MONO_ROW_BG == 0x0000 && UI_MONO_ROW_FG == 0xFFFF && UI_MONO_SELECTED_BG == 0xFFFF && UI_MONO_SELECTED_FG == 0x0000,
+          "the palette of a 1-bit panel is black and white, with nothing in between that a threshold would have to decide");
+
+    CHECK(isPair(uiMonoColors(false, true), 0x0000, 0xFFFF), "a row or button is white on black");
+    CHECK(isPair(uiMonoColors(true, true), 0xFFFF, 0x0000), "the selected one is black on white");
+    CHECK(isPair(uiMonoColors(false, false), 0x0000, 0xFFFF), "a disabled one looks like an enabled one: white on black");
+    CHECK(isPair(uiMonoColors(true, false), 0x0000, 0xFFFF), "and is not drawn as selected when the selection stands on it");
+
+    // Rows and buttons draw in the same pair, and a row does not alternate
+    bool rowsMatch = true;
+    bool buttonsMatch = true;
+    for (int state = 0; state < 8; state++)
+    {
+        bool alternate = (state & 1) != 0;
+        bool selected = (state & 2) != 0;
+        bool enabled = (state & 4) != 0;
+        UIColorPair pair = uiMonoColors(selected, enabled);
+
+        rowsMatch = rowsMatch && isPair(uiMenuRowColors(true, alternate, selected, enabled), pair.background, pair.foreground);
+        buttonsMatch = buttonsMatch && isPair(uiButtonColors(true, selected, enabled), pair.background, pair.foreground);
+    }
+    CHECK(rowsMatch, "a menu row is drawn in that pair in each of its states, every second row like the others");
+    CHECK(buttonsMatch, "and so is a footer button");
+}
+
 static void testNotificationText()
 {
     printf("notification text\n");
@@ -280,6 +310,7 @@ int main()
     testColorPanelValues();
     testMonoFixedPairs();
     testMonoRowsAndButtons();
+    testMonoColors();
     testNotificationText();
 
     return checkSummary();

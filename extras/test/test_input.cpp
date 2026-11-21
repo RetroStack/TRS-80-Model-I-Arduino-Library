@@ -359,6 +359,48 @@ static void testSparsePasses()
     CHECK(plays("on >up 6x150", "0:up 450:up 600:up 750:up"), "a repeat goes out on the first pass at or after its time, and the next one counts from that pass");
 }
 
+// Whether a state is all zero, field by field
+static bool isUntouched(const InputState &state)
+{
+    bool zero = state.directionSent == 0 && state.pressed == 0 && state.repeatArmed == 0 && state.repeatRunning == 0 && state.direction == 0 && state.repeat == 0;
+    for (uint8_t button = 0; button < INPUT_BUTTON_COUNT; button++)
+    {
+        zero = zero && state.holdUntil[button] == 0 && (button < INPUT_BUTTON_LEFT || state.repeatSent[button - INPUT_BUTTON_LEFT] == 0);
+    }
+    return zero;
+}
+
+static void testUntouchedShield()
+{
+    printf("a shield that nobody touches\n");
+
+    // Passes spread over the whole 16-bit clock, with the joystick off and
+    // the stick anywhere, and with it on and the stick at the edge of the
+    // dead zone
+    InputState state = InputState();
+    bool silent = true;
+    for (uint32_t now = 0; now <= 0xFFFF; now += 257)
+    {
+        InputEvents off = inputPoll(state, 0, false, 0, 255, (uint16_t)now);
+        InputEvents on = inputPoll(state, 0, true, 100, 155, (uint16_t)now);
+
+        silent = silent && !off.dispatch && off.pressed == 0 && off.repeated == 0 && off.direction == CENTER && off.offsetX == 0 && off.offsetY == 0;
+        silent = silent && !on.dispatch && on.pressed == 0 && on.repeated == 0 && on.direction == CENTER;
+    }
+    CHECK(silent, "with no button down and the stick at rest no pass has anything for the screen, whatever the clock reads");
+    CHECK(isUntouched(state), "and the state stays all zero, which is the state of a shield that nobody touches");
+
+    InputEvents stray = inputPoll(state, 0x80, true, 127, 127, 5000);
+    CHECK(!stray.dispatch && stray.pressed == 0 && stray.repeated == 0 && isUntouched(state), "the eighth bit of the buttons stands for no button: it is no press and leaves the state as it is");
+
+    InputState withStick = InputState();
+    InputState withoutStick = InputState();
+    InputEvents all = inputPoll(withStick, 0xFF, true, 127, 127, 5000);
+    InputEvents six = inputPoll(withoutStick, 0xFF, false, 127, 127, 5000);
+    CHECK(all.pressed == 0x7F && all.repeated == 0 && all.dispatch, "with every bit set and the joystick active the seven buttons are pressed, and no eighth");
+    CHECK(six.pressed == 0x7E && six.dispatch, "with the joystick not active that is the six buttons beside the one of the stick");
+}
+
 static void testStickOffsets()
 {
     printf("offsets of the stick\n");
@@ -563,6 +605,7 @@ int main()
     testButtonStep();
     testLongHold();
     testSparsePasses();
+    testUntouchedShield();
     testStickOffsets();
     testDirectionRepeat();
     testOffCenterDispatch();

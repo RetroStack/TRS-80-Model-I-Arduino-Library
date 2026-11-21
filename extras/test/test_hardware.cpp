@@ -15,6 +15,7 @@
 #include "check.h"
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -699,6 +700,48 @@ static void testNoteDuration()
     CHECK(noteDurationMs(1, 1.0e30f) == 0xFFFFFFFFu, "a duration past 32 bits is the longest there is");
 }
 
+// The helpers above with the largest and the smallest values their arguments hold
+static void testWidestArguments()
+{
+    printf("chunkLength at the ends of 32 bits\n");
+
+    CHECK(chunkLength(0, 0xFFFFFFFFul, 65535) == 65535, "the largest chunk of the largest range is 65535 bytes");
+    CHECK(chunkLength(0xFFFFFFFEul, 0xFFFFFFFFul, 64) == 1, "the last byte of the largest range is a chunk of one");
+    CHECK(chunkLength(0xFFFFFFFFul, 0xFFFFFFFFul, 64) == 0, "and the range ends behind it");
+    CHECK(chunkLength(0xFFFFFF00ul, 0xFFFFFFFFul, 65535) == 255, "what is left of the largest range is not cut to the low bits of a sum");
+    CHECK(chunkLength(0xFFFFFFFFul, 0, 64) == 0 && chunkLength(0xFFFFFFFFul, 65536, 64) == 0, "the largest offset is past a shorter range, not back at its start");
+
+    uint32_t covered = 0;
+    uint32_t chunks = 0;
+    CHECK(walkRange(0x20000ul, 65535, covered, chunks) && covered == 0x20000ul && chunks == 3, "128 KB in the largest chunks are two of 65535 bytes and one of 2");
+    CHECK(chunkLength(70000ul, 0x20000ul, 1) == 1 && chunkLength(0x1FFFFul, 0x20000ul, 1) == 1 && chunkLength(0x20000ul, 0x20000ul, 1) == 0, "in chunks of one byte an offset past 16 bits is a byte of that range up to its last, and none behind it");
+
+    printf("tone timing at the ends of its ranges\n");
+
+    CHECK(toneHalfPeriod(65535) == 7 && isExactMicrosecondDelay(7), "65535 Hz, the highest frequency 16 bits hold: 7 us per half period");
+    CHECK(toneCycles(1000, 7) == 71428, "which is 71428 periods in a second, more than 16 bits count");
+    CHECK(toneCycles(1000, 500000) == 1 && toneCycles(2000, 500000) == 2, "1 Hz, the lowest: one period in a second, two in two seconds");
+    CHECK(toneCycles(1999, 500000) == 1, "a part of a period behind a whole one is not played");
+    CHECK(toneCycles(999, 500000) == 1 && toneCycles(1, 500000) == 1, "a duration shorter than the one-second period is one period");
+    CHECK(toneCycles(0, 0) == 0 && toneCycles(0xFFFFFFFFul, 0) == 0 && toneCycles(0, 0xFFFFFFFFul) == 0, "no duration or no period plays nothing, however large the other is");
+    CHECK(toneCycles(4294967ul, 500) == 4294967ul, "1 kHz for 4294967 ms, the longest duration whose microseconds fit 32 bits, is as many periods");
+
+    printf("noteDurationMs at the ends of its ranges\n");
+
+    const float notANumber = std::numeric_limits<float>::quiet_NaN();
+    const float infinite = std::numeric_limits<float>::infinity();
+
+    CHECK(noteDurationMs(120, notANumber) == 0, "a fraction that is not a number gives no duration");
+    CHECK(noteDurationMs(120, -infinite) == 0, "a fraction of minus infinity gives no duration");
+    CHECK(noteDurationMs(120, infinite) == 0xFFFFFFFFu && noteDurationMs(32767, infinite) == 0xFFFFFFFFu, "a fraction of infinity gives the longest duration there is");
+    CHECK(noteDurationMs(32767, 1.0f) == 7, "a whole note at 32767 bpm, the fastest tempo, lasts 7 ms");
+    CHECK(noteDurationMs(1, 17000.0f) == 4080000000ul, "a duration past 31 bits is not cut or taken for a negative one");
+    CHECK(noteDurationMs(1, 18000.0f) == 0xFFFFFFFFu, "17000 whole notes at 1 bpm still fit 32 bits; 18000 are the longest duration there is");
+    CHECK(noteDurationMs(-1, infinite) == 0 && noteDurationMs(0, notANumber) == 0, "a tempo that is not positive gives no duration whatever the fraction is");
+
+    CHECK(freeMemory() == 0, "freeMemory() has no AVR heap to measure on a host: the answer is 0");
+}
+
 // Presses or releases the key at a row and column of a keyboard snapshot
 static void setKey(uint8_t *state, uint8_t row, uint8_t column, bool down)
 {
@@ -899,6 +942,190 @@ static void testKeyboardChangeIterator()
     CHECK(last.hasNext() && last.row() == KeyboardChangeIterator::ROWS - 1 && last.keyIndex() == 63, "a change in the last column of the last row is found, as key 63");
 }
 
+// The keys that have a character, by row and column of the Model 1 keyboard
+// matrix, as they are reported without and with shift. Row 3 has three keys.
+static const char *const KEY_ROWS_PLAIN[6] = {"@abcdefg", "hijklmno", "pqrstuvw", "xyz", "01234567", "89:;,-./"};
+static const char *const KEY_ROWS_SHIFTED[6] = {"@ABCDEFG", "HIJKLMNO", "PQRSTUVW", "XYZ", "0!\"#$%&'", "()*+<=>?"};
+
+// What the iterator reports when one key goes down, with shift held before and after or not at all
+struct KeyReport
+{
+    bool alone;       // The key is the one change of the scan, at its row, column and index
+    uint8_t value;    // Its keyValue()
+    std::string name; // Its keyName()
+};
+
+static KeyReport pressAlone(uint8_t row, uint8_t column, bool shiftHeld)
+{
+    uint8_t previous[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    uint8_t current[8];
+    setKey(previous, 7, 0, shiftHeld);
+    memcpy(current, previous, sizeof(current));
+    setKey(current, row, column, true);
+
+    KeyReport report = {false, 0, ""};
+    KeyboardChangeIterator it(previous, current);
+    if (it.hasNext())
+    {
+        report.alone = it.row() == row && it.column() == column && it.keyIndex() == row * 8 + column && it.wasJustPressed();
+        report.value = it.keyValue();
+        report.name = it.keyName().text();
+        it.next();
+        report.alone = report.alone && !it.hasNext();
+    }
+    return report;
+}
+
+// The key indices an iterator visits, in the order it visits them
+static std::vector<uint8_t> visitedBy(KeyboardChangeIterator &it)
+{
+    std::vector<uint8_t> visited;
+    for (; it.hasNext() && visited.size() <= 64; it.next())
+    {
+        visited.push_back(it.keyIndex());
+    }
+    return visited;
+}
+
+static void testKeyboardMatrix()
+{
+    printf("KeyboardChangeIterator over the whole matrix\n");
+
+    // Each key with a character, pressed alone and pressed while shift is held
+    bool plainMatches = true;
+    bool shiftedMatches = true;
+    uint8_t withCharacter = 0;
+    for (uint8_t row = 0; row < 6; row++)
+    {
+        for (uint8_t column = 0; KEY_ROWS_PLAIN[row][column] != '\0'; column++)
+        {
+            KeyReport plain = pressAlone(row, column, false);
+            KeyReport shifted = pressAlone(row, column, true);
+
+            plainMatches = plainMatches && plain.alone && plain.value == (uint8_t)KEY_ROWS_PLAIN[row][column] && plain.name == std::string(1, KEY_ROWS_PLAIN[row][column]);
+            shiftedMatches = shiftedMatches && shifted.alone && shifted.value == (uint8_t)KEY_ROWS_SHIFTED[row][column] && shifted.name == std::string(1, KEY_ROWS_SHIFTED[row][column]);
+            withCharacter++;
+        }
+    }
+    CHECK(withCharacter == 43, "43 keys have a character");
+    CHECK(plainMatches, "each of them reports its character and is named by it: lower-case letters, digits and punctuation");
+    CHECK(shiftedMatches, "with shift held each reports the character above it: upper-case letters and the upper symbols, and 0 and @ as they are");
+
+    // The 12 positions of the matrix that have no key: five in row 3, seven in row 7
+    bool unusedNamedInHex = true;
+    for (uint8_t position = 0; position < 12; position++)
+    {
+        KeyReport unused = pressAlone((uint8_t)((position < 5) ? 3 : 7), (uint8_t)((position < 5) ? position + 3 : position - 4), position % 2 == 1);
+
+        char hex[8];
+        snprintf(hex, sizeof(hex), "0x%x", (unsigned)unused.value);
+        unusedNamedInHex = unusedNamedInHex && unused.alone && unused.value > 126 && unused.name == hex;
+    }
+    CHECK(unusedNamedInHex, "each of the 12 positions without a key reports a value past the characters and is named by it in hex");
+
+    // No two positions report the same value, so a value names its key
+    bool valuesAreApart = true;
+    for (uint8_t shift = 0; shift <= 1; shift++)
+    {
+        bool seen[256] = {false};
+        for (uint8_t index = 0; index < 64; index++)
+        {
+            if (shift == 1 && index == 56)
+            {
+                continue; // Shift itself, which cannot go down while it is held
+            }
+            const uint8_t value = pressAlone((uint8_t)(index / 8), (uint8_t)(index % 8), shift == 1).value;
+            valuesAreApart = valuesAreApart && !seen[value];
+            seen[value] = true;
+        }
+    }
+    CHECK(valuesAreApart, "no two of the 64 positions report the same value, without shift or with it");
+
+    printf("KeyboardChangeIterator with every key changing at once\n");
+
+    uint8_t noneDown[8];
+    uint8_t allDown[8];
+    memset(noneDown, 0x00, sizeof(noneDown));
+    memset(allDown, 0xFF, sizeof(allDown));
+
+    std::vector<uint8_t> everyKey;
+    for (uint8_t index = 0; index < 64; index++)
+    {
+        everyKey.push_back(index);
+    }
+
+    {
+        KeyboardChangeIterator down(noneDown, allDown);
+        KeyboardChangeIterator up(allDown, noneDown);
+        KeyboardChangeIterator held(allDown, allDown);
+        CHECK(down.wasJustPressed() && up.wasReleased() && !held.hasNext(), "64 keys going down are presses, 64 going up are releases, and 64 that stay down are no change");
+        CHECK(visitedBy(down) == everyKey && visitedBy(up) == everyKey, "64 keys going down, or up, in one scan are 64 changes, visited in the order of their index");
+    }
+    {
+        // The iterator keeps the snapshots it was given, not the arrays
+        uint8_t previous[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+        uint8_t current[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+        setKey(current, 1, 2, true);
+        setKey(previous, 5, 5, true);
+        KeyboardChangeIterator it(previous, current);
+        memset(previous, 0xFF, sizeof(previous));
+        memset(current, 0x00, sizeof(current));
+
+        const uint8_t expected[] = {10, 45};
+        CHECK(it.hasNext() && it.wasJustPressed() && it.keyValue() == 'j', "arrays that are overwritten once the iterator is built do not change what it reports");
+        CHECK(visitedBy(it) == std::vector<uint8_t>(expected, expected + 2), "nor the changes it visits");
+    }
+    {
+        KeyboardChangeIterator it(allDown, nullptr);
+        CHECK(!it.hasNext() && it.keyValue() == 0 && it.keyName().text().empty() && !it.wasPressed(), "without a current snapshot there is no change and no key either");
+    }
+
+    printf("KeyboardChangeIterator::isShiftPressed\n");
+
+    uint8_t shiftUp[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    uint8_t shiftDown[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    setKey(shiftDown, 7, 0, true);
+    uint8_t keyAndShift[8];
+    uint8_t keyAlone[8];
+    memcpy(keyAndShift, shiftDown, sizeof(keyAndShift));
+    memcpy(keyAlone, shiftUp, sizeof(keyAlone));
+    setKey(keyAndShift, 0, 1, true);
+    setKey(keyAlone, 0, 1, true);
+
+    {
+        KeyboardChangeIterator it(shiftUp, keyAlone);
+        CHECK(it.hasNext() && !it.isShiftPressed(), "shift is not pressed when a key goes down without it");
+    }
+    {
+        KeyboardChangeIterator it(shiftDown, keyAndShift);
+        CHECK(it.hasNext() && it.keyValue() == 'A' && it.isShiftPressed(), "it is pressed while it is held and another key goes down");
+    }
+    {
+        KeyboardChangeIterator it(shiftUp, keyAndShift);
+        bool atEveryChange = true;
+        uint8_t changes = 0;
+        for (; it.hasNext() && changes < 64; it.next())
+        {
+            atEveryChange = atEveryChange && it.isShiftPressed();
+            changes++;
+        }
+        CHECK(changes == 2 && atEveryChange, "it is pressed in the scan it goes down in, on the change of the other key as on its own");
+        CHECK(it.isShiftPressed(), "and is still reported behind the last change: it is the state of the scan, not of a key");
+    }
+    {
+        KeyboardChangeIterator it(keyAndShift, shiftUp);
+        CHECK(it.hasNext() && !it.isShiftPressed(), "it is not pressed in the scan it goes up in: the current snapshot counts, not the previous one");
+    }
+    {
+        // Row 7 with every position down but column 0
+        uint8_t restOfRow[8] = {0, 0, 0, 0, 0, 0, 0, 0xFE};
+        KeyboardChangeIterator held(shiftDown, shiftDown);
+        KeyboardChangeIterator rest(shiftUp, restOfRow);
+        CHECK(!held.hasNext() && held.isShiftPressed(), "it is reported when it is held and nothing changes");
+        CHECK(rest.hasNext() && !rest.isShiftPressed(), "only column 0 of row 7 is shift");
+    }
+}
+
 // Whether a channel on pinTimer is driven by PWM at every intensity while
 // refreshTimer is selected
 static bool alwaysPWM(int refreshTimer, int pinTimer)
@@ -1094,7 +1321,9 @@ int main()
     testBinaryStrings();
     testToneTiming();
     testNoteDuration();
+    testWidestArguments();
     testKeyboardChangeIterator();
+    testKeyboardMatrix();
     testLEDChannelDrive();
     testMemoryMap();
 

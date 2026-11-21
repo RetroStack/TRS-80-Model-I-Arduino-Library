@@ -2,7 +2,9 @@
  * Arduino.h - Minimal stub for native (host) tests
  *
  * Just enough of the Arduino environment to compile the parts of this library
- * that do not touch hardware. Only fixed-width integer types are needed.
+ * that do not touch hardware: the fixed-width integer types, flash strings as
+ * the ordinary pointers they are on a host, and malloc() and free() by their
+ * plain names.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT

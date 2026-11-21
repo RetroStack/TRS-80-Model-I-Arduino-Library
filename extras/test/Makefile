@@ -27,7 +27,7 @@ ifeq ($(SANITIZE),1)
 SANFLAGS := -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer
 endif
 
-TESTS := test_RenderManager test_utils test_version test_SDCard test_UITheme test_hardware test_input test_loggers
+TESTS := test_RenderManager test_utils test_version test_SDCard test_UITheme test_hardware test_input test_loggers test_text
 
 # Build $@ from the sources given, then write its .d file from the same sources
 define build
@@ -77,6 +77,11 @@ test_input: test_input.cpp ../../src/InputKernel.cpp
 # SDCardLogger.cpp itself, below that port, so its sources are named as above.
 test_loggers: ../../src/CompositeLogger.cpp ../../src/ILogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp
 	$(call build,../../src/CompositeLogger.cpp ../../src/ILogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp)
+
+# The helpers that write or carry text are in utils.cpp like the others;
+# FlashBuffer has a file of its own.
+test_text: test_text.cpp ../../src/utils.cpp ../../src/FlashBuffer.cpp
+	$(call build,$(filter %.cpp,$^))
 
 # make does not see the flags a binary was built with. build.flags holds the
 # compiler and its flags and is written again only when they differ, so that

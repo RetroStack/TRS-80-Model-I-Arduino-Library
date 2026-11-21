@@ -6,15 +6,33 @@ Host-compiled tests for the parts of this library that do not touch hardware.
 make -C extras/test
 ```
 
-`make -C extras/test SANITIZE=1` builds and runs the same tests with AddressSanitizer and UndefinedBehaviorSanitizer. They stop a test at a write past a buffer, at memory used after it was freed and at undefined arithmetic, none of which a comparison of results has to notice. CI runs the tests both ways. Going from one to the other builds every test again: the `Makefile` keeps the flags of the last build in `build.flags`.
+`make -C extras/test SANITIZE=1` builds and runs the same tests with AddressSanitizer and UndefinedBehaviorSanitizer. They stop a test at a write past a buffer, at memory used after it was freed and at undefined arithmetic, none of which a comparison of results has to notice: a `FlashBuffer` that allocates one byte too few passes every check of the plain run and fails this one. CI runs the tests both ways. Going from one to the other builds every test again: the `Makefile` keeps the flags of the last build in `build.flags`.
 
-Most of `src/` reaches AVR registers or the Arduino core and can only be compile-checked. Five parts are exceptions and are tested here:
+## The Tests
+
+Most of `src/` reaches AVR registers or the Arduino core and can only be compile-checked. What does not is compiled here as it is and run. `make` builds nine binaries, runs them in this order and stops at the first that fails:
+
+| Binary | Built from `src/` | What it covers |
+| --- | --- | --- |
+| `test_RenderManager` | `RenderManager.cpp`, `RenderTarget.h` | The registry of render targets, the render pass, and what a target answers by default |
+| `test_utils` | `utils.cpp` | The arithmetic and layout the screens share, and the paths of `FileBrowser` |
+| `test_version` | `M1Version.h` | The version in the source against the one in `library.properties` |
+| `test_SDCard` | `SDCard.cpp` | The mount helper, with a card the test supplies |
+| `test_UITheme` | `UITheme.h`, `utils.cpp` | The palette: readable on a 1-bit panel, pinned on a color panel |
+| `test_hardware` | `utils.cpp`, `KeyboardChangeIterator.cpp`, `ROMSignatures.h`, `M1MemoryMap.h` | What the hardware classes compute before they touch a register |
+| `test_input` | `InputKernel.cpp` | The buttons and the stick as a state machine on plain values |
+| `test_loggers` | `SerialLogger.cpp`, `SDCardLogger.cpp`, `CompositeLogger.cpp`, `ILogger.cpp`, `SDCard.cpp`, `utils.cpp` | The three loggers, with a serial port and a card the test supplies |
+| `test_text` | `utils.cpp` | Binary strings, status characters, line ends, `FlashBuffer` and the smallest path buffers |
+
+These sources run on the host because of what they depend on:
 
 - `RenderManager` depends solely on the `RenderTarget` interface.
 - The free helpers in `utils` operate on plain types, so the logic they carry runs on the host even though their callers cannot.
 - `SDCard` depends on the SD library alone, and the test puts a card of its own behind that interface.
-- `UITheme.h` is constants and selection between them, with no dependency at all.
+- `UITheme.h` is constants and selection between them, with no dependency at all. `ROMSignatures.h` and `M1MemoryMap.h` are a table with its search and constants.
 - `InputKernel` is handed the level of every button, the readings of the stick and the time, and reads no pin and no clock itself.
+- The loggers depend on `Print`, `String`, the SD library and `millis()`. The stubs stand in for the first three, and the test is the clock.
+- `KeyboardChangeIterator` works on two snapshots of eight bytes each and needs a `String` for the name of a key.
 
 ## What Is Covered - `test_RenderManager.cpp`
 
@@ -27,6 +45,9 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 - The primary remaining the layout authority while disabled
 - `displayAll()` pushing only enabled targets
 - Removing the *active* target ending the pass, so a pass can never point at a target that is gone
+- `displayAll()` reporting a failure when one enabled target fails and still pushing the targets behind it; no target, or none that is enabled, is not a failure
+- The ends of the registry: a target inserted between two others, a full manager refusing a ninth target at every index, the first and the last of eight removed, and a pass that goes on when a target other than the one being drawn is removed
+- What a `RenderTarget` answers when it does not say otherwise: `isSmallDisplay()` up to 128 pixels on either side and not from 129, `isMonochrome()` false and `getProvider()` null
 
 ## What Is Covered - `test_utils.cpp`
 
@@ -73,6 +94,10 @@ The same file tests the fixed-width arithmetic the UI shares. An `int` is 16 bit
 - A muted logger writes nothing through `print()`, `println()` and `write()` either, and reports 0. A line ends in one CR LF whether it was handed a line feed or a CR LF.
 - `SDCardLogger::begin()` fails without a card and for a name the card does not open, the logger keeps its own copy of the name, a line or a `println()` is one open of the file, and after a failed write the card is left alone until `begin()` succeeds again.
 - `CompositeLogger` refuses itself, two composites that hold each other pass a line on once, and a line reaches every logger formatted once, one that implements the level methods alone included.
+- Its list at both ends: no logger is neither removed nor found, a logger is removed by pointer from between two others, from the end and as the only one, a removed logger takes no further line and is accepted again, and a list of eight that was cleared, or that lost one, has exactly that room again.
+- `write()` with a buffer that is not there, on `SDCardLogger` and `CompositeLogger`, which check for it, takes nothing and leaves the card and the other loggers alone.
+- Every level is dropped below the minimum level of a logger and passes from it up, muting silences the level methods and the print path alike, a line that is dropped is not formatted, and timestamps put `formatElapsedTime()` in front of a line, with one session marker in a file.
+- `logLineIndent()` and `logRowLength()` lay the lines of `LoggerScreen` out. They are pinned for the panels in use and at the ends of their ranges: a prefix of 200 columns doubles to 400 and not to what 8 bits leave of it, and a row of 256 columns takes 256 characters.
 
 ## What Is Covered - `test_hardware.cpp`
 
@@ -87,6 +112,10 @@ The hardware classes reach AVR registers and cannot run here. What they compute 
 - `toneHalfPeriod()`, `toneCycles()` and `isExactMicrosecondDelay()` time `Cassette.play()`. 440 Hz and 1 kHz keep their numbers: 1136 and 500 us per half period, left to `delayMicroseconds()`, 440 and 1000 periods in a second; so does every tone from 31 Hz up. Below that half a period is more than the 16383 us `delayMicroseconds()` waits exactly, which is told apart for every frequency from 1 Hz to 65535 Hz, where every half period went to `delayMicroseconds()` and 20 Hz came out near 58 Hz. A tone shorter than one period is one period, where it was none.
 - `noteDurationMs()` gives `Cassette.playSong()` the length of a note. A tempo or a fraction that is 0 or negative gives 0 instead of a division by zero and a conversion from float that is undefined, and a duration past 32 bits gives the largest value.
 - `KeyboardChangeIterator` is compiled into the test and walked over snapshots. The loop the documentation gives, read and then `next()`, visits every change once, the first included. Past the last change every accessor answers 0, false or an empty name and `next()` stays there, where they read beyond the snapshots and the lookup tables. A key released in the scan in which shift changes reports the value it was held with. The limit is pinned as well: a release one scan after shift went up reports the unshifted value. The nine keys without a character report their `KEY_*` constant and their name.
+- The whole keyboard matrix is walked key by key. Each of the 43 keys with a character reports it and is named by it, lower-case letters without shift and upper-case letters and the upper symbols with it. The 12 positions without a key each report a value of their own and are named by it in hex, and no two of the 64 positions share a value. All 64 keys changing in one scan are 64 changes in the order of their index. The iterator keeps the snapshots it was given, so the arrays can be reused at once, and `isShiftPressed()` is the state of shift in the current snapshot, whichever change the iterator stands on.
+- `ledChannelDrive()` tells `M1Shield` which channels of its LED give up PWM: only one on the timer that memory refresh runs from, at every intensity, and only for timer 1 or 2.
+- The names of `M1MemoryMap.h` are compared with the numbers they replaced for all 65536 addresses: every address lies in exactly one range, and the ROMs, the keyboard rows and the cells of the screen start where they did.
+- The same helpers at the ends of their ranges: `chunkLength()` up to the last byte of 32 bits, `toneCycles()` from 1 Hz to 65535 Hz and up to the longest duration whose microseconds fit 32 bits, and `noteDurationMs()` for a fraction that is infinite or not a number and for a duration past 31 bits. `freeMemory()` answers 0, as it says it does where there is no AVR to measure.
 
 ## What Is Covered - `test_UITheme.cpp`
 
@@ -96,6 +125,7 @@ The hardware classes reach AVR registers and cannot run here. What they compute 
 - On such a panel the selected row is the inverse of the others, and a disabled row is light on dark.
 - The palette color panels get is pinned to the values the screens carried before they shared the header, so changing a color is a decision.
 - The notification text is black on the default yellow, white below half luminance, and shows on all 65,536 backgrounds on a monochrome panel.
+- `uiMonoColors()` is asked directly: a row or button is white on black, the selected one black on white, and a disabled one is not drawn as selected when the selection stands on it. Menu rows and footer buttons use that pair in every state.
 
 ## What Is Covered - `test_input.cpp`
 
@@ -112,19 +142,48 @@ The hardware classes reach AVR registers and cannot run here. What they compute 
 - `inputDropHeld()`, which `M1Shield` calls when a screen takes over, silences the direction the stick is held in at that moment. It does not repeat, and turning the stick elsewhere sends nothing either, until it has been at the center. A button that is held at that moment does not repeat and is not pressed anew; its next press, after it was let go for 40 ms, is sent and repeats.
 - The offsets are the readings less 127, stop at +127, and are 0 while the joystick is not active.
 - Times are 16 bits of milliseconds. A hold of 65.6 s, a window and a repeat of the stick or of a button with the clock wrapping inside them behave like any other.
+- A state that is all zero is a shield nobody touches: passes with no button down and the stick at rest send nothing and leave it all zero, at any reading of the clock. The eighth bit of the buttons stands for no button, and with every bit set seven buttons are pressed, six while the joystick is not active.
 
 ## What Is Covered - `test_version.cpp`
 
 `M1Version.h` is the version a sketch and `Model1.getVersion()` see; `library.properties` is the version the Arduino tooling sees. The test fails when the two differ, so a release cannot bump one and forget the other.
 
+## What Is Covered - `test_text.cpp`
+
+The helpers in `utils` that write or carry text: the state texts of the bus classes, the line ends of the loggers and the flash strings of the screens.
+
+- `uint8ToBinary()` and `uint16ToBinary()` write the bits `DataBus.getState()` and `AddressBus.getState()` report. For all 256 and all 65536 values the string is 8 or 16 digits that read as the value, most significant bit first, and the 16-bit string is that of its high byte followed by that of its low byte. The buffer handed in is returned, ends after the last digit and is not written behind its 9 or 17 bytes; without a buffer there is no string.
+- `pinStatus()` is `o` for an output and `i` for an input. Of the 256 values `busStatus()` can be asked about, 0xFF alone is `o` and 0 alone is `i`, and it agrees with `busStatus16()` for a bus whose two bytes are set alike.
+- `needsCarriageReturn()` is the state machine `SerialLogger` and `SDCardLogger` end their lines with. A line feed gets a carriage return unless it follows one, also when the two arrive in separate calls. Of all 256 characters only a line feed can need one and only a carriage return sets the state. Every text of up to 7 characters out of a letter, CR and LF is sent whole and cut in two at every place: each line feed sent follows a carriage return, nothing else is added, and the pieces come out as the whole.
+- `FlashBuffer` copies a flash string for the length of a scope: the copy holds the text and is not the flash string itself, an empty string is a copy and not a failure, no string is no copy, and 1000 characters arrive whole. The `SANITIZE=1` run is what looks at the size of the copy and, where the host checks for leaks, at its release.
+- `normalizePath()` into the smallest buffers: the top folder fits 2 bytes and a name of one character needs 3, a buffer of no size is refused without being written to, and a dot is a segment of its own only when it is the whole segment.
+
 ## Stubs
 
-`stub/Arduino.h` and `stub/Adafruit_GFX.h` provide the minimum the headers need — fixed-width integer types, and an empty polymorphic `Adafruit_GFX` that the manager never calls through. The stubs grow only when a test needs them; `utils.cpp` guards its inline AVR assembly behind `#ifdef __AVR__` so the translation unit compiles on the host untouched.
+The headers under `stub/` stand in for the Arduino core and the two libraries the sources above include. Every name in them is used by a source that a test builds and runs; they grow only when a test needs more.
 
-`stub/SD.h` declares the part of the SD library that `SDCard.cpp` and `SDCardLogger.cpp` call and defines none of it. `test_SDCard.cpp` and `test_loggers.cpp` each supply the definitions, so the behavior of the card is in the test that depends on it. `stub/Print.h` is the `Print` and `String` the loggers build on.
+- `stub/Arduino.h` has the fixed-width integer types, and flash strings as what they are on a host, ordinary pointers: `PROGMEM` is nothing, `F()` is a cast, and `strlen_P()` and `strcpy_P()` are their plain equivalents. `malloc()` and `free()` are there by their plain names, for `FlashBuffer`.
+- `stub/Adafruit_GFX.h` is an empty polymorphic `Adafruit_GFX`, which `RenderTarget` returns a reference to and `RenderManager` never calls through.
+- `stub/Print.h` is the `Print` the loggers derive from and the `String` they take. Text leaves it the way the AVR core sends it: a flash string one character per `write()`, a C string in one `write()`, a line end as CR LF. Its `vsnprintf_P()` counts the messages formatted from flash, which is how a test shows that a dropped line was never formatted.
+- `stub/SD.h` declares the part of the SD library that `SDCard.cpp` and `SDCardLogger.cpp` call and defines none of `File` and `SDClass`. `test_SDCard.cpp` and `test_loggers.cpp` each supply the definitions, so the behavior of the card is in the test that depends on it. `Sd2Card`, the card below the file system that `SDCard.getStatus()` asks, is whole in the header and answers what the test sets.
+
+What one test alone needs is defined in that test: `test_hardware.cpp` has `memcpy_P()`, `pgm_read_byte()` and a `String` with the few operations `KeyboardChangeIterator::keyName()` uses, and `test_loggers.cpp` has the `Serial` port and `millis()`.
+
+`utils.cpp` guards its inline AVR assembly behind `#ifdef __AVR__`, so the translation unit compiles on the host untouched.
 
 ## Adding a Test
 
-Add `test_<Thing>.cpp`, list `test_<Thing>` in `TESTS` in the `Makefile`, and give it a rule like the others: its sources as prerequisites and `$(call build,...)` as the recipe. Keep the binary named after its source and without an extension. `.gitignore` ignores every `extras/test/test_*` that has none, so a new binary stays out of `git status` with nothing more to list. Run the new test with `SANITIZE=1` as well; CI does.
+Add `test_<Thing>.cpp`, list `test_<Thing>` in `TESTS` in the `Makefile`, and give it a rule like the others:
 
-Include `check.h` instead of defining the harness again: `CHECK(condition, "what is expected")` prints one line per expectation, and `main()` ends with `return checkSummary();`, which is non-zero on failure so `make` and CI stop.
+```make
+test_Thing: test_Thing.cpp ../../src/Thing.cpp
+	$(call build,$(filter %.cpp,$^))
+```
+
+The prerequisites are the sources, and `build` compiles all of them in one run of the compiler. A second run writes `test_Thing.d` with the headers of every source, so that a change to a header in `src/` builds the test again. A test that includes a `.cpp` of `src/` itself, as `test_hardware.cpp` and `test_loggers.cpp` do to compile it below their own `String` or serial port, hands its sources to `build` by name instead of through `$(filter ...)`: the `.d` file lists the included file as a prerequisite, and that file cannot be compiled by itself.
+
+Keep the binary named after its source and without an extension. `.gitignore` ignores every `extras/test/test_*` and takes back those with an extension (`!extras/test/test_*.*`), so a new binary stays out of `git status` with nothing more to list; the `.d` files, `build.flags` and the `.dSYM` folders of a sanitizer build are ignored as well, and `make clean` removes them all.
+
+Include `check.h` instead of defining the harness again: `CHECK(condition, "what is expected")` prints one line per expectation, and `main()` ends with `return checkSummary();`, which is non-zero on failure so `make` and CI stop. The failures are counted in one place for all sources of a binary.
+
+Run the new test with `SANITIZE=1` as well; CI does.

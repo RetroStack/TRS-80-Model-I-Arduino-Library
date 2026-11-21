@@ -266,6 +266,102 @@ static void testCompositeByReference()
     CHECK(eightTaken && !full.addLogger(sinks[8]) && full.getLoggerCount() == 8 && !full.hasLogger(sinks[8]), "a list of eight is full: the ninth logger is refused by reference");
 }
 
+// The list of a composite at its ends: no logger, the first, the last, and every place taken
+static void testCompositeRegistry()
+{
+    printf("CompositeLogger removes and clears its loggers\n");
+    CompositeLogger composite;
+    SketchLogger a, b, c;
+
+    CHECK(!composite.removeLogger(nullptr) && !composite.removeLogger(&a) && !composite.hasLogger(nullptr), "an empty composite has no logger to remove or to find, not even no logger");
+    composite.clearLoggers();
+    composite.info("nobody");
+    CHECK(composite.getLoggerCount() == 0 && composite.println("nobody") == 0, "clearing it changes nothing, and what it is sent goes nowhere");
+
+    composite.addLogger(&a);
+    composite.addLogger(&b);
+    composite.addLogger(&c);
+    CHECK(!composite.removeLogger(nullptr) && !composite.hasLogger(nullptr) && composite.getLoggerCount() == 3, "no logger is neither removed nor found among three");
+
+    CHECK(composite.removeLogger(&b) && composite.getLoggerCount() == 2, "removeLogger() by pointer removes the logger between two others");
+    CHECK(composite.hasLogger(&a) && !composite.hasLogger(&b) && composite.hasLogger(&c), "and leaves those two registered");
+    CHECK(!composite.removeLogger(&b) && composite.getLoggerCount() == 2, "it says so when the logger is no longer registered");
+    composite.info("two");
+    CHECK(a.out == "I:two\n" && b.out.empty() && c.out == "I:two\n", "the two that are left take a line once each, the removed one none");
+
+    CHECK(composite.removeLogger(&c) && composite.hasLogger(&a) && composite.getLoggerCount() == 1, "the last logger of the list is removed");
+    CHECK(composite.removeLogger(&a) && composite.getLoggerCount() == 0 && !composite.hasLogger(&a), "and so is the only one");
+
+    CHECK(composite.addLogger(&b) && composite.addLogger(&a) && composite.getLoggerCount() == 2, "loggers that were removed are accepted again");
+    composite.info("again");
+    CHECK(a.out == "I:two\nI:again\n" && b.out == "I:again\n" && c.out == "I:two\n", "and take lines again, once each");
+
+    composite.clearLoggers();
+    CHECK(composite.getLoggerCount() == 0 && !composite.hasLogger(&a) && !composite.hasLogger(&b), "clearLoggers() leaves no logger registered");
+    composite.warn("cleared");
+    CHECK(a.out == "I:two\nI:again\n" && b.out == "I:again\n", "and none of them takes a further line");
+
+    // Every place taken, then freed
+    SketchLogger sinks[9];
+    bool eightTaken = true;
+    for (int i = 0; i < 8; i++)
+    {
+        eightTaken = eightTaken && composite.addLogger(&sinks[i]);
+    }
+    CHECK(eightTaken && composite.getLoggerCount() == 8 && !composite.addLogger(&sinks[8]), "a cleared composite takes eight loggers again and refuses the ninth by pointer");
+    CHECK(composite.removeLogger(&sinks[0]) && composite.addLogger(&sinks[8]) && composite.getLoggerCount() == 8, "with the first of eight removed the ninth has a place");
+    CHECK(composite.removeLogger(&sinks[7]) && composite.addLogger(&sinks[0]) && !composite.addLogger(&sinks[7]), "and so has one more for each further logger removed, and no more");
+    composite.err("full");
+    bool reached = sinks[7].out.empty();
+    for (int i = 0; i < 9; i++)
+    {
+        reached = reached && (i == 7 || sinks[i].out == "E:full\n");
+    }
+    CHECK(reached, "a line reaches each of the eight that are registered once, and not the one that is not");
+}
+
+// write() with a buffer that is not there or holds nothing, on the two loggers that check for it
+static void testMissingBuffer()
+{
+    printf("write() without a buffer\n");
+    freshCard();
+    CompositeLogger composite;
+    SketchLogger sketch;
+    SDCardLogger sd;
+    sd.begin();
+    composite.addLogger(&sketch);
+    composite.addLogger(&sd);
+    std::string &file = card.files["log.txt"];
+    const int opens = card.opens;
+    const uint8_t *const noBuffer = nullptr;
+    const uint8_t *const text = reinterpret_cast<const uint8_t *>("abc");
+
+    CHECK(sd.write(noBuffer, 3) == 0, "SDCardLogger takes nothing from a buffer that is not there");
+    sd.flush();
+    CHECK(file.empty() && card.opens == opens, "and has nothing to write to the card when it is flushed");
+    CHECK(composite.write(noBuffer, 3) == 0 && sketch.out.empty(), "CompositeLogger takes nothing from one either and forwards nothing");
+    CHECK(sd.write(text, 0) == 0 && composite.write(text, 0) == 0 && sketch.out.empty(), "a buffer of no size is nothing written on both");
+    composite.print("ok\n");
+    CHECK(sketch.out == "ok\n" && file == "ok\r\n", "and both write as ever afterwards");
+}
+
+// The helpers that lay a log line out, with the widest values their arguments hold
+static void testLogLineLimits()
+{
+    printf("logLineIndent and logRowLength at the ends of their ranges\n");
+
+    CHECK(logLineIndent(510, 255) == 255 && logLineIndent(65535, 255) == 255, "the longest prefix is the indent in a row twice as wide, and in the widest row");
+    CHECK(logLineIndent(509, 255) == 2 && logLineIndent(256, 255) == 2, "a column less than twice its width, down to a single column behind it, is indented by 2");
+    CHECK(logLineIndent(255, 255) == 0 && logLineIndent(254, 255) == 0, "a row the longest prefix fills, or does not fit, has no indent");
+    CHECK(logLineIndent(400, 200) == 200 && logLineIndent(399, 200) == 2, "twice a prefix of 200 is 400 columns, not the 144 that 8 bits leave of it");
+    CHECK(logLineIndent(65535, 0) == 0 && logLineIndent(1, 0) == 0 && logLineIndent(0, 0) == 0, "without a prefix there is nothing to indent by, whatever the row");
+
+    const std::string longText(300, 'x');
+    CHECK(logRowLength(longText.c_str(), 255) == 255 && logRowLength(longText.c_str(), 256) == 256, "a row of 255 or of 256 columns takes that many characters: the count is not cut to 8 bits");
+    CHECK(logRowLength(longText.c_str(), 65535) == 300 && logRowLength("", 65535) == 0 && logRowLength("", 0) == 0, "the widest row takes a text whole, and no row takes anything of an empty text");
+    CHECK(logRowLength("\n", 0) == 1 && logRowLength("\r\n", 0) == 2, "a row without a column still takes a line end");
+}
+
 static void testLoggerInUse()
 {
     printf("The logger an object of the hardware layer logs to\n");
@@ -690,11 +786,14 @@ int main()
     testSerial();
     testComposite();
     testCompositeByReference();
+    testCompositeRegistry();
+    testMissingBuffer();
     testLoggerInUse();
     testSDBegin();
     testSDLines();
     testSDFailures();
     testLogLineHelpers();
+    testLogLineLimits();
     testMinimumLevel();
     testMute();
     testTimestamps();
