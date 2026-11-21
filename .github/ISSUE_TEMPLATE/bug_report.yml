@@ -1,0 +1,83 @@
+name: Bug report
+description: The library, an example or the documentation does not do what it says
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A defect that can damage a Model 1 or the shield, or that corrupts memory, is not reported here: see `SECURITY.md` in the repository.
+
+        Fill in what applies and write `none` or `unknown` where it does not. The automatic checks run on no hardware, so what you run it on is part of the report.
+  - type: input
+    id: library-version
+    attributes:
+      label: Library version
+      description: The `version=` line of `library.properties`, or `M1_VERSION` in `src/M1Version.h`. Add the commit if you did not install a release.
+      placeholder: "2.0.0"
+    validations:
+      required: true
+  - type: input
+    id: tool-versions
+    attributes:
+      label: Arduino core and IDE or CLI version
+      description: The version of the "Arduino AVR Boards" core (`arduino:avr`) and of the Arduino IDE or `arduino-cli` you build with.
+      placeholder: "arduino:avr 1.8.7, arduino-cli 1.4.1"
+    validations:
+      required: true
+  - type: input
+    id: board
+    attributes:
+      label: Board
+      description: The library supports the Arduino Mega 2560 only. Say whether yours is an original or a clone.
+      placeholder: "Mega 2560 R3, clone with CH340"
+    validations:
+      required: true
+  - type: input
+    id: shield
+    attributes:
+      label: Shield revision
+      description: The revision of your M1Shield (the Gerber files in `Shield/` are Rev 1.5), or `direct wiring` if you use none.
+    validations:
+      required: true
+  - type: input
+    id: display
+    attributes:
+      label: Display provider and panel
+      description: The `Display_...` class in the sketch and the panel it drives, with controller, resolution and SPI or I2C.
+      placeholder: "Display_ST7789_320x240, 2.0 inch 320x240 ST7789 on SPI"
+    validations:
+      required: true
+  - type: input
+    id: model1
+    attributes:
+      label: Model 1 revision
+      description: Only if the bus is involved. Board revision or clone, ROM level, and whether the TEST signal modification from `docs/TESTMod.md` is fitted.
+  - type: textarea
+    id: what-happens
+    attributes:
+      label: What happens and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: sketch
+    attributes:
+      label: Smallest sketch that shows it
+      description: The whole sketch, cut down until nothing more can go without the problem going too.
+      render: cpp
+  - type: textarea
+    id: serial-log
+    attributes:
+      label: Serial log
+      description: The Serial Monitor at 115200 baud with a logger attached. Create a `SerialLogger` and hand it to `setLogger()` of the objects involved (`Model1`, `M1Shield`, the screen). Paste everything from reset on.
+      render: text
+  - type: dropdown
+    id: nearest-example
+    attributes:
+      label: Does the nearest example sketch show it as well?
+      description: Try the sketch under `examples/` that comes closest, unchanged, and say which one it was under "What happens".
+      options:
+        - "Yes"
+        - "No"
+        - Not tried
+        - No example comes close
+    validations:
+      required: true

@@ -1,0 +1,65 @@
+# Contributing
+
+Bug reports, fixes and additions are welcome. Open an issue for a bug or an idea, and a pull request for a change; each has a template that asks for what is needed. A defect that can damage hardware or corrupt memory goes through [SECURITY.md](SECURITY.md) instead.
+
+## Build and Test
+
+The library targets the Arduino Mega 2560 (`arduino:avr:mega`) and no other board.
+
+### Native Tests
+
+```sh
+make -C extras/test
+```
+
+This builds the parts of the library that touch no hardware with the host compiler and runs them. [extras/test/README.md](extras/test/README.md) says what is covered and how to add a test. Logic that can run on the host gets its test there.
+
+### Compiling Sketches
+
+Everything else can only be compiled. Install the `arduino:avr` core and the libraries listed under `depends=` in `library.properties`, then compile a sketch against your working copy from its root:
+
+```sh
+arduino-cli compile --fqbn arduino:avr:mega --library . --warnings default -v examples/M1Shield/SimpleM1Shield
+```
+
+`--library .` is not optional. If a copy of this library is also installed in the Arduino libraries folder, by the Library Manager or by hand, a compile without `--library` builds that copy and says nothing. Your change is then not compiled at all, or the sketch fails on names the installed copy does not have. With `-v` the output has the line `Using library TRS-80 Model1 at version ... in folder: ...`; the folder has to be your working copy. The Arduino IDE has no such switch and builds the copy in the libraries folder.
+
+Compile every example that uses the code you changed. The display providers (`src/Display_*.h`) are headers only: nothing compiles one but a sketch that includes it, and most examples include `Display_ST7789_320x240.h` alone. For a provider you changed, compile a sketch of a few lines that includes it; `.github/workflows/build.yml` shows the one CI generates.
+
+### PlatformIO
+
+`platformio.ini` describes the library by itself and is there for code completion. `pio run` compiles `src/` and then fails to link, because a library has no `setup()` and no `loop()`. It is not a build check.
+
+### CI
+
+`.github/workflows/build.yml` runs Arduino Lint, the native tests, every example and one generated sketch per display provider, on pull requests and on pushes to `main`. `Display_ILI9325` is left out, because the library with its driver is not published.
+
+## Conventions
+
+The project standard is [.github/copilot-instructions.md](.github/copilot-instructions.md). It is addressed to Copilot and holds for people as well: the string forms, naming, header guards, the layout of an example, the rules for screens, and what is documented where. Read it before a first change.
+
+Three things from it are easy to forget:
+
+- A public name that is added, renamed or removed is updated in `Code-Structure.md`, in `keywords.txt` and on the page of its class in `docs/`. `keywords.txt` takes one tab between the name and `KEYWORD1`, `KEYWORD2` or `LITERAL1`; a line with spaces is not recognised.
+- A function that takes text has three forms: `const char *`, `String`, and one ending in `F` for `F()` strings.
+- Most examples come as a Simple and a Comprehensive sketch; see [examples/README.md](examples/README.md).
+
+## Commits
+
+The log shows the style:
+
+```
+fix: BinaryFileViewer shows every byte
+fix(examples): colours are passed raw
+feat: mute and minimum level on every logger
+```
+
+A type (`fix`, `feat`, `refactor`, `docs`, `test`, `ci`, `chore`, `style`), a scope in parentheses where it helps, a colon, and then what is true once the commit is in. No capital to start it unless it is a name, and no full stop. `!` after the type marks a breaking change. The body says what changed and why, wrapped at 72 columns.
+
+## Hardware
+
+Nothing in CI runs on a Model 1, on a shield or on a panel. CI shows that the code compiles and that the logic the native tests reach is right. It cannot show that a bus cycle, a pin or a drawing is.
+
+- Say in the pull request what you tested on: board, shield revision, display provider and panel, Model 1 revision, with or without the TEST modification. Say as plainly what you could not test.
+- A change to bus access, timing or pin use cannot be judged from CI. If you could not run it on a Model 1, say so.
+- The Arduino shares the bus with a running Z80. Read [docs/TESTMod.md](docs/TESTMod.md) and [docs/PinMapping.md](docs/PinMapping.md) before you connect anything.

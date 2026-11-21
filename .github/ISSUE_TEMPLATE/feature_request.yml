@@ -1,0 +1,35 @@
+name: Feature request
+description: Something the library, the examples or the documentation should do and does not
+body:
+  - type: input
+    id: library-version
+    attributes:
+      label: Library version
+      description: The version you looked at. The `version=` line of `library.properties`, or `M1_VERSION` in `src/M1Version.h`.
+      placeholder: "2.0.0"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: What you want to do
+      description: The task on the Model 1 or the shield that is not possible today, or is awkward.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What the library should do
+      description: The call, the screen or the behaviour you have in mind. A few lines of the sketch you would like to write say most.
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware it concerns
+      description: Shield revision, display provider and panel, Model 1 revision, as far as they matter.
+  - type: textarea
+    id: today
+    attributes:
+      label: How you do it today
+      description: A workaround, or another library or tool that does it.
