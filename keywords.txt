@@ -166,6 +166,7 @@ activateInterruptRequestSignal  KEYWORD2
 deactivateInterruptRequestSignal KEYWORD2
 activateTestSignal KEYWORD2
 deactivateTestSignal    KEYWORD2
+isMutable	KEYWORD2
 activateWaitSignal  KEYWORD2
 deactivateWaitSignal    KEYWORD2
 getState    KEYWORD2

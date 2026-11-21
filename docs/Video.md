@@ -12,10 +12,10 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
   - [setAutoScroll](#void-setautoscrollbool-autoscroll)
   - [setLowerCaseMod](#void-setlowercasemodbool-haslowercasemod)
 - [Screen Clearing Methods](#screen-clearing-methods)
-  - [cls](#void-cls)
-  - [cls (character)](#void-clschar-character)
-  - [cls (string)](#void-clschar-characters)
-  - [cls (string with length)](#void-clschar-characters-uint16_t-length)
+  - [cls](#bool-cls)
+  - [cls (character)](#bool-clschar-character)
+  - [cls (string)](#bool-clschar-characters)
+  - [cls (string with length)](#bool-clschar-characters-uint16_t-length)
 - [Cursor Management](#cursor-management)
   - [getX](#uint8_t-getx)
   - [setX](#void-setxuint8_t-x)
@@ -37,15 +37,15 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
   - [getAbsoluteX](#uint8_t-getabsolutexuint8_t-x)
   - [getAbsoluteY](#uint8_t-getabsoluteyuint8_t-y)
 - [Text Output Methods](#text-output-methods)
-  - [print (character with raw flag)](#void-printconst-char-character-bool-raw)
-  - [print (positioned string)](#void-printuint8_t-x-uint8_t-y-const-char-str)
-  - [print (positioned string with length)](#void-printuint8_t-x-uint8_t-y-const-char-str-uint16_t-length)
+  - [print (character with raw flag)](#bool-printconst-char-character-bool-raw)
+  - [print (positioned string)](#bool-printuint8_t-x-uint8_t-y-const-char-str)
+  - [print (positioned string with length)](#bool-printuint8_t-x-uint8_t-y-const-char-str-uint16_t-length)
   - [write methods](#write-methods)
 - [Reading Methods](#reading-methods)
   - [read](#char-readuint8_t-x-uint8_t-y-uint16_t-length-bool-raw)
 - [Scrolling Methods](#scrolling-methods)
-  - [scroll](#void-scroll)
-  - [scroll (rows)](#void-scrolluint8_t-rows)
+  - [scroll](#bool-scroll)
+  - [scroll (rows)](#bool-scrolluint8_t-rows)
 - [Character Conversion](#character-conversion)
   - [convertLocalCharacterToModel1](#char-convertlocalcharactertomodel1char-character)
   - [convertModel1CharacterToLocal](#char-convertmodel1charactertolocalchar-character)
@@ -106,11 +106,13 @@ _Without lowercase mod enabled, all lowercase characters will be converted to up
 
 ## Screen Clearing Methods
 
-### `void cls()`
+### `bool cls()`
 
 Clears the viewport by filling it with space characters.
 
-### `void cls(char character)`
+Every `cls()` variant returns `false`, after one error in the log, when the bus is not mutable or the character array is null.
+
+### `bool cls(char character)`
 
 Fills the viewport with the specified character.
 
@@ -118,7 +120,7 @@ Fills the viewport with the specified character.
 
 - `character`: Character to fill the viewport with
 
-### `void cls(char* characters)`
+### `bool cls(char* characters)`
 
 Repeats the given string to fill the viewport.
 
@@ -126,7 +128,7 @@ Repeats the given string to fill the viewport.
 
 - `characters`: String to repeat across the viewport
 
-### `void cls(char* characters, uint16_t length)`
+### `bool cls(char* characters, uint16_t length)`
 
 Repeats the given string (with specified length) to fill the viewport.
 
@@ -274,16 +276,18 @@ Converts viewport-relative Y coordinate to absolute screen coordinate.
 
 ## Text Output Methods
 
-### `void print(const char character, bool raw)`
+### `bool print(const char character, bool raw)`
 
 Prints a single character with optional raw output.
+
+The three `print()` variants of this class return `false`, after one error in the log, when the bus is not mutable or the string is null. Nothing is printed and the cursor stays where it was.
 
 **Parameters:**
 
 - `character`: Character to print
 - `raw`: If true, prints as-is; if false, applies character conversion
 
-### `void print(uint8_t x, uint8_t y, const char* str)`
+### `bool print(uint8_t x, uint8_t y, const char* str)`
 
 Prints a string at the specified coordinates.
 
@@ -293,7 +297,7 @@ Prints a string at the specified coordinates.
 - `y`: Row position (0-based, relative to viewport)
 - `str`: String to print
 
-### `void print(uint8_t x, uint8_t y, const char* str, uint16_t length)`
+### `bool print(uint8_t x, uint8_t y, const char* str, uint16_t length)`
 
 Prints a string with specified length at the specified coordinates.
 
@@ -313,6 +317,8 @@ size_t write(const uint8_t *buffer, size_t size) override
 
 Implements the Print interface for standard Arduino print functionality.
 
+Both return the number of characters written, which is 0, after one error in the log, when the bus is not mutable. The inherited `print()` and `println()` methods report the same count.
+
 ## Reading Methods
 
 ### `char* read(uint8_t x, uint8_t y, uint16_t length, bool raw)`
@@ -326,17 +332,19 @@ Reads characters from video RAM starting at the specified position.
 - `length`: Number of characters to read
 - `raw`: If true, returns raw values; if false, applies character conversion
 
-**Returns:** Pointer to allocated character buffer
+**Returns:** Pointer to allocated character buffer, or `nullptr`, after one error in the log, when the bus is not mutable or the buffer cannot be allocated
 
 _Make sure to release the buffer when finished._
 
 ## Scrolling Methods
 
-### `void scroll()`
+### `bool scroll()`
 
 Scrolls the viewport content up by one row, clearing the bottom row.
 
-### `void scroll(uint8_t rows)`
+Both `scroll()` variants return `false`, after one error in the log, when the bus is not mutable.
+
+### `bool scroll(uint8_t rows)`
 
 Scrolls the viewport content up by the specified number of rows.
 
@@ -429,8 +437,11 @@ bool captureToSD(const char *filename, bool useLocalCharacterSet = true);
 
 Writes the current viewport to a file, one row per line. With
 `useLocalCharacterSet` true the Model 1 character codes are translated to
-ASCII; pass `false` to write the raw bytes instead. Returns `false` if the card
-cannot be initialised or the file cannot be written.
+ASCII; pass `false` to write the raw bytes instead. A file that already exists
+is kept: the capture is appended to it after an empty line. Returns `false` if
+the bus is not mutable, the card cannot be initialised, the file cannot be
+opened or a write fails. The bus is checked first, so a capture that is refused
+because the bus is not mutable logs one error and does not touch the card.
 
 ```cpp
 Model1.activateTestSignal();

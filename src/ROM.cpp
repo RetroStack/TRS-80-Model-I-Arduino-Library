@@ -111,6 +111,10 @@ uint32_t ROM::getChecksum(uint8_t rom)
   if (!_checkROMNumber(rom))
     return 0;
 
+  // Verification of access, once for the whole ROM
+  if (!_checkMutability())
+    return 0;
+
   uint16_t addr = getROMStartAddress(rom);
   uint16_t size = getROMLength(rom);
 
@@ -129,6 +133,10 @@ uint32_t ROM::getChecksum(uint8_t rom)
 // Identify ROM contents and return description string
 const __FlashStringHelper *ROM::identifyROM()
 {
+  // Verification of access, once for all four checksums
+  if (!_checkMutability())
+    return nullptr;
+
   uint16_t a = getChecksum(0);
   uint16_t b = getChecksum(1);
   uint16_t c = getChecksum(2);
@@ -167,6 +175,10 @@ bool ROM::dumpROMToSD(uint8_t rom, const char *filename)
   if (!_checkROMNumber(rom))
     return false;
 
+  // Verification of access, before anything on the card is touched
+  if (!_checkMutability())
+    return false;
+
   uint16_t addr = getROMStartAddress(rom);
   uint16_t size = getROMLength(rom);
 
@@ -192,6 +204,10 @@ bool ROM::dumpAllROMsToSD(const char *filename)
     return false;
   }
 
+  // Verification of access, before anything on the card is touched
+  if (!_checkMutability())
+    return false;
+
   // Calculate the start address (first ROM) and total length of all ROMs
   uint16_t startAddr = getROMStartAddress(0); // Start of ROM 0
   uint16_t totalLength = 0;
@@ -215,17 +231,21 @@ bool ROM::dumpAllROMsToSD(const char *filename)
 }
 
 // Print ROM contents with specified formatting options
-void ROM::printROMContents(uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
+bool ROM::printROMContents(uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
 {
   if (!_logger)
-    return;
+    return false;
   if (!_checkROMNumber(rom))
-    return;
+    return false;
+
+  // Verification of access, once for the whole ROM
+  if (!_checkMutability())
+    return false;
 
   uint16_t addr = getROMStartAddress(rom);
   uint16_t size = getROMLength(rom);
 
-  Model1.printMemoryContents(*_logger, addr, size, style, relative, bytesPerLine);
+  return Model1.printMemoryContents(*_logger, addr, size, style, relative, bytesPerLine);
 }
 
 // Check if the specified ROM number is valid
@@ -238,4 +258,15 @@ bool ROM::_checkROMNumber(uint8_t rom) const
     return false;
   }
   return true;
+}
+
+// Check that the bus can be driven
+bool ROM::_checkMutability() const
+{
+  if (Model1.isMutable())
+    return true;
+
+  if (_logger)
+    _logger->errF(F("ROM: Bus is not mutable. Call Model1.activateTestSignal() first."));
+  return false;
 }

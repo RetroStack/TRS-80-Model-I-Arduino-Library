@@ -130,6 +130,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void activateInterruptRequestSignal()` // Activate interrupt request signal
 - `void deactivateInterruptRequestSignal()` // Deactivate interrupt request signal
 - `bool hasActiveTestSignal()` // Check if test signal is active
+- `bool isMutable() const` // Check if the bus was taken with activateTestSignal() and can be driven
 - `void activateTestSignal()` // Activate test signal (enables bus access)
 - `void deactivateTestSignal()` // Deactivate test signal
 - `void activateWaitSignal()` // Activate wait signal
@@ -148,9 +149,9 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 
 - `M1_VERSION_MAJOR`, `M1_VERSION_MINOR`, `M1_VERSION_REVISION` // Library version parts, available at compile time
 - `M1_VERSION` // major * 10000 + minor * 100 + revision, for #if comparisons
-- `void printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to Serial
-- `void printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to custom output
-- `bool dumpMemoryToSD(uint16_t address, uint16_t length, const char *filename)` // Dump memory region to SD card file as binary
+- `bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to Serial; false if refused
+- `bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to custom output; false if refused
+- `bool dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename)` // Dump up to 65536 bytes of memory to an SD card file as binary, replacing the file
 
 **Enums:**
 
@@ -433,17 +434,17 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `uint16_t getSize()` // Get total viewport size
 - `uint8_t getAbsoluteX(uint8_t x)` // Convert relative to absolute X coordinate
 - `uint8_t getAbsoluteY(uint8_t y)` // Convert relative to absolute Y coordinate
-- `void cls()` // Clear screen with spaces
-- `void cls(char character)` // Clear screen with specific character
-- `void cls(char* characters)` // Clear screen with character array
-- `void cls(char* characters, uint16_t length)` // Clear screen with character array of specific length
-- `void scroll()` // Scroll screen up by one row
-- `void scroll(uint8_t rows)` // Scroll screen up by specified rows
+- `bool cls()` // Clear screen with spaces; false if refused
+- `bool cls(char character)` // Clear screen with specific character; false if refused
+- `bool cls(char* characters)` // Clear screen with character array; false if refused
+- `bool cls(char* characters, uint16_t length)` // Clear screen with character array of specific length; false if refused
+- `bool scroll()` // Scroll screen up by one row; false if refused
+- `bool scroll(uint8_t rows)` // Scroll screen up by specified rows; false if refused
 - `size_t write(uint8_t ch)` // Write single character (Print interface)
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer (Print interface)
-- `void print(const char character, bool raw)` // Print character with optional raw mode
-- `void print(uint8_t x, uint8_t y, const char* str)` // Print string at specific coordinates
-- `void print(uint8_t x, uint8_t y, const char* str, uint16_t length)` // Print string with length limit
+- `bool print(const char character, bool raw)` // Print character with optional raw mode; false if refused
+- `bool print(uint8_t x, uint8_t y, const char* str)` // Print string at specific coordinates; false if refused
+- `bool print(uint8_t x, uint8_t y, const char* str, uint16_t length)` // Print string with length limit; false if refused
 - `char* read(uint8_t x, uint8_t y, uint16_t length, bool raw)` // Read characters from video memory
 - `void setAutoScroll(bool autoScroll)` // Enable/disable automatic scrolling
 - `void setLowerCaseMod(bool hasLowerCaseMod)` // Configure lowercase character support
@@ -459,19 +460,19 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 
 - `Cassette()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
-- `void update()` // Update cassette state
-- `void writeRaw(bool value1, bool value2)` // Write raw values to cassette interface
+- `bool update()` // Update cassette state; false if refused
+- `bool writeRaw(bool value1, bool value2)` // Write raw values to cassette interface; false if refused
 - `bool readRaw()` // Read raw value from cassette interface
-- `void play(uint16_t frequency, uint32_t duration)` // Play tone at specific frequency and duration
-- `void playSong(int* melody, float* durations, size_t numNotes, int bpm)` // Play song from RAM arrays
-- `void playSongPGM(const int* melody, const float* durations, size_t numNotes, int bpm)` // Play song from PROGMEM arrays
-- `void activateRemote()` // Activate cassette remote control
-- `void deactivateRemote()` // Deactivate cassette remote control
-- `void setCharGenA()` // Set character generator to set A
-- `void setCharGenB()` // Set character generator to set B
+- `bool play(uint16_t frequency, uint32_t duration)` // Play tone at specific frequency and duration; false if refused
+- `bool playSong(int* melody, float* durations, size_t numNotes, int bpm)` // Play song from RAM arrays; false if refused
+- `bool playSongPGM(const int* melody, const float* durations, size_t numNotes, int bpm)` // Play song from PROGMEM arrays; false if refused
+- `bool activateRemote()` // Activate cassette remote control; false if refused
+- `bool deactivateRemote()` // Deactivate cassette remote control; false if refused
+- `bool setCharGenA()` // Set character generator to set A; false if refused
+- `bool setCharGenB()` // Set character generator to set B; false if refused
 - `bool is64CharacterMode()` // Check if in 64-character display mode
-- `void set32CharacterMode()` // Set 32-character display mode
-- `void set64CharacterMode()` // Set 64-character display mode
+- `bool set32CharacterMode()` // Set 32-character display mode; false if refused
+- `bool set64CharacterMode()` // Set 64-character display mode; false if refused
 
 ## ROM (ROM.h)
 
@@ -483,7 +484,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `const __FlashStringHelper* identifyROM()` // Identify ROM type from checksum
 - `bool dumpROMToSD(uint8_t rom, const char* filename)` // Dump single ROM contents as binary to SD card file
 - `bool dumpAllROMsToSD(const char* filename)` // Dump all ROMs combined as binary to SD card file
-- `void printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to Serial
+- `bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to Serial; false if refused
 
 ## AddressBus (AddressBus.h)
 
@@ -747,6 +748,7 @@ reaches AVR registers or the Arduino core and can only be compile-checked.
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
 - `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, and a card pulled, swapped or put back between two operations
+- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
 - `stub/` - the minimum Arduino surface those two need
 - `check.h` - the `CHECK` macro and `checkSummary()` that every test includes

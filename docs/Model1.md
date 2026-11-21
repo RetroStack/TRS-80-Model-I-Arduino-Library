@@ -124,7 +124,7 @@ if (Model1.isVideoAddress(0x3C00)) {
 - **`uint8_t readMemory(uint16_t address)`** - Read single byte from memory
 - **`uint8_t* readMemory(uint16_t address, uint16_t length)`** - Read block from memory (heap-allocated buffer)
 
-_(Remember to `free()` the buffer returned by block read.)_
+_(Remember to `free()` the buffer returned by block read. It returns `nullptr`, after one error in the log, when the bus is not mutable.)_
 
 ### Write Memory
 
@@ -170,6 +170,7 @@ Controls whether the Arduino takes control of the bus.
 - **`void activateTestSignal()`** - Take control of the bus and make it mutable
 - **`void deactivateTestSignal()`** - Release control back to the CPU
 - **`bool hasActiveTestSignal()`** - Check if TEST signal is currently active
+- **`bool isMutable()`** - Check if the bus was taken with `activateTestSignal()` and can be driven
 
 WARNING: While the TEST signal is active, the Model I's dynamic RAM is only refreshed if `begin(1)` or `begin(2)` selected a refresh timer. With the default `begin()` it is not, so release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
 
@@ -302,8 +303,10 @@ if (!((config >> 39) & 1)) {  // RAS is configured as INPUT
 
 ## Memory Display
 
-- **`void printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)`** - Print memory contents to Serial
-- **`void printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)`** - Print memory contents to specified output stream
+- **`bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)`** - Print memory contents to Serial
+- **`bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)`** - Print memory contents to specified output stream
+
+Both return `false` and print nothing when the bus is not mutable; one error is logged.
 
 PRINT_STYLE options:
 
@@ -376,18 +379,22 @@ void loop() {
 ## Dumping Memory to SD Card
 
 ```cpp
-bool dumpMemoryToSD(uint16_t address, uint16_t length, const char *filename);
+bool dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename);
 ```
 
 Writes `length` bytes starting at `address` to a file as raw binary, reading in
-64-byte chunks so the whole region is never held in RAM at once. Returns
-`false` if the bus is not mutable, the card cannot be initialised, a read
-fails, or a write is short.
+64-byte chunks so the whole region is never held in RAM at once. `length` can
+be up to 65536 (`0x10000`), the whole address space. A file that already exists
+is replaced, so the file always holds exactly the dumped region. Returns
+`false` if the bus is not mutable, the card cannot be initialised, the old file
+cannot be removed, a read fails, or a write is short. The bus is checked first:
+a dump that is refused because the bus is not mutable logs one error and leaves
+an existing file as it is.
 
 ```cpp
 Model1.activateTestSignal();
 Model1.dumpMemoryToSD(0x3C00, 1024, "video.bin");  // Video RAM
-Model1.dumpMemoryToSD(0x0000, 0xFFFF, "all.bin");  // The whole address space
+Model1.dumpMemoryToSD(0x0000, 0x10000, "all.bin"); // The whole address space
 Model1.deactivateTestSignal();
 ```
 

@@ -14,7 +14,7 @@ The `ROM` class provides high-level utilities for interacting with TRS-80 Model 
   - [getChecksum](#uint32_t-getchecksumuint8_t-rom)
   - [identifyROM](#const-__flashstringhelper-identifyrom)
 - [Content Methods](#content-methods)
-  - [printROMContents](#void-printromcontentsuint8_t-rom-print_style-style--both-bool-relative--true-uint16_t-bytesperline--32)
+  - [printROMContents](#bool-printromcontentsuint8_t-rom-print_style-style--both-bool-relative--true-uint16_t-bytesperline--32)
 - [Constants](#constants)
 - [Notes](#notes)
 - [Example](#example)
@@ -73,7 +73,7 @@ Calculates a 16-bit checksum over the ROM data.
 
 - `rom`: ROM index (0-3 for ROMs A-D)
 
-**Returns:** 32-bit checksum value
+**Returns:** 32-bit checksum value; 0, after one error in the log, when the ROM index is invalid or the bus is not mutable
 
 ### `const __FlashStringHelper* identifyROM()`
 
@@ -82,11 +82,11 @@ Tries to identify the ROM based on known checksums. Returns a string with the RO
 **Returns:**
 
 - ROM identification string if known
-- `nullptr` if ROM is unrecognized
+- `nullptr` if ROM is unrecognized, or, after one error in the log, when the bus is not mutable
 
 ## Content Methods
 
-### `void printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)`
+### `bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)`
 
 Logs a human-readable hexdump of the ROM contents in hex and ASCII.
 
@@ -96,6 +96,8 @@ Logs a human-readable hexdump of the ROM contents in hex and ASCII.
 - `style`: Display style (ASCII, HEXADECIMAL, or BOTH)
 - `relative`: If true, shows relative addresses; if false, shows absolute addresses
 - `bytesPerLine`: Number of bytes to display per line (default: 32)
+
+**Returns:** `false` when nothing was printed: no logger is set, the ROM index is invalid or the bus is not mutable
 
 _You need to provide a logger for this function._
 
@@ -179,9 +181,12 @@ bool dumpROMToSD(uint8_t rom, const char *filename);  // One ROM, as raw binary
 bool dumpAllROMsToSD(const char *filename);           // All ROMs, concatenated
 ```
 
-Both require the TEST* signal to be active, and both return `false` if the card
-cannot be initialised, the file cannot be opened, or a write is short. The card
-is mounted through [`SDCard`](SDCard.md).
+Both require the TEST* signal to be active. A file that already exists is
+replaced, so the file always holds exactly one image. Both return `false` if
+the bus is not mutable, the card cannot be initialised, the file cannot be
+replaced or opened, or a write is short. The bus is checked first: a dump that
+is refused because the bus is not mutable logs one error and leaves an existing
+file as it is. The card is mounted through [`SDCard`](SDCard.md).
 
 ```cpp
 Model1.activateTestSignal();

@@ -11,21 +11,21 @@ The `Cassette` class provides control over the TRS-80 Model I cassette interface
 
 - [Methods](#methods)
 
-  - [update](#void-update)
-  - [writeRaw](#void-writerawbool-bool)
+  - [update](#bool-update)
+  - [writeRaw](#bool-writerawbool-bool)
   - [readRaw](#bool-readraw)
-  - [play](#void-playuint16_t-uint32_t)
-  - [playSong](#void-playsongint-float-size_t-int)
-  - [playSongPGM](#void-playsongpgmconst-int-const-float-size_t-int)
-  - [activateRemote](#void-activateremote)
-  - [deactivateRemote](#void-deactivateremote)
+  - [play](#bool-playuint16_t-uint32_t)
+  - [playSong](#bool-playsongint-float-size_t-int)
+  - [playSongPGM](#bool-playsongpgmconst-int-const-float-size_t-int)
+  - [activateRemote](#bool-activateremote)
+  - [deactivateRemote](#bool-deactivateremote)
 
 - [Video Methods](#video-methods)
-  - [setCharGenA](#void-setchargena)
-  - [setCharGenB](#void-setchargenb)
+  - [setCharGenA](#bool-setchargena)
+  - [setCharGenB](#bool-setchargenb)
   - [is64CharacterMode](#bool-is64charactermode)
-  - [set32CharacterMode](#void-set32charactermode)
-  - [set64CharacterMode](#void-set64charactermode)
+  - [set32CharacterMode](#bool-set32charactermode)
+  - [set64CharacterMode](#bool-set64charactermode)
 - [Notes](#notes)
 - [Example](#example)
 
@@ -45,13 +45,15 @@ _This is often useful for debugging as it tells what went wrong._
 
 ## Methods
 
-### `void update()`
+Every method here and under [Video Methods](#video-methods) that returns `bool`, apart from `readRaw()` and `is64CharacterMode()`, returns `false` when it was refused: the bus is not mutable, or an argument is invalid. A bus that is not mutable is logged as one error per call, nothing is written to the port, and a tone or a song returns at once.
+
+### `bool update()`
 
 Synchronizes the internal cassette state with the hardware I/O port.
 
 _This should be done ones for initialization or whenever a change is expected._
 
-### `void writeRaw(bool value1, bool value2)`
+### `bool writeRaw(bool value1, bool value2)`
 
 Sets the two cassette audio output bits directly.
 
@@ -66,15 +68,15 @@ Here a list of output values you can get at the cassette output:
 
 Reads a raw bit from the cassette input port.
 
-**Returns:** `true` if the input signal is high, `false` if low.
+**Returns:** `true` if the input signal is high, `false` if low or, after one error in the log, when the bus is not mutable.
 
 _This method allows direct reading of the cassette input signal for custom tape decoding routines._
 
-### `void play(uint16_t frequency, uint32_t durationMs)`
+### `bool play(uint16_t frequency, uint32_t durationMs)`
 
 Plays a tone at the specified frequency and duration.
 
-### `void playSong(int* melody, float* durations, size_t numNotes, int bpm)`
+### `bool playSong(int* melody, float* durations, size_t numNotes, int bpm)`
 
 Plays a melody sequence given note frequencies and note durations.
 
@@ -85,7 +87,7 @@ Plays a melody sequence given note frequencies and note durations.
 - `numNotes`: Number of notes in the melody
 - `bpm`: Beats per minute for tempo control
 
-### `void playSongPGM(const int* melody, const float* durations, size_t numNotes, int bpm)`
+### `bool playSongPGM(const int* melody, const float* durations, size_t numNotes, int bpm)`
 
 Plays a melody sequence stored in program memory (PROGMEM) to save RAM.
 
@@ -98,11 +100,11 @@ Plays a melody sequence stored in program memory (PROGMEM) to save RAM.
 
 _Use this method when storing large melodies to conserve RAM by keeping the data in program memory._
 
-### `void activateRemote()`
+### `bool activateRemote()`
 
 Activates the cassette motor relay to start tape movement.
 
-### `void deactivateRemote()`
+### `bool deactivateRemote()`
 
 Deactivates the cassette motor relay.
 
@@ -110,13 +112,13 @@ Deactivates the cassette motor relay.
 
 The cassette interface also includes video-related methods to control display modes and select character generators. Tandy designed this I/O port to reuse existing flip-flop circuits instead of dedicating a separate port, combining cassette and video functions in a single register.
 
-### `void setCharGenA()`
+### `bool setCharGenA()`
 
 Selects Character Generator A. Requires hardware jumpers configured accordingly.
 
 _This only works on the Japanese (TEC) versions of the Model 1._
 
-### `void setCharGenB()`
+### `bool setCharGenB()`
 
 Selects Character Generator B. Requires hardware jumpers configured accordingly.
 
@@ -124,13 +126,13 @@ _This only works on the Japanese (TEC) versions of the Model 1._
 
 ### `bool is64CharacterMode()`
 
-Returns `true` if the video is in 64-character mode.
+Returns `true` if the video is in 64-character mode. When the bus is not mutable, one error is logged and the answer is the mode that was last read.
 
-### `void set32CharacterMode()`
+### `bool set32CharacterMode()`
 
 Switches video mode to 32 characters per line.
 
-### `void set64CharacterMode()`
+### `bool set64CharacterMode()`
 
 Switches video mode to 64 characters per line. (default)
 

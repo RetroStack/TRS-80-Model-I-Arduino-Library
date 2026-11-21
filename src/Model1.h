@@ -87,7 +87,7 @@ public:
     uint8_t readMemory(uint16_t address);             // Read byte from memory
     bool writeMemory(uint16_t address, uint8_t data); // Write byte to memory; false if the bus is not mutable
     // Returns a newly allocated buffer; caller must free() the result
-    uint8_t *readMemory(uint16_t address, uint16_t length);                                             // Read memory block
+    uint8_t *readMemory(uint16_t address, uint16_t length);                                             // Read memory block; nullptr if refused
     bool writeMemory(uint16_t address, uint8_t *data, uint16_t length);                                 // Write memory block; false if refused
     bool writeMemory(uint16_t address, uint8_t *data, uint16_t length, uint16_t offset);                // Write memory block with offset; false if refused
     bool copyMemory(uint16_t src_address, uint16_t dst_address, uint16_t length);                       // Copy memory between addresses; false if refused
@@ -109,6 +109,7 @@ public:
 
     // ---------- Test Signal
     bool hasActiveTestSignal() const;  // Check if test signal is active
+    bool isMutable() const;            // Check if the bus was taken with activateTestSignal() and can be driven
     void activateTestSignal();   // Activate test signal
     void deactivateTestSignal(); // Deactivate test signal
 
@@ -127,11 +128,11 @@ public:
     uint8_t getVersionRevision() const; // Get revision number
     char *getVersion();           // Get full version string
 
-    void printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32);                // Print memory contents to serial
-    void printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32); // Print memory contents to output
+    bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32);                // Print memory contents to serial; false if refused
+    bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32); // Print memory contents to output; false if refused
 
     // ---------- SD Card Export
-    bool dumpMemoryToSD(uint16_t address, uint16_t length, const char *filename); // Dump memory region to SD card file as binary
+    bool dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename); // Dump up to 65536 bytes of memory to an SD card file as binary, replacing the file
 };
 
 extern Model1Class Model1;

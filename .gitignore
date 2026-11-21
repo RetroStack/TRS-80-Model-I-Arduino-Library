@@ -41,4 +41,5 @@ extras/test/test_utils
 extras/test/test_version
 extras/test/test_SDCard
 extras/test/test_UITheme
+extras/test/test_hardware
 extras/test/*.d

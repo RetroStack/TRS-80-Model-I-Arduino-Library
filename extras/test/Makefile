@@ -16,7 +16,7 @@ CXX      ?= g++
 CXXFLAGS ?= -std=c++11 -Wall -Wextra -I ../../src -I stub
 DEPFLAGS := -MMD -MP
 
-TESTS := test_RenderManager test_utils test_version test_SDCard test_UITheme
+TESTS := test_RenderManager test_utils test_version test_SDCard test_UITheme test_hardware
 
 .PHONY: all clean
 all: $(TESTS)
@@ -39,6 +39,10 @@ test_SDCard: test_SDCard.cpp ../../src/SDCard.cpp
 
 # utils.cpp supplies the luminance the palette is judged by.
 test_UITheme: test_UITheme.cpp ../../src/utils.cpp
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
+
+# The helpers of the hardware classes live in utils.cpp as well.
+test_hardware: test_hardware.cpp ../../src/utils.cpp
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ $(filter %.cpp,$^)
 
 # check.h is included by the test sources only. A binary built from several

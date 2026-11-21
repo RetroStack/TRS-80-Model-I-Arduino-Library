@@ -38,6 +38,17 @@ void Video::setLogger(ILogger &logger)
   _logger = &logger;
 }
 
+// Check that the bus can be driven
+bool Video::_checkMutability() const
+{
+  if (Model1.isMutable())
+    return true;
+
+  if (_logger)
+    _logger->errF(F("Video: Bus is not mutable. Call Model1.activateTestSignal() first."));
+  return false;
+}
+
 // Set the active video viewport
 void Video::setViewPort(ViewPort viewPort)
 {
@@ -195,79 +206,86 @@ uint8_t Video::getAbsoluteY(uint8_t y)
 }
 
 // Clear screen with space characters
-void Video::cls()
+bool Video::cls()
 {
-  cls(SPACE_CHARACTER);
+  return cls(SPACE_CHARACTER);
 }
 
 // Clear screen with specified character
-void Video::cls(char character)
+bool Video::cls(char character)
 {
-  cls(&character, 1);
+  return cls(&character, 1);
 }
 
 // Clear screen with character array
-void Video::cls(char *characters)
+bool Video::cls(char *characters)
 {
   if (!characters)
   {
     if (_logger)
       _logger->errF(F("Video: cls() called with null character array"));
-    return;
+    return false;
   }
   uint16_t length = strlen(characters);
   if (length == 0)
   {
     if (_logger)
       _logger->warnF(F("Video: cls() called with empty character array"));
-    return;
+    return true; // Nothing to fill with; no action taken
   }
-  cls(characters, length);
+  return cls(characters, length);
 }
 
 // Clear screen with character array of specified length
-void Video::cls(char *characters, uint16_t length)
+bool Video::cls(char *characters, uint16_t length)
 {
   if (!characters)
   {
     if (_logger)
       _logger->errF(F("Video: cls() called with null character array"));
-    return;
+    return false;
   }
   if (length == 0)
   {
     if (_logger)
       _logger->warnF(F("Video: cls() called with length 0"));
-    return;
+    return true; // Nothing to fill with; no action taken
   }
+
+  // Verification of access, once for the whole viewport
+  if (!_checkMutability())
+    return false;
+
   int i = 0;
   for (uint16_t y = 0; y < _viewPort.height; y++)
   {
     int rowAddress = getRowAddress(y);
     for (uint16_t x = 0; x < _viewPort.width; x++)
     {
-      Model1.writeMemory(getColumnAddress(rowAddress, x), convertLocalCharacterToModel1(characters[i % length]));
+      if (!Model1.writeMemory(getColumnAddress(rowAddress, x), convertLocalCharacterToModel1(characters[i % length])))
+        return false;
       i++;
     }
   }
   _cursorPositionX = 0;
   _cursorPositionY = 0;
+  return true;
 }
 
 // Scroll screen up by one row
-void Video::scroll()
+bool Video::scroll()
 {
-  scroll(1);
+  return scroll(1);
 }
 
 // Scroll screen up by specified number of rows
-void Video::scroll(uint8_t rows)
+bool Video::scroll(uint8_t rows)
 {
   if (rows == 0)
   {
     if (_logger)
       _logger->warnF(F("Video: Scroll called with 0 rows - no action taken"));
-    return;
+    return true;
   }
 
   // Validate viewport height is reasonable
@@ -275,8 +293,12 @@ void Video::scroll(uint8_t rows)
   {
     if (_logger)
       _logger->warnF(F("Video: Scroll called with viewport height 0 - no action taken"));
-    return;
+    return true;
   }
+
+  // Verification of access, once for the whole viewport
+  if (!_checkMutability())
+    return false;
 
   // If there are more rows than available, just cap it at the maximum number of rows
   if (rows > _viewPort.height)
@@ -293,14 +315,16 @@ void Video::scroll(uint8_t rows)
     {
       uint16_t src = getColumnAddress(getRowAddress(y), 0);
       uint16_t dst = getColumnAddress(getRowAddress(y - rows), 0);
-      Model1.copyMemory(src, dst, _viewPort.width);
+      if (!Model1.copyMemory(src, dst, _viewPort.width))
+        return false;
     }
   }
 
   // Fill the bottom rows with spaces
   for (uint8_t y = _viewPort.height - rows; y < _viewPort.height; y++)
   {
-    Model1.fillMemory(SPACE_CHARACTER, getColumnAddress(getRowAddress(y), 0), _viewPort.width);
+    if (!Model1.fillMemory(SPACE_CHARACTER, getColumnAddress(getRowAddress(y), 0), _viewPort.width))
+      return false;
   }
 
   // Move the current cursor position up by the number of scrolled rows
@@ -312,11 +336,16 @@ void Video::scroll(uint8_t rows)
   {
     _cursorPositionY = 0;
   }
+  return true;
 }
 
 // Read a block of characters from the screen
 char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
 {
+  // Verification of access, once for the whole block
+  if (!_checkMutability())
+    return nullptr;
+
   // The read below stops at the end of the viewport regardless, so a longer
   // length only inflates the allocation -- and length + 1 wraps to 0 at 65535,
   // which avr-libc answers with a minimum-size block rather than a null
@@ -380,8 +409,7 @@ char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
 // Write a single character to the screen
 size_t Video::write(uint8_t ch)
 {
-  _print((char)ch, false);
-  return 1;
+  return _print((char)ch, false) ? 1 : 0;
 }
 
 // Write a block of characters to the screen
@@ -399,26 +427,37 @@ size_t Video::write(const uint8_t *buffer, size_t size)
       _logger->warnF(F("Video: write() called with length 0"));
     return 0; // Not an error, just nothing to write
   }
+
+  // Verification of access, once for the whole buffer
+  if (!_checkMutability())
+    return 0;
+
   size_t result = 0;
   for (uint16_t i = 0; i < size; i++)
   {
-    result += write(buffer[i]);
+    if (write(buffer[i]) == 0)
+      break;
+    result++;
   }
   return result;
 }
 
 // Print a single character to the screen
-void Video::print(const char character, bool raw)
+bool Video::print(const char character, bool raw)
 {
-  _print(character, raw);
+  return _print(character, raw);
 }
 
 // Print a single character to the screen
-void Video::_print(const char character, bool raw)
+bool Video::_print(const char character, bool raw)
 {
+  // Verification of access, before the cursor moves
+  if (!_checkMutability())
+    return false;
+
   if (character == '\0')
   {
-    return;
+    return true;
   }
   else if (character == '\n')
   {
@@ -427,7 +466,7 @@ void Video::_print(const char character, bool raw)
   }
   else if (character == '\r')
   {
-    return; // Do nothing
+    return true; // Do nothing
   }
   else if (character == '\t')
   {
@@ -437,7 +476,7 @@ void Video::_print(const char character, bool raw)
     {
       print(' ');
     }
-    return;
+    return true;
   }
   else
   {
@@ -447,7 +486,8 @@ void Video::_print(const char character, bool raw)
     {
       data = convertLocalCharacterToModel1(character);
     }
-    Model1.writeMemory(address, data);
+    if (!Model1.writeMemory(address, data))
+      return false;
     _cursorPositionX++;
   }
 
@@ -463,46 +503,57 @@ void Video::_print(const char character, bool raw)
   {
     if (_autoScroll)
     {
-      scroll(_cursorPositionY - _viewPort.height + 1);
+      return scroll(_cursorPositionY - _viewPort.height + 1);
     }
     else
     {
-      cls();
+      return cls();
     }
   }
+  return true;
 }
 
 // Print a single character to the screen
-void Video::print(uint8_t x, uint8_t y, const char *str)
+bool Video::print(uint8_t x, uint8_t y, const char *str)
 {
   if (!str)
   {
     if (_logger)
       _logger->errF(F("Video: print() called with null string"));
-    return;
+    return false;
   }
   uint16_t length = strlen(str);
+
+  // Verification of access, before the cursor moves
+  if (!_checkMutability())
+    return false;
+
   setXY(x, y);
-  write((const uint8_t *)str, length);
+  return write((const uint8_t *)str, length) == length;
 }
 
 // Print a block of characters to the screen
-void Video::print(uint8_t x, uint8_t y, const char *str, uint16_t length)
+bool Video::print(uint8_t x, uint8_t y, const char *str, uint16_t length)
 {
   if (!str)
   {
     if (_logger)
       _logger->errF(F("Video: print() called with null string"));
-    return;
+    return false;
   }
   if (length == 0)
   {
     if (_logger)
       _logger->warnF(F("Video: print() called with length 0"));
-    return;
+    return true; // Nothing to print; no action taken
   }
+
+  // Verification of access, before the cursor moves
+  if (!_checkMutability())
+    return false;
+
   setXY(x, y);
-  write((const uint8_t *)str, length);
+  return write((const uint8_t *)str, length) == length;
 }
 
 // Set auto scroll mode
@@ -526,6 +577,10 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
       _logger->errF(F("Video: captureToSD() called with null filename"));
     return false;
   }
+
+  // Verification of access, before anything on the card is touched
+  if (!_checkMutability())
+    return false;
 
   // Check if file already exists, before opening it for writing creates it.
   // The card is mounted on first use.
@@ -553,16 +608,19 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
   if (_logger)
     _logger->infoF(F("Video: Capturing viewport to %s"), filename);
 
+  // Every write is checked: a card that is full or was pulled writes nothing
+  bool written = true;
+
   // If file existed before, add an empty line separator
   if (fileExists)
   {
-    videoFile.println();
+    written = videoFile.println() > 0;
   }
 
   // Capture the viewport area
-  for (uint8_t row = 0; row < _viewPort.height; row++)
+  for (uint8_t row = 0; written && row < _viewPort.height; row++)
   {
-    for (uint8_t col = 0; col < _viewPort.width; col++)
+    for (uint8_t col = 0; written && col < _viewPort.width; col++)
     {
       uint16_t address = getAddress(col, row);
       uint8_t character = Model1.readMemory(address);
@@ -578,12 +636,22 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
         character = ' ';
       }
 
-      videoFile.write(character);
+      written = videoFile.write(character) == 1;
     }
-    videoFile.println(); // Add newline at end of each row
+    if (written)
+    {
+      written = videoFile.println() > 0; // Add newline at end of each row
+    }
   }
 
   videoFile.close();
+
+  if (!written)
+  {
+    if (_logger)
+      _logger->errF(F("Video: Failed to write to file %s"), filename);
+    return false;
+  }
 
   if (_logger)
     _logger->infoF(F("Video: Successfully captured viewport to %s"), filename);

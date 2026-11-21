@@ -58,6 +58,12 @@ The same file tests the fixed-width arithmetic the UI shares. An `int` is 16 bit
 - A card swapped for one without the file does not open the file from memory.
 - A missing file, an empty file and a missing card each cost one fresh mount and no more, and leave no file open.
 
+## What Is Covered - `test_hardware.cpp`
+
+The hardware classes reach AVR registers and cannot run here. What they compute before they touch a register sits in `utils` and is tested in this file.
+
+- `chunkLength()` walks all 65536 bytes of the Model 1 address space, one more than a 16-bit length can name: the walk `Model1.dumpMemoryToSD()` makes ends after exactly 65536 bytes and 1024 chunks of 64, the last chunk is full, and a 16-bit total walks as before.
+
 ## What Is Covered - `test_UITheme.cpp`
 
 `UITheme.h` holds the character cell and the palette every screen draws with, and `rgb565TextColorOn()` picks the text of a notification. A monochrome panel shows a color as a lit or an unlit pixel, so text is readable there only when it and its background fall on different sides of `rgb565IsMonoForeground()`.

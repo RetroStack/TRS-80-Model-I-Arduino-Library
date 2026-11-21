@@ -39,7 +39,8 @@ private:
   bool _autoScroll;         // Enable automatic scrolling when cursor reaches bottom
   bool _hasLowerCaseMod;    // True if lowercase modification is available
 
-  void _print(const char character, bool raw); // Internal character printing with raw mode option
+  bool _checkMutability() const;               // Check that the bus can be driven, logging once when it cannot
+  bool _print(const char character, bool raw); // Internal character printing with raw mode option; false if refused
 
 public:
   Video(); // Constructor
@@ -72,22 +73,22 @@ public:
   uint8_t getAbsoluteX(uint8_t x); // Convert relative X to absolute screen coordinate
   uint8_t getAbsoluteY(uint8_t y); // Convert relative Y to absolute screen coordinate
 
-  void cls();                                  // Clear screen with spaces
-  void cls(char character);                    // Clear screen with specified character
-  void cls(char *characters);                  // Clear screen with character array
-  void cls(char *characters, uint16_t length); // Clear screen with character array of specified length
+  bool cls();                                  // Clear screen with spaces; false if refused
+  bool cls(char character);                    // Clear screen with specified character; false if refused
+  bool cls(char *characters);                  // Clear screen with character array; false if refused
+  bool cls(char *characters, uint16_t length); // Clear screen with character array of specified length; false if refused
 
-  void scroll();             // Scroll screen up by one row
-  void scroll(uint8_t rows); // Scroll screen up by specified number of rows
+  bool scroll();             // Scroll screen up by one row; false if refused
+  bool scroll(uint8_t rows); // Scroll screen up by specified number of rows; false if refused
 
-  char *read(uint8_t x, uint8_t y, uint16_t length, bool raw); // Read characters from screen at specified position and length
+  char *read(uint8_t x, uint8_t y, uint16_t length, bool raw); // Read characters from screen at specified position and length; nullptr if refused
 
-  size_t write(uint8_t ch) override;                         // Write single character (Print interface)
-  size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters (Print interface)
+  size_t write(uint8_t ch) override;                         // Write single character (Print interface); 0 if refused
+  size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters (Print interface); 0 if refused
 
-  void print(const char character, bool raw);                         // Print character with raw option
-  void print(uint8_t x, uint8_t y, const char *str);                  // Print string at specified position
-  void print(uint8_t x, uint8_t y, const char *str, uint16_t length); // Print string at specified position with length limit
+  bool print(const char character, bool raw);                         // Print character with raw option; false if refused
+  bool print(uint8_t x, uint8_t y, const char *str);                  // Print string at specified position; false if refused
+  bool print(uint8_t x, uint8_t y, const char *str, uint16_t length); // Print string at specified position with length limit; false if refused
 
   void setAutoScroll(bool autoScroll);        // Enable or disable automatic scrolling
   void setLowerCaseMod(bool hasLowerCaseMod); // Set whether lowercase modification is available

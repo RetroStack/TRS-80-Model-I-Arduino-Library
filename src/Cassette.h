@@ -109,32 +109,33 @@ private:
     ILogger *_logger; // Logger instance for debugging output
     uint8_t _state;   // Current cassette interface state
 
-    uint8_t _read();           // Read data from cassette interface
-    void _write(uint8_t data); // Write data to cassette interface
+    bool _checkMutability() const; // Check that the bus can be driven, logging once when it cannot
+    uint8_t _read();               // Read data from cassette interface
+    bool _write(uint8_t data);     // Write data to cassette interface; false if refused
 
 public:
     Cassette(); // Constructor
 
-    void update(); // Update cassette interface state
+    bool update(); // Update cassette interface state; false if refused
 
     void setLogger(ILogger &logger); // Set logger for debugging output
 
-    void writeRaw(bool value1, bool value2); // Write raw boolean values to cassette output
+    bool writeRaw(bool value1, bool value2); // Write raw boolean values to cassette output; false if refused
     bool readRaw();                          // Read raw boolean value from cassette input
 
-    void play(uint16_t frequency, uint32_t duration);                                      // Play tone with specified frequency and duration
-    void playSong(int *melody, float *durations, size_t numNotes, int bpm);                // Play melody from arrays in RAM
-    void playSongPGM(const int *melody, const float *durations, size_t numNotes, int bpm); // Play melody from arrays in program memory (PROGMEM)
+    bool play(uint16_t frequency, uint32_t duration);                                      // Play tone with specified frequency and duration; false if refused
+    bool playSong(int *melody, float *durations, size_t numNotes, int bpm);                // Play melody from arrays in RAM; false if refused
+    bool playSongPGM(const int *melody, const float *durations, size_t numNotes, int bpm); // Play melody from arrays in program memory (PROGMEM); false if refused
 
-    void activateRemote();   // Activate cassette recorder remote control
-    void deactivateRemote(); // Deactivate cassette recorder remote control
+    bool activateRemote();   // Activate cassette recorder remote control; false if refused
+    bool deactivateRemote(); // Deactivate cassette recorder remote control; false if refused
 
-    void setCharGenA(); // Set character generator to A variant
-    void setCharGenB(); // Set character generator to B variant
+    bool setCharGenA(); // Set character generator to A variant; false if refused
+    bool setCharGenB(); // Set character generator to B variant; false if refused
 
     bool is64CharacterMode(); // Not const: refreshes the cached state from hardware  // Check if display is in 64-character mode
-    void set32CharacterMode(); // Set display to 32-character mode
-    void set64CharacterMode(); // Set display to 64-character mode
+    bool set32CharacterMode(); // Set display to 32-character mode; false if refused
+    bool set64CharacterMode(); // Set display to 64-character mode; false if refused
 };
 
 #endif /* CASSETTE_H */

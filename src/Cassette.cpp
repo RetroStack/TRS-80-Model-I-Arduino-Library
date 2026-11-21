@@ -34,6 +34,17 @@ void Cassette::setLogger(ILogger &logger)
     _logger = &logger;
 }
 
+// Check that the bus can be driven
+bool Cassette::_checkMutability() const
+{
+    if (Model1.isMutable())
+        return true;
+
+    if (_logger)
+        _logger->errF(F("Cassette: Bus is not mutable. Call Model1.activateTestSignal() first."));
+    return false;
+}
+
 // Read cassette input status
 uint8_t Cassette::_read()
 {
@@ -53,14 +64,19 @@ uint8_t Cassette::_read()
 }
 
 // Write data to cassette port
-void Cassette::_write(uint8_t data)
+bool Cassette::_write(uint8_t data)
 {
-    Model1.writeIO(CASSETTE_PORT, data);
+    return Model1.writeIO(CASSETTE_PORT, data);
 }
 
 // Update cassette state and write to hardware
-void Cassette::update()
+bool Cassette::update()
 {
+    // Verification of access; a refused read would come back as all zeros and
+    // be taken for the state of the port
+    if (!_checkMutability())
+        return false;
+
     uint8_t data = _read();
 
     // Audio output state
@@ -86,11 +102,16 @@ void Cassette::update()
     }
 
     _state = data;
+    return true;
 }
 
 // Write raw cassette data
-void Cassette::writeRaw(bool value1, bool value2)
+bool Cassette::writeRaw(bool value1, bool value2)
 {
+    // Verification of access, before the cached state changes
+    if (!_checkMutability())
+        return false;
+
     if (value1)
     {
         bitSet(_state, CASSETTE_BIT_CASSOUT1);
@@ -109,12 +130,16 @@ void Cassette::writeRaw(bool value1, bool value2)
         bitClear(_state, CASSETTE_BIT_CASSOUT2);
     }
 
-    _write(_state);
+    return _write(_state);
 }
 
 // Read raw cassette data
 bool Cassette::readRaw()
 {
+    // Verification of access, once for the read and the write that follows it
+    if (!_checkMutability())
+        return false;
+
     uint8_t input = Model1.readIO(CASSETTE_PORT);
 
     // Reset flip-flop
@@ -131,13 +156,13 @@ bool Cassette::readRaw()
 }
 
 // Play audio at specified frequency and duration
-void Cassette::play(uint16_t frequency, uint32_t durationMs)
+bool Cassette::play(uint16_t frequency, uint32_t durationMs)
 {
     if (frequency == 0)
     {
         if (_logger)
             _logger->errF(F("Cassette: Invalid frequency 0 Hz - cannot play"));
-        return;
+        return false;
     }
 
     if (frequency > 10000)
@@ -150,24 +175,29 @@ void Cassette::play(uint16_t frequency, uint32_t durationMs)
     {
         if (_logger)
             _logger->warnF(F("Cassette: Duration 0ms - no output generated"));
-        return;
+        return true; // Nothing to play; no action taken
     }
 
-    update();
+    // Verification of access, once for the whole tone
+    if (!update())
+        return false;
 
     uint32_t halfPeriod = 500000UL / frequency;
     uint32_t cycles = (durationMs * 1000UL) / (halfPeriod * 2);
     for (uint32_t i = 0; i < cycles; i++)
     {
-        writeRaw(true, true);
+        if (!writeRaw(true, true))
+            return false;
         delayMicroseconds(halfPeriod);
-        writeRaw(true, false);
+        if (!writeRaw(true, false))
+            return false;
         delayMicroseconds(halfPeriod);
     }
+    return true;
 }
 
 // Play a song using the specified melody and durations
-void Cassette::playSong(int *melody, float *durations, size_t numNotes, int bpm)
+bool Cassette::playSong(int *melody, float *durations, size_t numNotes, int bpm)
 {
   // Every other pointer-taking function in the hardware layer validates and
   // logs; these two dereferenced whatever they were handed.
@@ -175,8 +205,12 @@ void Cassette::playSong(int *melody, float *durations, size_t numNotes, int bpm)
   {
     if (_logger)
       _logger->errF(F("Cassette: playSong called with a null melody or durations pointer"));
-    return;
+    return false;
   }
+
+    // Verification of access, once for the whole song
+    if (!_checkMutability())
+        return false;
 
     // Compute duration of a whole note in milliseconds
     float wholeNoteMs = (60000.0 * 4) / bpm;
@@ -192,14 +226,16 @@ void Cassette::playSong(int *melody, float *durations, size_t numNotes, int bpm)
         }
         else
         {
-            play(note, durationMs * 0.9);
+            if (!play(note, durationMs * 0.9))
+                return false;
             delay(durationMs * 0.1);
         }
     }
+    return true;
 }
 
 // Play a song using the specified melody and durations
-void Cassette::playSongPGM(const int *melody, const float *durations, size_t numNotes, int bpm)
+bool Cassette::playSongPGM(const int *melody, const float *durations, size_t numNotes, int bpm)
 {
   // Every other pointer-taking function in the hardware layer validates and
   // logs; these two dereferenced whatever they were handed.
@@ -207,8 +243,12 @@ void Cassette::playSongPGM(const int *melody, const float *durations, size_t num
   {
     if (_logger)
       _logger->errF(F("Cassette: playSong called with a null melody or durations pointer"));
-    return;
+    return false;
   }
+
+    // Verification of access, once for the whole song
+    if (!_checkMutability())
+        return false;
 
     // Compute duration of a whole note in milliseconds
     float wholeNoteMs = (60000.0 * 4) / bpm;
@@ -225,42 +265,48 @@ void Cassette::playSongPGM(const int *melody, const float *durations, size_t num
         }
         else
         {
-            play(note, durationMs * 0.9);
+            if (!play(note, durationMs * 0.9))
+                return false;
             delay(durationMs * 0.1);
         }
     }
+    return true;
 }
 
 // Activate remote control
-void Cassette::activateRemote()
+bool Cassette::activateRemote()
 {
-    update();
+    if (!update())
+        return false;
     bitSet(_state, CASSETTE_BIT_CASSREMOTE);
-    _write(_state);
+    return _write(_state);
 }
 
 // Deactivate remote control
-void Cassette::deactivateRemote()
+bool Cassette::deactivateRemote()
 {
-    update();
+    if (!update())
+        return false;
     bitClear(_state, CASSETTE_BIT_CASSREMOTE);
-    _write(_state);
+    return _write(_state);
 }
 
 // Set character generator A
-void Cassette::setCharGenA()
+bool Cassette::setCharGenA()
 {
-    update();
+    if (!update())
+        return false;
     bitClear(_state, CASSETTE_BIT_CHARGEN_INV);
-    _write(_state);
+    return _write(_state);
 }
 
 // Set character generator B
-void Cassette::setCharGenB()
+bool Cassette::setCharGenB()
 {
-    update();
+    if (!update())
+        return false;
     bitSet(_state, CASSETTE_BIT_CHARGEN_INV);
-    _write(_state);
+    return _write(_state);
 }
 
 // Check if cassette is in 64-character mode
@@ -271,17 +317,19 @@ bool Cassette::is64CharacterMode()
 }
 
 // Set cassette to 32-character mode
-void Cassette::set32CharacterMode()
+bool Cassette::set32CharacterMode()
 {
-    update();
+    if (!update())
+        return false;
     bitSet(_state, CASSETTE_BIT_MODESEL_INV);
-    _write(_state);
+    return _write(_state);
 }
 
 // Set cassette to 64-character mode
-void Cassette::set64CharacterMode()
+bool Cassette::set64CharacterMode()
 {
-    update();
+    if (!update())
+        return false;
     bitClear(_state, CASSETTE_BIT_MODESEL_INV);
-    _write(_state);
+    return _write(_state);
 }

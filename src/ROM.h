@@ -19,6 +19,7 @@ private:
   ILogger *_logger; // Logger instance for debugging output
 
   bool _checkROMNumber(uint8_t rom) const; // Validate ROM number is within valid range (0-3)
+  bool _checkMutability() const;           // Check that the bus can be driven, logging once when it cannot
 
 public:
   ROM(); // Constructor
@@ -28,14 +29,14 @@ public:
   uint16_t getROMStartAddress(uint8_t rom); // Get starting memory address for specified ROM number
   uint16_t getROMLength(uint8_t rom);       // Get byte length of specified ROM
 
-  uint32_t getChecksum(uint8_t rom);        // Calculate checksum for specified ROM
-  const __FlashStringHelper *identifyROM(); // Identify ROM contents and return description string
+  uint32_t getChecksum(uint8_t rom);        // Calculate checksum for specified ROM; 0 if refused
+  const __FlashStringHelper *identifyROM(); // Identify ROM contents and return description string; nullptr if unknown or refused
 
-  bool dumpROMToSD(uint8_t rom, const char *filename); // Dump single ROM contents as binary to SD card file
-  bool dumpAllROMsToSD(const char *filename);          // Dump all ROMs combined as binary to SD card file
+  bool dumpROMToSD(uint8_t rom, const char *filename); // Dump single ROM contents as binary to SD card file, replacing the file
+  bool dumpAllROMsToSD(const char *filename);          // Dump all ROMs combined as binary to SD card file, replacing the file
 
-  // Print ROM contents with specified formatting options
-  void printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32);
+  // Print ROM contents with specified formatting options; false if refused
+  bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32);
 };
 
 #endif /* ROM_H */

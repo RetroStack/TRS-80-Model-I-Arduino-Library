@@ -97,15 +97,16 @@ void asmWait(uint16_t wait)
 
 // Length of the chunk starting at `offset` within a `total`-byte range.
 // Returns 0 once the range is exhausted. `offset` is 32-bit so that a caller
-// stepping it by `chunkSize` cannot wrap at 65536 and restart the range.
-uint16_t chunkLength(uint32_t offset, uint16_t total, uint16_t chunkSize)
+// stepping it by `chunkSize` cannot wrap at 65536 and restart the range, and
+// `total` is 32-bit so that it can name all 65536 bytes of the address space.
+uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize)
 {
   if (chunkSize == 0 || offset >= total)
   {
     return 0;
   }
 
-  uint32_t remaining = (uint32_t)total - offset;
+  uint32_t remaining = total - offset;
   return (remaining < chunkSize) ? (uint16_t)remaining : chunkSize;
 }
 

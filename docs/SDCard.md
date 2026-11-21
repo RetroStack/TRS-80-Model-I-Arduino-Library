@@ -71,7 +71,7 @@ What it does not cover:
 |---|---|---|
 | `TextFileViewer` (every page, every auto-refresh check) | `open()` | Opens one file per operation; the mount is reused |
 | `BinaryFileViewer` (every page) | `open()` | Same |
-| `Model1.dumpMemoryToSD()`, `ROM.dumpROMToSD()` | `open()` | Same |
+| `Model1.dumpMemoryToSD()`, `ROM.dumpROMToSD()` | `remount()` | Removes the old file with `SD.remove()` before writing, see above |
 | `Video.captureToSD()` | `open()` | Same; also learns whether the file is already there |
 | `FileBrowser` (when the screen opens) | `remount()` | Lists folders, see above |
 | `M1Shield.isSDCardInserted()` | `remount()` | Its answer has to be about the card now |

@@ -208,6 +208,12 @@ bool Model1Class::_checkMutability()
     return mutability;
 }
 
+// Check if the bus can be driven
+bool Model1Class::isMutable() const
+{
+    return _mutability;
+}
+
 // ----------------------------------------
 // ---------- Refresh
 // ----------------------------------------
@@ -392,6 +398,10 @@ uint8_t *Model1Class::readMemory(uint16_t address, uint16_t length)
     if (length == 0)
         return nullptr;
 
+    // Verification of access, once for the whole block
+    if (!_checkMutability())
+        return nullptr;
+
     uint8_t *buffer = (uint8_t *)malloc(length * sizeof(uint8_t));
     if (!buffer)
     {
@@ -460,6 +470,10 @@ bool Model1Class::copyMemory(uint16_t src_address, uint16_t dst_address, uint16_
             _logger->warnF(F("Model1: Copy memory called with same src and dst address 0x%04X - no action taken"), src_address);
         return true; // Nothing to do; the requested state already holds
     }
+
+    // Verification of access, once for the whole block
+    if (!_checkMutability())
+        return false;
 
     // Check for potential dangerous address overlap
     if ((src_address < dst_address && src_address + length > dst_address) ||
@@ -1012,30 +1026,34 @@ char *Model1Class::getVersion()
 }
 
 // Print memory contents with specified formatting options
-void Model1Class::printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
+bool Model1Class::printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
 {
     if (!_logger)
-        return;
+        return false;
 
-    printMemoryContents(*_logger, start, length, style, relative, bytesPerLine);
+    return printMemoryContents(*_logger, start, length, style, relative, bytesPerLine);
 }
 
 // Print memory contents with specified formatting options
-void Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
+bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
 {
     if (bytesPerLine == 0 || bytesPerLine > 60)
     {
         if (_logger)
             _logger->errF(F("Model1: Unsupported value for bytesPerLine with %d."), bytesPerLine);
-        return;
+        return false;
     }
+
+    // Verification of access, once for the whole block
+    if (!_checkMutability())
+        return false;
 
     uint8_t *buffer = (uint8_t *)malloc(bytesPerLine);
     if (!buffer)
     {
         if (_logger)
             _logger->errF(F("Model1: Cannot allocate byte buffer."));
-        return;
+        return false;
     }
 
     uint16_t lineLength = 6; // "0000: "
@@ -1053,7 +1071,7 @@ void Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
         if (_logger)
             _logger->errF(F("Model1: Cannot allocate line buffer."));
         free(buffer);
-        return;
+        return false;
     }
 
     // offset is 32-bit so that stepping it by bytesPerLine cannot wrap at 65536
@@ -1129,10 +1147,11 @@ void Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
 
     free(buffer);
     free(lineBuffer);
+    return true;
 }
 
 // Dump memory region to SD card file as binary
-bool Model1Class::dumpMemoryToSD(uint16_t address, uint16_t length, const char *filename)
+bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename)
 {
     if (!filename)
     {
@@ -1148,26 +1167,50 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint16_t length, const char *
         return false;
     }
 
-    // Open file for writing (binary mode); the card is mounted on first use
-    File memoryFile = SDCard.open(filename, FILE_WRITE);
+    if (length > 0x10000UL)
+    {
+        if (_logger)
+            _logger->errF(F("Model1: dumpMemoryToSD() called with length %lu; the address space holds 65536 bytes"), length);
+        return false;
+    }
+
+    // Verification of access, before anything on the card is touched
+    if (!_checkMutability())
+        return false;
+
+    // An existing file is replaced. The card is mounted again first: a remove
+    // through a mount that is no longer good fails without a trace, and
+    // FILE_WRITE would then append to the old image.
+    if (!SDCard.remount())
+    {
+        if (_logger)
+            _logger->errF(F("Model1: Failed to initialize SD card"));
+        return false;
+    }
+
+    if (SD.exists(filename) && !SD.remove(filename))
+    {
+        if (_logger)
+            _logger->errF(F("Model1: Failed to replace file %s"), filename);
+        return false;
+    }
+
+    // Open file for writing (binary mode). The card has just answered, so this
+    // goes straight to the SD library.
+    File memoryFile = SD.open(filename, FILE_WRITE);
     if (!memoryFile)
     {
         if (_logger)
-        {
-            if (!SDCard.isMounted())
-                _logger->errF(F("Model1: Failed to initialize SD card"));
-            else
-                _logger->errF(F("Model1: Failed to open file %s for writing"), filename);
-        }
+            _logger->errF(F("Model1: Failed to open file %s for writing"), filename);
         return false;
     }
 
     if (_logger)
-        _logger->infoF(F("Model1: Dumping memory from address 0x%04X, length %u bytes to %s"), address, length, filename);
+        _logger->infoF(F("Model1: Dumping memory from address 0x%04X, length %lu bytes to %s"), address, length, filename);
 
     // Read and write memory in chunks to manage memory usage
     const uint16_t CHUNK_SIZE = 64; // Read in 64-byte chunks
-    uint16_t bytesWritten = 0;
+    uint32_t bytesWritten = 0;
 
     for (uint32_t offset = 0;; offset += CHUNK_SIZE)
     {
@@ -1204,14 +1247,14 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint16_t length, const char *
         // Optional progress logging for large dumps
         if (_logger && length > 1024 && (offset % 256 == 0))
         {
-            _logger->infoF(F("Model1: Progress: %u / %u bytes written"), bytesWritten, length);
+            _logger->infoF(F("Model1: Progress: %lu / %lu bytes written"), bytesWritten, length);
         }
     }
 
     memoryFile.close();
 
     if (_logger)
-        _logger->infoF(F("Model1: Successfully dumped %u bytes to %s"), bytesWritten, filename);
+        _logger->infoF(F("Model1: Successfully dumped %lu bytes to %s"), bytesWritten, filename);
 
     return true;
 }
