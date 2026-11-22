@@ -38,8 +38,8 @@ private:
     void _setMutable();              // Enable bus modification
     void _setImmutable();            // Disable bus modification
     void _setMutability(bool value); // Set bus modification state
-    bool _isMutable();               // Check if bus modification is enabled
-    bool _checkMutability();         // Validate bus modification state
+    bool _isMutable() const;         // Check if bus modification is enabled
+    bool _checkMutability() const;   // Validate bus modification state
 
     void _refreshNextMemoryRow(); // Refresh next memory row in sequence
 
@@ -80,14 +80,14 @@ public:
     bool isMemoryRefreshActive() const; // Check if memory refresh cycles are running
 
     // ---------- Address Space
-    bool isROMAddress(uint16_t address);            // Check if address is in ROM space
-    bool isUnusedAddress(uint16_t address);         // Check if address is unused
-    bool isMemoryMappedIOAddress(uint16_t address); // Check if address is memory-mapped I/O
-    bool isKeyboardAddress(uint16_t address);       // Check if address is keyboard interface
-    bool isVideoAddress(uint16_t address);          // Check if address is video memory
-    bool isSystemAddress(uint16_t address);         // Check if address is system space
-    bool isLowerMemoryAddress(uint16_t address);    // Check if address is lower memory
-    bool isHigherMemoryAddress(uint16_t address);   // Check if address is higher memory
+    bool isROMAddress(uint16_t address) const;            // Check if address is in ROM space
+    bool isUnusedAddress(uint16_t address) const;         // Check if address is unused
+    bool isMemoryMappedIOAddress(uint16_t address) const; // Check if address is memory-mapped I/O
+    bool isKeyboardAddress(uint16_t address) const;       // Check if address is keyboard interface
+    bool isVideoAddress(uint16_t address) const;          // Check if address is video memory
+    bool isSystemAddress(uint16_t address) const;         // Check if address is system space
+    bool isLowerMemoryAddress(uint16_t address) const;    // Check if address is lower memory
+    bool isHigherMemoryAddress(uint16_t address) const;   // Check if address is higher memory
 
     // ---------- Update
     void nextUpdate(); // Process next update cycle
@@ -96,21 +96,21 @@ public:
     uint8_t readMemory(uint16_t address);             // Read byte from memory
     bool writeMemory(uint16_t address, uint8_t data); // Write byte to memory; false if the bus is not mutable
     // Returns a newly allocated buffer; caller must free() the result
-    uint8_t *readMemory(uint16_t address, uint16_t length);                                             // Read memory block; nullptr if refused
-    bool writeMemory(uint16_t address, uint8_t *data, uint16_t length);                                 // Write memory block; false if refused
-    bool writeMemory(uint16_t address, uint8_t *data, uint16_t length, uint16_t offset);                // Write memory block with offset; false if refused
-    bool copyMemory(uint16_t src_address, uint16_t dst_address, uint16_t length);                       // Copy memory between addresses; false if refused
-    bool fillMemory(uint8_t fill_data, uint16_t address, uint16_t length);                              // Fill memory with byte value; false if refused
-    bool fillMemory(uint8_t *fill_data, uint16_t length, uint16_t address, uint16_t length_in_bytes);   // Fill memory with repeating pattern; false if refused
+    uint8_t *readMemory(uint16_t address, uint16_t length);                                              // Read memory block; nullptr if refused
+    bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length);                            // Write memory block; false if refused
+    bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length, uint16_t offset);           // Write memory block with offset; false if refused
+    bool copyMemory(uint16_t sourceAddress, uint16_t destinationAddress, uint16_t length);               // Copy memory between addresses; false if refused
+    bool fillMemory(uint8_t fillData, uint16_t address, uint16_t length);                                // Fill memory with byte value; false if refused
+    bool fillMemory(const uint8_t *fillData, uint16_t length, uint16_t address, uint16_t lengthInBytes); // Fill memory with repeating pattern; false if refused
 
     // ---------- IO
     uint8_t readIO(uint8_t address);             // Read from I/O port
     bool writeIO(uint8_t address, uint8_t data); // Write to I/O port; false if the bus is not mutable
 
     // ---------- System Control Signals
-    bool readSystemResetSignal();          // Read system reset signal state
-    bool readInterruptAcknowledgeSignal(); // Read interrupt acknowledge signal state
-    bool isPowered() const;                // Check if the DETECT_5V line (pin 17, edge pin 39 on the shield) reads high: a Model 1 that supplies +5V there is switched on
+    bool readSystemResetSignal() const;          // Read system reset signal state
+    bool readInterruptAcknowledgeSignal() const; // Read interrupt acknowledge signal state
+    bool isPowered() const;                      // Check if the DETECT_5V line (pin 17, edge pin 39 on the shield) reads high: a Model 1 that supplies +5V there is switched on
 
     // ---------- Interrupt Request Signal
     bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000); // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged or TEST* is active
@@ -130,15 +130,15 @@ public:
     bool hasActiveWaitSignal() const; // Check if wait signal is active
 
     // ---------- State
-    char *getState();              // Get current state as string
+    char *getState() const;              // Get current state as string
     uint64_t getStateData() const;       // Get state data as 64-bit value
     uint64_t getStateConfigData() const; // Get configuration state data
-    void logState();               // Log current state to logger
+    void logState();                     // Log current state to logger
 
     uint8_t getVersionMajor() const;    // Get major version number
     uint8_t getVersionMinor() const;    // Get minor version number
     uint8_t getVersionRevision() const; // Get revision number
-    char *getVersion();           // Get full version string
+    char *getVersion() const;           // Get full version string
 
     bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32);                // Print memory contents to the logger; false without a logger or if refused
     bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32); // Print memory contents to output; false if refused

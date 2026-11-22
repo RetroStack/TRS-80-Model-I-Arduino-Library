@@ -9,10 +9,8 @@
 #include "utils.h"
 
 // Constructor - initialize keyboard interface
-Keyboard::Keyboard()
+Keyboard::Keyboard() : _logger(nullptr)
 {
-  _logger = nullptr;
-
   memset(_previousState, 0, sizeof(_previousState));
 }
 

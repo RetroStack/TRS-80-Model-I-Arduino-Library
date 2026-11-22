@@ -8,6 +8,7 @@
 #define UTILS_H
 
 #include <Arduino.h>
+#include "FlashBuffer.h" // Everything that includes this file has FlashBuffer as well
 
 /**
  * Wait for exactly 1 CPU cycles (1x nop), total delay:
@@ -132,27 +133,6 @@ ConfirmLayout confirmLayout(uint16_t panelWidth, uint16_t leftLabelWidth, uint16
 uint8_t rgb565Luminance(uint16_t color);     // Luminance (0-255) of an RGB565 color, in integer arithmetic
 bool rgb565IsMonoForeground(uint16_t color); // Whether a color is light enough to be a lit pixel on a 1-bit panel
 uint16_t rgb565TextColorOn(uint16_t background, bool monochrome); // Black or white, whichever reads on a background of this color
-
-// Copies a flash string into RAM for the duration of a scope, then frees it.
-// The copy-out-of-flash-and-delegate idiom was hand-written at a dozen sites,
-// which had already drifted three ways: some used a heap buffer, one used a
-// runtime-sized stack array, and only some logged an allocation failure.
-class FlashBuffer
-{
-private:
-    char *_buffer;
-
-    // Copying would double-free; the buffer is owned by exactly one scope.
-    FlashBuffer(const FlashBuffer &);
-    FlashBuffer &operator=(const FlashBuffer &);
-
-public:
-    explicit FlashBuffer(const __FlashStringHelper *text);
-    ~FlashBuffer();
-
-    const char *c_str() const { return _buffer; } // nullptr if the copy failed
-    bool valid() const { return _buffer != nullptr; }
-};
 
 // What a console page that waits to be turned does next
 enum PageWaitStep : uint8_t

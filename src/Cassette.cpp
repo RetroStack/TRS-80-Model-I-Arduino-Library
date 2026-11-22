@@ -9,29 +9,26 @@
 #include "utils.h"
 
 // Local port
-#define CASSETTE_PORT 0xff
+constexpr uint8_t CASSETTE_PORT = 0xff;
 
 // Bits to set/read
-#define CASSETTE_BIT_CASSOUT1 0    // Write-only
-#define CASSETTE_BIT_CASSOUT2 1    // Write-only
-#define CASSETTE_BIT_CASSREMOTE 2  // Write-only
-#define CASSETTE_BIT_MODESEL_INV 3 // Write-only, inverted
-#define CASSETTE_BIT_MODESEL 6     // Read-only
-#define CASSETTE_BIT_CASSIN 7      // Read-only
-#define CASSETTE_BIT_CHARGEN_INV 7 // Write-only, inverted
+constexpr uint8_t CASSETTE_BIT_CASSOUT1 = 0;    // Write-only
+constexpr uint8_t CASSETTE_BIT_CASSOUT2 = 1;    // Write-only
+constexpr uint8_t CASSETTE_BIT_CASSREMOTE = 2;  // Write-only
+constexpr uint8_t CASSETTE_BIT_MODESEL_INV = 3; // Write-only, inverted
+constexpr uint8_t CASSETTE_BIT_MODESEL = 6;     // Read-only
+constexpr uint8_t CASSETTE_BIT_CASSIN = 7;      // Read-only
+constexpr uint8_t CASSETTE_BIT_CHARGEN_INV = 7; // Write-only, inverted
 
 // The write-only bits that update() keeps from the cached state: the port
 // does not give them back when it is read
-#define CASSETTE_LATCHED_MASK ((1 << CASSETTE_BIT_CASSOUT1) | (1 << CASSETTE_BIT_CASSOUT2) | (1 << CASSETTE_BIT_CASSREMOTE) | (1 << CASSETTE_BIT_CHARGEN_INV))
+constexpr uint8_t CASSETTE_LATCHED_MASK = (1 << CASSETTE_BIT_CASSOUT1) | (1 << CASSETTE_BIT_CASSOUT2) | (1 << CASSETTE_BIT_CASSREMOTE) | (1 << CASSETTE_BIT_CHARGEN_INV);
 
-#define CASSETTE_DEFAULT_STATE 0
+constexpr uint8_t CASSETTE_DEFAULT_STATE = 0;
 
 // Constructor
-Cassette::Cassette()
+Cassette::Cassette() : _logger(nullptr), _state(CASSETTE_DEFAULT_STATE), _stateRead(false)
 {
-    _logger = nullptr;
-    _state = CASSETTE_DEFAULT_STATE;
-    _stateRead = false;
 }
 
 // Set logger for debugging output
@@ -283,7 +280,7 @@ bool Cassette::_playNote(uint16_t note, float duration, int bpm)
 }
 
 // Play a song using the specified melody and durations
-bool Cassette::playSong(int *melody, float *durations, size_t numNotes, int bpm)
+bool Cassette::playSong(const int *melody, const float *durations, size_t numNotes, int bpm)
 {
     if (!_checkSong(melody, durations, bpm))
         return false;

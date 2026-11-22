@@ -21,7 +21,7 @@ void DataBus::_writePort(uint8_t value)
 }
 
 // Read 8-bit data value from bus
-uint8_t DataBus::readData()
+uint8_t DataBus::readData() const
 {
   return Model1LowLevel::readDataBus();
 }
@@ -33,7 +33,7 @@ void DataBus::writeData(uint8_t data)
 }
 
 // Get the current state of the data bus
-char *DataBus::getState()
+char *DataBus::getState() const
 {
   uint8_t dataConfig = Model1LowLevel::configReadDataBus();
   uint8_t data = Model1LowLevel::readDataBus();

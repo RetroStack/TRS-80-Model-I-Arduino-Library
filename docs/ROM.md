@@ -10,8 +10,8 @@ The `ROM` class provides high-level utilities for interacting with TRS-80 Model 
   - [setLogger](#void-setloggerilogger-logger)
   - [getLogger](#ilogger-getlogger)
 - [ROM Information Methods](#rom-information-methods)
-  - [getROMStartAddress](#uint16_t-getromstartaddressuint8_t-rom)
-  - [getROMLength](#uint16_t-getromlengthuint8_t-rom)
+  - [getROMStartAddress](#uint16_t-getromstartaddressuint8_t-rom-const)
+  - [getROMLength](#uint16_t-getromlengthuint8_t-rom-const)
   - [getChecksum](#uint32_t-getchecksumuint8_t-rom)
   - [identifyROM](#const-__flashstringhelper-identifyrom)
 - [Content Methods](#content-methods)
@@ -55,7 +55,7 @@ Returns the logger in use: the one set with `setLogger()`, else the one of `Mode
 
 ## ROM Information Methods
 
-### `uint16_t getROMStartAddress(uint8_t rom)`
+### `uint16_t getROMStartAddress(uint8_t rom) const`
 
 Returns the start address of the selected ROM.
 
@@ -76,7 +76,7 @@ The numbers come from the memory map constants `M1_ROM_START`, `M1_ROM_LENGTH`, 
 
 **ROM D is optional.** Not every Model I has a ROM at 0x3000-0x33FF. This class reads the range as ROM 3 whether a ROM is fitted or not; where none is, what it reads there is not ROM content. `Model1.isROMAddress()` covers ROM A to C only (0x0000-0x2FFF); the addresses of ROM D lie in the range `Model1.isUnusedAddress()` reports.
 
-### `uint16_t getROMLength(uint8_t rom)`
+### `uint16_t getROMLength(uint8_t rom) const`
 
 Returns the length in bytes of the selected ROM.
 

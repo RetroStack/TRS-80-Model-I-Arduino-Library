@@ -68,7 +68,7 @@ protected:
     // frees: the label, the status character of the direction of the pins,
     // the flag and the levels `value` of the pins in binary. The message is
     // logged when there is no memory for the string.
-    char *_getState(const __FlashStringHelper *message, const char *label, size_t size, char status, TWidth value)
+    char *_getState(const __FlashStringHelper *message, const char *label, size_t size, char status, TWidth value) const
     {
         char *buffer = (char *)malloc(size);
         if (!buffer)
@@ -91,6 +91,7 @@ public:
     void end() { _release(); }   // Reset bus to default state
 
     void setLogger(ILogger &logger) { _logger = &logger; } // Set logger for debugging output
+    ILogger *getLogger() const { return _logger; }         // Get logger instance; nullptr when none is set
 
     bool isReadable() const { return !_writable; } // Check if bus is configured for reading
     bool isWritable() const { return _writable; }  // Check if bus is configured for writing

@@ -8,18 +8,18 @@
 #include <string.h>
 
 // Unused keys, but make them distinguishable in lookup table
-#define KEY_UNUSED_1 0xC2
-#define KEY_UNUSED_2 0xC3
-#define KEY_UNUSED_3 0xC4
-#define KEY_UNUSED_4 0xC5
-#define KEY_UNUSED_5 0xC6
-#define KEY_UNUSED_6 0xC7
-#define KEY_UNUSED_7 0xC8
-#define KEY_UNUSED_8 0xC9
-#define KEY_UNUSED_9 0xCA
-#define KEY_UNUSED_10 0xCB
-#define KEY_UNUSED_11 0xCC
-#define KEY_UNUSED_12 0xCD
+constexpr uint8_t KEY_UNUSED_1 = 0xC2;
+constexpr uint8_t KEY_UNUSED_2 = 0xC3;
+constexpr uint8_t KEY_UNUSED_3 = 0xC4;
+constexpr uint8_t KEY_UNUSED_4 = 0xC5;
+constexpr uint8_t KEY_UNUSED_5 = 0xC6;
+constexpr uint8_t KEY_UNUSED_6 = 0xC7;
+constexpr uint8_t KEY_UNUSED_7 = 0xC8;
+constexpr uint8_t KEY_UNUSED_8 = 0xC9;
+constexpr uint8_t KEY_UNUSED_9 = 0xCA;
+constexpr uint8_t KEY_UNUSED_10 = 0xCB;
+constexpr uint8_t KEY_UNUSED_11 = 0xCC;
+constexpr uint8_t KEY_UNUSED_12 = 0xCD;
 
 // Look-up table for uppercase characters
 const uint8_t KeyboardChangeIterator::_lookupTable[8][8] PROGMEM = {

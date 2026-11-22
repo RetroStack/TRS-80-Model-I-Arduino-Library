@@ -19,10 +19,10 @@ private:
     void _writePort(uint8_t value);      // Put a value on the data lines
 
 public:
-    uint8_t readData();           // Read 8-bit data value from bus
+    uint8_t readData() const;     // Read 8-bit data value from bus
     void writeData(uint8_t data); // Write 8-bit data value to bus
 
-    char *getState(); // Get current bus state as string for debugging
+    char *getState() const; // Get current bus state as string for debugging
 };
 
 #endif /* DATA_BUS_H */

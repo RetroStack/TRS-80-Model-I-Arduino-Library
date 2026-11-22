@@ -29,8 +29,8 @@ public:
   void setLogger(ILogger &logger); // Set logger for debugging output
   ILogger *getLogger() const;      // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
 
-  uint16_t getROMStartAddress(uint8_t rom); // Get starting memory address for specified ROM number
-  uint16_t getROMLength(uint8_t rom);       // Get byte length of specified ROM
+  uint16_t getROMStartAddress(uint8_t rom) const; // Get starting memory address for specified ROM number
+  uint16_t getROMLength(uint8_t rom) const;       // Get byte length of specified ROM
 
   uint32_t getChecksum(uint8_t rom);        // Calculate checksum for specified ROM; 0 if refused
   const __FlashStringHelper *identifyROM(); // Identify ROM contents and return description string; nullptr if unknown or refused

@@ -20,7 +20,7 @@ void AddressBus::_writePort(uint16_t value)
 }
 
 // Read 16-bit memory address from bus
-uint16_t AddressBus::readMemoryAddress()
+uint16_t AddressBus::readMemoryAddress() const
 {
     return Model1LowLevel::readAddressBus();
 }
@@ -38,7 +38,7 @@ void AddressBus::writeRefreshAddress(uint8_t address)
 }
 
 // Read 8-bit IO address from bus
-uint8_t AddressBus::readIOAddress()
+uint8_t AddressBus::readIOAddress() const
 {
     return Model1LowLevel::readAddressBus() & 0xFF;
 }
@@ -50,7 +50,7 @@ void AddressBus::writeIOAddress(uint8_t address)
 }
 
 // Get current state of address bus
-char *AddressBus::getState()
+char *AddressBus::getState() const
 {
     uint16_t addrConfig = Model1LowLevel::configReadAddressBus();
     uint16_t addr = Model1LowLevel::readAddressBus();

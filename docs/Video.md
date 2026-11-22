@@ -39,11 +39,11 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
   - [getHeight](#uint8_t-getheight)
   - [getSize](#uint16_t-getsize)
 - [Address Calculation](#address-calculation)
-  - [getRowAddress](#uint16_t-getrowaddressuint8_t-y)
-  - [getColumnAddress](#uint16_t-getcolumnaddressuint16_t-rowaddress-uint8_t-x)
-  - [getAddress](#uint16_t-getaddressuint8_t-x-uint8_t-y)
-  - [getAbsoluteX](#uint8_t-getabsolutexuint8_t-x)
-  - [getAbsoluteY](#uint8_t-getabsoluteyuint8_t-y)
+  - [getRowAddress](#uint16_t-getrowaddressuint8_t-y-const)
+  - [getColumnAddress](#uint16_t-getcolumnaddressuint16_t-rowaddress-uint8_t-x-const)
+  - [getAddress](#uint16_t-getaddressuint8_t-x-uint8_t-y-const)
+  - [getAbsoluteX](#uint8_t-getabsolutexuint8_t-x-const)
+  - [getAbsoluteY](#uint8_t-getabsoluteyuint8_t-y-const)
 - [Text Output Methods](#text-output-methods)
   - [print (character with raw flag)](#bool-printconst-char-character-bool-raw)
   - [print (positioned string)](#bool-printuint8_t-x-uint8_t-y-const-char-str)
@@ -58,8 +58,8 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
   - [scroll](#bool-scroll)
   - [scroll (rows)](#bool-scrolluint8_t-rows)
 - [Character Conversion](#character-conversion)
-  - [convertLocalCharacterToModel1](#char-convertlocalcharactertomodel1char-character)
-  - [convertModel1CharacterToLocal](#char-convertmodel1charactertolocalchar-character)
+  - [convertLocalCharacterToModel1](#char-convertlocalcharactertomodel1char-character-const)
+  - [convertModel1CharacterToLocal](#char-convertmodel1charactertolocalchar-character-const)
 - [Inherited Print Methods](#inherited-print-methods)
 - [Behavior Details](#behavior-details)
 - [Notes](#notes)
@@ -316,7 +316,7 @@ Returns the total number of characters in the viewport.
 
 ## Address Calculation
 
-### `uint16_t getRowAddress(uint8_t y)`
+### `uint16_t getRowAddress(uint8_t y) const`
 
 Calculates the memory address for a specific row.
 
@@ -326,7 +326,7 @@ Calculates the memory address for a specific row.
 
 **Returns:** Memory address of the row start
 
-### `uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x)`
+### `uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x) const`
 
 Calculates the memory address for a specific column within a row.
 
@@ -337,7 +337,7 @@ Calculates the memory address for a specific column within a row.
 
 **Returns:** Memory address of the specific position. In the 32-character layout a column is two cells wide, so the address is that of every other cell.
 
-### `uint16_t getAddress(uint8_t x, uint8_t y)`
+### `uint16_t getAddress(uint8_t x, uint8_t y) const`
 
 Calculates the memory address for specific coordinates.
 
@@ -348,7 +348,7 @@ Calculates the memory address for specific coordinates.
 
 **Returns:** Memory address of the position
 
-### `uint8_t getAbsoluteX(uint8_t x)`
+### `uint8_t getAbsoluteX(uint8_t x) const`
 
 Converts viewport-relative X coordinate to absolute screen coordinate.
 
@@ -358,7 +358,7 @@ Converts viewport-relative X coordinate to absolute screen coordinate.
 
 **Returns:** Absolute X coordinate, in columns of the layout in use
 
-### `uint8_t getAbsoluteY(uint8_t y)`
+### `uint8_t getAbsoluteY(uint8_t y) const`
 
 Converts viewport-relative Y coordinate to absolute screen coordinate.
 
@@ -488,7 +488,7 @@ Scrolls the viewport content up by the specified number of rows.
 
 ## Character Conversion
 
-### `char convertLocalCharacterToModel1(char character)`
+### `char convertLocalCharacterToModel1(char character) const`
 
 Converts ASCII character to TRS-80 character encoding.
 
@@ -498,7 +498,7 @@ Converts ASCII character to TRS-80 character encoding.
 
 **Returns:** TRS-80 encoded character
 
-### `char convertModel1CharacterToLocal(char character)`
+### `char convertModel1CharacterToLocal(char character) const`
 
 Converts TRS-80 character encoding to ASCII.
 

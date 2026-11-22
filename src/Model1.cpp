@@ -23,7 +23,7 @@
 //
 // Minimum needed:
 //   (124+1) x 62.5ns = 7.8125us -> 7.8125us * 128 rows => 1.0ms
-#define CTC_TRIGGER 89
+constexpr uint8_t CTC_TRIGGER = 89;
 
 // Bits of _testWarningsLogged: what activateTestSignal() warns of once after each begin()
 constexpr uint8_t TEST_WARNING_UNREFRESHED = 0x01; // TEST* without memory refresh
@@ -33,15 +33,11 @@ constexpr uint8_t TEST_WARNING_UNPOWERED = 0x02;   // TEST* while the DETECT_5V 
 Model1Class Model1;
 
 // Constructor
-Model1Class::Model1Class()
+Model1Class::Model1Class() : _logger(nullptr),
+                             _mutability(false), // Defines the mutability of the bus systems and signals (e.g. activate TEST signal)
+                             _timer(-1),         // Set to default off
+                             _testWarningsLogged(0)
 {
-    _logger = nullptr;
-    _timer = -1; // Set to default off
-    _testWarningsLogged = 0;
-
-    // Defines the mutability of the bus systems and signals (e.g. activate TEST signal)
-    _mutability = false;
-
     // Initializes memory refresh to default values
     deactivateMemoryRefresh();
 }
@@ -149,49 +145,49 @@ ILogger *Model1Class::getLogger() const
 // ----------------------------------------
 
 // Check if address is in ROM range (0x0000-0x2FFF)
-bool Model1Class::isROMAddress(uint16_t address)
+bool Model1Class::isROMAddress(uint16_t address) const
 {
     return (address <= M1_ROM_END);
 }
 
 // Check if address is in unused range (0x3000-0x37DF)
-bool Model1Class::isUnusedAddress(uint16_t address)
+bool Model1Class::isUnusedAddress(uint16_t address) const
 {
     return (address >= M1_UNUSED_START && address <= M1_UNUSED_END);
 }
 
 // Check if address is memory-mapped I/O (0x37E0-0x37FF)
-bool Model1Class::isMemoryMappedIOAddress(uint16_t address)
+bool Model1Class::isMemoryMappedIOAddress(uint16_t address) const
 {
     return (address >= M1_MEMORY_MAPPED_IO_START && address <= M1_MEMORY_MAPPED_IO_END);
 }
 
 // Check if address is keyboard range (0x3800-0x3BFF)
-bool Model1Class::isKeyboardAddress(uint16_t address)
+bool Model1Class::isKeyboardAddress(uint16_t address) const
 {
     return (address >= M1_KEYBOARD_START && address <= M1_KEYBOARD_END); // memory space is shadowed from 0x3900 to 0x3BFF (3x)
 }
 
 // Check if address is video memory range (0x3C00-0x3FFF)
-bool Model1Class::isVideoAddress(uint16_t address)
+bool Model1Class::isVideoAddress(uint16_t address) const
 {
     return (address >= M1_VIDEO_START && address <= M1_VIDEO_END);
 }
 
 // Check if address is system memory range (0x4000-0x41FF)
-bool Model1Class::isSystemAddress(uint16_t address)
+bool Model1Class::isSystemAddress(uint16_t address) const
 {
     return (address >= M1_SYSTEM_START && address <= M1_SYSTEM_END);
 }
 
 // Check if address is lower memory range (0x4200-0x7FFF)
-bool Model1Class::isLowerMemoryAddress(uint16_t address)
+bool Model1Class::isLowerMemoryAddress(uint16_t address) const
 {
     return (address >= M1_LOWER_RAM_START && address <= M1_LOWER_RAM_END);
 }
 
 // Check if address is higher memory range (0x8000-0xFFFF)
-bool Model1Class::isHigherMemoryAddress(uint16_t address)
+bool Model1Class::isHigherMemoryAddress(uint16_t address) const
 {
     return (address >= M1_HIGHER_RAM_START && address <= M1_HIGHER_RAM_END);
 }
@@ -219,13 +215,13 @@ void Model1Class::_setMutability(bool value)
 }
 
 // Check mutability
-bool Model1Class::_isMutable()
+bool Model1Class::_isMutable() const
 {
     return _mutability;
 }
 
 // Check mutability
-bool Model1Class::_checkMutability()
+bool Model1Class::_checkMutability() const
 {
     bool mutability = _isMutable();
     if (!mutability)
@@ -491,13 +487,13 @@ uint8_t *Model1Class::readMemory(uint16_t address, uint16_t length)
 }
 
 // Write memory block
-bool Model1Class::writeMemory(uint16_t address, uint8_t *data, uint16_t length)
+bool Model1Class::writeMemory(uint16_t address, const uint8_t *data, uint16_t length)
 {
     return writeMemory(address, data, length, 0);
 }
 
 // Write memory with offset
-bool Model1Class::writeMemory(uint16_t address, uint8_t *data, uint16_t length, uint16_t offset)
+bool Model1Class::writeMemory(uint16_t address, const uint8_t *data, uint16_t length, uint16_t offset)
 {
     if (!data)
     {
@@ -520,7 +516,7 @@ bool Model1Class::writeMemory(uint16_t address, uint8_t *data, uint16_t length, 
 }
 
 // Copy memory from one location to another
-bool Model1Class::copyMemory(uint16_t src_address, uint16_t dst_address, uint16_t length)
+bool Model1Class::copyMemory(uint16_t sourceAddress, uint16_t destinationAddress, uint16_t length)
 {
     if (length == 0)
     {
@@ -528,22 +524,22 @@ bool Model1Class::copyMemory(uint16_t src_address, uint16_t dst_address, uint16_
             _logger->warnF(F("Model1: Copy memory called with length 0 - no action taken"));
         return true; // Nothing to do; the requested state already holds
     }
-    if (dst_address == src_address)
+    if (destinationAddress == sourceAddress)
     {
         if (_logger)
-            _logger->warnF(F("Model1: Copy memory called with same src and dst address 0x%04X - no action taken"), src_address);
+            _logger->warnF(F("Model1: Copy memory called with same src and dst address 0x%04X - no action taken"), sourceAddress);
         return true; // Nothing to do; the requested state already holds
     }
 
     // A destination inside the source range is filled from the last byte
     // down, so that no byte is overwritten before it has been read
-    bool backward = copyOverlapsAhead(src_address, dst_address, length);
-    if (backward && copyOverlapsAhead(dst_address, src_address, length))
+    bool backward = copyOverlapsAhead(sourceAddress, destinationAddress, length);
+    if (backward && copyOverlapsAhead(destinationAddress, sourceAddress, length))
     {
         // More than half the address space, wrapping onto itself at both
         // ends: neither direction keeps the source intact
         if (_logger)
-            _logger->errF(F("Model1: Memory copy src:0x%04X dst:0x%04X len:%u overlaps at both ends and cannot be done"), src_address, dst_address, length);
+            _logger->errF(F("Model1: Memory copy src:0x%04X dst:0x%04X len:%u overlaps at both ends and cannot be done"), sourceAddress, destinationAddress, length);
         return false;
     }
 
@@ -554,27 +550,27 @@ bool Model1Class::copyMemory(uint16_t src_address, uint16_t dst_address, uint16_
     for (uint16_t i = 0; i < length; i++)
     {
         uint16_t offset = backward ? (uint16_t)(length - 1 - i) : i;
-        if (!writeMemory((uint16_t)(dst_address + offset), readMemory((uint16_t)(src_address + offset))))
+        if (!writeMemory((uint16_t)(destinationAddress + offset), readMemory((uint16_t)(sourceAddress + offset))))
             return false;
     }
     return true;
 }
 
 // Fill memory with a single value
-bool Model1Class::fillMemory(uint8_t fill_data, uint16_t address, uint16_t length)
+bool Model1Class::fillMemory(uint8_t fillData, uint16_t address, uint16_t length)
 {
     for (uint16_t i = 0; i < length; i++)
     {
-        if (!writeMemory(address + i, fill_data))
+        if (!writeMemory(address + i, fillData))
             return false;
     }
     return true;
 }
 
 // Fill memory with data from a buffer
-bool Model1Class::fillMemory(uint8_t *fill_data, uint16_t length, uint16_t address, uint16_t length_in_bytes)
+bool Model1Class::fillMemory(const uint8_t *fillData, uint16_t length, uint16_t address, uint16_t lengthInBytes)
 {
-    if (!fill_data)
+    if (!fillData)
     {
         if (_logger)
             _logger->errF(F("Model1: fillMemory called with null fill_data pointer"));
@@ -586,22 +582,22 @@ bool Model1Class::fillMemory(uint8_t *fill_data, uint16_t length, uint16_t addre
             _logger->warnF(F("Model1: fillMemory called with length 0"));
         return true; // Nothing to do; the requested state already holds
     }
-    if (length_in_bytes == 0)
+    if (lengthInBytes == 0)
     {
         if (_logger)
             _logger->warnF(F("Model1: fillMemory called with length_in_bytes 0"));
         return true; // Nothing to do; the requested state already holds
     }
-    for (uint16_t i = 0; i < length_in_bytes; i += length)
+    for (uint16_t i = 0; i < lengthInBytes; i += length)
     {
         for (uint16_t j = 0; j < length; j++)
         {
             // Stop before writing past the end of the region, not after.
             // This is the normal end of the fill, not a refusal.
-            if (i + j >= length_in_bytes)
+            if (i + j >= lengthInBytes)
                 return true;
 
-            if (!writeMemory(address + i + j, fill_data[j]))
+            if (!writeMemory(address + i + j, fillData[j]))
                 return false;
         }
     }
@@ -691,13 +687,13 @@ void Model1Class::_initSystemControlSignals()
 }
 
 // Read the system reset signal
-bool Model1Class::readSystemResetSignal()
+bool Model1Class::readSystemResetSignal() const
 {
     return Model1LowLevel::readSYS_RES() == LOW ? true : false;
 }
 
 // Read the INT_ACK signal
-bool Model1Class::readInterruptAcknowledgeSignal()
+bool Model1Class::readInterruptAcknowledgeSignal() const
 {
     return Model1LowLevel::readINT_ACK() == LOW ? true : false;
 }
@@ -1036,7 +1032,7 @@ void Model1Class::deactivateWaitSignal()
 // ---------- State
 
 // Get current state as a string
-char *Model1Class::getState()
+char *Model1Class::getState() const
 {
     char *addrStatus = _addressBus.getState();
     char *dataStatus = _dataBus.getState();
@@ -1167,7 +1163,7 @@ uint8_t Model1Class::getVersionRevision() const
 }
 
 // Get version string
-char *Model1Class::getVersion()
+char *Model1Class::getVersion() const
 {
     const int LEN = 255;
     char *buffer = (char *)malloc(LEN * sizeof(char));

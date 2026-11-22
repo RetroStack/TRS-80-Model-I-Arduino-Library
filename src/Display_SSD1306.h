@@ -26,7 +26,7 @@ private:
 
 public:
     // Constructor with SPI/I2C mode selection and the address used in I2C mode
-    Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C) : _useSPI(useSPI), _i2cAddress(i2cAddress) {}
+    explicit Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C) : _useSPI(useSPI), _i2cAddress(i2cAddress) {}
 
     // Create SSD1306 display instance on the selected bus (I2C mode ignores cs and dc)
     bool create(int8_t cs, int8_t dc, int8_t rst) override

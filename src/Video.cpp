@@ -10,21 +10,17 @@
 #include "SDCard.h"
 #include "utils.h"
 
-const uint8_t SPACE_CHARACTER = 0x20;
+constexpr uint8_t SPACE_CHARACTER = 0x20;
 
 // Constructor
-Video::Video()
+Video::Video() : _logger(nullptr),
+                 _cursorPositionX(0),
+                 _cursorPositionY(0),
+                 _autoScroll(true),
+                 _scrollPending(false),
+                 _hasLowerCaseMod(false),
+                 _wideCharacters(false)
 {
-  _logger = nullptr;
-
-  _cursorPositionX = 0;
-  _cursorPositionY = 0;
-
-  _autoScroll = true;
-  _scrollPending = false;
-  _hasLowerCaseMod = false;
-  _wideCharacters = false;
-
   _viewPort.x = 0;
   _viewPort.y = 0;
   _viewPort.width = M1_VIDEO_COLS;
@@ -109,19 +105,19 @@ void Video::setViewPort(ViewPort viewPort)
 }
 
 // Get memory address for the start of a video row
-uint16_t Video::getRowAddress(uint8_t y)
+uint16_t Video::getRowAddress(uint8_t y) const
 {
   return M1_VIDEO_START + ((_viewPort.y + y) * M1_VIDEO_COLS);
 }
 
 // Get memory address for a specific column in a row
-uint16_t Video::getColumnAddress(uint16_t rowAddress, uint8_t x)
+uint16_t Video::getColumnAddress(uint16_t rowAddress, uint8_t x) const
 {
   return rowAddress + videoColumnOffset(_viewPort.x + x, _wideCharacters);
 }
 
 // Get memory address for specific x,y coordinates
-uint16_t Video::getAddress(uint8_t x, uint8_t y)
+uint16_t Video::getAddress(uint8_t x, uint8_t y) const
 {
   uint16_t rowAddress = getRowAddress(y);
   return getColumnAddress(rowAddress, x);
@@ -224,7 +220,7 @@ uint16_t Video::getSize() const
 }
 
 // Convert relative X coordinate to absolute screen coordinate
-uint8_t Video::getAbsoluteX(uint8_t x)
+uint8_t Video::getAbsoluteX(uint8_t x) const
 {
   int xCoord = _viewPort.x + x;
   const uint8_t columns = videoColumns(_wideCharacters);
@@ -232,7 +228,7 @@ uint8_t Video::getAbsoluteX(uint8_t x)
 }
 
 // Convert relative Y coordinate to absolute screen coordinate
-uint8_t Video::getAbsoluteY(uint8_t y)
+uint8_t Video::getAbsoluteY(uint8_t y) const
 {
   int yCoord = _viewPort.y + y;
   return yCoord > M1_VIDEO_ROWS ? M1_VIDEO_ROWS : yCoord;
@@ -893,7 +889,7 @@ bool Video::captureToSDF(const __FlashStringHelper *filename, bool useLocalChara
 }
 
 // Convert a character from Model 1 to local representation
-char Video::convertModel1CharacterToLocal(char character)
+char Video::convertModel1CharacterToLocal(char character) const
 {
   character &= 0x7F; // Clear the high bit - No graphics support
 
@@ -906,7 +902,7 @@ char Video::convertModel1CharacterToLocal(char character)
 }
 
 // Convert a character from local representation to Model 1
-char Video::convertLocalCharacterToModel1(char character)
+char Video::convertLocalCharacterToModel1(char character) const
 {
   character &= 0x7F; // Clear the high bit - No graphics support
 

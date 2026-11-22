@@ -659,6 +659,9 @@ LED_CHANNEL_OFF	LITERAL1
 LED_CHANNEL_ON	LITERAL1
 loggerInUse	KEYWORD2
 freeMemory	KEYWORD2
+FlashBuffer	KEYWORD1
+valid	KEYWORD2
+c_str	KEYWORD2
 BackScreenFactory	KEYWORD1
 BackScreenContextFree	KEYWORD1
 _releaseBackScreen	KEYWORD2

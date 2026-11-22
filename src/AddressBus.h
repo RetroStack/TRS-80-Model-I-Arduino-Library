@@ -19,14 +19,14 @@ private:
     void _writePort(uint16_t value);      // Put a value on the address lines
 
 public:
-    uint16_t readMemoryAddress();              // Read 16-bit memory address from bus
+    uint16_t readMemoryAddress() const;        // Read 16-bit memory address from bus
     void writeMemoryAddress(uint16_t address); // Write 16-bit memory address to bus
     void writeRefreshAddress(uint8_t address); // Write 8-bit refresh address for DRAM operations
 
-    uint8_t readIOAddress();              // Read 8-bit I/O port address from bus
+    uint8_t readIOAddress() const;        // Read 8-bit I/O port address from bus
     void writeIOAddress(uint8_t address); // Write 8-bit I/O port address to bus
 
-    char *getState(); // Get current bus state as string for debugging
+    char *getState() const; // Get current bus state as string for debugging
 };
 
 #endif /* ADDRESS_BUS_H */

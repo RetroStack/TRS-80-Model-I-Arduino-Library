@@ -131,8 +131,8 @@ public:
     bool writeRaw(bool value1, bool value2); // Write raw boolean values to cassette output; false if refused
     bool readRaw();                          // Read raw boolean value from cassette input
 
-    bool play(uint16_t frequency, uint32_t duration);                                      // Play tone with specified frequency and duration; false if refused
-    bool playSong(int *melody, float *durations, size_t numNotes, int bpm);                // Play melody from arrays in RAM; false if refused
+    bool play(uint16_t frequency, uint32_t durationMs);                                    // Play tone with specified frequency and duration; false if refused
+    bool playSong(const int *melody, const float *durations, size_t numNotes, int bpm);    // Play melody from arrays in RAM; false if refused
     bool playSongPGM(const int *melody, const float *durations, size_t numNotes, int bpm); // Play melody from arrays in program memory (PROGMEM); false if refused
 
     bool activateRemote();   // Activate cassette recorder remote control; false if refused

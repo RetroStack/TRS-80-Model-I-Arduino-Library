@@ -147,6 +147,9 @@ public:
         va_end(args);
     }
 
+    virtual size_t write(uint8_t ch) = 0;                         // Write single character (Print interface)
+    virtual size_t write(const uint8_t *buffer, size_t size) = 0; // Write buffer of characters (Print interface)
+
 private:
     static const uint8_t MUTED = 0x80; // Bit of _threshold that mute() sets
 
@@ -217,10 +220,6 @@ protected:
         formatted[sizeof(formatted) - 1] = '\0';
         _logFormatted(level, formatted);
     }
-
-public:
-    virtual size_t write(uint8_t ch) = 0;                         // Write single character (Print interface)
-    virtual size_t write(const uint8_t *buffer, size_t size) = 0; // Write buffer of characters (Print interface)
 };
 
 #endif /* ILOGGER_H */

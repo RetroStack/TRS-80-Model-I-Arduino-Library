@@ -13,9 +13,8 @@
 constexpr int ALL_ROMS = -1;
 
 // Constructor - initialize ROM interface
-ROM::ROM()
+ROM::ROM() : _logger(nullptr)
 {
-  _logger = nullptr;
 }
 
 // Set logger for debugging output
@@ -47,7 +46,7 @@ static uint16_t romLength(uint8_t rom)
 }
 
 // Get starting memory address for specified ROM number
-uint16_t ROM::getROMStartAddress(uint8_t rom)
+uint16_t ROM::getROMStartAddress(uint8_t rom) const
 {
   if (!_checkROMNumber(rom))
     return 0;
@@ -56,7 +55,7 @@ uint16_t ROM::getROMStartAddress(uint8_t rom)
 }
 
 // Get length of specified ROM
-uint16_t ROM::getROMLength(uint8_t rom)
+uint16_t ROM::getROMLength(uint8_t rom) const
 {
   if (!_checkROMNumber(rom))
     return 0;

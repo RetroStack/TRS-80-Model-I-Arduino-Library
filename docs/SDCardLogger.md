@@ -38,8 +38,8 @@ The `SDCardLogger` class implements the `ILogger` interface and appends formatte
 ## Constructor
 
 ```cpp
-SDCardLogger(const char *filename = "log.txt")
-SDCardLogger(String filename)
+explicit SDCardLogger(const char *filename = "log.txt")
+explicit SDCardLogger(String filename)
 ```
 
 Creates a logger that appends to `filename` on the SD card. The path is copied, so the buffer or the `String` it came from may be reused or go away: `SDCardLogger logger(String("run") + number + ".log")`. It may be up to 31 characters long, and the SD library opens only 8.3 names (`session.log`, not `system_log.txt`).

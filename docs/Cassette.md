@@ -16,7 +16,7 @@ The `Cassette` class provides control over the TRS-80 Model I cassette interface
   - [writeRaw](#bool-writerawbool-bool)
   - [readRaw](#bool-readraw)
   - [play](#bool-playuint16_t-uint32_t)
-  - [playSong](#bool-playsongint-float-size_t-int)
+  - [playSong](#bool-playsongconst-int-const-float-size_t-int)
   - [playSongPGM](#bool-playsongpgmconst-int-const-float-size_t-int)
   - [activateRemote](#bool-activateremote)
   - [deactivateRemote](#bool-deactivateremote)
@@ -89,7 +89,7 @@ Plays a tone at the specified frequency and duration.
 
 A tone lasts a whole number of periods, and at least one: a duration shorter than one period plays one. From 31 Hz, the lowest note constant, half a period is timed with `delayMicroseconds()`. A lower frequency, down to 1 Hz, is longer than that function waits exactly and is timed against `micros()`. 0 Hz is refused.
 
-### `bool playSong(int* melody, float* durations, size_t numNotes, int bpm)`
+### `bool playSong(const int* melody, const float* durations, size_t numNotes, int bpm)`
 
 Plays a melody sequence given note frequencies and note durations.
 

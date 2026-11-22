@@ -134,14 +134,14 @@ The logger set here covers the whole hardware stack: a `Video`, `ROM`, `Keyboard
 
 Convenience methods for determining memory regions:
 
-- **`bool isROMAddress(uint16_t address)`** - Check if address is in ROM space
-- **`bool isUnusedAddress(uint16_t address)`** - Check if address is in unused space
-- **`bool isMemoryMappedIOAddress(uint16_t address)`** - Check if address is memory-mapped I/O
-- **`bool isKeyboardAddress(uint16_t address)`** - Check if address is keyboard I/O
-- **`bool isVideoAddress(uint16_t address)`** - Check if address is video RAM
-- **`bool isSystemAddress(uint16_t address)`** - Check if address is system space
-- **`bool isLowerMemoryAddress(uint16_t address)`** - Check if address is in lower memory
-- **`bool isHigherMemoryAddress(uint16_t address)`** - Check if address is in higher memory
+- **`bool isROMAddress(uint16_t address) const`** - Check if address is in ROM space
+- **`bool isUnusedAddress(uint16_t address) const`** - Check if address is in unused space
+- **`bool isMemoryMappedIOAddress(uint16_t address) const`** - Check if address is memory-mapped I/O
+- **`bool isKeyboardAddress(uint16_t address) const`** - Check if address is keyboard I/O
+- **`bool isVideoAddress(uint16_t address) const`** - Check if address is video RAM
+- **`bool isSystemAddress(uint16_t address) const`** - Check if address is system space
+- **`bool isLowerMemoryAddress(uint16_t address) const`** - Check if address is in lower memory
+- **`bool isHigherMemoryAddress(uint16_t address) const`** - Check if address is in higher memory
 
 Example:
 
@@ -204,11 +204,11 @@ _(Remember to `free()` the buffer returned by block read. It returns `nullptr`, 
 ### Write Memory
 
 - **`void writeMemory(uint16_t address, uint8_t data)`** - Write single byte to memory
-- **`void writeMemory(uint16_t address, uint8_t* data, uint16_t length)`** - Write block to memory
-- **`void writeMemory(uint16_t address, uint8_t* data, uint16_t length, uint16_t offset)`** - Write block with offset
-- **`void copyMemory(uint16_t src_address, uint16_t dst_address, uint16_t length)`** - Copy memory between addresses
-- **`void fillMemory(uint8_t fill_data, uint16_t address, uint16_t length)`** - Fill memory with a byte
-- **`void fillMemory(uint8_t* fill_data, uint16_t length, uint16_t address, uint16_t length_in_bytes)`** - Fill `length_in_bytes` bytes from `address` by repeating a `length`-byte pattern
+- **`void writeMemory(uint16_t address, const uint8_t* data, uint16_t length)`** - Write block to memory
+- **`void writeMemory(uint16_t address, const uint8_t* data, uint16_t length, uint16_t offset)`** - Write block with offset
+- **`void copyMemory(uint16_t sourceAddress, uint16_t destinationAddress, uint16_t length)`** - Copy memory between addresses
+- **`void fillMemory(uint8_t fillData, uint16_t address, uint16_t length)`** - Fill memory with a byte
+- **`void fillMemory(const uint8_t* fillData, uint16_t length, uint16_t address, uint16_t lengthInBytes)`** - Fill `lengthInBytes` bytes from `address` by repeating a `length`-byte pattern
 
 `copyMemory()` copies overlapping ranges correctly in both directions: when the destination starts inside the source range, it copies from the last byte down. Addresses wrap at 0xFFFF. The one copy it refuses, with an error in the log, is a range longer than half the address space that overlaps itself at both ends.
 
@@ -225,8 +225,8 @@ _(Remember to `free()` the buffer returned by block read. It returns `nullptr`, 
 
 ## System Signals
 
-- **`bool readSystemResetSignal()`** - Returns true if the system reset signal (SYS_RES) is active
-- **`bool readInterruptAcknowledgeSignal()`** - Returns true if the CPU has acknowledged an interrupt request
+- **`bool readSystemResetSignal() const`** - Returns true if the system reset signal (SYS_RES) is active
+- **`bool readInterruptAcknowledgeSignal() const`** - Returns true if the CPU has acknowledged an interrupt request
 - **`bool isPowered()`** - Returns true if the DETECT_5V line (Arduino pin 17) reads HIGH
 
 These functions can be used for monitoring the CPU state without taking over the bus.
@@ -307,7 +307,7 @@ Controls whether the CPU is held in a wait state.
 
 ## State Reporting
 
-- **`char* getState()`** - Get current state string (heap-allocated)
+- **`char* getState() const`** - Get current state string (heap-allocated)
 - **`void logState()`** - Log the current state using the configured logger, as several lines that each fit a log line
 - **`uint64_t getStateData()`** - Get packed state data for efficient access (delegates to Model1LowLevel)
 - **`uint64_t getStateConfigData()`** - Get packed configuration state data for pin directions (delegates to Model1LowLevel)
@@ -445,7 +445,7 @@ PRINT_STYLE options:
 - **`uint8_t getVersionMajor()`** - Get major version number
 - **`uint8_t getVersionMinor()`** - Get minor version number
 - **`uint8_t getVersionRevision()`** - Get revision number
-- **`char* getVersion()`** - Get version string (heap-allocated)
+- **`char* getVersion() const`** - Get version string (heap-allocated)
 
 The same numbers are available at compile time from `M1Version.h`, which `Model1.h` and `M1Shield.h` include:
 

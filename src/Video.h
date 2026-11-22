@@ -54,9 +54,9 @@ public:
   ILogger *getLogger() const;          // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
   void setViewPort(ViewPort viewPort); // Set viewport boundaries for video operations
 
-  uint16_t getRowAddress(uint8_t y);                         // Get memory address for specified row
-  uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x); // Get memory address for column within a row
-  uint16_t getAddress(uint8_t x, uint8_t y);                 // Get memory address for coordinates
+  uint16_t getRowAddress(uint8_t y) const;                         // Get memory address for specified row
+  uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x) const; // Get memory address for column within a row
+  uint16_t getAddress(uint8_t x, uint8_t y) const;                 // Get memory address for coordinates
 
   uint8_t getX() const;       // Get current cursor X position
   void setX(uint8_t x); // Set cursor X position
@@ -76,8 +76,8 @@ public:
   uint8_t getHeight() const; // Get viewport height
   uint16_t getSize() const;  // Get total viewport size in characters
 
-  uint8_t getAbsoluteX(uint8_t x); // Convert relative X to absolute screen coordinate
-  uint8_t getAbsoluteY(uint8_t y); // Convert relative Y to absolute screen coordinate
+  uint8_t getAbsoluteX(uint8_t x) const; // Convert relative X to absolute screen coordinate
+  uint8_t getAbsoluteY(uint8_t y) const; // Convert relative Y to absolute screen coordinate
 
   bool cls();                                        // Clear screen with spaces; false if refused
   bool cls(char character);                          // Clear screen with specified character; false if refused
@@ -114,8 +114,8 @@ public:
   bool captureToSD(String filename, bool useLocalCharacterSet = true);                      // Capture current viewport to SD card file named by an Arduino String object
   bool captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet = true); // Capture current viewport to SD card file named by a FlashString (F() macro)
 
-  char convertModel1CharacterToLocal(char character); // Convert TRS-80 character to local character
-  char convertLocalCharacterToModel1(char character); // Convert local character to TRS-80 character
+  char convertModel1CharacterToLocal(char character) const; // Convert TRS-80 character to local character
+  char convertLocalCharacterToModel1(char character) const; // Convert local character to TRS-80 character
 
   using Print::print;
   using Print::println;

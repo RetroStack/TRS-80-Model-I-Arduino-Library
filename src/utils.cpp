@@ -914,30 +914,6 @@ uint16_t rgb565TextColorOn(uint16_t background, bool monochrome)
   return light ? 0x0000 : 0xFFFF;
 }
 
-// Copy a flash string into RAM
-FlashBuffer::FlashBuffer(const __FlashStringHelper *text) : _buffer(nullptr)
-{
-  if (text == nullptr)
-  {
-    return;
-  }
-
-  size_t length = strlen_P((const char *)text);
-  _buffer = (char *)malloc(length + 1);
-  if (_buffer != nullptr)
-  {
-    strcpy_P(_buffer, (const char *)text);
-  }
-}
-
-FlashBuffer::~FlashBuffer()
-{
-  if (_buffer != nullptr)
-  {
-    free(_buffer);
-  }
-}
-
 // The next step of a console page that waits to be turned. A paging mode
 // listens to a timeout, to the buttons, or to both. RIGHT turns the page in
 // every mode. LEFT holds a timeout, and a held timeout no longer turns the

@@ -28,6 +28,20 @@ public:
 
     static const uint8_t ROWS = 8; // Rows of the keyboard matrix; a keyboard state is one byte for each of them
 
+private:
+    uint8_t _previous[ROWS]; // Previous keyboard state for comparison
+    uint8_t _current[ROWS];  // Current keyboard state for comparison
+    uint8_t _byteIndex;      // Current byte being examined (0-7)
+    uint8_t _bitMask;        // Current bit mask for change detection
+    bool _found;             // True if a change has been found at current position
+
+    static const uint8_t _lookupTable[8][8] PROGMEM;      // Key values by row and column
+    static const uint8_t _lookupTableShift[8][8] PROGMEM; // Key values by row and column while shift is down
+
+    void _advanceToNextChange(); // Move iterator to next keyboard state change
+    uint8_t _bitIndex() const;   // Get bit index within current byte
+
+public:
     KeyboardChangeIterator(const uint8_t *previous, const uint8_t *current); // Constructor with previous and current keyboard states
 
     // The iterator starts on the first change. Once hasNext() is false there
@@ -49,19 +63,6 @@ public:
     String keyName() const;   // Get human-readable key name
 
     bool isShiftPressed() const; // Check if shift key is currently pressed
-
-private:
-    uint8_t _previous[ROWS]; // Previous keyboard state for comparison
-    uint8_t _current[ROWS];  // Current keyboard state for comparison
-    uint8_t _byteIndex;      // Current byte being examined (0-7)
-    uint8_t _bitMask;        // Current bit mask for change detection
-    bool _found;             // True if a change has been found at current position
-
-    static const uint8_t _lookupTable[8][8] PROGMEM;      // Key values by row and column
-    static const uint8_t _lookupTableShift[8][8] PROGMEM; // Key values by row and column while shift is down
-
-    void _advanceToNextChange(); // Move iterator to next keyboard state change
-    uint8_t _bitIndex() const;   // Get bit index within current byte
 };
 
 #endif /* KEYBOARD_CHANGE_ITERATOR_H */

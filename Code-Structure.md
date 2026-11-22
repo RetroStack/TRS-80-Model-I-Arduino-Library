@@ -125,12 +125,12 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool writeMemory(uint16_t address, uint8_t data)` // Write byte to memory address
 - `void readMemory(uint16_t address, uint8_t *buffer, uint16_t length)` // Read buffer from memory
 - `bool writeMemory(uint16_t address, const uint8_t *buffer, uint16_t length)` // Write buffer to memory
-- `bool fillMemory(uint8_t fill_data, uint16_t address, uint16_t length)` // Fill memory range with value
+- `bool fillMemory(uint8_t fillData, uint16_t address, uint16_t length)` // Fill memory range with value
 - `bool copyMemory(uint16_t sourceAddress, uint16_t destinationAddress, uint16_t length)` // Copy memory range
 - `uint8_t readIO(uint8_t address)` // Read from I/O port
 - `bool writeIO(uint8_t address, uint8_t data)` // Write to I/O port
-- `bool readSystemResetSignal()` // Read system reset signal state
-- `bool readInterruptAcknowledgeSignal()` // Read interrupt acknowledge signal state
+- `bool readSystemResetSignal() const` // Read system reset signal state
+- `bool readInterruptAcknowledgeSignal() const` // Read interrupt acknowledge signal state
 - `bool isPowered() const` // Check if the DETECT_5V line (pin 17, edge pin 39 on the shield) reads high: a Model 1 that supplies +5V there is switched on
 - `bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000)` // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged or TEST* is active
 - `void activateInterruptRequestSignal()` // Activate interrupt request signal
@@ -146,14 +146,14 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void nextUpdate()` // Execute next system update cycle
 - `int getRefreshTimer() const` // Get the refresh timer selected in begin(): 1 or 2, -1 for none
 - `bool isMemoryRefreshActive() const` // Check if memory refresh cycles are running
-- `char* getState()` // Get human-readable state string
+- `char* getState() const` // Get human-readable state string
 - `uint64_t getStateData()` // Get packed state data
 - `uint64_t getStateConfigData()` // Get packed configuration data
 - `void logState()` // Log current state to logger
 - `uint8_t getVersionMajor()` // Get major version number
 - `uint8_t getVersionMinor()` // Get minor version number
 - `uint8_t getVersionRevision()` // Get revision number
-- `char* getVersion()` // Get version string
+- `char* getVersion() const` // Get version string
 
 **Version macros (M1Version.h):**
 
@@ -481,9 +481,9 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
 - `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
 - `void setViewPort(ViewPort viewPort)` // Set display viewport area
-- `uint16_t getRowAddress(uint8_t y)` // Get video memory address for row
-- `uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x)` // Get column address within row
-- `uint16_t getAddress(uint8_t x, uint8_t y)` // Get video memory address for coordinates
+- `uint16_t getRowAddress(uint8_t y) const` // Get video memory address for row
+- `uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x) const` // Get column address within row
+- `uint16_t getAddress(uint8_t x, uint8_t y) const` // Get video memory address for coordinates
 - `uint8_t getX()` // Get current cursor X position
 - `void setX(uint8_t x)` // Set cursor X position
 - `uint8_t getY()` // Get current cursor Y position
@@ -496,8 +496,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `uint8_t getWidth()` // Get viewport width
 - `uint8_t getHeight()` // Get viewport height
 - `uint16_t getSize()` // Get total viewport size
-- `uint8_t getAbsoluteX(uint8_t x)` // Convert relative to absolute X coordinate
-- `uint8_t getAbsoluteY(uint8_t y)` // Convert relative to absolute Y coordinate
+- `uint8_t getAbsoluteX(uint8_t x) const` // Convert relative to absolute X coordinate
+- `uint8_t getAbsoluteY(uint8_t y) const` // Convert relative to absolute Y coordinate
 - `bool cls()` // Clear screen with spaces; false if refused
 - `bool cls(char character)` // Clear screen with specific character; false if refused
 - `bool cls(const char* characters)` // Clear screen with character array; false if refused
@@ -525,8 +525,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool captureToSD(const char* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file
 - `bool captureToSD(String filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a String object
 - `bool captureToSDF(const __FlashStringHelper* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a FlashString
-- `char convertModel1CharacterToLocal(char character)` // Convert Model 1 character to local encoding
-- `char convertLocalCharacterToModel1(char character)` // Convert local character to Model 1 encoding
+- `char convertModel1CharacterToLocal(char character) const` // Convert Model 1 character to local encoding
+- `char convertLocalCharacterToModel1(char character) const` // Convert local character to Model 1 encoding
 
 **Structs:**
 
@@ -540,8 +540,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool update()` // Update cassette state; false if refused
 - `bool writeRaw(bool value1, bool value2)` // Write raw values to cassette interface; false if refused
 - `bool readRaw()` // Read raw value from cassette interface
-- `bool play(uint16_t frequency, uint32_t duration)` // Play tone at specific frequency and duration; false if refused
-- `bool playSong(int* melody, float* durations, size_t numNotes, int bpm)` // Play song from RAM arrays; false if refused
+- `bool play(uint16_t frequency, uint32_t durationMs)` // Play tone at specific frequency and duration; false if refused
+- `bool playSong(const int* melody, const float* durations, size_t numNotes, int bpm)` // Play song from RAM arrays; false if refused
 - `bool playSongPGM(const int* melody, const float* durations, size_t numNotes, int bpm)` // Play song from PROGMEM arrays; false if refused
 - `bool activateRemote()` // Activate cassette remote control; false if refused
 - `bool deactivateRemote()` // Deactivate cassette remote control; false if refused
@@ -558,8 +558,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `ROM()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
 - `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
-- `uint16_t getROMStartAddress(uint8_t rom)` // Get start address for ROM number
-- `uint16_t getROMLength(uint8_t rom)` // Get length for ROM number
+- `uint16_t getROMStartAddress(uint8_t rom) const` // Get start address for ROM number
+- `uint16_t getROMLength(uint8_t rom) const` // Get length for ROM number
 - `uint32_t getChecksum(uint8_t rom)` // Calculate checksum for ROM number
 - `const __FlashStringHelper* identifyROM()` // Identify ROM type from checksum
 - `bool dumpROMToSD(uint8_t rom, const char* filename)` // Dump single ROM contents as binary to SD card file
@@ -582,13 +582,13 @@ The table `ROM::identifyROM()` searches. `ROM.cpp` alone includes it; it is a he
 ## AddressBus (AddressBus.h)
 
 - `AddressBus()` // Constructor
-(begin, end, setLogger, isReadable, isWritable, setAsReadable, setAsWritable come from `BusBase`)
-- `uint16_t readMemoryAddress()` // Read 16-bit memory address from bus
+(begin, end, setLogger, getLogger, isReadable, isWritable, setAsReadable, setAsWritable come from `BusBase`)
+- `uint16_t readMemoryAddress() const` // Read 16-bit memory address from bus
 - `void writeMemoryAddress(uint16_t address)` // Write 16-bit memory address to bus
 - `void writeRefreshAddress(uint8_t address)` // Write refresh address to bus
-- `uint8_t readIOAddress()` // Read 8-bit I/O address from bus
+- `uint8_t readIOAddress() const` // Read 8-bit I/O address from bus
 - `void writeIOAddress(uint8_t address)` // Write 8-bit I/O address to bus
-- `char* getState()` // Get human-readable bus state string
+- `char* getState() const` // Get human-readable bus state string
 
 ## BusBase (BusBase.h)
 
@@ -598,6 +598,7 @@ inlines away on the bus-cycle path.
 - `void begin()` // Initialize bus pins and configuration: inputs, written to the port whatever the flag says
 - `void end()` // Reset bus to default state: inputs, written to the port whatever the flag says
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
+- `ILogger* getLogger() const` // Get logger instance; nullptr when none is set
 - `bool isReadable() const` // Check if bus is in read mode
 - `bool isWritable() const` // Check if bus is in write mode
 - `void setAsReadable()` // Configure bus pins as inputs
@@ -606,10 +607,10 @@ inlines away on the bus-cycle path.
 ## DataBus (DataBus.h)
 
 - `DataBus()` // Constructor
-(begin, end, setLogger, isReadable, isWritable, setAsReadable, setAsWritable come from `BusBase`)
-- `uint8_t readData()` // Read 8-bit data from bus
+(begin, end, setLogger, getLogger, isReadable, isWritable, setAsReadable, setAsWritable come from `BusBase`)
+- `uint8_t readData() const` // Read 8-bit data from bus
 - `void writeData(uint8_t data)` // Write 8-bit data to bus
-- `char* getState()` // Get human-readable bus state string
+- `char* getState() const` // Get human-readable bus state string
 
 ## Model1LowLevel (Model1LowLevel.h)
 
@@ -720,8 +721,8 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 
 ## SDCardLogger (SDCardLogger.h)
 
-- `SDCardLogger(const char* filename = "log.txt")` // Constructor with optional filename, which is copied (up to 31 characters)
-- `SDCardLogger(String filename)` // Constructor with filename from String object, which is copied (up to 31 characters)
+- `explicit SDCardLogger(const char* filename = "log.txt")` // Constructor with optional filename, which is copied (up to 31 characters)
+- `explicit SDCardLogger(String filename)` // Constructor with filename from String object, which is copied (up to 31 characters)
 - `bool begin()` // Initialize SD card and open the log file for writing once; false when either fails
 - `void flush()` // Write a line of the Print path that has not ended yet to SD card
 - `void info(const char* fmt, ...)` // Log info message to SD card
@@ -799,7 +800,7 @@ destructor that calls `destroy()`.
 **Available Display Drivers:**
 
 - `Display_ST7789_240x240, Display_ST7789_320x170, Display_ST7789_320x240, Display_ST7796, Display_ST7735, Display_ILI9341, Display_ILI9325, Display_HX8357, Display_SSD1306, Display_SH1106`
-- `Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C)` // SPI by default; false selects I2C at the given address
+- `explicit Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C)` // SPI by default; false selects I2C at the given address
 - `bool Display_SSD1306::createI2C(uint8_t i2cAddress = 0x3C, int8_t rst = -1)` // Select I2C and create the display; later create() calls stay on I2C
 
 ## Port Configuration (port_config.h)
@@ -820,6 +821,15 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `busRead(_bus)` // Read value from entire bus using direct port access
 - `asmShortNoop()` // Single CPU cycle delay (62.5ns @ 16MHz)
 - `asmNoop()` // Two CPU cycle delay (125ns @ 16MHz)
+
+## FlashBuffer (FlashBuffer.h)
+
+Copy of a flash string in RAM for the duration of a scope, for code that has to hand a flash string to a function that reads from RAM. It cannot be copied. `utils.h` includes the file.
+
+- `explicit FlashBuffer(const __FlashStringHelper* text)` // Copy a flash string into RAM; there is no copy for nullptr or when memory is out
+- `~FlashBuffer()` // Free the copy
+- `const char* c_str() const` // The copy; nullptr if the copy failed
+- `bool valid() const` // Check if there is a copy
 
 ## Utils (utils.h)
 
