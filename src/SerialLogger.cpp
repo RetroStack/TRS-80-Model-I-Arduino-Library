@@ -61,11 +61,11 @@ size_t SerialLogger::write(uint8_t ch)
 // Write buffer to serial output
 size_t SerialLogger::write(const uint8_t *buffer, size_t size)
 {
-    if (isMuted())
+    if (isMuted() || buffer == nullptr)
         return 0;
 
     size_t result = 0;
-    for (uint16_t i = 0; i < size; i++)
+    for (size_t i = 0; i < size; i++)
     {
         result += write(buffer[i]);
     }

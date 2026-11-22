@@ -42,7 +42,7 @@ uint8_t videoColumns(bool wideCharacters);                                      
 uint16_t videoColumnOffset(uint16_t column, bool wideCharacters);               // Offset of a column into the 64 cells of its row: the column, or twice the column when text is laid out for the 32-character mode
 char busStatus16(uint16_t value);                                               // Get status character of a 16-bit bus ('o' for output, 'i' for input, '?' for unknown or mixed)
 uint32_t toneHalfPeriod(uint16_t frequency);                                    // Microseconds in half a period of a tone; 0 for a frequency of 0
-uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod);                  // Whole periods of a tone in a duration, at least one when there is a duration; 0 when there is nothing to play
+uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod);                  // Whole periods of a tone in a duration, at least one when there is a duration; 0 when there is nothing to play; a duration past 4294967 ms (71 minutes) counts as that
 bool isExactMicrosecondDelay(uint32_t us);                                      // Whether delayMicroseconds() waits a time exactly: up to 16383 us on a 16 MHz ATmega
 uint32_t noteDurationMs(int16_t bpm, float fraction);                           // Milliseconds of a note that is a fraction of a whole note of four beats; 0 when the tempo or the fraction is not positive
 bool needsCarriageReturn(char c, bool &afterCarriageReturn);                    // Whether a carriage return has to be written in front of a character so that every line ends in CR LF; afterCarriageReturn carries the state from one character to the next

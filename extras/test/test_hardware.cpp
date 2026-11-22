@@ -700,6 +700,53 @@ static void testNoteDuration()
     CHECK(noteDurationMs(1, 1.0e30f) == 0xFFFFFFFFu, "a duration past 32 bits is the longest there is");
 }
 
+// toneCycles() where the microseconds of the duration, or of the period, are
+// more than 32 bits hold
+static void testToneCycleLimits()
+{
+    printf("toneCycles past the microseconds 32 bits hold\n");
+
+    // A period that is longer than any duration is the one period there is
+    // to play when there is a duration at all
+    CHECK(toneCycles(1000, 0x80000000ul) == 1, "half a period of 0x80000000 us is one period, not a division by a period of 0");
+    CHECK(toneCycles(1000, 0x80000001ul) == 1 && toneCycles(1000, 0xFFFFFFFFul) == 1, "a longer one is one period too, not as many as the low bits of the period give");
+    CHECK(toneCycles(0xFFFFFFFFul, 0x80000000ul) == 1 && toneCycles(0xFFFFFFFFul, 0xFFFFFFFFul) == 1 && toneCycles(1, 0xFFFFFFFFul) == 1, "whatever the duration is");
+    CHECK(toneCycles(1000, 0x7FFFFFFFul) == 1 && toneCycles(0xFFFFFFFFul, 0x7FFFFFFFul) == 1, "the longest period that 32 bits hold is one period as well");
+    CHECK(toneCycles(0, 0x80000000ul) == 0 && toneCycles(0, 0xFFFFFFFFul) == 0, "and no duration plays nothing of it");
+
+    // A duration past 4294967 ms counts as 4294967 ms
+    CHECK(toneCycles(4294968ul, 500) == 4294967ul, "1 kHz for 4294968 ms is the 4294967 periods of 4294967 ms, not the one period the low bits of its microseconds give");
+    CHECK(toneCycles(0xFFFFFFFFul, 500) == 4294967ul && toneCycles(0xFFFFFFFFul, 1136) == 1890390ul, "the longest duration there is plays as long, at 1 kHz and at 440 Hz");
+    CHECK(toneCycles(0xFFFFFFFFul, 7) == 306783357ul && toneCycles(0xFFFFFFFFul, 500000) == 4294, "at 65535 Hz and at 1 Hz as well");
+    CHECK(toneCycles(4294967ul, 7) == 306783357ul && toneCycles(4294966ul, 7) == 306783285ul, "up to 4294967 ms every millisecond counts");
+
+    // For every half period Cassette.play() can ask about, 500000 / frequency,
+    // a longer tone is never fewer periods, across the limit and up to the end
+    const uint32_t durations[] = {1, 2, 999, 1000, 65535ul, 65536ul, 4000000ul, 4294966ul, 4294967ul, 4294968ul, 4294969ul, 5000000ul, 8589934ul, 8589935ul, 0x7FFFFFFFul, 0x80000000ul, 0xFFFFFFFEul, 0xFFFFFFFFul};
+    const size_t durationCount = sizeof(durations) / sizeof(durations[0]);
+    bool neverFewer = true;
+    bool asCounted = true;
+    for (uint32_t frequency = 1; frequency <= 65535; frequency++)
+    {
+        const uint32_t halfPeriod = 500000 / frequency;
+        uint32_t before = 0;
+        for (size_t i = 0; i < durationCount; i++)
+        {
+            const uint32_t cycles = toneCycles(durations[i], halfPeriod);
+
+            // The same count in 64 bits, for the duration that is played
+            const uint64_t playedMs = (durations[i] > 4294967ul) ? 4294967ul : durations[i];
+            const uint64_t counted = (playedMs * 1000) / ((uint64_t)halfPeriod * 2);
+
+            neverFewer = neverFewer && cycles >= before;
+            asCounted = asCounted && cycles == (uint32_t)(counted == 0 ? 1 : counted);
+            before = cycles;
+        }
+    }
+    CHECK(neverFewer, "at every frequency from 1 Hz to 65535 Hz a longer duration is never fewer periods");
+    CHECK(asCounted, "and each count is what 64 bits give for the duration that is played");
+}
+
 // The helpers above with the largest and the smallest values their arguments hold
 static void testWidestArguments()
 {
@@ -1321,6 +1368,7 @@ int main()
     testBinaryStrings();
     testToneTiming();
     testNoteDuration();
+    testToneCycleLimits();
     testWidestArguments();
     testKeyboardChangeIterator();
     testKeyboardMatrix();

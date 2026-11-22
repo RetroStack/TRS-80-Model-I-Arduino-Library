@@ -5,7 +5,8 @@
  * characters, the loggers end their lines with the help of a one-bit state
  * machine, and the screens copy their flash strings into RAM through
  * FlashBuffer. All of it is plain C++ and runs on the host as it is.
- * The smallest buffers normalizePath() can be handed are here as well.
+ * The smallest buffers normalizePath() can be handed are here as well, and
+ * with them the paths that are longer on the way than they are in the end.
  *
  * Run with: make -C extras/test
  *
@@ -19,6 +20,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <vector>
 
 // The string of a value in 8 or 16 binary digits, written into a buffer with
 // marked bytes behind the digits and the terminating zero it may use
@@ -335,12 +337,157 @@ static void testSmallestPathBuffers()
     CHECK(normalizesInto("/a/b/c/../../..", 16, "/", untouched) && normalizesInto("/a/b/c/../../../..", 16, "/", untouched), "climbing back to the top, and one step further, is the top folder");
 }
 
+// What a path comes to, worked out on a list of names
+static std::string resolvedPath(const std::string &path)
+{
+    std::vector<std::string> names;
+    size_t at = 0;
+    while (at < path.size())
+    {
+        size_t end = path.find('/', at);
+        if (end == std::string::npos)
+        {
+            end = path.size();
+        }
+        const std::string name = path.substr(at, end - at);
+        at = end + 1;
+
+        if (name == "..")
+        {
+            if (!names.empty())
+            {
+                names.pop_back();
+            }
+        }
+        else if (!name.empty() && name != ".")
+        {
+            names.push_back(name);
+        }
+    }
+
+    std::string result;
+    for (size_t i = 0; i < names.size(); i++)
+    {
+        result += "/" + names[i];
+    }
+    return result.empty() ? "/" : result;
+}
+
+// A path is refused only when what it comes to does not fit. Names that a
+// later ".." takes away again take no room, however long they are.
+static void testPathsThatShrink()
+{
+    bool untouched = false;
+
+    printf("normalizePath with names that a parent segment removes\n");
+
+    CHECK(normalizesInto("/a/..", 2, "/", untouched) && untouched, "a name and the step back out of it are the top folder, in the 2 bytes that takes");
+    CHECK(normalizesInto("/a/bb/../c", 5, "/a/c", untouched) && untouched, "a name that is left again does not count against the 5 bytes of the result");
+    CHECK(normalizesInto("/abcdefgh/../x", 3, "/x", untouched) && untouched, "nor does one that is longer than the whole buffer");
+    CHECK(normalizesInto("/a/bbbb/cccc/../../d", 5, "/a/d", untouched) && untouched, "two names that did not fit are left by two steps back");
+    CHECK(normalizesInto("/a/bbbb/c/../..", 5, "/a", untouched) && untouched, "a short name below one that did not fit is left with it");
+    CHECK(normalizesInto("/a/bbbb/./..", 5, "/a", untouched) && normalizesInto("/a/bbbb//..//", 5, "/a", untouched), "dot segments and separators between the name and the step back change nothing");
+    CHECK(normalizesInto("/bbbb/../..", 2, "/", untouched) && normalizesInto("/a/bbbb/../../..", 3, "/", untouched), "steps back past the names that did not fit go on to the top folder and stop there");
+
+    // What is still there at the end has to fit
+    CHECK(!normalizesInto("/a/bbbb/c", 5, "/a/bbbb/c", untouched) && untouched, "a short name below one that did not fit does not make the path fit");
+    CHECK(!normalizesInto("/a/bbbb/c/..", 5, "/a/bbbb", untouched) && untouched, "one step back out of two names leaves the one that does not fit");
+    CHECK(!normalizesInto("/a/bbbb/../cccc", 5, "/a/cccc", untouched) && untouched, "a name that does not fit behind one that was removed is refused");
+
+    // Every path of up to six segments out of three names, "." and "..",
+    // into every buffer from 2 to 14 bytes
+    const char *const segments[5] = {"a", "bb", "cccc", ".", ".."};
+    long tried = 0;
+    bool refusedOnlyWhenTooLong = true;
+    bool resultIsThePath = true;
+    bool keptToTheBuffer = true;
+    bool rootRefusesParents = true;
+    bool rootIsThePath = true;
+    for (int count = 1; count <= 6; count++)
+    {
+        int combinations = 1;
+        for (int i = 0; i < count; i++)
+        {
+            combinations *= 5;
+        }
+        for (int combination = 0; combination < combinations; combination++)
+        {
+            std::string path;
+            bool hasParent = false;
+            int rest = combination;
+            for (int i = 0; i < count; i++)
+            {
+                path += std::string("/") + segments[rest % 5];
+                hasParent = hasParent || rest % 5 == 4;
+                rest /= 5;
+            }
+            const std::string expected = resolvedPath(path);
+
+            for (size_t size = 2; size <= 14; size++)
+            {
+                char buffer[16];
+                const bool shouldFit = expected.size() + 1 <= size;
+
+                memset(buffer, '#', sizeof(buffer));
+                const bool fits = normalizePath(path.c_str(), buffer, size);
+                refusedOnlyWhenTooLong = refusedOnlyWhenTooLong && fits == shouldFit;
+                resultIsThePath = resultIsThePath && (!fits || expected == buffer);
+                for (size_t i = size; i < sizeof(buffer); i++)
+                {
+                    keptToTheBuffer = keptToTheBuffer && buffer[i] == '#';
+                }
+
+                // The folder a browser is confined to is never one that a
+                // parent segment leads to, whatever the buffer holds
+                memset(buffer, '#', sizeof(buffer));
+                const bool isRoot = normalizeRootPath(path.c_str(), buffer, size);
+                if (hasParent)
+                {
+                    rootRefusesParents = rootRefusesParents && !isRoot && buffer[0] == '\0';
+                }
+                else
+                {
+                    rootIsThePath = rootIsThePath && isRoot == shouldFit && (isRoot ? expected == buffer : buffer[0] == '\0');
+                }
+                for (size_t i = size; i < sizeof(buffer); i++)
+                {
+                    keptToTheBuffer = keptToTheBuffer && buffer[i] == '#';
+                }
+                tried++;
+            }
+        }
+    }
+    CHECK(tried == 253890, "19530 paths of up to six segments are tried in 13 buffer sizes");
+    CHECK(refusedOnlyWhenTooLong, "every one of them is refused when what it comes to does not fit, and only then");
+    CHECK(resultIsThePath, "and comes out as the names that are left, in their order");
+    CHECK(keptToTheBuffer, "nothing is written behind the buffer, by either function");
+
+    printf("normalizeRootPath into the same buffers\n");
+
+    char out[8];
+    memset(out, '#', sizeof(out));
+    CHECK(!normalizeRootPath("/a/..", out, 2) && out[0] == '\0' && out[2] == '#', "a root that steps back to the top folder is refused, not taken for the top folder, in 2 bytes as in any");
+    memset(out, '#', sizeof(out));
+    CHECK(!normalizeRootPath("/a/bb/../c", out, 5) && out[0] == '\0' && out[5] == '#', "and so is one whose result would fit the 5 bytes");
+    CHECK(rootRefusesParents, "none of the paths with a parent segment is a root, in any buffer, and each leaves no path behind");
+    CHECK(rootIsThePath, "a path without one is the root when it fits and leaves no path behind when it does not");
+    memset(out, '#', sizeof(out));
+    CHECK(normalizeRootPath("/a/./b", out, 5) && strcmp(out, "/a/b") == 0 && out[5] == '#', "a dot segment takes no room: /a/./b fills 5 bytes exactly");
+    memset(out, '#', sizeof(out));
+    CHECK(normalizeRootPath("//a//b//", out, 5) && strcmp(out, "/a/b") == 0 && out[5] == '#', "nor do separators");
+    memset(out, '#', sizeof(out));
+    CHECK(!normalizeRootPath("/a/./bc", out, 5) && out[0] == '\0' && out[5] == '#', "one character more is refused");
+    memset(out, '#', sizeof(out));
+    CHECK(normalizeRootPath("/.", out, 2) && strcmp(out, "/") == 0 && out[2] == '#', "the top folder written with a dot is the top folder, in 2 bytes");
+}
+
 int main()
 {
     testBinaryStrings();
     testStatusCharacters();
     testNeedsCarriageReturn();
     testFlashBuffer();
+    testPathsThatShrink();
     testSmallestPathBuffers();
 
     return checkSummary();

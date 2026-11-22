@@ -87,7 +87,7 @@ _This method allows direct reading of the cassette input signal for custom tape 
 
 Plays a tone at the specified frequency and duration.
 
-A tone lasts a whole number of periods, and at least one: a duration shorter than one period plays one. From 31 Hz, the lowest note constant, half a period is timed with `delayMicroseconds()`. A lower frequency, down to 1 Hz, is longer than that function waits exactly and is timed against `micros()`. 0 Hz is refused.
+A tone lasts a whole number of periods, and at least one: a duration shorter than one period plays one. A duration past 4294967 ms, 71 minutes, plays as 4294967 ms. From 31 Hz, the lowest note constant, half a period is timed with `delayMicroseconds()`. A lower frequency, down to 1 Hz, is longer than that function waits exactly and is timed against `micros()`. 0 Hz is refused.
 
 ### `bool playSong(const int* melody, const float* durations, size_t numNotes, int bpm)`
 

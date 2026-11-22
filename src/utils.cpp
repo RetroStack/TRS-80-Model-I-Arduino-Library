@@ -245,13 +245,27 @@ uint32_t toneHalfPeriod(uint16_t frequency)
 
 // Whole periods of a tone that fit `durationMs`, given half a period in
 // microseconds. A tone that is shorter than one period is one period long, so
-// that it can be heard at all. The product wraps at 32 bits, which is at 71
-// minutes.
+// that it can be heard at all. The microseconds are counted in 32 bits, which
+// hold those of 4294967 ms, 71 minutes: a longer duration counts as that. A
+// period whose microseconds do not fit 32 bits is longer than any duration
+// and is the one period.
 uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod)
 {
+  const uint32_t longestMs = (uint32_t)0xFFFFFFFF / 1000;
+
   if (durationMs == 0 || halfPeriod == 0)
   {
     return 0;
+  }
+
+  if (halfPeriod > (uint32_t)0x7FFFFFFF)
+  {
+    return 1;
+  }
+
+  if (durationMs > longestMs)
+  {
+    durationMs = longestMs;
   }
 
   uint32_t cycles = (uint32_t)(durationMs * (uint32_t)1000) / (uint32_t)(halfPeriod * 2);
@@ -428,6 +442,8 @@ int freeMemory()
 // Collapse "." and ".." segments and squeeze repeated separators. The result
 // always starts with "/" and never ends with one (except for root itself). A
 // ".." that would climb above root is clamped there rather than escaping.
+// Segments that do not fit are counted instead of written, because a later
+// ".." may remove them: only a result that does not fit is refused.
 bool normalizePath(const char *path, char *out, size_t outSize)
 {
   if (!path || !out || outSize < 2)
@@ -436,6 +452,7 @@ bool normalizePath(const char *path, char *out, size_t outSize)
   }
 
   size_t len = 0;
+  size_t unwritten = 0; // Segments behind the written ones that did not fit
   out[0] = '\0';
 
   const char *p = path;
@@ -464,6 +481,12 @@ bool normalizePath(const char *path, char *out, size_t outSize)
 
     if (segmentLength == 2 && segment[0] == '.' && segment[1] == '.')
     {
+      if (unwritten > 0)
+      {
+        unwritten--;
+        continue;
+      }
+
       while (len > 0 && out[len - 1] != '/')
       {
         len--;
@@ -476,9 +499,11 @@ bool normalizePath(const char *path, char *out, size_t outSize)
       continue;
     }
 
-    if (len + segmentLength + 2 > outSize)
+    // Nothing is written behind a segment that did not fit
+    if (unwritten > 0 || len + segmentLength + 2 > outSize)
     {
-      return false;
+      unwritten++;
+      continue;
     }
 
     out[len++] = '/';
@@ -487,6 +512,11 @@ bool normalizePath(const char *path, char *out, size_t outSize)
       out[len++] = segment[i];
     }
     out[len] = '\0';
+  }
+
+  if (unwritten > 0)
+  {
+    return false;
   }
 
   if (len == 0)

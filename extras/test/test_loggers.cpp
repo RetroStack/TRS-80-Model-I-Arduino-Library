@@ -320,7 +320,7 @@ static void testCompositeRegistry()
     CHECK(reached, "a line reaches each of the eight that are registered once, and not the one that is not");
 }
 
-// write() with a buffer that is not there or holds nothing, on the two loggers that check for it
+// write() with a buffer that is not there or holds nothing, on the three loggers of the library
 static void testMissingBuffer()
 {
     printf("write() without a buffer\n");
@@ -328,6 +328,7 @@ static void testMissingBuffer()
     CompositeLogger composite;
     SketchLogger sketch;
     SDCardLogger sd;
+    SerialLogger serial;
     sd.begin();
     composite.addLogger(&sketch);
     composite.addLogger(&sd);
@@ -343,6 +344,36 @@ static void testMissingBuffer()
     CHECK(sd.write(text, 0) == 0 && composite.write(text, 0) == 0 && sketch.out.empty(), "a buffer of no size is nothing written on both");
     composite.print("ok\n");
     CHECK(sketch.out == "ok\n" && file == "ok\r\n", "and both write as ever afterwards");
+
+    Serial.out.clear();
+    CHECK(serial.write(noBuffer, 3) == 0 && Serial.out.empty(), "SerialLogger takes nothing from a buffer that is not there and sends nothing");
+    CHECK(serial.write(text, 0) == 0 && Serial.out.empty(), "nor from a buffer of no size");
+    CHECK(serial.write(text, 3) == 3 && serial.print("ok\n") == 4 && Serial.out == "abcok\r\n", "and writes as ever afterwards");
+    Serial.out.clear();
+}
+
+// write() with a buffer of more bytes than 16 bits count, which a host can hand over
+static void testSerialLongBuffer()
+{
+    printf("SerialLogger.write() with more than 65535 bytes\n");
+    SerialLogger logger;
+    std::string text(70000, 'x');
+    std::string expected;
+    for (size_t i = 0; i < text.size(); i++)
+    {
+        if (i % 100 == 99)
+        {
+            text[i] = '\n';
+            expected += '\r';
+        }
+        expected += text[i];
+    }
+
+    Serial.out.clear();
+    const size_t written = logger.write(reinterpret_cast<const uint8_t *>(text.data()), text.size());
+    CHECK(written == 70700, "70000 bytes with 700 line feeds among them are 70700 bytes written");
+    CHECK(Serial.out == expected, "each byte is sent once and in its place, each line feed as CR LF");
+    Serial.out.clear();
 }
 
 // The helpers that lay a log line out, with the widest values their arguments hold
@@ -788,6 +819,7 @@ int main()
     testCompositeByReference();
     testCompositeRegistry();
     testMissingBuffer();
+    testSerialLongBuffer();
     testLoggerInUse();
     testSDBegin();
     testSDLines();
