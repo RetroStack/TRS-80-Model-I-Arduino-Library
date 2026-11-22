@@ -21,23 +21,32 @@ static const int BUTTON_GAP = 10;      // Space between two D-pad buttons
 // the joystick and the rest to the status.
 static const int SMALL_ROW = 9;
 
+// Names of the buttons, held in flash
+static const char NAME_MENU[] PROGMEM = "MENU";
+static const char NAME_SELECT[] PROGMEM = "SELECT";
+static const char NAME_LEFT[] PROGMEM = "LEFT";
+static const char NAME_RIGHT[] PROGMEM = "RIGHT";
+static const char NAME_UP[] PROGMEM = "UP";
+static const char NAME_DOWN[] PROGMEM = "DOWN";
+static const char NAME_JOYSTICK[] PROGMEM = "JOYSTICK";
+
 // When several buttons arrive in one action, the last of them in this order
 // names the action
 const InputDemoScreen::ButtonInfo InputDemoScreen::_buttons[BUTTON_COUNT] = {
-    {BUTTON_MENU, "MENU", 0xF800},         // Red
-    {BUTTON_SELECT, "SELECT", 0xFD20},     // Orange
-    {BUTTON_LEFT, "LEFT", 0x07E0},         // Green
-    {BUTTON_RIGHT, "RIGHT", 0x001F},       // Blue
-    {BUTTON_UP, "UP", 0xFFE0},             // Yellow
-    {BUTTON_DOWN, "DOWN", 0xF81F},         // Magenta
-    {BUTTON_JOYSTICK, "JOYSTICK", 0x07FF}, // Cyan
+    {BUTTON_MENU, (const __FlashStringHelper *)NAME_MENU, 0xF800},         // Red
+    {BUTTON_SELECT, (const __FlashStringHelper *)NAME_SELECT, 0xFD20},     // Orange
+    {BUTTON_LEFT, (const __FlashStringHelper *)NAME_LEFT, 0x07E0},         // Green
+    {BUTTON_RIGHT, (const __FlashStringHelper *)NAME_RIGHT, 0x001F},       // Blue
+    {BUTTON_UP, (const __FlashStringHelper *)NAME_UP, 0xFFE0},             // Yellow
+    {BUTTON_DOWN, (const __FlashStringHelper *)NAME_DOWN, 0xF81F},         // Magenta
+    {BUTTON_JOYSTICK, (const __FlashStringHelper *)NAME_JOYSTICK, 0x07FF}, // Cyan
 };
 
 InputDemoScreen::InputDemoScreen()
     : Screen(), _inputState() // No button lit, nothing counted, no action named
 {
     // Set the screen title
-    setTitle("Input Demo");
+    setTitleF(F("Input Demo"));
 
     _colorResetTime = 0;
     _lastJoystickPoll = 0;
@@ -45,15 +54,14 @@ InputDemoScreen::InputDemoScreen()
 
 bool InputDemoScreen::open()
 {
-    Serial.println("=== InputDemoScreen::open() ===");
-    Serial.println("Ready to test ALL input capabilities!");
-    Serial.println("Try pressing all buttons and moving the joystick!");
+    Serial.println(F("Ready to test ALL input capabilities!"));
+    Serial.println(F("Try pressing all buttons and moving the joystick!"));
 
     // CRITICAL: Call base class open() first to set _active flag and perform initialization
     bool result = Screen::open();
     if (!result)
     {
-        Serial.println("ERROR: Base Screen::open() failed!");
+        Serial.println(F("ERROR: Base Screen::open() failed!"));
         return false;
     }
 
@@ -190,15 +198,7 @@ Screen *InputDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t 
 
     // Now offsetX and offsetY are already signed coordinates from M1Shield (-127 to +128)
     _inputState.joystickX = offsetX;
-    _inputState.joystickY = offsetY; // Debug output to understand the values
-    Serial.print("Raw joystick: X=");
-    Serial.print(offsetX);
-    Serial.print(" Y=");
-    Serial.print(offsetY);
-    Serial.print(" -> Converted: X=");
-    Serial.print(_inputState.joystickX);
-    Serial.print(" Y=");
-    Serial.println(_inputState.joystickY);
+    _inputState.joystickY = offsetY;
 
     // Update input state based on action
     for (uint8_t i = 0; i < BUTTON_COUNT; i++)
@@ -212,25 +212,21 @@ Screen *InputDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t 
 
     if (action & JOYSTICK_ANY)
     {
-        _inputState.lastAction = "JOYSTICK_MOVE";
+        _inputState.lastAction = F("JOYSTICK_MOVE");
     }
 
     // Set color reset timer
     _colorResetTime = millis();
 
-    // Log detailed input information
-    Serial.println("=== INPUT DETECTED ===");
-    Serial.print("Action bits: ");
+    // One line for each input
+    Serial.print(F("Input "));
+    Serial.print(_inputState.totalInputs);
+    Serial.print(F(": action bits "));
     Serial.print(action, BIN);
-    Serial.print(" (");
-    Serial.print(action);
-    Serial.println(")");
-    Serial.print("Joystick offset: X=");
+    Serial.print(F(", joystick offset X="));
     Serial.print(offsetX);
-    Serial.print(", Y=");
+    Serial.print(F(", Y="));
     Serial.println(offsetY);
-    Serial.print("Total inputs: ");
-    Serial.println(_inputState.totalInputs);
 
     // Force selective updates to show input feedback immediately
     updateAfterInput(action);
@@ -250,7 +246,7 @@ void InputDemoScreen::drawControllerLayout()
 
         // Show last action prominently
         display.setCursor(0, 0);
-        display.print("Last Action:");
+        display.print(F("Last Action:"));
         display.setTextColor(M1Shield.convertColor(0x07E0));
         display.setCursor(0, SMALL_ROW);
         display.print(_inputState.lastAction);
@@ -258,12 +254,12 @@ void InputDemoScreen::drawControllerLayout()
         // Show simple button status
         display.setTextColor(M1Shield.convertColor(0xC618));
         display.setCursor(0, 2 * SMALL_ROW);
-        display.print("Buttons: ");
+        display.print(F("Buttons: "));
         for (uint8_t i = 0; i < BUTTON_COUNT; i++)
         {
             if (_inputState.pressed[i])
             {
-                display.print(_buttons[i].name[0]);
+                display.print((char)pgm_read_byte((PGM_P)_buttons[i].name));
                 display.print(' ');
             }
         }
@@ -281,22 +277,22 @@ void InputDemoScreen::drawControllerLayout()
 
         // D-Pad layout (LEFT, UP, RIGHT, DOWN in cross formation)
         // UP button (top center)
-        drawButton(centerX, topY, buttonSize, buttonSize, "UP", INDEX_UP);
+        drawButton(centerX, topY, buttonSize, buttonSize, F("UP"), INDEX_UP);
 
         // LEFT button (left side)
-        drawButton(centerX - spacing, topY + spacing, buttonSize, buttonSize, "L", INDEX_LEFT);
+        drawButton(centerX - spacing, topY + spacing, buttonSize, buttonSize, F("L"), INDEX_LEFT);
 
         // RIGHT button (right side)
-        drawButton(centerX + spacing, topY + spacing, buttonSize, buttonSize, "R", INDEX_RIGHT);
+        drawButton(centerX + spacing, topY + spacing, buttonSize, buttonSize, F("R"), INDEX_RIGHT);
 
         // DOWN button (bottom center)
-        drawButton(centerX, topY + spacing * 2, buttonSize, buttonSize, "DN", INDEX_DOWN);
+        drawButton(centerX, topY + spacing * 2, buttonSize, buttonSize, F("DN"), INDEX_DOWN);
 
         // MENU button (top left, above the LEFT button)
-        drawButton(4, topY, 40, 25, "MENU", INDEX_MENU);
+        drawButton(4, topY, 40, 25, F("MENU"), INDEX_MENU);
 
         // SELECT button (top right, above the RIGHT button)
-        drawButton(centerX + spacing, topY, 40, 25, "SELECT", INDEX_SELECT);
+        drawButton(centerX + spacing, topY, 40, 25, F("SELECT"), INDEX_SELECT);
     }
 }
 
@@ -310,17 +306,17 @@ void InputDemoScreen::drawJoystickArea()
         display.setTextSize(1);
         display.setTextColor(M1Shield.convertColor(0xFFFF));
         display.setCursor(0, 3 * SMALL_ROW);
-        display.print("Joy:");
+        display.print(F("Joy:"));
 
         display.setTextColor(M1Shield.convertColor(0x07FF));
         display.print(_inputState.joystickX);
-        display.print(",");
+        display.print(F(","));
         display.print(_inputState.joystickY);
 
         if (_inputState.pressed[INDEX_JOYSTICK])
         {
             display.setTextColor(M1Shield.convertColor(0xF800));
-            display.print(" BTN");
+            display.print(F(" BTN"));
         }
     }
     else
@@ -366,20 +362,20 @@ void InputDemoScreen::drawJoystickArea()
         display.drawCircle(joyX, joyY, innerRadius, M1Shield.convertColor(0xFFFF)); // White border
 
         // Joystick button indicator
-        drawButton(centerX - 25, centerY + outerRadius + 6, 50, 20, "JOY BTN", INDEX_JOYSTICK);
+        drawButton(centerX - 25, centerY + outerRadius + 6, 50, 20, F("JOY BTN"), INDEX_JOYSTICK);
 
         // Label
         display.setTextSize(1);
         display.setTextColor(M1Shield.convertColor(0xFFFF));
         display.setCursor(centerX - 24, layout.top);
-        display.print("JOYSTICK");
+        display.print(F("JOYSTICK"));
 
         // Show coordinates
         display.setTextSize(1);
         display.setTextColor(M1Shield.convertColor(0xC618));
         display.setCursor(centerX - 25, centerY + outerRadius + 30);
         display.print(_inputState.joystickX);
-        display.print(",");
+        display.print(F(","));
         display.print(_inputState.joystickY);
     }
 }
@@ -394,14 +390,14 @@ void InputDemoScreen::drawStatusArea()
         display.setTextSize(1);
         display.setTextColor(M1Shield.convertColor(0xFFE0)); // Yellow
         display.setCursor(0, 4 * SMALL_ROW);
-        display.print("Total: ");
+        display.print(F("Total: "));
         display.setTextColor(M1Shield.convertColor(0xFFFF));
         display.print(_inputState.totalInputs);
 
         // Instructions
         display.setTextColor(M1Shield.convertColor(0x8410)); // Dark gray
         display.setCursor(0, 5 * SMALL_ROW);
-        display.print("Try all inputs!");
+        display.print(F("Try all inputs!"));
         display.setCursor(0, 6 * SMALL_ROW);
         display.print(F("SELECT twice: Back"));
     }
@@ -413,7 +409,7 @@ void InputDemoScreen::drawStatusArea()
         display.setTextSize(1);
         display.setTextColor(M1Shield.convertColor(0xFFE0)); // Yellow
         display.setCursor(10, bottomY);
-        display.print("Total Inputs: ");
+        display.print(F("Total Inputs: "));
         display.setTextColor(M1Shield.convertColor(0xFFFF));
         display.print(_inputState.totalInputs);
 
@@ -421,14 +417,14 @@ void InputDemoScreen::drawStatusArea()
         unsigned long timeSince = millis() - _inputState.lastInputTime;
         display.setTextColor(M1Shield.convertColor(0xC618)); // Light gray
         display.setCursor(10, bottomY + 15);
-        display.print("Last: ");
+        display.print(F("Last: "));
         display.print(timeSince);
-        display.print("ms ago");
+        display.print(F(" ms ago"));
 
         // Instructions
         display.setTextColor(M1Shield.convertColor(0x8410)); // Dark gray
         display.setCursor(10, bottomY + 30);
-        display.print("Try all buttons & joystick!");
+        display.print(F("Try all buttons & joystick!"));
 
         // The way out, at the right end of the first status line
         display.setCursor(display.width() - 112, bottomY);
@@ -437,7 +433,7 @@ void InputDemoScreen::drawStatusArea()
 }
 
 // Helper method to draw a button with proper styling
-void InputDemoScreen::drawButton(int x, int y, int w, int h, const char *label, ButtonIndex button)
+void InputDemoScreen::drawButton(int x, int y, int w, int h, const __FlashStringHelper *label, ButtonIndex button)
 {
     Adafruit_GFX &display = M1Shield.getGFX();
     const bool pressed = _inputState.pressed[button];
@@ -459,7 +455,7 @@ void InputDemoScreen::drawButton(int x, int y, int w, int h, const char *label, 
     display.setTextColor(pressed ? M1Shield.convertColor(0x0000) : M1Shield.convertColor(0xFFFF));
 
     // Center text in button
-    int textWidth = strlen(label) * 6; // Approximate width for size 1 text
+    int textWidth = strlen_P((PGM_P)label) * 6; // Approximate width for size 1 text
     int textX = x + (w - textWidth) / 2;
     int textY = y + (h - 8) / 2; // 8 is height of size 1 text
 

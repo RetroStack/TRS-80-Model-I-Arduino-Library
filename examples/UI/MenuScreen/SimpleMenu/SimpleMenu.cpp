@@ -10,51 +10,44 @@
 static const LEDColor ledColors[] = {
     COLOR_RED, COLOR_GREEN, COLOR_BLUE, COLOR_YELLOW, COLOR_MAGENTA, COLOR_CYAN, COLOR_WHITE, COLOR_OFF};
 
-// Color names for debugging output
-static const char *const colorNames[] = {
-    "Red", "Green", "Blue", "Yellow", "Magenta", "Cyan", "White", "Off"};
+// The menu items. The strings and the table of them are held in flash
+// (PROGMEM) and are written here once: the menu shows them and the
+// notification names the one that was selected.
+static const char ITEM_RED[] PROGMEM = "Red LED";
+static const char ITEM_GREEN[] PROGMEM = "Green LED";
+static const char ITEM_BLUE[] PROGMEM = "Blue LED";
+static const char ITEM_CYCLE[] PROGMEM = "Cycle Colors";
+static const char ITEM_OFF[] PROGMEM = "LED Off";
+static const char *const MENU_ITEMS[] PROGMEM = {ITEM_RED, ITEM_GREEN, ITEM_BLUE, ITEM_CYCLE, ITEM_OFF};
+static const uint8_t MENU_ITEM_COUNT = sizeof(MENU_ITEMS) / sizeof(MENU_ITEMS[0]);
+
+// The text of a menu item as a flash string
+static const __FlashStringHelper *menuItem(uint8_t index)
+{
+    return (const __FlashStringHelper *)pgm_read_ptr(&MENU_ITEMS[index]);
+}
 
 SimpleMenu::SimpleMenu()
     : MenuScreen(), _currentLedColor(0) // Start with red LED
 {
-    Serial.println("=== SimpleMenu::constructor() ===");
-    Serial.println("Setting up simple menu...");
+    // Tell MenuScreen about our menu items. setMenuItemsF() takes an array of
+    // flash strings and copies the text, so the array can go when this ends.
+    const __FlashStringHelper *menuItems[MENU_ITEM_COUNT];
+    for (uint8_t i = 0; i < MENU_ITEM_COUNT; i++)
+    {
+        menuItems[i] = menuItem(i);
+    }
+    setMenuItemsF(menuItems, MENU_ITEM_COUNT);
 
-    // Set up the menu items array
-    const char *menuItems[] = {
-        "Red LED",
-        "Green LED",
-        "Blue LED",
-        "Cycle Colors",
-        "LED Off"};
-
-    Serial.println("About to call setMenuItems...");
-    // Tell MenuScreen about our menu items
-    setMenuItems(menuItems, 5);
-    Serial.println("setMenuItems completed");
-
-    Serial.println("About to call setTitle...");
     // Set menu title
-    setTitle("Simple Menu");
-    Serial.println("setTitle completed");
+    setTitleF(F("Simple Menu"));
 
-    Serial.println("About to call setButtonItems...");
     // Set up footer buttons
-    const char *buttons[] = {"Back", "Select"};
-    setButtonItems(buttons, 2);
-    Serial.println("setButtonItems completed");
+    const __FlashStringHelper *buttons[] = {F("Back"), F("Select")};
+    setButtonItemsF(buttons, 2);
 
-    Serial.println("About to call setLedColor...");
     // Set initial LED color
     setLedColor(_currentLedColor);
-    Serial.println("Constructor completed successfully");
-}
-
-void SimpleMenu::_drawContent()
-{
-    Serial.println("=== SimpleMenu::_drawContent() called ===");
-    MenuScreen::_drawContent(); // Call parent implementation
-    Serial.println("MenuScreen::_drawContent() completed");
 }
 
 Screen *SimpleMenu::_getSelectedMenuItemScreen(int index)
@@ -66,68 +59,58 @@ Screen *SimpleMenu::_getSelectedMenuItemScreen(int index)
         return nullptr;
     }
 
-    Serial.println("=== Menu Item Selected ===");
-    Serial.print("Selected item: ");
-    Serial.print(index);
-    Serial.print(" - ");
-
-    // Handle each menu item: the color it picks and what it reports
-    const char *feedback;
+    // Handle each menu item: the color it picks
     switch (index)
     {
     case 0: // Red LED
         _currentLedColor = 0;
-        feedback = "Red LED";
         break;
 
     case 1: // Green LED
         _currentLedColor = 1;
-        feedback = "Green LED";
         break;
 
     case 2: // Blue LED
         _currentLedColor = 2;
-        feedback = "Blue LED";
         break;
 
     case 3: // Cycle Colors
         _currentLedColor = (_currentLedColor + 1) % 8;
-        feedback = "Color Cycled";
         break;
 
     case 4:                   // LED Off
         _currentLedColor = 7; // Off
-        feedback = "LED Off";
         break;
 
     default:
-        Serial.println("Unknown item");
+        Serial.println(F("Unknown item"));
         return nullptr;
     }
 
     setLedColor(_currentLedColor);
-    showSelectionFeedback(feedback);
+    showSelectionFeedback(menuItem(index));
 
     return nullptr; // Stay on this menu
 }
 
 void SimpleMenu::setLedColor(int colorIndex)
 {
+    // Color names for the Serial output, in the order of ledColors
+    const __FlashStringHelper *colorNames[] = {
+        F("Red"), F("Green"), F("Blue"), F("Yellow"), F("Magenta"), F("Cyan"), F("White"), F("Off")};
+
     // Set the LED color based on index
     M1Shield.setLEDColor(ledColors[colorIndex]);
 
-    Serial.print("LED color changed to: ");
+    Serial.print(F("LED color changed to: "));
     Serial.println(colorNames[colorIndex]);
 }
 
-void SimpleMenu::showSelectionFeedback(const char *itemName)
+void SimpleMenu::showSelectionFeedback(const __FlashStringHelper *itemName)
 {
-    Serial.print("Action: ");
-    Serial.println(itemName);
-
     // Show a quick notification to the user
     // This uses ContentScreen's notification system
-    String feedback = "Selected: ";
+    String feedback = F("Selected: ");
     feedback += itemName;
     notify(feedback, 1500); // Show for 1.5 seconds
 }

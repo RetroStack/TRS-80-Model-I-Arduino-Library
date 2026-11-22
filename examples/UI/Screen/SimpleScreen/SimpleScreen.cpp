@@ -17,7 +17,7 @@ SimpleScreen::SimpleScreen()
     _ledColor = 0;
 
     // Set the screen title
-    setTitle("Simple Screen Demo");
+    setTitleF(F("Simple Screen Demo"));
 }
 
 // This method draws everything you see on the screen
@@ -45,29 +45,29 @@ void SimpleScreen::_drawScreen()
     }
     else
     {
-        display.print("Simple Screen"); // Fallback if no title set
+        display.print(F("Simple Screen")); // Fallback if no title set
     }
 
     // Show some instructions
     display.setTextSize(1);
     display.setCursor(10, 40);
-    display.print("Press any button!");
+    display.print(F("Press any button!"));
 
     // Show how many times buttons were pressed
     display.setCursor(10, 60);
-    display.print("Button presses: ");
+    display.print(F("Button presses: "));
     display.print(_buttonPressCount);
 
     // Show current LED color
     display.setCursor(10, 80);
-    display.print("LED Color: ");
+    display.print(F("LED Color: "));
     display.print(_ledColor);
 
     // Add some helpful text
     display.setCursor(10, 100);
-    display.print("Up/Down: Change LED");
+    display.print(F("Up/Down: Change LED"));
     display.setCursor(10, 110);
-    display.print("Menu: Reset counter");
+    display.print(F("Menu: Reset counter"));
 }
 
 // This method runs continuously while the screen is active

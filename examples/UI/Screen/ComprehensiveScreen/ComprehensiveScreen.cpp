@@ -10,16 +10,18 @@
 #include "AnimationDemoScreen.h"
 #include <new>
 
-// The demos, in the order the list shows them and launchSelectedDemo() creates them
-static const char *const DEMO_NAMES[] = {"Input Demo", "Animation Demo"};
+// The demos, in the order the list shows them and launchSelectedDemo() creates
+// them. The names and the table of them are held in flash.
+static const char DEMO_NAME_INPUT[] PROGMEM = "Input Demo";
+static const char DEMO_NAME_ANIMATION[] PROGMEM = "Animation Demo";
+static const char *const DEMO_NAMES[] PROGMEM = {DEMO_NAME_INPUT, DEMO_NAME_ANIMATION};
 static const int DEMO_COUNT = sizeof(DEMO_NAMES) / sizeof(DEMO_NAMES[0]);
 
 ComprehensiveScreen::ComprehensiveScreen()
     : Screen(), _currentDemo(0), _activationTime(0), _screenActivations(0)
 {
     // Set the main screen title
-    setTitle("Comprehensive Screen Demo");
-    Serial.println("ComprehensiveScreen constructor called");
+    setTitleF(F("Comprehensive Screen Demo"));
 }
 
 ComprehensiveScreen::~ComprehensiveScreen()
@@ -29,12 +31,8 @@ ComprehensiveScreen::~ComprehensiveScreen()
 
 bool ComprehensiveScreen::open()
 {
-    Serial.println("=== ComprehensiveScreen::open() called ===");
-
     // Call base class open() first to set _active and trigger initial draw
     bool result = Screen::open();
-    Serial.print("Base Screen::open() returned: ");
-    Serial.println(result);
     if (!result)
     {
         return false;
@@ -48,21 +46,14 @@ bool ComprehensiveScreen::open()
         getLogger()->infoF(F("Screen activated - Count: %d"), _screenActivations);
     }
 
-    Serial.print("Screen activations: ");
-    Serial.println(_screenActivations);
-    Serial.print("Activation time: ");
-    Serial.println(_activationTime);
-
     // Note: Don't call switchToNextDemo() here since base open() already calls _drawScreen()
     // The screen will start with demo 0 (Input Demo) as initialized
-    Serial.println("ComprehensiveScreen::open() completed");
 
     return true;
 }
 
 void ComprehensiveScreen::close()
 {
-    Serial.println("=== ComprehensiveScreen::close() called ===");
     unsigned long duration = millis() - _activationTime;
 
     if (getLogger())
@@ -72,21 +63,16 @@ void ComprehensiveScreen::close()
 
     // Call base class close() to set _active = false
     Screen::close();
-    Serial.println("ComprehensiveScreen::close() completed");
 }
 
 void ComprehensiveScreen::_drawScreen()
 {
-    Serial.println("=== ComprehensiveScreen::_drawScreen() called ===");
-
     // Get access to the display
     Adafruit_GFX &display = M1Shield.getGFX();
-    Serial.println("Got display reference");
 
     // Clear the display
     display.fillScreen(M1Shield.convertColor(0x0000));
     display.setTextColor(M1Shield.convertColor(0xFFFF));
-    Serial.println("Display cleared and text color set");
 
     // A small display gets every line at text size 1, nine rows apart: seven
     // lines then fit a panel that is 64 rows high.
@@ -96,13 +82,12 @@ void ComprehensiveScreen::_drawScreen()
     // Draw title
     display.setTextSize(small ? 1 : 2);
     display.setCursor(left, small ? 0 : 10);
-    display.print("Screen Demos");
-    Serial.println("Title drawn");
+    display.print(F("Screen Demos"));
 
     // Draw menu options
     display.setTextSize(1);
     display.setCursor(left, small ? 9 : 40);
-    display.print("Available demos:");
+    display.print(F("Available demos:"));
 
     // Show current demo option highlighted
     for (int i = 0; i < DEMO_COUNT; i++)
@@ -111,14 +96,14 @@ void ComprehensiveScreen::_drawScreen()
 
         if (i == _currentDemo)
         {
-            display.print(">> ");
-            display.print(DEMO_NAMES[i]);
-            display.print(" <<");
+            display.print(F(">> "));
+            display.print(getDemoName(i));
+            display.print(F(" <<"));
         }
         else
         {
-            display.print("   ");
-            display.print(DEMO_NAMES[i]);
+            display.print(F("   "));
+            display.print(getDemoName(i));
         }
     }
 
@@ -126,15 +111,12 @@ void ComprehensiveScreen::_drawScreen()
     display.setCursor(left, small ? 36 : 120);
     display.print(small ? F("MENU: Launch demo") : F("MENU: Launch selected demo"));
     display.setCursor(left, small ? 45 : 135);
-    display.print("UP/DOWN: Navigate");
+    display.print(F("UP/DOWN: Navigate"));
 
     // Show statistics
-    char buffer[30];
-    sprintf(buffer, "Activations: %d", _screenActivations);
     display.setCursor(left, small ? 54 : 160);
-    display.print(buffer);
-
-    Serial.println("=== _drawScreen() completed ===");
+    display.print(F("Activations: "));
+    display.print(_screenActivations);
 }
 
 void ComprehensiveScreen::loop()
@@ -145,17 +127,10 @@ void ComprehensiveScreen::loop()
 
 Screen *ComprehensiveScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
-    Serial.print("=== actionTaken called with action: 0x");
-    Serial.print(action, HEX);
-    Serial.print(", offset: ");
-    Serial.print(offsetX);
-    Serial.print(",");
-    Serial.println(offsetY);
-
     // Handle menu navigation
     if (action & BUTTON_UP)
     {
-        Serial.println("UP button - previous demo");
+        Serial.println(F("UP button - previous demo"));
         _currentDemo = (_currentDemo + DEMO_COUNT - 1) % DEMO_COUNT; // Previous (add the count to avoid negative)
         refresh();
         return nullptr;
@@ -163,7 +138,7 @@ Screen *ComprehensiveScreen::actionTaken(ActionTaken action, int8_t offsetX, int
 
     if (action & BUTTON_DOWN)
     {
-        Serial.println("DOWN button - next demo");
+        Serial.println(F("DOWN button - next demo"));
         _currentDemo = (_currentDemo + 1) % DEMO_COUNT; // Next
         refresh();
         return nullptr;
@@ -172,7 +147,6 @@ Screen *ComprehensiveScreen::actionTaken(ActionTaken action, int8_t offsetX, int
     // Launch selected demo
     if (action & BUTTON_MENU)
     {
-        Serial.println("MENU button detected - launching selected demo");
         return launchSelectedDemo();
     }
 
@@ -182,62 +156,42 @@ Screen *ComprehensiveScreen::actionTaken(ActionTaken action, int8_t offsetX, int
         if (action & BUTTON_LEFT)
         {
             getLogger()->infoF(F("LEFT button pressed on menu"));
-            Serial.println("LEFT button logged");
         }
         if (action & BUTTON_RIGHT)
         {
             getLogger()->infoF(F("RIGHT button pressed on menu"));
-            Serial.println("RIGHT button logged");
         }
         if (action & BUTTON_JOYSTICK)
         {
             getLogger()->infoF(F("Joystick pressed at: %d,%d"), offsetX, offsetY);
-            Serial.println("Joystick press logged");
         }
     }
 
-    Serial.println("actionTaken returning nullptr");
     return nullptr; // Stay on this screen
 }
 
 Screen *ComprehensiveScreen::launchSelectedDemo()
 {
-    Serial.println("=== launchSelectedDemo() called ===");
-    Serial.print("Selected demo: ");
-    Serial.println(_currentDemo);
-
+    // %S (capital S) prints a string held in flash
     if (getLogger())
     {
-        getLogger()->infoF(F("Launching demo %d: %s"), _currentDemo, getDemoName());
+        getLogger()->infoF(F("Launching demo %d: %S"), _currentDemo, getDemoName(_currentDemo));
     }
 
-    Serial.print("Demo name: ");
-    Serial.println(getDemoName());
-
     // Create and return new screen instance based on selected demo
-    Screen *newScreen = nullptr;
     switch (_currentDemo)
     {
     case 0:
-        Serial.println("Creating new InputDemoScreen");
-        newScreen = new (std::nothrow) InputDemoScreen();
-        break;
+        return new (std::nothrow) InputDemoScreen();
     case 1:
-        Serial.println("Creating new AnimationDemoScreen");
-        newScreen = new (std::nothrow) AnimationDemoScreen();
-        break;
+        return new (std::nothrow) AnimationDemoScreen();
     default:
-        Serial.println("Unknown demo number - staying on current screen");
+        Serial.println(F("Unknown demo number - staying on current screen"));
         return nullptr;
     }
-
-    Serial.print("Created new screen instance: ");
-    Serial.println((unsigned long)newScreen, HEX);
-    Serial.println("=== launchSelectedDemo() returning new screen ===");
-    return newScreen;
 }
 
-const char *ComprehensiveScreen::getDemoName()
+const __FlashStringHelper *ComprehensiveScreen::getDemoName(int demo)
 {
-    return DEMO_NAMES[_currentDemo];
+    return (const __FlashStringHelper *)pgm_read_ptr(&DEMO_NAMES[demo]);
 }

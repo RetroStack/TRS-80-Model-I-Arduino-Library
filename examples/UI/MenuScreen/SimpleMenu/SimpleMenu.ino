@@ -61,7 +61,7 @@ void setup()
     // Start serial communication for debug messages
     // (Open "Serial Monitor" in Arduino IDE to see these)
     Serial.begin(115200);
-    Serial.println("=== Simple MenuScreen Tutorial Starting ===");
+    Serial.println(F("=== Simple MenuScreen Example ==="));
 
     // Initialize the M1Shield hardware
     // This sets up display, buttons, joystick, LED, etc.
@@ -74,27 +74,27 @@ void setup()
     // selects with it as it does with the buttons.
     M1Shield.activateJoystick();
 
-    Serial.println("Hardware initialized!");
+    Serial.println(F("Hardware initialized!"));
 
     // Set our menu as the active screen
-    Serial.println("Setting main menu...");
+    Serial.println(F("Setting main menu..."));
     M1Shield.setScreen(new (std::nothrow) SimpleMenu());
 
-    Serial.println("Menu loaded!");
-    Serial.println("");
-    Serial.println("=== SIMPLE MENU TUTORIAL ===");
-    Serial.println("This example shows basic MenuScreen usage:");
-    Serial.println("- Simple menu with 5 items");
-    Serial.println("- Up/Down navigation");
-    Serial.println("- Menu selection handling");
-    Serial.println("- LED color feedback");
-    Serial.println("");
-    Serial.println("=== CONTROLS ===");
-    Serial.println("- UP/DOWN: Navigate menu items");
-    Serial.println("- MENU/RIGHT: Select current item");
-    Serial.println("- Watch the LED change colors!");
-    Serial.println("");
-    Serial.println("Ready! Start navigating your first menu!");
+    Serial.println(F("Menu loaded!"));
+    Serial.println();
+    Serial.println(F("=== SIMPLE MENU TUTORIAL ==="));
+    Serial.println(F("This example shows basic MenuScreen usage:"));
+    Serial.println(F("- Simple menu with 5 items"));
+    Serial.println(F("- Up/Down navigation"));
+    Serial.println(F("- Menu selection handling"));
+    Serial.println(F("- LED color feedback"));
+    Serial.println();
+    Serial.println(F("=== CONTROLS ==="));
+    Serial.println(F("- UP/DOWN: Navigate menu items"));
+    Serial.println(F("- MENU/RIGHT: Select current item"));
+    Serial.println(F("- Watch the LED change colors!"));
+    Serial.println();
+    Serial.println(F("Ready! Start navigating your first menu!"));
 }
 
 void loop()

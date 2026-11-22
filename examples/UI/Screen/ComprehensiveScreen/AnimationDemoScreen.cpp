@@ -12,7 +12,7 @@ AnimationDemoScreen::AnimationDemoScreen()
     : Screen(), _showPerformanceStats(true), _animationSpeed(1)
 {
     // Set the screen title
-    setTitle("Animation Demo");
+    setTitleF(F("Animation Demo"));
 
     // Initialize animation state
     _animationState.ballX = 50.0;
@@ -35,14 +35,13 @@ AnimationDemoScreen::AnimationDemoScreen()
 
 bool AnimationDemoScreen::open()
 {
-    Serial.println("=== AnimationDemoScreen::open() ===");
-    Serial.println("Starting animation and performance monitoring!");
+    Serial.println(F("Starting animation and performance monitoring!"));
 
     // CRITICAL: Call base class open() first to set _active flag and perform initialization
     bool result = Screen::open();
     if (!result)
     {
-        Serial.println("ERROR: Base Screen::open() failed!");
+        Serial.println(F("ERROR: Base Screen::open() failed!"));
         return false;
     }
 
@@ -56,15 +55,14 @@ bool AnimationDemoScreen::open()
 
 void AnimationDemoScreen::close()
 {
-    Serial.println("=== AnimationDemoScreen::close() ===");
-    Serial.print("Final performance stats:");
-    Serial.print(" FPS: ");
+    Serial.print(F("Final performance stats:"));
+    Serial.print(F(" FPS: "));
     Serial.print(_performanceStats.currentFPS);
-    Serial.print(" Max: ");
+    Serial.print(F(" Max: "));
     Serial.print(_performanceStats.maxFPS);
-    Serial.print(" Min: ");
+    Serial.print(F(" Min: "));
     Serial.print(_performanceStats.minFPS);
-    Serial.print(" Bounces: ");
+    Serial.print(F(" Bounces: "));
     Serial.println(_animationState.bounceCount);
 
     // CRITICAL: Call base class close() to properly deactivate the screen
@@ -151,10 +149,6 @@ void AnimationDemoScreen::loop()
 
 Screen *AnimationDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
-    Serial.println("=== AnimationDemoScreen Input ===");
-    Serial.print("Action during animation: ");
-    Serial.println(action);
-
     // MENU goes back to the list of demos
     if (action & BUTTON_MENU)
     {
@@ -175,8 +169,8 @@ Screen *AnimationDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int
     {
         _showPerformanceStats = !_showPerformanceStats;
         _animationState.needsFullRedraw = true; // Redraw when toggling stats
-        Serial.print("Performance stats: ");
-        Serial.println(_showPerformanceStats ? "ON" : "OFF");
+        Serial.print(F("Performance stats: "));
+        Serial.println(_showPerformanceStats ? F("ON") : F("OFF"));
     }
 
     if (action & BUTTON_RIGHT)
@@ -298,23 +292,23 @@ void AnimationDemoScreen::drawPerformanceStats()
 
     // Current FPS
     display.setCursor(10, y);
-    display.print("FPS: ");
+    display.print(F("FPS: "));
     display.print(_performanceStats.currentFPS, 1);
 
     if (!isSmallDisplay())
     {
         // Max/Min FPS
         display.setCursor(80, y);
-        display.print("Max: ");
+        display.print(F("Max: "));
         display.print(_performanceStats.maxFPS, 1);
 
         display.setCursor(150, y);
-        display.print("Min: ");
+        display.print(F("Min: "));
         display.print(_performanceStats.minFPS, 1);
 
         // Bounce count
         display.setCursor(220, y);
-        display.print("Bounces: ");
+        display.print(F("Bounces: "));
         display.print(_animationState.bounceCount);
     }
 }
@@ -346,8 +340,8 @@ void AnimationDemoScreen::drawControls()
     if (!isSmallDisplay())
     {
         display.setCursor(10, y);
-        display.print("UP/DN:Speed LEFT:Stats RIGHT:Reset JOY:");
-        display.print(_animationState.animationPaused ? "Resume" : "Pause");
+        display.print(F("UP/DN:Speed LEFT:Stats RIGHT:Reset JOY:"));
+        display.print(_animationState.animationPaused ? F("Resume") : F("Pause"));
     }
 
     // The way out, on the line above the controls; a small display has only this line
@@ -414,15 +408,15 @@ void AnimationDemoScreen::resetAnimation()
     _performanceStats.lastFPSUpdate = millis();
     _performanceStats.needsStatsUpdate = false;
 
-    Serial.println("Animation reset!");
+    Serial.println(F("Animation reset!"));
 }
 
 void AnimationDemoScreen::pauseToggleAnimation()
 {
     _animationState.animationPaused = !_animationState.animationPaused;
     _animationState.needsFullRedraw = true; // The controls line names what the joystick button does next
-    Serial.print("Animation ");
-    Serial.println(_animationState.animationPaused ? "PAUSED" : "RESUMED");
+    Serial.print(F("Animation "));
+    Serial.println(_animationState.animationPaused ? F("PAUSED") : F("RESUMED"));
 }
 
 void AnimationDemoScreen::adjustAnimationSpeed(bool increase)
@@ -445,6 +439,6 @@ void AnimationDemoScreen::adjustAnimationSpeed(bool increase)
     _animationState.ballVelX = (_animationState.ballVelX > 0 ? 2.0 : -2.0) * speedMultiplier;
     _animationState.ballVelY = (_animationState.ballVelY > 0 ? 1.5 : -1.5) * speedMultiplier;
 
-    Serial.print("Animation speed: ");
+    Serial.print(F("Animation speed: "));
     Serial.println(_animationSpeed);
 }

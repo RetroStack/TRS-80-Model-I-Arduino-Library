@@ -66,8 +66,8 @@ void setup()
     Serial.begin(115200);
     delay(1000); // Give serial time to initialize
 
-    Serial.println("=== Comprehensive Screen Example ===");
-    Serial.println("Demonstrating ALL Screen class capabilities");
+    Serial.println(F("=== Comprehensive Screen Example ==="));
+    Serial.println(F("Demonstrating ALL Screen class capabilities"));
 
     // Set up logging for M1Shield and Model1 to capture any errors
     M1Shield.setLogger(logger); // <-- Sets logger onto all attached screen automatically
@@ -85,39 +85,39 @@ void setup()
     // Set our comprehensive screen as the active screen
     if (M1Shield.setScreen(new (std::nothrow) ComprehensiveScreen()))
     {
-        Serial.println("Screen demo loaded successfully!");
+        Serial.println(F("Screen demo loaded successfully!"));
     }
     else
     {
-        Serial.println("ERROR: Failed to load screen demo!");
+        Serial.println(F("ERROR: Failed to load screen demo!"));
     }
 
-    Serial.println("");
-    Serial.println("=== SCREEN FEATURES TUTORIAL ===");
-    Serial.println("This example demonstrates ALL Screen base class capabilities:");
-    Serial.println("1. Complete input handling (all buttons + joystick)");
-    Serial.println("2. Screen lifecycle management (open/close/active)");
-    Serial.println("3. Display size adaptation (small/large displays)");
-    Serial.println("4. Screen navigation and transitions");
-    Serial.println("5. Advanced input processing and combinations");
-    Serial.println("6. Performance optimization and real-time updates");
-    Serial.println("");
-    Serial.println("=== CONTROLS ===");
-    Serial.println("- ALL BUTTONS: Test complete input handling");
-    Serial.println("- JOYSTICK: Test analog input and all directions");
+    Serial.println();
+    Serial.println(F("=== SCREEN FEATURES TUTORIAL ==="));
+    Serial.println(F("This example demonstrates ALL Screen base class capabilities:"));
+    Serial.println(F("1. Complete input handling (all buttons + joystick)"));
+    Serial.println(F("2. Screen lifecycle management (open/close/active)"));
+    Serial.println(F("3. Display size adaptation (small/large displays)"));
+    Serial.println(F("4. Screen navigation and transitions"));
+    Serial.println(F("5. Advanced input processing and combinations"));
+    Serial.println(F("6. Performance optimization and real-time updates"));
+    Serial.println();
+    Serial.println(F("=== CONTROLS ==="));
+    Serial.println(F("- ALL BUTTONS: Test complete input handling"));
+    Serial.println(F("- JOYSTICK: Test analog input and all directions"));
     Serial.println(F("- MENU: Launch the selected demo, leave the animation demo"));
     Serial.println(F("- SELECT: Shown by the input demo; pressed twice, leaves it"));
-    Serial.println("- UP/DOWN: Adjust demo parameters");
-    Serial.println("- LEFT/RIGHT: Change settings");
-    Serial.println("- JOYSTICK PRESS: Special actions");
-    Serial.println("");
-    Serial.println("=== DEMO PROGRESSION ===");
-    Serial.println("1. INPUT DEMO: Tests all input capabilities");
-    Serial.println("2. LIFECYCLE DEMO: Shows screen state management");
-    Serial.println("3. ANIMATION DEMO: Demonstrates real-time updates");
+    Serial.println(F("- UP/DOWN: Adjust demo parameters"));
+    Serial.println(F("- LEFT/RIGHT: Change settings"));
+    Serial.println(F("- JOYSTICK PRESS: Special actions"));
+    Serial.println();
+    Serial.println(F("=== DEMO PROGRESSION ==="));
+    Serial.println(F("1. INPUT DEMO: Tests all input capabilities"));
+    Serial.println(F("2. LIFECYCLE DEMO: Shows screen state management"));
+    Serial.println(F("3. ANIMATION DEMO: Demonstrates real-time updates"));
     Serial.println(F("Press MENU to launch the selected demo!"));
-    Serial.println("");
-    Serial.println("Ready! Start exploring all Screen capabilities!");
+    Serial.println();
+    Serial.println(F("Ready! Start exploring all Screen capabilities!"));
 }
 
 void loop()

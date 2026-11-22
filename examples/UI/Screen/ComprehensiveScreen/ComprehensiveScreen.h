@@ -48,7 +48,7 @@ public:
 
     // Utility methods for demo functionality
     Screen *launchSelectedDemo();
-    const char *getDemoName();
+    const __FlashStringHelper *getDemoName(int demo); // Name of a demo, held in flash
 };
 
 #endif /* COMPREHENSIVE_SCREEN_H */

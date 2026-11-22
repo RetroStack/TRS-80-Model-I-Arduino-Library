@@ -39,7 +39,9 @@ protected:
     // Required MenuScreen virtual method - handles item selection
     Screen *_getSelectedMenuItemScreen(int index) override;
 
-    // Optional MenuScreen virtual method - provides configuration values
+    // Optional MenuScreen virtual methods - provide configuration values, as
+    // a flash string or, where that answers nullptr, as a string in SRAM
+    const __FlashStringHelper *_getMenuItemConfigValueF(uint8_t index) override;
     const char *_getMenuItemConfigValue(uint8_t index) override;
 
     // Optional MenuScreen virtual method - controls item enabled/disabled state

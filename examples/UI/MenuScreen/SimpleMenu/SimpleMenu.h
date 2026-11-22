@@ -34,14 +34,11 @@ private:
     int _currentLedColor; // Current LED color index (0-7)
 
     void setLedColor(int colorIndex);
-    void showSelectionFeedback(const char *itemName);
+    void showSelectionFeedback(const __FlashStringHelper *itemName);
 
 protected:
     // MenuScreen overrides
     Screen *_getSelectedMenuItemScreen(int index) override;
-
-    // Override for debugging
-    void _drawContent() override;
 
 public:
     // Constructor

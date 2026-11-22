@@ -21,25 +21,38 @@ enum SubmenuItems
     SUBMENU_BACK = 3
 };
 
+// The submenu items, in the order of SubmenuItems: held in flash and written
+// here once, for the menu and for the Serial output
+static const char ITEM_OPTION_A[] PROGMEM = "Submenu Option A";
+static const char ITEM_OPTION_B[] PROGMEM = "Submenu Option B";
+static const char ITEM_OPTION_C[] PROGMEM = "Submenu Option C";
+static const char ITEM_BACK[] PROGMEM = "Back to Main Menu";
+static const char *const MENU_ITEMS[] PROGMEM = {ITEM_OPTION_A, ITEM_OPTION_B, ITEM_OPTION_C, ITEM_BACK};
+static const uint8_t MENU_ITEM_COUNT = sizeof(MENU_ITEMS) / sizeof(MENU_ITEMS[0]);
+
+// The text of a submenu item as a flash string
+static const __FlashStringHelper *menuItem(uint8_t index)
+{
+    return (const __FlashStringHelper *)pgm_read_ptr(&MENU_ITEMS[index]);
+}
+
 SimpleSubmenu::SimpleSubmenu()
     : MenuScreen()
 {
-    // Set up the submenu items
-    const char *menuItems[] = {
-        "Submenu Option A",
-        "Submenu Option B",
-        "Submenu Option C",
-        "Back to Main Menu"};
-
     // Tell MenuScreen about our menu items
-    setMenuItems(menuItems, 4);
+    const __FlashStringHelper *menuItems[MENU_ITEM_COUNT];
+    for (uint8_t i = 0; i < MENU_ITEM_COUNT; i++)
+    {
+        menuItems[i] = menuItem(i);
+    }
+    setMenuItemsF(menuItems, MENU_ITEM_COUNT);
 
     // Set the title for this submenu
-    setTitle("Example Submenu");
+    setTitleF(F("Example Submenu"));
 
     // Set up footer buttons
-    const char *buttons[] = {"Back", "Select"};
-    setButtonItems(buttons, 2);
+    const __FlashStringHelper *buttons[] = {F("Back"), F("Select")};
+    setButtonItemsF(buttons, 2);
 
     // Set initial progress
     setProgressValue(0);
@@ -47,7 +60,7 @@ SimpleSubmenu::SimpleSubmenu()
     // Turn LED green to show we're in a submenu
     M1Shield.setLEDColor(LEDColor::COLOR_GREEN);
 
-    Serial.println("SimpleSubmenu created - demonstrating screen navigation!");
+    Serial.println(F("SimpleSubmenu created - demonstrating screen navigation!"));
 }
 
 Screen *SimpleSubmenu::_getSelectedMenuItemScreen(int index)
@@ -57,55 +70,55 @@ Screen *SimpleSubmenu::_getSelectedMenuItemScreen(int index)
     delay(100);
     M1Shield.setLEDColor(LEDColor::COLOR_GREEN);
 
-    Serial.print("Submenu item selected: ");
+    Serial.print(F("Submenu item selected: "));
     Serial.print(index);
-    Serial.print(" - ");
+    Serial.print(F(" - "));
+    if (index >= 0 && index < MENU_ITEM_COUNT)
+    {
+        Serial.println(menuItem(index));
+    }
 
     switch (index)
     {
     case SUBMENU_OPTION_A:
-        Serial.println("Submenu Option A");
-        alert("You selected Option A in the submenu!");
-        notify("Option A activated!", 2000);
+        alertF(F("You selected Option A in the submenu!"));
+        notifyF(F("Option A activated!"), 2000);
         break;
 
     case SUBMENU_OPTION_B:
-        Serial.println("Submenu Option B");
-        if (confirm("Execute Option B?", "Cancel", "Execute") == CONFIRM_RIGHT)
+        if (confirmF(F("Execute Option B?"), F("Cancel"), F("Execute")) == CONFIRM_RIGHT)
         {
-            alert("Option B executed successfully!");
-            Serial.println("Option B confirmed and executed");
+            alertF(F("Option B executed successfully!"));
+            Serial.println(F("Option B confirmed and executed"));
         }
         else
         {
-            notify("Option B cancelled", 2000);
-            Serial.println("Option B cancelled by user");
+            notifyF(F("Option B cancelled"), 2000);
+            Serial.println(F("Option B cancelled by user"));
         }
         break;
 
     case SUBMENU_OPTION_C:
-        Serial.println("Submenu Option C");
-        alert("Option C is not implemented yet!");
-        notify("Coming soon...", 2000);
+        alertF(F("Option C is not implemented yet!"));
+        notifyF(F("Coming soon..."), 2000);
         break;
 
     case SUBMENU_BACK:
-        Serial.println("Back to Main Menu");
-        if (confirm("Return to main menu?", "Stay", "Back") == CONFIRM_RIGHT)
+        if (confirmF(F("Return to main menu?"), F("Stay"), F("Back")) == CONFIRM_RIGHT)
         {
-            Serial.println("User confirmed return to main menu");
+            Serial.println(F("User confirmed return to main menu"));
             return new (std::nothrow) ComprehensiveMenuScreen();
         }
         else
         {
-            Serial.println("User cancelled return to main menu");
-            notify("Staying in submenu", 2000);
+            Serial.println(F("User cancelled return to main menu"));
+            notifyF(F("Staying in submenu"), 2000);
         }
         break;
 
     default:
-        Serial.println("Unknown submenu item!");
-        alert("Unknown submenu selection!");
+        Serial.println(F("Unknown submenu item!"));
+        alertF(F("Unknown submenu selection!"));
         break;
     }
 

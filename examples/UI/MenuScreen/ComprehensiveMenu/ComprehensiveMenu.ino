@@ -59,7 +59,7 @@ void setup()
 {
     // Start serial communication for debugging
     Serial.begin(115200);
-    Serial.println("=== Comprehensive MenuScreen Example Starting ===");
+    Serial.println(F("=== Comprehensive MenuScreen Example ==="));
 
     // Initialize the M1Shield hardware
     if (!M1Shield.begin(displayProvider))
@@ -70,7 +70,7 @@ void setup()
     // Create and set up the main menu screen
     M1Shield.setScreen(new (std::nothrow) ComprehensiveMenuScreen());
 
-    Serial.println("Setup complete - menu ready!");
+    Serial.println(F("Setup complete - menu ready!"));
 }
 
 void loop()

@@ -60,7 +60,7 @@ void setup()
 {
     // Start serial communication (for debug messages)
     Serial.begin(115200);
-    Serial.println("=== Simple Screen Example Starting ===");
+    Serial.println(F("=== Simple Screen Example ==="));
 
     // Initialize the M1Shield hardware
     // This sets up display, buttons, joystick, LED, etc.
@@ -73,13 +73,13 @@ void setup()
     // joystick up and down like the Up and Down buttons.
     M1Shield.activateJoystick();
 
-    Serial.println("* M1Shield initialized!");
+    Serial.println(F("* M1Shield initialized!"));
 
     // Create our simple screen and tell M1Shield to use it. With std::nothrow,
     // new returns null when memory is short, and setScreen() refuses a null.
     M1Shield.setScreen(new (std::nothrow) SimpleScreen());
-    Serial.println("* Simple screen loaded!");
-    Serial.println("Ready! Try pressing buttons on your M1Shield.");
+    Serial.println(F("* Simple screen loaded!"));
+    Serial.println(F("Ready! Try pressing buttons on your M1Shield."));
 }
 
 void loop()

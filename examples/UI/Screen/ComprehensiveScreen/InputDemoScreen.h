@@ -35,9 +35,9 @@ private:
     // What the demo knows about one button
     struct ButtonInfo
     {
-        ActionTaken action; // Bit of the button in the action of actionTaken()
-        const char *name;   // Shown as the last action; its first letter stands for the button on a small display
-        uint16_t color;     // Color of the button while it is lit (RGB565, converted when drawn)
+        ActionTaken action;              // Bit of the button in the action of actionTaken()
+        const __FlashStringHelper *name; // Held in flash. Shown as the last action; its first letter stands for the button on a small display
+        uint16_t color;                  // Color of the button while it is lit (RGB565, converted when drawn)
     };
     static const ButtonInfo _buttons[BUTTON_COUNT];
 
@@ -81,7 +81,7 @@ private:
     void pollJoystick();         // Follow the stick between two inputs
 
     // Utility methods
-    void drawButton(int x, int y, int w, int h, const char *label, ButtonIndex button);
+    void drawButton(int x, int y, int w, int h, const __FlashStringHelper *label, ButtonIndex button);
     void resetButtonColors();
 
 protected:
