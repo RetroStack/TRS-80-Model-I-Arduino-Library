@@ -236,15 +236,23 @@ void ConsoleScreen::_resetPage()
 // Blank the rows of the console that an overlay band covered
 //
 // The console keeps no copy of its text, so drawing its content again would
-// empty it. This way only the text in those rows is lost. A page that waits to
-// be turned had its prompt in those rows, and gets it back.
-void ConsoleScreen::_restoreOverlayContent()
+// empty it. This way only the text in those rows is lost: the overlay band
+// where there is no footer, and every row that a dialog with a message of
+// several lines rose over. On a target without a footer, a page that waits
+// to be turned had its prompt in the overlay band, and gets it back.
+void ConsoleScreen::_restoreOverlayContent(uint16_t top, uint16_t height)
 {
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    gfx.fillRect(_getContentLeft(), _getOverlayTop(), _getContentWidth(), _getOverlayHeight(), M1Shield.convertColor(_consoleBgColor));
+    // Of the rows that were cleared, those of the console
+    const uint16_t contentTop = _getContentTop();
+    const uint16_t contentEnd = (uint16_t)(contentTop + _getContentHeight());
+    const uint16_t first = (top > contentTop) ? top : contentTop;
+    const uint16_t end = ((uint16_t)(top + height) < contentEnd) ? (uint16_t)(top + height) : contentEnd;
 
-    if (_isWaitingForPaging)
+    gfx.fillRect(_getContentLeft(), first, _getContentWidth(), saturatingSubtract(end, first), M1Shield.convertColor(_consoleBgColor));
+
+    if (_isWaitingForPaging && _getFooterHeight() == 0)
     {
         _drawPagingMessage();
     }
@@ -507,18 +515,17 @@ void ConsoleScreen::_waitForPagingIfNeeded()
 // Let a page that waits to be turned take its next step, with the buttons
 // polled here
 //
-// Only the buttons the paging mode listens to are polled. A press of another
-// one stays for M1Shield.loop() to report. Returns false when the page stays
-// as it is.
+// Only the buttons the paging mode listens to are polled: LEFT and RIGHT in
+// every mode, and every button, as for a dialog, where the mode listens to
+// the buttons. A press of another one stays for M1Shield.loop() to report.
+// Returns false when the page stays as it is.
 bool ConsoleScreen::_pollPaging()
 {
-    const bool left = M1Shield.wasLeftPressed();
-    const bool right = M1Shield.wasRightPressed();
-    const bool other = (_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH) &&
-                       (M1Shield.wasMenuPressed() || M1Shield.wasSelectPressed() || M1Shield.wasUpPressed() ||
-                        M1Shield.wasDownPressed() || M1Shield.wasJoystickPressed());
+    const bool usesButtons = (_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH);
+    const uint16_t pressed = _pollButtons(usesButtons ? BUTTON_ANY : (BUTTON_LEFT | BUTTON_RIGHT));
 
-    return _servicePaging(left, right, other);
+    return _servicePaging((pressed & BUTTON_LEFT) != 0, (pressed & BUTTON_RIGHT) != 0,
+                          (pressed & (BUTTON_MENU | BUTTON_SELECT | BUTTON_UP | BUTTON_DOWN | BUTTON_JOYSTICK)) != 0);
 }
 
 // ========== Paging Management Methods ==========

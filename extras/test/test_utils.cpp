@@ -2836,6 +2836,224 @@ static void testTextFit()
     CHECK(dotsWhereverCut, "and a text that is cut either ends in the dots or is not shown");
 }
 
+// The lines a text is wrapped to, each with the dots it ends in
+static std::vector<std::string> wrapOf(const char *text, uint16_t columns, uint8_t maxLines)
+{
+    std::vector<std::string> lines;
+    const uint8_t count = wrappedLineCount(text, columns, maxLines);
+
+    for (uint8_t i = 0; i < count; i++)
+    {
+        const WrappedLine line = wrappedLine(text, columns, maxLines, i);
+        lines.push_back(std::string(text + line.start, line.length) + std::string(line.dots, '.'));
+    }
+
+    return lines;
+}
+
+static bool sameLines(const std::vector<std::string> &lines, const std::vector<std::string> &expected)
+{
+    return lines == expected;
+}
+
+// A dialog shows its whole message. The band it is drawn in has as many rows
+// as the message takes at the width of the panel, so the message is wrapped
+// where it is drawn, from the text itself and without a copy: where does a
+// line start, how long is it, and is the text cut on it.
+static void testWrappedLine()
+{
+    printf("wrappedLine\n");
+
+    const char *reset = "Reset all settings to defaults?";
+
+    // Breaks at spaces
+    CHECK(sameLines(wrapOf(reset, 17, 9), {"Reset all", "settings to", "defaults?"}), "a text breaks at the last space a line has room up to");
+    CHECK(wrappedLineCount(reset, 17, 9) == 3, "and takes as many lines as that makes");
+    CHECK(sameLines(wrapOf(reset, 40, 9), {reset}), "a text that fits a line is one line");
+    WrappedLine line = wrappedLine(reset, 17, 9, 1);
+    CHECK(line.start == 10 && line.length == 11 && line.dots == 0, "a line says where it starts in the text and how long it is");
+    CHECK(sameLines(wrapOf("aa   bbbb", 6, 9), {"aa", "bbbb"}), "all the spaces at a break go with it");
+    CHECK(sameLines(wrapOf("a  b c", 10, 9), {"a  b c"}), "spaces inside a line stay");
+    CHECK(sameLines(wrapOf("  ab cd", 5, 9), {"  ab", "cd"}), "and so do those a text starts with");
+
+    // Exact fits
+    CHECK(sameLines(wrapOf(reset, 21, 9), {"Reset all settings to", "defaults?"}), "words that fill a line to its last column stay on it");
+    CHECK(sameLines(wrapOf("abcdef", 6, 9), {"abcdef"}), "a word as long as a line is one line");
+    CHECK(sameLines(wrapOf("abc def", 7, 9), {"abc def"}), "two words that fill the line are one line");
+    CHECK(sameLines(wrapOf("abc def", 6, 9), {"abc", "def"}), "a column less, and the second word moves down");
+
+    // Words longer than a line
+    CHECK(sameLines(wrapOf("abcdefgh", 3, 9), {"abc", "def", "gh"}), "a word longer than a line is split at the end of each line");
+    CHECK(sameLines(wrapOf("ab cdefghij", 5, 9), {"ab", "cdefg", "hij"}), "a long word starts on a line of its own before it is split");
+    CHECK(sameLines(wrapOf("abcdef gh", 3, 9), {"abc", "def", "gh"}), "a space behind a split word starts no line");
+
+    // Line feeds
+    CHECK(sameLines(wrapOf("one\ntwo", 10, 9), {"one", "two"}), "a line feed ends a line");
+    CHECK(sameLines(wrapOf("one\n\ntwo", 10, 9), {"one", "", "two"}), "two of them leave an empty line between");
+    CHECK(sameLines(wrapOf("one\n", 10, 9), {"one"}), "a line feed that ends the text starts no line");
+    CHECK(sameLines(wrapOf("one\n\n", 10, 9), {"one", ""}), "a second one there is an empty line");
+    CHECK(sameLines(wrapOf("\none", 10, 9), {"", "one"}), "a text can start with an empty line");
+    CHECK(sameLines(wrapOf("abc\ndef", 3, 9), {"abc", "def"}), "a line feed behind a full line ends that line, not an empty one");
+    CHECK(sameLines(wrapOf("abc \ndef", 3, 9), {"abc", "def"}), "nor does one behind the spaces of a break");
+    line = wrappedLine("one\ntwo", 10, 9, 1);
+    CHECK(line.start == 4 && line.length == 3, "the line behind a line feed starts behind it");
+
+    // Trailing spaces
+    CHECK(sameLines(wrapOf("abc   ", 3, 9), {"abc"}), "spaces that end the text behind a full line start no line");
+    CHECK(sameLines(wrapOf("abc   ", 10, 9), {"abc   "}), "on a line with room they stay, as a text on one line always had them");
+
+    // Nothing to show, nowhere to show it
+    CHECK(wrappedLineCount("", 10, 9) == 0, "an empty text takes no line");
+    line = wrappedLine("", 10, 9, 0);
+    CHECK(line.length == 0 && line.dots == 0, "its first line shows nothing");
+    CHECK(wrappedLineCount(nullptr, 10, 9) == 0, "no text takes no line");
+    line = wrappedLine(reset, 0, 9, 0);
+    CHECK(wrappedLineCount(reset, 0, 9) == 0 && line.length == 0 && line.dots == 0, "without a column there is no line, and nothing on it");
+    CHECK(wrappedLineCount(reset, 17, 0) == 0, "nor where no line is allowed");
+    CHECK(sameLines(wrapOf("ab c", 1, 9), {"a", "b", "c"}), "one column: a character a line, and none for a space");
+
+    // More lines than allowed
+    CHECK(wrappedLineCount(reset, 17, 2) == 2, "a text never takes more lines than allowed");
+    CHECK(sameLines(wrapOf(reset, 17, 2), {"Reset all", "settings to de..."}), "the last line allowed ends in the dots, with as much text as leaves them room");
+    line = wrappedLine(reset, 17, 2, 1);
+    CHECK(line.start == 10 && line.length == 14 && line.dots == 3, "it says that the text is cut, and how much of it is left to show");
+    CHECK(sameLines(wrapOf(reset, 17, 3), {"Reset all", "settings to", "defaults?"}), "a text that just fits the lines allowed is not cut");
+    const TextFit fit = textFit(31, 17 * 6, 6);
+    line = wrappedLine(reset, 17, 1, 0);
+    CHECK(sameLines(wrapOf(reset, 17, 1), {"Reset all sett..."}) && line.length == fit.length && line.dots == fit.dots, "on one line it is cut as textFit() cuts it");
+    CHECK(sameLines(wrapOf("one\ntwo", 10, 1), {"one..."}), "a text cut at a line feed has the dots behind that line");
+    CHECK(sameLines(wrapOf("abcd efgh ijkl", 8, 1), {"abcd..."}), "the dots follow the text, not a space");
+    CHECK(sameLines(wrapOf("abcdef", 3, 1), {"..."}), "with room for three characters the dots stand alone");
+    CHECK(sameLines(wrapOf("abcdef", 2, 2), {"ab", "cd"}), "with room for fewer there are no dots, and the lines show what fits");
+    line = wrappedLine(reset, 17, 9, 3);
+    CHECK(line.length == 0 && line.dots == 0, "a line the text does not have shows nothing");
+    line = wrappedLine(reset, 17, 2, 2);
+    CHECK(line.length == 0 && line.dots == 0, "nor does one past the last line allowed");
+    CHECK(wrappedLineCount("abcdefghijkl", 1, 255) == 12, "the most lines there can be is 255");
+
+    // 16-bit lengths: 6000 words of 9 characters, 60000 characters with the
+    // space behind each. An index into that text is past 32767 for half of it.
+    std::string longText;
+    for (int i = 0; i < 6000; i++)
+    {
+        longText += "abcdefghi ";
+    }
+    CHECK(wrappedLineCount(longText.c_str(), 300, 255) == 200, "60000 characters at 30 words a line are 200 lines");
+    line = wrappedLine(longText.c_str(), 300, 255, 110);
+    CHECK(line.start == 33000 && line.length == 299 && line.dots == 0, "line 110 starts at character 33000");
+    line = wrappedLine(longText.c_str(), 300, 255, 199);
+    CHECK(line.start == 59700 && line.length == 300 && line.dots == 0, "and the last one at 59700, which has room for the space the text ends in");
+    line = wrappedLine(longText.c_str(), 300, 150, 149);
+    CHECK(line.start == 44700 && line.length == 297 && line.dots == 3, "cut at line 149, it ends in the dots there");
+    CHECK(wrappedLineCount(longText.c_str(), 65535, 255) == 1, "65535 columns hold all of it");
+    line = wrappedLine(longText.c_str(), 65535, 255, 0);
+    CHECK(line.start == 0 && line.length == 60000 && line.dots == 0, "as one line of 60000 characters");
+    const std::string longWord(40000, 'x');
+    line = wrappedLine(longWord.c_str(), 30000, 255, 1);
+    CHECK(line.start == 30000 && line.length == 10000, "a word of 40000 characters is split at column 30000");
+
+    // At every width, the lines follow each other through the text, and all
+    // that lies between two of them is spaces and line feeds
+    bool fits = true, inOrder = true, onlyBreaksSkipped = true, shownWhole = true, cutHasDots = true;
+    const char *const texts[] = {"Reset all settings to defaults?", "a bb ccc dddd eeeee ffffff ggggggg", "one\ntwo three\n\nfour", "supercalifragilistic word",
+                                 "  two  spaces  between  words  ", "x", "tail \n", "The quick brown fox jumps over the lazy dog, twice over."};
+    for (const char *text : texts)
+    {
+        const uint16_t textLength = (uint16_t)strlen(text);
+        for (uint16_t columns = 1; columns <= 60; columns++)
+        {
+            const uint8_t all = wrappedLineCount(text, columns, 255);
+            uint16_t position = 0;
+            for (uint8_t i = 0; i < all; i++)
+            {
+                line = wrappedLine(text, columns, 255, i);
+                if (line.length > columns || line.dots != 0) fits = false;
+                if (line.start < position) inOrder = false;
+                for (uint16_t skipped = position; skipped < line.start; skipped++)
+                {
+                    if (text[skipped] != ' ' && text[skipped] != '\n') onlyBreaksSkipped = false;
+                }
+                position = (uint16_t)(line.start + line.length);
+            }
+            for (uint16_t skipped = position; skipped < textLength; skipped++)
+            {
+                if (text[skipped] != ' ' && text[skipped] != '\n') shownWhole = false;
+            }
+
+            // One line fewer than it takes: the last one is cut, within its columns
+            if (all > 1 && columns >= 3)
+            {
+                line = wrappedLine(text, columns, (uint8_t)(all - 1), (uint8_t)(all - 2));
+                if (line.dots != 3 || (uint16_t)(line.length + line.dots) > columns) cutHasDots = false;
+            }
+        }
+    }
+    CHECK(fits, "no line is wider than the columns");
+    CHECK(inOrder, "the lines follow each other through the text");
+    CHECK(onlyBreaksSkipped, "between two lines there are only spaces and line feeds");
+    CHECK(shownWhole, "a text that is not cut is shown to its last character");
+    CHECK(cutHasDots, "a text that is cut says so on its last line, within the columns");
+}
+
+// The two labels of a confirmation stand at either end of one row. Labels
+// that are together longer than the row were drawn across each other.
+static void testLabelPairFit()
+{
+    printf("labelPairFit\n");
+
+    LabelPair pair = labelPairFit(18, 6, 2);
+    CHECK(pair.left == 6 && pair.right == 2, "two labels that fit the row keep their length");
+    pair = labelPairFit(8, 6, 2);
+    CHECK(pair.left == 6 && pair.right == 2, "also when they fill it to the last column");
+
+    pair = labelPairFit(18, 6, 25);
+    CHECK(pair.left == 6 && pair.right == 12, "a short left label keeps its length and the right one has the rest");
+    pair = labelPairFit(18, 25, 6);
+    CHECK(pair.left == 12 && pair.right == 6, "a short right label keeps its length and the left one has the rest");
+    pair = labelPairFit(18, 30, 25);
+    CHECK(pair.left == 9 && pair.right == 9, "two long labels have half the row each");
+    pair = labelPairFit(17, 30, 25);
+    CHECK(pair.left == 8 && pair.right == 9, "of an odd row the right one has the column more");
+    pair = labelPairFit(18, 9, 10);
+    CHECK(pair.left == 9 && pair.right == 9, "a label of exactly half the row counts as short");
+    pair = labelPairFit(7, 6, 2);
+    CHECK(pair.left == 5 && pair.right == 2, "a column short, the longer label gives it up");
+    pair = labelPairFit(18, 0, 25);
+    CHECK(pair.left == 0 && pair.right == 18, "a label alone has the whole row and no more");
+
+    pair = labelPairFit(0, 6, 2);
+    CHECK(pair.left == 0 && pair.right == 0, "a row without a column has room for neither");
+    pair = labelPairFit(1, 6, 2);
+    CHECK(pair.left == 0 && pair.right == 1, "a row of one column has room for one character");
+
+    // Lengths whose sum passes 65535
+    pair = labelPairFit(18, 40000, 40000);
+    CHECK(pair.left == 9 && pair.right == 9, "two labels that together pass 65535 characters have half each");
+    pair = labelPairFit(65535, 65535, 65535);
+    CHECK(pair.left == 32767 && pair.right == 32768, "also in the widest row there is");
+
+    bool withinRow = true, cutOnlyWhenNeeded = true, neverLonger = true, rowUsed = true;
+    for (uint16_t columns = 0; columns <= 40; columns++)
+    {
+        for (uint16_t left = 0; left <= 45; left++)
+        {
+            for (uint16_t right = 0; right <= 45; right++)
+            {
+                pair = labelPairFit(columns, left, right);
+                const bool together = (uint16_t)(left + right) <= columns;
+                if ((uint16_t)(pair.left + pair.right) > columns) withinRow = false;
+                if (together != (pair.left == left && pair.right == right)) cutOnlyWhenNeeded = false;
+                if (pair.left > left || pair.right > right) neverLonger = false;
+                if (!together && (uint16_t)(pair.left + pair.right) != columns) rowUsed = false;
+            }
+        }
+    }
+    CHECK(withinRow, "together the labels never have more than the row");
+    CHECK(cutOnlyWhenNeeded, "a label is cut exactly when the two do not fit");
+    CHECK(neverLonger, "and none has more characters than it is long");
+    CHECK(rowUsed, "labels that are cut have the whole row between them");
+}
+
 int main()
 {
     testChunkLength();
@@ -2864,6 +3082,8 @@ int main()
     testFitPathTail();
     testCopyStringAt();
     testTextFit();
+    testWrappedLine();
+    testLabelPairFit();
 
     return checkSummary();
 }

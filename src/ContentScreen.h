@@ -15,7 +15,7 @@
 enum ConfirmResult
 {
     CONFIRM_LEFT, // Left button was pressed (typically "Cancel")
-    CONFIRM_RIGHT // Right button was pressed (typically "OK")
+    CONFIRM_RIGHT // Right or select button was pressed (typically "OK")
 };
 
 // Template base class providing structured screen layouts
@@ -58,6 +58,26 @@ private:
     void _clearNotification();                                                         // Clear notification text and free memory
     void _drawAlert(const char *text);                                                 // Draw alert dialog overlay in place of footer
     void _drawConfirm(const char *text, const char *leftText, const char *rightText);  // Draw confirm dialog overlay in place of footer
+
+    // How a dialog sits on the display being drawn
+    struct DialogBand
+    {
+        uint16_t top;       // Top of its band
+        uint16_t height;    // Height of its band
+        uint16_t textX;     // Left edge of the region the lines of its message are centered in
+        uint16_t textWidth; // Width of that region
+        uint16_t textY;     // Y of the first line of its message
+        uint16_t labelY;    // Y of its last row, which has the markers of an alert and the labels of a confirmation
+        uint8_t textSize;   // Size of its text
+        uint8_t lines;      // Lines its message is shown on
+    };
+
+    DialogBand _getDialogBand(const char *text, const char *leftText, const char *rightText, bool isAlert) const; // Lay a dialog out on the display being drawn: a band as high as its message needs there, at most up to the top of the content area
+    void _drawDialogText(const char *text, const DialogBand &band);                                               // Draw the message of a dialog into its band, wrapped and each line centered
+    void _restoreDialogBand(const char *text, const char *leftText, const char *rightText, bool isAlert);         // Put back what the band of a dialog covered on every enabled render target
+    void _restoreOverlayRows(uint16_t top);                                                                       // Put back what a band from this row down to the end of the overlay band covered on the display being drawn
+    void _drawPrimaryContent();                                                                                   // Draw the primary content area, or the error shown in its place
+    void _drawContentFrame();                                                                                     // Draw the secondary content area and the borders of both content areas
     void _freeBackScreenContext();                                                     // Release a back context that no factory received
     void _setError(const __FlashStringHelper *message, char *ownedText);               // Replace the error shown and redraw: a flash message and, shown in its place, a text that this screen owns from then on
     void _freeButtonItems();                                                           // Free the button labels without redrawing
@@ -155,7 +175,8 @@ protected:
     void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor,
                           uint16_t textColor, uint8_t textSize); // Fill a full-width band and select the color and size of its text
     void _restoreOverlayBand();                                  // Put back what the band covered on every enabled render target: the footer, or the content where there is none
-    virtual void _restoreOverlayContent();                       // Draw again what the band covered where it borrowed from the content area (virtual for screens that cannot redraw their content)
+    virtual void _restoreOverlayContent(uint16_t top, uint16_t height); // Draw again what a band covered of the primary content area, after the rows it took above the footer, from top down, were cleared (virtual for screens that cannot redraw their content)
+    uint16_t _pollButtons(uint16_t buttons);                     // Poll the buttons named by their bits of ActionTaken, once each, and return the bits of those that were pressed
 
     uint8_t _getButtonItemCount() const;             // Get number of button items (for derived classes)
     const char *_getButtonItem(uint8_t index) const; // Get button item text by index (for derived classes)
@@ -203,13 +224,13 @@ public:
     void dismissNotification();        // Manually dismiss current notification
 
     // Alert system methods
-    // Blocking alert dialog with cyan background
+    // Blocking alert dialog with cyan background; any button dismisses it
     void alert(const char *text);                 // Show alert with character string
     void alert(String text);                      // Show alert from Arduino String object
     void alertF(const __FlashStringHelper *text); // Show alert from FlashString (F() macro)
 
     // Confirmation system methods
-    // Blocking confirmation dialog with magenta background
+    // Blocking confirmation dialog with magenta background; LEFT answers the left choice, RIGHT and SELECT the right one
     ConfirmResult confirm(const char *text, const char *leftText = "Cancel", const char *rightText = "OK");                             // Show character string with left/right button messages
     ConfirmResult confirm(String text, String leftText = "Cancel", String rightText = "OK");                                            // Show confirmation from Arduino String objects
     ConfirmResult confirmF(const __FlashStringHelper *text);                                                                            // Show confirmation from FlashString (F() macro) with the buttons "Cancel" and "OK"

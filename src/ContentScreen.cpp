@@ -332,21 +332,20 @@ void ContentScreen::_drawMainContent()
     if (!isActive())
         return;
 
-    // Get content area dimensions
-    uint16_t primaryLeft = _getContentLeft();
-    uint16_t primaryTop = _getContentTop();
-    uint16_t primaryWidth = _getContentWidth();
-    uint16_t primaryHeight = _getContentHeight();
+    _drawPrimaryContent();
+    _drawContentFrame();
+}
 
-    // Get secondary content area dimensions
-    uint16_t secondaryLeft = _getSecondaryContentLeft();
-    uint16_t secondaryTop = _getSecondaryContentTop();
-    uint16_t secondaryWidth = _getSecondaryContentWidth();
-    uint16_t secondaryHeight = _getSecondaryContentHeight();
-
-    // Draw primary content, or the error that replaces it
+// Draw primary content, or the error that replaces it
+void ContentScreen::_drawPrimaryContent()
+{
     if (_errorMessage != nullptr)
     {
+        uint16_t primaryLeft = _getContentLeft();
+        uint16_t primaryTop = _getContentTop();
+        uint16_t primaryWidth = _getContentWidth();
+        uint16_t primaryHeight = _getContentHeight();
+
         Adafruit_GFX &gfx = M1Shield.getGFX();
         uint8_t textSize = isSmallDisplay() ? 1 : 2;
         uint8_t charWidth = uiCharWidth(textSize);
@@ -371,6 +370,22 @@ void ContentScreen::_drawMainContent()
     {
         _drawContent();
     }
+}
+
+// Draw the secondary content area and the borders of both content areas
+void ContentScreen::_drawContentFrame()
+{
+    // Get content area dimensions
+    uint16_t primaryLeft = _getContentLeft();
+    uint16_t primaryTop = _getContentTop();
+    uint16_t primaryWidth = _getContentWidth();
+    uint16_t primaryHeight = _getContentHeight();
+
+    // Get secondary content area dimensions
+    uint16_t secondaryLeft = _getSecondaryContentLeft();
+    uint16_t secondaryTop = _getSecondaryContentTop();
+    uint16_t secondaryWidth = _getSecondaryContentWidth();
+    uint16_t secondaryHeight = _getSecondaryContentHeight();
 
     // Draw secondary content if it has non-zero size
     if (secondaryWidth > 0 && secondaryHeight > 0)
@@ -1160,30 +1175,94 @@ void ContentScreen::_restoreOverlayBand()
 
     _drawOnEveryTarget([this]
                        {
-                           Adafruit_GFX &gfx = M1Shield.getGFX();
-                           if (_getFooterHeight() > 0)
-                           {
-                               gfx.startWrite();
-                               _drawFooter();
-                               gfx.endWrite();
-                           }
-                           else
-                           {
-                               gfx.fillRect(0, _getOverlayTop(), M1Shield.getScreenWidth(), _getOverlayHeight(),
-                                            M1Shield.convertColor(UI_COLOR_SCREEN_BG));
-                               _restoreOverlayContent();
-                           }
+                           _restoreOverlayRows(_getOverlayTop());
                        });
 }
 
-// Draw again what an overlay band covered at the bottom of the content area
-//
-// Runs in a render pass, for a target without a footer, after the band has
-// been cleared. A screen that cannot draw its content a second time overrides
-// this and repaints the rows of the band alone.
-void ContentScreen::_restoreOverlayContent()
+// Put back what the band of a dialog covered, on every enabled render target,
+// where it is laid out again as it was to be drawn
+void ContentScreen::_restoreDialogBand(const char *text, const char *leftText, const char *rightText, bool isAlert)
 {
-    _drawMainContent();
+    if (!isActive())
+        return;
+
+    _drawOnEveryTarget([this, text, leftText, rightText, isAlert]
+                       {
+                           _restoreOverlayRows(_getDialogBand(text, leftText, rightText, isAlert).top);
+                       });
+}
+
+// Put back what a band covered on the target being drawn: the rows from `top`
+// down to where the overlay band ends
+//
+// The rows above the footer, which are all of them on a target without one,
+// are cleared, because a screen need not fill its whole area, and drawn
+// again: the primary content by _restoreOverlayContent(), then the secondary
+// content and the borders. The footer follows where there is one.
+void ContentScreen::_restoreOverlayRows(uint16_t top)
+{
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+    const bool hasFooter = (_getFooterHeight() > 0);
+    const uint16_t contentEnd = hasFooter ? _getFooterTop() : (uint16_t)(_getOverlayTop() + _getOverlayHeight());
+
+    if (top < contentEnd)
+    {
+        const uint16_t height = (uint16_t)(contentEnd - top);
+
+        gfx.fillRect(0, top, M1Shield.getScreenWidth(), height, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
+        _restoreOverlayContent(top, height);
+        _drawContentFrame();
+    }
+
+    if (hasFooter)
+    {
+        gfx.startWrite();
+        _drawFooter();
+        gfx.endWrite();
+    }
+}
+
+// Draw again what an overlay band covered of the primary content area
+//
+// Runs in a render pass, after the `height` rows of the target from `top` down
+// have been cleared: the rows the band took above the footer. A screen that
+// cannot draw its content a second time overrides this and repaints those
+// rows alone.
+void ContentScreen::_restoreOverlayContent(uint16_t top, uint16_t height)
+{
+    (void)top;
+    (void)height;
+
+    _drawPrimaryContent();
+}
+
+// Poll buttons and say which of them were pressed
+//
+// `buttons` names them by their bits of ActionTaken, and the bits of those
+// that report a press are returned. Polling a button takes its press, which
+// M1Shield.loop() then does not send to the screen; the press of a button
+// that is not named stays for it. A press is reported once however long the
+// button is held, so one that is held when a wait begins does not answer it.
+uint16_t ContentScreen::_pollButtons(uint16_t buttons)
+{
+    uint16_t pressed = 0;
+
+    if ((buttons & BUTTON_MENU) && M1Shield.wasMenuPressed())
+        pressed |= BUTTON_MENU;
+    if ((buttons & BUTTON_SELECT) && M1Shield.wasSelectPressed())
+        pressed |= BUTTON_SELECT;
+    if ((buttons & BUTTON_LEFT) && M1Shield.wasLeftPressed())
+        pressed |= BUTTON_LEFT;
+    if ((buttons & BUTTON_RIGHT) && M1Shield.wasRightPressed())
+        pressed |= BUTTON_RIGHT;
+    if ((buttons & BUTTON_UP) && M1Shield.wasUpPressed())
+        pressed |= BUTTON_UP;
+    if ((buttons & BUTTON_DOWN) && M1Shield.wasDownPressed())
+        pressed |= BUTTON_DOWN;
+    if ((buttons & BUTTON_JOYSTICK) && M1Shield.wasJoystickPressed())
+        pressed |= BUTTON_JOYSTICK;
+
+    return pressed;
 }
 
 // Height of the band the overlays draw into
@@ -1358,14 +1437,9 @@ void ContentScreen::alert(const char *text)
                            M1Shield.display();
                        });
 
-    // Block execution until LEFT or RIGHT button is pressed
-    while (true)
+    // Block execution until a button is pressed: any of them acknowledges
+    while (_pollButtons(BUTTON_ANY) == 0)
     {
-        if (M1Shield.wasLeftPressed() || M1Shield.wasRightPressed())
-        {
-            break; // Exit on either button press
-        }
-
         delay(10); // Small delay to prevent excessive CPU usage
     }
 
@@ -1375,7 +1449,7 @@ void ContentScreen::alert(const char *text)
     }
 
     // Put back what the dialog covered (no need for full screen refresh)
-    _restoreOverlayBand();
+    _restoreDialogBand(text, nullptr, nullptr, true);
 }
 
 // Show an alert dialog with Strings
@@ -1429,10 +1503,15 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
                            M1Shield.display();
                        });
 
-    // Block execution until LEFT or RIGHT button is pressed
+    // Block execution until LEFT, RIGHT or SELECT is pressed. The other
+    // buttons are not polled: they do not answer.
     while (true)
     {
-        if (M1Shield.wasLeftPressed())
+        const uint16_t pressed = _pollButtons(BUTTON_LEFT | BUTTON_RIGHT | BUTTON_SELECT);
+
+        // LEFT is the left choice, also when another button comes with it.
+        // RIGHT and SELECT are the right one.
+        if (pressed & BUTTON_LEFT)
         {
             if (getLogger())
             {
@@ -1440,10 +1519,10 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
             }
 
             // Put back what the dialog covered and return left choice
-            _restoreOverlayBand();
+            _restoreDialogBand(text, leftText, rightText, false);
             return CONFIRM_LEFT;
         }
-        else if (M1Shield.wasRightPressed())
+        else if (pressed != 0)
         {
             if (getLogger())
             {
@@ -1451,7 +1530,7 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
             }
 
             // Put back what the dialog covered and return right choice
-            _restoreOverlayBand();
+            _restoreDialogBand(text, leftText, rightText, false);
             return CONFIRM_RIGHT;
         }
 
@@ -1502,6 +1581,140 @@ ConfirmResult ContentScreen::confirmF(const __FlashStringHelper *text, const __F
     return result;
 }
 
+// Whether a confirmation has a label to show at one of its ends
+static bool hasLabel(const char *label)
+{
+    return label != nullptr && label[0] != '\0';
+}
+
+// Width of what is shown of a label, without its marker
+static uint16_t shownWidth(const TextFit &fit, uint8_t charWidth)
+{
+    return (uint16_t)((fit.length + fit.dots) * charWidth);
+}
+
+// Write the leading characters of a text and the dots that follow where it is cut
+static void writeCut(Adafruit_GFX &gfx, const char *text, uint16_t length, uint8_t dots)
+{
+    while (length-- > 0)
+    {
+        gfx.write(*text++);
+    }
+    while (dots-- > 0)
+    {
+        gfx.write('.');
+    }
+}
+
+// What is shown of the two labels of a confirmation in the row they share:
+// "<" and the left label from 2 pixels inside the panel, the right label and
+// ">" up to 2 pixels inside its other edge, a column free between the two.
+// Labels that are together too long for that are cut and end in "...".
+static void fitConfirmLabels(const char *leftText, const char *rightText, uint16_t screenWidth, uint8_t charWidth,
+                             TextFit &left, TextFit &right)
+{
+    const uint16_t leftLength = hasLabel(leftText) ? strlen(leftText) : 0;
+    const uint16_t rightLength = hasLabel(rightText) ? strlen(rightText) : 0;
+
+    // Columns for the two texts: the markers and the free column are not among them
+    const uint8_t taken = (uint8_t)((leftLength != 0 ? 1 : 0) + (rightLength != 0 ? 1 : 0) + ((leftLength != 0 && rightLength != 0) ? 1 : 0));
+    const uint16_t columns = saturatingSubtract(saturatingSubtract(screenWidth, 4) / charWidth, taken);
+    const LabelPair pair = labelPairFit(columns, leftLength, rightLength);
+
+    left = textFit(leftLength, (uint16_t)(pair.left * charWidth), charWidth);
+    right = textFit(rightLength, (uint16_t)(pair.right * charWidth), charWidth);
+}
+
+// Lay a dialog out on the target being drawn
+//
+// A message of one line has the overlay band as it is. Every further line
+// makes the band higher by a line of text: it grows upwards, at most to the
+// top of the content area, so that the header stays. An alert keeps its
+// message between its two markers, which stand on the last row. So does a
+// confirmation between its labels where the message fits there on one line;
+// otherwise the message has the width of the panel and the labels the last
+// row to themselves. A message that needs more lines than there is room for
+// is laid out again in size 1 where the band has a larger size, and is cut on
+// its last line only when that does not fit either.
+ContentScreen::DialogBand ContentScreen::_getDialogBand(const char *text, const char *leftText, const char *rightText, bool isAlert) const
+{
+    const uint16_t screenWidth = M1Shield.getScreenWidth();
+    const uint16_t top = _getOverlayTop();
+    const uint16_t room = saturatingSubtract(top, _getContentTop()); // Rows of pixels the band can grow by
+
+    DialogBand band;
+    uint16_t lineHeight;
+    uint8_t rows;
+
+    for (band.textSize = _getOverlayTextSize();; band.textSize--)
+    {
+        const uint8_t charWidth = uiCharWidth(band.textSize);
+        lineHeight = uiCharHeight(band.textSize);
+
+        // Rows of text the band has room for; a count of lines is 8 bits wide
+        const uint16_t growth = room / lineHeight;
+        const uint8_t maxRows = (growth < 200) ? (uint8_t)(growth + 1u) : 200;
+
+        uint8_t maxLines = maxRows;
+        bool labelRow = false;
+        band.textX = isAlert ? (uint16_t)(charWidth + 4u) : 4;
+        band.textWidth = saturatingSubtract(screenWidth, isAlert ? (uint16_t)(2u * charWidth + 8u) : 8);
+
+        if (hasLabel(leftText) || hasLabel(rightText))
+        {
+            TextFit left, right;
+            fitConfirmLabels(leftText, rightText, screenWidth, charWidth, left, right);
+            const ConfirmLayout between = confirmLayout(screenWidth, shownWidth(left, charWidth), shownWidth(right, charWidth), charWidth);
+
+            if (text[0] == '\0' || maxRows < 2 || wrappedLineCount(text, between.messageWidth / charWidth, 2) == 1)
+            {
+                band.textX = between.messageX;
+                band.textWidth = between.messageWidth;
+                maxLines = 1;
+            }
+            else
+            {
+                labelRow = true;
+                maxLines = (uint8_t)(maxRows - 1u);
+            }
+        }
+
+        const uint8_t lines = wrappedLineCount(text, band.textWidth / charWidth, (uint8_t)(maxLines + 1u));
+        band.lines = (lines > maxLines) ? maxLines : lines;
+        rows = (uint8_t)(band.lines + (labelRow ? 1u : 0u));
+
+        if (lines <= maxLines || band.textSize <= 1)
+            break;
+    }
+
+    // A band without a message still has the row of its markers or labels
+    const uint16_t growth = (rows > 1) ? (uint16_t)((rows - 1u) * lineHeight) : 0;
+
+    band.top = (uint16_t)(top - growth);
+    band.height = (uint16_t)(_getOverlayHeight() + growth);
+    band.textY = overlayTextY(band.top, band.height, (uint16_t)(growth + lineHeight));
+    band.labelY = (uint16_t)(band.textY + growth);
+    return band;
+}
+
+// Draw the message of a dialog into its band, from the text itself and
+// without a copy
+void ContentScreen::_drawDialogText(const char *text, const DialogBand &band)
+{
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+    const uint8_t charWidth = uiCharWidth(band.textSize);
+    const uint16_t columns = band.textWidth / charWidth;
+
+    for (uint8_t i = 0; i < band.lines; i++)
+    {
+        const WrappedLine line = wrappedLine(text, columns, band.lines, i);
+        const uint16_t lineWidth = (uint16_t)((line.length + line.dots) * charWidth);
+
+        gfx.setCursor(band.textX + centeredOffset(band.textWidth, lineWidth), band.textY + i * uiCharHeight(band.textSize));
+        writeCut(gfx, text + line.start, line.length, line.dots);
+    }
+}
+
 // Draw alert dialog
 void ContentScreen::_drawAlert(const char *text)
 {
@@ -1509,37 +1722,25 @@ void ContentScreen::_drawAlert(const char *text)
         return;
 
     uint16_t screenWidth = M1Shield.getScreenWidth();
-    uint16_t top = _getOverlayTop();
-    uint16_t height = _getOverlayHeight();
-    if (height == 0)
+    const DialogBand band = _getDialogBand(text, nullptr, nullptr, true);
+    if (band.height == 0)
         return;
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
-
-    // The text is as large as the band can carry
-    uint8_t textSize = _getOverlayTextSize();
-    uint8_t charWidth = uiCharWidth(textSize);
+    uint8_t charWidth = uiCharWidth(band.textSize);
 
     // Draw alert band (black on cyan)
-    _drawOverlayBand(top, height, UI_COLOR_ALERT_BG, UI_COLOR_ALERT_FG, textSize);
+    _drawOverlayBand(band.top, band.height, UI_COLOR_ALERT_BG, UI_COLOR_ALERT_FG, band.textSize);
 
-    // Calculate vertical center position
-    uint16_t textY = overlayTextY(top, height, uiCharHeight(textSize));
-
-    // Draw left indicator "<" (left-aligned)
-    gfx.setCursor(2, textY);
+    // Draw left indicator "<" (left-aligned) on the last row
+    gfx.setCursor(2, band.labelY);
     gfx.print("<");
 
-    // Calculate available width for main text (account for indicators and margins)
-    uint16_t indicatorWidth = charWidth;                              // Width of "<" or ">"
-    uint16_t availableWidth = screenWidth - (2 * indicatorWidth) - 8; // 8 pixels total margin
+    // The message, each line centered between the two indicators
+    _drawDialogText(text, band);
 
-    // Centered between the two indicators, clipped to the space between them
-    _drawCenteredText(text, indicatorWidth + 4, textY, availableWidth, charWidth);
-
-    // Draw right indicator ">" (right-aligned)
-    uint16_t rightIndicatorX = screenWidth - charWidth - 2; // One character for ">"
-    gfx.setCursor(rightIndicatorX, textY);
+    // Draw right indicator ">" (right-aligned) on the last row
+    gfx.setCursor(screenWidth - charWidth - 2, band.labelY);
     gfx.print(">");
 }
 
@@ -1550,48 +1751,36 @@ void ContentScreen::_drawConfirm(const char *text, const char *leftText, const c
         return;
 
     uint16_t screenWidth = M1Shield.getScreenWidth();
-    uint16_t top = _getOverlayTop();
-    uint16_t height = _getOverlayHeight();
-    if (height == 0)
+    const DialogBand band = _getDialogBand(text, leftText, rightText, false);
+    if (band.height == 0)
         return;
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
-
-    // The text is as large as the band can carry
-    uint8_t textSize = _getOverlayTextSize();
-    uint8_t charWidth = uiCharWidth(textSize);
+    uint8_t charWidth = uiCharWidth(band.textSize);
 
     // Draw confirm band (black on magenta)
-    _drawOverlayBand(top, height, UI_COLOR_CONFIRM_BG, UI_COLOR_CONFIRM_FG, textSize);
+    _drawOverlayBand(band.top, band.height, UI_COLOR_CONFIRM_BG, UI_COLOR_CONFIRM_FG, band.textSize);
 
-    // Calculate positions for text elements
-    uint16_t textY = overlayTextY(top, height, uiCharHeight(textSize)); // Vertically center all text
-
-    // The main message gets the region between the two button labels
-    bool hasLeftText = (leftText != nullptr && leftText[0] != '\0');
-    bool hasRightText = (rightText != nullptr && rightText[0] != '\0');
-    uint16_t leftTextWidth = hasLeftText ? charWidth * strlen(leftText) : 0;
-    uint16_t rightTextWidth = hasRightText ? charWidth * strlen(rightText) : 0;
-    ConfirmLayout layout = confirmLayout(screenWidth, leftTextWidth, rightTextWidth, charWidth);
+    // The two button labels share the last row, each cut to its part of it
+    TextFit left, right;
+    fitConfirmLabels(leftText, rightText, screenWidth, charWidth, left, right);
 
     // Left button text (left-aligned) - when provided, show as indicator
-    if (hasLeftText)
+    if (hasLabel(leftText))
     {
-        gfx.setCursor(2, textY); // Small margin from left edge
+        gfx.setCursor(2, band.labelY); // Small margin from left edge
         gfx.print("<");
-        gfx.print(leftText);
+        writeCut(gfx, leftText, left.length, left.dots);
     }
 
-    // Main message, centered in that region. When the labels leave none, its
-    // width is 0 and nothing is drawn rather than painted over the labels.
-    _drawCenteredText(text, layout.messageX, textY, layout.messageWidth, charWidth);
+    // Main message: between the labels, or wrapped in the rows above them
+    _drawDialogText(text, band);
 
     // Right button text (right-aligned) - when provided, show as indicator
-    if (hasRightText)
+    if (hasLabel(rightText))
     {
-        uint16_t rightTextX = screenWidth - rightTextWidth - charWidth - 2; // Room for ">" and a small margin from right edge
-        gfx.setCursor(rightTextX, textY);
-        gfx.print(rightText);
+        gfx.setCursor(screenWidth - shownWidth(right, charWidth) - charWidth - 2, band.labelY); // Room for ">" and a small margin from right edge
+        writeCut(gfx, rightText, right.length, right.dots);
         gfx.print(">");
     }
 }

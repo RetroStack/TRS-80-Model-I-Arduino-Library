@@ -218,4 +218,24 @@ struct TextFit
 
 TextFit textFit(uint16_t textLength, uint16_t availableWidth, uint8_t charWidth); // What is shown of a text of textLength characters in a width, at charWidth pixels a character: all of it when it fits, else as many characters as leave room for "..." behind them, the dots alone where only three characters fit, and nothing where fewer do
 
+// A line of a text that is wrapped to a number of columns
+struct WrappedLine
+{
+    uint16_t start;  // Index in the text of the first character the line shows
+    uint16_t length; // Characters of the text the line shows
+    uint8_t dots;    // Dots that follow them where the text goes on behind the last line allowed: 3, or 0
+};
+
+uint8_t wrappedLineCount(const char *text, uint16_t columns, uint8_t maxLines);              // Lines a text takes when it is wrapped to columns, never more than maxLines: it breaks at a line feed and at spaces, and a word longer than a line is split; none for an empty text and where there is no column
+WrappedLine wrappedLine(const char *text, uint16_t columns, uint8_t maxLines, uint8_t line); // One of those lines, counted from 0. The last line allowed ends in "..." when text is left behind it, and shows as much as leaves room for the dots; a line the text does not have shows nothing
+
+// The characters each of two labels has in a row that they share
+struct LabelPair
+{
+    uint16_t left;  // Characters the label at the left end has
+    uint16_t right; // Characters the label at the right end has
+};
+
+LabelPair labelPairFit(uint16_t columns, uint16_t leftLength, uint16_t rightLength); // Share a row of columns between two labels: each has its length where both fit; else one of up to half the row keeps its length and the other has the rest, and two longer ones have half the row each
+
 #endif /* UTILS_H */

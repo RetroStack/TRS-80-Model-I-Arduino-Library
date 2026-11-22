@@ -294,6 +294,10 @@ bool hasWrapped();    // Check if screen has wrapped around
 
 The console automatically wraps when text reaches the bottom, clearing the entire screen and continuing from the top.
 
+### Dialogs over the Console
+
+`alert()` and `confirm()` of `ContentScreen` work on a console with the same buttons as on any screen. The console keeps no copy of its text, so it cannot draw again what a dialog covered: when the dialog is answered, the rows of the console that its band covered come back empty, and the text around them stays. A message of one line covers no text on a display with a footer, and the bottom line of the console on a display without one. A message of several lines covers a line of text more for each further line. Output goes on at the cursor as before.
+
 ## Auto-Paging System
 
 The `ConsoleScreen` includes a sophisticated auto-paging system that provides user control over how the console behaves when it reaches the bottom of the screen. Instead of immediately clearing and wrapping to the top, you can configure the console to pause and wait for user interaction.
@@ -370,7 +374,7 @@ void continuePaging();        // Programmatically continue from paused state
 - **Use Case**: Manual control, debugging, step-through operation
 - **Timeout**: None - waits indefinitely
 - **Visual**: Static message
-- **User Interaction**: Required - must press MENU, UP, DOWN, or JOYSTICK button (LEFT/RIGHT reserved for timeout modes)
+- **User Interaction**: Required - any button turns the page: MENU, SELECT, LEFT, RIGHT, UP, DOWN or the push of the joystick, the buttons that also dismiss an `alert()`
 
 #### PAGING_WAIT_BOTH
 
@@ -379,7 +383,7 @@ void continuePaging();        // Programmatically continue from paused state
 - **Default Timeout**: 5000ms (5 seconds), configurable
 - **Visual**: Progress indicator with button options and pause/skip controls
 - **User Interaction**:
-  - **MENU/UP/DOWN/JOYSTICK**: Immediately continue to next page
+  - **MENU, SELECT, UP, DOWN or the push of the joystick**: Immediately continue to next page
   - **LEFT button**: Pauses the timeout - display shows "PAUSED - Press RIGHT or MENU/UP/DOWN"
   - **RIGHT button**: Immediately skips to next page
   - **While paused**: Any button continues/resumes

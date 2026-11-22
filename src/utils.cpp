@@ -1325,3 +1325,179 @@ TextFit textFit(uint16_t textLength, uint16_t availableWidth, uint8_t charWidth)
 
   return {(uint16_t)(maxChars - 3), 3};
 }
+
+// Take one line off a text that is wrapped to `columns`, 1 or more. The line
+// starts at `start`, shows `length` characters, and the index the next line
+// starts at is returned. A line feed ends the line. A line that is full ends
+// at its last space with text in front of it, and the spaces of that break
+// belong to neither line; without one, the word is split at the last column.
+// A line feed behind such a break ends the same line.
+static uint16_t wrapStep(const char *text, uint16_t start, uint16_t columns, uint16_t &length)
+{
+  uint16_t textEnd = 0;     // Characters of the line up to the last one that is not a space
+  uint16_t breakLength = 0; // What textEnd was at the last space behind text, 0 when there is none
+  uint16_t breakNext = 0;   // The index behind that space
+
+  for (uint16_t taken = 0;; taken++)
+  {
+    const uint16_t index = (uint16_t)(start + taken);
+    const char c = text[index];
+
+    if (c == '\0')
+    {
+      length = taken;
+      return index;
+    }
+
+    if (c == '\n')
+    {
+      length = taken;
+      return (uint16_t)(index + 1u);
+    }
+
+    if (taken == columns)
+    {
+      // The line is full and `c` is the first character without room on it
+      if (c != ' ')
+      {
+        if (breakLength == 0)
+        {
+          length = columns;
+          return index;
+        }
+
+        length = breakLength;
+        return breakNext;
+      }
+
+      uint16_t next = index;
+      while (text[next] == ' ')
+      {
+        next++;
+      }
+
+      length = textEnd;
+      return (text[next] == '\n') ? (uint16_t)(next + 1u) : next;
+    }
+
+    if (c != ' ')
+    {
+      textEnd = (uint16_t)(taken + 1u);
+    }
+    else if (textEnd != 0)
+    {
+      breakLength = textEnd;
+      breakNext = (uint16_t)(index + 1u);
+    }
+  }
+}
+
+// Lines a text takes when it is wrapped to `columns`, counted up to
+// `maxLines`. A line feed that ends the text starts no line. An empty text
+// has no line, and without a column there is none to show it on.
+uint8_t wrappedLineCount(const char *text, uint16_t columns, uint8_t maxLines)
+{
+  if (text == nullptr || columns == 0)
+  {
+    return 0;
+  }
+
+  uint8_t count = 0;
+  uint16_t next = 0;
+  uint16_t length = 0;
+
+  while (count < maxLines && text[next] != '\0')
+  {
+    next = wrapStep(text, next, columns, length);
+    count++;
+  }
+
+  return count;
+}
+
+// Line `line`, counted from 0, of a text that is wrapped to `columns` and
+// shown on up to `maxLines` lines. The text is read from its start, so nothing
+// is kept between two calls. When text is left behind the last line allowed,
+// that line is cut as textFit() cuts a text: it shows what leaves room for
+// three dots, up to its line feed and without spaces at its end. A line of
+// fewer than three columns has no room for dots and stays as it is wrapped. A
+// line that the text does not have, or that is not allowed, shows nothing.
+WrappedLine wrappedLine(const char *text, uint16_t columns, uint8_t maxLines, uint8_t line)
+{
+  WrappedLine result = {0, 0, 0};
+
+  if (text == nullptr || columns == 0 || line >= maxLines)
+  {
+    return result;
+  }
+
+  uint16_t next = 0;
+  for (uint8_t i = 0;; i++)
+  {
+    result.start = next;
+    if (text[next] == '\0')
+    {
+      result.length = 0;
+      return result;
+    }
+
+    next = wrapStep(text, next, columns, result.length);
+    if (i == line)
+    {
+      break;
+    }
+  }
+
+  if (line == (uint8_t)(maxLines - 1u) && text[next] != '\0' && columns >= 3)
+  {
+    const uint16_t room = (uint16_t)(columns - 3u);
+    uint16_t length = 0;
+
+    while (length < room)
+    {
+      const char c = text[(uint16_t)(result.start + length)];
+      if (c == '\0' || c == '\n')
+      {
+        break;
+      }
+      length++;
+    }
+
+    while (length > 0 && text[(uint16_t)(result.start + length - 1u)] == ' ')
+    {
+      length--;
+    }
+
+    result.length = length;
+    result.dots = 3;
+  }
+
+  return result;
+}
+
+// Share a row of `columns` between a label at its left end and one at its
+// right end. Labels that fit together keep their length. Otherwise a label of
+// up to half the row keeps its length and the other one has what is left; two
+// longer ones have half the row each, the right one the odd column. The
+// lengths are never added up: a sum past 65535 would wrap and seem to fit.
+LabelPair labelPairFit(uint16_t columns, uint16_t leftLength, uint16_t rightLength)
+{
+  if (leftLength <= columns && rightLength <= (uint16_t)(columns - leftLength))
+  {
+    return {leftLength, rightLength};
+  }
+
+  const uint16_t half = (uint16_t)(columns / 2u);
+
+  if (leftLength <= half)
+  {
+    return {leftLength, (uint16_t)(columns - leftLength)};
+  }
+
+  if (rightLength <= half)
+  {
+    return {(uint16_t)(columns - rightLength), rightLength};
+  }
+
+  return {half, (uint16_t)(columns - half)};
+}

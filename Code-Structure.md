@@ -235,10 +235,10 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void notifyF(const __FlashStringHelper* text, unsigned long durationMs = 3000, uint16_t backgroundColor = 0xFFE0)` // Show notification from FlashString with custom background
 - `bool isNotificationActive() const` // Check if notification is currently active
 - `void dismissNotification()` // Manually dismiss current notification
-- `void alert(const char* text)` // Show blocking alert dialog with cyan background
+- `void alert(const char* text)` // Show blocking alert dialog with cyan background, the message wrapped to as many lines as it needs; any button dismisses it
 - `void alert(String text)` // Show blocking alert from String object
 - `void alertF(const __FlashStringHelper* text)` // Show blocking alert from FlashString
-- `ConfirmResult confirm(const char* text, const char* leftText = "Cancel", const char* rightText = "OK")` // Show blocking confirmation dialog with magenta background
+- `ConfirmResult confirm(const char* text, const char* leftText = "Cancel", const char* rightText = "OK")` // Show blocking confirmation dialog with magenta background, the message wrapped to as many lines as it needs; LEFT answers the left choice, RIGHT and SELECT the right one
 - `ConfirmResult confirm(String text, String leftText = "Cancel", String rightText = "OK")` // Show confirmation with String objects
 - `ConfirmResult confirmF(const __FlashStringHelper* text)` // Show confirmation with a FlashString and the buttons "Cancel" and "OK"
 - `ConfirmResult confirmF(const __FlashStringHelper* text, const __FlashStringHelper* leftText, const __FlashStringHelper* rightText)` // Show confirmation with FlashStrings
@@ -286,7 +286,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor, uint16_t textColor, uint8_t textSize)` // Fill a full-width band and select the color and size of the text drawn into it
 - `void _drawTruncatedText(const char* text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth, bool centered)` // Draw text truncated with "..." to a region, from its left edge or centered in it, without allocating a copy
 - `void _restoreOverlayBand()` // Put back what an overlay band covered on every enabled render target and push them: the footer, or the content on a display without one
-- `virtual void _restoreOverlayContent()` // Draw again what an overlay band covered on a display without a footer (default: the content areas; ConsoleScreen blanks the rows of the band)
+- `virtual void _restoreOverlayContent(uint16_t top, uint16_t height)` // Draw again what an overlay band covered of the primary content area, after the rows it took above the footer were cleared (default: the primary content; ConsoleScreen blanks its rows among them)
+- `uint16_t _pollButtons(uint16_t buttons)` // Poll the buttons named by their ActionTaken bits, once each, and return the bits of those that were pressed; alert(), confirm() and the console paging prompt wait through it
 - `void _releaseBackScreen(BackScreenFactory& factory, void*& context, BackScreenContextFree& freeContext)` // Hand the back destination to the caller, who owns its context from then on
 
 **Enums:**
@@ -904,6 +905,11 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `bool copyStringAt(const void* strings, uint8_t index, bool inFlash, bool keepEmpty, char*& copy)` // Copy the string at an index of an array into a block of its own, which the caller frees; the array holds const char*, or const __FlashStringHelper* when inFlash is set. An entry without text, null or (unless keepEmpty is set) empty, gives a null copy; false, with a null copy, when there is no memory for the block
 - `struct TextFit` // The part of a text that is shown where it has to fit a width: `length`, `dots`
 - `TextFit textFit(uint16_t textLength, uint16_t availableWidth, uint8_t charWidth)` // What is shown of a text in a width: all of it when it fits, else as many characters as leave room for "..." behind them, the dots alone where only three characters fit, and nothing where fewer do
+- `struct WrappedLine` // A line of a text that is wrapped to a number of columns: `start`, `length`, `dots`
+- `uint8_t wrappedLineCount(const char* text, uint16_t columns, uint8_t maxLines)` // Lines a text takes when it is wrapped to columns, never more than maxLines: it breaks at a line feed and at spaces, and a word longer than a line is split
+- `WrappedLine wrappedLine(const char* text, uint16_t columns, uint8_t maxLines, uint8_t line)` // One of those lines, read from the text without a copy; the last line allowed ends in "..." when text is left behind it
+- `struct LabelPair` // The characters each of two labels has in a row that they share: `left`, `right`
+- `LabelPair labelPairFit(uint16_t columns, uint16_t leftLength, uint16_t rightLength)` // Share a row of columns between two labels: each has its length where both fit; else one of up to half the row keeps its length and the other has the rest, and two longer ones have half each
 
 ## UI Theme (UITheme.h)
 

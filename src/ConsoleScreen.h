@@ -128,7 +128,7 @@ public:
 protected:
     void _drawContent() override;           // Draw the console content area
     void _drawFooter() override;            // Draw the footer, or the paging prompt in its place while a page waits to be turned
-    void _restoreOverlayContent() override; // Blank the rows an overlay band covered and keep the text around them; a waiting page gets its prompt back
+    void _restoreOverlayContent(uint16_t top, uint16_t height) override; // Blank the rows of the console an overlay band covered and keep the text around them; a waiting page gets its prompt back
 };
 
 #endif /* CONSOLE_SCREEN_H */

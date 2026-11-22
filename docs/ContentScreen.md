@@ -21,7 +21,8 @@ The `ContentScreen` class provides a structured layout template for screens with
   - [\_drawMainContent](#void-_drawmaincontent)
   - [\_refreshContent](#void-_refreshcontent)
   - [\_restoreOverlayBand](#void-_restoreoverlayband)
-  - [\_restoreOverlayContent](#void-_restoreoverlaycontent)
+  - [\_restoreOverlayContent](#void-_restoreoverlaycontentuint16_t-top-uint16_t-height)
+  - [\_pollButtons](#uint16_t-_pollbuttonsuint16_t-buttons)
   - [\_getHeaderText](#virtual-const-char-_getheadertextchar-buffer-uint8_t-size-const)
   - [Error State](#error-state)
   - [Item Selection Helpers](#item-selection-helpers)
@@ -184,13 +185,17 @@ Called inside a render pass, it draws on the display of that pass alone and push
 
 Puts back what an overlay band covered, on every enabled render target, and pushes each one (inside a render pass: on the display of that pass, which the pass pushes). On a display with a footer that is the footer. A display without one lent the band the bottom of its content area: there the band is cleared to the screen background and `_restoreOverlayContent()` draws the content again. It does nothing while the screen is not active.
 
-`ContentScreen` calls it when a notification, alert or confirmation goes. A screen that draws a band of its own with `_drawOverlayBand()` calls it to take that band away, as `ConsoleScreen` does for its paging prompt.
+`ContentScreen` calls it when a notification goes. An alert or a confirmation is taken away in the same way, with every row its band covered: it is higher than the overlay band when its message has several lines. A screen that draws a band of its own with `_drawOverlayBand()` calls it to take that band away, as `ConsoleScreen` does for its paging prompt.
 
-### `void _restoreOverlayContent()`
+### `void _restoreOverlayContent(uint16_t top, uint16_t height)`
 
-**Virtual** - Draws again what a notification, alert or confirmation covered on a display without a footer, where the overlay takes the bottom of the content area. `ContentScreen` calls it for such a display when the overlay goes, inside a render pass and after it has cleared the band to the screen background. The band starts at `_getOverlayTop()` and is `_getOverlayHeight()` rows high. The default calls `_drawMainContent()`.
+**Virtual** - Draws again what a notification, alert or confirmation covered of the primary content area. `ContentScreen` calls it when the overlay goes, inside a render pass, wherever the overlay took rows above the footer: on a display without a footer, where it stands at the bottom of the content area, and on every display for a dialog whose message has several lines. Those rows, `height` of them from `top` down, have been cleared to the screen background across the display before. The default draws the primary content again, or the error state shown in its place. `ContentScreen` draws the secondary content and the borders itself afterwards.
 
-Override it in a screen that cannot draw its content a second time. `ConsoleScreen` does: it keeps no copy of its text, so it fills the rows of the band with the console background and leaves the rest of the console as it is.
+Override it in a screen that cannot draw its content a second time. `ConsoleScreen` does: it keeps no copy of its text, so it fills the rows it is given with the console background and leaves the rest of the console as it is.
+
+### `uint16_t _pollButtons(uint16_t buttons)`
+
+Polls the buttons named in `buttons` by their `ActionTaken` bits, once each, and returns the bits of those that were pressed; `BUTTON_ANY` names all seven. `alert()`, `confirm()` and the paging prompt of `ConsoleScreen` wait through it, so they agree on what a press is. A press counts once however long the button is held: a button that is down when the wait begins, such as the one that opened the dialog, answers only after it was let go and pressed again. A press that is polled here is taken, and `M1Shield.loop()` does not send it to `actionTaken()` as well. The press of a button that is not named stays for `M1Shield.loop()`.
 
 ### `virtual const char* _getHeaderText(char* buffer, uint8_t size) const`
 
@@ -566,14 +571,14 @@ Shows a blocking alert dialog that halts execution until acknowledged.
 
 **Parameters:**
 
-- `text`: Alert message to display (center-aligned)
+- `text`: Alert message to display (each line centered; wrapped at spaces and at `\n` when it is longer than one line)
 
 **Visual Appearance:**
 
 - **Background**: Cyan color for high attention and urgency
 - **Text Color**: Black text for maximum contrast
-- **Positioning**: Replaces footer area during display
-- **Blocking**: Execution halts until LEFT or RIGHT button is pressed
+- **Positioning**: A band at the bottom of the display, in place of the footer; it grows upwards over the content by a line of text for every further line of the message
+- **Blocking**: Execution halts until a button is pressed: MENU, SELECT, LEFT, RIGHT, UP, DOWN or the push of the joystick
 
 **Example:**
 
@@ -581,7 +586,7 @@ Shows a blocking alert dialog that halts execution until acknowledged.
 // Show critical alert
 alert("System error detected!");
 
-// Execution continues only after user presses LEFT or RIGHT
+// Execution continues only after the user presses a button
 notify("Alert acknowledged", 2000);
 ```
 
@@ -607,14 +612,14 @@ Shows a blocking confirmation dialog that requires user choice.
 
 **Parameters:**
 
-- `text`: Main confirmation message (centered between the two button texts, shortened when it does not fit there)
+- `text`: Main confirmation message (centered between the two button texts; when it does not fit there on one line, it is wrapped over rows of its own above them)
 - `leftText`: Left button text (default: "Cancel", left-aligned)
 - `rightText`: Right button text (default: "OK", right-aligned)
 
 **Returns:**
 
-- `CONFIRM_LEFT` if left button was pressed
-- `CONFIRM_RIGHT` if right button was pressed
+- `CONFIRM_LEFT` if the LEFT button was pressed
+- `CONFIRM_RIGHT` if the RIGHT or the SELECT button was pressed
 
 **Visual Layout:**
 
@@ -684,12 +689,13 @@ if (result == CONFIRM_RIGHT) {
 #### Alert/Confirmation Behavior
 
 - **Blocking Execution**: Functions do not return until user responds
-- **Button Response**: Only LEFT and RIGHT buttons are active during dialogs
+- **Button Response**: Any button dismisses an `alert()`. A `confirm()` is answered by LEFT (the left choice) and by RIGHT or SELECT (the right choice); LEFT counts when it is pressed together with one of the others. MENU, UP, DOWN and the joystick do not answer a confirmation and are not polled by it: the dialog stays, and a press of one of them that is still held when the dialog is answered reaches the screen afterwards. A button that is held when a dialog opens does not answer it until it was let go and pressed again
+- **Long Messages**: The message is shown whole. It breaks at spaces and at `\n`, and a word longer than a line is split. Every further line makes the band higher by a line of text, on each display by as much as the message needs there, at most up to the header. A message that needs more lines than that is drawn in text size 1 where the band has size 2, and ends in "..." on its last line when it still does not fit. Button texts that are together wider than the display are cut and end in "..." too. A message of one line that fits looks as it always did
 - **M1Shield Processing**: `M1Shield.loop()` continues during blocking to maintain system responsiveness
 - **Screen Restoration**: Original screen content is automatically restored after dialog dismissal
 - **Conflict Prevention**: Any active notifications are cleared before showing dialogs
-- **Small Display Handling**: Text size 1. A screen without a footer there shows the dialog on the bottom line of its content area; when it is answered, that line is cleared and the content is drawn again
-- **Memory Management**: All text is properly allocated and freed automatically
+- **Small Display Handling**: Text size 1. A screen without a footer there shows the dialog at the bottom of its content area; when it is answered, the rows it took are cleared and the content is drawn again
+- **Memory Management**: The C-string forms allocate nothing: the message is wrapped as it is drawn. The `String` and FlashString forms hold their copies while the dialog is shown
 
 #### Multi-Step Confirmations
 
