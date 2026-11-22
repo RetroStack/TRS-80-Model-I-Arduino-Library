@@ -1,19 +1,17 @@
 # Model1 Class
 
-The `Model1` class provides the main interface for interacting with the TRS-80 Model I system bus. It enables:
+`Model1` is the interface to the TRS-80 Model I system bus. It is a global object that the library defines; a sketch includes `Model1.h` and uses it. It enables:
 
-- Taking control of the bus with the `*TEST` signal.
+- Taking control of the bus with the TEST* signal.
 - Reading and writing memory and I/O.
 - Managing DRAM refresh.
 - Triggering interrupts.
-- Controlling the WAIT signal.
+- Controlling the WAIT* signal.
 - Logging system state.
-
-> WARNING: **Important:** Only one `Model1` instance should be active at a time, as the class manages exclusive control.
 
 ## Table of Contents
 
-- [Constructor](#constructor)
+- [Global Instance](#global-instance)
 - [Initialization](#initialization)
 - [Loggers](#loggers)
 - [Memory Refresh](#memory-refresh)
@@ -31,9 +29,9 @@ The `Model1` class provides the main interface for interacting with the TRS-80 M
 - [Example Workflow](#example-workflow)
 - [Notes](#notes)
 
-## Constructor
+## Global Instance
 
-- **`Model1()`** - Creates a new Model1 instance
+`Model1` is the one object of the class `Model1Class`. The library defines it and `Model1.h` declares it (`extern Model1Class Model1;`), so every method on this page is called as `Model1.begin()`, `Model1.readMemory(...)` and so on. Do not create a second `Model1Class` object: both would drive the same pins, and each would keep its own record of whether the bus is taken.
 
 ## Initialization
 
@@ -51,6 +49,9 @@ The `begin()` method initializes hardware pins and optional memory refresh:
   - `-1`: No DRAM refresh. This is the default.
   - `1`: Timer 1 refresh.
   - `2`: Timer 2 refresh.
+  - Any other value counts as `-1` and is a warning in the log.
+
+After `begin()` the address bus, the data bus and RAS*, CAS*, MUX, RD*, WR*, IN* and OUT* are inputs, SYS_RES* and INT_ACK* are inputs, and INT*, TEST* and WAIT* are outputs at high, which is their inactive level. Nothing on the bus is driven until `activateTestSignal()`.
 
 If you setup a refresh timer here, make sure to provide the timer interrupt function:
 
@@ -63,13 +64,13 @@ ISR(TIMER2_COMPA_vect)
 }
 ```
 
-Without that function the timer interrupt has no handler. As soon as refresh starts, which is at the first `activateTestSignal()`, the program jumps back to its start with the interrupt still switched on, and the interrupt fires again before `setup()` is reached. The sketch hangs, with the TEST signal still active, until the board is reset.
+Without that function the timer interrupt has no handler. As soon as refresh starts, which is at the first `activateTestSignal()`, the program jumps back to its start with the interrupt still switched on, and the interrupt fires again before `setup()` is reached. The sketch hangs, with the TEST* signal still active, until the board is reset. This is what the start-up code of the Arduino core does with an interrupt that has no handler; it has not been tried on a board.
 
-If a logger was set before `begin()`, `begin(1)` and `begin(2)` log one warning that names the interrupt function the sketch has to define and the M1Shield LED channels that lose PWM to the timer. See [Refresh Timers, PWM and the RGB LED](#refresh-timers-pwm-and-the-rgb-led).
+`begin(1)` and `begin(2)` log one warning that names the interrupt function the sketch has to define and the M1Shield LED channels that lose PWM to the timer. See [Refresh Timers, PWM and the RGB LED](#refresh-timers-pwm-and-the-rgb-led). The warnings of `begin()` go to the logger that is set. When none is set yet, they are kept and `setLogger()` logs them, so the two calls can come in either order.
 
 You most likely never will need `end()`.
 
-`end()` leaves nothing asserted and nothing driven. It releases the bus if the TEST signal is active, deasserts WAIT* and INT*, and makes TEST*, WAIT* and INT* inputs again, as they were before `begin()`. If `begin(1)` or `begin(2)` selected a refresh timer, its interrupt is switched off and the timer is put back into the configuration the Arduino core gives it (8-bit phase-correct PWM at a prescaler of 64), so `analogWrite()` works on its pins again. After `end()`, `activateTestSignal()` is refused until `begin()` has been called again.
+`end()` leaves nothing asserted and nothing driven. It releases the bus if the TEST* signal is active, deasserts WAIT* and INT*, and makes TEST*, WAIT* and INT* inputs again, as they were before `begin()`. If `begin(1)` or `begin(2)` selected a refresh timer, its interrupt is switched off and the timer is put back into the configuration the Arduino core gives it (8-bit phase-correct PWM at a prescaler of 64), so `analogWrite()` works on its pins again. After `end()`, `activateTestSignal()` is refused until `begin()` has been called again.
 
 `begin()` can be called again at any time, for example to select another refresh timer. It does what `end()` does first: a bus that is still taken is released in the right order, and the earlier timer selection does not survive.
 
@@ -77,19 +78,20 @@ You most likely never will need `end()`.
 
 ### DRAM Refresh While the TEST Signal Is Active
 
-WARNING: **With the default `begin()` the Model I's dynamic RAM is not refreshed while the TEST signal is active.**
+> **Warning:** With the default `begin()` the Model I's dynamic RAM is not refreshed while the TEST* signal is active.
 
-While the TEST signal is active, the Arduino drives RAS*, so the only refresh cycles the Model I's RAM gets are the ones this library produces:
+While the TEST* signal is active, the Arduino drives RAS*, so the only refresh cycles the Model I's RAM gets are the ones this library produces:
 
 - After `begin(1)` or `begin(2)`, `activateTestSignal()` switches the timer interrupt on and `deactivateTestSignal()` switches it off again. Every interrupt has to call `Model1.nextUpdate()`, as shown above, which refreshes one of the 128 rows. The timer is set to one interrupt every 5.625 microseconds, which takes it through all 128 rows in 0.72 ms.
 - After `begin()` or `begin(-1)` the library produces no refresh cycles at all. If a logger is set, the first `activateTestSignal()` after such a `begin()` logs one warning about it.
 
-Dynamic RAM has to be refreshed every few milliseconds (typically every 2 ms for the Model I's RAM). If the TEST signal stays active for longer than that without refresh, the RAM contents can no longer be relied on.
+Dynamic RAM has to be refreshed every few milliseconds (typically every 2 ms for the Model I's RAM). If the TEST* signal stays active for longer than that without refresh, the RAM contents can no longer be relied on. How long the RAM of a given Model I really holds its contents has not been measured for this library.
 
 What to do:
 
-- If the RAM contents have to survive, or the TEST signal stays active for more than a short burst of accesses, call `begin(1)` or `begin(2)` and provide the matching interrupt function.
-- Otherwise keep the default, but call `deactivateTestSignal()` as soon as the accesses are done. Do not print to `Serial`, wait, or handle user input while the TEST signal is active: collect the data first, release the bus, then process it.
+- If the RAM contents have to survive, or the TEST* signal stays active for more than a short burst of accesses, call `begin(1)` or `begin(2)` and provide the matching interrupt function.
+- Otherwise keep the default, but call `deactivateTestSignal()` as soon as the accesses are done. Do not print to `Serial`, wait, or handle user input while the TEST* signal is active: collect the data first, release the bus, then process it.
+- A sketch that holds the bus without refresh on purpose has to expect the Model I's RAM to lose its contents. The cassette examples do that, because the refresh interrupt would stretch their tones. Reset the Model I afterwards.
 
 ### Refresh Timers, PWM and the RGB LED
 
@@ -108,10 +110,12 @@ A refresh timer counts up to the value in its compare register, OCR1A for Timer 
 
 ## Loggers
 
-- **`void setLogger(ILogger &logger)`** - Sets the logger used for errors and warnings
-- **`ILogger* getLogger()`** - Get the logger that was set, `nullptr` when there is none
+- **`void setLogger(ILogger &logger)`** - Sets the logger used for errors, warnings and the state
+- **`ILogger *getLogger() const`** - Get the logger that was set, `nullptr` when there is none
 
-This is often useful for debugging as it tells what went wrong.
+Without a logger nothing is logged; a method that returns a value still reports a refusal through it. With a logger, each refusal says why: a bus that is not mutable, for example, is one error line, `Model1: bus is not mutable; call activateTestSignal() first`. `setLogger()` also logs the warnings an earlier `begin()` could not log.
+
+No bus cycle logs while it runs: a cycle has interrupts off, and a log line would hold up the refresh interrupt for milliseconds. A cycle that finds a bus not writable leaves it undriven, and `deactivateTestSignal()` reports that afterwards as one error. This does not happen as long as the bus directions are only changed through this class.
 
 The logger set here covers the whole hardware stack: a `Video`, `ROM`, `Keyboard` or `Cassette` object without a logger of its own logs to this one. A logger set on such an object with its own `setLogger()` wins for that object.
 
@@ -119,10 +123,12 @@ The logger set here covers the whole hardware stack: a `Video`, `ROM`, `Keyboard
 
 - **`void activateMemoryRefresh()`** - Enable DRAM memory refresh cycles
 - **`void deactivateMemoryRefresh()`** - Disable DRAM memory refresh cycles
-- **`int getRefreshTimer()`** - Get the refresh timer selected in `begin()`: `1` or `2`, `-1` for none
-- **`bool isMemoryRefreshActive()`** - Check if memory refresh cycles are running
+- **`int getRefreshTimer() const`** - Get the refresh timer selected in `begin()`: `1` or `2`, `-1` for none
+- **`bool isMemoryRefreshActive() const`** - Check if memory refresh cycles are running
 
-`activateMemoryRefresh()` needs a refresh timer selected with `begin(1)` or `begin(2)`. Without one nothing would refresh, so it logs a warning and the state keeps reporting refresh as off.
+A sketch rarely calls the first two: `activateTestSignal()` starts refresh and `deactivateTestSignal()` stops it when a timer is selected.
+
+`activateMemoryRefresh()` needs a refresh timer selected with `begin(1)` or `begin(2)`. Without one nothing would refresh, so it logs an error and the state keeps reporting refresh as off.
 
 `activateMemoryRefresh()` sets the timer up again every time, mode and period included, before it switches the interrupt on. `activateTestSignal()` starts refresh through it.
 
@@ -192,48 +198,71 @@ for (uint16_t i = 0; i < sizeof(screen); i++) {
 
 ## Memory Access
 
-**Note:** These require the bus to be active [`activateTestSignal`](#test-signal-control).
+**Note:** These require the bus to be mutable: call [`activateTestSignal()`](#test-signal-control) first. While the bus is not mutable every method here is refused: it logs one error, runs no bus cycle and returns the value named below.
 
 ### Read Memory
 
-- **`uint8_t readMemory(uint16_t address)`** - Read single byte from memory
-- **`uint8_t* readMemory(uint16_t address, uint16_t length)`** - Read block from memory (heap-allocated buffer)
+- **`uint8_t readMemory(uint16_t address)`** - Read single byte from memory; `0` when refused
+- **`uint8_t *readMemory(uint16_t address, uint16_t length)`** - Read block from memory into a new buffer; `nullptr` when refused
 
-_(Remember to `free()` the buffer returned by block read. It returns `nullptr`, after one error in the log, when the bus is not mutable.)_
+The single-byte read cannot tell a refusal from a byte that is 0. Where that matters, test [`isMutable()`](#test-signal-control) before reading.
+
+The block read allocates `length` bytes with `malloc()`, and the caller has to `free()` them. It returns `nullptr` when the bus is not mutable or the buffer cannot be allocated, each after one error in the log, and for a `length` of 0, after a warning.
+
+```cpp
+uint8_t *row = Model1.readMemory(M1_VIDEO_START, M1_VIDEO_COLS); // The first row of the screen
+if (row) {
+  for (uint8_t i = 0; i < M1_VIDEO_COLS; i++) {
+    Serial.print(row[i], HEX);
+    Serial.print(' ');
+  }
+  free(row);
+}
+```
 
 ### Write Memory
 
-- **`void writeMemory(uint16_t address, uint8_t data)`** - Write single byte to memory
-- **`void writeMemory(uint16_t address, const uint8_t* data, uint16_t length)`** - Write block to memory
-- **`void writeMemory(uint16_t address, const uint8_t* data, uint16_t length, uint16_t offset)`** - Write block with offset
-- **`void copyMemory(uint16_t sourceAddress, uint16_t destinationAddress, uint16_t length)`** - Copy memory between addresses
-- **`void fillMemory(uint8_t fillData, uint16_t address, uint16_t length)`** - Fill memory with a byte
-- **`void fillMemory(const uint8_t* fillData, uint16_t length, uint16_t address, uint16_t lengthInBytes)`** - Fill `lengthInBytes` bytes from `address` by repeating a `length`-byte pattern
+- **`bool writeMemory(uint16_t address, uint8_t data)`** - Write single byte to memory
+- **`bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length)`** - Write block to memory
+- **`bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length, uint16_t offset)`** - Write block that starts at `data[offset]`
+- **`bool copyMemory(uint16_t sourceAddress, uint16_t destinationAddress, uint16_t length)`** - Copy memory between addresses
+- **`bool fillMemory(uint8_t fillData, uint16_t address, uint16_t length)`** - Fill memory with a byte
+- **`bool fillMemory(const uint8_t *fillData, uint16_t length, uint16_t address, uint16_t lengthInBytes)`** - Fill `lengthInBytes` bytes from `address` by repeating a `length`-byte pattern
 
-`copyMemory()` copies overlapping ranges correctly in both directions: when the destination starts inside the source range, it copies from the last byte down. Addresses wrap at 0xFFFF. The one copy it refuses, with an error in the log, is a range longer than half the address space that overlaps itself at both ends.
+Each returns `true` when it did what was asked and `false` when it was refused: the bus is not mutable, or `data` or `fillData` is null. A length of 0 is not a refusal: it is a warning in the log, nothing is written and the result is `true`. None of them reads back what it wrote, so `true` does not mean that the Model I took the byte: a write to ROM returns `true` as well.
+
+In the block write with `offset`, the offset counts into the source buffer and not into the address: byte `data[offset + i]` goes to `address + i`, for `i` from 0 to `length - 1`.
+
+`copyMemory()` copies overlapping ranges correctly in both directions: when the destination starts inside the source range, it copies from the last byte down. Addresses wrap at 0xFFFF. The one copy it refuses, with an error in the log, is a range longer than half the address space that overlaps itself at both ends. A copy onto itself, with the same source and destination, is a warning and returns `true`.
+
+The pattern fill stops at `lengthInBytes`, so the last repetition of the pattern is cut where the region ends.
 
 ## I/O Access
 
-**Note:** These also require the bus to be [active](#test-signal-control).
+**Note:** These also require the bus to be [mutable](#test-signal-control), and are refused in the same way while it is not.
 
-- **`uint8_t readIO(uint8_t address)`** - Read from I/O port
-- **`void writeIO(uint8_t address, uint8_t data)`** - Write to I/O port
+- **`uint8_t readIO(uint8_t address)`** - Read from I/O port; `0` when refused
+- **`bool writeIO(uint8_t address, uint8_t data)`** - Write to I/O port; `false` when refused
+
+The port number goes out on A0 to A7, with A8 to A15 at zero. The [`Cassette`](Cassette.md) class uses these two for port 0xFF.
 
 ## System Updates
 
-- **`void nextUpdate()`** - Trigger the next system update cycle (used in refresh timer interrupts)
+- **`void nextUpdate()`** - Refresh the next row of the Model I's dynamic RAM
+
+`nextUpdate()` puts the next of the 128 row addresses on the address bus and pulses RAS* low. It is what the refresh interrupt function calls, as shown under [Initialization](#initialization). It checks nothing and logs nothing, to stay short: the library switches the interrupt on only while the bus is taken, and a sketch must not call it at any other time.
 
 ## System Signals
 
-- **`bool readSystemResetSignal() const`** - Returns true if the system reset signal (SYS_RES) is active
-- **`bool readInterruptAcknowledgeSignal() const`** - Returns true if the CPU has acknowledged an interrupt request
-- **`bool isPowered()`** - Returns true if the DETECT_5V line (Arduino pin 17) reads HIGH
+- **`bool readSystemResetSignal() const`** - Returns true while the system reset line (SYS_RES*) reads low, which is its active level
+- **`bool readInterruptAcknowledgeSignal() const`** - Returns true while the interrupt acknowledge line (INT_ACK*) reads low
+- **`bool isPowered() const`** - Returns true if the DETECT_5V line (Arduino pin 17) reads HIGH
 
-These functions can be used for monitoring the CPU state without taking over the bus.
+These functions can be used for monitoring the CPU state without taking over the bus. Each reads the level of its pin at the moment of the call; this class never drives these three pins. By the timing diagram of the Z80 an acknowledge lasts about 0.85 microseconds on a Model I (not measured), so a sketch that polls `readInterruptAcknowledgeSignal()` will usually miss it. `triggerInterrupt()` polls in a tight loop for that reason.
 
 ### Power Detection
 
-`isPowered()` reads Arduino pin 17 (PH0; `PIN_DETECT_5V_ON` on `PIN_DETECT_5V_PORT` in `src/port_config.h`). The M1Shield wires that pin straight to edge pin 39 (net `DETECT_5V`), where a Model I supplies +5V while it is switched on, if its board revision has +5V on that pin at all. The pin is only ever read: the library never makes it an output and does not switch on its pull-up. The query needs neither `begin()` nor the TEST signal.
+`isPowered()` reads Arduino pin 17 (PH0; `PIN_DETECT_5V_ON` on `PIN_DETECT_5V_PORT` in `src/port_config.h`). The M1Shield wires that pin straight to edge pin 39 (net `DETECT_5V`), where a Model I supplies +5V while it is switched on, if its board revision has +5V on that pin at all. The pin is only ever read: the library never makes it an output and does not switch on its pull-up. The query needs neither `begin()` nor the TEST* signal.
 
 What the answer tells you depends on the machine and on the wiring:
 
@@ -244,7 +273,7 @@ What the answer tells you depends on the machine and on the wiring:
 | M1Shield, Model I with ground on edge pin 39                  | LOW      | `false`, also while it is switched on |
 | M1Shield that is not plugged into a Model I, or direct wiring | Floating | Not defined, it can be either         |
 
-So `true` is a sign of a running Model I only on a machine that supplies +5V on edge pin 39, connected through the shield. [Pin Mapping](PinMapping.md#power-and-ground) lists what is known about pin 39 on the different board revisions. The levels in the table follow from the shield's schematic and have not yet been measured on a Model I.
+So `true` is a sign of a running Model I only on a machine that supplies +5V on edge pin 39, connected through the shield. [Pin Mapping](PinMapping.md#power-and-ground) lists what is known about pin 39 on the different board revisions. The levels in the table follow from the shield's schematic and have not yet been measured on a Model I. Not measured either: whether the lines the Arduino drives high after `begin()` can lift the line of a Model I that is switched off.
 
 ```cpp
 if (!Model1.isPowered()) {
@@ -259,26 +288,27 @@ if (!Model1.isPowered()) {
 - **`bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000)`** - Request an interrupt and answer its acknowledge with a byte
 - **`void activateInterruptRequestSignal()`** - Manually activate the interrupt request signal
 - **`void deactivateInterruptRequestSignal()`** - Manually deactivate the interrupt request signal
-- **`bool hasActiveInterruptRequestSignal()`** - Check if the interrupt request signal (INT*) is currently active
+- **`bool hasActiveInterruptRequestSignal() const`** - Check if the interrupt request signal (INT*) is currently active
 
 `hasActiveInterruptRequestSignal()` reads the level of the INT* line, as `hasActiveTestSignal()` does for TEST*: it is `true` between `activateInterruptRequestSignal()` and `deactivateInterruptRequestSignal()`. Before `begin()` and after `end()` the pin is an input and the query reports what the Model I holds on the line.
 
-`triggerInterrupt()` asserts INT*, waits for the CPU to acknowledge on INT_ACK*, puts `interrupt` on the data bus and releases INT* again. It returns `true` if the CPU acknowledged within the timeout.
+`activateInterruptRequestSignal()` and `deactivateInterruptRequestSignal()` drive INT* low and high and nothing else. A call that finds the line in the state it asks for changes nothing and is a warning in the log. A sketch that uses them has to watch INT_ACK* and answer with a byte on the data bus by itself, with [Model1LowLevel](Model1LowLevel.md). `triggerInterrupt()` does all of it.
 
-- **The timeout is a number of polls, not a time.** `timeoutPolls` is how often INT_ACK* is read before the call gives up. One poll takes about 0.75 microseconds on the 16 MHz Mega, so the default of 1000 waits for about 0.75 ms.
-- **The TEST signal must not be active.** TEST* holds the CPU off the bus, where it cannot acknowledge anything. With TEST* active the call is refused: it logs one error and returns `false` without asserting INT*.
+`triggerInterrupt()` asserts INT*, waits for the CPU to acknowledge on INT_ACK*, puts `interrupt` on the data bus and releases INT* again. It returns `true` if the CPU acknowledged within the timeout. Without an acknowledge it releases INT*, logs one error and returns `false`.
+
+- **The timeout is a number of polls, not a time.** `timeoutPolls` is how often INT_ACK* is read before the call gives up. One poll takes about 0.75 microseconds on the 16 MHz Mega (12 processor cycles, counted in the build of the ComprehensiveModel1 example), so the default of 1000 waits for about 0.75 ms. An interrupt of the Arduino that falls into the wait makes it longer; the count stays the same.
+- **The TEST* signal must not be active.** TEST* holds the CPU off the bus, where it cannot acknowledge anything. With TEST* active the call is refused: it logs one error and returns `false` without asserting INT*.
 - **The CPU must have interrupts enabled.** The Z80 acknowledges a request only after an `EI` instruction, and only between two instructions.
 - **What `interrupt` means depends on the interrupt mode of the CPU.** In mode 0 the CPU executes the byte as an instruction (`0xFF` is `RST 38H`). In mode 1 it ignores the byte and calls 0x0038. In mode 2 the byte is the low half of the address of an entry in the vector table.
-
-_When using manual control, you have to manage the interrupt identifier yourself._
+- **An acknowledged request interrupts whatever the Model I is running.** What happens next is up to the code the CPU is sent to. Do not try it with a program on the Model I that you want to keep.
 
 ### Known Limitation of triggerInterrupt()
 
-`triggerInterrupt()` has not been seen to work on hardware. The ComprehensiveModel1 example calls it with the TEST signal released and gets a timeout for every byte it tries. The cause has not been established. What is still to be checked on a Model I:
+`triggerInterrupt()` has not yet been seen to be acknowledged on a real Model I. The ComprehensiveModel1 example requests six interrupts with the TEST* signal released and prints for each whether it was acknowledged or timed out; what it prints on a real machine is not known. Only a Model I can show:
 
-- Whether the CPU had interrupts enabled when the request was made.
-- Whether a poll sees the acknowledge at all. By the Z80 timing diagram INT_ACK* is low for about one and a half clock periods, which is about 0.85 microseconds at the Model I's 1.77 MHz and close to the time between two polls.
-- Whether the byte is on the data bus in time. It gets there more than a microsecond after the poll that saw the acknowledge.
+- Whether its CPU has interrupts enabled at the time of the request, and which interrupt mode it is in. That depends on what the Model I is running.
+- Whether a poll sees the acknowledge at all. By the Z80 timing diagram INT_ACK* is low for about one and a half clock periods, which is about 0.85 microseconds at the Model I's 1.77 MHz, against 0.75 microseconds from one poll to the next.
+- Whether the byte is on the data bus in time. The data bus is made an output and written only after a poll has seen the acknowledge. The byte then stays for 1.75 microseconds before INT* is released and for another 1.75 microseconds after.
 
 ## TEST Signal Control
 
@@ -286,12 +316,16 @@ Controls whether the Arduino takes control of the bus.
 
 - **`void activateTestSignal()`** - Take control of the bus and make it mutable
 - **`void deactivateTestSignal()`** - Release control back to the CPU
-- **`bool hasActiveTestSignal()`** - Check if TEST signal is currently active
-- **`bool isMutable()`** - Check if the bus was taken with `activateTestSignal()` and can be driven
+- **`bool hasActiveTestSignal() const`** - Check if the TEST* line is low, which is its active level
+- **`bool isMutable() const`** - Check if the bus was taken with `activateTestSignal()` and can be driven
+
+`activateTestSignal()` drives TEST* low, waits 5 microseconds for the Model I to let go of the bus, makes the address bus and the seven bus strobes outputs at their idle levels and marks the bus as mutable. With a refresh timer selected it then starts memory refresh. `deactivateTestSignal()` undoes this in the opposite order: refresh off, bus immutable, every bus pin an input, TEST* high, 5 microseconds. [Taking the Bus First](Model1LowLevel.md#taking-the-bus-first) lists the steps one by one. A call that finds TEST* already in the state it asks for changes nothing and is a warning in the log.
+
+The bus is mutable from `activateTestSignal()` to `deactivateTestSignal()` or `end()`. Every method of the library that reads or writes memory or I/O tests this first and is refused while it is `false`; `isMutable()` lets a sketch ask the same question without a refusal in the log.
 
 `activateTestSignal()` needs `begin()` first. Before `begin()`, and after `end()`, the TEST* pin is an input and cannot assert the signal, so the call is refused: it logs one error, drives no bus line and the bus stays immutable.
 
-WARNING: While the TEST signal is active, the Model I's dynamic RAM is only refreshed if `begin(1)` or `begin(2)` selected a refresh timer. With the default `begin()` it is not, so release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
+> **Warning:** While the TEST* signal is active, the Model I's dynamic RAM is only refreshed if `begin(1)` or `begin(2)` selected a refresh timer. With the default `begin()` it is not, so release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
 
 `activateTestSignal()` does not check that the Model I is switched on, because it cannot tell on every setup. When a logger is set and the DETECT_5V line reads LOW ([`isPowered()`](#power-detection) is `false`), it logs one warning, once after each `begin()`, and then takes the bus exactly as it does otherwise. Driving the bus of a Model I that is switched off feeds current into it through its inputs, so test `isPowered()` yourself and hold back where your setup makes the answer reliable.
 
@@ -301,128 +335,46 @@ Controls whether the CPU is held in a wait state.
 
 - **`void activateWaitSignal()`** - Put CPU in wait state
 - **`void deactivateWaitSignal()`** - Release CPU from wait state
-- **`bool hasActiveWaitSignal()`** - Check if the WAIT signal is currently active
+- **`bool hasActiveWaitSignal() const`** - Check if the WAIT* signal is currently active
+
+`activateWaitSignal()` drives WAIT* low and `deactivateWaitSignal()` drives it high. Neither needs the TEST* signal. A call that finds the line in the state it asks for changes nothing and is a warning in the log. By the Z80 manual a CPU that is held in a wait state runs no refresh cycles, so a long wait puts the contents of dynamic RAM at risk as a held bus does. This has not been measured on a Model I.
 
 `hasActiveWaitSignal()` reads the level of the WAIT* line: it is `true` between `activateWaitSignal()` and `deactivateWaitSignal()`. Before `begin()` and after `end()` the pin is an input and the query reports what the Model I holds on the line.
 
 ## State Reporting
 
-- **`char* getState() const`** - Get current state string (heap-allocated)
-- **`void logState()`** - Log the current state using the configured logger, as several lines that each fit a log line
-- **`uint64_t getStateData()`** - Get packed state data for efficient access (delegates to Model1LowLevel)
-- **`uint64_t getStateConfigData()`** - Get packed configuration state data for pin directions (delegates to Model1LowLevel)
+- **`char *getState() const`** - Get the current state as a new string; `nullptr` when there is no memory for it
+- **`void logState()`** - Log the current state to the logger, as several lines that each fit a log line
+- **`uint64_t getStateData() const`** - Get the levels of the buses and of every control signal, packed into 64 bits
+- **`uint64_t getStateConfigData() const`** - Get the direction of every bus and control pin, packed into 64 bits
 
-### State Data Implementation Notes
+None of the four needs the TEST* signal or changes anything: they read the pins as they are.
 
-Both `getStateData()` and `getStateConfigData()` functions delegate to their respective `Model1LowLevel` implementations to ensure consistency and make Model1LowLevel the authoritative source for low-level state access.
-
-### getStateData() Bit Layout
-
-The `getStateData()` function returns all TRS-80 system state in a single 64-bit value with byte-aligned boundaries for optimal performance:
+`getState()` allocates 255 bytes with `malloc()`, and the caller has to `free()` them. The string names every signal with the direction of its pin (`o` for output, `i` for input) and its level, and each bus with the direction of its pins (`?` when they are not all the same), the direction this class has recorded for it (`w` or `r`) and its levels in binary:
 
 ```
-Bits 63-48: Address Bus (16 bits)
-Bits 47-40: Data Bus (8 bits)
-Bits 39-32: Memory Control Signals (8 bits)
-  - Bit 39: RAS (Row Address Strobe)
-  - Bit 38: CAS (Column Address Strobe)
-  - Bit 37: MUX (Address Multiplexer)
-  - Bit 36: RD (Read Signal)
-  - Bit 35: WR (Write Signal)
-  - Bits 34-32: Reserved
-
-Bits 31-24: System Control Signals (8 bits)
-  - Bit 31: IN (Input Signal)
-  - Bit 30: OUT (Output Signal)
-  - Bit 29: INT (Interrupt Signal)
-  - Bit 28: TEST (Test Signal)
-  - Bit 27: WAIT (Wait Signal)
-  - Bit 26: SYS_RES (System Reset)
-  - Bit 25: INT_ACK (Interrupt Acknowledge)
-  - Bit 24: Reserved
-
-Bits 23-0: Reserved for future expansion (24 bits)
+Mut<T>, RfshEn<F>, RfshRow<  0>, RD<o>(1), WR<o>(1), IN<o>(1), OUT<o>(1), ADDR<o-w>(0000000000000000), DATA<i-r>(11111111), RAS<o>(1), CAS<o>(1), MUX<o>(0), SYS_RES<i>(1), INT_ACK<i>(1), INT<o>(1), TEST<o>(0), WAIT<o>(1)
 ```
 
-### Usage Examples
+`Mut` is [`isMutable()`](#test-signal-control), `RfshEn` is [`isMemoryRefreshActive()`](#memory-refresh) and `RfshRow` is the row the next refresh cycle takes. The levels shown are an example, not a recording.
+
+`logState()` logs that string at the info level, cut between two fields into lines of up to 100 characters that each start with `Model1: State: `. Without a logger it does nothing.
 
 ```cpp
-// Get complete system state
-uint64_t state = model1.getStateData();
+char *state = Model1.getState();
+if (state) {
+  Serial.println(state);
+  free(state);
+}
+```
 
-// Extract individual components using bit shifts
+`getStateData()` and `getStateConfigData()` return what [`Model1LowLevel::getStateData()`](Model1LowLevel.md#state-data-functions) and `Model1LowLevel::getStateConfigData()` return; the bit layout is described there, once for both classes. In short: the address bus is in bits 63-48, the data bus in bits 47-40 and one bit for each of the twelve control signals in bits 39-33 and 31-27. The bits of the first are the levels of the pins, so a signal that is active low reads 0 while it is asserted; the bits of the second are 1 for an output and 0 for an input.
+
+```cpp
+uint64_t state = Model1.getStateData();
 uint16_t address = (state >> 48) & 0xFFFF;
 uint8_t data = (state >> 40) & 0xFF;
-uint8_t memoryControls = (state >> 32) & 0xFF;
-uint8_t systemSignals = (state >> 24) & 0xFF;
-
-// Extract specific signals
-bool rasActive = (state >> 39) & 1;
-bool casActive = (state >> 38) & 1;
-bool readActive = (state >> 36) & 1;
-bool writeActive = (state >> 35) & 1;
-bool waitActive = (state >> 27) & 1;
-
-// Use with byte pointers for direct access
-uint8_t* stateBytes = (uint8_t*)&state;
-uint16_t addressFromBytes = (stateBytes[7] << 8) | stateBytes[6];  // Big-endian
-uint8_t dataFromBytes = stateBytes[5];
-```
-
-### getStateConfigData() Bit Layout
-
-The `getStateConfigData()` function returns all TRS-80 pin configuration states in a single 64-bit value:
-
-```
-Bits 63-48: Address Bus Config (16 bits) - Pin direction for each address line
-Bits 47-40: Data Bus Config (8 bits) - Pin direction for each data line
-Bits 39-32: Memory Control Signal Configs (8 bits)
-  - Bit 39: RAS configuration (0=INPUT, 1=OUTPUT)
-  - Bit 38: CAS configuration (0=INPUT, 1=OUTPUT)
-  - Bit 37: MUX configuration (0=INPUT, 1=OUTPUT)
-  - Bit 36: RD configuration (0=INPUT, 1=OUTPUT)
-  - Bit 35: WR configuration (0=INPUT, 1=OUTPUT)
-  - Bits 34-32: Reserved
-
-Bits 31-24: System Control Signal Configs (8 bits)
-  - Bit 31: IN configuration (0=INPUT, 1=OUTPUT)
-  - Bit 30: OUT configuration (0=INPUT, 1=OUTPUT)
-  - Bit 29: INT configuration (0=INPUT, 1=OUTPUT)
-  - Bit 28: TEST configuration (0=INPUT, 1=OUTPUT)
-  - Bit 27: WAIT configuration (0=INPUT, 1=OUTPUT)
-  - Bit 26: SYS_RES configuration (0=INPUT, 1=OUTPUT)
-  - Bit 25: INT_ACK configuration (0=INPUT, 1=OUTPUT)
-  - Bit 24: Reserved
-
-Bits 23-0: Reserved for future expansion (24 bits)
-```
-
-### Configuration Data Usage Examples
-
-```cpp
-// Get complete pin configuration state
-uint64_t configState = model1.getStateConfigData();
-
-// Extract bus configurations
-uint16_t addressBusConfig = (configState >> 48) & 0xFFFF;
-uint8_t dataBusConfig = (configState >> 40) & 0xFF;
-
-// Check specific pin configurations
-bool rasIsOutput = (configState >> 39) & 1;  // 1 = OUTPUT, 0 = INPUT
-bool wrIsInput = !((configState >> 35) & 1); // Inverted check for INPUT
-
-// Check if entire address bus is configured as output
-bool allAddressPinsOutput = (addressBusConfig == 0xFFFF);
-
-// Combined state and configuration analysis
-uint64_t state = model1.getStateData();
-uint64_t config = model1.getStateConfigData();
-
-// Only read signals from pins configured as inputs
-if (!((config >> 39) & 1)) {  // RAS is configured as INPUT
-    bool rasState = (state >> 39) & 1;
-    // Process RAS input state...
-}
+bool testAsserted = ((state >> 28) & 1) == 0; // TEST* is bit 28 and active low
 ```
 
 ## Memory Display
@@ -430,22 +382,33 @@ if (!((config >> 39) & 1)) {  // RAS is configured as INPUT
 - **`bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)`** - Print memory contents to the logger set with `setLogger()`
 - **`bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)`** - Print memory contents to specified output stream
 
-Both return `false` and print nothing when the bus is not mutable; one error is logged.
+Both print `length` bytes from `start` as a hex dump, one line per `bytesPerLine` bytes:
 
-The first form prints through the logger and nowhere else: without a logger it prints nothing and returns `false`. To print to `Serial`, a file or a screen, use the second form, for example `Model1.printMemoryContents(Serial, 0x3C00, 1024)`.
+```
+3C00: 48 45 4C 4C 4F 20 20 20  |HELLO   |
+```
 
-PRINT_STYLE options:
+- `style` selects the columns, with the values of the `PRINT_STYLE` enum:
+  - `ASCII` - The characters only; a byte outside 32 to 126 shows as a dot
+  - `HEXADECIMAL` - The hexadecimal values only
+  - `BOTH` - Hexadecimal values, then the characters between two bars (default)
+- `relative` set to `true` starts the address column at `0000` instead of at `start`.
+- `bytesPerLine` has to be 1 to 60. Any other value is an error in the log, and nothing is printed.
 
-- `ASCII` - ASCII representation only
-- `HEXADECIMAL` - Hexadecimal values only
-- `BOTH` - Both hex and ASCII (default)
+Both return `false` and print nothing when the bus is not mutable, when `bytesPerLine` is out of range or when there is no memory for a line; one error is logged. A `length` of 0 is a warning, prints nothing and returns `true`.
+
+The first form prints through the logger and nowhere else: without a logger it prints nothing and returns `false`. To print to `Serial`, a file or a screen, use the second form, for example `Model1.printMemoryContents(Serial, 0x3C00, 1024)`. Give that form `start` and `length` both: with two arguments, as in `printMemoryContents(Serial, 0)`, the compiler picks the logger form and takes `Serial` for the number 1.
+
+A dump prints while the bus is held, and printing is slow: 1024 bytes in the default layout are about 4400 characters, which take about 0.4 seconds at 115200 baud. Use `begin(1)` or `begin(2)` for a dump of RAM.
 
 ## Version Info
 
-- **`uint8_t getVersionMajor()`** - Get major version number
-- **`uint8_t getVersionMinor()`** - Get minor version number
-- **`uint8_t getVersionRevision()`** - Get revision number
-- **`char* getVersion() const`** - Get version string (heap-allocated)
+- **`uint8_t getVersionMajor() const`** - Get major version number
+- **`uint8_t getVersionMinor() const`** - Get minor version number
+- **`uint8_t getVersionRevision() const`** - Get revision number
+- **`char *getVersion() const`** - Get the version as a new string such as `2.0.0`; `nullptr` when there is no memory for it
+
+`getVersion()` allocates 255 bytes with `malloc()`, and the caller has to `free()` them. The three numbers cost no memory.
 
 The same numbers are available at compile time from `M1Version.h`, which `Model1.h` and `M1Shield.h` include:
 
@@ -463,7 +426,7 @@ The same numbers are available at compile time from `M1Version.h`, which `Model1
 ```cpp
 #include <Model1.h>
 
-// Refreshes the Model I's RAM while the TEST signal is active (Timer 2)
+// Refreshes the Model I's RAM while the TEST* signal is active (Timer 2)
 ISR(TIMER2_COMPA_vect) {
   Model1.nextUpdate();
 }
@@ -481,9 +444,9 @@ void setup() {
   // Read the first 256 bytes of ROM
   for (uint16_t i = 0x0000; i < 0x0100; i++) {
     uint8_t val = Model1.readMemory(i);
-    Serial.print("0x");
+    Serial.print(F("0x"));
     Serial.print(i, HEX);
-    Serial.print(": ");
+    Serial.print(F(": "));
     Serial.println(val, HEX);
   }
 
@@ -498,9 +461,24 @@ void loop() {
 ## Notes
 
 - Always call `activateTestSignal()` before memory or I/O operations.
-- Remember to `free()` buffers returned by `readMemory()` block operations.
-- Use proper timer interrupt handlers when enabling memory refresh.
-- With the default `begin()` there is no memory refresh while the TEST signal is active. Use `begin(1)` or `begin(2)`, or release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
+- `free()` what the block `readMemory()`, `getState()` and `getVersion()` return.
+- A sketch that calls `begin(1)` or `begin(2)` has to define the matching interrupt function.
+- With the default `begin()` there is no memory refresh while the TEST* signal is active. Use `begin(1)` or `begin(2)`, or release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
+- The pins and timers are those of the Arduino Mega 2560; the library does not compile for another board.
+
+### Bus Cycle Timing
+
+Every memory and I/O cycle runs with interrupts off and restores them when it is done, so a refresh interrupt that comes due waits for the end of the cycle. The waits inside the cycles, as they are in the compiled library (avr-gcc 7.3 with the Arduino build settings, 62.5 ns per processor cycle at 16 MHz):
+
+| Where                                                                    | Wait         |
+| ------------------------------------------------------------------------ | ------------ |
+| Memory read: from CAS* low to the sample of the data bus                 | 1.75 us      |
+| Memory write and I/O write: strobes low with the data on the bus         | 1.25 us      |
+| I/O read: from the strobes low to the sample of the data bus             | none         |
+| `activateTestSignal()` and `deactivateTestSignal()`: after TEST* changes | 5 us         |
+| `triggerInterrupt()`: before and after INT* is released                  | 1.75 us each |
+
+The numbers are counted from the instructions of the compiled code. Nothing here has been measured on a Model I with an oscilloscope, and the instructions that set and clear the strobes add a few processor cycles to each wait. Whether every device on a Model I answers an I/O read that samples at once is not known.
 
 ## Dumping Memory to SD Card
 
@@ -512,12 +490,22 @@ bool dumpMemoryToSDF(uint16_t address, uint32_t length, const __FlashStringHelpe
 
 Writes `length` bytes starting at `address` to a file as raw binary, reading in
 64-byte chunks so the whole region is never held in RAM at once. `length` can
-be up to 65536 (`0x10000`), the whole address space. A file that already exists
-is replaced, so the file always holds exactly the dumped region. Returns
-`false` if the bus is not mutable, the card cannot be initialised, the old file
-cannot be removed, a read fails, or a write is short. The bus is checked first:
-a dump that is refused because the bus is not mutable logs one error and leaves
-an existing file as it is.
+be 1 to 65536 (`0x10000`), the whole address space; a range that runs past
+0xFFFF carries on at 0x0000. A file that already exists is replaced, so the
+file always holds exactly the dumped region. Returns `false`, after one error
+in the log, if the file name is null, `length` is 0 or more than 65536, the bus
+is not mutable, the card cannot be mounted, the old file cannot be removed, the
+new file cannot be opened, a read fails, or a write is short. The bus is
+checked before the card: a dump that is refused because the bus is not mutable
+leaves an existing file as it is. A dump that fails later has already removed
+the old file, and what it wrote up to then stays on the card.
+
+The card is mounted again for every dump, through
+[`SDCard.remount()`](SDCard.md), so a card that was swapped is no problem. With
+no card in the slot that takes about two seconds, and as long again when a
+logger is set, because the error line names the reason. The SD library opens
+8.3 file names only (`video.bin`, not `screen_dump.bin`). A dump logs its
+progress at the debug level and one info line when it is done.
 
 The file name is taken as a C-string, as an Arduino `String` or, with
 `dumpMemoryToSDF()`, as a FlashString:
@@ -532,4 +520,4 @@ Model1.dumpMemoryToSD(0x0000, 0x10000, "all.bin"); // The whole address space
 Model1.deactivateTestSignal();
 ```
 
-A dump keeps the TEST signal active for as long as the card takes to write. When the range includes RAM, initialize with `begin(1)` or `begin(2)`, or the RAM is not refreshed while it is being read. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
+A dump keeps the TEST* signal active for as long as the card takes to write. When the range includes RAM, initialize with `begin(1)` or `begin(2)`, or the RAM is not refreshed while it is being read. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).

@@ -2,9 +2,9 @@
 
 ## Overview
 
-The `Model1LowLevel` class provides direct, low-level access to all TRS-80 Model 1 hardware control signals and buses. This class bypasses the safety mechanisms of the main `Model1` class and should be used with extreme caution.
+The `Model1LowLevel` class provides direct, low-level access to all TRS-80 Model I hardware control signals and buses. Every function is `static`, so there is no object: a sketch includes `Model1LowLevel.h` and calls `Model1LowLevel::readRAS()`. The class checks nothing and logs nothing. It bypasses the safety mechanisms of the main [`Model1`](Model1.md) class and should be used with extreme caution.
 
-**WARNING: WARNING:** This class provides direct hardware access that can potentially damage your Arduino or connected hardware if used incorrectly. Only use if you fully understand the TRS-80 Model 1 hardware architecture.
+> **Warning:** This class provides direct hardware access that can potentially damage your Arduino or connected hardware if used incorrectly. Only use it if you fully understand the TRS-80 Model I hardware architecture.
 
 ## Table of Contents
 
@@ -27,12 +27,30 @@ The `Model1LowLevel` class provides direct, low-level access to all TRS-80 Model
 - **Signal Control**: Set pins HIGH or LOW
 - **Signal Reading**: Read current pin states
 - **Bus Control**: Complete address and data bus manipulation
-- **High Performance**: Static inline functions with zero call overhead
-- **Macro Integration**: Uses optimized port macros for maximum speed
+- **Direct Port Access**: Every function reads or writes the port registers of the ATmega2560 itself, without `pinMode()`, `digitalWrite()` or `digitalRead()`
+
+The twelve control signals, each with four functions (`configWrite...`, `configRead...`, `write...`, `read...`):
+
+| Name in a function | Signal   | Level when asserted          |
+| ------------------ | -------- | ---------------------------- |
+| `RD`               | RD*      | low                          |
+| `WR`               | WR*      | low                          |
+| `IN`               | IN*      | low                          |
+| `OUT`              | OUT*     | low                          |
+| `RAS`              | RAS*     | low                          |
+| `CAS`              | CAS*     | low                          |
+| `MUX`              | MUX      | high in a cycle, low at rest |
+| `SYS_RES`          | SYS_RES* | low                          |
+| `INT_ACK`          | INT_ACK* | low                          |
+| `INT`              | INT*     | low                          |
+| `TEST`             | TEST*    | low                          |
+| `WAIT`             | WAIT*    | low                          |
+
+The functions deal in pin levels, not in "active" and "inactive": `writeTEST(LOW)` asserts TEST*, and `readWAIT() == LOW` means that WAIT* is asserted. The [Pin Mapping](PinMapping.md) has the Arduino pin and the edge connector pin of each signal.
 
 ## Taking the Bus First
 
-WARNING: **Never make a bus pin an output while the Model I owns the bus.**
+> **Warning:** Never make a bus pin an output while the Model I owns the bus.
 
 The Model I drives the address bus, the data bus and the RAS*, CAS*, MUX, RD*, WR*, IN* and OUT* lines itself. If the Arduino drives one of them at the same time, two outputs fight on the same line. That can damage the Model I, the Arduino or both.
 
@@ -41,18 +59,22 @@ Asserting TEST* is what makes the Model I let go of those lines. So TEST* has to
 `Model1.activateTestSignal()`
 
 1. drives TEST* low,
-2. waits 4 microseconds,
+2. waits 5 microseconds,
 3. makes the address bus an output (the data bus stays an input),
 4. sets RAS* high, MUX low and CAS* high and makes them outputs,
-5. sets RD*, WR*, IN* and OUT* high and makes them outputs.
+5. sets RD*, WR*, IN* and OUT* high and makes them outputs,
+6. starts memory refresh, if `begin(1)` or `begin(2)` selected a timer for it.
 
 `Model1.deactivateTestSignal()`
 
-1. makes RD*, WR*, IN* and OUT* inputs,
-2. makes RAS*, MUX and CAS* inputs,
-3. makes the address bus an input,
-4. drives TEST* high,
-5. waits 4 microseconds.
+1. stops memory refresh, if a timer runs it,
+2. makes RD*, WR*, IN* and OUT* inputs,
+3. makes RAS*, MUX and CAS* inputs,
+4. makes the address bus an input,
+5. drives TEST* high,
+6. waits 5 microseconds.
+
+The 5 microseconds are counted from the instructions of the compiled library; how long a Model I takes to release its bus has not been measured.
 
 Every sample on this page that drives a bus pin is bracketed by those two calls:
 
@@ -69,6 +91,7 @@ Rules for the part in between:
 - If you make the data bus an output with `configWriteDataBus()`, make it an input again with `configWriteDataBus(0x00)` before you call `deactivateTestSignal()`. `Model1` keeps its own record of the data bus direction and does not undo a change it did not make.
 - Do not turn a control line into an input while you hold the bus. Nothing would drive it.
 - Keep it short. With the default `Model1.begin()` nothing refreshes the Model I's dynamic RAM while TEST* is active. See [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active).
+- With `Model1.begin(1)` or `Model1.begin(2)` the refresh interrupt writes the address bus and pulses RAS* every 5.625 microseconds while TEST* is active. Switch interrupts off around a cycle of your own, as the samples below do, or the interrupt changes the address in the middle of it.
 
 Reading (`read...()`, `configRead...()`, `getStateData()`, `getStateConfigData()`) never needs the bus and is always safe.
 
@@ -77,6 +100,8 @@ The Arduino pins behind these functions, and the Mega peripherals that must not 
 ## Configuration Functions
 
 Set pin direction (INPUT/OUTPUT mode). A bus pin may only become an output while the bus is taken: see [Taking the Bus First](#taking-the-bus-first).
+
+The twelve signal functions take `OUTPUT` to make the pin an output; any other value makes it an input. The two bus functions take one bit per pin instead, 1 for an output and 0 for an input: `configWriteAddressBus(0xFFFF)` makes all sixteen address pins outputs and `configWriteDataBus(0x00)` makes all eight data pins inputs.
 
 - **`static void configWriteRAS(uint8_t outputMode)`** - Configure RAS (Row Address Strobe) pin direction
 - **`static void configWriteCAS(uint8_t outputMode)`** - Configure CAS (Column Address Strobe) pin direction
@@ -113,7 +138,7 @@ Model1.deactivateTestSignal();                  // Release the bus: every bus pi
 
 ## Configuration Readers
 
-Read current pin direction configuration.
+Read current pin direction configuration. The twelve signal functions return `OUTPUT` (1) or `INPUT` (0). The two bus functions return one bit per pin, 1 for an output: `0xFFFF` and `0xFF` when the whole bus is an output, 0 when all of it is an input.
 
 - **`static uint8_t configReadRAS()`** - Read RAS pin configuration state
 - **`static uint8_t configReadCAS()`** - Read CAS pin configuration state
@@ -146,7 +171,7 @@ uint8_t dataConfig = Model1LowLevel::configReadDataBus();
 
 ## Signal Writers
 
-Write pin states (HIGH/LOW). Pin must be configured as OUTPUT first, and a bus pin may only be an output while the bus is taken: see [Taking the Bus First](#taking-the-bus-first).
+Write pin states: `HIGH` drives the pin high, any other value drives it low. The pin must be configured as OUTPUT first, and a bus pin may only be an output while the bus is taken: see [Taking the Bus First](#taking-the-bus-first). On a pin that is an input nothing is driven: the write switches the pull-up of the pin on (`HIGH`) or off.
 
 - **`static void writeRAS(uint8_t value)`** - Write RAS (Row Address Strobe) signal state
 - **`static void writeCAS(uint8_t value)`** - Write CAS (Column Address Strobe) signal state
@@ -167,6 +192,8 @@ Write pin states (HIGH/LOW). Pin must be configured as OUTPUT first, and a bus p
 - **`static void writeDataBus(uint8_t data)`** - Write 8-bit data on data bus
 - **`static uint16_t readAddressBus()`** - Read complete 16-bit address from address bus
 - **`static uint8_t readDataBus()`** - Read 8-bit data from data bus
+
+The two readers return the levels on the pins, whoever drives them. The two writers set the output latch of every pin of the bus, the address bus as two bytes with the low byte first; what they write appears on the bus only while its pins are outputs.
 
 **Example:**
 
@@ -192,7 +219,7 @@ Model1.deactivateTestSignal();            // Release the bus
 
 ## Signal Readers
 
-Read current pin states.
+Read current pin states: `HIGH` (1) or `LOW` (0), the level on the pin whether the pin is an input or an output.
 
 - **`static uint8_t readRAS()`** - Read RAS (Row Address Strobe) signal current state
 - **`static uint8_t readCAS()`** - Read CAS (Column Address Strobe) signal current state
@@ -223,102 +250,64 @@ uint8_t data = Model1LowLevel::readDataBus();
 
 ## State Data Functions
 
-- **`static uint64_t getStateData()`** - Get packed state data for efficient access
-- **`static uint64_t getStateConfigData()`** - Get packed configuration state data for pin directions
+- **`static uint64_t getStateData()`** - Get the levels of the buses and of every control signal, packed into 64 bits
+- **`static uint64_t getStateConfigData()`** - Get the direction of every bus and control pin, packed into 64 bits
 
-### getStateData() Bit Layout
+Both read the pins as they are, need no bus and change nothing. They use the same bit layout: where `getStateData()` has the level of a pin, `getStateConfigData()` has its direction. `Model1.getStateData()` and `Model1.getStateConfigData()` return the same two values.
 
-The `getStateData()` function returns all TRS-80 system state in a single 64-bit value with byte-aligned boundaries for optimal performance:
+### Bit Layout
 
-```
-Bits 63-48: Address Bus (16 bits)
-Bits 47-40: Data Bus (8 bits)  
-Bits 39-32: Memory Control Signals (8 bits)
-  - Bit 39: RAS (Row Address Strobe)
-  - Bit 38: CAS (Column Address Strobe)
-  - Bit 37: MUX (Address Multiplexer)
-  - Bit 36: RD (Read Signal)
-  - Bit 35: WR (Write Signal)
-  - Bits 34-32: Reserved
+| Bits  | `getStateData()`: level, 1 = high | `getStateConfigData()`: direction, 1 = output |
+| ----- | --------------------------------- | --------------------------------------------- |
+| 63-48 | Address bus, A15 in bit 63        | Address bus pins, A15 in bit 63               |
+| 47-40 | Data bus, D7 in bit 47            | Data bus pins, D7 in bit 47                   |
+| 39    | RD*                               | RD* pin                                       |
+| 38    | WR*                               | WR* pin                                       |
+| 37    | IN*                               | IN* pin                                       |
+| 36    | OUT*                              | OUT* pin                                      |
+| 35    | RAS*                              | RAS* pin                                      |
+| 34    | CAS*                              | CAS* pin                                      |
+| 33    | MUX                               | MUX pin                                       |
+| 32    | Not used, always 0                | Not used, always 0                            |
+| 31    | SYS_RES*                          | SYS_RES* pin                                  |
+| 30    | INT_ACK*                          | INT_ACK* pin                                  |
+| 29    | INT*                              | INT* pin                                      |
+| 28    | TEST*                             | TEST* pin                                     |
+| 27    | WAIT*                             | WAIT* pin                                     |
+| 26-0  | Not used, always 0                | Not used, always 0                            |
 
-Bits 31-24: System Control Signals (8 bits)
-  - Bit 31: IN (Input Signal)
-  - Bit 30: OUT (Output Signal)
-  - Bit 29: INT (Interrupt Signal)
-  - Bit 28: TEST (Test Signal)
-  - Bit 27: WAIT (Wait Signal)
-  - Bit 26: SYS_RES (System Reset)
-  - Bit 25: INT_ACK (Interrupt Acknowledge)
-  - Bit 24: Reserved
-
-Bits 23-0: Reserved for future expansion (24 bits)
-```
+The bits of `getStateData()` are the levels of the pins. Every signal but MUX is active low, so its bit is 0 while the signal is asserted and 1 while it is not: a set bit 28 means that TEST* is released.
 
 **Example:**
 
 ```cpp
-// Get complete system state efficiently
 uint64_t state = Model1LowLevel::getStateData();
 
-// Extract individual components using bit shifts
+// The buses
 uint16_t address = (state >> 48) & 0xFFFF;
 uint8_t data = (state >> 40) & 0xFF;
-uint8_t memoryControls = (state >> 32) & 0xFF;
-uint8_t systemSignals = (state >> 24) & 0xFF;
 
-// Extract specific signals
-bool rasActive = (state >> 39) & 1;
-bool casActive = (state >> 38) & 1;
-bool waitActive = (state >> 27) & 1;
+// Levels of single signals: 1 is high
+bool rdHigh = (state >> 39) & 1;
+bool rasHigh = (state >> 35) & 1;
+
+// An active-low signal is asserted while its bit is 0
+bool testAsserted = ((state >> 28) & 1) == 0;
+bool waitAsserted = ((state >> 27) & 1) == 0;
 ```
-
-### getStateConfigData() Bit Layout
-
-The `getStateConfigData()` function returns all TRS-80 pin configuration states in a single 64-bit value:
-
-```
-Bits 63-48: Address Bus Config (16 bits) - Pin direction for each address line
-Bits 47-40: Data Bus Config (8 bits) - Pin direction for each data line
-Bits 39-32: Memory Control Signal Configs (8 bits)
-  - Bit 39: RAS configuration (0=INPUT, 1=OUTPUT)
-  - Bit 38: CAS configuration (0=INPUT, 1=OUTPUT)
-  - Bit 37: MUX configuration (0=INPUT, 1=OUTPUT)
-  - Bit 36: RD configuration (0=INPUT, 1=OUTPUT)
-  - Bit 35: WR configuration (0=INPUT, 1=OUTPUT)
-  - Bits 34-32: Reserved
-
-Bits 31-24: System Control Signal Configs (8 bits)
-  - Bit 31: IN configuration (0=INPUT, 1=OUTPUT)
-  - Bit 30: OUT configuration (0=INPUT, 1=OUTPUT)
-  - Bit 29: INT configuration (0=INPUT, 1=OUTPUT)
-  - Bit 28: TEST configuration (0=INPUT, 1=OUTPUT)
-  - Bit 27: WAIT configuration (0=INPUT, 1=OUTPUT)
-  - Bit 26: SYS_RES configuration (0=INPUT, 1=OUTPUT)
-  - Bit 25: INT_ACK configuration (0=INPUT, 1=OUTPUT)
-  - Bit 24: Reserved
-
-Bits 23-0: Reserved for future expansion (24 bits)
-```
-
-**Example:**
 
 ```cpp
-// Get complete pin configuration state
-uint64_t configState = Model1LowLevel::getStateConfigData();
+uint64_t config = Model1LowLevel::getStateConfigData();
 
-// Extract bus configurations
-uint16_t addressBusConfig = (configState >> 48) & 0xFFFF;
-uint8_t dataBusConfig = (configState >> 40) & 0xFF;
-uint8_t memoryControlsConfig = (configState >> 32) & 0xFF;
-uint8_t systemSignalsConfig = (configState >> 24) & 0xFF;
-
-// Check specific pin configurations
-bool rasIsOutput = (configState >> 39) & 1;  // 1 = OUTPUT, 0 = INPUT
-bool wrIsInput = !((configState >> 35) & 1); // Inverted check for INPUT
-bool testIsOutput = (configState >> 28) & 1;
-
-// Check if all address pins are configured as outputs
+// The buses: one bit per pin, 1 for an output
+uint16_t addressBusConfig = (config >> 48) & 0xFFFF;
+uint8_t dataBusConfig = (config >> 40) & 0xFF;
 bool allAddressPinsOutput = (addressBusConfig == 0xFFFF);
+
+// Single pins
+bool rasIsOutput = (config >> 35) & 1;
+bool wrIsInput = ((config >> 38) & 1) == 0;
+bool testIsOutput = (config >> 28) & 1;
 ```
 
 ## Usage Examples
@@ -332,16 +321,16 @@ bool allAddressPinsOutput = (addressBusConfig == 0xFFFF);
 void setup() {
     Serial.begin(115200);
 
-    // Every bus pin becomes an input; TEST, WAIT and INT become outputs, written high
+    // Every bus pin becomes an input; TEST*, WAIT* and INT* become outputs, written high
     Model1.begin();
 
     // Reading never needs the bus. WR is an input here and shows what the Model I does.
     uint8_t wrState = Model1LowLevel::readWR();
     if (wrState == HIGH) {
-        Serial.println("WR signal is high");
+        Serial.println(F("WR signal is high"));
     }
 
-    // Driving a bus signal is only safe while TEST is active
+    // Driving a bus signal is only safe while TEST* is active
     Model1.activateTestSignal();          // RAS is now an output, written high
 
     noInterrupts();                       // No interrupt may stretch the pulse
@@ -424,7 +413,7 @@ void setup() {
     Model1.begin();
 
     // Take the bus, do the work, release the bus. Nothing slow in between:
-    // with the default begin() the Model I's RAM is not refreshed while TEST is active.
+    // with the default begin() the Model I's RAM is not refreshed while TEST* is active.
     Model1.activateTestSignal();
     uint8_t before = readFromMemory(0x3C00);    // First cell of the video RAM
     writeToMemory(0x3C00, 0x2A);
@@ -432,9 +421,9 @@ void setup() {
     writeToMemory(0x3C00, before);              // Put the old value back
     Model1.deactivateTestSignal();
 
-    Serial.print("Was 0x");
+    Serial.print(F("Was 0x"));
     Serial.print(before, HEX);
-    Serial.print(", read back 0x");
+    Serial.print(F(", read back 0x"));
     Serial.println(after, HEX);
 }
 
@@ -447,33 +436,47 @@ The waits use `delayMicroseconds(2)`. Do not shorten them to `delayMicroseconds(
 ### Configuration Checking
 
 ```cpp
+#include <Model1.h>
+#include <Model1LowLevel.h>
+
+void printDirection(const __FlashStringHelper *name, uint8_t config) {
+    Serial.print(name);
+    Serial.println(config == OUTPUT ? F(": OUTPUT") : F(": INPUT"));
+}
+
 void printPinConfigurations() {
-    Serial.println("Pin Configuration Status:");
+    Serial.println(F("Pin Configuration Status:"));
 
     // Check individual pin configurations
-    Serial.print("RAS: ");
-    Serial.println(Model1LowLevel::configReadRAS() == OUTPUT ? "OUTPUT" : "INPUT");
+    printDirection(F("RAS"), Model1LowLevel::configReadRAS());
+    printDirection(F("CAS"), Model1LowLevel::configReadCAS());
+    printDirection(F("WR"), Model1LowLevel::configReadWR());
 
-    Serial.print("CAS: ");
-    Serial.println(Model1LowLevel::configReadCAS() == OUTPUT ? "OUTPUT" : "INPUT");
+    // Check bus configurations: one bit per pin, 1 for an output
+    Serial.print(F("Address Bus Config: 0x"));
+    Serial.println(Model1LowLevel::configReadAddressBus(), HEX);
 
-    Serial.print("WR: ");
-    Serial.println(Model1LowLevel::configReadWR() == OUTPUT ? "OUTPUT" : "INPUT");
+    Serial.print(F("Data Bus Config: 0x"));
+    Serial.println(Model1LowLevel::configReadDataBus(), HEX);
+}
 
-    // Check bus configurations
-    uint16_t addrConfig = Model1LowLevel::configReadAddressBus();
-    Serial.print("Address Bus Config: 0x");
-    Serial.println(addrConfig, HEX);
+void setup() {
+    Serial.begin(115200);
+    Model1.begin();
 
-    uint8_t dataConfig = Model1LowLevel::configReadDataBus();
-    Serial.print("Data Bus Config: 0x");
-    Serial.println(dataConfig, HEX);
+    printPinConfigurations();       // Every bus pin is an input
+
+    Model1.activateTestSignal();
+    printPinConfigurations();       // RAS, CAS, WR and the address bus are outputs
+    Model1.deactivateTestSignal();
+}
+
+void loop() {
 }
 ```
 
 ## Performance Notes
 
-- **Static Inline Functions**: All functions are `static inline` for maximum performance
-- **Zero Call Overhead**: No function call overhead when compiled with optimization
-- **Direct Port Manipulation**: Uses optimized port macros for fastest access
-- **Time-Critical Suitable**: Appropriate for time-critical applications requiring precise timing
+- **Static Inline Functions**: All functions are `static inline` and consist of one or two port register accesses.
+- **Usually Expanded in Place**: The compiler expands most calls where they stand. It is free not to: in the build of the ComprehensiveModel1 example, `readTEST()` is a function that is called. Code that depends on the exact length of a cycle has to be checked in the compiled sketch.
+- **Not Always Atomic**: MUX, WR*, OUT*, SYS_RES*, INT_ACK*, INT*, TEST* and WAIT* are on ports H, J and L of the ATmega2560, where setting one pin takes three instructions: read the port, change one bit, write the port back. An interrupt function that changes another pin of the same port in between loses its change. The refresh interrupt of `Model1` does not touch those ports; an interrupt function of your own that uses this class can.
