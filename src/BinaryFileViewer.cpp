@@ -9,7 +9,7 @@
 #include "SDCard.h"
 
 // Constructor
-BinaryFileViewer::BinaryFileViewer(const char *filename)
+BinaryFileViewer::BinaryFileViewer(const char *filename) : ContentScreen()
 {
     _filename = String(filename);
     _currentOffset = 0;

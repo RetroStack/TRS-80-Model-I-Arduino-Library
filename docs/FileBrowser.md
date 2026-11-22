@@ -30,7 +30,7 @@ The SD library knows files and folders by their 8.3 names: up to 8 characters, a
 ## Constructor
 
 ```cpp
-FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false);
+explicit FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false);
 ~FileBrowser();
 ```
 

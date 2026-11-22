@@ -120,7 +120,7 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
     }
 
     // Exit menu - to the back screen when one is set, otherwise the subclass
-    // decides, with index -1 standing for "back"
+    // decides, with ITEM_INDEX_BACK standing for "back"
     if (itemAction == ITEM_ACTION_BACK)
     {
         if (getLogger())
@@ -131,7 +131,7 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
         {
             return _handleBackAction(action);
         }
-        return _getSelectedMenuItemScreen(-1);
+        return _getSelectedMenuItemScreen(ITEM_INDEX_BACK);
     }
 
     // Navigate menu items - move up to the previous enabled item, wrapping to
@@ -333,13 +333,13 @@ void MenuScreen::_drawContent()
 // Menu Configuration and State Management
 
 // Set the menu items from an array of FlashStringHelper objects
-void MenuScreen::setMenuItemsF(const __FlashStringHelper **menuItems, uint8_t menuItemCount)
+void MenuScreen::setMenuItemsF(const __FlashStringHelper *const *menuItems, uint8_t menuItemCount)
 {
     _storeMenuItems(menuItems, menuItemCount, true);
 }
 
 // Set the menu items to be displayed and navigated
-void MenuScreen::setMenuItems(const char **menuItems, uint8_t menuItemCount)
+void MenuScreen::setMenuItems(const char *const *menuItems, uint8_t menuItemCount)
 {
     _storeMenuItems(menuItems, menuItemCount, false);
 }
@@ -401,7 +401,7 @@ void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, b
 }
 
 // Set the menu items from an array of String objects
-void MenuScreen::setMenuItems(String *menuItems, uint8_t menuItemCount)
+void MenuScreen::setMenuItems(const String *menuItems, uint8_t menuItemCount)
 {
     if (menuItems == nullptr || menuItemCount == 0)
     {

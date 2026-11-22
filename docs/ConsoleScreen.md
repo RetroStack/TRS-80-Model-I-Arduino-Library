@@ -113,9 +113,15 @@ The same as `cls()`.
 ```cpp
 void setTextColor(uint16_t foreground);
 void setTextColor(uint16_t foreground, uint16_t background);
+void setBackgroundColor(uint16_t color);
 void setConsoleBackground(uint16_t color);
 void setTextSize(uint8_t size);
 void setTabSize(uint8_t size);
+
+uint16_t getTextColor() const;
+uint16_t getBackgroundColor() const;
+uint8_t getTextSize() const;
+uint8_t getTabSize() const;
 ```
 
 All of them apply to what is printed afterwards; nothing that is on the screen changes.
@@ -123,9 +129,10 @@ All of them apply to what is printed afterwards; nothing that is on the screen c
 - **Colors are raw RGB565 values.** The console stores them as they are given and converts them for each display when it draws, so pass `0x07E0` and not `M1Shield.convertColor(0x07E0)`. A color that was converted before is converted twice, which on a monochrome OLED can turn white text black.
 - `setTextColor(foreground)` sets the color of the text. The text is drawn on the console background, whichever color that is when the text is printed.
 - `setTextColor(foreground, background)` gives the text a background of its own as well, behind every character. It stays until `setTextColor(foreground)` is called.
-- `setConsoleBackground()` sets the color the console is cleared with. It shows from the next `cls()` or page turn on; text without a background of its own is drawn on it at once.
+- `setBackgroundColor()` sets the color the console is cleared with; `setConsoleBackground()` is the same call under its older name. It shows from the next `cls()` or page turn on; text without a background of its own is drawn on it at once.
 - `setTextSize()` sets the text size, 1 or more; 0 counts as 1. A small display always shows size 1, whatever is set.
 - `setTabSize()` sets the distance of the tab stops in characters, 1 or more; 0 counts as 1.
+- The getters return what was set: `getTextColor()` and `getBackgroundColor()` the raw RGB565 values, `getTextSize()` the size that was asked for, also on a small display that draws size 1, and `getTabSize()` the distance of the tab stops.
 
 ```cpp
 void printResult(ConsoleScreen &console, bool passed) {

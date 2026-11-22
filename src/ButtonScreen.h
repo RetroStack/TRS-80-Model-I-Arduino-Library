@@ -31,7 +31,7 @@ protected:
     void _setSelectedButtonItemIndex(uint8_t index); // Set the currently selected button item by index
     uint8_t _getSelectedButtonItemIndex() const;     // Get the index of the currently selected button item
 
-    // Abstract method to get the screen for a selected button item
+    // Abstract method to get the screen for a selected button item; ITEM_INDEX_BACK asks where the menu button leads when no back screen is set
     virtual Screen *_getSelectedButtonItemScreen(int index) = 0;
 
     // Get configuration value string for a button item (optional override)

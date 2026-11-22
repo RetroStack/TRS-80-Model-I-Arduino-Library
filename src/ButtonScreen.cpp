@@ -175,7 +175,7 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
     }
 
     // Exit menu - to the back screen when one is set, otherwise the subclass
-    // decides, with index -1 standing for "back"
+    // decides, with ITEM_INDEX_BACK standing for "back"
     if (itemAction == ITEM_ACTION_BACK)
     {
         if (getLogger())
@@ -188,7 +188,7 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
         {
             return _handleBackAction(action);
         }
-        return _getSelectedButtonItemScreen(-1);
+        return _getSelectedButtonItemScreen(ITEM_INDEX_BACK);
     }
 
     // Navigate button items horizontally - move left to the previous enabled

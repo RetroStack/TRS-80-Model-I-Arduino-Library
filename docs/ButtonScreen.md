@@ -134,7 +134,7 @@ Called when the selected button is activated, with the index the button has in t
 - Return a screen created with `new (std::nothrow)` to go there. `M1Shield` takes ownership of it, and closes and deletes the button screen as soon as its `actionTaken()` has returned. Never return a screen that something else owns, such as a global or a member.
 - Return `nullptr` to stay. That is also what a failed `new (std::nothrow)` returns.
 
-**Index -1** means that MENU was pressed on a screen that has no back screen. Return a screen to leave, or `nullptr` to do nothing. With a back screen set, MENU never reaches the hook. Every implementation has to deal with -1 before it uses the index.
+**Index -1**, which has the name `ITEM_INDEX_BACK`, means that MENU was pressed on a screen that has no back screen. Return a screen to leave, or `nullptr` to do nothing. With a back screen set, MENU never reaches the hook. Every implementation has to deal with -1 before it uses the index.
 
 ### Config Values
 

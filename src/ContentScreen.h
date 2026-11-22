@@ -19,6 +19,10 @@ enum ConfirmResult
     CONFIRM_RIGHT // Right or select button was pressed (typically "OK")
 };
 
+// Index that MenuScreen and ButtonScreen ask their subclass for a screen with
+// when the menu button is pressed and no back screen is set
+constexpr int ITEM_INDEX_BACK = -1;
+
 // Where the selection stands in a list that a screen shows a page at a time
 struct ListPosition
 {
@@ -55,6 +59,7 @@ private:
     char *_notificationText;              // Dynamic notification text buffer
     unsigned long _notificationStartTime; // When notification was shown
     unsigned long _notificationDuration;  // How long to show notification (ms)
+    unsigned long _notificationCheckTime; // When loop() last looked whether the notification has expired
     bool _notificationActive;             // Whether notification is currently active
     uint16_t _notificationBgColor;        // Custom notification background color
 
@@ -218,10 +223,10 @@ public:
     uint8_t getProgressValue() const; // Get current progress bar value
 
     // Button management
-    void setButtonItems(const char **buttonItems, uint8_t buttonItemCount);                 // Set button labels for footer display
-    void setButtonItems(String *buttonItems, uint8_t buttonItemCount); // Arduino String array form
-    void setButtonItemsF(const __FlashStringHelper **buttonItems, uint8_t buttonItemCount); // Set button labels from FlashString array
-    void clearButtonItems();                                                                // Clear all button labels and free allocated memory
+    void setButtonItems(const char *const *buttonItems, uint8_t buttonItemCount);                 // Set button labels for footer display
+    void setButtonItems(const String *buttonItems, uint8_t buttonItemCount);                      // Set button labels from an array of Arduino String objects
+    void setButtonItemsF(const __FlashStringHelper *const *buttonItems, uint8_t buttonItemCount); // Set button labels from FlashString array
+    void clearButtonItems();                                                                      // Clear all button labels and free allocated memory
 
     // Content area utilities
     void clearContentArea();                                                                                   // Clear content area to background color

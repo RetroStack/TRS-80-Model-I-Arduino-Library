@@ -14,10 +14,11 @@
 class LoggerScreen : public ConsoleScreen
 {
 private:
+    class LoggerAdapter; // ILogger that asLogger() hands out; it forwards to this screen
+
     bool _showTimestamps;     // Choice made with setTimestampEnabled(); without one the size of the display decides
     bool _timestampsExplicit; // True once setTimestampEnabled() has been called
     bool _useColorCoding;     // Whether to use color coding for different log levels
-    uint8_t _textSize;        // Text size asked for, which the rows of a log line are laid out for
     unsigned long _startTime; // Start time for relative timestamps
 
     // Rotational logging buffer
@@ -33,23 +34,8 @@ private:
     uint16_t _bufferHead;  // Head position in circular buffer
     uint16_t _bufferCount; // Number of entries currently in buffer
 
-    // Color definitions for log levels
-    static const uint16_t COLOR_INFO = UI_COLOR_LOG_INFO_FG;           // White for info messages
-    static const uint16_t COLOR_WARN = UI_COLOR_LOG_WARN_FG;           // Yellow for warnings
-    static const uint16_t COLOR_ERROR = UI_COLOR_LOG_ERROR_FG;         // Red for errors
-    static const uint16_t COLOR_DEBUG = UI_COLOR_LOG_DEBUG_FG;         // Cyan for debug messages
-    static const uint16_t COLOR_TIMESTAMP = UI_COLOR_LOG_TIMESTAMP_FG; // Light gray for timestamps
+    LoggerAdapter *_loggerAdapter; // Adapter handed out by asLogger(), nullptr until then
 
-public:
-    enum LogLevel
-    {
-        LEVEL_INFO,
-        LEVEL_WARN,
-        LEVEL_ERROR,
-        LEVEL_DEBUG
-    };
-
-private:
     static uint16_t _levelColor(ILogger::Level level); // Color of the lines of a level
 
     uint16_t _getColumns() const; // Characters a row of the console takes
@@ -62,10 +48,19 @@ private:
     void _printLine(ILogger::Level level, unsigned long elapsed, const char *message);   // Print a log line on the console background: timestamp, level and message, laid out and colored as the settings are now
 
 public:
-    LoggerScreen(const char *title = "Logger");     // Constructor - create logger screen with optional title
-    LoggerScreen(String title);                     // Constructor with title from Arduino String object
-    LoggerScreen(const __FlashStringHelper *title); // Constructor with title from FlashString (F() macro)
-    virtual ~LoggerScreen();                        // Destructor
+    // Log levels in the order of the four log methods; no method of this class takes one
+    enum LogLevel
+    {
+        LEVEL_INFO,
+        LEVEL_WARN,
+        LEVEL_ERROR,
+        LEVEL_DEBUG
+    };
+
+    explicit LoggerScreen(const char *title = "Logger");     // Constructor - create logger screen with optional title
+    explicit LoggerScreen(String title);                     // Constructor with title from Arduino String object
+    explicit LoggerScreen(const __FlashStringHelper *title); // Constructor with title from FlashString (F() macro)
+    virtual ~LoggerScreen();                                 // Destructor
 
     bool open() override; // Override to replay buffered entries when opening
 
@@ -74,8 +69,6 @@ public:
 
     void setColorCodingEnabled(bool enabled); // Enable or disable color coding: timestamps gray and each line in the color of its level, or all in the text color
     bool isColorCodingEnabled() const;        // Check if color coding is enabled
-
-    void setTextSize(uint8_t size); // Set text size for subsequent output (a small display always shows size 1); the rows of a log line are laid out for it
 
     void resetTimestamp(); // Reset the timestamp reference point to current time
 
@@ -110,11 +103,6 @@ public:
     // the adapter takes every call and does nothing. The few bytes of the
     // adapter stay allocated for each LoggerScreen that handed one out.
     ILogger *asLogger(); // Get an ILogger adapter for this LoggerScreen, nullptr when there is no memory for it
-
-private:
-    // Inner class that implements ILogger and forwards to the parent LoggerScreen
-    class LoggerAdapter;
-    LoggerAdapter *_loggerAdapter; // Adapter handed out by asLogger(), nullptr until then
 };
 
 #endif /* LOGGER_SCREEN_H */

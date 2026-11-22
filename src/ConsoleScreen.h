@@ -44,12 +44,6 @@ private:
     uint16_t _pageWidth;  // Width of the page
     uint16_t _pageHeight; // Height of the page
 
-    // Content area of the target being drawn (cached for efficiency)
-    uint16_t _contentLeft;   // Left edge of content area
-    uint16_t _contentTop;    // Top edge of content area
-    uint16_t _contentWidth;  // Width of content area
-    uint16_t _contentHeight; // Height of content area
-
     // One-time execution tracking
     unsigned long _screenOpenTime; // Timestamp when screen was opened
     bool _hasExecutedOnce;         // Whether _executeOnce() has been called
@@ -70,8 +64,7 @@ private:
     bool _pagingBlocking;               // True while write() holds its caller until a waiting page is turned
     uint8_t _pagingSeconds;             // Seconds of its timeout the paging prompt shows as left; 0 while it shows no count
 
-    void _updateDimensions(); // Update cached screen dimensions from ContentScreen
-    void _updateLayout();     // Settle the text size and the page that text is laid out in
+    void _updateLayout(); // Settle the text size and the page that text is laid out in
 
     size_t _layoutText(const uint8_t *text, size_t size, bool draw); // Move the cursor through text until the text ends or a character finds the page full, drawing on the active target if asked; returns the characters taken
 
@@ -89,7 +82,11 @@ private:
 
 protected:
     // Optional one-time execution method called 1 second after console opens
-    virtual void _executeOnce() {};
+    virtual void _executeOnce() {}
+
+    void _drawContent() override;                                        // Draw the console content area
+    void _drawFooter() override;                                         // Draw the footer, or the paging prompt in its place while a page waits to be turned
+    void _restoreOverlayContent(uint16_t top, uint16_t height) override; // Blank the rows of the console an overlay band covered and keep the text around them; a waiting page gets its prompt back
 
     uint16_t _getTextColor() const;         // Text foreground color set for output
     uint16_t _getTextBackground() const;    // Text background color output is drawn on: the one set for text, else that of the console
@@ -115,12 +112,17 @@ public:
     void cls();     // Clear screen and reset cursor to top-left; a page that waits to be turned is turned
     void clearScreen(); // Clear the console and reset the cursor to top-left
 
-    // Console Configuration Methods
-    void setTextColor(uint16_t foreground);                                         // Set text color for subsequent output, drawn on the console background
-    void setTextColor(uint16_t foreground, uint16_t background);                    // Set text color and a background color of its own for subsequent output
-    void setConsoleBackground(uint16_t color);                                      // Set console background color
-    void setTextSize(uint8_t size);                                                 // Set text size for subsequent output (a small display always shows size 1)
-    void setTabSize(uint8_t size);                                                  // Set tab size in characters
+    // Console Configuration Methods. Colors are raw RGB565 and converted for each display when it is drawn
+    void setTextColor(uint16_t foreground);                      // Set text color for subsequent output, drawn on the console background
+    void setTextColor(uint16_t foreground, uint16_t background); // Set text color and a background color of its own for subsequent output
+    void setBackgroundColor(uint16_t color);                     // Set console background color
+    void setConsoleBackground(uint16_t color);                   // Same as setBackgroundColor()
+    void setTextSize(uint8_t size);                              // Set text size for subsequent output (a small display always shows size 1)
+    void setTabSize(uint8_t size);                               // Set tab size in characters
+    uint16_t getTextColor() const;                               // Get the text color set for output
+    uint16_t getBackgroundColor() const;                         // Get the console background color
+    uint8_t getTextSize() const;                                 // Get the text size asked for
+    uint8_t getTabSize() const;                                  // Get the tab size in characters
 
     // Console Paging Configuration Methods
     void setPagingMode(ConsolePagingMode mode);                      // Set console paging behavior mode
@@ -132,11 +134,6 @@ public:
     bool isAutoForwardEnabled() const;                               // Check if auto-forward is currently enabled
     unsigned long getAutoForwardDelay() const;                       // Get current auto-forward delay
     void continuePaging();                                           // Manually trigger page continuation
-
-protected:
-    void _drawContent() override;           // Draw the console content area
-    void _drawFooter() override;            // Draw the footer, or the paging prompt in its place while a page waits to be turned
-    void _restoreOverlayContent(uint16_t top, uint16_t height) override; // Blank the rows of the console an overlay band covered and keep the text around them; a waiting page gets its prompt back
 };
 
 #endif /* CONSOLE_SCREEN_H */

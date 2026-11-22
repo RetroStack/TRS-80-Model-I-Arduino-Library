@@ -43,6 +43,7 @@ private:
     bool _isLoading;                // Whether the card is being read with no rows to show meanwhile, which "Loading..." stands in for
     bool _canRetry;                 // Whether the message shown says that the card or a folder could not be read, which SELECT tries again
     uint16_t _entryTotal;           // Entries the counting pass found in the current directory, the one for the folder above included; 0 once a filter left a file out, when it is no longer the number there is to list
+    String _sizeText;               // Size of a file as its row shows it, held while the menu draws that row
 
     // Dynamic array management
     bool _ensureFileCapacity(uint8_t minCapacity);          // Ensure _files array has minimum capacity; false if it could not grow
@@ -56,28 +57,40 @@ private:
     static void _freeViewState(void *context);                           // Release a state that no browser was rebuilt from
 
     // Directory operations
-    bool _showDirectory(bool remount, String *previousDirectory = nullptr);           // List the current directory, or show why it cannot be listed; a caller that moved there passes the directory it came from, which becomes the current one again when the new one cannot be listed
-    bool _settleRoot();                                                               // Let the card decide whether the root names the folder to stay in or a file in it; false, root untouched, when it cannot
-    uint16_t _scanDirectory(File &dir, bool keep);                                    // Go once through the listing of the current directory, whose folder on the card is open: count the entries it has a place for and, if asked to, keep them in _files
-    bool _loadDirectoryContents();                                                    // Load files and directories into _files array
-    bool _navigateToDirectory(const String &dir);                                     // Go to a directory and list it; stays where it was if that fails
-    static void _appendToPath(String &path, const String &name);                      // Extend the path of a folder to that of an entry in it
-    String _normalizePath(const String &path);                                        // Normalize directory path
-    String _getParentDirectory(const String &path);                                   // Get parent directory path
-    void _parseFilePath(const String &filePath, String &directory, String &filename); // Parse file path into directory and filename components
-    bool _isFilePath(const String &path);                                             // Check if path contains a filename
-    bool _isTextFile(const String &filename);                                         // Check if file should open with TextFileViewer
-    void _findAndSelectFile(const char *name);                                        // Find an entry of the current directory by its name and select it
+    bool _showDirectory(bool remount, String *previousDirectory = nullptr);                 // List the current directory, or show why it cannot be listed; a caller that moved there passes the directory it came from, which becomes the current one again when the new one cannot be listed
+    bool _settleRoot();                                                                     // Let the card decide whether the root names the folder to stay in or a file in it; false, root untouched, when it cannot
+    uint16_t _scanDirectory(File &dir, bool keep);                                          // Go once through the listing of the current directory, whose folder on the card is open: count the entries it has a place for and, if asked to, keep them in _files
+    bool _loadDirectoryContents();                                                          // Load files and directories into _files array
+    bool _navigateToDirectory(const String &dir);                                           // Go to a directory and list it; stays where it was if that fails
+    static void _appendToPath(String &path, const String &name);                            // Extend the path of a folder to that of an entry in it
+    String _normalizePath(const String &path) const;                                        // Normalize directory path
+    String _getParentDirectory(const String &path) const;                                   // Get parent directory path
+    void _parseFilePath(const String &filePath, String &directory, String &filename) const; // Parse file path into directory and filename components
+    bool _isFilePath(const String &path) const;                                             // Check if path contains a filename
+    bool _isTextFile(const String &filename) const;                                         // Check if file should open with TextFileViewer
+    void _findAndSelectFile(const char *name);                                              // Find an entry of the current directory by its name and select it
 
     // Menu generation
-    bool _updateMenuItems();                  // Update menu items from _files array; false without the memory to hand any of them over, and the listing incomplete when only some rows could be kept
-    String _getFileSizeString(uint32_t size); // Convert file size to readable string
+    bool _updateMenuItems();                        // Update menu items from _files array; false without the memory to hand any of them over, and the listing incomplete when only some rows could be kept
+    String _getFileSizeString(uint32_t size) const; // Convert file size to readable string
+
+protected:
+    void _drawContent() override;                                          // Draw the rows, or "Loading..." while the card is read with none to show
+    void _drawFooter() override;                                           // Draw the footer with the hints for the state the browser is in: none while the card is read, back and retry while a failure of the card is shown, else those of the listing
+    const char *_getHeaderText(char *buffer, uint8_t size) const override; // Title at the root; below it the path of the current directory, its end kept when it does not fit
+    bool _isMenuItemEnabled(uint8_t index) const override;                 // The empty-folder placeholder is not selectable
+    Screen *_getSelectedMenuItemScreen(int index) override;                // Handle file/directory selection
+    const char *_getMenuItemConfigValue(uint8_t index) override;           // Show file sizes
+
+    virtual bool _isValidFile(const String &filename); // Whether a file is listed, asked once for each file of a folder that is being listed; every file by default. Folders are not asked about and are always listed
 
 public:
     // Constructor - supports all usage patterns with default parameters
-    FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false);
+    explicit FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false);
 
-    ~FileBrowser(); // Destructor
+    virtual ~FileBrowser(); // Destructor
+
+    bool open() override; // Initialize and load directory
 
     // Configuration
     void addTextExtension(String extension);                         // Add file extension to open with TextFileViewer
@@ -91,17 +104,6 @@ public:
     void reloadDirectory();                            // Mount the card again and reload the current directory; the selected entry stays selected if it is still there
 
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle input as a menu does; SELECT reads the card again while the browser shows that it could not
-
-protected:
-    bool open() override;                                        // Initialize and load directory
-    void _drawContent() override;                                // Draw the rows, or "Loading..." while the card is read with none to show
-    void _drawFooter() override;                                 // Draw the footer with the hints for the state the browser is in: none while the card is read, back and retry while a failure of the card is shown, else those of the listing
-    const char *_getHeaderText(char *buffer, uint8_t size) const override; // Title at the root; below it the path of the current directory, its end kept when it does not fit
-    bool _isMenuItemEnabled(uint8_t index) const override; // The empty-folder placeholder is not selectable
-    Screen *_getSelectedMenuItemScreen(int index) override;      // Handle file/directory selection
-    const char *_getMenuItemConfigValue(uint8_t index) override; // Show file sizes
-
-    virtual bool _isValidFile(const String &filename); // Whether a file is listed, asked once for each file of a folder that is being listed; every file by default. Folders are not asked about and are always listed
 };
 
 #endif /* FILE_BROWSER_H */

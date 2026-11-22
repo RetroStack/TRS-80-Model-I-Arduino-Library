@@ -413,9 +413,9 @@ What the footer shows is decided by the first of these that applies:
 ### Labels
 
 ```cpp
-void setButtonItems(const char **buttonItems, uint8_t buttonItemCount);
-void setButtonItems(String *buttonItems, uint8_t buttonItemCount);
-void setButtonItemsF(const __FlashStringHelper **buttonItems, uint8_t buttonItemCount);
+void setButtonItems(const char *const *buttonItems, uint8_t buttonItemCount);
+void setButtonItems(const String *buttonItems, uint8_t buttonItemCount);
+void setButtonItemsF(const __FlashStringHelper *const *buttonItems, uint8_t buttonItemCount);
 void clearButtonItems();
 
 uint8_t _getButtonItemCount() const;
@@ -763,6 +763,8 @@ Screen *_handleBackAction(ActionTaken action);
 bool _beginAction(ActionTaken action, Screen *&result);
 void _releaseBackScreen(BackScreenFactory &factory, void *&context, BackScreenContextFree &freeContext);
 ```
+
+`ITEM_INDEX_BACK` (-1) is the index with which `MenuScreen` and `ButtonScreen` ask their subclass for a screen when the menu button is pressed and no back screen is set.
 
 A screen can be told where the menu button leads back to. The destination is a function that builds a screen, not a pointer to one: `M1Shield` deletes the screen it leaves, so the screen to go back to no longer exists and has to be built again.
 

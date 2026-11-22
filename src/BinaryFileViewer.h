@@ -37,11 +37,19 @@ private:
     void _displayBinaryContent(); // Display the hex dump and, where the layout has a row for it, the status line
     void _setFileTitle();         // Title the viewer with the name of its file
 
+protected:
+    void _drawContent() override; // Draw the hex dump content
+    void _drawFooter() override;  // Draw the footer with the hints for the file and the offset as they are now
+
 public:
-    BinaryFileViewer(const char *filename);                // Constructor with filename, sets default button items
-    BinaryFileViewer(String filename);                     // Constructor with filename from Arduino String object
-    BinaryFileViewer(const __FlashStringHelper *filename); // Constructor with filename from FlashString (F() macro)
-    ~BinaryFileViewer();                                   // Destructor
+    explicit BinaryFileViewer(const char *filename);                // Constructor with filename, titled with the name of the file
+    explicit BinaryFileViewer(String filename);                     // Constructor with filename from Arduino String object
+    explicit BinaryFileViewer(const __FlashStringHelper *filename); // Constructor with filename from FlashString (F() macro)
+    virtual ~BinaryFileViewer();                                    // Destructor
+
+    // Screen interface
+    bool open() override;                                                             // Initialize file and screen
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle navigation input
 
     // File information
     uint32_t getCurrentOffset() const; // Get current file offset
@@ -56,12 +64,6 @@ public:
     bool goToPage(uint32_t page);     // Go to specific page (0-based)
     bool goToOffset(uint32_t offset); // Go to specific file offset
     bool goToLastPage();              // Go to last page
-
-protected:
-    bool open() override;         // Initialize file and screen
-    void _drawContent() override; // Draw the hex dump content
-    void _drawFooter() override;  // Draw the footer with the hints for the file and the offset as they are now
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 };
 
 #endif /* BINARY_FILE_VIEWER_H */

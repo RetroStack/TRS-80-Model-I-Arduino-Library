@@ -5,7 +5,6 @@
  */
 
 #include "LoggerScreen.h"
-#include "M1Shield.h"
 #include "utils.h"
 #include <Arduino.h>
 #include <new>
@@ -116,7 +115,7 @@ protected:
     }
 
 public:
-    LoggerAdapter(LoggerScreen *parent) : _parent(parent) {}
+    explicit LoggerAdapter(LoggerScreen *parent) : _parent(parent) {}
     virtual ~LoggerAdapter() = default;
 
     // The level prefixes of the logger family, for the screen that draws them
@@ -208,9 +207,9 @@ LoggerScreen::LoggerScreen(const char *title) : ConsoleScreen(), _loggerAdapter(
     _bufferCount = 0;
 
     // Set up console appearance for logging
-    setTextColor(COLOR_INFO);
-    setConsoleBackground(UI_COLOR_TEXT_BG); // Black background
-    setTextSize(1);               // Small text for more lines
+    setTextColor(UI_COLOR_LOG_INFO_FG);
+    setBackgroundColor(UI_COLOR_TEXT_BG); // Black background
+    setTextSize(1);                       // Small text for more lines
 
     // A full page is cleared and written on at once, so that a log call
     // never waits for a page to be turned
@@ -268,7 +267,10 @@ ILogger *LoggerScreen::asLogger()
 bool LoggerScreen::open()
 {
     // Call parent implementation first
-    bool result = ConsoleScreen::open();
+    if (!ConsoleScreen::open())
+    {
+        return false;
+    }
 
     // Replay buffered entries if buffer exists and has content
     if (_logBuffer && _bufferCount > 0)
@@ -276,7 +278,7 @@ bool LoggerScreen::open()
         _replayBuffer();
     }
 
-    return result;
+    return true;
 }
 
 // Set whether to show timestamps in log messages
@@ -307,16 +309,6 @@ void LoggerScreen::setColorCodingEnabled(bool enabled)
 bool LoggerScreen::isColorCodingEnabled() const
 {
     return _useColorCoding;
-}
-
-// Set text size
-//
-// The console keeps the size to itself, so it is remembered here as well:
-// the rows of a log line are laid out for it.
-void LoggerScreen::setTextSize(uint8_t size)
-{
-    _textSize = (size < 1) ? 1 : size;
-    ConsoleScreen::setTextSize(size);
 }
 
 // Reset the timestamp
@@ -504,20 +496,20 @@ uint16_t LoggerScreen::_levelColor(ILogger::Level level)
     switch (level)
     {
     case ILogger::LOGGER_LEVEL_WARN:
-        return COLOR_WARN;
+        return UI_COLOR_LOG_WARN_FG;
     case ILogger::LOGGER_LEVEL_ERROR:
-        return COLOR_ERROR;
+        return UI_COLOR_LOG_ERROR_FG;
     case ILogger::LOGGER_LEVEL_DEBUG:
-        return COLOR_DEBUG;
+        return UI_COLOR_LOG_DEBUG_FG;
     default:
-        return COLOR_INFO;
+        return UI_COLOR_LOG_INFO_FG;
     }
 }
 
 // Characters a row of the console takes
 uint16_t LoggerScreen::_getColumns() const
 {
-    return _getContentWidth() / uiCharWidth(isSmallDisplay() ? 1 : _textSize);
+    return _getContentWidth() / uiCharWidth(isSmallDisplay() ? 1 : getTextSize());
 }
 
 // Log messages
@@ -575,7 +567,7 @@ void LoggerScreen::_printLine(ILogger::Level level, unsigned long elapsed, const
 
     if (isTimestampEnabled())
     {
-        setTextColor(_useColorCoding ? COLOR_TIMESTAMP : foreground, lineBackground);
+        setTextColor(_useColorCoding ? UI_COLOR_LOG_TIMESTAMP_FG : foreground, lineBackground);
         writer.putElapsedTime(elapsed);
         writer.put(' ');
         prefixLength = ELAPSED_TIME_SIZE;

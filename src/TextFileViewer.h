@@ -38,16 +38,16 @@ private:
     uint16_t _textColor;       // Text color
     uint16_t _backgroundColor; // Background color
     uint8_t _textSize;         // Text size
-    uint8_t _lineHeight;       // Height per line in pixels
-    uint8_t _charWidth;        // Width per character in pixels
+    uint16_t _lineHeight;      // Height per line in pixels
+    uint16_t _charWidth;       // Width per character in pixels
 
     // File operations - load only what's needed
     bool _loadCurrentPage(bool samePage = false); // Load only the current page from file; samePage starts at _pageOffset
     void _freeCurrentPage();                      // Free current page memory
     bool _countFileLines(bool showProgress);      // Count the lines of the file from where the last count ended, or from its start when it is another file; on the progress bar if asked to
-    uint32_t _calculateTotalPages();              // Calculate total pages based on lines per page
+    uint32_t _calculateTotalPages() const;        // Calculate total pages based on lines per page
     void _calculateLayout();                      // Calculate lines per page and layout
-    bool _checkFileUpdate();                      // Check if file has been updated (for auto-paging)
+    bool _checkFileUpdate() const;                // Check if file has been updated (for auto-paging)
 
     // Showing what was loaded
     bool _reloadFile(bool follow);                                          // Count the file again, then show the page it was on or, to follow, the last
@@ -55,25 +55,39 @@ private:
     bool _turnToPage(uint32_t page);                                        // Make a page the current one and show it; a page that cannot be loaded leaves the viewer on the page it was on
     void _scrollTo(uint16_t offset);                                        // Show the page from another column; a page that cannot be loaded leaves the view at the column it was at
     void _setFileTitle();                                                   // Title the viewer with the name of its file
-    void _drawMark(char mark, int16_t x, int16_t y, uint8_t size);          // Draw a mark of one character at a place on the display, in the color of the status line
+    void _drawMark(char mark, int16_t x, int16_t y, uint8_t size) const;    // Draw a mark of one character at a place on the display, in the color of the status line
     UIHintSet _getViewerHints() const;                                      // Hints for the file and the page as they are now: back, page, scroll and auto-paging
 
-public:
-    TextFileViewer(const char *filename);                // Constructor with filename, sets default button items
-    TextFileViewer(String filename);                     // Constructor with filename from Arduino String object
-    TextFileViewer(const __FlashStringHelper *filename); // Constructor with filename from FlashString (F() macro)
-    ~TextFileViewer();                                   // Destructor
+protected:
+    void _drawContent() override; // Draw file content
+    void _drawFooter() override;  // Draw the footer with the hints for the file and the page as they are now
 
-    // Configuration
-    void setAutoPaging(bool enabled);        // Enable/disable auto-paging
+public:
+    explicit TextFileViewer(const char *filename);                // Constructor with filename, titled with the name of the file
+    explicit TextFileViewer(String filename);                     // Constructor with filename from Arduino String object
+    explicit TextFileViewer(const __FlashStringHelper *filename); // Constructor with filename from FlashString (F() macro)
+    virtual ~TextFileViewer();                                    // Destructor
+
+    // Screen interface
+    bool open() override;                                                             // Initialize and load file
+    void close() override;                                                            // Cleanup resources
+    void loop() override;                                                             // Handle auto-paging and updates
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle navigation input
+
+    // Configuration. Colors are raw RGB565 and converted for each display when it is drawn
+    void setAutoPagingEnabled(bool enabled); // Enable/disable auto-paging
+    void setAutoPaging(bool enabled);        // Same as setAutoPagingEnabled()
     void setTextColor(uint16_t color);       // Set text color
     void setBackgroundColor(uint16_t color); // Set background color of the content area
     void setTextSize(uint8_t size);          // Set text size
+    uint16_t getTextColor() const;           // Get text color
+    uint16_t getBackgroundColor() const;     // Get background color of the content area
+    uint8_t getTextSize() const;             // Get text size
 
     // Navigation
     bool nextPage();              // Go to next page
     bool previousPage();          // Go to previous page
-    bool goToPage(uint32_t page); // Go to specific page
+    bool goToPage(uint32_t page); // Go to specific page (0-based)
     bool goToLastPage();          // Go to last page
     void scrollLeft();            // Scroll left horizontally
     void scrollRight();           // Scroll right horizontally
@@ -87,15 +101,6 @@ public:
 
     // File operations
     bool refreshFile(); // Refresh file information and current page
-
-protected:
-    // ContentScreen overrides
-    bool open() override;                                                             // Initialize and load file
-    void close() override;                                                            // Cleanup resources
-    void loop() override;                                                             // Handle auto-paging and updates
-    void _drawContent() override;                                                     // Draw file content
-    void _drawFooter() override;                                                      // Draw the footer with the hints for the file and the page as they are now
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle navigation input
 };
 
 #endif /* TEXT_FILE_VIEWER_H */

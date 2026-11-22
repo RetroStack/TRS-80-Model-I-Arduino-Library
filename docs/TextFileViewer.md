@@ -25,9 +25,9 @@
 ## Constructor
 
 ```cpp
-TextFileViewer(const char *filename);
-TextFileViewer(String filename);
-TextFileViewer(const __FlashStringHelper *filename);
+explicit TextFileViewer(const char *filename);
+explicit TextFileViewer(String filename);
+explicit TextFileViewer(const __FlashStringHelper *filename);
 ~TextFileViewer();
 ```
 
@@ -47,11 +47,16 @@ The destructor frees the page.
 void setTextSize(uint8_t size);
 void setTextColor(uint16_t color);
 void setBackgroundColor(uint16_t color);
+
+uint8_t getTextSize() const;
+uint16_t getTextColor() const;
+uint16_t getBackgroundColor() const;
 ```
 
 - **`setTextSize()`** sets the size of the text: a character is 6 pixels wide and 8 high at size 1, and a whole multiple of that at every other size. A size of 0 is ignored. On an open viewer the pages are laid out again and the page with the number the viewer was on is shown, or the last one; it holds other lines than before. The [status line](#status-line) keeps size 1.
 - **`setTextColor()`** sets the color of the text. The default is `0xFFFF`.
 - **`setBackgroundColor()`** sets the color the content area is filled with. The default is `0x0000`.
+- **`getTextSize()`**, **`getTextColor()`** and **`getBackgroundColor()`** return what is set; the colors are the raw RGB565 values.
 
 Both colors are raw RGB565 values. The viewer converts them for each display when it draws, so pass them as they are, not through `M1Shield.convertColor()`. A change on an open viewer is drawn at once. The header, the footer, the status line and the marks keep the colors of the UI.
 
@@ -105,12 +110,13 @@ A line is kept up to its 512th character. A longer line is cut there, and its la
 ## Following a File
 
 ```cpp
+void setAutoPagingEnabled(bool enabled);
 void setAutoPaging(bool enabled);
 bool isAutoPagingEnabled() const;
 bool refreshFile();
 ```
 
-- **`setAutoPaging()`** switches auto-paging on or off. While it is on, the viewer looks at the size of the file once a second. When the size has changed, it counts the file and shows its last page from the first column. A file that is as long as before or longer is taken for the same file with text added at its end: only what it has gained is read. A shorter one is counted from its start. Switching it on does not turn the page by itself; the first change of the file does.
+- **`setAutoPagingEnabled()`** switches auto-paging on or off; `setAutoPaging()` is the same call under its older name. While it is on, the viewer looks at the size of the file once a second. When the size has changed, it counts the file and shows its last page from the first column. A file that is as long as before or longer is taken for the same file with text added at its end: only what it has gained is read. A shorter one is counted from its start. Switching it on does not turn the page by itself; the first change of the file does.
 - **`isAutoPagingEnabled()`** tells whether it is on.
 - **`refreshFile()`** counts the whole file again from its start and shows the page the viewer was on, or the last page when the file has become shorter. It returns `false` when the file cannot be read. Call it on an open viewer when a file was replaced by another one: the viewer cannot tell that from the size alone.
 

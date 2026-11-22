@@ -26,9 +26,9 @@
 ## Constructor
 
 ```cpp
-LoggerScreen(const char *title = "Logger");
-LoggerScreen(String title);
-LoggerScreen(const __FlashStringHelper *title);
+explicit LoggerScreen(const char *title = "Logger");
+explicit LoggerScreen(String title);
+explicit LoggerScreen(const __FlashStringHelper *title);
 virtual ~LoggerScreen();
 ```
 
@@ -175,11 +175,7 @@ With color coding, which is on by default, the time is gray and the rest of a li
 
 ### Text Size
 
-```cpp
-void setTextSize(uint8_t size);
-```
-
-Sets the text size like [`ConsoleScreen::setTextSize()`](ConsoleScreen.md#colors-and-text); a small display always shows size 1. `LoggerScreen` has a method of its own because it lays out the rows of a wrapped line for that size. The method is not virtual: call it on the `LoggerScreen` itself. A call through a `ConsoleScreen` pointer or reference reaches the console alone, and log lines are then wrapped for the size that was set before.
+The text size is set with [`ConsoleScreen::setTextSize()`](ConsoleScreen.md#colors-and-text), which `LoggerScreen` inherits; a small display always shows size 1. The rows of a wrapped line are laid out for the size that is set when the line is drawn.
 
 ### Paging
 

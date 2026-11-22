@@ -43,7 +43,7 @@ protected:
 
     uint8_t _getStoredMenuItemCount() const; // Get the number of menu items that hold text: fewer than were set with text when memory ran out while they were copied
 
-    // Abstract method to get the screen for a selected menu item
+    // Abstract method to get the screen for a selected menu item; ITEM_INDEX_BACK asks where the menu button leads when no back screen is set
     virtual Screen *_getSelectedMenuItemScreen(int index) = 0;
 
     // Get configuration value string for a menu item (optional override)
@@ -76,9 +76,9 @@ public:
     // Handle user input actions and navigate accordingly
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 
-    void setMenuItems(const char **menuItems, uint8_t menuItemCount);                 // Set the menu items to be displayed and navigated
-    void setMenuItems(String *menuItems, uint8_t menuItemCount);                      // Set the menu items from an array of String objects
-    void setMenuItemsF(const __FlashStringHelper **menuItems, uint8_t menuItemCount); // Set the menu items (Flash version)
+    void setMenuItems(const char *const *menuItems, uint8_t menuItemCount);                 // Set the menu items to be displayed and navigated
+    void setMenuItems(const String *menuItems, uint8_t menuItemCount);                      // Set the menu items from an array of String objects
+    void setMenuItemsF(const __FlashStringHelper *const *menuItems, uint8_t menuItemCount); // Set the menu items (Flash version)
 
     void clearMenuItems(); // Clear and free all dynamically allocated menu items
 

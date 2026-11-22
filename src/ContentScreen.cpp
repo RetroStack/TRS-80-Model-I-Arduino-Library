@@ -40,6 +40,7 @@ ContentScreen::ContentScreen() : Screen()
     _notificationText = nullptr;
     _notificationStartTime = 0;
     _notificationDuration = 0;
+    _notificationCheckTime = 0;
     _notificationBgColor = UI_COLOR_NOTIFICATION_BG;
     _notificationActive = false;
 }
@@ -440,12 +441,11 @@ void ContentScreen::loop()
     if (_notificationActive)
     {
         // Check notification timeout more frequently when active
-        static unsigned long lastNotificationCheck = 0;
         unsigned long currentTime = millis();
 
-        if (currentTime - lastNotificationCheck >= 200) // Check every 200ms
+        if (currentTime - _notificationCheckTime >= 200) // Check every 200ms
         {
-            lastNotificationCheck = currentTime;
+            _notificationCheckTime = currentTime;
 
             // Check if notification should expire
             if (currentTime - _notificationStartTime >= _notificationDuration)
@@ -858,7 +858,7 @@ void ContentScreen::_drawProgressBar()
 }
 
 // Set button items from an array of String objects
-void ContentScreen::setButtonItems(String *buttonItems, uint8_t buttonItemCount)
+void ContentScreen::setButtonItems(const String *buttonItems, uint8_t buttonItemCount)
 {
     if (buttonItems == nullptr || buttonItemCount == 0)
     {
@@ -885,13 +885,13 @@ void ContentScreen::setButtonItems(String *buttonItems, uint8_t buttonItemCount)
 }
 
 // Sets the button items (FlashString version)
-void ContentScreen::setButtonItemsF(const __FlashStringHelper **buttonItems, uint8_t buttonItemCount)
+void ContentScreen::setButtonItemsF(const __FlashStringHelper *const *buttonItems, uint8_t buttonItemCount)
 {
     _storeButtonItems(buttonItems, buttonItemCount, true);
 }
 
 // Sets the button items
-void ContentScreen::setButtonItems(const char **buttonItems, uint8_t buttonItemCount)
+void ContentScreen::setButtonItems(const char *const *buttonItems, uint8_t buttonItemCount)
 {
     _storeButtonItems(buttonItems, buttonItemCount, false);
 }

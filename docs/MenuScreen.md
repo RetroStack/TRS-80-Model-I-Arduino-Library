@@ -57,9 +57,9 @@ public:
 ### Setting the Items
 
 ```cpp
-void setMenuItems(const char **menuItems, uint8_t menuItemCount);
-void setMenuItems(String *menuItems, uint8_t menuItemCount);
-void setMenuItemsF(const __FlashStringHelper **menuItems, uint8_t menuItemCount);
+void setMenuItems(const char *const *menuItems, uint8_t menuItemCount);
+void setMenuItems(const String *menuItems, uint8_t menuItemCount);
+void setMenuItemsF(const __FlashStringHelper *const *menuItems, uint8_t menuItemCount);
 ```
 
 Replace the items of the menu with the texts of an array: C-strings, Arduino `String` objects, or `F()` strings. The three forms behave the same.
@@ -143,7 +143,7 @@ Called when the selected item is activated, with the index the item has in the a
 - Return a screen created with `new (std::nothrow)` to go there. `M1Shield` takes ownership of it, and closes and deletes the menu as soon as the menu's `actionTaken()` has returned. Never return a screen that something else owns, such as a global or a member of the menu.
 - Return `nullptr` to stay on the menu. That is also what a failed `new (std::nothrow)` returns, so the menu stays when there is no memory for the next screen.
 
-**Index -1** means that MENU was pressed on a menu that has no back screen. Return a screen to leave the menu, or `nullptr` to do nothing. With a back screen set, MENU never reaches the hook. Every implementation has to deal with -1 before it uses the index, as the [Example](#example) does: an array access with it reads outside the array.
+**Index -1**, which has the name `ITEM_INDEX_BACK`, means that MENU was pressed on a menu that has no back screen. Return a screen to leave the menu, or `nullptr` to do nothing. With a back screen set, MENU never reaches the hook. Every implementation has to deal with -1 before it uses the index, as the [Example](#example) does: an array access with it reads outside the array.
 
 ### Config Values
 

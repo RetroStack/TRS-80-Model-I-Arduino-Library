@@ -176,7 +176,7 @@ void TextFileViewer::_setFileTitle()
 }
 
 // Configuration methods
-void TextFileViewer::setAutoPaging(bool enabled)
+void TextFileViewer::setAutoPagingEnabled(bool enabled)
 {
     bool changed = (enabled != _autoPaging);
 
@@ -190,6 +190,12 @@ void TextFileViewer::setAutoPaging(bool enabled)
     {
         _refreshContent(); // The status line names the mode
     }
+}
+
+// Enable or disable auto-paging, as setAutoPagingEnabled() does
+void TextFileViewer::setAutoPaging(bool enabled)
+{
+    setAutoPagingEnabled(enabled);
 }
 
 void TextFileViewer::setTextColor(uint16_t color)
@@ -229,6 +235,21 @@ void TextFileViewer::setTextSize(uint8_t size)
     _currentPage = pageClamp(_currentPage, _totalPages);
 
     _showCurrentPage(); // Reload current page with new layout
+}
+
+uint16_t TextFileViewer::getTextColor() const
+{
+    return _textColor;
+}
+
+uint16_t TextFileViewer::getBackgroundColor() const
+{
+    return _backgroundColor;
+}
+
+uint8_t TextFileViewer::getTextSize() const
+{
+    return _textSize;
 }
 
 // Navigation methods
@@ -296,7 +317,7 @@ void TextFileViewer::resetHorizontalScroll()
 
 // Draw a mark of one character at a place on the display, in the color of
 // the status line
-void TextFileViewer::_drawMark(char mark, int16_t x, int16_t y, uint8_t size)
+void TextFileViewer::_drawMark(char mark, int16_t x, int16_t y, uint8_t size) const
 {
     Adafruit_GFX &gfx = M1Shield.getGFX();
     gfx.setTextColor(M1Shield.convertColor(UI_COLOR_STATUS_FG));
@@ -557,7 +578,7 @@ Screen *TextFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t o
     else if (action & BUTTON_SELECT)
     {
         // Toggle auto-paging
-        setAutoPaging(!_autoPaging);
+        setAutoPagingEnabled(!_autoPaging);
         if (_autoPaging)
         {
             notifyF(F("Auto-paging enabled"));
@@ -774,7 +795,7 @@ bool TextFileViewer::_countFileLines(bool showProgress)
     return true;
 }
 
-uint32_t TextFileViewer::_calculateTotalPages()
+uint32_t TextFileViewer::_calculateTotalPages() const
 {
     return pageCount(_totalFileLines, _maxLinesPerPage);
 }
@@ -811,7 +832,7 @@ void TextFileViewer::_calculateLayout()
                        });
 }
 
-bool TextFileViewer::_checkFileUpdate()
+bool TextFileViewer::_checkFileUpdate() const
 {
     // Check if file size has changed (simple but effective)
     File file = SDCard.open(_filename.c_str(), FILE_READ);

@@ -32,13 +32,9 @@ ConsoleScreen::ConsoleScreen() : ContentScreen()
     // Initialize cursor position
     _cursor = {0, 0, false};
 
-    // Page and cache will be updated when text is written
+    // The page is settled when text is written
     _pageWidth = 0;
     _pageHeight = 0;
-    _contentLeft = 0;
-    _contentTop = 0;
-    _contentWidth = 0;
-    _contentHeight = 0;
 
     // Initialize one-time execution tracking
     _screenOpenTime = 0;
@@ -65,7 +61,10 @@ ConsoleScreen::ConsoleScreen() : ContentScreen()
 bool ConsoleScreen::open()
 {
     // Call parent implementation first
-    bool result = ContentScreen::open();
+    if (!ContentScreen::open())
+    {
+        return false;
+    }
 
     // Reset one-time execution tracking
     _screenOpenTime = millis();
@@ -78,22 +77,13 @@ bool ConsoleScreen::open()
     // Reset paging state
     _pagingPaused = false;
 
-    return result;
+    return true;
 }
 
 // Destructor
 ConsoleScreen::~ConsoleScreen()
 {
     // Base class handles cleanup
-}
-
-// Update cached screen dimensions from ContentScreen
-void ConsoleScreen::_updateDimensions()
-{
-    _contentLeft = _getContentLeft();
-    _contentTop = _getContentTop();
-    _contentWidth = _getContentWidth();
-    _contentHeight = _getContentHeight();
 }
 
 // Settle the text size and the page that text is laid out in
@@ -223,12 +213,10 @@ Screen *ConsoleScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
 // Draw the console content area
 void ConsoleScreen::_drawContent()
 {
-    _updateDimensions();
-
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
     // Fill console background
-    gfx.fillRect(_contentLeft, _contentTop, _contentWidth, _contentHeight, M1Shield.convertColor(_consoleBgColor));
+    gfx.fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(), M1Shield.convertColor(_consoleBgColor));
 
     // The text is gone, so what is written next starts a fresh page
     _resetPage();
@@ -297,6 +285,12 @@ size_t ConsoleScreen::_layoutText(const uint8_t *text, size_t size, bool draw)
     // Resolved per target - never hoist this out
     Adafruit_GFX *gfx = draw ? &M1Shield.getGFX() : nullptr;
 
+    // Content area of the target that is drawn on
+    const uint16_t contentLeft = draw ? _getContentLeft() : 0;
+    const uint16_t contentTop = draw ? _getContentTop() : 0;
+    const uint16_t contentWidth = draw ? _getContentWidth() : 0;
+    const uint16_t contentHeight = draw ? _getContentHeight() : 0;
+
     const ConsolePage page = {_pageWidth, _pageHeight, _charWidth, _lineHeight, _tabSize};
 
     size_t taken = 0;
@@ -312,9 +306,9 @@ size_t ConsoleScreen::_layoutText(const uint8_t *text, size_t size, bool draw)
             break;
         }
 
-        if (step == CONSOLE_CHAR_DRAW && gfx != nullptr && x + _charWidth <= _contentWidth && y + _lineHeight <= _contentHeight)
+        if (step == CONSOLE_CHAR_DRAW && gfx != nullptr && x + _charWidth <= contentWidth && y + _lineHeight <= contentHeight)
         {
-            gfx->setCursor(_contentLeft + x, _contentTop + y);
+            gfx->setCursor(contentLeft + x, contentTop + y);
             gfx->print(c);
         }
 
@@ -366,7 +360,6 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
             M1Shield.renderAll([this, text, taken, start]
                                {
                                    _cursor = start;
-                                   _updateDimensions();
 
                                    // Resolved per target - never hoist this out
                                    Adafruit_GFX &gfx = M1Shield.getGFX();
@@ -422,10 +415,8 @@ void ConsoleScreen::cls()
                            }
 
                            // Dimensions and colour are per-target
-                           _updateDimensions();
-
                            Adafruit_GFX &gfx = M1Shield.getGFX();
-                           gfx.fillRect(_contentLeft, _contentTop, _contentWidth, _contentHeight,
+                           gfx.fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(),
                                         M1Shield.convertColor(_consoleBgColor));
 
                            M1Shield.display();
@@ -461,10 +452,16 @@ void ConsoleScreen::setTextColor(uint16_t foreground, uint16_t background)
 
 // Set console background color
 // This color is used to clear the console area
-void ConsoleScreen::setConsoleBackground(uint16_t color)
+void ConsoleScreen::setBackgroundColor(uint16_t color)
 {
     // Stored raw; converted at draw time
     _consoleBgColor = color;
+}
+
+// Set console background color, as setBackgroundColor() does
+void ConsoleScreen::setConsoleBackground(uint16_t color)
+{
+    setBackgroundColor(color);
 }
 
 // Set text size
@@ -485,6 +482,30 @@ void ConsoleScreen::setTabSize(uint8_t size)
     if (size < 1)
         size = 1;
     _tabSize = size;
+}
+
+// Get the text color set for output
+uint16_t ConsoleScreen::getTextColor() const
+{
+    return _textColor;
+}
+
+// Get the console background color
+uint16_t ConsoleScreen::getBackgroundColor() const
+{
+    return _consoleBgColor;
+}
+
+// Get the text size asked for
+uint8_t ConsoleScreen::getTextSize() const
+{
+    return _textSize;
+}
+
+// Get the tab size in characters
+uint8_t ConsoleScreen::getTabSize() const
+{
+    return _tabSize;
 }
 
 // Text foreground color set for output

@@ -20,9 +20,9 @@
 ## Constructor
 
 ```cpp
-BinaryFileViewer(const char *filename);
-BinaryFileViewer(String filename);
-BinaryFileViewer(const __FlashStringHelper *filename);
+explicit BinaryFileViewer(const char *filename);
+explicit BinaryFileViewer(String filename);
+explicit BinaryFileViewer(const __FlashStringHelper *filename);
 ~BinaryFileViewer();
 ```
 

@@ -342,6 +342,10 @@ setTextColor    KEYWORD2
 setConsoleBackground    KEYWORD2
 setTextSize KEYWORD2
 setTabSize  KEYWORD2
+getTextColor	KEYWORD2
+getBackgroundColor	KEYWORD2
+getTextSize	KEYWORD2
+getTabSize	KEYWORD2
 setPagingMode   KEYWORD2
 setPagingTimeout    KEYWORD2
 getPagingMode   KEYWORD2
@@ -357,6 +361,7 @@ _hasTextBackground	KEYWORD2
 _getConsoleBackground	KEYWORD2
 _setPagingBlocking	KEYWORD2
 setAutoPaging   KEYWORD2
+setAutoPagingEnabled	KEYWORD2
 setBackgroundColor  KEYWORD2
 nextPage    KEYWORD2
 previousPage    KEYWORD2
@@ -760,6 +765,7 @@ ITEM_ACTION_ACTIVATE	LITERAL1
 ITEM_ACTION_BACK	LITERAL1
 ITEM_ACTION_PREVIOUS	LITERAL1
 ITEM_ACTION_NEXT	LITERAL1
+ITEM_INDEX_BACK	LITERAL1
 _itemActionOf	KEYWORD2
 _flashTextOrLog	KEYWORD2
 _beginAction	KEYWORD2

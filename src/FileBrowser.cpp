@@ -832,7 +832,7 @@ void FileBrowser::_appendToPath(String &path, const String &name)
 }
 
 // Normalize directory path
-String FileBrowser::_normalizePath(const String &path)
+String FileBrowser::_normalizePath(const String &path) const
 {
     char buffer[MAX_PATH_LENGTH];
 
@@ -847,7 +847,7 @@ String FileBrowser::_normalizePath(const String &path)
 }
 
 // Get parent directory path
-String FileBrowser::_getParentDirectory(const String &path)
+String FileBrowser::_getParentDirectory(const String &path) const
 {
     if (path == "/")
         return "/";
@@ -871,7 +871,7 @@ bool FileBrowser::_isValidFile(const String &filename)
 }
 
 // Check if file should open with TextFileViewer
-bool FileBrowser::_isTextFile(const String &filename)
+bool FileBrowser::_isTextFile(const String &filename) const
 {
     int dotIndex = filename.lastIndexOf(".");
     if (dotIndex == -1)
@@ -956,7 +956,7 @@ bool FileBrowser::_updateMenuItems()
 }
 
 // Convert file size to readable string
-String FileBrowser::_getFileSizeString(uint32_t size)
+String FileBrowser::_getFileSizeString(uint32_t size) const
 {
     if (size < 1024)
     {
@@ -1211,15 +1211,14 @@ const char *FileBrowser::_getMenuItemConfigValue(uint8_t index)
     }
     else
     {
-        // Return file size as a static string
-        static String sizeStr;
-        sizeStr = _getFileSizeString(entry.size);
-        return sizeStr.c_str();
+        // The text is held in the browser: the menu draws it after this returns
+        _sizeText = _getFileSizeString(entry.size);
+        return _sizeText.c_str();
     }
 }
 
 // Check if a path contains a filename (has an extension)
-bool FileBrowser::_isFilePath(const String &path)
+bool FileBrowser::_isFilePath(const String &path) const
 {
     int lastSlash = path.lastIndexOf('/');
     int lastDot = path.lastIndexOf('.');
@@ -1229,7 +1228,7 @@ bool FileBrowser::_isFilePath(const String &path)
 }
 
 // Parse a file path into directory and filename components
-void FileBrowser::_parseFilePath(const String &filePath, String &directory, String &filename)
+void FileBrowser::_parseFilePath(const String &filePath, String &directory, String &filename) const
 {
     int lastSlash = filePath.lastIndexOf('/');
 

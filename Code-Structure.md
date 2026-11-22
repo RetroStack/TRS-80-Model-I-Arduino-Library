@@ -219,8 +219,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `virtual Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) = 0` // Pure virtual: input handler within structured layout
 - `void setProgressValue(int value)` // Set progress bar value (0-100)
 - `uint8_t getProgressValue() const` // Get current progress bar value
-- `void setButtonItems(const char** buttonItems, uint8_t buttonItemCount)` // Set button labels for footer with dynamic allocation
-- `void setButtonItemsF(const __FlashStringHelper** buttonItems, uint8_t buttonItemCount)` // Set button labels from FlashString array
+- `void setButtonItems(const char* const* buttonItems, uint8_t buttonItemCount)` // Set button labels for footer with dynamic allocation
+- `void setButtonItemsF(const __FlashStringHelper* const* buttonItems, uint8_t buttonItemCount)` // Set button labels from FlashString array
 - `void clearButtonItems()` // Clear all button labels and free memory
 - `void clearContentArea()` // Clear content area to background color
 - `void clearSecondaryContentArea()` // Clear secondary content area to background color
@@ -298,6 +298,10 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `enum ConfirmResult` // Confirmation dialog result: CONFIRM_LEFT, CONFIRM_RIGHT
 - `enum ItemAction` // Protected. What an input asks of a list of items: ITEM_ACTION_NONE, ITEM_ACTION_ACTIVATE, ITEM_ACTION_BACK, ITEM_ACTION_PREVIOUS, ITEM_ACTION_NEXT
 
+**Constants:**
+
+- `constexpr int ITEM_INDEX_BACK = -1` // Index that MenuScreen and ButtonScreen ask their subclass for a screen with when the menu button is pressed and no back screen is set
+
 **Structs:**
 
 - `struct ListPosition` // Where the selection stands in a list a screen shows a page at a time, as `_getListPosition()` answers: `index`, `count`, `perPage`
@@ -308,16 +312,16 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `virtual ~MenuScreen()` // Destructor with dynamic memory cleanup
 - `virtual void loop()` // Main loop processing for menu screen updates
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input for menu navigation (up/down/select/back)
-- `void setMenuItems(const char** menuItems, uint8_t menuItemCount)` // Set menu items from C-string array with deep copy
-- `void setMenuItems(String* menuItems, uint8_t menuItemCount)` // Set menu items from String array with deep copy
-- `void setMenuItemsF(const __FlashStringHelper** menuItems, uint8_t menuItemCount)` // Set menu items from FlashString array with deep copy
+- `void setMenuItems(const char* const* menuItems, uint8_t menuItemCount)` // Set menu items from C-string array with deep copy
+- `void setMenuItems(const String* menuItems, uint8_t menuItemCount)` // Set menu items from String array with deep copy
+- `void setMenuItemsF(const __FlashStringHelper* const* menuItems, uint8_t menuItemCount)` // Set menu items from FlashString array with deep copy
 - `void clearMenuItems()` // Clear and free all dynamically allocated menu items
 - `void _freeMenuItems()` // Free the menu items and reset the selection without redrawing
 - `UIHintSet _getMenuHints() const` // Hints for the items as they are now: back where the menu button leads back, move where another item can be selected, and the activate hint where the selected one is enabled
 - `void _setActivateHint(UIHint hint)` // Set the hint the footer shows for activating the selected item (UI_HINT_SELECT unless set)
 - `uint8_t _getStoredMenuItemCount() const` // Get the number of menu items that hold text: fewer than were set with text when memory ran out while they were copied
 - `ListPosition _getListPosition() const override` // Where the selection stands in the menu, for the header: shown as "n/N" on a display whose page does not hold every item
-- `virtual Screen* _getSelectedMenuItemScreen(int index) = 0` // Pure virtual: get screen for selected menu item
+- `virtual Screen* _getSelectedMenuItemScreen(int index) = 0` // Pure virtual: get screen for selected menu item; ITEM_INDEX_BACK asks where the menu button leads when no back screen is set
 - `virtual const char* _getMenuItemConfigValue(uint8_t index)` // Optional: get configuration value string for menu item
 - `virtual const __FlashStringHelper* _getMenuItemConfigValueF(uint8_t index)` // Optional: get configuration FlashString for menu item
 - `virtual bool _isMenuItemEnabled(uint8_t index) const` // Optional: check if menu item is enabled/selectable
@@ -331,7 +335,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input for horizontal navigation (left/right/select/back)
 - `void refreshButtons()` // Refresh the horizontal button display
 - `uint16_t _getFooterHeight() const override` // Override to provide expanded footer height for horizontal buttons
-- `virtual Screen* _getSelectedButtonItemScreen(int index) = 0` // Pure virtual: get screen for selected button item
+- `virtual Screen* _getSelectedButtonItemScreen(int index) = 0` // Pure virtual: get screen for selected button item; ITEM_INDEX_BACK asks where the menu button leads when no back screen is set
 - `virtual const char* _getButtonItemConfigValue(uint8_t index)` // Optional: get configuration value string for button item
 - `virtual const __FlashStringHelper* _getButtonItemConfigValueF(uint8_t index)` // Optional: get configuration FlashString for button item
 - `virtual bool _isButtonItemEnabled(uint8_t index) const` // Optional: check if button item is enabled/selectable
@@ -351,9 +355,14 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void refresh()` // Refresh screen and reset cursor to top-left
 - `void setTextColor(uint16_t foreground)` // Set text color for subsequent output, drawn on the console background
 - `void setTextColor(uint16_t foreground, uint16_t background)` // Set text color and a background color of its own for subsequent output
-- `void setConsoleBackground(uint16_t color)` // Set console background color
+- `void setBackgroundColor(uint16_t color)` // Set console background color (raw RGB565, converted at draw time)
+- `void setConsoleBackground(uint16_t color)` // Same as setBackgroundColor()
 - `void setTextSize(uint8_t size)` // Set text size multiplier for subsequent output
 - `void setTabSize(uint8_t size)` // Set tab size in characters
+- `uint16_t getTextColor() const` // Get the text color set for output (raw RGB565)
+- `uint16_t getBackgroundColor() const` // Get the console background color (raw RGB565)
+- `uint8_t getTextSize() const` // Get the text size asked for (a small display always shows size 1)
+- `uint8_t getTabSize() const` // Get the tab size in characters
 - `void setPagingMode(ConsolePagingMode mode)` // Set console paging behavior mode
 - `void setPagingTimeout(uint16_t timeoutMs)` // Set paging timeout duration
 - `ConsolePagingMode getPagingMode() const` // Get current paging mode
@@ -376,14 +385,18 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## TextFileViewer (TextFileViewer.h)
 
-- `TextFileViewer(const char* filename)` // Constructor with filename to display
-- `TextFileViewer(String filename)` // Constructor with filename from String object
-- `TextFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
-- `~TextFileViewer()` // Destructor
-- `void setAutoPaging(bool enabled)` // Enable/disable auto-paging for log files
+- `explicit TextFileViewer(const char* filename)` // Constructor with filename to display
+- `explicit TextFileViewer(String filename)` // Constructor with filename from String object
+- `explicit TextFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
+- `virtual ~TextFileViewer()` // Destructor
+- `void setAutoPagingEnabled(bool enabled)` // Enable/disable auto-paging for log files
+- `void setAutoPaging(bool enabled)` // Same as setAutoPagingEnabled()
 - `void setTextColor(uint16_t color)` // Set text color
 - `void setBackgroundColor(uint16_t color)` // Set background color of the content area (raw RGB565)
 - `void setTextSize(uint8_t size)` // Set text size (affects line height and character width)
+- `uint16_t getTextColor() const` // Get the text color (raw RGB565)
+- `uint16_t getBackgroundColor() const` // Get the background color of the content area (raw RGB565)
+- `uint8_t getTextSize() const` // Get the text size
 - `bool nextPage()` // Go to next page
 - `bool previousPage()` // Go to previous page
 - `bool goToPage(uint32_t page)` // Go to specific page (0-based)
@@ -399,10 +412,10 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## BinaryFileViewer (BinaryFileViewer.h)
 
-- `BinaryFileViewer(const char* filename)` // Constructor with filename to display
-- `BinaryFileViewer(String filename)` // Constructor with filename from String object
-- `BinaryFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
-- `~BinaryFileViewer()` // Destructor
+- `explicit BinaryFileViewer(const char* filename)` // Constructor with filename to display
+- `explicit BinaryFileViewer(String filename)` // Constructor with filename from String object
+- `explicit BinaryFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
+- `virtual ~BinaryFileViewer()` // Destructor
 - `uint32_t getCurrentOffset() const` // Get current file offset
 - `uint32_t getFileSize() const` // Get total file size
 - `bool isFileOpen() const` // Check if the file could be opened the last time a page was read
@@ -416,8 +429,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## FileBrowser (FileBrowser.h)
 
-- `FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false)` // Unified constructor with intelligent parameter handling (supports file path parsing)
-- `~FileBrowser()` // Destructor
+- `explicit FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false)` // Unified constructor with intelligent parameter handling (supports file path parsing)
+- `virtual ~FileBrowser()` // Destructor
 - `void addTextExtension(String extension)` // Add file extension to open with TextFileViewer
 - `void clearTextExtensions()` // Empty the list of text extensions: every file then opens with BinaryFileViewer
 - `void resetTextExtensions()` // Put the built-in list of text extensions back: log and txt
@@ -430,16 +443,15 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## LoggerScreen (LoggerScreen.h)
 
-- `LoggerScreen(const char* title = "Logger")` // Constructor with optional title
-- `LoggerScreen(String title)` // Constructor with title from String object
-- `LoggerScreen(const __FlashStringHelper* title)` // Constructor with title from FlashString
+- `explicit LoggerScreen(const char* title = "Logger")` // Constructor with optional title
+- `explicit LoggerScreen(String title)` // Constructor with title from String object
+- `explicit LoggerScreen(const __FlashStringHelper* title)` // Constructor with title from FlashString
 - `virtual ~LoggerScreen()` // Destructor
 - `bool open() override` // Override to replay buffered entries when opening
 - `void setTimestampEnabled(bool enabled)` // Enable/disable timestamp display in log messages
 - `bool isTimestampEnabled() const` // Check if timestamps are enabled
 - `void setColorCodingEnabled(bool enabled)` // Enable/disable color coding for different log levels
 - `bool isColorCodingEnabled() const` // Check if color coding is enabled
-- `void setTextSize(uint8_t size)` // Set text size as ConsoleScreen does; the rows of a wrapped log line are laid out for it
 - `void resetTimestamp()` // Reset timestamp reference point to current time
 
 ### Rotational Buffer Management
