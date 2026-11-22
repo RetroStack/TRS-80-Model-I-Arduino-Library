@@ -1,107 +1,85 @@
-# Simple M1Shield Example
+# SimpleM1Shield Example
 
-This example demonstrates basic M1Shield hardware testing and interaction.
+Starts the M1Shield with its display, reports every button and joystick change on Serial and shows a color on the RGB LED for each input.
 
 ## What You'll Learn
 
-- How to initialize M1Shield with the DisplayProvider system
-- How to select the correct display type for your hardware
-- How to read button and joystick input
-- How to control the LED with different colors
-- How to draw basic graphics on the display
-- How to use Serial Monitor for debugging
+- How to select a display provider and call `M1Shield.begin(displayProvider)`
+- How to read the buttons with `isMenuPressed()`, `isSelectPressed()`, `isUpPressed()`, `isDownPressed()`, `isLeftPressed()` and `isRightPressed()`
+- How to read the joystick with `isJoystickPressed()` and `getJoystickDirection()`
+- How to set the LED with `setLEDColor()`
+- How to draw text with `getGFX()` and show it with `display()`
 
 ## What It Does
 
-This simple example provides a straightforward introduction to M1Shield:
+`setup()` prints the name and size of the selected display provider, starts the shield, says whether an SD card was found with `isSDCardInserted()` and draws three lines of text: `Simple M1Shield`, `Press buttons to test` and `Status: Ready`. The text does not change afterwards.
 
-1. **Display Initialization**: Sets up the display using the DisplayProvider system
-2. **Input Monitoring**: Reads all buttons (Menu, Select, Up, Down, Left, Right) and joystick
-3. **LED Feedback**: Provides visual feedback with different LED colors
-4. **Serial Output**: Shows clear input detection messages
-5. **Basic Graphics**: Displays simple test pattern on screen
-
-## Key Features
-
-### Simple Input Detection
-
-- **Button Monitoring**: Detects press/release for all 6 buttons
-- **Joystick Reading**: Tracks movement and button press
-- **Clear Feedback**: Easy-to-understand Serial Monitor output
-
-### LED Color Feedback
-
-- **Menu Button**: LED turns CYAN
-- **Select Button**: LED turns YELLOW
-- **Arrow Buttons**: LED turns BLUE
-- **Joystick Movement**: LED turns GREEN
-- **Joystick Press**: LED turns WHITE
-- **No Input**: LED turns OFF
-
-### Display Provider System
-
-- **Easy Selection**: Simple #include and declaration
-- **Automatic Setup**: Provider handles all display configuration
-- **Multiple Support**: Works with various display types
-- **Plug-and-Play**: Just select your display and run
-
-## Display Provider Selection
-
-Select your display by uncommenting the correct provider:
+`loop()` reads all inputs about every 100 ms. It prints a line when a button goes down or up and when the joystick direction changes, and sets the LED for what is held at that moment:
 
 ```cpp
-// For ST7789 240x320 displays (most common)
-#include <Display_ST7789_320x240.h>
-Display_ST7789_320x240 displayProvider;
-
-// For smaller ST7735 displays
-// #include <Display_ST7735.h>
-// Display_ST7735 displayProvider;
-
-// For monochrome OLED displays
-// #include <Display_SSD1306.h>
-// Display_SSD1306 displayProvider;
+// Report a button on Serial when its state differs from the one remembered
+void reportButton(const __FlashStringHelper *name, bool pressed, bool &lastPressed)
+{
+    if (pressed != lastPressed)
+    {
+        Serial.print(name);
+        Serial.print(F(": "));
+        Serial.println(pressed ? F("PRESSED") : F("RELEASED"));
+        lastPressed = pressed;
+    }
+}
 ```
 
+## Controls
+
+| Control                             | Serial                                              | LED while held |
+| ----------------------------------- | --------------------------------------------------- | -------------- |
+| `[M]` MENU                          | `Menu: PRESSED`, `Menu: RELEASED`                   | Cyan           |
+| `[S]` SELECT                        | `Select: PRESSED`, `Select: RELEASED`               | Yellow         |
+| `[^v]` UP, DOWN                     | `Up: ...`, `Down: ...`                              | Blue           |
+| `[<>]` LEFT, RIGHT                  | `Left: ...`, `Right: ...`                           | Blue           |
+| Joystick button                     | `Joystick Button: PRESSED`, `... RELEASED`          | White          |
+| Joystick moved                      | `Joystick: UP`, `DOWN`, `LEFT`, `RIGHT`, `DIAGONAL` | Green          |
+| Joystick let go                     | `Joystick: CENTER`                                  | Off            |
+
+When several inputs are held, the LED shows the first of them in this order: joystick button, MENU, SELECT, a direction button, the joystick.
+
+## Hardware Requirements
+
+- Arduino Mega 2560. The library compiles for no other board.
+- M1Shield with a display. Select its provider at the top of the sketch: uncomment exactly one and comment out the rest.
+- Serial Monitor at 115200 baud.
+- An SD card is optional. The sketch only reports whether one was found.
+
+The sketch does not call `Model1`: nothing is read from or written to a Model I, and none has to be connected.
+
 ## Sample Output
+
+With the ST7789 320x240 provider and an SD card, after pressing MENU and UP and moving the joystick up:
 
 ```
 === Simple M1Shield Example ===
 Learning M1Shield basics...
 
-Display: ST7789_320x240 (320x240)
+Display: ST7789 320x240 (320x240)
 Initializing M1Shield...
+SD Card Status: Detected and initialized
 M1Shield ready!
 Press buttons and move joystick...
 =====================================
 Menu: PRESSED
 Menu: RELEASED
-Select: PRESSED
-Select: RELEASED
 Up: PRESSED
+Up: RELEASED
 Joystick: UP
 Joystick: CENTER
 ```
 
-## Hardware Requirements
+Without a card the status line is `SD Card Status: Not detected or initialization failed`. If the display cannot be started, `Display failed to initialize. Check the display provider and the wiring.` follows `Initializing M1Shield...`.
 
-- Arduino Mega 2560 (required for sufficient GPIO pins)
-- M1Shield with compatible display
-- Proper display provider selection for your hardware
+## See Also
 
-## Usage Notes
-
-- Start with this example to learn M1Shield basics
-- Use Serial Monitor (115200 baud) to see input feedback
-- LED provides immediate visual feedback for all inputs
-- Safe for all hardware - no risk of damage
-
-## Integration with Other Examples
-
-This simple M1Shield example pairs well with:
-
-- **ComprehensiveM1Shield**: Move here after mastering basics
-- **UI Examples**: Foundation for user interface development
-- **Hardware Projects**: Base for custom M1Shield applications
-
-Perfect starting point for learning M1Shield hardware interaction!
+- [ComprehensiveM1Shield](../ComprehensiveM1Shield/README.md): input statistics and three display pages
+- [M1Shield](../../../docs/M1Shield.md): reference of the class
+- [DisplayProvider](../../../docs/DisplayProvider.md): the providers and their panels
+- [M1Shield examples](../README.md)
