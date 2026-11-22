@@ -43,6 +43,7 @@ These sources run on the host because of what they depend on:
 - Pass state: `beginRenderPass()` / `endRenderPass()`, `inRenderPass()`, `getPassTarget()`
 - `getActiveTarget()` falling back to the primary outside a pass
 - The primary remaining the layout authority while disabled
+- Ordered insert keeping the layout authority at index 0: `insertRenderTarget()` at index 0 makes the new target the primary and moves the others along, which is what `M1Shield.begin()` needs when it is called a second time; a duplicate and a null pointer are refused, and an index past the end appends
 - `displayAll()` pushing only enabled targets
 - Removing the *active* target ending the pass, so a pass can never point at a target that is gone
 - `displayAll()` reporting a failure when one enabled target fails and still pushing the targets behind it; no target, or none that is enabled, is not a failure
@@ -51,7 +52,7 @@ These sources run on the host because of what they depend on:
 
 ## What Is Covered - `test_utils.cpp`
 
-`chunkLength()`, `normalizePath()` and `pathIsWithin()` exist so that logic which used to sit inline in `Model1` and `FileBrowser` — where nothing could execute it — can be tested:
+`chunkLength()`, `normalizePath()` and `pathIsWithin()` exist so that logic which used to sit inline in `Model1` and `FileBrowser`, where nothing could execute it, can be tested:
 
 - Chunked walks of a 65535-byte range terminate and cover every byte exactly once. A `uint16_t` offset stepping by the chunk size wraps to 0 at 65536 and restarts the range; the tests pin the boundary cases that exposed it.
 - Path normalization collapses `.` and `..`, squeezes repeated separators, and clamps a climb above root instead of escaping it. A result that fills its buffer exactly is accepted, one character more is refused, and the bytes behind the buffer are checked to be untouched.

@@ -1,10 +1,10 @@
-# TRS-80 Model I Arduino Library
+# TRS-80 Model1
 
-**NOTE**: This library is under active development and breaking changes still happen between major versions. See the [changelog](CHANGELOG.md) for what changed in the current release, including the migration notes for 2.0.0.
+**NOTE**: This library is under active development and breaking changes still happen from one release to the next. See the [changelog](CHANGELOG.md) for what each release changed; its Breaking sections say what a sketch has to change.
 
-Arduino library for interfacing with TRS-80 Model I hardware via the 40-pin edge connector. Control memory, video, keyboard, and bus signals to create ROM dumpers, RAM testers, and custom peripherals.
+TRS-80 Model1 is an Arduino library for interfacing with TRS-80 Model I hardware via the 40-pin edge connector. Control memory, video, keyboard, and bus signals to create ROM dumpers, RAM testers, and custom peripherals.
 
-**Hardware Required:** Arduino Mega 2560 (only board with sufficient GPIO pins)
+**Hardware Required:** An Arduino Mega 2560. The library builds for no other board.
 
 ![Overview](Images/Overview.png)
 
@@ -41,42 +41,69 @@ void setup() {
 
     Model1.deactivateTestSignal();
 }
+
+void loop() {
+}
 ```
 
 ### UI Framework with String Support
 
 ```cpp
+#include <new>
 #include <ContentScreen.h>
+#include <Display_ST7789_320x240.h>  // Choose your display
+#include <M1Shield.h>
+
+Display_ST7789_320x240 displayProvider;
 
 class MyScreen : public ContentScreen {
 public:
-    MyScreen() {
+    MyScreen() : ContentScreen() {
+        int score = 42;
+
         // Three ways to set titles/text - choose what fits your needs:
         setTitle("Static Title");                    // Simple C-string
         setTitle(String("Score: ") + String(score)); // Dynamic Arduino String
         setTitleF(F("Memory Efficient"));            // Flash string (F-macro)
     }
 
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        return nullptr;  // Stay on this screen
+    }
+
 protected:
     void _drawContent() override {
-        // Draw dynamic content easily
+        // Colors are raw RGB565 values; the screen converts them for the panel
         String playerName = "Alice";
-        drawText(10, 10, String("Player: ") + playerName, WHITE);
-        drawTextF(10, 30, F("Static text"), YELLOW);  // Saves RAM
+        drawText(10, 10, String("Player: ") + playerName, 0xFFFF);  // White
+        drawTextF(10, 30, F("Static text"), 0xFFE0);                // Yellow; saves RAM
     }
 };
+
+void setup() {
+    M1Shield.begin(displayProvider);
+
+    // Screens are created with new, never as globals
+    M1Shield.setScreen(new (std::nothrow) MyScreen());
+}
+
+void loop() {
+    M1Shield.loop();
+}
 ```
 
 ## Key Features
 
-- **Complete TRS-80 Bus Control** - Read/write memory, control signals, interrupts
+- **TRS-80 Bus Control** - Read and write memory and I/O ports, take the bus with TEST*, hold the CPU with WAIT*, request interrupts
 - **High-Level Classes** - Model1, Video, Keyboard, ROM, Cassette for easy access
 - **Low-Level Access** - Model1LowLevel for advanced users requiring precise control
-- **M1Shield Support** - Hardware abstraction for Arduino shield with display/input
-- **UI Framework** - Screen management system for building interactive applications
-- **Flexible String Support** - All text functions support C-strings, Arduino Strings, and F-strings
-- **Multiple Display Support** - ST7789, ILI9341, ST7796, SSD1306, and more
-- **Arduino Compatible** - Standard Print interface, familiar patterns
+- **M1Shield Support** - Hardware abstraction for the Arduino shield: display, buttons, joystick, LEDs, buzzer and SD card
+- **UI Framework** - Screen management system for building interactive applications: menus, button bars, a console, a log view, a file browser and file viewers
+- **Several Panels at Once** - A screen can be drawn to more than one display at the same time
+- **SD Card Tools** - File browser, text and hex viewers, a logger that writes to a file, and memory dumps, ROM dumps and screen captures to a file
+- **Flexible String Support** - Titles, drawn text, notifications, dialogs, menu and button labels and log lines take C-strings, Arduino Strings, and F-strings
+- **Multiple Display Support** - ST7789, ST7735, ST7796, ILI9341, HX8357, SSD1306 and SH1106
+- **Arduino Compatible** - The console and the loggers are `Print` objects, with familiar patterns
 
 ## Installation
 
@@ -90,7 +117,7 @@ The library is not in the index of the Arduino Library Manager, and the versions
    - The driver of your display. **Adafruit ST7735 and ST7789 Library** has the ST7789, ST7735 and ST7796 drivers, and every example with a display uses it. The other panels need **Adafruit ILI9341**, **Adafruit HX8357 Library**, **Adafruit SSD1306** or **Adafruit SH110X**.
 3. **Select the board** Arduino Mega or Mega 2560. The library builds for no other board.
 4. **Connect** the Arduino Mega 2560 to the Model I, with the M1Shield or by direct wiring. See [Connection Options](#connection-options).
-5. **Try an example**: `examples/M1Shield/SimpleM1Shield` or `examples/Model1/Model1/SimpleModel1`.
+5. **Try an example**: `examples/M1Shield/SimpleM1Shield` or `examples/Model1/Model1/SimpleModel1`. The Arduino IDE lists the library, and its examples, as **TRS-80 Model1**.
 
 [Compatibility](docs/Compatibility.md) has the versions the library is built with and says which shield goes with which version. [Troubleshooting](docs/Troubleshooting.md) says what to check when something does not work.
 
@@ -98,18 +125,18 @@ The library is not in the index of the Arduino Library Manager, and the versions
 
 **[Complete Examples Guide](examples/)** - Comprehensive examples with progressive learning paths
 
-The examples folder contains 35 examples organized by functionality:
+The examples folder contains 39 examples organized by functionality:
 
 - **[M1Shield Examples](examples/M1Shield/)** - Hardware platform and display examples
 - **[Model1 Examples](examples/Model1/)** - TRS-80 hardware interface (ROM, RAM, Video, Keyboard, etc.)
 - **[UI Examples](examples/UI/)** - User interface framework and screen management
 - **[Logger Examples](examples/Logger/)** - Debugging and monitoring system
 
-All examples follow a Simple/Comprehensive pattern for progressive learning, with complete documentation and integration guidance.
+Most examples come as a Simple and a Comprehensive sketch for progressive learning; the three logger examples are one sketch each. Every sketch has a README of its own.
 
 ## Connection Options
 
-**M1Shield (Recommended):** Clean, safe connection with built-in display and controls  
+**M1Shield (Recommended):** Clean, safe connection with built-in display and controls. Its design files are in [Shield/](Shield/), and a case to print for it in [Case/](Case/)  
 **Direct Wiring:** Connect via jumper wires using our [pin mapping guide](docs/PinMapping.md)
 
 **WARNING:** **See [TEST Signal Fix](docs/TESTMod.md)** for hardware reliability improvement

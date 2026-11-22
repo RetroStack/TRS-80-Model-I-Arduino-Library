@@ -1,12 +1,12 @@
-# TRS-80 Model I Arduino Library Documentation
+# TRS-80 Model1 Documentation
 
-This comprehensive documentation covers the TRS-80 Model I Arduino Library, which enables modern microcontrollers to interface with and control vintage TRS-80 Model I computers through their 40-pin edge connector.
+This documentation covers the TRS-80 Model1 library, which lets an Arduino Mega 2560 interface with and control a vintage TRS-80 Model I computer through its 40-pin edge connector.
 
 ![Overview](../Images/Overview.png)
 
 ## Overview
 
-The TRS-80 Model I Arduino Library transforms your Arduino Mega 2560 into a powerful peripheral controller for the TRS-80 Model I. By connecting to the computer's edge connector, the Arduino can:
+The TRS-80 Model1 library transforms your Arduino Mega 2560 into a powerful peripheral controller for the TRS-80 Model I. By connecting to the computer's edge connector, the Arduino can:
 
 - **Read and write memory** including RAM, ROM, and video memory
 - **Monitor and control** all bus signals and hardware states
@@ -32,7 +32,7 @@ This library is ideal for:
 ## Getting Started
 
 1. **Choose your connection method** - M1Shield (recommended) or direct wiring
-2. **Review safety guidelines** in our hardware documentation
+2. **Review safety guidelines** in our hardware documentation: the [Pin Mapping](PinMapping.md) and the [TEST Signal Modification](TESTMod.md)
 3. **Start with basic examples** using the Model1 and Video classes
 4. **Explore advanced features** with logging, screen management, and low-level control
 
@@ -45,8 +45,8 @@ The library is organized into several key areas:
 - [**Model1**](Model1.md) - High-level interface for memory access, bus control, and system management. Start here for most applications.
 - [**Model1LowLevel**](Model1LowLevel.md) - Direct hardware control for advanced users requiring precise signal timing (WARNING: Expert level).
 - [**Cassette**](Cassette.md) - Cassette tape interface emulation and video mode control for authentic TRS-80 operation.
-- [**KeyboardChangeIterator**](KeyboardChangeIterator.md) - Walks the differences between two keyboard snapshots, one changed key at a time.
 - [**Keyboard**](Keyboard.md) - Matrix keyboard reading with change detection and key mapping.
+- [**KeyboardChangeIterator**](KeyboardChangeIterator.md) - Walks the differences between two keyboard snapshots, one changed key at a time.
 - [**Video**](Video.md) - Video memory manipulation, text display, and character encoding with viewport support.
 - [**ROM**](ROM.md) - ROM analysis tools including reading, checksumming, and automatic identification of known ROM versions.
 
@@ -116,6 +116,9 @@ void setup() {
 
   Model1.deactivateTestSignal();
 }
+
+void loop() {
+}
 ```
 
 ### Free Memory
@@ -129,6 +132,9 @@ void setup() {
   Serial.print(F("Free memory: "));
   Serial.println(freeMemory());
 }
+
+void loop() {
+}
 ```
 
 `freeMemory()` measures the gap between the end of the heap and the stack pointer. Memory that was freed inside the heap is not counted, and the answer is smaller when the call comes from deep inside nested functions, because their stack frames are in use at that moment. It is 0 or negative when the stack has reached the heap.
@@ -136,6 +142,7 @@ void setup() {
 ### Using the M1Shield
 
 ```cpp
+#include <new>                       // std::nothrow
 #include <M1Shield.h>
 #include <Display_ST7789_320x240.h>  // Or your preferred display
 #include "MyMenu.h"                  // Your MenuScreen subclass
@@ -148,8 +155,9 @@ void setup() {
   // Screens are created with new, never as globals: a global constructor runs
   // before begin(), so the screen would be built before there is a display to
   // measure. MenuScreen is abstract -- subclass it and implement
-  // _getSelectedMenuItemScreen().
-  M1Shield.setScreen(new MyMenu());
+  // _getSelectedMenuItemScreen(). With std::nothrow, new returns null when
+  // memory is short, and setScreen() refuses a null.
+  M1Shield.setScreen(new (std::nothrow) MyMenu());
 }
 
 void loop() {
@@ -176,3 +184,10 @@ Each class documentation includes:
 - **Cross-references** to related classes and concepts
 
 The documentation is designed to support users from beginner to expert level, with clear progression paths and appropriate warnings for advanced features.
+
+## See Also
+
+- [**Examples**](../examples/README.md) - The example sketches, by topic, each with a README of its own.
+- [**Code Structure**](../Code-Structure.md) - Every file, class and public name of the library in one index.
+- [**Changelog**](../CHANGELOG.md) - What each release changed, and what a sketch has to change with it.
+- [**Shield**](../Shield/README.md) and [**Case**](../Case/README.md) - The design files of the M1Shield and the parts of its printed case.

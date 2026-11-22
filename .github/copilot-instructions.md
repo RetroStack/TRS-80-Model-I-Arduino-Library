@@ -1,4 +1,4 @@
-# GitHub Copilot Instructions for TRS-80 Model I Arduino Library
+# GitHub Copilot Instructions for the TRS-80 Model1 Library
 
 ## Project Overview
 
@@ -14,36 +14,58 @@ This Arduino library provides hardware interface capabilities for the TRS-80 Mod
 - **Model1LowLevel** - Advanced low-level bus control which can be risky to use when the user doesn't understand the hardware
 - **M1Shield** - Hardware abstraction layer for Arduino shield, giving basic access to buttons, LEDs, and other pins not specific to the Model 1. It also provides the access point for the UI framework, enabling adding screens to it one at a time, and relaying keypresses.
 - **Video, Keyboard, ROM, Cassette** - Specialized hardware interfaces, all of which use the Model1 class to access the Model 1. These are just high-level abstractions.
+- **KeyboardChangeIterator** - Walks the keys that changed between two scans of the keyboard, one at a time. `Keyboard::changes()` returns one.
+- **SDCard** - The SD card slot of the shield. It mounts the card once and opens files for the rest of the library.
 
 ### UI Framework Classes
 
 - **Screen** - Abstract base class for all UI screens. This enables full control of the UI with still being compatible with the UI framework
 - **ContentScreen** - Structured layout template with header/content/footer/progressbar. This is useful if you want some structure, but still want to define custom views within the content area
 - **MenuScreen** - Complete menu framework with pagination and navigation, simplifying menu implementation (based on ContentScreen class)
-- **ConsoleScreen** - A screen based on the ContentScreen class that functions like a computer terminal or console. You can simply type one text line at a time, simplifying implementation if oyu simply want to write something to the screen.
+- **ButtonScreen** - A row of buttons in the footer, selected with left and right, with a content area above it (based on ContentScreen class)
+- **ConsoleScreen** - A screen based on the ContentScreen class that functions like a computer terminal or console. You can simply type one text line at a time, simplifying implementation if you simply want to write something to the screen.
+- **LoggerScreen** - A ConsoleScreen that shows log lines. Its `asLogger()` hands out an ILogger that writes to it.
+- **FileBrowser** - A MenuScreen that lists the folders and files of the SD card and opens a file in one of the two viewers
+- **TextFileViewer, BinaryFileViewer** - ContentScreens that show a file of the SD card a page at a time, as text or as hex
+
+### Display and Rendering Classes
+
+- **DisplayProvider** - Interface to one display panel. There is one `Display_...` class per supported panel, each in a header of its own name.
+- **RenderTarget** - Interface for something a screen can be drawn to
+- **DisplayRenderTarget** - The RenderTarget for a panel behind a DisplayProvider
+- **RenderManager** - The registry of render targets and the render pass that draws a screen to each of them
+
+### Logger Classes
+
+- **ILogger** - The logging interface: `info()`, `warn()`, `err()` and `debug()`, each in the three string forms
+- **SerialLogger, SDCardLogger, CompositeLogger** - Loggers that write to `Serial`, to a file on the SD card, and to several other loggers at once
 
 ### ContentScreen Secondary Content Pattern
 
-**NEW: Secondary Content Area Support** - ContentScreen now supports an optional secondary content area positioned below the primary content area:
+**Secondary Content Area Support** - ContentScreen supports an optional secondary content area positioned below the primary content area:
 
 ```cpp
 class MyDualContentScreen : public ContentScreen {
 protected:
     void _drawContent() override {
         // Primary content rendering (height auto-adjusts for secondary area)
-        drawText(_getContentLeft() + 10, _getContentTop() + 10, "Main Content");
+        drawText(10, 10, "Main Content", 0xFFFF);
     }
 
     void _drawSecondaryContent() override {
         // Secondary content rendering (only called if height > 0)
-        drawText(_getSecondaryContentLeft() + 10, _getSecondaryContentTop() + 5, "Status Info");
+        drawSecondaryText(10, 5, "Status Info", 0xFFFF);
     }
 
     uint16_t _getSecondaryContentHeight() const override {
         return 40; // Enable secondary area with 40 pixels height
     }
+
+    // The constructor and actionTaken() are left out here
 };
 ```
+
+`drawText()` and `drawSecondaryText()` take a position inside their own area, with (0, 0) as its top left corner; text that starts outside the area is not drawn. The color is a raw RGB565 value, which they convert for the panel when they draw.
 
 **Key Design Principles:**
 
@@ -58,7 +80,7 @@ protected:
 
 1. **C-strings** (`const char*`) - For simple static text
 2. **Arduino Strings** (`String`) - For dynamic content built at runtime
-3. **F-strings** (`F()` macro) - For memory-efficient static text stored in Flash. Functions which accept the F marco should have the format <functionName>F, like "alert" and "alertF"
+3. **F-strings** (`F()` macro) - For memory-efficient static text stored in Flash. Functions which accept the F macro should have the format <functionName>F, like "alert" and "alertF"
 
 ### String Function Patterns
 
@@ -83,7 +105,7 @@ void setTitleF(const __FlashStringHelper *title); // F-string version
 ### Implementation Rules
 
 1. **No mixed parameter types** - Don't create functions like `confirmF(F(), "Cancel", "OK")`
-2. **Simple pass-by-value** - Use `String title` not `const String &title`
+2. **Simple pass-by-value** - Use `String title` not `const String &title`. This holds for the parameters of public methods, not for a function-pointer typedef. A private helper may take `const String &`, which saves a copy of the string on every call.
 3. **Consistent naming** - F-string versions always end with `F`
 4. **Memory efficient delegation** - String versions call `.c_str()` and delegate to C-string version
 
@@ -108,10 +130,11 @@ Any changes to classnames (including adding/removing) require an update in the l
 - **Classes**: Match filename (e.g., `SimpleScreen` class in `SimpleScreen.h`)
 - **Header Guards**: Use uppercase with underscores (e.g., `#ifndef COMPREHENSIVE_SCREEN_H` for `ComprehensiveScreen.h`). Single characters should not be separated (e.g., `ILOGGER_H` not `I_LOGGER_H`). Always include matching comment: `#endif /* HEADER_NAME_H */`
 - **No special characters**: ASCII-only throughout codebase
+- **`begin()`**: A no-argument `begin()` is the standard way to initialize a class of this library. Such a method is defined even when its body is trivial, and it is never removed.
 
 ### Example Structure
 
-- Each example should have `.ino`, `.h`, `.cpp`, and `README.md` files
+- Each example should have `.ino`, `.h`, `.cpp`, and `README.md` files. A sketch that defines no class ships its `.ino` and `README.md` only: no empty `.h` or `.cpp` is added for it.
 - README files should include usage examples and learning objectives
 - Documentation should be moved from `.ino` files to README files for accessibility
 - Examples for the UI which use a displayProvider should already provide commented-out headers and variables as shown in the simple screen example
@@ -120,17 +143,18 @@ Any changes to classnames (including adding/removing) require an update in the l
 
 **CRITICAL: Never create Screen objects as global variables**
 
-- **Rule**: Always create Screen objects dynamically using `new`
-- **Reason**: Global object constructors run before some important code.
+- **Rule**: Always create Screen objects dynamically using `new (std::nothrow)` (from `<new>`), and hand the pointer to `M1Shield.setScreen()`
+- **Reason**: Global object constructors run before `M1Shield.begin()`, so the screen would be built before there is a display to measure. `M1Shield` also owns the screen it is given and deletes it when another one takes its place.
+- **Reason**: On AVR a plain `new` that finds no memory returns a null pointer and then runs the constructor on it. `new (std::nothrow)` returns the null pointer without running the constructor, and `setScreen()` refuses it.
 
 ```cpp
-// CORRECT
-M1Shield.setScreen(new SimpleMenu());
+// CORRECT - in setup(), or returned from actionTaken(), when the screen is needed
+M1Shield.setScreen(new (std::nothrow) SimpleMenu());
 
 // WRONG - Global object creation
-SimpleMenu mainMenu;  // Constructor runs before any other code
-...
-M1Shield.setScreen(mainMenu);
+SimpleMenu mainMenu;  // Constructor runs before M1Shield.begin()
+// ... and in setup():
+M1Shield.setScreen(&mainMenu);  // M1Shield later deletes an object that new did not create
 ```
 
 ### Serial Communication Standards
@@ -157,7 +181,7 @@ Serial.begin(9600);  // Using 9600 for compatibility with older terminal softwar
 **CRITICAL: Always call parent constructors and virtual methods properly**
 
 - **Rule**: All derived screen classes must explicitly call parent constructors in initialization lists
-- **Rule**: When overriding virtual methods (`open()`, `close()`, `loop()`), always call parent implementation first
+- **Rule**: When overriding virtual methods (`open()`, `close()`, `loop()`), always call parent implementation first; in `close()` it comes last, after the cleanup of the class itself
 - **Reason**: Ensures proper initialization, cleanup, and functionality inheritance
 
 ```cpp
@@ -175,22 +199,29 @@ public:
 class MyScreen : public Screen {
 public:
     MyScreen() : Screen() { /* custom init */ }
+
+    // "override" goes on the declaration in the class, not on the definition
+    bool open() override;
+    void close() override;
+    void loop() override;
 };
 
 // CORRECT - Virtual method overrides
-bool MyScreen::open() override {
+bool MyScreen::open() {
     if (!Screen::open()) return false;  // Call parent first
     // Add custom logic here
     return true;
 }
 
-void MyScreen::close() override {
+void MyScreen::close() {
     // Custom cleanup here
     Screen::close();  // Call parent last for close()
 }
 
-void MyScreen::loop() override {
-    Screen::loop();   // Call parent first for loop()
+void MyScreen::loop() {
+    // Screen::loop() is pure virtual and has no body: a class that derives
+    // from Screen directly has no parent loop() to call. A ContentScreen or
+    // MenuScreen subclass calls its parent first (see below).
     // Add custom logic here
 }
 
@@ -215,14 +246,14 @@ class MyConsole : public ConsoleScreen {
 public:
     MyConsole() : ConsoleScreen() {
         setTitleF(F("My Console"));
-        setTextColor(M1Shield.convertColor(0xFFFF));
+        setTextColor(0xFFFF);  // Raw RGB565: the console converts it when it draws
         setTextSize(1);
         // NO display operations here
     }
 
 protected:
     void _executeOnce() override {
-        // Display operations go here - called 1 second after screen opens
+        // Display operations go here - called about 100 ms after the screen opens
         cls();
         println(F("Welcome message"));
     }
@@ -259,7 +290,7 @@ void MyMenuScreen::loop() {
 }
 
 // WRONG - Missing parent call
-void MyMenuScreen::loop() {
+void BadMenuScreen::loop() {
     // Custom logic only - notifications will never timeout!
 }
 ```
