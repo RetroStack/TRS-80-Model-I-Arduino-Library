@@ -1,83 +1,42 @@
 # ROM Examples
 
-This folder contains examples demonstrating ROM (Read-Only Memory) operations for the TRS-80 Model I system ROMs.
+Two sketches that read the system ROMs of the Model I with the `ROM` class.
 
-## Overview
+## What You'll Learn
 
-The ROM class provides functionality for reading and analyzing the TRS-80 Model I system ROMs. These ROMs contain the system BASIC interpreter and are essential for system operation. The examples show how to identify ROM versions, calculate checksums, and perform diagnostic operations.
+- How the library numbers the ROMs: 0 to 3 for ROM A to D
+- How to get the checksum of a ROM and the name of the ROM set
+- How to tell a ROM slot that holds nothing from one that holds a ROM
 
-## TRS-80 Model I ROM Layout
+## What It Does
 
-- **ROM A** (0x0000-0x07FF): System bootstrap and core routines
-- **ROM B** (0x0800-0x0FFF): BASIC interpreter (part 1)
-- **ROM C** (0x1000-0x17FF): BASIC interpreter (part 2)
-- **ROM D** (0x1800-0x1FFF): BASIC interpreter (part 3)
+| Sketch                                         | What it does                                                                                                                     |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| [SimpleROM](SimpleROM/README.md)               | Prints the name of the ROM set, the checksum of each ROM and whether each slot looks filled.                                     |
+| [ComprehensiveROM](ComprehensiveROM/README.md) | Adds address ranges, a hex dump of the start of ROM A, repeated checksums and a print of all of ROM A, with a logger attached.   |
 
-## Examples
+The address ranges the `ROM` class reads:
 
-### [SimpleROM](SimpleROM/README.md)
+| ROM | Number | Start  | Length                   |
+| --- | ------ | ------ | ------------------------ |
+| A   | 0      | 0x0000 | 4 KB                     |
+| B   | 1      | 0x1000 | 4 KB                     |
+| C   | 2      | 0x2000 | 4 KB                     |
+| D   | 3      | 0x3000 | 1 KB, an optional ROM    |
 
-**Basic ROM identification and verification**
+Both sketches only read from the Model I.
 
-Learn fundamental ROM operations including:
+## Hardware Requirements
 
-- Automatic system ROM identification
-- ROM checksum calculation and verification
-- Basic ROM health checking
-- System compatibility detection
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../docs/PinMapping.md).
+- Serial Monitor at 115200 baud.
 
-### [ComprehensiveROM](ComprehensiveROM/README.md)
+Both sketches keep the TEST signal active for as long as they run, which holds the Model I's CPU off the bus. They call `Model1.begin(2)` and define `ISR(TIMER2_COMPA_vect)`, so the Model I's dynamic RAM is refreshed in that time.
 
-**Advanced ROM analysis and diagnostics**
+## See Also
 
-Explore advanced ROM capabilities including:
-
-- Detailed ROM content analysis and hex dumps
-- Memory mapping verification
-- ROM integrity checking with multiple verification passes
-- Comprehensive system diagnostics and comparison analysis
-
-## Key Concepts
-
-### ROM Identification
-
-The library can automatically identify common TRS-80 ROM versions including:
-
-- Level I BASIC ROMs
-- Level II BASIC ROMs
-- Custom or modified ROM sets
-
-### Checksums
-
-ROM checksums provide a quick way to:
-
-- Verify ROM integrity
-- Identify specific ROM versions
-- Detect corruption or modification
-- Compare ROM sets across systems
-
-### Memory Mapping
-
-Understanding ROM memory mapping is crucial for:
-
-- System-level programming
-- Memory management
-- Debugging system issues
-- Creating ROM-based utilities
-
-## Common Use Cases
-
-- **System Diagnostics**: Verify ROM health and compatibility
-- **ROM Dumping**: Create backup copies of system ROMs
-- **Version Identification**: Determine which BASIC version is installed
-- **Repair Assistance**: Identify faulty or missing ROMs
-- **Development Tools**: Analyze ROM contents for system programming
-
-## Getting Started
-
-1. **Start with SimpleROM**: Learn basic ROM operations and identification
-2. **Understand checksums**: Practice ROM verification techniques
-3. **Explore memory mapping**: Learn how ROMs are organized in memory
-4. **Advanced analysis**: Move to ComprehensiveROM for detailed diagnostics
-
-ROM operations are read-only and safe to perform on any TRS-80 system.
+- [ROM](../../../docs/ROM.md): reference of the class, with the calls that dump a ROM to an SD card
+- [Model1](../../../docs/Model1.md): the bus access underneath
+- [RAM examples](../RAM/README.md)
+- [Model1 interface examples](../README.md)

@@ -1,51 +1,69 @@
 # SimpleROM Example
 
-This example demonstrates basic ROM reading operations for the TRS-80 Model I system ROMs.
-
-## What It Does
-
-- **System Identification**: Automatically identifies the TRS-80 ROM version
-- **Checksum Calculation**: Calculates and displays checksums for all ROM slots (A, B, C, D)
-- **ROM Verification**: Checks if ROMs are present and accessible
-- **Basic Diagnostics**: Provides simple status information about the ROM system
+Names the ROM set of the Model I, prints the checksum of each ROM and says which ROM slots look filled.
 
 ## What You'll Learn
 
-- How to use the ROM class for system identification
-- ROM checksum calculation and verification
-- Understanding TRS-80 ROM slot organization
-- Basic ROM health checking techniques
-- System compatibility detection
+- How to identify the ROM set with `rom.identifyROM()`
+- How to get the checksum of ROM A to D with `rom.getChecksum(0)` to `rom.getChecksum(3)`
+- How to recognize a slot without a ROM by its checksum
+
+## What It Does
+
+`loop()` repeats three demonstrations:
+
+1. **System identification**: prints the name `identifyROM()` returns for the four checksums, or `Unknown ROM combination` when the set is not in the library's table.
+2. **ROM checksums**: prints the 16-bit checksum of each ROM.
+3. **ROM verification**: reports a slot as `empty or faulty` when its checksum is that of a slot that reads the same byte, 0x00 or 0xFF, at every address, and as `valid` otherwise.
+
+```cpp
+// A slot without a ROM reads the same byte at every address: 0xFF where the
+// data bus floats, 0x00 where it is pulled low. Its checksum is then the
+// length of the slot times that byte, cut to 16 bits like every checksum.
+bool isEmptySlot(uint8_t romSlot, uint16_t checksum)
+{
+    uint32_t allOnes = ((uint32_t)rom.getROMLength(romSlot) * 0xFF) & 0xFFFF;
+    return checksum == 0x0000 || checksum == allOnes;
+}
+```
+
+The sketch only reads from the Model I.
 
 ## Hardware Requirements
 
-- Arduino Mega 2560
-- TRS-80 Model I with 40-pin edge connector interface
-- Serial monitor for ROM information display
-- Proper bus control via TEST signal
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
+- Serial Monitor at 115200 baud.
 
-## Key Functions Demonstrated
+The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus. It calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the library refreshes the Model I's dynamic RAM in that time.
 
-- `rom.identifyROM()` - Automatic system ROM identification
-- `rom.getChecksum(slot)` - Calculate ROM checksums
-- Basic ROM presence detection
-- Serial output formatting for ROM data
+## Sample Output
 
-## Serial Output
+For a Model I with the Level II BASIC 1.3 ROMs, whose name and checksums are in the library's table, and no ROM D. `NNNN` stands for the checksum the empty slot gives on your machine.
 
-This example produces clear serial output including:
+```
+=== Simple ROM Example ===
+Reading TRS-80 Model I system ROMs
 
-- Detected system name (if recognized)
-- Individual ROM checksums for slots A through D
-- ROM validation status
-- System readiness assessment
+--- System Identification ---
+Detected system: LII v1.3
 
-## Usage
+--- ROM Checksums ---
+ROM A checksum: 0xB078
+ROM B checksum: 0xDA45
+ROM C checksum: 0x4006
+ROM D checksum: 0xNNNN
 
-1. Connect your Arduino to the TRS-80 Model I edge connector
-2. Open the Serial Monitor at 9600 baud
-3. Upload this sketch to your Arduino Mega 2560
-4. Watch the serial output for ROM identification and status
-5. The cycle repeats every few seconds for continuous monitoring
+--- ROM Verification ---
+ROM A appears valid
+ROM B appears valid
+ROM C appears valid
+ROM D appears empty or faulty
+System has valid ROMs - ready for operation
+```
 
-This example is perfect for quickly checking ROM health and system compatibility before running more complex operations.
+## See Also
+
+- [ComprehensiveROM](../ComprehensiveROM/README.md): address ranges, a hex dump and repeated checksums
+- [ROM](../../../../docs/ROM.md): reference of the class
+- [ROM examples](../README.md)

@@ -1,106 +1,30 @@
 # Model1 Examples
 
-This folder contains examples demonstrating the core Model1 class functionality for TRS-80 Model I hardware interface.
+Two sketches that use the `Model1` class directly: memory, I/O ports and the bus signals of the TRS-80 Model I.
 
-## Overview
+## What You'll Learn
 
-The Model1 class provides the primary interface for controlling the TRS-80 Model I hardware via the 40-pin edge connector. It handles bus control, memory operations, I/O operations, and system diagnostics.
+- How to take the bus, read and write memory and give back what a sketch overwrote
+- How the TEST\*, WAIT\* and INT\* signals are switched from a sketch
+- How long a memory or I/O access through the library takes
 
-## TRS-80 Model I Hardware Interface
+## What It Does
 
-The Arduino interfaces with the TRS-80 through:
+| Sketch                                              | What it does                                                                                                                             |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [SimpleModel1](SimpleModel1/README.md)               | Reads, writes, fills and copies bytes in video memory and puts the original contents back.                                               |
+| [ComprehensiveModel1](ComprehensiveModel1/README.md) | Probes ROM, video memory and RAM, requests interrupts, switches WAIT\* and TEST\*, and times memory and I/O access, with a logger attached. |
 
-- **Address Bus** (16-bit): Memory and I/O addressing
-- **Data Bus** (8-bit): Data transfer
-- **Control Signals**: Read/Write enable, Memory/IO select
-- **Clock Signals**: System timing and synchronization
+## Hardware Requirements
 
-## Examples
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../docs/PinMapping.md).
+- Serial Monitor at 115200 baud.
 
-### [SimpleModel1](SimpleModel1/README.md)
+Both sketches call `Model1.begin(2)` and define `ISR(TIMER2_COMPA_vect)`, so the Model I's dynamic RAM is refreshed while they hold the TEST signal.
 
-**Basic hardware interface operations**
+## See Also
 
-Learn fundamental Model1 concepts including:
-
-- Basic bus control and initialization
-- Simple memory read/write operations
-- I/O port access
-- Clock signal management
-- Basic system diagnostics
-
-### [ComprehensiveModel1](ComprehensiveModel1/README.md)
-
-**Advanced hardware interface and diagnostics**
-
-Explore advanced Model1 capabilities including:
-
-- Advanced bus control techniques
-- Performance timing analysis
-- Interrupt handling and timing
-- Comprehensive system diagnostics
-- Signal integrity testing
-- Power and timing measurements
-
-## Key Concepts
-
-### Bus Control
-
-The Model1 class manages all bus operations:
-
-- **Address Setting**: 16-bit memory and I/O addressing
-- **Data Transfer**: 8-bit read/write operations
-- **Control Signals**: Proper timing and sequencing
-- **Bus Arbitration**: Safe shared access with TRS-80
-
-### Memory Operations
-
-Access to TRS-80 memory space:
-
-- **ROM Access**: Reading system ROM (0x0000-0x1FFF)
-- **RAM Operations**: User memory access (0x4000+)
-- **Video Memory**: Display buffer control (0x3C00-0x3FFF)
-- **I/O Ports**: Hardware register access
-
-### Timing and Performance
-
-Critical timing considerations:
-
-- **Clock Management**: System clock control and monitoring
-- **Access Timing**: Proper setup and hold times
-- **Performance Analysis**: Speed measurements and optimization
-- **Signal Integrity**: Clean signal transitions
-
-## Important Considerations
-
-### Hardware Safety
-
-- **Bus Arbitration**: Proper coordination with TRS-80 CPU
-- **Signal Levels**: TTL-compatible voltage levels
-- **Timing Requirements**: Meet setup and hold times
-- **Power Considerations**: Avoid excessive current draw
-
-### System Integration
-
-- **Non-Invasive Operation**: Minimal impact on TRS-80 operation
-- **Diagnostic Mode**: Safe testing without system disruption
-- **Error Recovery**: Graceful handling of hardware issues
-- **State Preservation**: Maintain system state when possible
-
-## Common Use Cases
-
-- **Hardware Diagnostics**: Test TRS-80 system components
-- **Memory Analysis**: Read and analyze system memory
-- **Performance Testing**: Measure system timing and speed
-- **System Debugging**: Identify hardware issues
-- **Custom Interfaces**: Build specialized hardware tools
-- **Reverse Engineering**: Analyze system behavior
-
-## Getting Started
-
-1. **Start with SimpleModel1**: Learn basic bus control and operations
-2. **Understand timing**: Critical for reliable hardware interface
-3. **Practice safe operations**: Learn non-invasive techniques
-4. **Advanced diagnostics**: Move to ComprehensiveModel1 for detailed analysis
-
-The Model1 class is the foundation for all TRS-80 hardware interaction - master its basics before moving to specialized components.
+- [Model1](../../../docs/Model1.md): reference of the class
+- [RAM examples](../RAM/README.md) and [ROM examples](../ROM/README.md): the same calls put to work
+- [Model1 interface examples](../README.md)

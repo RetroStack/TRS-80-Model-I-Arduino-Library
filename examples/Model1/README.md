@@ -1,63 +1,48 @@
 # Model1 Interface Examples
 
-This directory contains examples demonstrating the Model1 class functionality for interfacing with the TRS-80 Model I computer.
+Fourteen sketches that drive a TRS-80 Model I from an Arduino Mega 2560 through its 40-pin expansion edge connector. There are seven folders, each with a Simple and a Comprehensive sketch.
 
-## Available Examples
+## What You'll Learn
 
-### Cassette
+- How a sketch takes the Model I bus with the TEST signal and what it has to do for the Model I's dynamic RAM in that time
+- How to read and write memory and I/O ports with `Model1`
+- How to use the classes that build on `Model1`: `ROM`, `Keyboard`, `Video` and `Cassette`
 
-Examples for cassette tape interface functionality.
+## What It Does
 
-### Keyboard
+| Folder                         | Class      | What its two sketches do                                                                   |
+| ------------------------------ | ---------- | ------------------------------------------------------------------------------------------ |
+| [Model1](Model1/README.md)     | `Model1`   | Read, write, fill and copy memory; request interrupts, switch WAIT\* and TEST\*, time access |
+| [RAM](RAM/README.md)           | `Model1`   | Test RAM with patterns while a timer interrupt refreshes it                                |
+| [ROM](ROM/README.md)           | `ROM`      | Identify the ROM set, print checksums and dump ROM A                                       |
+| [Keyboard](Keyboard/README.md) | `Keyboard` | Report key presses and releases of the Model I keyboard on Serial                          |
+| [Video](Video/README.md)       | `Video`    | Write text to the whole Model I screen                                                     |
+| [ViewPort](ViewPort/README.md) | `Video`    | Write text inside a rectangle of the screen                                                |
+| [Cassette](Cassette/README.md) | `Cassette` | Switch between 64 and 32 characters per row, play tones, switch the cassette remote        |
 
-Examples for keyboard interface and input handling.
+Every sketch calls `Model1.activateTestSignal()`, which holds the Model I's CPU off the bus. Twelve of them call `Model1.begin(2)` and define `ISR(TIMER2_COMPA_vect)`, so that the library refreshes the Model I's dynamic RAM while the TEST signal is active:
 
-### Model1
+```cpp
+// Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect)
+{
+    Model1.nextUpdate();
+}
+```
 
-Core Model1 interface examples for basic memory and I/O operations.
-
-### RAM
-
-Examples for RAM testing and memory operations.
-
-### ROM
-
-Examples for ROM dumping and ROM-related operations.
-
-### Video
-
-Examples for video memory manipulation and display operations.
-
-### ViewPort
-
-Examples for viewport configuration and video region management.
-
-## Key Features
-
-The Model1 class provides comprehensive access to TRS-80 Model I hardware:
-
-- **Memory Access**: Read/write memory at any address
-- **I/O Operations**: Access I/O ports and system signals
-- **Address Space Management**: ROM, RAM, video, and I/O region detection
-- **Hardware Control**: Bus signals, interrupts, and timing
-- **SD Card Export**: Memory dumping to binary files
-- **Debugging Support**: Memory printing and state logging
+The two Cassette sketches call `Model1.begin()` without a refresh timer. Their README files say what that means for the Model I.
 
 ## Hardware Requirements
 
-All examples require:
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../docs/PinMapping.md).
+- Serial Monitor at 115200 baud. SimpleVideo and SimpleViewPort print nothing; their output is the Model I screen.
 
-- Arduino Mega 2560
-- M1Shield (TRS-80 Model I interface shield)
-- TRS-80 Model I computer
-- SD card (for examples with file operations)
+None of these sketches uses the display, the buttons or the SD card of the M1Shield.
 
-## Getting Started
+## See Also
 
-1. Connect your Arduino Mega 2560 to the M1Shield
-2. Connect the M1Shield to your TRS-80 Model I via the 40-pin edge connector
-3. Insert an SD card into the shield (for file operations)
-4. Load any example and upload to your Arduino
-5. Open the Serial Monitor to see debug output
-
-Each example directory contains detailed README files with specific usage instructions.
+- [Model1](../../docs/Model1.md): the class all of these sketches use, and what happens to dynamic RAM while the TEST signal is active
+- [TEST Signal Fix](../../docs/TESTMod.md): what taking the bus can do to a running Model I
+- [M1Shield examples](../M1Shield/README.md) and [Logger examples](../Logger/README.md)
+- [All examples](../README.md)

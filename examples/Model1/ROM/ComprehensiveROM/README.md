@@ -1,122 +1,94 @@
-# Comprehensive ROM Example
+# ComprehensiveROM Example
 
-This example demonstrates advanced ROM analysis and diagnostic capabilities for the TRS-80 Model I system ROM.
+Prints the address range, checksum and state of each ROM slot of the Model I, dumps the start of ROM A, checks that checksums repeat and prints all of ROM A, with a `SerialLogger` attached to `Model1` and `ROM`.
 
 ## What You'll Learn
 
-- Advanced ROM identification and analysis techniques
-- Comprehensive ROM health checking and validation
-- Memory mapping and region analysis
-- Detailed ROM content examination and hex dumps
-- Performance benchmarking of ROM access operations
-- System identification through ROM fingerprinting
+- How to get the start address and length of a ROM with `getROMStartAddress()` and `getROMLength()`
+- How to read ROM bytes with `Model1.readMemory()` and print them as hex and text
+- How to check that a ROM reads the same every time
+- How to print a whole ROM with `printROMContents()`
 
 ## What It Does
 
-This comprehensive example provides a complete ROM analysis toolkit:
+`loop()` repeats five demonstrations, 4 seconds apart:
 
-1. **ROM Identification**: Identifies system ROM type and version
-2. **Health Checking**: Performs comprehensive checksum validation
-3. **Content Analysis**: Detailed examination of ROM contents
-4. **Memory Mapping**: Maps ROM regions and identifies significant areas
-5. **Hex Dumps**: Provides formatted hex dumps of ROM contents
-6. **Performance Testing**: Measures ROM access speed and timing
-7. **Integrity Verification**: Validates ROM data integrity
+1. **System analysis**: prints the name of the ROM set and, for each of ROM A to D, its address range, its checksum and `Present` or `Missing`. A slot is `Missing` when its checksum is that of a slot that reads 0x00 or 0xFF at every address.
+2. **Content analysis**: prints the first 64 bytes of ROM A, 8 to a row, as hex and text, and says whether the first byte is 0xC3 or 0xF3, the jump or the DI instruction a Z80 ROM starts with.
+3. **Memory mapping**: prints the first byte of each ROM.
+4. **Integrity check**: computes the checksum of each ROM three times and prints `STABLE` when the three agree, `UNSTABLE` with the three values otherwise.
+5. **Comparison**: names two ROMs that have the same checksum, if there are any, and prints ROM A in full through the logger: 128 lines of 32 bytes.
 
-## Key Features
-
-### Advanced ROM Analysis
-
-- **Multi-level Checksums**: Various checksum algorithms for validation
-- **Content Fingerprinting**: Identify ROM variants and modifications
-- **Region Mapping**: Map functional areas within the ROM
-- **Version Detection**: Identify specific ROM revisions
-
-### Diagnostic Capabilities
-
-- **Health Monitoring**: Comprehensive ROM health assessment
-- **Performance Metrics**: Detailed timing and speed analysis
-- **Error Detection**: Identify potential ROM issues
-- **Comparative Analysis**: Compare with known good ROM images
-
-### Data Presentation
-
-- **Formatted Output**: Professional hex dump formatting
-- **Statistical Analysis**: ROM content statistics and patterns
-- **Visual Indicators**: Clear status and health indicators
-- **Detailed Reports**: Comprehensive analysis reports
-
-## Technical Implementation
-
-### ROM Access Patterns
-
-- **Sequential Reading**: Efficient sequential ROM access
-- **Random Access Testing**: Verify random access performance
-- **Burst Reading**: High-speed data transfer testing
-- **Timing Analysis**: Precise access time measurements
-
-### Analysis Algorithms
-
-- **Checksum Validation**: Multiple checksum algorithms
-- **Pattern Recognition**: Identify code patterns and data structures
-- **Entropy Analysis**: Analyze data randomness and compression
-- **Signature Matching**: Compare against known ROM signatures
-
-## Sample Output
-
+```cpp
+    // Display full ROM contents for ROM A (if present)
+    if (!isEmptySlot(0, checksums[0]))
+    {
+        Serial.println(F("Displaying ROM A contents:"));
+        rom.printROMContents(0);
+    }
 ```
-=== TRS-80 Model I ROM Comprehensive Analysis ===
 
-ROM Identification:
-- ROM Type: Level II BASIC
-- Version: 1.3
-- Size: 8192 bytes (8KB)
-- Checksum: 0xA5C3 (Valid)
-
-Health Analysis:
-- Data Integrity: PASS
-- Access Speed: 250ns average
-- Error Rate: 0.00%
-- Overall Health: EXCELLENT
-
-Memory Map:
-0x0000-0x0FFF: BASIC Interpreter Core
-0x1000-0x17FF: I/O Routines
-0x1800-0x1EFF: Utility Functions
-0x1F00-0x1FFF: System Vectors
-
-Performance Metrics:
-- Sequential Read: 4.2 MB/s
-- Random Access: 3.8 MB/s
-- Burst Transfer: 5.1 MB/s
-- Cache Hit Rate: 98.5%
-
-Content Analysis:
-- Code Density: 87%
-- Data Tables: 13%
-- String Constants: 156 found
-- Jump Vectors: 24 identified
-```
+There is one checksum: the sum of the bytes of a ROM, cut to 16 bits. The sketch only reads from the Model I.
 
 ## Hardware Requirements
 
-- Arduino Mega 2560 (required for sufficient GPIO pins)
-- TRS-80 Model I with edge connector access
-- Proper power supply and signal level compatibility
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
+- Serial Monitor at 115200 baud.
 
-## Usage Notes
+The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus. It calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the library refreshes the Model I's dynamic RAM in that time.
 
-- This example performs read-only operations - completely safe for ROM
-- Analysis results help identify ROM version and condition
-- Useful for system restoration and troubleshooting
-- Can detect counterfeit or modified ROMs
+## Sample Output
 
-## Integration with Other Examples
+For a Model I with the Level II BASIC 1.3 ROMs, whose name and checksums are in the library's table, and no ROM D. `NN` and `NNNN` stand for values that depend on the machine, `c` for a byte as text.
 
-This comprehensive ROM analysis pairs well with:
+```
+=== Comprehensive ROM Example ===
+Advanced ROM analysis and diagnostics
 
-- **SimpleROM**: Start here after mastering basic operations
-- **RAM Examples**: Compare ROM vs RAM characteristics
-- **System Diagnostics**: Part of complete system analysis
+--- Comprehensive System Analysis ---
+System identification: LII v1.3
+ROM A: 0x0-0xFFF | Checksum: 0xB078 | Status: Present
+ROM B: 0x1000-0x1FFF | Checksum: 0xDA45 | Status: Present
+ROM C: 0x2000-0x2FFF | Checksum: 0x4006 | Status: Present
+ROM D: 0x3000-0x33FF | Checksum: 0xNNNN | Status: Missing
+Summary: 3 ROM(s) detected
+System appears complete for operation
+--- ROM Content Analysis ---
+Analyzing ROM A content:
+First 64 bytes (hex dump):
+Addr   | 00 01 02 03 04 05 06 07 | ASCII
+-------|-------------------------|--------
+0x0000 | NN NN NN NN NN NN NN NN | cccccccc
+...
+0x0038 | NN NN NN NN NN NN NN NN | cccccccc
+Looking for ROM signatures:
+ROM appears to start with valid Z80 instructions
+--- ROM Memory Mapping ---
+Memory mapping verification:
+ROM A @ 0x0: 0xNN
+ROM B @ 0x1000: 0xNN
+ROM C @ 0x2000: 0xNN
+ROM D @ 0x3000: 0xNN
+--- ROM Integrity Check ---
+Multiple checksum verification:
+ROM A: STABLE (0xB078)
+ROM B: STABLE (0xDA45)
+ROM C: STABLE (0x4006)
+ROM D: STABLE (0xNNNN)
+--- ROM Comparison Analysis ---
+Analyzing ROM differences:
+Displaying ROM A contents:
+0000: NN NN NN ... NN  |cccccccccccccccccccccccccccccccc|
+...
+0FE0: NN NN NN ... NN  |cccccccccccccccccccccccccccccccc|
+```
 
-The comprehensive ROM example provides professional-grade analysis tools for serious TRS-80 system work.
+A ROM set that is not in the table prints `System identification: Unknown/Custom`, and the logger adds a `[WARN]` line with the four checksums.
+
+## See Also
+
+- [SimpleROM](../SimpleROM/README.md): identification and checksums only
+- [ROM](../../../../docs/ROM.md): reference of the class
+- [Model1](../../../../docs/Model1.md): `printMemoryContents()`, which formats the ROM print
+- [ROM examples](../README.md)
