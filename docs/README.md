@@ -44,7 +44,7 @@ The library is organized into several key areas:
 
 - [**Model1**](Model1.md) - High-level interface for memory access, bus control, and system management. Start here for most applications.
 - [**Model1LowLevel**](Model1LowLevel.md) - Direct hardware control for advanced users requiring precise signal timing (WARNING: Expert level).
-- [**Cassette**](Cassette.md) - Cassette tape interface emulation and video mode control for authentic TRS-80 operation.
+- [**Cassette**](Cassette.md) - The cassette port: motor relay, tones and songs on the output, bits from the input, and the 32/64-character video mode.
 - [**Keyboard**](Keyboard.md) - Matrix keyboard reading with change detection and key mapping.
 - [**KeyboardChangeIterator**](KeyboardChangeIterator.md) - Walks the differences between two keyboard snapshots, one changed key at a time.
 - [**Video**](Video.md) - Video memory manipulation, text display, and character encoding with viewport support.
