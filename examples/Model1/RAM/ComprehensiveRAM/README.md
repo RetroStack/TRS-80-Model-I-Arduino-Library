@@ -1,143 +1,120 @@
-# Comprehensive RAM Example
+# ComprehensiveRAM Example
 
-This example demonstrates advanced RAM testing, analysis, and performance measurement for the TRS-80 Model I dynamic RAM system.
+Tests video memory and RAM of the Model I with fill patterns, a walking bit, a hex dump, access timings and a 30-second stability test, with DRAM refresh on Timer 2 and a `SerialLogger` attached to `Model1`.
 
 ## What You'll Learn
 
-- Advanced DRAM refresh management with Timer interrupts
-- Comprehensive memory testing patterns and algorithms
-- Memory performance benchmarking and optimization
-- Long-term stability testing and reliability analysis
-- Advanced memory mapping and region analysis
-- DRAM-specific testing techniques and considerations
+- How to probe a memory region for RAM
+- How to fill a range with a pattern and count the addresses that do not read it back
+- How to find the data bit an error is on
+- How to time memory access
+- How to save a range before a test and restore it afterwards
 
 ## What It Does
 
-This comprehensive example provides a complete RAM analysis and testing toolkit:
+`loop()` repeats five demonstrations. Each one activates the TEST signal, saves the range it overwrites, tests, restores the range and releases the bus.
 
-1. **DRAM Refresh Management**: Automatic refresh using Timer 2 interrupts
-2. **Comprehensive Testing**: Multiple test patterns and algorithms
-3. **Performance Analysis**: Speed benchmarking and timing analysis
-4. **Stability Testing**: Long-term reliability and retention testing
-5. **Memory Mapping**: Complete system memory analysis
-6. **Error Detection**: Advanced error detection and reporting
-7. **Diagnostic Reports**: Detailed analysis and health reports
+1. **Memory map**: probes the first byte of three regions (video memory at 0x3C00, RAM at 0x4000 and RAM at 0x7000) by writing 0x55 and reading it back. The ROM line below the table is fixed text; the ROM is not read.
+2. **Pattern tests**: fills 1024 bytes at 0x4000 with each of eight bytes (0x00, 0xFF, 0x55, 0xAA, 0x33, 0xCC, 0x0F, 0xF0) and verifies them, then does the same on 64 bytes with a single bit set, for each of the 8 bits.
+3. **Region analysis**: for each region prints its first 32 bytes as hex and text, then writes alternating 0x55 and 0xAA to its first 256 bytes and verifies them. On errors it prints how many fell on each data bit.
+4. **Performance**: times 1024 single-byte writes and reads at 0x4000.
+5. **Stability**: writes a pattern to 512 bytes at 0x4000 and verifies it once a second for 30 seconds, with the bus held and the refresh interrupt running. It reports every 5 seconds and stops at the first error.
 
-## Key Features
-
-### Advanced DRAM Management
-
-- **Timer 2 Refresh**: Automatic DRAM refresh using interrupts
-- **Refresh Monitoring**: Track refresh effectiveness and timing
-- **Timing Optimization**: Optimize refresh intervals for stability
-- **Error Recovery**: Handle refresh failures gracefully
-
-### Comprehensive Testing Patterns
-
-- **Walking Bit Tests**: Isolate individual bit failures
-- **Checkerboard Patterns**: Test adjacent cell interference
-- **Address Pattern Tests**: Verify address decoding
-- **Random Data Tests**: Test with pseudo-random patterns
-- **Retention Tests**: Verify data stability over time
-
-### Performance Analysis
-
-- **Access Speed Testing**: Measure read/write performance
-- **Burst Transfer Tests**: Test sequential access patterns
-- **Random Access Tests**: Measure random access performance
-- **Cache Analysis**: Analyze memory access patterns
-
-## Technical Implementation
-
-### DRAM Refresh System
+The tests on video memory show on the Model I screen until the range is restored.
 
 ```cpp
-// Critical Timer 2 interrupt for DRAM refresh
-ISR(TIMER2_COMPA_vect) {
-  // Automatic DRAM refresh every 2ms
-  model1.refreshDRAM();
+// Fill a range with one byte and count the addresses that do not read it back
+uint16_t fillAndVerify(uint16_t address, uint16_t length, uint8_t pattern)
+{
+    for (uint16_t i = 0; i < length; i++)
+    {
+        Model1.writeMemory(address + i, pattern);
+    }
+
+    uint16_t errors = 0;
+    for (uint16_t i = 0; i < length; i++)
+    {
+        uint8_t readValue = Model1.readMemory(address + i);
+        if (readValue != pattern)
+        {
+            errors++;
+        }
+    }
+    return errors;
 }
-```
-
-### Testing Algorithms
-
-- **March Tests**: Systematic memory cell testing
-- **Butterfly Tests**: Cross-pattern interference testing
-- **Sliding Diagonal**: Address uniqueness verification
-- **GALPAT Tests**: Gallery Pattern testing
-
-### Memory Region Analysis
-
-- **User RAM** (0x4000-0x7FFF): 16KB user memory
-- **Video RAM** (0x3C00-0x3FFF): 1KB display memory
-- **Extended RAM** (0x8000+): Additional memory areas
-- **System Areas**: Reserved memory regions
-
-## Sample Output
-
-```
-=== TRS-80 Model I RAM Comprehensive Analysis ===
-
-DRAM Refresh Status:
-- Timer 2 Active: YES
-- Refresh Rate: 2.0ms (500 Hz)
-- Refresh Stability: EXCELLENT
-- Error Rate: 0.00%
-
-Memory Testing Results:
-Test Pattern          | Status | Errors | Time
-Walking Bit Test     | PASS   | 0      | 1.2s
-Checkerboard Test    | PASS   | 0      | 0.8s
-Address Pattern Test | PASS   | 0      | 1.5s
-Random Data Test     | PASS   | 0      | 2.1s
-Retention Test       | PASS   | 0      | 30.0s
-
-Performance Metrics:
-- Sequential Write: 2.1 MB/s
-- Sequential Read: 2.8 MB/s
-- Random Access: 1.9 MB/s
-- Memory Bandwidth: 2.4 MB/s
-
-Memory Map Analysis:
-0x4000-0x7FFF: User RAM (16KB) - HEALTHY
-0x3C00-0x3FFF: Video RAM (1KB) - HEALTHY
-0x8000-0xFFFF: Extended RAM - NOT PRESENT
-
-Stability Analysis:
-- Data Retention: >100 hours tested
-- Refresh Effectiveness: 100.0%
-- Temperature Stability: GOOD
-- Overall Health: EXCELLENT
 ```
 
 ## Hardware Requirements
 
-- Arduino Mega 2560 (required for sufficient GPIO pins)
-- TRS-80 Model I with functional DRAM
-- Proper timing for DRAM refresh operations
-- Stable power supply for accurate testing
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
+- Serial Monitor at 115200 baud.
 
-## Important Safety Notes
+While the TEST signal is active the Model I's CPU is held off the bus; the longest stretch is the 30-second stability test. The sketch calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the library refreshes the Model I's dynamic RAM in that time.
 
-- **Always enable DRAM refresh** before memory operations
-- Avoid writing to ROM areas (0x0000-0x1FFF)
-- Be careful with video RAM (affects display)
-- Use non-destructive testing when possible
-- Monitor refresh timing for data integrity
+## Sample Output
 
-## Usage Notes
+`N` and `NN` stand for values that depend on the machine, `cccccccc` for the eight bytes of a row as text. The other lines are those of a run without errors.
 
-- Tests are designed to be thorough but safe
-- Refresh system is automatically managed
-- Results help identify memory problems
-- Useful for system diagnostics and repair
+```
+=== Comprehensive RAM Example ===
+Advanced memory testing and analysis
 
-## Integration with Other Examples
+--- TRS-80 Model I Memory Map Analysis ---
+Memory Region Analysis:
+Address Range | Size    | Type       | Status
+--------------|---------|------------|--------
+0x3C00-0x3FFF |  1024 B | Video RAM  | R/W
+0x4000-0x6FFF | 12288 B | User RAM   | R/W
+0x7000-0x7FFF |  4096 B | High RAM   | R/W
+ROM Regions (Read-Only):
+0x0000-0x2FFF |   12 KB | System ROM | R/O
+--- Advanced Memory Tests ---
+Testing memory patterns:
+Pattern All 0s (0x0): PASS
+Pattern All 1s (0xFF): PASS
+Pattern 0101 Pattern (0x55): PASS
+Pattern 1010 Pattern (0xAA): PASS
+Pattern 0011 Pattern (0x33): PASS
+Pattern 1100 Pattern (0xCC): PASS
+Pattern 0000/1111 (0xF): PASS
+Pattern 1111/0000 (0xF0): PASS
+Walking bit test:
+Walking bit 0 (0x1): PASS
+...
+Walking bit 7 (0x80): PASS
+--- Memory Region Analysis ---
+Analyzing Video RAM:
+Memory sample (first 32 bytes):
+Addr   | 00 01 02 03 04 05 06 07 | ASCII
+-------|-------------------------|--------
+0x3C00 | NN NN NN NN NN NN NN NN | cccccccc
+0x3C08 | NN NN NN NN NN NN NN NN | cccccccc
+0x3C10 | NN NN NN NN NN NN NN NN | cccccccc
+0x3C18 | NN NN NN NN NN NN NN NN | cccccccc
+Quick test (256 bytes): PASS
+Analyzing User RAM:
+...
+Analyzing High RAM:
+...
+--- Memory Performance Analysis ---
+Write performance: N.NN us/byte
+Read performance: N.NN us/byte
+Total bandwidth: N bytes/second
+--- Long-Term Stability Test ---
+Writing test pattern and monitoring for 30 seconds...
+Time: 5 s, Errors: 0
+Time: 10 s, Errors: 0
+...
+Time: 30 s, Errors: 0
+Stability test complete
+```
 
-This comprehensive RAM analysis pairs well with:
+A failed pattern prints `FAIL - N errors`, a region that does not read back 0x55 prints `ERROR`, and the stability test prints `Data corruption detected - refresh may be failing` and stops.
 
-- **SimpleRAM**: Start here after mastering basic operations
-- **ROM Examples**: Compare RAM vs ROM characteristics
-- **System Diagnostics**: Part of complete system analysis
+## See Also
 
-The comprehensive RAM example provides professional-grade memory testing for serious TRS-80 system diagnostics and repair.
+- [SimpleRAM](../SimpleRAM/README.md): the same idea with three short tests
+- [Model1](../../../../docs/Model1.md): memory access and DRAM refresh while the TEST signal is active
+- [TEST Signal Fix](../../../../docs/TESTMod.md): what taking the bus can do to a running Model I
+- [RAM examples](../README.md)

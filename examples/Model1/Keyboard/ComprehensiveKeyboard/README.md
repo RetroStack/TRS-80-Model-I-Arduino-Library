@@ -1,168 +1,84 @@
-# Comprehensive Keyboard Example
+# ComprehensiveKeyboard Example
 
-This example demonstrates advanced keyboard analysis, statistics, and real-time input handling for the TRS-80 Model I keyboard system.
+Reports every press and release on the Model I keyboard with its timing, lists the keys that are held together and prints key rates, counts by kind and a status at intervals.
 
 ## What You'll Learn
 
-- Advanced keyboard matrix scanning and analysis
-- Real-time key combination detection and handling
-- Comprehensive typing pattern analysis and statistics
-- Advanced debouncing and input filtering techniques
-- Keyboard diagnostic testing and health monitoring
-- Professional input handling and processing
+- How to handle presses and releases from one `changes()` iterator
+- How to track held keys by their index in the matrix, since the value of a key depends on SHIFT
+- How to count keys by kind and work out a rate
 
 ## What It Does
 
-This comprehensive example provides a complete keyboard analysis toolkit:
+`loop()` scans the keyboard about every 10 ms with `keyboard.changes()`:
 
-1. **Real-time Key Detection**: Advanced key press and release detection
-2. **Combination Handling**: Complex key combination recognition
-3. **Typing Analysis**: Comprehensive typing pattern and speed analysis
-4. **Statistical Tracking**: Detailed keyboard usage statistics
-5. **Diagnostic Testing**: Complete keyboard health and functionality testing
-6. **Performance Monitoring**: Real-time input performance analysis
-7. **Advanced Filtering**: Sophisticated debouncing and noise filtering
+- **Press**: prints the running number of the press, the key, the time since the press before it, the number of keys held if there is more than one, and `+SHIFT` if SHIFT is held. The first press shows the time since the sketch started.
+- **Release**: prints the key with the value it was pressed with.
+- **Combination**: while more than one key is held, lists the held keys every 100 ms.
+- **Typing analysis**: when keys were pressed since the last one, at most every 5 seconds: keys per minute and per second over the whole session and the share of each kind of key.
+- **Diagnostics**: every 10 seconds: whether a key was pressed in the last 5 seconds, the time between two scans and the number of keys held.
+- **Session statistics**: every 30 seconds, once a key was pressed: the counts by kind.
 
-## Key Features
-
-### Advanced Key Detection
-
-- **Multi-key Tracking**: Simultaneous multiple key monitoring
-- **Combination Recognition**: Complex key sequence detection
-- **Timing Analysis**: Precise key press timing measurement
-- **State Machine**: Advanced key state management
-
-### Comprehensive Statistics
-
-- **Typing Speed**: Words per minute and character frequency
-- **Key Usage**: Individual key press statistics
-- **Pattern Analysis**: Typing rhythm and patterns
-- **Error Analysis**: Typing error detection and analysis
-
-### Diagnostic Capabilities
-
-- **Matrix Testing**: Complete keyboard matrix verification
-- **Response Testing**: Key response time measurement
-- **Consistency Analysis**: Key behavior consistency checking
-- **Health Monitoring**: Keyboard wear and performance tracking
-
-## Technical Implementation
-
-### Advanced Scanning Algorithm
+The kinds are letters (`Alpha`), digits (`Numeric`), keys without a character such as ENTER, BREAK, CLEAR, the arrows and SHIFT (`Control`), and the other characters, the space among them (`Special`).
 
 ```cpp
-// High-speed matrix scanning with debouncing
-void performAdvancedKeyScan() {
-  for (int row = 0; row < 8; row++) {
-    activateRow(row);
-    delayMicroseconds(SETTLE_TIME);
-    uint8_t columnData = readColumns();
-    processKeyData(row, columnData);
-  }
-}
-```
-
-### Statistical Analysis
-
-- **Real-time Calculations**: Live statistics computation
-- **Historical Tracking**: Long-term usage pattern analysis
-- **Performance Metrics**: Typing efficiency measurements
-- **Trend Analysis**: Usage pattern identification
-
-### Pattern Recognition
-
-- **Sequence Detection**: Common key sequence identification
-- **Chord Recognition**: Simultaneous key press patterns
-- **Rhythm Analysis**: Typing rhythm characterization
-- **Habit Identification**: User typing habit analysis
-
-## Sample Output
-
-```
-=== TRS-80 Model I Keyboard Comprehensive Analysis ===
-
-Real-time Key Status:
-Currently Pressed: [SHIFT] [A]
-Active Combinations: SHIFT+A
-Scan Rate: 1000 Hz
-Response Time: 2.3ms average
-
-Typing Statistics:
-- Total Key Presses: 1,247
-- Words Per Minute: 45.2
-- Characters Per Minute: 226
-- Accuracy Rate: 97.3%
-- Session Duration: 8m 32s
-
-Key Usage Frequency:
-Key  | Count | Percentage | Response
-A    | 89    | 7.1%      | 2.1ms
-E    | 156   | 12.5%     | 2.0ms
-T    | 98    | 7.9%      | 2.2ms
-SPACE| 187   | 15.0%     | 1.9ms
-SHIFT| 45    | 3.6%      | 2.4ms
-
-Common Combinations:
-SHIFT+A: 12 times
-CTRL+C: 3 times
-SHIFT+SPACE: 8 times
-
-Keyboard Health Analysis:
-Matrix Integrity: EXCELLENT
-Key Response: CONSISTENT
-Debouncing: OPTIMAL
-Overall Health: 98.5%
-
-Performance Metrics:
-- Scan Efficiency: 99.2%
-- Detection Accuracy: 100.0%
-- Processing Speed: 125 keys/sec
-- Memory Usage: 2.1KB
-
-Diagnostic Results:
-Test                | Status | Details
-Matrix Continuity   | PASS   | All connections good
-Key Response Time   | PASS   | <5ms all keys
-Bounce Characteristics| PASS | <2ms settle time
-Cross-talk Detection| PASS   | No interference
+    // Add to the held keys. A key is tracked by its index in the matrix (0-63):
+    // its value depends on SHIFT, which can change before the key is released.
+    if (keyState.currentKeys[keyIndex] == 0)
+    {
+        keyState.currentKeys[keyIndex] = keyValue;
+        keyState.keyCount++;
+    }
 ```
 
 ## Hardware Requirements
 
-- Arduino Mega 2560 (required for sufficient GPIO pins)
-- TRS-80 Model I with functional keyboard
-- Clean keyboard connections for accurate detection
-- Stable timing for precise measurements
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
+- Serial Monitor at 115200 baud.
 
-## Advanced Features
+The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus: the Model I itself does not react to the keys in that time. It calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the library refreshes the Model I's dynamic RAM.
 
-### Real-time Processing
+## Sample Output
 
-- **Live Analysis**: Immediate statistical updates
-- **Streaming Output**: Continuous data streaming
-- **Interactive Display**: Real-time status display
-- **Performance Monitoring**: Live performance metrics
+After pressing A, then SHIFT and B together. `N` stands for a value that varies.
 
-### Professional Analysis
+```
+=== Comprehensive Keyboard Example ===
+Advanced keyboard analysis and diagnostics
+Press keys on the TRS-80 keyboard for detailed analysis...
 
-- **Ergonomic Assessment**: Typing efficiency analysis
-- **Health Monitoring**: Keyboard wear assessment
-- **Usage Patterns**: Detailed usage characterization
-- **Optimization Suggestions**: Performance improvement recommendations
+Key press #1: 'a' (0x61) | Time: +N ms
+Key released: 'a' (0x61)
+Key press #2: [SHIFT] (0x81) | Time: +N ms
+Key press #3: 'B' (0x42) | Time: +N ms | Chord: 2 keys | +SHIFT
+Key combination detected: 'B' (0x42) + [SHIFT] (0x81)
+Key released: 'B' (0x42)
+Key released: [SHIFT] (0x81)
+--- Typing Analysis ---
+Keys per minute: N.N
+Keys per second: N.NN
+Key distribution - Alpha: N.N%, Numeric: N.N%, Special: N.N%, Control: N.N%
 
-## Usage Notes
+--- Keyboard Diagnostics ---
+Keyboard active
+Scan interval: N ms
+Currently pressed keys: N
 
-- Provides professional-grade keyboard analysis
-- Results help optimize typing performance
-- Useful for keyboard maintenance and replacement planning
-- Essential for custom input applications
+=== Session Statistics ===
+Session time: N seconds
+Total key presses: N
+Alpha keys: N
+Numeric keys: N
+Special keys: N
+Control keys: N
+========================
+```
 
-## Integration with Other Examples
+The `Key combination detected` line repeats for as long as the keys are held. Without a recent key the diagnostics print `Keyboard idle for N seconds` or `Keyboard idle for >30 seconds`.
 
-This comprehensive keyboard analysis pairs well with:
+## See Also
 
-- **SimpleKeyboard**: Start here after mastering basic operations
-- **UI Examples**: Advanced input for user interfaces
-- **System Integration**: Professional input handling
-
-The comprehensive keyboard example provides professional-grade input analysis for serious TRS-80 system development and ergonomic optimization.
+- [SimpleKeyboard](../SimpleKeyboard/README.md): key presses only, read in two ways
+- [Keyboard](../../../../docs/Keyboard.md) and [KeyboardChangeIterator](../../../../docs/KeyboardChangeIterator.md): reference of the two classes
+- [Keyboard examples](../README.md)

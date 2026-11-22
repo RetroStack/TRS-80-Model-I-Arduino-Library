@@ -1,57 +1,84 @@
 # SimpleRAM Example
 
-This example demonstrates basic RAM operations and DRAM refresh functionality for the TRS-80 Model I.
-
-## What It Does
-
-- **Basic Memory Operations**: Read and write single bytes to RAM
-- **DRAM Refresh**: Demonstrates automatic DRAM refresh using Timer 2
-- **Memory Testing**: Simple pattern-based memory verification
-- **Bus Control**: Shows proper TEST signal activation/deactivation
+Writes test values to the start of the Model I's RAM at 0x4000, reads them back and reports the result, with DRAM refresh on Timer 2.
 
 ## What You'll Learn
 
-- How to configure DRAM refresh with Timer interrupts
-- Basic memory read/write operations
-- Understanding DRAM refresh requirements
-- Memory pattern testing techniques
-- Proper bus control procedures
-- Timer interrupt setup for DRAM maintenance
+- How to select a refresh timer with `Model1.begin(2)` and provide its interrupt function
+- How to take the bus for a test and release it afterwards
+- How to write, read back and compare bytes
+- How to keep what a test overwrites and put it back
+
+## What It Does
+
+`loop()` repeats three demonstrations, 3 seconds apart. Each one activates the TEST signal, keeps the bytes it is about to overwrite, runs its test, writes the bytes back and releases the bus.
+
+1. **Basic memory operations**: writes 0xAA to 0x4000 and reads it back.
+2. **DRAM refresh demonstration**: writes six bytes from 0x4000, waits 5 seconds with the bus still taken and compares each byte. The Timer 2 interrupt refreshes the RAM during the wait.
+3. **Simple memory test**: writes the low byte of the offset to each of 256 bytes from 0x4000, reads them back, prints the first 10 mismatches and the error count.
+
+The interrupt function that the refresh timer needs:
+
+```cpp
+// Timer interrupt for DRAM refresh
+ISR(TIMER2_COMPA_vect)
+{
+    // Critical: Refresh DRAM to prevent data loss
+    Model1.nextUpdate();
+}
+```
 
 ## Hardware Requirements
 
-- Arduino Mega 2560
-- TRS-80 Model I with 40-pin edge connector interface
-- Serial monitor for test results
-- Proper bus control via TEST signal
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
+- Serial Monitor at 115200 baud.
 
-## Key Functions Demonstrated
+While the TEST signal is active the Model I's CPU is held off the bus; the longest stretch is the 5-second wait. The sketch calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the library refreshes the Model I's dynamic RAM in that time. The start of RAM at 0x4000 is where the Model I keeps data of its own, which is why every test writes the original bytes back.
 
-- `Model1.begin(2)` - Initialize with Timer 2 for DRAM refresh
-- `Model1.writeMemory()` / `Model1.readMemory()` - Basic memory operations
-- `Model1.activateTestSignal()` / `Model1.deactivateTestSignal()` - Bus control
-- Timer interrupt service routine for DRAM refresh
-- Simple memory pattern testing
+## Sample Output
 
-## Important Notes
+A run in which every byte read back as written:
 
-**DRAM Refresh**: This example includes critical DRAM refresh functionality. The Timer 2 interrupt ensures that dynamic RAM contents are preserved during Arduino control.
+```
+=== Simple RAM Example ===
+Basic RAM operations and refresh demonstration
 
-**Memory Areas**: Tests are performed in user RAM area (0x4000+) to avoid interfering with system ROM or video memory.
+--- Basic Memory Operations ---
+Activating TEST signal...
+Writing 0xAA to address 0x4000
+Read back: 0xAA
+Basic memory operation: SUCCESS
+Deactivating TEST signal...
 
-## Serial Output
+--- DRAM Refresh Demonstration ---
+DRAM requires periodic refresh to retain data
+Timer 2 interrupt handles automatic refresh
 
-- Memory operation results
-- DRAM refresh status
-- Memory test pass/fail results
-- Bus control status
+Writing test pattern...
+Waiting 5 seconds (refresh active)...
+Verifying data integrity:
+Address 0x4000: Expected 0x55, Read 0x55 - OK
+Address 0x4001: Expected 0xAA, Read 0xAA - OK
+Address 0x4002: Expected 0xFF, Read 0xFF - OK
+Address 0x4003: Expected 0x0, Read 0x0 - OK
+Address 0x4004: Expected 0x33, Read 0x33 - OK
+Address 0x4005: Expected 0xCC, Read 0xCC - OK
+DRAM refresh working correctly
 
-## Usage
+--- Simple Memory Test ---
+Testing 256 bytes starting at 0x4000
+Writing test pattern...
+Verifying test pattern...
+Test complete: 0 errors out of 256 bytes
+Memory test: PASSED
+```
 
-1. Connect your Arduino to the TRS-80 Model I edge connector
-2. Open the Serial Monitor at 115200 baud
-3. Upload this sketch to your Arduino Mega 2560
-4. Watch the memory operations and refresh demonstrations
-5. Observe how DRAM refresh maintains data integrity
+A byte that differs prints `FAILED` for its test, and the memory test then ends with `Memory test: FAILED (N.N% error rate)`.
 
-This example is essential for understanding TRS-80 memory management and is a prerequisite for more advanced memory operations.
+## See Also
+
+- [ComprehensiveRAM](../ComprehensiveRAM/README.md): more patterns, three regions and timings
+- [Model1](../../../../docs/Model1.md): memory access and DRAM refresh while the TEST signal is active
+- [TEST Signal Fix](../../../../docs/TESTMod.md): what taking the bus can do to a running Model I
+- [RAM examples](../README.md)
