@@ -1,10 +1,9 @@
 # CompositeLogger
 
-The `CompositeLogger` is a logger implementation that forwards log events to multiple registered `ILogger` instances. This allows you to send log output to multiple destinations simultaneously, such as Serial output, file storage, network endpoints, or any other logger implementation.
+`CompositeLogger` is a logger that writes nothing itself: it hands every line and every printed character to the loggers that are registered with it, up to eight of them. It is an [ILogger](ILogger.md), so one `setLogger()` call can send the log to the serial port, to a file on the SD card and to the display at once. Create one (`CompositeLogger logger;`), add the loggers with `addLogger()` and hand the composite to whatever is to log.
 
 ## Table of Contents
 
-- [Features](#features)
 - [Constructor](#constructor)
 - [Logger Management Methods](#logger-management-methods)
   - [addLogger](#bool-addloggerilogger-logger)
@@ -14,120 +13,45 @@ The `CompositeLogger` is a logger implementation that forwards log events to mul
   - [getLoggerCount](#uint8_t-getloggercount-const)
   - [hasLogger](#bool-hasloggerilogger-logger-const)
 - [Logging Methods](#logging-methods)
-  - [info](#void-infoconst-char-fmt-)
-  - [warn](#void-warnconst-char-fmt-)
-  - [err](#void-errconst-char-fmt-)
-  - [debug](#void-debugconst-char-fmt-)
-  - [write](#size_t-writeuint8_t-ch--size_t-writeconst-uint8_t-buffer-size_t-size)
-  - [flush](#void-flush)
+- [Print Interface](#print-interface)
 - [Muting and Minimum Level](#muting-and-minimum-level)
-- [Configuration](#configuration)
-- [Use Cases](#use-cases)
-- [Performance Considerations](#performance-considerations)
-- [Thread Safety](#thread-safety)
-- [Examples](#examples)
-
-## Features
-
-- **Multiple Logger Support**: Register up to 8 different logger instances
-- **Automatic Forwarding**: All log calls are automatically forwarded to all registered loggers
-- **Dynamic Management**: Add and remove loggers at runtime
-- **Memory Efficient**: Uses a simple array-based storage system
-- **Type Safety**: Prevents duplicate registrations and null pointer issues
-- **Full ILogger Interface**: Supports all standard logging methods (info, warn, err, debug) and Print functionality
+- [Notes](#notes)
+- [Example](#example)
+- [See Also](#see-also)
 
 ## Constructor
 
 ```cpp
-CompositeLogger()
+CompositeLogger();
 ```
 
-Creates an empty composite logger with no registered loggers.
-
-## Examples
-
-### Basic Setup
+Creates an empty composite logger with no registered loggers. Lines logged to it then go nowhere. It can be a global object, and it touches no hardware. The samples on this page use these three objects:
 
 ```cpp
-#include <CompositeLogger.h>
-#include <SerialLogger.h>
-
-// Create individual loggers
 SerialLogger serialLogger;
-// Assume we have other loggers like FileLogger, NetworkLogger, etc.
-
-// Create composite logger
-CompositeLogger multiLogger;
-
-void setup() {
-    Serial.begin(115200);
-
-    // Register multiple loggers
-    multiLogger.addLogger(&serialLogger);
-    // multiLogger.addLogger(&fileLogger);
-    // multiLogger.addLogger(&networkLogger);
-
-    // Now all log calls go to all registered loggers
-    multiLogger.info("System initialized with %d loggers", multiLogger.getLoggerCount());
-}
-```
-
-### Managing Loggers
-
-```cpp
-// Add a logger
-if (multiLogger.addLogger(&newLogger)) {
-    Serial.println("Logger added successfully");
-} else {
-    Serial.println("Failed to add logger (max capacity or duplicate)");
-}
-
-// Remove a specific logger
-if (multiLogger.removeLogger(&oldLogger)) {
-    Serial.println("Logger removed successfully");
-} else {
-    Serial.println("Logger not found");
-}
-
-// Check if a logger is registered
-if (multiLogger.hasLogger(&someLogger)) {
-    Serial.println("Logger is registered");
-}
-
-// Get current logger count
-uint8_t count = multiLogger.getLoggerCount();
-Serial.printf("Currently have %d loggers registered", count);
-
-// Clear all loggers
-multiLogger.clearLoggers();
-```
-
-### Logging with CompositeLogger
-
-```cpp
-// All these calls are forwarded to all registered loggers
-multiLogger.info("Application started");
-multiLogger.warn("Memory usage: %d%%", memoryUsage);
-multiLogger.err("Critical error in module %s", moduleName);
-multiLogger.debug("State transition: %s -> %s", oldState, newState);
-
-// Print interface also works
-multiLogger.print("Raw output: ");
-multiLogger.println(sensorValue);
+SDCardLogger cardLogger("session.log");
+CompositeLogger logger;
 ```
 
 ## Logger Management Methods
 
+The composite keeps pointers to the loggers and does not own them: a logger has to exist for as long as it is registered. Loggers can be added and removed at any time.
+
 ### `bool addLogger(ILogger* logger)`
 
-- **Parameters**: `logger` - Pointer to ILogger instance to register
-- **Returns**: `true` if successfully added, `false` if maximum capacity reached, logger already registered or `logger` is the composite itself
-- **Note**: Prevents duplicate registrations and null pointer additions
+Registers a logger. From then on it gets every line and all printed text, after the loggers that were added before it.
+
+- **Parameters**: `logger` - Pointer to the logger to register
+- **Returns**: `true` if the logger was added. `false`, and nothing changes, for a null pointer, for the composite itself, for a logger that is registered already and when eight loggers are registered
+
+Nothing is logged about a refusal, so check the result where it matters. A null pointer is refused on purpose: `logger.addLogger(loggerScreen->asLogger())` is safe when a [LoggerScreen](LoggerScreen.md#ilogger-compatibility) has no memory for its adapter and returns `nullptr`.
 
 ### `bool removeLogger(ILogger* logger)`
 
-- **Parameters**: `logger` - Pointer to ILogger instance to remove
-- **Returns**: `true` if logger was found and removed, `false` if not found
+Takes a logger off the list. The loggers behind it move up, so the others keep their order.
+
+- **Parameters**: `logger` - Pointer to the logger to remove
+- **Returns**: `true` if the logger was registered and is removed, `false` if it was not registered or the pointer is null
 
 ### `void clearLoggers()`
 
@@ -139,8 +63,8 @@ Removes all registered loggers from the composite logger.
 
 ### `bool hasLogger(ILogger* logger) const`
 
-- **Parameters**: `logger` - Pointer to ILogger instance to check
-- **Returns**: `true` if logger is currently registered, `false` otherwise
+- **Parameters**: `logger` - Pointer to the logger to look for
+- **Returns**: `true` if the logger is currently registered, `false` otherwise and for a null pointer
 
 ### By reference
 
@@ -153,142 +77,114 @@ bool hasLogger(ILogger &logger) const;
 The same three methods take the logger by reference, the way every `setLogger()` of the library does. They do what the pointer forms do and refuse what those refuse: `addLogger()` returns `false` for the composite itself, a logger that is registered already and a ninth logger. A logger added one way can be found and removed the other way.
 
 ```cpp
-SerialLogger serialLogger;
-CompositeLogger multiLogger;
-
-multiLogger.addLogger(serialLogger);    // Same as addLogger(&serialLogger)
-multiLogger.removeLogger(serialLogger); // Same as removeLogger(&serialLogger)
+logger.addLogger(serialLogger);    // Same as addLogger(&serialLogger)
+logger.removeLogger(serialLogger); // Same as removeLogger(&serialLogger)
 ```
 
 ## Logging Methods
 
-### `void info(const char *fmt, ...)`
+```cpp
+void info(const char *fmt, ...) override;
+void warn(const char *fmt, ...) override;
+void err(const char *fmt, ...) override;
+void debug(const char *fmt, ...) override;
+```
 
-### `void warn(const char *fmt, ...)`
+Format a message as `printf()` does, once, and hand the formatted message to every registered logger at the level of the call, in the order the loggers were added. Each logger writes it in its own way: a `SerialLogger` with its prefix on the port, an `SDCardLogger` into its file.
 
-### `void err(const char *fmt, ...)`
+The other forms come from [ILogger](ILogger.md#logging-methods) and are forwarded in the same way: `infoF()`, `warnF()`, `errF()` and `debugF()` with the format in flash, and the forms that take a `String` as the message.
 
-### `void debug(const char *fmt, ...)`
+```cpp
+logger.addLogger(serialLogger);
+logger.addLogger(cardLogger);
 
-Standard logging methods with printf-style formatting. All calls are forwarded to all registered loggers.
+logger.infoF(F("%u loggers registered"), logger.getLoggerCount()); // One line on Serial, one in the file
+```
 
-**Note**: The CompositeLogger also supports String and F() macro overloads through the inherited ILogger interface.
+A message is formatted into 255 bytes whatever the number of loggers, and is cut at 254 characters, see [Message Length](ILogger.md#message-length). [Which Argument Is a Format String](ILogger.md#which-argument-is-a-format-string) and [Conversions on the Mega](ILogger.md#conversions-on-the-mega) apply as for every logger.
 
-### `size_t write(uint8_t ch)` / `size_t write(const uint8_t *buffer, size_t size)`
+## Print Interface
 
-Print interface methods that forward output to all registered loggers. Returns the total number of bytes written across all loggers.
+```cpp
+size_t write(uint8_t ch) override;
+size_t write(const uint8_t *buffer, size_t size) override;
+void flush() override;
+```
 
-### `void flush()`
+Text printed to the composite with `print()` and `println()` goes to every registered logger that is not muted, as it is.
 
-Calls `flush()` on every registered logger. An [SDCardLogger](SDCardLogger.md) holds text from `print()` back until its line ends; `flush()` on the composite makes it write what it holds.
+`write()` returns the sum of what the loggers report: with two loggers that each take the text, a buffer of 3 characters gives 6, and more when a logger adds carriage returns. It returns 0 without a logger and while the composite is muted.
+
+`flush()` calls `flush()` on every registered logger. An [SDCardLogger](SDCardLogger.md#print-interface) holds text from `print()` back until its line ends; `flush()` on the composite makes it write what it holds. It is forwarded whether or not anything is muted: what a logger holds back was accepted before.
 
 ## Muting and Minimum Level
 
-```cpp
-void mute();                          // Forward nothing: no line of any level and no printed text
-void unmute();                        // Forward again, from the minimum level up
-bool isMuted() const;                 // Check if the composite is muted
+`mute()`, `unmute()`, `isMuted()`, `setMinimumLevel()` and `getMinimumLevel()` come from [ILogger](ILogger.md#muting-and-minimum-level), which describes the levels and their order. They exist twice in a composite set-up, and both apply:
 
-void setMinimumLevel(Level level);    // Forward only the lines at a level and above
-Level getMinimumLevel() const;        // Get the lowest level that is forwarded
-```
-
-These come from [ILogger](ILogger.md#muting-and-minimum-level), which describes the levels and their order. They exist twice in a composite set-up, and both apply:
-
-- **On the composite**: `multiLogger.mute()` silences every destination at once, and `multiLogger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN)` forwards warnings and errors only. A line the composite drops is not formatted. A muted `write()` returns 0.
+- **On the composite**: `logger.mute()` silences every destination at once, and `logger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN)` forwards warnings and errors only. A line the composite drops is not formatted. A muted `write()` returns 0.
 - **On a registered logger**: `serialLogger.mute()` silences that destination only; the others still get every line and all printed text. A minimum level on one logger filters that destination only. This also works for the adapter of a [LoggerScreen](LoggerScreen.md#ilogger-compatibility) and for a logger of your own.
 
 ```cpp
+logger.addLogger(serialLogger);
+logger.addLogger(cardLogger);
+
+cardLogger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN); // The card gets warnings and errors
+logger.infoF(F("Serial only"));
+logger.errF(F("Serial and card"));
+
+logger.mute();                                          // Neither gets anything
+```
+
+## Notes
+
+- **Eight loggers.** The limit is fixed in the class. A composite can be registered with another composite, which is the way past it.
+- **Loops are cut.** A composite cannot be added to itself. When two composites are registered with each other, or a logger logs to the composite from inside its own call, the line comes back to a composite that is busy forwarding. It drops what comes back, so every logger takes a line once and nothing recurses. The same holds for printed text and for `flush()`.
+- **One slow logger slows all.** The loggers are called one after the other, and a call returns when the last one is done. With an `SDCardLogger` among them every line waits for the card.
+- **A logger that fails does not stop the others.** An `SDCardLogger` whose card is gone drops its lines; the loggers behind it still get theirs.
+- **Size.** A `CompositeLogger` object takes 23 bytes of SRAM, 16 of them for the eight pointers. It allocates nothing on the heap.
+- **Stack.** A line is formatted once, into 255 bytes on the stack, and the loggers of the library take the formatted message without a second buffer. The deepest path, an `F()` line into a `LoggerScreen` and a `SerialLogger` on an ST7789 display, comes to about 670 bytes, added up from the stack frames in the compiled code and not measured on a running board. A logger of your own that does not override `_logFormatted()` adds its own buffer, see [Implementing a Logger](ILogger.md#implementing-a-logger).
+
+## Example
+
+```cpp
+#include <Model1.h>
+#include <CompositeLogger.h>
+#include <SerialLogger.h>
+#include <SDCardLogger.h>
+
 SerialLogger serialLogger;
-SDCardLogger cardLogger;
-CompositeLogger multiLogger;
-
-multiLogger.addLogger(&serialLogger);
-multiLogger.addLogger(&cardLogger);
-
-cardLogger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);   // The card gets warnings and errors
-multiLogger.info("Serial only");
-multiLogger.err("Serial and card");
-
-multiLogger.mute();                                       // Neither gets anything
-```
-
-`flush()` is forwarded whether or not anything is muted: what a logger holds back was accepted before.
-
-## Configuration
-
-### Maximum Logger Capacity
-
-The default maximum number of loggers is 8, defined by the `MAX_LOGGERS` constant. This can be modified in the header file if needed:
-
-```cpp
-static const uint8_t MAX_LOGGERS = 8; // Adjust as needed
-```
-
-## Use Cases
-
-### Development and Production Logging
-
-```cpp
+SDCardLogger cardLogger("session.log");
 CompositeLogger logger;
-SerialLogger serialLogger;
-FileLogger fileLogger;
 
 void setup() {
-    // Always log to serial for development
-    logger.addLogger(&serialLogger);
+  Serial.begin(115200);
 
-    #ifdef PRODUCTION
-    // In production, also log to file
-    logger.addLogger(&fileLogger);
-    #endif
+  // Serial always; the card only when it is there
+  logger.addLogger(serialLogger);
+  if (cardLogger.begin()) {
+    logger.addLogger(cardLogger);
+  }
 
-    logger.info("Logging system initialized");
+  // The card keeps the warnings and errors, Serial shows everything
+  cardLogger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);
+
+  // One logger for Model1 and the hardware classes that use it
+  Model1.setLogger(logger);
+  Model1.begin();
+
+  logger.infoF(F("Logging to %u destinations"), logger.getLoggerCount());
+
+  // Refused, because the bus was not taken: the error goes to Serial and to the card
+  Model1.readMemory(0x0000);
+}
+
+void loop() {
 }
 ```
 
-### Multi-Destination Logging
+## See Also
 
-```cpp
-CompositeLogger logger;
-SerialLogger serialLogger;
-SDCardLogger sdLogger;
-WiFiLogger wifiLogger;
-
-void setupLogging() {
-    logger.addLogger(&serialLogger);    // Local debugging
-    logger.addLogger(&sdLogger);        // Persistent storage
-    logger.addLogger(&wifiLogger);      // Remote monitoring
-
-    logger.info("Multi-destination logging active");
-}
-```
-
-### Conditional Logging
-
-```cpp
-CompositeLogger logger;
-SerialLogger serialLogger;
-DebugLogger debugLogger;
-
-void enableDebugMode(bool enable) {
-    if (enable && !logger.hasLogger(&debugLogger)) {
-        logger.addLogger(&debugLogger);
-        logger.info("Debug logging enabled");
-    } else if (!enable && logger.hasLogger(&debugLogger)) {
-        logger.removeLogger(&debugLogger);
-        logger.info("Debug logging disabled");
-    }
-}
-```
-
-## Performance Considerations
-
-- **Formatting Overhead**: Each log message is formatted once and then forwarded to all loggers
-- **Write Operations**: The `write()` methods sum bytes written across all loggers
-- **Memory Usage**: Uses a fixed array of 8 pointers (32-64 bytes depending on platform)
-- **Error Handling**: If one logger fails, others continue to receive log messages
-
-## Thread Safety
-
-The `CompositeLogger` is not inherently thread-safe. If used in a multi-threaded environment, external synchronization is required to prevent race conditions during logger registration/removal operations.
+- [ILogger](ILogger.md) - the interface: levels, the three forms of a call, format strings, muting
+- [SerialLogger](SerialLogger.md) - logs to the serial port
+- [SDCardLogger](SDCardLogger.md) - logs to a file on the SD card
+- [LoggerScreen](LoggerScreen.md) - shows the log on the display; registered through `asLogger()`

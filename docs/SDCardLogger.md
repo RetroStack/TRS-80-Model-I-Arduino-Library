@@ -1,48 +1,34 @@
 # SDCardLogger Class
 
-The `SDCardLogger` class implements the `ILogger` interface and appends formatted log messages to a file on the SD card. It is intended for logging that must survive a reset or power cycle, where serial output is not available.
+`SDCardLogger` is the logger for the SD card: an [ILogger](ILogger.md) that appends every log line to a file on the card in the shield's slot, so that the log survives a reset and can be read on another computer. Create one with the name of its file (`SDCardLogger logger("session.log");`), call `begin()` in `setup()`, check what it returns, and hand the logger to whatever is to log.
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [Features](#features)
 - [Constructor](#constructor)
 - [Initialization](#initialization)
-- [Method Signatures](#method-signatures)
-  - [Core Logging Methods](#core-logging-methods)
-  - [Inherited Convenience Methods](#inherited-convenience-methods)
-  - [Control Methods](#control-methods)
-  - [Print Interface](#print-interface)
-- [Usage Examples](#usage-examples)
-  - [Basic Logging](#basic-logging)
-  - [Checking Initialization](#checking-initialization)
-  - [Mute/Unmute Control](#muteunmute-control)
+- [Logging Methods](#logging-methods)
+- [Timestamps](#timestamps)
+- [Muting and Minimum Level](#muting-and-minimum-level)
+- [Print Interface](#print-interface)
+- [When the Card Fails](#when-the-card-fails)
 - [Output Format](#output-format)
-- [Implementation Details](#implementation-details)
-- [Performance Considerations](#performance-considerations)
+- [Notes](#notes)
+- [Example](#example)
 - [See Also](#see-also)
-
-## Overview
-
-`SDCardLogger` writes each log line to a file on the SD card, opening the file in append mode for every message. The card is mounted through [`SDCard`](SDCard.md), which owns the chip select pin of the shield's card slot.
-
-## Features
-
-- **Persistent Output**: Log survives resets and power cycles
-- **Standard Log Levels**: Info, warning, error and debug with prefixes
-- **Printf-style Formatting**: Full support for format strings and variable arguments
-- **String & F() Macro Support**: Inherits convenience methods from `ILogger`
-- **Mute/Unmute**: Ability to temporarily disable logging output
-- **Configurable Filename**: Defaults to `log.txt`
 
 ## Constructor
 
 ```cpp
-explicit SDCardLogger(const char *filename = "log.txt")
-explicit SDCardLogger(String filename)
+explicit SDCardLogger(const char *filename = "log.txt");
+explicit SDCardLogger(String filename);
 ```
 
-Creates a logger that appends to `filename` on the SD card. The path is copied, so the buffer or the `String` it came from may be reused or go away: `SDCardLogger logger(String("run") + number + ".log")`. It may be up to 31 characters long, and the SD library opens only 8.3 names (`session.log`, not `system_log.txt`).
+Creates a logger that appends to `filename` on the SD card. The path is copied into the object, so the buffer or the `String` it came from may be reused or go away: `SDCardLogger logger(String("run") + number + ".log")`. The constructor touches no hardware, so a logger can be a global object; the samples on this page use the one named `logger`.
+
+Two limits apply to the name:
+
+- **31 characters.** That is the room the object has for the whole path, folders included. A longer path is not cut short, which would name another file: the logger has no file then and `begin()` fails. A null pointer does the same.
+- **8.3 names.** The SD library opens only names of up to 8 characters, a dot and up to 3 more, for the file and for every folder in front of it: `session.log`, not `system_log.txt`. With another name `begin()` fails. A folder in the path has to exist; the logger does not create it.
 
 ## Initialization
 
@@ -50,158 +36,177 @@ Creates a logger that appends to `filename` on the SD card. The path is copied, 
 bool begin();
 ```
 
-Initializes the SD card via `SDCard.remount()` and opens the log file for writing once, which creates it. Returns `false` if the card cannot be initialized or the file cannot be opened, for example because its name is not an 8.3 name.
+Mounts the card and opens the log file for writing once, which creates it when it is not there. A file that exists is kept and appended to. Returns `true` when the file can be written.
 
-> **Check the return value.** If `begin()` fails, it says why in one error line on `Serial`. The logging methods still accept calls but every message is silently discarded, so a missing or unreadable card produces a system that appears to run normally and logs nothing.
+`begin()` returns `false`, and says why in one error line on `Serial`, when
 
-If the card is removed or a write fails later, the logger reports that once on `Serial` and then discards every message without touching the card, so the sketch is not held up. It does not look for the card again by itself: call `begin()` again once the card is back.
+- the card cannot be mounted: `[ERR ] SDCardLogger: begin(): cannot mount the SD card (no card)`, with the reason as [`SDCard.getStatusText()`](SDCard.md#card-status) gives it,
+- the name is missing or longer than 31 characters,
+- the file cannot be opened, for example because its name is not an 8.3 name or names a folder.
 
-Call `M1Shield.begin(...)` before `SDCardLogger::begin()`, since the chip select pin comes from the shield.
+**Check the return value.** After a `begin()` that failed the logging methods still accept calls and drop every line, so a sketch with no card in the slot appears to run normally and logs nothing.
 
-## Method Signatures
+`begin()` mounts the card again on every call, through [`SDCard.remount()`](SDCard.md), whatever was mounted before. It can be called again at any time, and it is the way to start logging again after the card was pulled. With no card in the slot it takes about four seconds: two for the mount, which is the time-out of the SD library, and two more to find the reason for the error line. The four seconds follow from that time-out and were not timed on a board.
 
-### Core Logging Methods
+`begin()` needs nothing but `Serial` for its error line: neither `M1Shield.begin()` nor `Model1.begin()` has to come first. A logger whose `begin()` was never called writes only if something else has mounted the card; otherwise its first line fails as described under [When the Card Fails](#when-the-card-fails).
 
-```cpp
-void info(const char *fmt, ...);     // Info messages with [INFO] prefix
-void warn(const char *fmt, ...);     // Warning messages with [WARN] prefix
-void err(const char *fmt, ...);      // Error messages with [ERR ] prefix
-void debug(const char *fmt, ...);    // Debug messages with [DBUG] prefix
-```
-
-### Inherited Convenience Methods
+## Logging Methods
 
 ```cpp
-// String object support
-void info(String msg);
-void warn(String msg);
-void err(String msg);
-void debug(String msg);
-
-// F() macro support (flash strings)
-void info(const __FlashStringHelper *msg);
-void warn(const __FlashStringHelper *msg);
-void err(const __FlashStringHelper *msg);
-void debug(const __FlashStringHelper *msg);
+void info(const char *fmt, ...) override;
+void warn(const char *fmt, ...) override;
+void err(const char *fmt, ...) override;
+void debug(const char *fmt, ...) override;
 ```
 
-### Control Methods
+Format a message as `printf()` does and append it to the file as one line: the prefix of its level, the message and a line ending (CR LF). The file is opened, written and closed for every line, so what was logged is on the card when the call returns. A line that is dropped, because the logger is muted or the level lies below the minimum level, is not formatted and does not touch the card.
+
+The other forms come from [ILogger](ILogger.md#logging-methods) and write the same kind of line:
+
+- `infoF()`, `warnF()`, `errF()` and `debugF()` take the format in flash, wrapped in `F()`. Prefer these: the format takes up no SRAM.
+- `info(String)`, `warn(String)`, `err(String)` and `debug(String)` take the message itself, never a format.
 
 ```cpp
-void mute();      // Disable all logging output
-void unmute();    // Re-enable logging output
-bool isMuted() const;                 // Check if the logger is muted
-
-void setMinimumLevel(Level level);    // Drop the lines below a level, e.g. ILogger::LOGGER_LEVEL_WARN
-Level getMinimumLevel() const;        // Get the lowest level that is logged
-
-void setTimestampEnabled(bool enabled);   // Start each log line with the time since the start, and each run with a marker line (off by default)
-bool isTimestampEnabled() const;          // Check if log lines start with a timestamp
+logger.infoF(F("Dump of %u bytes started"), 1024);
+logger.errF(F("Failed to read ROM %c"), 'A');
 ```
 
-`mute()`, `unmute()`, `isMuted()`, `setMinimumLevel()` and `getMinimumLevel()` come from [ILogger](ILogger.md#muting-and-minimum-level), which describes the levels and their order. The minimum level starts at `LOGGER_LEVEL_DEBUG`, where every line is written. A minimum level of `LOGGER_LEVEL_WARN` keeps the informational lines of the library, each of which costs an open and a close, off the card.
+[Which Argument Is a Format String](ILogger.md#which-argument-is-a-format-string) and [Conversions on the Mega](ILogger.md#conversions-on-the-mega) say what may go into a format: no text from outside the sketch, `%lu` for `millis()`, and no `%f`. A message is cut at 254 characters, see [Message Length](ILogger.md#message-length).
 
-`setTimestampEnabled(true)` puts the time since the board started in front of every log line, as `HH:MM:SS` and a space. It is the format of the [LoggerScreen](LoggerScreen.md#visual-output-format) timestamps: always 8 characters, the hours count on past 24 and start again at `00` after 99. The time is `millis()`, so it starts at zero with every power-on or reset. Because the file is appended to and never emptied, the logger also writes one marker line per run, so that the runs can be told apart: the first time it writes to the file after `begin()` succeeded while timestamps are on, the line `HH:MM:SS [----] Logging started` goes in front. A later `begin()`, for instance after the card was put back, brings another marker. Text written through the Print path gets no timestamp. With timestamps off, which is the default, the file gets neither timestamps nor markers.
+## Timestamps
 
-### Print Interface
+```cpp
+void setTimestampEnabled(bool enabled);
+bool isTimestampEnabled() const;
+```
+
+`setTimestampEnabled(true)` puts the time since the board started in front of every log line, as `HH:MM:SS` and a space. It is the format of the [LoggerScreen](LoggerScreen.md#visual-output-format) timestamps: always 8 characters, the hours count on past 24 and start again at `00` after 99. The time is `millis()`, so it starts at zero with every power-on or reset.
+
+Because the file is appended to and never emptied, the logger also writes one marker line per run, so that the runs can be told apart: the first time it writes to the file after `begin()` succeeded while timestamps are on, the line `HH:MM:SS [----] Logging started` goes in front. A later `begin()`, for instance after the card was put back, brings another marker.
+
+Text written through the Print path gets no timestamp. With timestamps off, which is the default, the file gets neither timestamps nor markers.
+
+## Muting and Minimum Level
+
+`mute()`, `unmute()`, `isMuted()`, `setMinimumLevel()` and `getMinimumLevel()` come from [ILogger](ILogger.md#muting-and-minimum-level), which describes the levels and their order. The minimum level starts at `LOGGER_LEVEL_DEBUG`, where every line is written.
+
+Every line costs an open and a close of the file. A minimum level of `LOGGER_LEVEL_WARN` keeps the debug and info lines of the library off the card:
+
+```cpp
+logger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);
+```
+
+`mute()` drops the lines of every level and the text of the Print path, without touching the card.
+
+## Print Interface
 
 ```cpp
 size_t write(uint8_t ch) override;
 size_t write(const uint8_t *buffer, size_t size) override;
-void flush() override;    // Write a line that has not ended yet
+void flush() override;
 ```
 
-Text from `print()` and `println()` is held back, up to 64 characters, and written with one open when its line ends, with the next log message or on `flush()`. A muted logger discards it and `write()` returns 0.
+An `SDCardLogger` is a `Print`: `logger.print()` and `logger.println()` put their text into the file as it is, without a level, a prefix or a timestamp, and the logger can be handed to anything that prints to a `Print &`, such as `rom.printROMContents(logger, 0)`.
 
-## Usage Examples
+Printed text is not written character by character. The logger holds it back, up to 64 characters, and writes what it holds with one open of the file
 
-### Basic Logging
+- when a line feed ends the line,
+- when the 64 characters are full and more text comes,
+- with the next log line, in front of it,
+- on `flush()`.
+
+So text that does not end in a line feed is not on the card yet: call `logger.flush()` before the card is pulled or the board is switched off. `flush()` writes nothing when nothing is held.
+
+A line feed that does not follow a carriage return is written as CR LF. `write()` returns the number of characters it took, which counts the added carriage returns. It returns 0, and takes nothing, while the logger is muted and after the card has failed. The minimum level does not apply to printed text.
+
+## When the Card Fails
+
+The first time the file cannot be opened or a write comes back short, the logger says so once on `Serial`:
+
+```
+[ERR ] SDCardLogger: cannot open session.log for writing
+[ERR ] SDCardLogger: write to session.log failed
+```
+
+From then on it drops every line and all printed text without touching the card. A card that is gone would otherwise hold up every line for as long as the SD library waits for it. The logger does not look for the card again by itself, and there is no method that tells whether it has failed: a sketch that needs to know has to watch `Serial`, or call `begin()`.
+
+To recover, put the card back and call `begin()` again. It mounts the card, opens the file and, when that works, logging carries on in the same file. Lines that were logged in between are lost.
 
 ```cpp
-#include <Display_ST7789_320x240.h>
-#include <M1Shield.h>
-#include <SDCardLogger.h>
-#include <utils.h> // freeMemory()
-
-Display_ST7789_320x240 displayProvider;
-SDCardLogger logger("session.log");
-
-void setup() {
-    M1Shield.begin(displayProvider);
-    logger.begin();
-
-    logger.info("System initialized");
-    logger.warn("Low memory: %d bytes free", freeMemory());
-    logger.err(F("Failed to read ROM"));
+if (!logger.begin()) {
+  Serial.println(F("Still no log file"));
 }
-```
-
-### Checking Initialization
-
-```cpp
-SDCardLogger logger;
-
-void setup() {
-    M1Shield.begin(displayProvider);
-
-    if (!logger.begin()) {
-        // No card, or the card could not be initialized. Fall back to
-        // serial so the failure is visible.
-        Serial.begin(115200);
-        Serial.println(F("SD logging unavailable"));
-    }
-}
-```
-
-### Mute/Unmute Control
-
-```cpp
-logger.info("Starting bulk transfer...");
-logger.mute();          // Avoid one SD write per byte
-transferRomImage();
-logger.unmute();
-logger.info("Transfer complete");
 ```
 
 ## Output Format
 
-Messages are appended one per line, with the same prefixes the other loggers use:
+Lines are appended one per call, with the prefixes [SerialLogger](SerialLogger.md#output-format) uses:
 
 ```
-[INFO] System initialized
-[WARN] Low memory: 512 bytes free
-[ERR ] Connection timeout after 5000ms
-[DBUG] Variable x=42, state=READY
+[INFO] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 written to video.bin
+[WARN] Model1: activateTestSignal(): TEST* is already active
+[ERR ] Model1: bus is not mutable; call activateTestSignal() first
 ```
 
 With `setTimestampEnabled(true)`, two runs in one file:
 
 ```
 00:00:02 [----] Logging started
-00:00:02 [INFO] System initialized
-00:14:51 [WARN] Low memory: 512 bytes free
+00:00:02 [INFO] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 written to video.bin
+00:14:51 [WARN] Model1: activateTestSignal(): TEST* is already active
 00:00:01 [----] Logging started
-00:00:01 [INFO] System initialized
+00:00:01 [ERR ] Model1: bus is not mutable; call activateTestSignal() first
 ```
 
-## Implementation Details
+The file is plain text with CR LF line endings. Nothing limits its size, and the logger never empties or rotates it.
 
-- Formatting uses `vsnprintf()` into a 255-byte stack buffer; longer messages are truncated.
-- The file is opened in append mode and closed for each message, so the log is consistent on disk even if the board resets mid-run.
-- Each message is one open/close cycle: the level prefix and the message body are written together.
-- When muted, the logging methods return before touching the card.
+## Notes
 
-## Performance Considerations
+- **Size.** An `SDCardLogger` object takes 106 bytes of SRAM: 32 for the path, 64 for the printed text it holds back and 10 for the rest. It allocates nothing on the heap. The SD library needs memory of its own on top, a block buffer of 512 bytes among it.
+- **Stack.** A line is formatted into a buffer of 255 bytes on the stack, and the open, write and close of the SD library run below that.
+- **Time.** A line is an open, a write and a close of the file. How long that takes depends on the card and has not been measured for this library; it is far more than a line on `Serial`. Do not log to the card from code that is timed, and not while the bus of the Model I is held without memory refresh.
+- **Dumps to the same card.** `Model1.dumpMemoryToSD()` and the ROM dumps mount the card again before they write. The logger keeps no file open between two lines, so it carries on afterwards.
+- **One logger per file.** Two loggers with the same file name both append to it; their lines come in the order of the calls.
+- **Serial and the card.** To see the log while it is recorded, register a [SerialLogger](SerialLogger.md) and this logger with a [CompositeLogger](CompositeLogger.md).
 
-- **Cost per message**: Each `close()` flushes the FAT and the directory entry, so a single log line costs several tens of milliseconds and rewrites the same sectors repeatedly. Do not log from a tight loop or from timing-sensitive bus code.
-- **Flash wear**: The repeated directory-sector rewrites wear the card faster than the log size alone suggests.
-- **Alternative**: For high-rate logging, use [CompositeLogger](CompositeLogger.md) with [SerialLogger](SerialLogger.md) during development and enable the SD destination only when persistence is required.
-- **Memory usage**: One 255-byte stack buffer during formatting; no dynamic allocation.
+## Example
+
+```cpp
+#include <Model1.h>
+#include <SDCardLogger.h>
+
+SDCardLogger logger("session.log");
+
+void setup() {
+  Serial.begin(115200); // begin() reports a failure here
+
+  if (!logger.begin()) {
+    Serial.println(F("No log file. The sketch runs on without a log."));
+  }
+
+  logger.setTimestampEnabled(true);
+  logger.setMinimumLevel(ILogger::LOGGER_LEVEL_INFO); // No debug lines on the card
+
+  // Model1 and the hardware classes that use it log to the card
+  Model1.setLogger(logger);
+  Model1.begin();
+
+  logger.infoF(F("Library version %d.%d.%d"), Model1.getVersionMajor(), Model1.getVersionMinor(), Model1.getVersionRevision());
+
+  // Printed text: held back until its line ends
+  logger.print(F("Up for "));
+  logger.print(millis());
+  logger.println(F(" ms"));
+}
+
+void loop() {
+}
+```
 
 ## See Also
 
-- [ILogger](ILogger.md) - Base interface documentation
-- [SerialLogger](SerialLogger.md) - Serial port logging
-- [CompositeLogger](CompositeLogger.md) - Multi-destination logging
-- [LoggerScreen](LoggerScreen.md) - On-screen log display
-- [M1Shield](M1Shield.md) - `getSDCardSelectPin()` and `isSDCardInserted()`
+- [ILogger](ILogger.md) - the interface: levels, the three forms of a call, format strings, muting
+- [SerialLogger](SerialLogger.md) - the same lines on the serial port
+- [CompositeLogger](CompositeLogger.md) - one logger that hands every line to several
+- [SDCard](SDCard.md) - how the card is mounted, and why a mount fails
+- [LoggerScreen](LoggerScreen.md) - the log on the display
