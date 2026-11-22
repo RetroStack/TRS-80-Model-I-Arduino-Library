@@ -1,38 +1,38 @@
 # LoggerScreen Examples
 
-`LoggerScreen` is an `ILogger` that draws to the panel instead of a serial
-port, so anything in the library that accepts a logger can write to the screen.
+`LoggerScreen` is a `ConsoleScreen` that formats log lines: `info()`, `warn()`, `err()` and `debug()`, each also in an `F()` form, print "HH:MM:SS [LEVEL] message" with the time since the screen was created. On a color display the time is gray and each level has its color: white, yellow, red and cyan. A small display (128 pixels or less in either dimension) shows no time unless the sketch asks for it, and one letter for the level.
 
-## Examples Overview
+A full page is cleared without waiting, so a log call never blocks. With `setLogBufferSize()` the screen keeps the last lines, also those logged while it is not shown, and prints them again when it opens.
 
-### SimpleLoggerScreen
+`LoggerScreen` is not an `ILogger`. Where the library wants one, as in `M1Shield.setLogger()` or `Model1.setLogger()`, pass the adapter that `asLogger()` returns. The adapter outlives the screen and drops what it is given after the screen is gone:
 
-**Location:** `SimpleLoggerScreen/`
-**Purpose:** The smallest useful logger screen
-**Features:**
+```cpp
+LoggerScreen *screen = new (std::nothrow) LoggerScreen(F("Log"));
+if (screen != nullptr)
+{
+    ILogger *log = screen->asLogger();
+    if (log != nullptr)
+    {
+        M1Shield.setLogger(*log);
+    }
+    M1Shield.setScreen(screen);
+}
+```
 
-- Constructing a logger screen and handing it to `M1Shield`
-- The four levels: `info`, `warn`, `err`, `debug`
-- The `F()` forms, which keep message text in flash rather than SRAM
+## Sketches
 
-**Best for:** Seeing the whole idea in one screenful.
+| Sketch | What it shows |
+| --- | --- |
+| [SimpleLoggerScreen](SimpleLoggerScreen/README.md) | A logger screen and one line at each of the four levels. |
+| [ComprehensiveLoggerScreen](ComprehensiveLoggerScreen/README.md) | A buffer of 15 lines that is filled before the screen is shown, printed when it opens, and then gets a new line every four seconds. |
 
-### ComprehensiveLoggerScreen
+## Controls
 
-**Location:** `ComprehensiveLoggerScreen/`
-**Purpose:** Everything the class can do
-**Features:**
+A `LoggerScreen` has one control, and only where a back screen was set with `setBackScreen()`: `[M] Back`. Neither sketch sets one, so their buttons do nothing.
 
-- Rotational log buffer, sized by `setLogBufferSize()`
-- Capturing entries while the screen is inactive, then replaying them on
-  activation
-- Colour coding and timestamps
-- Text sizing for more lines on a small panel
+## See Also
 
-**Best for:** Using the logger screen as the real diagnostic surface of a
-project.
-
-## Which To Start With
-
-Read `SimpleLoggerScreen` first. It is short enough to hold in your head, and
-the comprehensive example assumes you already know what a logger screen is.
+- [LoggerScreen reference](../../../docs/LoggerScreen.md)
+- [ConsoleScreen examples](../ConsoleScreen/README.md): the class it is built on
+- [Logger examples](../../Logger/README.md): logging to Serial and to the SD card
+- [UI examples](../README.md)
