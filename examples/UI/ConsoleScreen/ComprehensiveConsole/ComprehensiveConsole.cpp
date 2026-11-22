@@ -147,7 +147,7 @@ void ComprehensiveConsole::switchToMode(ConsoleMode newMode)
     case MODE_DATA_STREAM:
         setTextColor(0x07E0); // Green
         println(F("--- DATA STREAM MODE ---"));
-        println(F("Real-time sensor data streaming..."));
+        println(F("Simulated sensor data streaming..."));
         break;
 
     case MODE_INTERACTIVE:
@@ -183,7 +183,7 @@ void ComprehensiveConsole::showModeMenu()
     setTextColor(0xBDF7); // Light gray
     println(F("Available demonstration modes:"));
     println(F("1. System Log - Simulated log messages"));
-    println(F("2. Data Stream - Real-time sensor data"));
+    println(F("2. Data Stream - Simulated sensor data"));
     println(F("3. Interactive - User input examples"));
     println(F("4. Paging Demo - Different paging modes"));
     println(F("5. Performance - Speed and statistics"));

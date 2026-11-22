@@ -99,7 +99,7 @@ Total loggers active: 2
 
 [INFO] Multi-destination logging system started
 [INFO] Active destinations: Serial + Screen
-[INFO] Scanning for 5 devices...
+[INFO] Scanning for 5 simulated devices...
 [INFO] Device scan initiated
 [INFO] Temperature Sensor: Signal 85%
 [ERR ] Humidity Sensor: No response
@@ -116,7 +116,7 @@ Multi-Log Demo
 ===============
 [00:01] [INFO] Multi-destination logging system started
 [00:01] [INFO] Active destinations: Serial + Screen
-[00:01] [INFO] Scanning for 5 devices...
+[00:01] [INFO] Scanning for 5 simulated devices...
 [00:01] [INFO] Device scan initiated
 [00:01] [INFO] Temperature Sensor: Signal 85%
 [00:01] [ERR ] Humidity Sensor: No response

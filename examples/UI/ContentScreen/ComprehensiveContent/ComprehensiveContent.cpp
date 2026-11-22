@@ -270,7 +270,7 @@ void ComprehensiveContent::drawDataDisplay()
     int contentY = _getContentTop();
 
     // Title
-    drawHeading(F("Real-time Data Display"));
+    drawHeading(F("Simulated Data Display"));
 
     // Data grid: the rows share what is left between title and status line
     int contentBottom = contentY + _getContentHeight();
@@ -334,7 +334,7 @@ void ComprehensiveContent::drawChartView()
     display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
     int contentBottom = _getContentTop() + _getContentHeight();
     display.setCursor(10, contentBottom - 22);
-    display.print(F("Sensor data over time"));
+    display.print(F("Simulated sensor data"));
 
     display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
     display.setCursor(10, contentBottom - 10);

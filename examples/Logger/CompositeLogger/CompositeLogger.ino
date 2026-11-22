@@ -147,7 +147,7 @@ void setup()
     // Start logging through composite logger
     multiLogger.infoF(F("Multi-destination logging system started"));
     multiLogger.infoF(F("Active destinations: Serial + Screen"));
-    multiLogger.infoF(F("Scanning for %d devices..."), DEVICE_COUNT);
+    multiLogger.infoF(F("Scanning for %d simulated devices..."), DEVICE_COUNT);
 
     // Initial device scan
     scanDevices();
@@ -297,7 +297,7 @@ void logSystemStatus()
  * === Serial Monitor Output ===
  * [INFO] Multi-destination logging system started
  * [INFO] Active destinations: Serial + Screen
- * [INFO] Scanning for 5 devices...
+ * [INFO] Scanning for 5 simulated devices...
  * [INFO] Device scan initiated
  * [INFO] Temperature Sensor: Signal 85%
  * [ERR ] Humidity Sensor: No response
@@ -314,7 +314,7 @@ void logSystemStatus()
  * ===============
  * [00:01] [INFO] Multi-destination logging system started
  * [00:01] [INFO] Active destinations: Serial + Screen
- * [00:01] [INFO] Scanning for 5 devices...
+ * [00:01] [INFO] Scanning for 5 simulated devices...
  * [00:01] [INFO] Device scan initiated
  * [00:01] [INFO] Temperature Sensor: Signal 85%
  * [00:01] [ERR ] Humidity Sensor: No response
