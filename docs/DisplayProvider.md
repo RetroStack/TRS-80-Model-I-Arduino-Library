@@ -1,604 +1,305 @@
 # DisplayProvider System
 
-The DisplayProvider system provides a flexible, type-safe way to support multiple display types in the M1Shield library. Each display controller has its own optimized provider class with proper initialization, rotation, and configuration.
+The DisplayProvider system supports multiple display types in the M1Shield library. Each display controller has its own provider class with its initialization, rotation, and configuration.
 
 ## Table of Contents
 
-- [Overview](#overview)
 - [Available Providers](#available-providers)
-- [Basic Usage](#basic-usage)
-- [SH1106 Dual Communication Support](#sh1106-dual-communication-support)
+- [Using a Provider](#using-a-provider)
+- [Monochrome Panels](#monochrome-panels)
+  - [Display Updates](#display-updates)
+  - [Color Conversion](#color-conversion)
+  - [Display_SSD1306](#display_ssd1306)
+  - [Display_SH1106](#display_sh1106)
 - [Provider Interface](#provider-interface)
-  - [create](#bool-createint8_t-cs-int8_t-dc-int8_t-rst)
-  - [destroy](#void-destroy)
-  - [getGFX](#adafruit_gfx-getgfx)
-  - [display](#bool-display)
-  - [convertColor](#uint16_t-convertcoloruint16_t-color)
-  - [name](#const-char-name-const)
-  - [width](#uint16_t-width-const)
-  - [height](#uint16_t-height-const)
-- [Migration Guide](#migration-guide)
-- [Adding New Displays](#adding-new-displays)
+- [Base Classes](#base-classes)
+  - [DisplayProviderBase](#displayproviderbase)
+  - [DisplayProviderTFT](#displayprovidertft)
+  - [DisplayProviderMono](#displayprovidermono)
+- [Adding a Display](#adding-a-display)
+  - [A Color TFT](#a-color-tft)
+  - [A Monochrome Panel](#a-monochrome-panel)
+  - [Adding It to the Library](#adding-it-to-the-library)
 - [Troubleshooting](#troubleshooting)
-
-## Overview
-
-The DisplayProvider architecture uses a compile-time provider selection. This provides:
-
-- **Type Safety**: Compile-time verification of display compatibility
-- **Flexibility**: Easy switching between display types
-- **Optimization**: Display-specific settings and initialization
-- **Extensibility**: Simple to add new display types
-- **Information Access**: Runtime access to display capabilities
+  - [Nothing on the Panel](#nothing-on-the-panel)
+  - [Compilation Errors](#compilation-errors)
+- [Wiring](#wiring)
+- [Notes](#notes)
+- [Example](#example)
 
 ## Available Providers
 
-| Provider Class           | Controller | Physical Size | Rotated Size | Library Used     | Notes                    |
-| ------------------------ | ---------- | ------------- | ------------ | ---------------- | ------------------------ |
-| `Display_ST7789_240x240` | ST7789     | 240x240       | 240x240      | Adafruit_ST7789  | Square displays          |
-| `Display_ST7789_320x170` | ST7789     | 170x320       | 320x170      | Adafruit_ST7789  | Wide landscape format    |
-| `Display_ST7789_320x240` | ST7789     | 240x320       | 320x240      | Adafruit_ST7789  | Alternative landscape    |
-| `Display_ST7735`         | ST7735     | 128x160       | 160x128      | Adafruit_ST7735  | Smaller displays         |
-| `Display_ILI9341`        | ILI9341    | 240x320       | 320x240      | Adafruit_ILI9341 | Alternative common       |
-| `Display_ST7796`         | ST7796     | 320x480       | 480x320      | Adafruit_ST7796S | Large, landscape         |
-| `Display_HX8357`         | HX8357     | 320x480       | 480x320      | Adafruit_HX8357  | Large, portrait          |
-| `Display_ILI9325`        | ILI9325    | 240x320       | 320x240      | Adafruit_TFTLCD  | Parallel interface       |
-| `Display_SSD1306`        | SSD1306    | 128x64        | 128x64       | Adafruit_SSD1306 | Monochrome OLED          |
-| `Display_SH1106`         | SH1106     | 128x64        | 128x64       | Adafruit_SH110X  | Monochrome OLED, SPI/I2C |
+Each class is declared in a header of its own name, `Display_ILI9341.h` for `Display_ILI9341`. Every cell is what that header says.
 
-## Basic Usage
+| Provider class           | Panel   | Size as oriented | Rotation | Pixels     | Bus                  | `getName()`                                    | Driver header        |
+| ------------------------ | ------- | ---------------- | -------- | ---------- | -------------------- | ---------------------------------------------- | -------------------- |
+| `Display_ST7789_240x240` | ST7789  | 240 x 240        | 0        | color      | SPI                  | `"ST7789 240x240"`                             | `Adafruit_ST7789.h`  |
+| `Display_ST7789_320x170` | ST7789  | 320 x 170        | 3        | color      | SPI                  | `"ST7789 320x170"`                             | `Adafruit_ST7789.h`  |
+| `Display_ST7789_320x240` | ST7789  | 320 x 240        | 3        | color      | SPI                  | `"ST7789 320x240"`                             | `Adafruit_ST7789.h`  |
+| `Display_ST7735`         | ST7735  | 160 x 128        | 3        | color      | SPI                  | `"ST7735 160x128"`                             | `Adafruit_ST7735.h`  |
+| `Display_ILI9341`        | ILI9341 | 320 x 240        | 3        | color      | SPI                  | `"ILI9341 320x240"`                            | `Adafruit_ILI9341.h` |
+| `Display_ILI9325`        | ILI9325 | 320 x 240        | 3        | color      | SPI                  | `"ILI9325 320x240"`                            | `Adafruit_ILI9325.h` |
+| `Display_ST7796`         | ST7796S | 480 x 320        | 1        | color      | SPI                  | `"ST7796S 480x320"`                            | `Adafruit_ST7796S.h` |
+| `Display_HX8357`         | HX8357D | 320 x 480        | 0        | color      | SPI                  | `"HX8357D 320x480"`                            | `Adafruit_HX8357.h`  |
+| `Display_SSD1306`        | SSD1306 | 128 x 64         | none set | monochrome | SPI (default) or I2C | `"SSD1306 128x64 SPI"`, `"SSD1306 128x64 I2C"` | `Adafruit_SSD1306.h` |
+| `Display_SH1106`         | SH1106  | 128 x 64         | none set | monochrome | I2C (default) or SPI | `"SH1106 128x64 I2C"`, `"SH1106 128x64 SPI"`   | `Adafruit_SH110X.h`  |
 
-### 1. Include the Provider
+- **Size as oriented** is width by height as `getScreenWidth()` and `getScreenHeight()` return them, which is the size of the drawing area after the provider has set the rotation in the next column. `Display_HX8357` is the only panel taller than wide.
+- The UI switches to its small layout when either side is 128 pixels or less (see [RenderTarget](RenderTarget.md#small-displays)): that is `Display_ST7735`, `Display_SSD1306` and `Display_SH1106`.
+- The two monochrome providers take the bus as a constructor argument: see [Display_SSD1306](#display_ssd1306) and [Display_SH1106](#display_sh1106).
+- **Driver header** is the Adafruit header the provider includes. The `depends` line of `library.properties` names the libraries these headers come from, next to the Adafruit GFX Library: Adafruit ST7735 and ST7789 Library (which has the ST7796S driver as well), Adafruit HX8357 Library, Adafruit ILI9341, Adafruit SSD1306 and Adafruit SH110X. `Adafruit_ILI9325.h` is not in one of those; a sketch that includes `Display_ILI9325.h` needs its driver installed as well.
 
-```cpp
-#include <Display_ST7789.h>  // Choose your display type
-#include <M1Shield.h>
-```
+## Using a Provider
 
-### 2. Create Provider Instance
+1. Include the header of the provider that matches the panel, then `M1Shield.h`.
+2. Declare one provider object as a global. `M1Shield` keeps a pointer to it, and a provider cannot be copied.
+3. Pass it to `M1Shield.begin()` in `setup()` and check the result.
+4. Draw through `M1Shield.getGFX()`, pass every color through `M1Shield.convertColor()`, and finish with `M1Shield.display()`.
 
-```cpp
-#include <Display_ST7789.h>
-#include <M1Shield.h>
+The [Example](#example) does all four. A sketch that uses the screen classes only needs the first three: the screens draw and update the panel themselves.
 
-Display_ST7789 displayProvider;  // Must match your hardware
-```
-
-### 3. Initialize M1Shield
+The provider can be asked directly as well. `getName()`, `getScreenWidth()` and `getScreenHeight()` answer at any time; `getGFX()` only once `begin()` has created the panel:
 
 ```cpp
-#include <Display_ST7789.h>
-#include <M1Shield.h>
-
-void setup() {
-    M1Shield.begin(displayProvider);
-
-    if (M1Shield.isDisplayInitialized()) {
-        Serial.println("Display ready!");
-    }
+void printPanel() {
+    Serial.print(displayProvider.getName()); // "ST7789 320x240"
+    Serial.print(F(": "));
+    Serial.print(displayProvider.getScreenWidth()); // 320
+    Serial.print('x');
+    Serial.println(displayProvider.getScreenHeight()); // 240
 }
 ```
 
-### 4. Access Display Information
+## Monochrome Panels
 
-```cpp
-// Get display details from provider
-const char* name = displayProvider.getName();      // "ST7789 240x320"
-uint16_t width = displayProvider.getScreenWidth();       // 320 (after rotation)
-uint16_t height = displayProvider.getScreenHeight();     // 240 (after rotation)
+### Display Updates
 
-// Or from M1Shield (same values)
-uint16_t w = M1Shield.getScreenWidth();
-uint16_t h = M1Shield.getScreenHeight();
-```
+`Display_SSD1306` and `Display_SH1106` draw into a framebuffer that their driver keeps in RAM: 128 x 64 pixels at one bit each, 1024 bytes on the heap from `create()` on. Drawing only changes that buffer. `display()` sends the whole buffer to the panel, and returns `false` when the provider has no driver.
 
-### 5. Drawing and Display Updates
-
-```cpp
-void loop() {
-    // Get graphics context for drawing
-    Adafruit_GFX& gfx = displayProvider.getGFX();
-    // Alternative: Adafruit_GFX& gfx = M1Shield.getGFX();
-
-    // Draw something
-    gfx.fillScreen(M1Shield.convertColor(0x0000));
-    gfx.setTextColor(M1Shield.convertColor(0xFFFF));
-    gfx.setCursor(10, 10);
-    gfx.println("Hello World!");
-
-    // Update display (REQUIRED for OLED displays)
-    if (displayProvider.display()) {
-        Serial.println("Display updated successfully");
-    }
-    // Alternative: M1Shield.display();
-
-    delay(1000);
-}
-```
-
-## OLED Display Requirements
-
-**IMPORTANT**: OLED displays (SSD1306, SH1106) use a framebuffer architecture that requires explicit display updates to push changes from memory to the physical screen.
-
-### Why Display Updates Are Required
-
-- **TFT Displays**: Changes appear immediately when drawing operations are performed
-- **OLED Displays**: Drawing operations only update a RAM framebuffer; `display()` must be called to transfer the framebuffer to the physical screen
-
-### When to Call display()
-
-The library automatically calls `M1Shield.display()` in the following scenarios:
-
-- When screens open (`Screen::open()`)
-- When screens refresh (`Screen::refresh()`)
-- After individual drawing operations in screen implementations
-- After text output in console/terminal screens
-- After menu navigation changes
-
-### Manual Display Updates
-
-If you're performing custom drawing operations outside of the built-in screen classes, you must call `display()` after your drawing:
-
-```cpp
-// Custom drawing example
-Adafruit_GFX& gfx = M1Shield.getGFX();
-
-// Perform drawing operations
-gfx.fillRect(10, 10, 50, 30, M1Shield.convertColor(0xFFFF));
-gfx.setTextColor(M1Shield.convertColor(0x0000));
-gfx.setCursor(15, 20);
-gfx.print("Custom");
-
-// REQUIRED: Push changes to OLED displays
-M1Shield.display();
-```
-
-### Performance Considerations
-
-- **Batch Operations**: Group multiple drawing operations before calling `display()` for better performance
-- **TFT Displays**: Calling `display()` has no effect (returns `true` immediately)
-- **OLED Displays**: Each `display()` call transfers the entire framebuffer over I2C/SPI
-
-```cpp
-// Good: Batched drawing with single display update
-gfx.fillRect(0, 0, 100, 50, M1Shield.convertColor(0x0000));
-gfx.setTextColor(M1Shield.convertColor(0xFFFF));
-gfx.setCursor(10, 10);
-gfx.print("Line 1");
-gfx.setCursor(10, 25);
-gfx.print("Line 2");
-M1Shield.display(); // Single update for all changes
-
-// Avoid: Multiple display calls for performance
-gfx.fillRect(0, 0, 100, 50, M1Shield.convertColor(0x0000));
-M1Shield.display(); // Unnecessary for this operation
-gfx.setTextColor(M1Shield.convertColor(0xFFFF));
-M1Shield.display(); // Unnecessary for this operation
-gfx.print("Text");
-M1Shield.display(); // Only this one is needed
-```
-
-### 6. Advanced Provider Access
-
-```cpp
-void displayStatus() {
-    // Access provider through M1Shield (useful when provider instance not available)
-    DisplayProvider& provider = M1Shield.getDisplayProvider();
-
-    Serial.print("Display: ");
-    Serial.println(provider.getName());
-    Serial.print("Size: ");
-    Serial.print(provider.getScreenWidth());
-    Serial.print("x");
-    Serial.println(provider.getScreenHeight());
-
-    // Direct graphics access
-    Adafruit_GFX& gfx = provider.getGFX();
-    gfx.setTextSize(1);
-    gfx.setCursor(0, 0);
-    gfx.print(provider.getName());
-
-    // Update display
-    provider.display();
-}
-```
-
-## SSD1306 Provider
-
-The `Display_SSD1306` provider supports 128x64 OLED displays. This provider offers both SPI and I2C communication options, making it highly versatile for different project requirements.
-
-### Features
-
-- **Display Type**: OLED (Organic LED)
-- **Resolution**: 128x64 pixels
-- **Colors**: Monochrome (White/Black)
-- **Communication**: SPI or I2C
-- **Controller**: SSD1306
-- **Common Uses**: Small status displays, simple interfaces
-
-### SPI Communication
-
-```cpp
-#include <Display_SSD1306.h>
-#include <M1Shield.h>
-
-Display_SSD1306 displayProvider;
-
-void setup() {
-    // SPI mode - requires CS, DC, and optionally RST pins
-    if (M1Shield.begin(displayProvider)) {  // CS/DC/RST come from the shield pin map
-        Serial.println("SSD1306 SPI display ready!");
-    }
-}
-```
-
-**SPI Pin Connections:**
-
-- CS (Chip Select) > Digital pin 9
-- DC (Data/Command) > Digital pin 8
-- RST (Reset) -> Not used (-1)
-- SCK -> SPI Clock (pin 13 on Arduino Uno)
-- SDA/MOSI -> SPI Data (pin 11 on Arduino Uno)
-- VCC -> 3.3V or 5V
-- GND -> Ground
-
-### I2C Communication
-
-```cpp
-#include <Display_SSD1306.h>
-#include <M1Shield.h>
-
-Display_SSD1306 displayProvider(false);  // false = I2C mode (default: SPI)
-
-void setup() {
-    // I2C mode - M1Shield.begin() brings the panel up on I2C at address 0x3C
-    if (M1Shield.begin(displayProvider)) {
-        Serial.println("SSD1306 I2C display ready!");
-    }
-
-    // Display name will show "SSD1306 128x64 I2C"
-    Serial.println(displayProvider.getName());
-}
-```
-
-**I2C Pin Connections:**
-
-- SDA -> I2C Data (A4 on Arduino Uno, GPIO 21 on ESP32)
-- SCL -> I2C Clock (A5 on Arduino Uno, GPIO 22 on ESP32)
-- RST -> Digital pin (optional, can be -1)
-- VCC -> 3.3V or 5V
-- GND -> Ground
-
-### I2C Address Configuration
-
-The second constructor argument is the I2C address:
-
-```cpp
-Display_SSD1306 displayProvider(false);        // Default address 0x3C (most common)
-Display_SSD1306 displayProvider(false, 0x3D);  // Alternative address
-```
-
-`createI2C()` selects I2C at run time instead and creates the panel right away. A provider that was switched this way stays on I2C at that address when `M1Shield.begin()` or `addDisplay()` creates it again. Those calls pass their own reset pin, so a reset pin given to `createI2C()` only applies to that call:
-
-```cpp
-displayProvider.createI2C(0x3C);     // Default address (most common)
-displayProvider.createI2C(0x3D);     // Alternative address
-displayProvider.createI2C(0x3C, 4);  // Address 0x3C, reset on pin 4
-```
-
-### Communication Protocol Benefits
-
-**SPI Advantages:**
-
-- Faster data transfer rates
-- More predictable timing
-- Can use dedicated pins (doesn't interfere with I2C devices)
-- Better for applications requiring fast refresh rates
-
-**I2C Advantages:**
-
-- Uses fewer pins (only 2 data lines)
-- Can share bus with other I2C devices (sensors, RTCs, etc.)
-- Standard address (0x3C) - no pin configuration needed
-- Simpler wiring for prototype projects
+- Nothing appears before `display()`. The screen classes of the library call `M1Shield.display()` after they have drawn; code that draws through `getGFX()` itself has to do it.
+- Draw everything that belongs together first and call `display()` once. Every call transfers all 1024 bytes.
+- On a color TFT each drawing call shows at once and `display()` transfers nothing, so code written for a monochrome panel works there unchanged.
 
 ### Color Conversion
 
-The SSD1306 provider includes intelligent color conversion from RGB565 to monochrome:
+`convertColor()` of the monochrome providers returns the driver's value for a lit pixel when the color has a luminance of 32 or more on a scale of 0 to 255, and the value for an unlit pixel below that. The luminance is the one of ITU-R BT.709: 0.2126 red, 0.7152 green and 0.0722 blue, each channel widened to 8 bits.
+
+The threshold is low on purpose. A UI is light text on a dark background, and a saturated color has to stay visible:
+
+| RGB565 color   | Luminance | Pixel |
+| -------------- | --------- | ----- |
+| `0xFFFF` white | 255       | lit   |
+| `0x07E0` green | 182       | lit   |
+| `0xF800` red   | 54        | lit   |
+| `0x001F` blue  | 18        | unlit |
+| `0x0000` black | 0         | unlit |
+
+Pure blue is the one primary color that stays dark. Text or a shape that has to show on a monochrome panel needs a color with some red or green in it.
+
+### Display_SSD1306
 
 ```cpp
-// The display automatically converts colors to black/white
-gfx.fillScreen(M1Shield.convertColor(0xF800));     // Red -> White
-gfx.fillScreen(M1Shield.convertColor(0x0000));     // Black -> Black
-gfx.setTextColor(M1Shield.convertColor(0xFFFF));   // White -> White
-gfx.setTextColor(M1Shield.convertColor(0x07E0));   // Green -> White (bright)
+explicit Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C);
+bool createI2C(uint8_t i2cAddress = 0x3C, int8_t rst = -1);
 ```
 
-**Conversion Algorithm:**
-
-1. Extracts RGB components from RGB565 format
-2. Calculates luminance using ITU-R BT.709 standard weights
-3. Uses 50% threshold to determine black vs white
-4. Returns `SSD1306_WHITE` or `SSD1306_BLACK`
-
-### Example Usage
+A 128 x 64 SSD1306 panel on SPI or on I2C. The constructor chooses the bus: SPI by default, I2C with `false` as the first argument. The second argument is the I2C address, which the driver only reads in I2C mode. `getName()` returns `"SSD1306 128x64 SPI"` or `"SSD1306 128x64 I2C"` to match.
 
 ```cpp
 #include <Display_SSD1306.h>
 #include <M1Shield.h>
 
-Display_SSD1306 displayProvider;
+Display_SSD1306 displayProvider(false); // I2C at 0x3C; (false, 0x3D) for the other address
 
 void setup() {
     Serial.begin(115200);
 
-    // Choose either SPI or I2C
-    #ifdef USE_SPI
-        // SPI setup
-        if (M1Shield.begin(displayProvider)) {
-            Serial.println("SSD1306 SPI initialized");
-        }
-    #else
-        // I2C setup
-        if (displayProvider.createI2C(0x3C)) {
-            M1Shield.begin(displayProvider);
-            Serial.println("SSD1306 I2C initialized");
-        }
-    #endif
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("SSD1306 failed to initialize"));
+    }
 
-    // Test display
-    Adafruit_GFX& gfx = M1Shield.getGFX();
-    gfx.setTextSize(1);
-    gfx.setTextColor(SSD1306_WHITE);
-    gfx.setCursor(0, 0);
-    gfx.println("Hello, SSD1306!");
-    gfx.println("128x64 OLED");
-
-    // Draw some graphics
-    gfx.drawRect(0, 0, 128, 64, SSD1306_WHITE);
-    gfx.fillCircle(64, 32, 10, SSD1306_WHITE);
-
-    // Update display (required for OLED)
-    M1Shield.display();
+    Serial.println(displayProvider.getName()); // "SSD1306 128x64 I2C"
 }
 
 void loop() {
-    // Your code here
+    M1Shield.loop();
 }
 ```
 
-### Performance Characteristics
+`createI2C()` switches a provider to I2C at the given address at run time and creates the panel right away, with the reset pin given and no chip-select or data/command pin. The provider stays on I2C at that address when `M1Shield.begin()` or `addDisplay()` creates it again. Those calls pass their own reset pin, so a reset pin given to `createI2C()` only applies to that one call. With `M1Shield`, the constructor argument is all that is needed.
 
-- **Update Rate**: ~60Hz possible with SPI, ~30Hz with I2C
-- **Power Consumption**: Very low (OLED pixels are off when black)
-- **Viewing Angle**: Excellent (OLED technology)
-- **Contrast**: High contrast ratio
-- **Best For**: Status displays, menus, simple graphics
+### Display_SH1106
 
-## SH1106 Provider
+```cpp
+explicit Display_SH1106(bool useSPI = false);
+```
 
-The `Display_SH1106` provider supports both SPI and I2C communication protocols. You specify the desired protocol when creating the provider instance.
-
-### SPI Mode
+A 128 x 64 SH1106 panel on I2C or on SPI. The default is the other way round than for the SSD1306: I2C without an argument, SPI with `true`. On I2C the address is 0x3C and cannot be changed. `getName()` returns `"SH1106 128x64 I2C"` or `"SH1106 128x64 SPI"`.
 
 ```cpp
 #include <Display_SH1106.h>
 #include <M1Shield.h>
 
-// Create SH1106 provider in SPI mode
-Display_SH1106 displayProvider(true);  // true = SPI mode
+Display_SH1106 displayProvider(true); // SPI; without the argument it is I2C
 
 void setup() {
-    M1Shield.begin(displayProvider);
+    Serial.begin(115200);
 
-    // Display name will show "SH1106 128x64 SPI"
-    Serial.println(displayProvider.getName());
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("SH1106 failed to initialize"));
+    }
+
+    Serial.println(displayProvider.getName()); // "SH1106 128x64 SPI"
+}
+
+void loop() {
+    M1Shield.loop();
 }
 ```
 
-**SPI Wiring:**
+`create()` of this provider waits for the panel to power up: one second on SPI and a little over one and a half on I2C, by the `delay()` calls in `Display_SH1106.h`. `M1Shield.begin(provider)` takes that long.
 
-- VCC -> 3.3V/5V
-- GND -> GND
-- CLK -> SPI Clock (SCK)
-- MOSI -> SPI Data (MOSI)
-- CS -> Digital pin (specified in M1Shield.begin())
-- DC -> Digital pin (specified in M1Shield.begin())
-- RST -> Digital pin (optional, can be -1)
-
-### I2C Mode
-
-```cpp
-#include <Display_SH1106.h>
-#include <M1Shield.h>
-
-// Create SH1106 provider in I2C mode (default)
-Display_SH1106 displayProvider;        // Default: I2C mode
-// Display_SH1106 displayProvider(false);  // Explicit I2C mode
-
-void setup() {
-    M1Shield.begin(displayProvider);
-
-    // Display name will show "SH1106 128x64 I2C"
-    Serial.println(displayProvider.getName());
-}
-```
-
-**I2C Wiring:**
-
-- VCC -> 3.3V/5V
-- GND -> GND
-- SDA -> I2C Data (SDA)
-- SCL -> I2C Clock (SCL)
-- RST -> Digital pin (optional, can be -1)
-
-### Communication Protocol Benefits
-
-**SPI Advantages:**
-
-- Faster data transfer rates
-- More predictable timing
-- Can use dedicated pins (doesn't interfere with I2C devices)
-
-**I2C Advantages:**
-
-- Uses fewer pins (only 2 data lines)
-- Can share bus with other I2C devices
-- Standard address (0x3C) - no pin configuration needed
+A provider cannot be copied, so `Display_SH1106 displayProvider = Display_SH1106(true);` does not compile. Write `Display_SH1106 displayProvider(true);`.
 
 ## Provider Interface
 
-All display providers implement the `DisplayProvider` interface:
-
 ```cpp
-class DisplayProvider {
-public:
-    virtual bool create(int8_t cs, int8_t dc, int8_t rst) = 0;
-    virtual void destroy() = 0;
-    virtual Adafruit_GFX &getGFX() = 0;
-    virtual bool display() = 0;
-    virtual uint16_t convertColor(uint16_t color) = 0;
-    virtual bool isMonochrome() const { return false; }
-    virtual const char * getName() const = 0;
-    virtual uint16_t getScreenWidth() const = 0;
-    virtual uint16_t getScreenHeight() const = 0;
-    virtual ~DisplayProvider() = default;
-};
+virtual bool create(int8_t cs, int8_t dc, int8_t rst) = 0;
+virtual void destroy() = 0;
+virtual Adafruit_GFX &getGFX() = 0;
+virtual bool display() = 0;
+virtual uint16_t convertColor(uint16_t color) = 0;
+virtual bool isMonochrome() const;
+virtual const char *getName() const = 0;
+virtual uint16_t getScreenWidth() const = 0;
+virtual uint16_t getScreenHeight() const = 0;
 ```
 
-### Method Details
+- `create()` allocates the driver for the pins given and initializes the panel, rotation included. It returns `true` when the panel is ready to be drawn on. A sketch does not call it: `M1Shield.begin(provider)` and `M1Shield.addDisplay()` do, after they have pulsed the reset pin if there is one. The providers of the library free a driver from an earlier `create()` and return `false` when there is no memory for the new one. The monochrome ones also return `false` when the `begin()` of their driver fails, and are then left without a driver. The drivers of the color TFTs report nothing, so those providers return `true` whether or not a panel is connected.
+- `destroy()` frees the driver. Without one it does nothing. The providers of the library call it from their destructors, and the destructor of the interface is virtual.
+- `getGFX()` returns the driver as the `Adafruit_GFX` to draw with. The providers of the library hand out the driver without a check: before a `create()` that returned `true`, and after `destroy()`, the reference is to nothing and must not be used. `M1Shield.getGFX()` is the safe way to it.
+- `display()` pushes what was drawn to the panel and returns whether that was done. A color TFT has nothing to push; its provider returns whether it has a driver. See [Display Updates](#display-updates) for the monochrome panels.
+- `convertColor()` turns a 16-bit RGB565 color into the value the panel draws with. The color TFT providers return it unchanged; see [Color Conversion](#color-conversion) for the monochrome ones.
+- `isMonochrome()` says whether the panel only has lit and unlit pixels. It is `false` unless a provider overrides it; `Display_SSD1306` and `Display_SH1106` return `true`.
+- `getName()` returns the name of the panel as text, which the log lines of `M1Shield` use.
+- `getScreenWidth()` and `getScreenHeight()` return the size of the drawing area in pixels, as the provider orients the panel. They are constants of the provider and do not need a created panel.
 
-- **`create(cs, dc, rst)`**: Initialize the display hardware
+Before version 2.0.0, `getName()`, `getScreenWidth()` and `getScreenHeight()` were called `name()`, `width()` and `height()`. A provider written for an earlier version has to rename its overrides; the 2.0.0 entry of `CHANGELOG.md` has the details.
 
-  - Returns `true` if successful, `false` on failure
-  - Handles display-specific configuration and rotation
-  - Previous versions returned `Adafruit_GFX*` pointer
+## Base Classes
 
-- **`destroy()`**: Clean up display resources
+Three class templates hold what the providers of the library have in common. A provider derives from `DisplayProviderTFT` or from `DisplayProviderMono` and adds what is its own.
 
-  - Safe to call multiple times
-  - Automatically called by destructor
+### DisplayProviderBase
 
-- **`getGFX()`**: Get reference to Adafruit_GFX for drawing
+`DisplayProviderBase<TDisplay>`, in `DisplayProviderBase.h`, derives from `DisplayProvider` and owns the one driver object, of the type `TDisplay`.
 
-  - Returns reference to the underlying graphics context
-  - Use for all drawing operations
+- `_display` (protected) is the pointer to the driver, `nullptr` until `create()` has set it.
+- `bool _reset(TDisplay *created)` (protected) frees the driver there is, takes over `created` and returns whether it is not null. Call it first in `create()`, before anything is called through the pointer, with a driver allocated by `new (std::nothrow)`: plain `new` on AVR runs the constructor on a null pointer when memory is out.
+- `getGFX()` returns `*_display`, and `destroy()` deletes the driver and sets the pointer back to `nullptr`.
+- The copy constructor and the copy assignment are deleted: a driver has one owner.
+- There is no destructor. The class that derives from it has to call `destroy()` from its own.
 
-- **`display()`**: Update the display (NEW)
+### DisplayProviderTFT
 
-  - For OLED displays: Pushes framebuffer to screen
-  - For TFT displays: Returns `true` (updates immediately)
-  - Returns `true` on success, `false` on failure
+`DisplayProviderTFT<TDisplay>`, in `DisplayProviderTFT.h`, derives from `DisplayProviderBase<TDisplay>` and is the base of the eight color providers.
 
-- **`convertColor(color)`**: Convert color values for display-specific format
+- `display()` returns whether there is a driver.
+- `convertColor()` returns the color unchanged: these panels take RGB565 as it is.
+- Its destructor calls `destroy()`, so a provider that derives from it needs none.
 
-  - Converts RGB565 colors to display-native format
-  - Some displays may require color channel swapping or different formats
-  - Returns converted color value ready for use with drawing operations
+That leaves `create()`, `getName()`, `getScreenWidth()` and `getScreenHeight()` to the provider.
 
-- **`isMonochrome()`**: Whether the panel only has lit and unlit pixels
+### DisplayProviderMono
 
-  - `true` for `Display_SSD1306` and `Display_SH1106`, `false` by default
-  - Menus and button screens use it to pick a palette that stays readable on one bit
+`DisplayProviderMono<TDisplay, litColor, unlitColor>`, in `DisplayProviderMono.h`, derives from `DisplayProviderBase<TDisplay>` and is the base of the two monochrome providers. `litColor` and `unlitColor` are the `uint16_t` values the driver calls a lit and an unlit pixel. `TDisplay` has to have the methods `display()` and `clearDisplay()`.
 
-- **`name()`**: Get human-readable display name
+- `bool _started(bool begun)` (protected) is the last step of `create()`. `begun` says whether there is a driver and its `begin()` succeeded. If not, the driver is freed and the result is `false`; otherwise the framebuffer is cleared and the result is `true`.
+- `display()` sends the framebuffer to the panel and returns `false` when there is no driver.
+- `convertColor()` returns `litColor` or `unlitColor` by the rule in [Color Conversion](#color-conversion).
+- `isMonochrome()` returns `true`.
 
-  - Returns string like "ST7789 240x320"
-  - Useful for debugging and user interfaces
+That leaves `create()`, `getName()`, `getScreenWidth()`, `getScreenHeight()` and a destructor that calls `destroy()` to the provider.
 
-- **`width()` / `height()`**: Get display dimensions
-  - Returns dimensions after rotation is applied
-  - Matches what you'll use for drawing coordinates
+## Adding a Display
 
-## Adding New Displays
+A panel on a controller that an Adafruit driver exists for takes one small class. Both classes below compile as they stand against the drivers named in them, which are installed together with this library; neither was tried on a panel.
 
-To add support for a new display controller:
+### A Color TFT
 
-### 1. Create Provider Class
+Derive from `DisplayProviderTFT`. This provider is for a 240 x 280 ST7789 panel turned to landscape, a size the library has no provider for:
 
 ```cpp
-// Display_NEWTYPE.h
-#include <Adafruit_NEWTYPE.h>
-#include <DisplayProvider.h>
+#include <Adafruit_ST7789.h>
+#include <DisplayProviderTFT.h>
+#include <M1Shield.h>
 
-class Display_NEWTYPE : public DisplayProvider {
-private:
-    Adafruit_NEWTYPE *_display;
-
+class Display_ST7789_280x240 : public DisplayProviderTFT<Adafruit_ST7789> {
 public:
-    Display_NEWTYPE() : _display(nullptr) {}
-
     bool create(int8_t cs, int8_t dc, int8_t rst) override {
-        if (_display) {
-            delete _display;
+        // First, and with std::nothrow: nothing below runs without a driver
+        if (!_reset(new (std::nothrow) Adafruit_ST7789(cs, dc, rst))) {
+            return false;
         }
-        _display = new Adafruit_NEWTYPE(cs, dc, rst);
-        _display->begin();                    // Initialize display
-        _display->setRotation(1);            // Set optimal rotation
-        _display->invertDisplay(false);      // Configure as needed
-        return _display != nullptr;          // Return success status
+
+        _display->init(240, 280, SPI_MODE0); // The size of the panel as it is built
+        _display->setRotation(3);            // Landscape
+        return true;
     }
 
-    void destroy() override {
-        if (_display) {
-            delete _display;
-            _display = nullptr;
-        }
+    const char *getName() const override {
+        return "ST7789 280x240";
     }
 
-    Adafruit_GFX &getGFX() override {
-        return *_display;
-    }
-
-    bool display() override {
-        // For OLED displays, call _display->display()
-        // For TFT displays, return (_display != nullptr)
-        if (_display) {
-            _display->display();  // Only if display has this method
-            return true;
-        }
-        return false;
-    }
-
-    const char * getName() const override {
-        return "NEWTYPE 240x320";
-    }
-
+    // The size after the rotation above
     uint16_t getScreenWidth() const override {
-        return 320;  // After rotation
+        return 280;
     }
 
     uint16_t getScreenHeight() const override {
-        return 240;  // After rotation
-    }
-
-    ~Display_NEWTYPE() override {
-        destroy();
+        return 240;
     }
 };
+
+Display_ST7789_280x240 displayProvider;
+
+void setup() {
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+}
+
+void loop() {
+    M1Shield.loop();
+}
 ```
 
-A monochrome panel that draws into a framebuffer needs less than this. Derive from `DisplayProviderMono` (`DisplayProviderMono.h`), which holds the driver and supplies `getGFX()`, `display()`, `convertColor()`, `isMonochrome()` and `destroy()`. The provider is left with `create()`, the name, the size and a destructor that calls `destroy()`:
+The `init()` of this driver returns nothing, so there is no result to check. Where the `begin()` of a driver does return one, hand it on as the monochrome provider below does.
+
+### A Monochrome Panel
+
+Derive from `DisplayProviderMono` and name the driver and its two pixel values. This provider is for a 128 x 128 SH1107 panel on I2C; its framebuffer takes 2048 bytes of the heap:
 
 ```cpp
-// Display_NEWOLED.h
-#include <new>
-#include <Adafruit_NEWOLED.h>
+#include <Wire.h>
+#include <Adafruit_SH110X.h>
 #include <DisplayProviderMono.h>
+#include <M1Shield.h>
 
-// The driver class, then the driver's values for a lit and an unlit pixel
-class Display_NEWOLED : public DisplayProviderMono<Adafruit_NEWOLED, NEWOLED_WHITE, NEWOLED_BLACK> {
+class Display_SH1107 : public DisplayProviderMono<Adafruit_SH1107, SH110X_WHITE, SH110X_BLACK> {
 public:
     bool create(int8_t cs, int8_t dc, int8_t rst) override {
         destroy();
-        _display = new (std::nothrow) Adafruit_NEWOLED(128, 64, &SPI, dc, rst, cs);
+        _display = new (std::nothrow) Adafruit_SH1107(128, 128, &Wire, rst);
 
-        // Frees the driver again if it is missing or begin() fails, clears the buffer otherwise
-        return _started(_display && _display->begin());
+        // Frees the driver again when it is missing or its begin() fails
+        return _started(_display && _display->begin(0x3C, true));
     }
 
-    const char * getName() const override {
-        return "NEWOLED";
+    const char *getName() const override {
+        return "SH1107 128x128 I2C";
     }
 
     uint16_t getScreenWidth() const override {
@@ -606,94 +307,110 @@ public:
     }
 
     uint16_t getScreenHeight() const override {
-        return 64;
+        return 128;
     }
 
-    ~Display_NEWOLED() override {
+    // DisplayProviderMono leaves the release of the driver to the provider
+    ~Display_SH1107() override {
         destroy();
     }
 };
+
+Display_SH1107 displayProvider;
+
+void setup() {
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+}
+
+void loop() {
+    M1Shield.loop();
+}
 ```
 
-### 2. Add to Keywords (optional)
+An I2C panel has no chip-select and no data/command line, so `cs` and `dc` go unused here.
 
-> Only for library additions!
+### Adding It to the Library
 
-Update `keywords.txt`:
+A provider that is to become part of the library goes into `src/` as `Display_<Name>.h`, and five more places name it:
 
-```
-Display_NEWTYPE    KEYWORD1
-```
-
-### 3. Add to Library (optional)
-
-> Only for library additions!
-
-Update `library.properties`:
-
-```
-includes=...,Display_NEWTYPE.h,...
-```
+- `keywords.txt`: the class name, one tab, `KEYWORD1`
+- `library.properties`: the header in `includes`, and the library of its driver in `depends`
+- `Code-Structure.md`: the class and its methods
+- the table in [Available Providers](#available-providers)
+- the commented-out list of providers at the top of each UI example sketch
 
 ## Troubleshooting
 
-### Display Not Working
+### Nothing on the Panel
 
-1. **Check Provider Selection**
-
-   ```cpp
-   // Make sure you're using the correct provider for your hardware
-   Display_ST7789 provider;  // Must match your actual display
-   ```
-
-2. **Verify Wiring**
-
-> This is the default for the Shield.
-
-- CS (Chip Select): Pin 9
-- DC (Data/Command): Pin 8
-- RST (Reset): Pin -1 (not used)
-- Power and SPI connections
-
-3. **Test with Simple Code**
-
-   ```cpp
-   #include <Display_ST7789.h>
-   #include <M1Shield.h>
-
-   Display_ST7789 displayProvider;
-
-   void setup() {
-       Serial.begin(115200);
-       M1Shield.begin(displayProvider);
-
-       if (M1Shield.isDisplayInitialized()) {
-           Serial.println("Display OK!");
-           Adafruit_GFX& gfx = M1Shield.getGFX();
-           gfx.fillScreen(M1Shield.convertColor(0xF800));  // Red screen
-       } else {
-           Serial.println("Display failed!");
-       }
-   }
-
-   void loop() {}
-   ```
+1. Check that the provider matches the panel. A color TFT provider cannot notice a panel of another kind: its `create()` succeeds all the same.
+2. Check the result of `M1Shield.begin(displayProvider)`, and attach a logger first (see [Logging](M1Shield.md#logging)): the error line names the provider and the reason. With a color TFT the result is `true` even when no panel answers.
+3. Check the pins against [Wiring](#wiring).
+4. On a monochrome panel, check that the bus the provider was constructed for is the one the panel is wired to, and that `display()` is called after drawing.
 
 ### Compilation Errors
 
-1. **"Cannot declare variable to be of abstract type"**
+- **"cannot declare variable 'displayProvider' to be of abstract type 'DisplayProvider'"**: `DisplayProvider` is the interface. Declare one of the classes in [Available Providers](#available-providers).
+- **"Adafruit_....h: No such file or directory"**: the library of the driver that the provider includes is not installed.
+- **"use of deleted function"** at a line that copies a provider: providers cannot be copied. Pass them by reference.
 
-   - Don't use `DisplayProvider` directly
-   - Use concrete classes like `Display_ST7789`
+## Wiring
 
-2. **"Cannot open source file"**
+`M1Shield.begin(provider)` creates the panel on fixed pins, the display pins in `src/M1Shield.cpp` and the SPI and I2C pins of the Mega:
 
-   - Make sure you included the correct provider header
-   - Check that the library is properly installed
+| Line              | Arduino Mega pin | Used by                                 |
+| ----------------- | ---------------- | --------------------------------------- |
+| Chip select (CS)  | 9                | SPI panels                              |
+| Data/command (DC) | 8                | SPI panels                              |
+| Reset (RST)       | 38               | every panel; pulsed low before creation |
+| SPI data (MOSI)   | 51               | SPI panels; shared with the SD card     |
+| SPI clock (SCK)   | 52               | SPI panels; shared with the SD card     |
+| I2C data (SDA)    | 20               | I2C panels                              |
+| I2C clock (SCL)   | 21               | I2C panels                              |
 
-### Performance Issues
+An I2C panel ignores the chip-select and data/command pins it is given. A panel that is added to the primary one gets its own pins through [`M1Shield.addDisplay()`](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1). [Pin Mapping](PinMapping.md#m1shield-pins) has every pin of the shield.
 
-- Each provider is optimized for its display type
-- ST7789 and ILI9341 providers use optimized SPI settings
-- Large displays (ST7796, HX8357) may be slower due to size
-- Use appropriate text sizes and avoid frequent full-screen updates
+## Notes
+
+- **Memory**: A color provider object is 4 bytes, `Display_SH1106` 23 and `Display_SSD1306` 25, as the compiler counts them. `create()` allocates the driver on the heap, and for a monochrome panel the driver allocates its framebuffer there too (1024 bytes for 128 x 64, by the allocation in the driver's source).
+- **Creating a TFT again**: `create()` of the color providers allocates the new driver before it frees the one from an earlier `create()`, so for a moment the heap holds both. The monochrome providers free the old one first.
+- **Time**: `create()` of `Display_SH1106` waits 1 s on SPI and 1.55 s on I2C (counted from the `delay()` calls in its header).
+- **No detection on a TFT**: the color providers cannot tell a missing panel from a working one.
+- **Not measured**: drawing and update speeds of the panels were not measured for this page.
+
+## Example
+
+```cpp
+#include <Display_ST7789_320x240.h>
+#include <M1Shield.h>
+
+Display_ST7789_320x240 displayProvider;
+
+void setup() {
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+        return;
+    }
+
+    Serial.println(displayProvider.getName()); // "ST7789 320x240"
+
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+
+    gfx.fillScreen(M1Shield.convertColor(0x0000));
+    gfx.setTextColor(M1Shield.convertColor(0xFFFF));
+    gfx.setCursor(10, 10);
+    gfx.print(F("Hello World!"));
+
+    M1Shield.display(); // A monochrome panel shows nothing before this
+}
+
+void loop() {
+    M1Shield.loop();
+}
+```
