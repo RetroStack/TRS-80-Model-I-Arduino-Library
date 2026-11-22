@@ -1,267 +1,310 @@
 # ButtonScreen Class
 
-The `ButtonScreen` class provides a horizontal button interface that displays button items in an expanded footer area instead of the traditional vertical layout. This class inherits from `ContentScreen` and implements the same interface patterns as `MenuScreen` but with horizontal navigation.
+`ButtonScreen` is a [ContentScreen](ContentScreen.md) whose footer is a bar of buttons side by side. LEFT and RIGHT move a selection along the bar, and the selected button is activated; the content area above the bar is the subclass's to draw. It is abstract: a sketch derives a class from it, sets the buttons in the constructor, draws the content in `_drawContent()` and says in [`_getSelectedButtonItemScreen()`](#virtual-screen-_getselectedbuttonitemscreenint-index--0) what a button does. The screen is created with `new (std::nothrow)` and handed to `M1Shield.setScreen()`, which owns it from then on. What it inherits, the title, the notifications and dialogs, the progress bar and `setBackScreen()`, is described with [ContentScreen](ContentScreen.md) and [Screen](Screen.md).
 
-## Overview
+The hooks have names of their own, `_getSelectedButtonItemScreen()`, `_getButtonItemConfigValue()` and `_isButtonItemEnabled()`. They are not the hooks of [MenuScreen](MenuScreen.md), although they do the same work.
 
-- **Base Class**: `ContentScreen`
-- **Navigation**: Horizontal (left/right) with scrolling view window
-- **Display Area**: Expanded footer (2 rows of text)
-- **Max Visible Items**: One for every 100 pixels of display width, and at least one: 1 on a 128-pixel panel, 2 on 240 pixels, 3 on 320, 4 on 480
-- **Scrolling**: One-by-one item shifting when moving beyond visible area
-- **Buttons Beyond the Bar**: A mark at each end of the bar that more buttons lie beyond; on a bar of one button also its place among them, as `n/N`
-- **Button Items**: Reuses ContentScreen's button items system (since buttons aren't visible in footer mode)
-- **Features**: Config values, enabled/disabled items, truncated text handling
+## Table of Contents
 
-## Key Features
-
-### Horizontal Layout
-
-- Button items are displayed horizontally in a 2-row expanded footer
-- First row: Button item text (button-style labels)
-- Second row: Configuration values (if provided)
-- As many items are visible at once as the display is hundreds of pixels wide, and at least one
-
-### Intelligent Scrolling
-
-- When moving beyond visible area, items shift one position
-- Smooth horizontal scrolling maintains focus on selected item
-- View window automatically adjusts to keep selection visible
-
-### Intelligent Button Item Reuse
-
-- Reuses ContentScreen's existing button items system instead of creating duplicate functionality
-- Since footer displays the horizontal buttons, normal button items aren't visible anyway
-- Efficient memory usage by avoiding duplicate storage systems
-
-### Configuration Support
-
-- Supports both string and FlashString configuration values
-- Config values displayed below button items in second row
-- Automatic text truncation for both button items and config values
+- [Constructor](#constructor)
+- [Buttons](#buttons)
+- [Selection and Input](#selection-and-input)
+- [Hooks](#hooks)
+- [The Bar](#the-bar)
+- [Protected Members](#protected-members)
+- [Notes](#notes)
+- [Usage Example](#usage-example)
 
 ## Constructor
 
 ```cpp
 ButtonScreen();
+virtual ~ButtonScreen();
 ```
 
-Creates a horizontal button screen with:
-
-- Default empty button items list
-- Selection at index 0
-- View window starting at index 0
-
-## Public Methods
-
-### Button Item Management (Inherited from ContentScreen)
-
-```cpp
-void setButtonItems(const char **buttonItems, uint8_t buttonItemCount);
-void setButtonItemsF(const __FlashStringHelper **buttonItems, uint8_t buttonItemCount);
-void clearButtonItems();
-```
-
-Set horizontal button items using ContentScreen's button items system. The ButtonScreen displays these horizontally in the expanded footer instead of as traditional footer buttons.
-
-The footer holds the buttons themselves, so a ButtonScreen shows no control hints there.
-
-The buttons can be replaced while the screen is open. The selection keeps its position when a button is still there, so labels can change under it, and moves to the last button when the list became shorter. With no buttons the footer is empty and nothing is selected or activated.
-
-```cpp
-void refreshButtons();
-```
-
-Refresh the horizontal menu display without full screen redraw. A notification is shown where the buttons are: while one is active it stays, and the buttons are drawn when it goes.
-
-### Navigation and Input
-
-```cpp
-Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
-```
-
-Handle user input:
-
-- **LEFT/RIGHT**: Navigate between button items horizontally. A notification that is showing is dismissed first, because it covers the buttons
-- **UP, DOWN, SELECT or the joystick press**: Activate selected button item (if enabled)
-- **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation). When none is set, `_getSelectedButtonItemScreen(-1)` decides
-
-### Lifecycle
+The constructor makes a screen without buttons, with the selection on the first position. A class derived from `ButtonScreen` calls it in its own constructor, sets its buttons and its title there, and implements the two pure virtual hooks, `_drawContent()` and `_getSelectedButtonItemScreen()`. Without them the class is abstract and cannot be created.
 
 ```cpp
 bool open() override;
 ```
 
-Open the screen with a button selected. A selection made before the screen opens is kept when that button is enabled; otherwise the next enabled button is selected, which for a new screen is the first enabled one. Returns `false` when the parent's `open()` does.
+`M1Shield.setScreen()` calls `open()`. It settles the selection before the first frame is drawn: a selection made before the screen opened is kept when its button can be selected, and otherwise the next button that can be selected takes its place, which on a new screen is the first one. The result is that of `ContentScreen::open()`.
+
+## Buttons
+
+### Setting the Buttons
+
+The buttons are the button items of [ContentScreen](ContentScreen.md), set with the methods a `ButtonScreen` inherits: `setButtonItems()` for an array of C-strings or of `String` objects, `setButtonItemsF()` for an array of `F()` strings, and `clearButtonItems()`. Each takes the array and the number of its entries.
+
+On other screens these set the labels of the footer. On a `ButtonScreen` each entry is a button, and its index is the one the hooks receive. The three forms behave the same.
+
+- **Copies.** The screen copies every label to the heap, an `F()` label straight from flash, so the array and its strings can go when the call returns.
+- **Redraw.** On an open screen the bar is drawn again at once.
+- **No buttons.** A null array, a count of 0 and `clearButtonItems()` leave the bar empty. Nothing is selected then and nothing can be activated.
+- **At most 255 buttons.** The count and every index are a `uint8_t`.
+
+The statements below stand in the constructor of a button screen or in one of its methods:
 
 ```cpp
+// C-strings
+const char *names[] = {"Play", "Stop", "Rewind"};
+setButtonItems(names, 3);
+
+// String objects, for labels that are built at run time
+String entries[] = {String("Tape ") + 1, String("Tape ") + 2};
+setButtonItems(entries, 2);
+
+// F() strings: the labels are never held in SRAM as literals
+const __FlashStringHelper *labels[] = {F("Play"), F("Stop"), F("Rewind")};
+setButtonItemsF(labels, 3);
+```
+
+### What an Entry Becomes
+
+Every entry is a button and keeps the index it has in the array.
+
+| Entry                                                          | Button                    | Can be selected                   |
+| -------------------------------------------------------------- | ------------------------- | --------------------------------- |
+| A text                                                         | The text as its label     | Yes, unless the class disables it |
+| `nullptr`, an empty string, or a `String` without a text       | A button without a label  | Yes, unless the class disables it |
+| A text for whose copy there is no memory                       | A button without a label  | Yes, unless the class disables it |
+
+A copy that fails is logged as an error. When there is no memory for the list itself, the screen has no buttons. A button without a label still shows its [config value](#config-values).
+
+### The Selection When the Buttons Change
+
+The buttons can be set again while the screen is open. The screen looks at the selection the next time it draws the bar or takes an input:
+
+- A selection whose position is still there stays, so that labels can change under it.
+- When the list has become shorter than the selected position, the last button is selected or, if that one is disabled, the next one that can be selected, searched on from the first button. When none can be selected it is the last button.
+- With no buttons nothing is selected. The position is kept, and buttons that are set later find it as it was.
+
+### `void refreshButtons()`
+
+Draws the bar again on every display. Call it when something a [hook](#hooks) returns has changed: a config value, or whether a button is enabled. A notification is shown where the bar is: while one is showing it stays, and the bar is drawn when it goes. Nothing happens while the screen is not open.
+
+## Selection and Input
+
+```cpp
+Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 void loop() override;
 ```
 
-Main update loop that handles notification timeouts and other base functionality.
+`M1Shield.loop()` calls both. `actionTaken()` reads the input as follows:
 
-## Protected Methods (For Derived Classes)
+| Input                                 | What it does                                                                                       |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| LEFT                                  | Selects the button before the selected one, and from the first button the last                     |
+| RIGHT                                 | Selects the button after the selected one, and from the last button the first                      |
+| UP, DOWN, SELECT, the joystick press  | Activates the selected button: calls `_getSelectedButtonItemScreen()` with its index               |
+| MENU                                  | Goes to the back screen where one is set; otherwise calls `_getSelectedButtonItemScreen(-1)`       |
 
-### Abstract Methods (Must Implement)
+- **Only buttons that can be selected.** LEFT and RIGHT pass over a button for which `_isButtonItemEnabled()` returns `false`, and the wrap-around does too. Where no button can be selected, they and the activating inputs do nothing.
+- **A notification gives way.** A move of the selection dismisses a notification that is showing, because it covers the bar.
+- **Directions.** LEFT, RIGHT, UP and DOWN are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`. They repeat while held; see [Input Timing](M1Shield.md#input-timing). A diagonal of the stick counts for the axis the stick is further out on, and for neither when it is equally far out on both.
+- **Several inputs at once.** Activating comes first, then MENU, then LEFT, then RIGHT.
+- **Back screen.** `setBackScreen()` is inherited; see [Back Navigation](ContentScreen.md#back-navigation).
+
+`loop()` runs the loop of `ContentScreen`, which ends a notification when its time is up. A subclass that overrides `loop()`, `open()` or `actionTaken()` calls the `ButtonScreen` method first.
+
+## Hooks
+
+A subclass overrides these. They are protected, and the signatures are the ones of the header: an override with another name or parameter type, or without the `const`, does not compile with `override`.
+
+### `void _drawContent() override = 0`
+
+Draws the content area, the part of the screen between the header and the bar. It is the `_drawContent()` of [ContentScreen](ContentScreen.md), which `ButtonScreen` leaves to its subclass. It runs once for every display, inside a drawing pass, so it asks for the size of the area with `_getContentWidth()` and `_getContentHeight()` each time and paints over what it drew before.
+
+### `virtual Screen *_getSelectedButtonItemScreen(int index) = 0`
+
+Called when the selected button is activated, with the index the button has in the array that was set. It is only called for a button that is enabled.
+
+- Return a screen created with `new (std::nothrow)` to go there. `M1Shield` takes ownership of it, and closes and deletes the button screen as soon as its `actionTaken()` has returned. Never return a screen that something else owns, such as a global or a member.
+- Return `nullptr` to stay. That is also what a failed `new (std::nothrow)` returns.
+
+**Index -1** means that MENU was pressed on a screen that has no back screen. Return a screen to leave, or `nullptr` to do nothing. With a back screen set, MENU never reaches the hook. Every implementation has to deal with -1 before it uses the index.
+
+### Config Values
 
 ```cpp
-virtual Screen *_getSelectedMenuItemScreen(int index) = 0;
+virtual const char *_getButtonItemConfigValue(uint8_t index);
+virtual const __FlashStringHelper *_getButtonItemConfigValueF(uint8_t index);
 ```
 
-Return the screen to navigate to when button item is selected:
+A config value is a second row of text in a button, below its label and in text of size 1: the state of the setting the button changes. Both hooks return `nullptr` unless overridden, which stands for "no value".
 
-- `index >= 0`: Selected button item index
-- `index == -1`: Exit/back navigation
+- The screen asks each time it draws a button. It asks the `F` form first, and the C-string form only when the `F` form returned `nullptr`.
+- A C-string has to stay valid after the hook has returned: a literal or a buffer that is a member, not a local array.
+- An `F()` value is copied to the heap while its button is drawn and freed again. Without the memory for the copy the button shows no value, and an error is logged.
+- Label and value are each centered in the button, and cut with `...` where they are wider than it.
 
-### Optional Override Methods
+After a value has changed, call [`refreshButtons()`](#void-refreshbuttons).
 
-```cpp
-virtual const char *_getMenuItemConfigValue(uint8_t index);
-virtual const __FlashStringHelper *_getMenuItemConfigValueF(uint8_t index);
-virtual bool _isMenuItemEnabled(uint8_t index) const;
-```
+### `virtual bool _isButtonItemEnabled(uint8_t index) const`
 
-Provide configuration values and enable/disable functionality for button items (using same index as button items).
+Whether a button can be selected and activated. The default returns `true` for every button. The screen only asks about buttons it has, and it asks for every button it draws and for every move of the selection. Keep it short.
 
-## Layout and Display
+A disabled button is drawn in gray, is passed over by LEFT and RIGHT and cannot be activated. A 1-bit panel cannot show gray: there a disabled button looks like any other, and the selection passing it over is the only cue.
 
-### Footer Dimensions
+The selection does not move by itself when the hook starts to return `false` for the selected button. After `refreshButtons()` the button is drawn as a disabled one, and the activating inputs do nothing until LEFT or RIGHT is pressed.
 
-- **Normal Display**: 32 pixels height (2 rows × 16 pixels)
-- **Small Display**: 20 pixels height (2 rows × 10 pixels)
-- **Text Size**: Size 2 for normal, Size 1 for small displays
+## The Bar
 
-### Item Distribution
+A button has two rows: its label, in text of size 2 (size 1 on a [small display](RenderTarget.md#small-displays)), and below it the config value in text of size 1. The selected button is black on yellow. The others are white on black with their value in light gray, and disabled ones gray on dark gray. A 1-bit panel shows white on black and inverts the selected button. A thin line stands between two buttons, except on small displays. The colors are those of `src/UITheme.h` and cannot be set per screen.
 
-- Screen width divided evenly among the items the display has room for: one for every 100 pixels of width, and at least one
-- Items are centered within their allocated width
-- Vertical borders in dark gray (`0x4208`) separate items (normal display only)
+The footer holds the buttons themselves, so a `ButtonScreen` shows no control hints there.
 
-| Display width | Buttons visible |
-| ------------- | --------------- |
-| up to 199 px (128x64, 128x160) | 1 |
-| 200 to 299 px (240x240) | 2 |
-| 300 to 399 px (320x240) | 3 |
-| 400 to 499 px (480x320) | 4 |
+### Buttons Visible at Once
 
-Each display shows the buttons it has room for, around the selected one, so two displays of different widths show different parts of the same bar.
+The bar has one cell for every 100 pixels of display width, and at least one. The cells share the width equally, and the buttons fill them from the left.
+
+| Display width                              | Cells | Width of a cell |
+| ------------------------------------------ | ----- | --------------- |
+| 128 (SSD1306, SH1106) and 160 (ST7735)     | 1     | 128 and 160     |
+| 240                                        | 2     | 120             |
+| 320                                        | 3     | 106             |
+| 480 (ST7796)                               | 4     | 120             |
+
+With more buttons than cells, the bar shows a window of them that always holds the selected one. The window moves only as far as it has to: a selection that passes its right end brings the next button in at the right, and one that wraps from the last button to the first brings the window back to the start. With more than one display attached, each shows the window that fits its own width, so two displays of different widths can show different parts of the bar.
 
 ### Buttons Beyond the Bar
 
-When there are more buttons than the bar shows, a small filled triangle at an end of the bar says that buttons lie beyond it: at the left edge while buttons come before the first one shown, at the right edge while buttons follow the last one shown. A mark goes when the bar has reached that end of the list, and a bar that shows every button has none.
+When buttons lie beyond an end of the window, the button at that end carries a small filled triangle at its outer edge that points out of the bar: at the left edge while buttons come before the first one shown, at the right edge while buttons follow the last one shown.
 
-- **Size**: 6 pixels wide and 11 high; 4 by 7 on small displays. It points out of the bar and is centered on its height
-- **Color**: that of the label of the button it stands in, so it shows on the selected button as on the others, and on monochrome displays
-- **Text**: the label and the config value of that button keep clear of the mark, and are cut a little earlier where they have to be
+- **Size.** 6 pixels wide and 11 high; 4 by 7 on small displays. It is centered on the height of the bar.
+- **Color.** That of the label of the button it stands in, so it shows on the selected button as on the others.
+- **Text.** The label and the config value of that button keep clear of the mark, and are cut a little earlier where they have to be.
 
-A bar with room for one button, as on a 128-pixel panel, would otherwise look like a single button. It also shows which of the buttons that is, as `n/N`, for example `3/6`, in the second row. A button with a config value shows the value there instead, and the marks alone say that there are more.
+A bar of one cell that has more than one button also says which of them it shows, as `n/N`, for example `3/6`. It stands in the second row, where the button has no config value and the text fits whole. A button with a config value shows the value, and the marks alone say that there are more.
 
-### Text Handling
+### Footer Height
 
-- Automatic truncation with "..." when text exceeds item width
-- Both menu text and config values are truncated independently
-- Centered alignment within each item's allocated space
+The bar is 26 pixels high, and 20 pixels on a small display. That is more than the 20 pixels of the footer of other screens, and unlike those a `ButtonScreen` has its footer on a small display as well. The content area is lower by the difference: 164 pixels on a 320 x 240 display, and 32 on a 128 x 64 one. The heights are computed from the constants in `src/ButtonScreen.cpp` and `src/UITheme.h`.
 
-## Color Scheme
+## Protected Members
 
-- **Normal Items**: Black background, white text
-- **Selected Items**: Yellow background, black text
-- **Disabled Items**: Dark gray background, light gray text
-- **Config Values**: Light gray text, `0xC618` (unless selected)
+For subclasses, next to the [hooks](#hooks):
+
+```cpp
+void _setSelectedButtonItemIndex(uint8_t index);
+uint8_t _getSelectedButtonItemIndex() const;
+void _drawFooter() override;
+uint16_t _getFooterHeight() const override;
+```
+
+- **`_setSelectedButtonItemIndex()`** selects the button at an index and moves the window to it. An index the screen has no button for is ignored. It does not ask whether the button is enabled, and it does not draw: call `refreshButtons()` after it on an open screen. Called in the constructor, after the buttons are set, it chooses the button the screen opens with.
+- **`_getSelectedButtonItemIndex()`** returns the index of the selected button. While there are no buttons it is the position that was selected last.
+- **`_drawFooter()`** draws the bar on the display being drawn.
+- **`_getFooterHeight()`** returns the [height of the bar](#footer-height) on the display being drawn.
+
+`_getButtonItemCount()` and `_getButtonItem()` of [ContentScreen](ContentScreen.md) return the number of buttons and the label of one.
+
+## Notes
+
+- **Memory of the buttons.** Each button with a label takes the length of the label plus 1 byte on the heap, and the 2 bytes the allocator of the AVR C library adds to a block. The list takes 2 bytes per entry. Counted from the allocations in `src/ContentScreen.cpp`.
+- **Memory of the object.** A `ButtonScreen` is 41 bytes, as the compiler counts them for the Mega 2560; the members of the subclass come on top.
+- **Logging.** With a logger set, every activation, every MENU press and every change of the selection writes an info line, and an attempt to activate a disabled button a warning.
+- **No position in the header.** Only a bar of one cell says which button it shows. The header is the title alone.
 
 ## Usage Example
 
-```cpp
-class MyHorizontalButtons : public ButtonScreen {
-public:
-    MyHorizontalButtons() : ButtonScreen() {
-        setTitleF(F("Horizontal Menu"));
+A screen for the RGB LED of the shield. The content area names the color that is on, the "Dim" button shows its state as a config value, and "Off" is disabled while the LED is off. On a 320 pixel wide display the bar shows three of the five buttons.
 
-        const char* items[] = {"Option 1", "Option 2", "Option 3", "Option 4", "Option 5"};
-        setButtonItems(items, 5);
-    }
+```cpp
+#include <new>
+#include <Display_ST7789_320x240.h>
+#include <M1Shield.h>
+#include <ButtonScreen.h>
+
+Display_ST7789_320x240 displayProvider;
+
+class LedButtons : public ButtonScreen {
+private:
+    LEDColor _color;
+    bool _isDimmed;
 
 protected:
     void _drawContent() override {
-        auto& gfx = M1Shield.getGFX();
+        // Paint over what was drawn before, then the text; drawTextF() takes
+        // positions relative to the content area
+        M1Shield.getGFX().fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(),
+                                   M1Shield.convertColor(0x0000));
 
-        uint16_t contentY = _getContentTop();
-        gfx.setTextColor(M1Shield.convertColor(0xFFFF));
-        gfx.setTextSize(1);
-
-        gfx.setCursor(10, contentY + 10);
-        gfx.print(F("Select an option below:"));
+        const __FlashStringHelper *name = F("LED is off");
+        if (_color == COLOR_RED) {
+            name = F("Red");
+        } else if (_color == COLOR_GREEN) {
+            name = F("Green");
+        } else if (_color == COLOR_BLUE) {
+            name = F("Blue");
+        }
+        drawTextF(4, 4, name, 0xFFFF, isSmallDisplay() ? 1 : 2);
     }
 
-    Screen* _getSelectedButtonItemScreen(int index) override {
-        if (index == -1) {
-            return nullptr; // Exit menu
+    Screen *_getSelectedButtonItemScreen(int index) override {
+        switch (index) {
+        case 0:
+            _color = COLOR_RED;
+            break;
+        case 1:
+            _color = COLOR_GREEN;
+            break;
+        case 2:
+            _color = COLOR_BLUE;
+            break;
+        case 3:
+            _isDimmed = !_isDimmed;
+            break;
+        case 4:
+            _color = COLOR_OFF;
+            break;
+        default:
+            return nullptr; // -1: MENU on a screen without a back screen
         }
 
-        // Handle specific button selections
-        switch (index) {
-            case 0: return new MyOption1Screen();
-            case 1: return new MyOption2Screen();
-            // ... etc
-            default: return nullptr;
+        M1Shield.setLEDColor(_color, _isDimmed ? 64 : 255);
+        if (index == 4) {
+            _setSelectedButtonItemIndex(0); // "Off" is disabled now
         }
+        _refreshContent(); // The name of the color
+        refreshButtons();  // The selection, the config value and the disabled button
+        return nullptr;    // Stay on this screen
     }
 
-    const char* _getButtonItemConfigValue(uint8_t index) override {
-        switch (index) {
-            case 0: return "ON";
-            case 1: return "OFF";
-            case 2: return "AUTO";
-            default: return nullptr;
+    const __FlashStringHelper *_getButtonItemConfigValueF(uint8_t index) override {
+        if (index == 3) {
+            return _isDimmed ? F("On") : F("Off");
         }
+        return nullptr;
     }
 
     bool _isButtonItemEnabled(uint8_t index) const override {
-        // Example: disable option 2
-        return index != 1;
+        return index != 4 || _color != COLOR_OFF;
+    }
+
+public:
+    LedButtons() : ButtonScreen(), _color(COLOR_OFF), _isDimmed(false) {
+        const __FlashStringHelper *items[] = {F("Red"), F("Green"), F("Blue"), F("Dim"), F("Off")};
+        setButtonItemsF(items, 5);
+        setTitleF(F("LED"));
     }
 };
+
+void setup() {
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+    M1Shield.activateJoystick(); // The stick moves and activates like the buttons
+
+    // Created here, not as a global: M1Shield owns the screen from now on
+    if (!M1Shield.setScreen(new (std::nothrow) LedButtons())) {
+        Serial.println(F("Screen failed to open"));
+    }
+}
+
+void loop() {
+    M1Shield.loop();
+}
 ```
-
-## Navigation Behavior
-
-### Horizontal Movement
-
-1. **Right Arrow**: Move to next enabled item
-
-   - If at rightmost visible item, scroll view right by one position
-   - Wrap to beginning when reaching end of list
-
-2. **Left Arrow**: Move to previous enabled item
-   - If at leftmost visible item, scroll view left by one position
-   - Wrap to end when reaching beginning of list
-
-### View Window Management
-
-The view window automatically adjusts to ensure the selected item remains visible:
-
-- Moving past right edge shifts all items left
-- Moving past left edge shifts all items right
-- Window bounds are maintained within total item count
-
-## Memory Management
-
-- Button items are managed by ContentScreen's existing system
-- No additional dynamic allocation for menu functionality
-- Automatic cleanup through ContentScreen's destructor
-- Efficient reuse of existing infrastructure
-
-## Integration with ContentScreen
-
-ButtonScreen efficiently reuses ContentScreen's button items system:
-
-- Button items normally displayed in footer are repurposed for horizontal menu
-- Since horizontal menu replaces footer entirely, no conflict occurs
-- Leverages existing string management and memory allocation
-- Maintains compatibility with all ContentScreen features (notifications, progress bar, etc.)
-- Uses notification system for temporary messages
-- Respects header/title functionality
-- Maintains progress bar functionality
-- Follows standard screen lifecycle (open/close/loop)
-
-The horizontal menu replaces the footer area entirely, providing a compact but feature-rich navigation interface suitable for devices with limited vertical screen space.
