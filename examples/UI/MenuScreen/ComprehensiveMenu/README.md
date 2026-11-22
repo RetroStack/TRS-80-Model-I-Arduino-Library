@@ -1,136 +1,96 @@
-# Comprehensive MenuScreen Example
+# ComprehensiveMenu
 
-This comprehensive example demonstrates **ALL MenuScreen features!** Perfect for learning everything MenuScreen can do.
+A settings menu of ten items that uses everything `MenuScreen` offers: values beside the items, disabled items, dialogs and a submenu that leads back.
 
 ## What You'll Learn
 
-- How to use the MenuScreen base class (builds on ContentScreen)
-- Basic menu navigation and item selection
-- Configuration values displayed on the right side of menu items
-- Disabled menu items with conditional logic
-- User feedback systems (alerts, confirmations, notifications)
-- Multi-level menu hierarchies
-- How MenuScreen differs from ContentScreen and Screen
+- How to show a value at the right end of a row with `_getMenuItemConfigValueF()` (fixed words in flash) and `_getMenuItemConfigValue()` (text built at run time)
+- How to disable items with `_isMenuItemEnabled()`
+- How to redraw the rows after a value changed with `refreshMenu()`
+- How to use `alertF()`, `confirmF()` and `notifyF()` from a menu
+- How to open a submenu and give it a way back with `setBackScreen()`
 
-## What is MenuScreen?
+## What It Does
 
-MenuScreen is a specialized ContentScreen that automatically:
+The menu "Settings Menu" holds made-up settings. Nothing but the LED is changed by them.
 
-- Creates scrollable menus with highlighted selection
-- Handles up/down navigation and pagination automatically
-- Manages menu item selection and screen transitions
-- Supports configuration values (settings shown on right)
-- Supports disabled items (grayed out, unselectable)
-- Includes all ContentScreen features (header, footer, progress bar, user feedback)
+| Item | Value | When it is activated |
+| --- | --- | --- |
+| Sound Effects | On / Off | Toggles. While it is off, Game Difficulty is disabled |
+| Game Difficulty | Easy / Normal / Hard | Next level. Changing to Easy switches Auto Save off |
+| Screen Timeout | 15 s at the start | 5 s more, up to 60 s |
+| Brightness | 80% at the start | 10% more, up to 100%. Disabled while the timeout is below 10 s |
+| Auto Save | On / Off | Toggles. While it is on, Language is English and disabled |
+| Language | English / Spanish / French | Next language |
+| Go to Submenu | | An alert, then the submenu |
+| Reset to Demo | | Asks, then sets Sound off, Timeout 5 s and Auto Save on, which disables three items |
+| User Feedback Demo | | A chain of alerts, confirmations and notifications |
+| Exit (Demo) | | Asks, then says that there is no screen to exit to |
 
-## What This Example Demonstrates
+- A disabled item is drawn in gray and the selection skips it. A monochrome display cannot dim it: there the skipping is the only sign.
+- Ten items do not fit one page of a 320x240 display, which holds six rows, so the header shows the position as `n/10`.
+- The submenu "Example Submenu" has three options that answer with dialogs and an item "Back to Main Menu". The settings menu gives it a back screen, so its footer also shows `[M] Back`.
+- Both ways back create a new settings menu, so the settings are at their starting values again.
+- The LED is blue in the settings menu and green in the submenu, and flashes white on every selection. Every selection is printed to Serial.
 
-### 1. Basic Menu Features
+## Controls
 
-- Simple menu navigation with Up/Down
-- Item selection with Select, the joystick press, Left or Right
-- LED feedback for selections
-- Serial output showing user actions
+The sketch does not activate the joystick. The menus show the hints in their footer.
 
-### 2. Configuration Values
+| Hint | Input | Action |
+| --- | --- | --- |
+| `[^v] Move` | UP, DOWN | Select the previous or next enabled item, wrapping at the ends |
+| `[S] Select` | SELECT, LEFT, RIGHT | Activate the selected item |
+| `[M] Back` | MENU | In the submenu: back to the settings menu. In the settings menu: nothing |
 
-- Current settings displayed on right side of each item
-- Dynamic values that update when settings change
-- Both static text and numeric values
+Dialogs take the place of the footer and wait for a button:
 
-### 3. Disabled Menu Items
+| Dialog | Input | Action |
+| --- | --- | --- |
+| Alert | any button | Dismiss |
+| Confirmation | LEFT | The left label |
+| Confirmation | RIGHT, SELECT | The right label |
 
-- Items that can be conditionally disabled
-- Visual graying of disabled items
-- Navigation automatically skips disabled items
-- Helpful feedback when trying to select disabled items
+A notification does not wait: it leaves after its time.
 
-### 4. User Feedback Systems
+## What You Need
 
-- Alert dialogs for important messages
-- Confirmation dialogs for destructive actions
-- Notifications for temporary status updates
-- All inherited from ContentScreen base class
+- Arduino Mega 2560 with the M1Shield and one of the supported displays
+- Your display selected at the top of `ComprehensiveMenu.ino`
+- Serial Monitor at 115200 baud, if you want to follow the selections
 
-### 5. Multi-Level Navigation
+## The Code
 
-- Submenu support with back navigation
-- Deep menu hierarchies
-- Proper screen management and cleanup
-- Navigation state preservation
-
-### 6. Advanced Menu Patterns
-
-- Dynamic menu item generation
-- Conditional menu logic
-- State-aware menu updates
-- Professional menu design patterns
-
-## Menu Features Demonstrated
-
-### Main Menu Items
-
-- **LED Control**: Change LED colors with immediate feedback
-- **Settings Menu**: Navigate to configuration submenu
-- **Test Features**: Demonstrate various MenuScreen capabilities
-- **System Info**: Show system status and information
-- **Reset Options**: Demonstrate confirmation dialogs
-
-### Settings Submenu
-
-- **Brightness**: Numeric configuration value
-- **Sound**: On/Off toggle setting
-- **Theme**: Multiple choice setting
-- **Auto-Save**: Boolean configuration
-
-## Code Structure
-
-- **ComprehensiveMenu.ino**: Main Arduino sketch with display setup
-- **ComprehensiveMenuScreen.h/.cpp**: Main menu implementation
-- **SimpleSubmenu.h/.cpp**: Example submenu implementation
-
-## Advanced Patterns Shown
-
-### Configuration Management
+`ComprehensiveMenuScreen` overrides these four methods of `MenuScreen`:
 
 ```cpp
-// Override to show current values
-String getConfigurationValue(int index) override;
+// Required MenuScreen virtual method - handles item selection
+Screen *_getSelectedMenuItemScreen(int index) override;
 
-// Update values when items are selected
-void onSelect(int index, const String& item) override;
+// Optional MenuScreen virtual methods - provide configuration values, as
+// a flash string or, where that answers nullptr, as a string in SRAM
+const __FlashStringHelper *_getMenuItemConfigValueF(uint8_t index) override;
+const char *_getMenuItemConfigValue(uint8_t index) override;
+
+// Optional MenuScreen virtual method - controls item enabled/disabled state
+bool _isMenuItemEnabled(uint8_t index) const override;
 ```
 
-### Disabled Item Logic
+The submenu is created when its item is activated. `setBackScreen()` takes a function that builds the screen to go back to, not a pointer to this menu, because this menu is deleted as soon as the submenu opens:
 
 ```cpp
-// Override to conditionally disable items
-bool isItemEnabled(int index) override;
+SimpleSubmenu *submenu = new (std::nothrow) SimpleSubmenu();
+if (submenu != nullptr)
+{
+    // The menu button in the submenu comes back to this menu
+    submenu->setBackScreen(backToSettingsMenu);
+}
+return submenu; // Navigate to the submenu!
 ```
 
-### User Feedback Integration
+## See Also
 
-```cpp
-// Use inherited ContentScreen feedback methods
-alert("Important message");
-confirm("Are you sure?", callback);
-notify("Settings saved");
-```
-
-## How to Use
-
-1. Upload `ComprehensiveMenu.ino` to your Arduino
-2. Navigate through the main menu using Up/Down
-3. Select items with Select, Left or Right; Menu goes back from the submenu
-4. Explore submenus and configuration options
-5. Try disabled items to see feedback
-6. Observe the user feedback systems in action
-
-## Next Steps
-
-After understanding this comprehensive example:
-
-1. Build your own menu hierarchies using these patterns
-2. Integrate MenuScreen into larger applications
-3. Combine with other M1Shield features for complete UIs
-4. Study the source code to understand advanced MenuScreen techniques
+- [SimpleMenu](../SimpleMenu/README.md): a menu without values or dialogs
+- [MenuScreen examples](../README.md)
+- [MenuScreen reference](../../../../docs/MenuScreen.md)
+- [ContentScreen reference](../../../../docs/ContentScreen.md): dialogs, notifications and `setBackScreen()`

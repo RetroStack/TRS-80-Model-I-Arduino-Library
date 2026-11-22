@@ -1,68 +1,30 @@
 # MenuScreen Examples
 
-This folder contains examples for the **MenuScreen** class - an advanced screen type that provides automatic menu navigation and management.
+`MenuScreen` is a `ContentScreen` that shows a list of items, one row each, and moves a selection through it. A class derived from it sets the items and answers one question: which screen follows when item `index` is activated. It may also give an item a value that is shown at the right end of its row, and disable items.
 
-## Available Examples
+A menu with more items than a page holds shows the position of the selection in the header as `n/N`. The footer shows the hints for the controls that do something at that moment; a small display (128 pixels or less in either dimension) has no footer.
 
-### SimpleMenu/
+## Sketches
 
-**Perfect for getting started with menus!** A basic MenuScreen example showing:
+| Sketch | What it shows |
+| --- | --- |
+| [SimpleMenu](SimpleMenu/README.md) | A menu of five items that set the color of the LED. |
+| [ComprehensiveMenu](ComprehensiveMenu/README.md) | A settings menu of ten items with values, disabled items, dialogs and a submenu with a way back. |
 
-- Simple menu creation with 5 items
-- Up/Down navigation and item selection
-- LED color control through menu choices
-- Basic menu patterns and user feedback
+## Controls
 
-**Files:**
+These are the controls of every `MenuScreen`.
 
-- `SimpleMenu.ino` - Main Arduino sketch
-- `SimpleMenu.h/.cpp` - Basic menu implementation
+| Hint | Input | Action |
+| --- | --- | --- |
+| `[^v] Move` | UP, DOWN | Select the previous or next enabled item, wrapping at the ends |
+| `[S] Select` | SELECT, joystick press, LEFT, RIGHT | Activate the selected item |
+| `[M] Back` | MENU | Go to the back screen. The hint is shown only where one was set with `setBackScreen()`; without one the class is asked with index -1 |
 
-### ComprehensiveMenu/
+UP and DOWN repeat while they are held. The joystick moves and activates like the buttons once the sketch has called `M1Shield.activateJoystick()`.
 
-**Complete MenuScreen demonstration** showing ALL capabilities:
+## See Also
 
-- Multi-level menu hierarchies with sub-menus
-- Configuration values displayed next to menu items
-- Disabled menu items with conditional logic
-- Advanced user feedback (alerts, confirmations, notifications)
-- Screen navigation and memory management
-- All ContentScreen features (headers, footers, progress bars)
-
-**Files:**
-
-- `ComprehensiveMenu.ino` - Main Arduino sketch
-- `ComprehensiveMenuScreen.h/.cpp` - Advanced menu with all features
-- `SimpleSubmenu.h/.cpp` - Example submenu implementation
-
-## Learning Path
-
-1. **Start with SimpleMenu** - Learn basic menu concepts
-2. **Move to ComprehensiveMenu** - See all advanced features
-3. **Study the submenu pattern** - Learn navigation techniques
-
-## MenuScreen Features
-
-MenuScreen builds on ContentScreen and adds:
-
-- **Automatic menu navigation** - Up/Down buttons handled automatically
-- **Item highlighting** - Current selection visually indicated
-- **Pagination** - Long menus automatically scroll
-- **Configuration display** - Show current values next to menu items
-- **Disabled items** - Items can be conditionally grayed out
-- **Selection handling** - Easy override for item selection logic
-
-## Class Hierarchy
-
-```
-Screen (base class)
-+-- ContentScreen (adds header/footer/progress)
-    +-- MenuScreen (adds menu navigation)
-```
-
-MenuScreen inherits ALL ContentScreen features:
-
-- User feedback systems (alert, confirm, notify)
-- Automatic header and footer management
-- Progress bar support
-- Adaptive layouts for different display sizes
+- [MenuScreen reference](../../../docs/MenuScreen.md)
+- [ContentScreen examples](../ContentScreen/README.md): the header, footer and dialogs a menu inherits
+- [UI examples](../README.md)

@@ -1,212 +1,67 @@
-# Comprehensive Screen Example
+# ComprehensiveScreen
 
-This comprehensive example demonstrates **ALL Screen features!** Perfect for learning everything the Screen base class can do.
+Three screens derived from `Screen`: a list of demos, a demo that shows every input as it arrives, and a demo that animates a ball in `loop()`.
 
 ## What You'll Learn
 
-- How to create custom screens from the base Screen class
-- Complete ActionTaken input handling capabilities
-- Screen lifecycle management (open, close, active states)
-- Display size adaptation (small vs large displays)
-- Screen navigation and transitions between multiple screens
-- Advanced input handling (joystick + buttons + combinations)
-- Performance optimization and real-time updates
-- Professional screen architecture patterns
+- How one screen leads to another: `actionTaken()` returns the next screen, created with `new`
+- What `actionTaken()` is given: the bits of `ActionTaken` and the joystick offsets
+- How to override `open()` and `close()` and call the base class from them
+- How to redraw a part of the display on every render target with `M1Shield.renderAll()`
+- How to lay a screen out differently with `isSmallDisplay()`
 
-## What is Screen?
+## What It Does
 
-Screen is the base class for all UI elements in the M1Shield library:
-
-- Provides fundamental display and input management with full manual control
-- Handles screen lifecycle (active/inactive states) via open()/close()
-- Processes input through ActionTaken enum with actionTaken() method
-- Supports buttons, joystick directions, and analog offsets
-- Automatic display size detection via isSmallDisplay()
-- Foundation for ContentScreen, MenuScreen, and ConsoleScreen
-
-## Screen Hierarchy
-
-```
-Screen <- Base class - you control everything manually
-+-- ContentScreen <- Adds header/footer/progress bar automatically
-    +-- MenuScreen <- Adds menu navigation on top of ContentScreen
-    +-- ConsoleScreen <- Adds terminal interface on top of ContentScreen
-```
-
-## What This Example Demonstrates
-
-### 1. Complete Input Handling (InputDemoScreen)
-
-- All button types: `BUTTON_MENU`, `BUTTON_SELECT`, `BUTTON_LEFT`, `BUTTON_RIGHT`, `BUTTON_UP`, `BUTTON_DOWN`, `BUTTON_JOYSTICK`
-- All joystick directions including diagonals: `JOYSTICK_UP_LEFT`, `JOYSTICK_DOWN_RIGHT`, etc.
-- Input combination detection using bit flags: `if (action & BUTTON_UP)`
-- Analog joystick offsets: `offsetX` and `offsetY` parameters
-- Real-time input state visualization
-
-### 2. Animation & Performance (AnimationDemoScreen)
-
-- Frame-based animations using `loop()` method
-- Real-time performance monitoring and FPS tracking
-- Dynamic content updates and progress indicators
-- Efficient rendering techniques
-
-## Demo Screens Architecture
-
-### ComprehensiveScreen (Main Controller)
-
-Acts as a master controller that cycles between two specialized demo screens:
-
-```cpp
-class ComprehensiveScreen : public Screen {
-private:
-    InputDemoScreen *inputDemo;
-    AnimationDemoScreen *animationDemo;
-    int currentDemo;
-};
-```
-
-### InputDemoScreen
-
-Focused demonstration of input handling:
-
-```cpp
-class InputDemoScreen : public Screen {
-private:
-    struct InputState {
-        bool pressed[BUTTON_COUNT];
-        int joystickX, joystickY;
-        String lastAction;
-    } _inputState;
-};
-```
-
-### AnimationDemoScreen
-
-Advanced animation and dynamic content:
-
-```cpp
-class AnimationDemoScreen : public Screen {
-private:
-    struct AnimationState {
-        float ballX, ballY;
-        float ballVelX, ballVelY;
-        int bounceCount;
-    } _animationState;
-public:
-    void loop() override;    // Real-time updates
-};
-```
-
-## How to Use
-
-1. Choose your display type in `ComprehensiveScreen.ino`
-2. Upload to your Arduino Mega 2560
-3. Pick a demo with UP/DOWN and launch it with the MENU button:
-   - **Input Demo**: Press all buttons and move joystick to see real-time input detection
-   - **Animation Demo**: See smooth animations and performance monitoring
-4. Study the source code to understand implementation patterns
+- **List of demos** (`ComprehensiveScreen`): shows "Input Demo" and "Animation Demo" with the selected one between `>>` and `<<`. `open()` and `close()` log the activation and how long the screen was open to the `SerialLogger` the sketch gives to `M1Shield`. The "Activations" line shows the counter `open()` keeps; every return from a demo creates a new list, so it does not count visits.
+- **Input demo** (`InputDemoScreen`): draws the six buttons and the joystick. A pressed button lights up in its color and stays lit until a second has passed without an input, the dot in the joystick circle follows the stick, and the status lines show the number of inputs and the time since the last one. Every input is also printed to Serial with its action bits and offsets. A small display shows the name of the last input, the first letters of the lit buttons and the joystick offsets as text.
+- **Animation demo** (`AnimationDemoScreen`): moves a ball that bounces off the edges and changes color with every bounce, and shows the frames per second, measured every 500 ms. `close()` prints the final numbers to Serial.
 
 ## Controls
 
-- **MENU Button**: Launch the selected demo; in the Animation demo, go back to the list of demos
-- **SELECT Button**: In the Input demo it is shown like every other button; pressed a second time while it is still lit, it goes back to the list of demos
-- **ALL OTHER INPUTS**: Depend on current demo screen - each demonstrates different input handling
+The sketch calls `M1Shield.activateJoystick()`. The list and the animation demo act on the buttons; the stick itself is shown by the input demo. Each screen draws its hints itself.
 
-## Professional Patterns Demonstrated
+| Screen | Hint | Input | Action |
+| --- | --- | --- | --- |
+| List | `[^v] Move` | UP, DOWN | Select the other demo |
+| List | `[M] Launch demo` | MENU | Open the selected demo |
+| Input demo | `[S] twice: Back` | SELECT, again while it is still lit | Back to the list |
+| Input demo | | every other input | Shown and counted |
+| Animation demo | `[^v] Speed` | UP, DOWN | Speed 1 to 5 |
+| Animation demo | `[<] Stats` | LEFT | Show or hide the line of statistics |
+| Animation demo | `[>] Reset` | RIGHT | Ball back to the center, statistics cleared |
+| Animation demo | `[Joy] Pause` | joystick press | Pause or resume |
+| Animation demo | `[M] Back` | MENU | Back to the list |
 
-### Memory Management
+A small display shows only `[M]Back [Joy]Pause` in the animation demo; the other controls work all the same.
+
+## What You Need
+
+- Arduino Mega 2560 with the M1Shield and one of the supported displays
+- Your display selected at the top of `ComprehensiveScreen.ino`
+- Serial Monitor at 115200 baud for the log lines and the list of controls
+
+## The Code
+
+A screen never keeps or deletes another screen. It returns a new one, and `M1Shield` closes and deletes the screen that returned it:
 
 ```cpp
-// Proper dynamic allocation and cleanup
-ComprehensiveScreen::ComprehensiveScreen() {
-    inputDemo = new InputDemoScreen();
-    animationDemo = new AnimationDemoScreen();
-}
-
-ComprehensiveScreen::~ComprehensiveScreen() {
-    delete inputDemo;
-    delete animationDemo;
+switch (_currentDemo)
+{
+case 0:
+    return new (std::nothrow) InputDemoScreen();
+case 1:
+    return new (std::nothrow) AnimationDemoScreen();
+default:
+    Serial.println(F("Unknown demo number - staying on current screen"));
+    return nullptr;
 }
 ```
 
-### Input Processing with ActionTaken Enum
+The demos go back the same way, with `return new (std::nothrow) ComprehensiveScreen();`.
 
-```cpp
-Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
-    // Handle specific buttons using bit flags
-    if (action & BUTTON_MENU) {
-        switchToNextDemo();
-        return nullptr;  // Stay on current screen
-    }
+## See Also
 
-    // Handle joystick movements
-    if (action & JOYSTICK_UP) {
-        // Up joystick movement detected
-    }
-
-    // Handle multiple simultaneous inputs
-    if (action & (BUTTON_UP | JOYSTICK_UP)) {
-        // Either up button OR joystick up
-    }
-
-    // Use analog offsets for precise positioning
-    if (action & JOYSTICK_ANY) {
-        handleJoystickMovement(offsetX, offsetY);
-    }
-
-    // Delegate to current demo screen for specialized handling
-    return getCurrentDemoScreen()->actionTaken(action, offsetX, offsetY);
-}
-```
-
-### Lifecycle Management
-
-```cpp
-bool open() override {
-    if (!Screen::open()) return false;  // Call parent first
-
-    activationTime = millis();
-    screenActivations++;
-
-    // Initialize current demo screen
-    getCurrentDemoScreen()->open();
-
-    return true;
-}
-
-void close() override {
-    unsigned long sessionDuration = millis() - activationTime;
-
-    // Cleanup current demo screen
-    getCurrentDemoScreen()->close();
-
-    Screen::close();  // Call parent last
-}
-```
-
-### Display Adaptation
-
-```cpp
-void _drawScreen() override {
-    if (isSmallDisplay()) {
-        // Compact layout for OLED displays (128x64)
-        display.setTextSize(1);
-        drawCompactHeader();
-        drawCompactContent();
-    } else {
-        // Full layout for TFT displays (320x240+)
-        display.setTextSize(2);
-        drawFullHeader();
-        drawDetailedContent();
-    }
-}
-```
-
-## Next Steps
-
-After understanding this comprehensive example:
-
-1. Study how **ContentScreen** builds on these Screen foundations
-2. Learn how **MenuScreen** adds navigation to ContentScreen
-3. Explore **ConsoleScreen** for terminal-like interfaces
-4. Apply these patterns to build your own custom screens
+- [SimpleScreen](../SimpleScreen/README.md): the same base class in one small screen
+- [Screen examples](../README.md)
+- [Screen reference](../../../../docs/Screen.md)
+- [M1Shield reference](../../../../docs/M1Shield.md): `setScreen()`, `renderAll()` and the joystick
