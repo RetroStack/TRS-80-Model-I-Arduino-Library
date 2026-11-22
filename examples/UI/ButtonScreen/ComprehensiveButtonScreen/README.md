@@ -1,54 +1,69 @@
-# Comprehensive Button Screen Example
+# ComprehensiveButtonScreen
 
-This example demonstrates advanced ButtonScreen features including dynamic config values, state management, and complex navigation patterns.
-
-## What It Does
-
-- Creates a sophisticated horizontal button interface
-- Shows real-time updates and state-dependent behavior
-- Demonstrates all ButtonScreen capabilities
-- Provides complex interaction patterns
+Two button bars over one set of made-up settings. Values under the buttons change as the settings do, buttons are disabled by other settings, and the buttons lead to four kinds of screens.
 
 ## What You'll Learn
 
-- Advanced ButtonScreen configuration
-- Dynamic config value updates
-- State-dependent button enabling/disabling
-- Complex horizontal navigation patterns
-- Real-time data display
-- FlashString button items for memory efficiency
+- How to show a value under a button from flash (`_getButtonItemConfigValueF()`) or built at run time (`_getButtonItemConfigValue()`)
+- How to enable a button depending on state with `_isButtonItemEnabled()`
+- How to change a setting in place and redraw the bar with `refreshButtons()`
+- How to redraw only the content area with `_refreshContent()`
+- How to give a screen a way back with `setBackScreen()`, or handle MENU yourself
 
-## Key Features Demonstrated
+## What It Does
 
-- **Dynamic Config Values**: Real-time information display in footer
-- **State Management**: Enable/disable buttons based on conditions
-- **FlashString Support**: Memory-efficient button item storage
-- **Complex Navigation**: Advanced navigation patterns
-- **Real-time Updates**: Live data refresh
-- **Multi-row Footer**: Button items + config values display
+The settings are kept in one global struct, so every screen shows the same values and they survive a change of screen. They change nothing on the hardware.
 
-## Hardware Requirements
+- **Main screen** "Comprehensive Demo": the content area lists Audio, WiFi, Debug and Volume. The buttons are Settings (MANAGE), Info (VIEW), About (SHOW), Test (N/A, always disabled), Audio (the volume in percent; OFF and disabled while audio is off) and Debug (ON or OFF).
+- **Settings** opens a second bar, "Advanced Settings". Activating a button there changes its setting at once: Audio, Network and Debug toggle; Bright, Volume and View step through 25%, 50%, 75% and 100%. Volume shows N/A and is disabled while audio is off. While Debug is on, its value is animated twice a second. The content area names the selected button and shows one of the three control hints, changing every 30 seconds.
+- **Info** opens a console that lists all six settings.
+- **About** opens a console with two lines of text.
+- **Audio** and **Debug** on the main screen open a console for that one setting.
 
-- Arduino Mega 2560
-- M1Shield with compatible display
-- TRS-80 Model I (optional for this UI demo)
+## Controls
 
-## Code Structure
+The sketch does not activate the joystick. The second bar shows its hints in the content area and the consoles print theirs; the main screen shows none.
 
-The example creates a comprehensive button screen with:
+| Screen | Hint | Input | Action |
+| --- | --- | --- | --- |
+| Both bars | `[<>] Move` | LEFT, RIGHT | Select the previous or next enabled button, wrapping at the ends |
+| Both bars | `[S] Select` | SELECT, UP, DOWN | Activate the selected button |
+| Main screen | | MENU | Nothing |
+| Advanced Settings | `[M] Back` | MENU | Back to the main screen |
+| Audio, Debug | `[^v] Toggle` | UP, DOWN | Switch the setting on or off |
+| Info, About, Audio, Debug | `[M] Back` | MENU | Back to the main screen |
 
-- Multiple button items with different states
-- Dynamic configuration display
-- State-dependent interactions
-- Advanced navigation features
+## What You Need
 
-## Usage
+- Arduino Mega 2560 with the M1Shield and one of the supported displays
+- Your display selected at the top of `ComprehensiveButtonScreen.ino`
 
-1. Upload the sketch to your Arduino Mega 2560
-2. The display will show a horizontal button interface with config values
-3. Use left/right navigation to move between buttons
-4. Observe how config values update in real-time
-5. Notice how buttons can be enabled/disabled based on state
-6. Press down/select to interact with enabled buttons
+## The Code
 
-This example showcases the full power of the ButtonScreen class and provides patterns for building sophisticated horizontal navigation interfaces.
+The About screen and the screen of one setting get their way back from the screen that opens them. The function builds a new main screen, because the one that opened them is deleted by then:
+
+```cpp
+static Screen *backToMainScreen(void *)
+{
+    return new (std::nothrow) ComprehensiveButtonScreen();
+}
+```
+
+```cpp
+AboutScreen *aboutScreen = new (std::nothrow) AboutScreen();
+if (aboutScreen != nullptr)
+{
+    // The menu button on it comes back to this screen
+    aboutScreen->setBackScreen(backToMainScreen);
+}
+return aboutScreen;
+```
+
+`InfoScreen` and the second bar take the other way: they act on MENU themselves and return a new `ComprehensiveButtonScreen`.
+
+## See Also
+
+- [SimpleButtonScreen](../SimpleButtonScreen/README.md): one bar with fixed values
+- [ButtonScreen examples](../README.md)
+- [ButtonScreen reference](../../../../docs/ButtonScreen.md)
+- [ConsoleScreen examples](../../ConsoleScreen/README.md): the screens behind Info, About, Audio and Debug
