@@ -11,54 +11,54 @@
 // of them first
 static char *toBinary(uint16_t value, uint8_t bits, char *buffer)
 {
-  if (!buffer)
-  {
-    return nullptr; // Cannot convert to null buffer
-  }
+    if (!buffer)
+    {
+        return nullptr; // Cannot convert to null buffer
+    }
 
-  buffer[bits] = '\0'; // Null-terminate the string
-  for (uint8_t i = bits; i > 0; i--)
-  {
-    buffer[i - 1] = (value & 1) ? '1' : '0';
-    value >>= 1;
-  }
-  return buffer;
+    buffer[bits] = '\0'; // Null-terminate the string
+    for (uint8_t i = bits; i > 0; i--)
+    {
+        buffer[i - 1] = (value & 1) ? '1' : '0';
+        value >>= 1;
+    }
+    return buffer;
 }
 
 // Convert an 8-bit unsigned integer to a binary string
 char *uint8ToBinary(uint8_t value, char *buffer)
 {
-  return toBinary(value, 8, buffer);
+    return toBinary(value, 8, buffer);
 }
 
 // Convert a 16-bit unsigned integer to a binary string
 char *uint16ToBinary(uint16_t value, char *buffer)
 {
-  return toBinary(value, 16, buffer);
+    return toBinary(value, 16, buffer);
 }
 
 // Convert a boolean value to a pin status character
 char pinStatus(bool value)
 {
-  return value ? 'o' : 'i';
+    return value ? 'o' : 'i';
 }
 
 // Convert a bus status value to a character
 // 'o' for output, 'i' for input, '?' for unknown state
 char busStatus(uint8_t value)
 {
-  if (value == 0xff) // Output
-  {
-    return 'o';
-  }
-  else if (value == 0x00) // Input
-  {
-    return 'i';
-  }
-  else // Some unknown state (should not happen)
-  {
-    return '?';
-  }
+    if (value == 0xff) // Output
+    {
+        return 'o';
+    }
+    else if (value == 0x00) // Input
+    {
+        return 'i';
+    }
+    else // Some unknown state (should not happen)
+    {
+        return '?';
+    }
 }
 
 // Precise nanosecond delay using inline assembly for 16MHz ATMega
@@ -77,20 +77,20 @@ char busStatus(uint8_t value)
 //   wait=16: 80 cycles, 5 us
 void asmWait(uint16_t wait)
 {
-  if (wait == 0)
-    return;
+    if (wait == 0)
+        return;
 #ifdef __AVR__
-  __asm__ volatile(
-      " mov r16,%A0\n"  // low byte of the countdown
-      "1: subi r16,1\n" // decrement the low byte
-      " sbci %B0,0\n"   // and the high byte with its borrow; zero only when both are
-      " brne 1b\n"      // 2 cycles if branching, 1 if not
-      : "+d"(wait)      // the high byte is counted down in the argument
-      :
-      : "r16" // clobbered regs here
-  );
+    __asm__ volatile(
+        " mov r16,%A0\n"  // low byte of the countdown
+        "1: subi r16,1\n" // decrement the low byte
+        " sbci %B0,0\n"   // and the high byte with its borrow; zero only when both are
+        " brne 1b\n"      // 2 cycles if branching, 1 if not
+        : "+d"(wait)      // the high byte is counted down in the argument
+        :
+        : "r16" // clobbered regs here
+    );
 #else
-  (void)wait; // Host builds have no cycle-accurate delay to emulate
+    (void)wait; // Host builds have no cycle-accurate delay to emulate
 #endif
 }
 
@@ -101,13 +101,13 @@ void asmWait(uint16_t wait)
 // `total` is 32-bit so that it can name all 65536 bytes of the address space.
 uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize)
 {
-  if (chunkSize == 0 || offset >= total)
-  {
-    return 0;
-  }
+    if (chunkSize == 0 || offset >= total)
+    {
+        return 0;
+    }
 
-  uint32_t remaining = total - offset;
-  return (remaining < chunkSize) ? (uint16_t)remaining : chunkSize;
+    uint32_t remaining = total - offset;
+    return (remaining < chunkSize) ? (uint16_t)remaining : chunkSize;
 }
 
 // Whether the destination of a copy starts inside its source range, past the
@@ -117,8 +117,8 @@ uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize)
 // wrap as well and miss a range that runs past 0xFFFF.
 bool copyOverlapsAhead(uint16_t source, uint16_t destination, uint16_t length)
 {
-  uint16_t distance = (uint16_t)(destination - source);
-  return distance != 0 && distance < length;
+    uint16_t distance = (uint16_t)(destination - source);
+    return distance != 0 && distance < length;
 }
 
 // Length of the leading part of `text` that fits `maxLength` characters. A
@@ -127,26 +127,26 @@ bool copyOverlapsAhead(uint16_t source, uint16_t destination, uint16_t length)
 // Returns 0 when there is nothing to take, which ends a caller's walk.
 uint16_t textPartLength(const char *text, uint16_t maxLength)
 {
-  if (!text || maxLength == 0)
-  {
-    return 0;
-  }
-
-  size_t length = strlen(text);
-  if (length <= maxLength)
-  {
-    return (uint16_t)length;
-  }
-
-  for (uint16_t cut = maxLength; cut > 0; cut--)
-  {
-    if (text[cut] == ',' && text[cut + 1] == ' ')
+    if (!text || maxLength == 0)
     {
-      return cut;
+        return 0;
     }
-  }
 
-  return maxLength;
+    size_t length = strlen(text);
+    if (length <= maxLength)
+    {
+        return (uint16_t)length;
+    }
+
+    for (uint16_t cut = maxLength; cut > 0; cut--)
+    {
+        if (text[cut] == ',' && text[cut + 1] == ' ')
+        {
+            return cut;
+        }
+    }
+
+    return maxLength;
 }
 
 // The index, or the last one a range of `count` has when the index lies past
@@ -154,12 +154,12 @@ uint16_t textPartLength(const char *text, uint16_t maxLength)
 // wraps to 255.
 uint8_t clampIndex(uint8_t index, uint8_t count)
 {
-  if (count == 0)
-  {
-    return 0;
-  }
+    if (count == 0)
+    {
+        return 0;
+    }
 
-  return (index < count) ? index : (uint8_t)(count - 1);
+    return (index < count) ? index : (uint8_t)(count - 1);
 }
 
 // Moves a row index one row down in an area of `height` rows. The last row has
@@ -168,14 +168,14 @@ uint8_t clampIndex(uint8_t index, uint8_t count)
 // past the area comes back to the last row as well.
 bool nextCursorRow(uint8_t &y, uint8_t height)
 {
-  if (height != 0 && y < (uint8_t)(height - 1))
-  {
-    y++;
-    return true;
-  }
+    if (height != 0 && y < (uint8_t)(height - 1))
+    {
+        y++;
+        return true;
+    }
 
-  y = clampIndex(y, height);
-  return false;
+    y = clampIndex(y, height);
+    return false;
 }
 
 // Moves a cursor to the cell after it in an area of `width` by `height` cells:
@@ -185,15 +185,15 @@ bool nextCursorRow(uint8_t &y, uint8_t height)
 // cursor was.
 bool advanceCursor(uint8_t &x, uint8_t &y, uint8_t width, uint8_t height)
 {
-  if (width != 0 && x < (uint8_t)(width - 1))
-  {
-    x++;
-    y = clampIndex(y, height);
-    return true;
-  }
+    if (width != 0 && x < (uint8_t)(width - 1))
+    {
+        x++;
+        y = clampIndex(y, height);
+        return true;
+    }
 
-  x = 0;
-  return nextCursorRow(y, height);
+    x = 0;
+    return nextCursorRow(y, height);
 }
 
 // Columns of a row of the Model 1 screen. A row is 64 cells of video memory.
@@ -201,7 +201,7 @@ bool advanceCursor(uint8_t &x, uint8_t &y, uint8_t width, uint8_t height)
 // double width, so text that is laid out for that mode has 32 columns.
 uint8_t videoColumns(bool wideCharacters)
 {
-  return wideCharacters ? M1_VIDEO_COLS / 2 : M1_VIDEO_COLS;
+    return wideCharacters ? M1_VIDEO_COLS / 2 : M1_VIDEO_COLS;
 }
 
 // Offset of a column into the cells of its row: the column itself, or twice
@@ -210,37 +210,37 @@ uint8_t videoColumns(bool wideCharacters)
 // wraps at 16 bits, as the address does that it is added to.
 uint16_t videoColumnOffset(uint16_t column, bool wideCharacters)
 {
-  return wideCharacters ? (uint16_t)(column * 2u) : column;
+    return wideCharacters ? (uint16_t)(column * 2u) : column;
 }
 
 // Convert the direction of a 16-bit bus to a character
 // 'o' when all 16 pins are outputs, 'i' when all are inputs, '?' for a mix
 char busStatus16(uint16_t value)
 {
-  if (value == 0xffff) // Output
-  {
-    return 'o';
-  }
-  else if (value == 0x0000) // Input
-  {
-    return 'i';
-  }
-  else // Some pins one way, some the other
-  {
-    return '?';
-  }
+    if (value == 0xffff) // Output
+    {
+        return 'o';
+    }
+    else if (value == 0x0000) // Input
+    {
+        return 'i';
+    }
+    else // Some pins one way, some the other
+    {
+        return '?';
+    }
 }
 
 // Microseconds in half a period of a tone of `frequency` Hz, rounded down.
 // 0 Hz has no period; the answer is 0.
 uint32_t toneHalfPeriod(uint16_t frequency)
 {
-  if (frequency == 0)
-  {
-    return 0;
-  }
+    if (frequency == 0)
+    {
+        return 0;
+    }
 
-  return (uint32_t)500000 / frequency;
+    return (uint32_t)500000 / frequency;
 }
 
 // Whole periods of a tone that fit `durationMs`, given half a period in
@@ -251,25 +251,25 @@ uint32_t toneHalfPeriod(uint16_t frequency)
 // and is the one period.
 uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod)
 {
-  const uint32_t longestMs = (uint32_t)0xFFFFFFFF / 1000;
+    const uint32_t longestMs = (uint32_t)0xFFFFFFFF / 1000;
 
-  if (durationMs == 0 || halfPeriod == 0)
-  {
-    return 0;
-  }
+    if (durationMs == 0 || halfPeriod == 0)
+    {
+        return 0;
+    }
 
-  if (halfPeriod > (uint32_t)0x7FFFFFFF)
-  {
-    return 1;
-  }
+    if (halfPeriod > (uint32_t)0x7FFFFFFF)
+    {
+        return 1;
+    }
 
-  if (durationMs > longestMs)
-  {
-    durationMs = longestMs;
-  }
+    if (durationMs > longestMs)
+    {
+        durationMs = longestMs;
+    }
 
-  uint32_t cycles = (uint32_t)(durationMs * (uint32_t)1000) / (uint32_t)(halfPeriod * 2);
-  return (cycles == 0) ? 1 : cycles;
+    uint32_t cycles = (uint32_t)(durationMs * (uint32_t)1000) / (uint32_t)(halfPeriod * 2);
+    return (cycles == 0) ? 1 : cycles;
 }
 
 // Whether delayMicroseconds() waits `us` microseconds exactly. On a 16 MHz
@@ -277,7 +277,7 @@ uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod)
 // 25000 us, half a period of 20 Hz, comes out as about 8600.
 bool isExactMicrosecondDelay(uint32_t us)
 {
-  return us <= 16383;
+    return us <= 16383;
 }
 
 // Milliseconds of a note that lasts `fraction` of a whole note of four beats
@@ -286,22 +286,22 @@ bool isExactMicrosecondDelay(uint32_t us)
 // from float are undefined, and a result past 32 bits gives the largest value.
 uint32_t noteDurationMs(int16_t bpm, float fraction)
 {
-  if (bpm <= 0)
-  {
-    return 0;
-  }
+    if (bpm <= 0)
+    {
+        return 0;
+    }
 
-  float duration = (240000.0f / (float)bpm) * fraction;
-  if (!(duration > 0.0f))
-  {
-    return 0;
-  }
-  if (duration >= 4294967296.0f)
-  {
-    return 0xFFFFFFFF;
-  }
+    float duration = (240000.0f / (float)bpm) * fraction;
+    if (!(duration > 0.0f))
+    {
+        return 0;
+    }
+    if (duration >= 4294967296.0f)
+    {
+        return 0xFFFFFFFF;
+    }
 
-  return (uint32_t)duration;
+    return (uint32_t)duration;
 }
 
 // Whether a carriage return has to be written in front of a character so that
@@ -310,9 +310,9 @@ uint32_t noteDurationMs(int16_t bpm, float fraction)
 // the next and starts out false.
 bool needsCarriageReturn(char c, bool &afterCarriageReturn)
 {
-  const bool needed = c == '\n' && !afterCarriageReturn;
-  afterCarriageReturn = c == '\r';
-  return needed;
+    const bool needed = c == '\n' && !afterCarriageReturn;
+    afterCarriageReturn = c == '\r';
+    return needed;
 }
 
 // Write a time span of `milliseconds` into `buffer` as HH:MM:SS. That is
@@ -322,21 +322,21 @@ bool needsCarriageReturn(char c, bool &afterCarriageReturn)
 // hours.
 void formatElapsedTime(uint32_t milliseconds, char *buffer)
 {
-  if (!buffer)
-  {
-    return;
-  }
+    if (!buffer)
+    {
+        return;
+    }
 
-  const uint32_t seconds = milliseconds / 1000;
-  const uint32_t minutes = seconds / 60;
-  const uint8_t fields[3] = {(uint8_t)((minutes / 60) % 100), (uint8_t)(minutes % 60), (uint8_t)(seconds % 60)};
+    const uint32_t seconds = milliseconds / 1000;
+    const uint32_t minutes = seconds / 60;
+    const uint8_t fields[3] = {(uint8_t)((minutes / 60) % 100), (uint8_t)(minutes % 60), (uint8_t)(seconds % 60)};
 
-  for (uint8_t i = 0; i < 3; i++)
-  {
-    *buffer++ = (char)('0' + fields[i] / 10);
-    *buffer++ = (char)('0' + fields[i] % 10);
-    *buffer++ = (i < 2) ? ':' : '\0';
-  }
+    for (uint8_t i = 0; i < 3; i++)
+    {
+        *buffer++ = (char)('0' + fields[i] / 10);
+        *buffer++ = (char)('0' + fields[i] % 10);
+        *buffer++ = (i < 2) ? ':' : '\0';
+    }
 }
 
 // Columns that the rows a log line wraps onto are indented by. `columns` is
@@ -347,12 +347,12 @@ void formatElapsedTime(uint32_t milliseconds, char *buffer)
 // 0 when a row has no room behind the prefix: such a line is not laid out.
 uint8_t logLineIndent(uint16_t columns, uint8_t prefixLength)
 {
-  if (columns <= prefixLength)
-  {
-    return 0;
-  }
+    if (columns <= prefixLength)
+    {
+        return 0;
+    }
 
-  return ((uint16_t)(prefixLength * 2) <= columns) ? prefixLength : 2;
+    return ((uint16_t)(prefixLength * 2) <= columns) ? prefixLength : 2;
 }
 
 // Length of the leading part of `text` that one row with `room` columns takes.
@@ -362,33 +362,33 @@ uint8_t logLineIndent(uint16_t columns, uint8_t prefixLength)
 // character at least, so that a text always comes to its end.
 uint16_t logRowLength(const char *text, uint16_t room)
 {
-  if (!text)
-  {
-    return 0;
-  }
-
-  uint16_t length = 0;
-  uint16_t used = 0;
-  while (text[length] != '\0')
-  {
-    const char c = text[length];
-    if (c >= 32 && c <= 126) // Printable ASCII characters
+    if (!text)
     {
-      if (used >= room && used > 0)
-      {
-        break;
-      }
-      used++;
+        return 0;
     }
 
-    length++;
-    if (c == '\n')
+    uint16_t length = 0;
+    uint16_t used = 0;
+    while (text[length] != '\0')
     {
-      break;
-    }
-  }
+        const char c = text[length];
+        if (c >= 32 && c <= 126) // Printable ASCII characters
+        {
+            if (used >= room && used > 0)
+            {
+                break;
+            }
+            used++;
+        }
 
-  return length;
+        length++;
+        if (c == '\n')
+        {
+            break;
+        }
+    }
+
+    return length;
 }
 
 // How a channel of an LED is driven at `intensity`. `pinTimer` is the number
@@ -400,12 +400,12 @@ uint16_t logRowLength(const char *text, uint16_t room)
 // are with PWM. Every other channel keeps PWM.
 LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensity)
 {
-  if ((refreshTimer != 1 && refreshTimer != 2) || pinTimer != refreshTimer)
-  {
-    return LED_CHANNEL_PWM;
-  }
+    if ((refreshTimer != 1 && refreshTimer != 2) || pinTimer != refreshTimer)
+    {
+        return LED_CHANNEL_PWM;
+    }
 
-  return (intensity >= 128) ? LED_CHANNEL_ON : LED_CHANNEL_OFF;
+    return (intensity >= 128) ? LED_CHANNEL_ON : LED_CHANNEL_OFF;
 }
 
 // The logger an object logs to. A logger that was set on the object itself
@@ -414,7 +414,7 @@ LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensit
 // object on top of it.
 ILogger *loggerInUse(ILogger *own, ILogger *fallback)
 {
-  return own ? own : fallback;
+    return own ? own : fallback;
 }
 
 #ifdef __AVR__
@@ -431,11 +431,11 @@ extern char *__brkval;    // End of the heap; null until the first allocation
 int freeMemory()
 {
 #ifdef __AVR__
-  char top; // The newest variable on the stack
-  const char *heapEnd = __brkval ? __brkval : &__heap_start;
-  return (int)((uint16_t)&top - (uint16_t)heapEnd);
+    char top; // The newest variable on the stack
+    const char *heapEnd = __brkval ? __brkval : &__heap_start;
+    return (int)((uint16_t)&top - (uint16_t)heapEnd);
 #else
-  return 0;
+    return 0;
 #endif
 }
 
@@ -446,86 +446,86 @@ int freeMemory()
 // ".." may remove them: only a result that does not fit is refused.
 bool normalizePath(const char *path, char *out, size_t outSize)
 {
-  if (!path || !out || outSize < 2)
-  {
-    return false;
-  }
-
-  size_t len = 0;
-  size_t unwritten = 0; // Segments behind the written ones that did not fit
-  out[0] = '\0';
-
-  const char *p = path;
-  while (*p)
-  {
-    while (*p == '/')
+    if (!path || !out || outSize < 2)
     {
-      p++;
-    }
-    if (!*p)
-    {
-      break;
+        return false;
     }
 
-    const char *segment = p;
-    while (*p && *p != '/')
+    size_t len = 0;
+    size_t unwritten = 0; // Segments behind the written ones that did not fit
+    out[0] = '\0';
+
+    const char *p = path;
+    while (*p)
     {
-      p++;
-    }
-    size_t segmentLength = (size_t)(p - segment);
+        while (*p == '/')
+        {
+            p++;
+        }
+        if (!*p)
+        {
+            break;
+        }
 
-    if (segmentLength == 1 && segment[0] == '.')
+        const char *segment = p;
+        while (*p && *p != '/')
+        {
+            p++;
+        }
+        size_t segmentLength = (size_t)(p - segment);
+
+        if (segmentLength == 1 && segment[0] == '.')
+        {
+            continue;
+        }
+
+        if (segmentLength == 2 && segment[0] == '.' && segment[1] == '.')
+        {
+            if (unwritten > 0)
+            {
+                unwritten--;
+                continue;
+            }
+
+            while (len > 0 && out[len - 1] != '/')
+            {
+                len--;
+            }
+            if (len > 0)
+            {
+                len--; // Drop the separator that preceded the removed segment
+            }
+            out[len] = '\0';
+            continue;
+        }
+
+        // Nothing is written behind a segment that did not fit
+        if (unwritten > 0 || len + segmentLength + 2 > outSize)
+        {
+            unwritten++;
+            continue;
+        }
+
+        out[len++] = '/';
+        for (size_t i = 0; i < segmentLength; i++)
+        {
+            out[len++] = segment[i];
+        }
+        out[len] = '\0';
+    }
+
+    if (unwritten > 0)
     {
-      continue;
+        return false;
     }
 
-    if (segmentLength == 2 && segment[0] == '.' && segment[1] == '.')
+    if (len == 0)
     {
-      if (unwritten > 0)
-      {
-        unwritten--;
-        continue;
-      }
-
-      while (len > 0 && out[len - 1] != '/')
-      {
-        len--;
-      }
-      if (len > 0)
-      {
-        len--; // Drop the separator that preceded the removed segment
-      }
-      out[len] = '\0';
-      continue;
+        out[0] = '/';
+        out[1] = '\0';
     }
 
-    // Nothing is written behind a segment that did not fit
-    if (unwritten > 0 || len + segmentLength + 2 > outSize)
-    {
-      unwritten++;
-      continue;
-    }
-
-    out[len++] = '/';
-    for (size_t i = 0; i < segmentLength; i++)
-    {
-      out[len++] = segment[i];
-    }
-    out[len] = '\0';
-  }
-
-  if (unwritten > 0)
-  {
-    return false;
-  }
-
-  if (len == 0)
-  {
-    out[0] = '/';
-    out[1] = '\0';
-  }
-
-  return true;
+    return true;
 }
 
 // Normalize the folder a browser is to be confined to. Stricter than
@@ -538,44 +538,44 @@ bool normalizePath(const char *path, char *out, size_t outSize)
 // to "/": that would confine the browser to the whole card.
 bool normalizeRootPath(const char *path, char *out, size_t outSize)
 {
-  if (!out || outSize == 0)
-  {
-    return false;
-  }
-  out[0] = '\0';
-
-  if (!path || path[0] == '\0')
-  {
-    return false;
-  }
-
-  const char *p = path;
-  while (*p)
-  {
-    while (*p == '/')
+    if (!out || outSize == 0)
     {
-      p++;
+        return false;
+    }
+    out[0] = '\0';
+
+    if (!path || path[0] == '\0')
+    {
+        return false;
     }
 
-    const char *segment = p;
-    while (*p && *p != '/')
+    const char *p = path;
+    while (*p)
     {
-      p++;
+        while (*p == '/')
+        {
+            p++;
+        }
+
+        const char *segment = p;
+        while (*p && *p != '/')
+        {
+            p++;
+        }
+
+        if ((size_t)(p - segment) == 2 && segment[0] == '.' && segment[1] == '.')
+        {
+            return false;
+        }
     }
 
-    if ((size_t)(p - segment) == 2 && segment[0] == '.' && segment[1] == '.')
+    if (!normalizePath(path, out, outSize))
     {
-      return false;
+        out[0] = '\0'; // Drop the part that did fit
+        return false;
     }
-  }
 
-  if (!normalizePath(path, out, outSize))
-  {
-    out[0] = '\0'; // Drop the part that did fit
-    return false;
-  }
-
-  return true;
+    return true;
 }
 
 // Containment test comparing whole path components, so "/logs" does not
@@ -583,36 +583,36 @@ bool normalizeRootPath(const char *path, char *out, size_t outSize)
 // root contains nothing: it stands for a root that could not be represented.
 bool pathIsWithin(const char *path, const char *root)
 {
-  if (!path || !root || root[0] == '\0')
-  {
-    return false;
-  }
-
-  if (root[0] == '/' && root[1] == '\0')
-  {
-    return path[0] == '/'; // Root contains every absolute path
-  }
-
-  size_t rootLength = 0;
-  while (root[rootLength])
-  {
-    rootLength++;
-  }
-  while (rootLength > 1 && root[rootLength - 1] == '/')
-  {
-    rootLength--;
-  }
-
-  for (size_t i = 0; i < rootLength; i++)
-  {
-    if (path[i] != root[i])
+    if (!path || !root || root[0] == '\0')
     {
-      return false;
+        return false;
     }
-  }
 
-  // The match must land on a component boundary, not mid-name.
-  return path[rootLength] == '\0' || path[rootLength] == '/';
+    if (root[0] == '/' && root[1] == '\0')
+    {
+        return path[0] == '/'; // Root contains every absolute path
+    }
+
+    size_t rootLength = 0;
+    while (root[rootLength])
+    {
+        rootLength++;
+    }
+    while (rootLength > 1 && root[rootLength - 1] == '/')
+    {
+        rootLength--;
+    }
+
+    for (size_t i = 0; i < rootLength; i++)
+    {
+        if (path[i] != root[i])
+        {
+            return false;
+        }
+    }
+
+    // The match must land on a component boundary, not mid-name.
+    return path[rootLength] == '\0' || path[rootLength] == '/';
 }
 
 // Difference of two 16-bit quantities that stops at 0. An int is 16 bits on
@@ -621,7 +621,7 @@ bool pathIsWithin(const char *path, const char *root)
 // it cannot go negative, so the result does not depend on the width of int.
 uint16_t saturatingSubtract(uint16_t a, uint16_t b)
 {
-  return (a > b) ? (uint16_t)(a - b) : 0;
+    return (a > b) ? (uint16_t)(a - b) : 0;
 }
 
 // Where to start something `inner` wide (or high) so that it sits centered in
@@ -629,7 +629,7 @@ uint16_t saturatingSubtract(uint16_t a, uint16_t b)
 // fit, which keeps the start inside the container.
 uint16_t centeredOffset(uint16_t outer, uint16_t inner)
 {
-  return (uint16_t)(saturatingSubtract(outer, inner) / 2u);
+    return (uint16_t)(saturatingSubtract(outer, inner) / 2u);
 }
 
 // Y coordinate of text `textHeight` high that sits centered in a band from
@@ -638,7 +638,7 @@ uint16_t centeredOffset(uint16_t outer, uint16_t inner)
 // formed, so it cannot wrap to a line tens of thousands of pixels away.
 uint16_t overlayTextY(uint16_t bandTop, uint16_t bandHeight, uint16_t textHeight)
 {
-  return (uint16_t)(bandTop + centeredOffset(bandHeight, textHeight));
+    return (uint16_t)(bandTop + centeredOffset(bandHeight, textHeight));
 }
 
 // What is left of `width` beside one label of a confirmation. 4 pixels go to
@@ -648,13 +648,13 @@ uint16_t overlayTextY(uint16_t bandTop, uint16_t bandHeight, uint16_t textHeight
 // panel leaves nothing instead of wrapping.
 static uint16_t widthBesideLabel(uint16_t width, uint16_t labelWidth, uint8_t glyphWidth)
 {
-  width = saturatingSubtract(width, 4);
-  if (labelWidth == 0)
-  {
-    return width;
-  }
+    width = saturatingSubtract(width, 4);
+    if (labelWidth == 0)
+    {
+        return width;
+    }
 
-  return saturatingSubtract(saturatingSubtract(width, labelWidth), (uint16_t)(glyphWidth + 4u));
+    return saturatingSubtract(saturatingSubtract(width, labelWidth), (uint16_t)(glyphWidth + 4u));
 }
 
 // The region the message of a confirmation is centered in: between a label
@@ -665,12 +665,12 @@ static uint16_t widthBesideLabel(uint16_t width, uint16_t labelWidth, uint8_t gl
 // a region of no width that still starts on the panel.
 ConfirmLayout confirmLayout(uint16_t panelWidth, uint16_t leftLabelWidth, uint16_t rightLabelWidth, uint8_t glyphWidth)
 {
-  uint16_t besideLeft = widthBesideLabel(panelWidth, leftLabelWidth, glyphWidth);
+    uint16_t besideLeft = widthBesideLabel(panelWidth, leftLabelWidth, glyphWidth);
 
-  ConfirmLayout layout;
-  layout.messageX = (uint16_t)(panelWidth - besideLeft); // Never more than the panel has
-  layout.messageWidth = widthBesideLabel(besideLeft, rightLabelWidth, glyphWidth);
-  return layout;
+    ConfirmLayout layout;
+    layout.messageX = (uint16_t)(panelWidth - besideLeft); // Never more than the panel has
+    layout.messageWidth = widthBesideLabel(besideLeft, rightLabelWidth, glyphWidth);
+    return layout;
 }
 
 // Move `index` one item forward or backward through a list of `count` items,
@@ -680,22 +680,22 @@ ConfirmLayout confirmLayout(uint16_t panelWidth, uint16_t leftLabelWidth, uint16
 // wraps to the first item, backward lands on the last.
 bool stepIndex(uint8_t &index, uint8_t count, bool forward)
 {
-  if (count == 0)
-  {
-    return false;
-  }
+    if (count == 0)
+    {
+        return false;
+    }
 
-  uint8_t last = (uint8_t)(count - 1u);
-  if (forward)
-  {
-    index = (index >= last) ? 0 : (uint8_t)(index + 1u);
-  }
-  else
-  {
-    index = (index == 0 || index > last) ? last : (uint8_t)(index - 1u);
-  }
+    uint8_t last = (uint8_t)(count - 1u);
+    if (forward)
+    {
+        index = (index >= last) ? 0 : (uint8_t)(index + 1u);
+    }
+    else
+    {
+        index = (index == 0 || index > last) ? last : (uint8_t)(index - 1u);
+    }
 
-  return true;
+    return true;
 }
 
 // Number of pages needed to show `total` items at `perPage` items per page.
@@ -704,18 +704,18 @@ bool stepIndex(uint8_t &index, uint8_t count, bool forward)
 // wraps for totals near the top of 32 bits.
 uint32_t pageCount(uint32_t total, uint16_t perPage)
 {
-  if (perPage == 0)
-  {
-    return 0;
-  }
+    if (perPage == 0)
+    {
+        return 0;
+    }
 
-  return total / perPage + ((total % perPage != 0) ? 1u : 0u);
+    return total / perPage + ((total % perPage != 0) ? 1u : 0u);
 }
 
 // Page (0-based) that item `index` falls on; page 0 when nothing fits on a page
 uint32_t pageOfIndex(uint32_t index, uint16_t perPage)
 {
-  return (perPage == 0) ? 0 : index / perPage;
+    return (perPage == 0) ? 0 : index / perPage;
 }
 
 // Index of the first item on `page`, as a 32-bit product so that it is not cut
@@ -723,7 +723,7 @@ uint32_t pageOfIndex(uint32_t index, uint16_t perPage)
 // below the total, so it always fits.
 uint32_t pageFirstIndex(uint32_t page, uint16_t perPage)
 {
-  return page * perPage;
+    return page * perPage;
 }
 
 // Number of items on `page` when `total` items are shown `perPage` to a page:
@@ -733,13 +733,13 @@ uint32_t pageFirstIndex(uint32_t page, uint16_t perPage)
 // lies before its start: subtracting the two would wrap to billions.
 uint16_t pageItemCount(uint32_t page, uint16_t perPage, uint32_t total)
 {
-  if (page >= pageCount(total, perPage))
-  {
-    return 0;
-  }
+    if (page >= pageCount(total, perPage))
+    {
+        return 0;
+    }
 
-  uint32_t remaining = total - pageFirstIndex(page, perPage);
-  return (remaining < perPage) ? (uint16_t)remaining : perPage;
+    uint32_t remaining = total - pageFirstIndex(page, perPage);
+    return (remaining < perPage) ? (uint16_t)remaining : perPage;
 }
 
 // `page` if it is one of `pages` pages, otherwise the last of them. With no
@@ -747,12 +747,12 @@ uint16_t pageItemCount(uint32_t page, uint16_t perPage, uint32_t total)
 // valid again as soon as there is something to show.
 uint32_t pageClamp(uint32_t page, uint32_t pages)
 {
-  if (page < pages)
-  {
-    return page;
-  }
+    if (page < pages)
+    {
+        return page;
+    }
 
-  return (pages == 0) ? 0 : pages - 1;
+    return (pages == 0) ? 0 : pages - 1;
 }
 
 // Settle `index` on an item that can be selected: the item itself or, if it
@@ -763,23 +763,23 @@ uint32_t pageClamp(uint32_t page, uint32_t pages)
 // for an item. `isEnabled` is only asked about indices below `count`.
 bool findEnabledIndex(uint8_t &index, uint8_t count, bool forward, IndexEnabledFn isEnabled, const void *context)
 {
-  if (count == 0)
-  {
-    return false;
-  }
-
-  uint8_t candidate = (index < count) ? index : (uint8_t)(count - 1u);
-  for (uint8_t tried = 0; tried < count; tried++)
-  {
-    if (isEnabled(candidate, context))
+    if (count == 0)
     {
-      index = candidate;
-      return true;
+        return false;
     }
-    stepIndex(candidate, count, forward);
-  }
 
-  return false;
+    uint8_t candidate = (index < count) ? index : (uint8_t)(count - 1u);
+    for (uint8_t tried = 0; tried < count; tried++)
+    {
+        if (isEnabled(candidate, context))
+        {
+            index = candidate;
+            return true;
+        }
+        stepIndex(candidate, count, forward);
+    }
+
+    return false;
 }
 
 // Move `index` one step forward or backward to the next item that can be
@@ -790,14 +790,14 @@ bool findEnabledIndex(uint8_t &index, uint8_t count, bool forward, IndexEnabledF
 // `index` alone when nothing can be selected.
 bool stepEnabledIndex(uint8_t &index, uint8_t count, bool forward, IndexEnabledFn isEnabled, const void *context)
 {
-  uint8_t candidate = index;
-  if (!stepIndex(candidate, count, forward) || !findEnabledIndex(candidate, count, forward, isEnabled, context))
-  {
-    return false;
-  }
+    uint8_t candidate = index;
+    if (!stepIndex(candidate, count, forward) || !findEnabledIndex(candidate, count, forward, isEnabled, context))
+    {
+        return false;
+    }
 
-  index = candidate;
-  return true;
+    index = candidate;
+    return true;
 }
 
 // The page of a list of `count` items that holds item `index`, on a panel
@@ -809,14 +809,14 @@ bool stepEnabledIndex(uint8_t &index, uint8_t count, bool forward, IndexEnabledF
 // and an empty list a page without items.
 ListPage listPageOf(uint8_t index, uint8_t count, uint8_t perPage)
 {
-  uint32_t pages = pageCount(count, perPage);
-  uint32_t page = pageClamp(pageOfIndex(index, perPage), pages);
+    uint32_t pages = pageCount(count, perPage);
+    uint32_t page = pageClamp(pageOfIndex(index, perPage), pages);
 
-  ListPage shown;
-  shown.firstIndex = (uint8_t)pageFirstIndex(page, perPage);
-  shown.itemCount = (uint8_t)pageItemCount(page, perPage, count);
-  shown.hasMore = page + 1u < pages;
-  return shown;
+    ListPage shown;
+    shown.firstIndex = (uint8_t)pageFirstIndex(page, perPage);
+    shown.itemCount = (uint8_t)pageItemCount(page, perPage, count);
+    shown.hasMore = page + 1u < pages;
+    return shown;
 }
 
 // The items a row of `visible` cells shows of a list of `count`, as a window
@@ -830,31 +830,31 @@ ListPage listPageOf(uint8_t index, uint8_t count, uint8_t perPage)
 // nothing. The window also says at which of its ends the list goes on.
 ListWindow listWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t visible)
 {
-  ListWindow shown = {0, (count < visible) ? count : visible, false, false};
-  if (count <= visible || visible == 0)
-  {
+    ListWindow shown = {0, (count < visible) ? count : visible, false, false};
+    if (count <= visible || visible == 0)
+    {
+        return shown;
+    }
+
+    uint8_t lastStart = (uint8_t)(count - visible);
+    if (index >= count)
+    {
+        index = (uint8_t)(count - 1u);
+    }
+
+    if (index < start)
+    {
+        start = index;
+    }
+    else if ((uint8_t)(index - start) >= visible)
+    {
+        start = (uint8_t)(index - (uint8_t)(visible - 1u));
+    }
+
+    shown.firstIndex = (start > lastStart) ? lastStart : start;
+    shown.hasBefore = shown.firstIndex > 0;
+    shown.hasAfter = shown.firstIndex < lastStart;
     return shown;
-  }
-
-  uint8_t lastStart = (uint8_t)(count - visible);
-  if (index >= count)
-  {
-    index = (uint8_t)(count - 1u);
-  }
-
-  if (index < start)
-  {
-    start = index;
-  }
-  else if ((uint8_t)(index - start) >= visible)
-  {
-    start = (uint8_t)(index - (uint8_t)(visible - 1u));
-  }
-
-  shown.firstIndex = (start > lastStart) ? lastStart : start;
-  shown.hasBefore = shown.firstIndex > 0;
-  shown.hasAfter = shown.firstIndex < lastStart;
-  return shown;
 }
 
 // Write a number of up to three digits without its terminating zero and
