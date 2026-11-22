@@ -1,132 +1,86 @@
-# Comprehensive FileBrowser Example
+# ComprehensiveFileBrowser
 
-## What This Example Does
-
-This comprehensive FileBrowser example demonstrates:
-
-1. **Multiple Browser Configurations**: Different setups for various use cases
-2. **Directory Restrictions**: Limiting browsing to specific directories
-3. **File Pre-selection**: Automatically scrolling to and highlighting specific files
-4. **Custom File Types**: Configuring which extensions open with TextFileViewer
-5. **Menu Integration**: Using MenuScreen to offer multiple browser options
+A menu of five `FileBrowser` configurations: the whole card, a browser confined to a folder, one that starts with a file selected, and two with their own list of text extensions.
 
 ## What You'll Learn
 
-- How to implement directory restrictions for security/organization
-- Understanding file pre-selection and auto-scrolling functionality
-- Configuring custom file type extensions for smart viewer selection
-- Integrating FileBrowser with MenuScreen for complex applications
-- Advanced FileBrowser constructor options and configuration methods
+- How to confine a browser to a folder
+- How to start a browser with a file selected
+- How to choose which extensions open in the text viewer with `clearTextExtensions()` and `addTextExtension()`
+- How to open a browser from a menu and give it the way back with `setBackScreen()`
 
-## Example Configurations
+## What It Does
 
-### 1. Basic Root Browsing
+The menu "FileBrowser Examples" shows the kind of each browser at the right end of its row:
 
-- **Purpose**: Full SD card access from root directory
-- **Features**: No restrictions, all file types, complete navigation
-- **Use Case**: General file management and exploration
+| Item | Value | Browser |
+| --- | --- | --- |
+| Browse Root Directory | Full Access | The root folder, with the default text extensions `txt` and `log` |
+| Browse Logs (Restricted) | Restricted | `/logs`, confined: it has no `..` that leads above `/logs` |
+| Browse Data (Pre-select) | Pre-select | `/data` with `config.txt` selected; `..` leads up to the root |
+| Browse with Custom Types | Custom Types | The root folder, with the text extensions `cfg`, `ini`, `conf`, `log` and `txt` |
+| Browse Documents Only | Docs Only | `/documents`, confined, with the text extensions `txt`, `md` and `doc` |
 
-### 2. Restricted Log Browsing
+- Every browser has the menu as its back screen, so its footer also shows `[M] Back`.
+- The text extensions decide the viewer only. A browser lists every file, also "Docs Only"; a file whose extension is not in the list opens as a hex dump.
+- A folder that the card does not have shows "Cannot read folder" with `[S] Retry`.
 
-- **Purpose**: Browse only the /logs directory (cannot go above it)
-- **Features**: Root restriction prevents navigation outside /logs
-- **Use Case**: Log viewing applications where users should only see logs
+Two names in the sketch do not fit the 8.3 form the SD library works with:
 
-### 3. Pre-selection Browsing
-
-- **Purpose**: Open /data directory and automatically highlight config.txt
-- **Features**: Automatic file finding and selection for quick access
-- **Use Case**: Applications that need to quickly access specific configuration files
-
-### 4. Custom File Types
-
-- **Purpose**: Define custom extensions that open with TextFileViewer
-- **Features**: .cfg, .ini, .conf files treated as text in addition to defaults
-- **Use Case**: Configuration management applications with various text formats
-
-### 5. Document-Only Browsing
-
-- **Purpose**: Restricted to /documents with document-specific file types
-- **Features**: Combined directory restriction and file type filtering
-- **Use Case**: Document management systems focused on text documents
-
-## Directory Structure Setup
-
-To fully test this example, create this structure on your SD card:
-
-```
-/
-├── logs/
-│   ├── system.log
-│   ├── error.log
-│   └── debug.log
-├── data/
-│   ├── config.txt
-│   ├── settings.ini
-│   └── data.bin
-├── documents/
-│   ├── readme.txt
-│   ├── manual.md
-│   └── notes.doc
-└── misc/
-    ├── image.jpg
-    ├── program.exe
-    └── archive.zip
-```
-
-## Advanced Features Demonstrated
-
-### Directory Restrictions
-
-```cpp
-// Restrict browsing to /logs directory only
-FileBrowser* browser = new FileBrowser("/logs", "", true);
-```
-
-### File Pre-selection
-
-```cpp
-// Open /data directory and highlight config.txt
-FileBrowser* browser = new FileBrowser("/data", "config.txt");
-```
-
-### Custom File Extensions
-
-```cpp
-FileBrowser* browser = new FileBrowser("/");
-browser->clearTextExtensions();
-browser->addTextExtension("cfg");
-browser->addTextExtension("ini");
-browser->addTextExtension("conf");
-```
+- `/documents` has nine characters, so the last item cannot open its folder. To try it, change the name in `FileBrowserMenu.cpp` to one of eight characters or less, such as `/docs`.
+- `conf` has four characters. No file name on the card has such an extension, so that entry of the list never matches.
 
 ## Controls
 
-- **UP/DOWN**: Navigate through menu options or files
-- **RIGHT/LEFT/SELECT**: Select menu option or file/directory
-- **MENU**: Return from a browser to the menu, and from a file to its browser
+The sketch does not activate the joystick. Menu, browsers and viewers show their hints in the footer.
 
-## Implementation Patterns
+| Screen | Hint | Input | Action |
+| --- | --- | --- | --- |
+| Menu | `[^v] Move` | UP, DOWN | Select the previous or next configuration |
+| Menu | `[S] Select` | SELECT, LEFT, RIGHT | Open the browser |
+| Menu | | MENU | Nothing: the menu is the first screen |
+| Browser | `[^v] Move` | UP, DOWN | Select the previous or next entry |
+| Browser | `[S] Open` | SELECT, LEFT, RIGHT | Enter the folder or open the file |
+| Browser | `[S] Retry` | SELECT | Read the card again after a card or folder error |
+| Browser | `[M] Back` | MENU | Back to the menu |
+| Viewer | `[M] Back` | MENU | Back to the browser |
 
-This example shows how to:
+## What You Need
 
-1. **Create Multiple Browser Instances**: Different configurations for different needs
-2. **Integrate with MenuScreen**: Offering choices to users
-3. **Configure Extensions**: Customizing file type handling
-4. **Implement Restrictions**: Security and organization through directory limits
-5. **Handle Pre-selection**: User experience improvements through auto-navigation
+- Arduino Mega 2560 with the M1Shield and one of the supported displays
+- Your display selected at the top of `ComprehensiveFileBrowser.ino`
+- An SD card (FAT16 or FAT32) with a folder `LOGS` that holds a few `.log` files and a folder `DATA` that holds `config.txt`. A few files with other extensions in the root folder show the difference the fourth item makes.
 
-## Hardware Requirements
+## The Code
 
-- Arduino Mega 2560 (required for sufficient memory and GPIO pins)
-- M1Shield with compatible display
-- SD card with test directory structure
+A confined browser takes its folder, no file to select, and `true`:
 
-## Next Steps
+```cpp
+browser = new (std::nothrow) FileBrowser(F("/logs"), F(""), true);
+```
 
-After exploring this comprehensive example:
+The list of text extensions is emptied and filled again:
 
-1. Create your own directory structures for testing
-2. Experiment with different restriction and pre-selection combinations
-3. Try integrating FileBrowser into larger applications
-4. Explore the API documentation for additional configuration options
+```cpp
+browser->clearTextExtensions();
+browser->addTextExtension(F("txt"));
+browser->addTextExtension(F("md"));
+browser->addTextExtension(F("doc"));
+```
+
+The way back is the same for all five:
+
+```cpp
+if (browser != nullptr)
+{
+    browser->setBackScreen(backToMenu);
+}
+return browser;
+```
+
+## See Also
+
+- [SimpleFileBrowser](../SimpleFileBrowser/README.md): one browser on the whole card
+- [FileBrowser examples](../README.md): the states of the browser and the rule for names
+- [FileBrowser reference](../../../../docs/FileBrowser.md)
+- [MenuScreen examples](../../MenuScreen/README.md)

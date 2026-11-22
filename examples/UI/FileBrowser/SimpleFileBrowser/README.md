@@ -1,99 +1,58 @@
-# Simple FileBrowser Example
+# SimpleFileBrowser
 
-## What This Example Does
-
-This simple FileBrowser example demonstrates:
-
-1. **SD Card Navigation**: Browse directories and files on the SD card
-2. **File Type Detection**: Automatically identifies text files (.txt, .log) vs binary files
-3. **Automatic Viewer Selection**: Opens TextFileViewer for text files, BinaryFileViewer for others
-4. **Directory Navigation**: Support for entering directories and using ".." to go up
-5. **File Information**: Shows file sizes and directory indicators
-6. **File Path Support**: Constructor examples showing various ways to specify target files
+A `FileBrowser` on the root folder of the SD card: one line of code for the whole card.
 
 ## What You'll Learn
 
-- How to use the FileBrowser class for SD card navigation
-- Understanding file type detection and viewer selection
-- Directory navigation patterns and user interface
-- Integration with TextFileViewer and BinaryFileViewer
-- File size display and directory indicators
-- Different constructor patterns including file path parsing
+- How to create a `FileBrowser` and make it the screen
+- How the browser chooses the viewer for a file
+- Which other forms its constructor has
 
-## Constructor Examples
+## What It Does
 
-The sketch browses from the root. These are the ways to create a FileBrowser using the unified constructor:
-
-```cpp
-// Basic browsing from root
-M1Shield.setScreen(new FileBrowser());
-
-// Pre-select a file in root directory
-M1Shield.setScreen(new FileBrowser("/", "config.txt"));
-
-// Browse specific directory
-M1Shield.setScreen(new FileBrowser("/logs"));
-
-// Browse specific directory with file selection
-M1Shield.setScreen(new FileBrowser("/logs", "error.log"));
-
-// Automatic file path parsing
-M1Shield.setScreen(new FileBrowser("/logs/system.log"));
-
-// Restricted browsing
-M1Shield.setScreen(new FileBrowser("/data", "config.txt", true));
-```
-
-The unified constructor intelligently handles all usage patterns with default parameters and automatic file path parsing.
-
-## What is FileBrowser?
-
-FileBrowser is a MenuScreen-based component that provides:
-
-- **SD Card Integration**: Direct access to SD card files and directories
-- **Automatic Navigation**: Up/Down/Select navigation with directory support
-- **Smart File Handling**: Automatic selection of appropriate file viewers
-- **Directory Management**: Support for ".." navigation and directory restrictions
-- **File Filtering**: Configurable file type filtering and extension management
+- Lists the root folder of the card and lets you move through its folders.
+- Opens a `.txt` or `.log` file in the text viewer and every other file as a hex dump.
+- MENU in a viewer comes back to the browser, in the folder it was in and with that file selected.
+- Without a card the browser shows "No SD card"; SELECT reads the card again.
+- The browser is the first screen, so MENU does nothing in it.
 
 ## Controls
 
-- **UP/DOWN**: Navigate through files and directories
-- **SELECT** (or LEFT/RIGHT): Open the file or enter the directory; on the `..` entry, go to the parent directory
-- **SELECT** after a card error: Read the card again
-- **MENU**: Nothing in the browser, which is the first screen; from a file, back to the browser
+The sketch does not activate the joystick. Browser and viewers show their hints in the footer.
 
-The footer shows these as `[^v] Move` and `[S] Open`, or `[S] Retry` after a card error.
+| Screen | Hint | Input | Action |
+| --- | --- | --- | --- |
+| Browser | `[^v] Move` | UP, DOWN | Select the previous or next entry |
+| Browser | `[S] Open` | SELECT, LEFT, RIGHT | Enter the folder or open the file |
+| Browser | `[S] Retry` | SELECT | Read the card again after a card error |
+| Text viewer | `[^v] Page`, `[<>] Scroll`, `[S] Auto` | UP, DOWN, LEFT, RIGHT, SELECT | Page, move the view sideways, switch auto-paging |
+| Hex viewer | `[^v] Page`, `[<>] Ends` | UP, DOWN, LEFT, RIGHT | Page, go to the first or last page |
+| Either viewer | `[M] Back` | MENU | Back to the browser |
 
-## File Type Handling
+## What You Need
 
-- **Text Files** (.txt, .log): Opens with TextFileViewer for easy reading
-- **Binary Files** (all others): Opens with BinaryFileViewer for hex dump viewing
-- **Directories**: Navigate into them to browse contents
-- **Parent Directory** (..): Go up one level in the directory structure
+- Arduino Mega 2560 with the M1Shield and one of the supported displays
+- Your display selected at the top of `SimpleFileBrowser.ino`
+- An SD card (FAT16 or FAT32) in the slot of the shield, with a few files and folders on it
 
-## Getting Started
+## The Code
 
-1. **Prepare SD Card**: Insert an SD card with some files and directories
-2. **Update Display**: Uncomment the correct display provider for your hardware
-3. **Upload and Run**: Upload the sketch and navigate through your files
+```cpp
+M1Shield.setScreen(new (std::nothrow) FileBrowser());
+```
 
-## Hardware Requirements
+The constructor takes up to three arguments: a folder or a path to a file, a file to select, and whether the browser is confined to its folder.
 
-- Arduino Mega 2560 (required for sufficient memory and GPIO pins)
-- M1Shield with compatible display
-- SD card with files to browse
+| Call | Browser |
+| --- | --- |
+| `FileBrowser()` | The root folder |
+| `FileBrowser("/LOGS")` | The folder `/LOGS`; `..` leads up to the root |
+| `FileBrowser("/LOGS", "ERROR.LOG")` | `/LOGS` with `ERROR.LOG` selected |
+| `FileBrowser("/LOGS/SYSTEM.LOG")` | `/LOGS` with `SYSTEM.LOG` selected, from one path: a last part with a dot in it is taken for a file |
+| `FileBrowser("/DATA", "CONFIG.TXT", true)` | `/DATA` with `CONFIG.TXT` selected, and no way above `/DATA` |
 
-## Display Recommendations
+## See Also
 
-- **TFT Displays**: Recommended for best experience (ILI9341, ST7735, HX8357)
-- **OLED Displays**: Work but have limited space for file lists (SSD1306, SH1106)
-
-## Next Steps
-
-After mastering this simple file browser:
-
-1. Try creating files with different extensions to see type detection
-2. Create nested directories to test navigation
-3. Experiment with the ComprehensiveFileBrowser example for advanced features
-4. Learn about directory restrictions and pre-file selection
+- [ComprehensiveFileBrowser](../ComprehensiveFileBrowser/README.md): confined browsers, a file selected at the start and other text extensions
+- [FileBrowser examples](../README.md): the states of the browser and the rule for names
+- [FileBrowser reference](../../../../docs/FileBrowser.md)

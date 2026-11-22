@@ -1,148 +1,39 @@
 # FileBrowser Examples
 
-This directory contains examples demonstrating the FileBrowser class, which provides SD card file and directory browsing capabilities using the MenuScreen framework.
+`FileBrowser` is a `MenuScreen` whose rows are the entries of a folder on the SD card. Opening a folder lists it; opening a file shows it in a [TextFileViewer](../TextFileViewer/README.md) when its extension is in the list of text extensions (`txt` and `log` unless the sketch sets others) and in a [BinaryFileViewer](../BinaryFileViewer/README.md) otherwise. MENU in the viewer comes back to the same folder with the file selected.
 
-## Examples Overview
+What the screen shows:
 
-### [SimpleFileBrowser](SimpleFileBrowser/)
+- **Rows**: the entry `..` for the folder above, marked `UP`, then the entries of the folder. A folder is marked `DIR`, a file shows its size.
+- **Header**: the title at the root of the browser, which is the root folder of the card or the folder the browser is confined to, and below it the path of the current folder. In a folder with more entries than a page holds, the position of the selection is shown as `n/N`.
+- **States**: "Loading..." while the card is read, and a row "Folder is empty" in a folder without entries. A folder with more entries than there is memory for shows as many as fit and says so in a notification, such as "Showing 40 of 63". The progress bar moves while a folder is listed.
+- **Errors**: "No SD card" and "Cannot read folder" take the place of the rows; SELECT then reads the card again. "Invalid root folder" and "Out of memory" are shown in the same place, without the retry.
 
-**Purpose**: Basic SD card file browsing  
-**Difficulty**: Beginner  
-**Features**:
+The SD library knows 8.3 names only: up to eight characters, a dot and up to three more. A folder or file with a longer name on the card is listed under its short form, such as `DOCUME~1`. A path in a sketch has to be given in the short form, and an extension of more than three characters never matches.
 
-- Root directory browsing
-- Automatic file type detection
-- TextFileViewer for .txt and .log files
-- BinaryFileViewer for all other files
-- Directory navigation with ".." support
+## Sketches
 
-### [ComprehensiveFileBrowser](ComprehensiveFileBrowser/)
+| Sketch | What it shows |
+| --- | --- |
+| [SimpleFileBrowser](SimpleFileBrowser/README.md) | A browser on the root folder of the card. |
+| [ComprehensiveFileBrowser](ComprehensiveFileBrowser/README.md) | A menu of five browsers: the whole card, a browser confined to a folder, one that starts with a file selected, and two with their own text extensions. |
 
-**Purpose**: Advanced FileBrowser features and configurations  
-**Difficulty**: Advanced  
-**Features**:
+## Controls
 
-- Multiple browser configurations
-- Directory restrictions and root limiting
-- File pre-selection and auto-scrolling
-- Custom file type extensions
-- MenuScreen integration
+These are the controls of every `FileBrowser`. The footer shows the hints for those that do something at that moment.
 
-## What is FileBrowser?
+| Hint | Input | Action |
+| --- | --- | --- |
+| `[^v] Move` | UP, DOWN | Select the previous or next entry, wrapping at the ends |
+| `[S] Open` | SELECT, joystick press, LEFT, RIGHT | Enter the selected folder or open the selected file; on `..`, go to the folder above |
+| `[S] Retry` | SELECT | Read the card again, while "No SD card" or "Cannot read folder" is shown |
+| `[M] Back` | MENU | Go to the back screen. The hint is shown only where one was set with `setBackScreen()` |
 
-FileBrowser is a MenuScreen-based component that provides comprehensive SD card file and directory browsing capabilities:
+UP and DOWN repeat while they are held. The joystick works like the buttons once the sketch has called `M1Shield.activateJoystick()`.
 
-### Core Features
+## See Also
 
-- **Directory Navigation**: Browse folders with ".." support for going up
-- **File Type Detection**: Automatically detects text vs binary files
-- **Smart Viewer Selection**: Opens appropriate viewer based on file type
-- **Directory Restrictions**: Optional root directory limiting for security
-- **File Pre-selection**: Automatically scroll to and highlight specific files
-
-### File Type Handling
-
-- **Text Files** (.txt, .log by default): Opens with TextFileViewer
-- **Binary Files** (all others): Opens with BinaryFileViewer for hex dump
-- **Custom Extensions**: Configurable file type associations
-- **Directory Support**: Navigate into directories and use ".." to go up
-
-### Advanced Capabilities
-
-- **Root Restrictions**: Prevent navigation above a specified directory
-- **Target File Selection**: Pre-select and scroll to specific files
-- **Custom File Extensions**: Configure which files open with which viewers
-- **Integration Ready**: Works seamlessly with MenuScreen applications
-
-## Learning Path
-
-1. **Start with SimpleFileBrowser** - Learn basic file browsing concepts
-2. **Explore ComprehensiveFileBrowser** - See advanced features and configurations
-3. **Study the API** - Read the full documentation for integration patterns
-
-## Class Hierarchy
-
-```
-Screen (base class)
-+-- ContentScreen (adds header/footer/progress)
-    +-- MenuScreen (adds menu navigation)
-        +-- FileBrowser (adds file system browsing)
-```
-
-FileBrowser inherits ALL MenuScreen and ContentScreen features:
-
-- User feedback systems (alert, confirm, notify)
-- Automatic menu navigation and pagination
-- Header, footer, and progress bar support
-- Adaptive layouts for different display sizes
-
-## Hardware Requirements
-
-- **Arduino Mega 2560**: Required for sufficient memory and GPIO pins
-- **M1Shield**: With compatible display
-- **SD Card**: With files and directories to browse
-
-## Display Recommendations
-
-- **TFT Displays**: Recommended for best file browsing experience
-
-  - ILI9341 (320x240) - Excellent for file lists
-  - ST7735 (128x160) - Good for basic browsing
-  - HX8357 (480x320) - Best for large file lists
-
-- **OLED Displays**: Work but limited space for file lists
-  - SSD1306 (128x64) - Minimal but functional
-  - SH1106 (128x64) - Similar to SSD1306
-
-## Common Use Cases
-
-### Application File Management
-
-```cpp
-// Browse application data with restriction
-FileBrowser* browser = new FileBrowser("/appdata", "", true);
-```
-
-### Log File Viewer
-
-```cpp
-// Browse logs and pre-select latest log
-FileBrowser* browser = new FileBrowser("/logs", "latest.log");
-```
-
-### Configuration Editor
-
-```cpp
-// Custom text file types for config files
-FileBrowser* browser = new FileBrowser("/config");
-browser->addTextExtension("cfg");
-browser->addTextExtension("ini");
-```
-
-### Document Browser
-
-```cpp
-// Document-focused browsing
-FileBrowser* browser = new FileBrowser("/docs");
-browser->clearTextExtensions();
-browser->addTextExtension("txt");
-browser->addTextExtension("md");
-```
-
-## Integration Patterns
-
-FileBrowser integrates easily with other M1Shield components:
-
-- **With MenuScreen**: Offer multiple browser configurations
-- **With TextFileViewer**: Automatic text file viewing
-- **With BinaryFileViewer**: Automatic binary file hex dump viewing
-- **With Applications**: File selection and management features
-
-## Next Steps
-
-After mastering these examples:
-
-1. **Create Custom Applications**: Integrate FileBrowser into your projects
-2. **Explore File Viewers**: Learn TextFileViewer and BinaryFileViewer
-3. **Build File Managers**: Create complete file management applications
-4. **Study Integration**: Learn how to embed FileBrowser in larger systems
+- [FileBrowser reference](../../../docs/FileBrowser.md)
+- [SDCard reference](../../../docs/SDCard.md)
+- [MenuScreen examples](../MenuScreen/README.md): the class the browser is built on
+- [UI examples](../README.md)
