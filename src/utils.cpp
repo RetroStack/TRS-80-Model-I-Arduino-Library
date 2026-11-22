@@ -861,25 +861,25 @@ ListWindow listWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t vis
 // return how many digits it has
 static uint8_t writeDecimal(uint8_t value, char *out)
 {
-  uint8_t length = 0;
+    uint8_t length = 0;
 
-  if (value >= 100)
-  {
-    out[length++] = (char)('0' + value / 100u);
-  }
-  if (value >= 10)
-  {
-    out[length++] = (char)('0' + (value / 10u) % 10u);
-  }
-  out[length++] = (char)('0' + value % 10u);
-  return length;
+    if (value >= 100)
+    {
+        out[length++] = (char)('0' + value / 100u);
+    }
+    if (value >= 10)
+    {
+        out[length++] = (char)('0' + (value / 10u) % 10u);
+    }
+    out[length++] = (char)('0' + value % 10u);
+    return length;
 }
 
 // Whether a list has a position to show: it has when one page does not hold
 // it whole. A list that the page holds needs none, and an empty list has none.
 static bool hasListPosition(uint8_t count, uint8_t perPage)
 {
-  return count > perPage;
+    return count > perPage;
 }
 
 // Write where the selection stands in a list as "n/N": item n of N, counted
@@ -890,21 +890,21 @@ static bool hasListPosition(uint8_t count, uint8_t perPage)
 // empty and the length 0.
 uint8_t formatListPosition(uint8_t index, uint8_t count, uint8_t perPage, char *buffer)
 {
-  if (buffer == nullptr)
-  {
-    return 0;
-  }
+    if (buffer == nullptr)
+    {
+        return 0;
+    }
 
-  uint8_t length = 0;
-  if (hasListPosition(count, perPage))
-  {
-    length = writeDecimal((index < count) ? (uint8_t)(index + 1u) : count, buffer);
-    buffer[length++] = '/';
-    length = (uint8_t)(length + writeDecimal(count, buffer + length));
-  }
+    uint8_t length = 0;
+    if (hasListPosition(count, perPage))
+    {
+        length = writeDecimal((index < count) ? (uint8_t)(index + 1u) : count, buffer);
+        buffer[length++] = '/';
+        length = (uint8_t)(length + writeDecimal(count, buffer + length));
+    }
 
-  buffer[length] = '\0';
-  return length;
+    buffer[length] = '\0';
+    return length;
 }
 
 // Share a header line of `width` pixels between a title and the position in
@@ -918,36 +918,36 @@ uint8_t formatListPosition(uint8_t index, uint8_t count, uint8_t perPage, char *
 // not fit the line.
 HeaderSplit headerSplit(uint16_t width, uint16_t titleLength, uint8_t titleCharWidth, uint8_t count, uint8_t perPage, uint8_t positionCharWidth)
 {
-  HeaderSplit split = {width, 0};
-  if (!hasListPosition(count, perPage))
-  {
-    return split;
-  }
-
-  // "N/N" is at most 7 characters of at most 255 pixels
-  uint8_t digits = (count >= 100) ? 3 : ((count >= 10) ? 2 : 1);
-  uint16_t room = (uint16_t)((2u * digits + 1u) * positionCharWidth);
-  if (room == 0 || room > width)
-  {
-    return split;
-  }
-
-  split.positionWidth = room;
-
-  // The width of a title of up to 255 characters fits 16 bits. A longer one
-  // is too long for any line, whatever the low bits of its width say.
-  uint16_t left = saturatingSubtract((uint16_t)(width - room), positionCharWidth);
-  if (titleLength <= 255)
-  {
-    uint16_t titleWidth = (uint16_t)(titleLength * titleCharWidth);
-    if (titleWidth <= width && (uint16_t)(centeredOffset(width, titleWidth) + titleWidth) <= left)
+    HeaderSplit split = {width, 0};
+    if (!hasListPosition(count, perPage))
     {
-      return split;
+        return split;
     }
-  }
 
-  split.titleWidth = left;
-  return split;
+    // "N/N" is at most 7 characters of at most 255 pixels
+    uint8_t digits = (count >= 100) ? 3 : ((count >= 10) ? 2 : 1);
+    uint16_t room = (uint16_t)((2u * digits + 1u) * positionCharWidth);
+    if (room == 0 || room > width)
+    {
+        return split;
+    }
+
+    split.positionWidth = room;
+
+    // The width of a title of up to 255 characters fits 16 bits. A longer one
+    // is too long for any line, whatever the low bits of its width say.
+    uint16_t left = saturatingSubtract((uint16_t)(width - room), positionCharWidth);
+    if (titleLength <= 255)
+    {
+        uint16_t titleWidth = (uint16_t)(titleLength * titleCharWidth);
+        if (titleWidth <= width && (uint16_t)(centeredOffset(width, titleWidth) + titleWidth) <= left)
+        {
+            return split;
+        }
+    }
+
+    split.titleWidth = left;
+    return split;
 }
 
 // What a header has to draw again when the content of its screen is
@@ -963,27 +963,27 @@ HeaderSplit headerSplit(uint16_t width, uint16_t titleLength, uint8_t titleCharW
 // are laid out together.
 HeaderRefresh headerRefreshOf(uint8_t shownIndex, uint8_t shownCount, uint8_t index, uint8_t count, uint8_t perPage, bool textChanged)
 {
-  if (textChanged)
-  {
-    return HEADER_REFRESH_ALL;
-  }
+    if (textChanged)
+    {
+        return HEADER_REFRESH_ALL;
+    }
 
-  const bool isShown = hasListPosition(count, perPage);
+    const bool isShown = hasListPosition(count, perPage);
 
-  if (shownCount != count)
-  {
-    return (isShown || hasListPosition(shownCount, perPage)) ? HEADER_REFRESH_ALL : HEADER_REFRESH_NONE;
-  }
+    if (shownCount != count)
+    {
+        return (isShown || hasListPosition(shownCount, perPage)) ? HEADER_REFRESH_ALL : HEADER_REFRESH_NONE;
+    }
 
-  return (isShown && shownIndex != index) ? HEADER_REFRESH_POSITION : HEADER_REFRESH_NONE;
+    return (isShown && shownIndex != index) ? HEADER_REFRESH_POSITION : HEADER_REFRESH_NONE;
 }
 
 // Characters in one row of a hex dump: the address and ": ", then "hh " for
 // each byte and, with the character column, a space and a character per byte
 static uint16_t hexViewColumns(uint8_t addressDigits, uint8_t bytesPerRow, bool showAscii)
 {
-  uint16_t columns = (uint16_t)(addressDigits + 2u + 3u * bytesPerRow);
-  return showAscii ? (uint16_t)(columns + 1u + bytesPerRow) : columns;
+    uint16_t columns = (uint16_t)(addressDigits + 2u + 3u * bytesPerRow);
+    return showAscii ? (uint16_t)(columns + 1u + bytesPerRow) : columns;
 }
 
 // How a hex dump of a file of `fileSize` bytes divides a content area, drawn
@@ -1000,44 +1000,44 @@ static uint16_t hexViewColumns(uint8_t addressDigits, uint8_t bytesPerRow, bool 
 // for one row of one byte still gets that, so that a page is never empty.
 HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8_t charWidth, uint8_t charHeight, uint32_t fileSize)
 {
-  HexViewLayout layout;
+    HexViewLayout layout;
 
-  layout.margin = 5;
-  layout.addressDigits = 8;
-  layout.showAscii = true;
+    layout.margin = 5;
+    layout.addressDigits = 8;
+    layout.showAscii = true;
 
-  // 11 characters beside the bytes, 4 for each byte
-  uint16_t columns = (charWidth > 0) ? (uint16_t)(saturatingSubtract(contentWidth, layout.margin) / charWidth) : 0;
-  uint16_t bytes = (uint16_t)(saturatingSubtract(columns, 11) / 4u);
+    // 11 characters beside the bytes, 4 for each byte
+    uint16_t columns = (charWidth > 0) ? (uint16_t)(saturatingSubtract(contentWidth, layout.margin) / charWidth) : 0;
+    uint16_t bytes = (uint16_t)(saturatingSubtract(columns, 11) / 4u);
 
-  if (bytes >= 8)
-  {
-    layout.bytesPerRow = (uint8_t)((bytes >= 32) ? 32u : (bytes - bytes % 8u));
-  }
-  else
-  {
-    layout.margin = 2;
-    layout.addressDigits = (uint8_t)((fileSize > 0x1000000ul) ? 8 : ((fileSize > 0x10000ul) ? 6 : 4));
-    columns = (charWidth > 0) ? (uint16_t)(saturatingSubtract(contentWidth, layout.margin) / charWidth) : 0;
-
-    layout.bytesPerRow = 8;
-    while (layout.bytesPerRow > 1 && hexViewColumns(layout.addressDigits, layout.bytesPerRow, false) > columns)
+    if (bytes >= 8)
     {
-      layout.bytesPerRow = (uint8_t)(layout.bytesPerRow / 2u);
+        layout.bytesPerRow = (uint8_t)((bytes >= 32) ? 32u : (bytes - bytes % 8u));
     }
-    layout.showAscii = hexViewColumns(layout.addressDigits, layout.bytesPerRow, true) <= columns;
-  }
+    else
+    {
+        layout.margin = 2;
+        layout.addressDigits = (uint8_t)((fileSize > 0x1000000ul) ? 8 : ((fileSize > 0x10000ul) ? 6 : 4));
+        columns = (charWidth > 0) ? (uint16_t)(saturatingSubtract(contentWidth, layout.margin) / charWidth) : 0;
 
-  // At most 255 rows, so that a page of the widest rows is counted in 16 bits
-  uint16_t rows = (charHeight > 0) ? (uint16_t)(saturatingSubtract(contentHeight, layout.margin) / charHeight) : 0;
-  layout.statusRow = rows >= HEX_STATUS_ROWS;
-  if (layout.statusRow)
-  {
-    rows--;
-  }
-  layout.rowsPerPage = (uint8_t)((rows == 0) ? 1 : ((rows > 255) ? 255 : rows));
+        layout.bytesPerRow = 8;
+        while (layout.bytesPerRow > 1 && hexViewColumns(layout.addressDigits, layout.bytesPerRow, false) > columns)
+        {
+            layout.bytesPerRow = (uint8_t)(layout.bytesPerRow / 2u);
+        }
+        layout.showAscii = hexViewColumns(layout.addressDigits, layout.bytesPerRow, true) <= columns;
+    }
 
-  return layout;
+    // At most 255 rows, so that a page of the widest rows is counted in 16 bits
+    uint16_t rows = (charHeight > 0) ? (uint16_t)(saturatingSubtract(contentHeight, layout.margin) / charHeight) : 0;
+    layout.statusRow = rows >= HEX_STATUS_ROWS;
+    if (layout.statusRow)
+    {
+        rows--;
+    }
+    layout.rowsPerPage = (uint8_t)((rows == 0) ? 1 : ((rows > 255) ? 255 : rows));
+
+    return layout;
 }
 
 // Luminance of an RGB565 color on a 0-255 scale. Each channel is widened to
@@ -1045,13 +1045,13 @@ HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8
 // held as ten-thousandths so that no floating point is needed.
 uint8_t rgb565Luminance(uint16_t color)
 {
-  uint8_t r = (uint8_t)((uint16_t)(((color >> 11) & 0x1Fu) * 255u) / 31u);
-  uint8_t g = (uint8_t)((uint16_t)(((color >> 5) & 0x3Fu) * 255u) / 63u);
-  uint8_t b = (uint8_t)((uint16_t)((color & 0x1Fu) * 255u) / 31u);
+    uint8_t r = (uint8_t)((uint16_t)(((color >> 11) & 0x1Fu) * 255u) / 31u);
+    uint8_t g = (uint8_t)((uint16_t)(((color >> 5) & 0x3Fu) * 255u) / 63u);
+    uint8_t b = (uint8_t)((uint16_t)((color & 0x1Fu) * 255u) / 31u);
 
-  // At most 255 * 10000, which needs 32 bits
-  uint32_t weighted = (uint32_t)2126 * r + (uint32_t)7152 * g + (uint32_t)722 * b;
-  return (uint8_t)(weighted / 10000u);
+    // At most 255 * 10000, which needs 32 bits
+    uint32_t weighted = (uint32_t)2126 * r + (uint32_t)7152 * g + (uint32_t)722 * b;
+    return (uint8_t)(weighted / 10000u);
 }
 
 // Whether a 1-bit panel lights the pixel for this color. The threshold is low
@@ -1060,7 +1060,7 @@ uint8_t rgb565Luminance(uint16_t color)
 // photograph and turns red text black.
 bool rgb565IsMonoForeground(uint16_t color)
 {
-  return rgb565Luminance(color) >= 32;
+    return rgb565Luminance(color) >= 32;
 }
 
 // Black or white text for a background: black from half luminance up, white
@@ -1069,8 +1069,8 @@ bool rgb565IsMonoForeground(uint16_t color)
 // there the text is black on exactly those and white on the rest.
 uint16_t rgb565TextColorOn(uint16_t background, bool monochrome)
 {
-  bool light = monochrome ? rgb565IsMonoForeground(background) : (rgb565Luminance(background) >= 128);
-  return light ? 0x0000 : 0xFFFF;
+    bool light = monochrome ? rgb565IsMonoForeground(background) : (rgb565Luminance(background) >= 128);
+    return light ? 0x0000 : 0xFFFF;
 }
 
 // The next step of a console page that waits to be turned. A paging mode
@@ -1082,31 +1082,31 @@ uint16_t rgb565TextColorOn(uint16_t background, bool monochrome)
 // wait, so a page left waiting when the mode changed is turned.
 PageWaitStep pageWaitStep(bool usesTimeout, bool usesButtons, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, bool left, bool right, bool other)
 {
-  if (!usesTimeout && !usesButtons)
-  {
-    return PAGE_WAIT_TURN;
-  }
-
-  if (right || (usesButtons && other))
-  {
-    return PAGE_WAIT_TURN;
-  }
-
-  if (left)
-  {
-    if (!usesTimeout)
+    if (!usesTimeout && !usesButtons)
     {
-      return PAGE_WAIT_TURN;
+        return PAGE_WAIT_TURN;
     }
-    return paused ? PAGE_WAIT_KEEP : PAGE_WAIT_PAUSE;
-  }
 
-  if (usesTimeout && !paused && elapsedMs >= timeoutMs)
-  {
-    return PAGE_WAIT_TURN;
-  }
+    if (right || (usesButtons && other))
+    {
+        return PAGE_WAIT_TURN;
+    }
 
-  return PAGE_WAIT_KEEP;
+    if (left)
+    {
+        if (!usesTimeout)
+        {
+            return PAGE_WAIT_TURN;
+        }
+        return paused ? PAGE_WAIT_KEEP : PAGE_WAIT_PAUSE;
+    }
+
+    if (usesTimeout && !paused && elapsedMs >= timeoutMs)
+    {
+        return PAGE_WAIT_TURN;
+    }
+
+    return PAGE_WAIT_KEEP;
 }
 
 // What a pin is used for, from a table of runs of pins. The first run that
@@ -1114,22 +1114,22 @@ PageWaitStep pageWaitStep(bool usesTimeout, bool usesButtons, bool paused, uint3
 // connected, so it is never in use.
 const char *pinUseOf(int8_t pin, const PinUse *table, uint8_t count)
 {
-  if (pin < 0)
-  {
-    return nullptr;
-  }
-
-  const uint8_t number = (uint8_t)pin;
-
-  for (uint8_t i = 0; i < count; i++)
-  {
-    if (number >= table[i].first && number <= table[i].last)
+    if (pin < 0)
     {
-      return table[i].use;
+        return nullptr;
     }
-  }
 
-  return nullptr;
+    const uint8_t number = (uint8_t)pin;
+
+    for (uint8_t i = 0; i < count; i++)
+    {
+        if (number >= table[i].first && number <= table[i].last)
+        {
+            return table[i].use;
+        }
+    }
+
+    return nullptr;
 }
 
 // Pixels a label covers in characters `charWidth` wide; 0 for no label. A
@@ -1137,17 +1137,17 @@ const char *pinUseOf(int8_t pin, const PinUse *table, uint8_t count)
 // either way, where a product that wrapped would look narrow.
 static uint16_t labelWidth(const char *label, uint8_t charWidth)
 {
-  if (label == nullptr || charWidth == 0)
-  {
-    return 0;
-  }
+    if (label == nullptr || charWidth == 0)
+    {
+        return 0;
+    }
 
-  size_t length = strlen(label);
-  if (length > (size_t)(0xFFFFu / charWidth))
-  {
-    return 0xFFFFu;
-  }
-  return (uint16_t)(length * charWidth);
+    size_t length = strlen(label);
+    if (length > (size_t)(0xFFFFu / charWidth))
+    {
+        return 0xFFFFu;
+    }
+    return (uint16_t)(length * charWidth);
 }
 
 // Where one label of a row of `count` goes in a footer `panelWidth` wide. The
@@ -1161,54 +1161,54 @@ static uint16_t labelWidth(const char *label, uint8_t charWidth)
 // stays within 0 and `panelWidth`, so nothing depends on the width of int.
 LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t index, uint16_t panelWidth, uint8_t charWidth)
 {
-  LabelSlot slot = {0, 0};
+    LabelSlot slot = {0, 0};
 
-  if (labels == nullptr || index >= count)
-  {
+    if (labels == nullptr || index >= count)
+    {
+        return slot;
+    }
+
+    // The center of label i is distance * (i + 1), which lies on the panel
+    const uint16_t distance = (uint16_t)(panelWidth / (uint16_t)(count + 1u));
+    uint16_t previousEnd = 0;
+    bool spread = true;
+
+    for (uint8_t i = 0; i < count && spread; i++)
+    {
+        const uint16_t width = labelWidth(labels[i], charWidth);
+        const uint16_t center = (uint16_t)(distance * (uint16_t)(i + 1u));
+        const uint16_t half = (uint16_t)(width / 2u);
+
+        if (i == index)
+        {
+            slot.x = (uint16_t)(center - ((half < center) ? half : center));
+            slot.width = width;
+        }
+        if (width == 0)
+        {
+            continue;
+        }
+
+        // Past the left edge, into the label before it, or past the right edge
+        if (half > center ||
+            (uint16_t)(center - half) < previousEnd ||
+            (uint16_t)(width - half) > (uint16_t)(panelWidth - center))
+        {
+            spread = false;
+        }
+        else
+        {
+            previousEnd = (uint16_t)(center + (uint16_t)(width - half));
+        }
+    }
+
+    if (!spread)
+    {
+        slot.width = (uint16_t)(panelWidth / count);
+        slot.x = (uint16_t)(slot.width * index);
+    }
+
     return slot;
-  }
-
-  // The center of label i is distance * (i + 1), which lies on the panel
-  const uint16_t distance = (uint16_t)(panelWidth / (uint16_t)(count + 1u));
-  uint16_t previousEnd = 0;
-  bool spread = true;
-
-  for (uint8_t i = 0; i < count && spread; i++)
-  {
-    const uint16_t width = labelWidth(labels[i], charWidth);
-    const uint16_t center = (uint16_t)(distance * (uint16_t)(i + 1u));
-    const uint16_t half = (uint16_t)(width / 2u);
-
-    if (i == index)
-    {
-      slot.x = (uint16_t)(center - ((half < center) ? half : center));
-      slot.width = width;
-    }
-    if (width == 0)
-    {
-      continue;
-    }
-
-    // Past the left edge, into the label before it, or past the right edge
-    if (half > center ||
-        (uint16_t)(center - half) < previousEnd ||
-        (uint16_t)(width - half) > (uint16_t)(panelWidth - center))
-    {
-      spread = false;
-    }
-    else
-    {
-      previousEnd = (uint16_t)(center + (uint16_t)(width - half));
-    }
-  }
-
-  if (!spread)
-  {
-    slot.width = (uint16_t)(panelWidth / count);
-    slot.x = (uint16_t)(slot.width * index);
-  }
-
-  return slot;
 }
 
 // Move a console cursor to the start of the next line. A page has room for a
@@ -1218,9 +1218,9 @@ LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t inde
 // back to the top of the page by wrapping.
 static void consoleNewLine(ConsoleCursor &cursor, const ConsolePage &page)
 {
-  cursor.x = 0;
-  cursor.y = (cursor.y > (uint16_t)(0xFFFFu - page.lineHeight)) ? 0xFFFFu : (uint16_t)(cursor.y + page.lineHeight);
-  cursor.full = !(page.lineHeight < page.height && cursor.y < (uint16_t)(page.height - page.lineHeight));
+    cursor.x = 0;
+    cursor.y = (cursor.y > (uint16_t)(0xFFFFu - page.lineHeight)) ? 0xFFFFu : (uint16_t)(cursor.y + page.lineHeight);
+    cursor.full = !(page.lineHeight < page.height && cursor.y < (uint16_t)(page.height - page.lineHeight));
 }
 
 // One character of console text. A newline moves the cursor to the start of
@@ -1238,59 +1238,59 @@ static void consoleNewLine(ConsoleCursor &cursor, const ConsolePage &page)
 // the page. On a fresh page every character is taken.
 ConsoleCharStep consoleCharStep(ConsoleCursor &cursor, const ConsolePage &page, char c, uint16_t &x, uint16_t &y)
 {
-  const bool printable = (c >= 32 && c <= 126);
+    const bool printable = (c >= 32 && c <= 126);
 
-  if (!printable && c != '\n' && c != '\t')
-  {
-    return CONSOLE_CHAR_SKIP;
-  }
-
-  if (cursor.full)
-  {
-    return CONSOLE_CHAR_TURN;
-  }
-
-  if (c == '\n')
-  {
-    consoleNewLine(cursor, page);
-    return CONSOLE_CHAR_MOVE;
-  }
-
-  if (c == '\t')
-  {
-    // Characters of no width and tab stops no characters apart count as 1
-    const uint16_t charWidth = (page.charWidth > 0) ? page.charWidth : 1;
-    const uint8_t tabSize = (page.tabSize > 0) ? page.tabSize : 1;
-
-    const uint16_t column = (uint16_t)(cursor.x / charWidth);
-    const uint32_t stop = ((uint32_t)(column / tabSize) + 1u) * tabSize;
-    const uint32_t stopX = stop * charWidth;
-
-    if (stopX < page.width)
+    if (!printable && c != '\n' && c != '\t')
     {
-      cursor.x = (uint16_t)stopX;
+        return CONSOLE_CHAR_SKIP;
     }
-    else
-    {
-      consoleNewLine(cursor, page);
-    }
-    return CONSOLE_CHAR_MOVE;
-  }
 
-  // Its right edge would lie past that of the page
-  if (cursor.x > 0 && (page.charWidth > page.width || cursor.x > (uint16_t)(page.width - page.charWidth)))
-  {
-    consoleNewLine(cursor, page);
     if (cursor.full)
     {
-      return CONSOLE_CHAR_TURN;
+        return CONSOLE_CHAR_TURN;
     }
-  }
 
-  x = cursor.x;
-  y = cursor.y;
-  cursor.x = (uint16_t)(cursor.x + page.charWidth);
-  return CONSOLE_CHAR_DRAW;
+    if (c == '\n')
+    {
+        consoleNewLine(cursor, page);
+        return CONSOLE_CHAR_MOVE;
+    }
+
+    if (c == '\t')
+    {
+        // Characters of no width and tab stops no characters apart count as 1
+        const uint16_t charWidth = (page.charWidth > 0) ? page.charWidth : 1;
+        const uint8_t tabSize = (page.tabSize > 0) ? page.tabSize : 1;
+
+        const uint16_t column = (uint16_t)(cursor.x / charWidth);
+        const uint32_t stop = ((uint32_t)(column / tabSize) + 1u) * tabSize;
+        const uint32_t stopX = stop * charWidth;
+
+        if (stopX < page.width)
+        {
+            cursor.x = (uint16_t)stopX;
+        }
+        else
+        {
+            consoleNewLine(cursor, page);
+        }
+        return CONSOLE_CHAR_MOVE;
+    }
+
+    // Its right edge would lie past that of the page
+    if (cursor.x > 0 && (page.charWidth > page.width || cursor.x > (uint16_t)(page.width - page.charWidth)))
+    {
+        consoleNewLine(cursor, page);
+        if (cursor.full)
+        {
+            return CONSOLE_CHAR_TURN;
+        }
+    }
+
+    x = cursor.x;
+    y = cursor.y;
+    cursor.x = (uint16_t)(cursor.x + page.charWidth);
+    return CONSOLE_CHAR_DRAW;
 }
 
 // What a console does about a full page. A paging mode that listens to a
@@ -1300,12 +1300,12 @@ ConsoleCharStep consoleCharStep(ConsoleCursor &cursor, const ConsolePage &page, 
 // last line can be read, and is turned when a character does.
 PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom)
 {
-  if (usesTimeout || usesButtons)
-  {
-    return PAGE_FULL_WAIT;
-  }
+    if (usesTimeout || usesButtons)
+    {
+        return PAGE_FULL_WAIT;
+    }
 
-  return needsRoom ? PAGE_FULL_TURN : PAGE_FULL_KEEP;
+    return needsRoom ? PAGE_FULL_TURN : PAGE_FULL_KEEP;
 }
 
 // Where a position relative to an area lies on the panel. The position is
@@ -1314,14 +1314,14 @@ PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom)
 // inside the area or left of it. An area without a size holds no position.
 bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, uint16_t areaHeight, uint16_t &x, uint16_t &y)
 {
-  if (x >= areaWidth || y >= areaHeight)
-  {
-    return false;
-  }
+    if (x >= areaWidth || y >= areaHeight)
+    {
+        return false;
+    }
 
-  x = (uint16_t)(areaLeft + x);
-  y = (uint16_t)(areaTop + y);
-  return true;
+    x = (uint16_t)(areaLeft + x);
+    y = (uint16_t)(areaTop + y);
+    return true;
 }
 
 // What a directory listing has a place for, before anything is filtered out.
@@ -1331,17 +1331,17 @@ bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, u
 // lists it can then say that the listing has a gap.
 bool isListedEntryName(const char *name, bool isDirectory)
 {
-  if (name == nullptr || name[0] == '\0')
-  {
-    return isDirectory;
-  }
+    if (name == nullptr || name[0] == '\0')
+    {
+        return isDirectory;
+    }
 
-  if (name[0] == '.')
-  {
-    return name[1] == '.' && name[2] == '\0';
-  }
+    if (name[0] == '.')
+    {
+        return name[1] == '.' && name[2] == '\0';
+    }
 
-  return true;
+    return true;
 }
 
 // Fit a path into a buffer of a size that includes the terminator
@@ -1354,41 +1354,41 @@ bool isListedEntryName(const char *name, bool isDirectory)
 // the path is all there is.
 void fitPathTail(const char *path, char *buffer, size_t size)
 {
-  if (buffer == nullptr || size == 0)
-  {
-    return;
-  }
-
-  if (path == nullptr)
-  {
-    path = "";
-  }
-
-  const size_t room = size - 1;
-  const size_t length = strlen(path);
-
-  if (length <= room)
-  {
-    memcpy(buffer, path, length + 1);
-    return;
-  }
-
-  // The path is longer than the room, so neither difference goes below zero
-  const size_t dots = (room > 3) ? 3 : 0;
-  const size_t kept = room - dots;
-  const char *tail = path + (length - kept);
-
-  if (dots > 0)
-  {
-    const char *slash = strchr(tail, '/');
-    if (slash != nullptr && slash[1] != '\0')
+    if (buffer == nullptr || size == 0)
     {
-      tail = slash;
+        return;
     }
-  }
 
-  memset(buffer, '.', dots);
-  strcpy(buffer + dots, tail);
+    if (path == nullptr)
+    {
+        path = "";
+    }
+
+    const size_t room = size - 1;
+    const size_t length = strlen(path);
+
+    if (length <= room)
+    {
+        memcpy(buffer, path, length + 1);
+        return;
+    }
+
+    // The path is longer than the room, so neither difference goes below zero
+    const size_t dots = (room > 3) ? 3 : 0;
+    const size_t kept = room - dots;
+    const char *tail = path + (length - kept);
+
+    if (dots > 0)
+    {
+        const char *slash = strchr(tail, '/');
+        if (slash != nullptr && slash[1] != '\0')
+        {
+            tail = slash;
+        }
+    }
+
+    memset(buffer, '.', dots);
+    strcpy(buffer + dots, tail);
 }
 
 // A copy of one of the strings of an array, for an owner that keeps it. The
@@ -1400,37 +1400,37 @@ void fitPathTail(const char *path, char *buffer, size_t size)
 // text to copy and no memory for it.
 bool copyStringAt(const void *strings, uint8_t index, bool inFlash, bool keepEmpty, char *&copy)
 {
-  const char *text = inFlash ? (const char *)((const __FlashStringHelper *const *)strings)[index]
-                             : ((const char *const *)strings)[index];
-  copy = nullptr;
+    const char *text = inFlash ? (const char *)((const __FlashStringHelper *const *)strings)[index]
+                               : ((const char *const *)strings)[index];
+    copy = nullptr;
 
-  if (text == nullptr)
-  {
+    if (text == nullptr)
+    {
+        return true;
+    }
+
+    size_t length = inFlash ? strlen_P(text) : strlen(text);
+    if (length == 0 && !keepEmpty)
+    {
+        return true;
+    }
+
+    copy = (char *)malloc(length + 1);
+    if (copy == nullptr)
+    {
+        return false;
+    }
+
+    if (inFlash)
+    {
+        strcpy_P(copy, text);
+    }
+    else
+    {
+        strcpy(copy, text);
+    }
+
     return true;
-  }
-
-  size_t length = inFlash ? strlen_P(text) : strlen(text);
-  if (length == 0 && !keepEmpty)
-  {
-    return true;
-  }
-
-  copy = (char *)malloc(length + 1);
-  if (copy == nullptr)
-  {
-    return false;
-  }
-
-  if (inFlash)
-  {
-    strcpy_P(copy, text);
-  }
-  else
-  {
-    strcpy(copy, text);
-  }
-
-  return true;
 }
 
 // What is shown of a text that has to fit a width. A text that fits is shown
@@ -1440,19 +1440,19 @@ bool copyStringAt(const void *strings, uint8_t index, bool inFlash, bool keepEmp
 // of the text is its length times the character width, in 16 bits.
 TextFit textFit(uint16_t textLength, uint16_t availableWidth, uint8_t charWidth)
 {
-  if ((uint16_t)(textLength * charWidth) <= availableWidth)
-  {
-    return {textLength, 0};
-  }
+    if ((uint16_t)(textLength * charWidth) <= availableWidth)
+    {
+        return {textLength, 0};
+    }
 
-  // Not reached with a character width of 0: every text fits then
-  uint16_t maxChars = availableWidth / charWidth;
-  if (maxChars < 3)
-  {
-    return {0, 0};
-  }
+    // Not reached with a character width of 0: every text fits then
+    uint16_t maxChars = availableWidth / charWidth;
+    if (maxChars < 3)
+    {
+        return {0, 0};
+    }
 
-  return {(uint16_t)(maxChars - 3), 3};
+    return {(uint16_t)(maxChars - 3), 3};
 }
 
 // Take one line off a text that is wrapped to `columns`, 1 or more. The line
@@ -1463,62 +1463,62 @@ TextFit textFit(uint16_t textLength, uint16_t availableWidth, uint8_t charWidth)
 // A line feed behind such a break ends the same line.
 static uint16_t wrapStep(const char *text, uint16_t start, uint16_t columns, uint16_t &length)
 {
-  uint16_t textEnd = 0;     // Characters of the line up to the last one that is not a space
-  uint16_t breakLength = 0; // What textEnd was at the last space behind text, 0 when there is none
-  uint16_t breakNext = 0;   // The index behind that space
+    uint16_t textEnd = 0;     // Characters of the line up to the last one that is not a space
+    uint16_t breakLength = 0; // What textEnd was at the last space behind text, 0 when there is none
+    uint16_t breakNext = 0;   // The index behind that space
 
-  for (uint16_t taken = 0;; taken++)
-  {
-    const uint16_t index = (uint16_t)(start + taken);
-    const char c = text[index];
-
-    if (c == '\0')
+    for (uint16_t taken = 0;; taken++)
     {
-      length = taken;
-      return index;
-    }
+        const uint16_t index = (uint16_t)(start + taken);
+        const char c = text[index];
 
-    if (c == '\n')
-    {
-      length = taken;
-      return (uint16_t)(index + 1u);
-    }
-
-    if (taken == columns)
-    {
-      // The line is full and `c` is the first character without room on it
-      if (c != ' ')
-      {
-        if (breakLength == 0)
+        if (c == '\0')
         {
-          length = columns;
-          return index;
+            length = taken;
+            return index;
         }
 
-        length = breakLength;
-        return breakNext;
-      }
+        if (c == '\n')
+        {
+            length = taken;
+            return (uint16_t)(index + 1u);
+        }
 
-      uint16_t next = index;
-      while (text[next] == ' ')
-      {
-        next++;
-      }
+        if (taken == columns)
+        {
+            // The line is full and `c` is the first character without room on it
+            if (c != ' ')
+            {
+                if (breakLength == 0)
+                {
+                    length = columns;
+                    return index;
+                }
 
-      length = textEnd;
-      return (text[next] == '\n') ? (uint16_t)(next + 1u) : next;
-    }
+                length = breakLength;
+                return breakNext;
+            }
 
-    if (c != ' ')
-    {
-      textEnd = (uint16_t)(taken + 1u);
+            uint16_t next = index;
+            while (text[next] == ' ')
+            {
+                next++;
+            }
+
+            length = textEnd;
+            return (text[next] == '\n') ? (uint16_t)(next + 1u) : next;
+        }
+
+        if (c != ' ')
+        {
+            textEnd = (uint16_t)(taken + 1u);
+        }
+        else if (textEnd != 0)
+        {
+            breakLength = textEnd;
+            breakNext = (uint16_t)(index + 1u);
+        }
     }
-    else if (textEnd != 0)
-    {
-      breakLength = textEnd;
-      breakNext = (uint16_t)(index + 1u);
-    }
-  }
 }
 
 // Lines a text takes when it is wrapped to `columns`, counted up to
@@ -1526,22 +1526,22 @@ static uint16_t wrapStep(const char *text, uint16_t start, uint16_t columns, uin
 // has no line, and without a column there is none to show it on.
 uint8_t wrappedLineCount(const char *text, uint16_t columns, uint8_t maxLines)
 {
-  if (text == nullptr || columns == 0)
-  {
-    return 0;
-  }
+    if (text == nullptr || columns == 0)
+    {
+        return 0;
+    }
 
-  uint8_t count = 0;
-  uint16_t next = 0;
-  uint16_t length = 0;
+    uint8_t count = 0;
+    uint16_t next = 0;
+    uint16_t length = 0;
 
-  while (count < maxLines && text[next] != '\0')
-  {
-    next = wrapStep(text, next, columns, length);
-    count++;
-  }
+    while (count < maxLines && text[next] != '\0')
+    {
+        next = wrapStep(text, next, columns, length);
+        count++;
+    }
 
-  return count;
+    return count;
 }
 
 // Line `line`, counted from 0, of a text that is wrapped to `columns` and
@@ -1553,55 +1553,55 @@ uint8_t wrappedLineCount(const char *text, uint16_t columns, uint8_t maxLines)
 // line that the text does not have, or that is not allowed, shows nothing.
 WrappedLine wrappedLine(const char *text, uint16_t columns, uint8_t maxLines, uint8_t line)
 {
-  WrappedLine result = {0, 0, 0};
+    WrappedLine result = {0, 0, 0};
 
-  if (text == nullptr || columns == 0 || line >= maxLines)
-  {
+    if (text == nullptr || columns == 0 || line >= maxLines)
+    {
+        return result;
+    }
+
+    uint16_t next = 0;
+    for (uint8_t i = 0;; i++)
+    {
+        result.start = next;
+        if (text[next] == '\0')
+        {
+            result.length = 0;
+            return result;
+        }
+
+        next = wrapStep(text, next, columns, result.length);
+        if (i == line)
+        {
+            break;
+        }
+    }
+
+    if (line == (uint8_t)(maxLines - 1u) && text[next] != '\0' && columns >= 3)
+    {
+        const uint16_t room = (uint16_t)(columns - 3u);
+        uint16_t length = 0;
+
+        while (length < room)
+        {
+            const char c = text[(uint16_t)(result.start + length)];
+            if (c == '\0' || c == '\n')
+            {
+                break;
+            }
+            length++;
+        }
+
+        while (length > 0 && text[(uint16_t)(result.start + length - 1u)] == ' ')
+        {
+            length--;
+        }
+
+        result.length = length;
+        result.dots = 3;
+    }
+
     return result;
-  }
-
-  uint16_t next = 0;
-  for (uint8_t i = 0;; i++)
-  {
-    result.start = next;
-    if (text[next] == '\0')
-    {
-      result.length = 0;
-      return result;
-    }
-
-    next = wrapStep(text, next, columns, result.length);
-    if (i == line)
-    {
-      break;
-    }
-  }
-
-  if (line == (uint8_t)(maxLines - 1u) && text[next] != '\0' && columns >= 3)
-  {
-    const uint16_t room = (uint16_t)(columns - 3u);
-    uint16_t length = 0;
-
-    while (length < room)
-    {
-      const char c = text[(uint16_t)(result.start + length)];
-      if (c == '\0' || c == '\n')
-      {
-        break;
-      }
-      length++;
-    }
-
-    while (length > 0 && text[(uint16_t)(result.start + length - 1u)] == ' ')
-    {
-      length--;
-    }
-
-    result.length = length;
-    result.dots = 3;
-  }
-
-  return result;
 }
 
 // Share a row of `columns` between a label at its left end and one at its
