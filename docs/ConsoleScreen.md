@@ -322,493 +322,124 @@ public:
 };
 ```
 
-## One-Time Execution
-
-The `ConsoleScreen` supports one-time execution for initialization tasks that should only run once after the screen is opened.
-
-**Critical Rule**: All display operations (text output, screen clearing, etc.) should be performed in `_executeOnce()`, never in the constructor. The constructor should only set configuration options like title, colors, and text size.
-
-### Protected Method Override
+## First Output
 
 ```cpp
-protected:
-    virtual void _executeOnce();
+virtual void _executeOnce();
 ```
 
-This method is automatically called once, approximately 1 second after the screen is first opened. Override it in your derived class for initialization tasks.
+Protected. `ConsoleScreen::loop()` calls it once, in the first pass that finds the screen open for 100 ms. Override it for the output a console starts with. The default does nothing.
 
-**Example:**
-
-```cpp
-class StatusConsole : public ConsoleScreen {
-protected:
-    void _executeOnce() override {
-        // All display operations go here - called after screen is active
-        cls();
-        setTextColor(M1Shield.convertColor(0x07FF));
-        println("=== STATUS CONSOLE ===");
-        setTextColor(M1Shield.convertColor(0xFFFF));
-        println("System initialized");
-        println("Ready for operation!");
-    }
-
-public:
-    StatusConsole() : ConsoleScreen() {
-        // Only configuration in constructor - NO display operations
-        setTitleF(F("System Status"));
-        setTextColor(M1Shield.convertColor(0xFFFF));
-        setTextSize(1);
-        // _executeOnce() will be called automatically after ~1 second
-    }
-};
-```
+It runs inside `loop()`. While it runs, `M1Shield.loop()` is waiting for it: no other screen is drawn, and the buttons are only read where the console polls them for a page that waits. A long listing in `_executeOnce()` with a paging mode that waits therefore stops at every full page, for the timeout or until a button is pressed.
 
 ## Protected Helpers for Subclasses
 
 ```cpp
-protected:
-    uint16_t _getTextColor() const;         // Text foreground color set for output
-    uint16_t _getTextBackground() const;    // Text background color output is drawn on
-    bool _hasTextBackground() const;        // Whether text has a background color of its own
-    uint16_t _getConsoleBackground() const; // Background color of the console area
-    void _setPagingBlocking(bool blocking); // Whether write() holds its caller while a page waits
+uint16_t _getTextColor() const;
+uint16_t _getTextBackground() const;
+bool _hasTextBackground() const;
+uint16_t _getConsoleBackground() const;
+void _setPagingBlocking(bool blocking);
+
+void _drawContent() override;
+void _drawFooter() override;
+void _restoreOverlayContent(uint16_t top, uint16_t height) override;
 ```
 
-The three color getters return the colors as they were set, before any conversion for the display. `_getTextBackground()` is the color text is drawn on: the one given to `setTextColor(foreground, background)`, or the console background after `setTextColor(color)`. `_hasTextBackground()` tells the two apart. A subclass that prints a passage in colors of its own reads them first and sets them again afterwards, with `setTextColor(foreground, background)` where `_hasTextBackground()` was true and with `setTextColor(foreground)` where it was not, so that text without a background of its own goes on following the console background.
+- The three color getters return the colors as they were set, before any conversion. `_getTextBackground()` is the color text is drawn on: the one given to `setTextColor(foreground, background)`, or the console background after `setTextColor(foreground)`. `_hasTextBackground()` tells the two apart. A subclass that prints a passage in colors of its own reads them first and sets them again afterwards, with the form of `setTextColor()` that `_hasTextBackground()` calls for.
+- `_setPagingBlocking(false)` lets a subclass print a long text without stopping in a mode that waits: a page that fills still shows its prompt, but the text that follows turns it at once instead of holding the caller. `LoggerScreen` replays its history that way. Call `_setPagingBlocking(true)` when done.
+- `_drawContent()`, `_drawFooter()` and `_restoreOverlayContent()` are the console's implementations of the hooks of [ContentScreen](ContentScreen.md). `_drawContent()` fills the content area with the console background and starts a fresh page. `_drawFooter()` draws the paging prompt while a page waits and the footer otherwise. `_restoreOverlayContent()` fills the rows it is given with the console background. A subclass that overrides one of them calls the console's.
 
-`_setPagingBlocking(false)` lets a subclass write a long text without stopping in a waiting paging mode: a page that fills still waits as the mode asks, but the text that follows turns it at once instead of holding the caller. `LoggerScreen` replays its history that way. Call `_setPagingBlocking(true)` when done.
+## Example
 
-## Examples
-
-### Basic Console Usage with Print Interface
-
-```cpp
-#include <utils.h> // freeMemory()
-
-ConsoleScreen console;
-
-void setup() {
-    // Console will automatically initialize
-}
-
-void loop() {
-    static unsigned long lastUpdate = 0;
-
-    if (millis() - lastUpdate > 2000) {  // Every 2 seconds
-        lastUpdate = millis();
-
-        // Using Print interface methods automatically
-        console.print("Uptime: ");
-        console.print(millis() / 1000);    // Print automatically handles unsigned long
-        console.println(" seconds");
-
-        console.print("Free RAM: ");
-        console.println(freeMemory());      // Print automatically handles int
-
-        // Show sensor data with formatting
-        float temperature = 23.456;
-        console.print("Temp: ");
-        console.print(temperature, 1);      // 1 decimal place: "23.5"
-        console.println("C");
-
-        // Show hex values
-        console.print("Status: 0x");
-        console.println(getStatusRegister(), HEX);  // Print in hexadecimal
-    }
-
-    console.loop();  // Required for screen updates
-}
-
-// Function that accepts any Print stream - console works seamlessly
-void logToAnyStream(Print& stream, const char* message) {
-    stream.print("[");
-    stream.print(millis());
-    stream.print("] ");
-    stream.println(message);
-}
-
-void somewhereInCode() {
-    logToAnyStream(console, "This works!");  // ConsoleScreen is a Print stream
-    logToAnyStream(Serial, "This also works!");  // Same function works with Serial
-}
-```
-
-### Blocking Paging Behavior
+A console that lists numbers page by page and then moves on to a second console by itself. Menu on the second one leads back to the first.
 
 ```cpp
-ConsoleScreen console;
+#include <new>
+#include <M1Shield.h>
+#include <ConsoleScreen.h>
 
-void setup() {
-    // Enable button-wait paging mode
-    console.setPagingMode(PAGING_WAIT_BUTTON);
-}
+// The provider of your panel; DisplayProvider.md lists them all
+#include <Display_ST7789_320x240.h>
+Display_ST7789_320x240 displayProvider;
+// #include <Display_SSD1306.h>
+// Display_SSD1306 displayProvider;
 
-void loop() {
-    static int counter = 0;
+Screen *buildListing(void *context);
+Screen *buildSummary(void *context);
 
-    // This demonstrates automatic blocking behavior
-    console.print("Message ");
-    console.print(++counter);
-    console.println(" - This output will pause when screen fills");
-
-    // The print operations above will BLOCK execution here when the console
-    // reaches the bottom, waiting for the user to press any button/joystick
-
-    console.println("This line prints immediately after the previous ones");
-    console.println("No messages are lost or discarded during paging");
-
-    delay(500);  // Small delay between messages
-
-    // No special implementation needed - paging is handled automatically!
-    // User input (button presses) is processed directly during blocking
-}
-```
-
-### Debug Console with Colors
-
-```cpp
-class DebugConsole : public ConsoleScreen {
-private:
-    unsigned long _messageCount = 0;
-
+// Prints 60 lines. A full page waits 3 seconds, or for a button
+class ListingScreen : public ConsoleScreen {
 protected:
     void _executeOnce() override {
-        cls();
-        setTextColor(M1Shield.convertColor(0x07E0), M1Shield.convertColor(0x0000));
-        println("=== DEBUG CONSOLE ===");
-        setTextColor(M1Shield.convertColor(0xFFFF), M1Shield.convertColor(0x0000));
-        println("Logging system ready");
-        println("------------------------");
-    }
-
-public:
-    DebugConsole() {
-        setTitle("Debug Output");
-        setConsoleBackground(M1Shield.convertColor(0x0000));
-    }
-
-    void logInfo(const char* message) {
-        setTextColor(M1Shield.convertColor(0x07FF));
-        print("[INFO] ");
-        setTextColor(M1Shield.convertColor(0xFFFF));
-        println(message);
-        _messageCount++;
-    }
-
-    void logWarning(const char* message) {
-        setTextColor(0xFFE0);
-        print("[WARN] ");
-        setTextColor(0xFFFF);
-        println(message);
-        _messageCount++;
-    }
-
-    void logError(const char* message) {
-        setTextColor(0xF800);
-        print("[ERROR] ");
-        setTextColor(0xFFFF);
-        println(message);
-        _messageCount++;
-    }
-
-    void showStats() {
-        println();
-        setTextColor(0xF81F);
-        print("Messages logged: ");
-        println(_messageCount);
-        setTextColor(0xFFFF);
-    }
-};
-```
-
-### Serial Monitor Style Console
-
-```cpp
-class SerialConsole : public ConsoleScreen {
-protected:
-    void _executeOnce() override {
-        cls();
-        setTextColor(0xFFFF, 0x001F);
-        println(" SERIAL MONITOR ");
-        setTextColor(0xFFFF, 0x0000);
-        println();
-    }
-
-public:
-    SerialConsole() {
-        setTitle("Serial Monitor");
-        setTabSize(4);
-    }
-
-    void loop() override {
-        // Check for serial data
-        if (Serial.available()) {
-            String data = Serial.readString();
-            data.trim();
-
-            if (data.length() > 0) {
-                print(">> ");
-                println(data);
-            }
+        for (uint8_t line = 1; line <= 60; line++) {
+            setTextColor(line % 10 == 0 ? 0xFFE0 : 0xFFFF); // Every tenth line in yellow
+            print("Line ");
+            println(line);
         }
 
-        ConsoleScreen::loop();
-    }
-
-    void echo(const char* text) {
-        print("<< ");
-        println(text);
-    }
-};
-```
-
-### Multi-Line Output Example
-
-```cpp
-#include <utils.h> // freeMemory()
-
-class SystemStatus : public ConsoleScreen {
-protected:
-    void _executeOnce() override {
-        cls();
-        displaySystemInfo();
-    }
-
-public:
-    void displaySystemInfo() {
-        cls();
-
-        // Header
         setTextColor(0x07E0);
-        println("================================");
-        println("       SYSTEM STATUS");
-        println("================================");
-        setTextColor(0xFFFF);
-        println();
-
-        // System info
-        print("Arduino:\t");
-        println("Nano");
-
-        print("Clock:\t\t");
-        println("16 MHz");
-
-        print("RAM:\t\t");
-        print(freeMemory());
-        println(" bytes free");
-
-        print("Uptime:\t\t");
-        print(millis() / 1000);
-        println(" seconds");
-
-        println();
-
-        // Status indicators
-        setTextColor(0x07E0);
-        println("* System operational");
-        println("* Sensors active");
-        setTextColor(0xFFE0);
-        println("WARNING: Low memory warning");
-        setTextColor(0xFFFF);
-    }
-};
-```
-
-### Auto-Paging Console Example
-
-```cpp
-class PagingConsole : public ConsoleScreen {
-private:
-    unsigned long lastMessageTime = 0;
-    int messageCounter = 0;
-
-protected:
-    void _executeOnce() override {
-        cls();
-        setTextColor(0x07FF);
-        println("=== PAGING DEMO CONSOLE ===");
-        setTextColor(0xFFFF);
-        println("Messages will auto-generate...");
-        println("Console will pause when full");
-        println("Press any button/joystick or wait for timeout");
-        println("------------------------");
+        println(F("Done"));
     }
 
 public:
-    PagingConsole() {
-        setTitle("Paging Demo");
+    ListingScreen() : ConsoleScreen() {
+        setTitleF(F("Listing"));
+        setPagingMode(PAGING_WAIT_BOTH);
+        setPagingTimeout(3000);
 
-        // Configure paging for demo
-        setPagingMode(PAGING_WAIT_BOTH);    // Button OR timeout
-        setPagingTimeout(4000);             // 4 second auto-continue
-    }
-
-    void loop() override {
-        // Generate messages periodically
-        if (millis() - lastMessageTime > 800) {
-            lastMessageTime = millis();
-
-            // Different types of messages for variety
-            if (messageCounter % 4 == 0) {
-                setTextColor(0x07E0);
-                print("[INFO] ");
-            } else if (messageCounter % 4 == 1) {
-                setTextColor(0xFFE0);
-                print("[WARN] ");
-            } else if (messageCounter % 4 == 2) {
-                setTextColor(0xF800);
-                print("[ERROR] ");
-            } else {
-                setTextColor(0x07FF);
-                print("[DEBUG] ");
-            }
-
-            setTextColor(0xFFFF);
-            print("Message #");
-            print(messageCounter);
-            print(" at ");
-            print(millis() / 1000);
-            println("s");
-
-            messageCounter++;
-        }
-
-        ConsoleScreen::loop();  // Essential for paging system
-    }
-
-    // Method to demonstrate dynamic paging mode changes
-    void changePagingMode(ConsolePagingMode newMode) {
-        setPagingMode(newMode);
-
-        setTextColor(0xF81F);
-        print(">>> Paging mode changed to: ");
-
-        switch (newMode) {
-            case PAGING_AUTO_CLEAR:
-                println("AUTO_CLEAR");
-                break;
-            case PAGING_WAIT_TIMEOUT:
-                println("WAIT_TIMEOUT");
-                break;
-            case PAGING_WAIT_BUTTON:
-                println("WAIT_BUTTON");
-                break;
-            case PAGING_WAIT_BOTH:
-                println("WAIT_BOTH");
-                break;
-        }
-        setTextColor(0xFFFF);
+        setBackScreen(buildSummary); // Where Menu and the auto-forward lead
+        setAutoForward(true, 5000);  // Five seconds after the last line
     }
 };
 
-// Usage in main program
-PagingConsole console;
+// Shows the result. Menu leads back to the listing
+class SummaryScreen : public ConsoleScreen {
+protected:
+    void _executeOnce() override {
+        println(F("60 lines printed"));
+        setTextColor(0x0000, 0x07FF); // Black on cyan
+        println(F("Menu lists them again"));
+    }
+
+public:
+    SummaryScreen() : ConsoleScreen() {
+        setTitleF(F("Summary"));
+        setPagingMode(PAGING_AUTO_CLEAR);
+        setBackScreen(buildListing);
+    }
+};
+
+Screen *buildListing(void *context) {
+    return new (std::nothrow) ListingScreen();
+}
+
+Screen *buildSummary(void *context) {
+    return new (std::nothrow) SummaryScreen();
+}
 
 void setup() {
-    // Console initializes automatically with paging enabled
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+
+    if (!M1Shield.setScreen(new (std::nothrow) ListingScreen())) {
+        Serial.println(F("Screen failed to open"));
+    }
 }
 
 void loop() {
-    M1Shield.loop();    // Essential for button detection
-    console.loop();     // Essential for paging system and message generation
-
-    // Example: Change paging mode based on some condition
-    static unsigned long lastModeChange = 0;
-    if (millis() - lastModeChange > 20000) {  // Change mode every 20 seconds
-        static int modeIndex = 0;
-        ConsolePagingMode modes[] = {
-            PAGING_WAIT_BOTH,
-            PAGING_WAIT_TIMEOUT,
-            PAGING_WAIT_BUTTON,
-            PAGING_AUTO_CLEAR
-        };
-
-        console.changePagingMode(modes[modeIndex]);
-        modeIndex = (modeIndex + 1) % 4;
-        lastModeChange = millis();
-    }
+    M1Shield.loop();
 }
 ```
 
-## Technical Details
+## Notes
 
-### Print Interface Implementation
-
-- Implements Arduino's `Print` class through `write(uint8_t)` method
-- All Print methods automatically use the `write()` implementation
-- Optimized `write(buffer, size)` method for bulk character output
-- Full compatibility with Arduino ecosystem and third-party libraries
-- Can be passed to any function expecting a `Print&` parameter
-
-### Memory Management
-
-- No internal text buffer - text is rendered directly to display
-- Automatic screen clearing prevents memory accumulation
-- Minimal RAM footprint regardless of output volume
-
-### Text Positioning
-
-- Uses pixel-based positioning internally
-- Character width and height calculated based on text size
-- Automatic line wrapping at content area boundaries
-
-### Auto-Clear Behavior
-
-- Triggers when next line would exceed content area bottom
-- Clears entire console and resets cursor to top-left
-- No partial scrolling - complete refresh for memory efficiency
-
-### Performance Characteristics
-
-- Very low memory usage
-- Fast rendering with direct display writes
-- No string storage or manipulation overhead
-
-## Best Practices
-
-### Print Interface Usage
-
-- Leverage inherited Print methods for automatic data type handling
-- Use base conversion for debugging: `console.print(value, HEX)`
-- Take advantage of precision control: `console.print(3.14159, 2)`
-- Pass console to functions expecting Print streams for code reuse
-- Use `write()` method directly for single characters when performance matters
-
-### Auto-Paging System
-
-- **Always call `M1Shield.loop()` and `console.loop()`** in your main loop for proper paging operation
-- Choose appropriate paging mode for your use case:
-  - `PAGING_AUTO_CLEAR`: Production systems, continuous monitoring
-  - `PAGING_WAIT_TIMEOUT`: User-friendly interfaces, demos
-  - `PAGING_WAIT_BUTTON`: Interactive debugging, step-through operation
-  - `PAGING_WAIT_BOTH`: Flexible systems accommodating user preferences
-- Configure timeouts appropriately (2-3s for fast systems, 5-7s for reading, 10+s for debugging)
-- Check `isWaitingForPaging()` before critical operations if needed
-- Use `continuePaging()` for programmatic control when appropriate
-
-### Efficient Output
-
-- Use `print()` for building lines, `println()` to complete them
-- Minimize color changes for better performance
-- Clear screen periodically in long-running applications
-
-### Memory Management
-
-- Let auto-clear handle memory - don't manually clear unless needed
-- Avoid storing console content in variables
-- Use for streaming output, not persistent display
-- Paging adds minimal memory overhead (~50 bytes)
-
-### Color Usage
-
-- Set colors before text output
-- Use consistent color schemes for message types
-- Reset to default colors after special formatting
-
-### One-Time Initialization
-
-- Use `_executeOnce()` for setup that should happen only once
-- Keep initialization fast to avoid blocking
-- Set title and initial state in constructor
-
-The `ConsoleScreen` class provides a simple, efficient solution for scrolling text output with automatic memory management, comprehensive auto-paging capabilities, and full Arduino Print interface compatibility. The configurable paging system allows for flexible user interaction patterns, from continuous automatic operation to interactive step-through debugging, making it ideal for debugging interfaces, logging systems, demonstration applications, and any application requiring continuous text display while maintaining seamless integration with the Arduino ecosystem.
+- **No text buffer**: The console draws characters and forgets them. It cannot scroll back, and anything that draws the content area again shows an empty console.
+- **Blocking**: In a paging mode that waits, `write()` holds its caller while a full page waits. `PAGING_AUTO_CLEAR` never does.
+- **Memory**: A `ConsoleScreen` object takes 102 bytes, as the compiler counts them, on the heap like every screen. Printing allocates nothing.
+- **Speed**: Every `write()` call draws on every enabled display and pushes each one. A TFT shows what is drawn anyway; an OLED transfers its whole framebuffer on each push.
+- **Several displays**: Lines and pages are laid out for the primary display, so that every display breaks them at the same characters. A display with a smaller content area shows the part of the page that fits it.
+- **Small displays**: Text is always size 1. Without a footer, the prompt and the notifications take the bottom of the content area.
