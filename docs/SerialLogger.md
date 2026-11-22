@@ -1,268 +1,154 @@
 # SerialLogger Class
 
-The `SerialLogger` class implements the `ILogger` interface and sends formatted log messages to the Arduino Serial interface. It provides a simple, reliable way to output debug and status information during development and runtime.
+`SerialLogger` is the logger for the serial port: an [ILogger](ILogger.md) that writes every log line to `Serial`, one line per call, with its level in front. It needs no set-up of its own. Create one (`SerialLogger logger;`), call `Serial.begin(115200)` in `setup()` and hand the logger to whatever is to log, for example with `Model1.setLogger(logger)`.
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [Features](#features)
 - [Constructor](#constructor)
-- [Method Signatures](#method-signatures)
-  - [Core Logging Methods](#core-logging-methods)
-  - [Inherited Convenience Methods](#inherited-convenience-methods)
-  - [Control Methods](#control-methods)
-  - [Print Interface](#print-interface)
-- [Usage Examples](#usage-examples)
-  - [Basic Logging](#basic-logging)
-  - [Printf-style Formatting](#printf-style-formatting)
-  - [String Objects and F() Macro](#string-objects-and-f-macro)
-  - [Mute/Unmute Control](#muteunmute-control)
+- [Logging Methods](#logging-methods)
+- [Timestamps](#timestamps)
+- [Muting and Minimum Level](#muting-and-minimum-level)
+- [Print Interface](#print-interface)
 - [Output Format](#output-format)
-- [Implementation Details](#implementation-details)
-- [Integration Examples](#integration-examples)
-- [Performance Considerations](#performance-considerations)
+- [Notes](#notes)
+- [Example](#example)
 - [See Also](#see-also)
-
-## Overview
-
-The `SerialLogger` class implements the `ILogger` interface and sends formatted log messages to the Arduino Serial interface. It provides a simple, reliable way to output debug and status information during development and runtime.
-
-## Features
-
-- **Standard Log Levels**: Info, warning, error, and debug message types with prefixes
-- **Printf-style Formatting**: Full support for format strings and variable arguments
-- **String & F() Macro Support**: Inherits convenience methods from `ILogger` interface
-- **Mute/Unmute**: Ability to temporarily disable logging output
-- **Serial Integration**: Direct output to Arduino Serial interface
 
 ## Constructor
 
-```cpp
-SerialLogger()
-```
+The class declares no constructor and takes no arguments: `SerialLogger logger;`. It has no `begin()` either. A new logger is not muted, logs every level and writes no timestamps. It can be a global object, and the samples on this page use the one named `logger`.
 
-Creates a new SerialLogger instance in unmuted state. No parameters required.
+The logger writes to `Serial`, the USB port of the Mega, and to no other port. It does not start it: call `Serial.begin(115200)` before the first line is logged.
 
-## Method Signatures
-
-### Core Logging Methods
+## Logging Methods
 
 ```cpp
-void info(const char *fmt, ...);     // Info messages with [INFO] prefix
-void warn(const char *fmt, ...);     // Warning messages with [WARN] prefix
-void err(const char *fmt, ...);      // Error messages with [ERR ] prefix
-void debug(const char *fmt, ...);    // Debug messages with [DBUG] prefix
+void info(const char *fmt, ...) override;
+void warn(const char *fmt, ...) override;
+void err(const char *fmt, ...) override;
+void debug(const char *fmt, ...) override;
 ```
 
-### Inherited Convenience Methods
+Format a message as `printf()` does and write it to `Serial` as one line: the prefix of its level, the message and a line ending (CR LF). A line that is dropped, because the logger is muted or the level lies below the minimum level, is not formatted and writes nothing.
+
+The other forms come from [ILogger](ILogger.md#logging-methods) and write the same kind of line:
+
+- `infoF()`, `warnF()`, `errF()` and `debugF()` take the format in flash, wrapped in `F()`. Prefer these: the format takes up no SRAM.
+- `info(String)`, `warn(String)`, `err(String)` and `debug(String)` take the message itself, never a format.
 
 ```cpp
-// String object support
-void info(String msg);
-void warn(String msg);
-void err(String msg);
-void debug(String msg);
+uint16_t address = 0x3C00;
+String name = "DUMP.BIN";
 
-// F() macro support (flash strings)
-void info(const __FlashStringHelper *msg);
-void warn(const __FlashStringHelper *msg);
-void err(const __FlashStringHelper *msg);
-void debug(const __FlashStringHelper *msg);
+logger.infoF(F("Reading %u bytes from 0x%04X"), 1024, address);
+logger.warn("Format text of this line is kept in SRAM");
+logger.err(name + " not found");
 ```
 
-### Control Methods
+[Which Argument Is a Format String](ILogger.md#which-argument-is-a-format-string) and [Conversions on the Mega](ILogger.md#conversions-on-the-mega) say what may go into a format: no text from outside the sketch, `%lu` for `millis()`, and no `%f`. A message is cut at 254 characters, see [Message Length](ILogger.md#message-length).
+
+## Timestamps
 
 ```cpp
-void mute();      // Disable all logging output
-void unmute();    // Re-enable logging output
-bool isMuted() const;                 // Check if the logger is muted
-
-void setMinimumLevel(Level level);    // Drop the lines below a level, e.g. ILogger::LOGGER_LEVEL_WARN
-Level getMinimumLevel() const;        // Get the lowest level that is logged
-
-void setTimestampEnabled(bool enabled);   // Start each log line with the time since the start (off by default)
-bool isTimestampEnabled() const;          // Check if log lines start with a timestamp
+void setTimestampEnabled(bool enabled);
+bool isTimestampEnabled() const;
 ```
+
+`setTimestampEnabled(true)` puts the time since the board started in front of every log line, as `HH:MM:SS` and a space. It is the format of the [LoggerScreen](LoggerScreen.md#visual-output-format) timestamps: always 8 characters, the hours count on past 24 and start again at `00` after 99. The time is `millis()`, so it counts from power-on or reset. Timestamps are off by default. Text written through the Print path gets no timestamp.
+
+## Muting and Minimum Level
 
 `mute()`, `unmute()`, `isMuted()`, `setMinimumLevel()` and `getMinimumLevel()` come from [ILogger](ILogger.md#muting-and-minimum-level), which describes the levels and their order. The minimum level starts at `LOGGER_LEVEL_DEBUG`, where every line is written.
 
-`setTimestampEnabled(true)` puts the time since the board started in front of every log line, as `HH:MM:SS` and a space. It is the format of the [LoggerScreen](LoggerScreen.md#visual-output-format) timestamps: always 8 characters, the hours count on past 24 and start again at `00` after 99. The time is `millis()`, so it counts from power-on or reset. Text written through the Print path gets no timestamp.
+```cpp
+logger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN); // The debug and info lines of the library stay off the port
+logger.infoF(F("Not written"));
+logger.warnF(F("Written"));
 
-### Print Interface
+logger.mute();                                      // Nothing at all, printed text included
+logger.errF(F("Not written"));
+logger.println(F("Not written"));
+logger.unmute();
+```
+
+## Print Interface
 
 ```cpp
 size_t write(uint8_t ch) override;
 size_t write(const uint8_t *buffer, size_t size) override;
 ```
 
-## Usage Examples
+A `SerialLogger` is a `Print`: `logger.print()` and `logger.println()` write their text to `Serial` as it is, without a level, a prefix or a timestamp, and the logger can be handed to anything that prints to a `Print &`, such as `Model1.printMemoryContents(logger, 0x3C00, 64)`.
 
-### Basic Logging
-
-```cpp
-SerialLogger logger;
-
-void setup() {
-    Serial.begin(115200);
-
-    logger.info("System initialized");
-    logger.warn("Low memory detected");
-    logger.err("Failed to initialize sensor");
-    logger.debug("Debug mode enabled");
-}
-```
-
-### Printf-style Formatting
-
-```cpp
-int sensorValue = 42;
-float voltage = 3.3;
-const char* status = "OK";
-
-logger.info("Sensor reading: %d (%.2fV) - %s", sensorValue, voltage, status);
-logger.warn("Temperature: %dC exceeds threshold", temperature);
-logger.err("Error code: 0x%02X in module %s", errorCode, moduleName);
-logger.debug("Loop iteration %d, state=%s", iteration, currentState);
-```
-
-### String Objects and F() Macro
-
-```cpp
-String deviceName = "DHT22";
-int reading = 25;
-
-// String object
-logger.info(String("Device: ") + deviceName + " ready");
-
-// F() macro (saves RAM)
-logger.info(F("Starting temperature monitoring..."));
-logger.warn(F("Calibration required"));
-logger.debug(F("Entering debug mode"));
-
-// Mixed usage
-logger.info("Device %s reports %dC", deviceName.c_str(), reading);
-logger.debug("Variable state: %s=%d", "sensorCount", sensorCount);
-```
-
-### Mute/Unmute Control
-
-```cpp
-SerialLogger logger;
-
-logger.info("Starting diagnostics...");
-logger.mute();
-logger.info("This message will not appear");
-logger.warn("Neither will this warning");
-logger.unmute();
-logger.info("Diagnostics complete");
-```
+A line feed that does not follow a carriage return is written as CR LF, so text that ends its lines with `\n` alone shows correctly on a terminal that needs both. Both methods return the number of characters written, which counts the added carriage returns, and 0 while the logger is muted. The minimum level does not apply to printed text.
 
 ## Output Format
 
-Messages are formatted with prefixes for easy identification:
+Each log line starts with the prefix of its level, which is seven characters wide at every level so that the messages line up:
 
 ```
-[INFO] System initialized
-[WARN] Low memory: 512 bytes free
-[ERR ] Connection timeout after 5000ms
-[DBUG] Variable x=42, state=READY
+[DBUG] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 to video.bin
+[INFO] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 written to video.bin
+[WARN] Model1: activateTestSignal(): TEST* is already active
+[ERR ] Model1: bus is not mutable; call activateTestSignal() first
 ```
 
 With `setTimestampEnabled(true)`:
 
 ```
-00:00:02 [INFO] System initialized
-00:00:02 [WARN] Low memory: 512 bytes free
-00:01:17 [ERR ] Connection timeout after 5000ms
-00:01:17 [DBUG] Variable x=42, state=READY
+00:00:02 [DBUG] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 to video.bin
+00:00:02 [INFO] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 written to video.bin
+00:01:17 [WARN] Model1: activateTestSignal(): TEST* is already active
+00:01:17 [ERR ] Model1: bus is not mutable; call activateTestSignal() first
 ```
 
-## Implementation Details
+The messages are lines the library logs. It starts each of its messages with the name of the class that logs it.
 
-### Internal Formatting
+## Notes
 
-- Uses `vsnprintf()` for safe string formatting
-- Buffer size limited to prevent memory overflow
-- Thread-safe on single-core Arduino systems
+- **Size.** A `SerialLogger` object takes 7 bytes of SRAM. It allocates nothing on the heap.
+- **Stack.** A line is formatted into a buffer of 255 bytes on the stack. With the frames of the calls a line comes to about 330 bytes; the figure is added up from the stack frames in the compiled code and was not measured on a running board.
+- **Time.** A line is written before the call returns. At 115200 baud a character takes about 87 microseconds, so a line of 70 characters holds the sketch up for about 6 ms once the transmit buffer of the core is full. Do not log while the bus of the Model I is held without memory refresh; see [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active).
+- **A dropped line is cheap.** It is not formatted. Its arguments are still evaluated, so keep work out of the argument list: `logger.debugF(F("%lu"), slowFunction())` calls the function whatever the minimum level is.
+- **Several loggers.** Two `SerialLogger` objects write to the same port, each with its own muting, minimum level and timestamp setting.
 
-### Mute State
-
-- When muted, all logging methods return immediately
-- No processing overhead when logging is disabled
-- Mute state persists until explicitly unmuted
-
-### Serial Dependency
-
-- Requires `Serial.begin()` to be called before use
-- Output appears in Serial Monitor or connected terminal
-- No buffering - messages sent immediately
-
-## Integration Examples
-
-### With Global Logger
+## Example
 
 ```cpp
-#include "SerialLogger.h"
+#include <Model1.h>
+#include <SerialLogger.h>
 
-SerialLogger globalLogger;
-
-void setup() {
-    Serial.begin(115200);
-    globalLogger.info("Application started");
-}
-
-void someFunction() {
-    globalLogger.warn("Function called with invalid parameter");
-}
-```
-
-### With Component Integration
-
-```cpp
-class SensorManager {
-private:
-    ILogger* _logger;
-
-public:
-    SensorManager(ILogger* logger) : _logger(logger) {}
-
-    void initialize() {
-        _logger->info("Initializing sensors...");
-        // Sensor init code
-        _logger->info("Sensors ready");
-    }
-};
-
-SerialLogger logger;
-SensorManager sensors(&logger);
-```
-
-### Development vs Production
-
-```cpp
 SerialLogger logger;
 
 void setup() {
-    Serial.begin(115200);
+  Serial.begin(115200);
 
-    #ifdef DEBUG
-        logger.unmute();
-        logger.info("Debug mode enabled");
-    #else
-        logger.mute();  // Disable logging in production
-    #endif
+  logger.setTimestampEnabled(true);
+
+  // Model1 and the hardware classes that use it log to this logger
+  Model1.setLogger(logger);
+  Model1.begin();
+
+  logger.infoF(F("Library version %d.%d.%d"), Model1.getVersionMajor(), Model1.getVersionMinor(), Model1.getVersionRevision());
+
+  // Take the bus, read, release it again at once
+  Model1.activateTestSignal();
+  uint8_t first = Model1.readMemory(0x0000);
+  Model1.deactivateTestSignal();
+
+  logger.infoF(F("First byte of ROM A: 0x%02X after %lu ms"), first, millis());
+}
+
+void loop() {
 }
 ```
 
-## Performance Considerations
-
-- **Minimal Overhead**: When muted, logging calls have near-zero cost
-- **Serial Speed**: Output speed limited by Serial baud rate
-- **Memory Usage**: Small memory footprint, no dynamic allocation
-- **Format Processing**: Printf formatting adds some CPU overhead
+`activateTestSignal()` logs warnings of its own in this sketch: `begin()` selected no refresh timer, and the Model I may be switched off.
 
 ## See Also
 
-- [ILogger](ILogger.md) - Base interface documentation
-- [CompositeLogger](CompositeLogger.md) - Multi-destination logging
-- [LoggerScreen](LoggerScreen.md) - On-screen log display
+- [ILogger](ILogger.md) - the interface: levels, the three forms of a call, format strings, muting
+- [SDCardLogger](SDCardLogger.md) - the same lines in a file on the SD card
+- [CompositeLogger](CompositeLogger.md) - one logger that hands every line to several
+- [LoggerScreen](LoggerScreen.md) - the log on the display
+- [Model1](Model1.md#loggers) - what the hardware classes log

@@ -1,46 +1,47 @@
 # ILogger Interface
 
-## Overview
-
-The `ILogger` interface provides a standardized logging system for the TRS-80 Model 1 Arduino Library. It extends Arduino's `Print` class and offers multiple ways to log messages with different severity levels.
+`ILogger` is the interface that every logger of the library implements and that every class of the library logs through: `Model1.setLogger()`, `M1Shield.setLogger()` and the others take an `ILogger &`. It is an Arduino `Print` with four log levels, each in three forms, and with muting and a minimum level. A sketch does not create an `ILogger`. It creates one of the loggers, a [SerialLogger](SerialLogger.md), an [SDCardLogger](SDCardLogger.md), a [CompositeLogger](CompositeLogger.md) or the adapter of a [LoggerScreen](LoggerScreen.md#ilogger-compatibility), or it [implements one](#implementing-a-logger).
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [Features](#features)
-- [Method Signatures](#method-signatures)
-  - [Core Interface (Pure Virtual)](#core-interface-pure-virtual)
-  - [String Methods](#string-methods)
-  - [F() Macro Support (Flash Strings)](#f-macro-support-flash-strings)
-  - [Print Interface](#print-interface)
-  - [Muting and Minimum Level](#muting-and-minimum-level)
-- [Usage Examples](#usage-examples)
-  - [Basic Logging](#basic-logging)
-  - [Printf-style Formatting](#printf-style-formatting)
+- [Log Levels](#log-levels)
+- [Logging Methods](#logging-methods)
+  - [Format Strings](#format-strings)
   - [String Objects](#string-objects)
-  - [F() Macro (Flash Strings)](#f-macro-flash-strings)
-  - [Mixed Usage](#mixed-usage)
-- [Memory Efficiency](#memory-efficiency)
-- [Implementation Notes](#implementation-notes)
-  - [For Library Users](#for-library-users)
-  - [For Logger Implementers](#for-logger-implementers)
-- [Available Implementations](#available-implementations)
-- [Built-in Logger Implementations](#built-in-logger-implementations)
-  - [SerialLogger](#seriallogger)
-  - [CompositeLogger](#compositelogger)
+  - [F() Format Strings](#f-format-strings)
+  - [A Logger That May Be Null](#a-logger-that-may-be-null)
+  - [Print Interface](#print-interface)
+- [Which Argument Is a Format String](#which-argument-is-a-format-string)
+- [Conversions on the Mega](#conversions-on-the-mega)
+- [Message Length](#message-length)
+- [Muting and Minimum Level](#muting-and-minimum-level)
+- [Implementing a Logger](#implementing-a-logger)
+- [Notes](#notes)
+- [Example](#example)
 - [See Also](#see-also)
 
-## Features
+## Log Levels
 
-- **Multiple Log Levels**: `info()`, `warn()`, `err()`, and `debug()` methods for different message types
-- **Printf-style Formatting**: Support for format strings with variable arguments
-- **String Object Support**: Direct logging of Arduino `String` objects as plain messages
-- **F() Macro Support**: Memory-efficient logging of flash strings using the `F()` macro
-- **Print Interface**: Inherits from `Print` for direct character/buffer output
+```cpp
+enum Level : uint8_t { LOGGER_LEVEL_DEBUG, LOGGER_LEVEL_INFO, LOGGER_LEVEL_WARN, LOGGER_LEVEL_ERROR };
+```
 
-## Method Signatures
+The levels are ordered from the least to the most severe. Outside of a logger class the names carry the class: `ILogger::LOGGER_LEVEL_WARN`.
 
-### Core Interface (Pure Virtual)
+| Level                | Methods                              | Prefix    | What the library logs at it                                  |
+| -------------------- | ------------------------------------ | --------- | ------------------------------------------------------------ |
+| `LOGGER_LEVEL_DEBUG` | `debug()`, `debugF()`, `logDebugF()` | `[DBUG] ` | Progress, such as the bytes of a dump written so far         |
+| `LOGGER_LEVEL_INFO`  | `info()`, `infoF()`, `logInfoF()`    | `[INFO] ` | Outcomes, such as a file that was written                    |
+| `LOGGER_LEVEL_WARN`  | `warn()`, `warnF()`, `logWarnF()`    | `[WARN] ` | A call with nothing to do, or an argument that was corrected |
+| `LOGGER_LEVEL_ERROR` | `err()`, `errF()`, `logErrF()`       | `[ERR ] ` | A call that was refused or that failed                       |
+
+The prefix is what [SerialLogger](SerialLogger.md) and [SDCardLogger](SDCardLogger.md) start a line with. A logger of your own decides for itself how a level shows.
+
+## Logging Methods
+
+The samples on this page use `SerialLogger logger;`. Every logger takes the same calls.
+
+### Format Strings
 
 ```cpp
 virtual void info(const char *fmt, ...) = 0;
@@ -49,37 +50,74 @@ virtual void err(const char *fmt, ...) = 0;
 virtual void debug(const char *fmt, ...) = 0;
 ```
 
-### String Methods
+Log one line at a level. `fmt` is a `printf()` format, and the arguments behind it fill its conversions; [Conversions on the Mega](#conversions-on-the-mega) lists the ones that work. These four are what a logger class implements.
 
 ```cpp
-void info(String message);      // Log a String as an info message
-void warn(String message);      // Log a String as a warning message
-void err(String message);       // Log a String as an error message
-void debug(String message);     // Log a String as a debug message
+uint16_t address = 0x3C00;
+uint8_t value = 0x20;
+
+logger.info("Video memory starts at 0x%04X", address);
+logger.warn("Unexpected value %u at 0x%04X", value, address);
+logger.err("Read failed");
+logger.debug("Uptime %lu ms", millis());
 ```
 
-These take the message itself, not a format string, and accept no additional
-arguments. A `String` is normally built at runtime, and treating runtime text as
-a format string turns any `%` it happens to contain -- in an SD filename, or a
-line read from a file -- into a directive that consumes arguments nobody passed.
-When you need formatting, put the format in a string literal or `F()` and pass
-the runtime value as an argument.
+The format text of these calls is a string literal, and on the Mega a string literal takes up SRAM for the whole run of the sketch. The `F()` forms below keep it in flash.
 
-### F() Macro Support (Flash Strings)
+### String Objects
 
 ```cpp
-void infoF(const __FlashStringHelper *fmt, ...);     // Log F() format string as info
-void warnF(const __FlashStringHelper *fmt, ...);     // Log F() format string as warning
-void errF(const __FlashStringHelper *fmt, ...);      // Log F() format string as error
-void debugF(const __FlashStringHelper *fmt, ...);    // Log F() format string as debug
-
-static void logInfoF(ILogger *logger, const __FlashStringHelper *fmt, ...);    // Log F() format string as info; nothing if logger is nullptr
-static void logWarnF(ILogger *logger, const __FlashStringHelper *fmt, ...);    // Log F() format string as warning; nothing if logger is nullptr
-static void logErrF(ILogger *logger, const __FlashStringHelper *fmt, ...);     // Log F() format string as error; nothing if logger is nullptr
-static void logDebugF(ILogger *logger, const __FlashStringHelper *fmt, ...);   // Log F() format string as debug; nothing if logger is nullptr
+void info(String message);
+void warn(String message);
+void err(String message);
+void debug(String message);
 ```
 
-The static forms are for code that holds a logger pointer that may be `nullptr`, such as the result of `getLogger()`: `ILogger::logErrF(logger, F("Read failed at 0x%04X"), address);` takes the place of `if (logger) logger->errF(...)` and costs the same. The arguments are evaluated even without a logger.
+Log an Arduino `String` as one line. These take the message itself, not a format string, and no further arguments: a `%` in the text is logged as a `%`. That makes them the form for text that is built at runtime.
+
+```cpp
+String name = "DUMP.BIN";
+logger.info(name);                     // The text as it is
+logger.info(String("File: ") + name);  // Built at runtime, on the heap
+```
+
+### F() Format Strings
+
+```cpp
+void infoF(const __FlashStringHelper *fmt, ...);
+void warnF(const __FlashStringHelper *fmt, ...);
+void errF(const __FlashStringHelper *fmt, ...);
+void debugF(const __FlashStringHelper *fmt, ...);
+```
+
+Log one line whose format is held in flash: the same as the format string forms, with the format wrapped in `F()`. The format is read straight from flash while the line is formatted and takes up no SRAM. This is the form the library itself uses, and the one to prefer in a sketch. A null format logs nothing.
+
+```cpp
+uint16_t address = 0x3C00;
+
+logger.infoF(F("Video memory starts at 0x%04X"), address);
+logger.errF(F("Read failed"));
+```
+
+There is no `info(F("..."))`. That call compiles, because a `String` can be made from an `F()` text, but it copies the text to the heap first, which is what `F()` was meant to avoid.
+
+### A Logger That May Be Null
+
+```cpp
+template <typename... Args> static void logInfoF(ILogger *logger, const __FlashStringHelper *fmt, Args... args);
+template <typename... Args> static void logWarnF(ILogger *logger, const __FlashStringHelper *fmt, Args... args);
+template <typename... Args> static void logErrF(ILogger *logger, const __FlashStringHelper *fmt, Args... args);
+template <typename... Args> static void logDebugF(ILogger *logger, const __FlashStringHelper *fmt, Args... args);
+```
+
+The same four `F()` forms for code that holds a logger pointer that may be `nullptr`, such as the result of a `getLogger()`. With a logger they call its `infoF()`, `warnF()`, `errF()` or `debugF()`; without one they do nothing. `ILogger::logErrF(logger, ...)` takes the place of `if (logger) logger->errF(...)` and compiles to that test and that call.
+
+```cpp
+ILogger *log = Model1.getLogger();     // nullptr when no logger was set
+ILogger::logWarnF(log, F("Checksum 0x%04X is not in the table"), 0xAE60);
+```
+
+The arguments are evaluated before the test, with or without a logger. An argument that reads hardware or takes time belongs behind an `if (log)` of your own.
 
 ### Print Interface
 
@@ -88,225 +126,284 @@ virtual size_t write(uint8_t ch) = 0;
 virtual size_t write(const uint8_t *buffer, size_t size) = 0;
 ```
 
-### Muting and Minimum Level
+A logger is a `Print`, so `print()` and `println()` of the Arduino core work on it, and it can be handed to anything that prints to a `Print &`: `Model1.printMemoryContents(logger, 0x3C00, 64)` or `rom.printROMContents(logger, 0)`. What is printed this way has no level, no prefix and no timestamp: it is text as it is. Only [`mute()`](#muting-and-minimum-level) stops it.
+
+## Which Argument Is a Format String
+
+| Call                                                            | First argument is                          |
+| --------------------------------------------------------------- | ------------------------------------------ |
+| `info(fmt, ...)`, `warn()`, `err()`, `debug()`                  | A `printf()` format, when it is a C-string |
+| `infoF(F(...), ...)`, `warnF()`, `errF()`, `debugF()`           | A `printf()` format                        |
+| `ILogger::logInfoF(logger, F(...), ...)` and its three siblings | A `printf()` format (the second argument)  |
+| `info(String)`, `warn(String)`, `err(String)`, `debug(String)`  | The message, never a format                |
+| `print()`, `println()`, `write()`                               | Text as it is, never a format              |
+
+Text that comes from outside the sketch, a file name, a line read from a file or from `Serial`, must never be the format. A `%` in it is taken for a conversion, and the conversion reads an argument that nobody passed: the line shows garbage, and a `%s` can read from any address.
+
+The trap is the type. A `char *` or a `const char *` picks the format form, not the `String` form, and that is what `File::name()` of the SD library and every `char` buffer are:
 
 ```cpp
-enum Level { LOGGER_LEVEL_DEBUG, LOGGER_LEVEL_INFO, LOGGER_LEVEL_WARN, LOGGER_LEVEL_ERROR };
+char name[13] = "100%s.TXT";           // A name as a directory listing can give it
 
-void mute();                          // Drop everything: lines of every level and the Print path
-void unmute();                        // Log again, from the minimum level up
-bool isMuted() const;                 // Check if the logger is muted
-
-void setMinimumLevel(Level level);    // Drop the lines below a level
-Level getMinimumLevel() const;        // Get the lowest level that is logged
+// logger.info(name);                  // WRONG: name is the format, and its %s reads an argument that is not there
+logger.infoF(F("File: %s"), name);     // Right: the text is an argument
+logger.info("%s", name);               // Right
+logger.info(String(name));             // Right: a String is never a format
 ```
 
-Every logger has these, so code that holds an `ILogger&` or `ILogger*` can use them without knowing which logger it is:
+Nothing warns about the wrong call when the Arduino IDE compiles with its default setting, which shows no warnings.
+
+## Conversions on the Mega
+
+The format is handled by the `printf()` of the AVR C library, in the version the Arduino build links. The conversions the library uses in its own log lines:
+
+| Conversion                 | Argument                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| `%d`, `%u`, `%X`, `%c`     | An `int` or `unsigned int`, which is 16 bits on the Mega; `uint8_t` and `char` fit as well |
+| `%lu`                      | An `unsigned long` (32 bits): `millis()`, `micros()`, a file size                          |
+| `%s`                       | A string in RAM: a `char *`, or `c_str()` of a `String`                                    |
+| `%S`                       | A string in flash: an `F()` text or what `getStatusText()` and `identifyROM()` return      |
+| `%04X`, `%3d` and the like | Widths and zero padding                                                                    |
+
+`%ld` is the conversion for a signed `long`.
+
+Two things that do not work:
+
+- **`%f` prints `?`.** The Arduino build links the `printf()` without floating point. Convert the number first, with `dtostrf()` into a `char` buffer that goes to `%s`, or log integers: `%d.%02d` with the whole part and the hundredths.
+- **`%d` does not fit `millis()`.** A conversion that is narrower than its argument prints a wrong number and gets every argument behind it wrong as well. `millis()`, `micros()` and every `uint32_t` need `%lu`.
 
 ```cpp
-ILogger *logger = M1Shield.getLogger();
-logger->setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);   // Warnings and errors only
-logger->mute();                                        // Nothing at all
-logger->unmute();                                      // Warnings and errors again
+float volts = 4.87;
+char text[8];
+dtostrf(volts, 4, 2, text);            // "4.87"
+
+logger.infoF(F("%s V after %lu ms"), text, millis());
 ```
 
-The levels are ordered from the least to the most severe: `LOGGER_LEVEL_DEBUG`, `LOGGER_LEVEL_INFO`, `LOGGER_LEVEL_WARN`, `LOGGER_LEVEL_ERROR`. A logger logs the lines at its minimum level and above. The default is `LOGGER_LEVEL_DEBUG`: every line passes, as it did before there was a minimum level. To drop every line, `mute()` the logger. `mute()` and the minimum level are independent: `unmute()` leaves the minimum level as it was set.
+For the format string forms the compiler checks the conversions against the arguments, when the compiler warnings in the preferences of the Arduino IDE are set to "More" or "All". Nothing checks an `F()` format.
 
-The Print path (`print()`, `println()`, `write()`) has no level. The minimum level does not affect it; only `mute()` drops it, and a muted `write()` returns 0.
+## Message Length
 
-A line that is dropped costs little: an `F()` line is not formatted, and a format line returns before its message is formatted.
+```cpp
+static const size_t LOG_MESSAGE_SIZE = 255;
+```
+
+A formatted message has room for `ILogger::LOG_MESSAGE_SIZE` bytes, the terminating zero included: 254 characters. What is longer is cut off, without a note. This holds for the `F()` forms on every logger, because `ILogger` formats them itself, and for the format string and `String` forms of `SerialLogger`, `SDCardLogger` and `CompositeLogger`. The level prefix and a timestamp do not count: they are written next to the message. Text printed through the Print path is not formatted and has no limit.
+
+## Muting and Minimum Level
+
+```cpp
+void mute();
+void unmute();
+bool isMuted() const;
+
+void setMinimumLevel(Level level);
+Level getMinimumLevel() const;
+```
+
+- `mute()` drops everything from now on: the lines of every level and the Print path. A muted `write()` returns 0.
+- `unmute()` logs again, from the minimum level up.
+- `setMinimumLevel()` drops the lines below a level. The default is `LOGGER_LEVEL_DEBUG`, which lets every line pass. The Print path has no level and is not affected.
+
+Every logger has these, so code that holds an `ILogger &` or `ILogger *` can use them without knowing which logger it is:
+
+```cpp
+logger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);   // Warnings and errors only
+logger.mute();                                        // Nothing at all
+logger.unmute();                                      // Warnings and errors again
+```
+
+`mute()` and the minimum level are independent: `unmute()` leaves the minimum level as it was set.
+
+A line that is dropped costs little: an `F()` line is not formatted, and a format line returns before its message is formatted. Its arguments are still evaluated.
 
 Both settings are held in one byte of the logger and need no virtual method, so they add no entry to the vtable of any logger class.
 
-### Basic Logging
+## Implementing a Logger
+
+A logger class derives from `ILogger` and implements the six methods the interface declares pure virtual: `info()`, `warn()`, `err()` and `debug()` with a format string, and the two `write()` methods of the Print path. Everything else comes from `ILogger`: the `String` forms, the `F()` forms, the forms for a null logger, muting and the minimum level.
 
 ```cpp
-logger->info("System initialized");
-logger->warn("Low memory warning");
-logger->err("Connection failed");
-logger->debug("Variable value: checking state");
-```
+#include <ILogger.h>
 
-### Printf-style Formatting
-
-```cpp
-int value = 42;
-const char* status = "OK";
-logger->info("Sensor reading: %d, Status: %s", value, status);
-logger->warn("Temperature: %dC (threshold: %dC)", temp, threshold);
-logger->err("Error code: 0x%02X", errorCode);
-logger->debug("Debug: variable x=%d, y=%d", x, y);
-```
-
-### String Objects
-
-```cpp
-// Simple String messages (no additional arguments)
-String message = "Dynamic message: " + String(counter);
-logger->info(message);
-
-String errorMsg = "Failed to connect to " + serverName;
-logger->err(errorMsg);
-
-// Text that came from a file, a directory listing or a sensor name is safe to
-// log directly -- it is never interpreted as a format string.
-logger->info(entryName);
-
-// When you need formatting, the format itself is a literal or an F() string and
-// the runtime value is an argument.
-logger->info("Sensor %d reading: %dC", sensorId, temperature);
-logger->warnF(F("Connection to %s: %s"), serverName.c_str(), connected ? "OK" : "FAILED");
-```
-
-### F() Macro (Flash Strings)
-
-```cpp
-// Simple messages using FlashString
-logger->infoF(F("This string is stored in flash memory"));
-logger->warnF(F("Low battery warning"));
-logger->errF(F("Critical system error"));
-logger->debugF(F("Debug: entering function"));
-
-// Format strings with arguments (FlashString format in flash, values from RAM)
-int temperature = 25;
-int humidity = 60;
-logger->infoF(F("Temperature: %dC, Humidity: %d%%"), temperature, humidity);
-logger->warnF(F("Battery level: %d%% remaining"), batteryLevel);
-logger->errF(F("Sensor %d failed with error code: 0x%02X"), sensorId, errorCode);
-logger->debugF(F("Debug: loop iteration %d, state=%s"), iteration, state);
-```
-
-### Mixed Usage
-
-```cpp
-int temperature = 25;
-String sensor = "DHT22";
-
-// All of these work seamlessly:
-logger->info("Temperature sensor initialized");                    // const char*
-logger->infoF(F("Reading from sensor..."));                        // F() macro (simple)
-logger->info(String("Sensor: ") + sensor);                         // String object (simple)
-logger->info("Current temperature: %dC", temperature);            // const char* with formatting
-logger->infoF(F("Sensor %s reading: %dC"), sensor.c_str(), temperature);  // F() with formatting
-```
-
-## Memory Efficiency
-
-- **const char\* methods**: No memory overhead, strings in program memory
-- **F() macro methods (`infoF`, `warnF`, `errF`)**: Format strings stored in flash memory, saves RAM significantly
-- **String object methods**: Use heap memory, convenient but less efficient; they carry no format string, so they cost one extra `%s` pass and nothing more
-
-**Best Practices for Memory Efficiency:**
-
-1. Use `infoF(F("format"), ...)` for format strings - stores format in flash
-2. Use `info("literal")` for simple const char\* literals
-3. Use `info(stringObj)` sparingly for dynamic String objects
-4. Avoid repeated String concatenation in logging calls
-
-For memory-constrained applications, prefer `const char*` literals and `F()` macro methods over `String` objects.
-
-## Implementation Notes
-
-### For Library Users
-
-Simply use any of the supported method signatures. The interface automatically handles the conversion and routing to the underlying logger implementation.
-
-### For Logger Implementers
-
-Implement only the three pure virtual methods:
-
-```cpp
-class MyLogger : public ILogger {
+// Writes every line to Serial and counts the warnings and errors
+class CountingLogger : public ILogger
+{
 public:
-    void info(const char *fmt, ...) override;
-    void warn(const char *fmt, ...) override;
-    void err(const char *fmt, ...) override;
+  uint16_t warnings = 0;
+  uint16_t errors = 0;
 
-    // Add using declarations to expose inherited overloads
-    using ILogger::info;
-    using ILogger::warn;
-    using ILogger::err;
+  void info(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));
+  void warn(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));
+  void err(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));
+  void debug(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));
 
-    size_t write(uint8_t ch) override;
-    size_t write(const uint8_t *buffer, size_t size) override;
+  // The four methods above hide the String forms of ILogger; these bring them back
+  using ILogger::debug;
+  using ILogger::err;
+  using ILogger::info;
+  using ILogger::warn;
+
+  size_t write(uint8_t ch) override;
+  size_t write(const uint8_t *buffer, size_t size) override;
+
+protected:
+  void _logFormatted(Level level, const char *message) override;
+
+private:
+  void _log(Level level, const char *fmt, va_list arguments);
 };
-```
 
-The `using` declarations are necessary to prevent method hiding when you declare the `const char*` versions in your derived class.
+// Format a message, unless the line is dropped anyway
+void CountingLogger::_log(Level level, const char *fmt, va_list arguments)
+{
+  if (!_accepts(level))
+    return;
 
-The loggers of the library format a message into `ILogger::LOG_MESSAGE_SIZE` bytes (255, the terminating zero included) and cut off what is longer. `ILogger` has a virtual destructor, so a logger can be deleted through an `ILogger*`.
-
-A logger may also override the protected `_logFormatted(Level level, const char *message)`. It receives a message that is already formatted: every `F()` line, and every line a `CompositeLogger` forwards. Without the override such a message goes to the level methods as the argument of `"%s"` and is formatted into the logger's own buffer a second time.
-
-`mute()` and `setMinimumLevel()` work on a logger of your own without any code for whatever `ILogger` does itself: the `F()` forms, the `String` forms and every line and printed text that reaches the logger through a `CompositeLogger`. The level methods and `write()` are yours, and a direct call to them is yours to filter. The protected `bool _accepts(Level level) const` tells whether a line of a level is to be logged (the logger is not muted and the level is not below its minimum level); ask it first, as the loggers of the library do, and ask `isMuted()` in `write()`:
-
-```cpp
-void MyLogger::info(const char *fmt, ...) {
-    if (!_accepts(LOGGER_LEVEL_INFO))
-        return;
-    // format and write
+  char buffer[LOG_MESSAGE_SIZE];
+  vsnprintf(buffer, sizeof(buffer), fmt, arguments);
+  _logFormatted(level, buffer);
 }
 
-size_t MyLogger::write(uint8_t ch) {
-    if (isMuted())
-        return 0;
-    // write
+// Take a message that is already formatted: every F() line, and every line of a CompositeLogger
+void CountingLogger::_logFormatted(Level level, const char *message)
+{
+  if (!_accepts(level))
+    return;
+
+  if (level == LOGGER_LEVEL_WARN)
+    warnings++;
+  if (level == LOGGER_LEVEL_ERROR)
+    errors++;
+
+  Serial.print(_levelPrefix(level));
+  Serial.println(message);
+}
+
+void CountingLogger::info(const char *fmt, ...)
+{
+  va_list arguments;
+  va_start(arguments, fmt);
+  _log(LOGGER_LEVEL_INFO, fmt, arguments);
+  va_end(arguments);
+}
+
+void CountingLogger::warn(const char *fmt, ...)
+{
+  va_list arguments;
+  va_start(arguments, fmt);
+  _log(LOGGER_LEVEL_WARN, fmt, arguments);
+  va_end(arguments);
+}
+
+void CountingLogger::err(const char *fmt, ...)
+{
+  va_list arguments;
+  va_start(arguments, fmt);
+  _log(LOGGER_LEVEL_ERROR, fmt, arguments);
+  va_end(arguments);
+}
+
+void CountingLogger::debug(const char *fmt, ...)
+{
+  va_list arguments;
+  va_start(arguments, fmt);
+  _log(LOGGER_LEVEL_DEBUG, fmt, arguments);
+  va_end(arguments);
+}
+
+size_t CountingLogger::write(uint8_t ch)
+{
+  return isMuted() ? 0 : Serial.write(ch);
+}
+
+size_t CountingLogger::write(const uint8_t *buffer, size_t size)
+{
+  return isMuted() ? 0 : Serial.write(buffer, size);
+}
+
+CountingLogger logger;
+
+void setup()
+{
+  Serial.begin(115200);
+  logger.warnF(F("%d of %d checks failed"), 1, 3);
+  logger.infoF(F("%u warnings so far"), logger.warnings);
+}
+
+void loop()
+{
 }
 ```
 
-## Available Implementations
+What the parts are for:
 
-- **SerialLogger**: Logs to Arduino Serial interface
-- **CompositeLogger**: Broadcasts to multiple loggers
-- **LoggerScreen**: Displays logs on screen with visual formatting
+- **The `using` declarations.** A class that declares `info(const char *, ...)` hides the inherited `info(String)`. Without the declarations, `logger.info(String("text"))` does not compile on an object of the class. Through an `ILogger &` both forms are there either way.
+- **The format attribute** makes the compiler check the conversions of a call on the class against its arguments. It stands behind `override`, with 2 and 3 as its numbers, because the object itself counts as the first argument. It is optional.
+- **`bool _accepts(Level level) const`** (protected) tells whether a line of a level is to be logged: the logger is not muted and the level is not below its minimum level. The level methods and `write()` are the logger's own, so muting and the minimum level only work on them if they ask: `_accepts()` in a level method, `isMuted()` in `write()`. `ILogger` asks by itself for what it does: the `F()` forms, the `String` forms and whatever reaches the logger through a `CompositeLogger`.
+- **`virtual void _logFormatted(Level level, const char *message)`** (protected) receives a message that is formatted already: every `F()` line, and every line a `CompositeLogger` forwards. It is optional. Without the override such a message goes to the level method as the argument of `"%s"` and is formatted a second time, into the logger's own buffer, which costs a second 255 bytes of stack.
+- **`static const __FlashStringHelper *_levelPrefix(Level level)`** (protected) gives the prefix of a level as the loggers of the library write it, as `[INFO] `, held in flash. With its terminating zero a prefix is `LEVEL_PREFIX_SIZE` bytes, 8.
+- **Flushing.** `flush()` is the virtual method of `Print`, which does nothing. A logger that holds text back overrides it to write what it holds, as [SDCardLogger](SDCardLogger.md) does; `CompositeLogger::flush()` calls it on every logger.
+- **The destructor** of `ILogger` is virtual, so a logger can be deleted through an `ILogger *`.
 
-## See Also
+`ILogger` has three more protected members, which the loggers of the library use and a logger of your own rarely needs: `_forwardFormatted()` hands a formatted message to another logger unless that one drops the level, `_dispatch()` hands one to the level method of this logger as the argument of `"%s"`, and `_formatFlash()` formats an `F()` line.
 
-- [SerialLogger](SerialLogger.md) - Serial port logging implementation
-- [CompositeLogger](CompositeLogger.md) - Multi-logger broadcasting
-- [LoggerScreen](LoggerScreen.md) - On-screen log display
+## Notes
 
-## Built-in Logger Implementations
+- **Where the text lives.** A string literal, `"Read failed"`, takes up SRAM from the start of the sketch to its end, whether its line is ever logged or not: the Mega copies every literal from flash to RAM at start-up. An `F("Read failed")` stays in flash and takes no SRAM. A `String` takes its text from the heap for as long as it exists.
+- **Stack.** While a line is formatted it takes `LOG_MESSAGE_SIZE` bytes, 255, on the stack, on top of the frames of the calls. A line to a `SerialLogger`, with or without `F()`, comes to about 330 bytes. The deepest path of the library, an `F()` line through a `CompositeLogger` into a `LoggerScreen` and a `SerialLogger` on an ST7789 display, comes to about 670 bytes, most of it for drawing the line. Both figures are added up from the stack frames in the compiled code; they were not measured on a running board. Do not log from an interrupt function.
+- **Time.** A line is written before the call returns. On `Serial` at 115200 baud a character takes about 87 microseconds, and a line that does not fit the transmit buffer of the core waits for it. The classes of the library therefore never log inside a bus cycle, and a sketch should not log while it holds the bus of the Model I without memory refresh.
+- **Size.** The `ILogger` part of a logger object is 5 bytes: the vtable pointer, the write error of `Print` and the byte for muting and the minimum level.
 
-The library provides several ready-to-use logger implementations:
-
-### SerialLogger
-
-Outputs log messages to the Arduino Serial interface with formatted prefixes.
+## Example
 
 ```cpp
+#include <Model1.h>
 #include <SerialLogger.h>
 
 SerialLogger logger;
-logger.info("System initialized");  // Output: [INFO] System initialized
-logger.warn("Low memory");          // Output: [WARN] Low memory
-logger.err("Connection failed");    // Output: [ERR ] Connection failed
+
+// Works with every logger: the function only knows the interface
+void reportUptime(ILogger &log)
+{
+  log.infoF(F("Up for %lu ms"), millis());
+}
+
+void setup()
+{
+  Serial.begin(115200);
+
+  // The hardware classes log their refusals and warnings here
+  Model1.setLogger(logger);
+  Model1.begin();
+
+  logger.setMinimumLevel(ILogger::LOGGER_LEVEL_INFO); // No debug lines
+  reportUptime(logger);
+
+  // Refused, because the bus was not taken: one error line from Model1
+  Model1.readMemory(0x0000);
+
+  // The logger as a Print: text without level and prefix
+  logger.println(F("Done"));
+}
+
+void loop()
+{
+}
 ```
 
-### CompositeLogger
+On the Serial Monitor:
 
-Forwards log messages to multiple registered loggers simultaneously, enabling multi-destination logging.
-
-```cpp
-#include <CompositeLogger.h>
-#include <SerialLogger.h>
-
-SerialLogger serialLogger;
-// FileLogger fileLogger;  // Hypothetical file logger
-
-CompositeLogger multiLogger;
-multiLogger.addLogger(&serialLogger);
-// multiLogger.addLogger(&fileLogger);
-
-// Now logs go to both Serial and file
-multiLogger.info("Message sent to all registered loggers");
+```
+[INFO] Up for 0 ms
+[ERR ] Model1: bus is not mutable; call activateTestSignal() first
+Done
 ```
 
-The CompositeLogger is particularly useful for:
+## See Also
 
-- **Development vs Production**: Log to Serial during development, add file/network logging for production
-- **Redundancy**: Ensure critical logs reach multiple destinations
-- **Debugging**: Temporarily add debug loggers without changing existing code
-- **Performance Monitoring**: Send logs to both local storage and remote monitoring systems
-
-See [CompositeLogger.md](CompositeLogger.md) for detailed usage examples and API reference.
+- [SerialLogger](SerialLogger.md) - logs to the serial port
+- [SDCardLogger](SDCardLogger.md) - logs to a file on the SD card
+- [CompositeLogger](CompositeLogger.md) - hands every line to several loggers
+- [LoggerScreen](LoggerScreen.md) - shows the log on the display, through its adapter `asLogger()`
+- [Model1](Model1.md#loggers) - where the hardware classes get their logger from
