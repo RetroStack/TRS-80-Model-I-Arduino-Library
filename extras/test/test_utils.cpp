@@ -300,6 +300,12 @@ static void testCenteredOffset()
     // 10. (10 - 16) / 2 in 16-bit unsigned arithmetic is 32765, which puts the
     // text far below the panel instead of at the top of the band.
     CHECK(centeredOffset(10, 16) == 0, "16-pixel text in a 10-pixel band starts at 0");
+
+    // The header of ContentScreen: its title is 8 pixels high at text size 1
+    // and is tried at every size from that of the display down
+    CHECK(centeredOffset(34, 24) == 5 && centeredOffset(34, 16) == 9 && centeredOffset(34, 8) == 13, "a header of 34 pixels: size 3 starts at 5, size 2 at 9, size 1 at 13");
+    CHECK(centeredOffset(20, 16) == 2 && centeredOffset(20, 8) == 6, "the header of 20 pixels of a short display: size 2 at 2, size 1 at 6");
+    CHECK(centeredOffset(10, 8) == 1, "the header of 10 pixels of a small display: size 1 at 1");
     CHECK(centeredOffset(0, 8) == 0, "text in a band of no height starts at 0");
     CHECK(centeredOffset(48, 66) == 0, "a label wider than its slot starts at 0");
 
@@ -3584,6 +3590,100 @@ static void testHints()
           "the three of a menu fit 162 pixels; a narrower footer cuts them to its slots, as it does any label");
 }
 
+// Whether a title of that length is drawn whole at a text size, the way
+// ContentScreen draws it: centered in, and cut to, the part of the line that
+// headerSplit() gives it
+static bool titleIsWhole(uint16_t width, uint16_t titleLength, uint8_t size, uint8_t count, uint8_t perPage, uint8_t positionCharWidth)
+{
+    const uint8_t cell = (uint8_t)(6 * size);
+    const HeaderSplit split = headerSplit(width, titleLength, cell, count, perPage, positionCharWidth);
+    return (uint32_t)titleLength * cell <= split.titleWidth;
+}
+
+// The header line is the panel less 2 pixels at either end. A title is tried
+// from the size the display has for it down to 1: from 3 in a header of 34
+// pixels, from 2 in the 20 pixels of a short display, and at 1 alone on a
+// small one. The position beside it is size 2, or 1 on a small display.
+static void testHeaderTextSize()
+{
+    printf("headerTextSize\n");
+
+    // 320 pixels, no position: 17 characters at size 3, 26 at size 2, 52 at size 1
+    CHECK(headerTextSize(316, 12, 6, 3, 0, 0, 12) == 3, "320 pixels: \"File Browser\" is size 3");
+    CHECK(headerTextSize(316, 17, 6, 3, 0, 0, 12) == 3, "17 characters fill the line at size 3");
+    CHECK(headerTextSize(316, 18, 6, 3, 0, 0, 12) == 2, "\"Binary File Viewer\", 18 characters, is size 2");
+    CHECK(headerTextSize(316, 26, 6, 3, 0, 0, 12) == 2, "26 characters fill the line at size 2");
+    CHECK(headerTextSize(316, 27, 6, 3, 0, 0, 12) == 1, "27 are size 1");
+    CHECK(headerTextSize(316, 52, 6, 3, 0, 0, 12) == 1 && titleIsWhole(316, 52, 1, 0, 0, 12), "52 characters fill the line at size 1");
+    CHECK(headerTextSize(316, 53, 6, 3, 0, 0, 12) == 1 && !titleIsWhole(316, 53, 1, 0, 0, 12), "53 do not fit at any size: size 1, where they are cut");
+
+    // 240 pixels: 13, 19 and 39 characters
+    CHECK(headerTextSize(236, 13, 6, 3, 0, 0, 12) == 3 && headerTextSize(236, 14, 6, 3, 0, 0, 12) == 2, "240 pixels: 13 characters are size 3, 14 size 2");
+    CHECK(headerTextSize(236, 16, 6, 3, 0, 0, 12) == 2, "\"Text File Viewer\" is size 2 there");
+    CHECK(headerTextSize(236, 19, 6, 3, 0, 0, 12) == 2 && headerTextSize(236, 20, 6, 3, 0, 0, 12) == 1, "19 characters are size 2, 20 size 1");
+
+    // 480 pixels: 26, 39 and 79 characters
+    CHECK(headerTextSize(476, 26, 6, 3, 0, 0, 12) == 3 && headerTextSize(476, 27, 6, 3, 0, 0, 12) == 2, "480 pixels: 26 characters are size 3, 27 size 2");
+    CHECK(headerTextSize(476, 18, 6, 3, 0, 0, 12) == 3 && headerTextSize(316, 18, 6, 3, 0, 0, 12) == 2, "the same title is size 3 on 480 pixels and size 2 on 320");
+
+    // Displays whose largest size is not 3
+    CHECK(headerTextSize(124, 20, 6, 1, 0, 0, 6) == 1 && headerTextSize(124, 4, 6, 1, 0, 0, 6) == 1, "a small panel has size 1 for a title of any length");
+    CHECK(headerTextSize(316, 4, 6, 2, 0, 0, 12) == 2, "a short display starts at size 2 and does not use size 3");
+    CHECK(headerTextSize(316, 26, 6, 2, 0, 0, 12) == 2 && headerTextSize(316, 27, 6, 2, 0, 0, 12) == 1, "320x170: 26 characters are size 2, 27 size 1");
+    CHECK(headerTextSize(316, 20, 6, 2, 20, 4, 12) == 2 && headerTextSize(316, 21, 6, 2, 20, 4, 12) == 1, "and beside \"20/20\" 20 characters are size 2, 21 size 1");
+    CHECK(headerTextSize(316, 4, 6, 0, 0, 0, 12) == 1, "no size at all is size 1");
+    CHECK(headerTextSize(316, 0, 6, 3, 0, 0, 12) == 3, "an empty title is the largest size, where nothing is drawn");
+    CHECK(headerTextSize(316, 30, 0, 3, 0, 0, 12) == 3, "characters without a width fit at the largest size");
+    CHECK(headerTextSize(0, 5, 6, 3, 0, 0, 12) == 1, "a line of no width has size 1");
+
+    // 320 pixels beside the position of 20 items, "20/20" at size 2: 60
+    // pixels of room and 12 of gap leave 244
+    CHECK(headerTextSize(316, 9, 6, 3, 20, 6, 12) == 3, "beside \"20/20\": 9 characters stay centered in the line at size 3");
+    CHECK(headerTextSize(316, 13, 6, 3, 20, 6, 12) == 3, "13 characters fit the 244 pixels left of it at size 3");
+    CHECK(headerTextSize(316, 14, 6, 3, 20, 6, 12) == 2, "14 do not: size 2");
+    CHECK(headerTextSize(316, 20, 6, 3, 20, 6, 12) == 2 && headerTextSize(316, 21, 6, 3, 20, 6, 12) == 1, "20 characters are size 2 beside it, 21 size 1");
+    CHECK(headerTextSize(316, 40, 6, 3, 20, 6, 12) == 1 && titleIsWhole(316, 40, 1, 20, 6, 12), "40 characters are whole at size 1");
+    CHECK(headerTextSize(316, 41, 6, 3, 20, 6, 12) == 1 && !titleIsWhole(316, 41, 1, 20, 6, 12), "41 are cut at size 1");
+    CHECK(headerTextSize(316, 17, 6, 3, 5, 6, 12) == 3, "a list that fits its page takes no room: 17 characters are size 3");
+
+    // Widths past 8 and 16 bits
+    CHECK(headerTextSize(65535, 255, 255, 3, 0, 0, 12) == 1, "a character of 255 pixels has no size 2 or 3 within 255 pixels a cell");
+    CHECK(headerTextSize(316, 3641, 6, 3, 0, 0, 12) == 1 && headerTextSize(316, 65535, 6, 3, 0, 0, 12) == 1, "a title whose width is past 16 bits is too long at every size, not as short as the low bits say");
+
+    // Every line up to 480 pixels: the size is the largest at which the title
+    // is whole, and a size at which it is whole is never passed over
+    bool largestThatFits = true;
+    bool sameAsBefore = true;
+    bool smallerOnlyWhenNeeded = true;
+    static const uint8_t COUNTS[] = {0, 6, 9, 20, 100, 255};
+    for (uint16_t width = 0; width <= 480; width++)
+    {
+        for (uint16_t titleLength = 0; titleLength <= 90; titleLength++)
+        {
+            for (uint8_t count : COUNTS)
+            {
+                for (uint8_t largest = 1; largest <= 3; largest++)
+                {
+                    const uint8_t positionCharWidth = (largest == 1) ? 6 : 12;
+                    const uint8_t size = headerTextSize(width, titleLength, 6, largest, count, 5, positionCharWidth);
+                    if (size < 1 || size > largest) largestThatFits = false;
+                    if (size > 1 && !titleIsWhole(width, titleLength, size, count, 5, positionCharWidth)) largestThatFits = false;
+                    for (uint8_t larger = (uint8_t)(size + 1); larger <= largest; larger++)
+                    {
+                        if (titleIsWhole(width, titleLength, larger, count, 5, positionCharWidth)) smallerOnlyWhenNeeded = false;
+                    }
+                    // A title that was whole at the largest size, the one
+                    // size a header had, keeps that size
+                    if (titleIsWhole(width, titleLength, largest, count, 5, positionCharWidth) && size != largest) sameAsBefore = false;
+                }
+            }
+        }
+    }
+    CHECK(largestThatFits, "on every line up to 480 pixels the title is whole at the size chosen, unless that is size 1");
+    CHECK(smallerOnlyWhenNeeded, "and it is not whole at any larger size the header has");
+    CHECK(sameAsBefore, "a title that is whole at the largest size has the largest size");
+}
+
 int main()
 {
     testChunkLength();
@@ -3619,6 +3719,7 @@ int main()
     testWrappedLine();
     testLabelPairFit();
     testHints();
+    testHeaderTextSize();
 
     return checkSummary();
 }

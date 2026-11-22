@@ -1771,3 +1771,36 @@ UIHintSet pagingHints(bool usesTimeout, bool usesButtons, bool paused)
 
   return usesButtons ? uiHintBit(UI_HINT_ANY) : (UIHintSet)0;
 }
+
+// Largest text size, from `largestSize` down, at which a title of
+// `titleLength` characters is drawn whole in a header line of `width` pixels.
+// A character is `charWidth` pixels wide at size 1. At each size the title
+// has the part of the line that headerSplit() gives it beside the position in
+// a list of `count` items, which keeps its own size. A title that is whole at
+// no size has size 1, where the least of it is cut. A size at which a
+// character is wider than 255 pixels is passed over.
+uint8_t headerTextSize(uint16_t width, uint16_t titleLength, uint8_t charWidth, uint8_t largestSize, uint8_t count, uint8_t perPage, uint8_t positionCharWidth)
+{
+  if (charWidth == 0)
+  {
+    return (largestSize > 0) ? largestSize : 1;
+  }
+
+  for (uint8_t size = largestSize; size > 1; size--)
+  {
+    const uint16_t cell = (uint16_t)((uint16_t)charWidth * size);
+    if (cell > 255)
+    {
+      continue;
+    }
+
+    // Compared in characters: the width of a long title does not fit 16 bits
+    const HeaderSplit split = headerSplit(width, titleLength, (uint8_t)cell, count, perPage, positionCharWidth);
+    if (titleLength <= (uint16_t)(split.titleWidth / cell))
+    {
+      return size;
+    }
+  }
+
+  return 1;
+}

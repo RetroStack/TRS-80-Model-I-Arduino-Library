@@ -275,7 +275,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void _refreshContent()` // Redraw just the content areas on every enabled render target and push them; nothing is cleared first. The list position of a header that shows another one is drawn again with them
 - `void _drawFooterHints(UIHintSet hints)` // Draw the footer region: the button labels where the sketch set or cleared them, else these control hints, compact on a display narrower than UI_HINT_FULL_WIDTH
 - `void _syncFooterHints(UIHintSet hints)` // Draw the footer again unless these are the hints it was last drawn for
-- `virtual const char* _getHeaderText(char* buffer, uint8_t size) const` // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds and a terminator
+- `virtual const char* _getHeaderText(char* buffer, uint8_t size) const` // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 and a terminator
 - `virtual ListPosition _getListPosition() const` // Virtual: where the selection stands in a list the screen shows a page at a time, with the items a page holds on the display being drawn; the header shows it as "n/N" when the list does not fit one page (default: no list)
 - `void _setErrorState(const char* message)` // Show a copy of a message in place of the content, as the FlashString form shows a message held in flash
 - `void _setErrorState(String message)` // Show a copy of a String object in place of the content
@@ -952,6 +952,7 @@ The control hints of the UI screens in one vocabulary, `[key] Verb`, held once i
 - `UIHintSet uiHintBit(UIHint hint)` // The set that holds one hint
 - `UI_HINT_FULL_WIDTH` // A panel narrower than this (264 pixels) shows a hint in its compact form, without the space behind the key: "[M]Back"
 - `UI_HINT_ROW_COUNT`, `UI_HINT_ROW_SIZE` // Most hints a footer shows (4), and the characters of the fullest row of hints with a terminator behind each (40)
+- `uint8_t headerTextSize(uint16_t width, uint16_t titleLength, uint8_t charWidth, uint8_t largestSize, uint8_t count, uint8_t perPage, uint8_t positionCharWidth)` // Largest text size, from largestSize down, at which a title is whole in the part of a header line that headerSplit() gives it beside the position of a list; size 1 where it is whole at none
 
 ## UI Theme (UITheme.h)
 

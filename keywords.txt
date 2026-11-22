@@ -677,6 +677,7 @@ fileBrowserHints	KEYWORD2
 textViewerHints	KEYWORD2
 binaryViewerHints	KEYWORD2
 pagingHints	KEYWORD2
+headerTextSize	KEYWORD2
 copyOverlapsAhead	KEYWORD2
 textPartLength	KEYWORD2
 clampIndex	KEYWORD2

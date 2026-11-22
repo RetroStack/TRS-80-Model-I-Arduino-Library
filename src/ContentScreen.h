@@ -148,8 +148,8 @@ protected:
     void _clearErrorState();                                 // Resume drawing content
     bool _hasErrorState() const;                             // Whether an error is being shown
 
-    void _drawHeader();         // Draw the header region with title and, for a list that does not fit one page, the position in it
-    virtual const char *_getHeaderText(char *buffer, uint8_t size) const; // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds and a terminator
+    void _drawHeader();         // Draw the header region with the title, at the largest text size at which it fits, and, for a list that does not fit one page, the position in it
+    virtual const char *_getHeaderText(char *buffer, uint8_t size) const; // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 and a terminator
     virtual void _drawFooter(); // Draw the footer region with button labels (virtual for customization)
     void _drawFooterHints(UIHintSet hints); // Draw the footer region: the button labels where the sketch set or cleared them, else these control hints, compact on a narrow display
     void _syncFooterHints(UIHintSet hints); // Draw the footer again unless these are the hints it was last drawn for

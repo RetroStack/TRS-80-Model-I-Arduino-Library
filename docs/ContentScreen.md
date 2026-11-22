@@ -238,7 +238,7 @@ Polls the buttons named in `buttons` by their `ActionTaken` bits, once each, and
 
 **Virtual** - Returns the text the header shows. The default returns the title, and ignores the buffer.
 
-Override it in a screen whose header shows something other than its title, without giving the title up. Build the text in `buffer` and return `buffer`; `size` is the room in it, the terminator included. The room is what fits the header of the display that is being drawn (`size - 1` characters, and never more than 31), so a text that is too long can be shortened where it matters least. A text that is returned longer than the header is cut at its end, as a title is. Return `nullptr` or an empty text for an empty header.
+Override it in a screen whose header shows something other than its title, without giving the title up. Build the text in `buffer` and return `buffer`; `size` is the room in it, the terminator included. The room is what fits the header of the display that is being drawn at text size 1 (`size - 1` characters, and never more than 79), so a text that is too long can be shortened where it matters least. The header then shows the text at the largest size at which all of it fits, as it does a title. A text that is returned longer than the header holds at size 1 is cut at its end, as a title is. Return `nullptr` or an empty text for an empty header.
 
 It is called each time a header is drawn, once for every display. `FileBrowser` overrides it to show the path of the current directory below its root, and keeps the end of a path that does not fit.
 
@@ -879,6 +879,7 @@ All values are pixels. On a 320x170 display that leaves 114 pixels for the conte
 - **Purpose**: Title display and status indicators
 - **Height**: 34 pixels with the title in text size 3; 20 pixels and text size 2 on a short display; 10 pixels and text size 1 on a small one
 - **Content**: Title text, system status, current mode
+- **Title size**: The text size above is the largest a title has. A title that does not fit the header line at that size is drawn at the largest smaller size at which all of it fits, beside the list position where there is one, and centered in the height of the header. Each display decides for its own width, so a title can be size 3 on a 480 pixel wide display and size 2 on a 320 pixel wide one. A 320 pixel wide header holds 17 characters at size 3, 26 at size 2 and 52 at size 1; a 240 pixel wide one 13, 19 and 39. Only a title that does not fit at size 1 is cut, and ends in `...`
 - **List position**: `n/N` at the right end for a screen whose list is longer than one page, see [`_getListPosition()`](#listposition-_getlistposition-const)
 
 ### Content Region

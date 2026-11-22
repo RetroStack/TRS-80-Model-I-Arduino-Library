@@ -272,5 +272,6 @@ UIHintSet fileBrowserHints(bool isLoading, bool canRetry, bool hasBack, UIHintSe
 UIHintSet textViewerHints(bool hasBack, bool canPage, bool canScroll);                       // Hints of a text viewer: back, UI_HINT_PAGE where up and down have a page to turn to or to read again, UI_HINT_SCROLL where the page can move sideways, and UI_HINT_AUTO
 UIHintSet binaryViewerHints(bool hasBack, bool canPage);                                     // Hints of a hex viewer: back and, where the buttons have a page to turn to or to read again, UI_HINT_PAGE and UI_HINT_ENDS
 UIHintSet pagingHints(bool usesTimeout, bool usesButtons, bool paused);                      // Hints of a console page that waits to be turned, from what its paging mode listens to: UI_HINT_PAUSE and UI_HINT_NEXT while a timeout runs, UI_HINT_NEXT while it is held, UI_HINT_ANY where only the buttons turn it
+uint8_t headerTextSize(uint16_t width, uint16_t titleLength, uint8_t charWidth, uint8_t largestSize, uint8_t count, uint8_t perPage, uint8_t positionCharWidth); // Largest text size, from largestSize down, at which a title of titleLength characters, charWidth pixels wide at size 1, is whole in the part of a header line that headerSplit() gives it beside the position of a list; size 1 where it is whole at none
 
 #endif /* UTILS_H */

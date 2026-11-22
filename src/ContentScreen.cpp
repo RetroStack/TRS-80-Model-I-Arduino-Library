@@ -16,7 +16,7 @@ constexpr uint8_t TEXT_SIZE_2_HALF_HEIGHT = 6; // Half-height of size-2 text for
 
 // Header region styling. The heights of the header, the footer and the
 // progress bar, and the padding between them, come from uiChrome() in UITheme.h.
-constexpr uint8_t HEADER_TEXT_SIZE = 32;    // Most characters of a header text that a subclass builds, the terminator included
+constexpr uint8_t HEADER_TEXT_SIZE = 80;    // Most characters of a header text that a subclass builds, the terminator included: a line of 480 pixels at text size 1
 constexpr uint16_t HEADER_MARGIN = 2;       // Pixels the header line keeps free at either end of the panel
 constexpr uint8_t HEADER_POSITION_SIZE = 2; // Text size of a list position in the header of a display that is not small
 
@@ -488,10 +488,12 @@ void ContentScreen::_drawHeader()
 //
 // The position of a list that does not fit one page stands at the right end
 // of the line as "n/N", right-aligned in the room headerSplit() keeps for the
-// longest position of the list. The title keeps clear of that room and is cut
-// where it has to be. With `positionOnly` the room is emptied and the
-// position drawn again, which is all a header needs when the selection has
-// moved. The text is formatted on the stack.
+// longest position of the list. The title keeps clear of that room. It has
+// the largest text size at which all of it fits there, from the size the
+// display has for its title down to 1, and is cut only when it does not fit
+// at size 1. Each display decides for its own width. With `positionOnly` the
+// room is emptied and the position drawn again, which is all a header needs
+// when the selection has moved. The text is formatted on the stack.
 void ContentScreen::_drawHeaderParts(bool positionOnly)
 {
     if (!isActive())
@@ -503,20 +505,21 @@ void ContentScreen::_drawHeaderParts(bool positionOnly)
     uint16_t height = chrome.headerHeight;
 
     const bool isSmall = isSmallDisplay();
-    const uint8_t titleSize = chrome.headerTextSize;
     const uint8_t positionSize = isSmall ? 1 : HEADER_POSITION_SIZE;
     const ListPosition position = _getHeaderListPosition();
     const uint16_t lineWidth = saturatingSubtract(screenWidth, 2 * HEADER_MARGIN);
 
     // The title, or what a subclass shows in its place, which it is given a
-    // buffer for that holds no more than this header has room for beside the
-    // position: the room a text too long for any line is cut to
+    // buffer for that holds no more than this header has room for at text
+    // size 1 beside the position: the room a text too long for every size is
+    // cut to
     char built[HEADER_TEXT_SIZE];
-    const HeaderSplit narrowest = headerSplit(lineWidth, 256, uiCharWidth(titleSize), position.count, position.perPage, uiCharWidth(positionSize));
-    const uint16_t room = narrowest.titleWidth / uiCharWidth(titleSize);
+    const HeaderSplit narrowest = headerSplit(lineWidth, 256, UI_CHAR_WIDTH, position.count, position.perPage, uiCharWidth(positionSize));
+    const uint16_t room = narrowest.titleWidth / UI_CHAR_WIDTH;
     const char *title = _getHeaderText(built, (room < HEADER_TEXT_SIZE) ? (uint8_t)(room + 1) : HEADER_TEXT_SIZE);
-    const HeaderSplit split = headerSplit(lineWidth, (title != nullptr) ? strlen(title) : 0, uiCharWidth(titleSize),
-                                          position.count, position.perPage, uiCharWidth(positionSize));
+    const uint16_t titleLength = (title != nullptr) ? strlen(title) : 0;
+    const uint8_t titleSize = headerTextSize(lineWidth, titleLength, UI_CHAR_WIDTH, chrome.headerTextSize, position.count, position.perPage, uiCharWidth(positionSize));
+    const HeaderSplit split = headerSplit(lineWidth, titleLength, uiCharWidth(titleSize), position.count, position.perPage, uiCharWidth(positionSize));
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
@@ -531,9 +534,10 @@ void ContentScreen::_drawHeaderParts(bool positionOnly)
             gfx.setTextColor(M1Shield.convertColor(UI_COLOR_HEADER_FG));
             gfx.setTextSize(titleSize);
 
-            // Center vertically: 1 pixel from the top of the 10-pixel header,
-            // (10 - 8) / 2, 5 from the top of the 34-pixel one, (34 - 24) / 2,
-            // and 2 from the top of the 20-pixel one of a short display
+            // Center vertically at its size: 1 pixel from the top of the
+            // 10-pixel header; 5, 9 or 13 from the top of the 34-pixel one at
+            // size 3, 2 or 1; 2 or 6 from the top of the 20-pixel one of a
+            // short display at size 2 or 1
             _drawCenteredText(title, HEADER_MARGIN, top + centeredOffset(height, uiCharHeight(titleSize)), split.titleWidth, uiCharWidth(titleSize));
         }
     }
@@ -586,9 +590,10 @@ ListPosition ContentScreen::_getHeaderListPosition() const
 // The title. A subclass with something else to show there builds it in the
 // buffer and returns the buffer. It is asked each time a header is drawn, for
 // the target that is being drawn, and the buffer is as large as the text that
-// fits the header of that target, so that a subclass can choose which part of
-// a longer text stays. A text that is longer than the header is cut at its
-// end, as a title is.
+// fits the header of that target at text size 1, so that a subclass can
+// choose which part of a longer text stays. The header then shows what it is
+// given at the largest size at which all of it fits. A text that is longer
+// than the header at size 1 is cut at its end, as a title is.
 const char *ContentScreen::_getHeaderText(char *buffer, uint8_t size) const
 {
     (void)buffer;
