@@ -1,196 +1,265 @@
 # TextFileViewer
 
-TextFileViewer is a ContentScreen extension that provides efficient viewing of text files from SD card with paging, horizontal scrolling, and auto-update capabilities. It's optimized for Arduino memory constraints by loading only the current page content.
+`TextFileViewer` is a [ContentScreen](ContentScreen.md) that shows a text file of the SD card a page at a time. UP and DOWN turn the page, LEFT and RIGHT bring the rest of long lines into view, and the viewer can follow a file that grows, such as a log. It keeps only the page it shows in memory. A sketch creates one with `new (std::nothrow) TextFileViewer(name)` and hands it to `M1Shield.setScreen()`, which owns it from then on; a [FileBrowser](FileBrowser.md) creates one for every file with a text extension. The viewer opens the file through [SDCard](SDCard.md), which mounts the card when needed, so the sketch calls no `SD.begin()`.
 
-## Key Features
+## Table of Contents
 
-- **Memory Efficient**: Loads only the current page, not the entire file
-- **Paging Support**: Navigate through files with next/previous page controls
-- **Horizontal Scrolling**: View wide text lines using left/right scrolling
-- **Auto-Paging**: Automatically advance to new content for log files
-- **Real-time Updates**: Refreshes file content for growing files
-- **Configurable Display**: Customizable text color, background, and size
+- [Constructor](#constructor)
+- [Text Size and Colors](#text-size-and-colors)
+- [Pages](#pages)
+- [Scrolling Sideways](#scrolling-sideways)
+- [Following a File](#following-a-file)
+- [What the Screen Shows](#what-the-screen-shows)
+- [Input](#input)
+- [Read Errors](#read-errors)
+- [Protected Members](#protected-members)
+- [Notes](#notes)
+- [Example Usage](#example-usage)
+- [Related Classes](#related-classes)
 
 ## Constructor
 
 ```cpp
-TextFileViewer(const char* filename)
-TextFileViewer(String filename)
-TextFileViewer(const __FlashStringHelper* filename)
+TextFileViewer(const char *filename);
+TextFileViewer(String filename);
+TextFileViewer(const __FlashStringHelper *filename);
+~TextFileViewer();
 ```
 
-Creates a new TextFileViewer for the specified file. The file must exist on the SD card. The name is given as a C-string, as an Arduino `String` or as a FlashString (`new TextFileViewer(F("readme.txt"))`), and the viewer keeps a copy of it.
+`filename` is the path of the file on the card, in the 8.3 names the SD library knows: `/LOGS/BOOT.LOG`. The viewer keeps a copy of it. The file is not touched before the screen opens.
 
-**Default Configuration:**
+A new viewer has:
 
-- Titles the screen with the name of the file, without the folders that lead to it: `BOOT.LOG` for `/LOGS/BOOT.LOG`, and "Text File Viewer" for a file without a name. A title set with `setTitle()` or `setTitleF()` replaces it and is kept
-- Footer shows the control hints for the file and the page (see [Input Handling](#input-handling))
-- White text on black background
-- Text size 1
-- Auto-paging disabled
+- **A title.** The name of the file without the folders that lead to it, `BOOT.LOG` for `/LOGS/BOOT.LOG`, and a general title for a path that names no file. A title set later with `setTitle()` or `setTitleF()` replaces it and is kept.
+- **Text of size 1**, white on black.
+- **Auto-paging off.**
 
-**Button Customization:**
+The destructor frees the page.
+
+## Text Size and Colors
 
 ```cpp
-// To customize button labels, clear and set new ones:
-viewer->clearButtonItems();
-const char* customButtons[] = {"Back", "Toggle", "Info"};
-viewer->setButtonItems(customButtons, 3);
+void setTextSize(uint8_t size);
+void setTextColor(uint16_t color);
+void setBackgroundColor(uint16_t color);
 ```
 
-## Configuration Methods
+- **`setTextSize()`** sets the size of the text: a character is 6 pixels wide and 8 high at size 1, and a whole multiple of that at every other size. A size of 0 is ignored. On an open viewer the pages are laid out again and the page with the number the viewer was on is shown, or the last one; it holds other lines than before. The [status line](#status-line) keeps size 1.
+- **`setTextColor()`** sets the color of the text. The default is `0xFFFF`.
+- **`setBackgroundColor()`** sets the color the content area is filled with. The default is `0x0000`.
 
-### Display Appearance
+Both colors are raw RGB565 values. The viewer converts them for each display when it draws, so pass them as they are, not through `M1Shield.convertColor()`. A change on an open viewer is drawn at once. The header, the footer, the status line and the marks keep the colors of the UI.
+
+## Pages
 
 ```cpp
-void setTextColor(uint16_t color)
-void setBackgroundColor(uint16_t color)
-void setTextSize(uint8_t size)
+bool nextPage();
+bool previousPage();
+bool goToPage(uint32_t page);
+bool goToLastPage();
+uint32_t getCurrentPage() const;
+uint32_t getTotalPages() const;
+bool isFileLoaded() const;
 ```
 
-Customize the visual appearance. Text size affects both line height and character width for scrolling calculations.
+A page is the lines that fit the content area above the status line. Lines are not wrapped: a line that is longer than the display ends at its right edge, and [scrolling](#scrolling-sideways) shows the rest. At text size 1:
 
-`setBackgroundColor()` sets the color the content area is filled with; the text is drawn on it. The header, footer and progress bar keep the colors of the UI. Both colors are raw RGB565 values, which the viewer converts for each display when it draws. A change made while the viewer is open is redrawn at once.
+| Display                    | Lines on a page | Columns shown whole |
+| -------------------------- | --------------- | ------------------- |
+| 128 x 64 (SSD1306, SH1106) | 5               | 20                  |
+| 160 x 128 (ST7735)         | 13              | 25                  |
+| 240 x 240                  | 20              | 39                  |
+| 320 x 170                  | 13              | 52                  |
+| 320 x 240                  | 20              | 52                  |
+| 480 x 320 (ST7796)         | 30              | 79                  |
+| 320 x 480 (HX8357)         | 50              | 52                  |
 
-### Auto-Paging
+The numbers are computed from the layout constants in `src/UITheme.h` and `src/TextFileViewer.cpp`.
+
+- **`nextPage()`** and **`previousPage()`** turn one page. They return `false` on the last and on the first page, and nothing is drawn then.
+- **`goToPage()`** shows a page by its number, counted from 0. It returns `false` for a number the file has no page for.
+- **`goToLastPage()`** shows the last page. It returns `false` for a file without lines.
+- **`getCurrentPage()`** returns the number of the page shown, counted from 1. `goToPage()` counts from 0, so `goToPage(getCurrentPage())` is the page after the one shown.
+- **`getTotalPages()`** returns the number of pages, and 0 before the file was counted.
+- **`isFileLoaded()`** tells whether the file was counted and has a line. It is `false` before the screen is open, after it was closed, for an empty file, and for a file that could not be read when the viewer opened.
+
+A turn shows the new page from its first column. Each of the four turning methods also returns `false` when the page cannot be read; see [Read Errors](#read-errors). Before the screen is open there are no pages, and they return `false`.
+
+## Scrolling Sideways
 
 ```cpp
-void setAutoPaging(bool enabled)
-bool isAutoPagingEnabled() const
+void scrollLeft();
+void scrollRight();
+void resetHorizontalScroll();
 ```
 
-Enable auto-paging for log files that grow over time. When enabled, the viewer automatically advances to show new content. It looks at the size of the file once a second. A file that has grown is taken for the same file with text added at its end: only what it has gained is read, from the start of its last line, and the lines counted before stand. A file that has become shorter is counted from its start.
+`scrollRight()` moves the view 5 columns to the right, as long as the longest line of the page reaches beyond it. `scrollLeft()` moves it 5 columns back, and `resetHorizontalScroll()` to the first column. At either end of the range nothing happens. The page holds only the columns in view, so every step reads the page from the card again.
 
-## Navigation Methods
+A line is kept up to its 512th character. A longer line is cut there, and its last three columns show dots. Bytes of 0 are left out, and the carriage return of a line that ends in CR LF is not shown.
 
-### Page Navigation
+## Following a File
 
 ```cpp
-bool nextPage()
-bool previousPage()
-bool goToPage(uint32_t page)
-bool goToLastPage()
+void setAutoPaging(bool enabled);
+bool isAutoPagingEnabled() const;
+bool refreshFile();
 ```
 
-Navigate between pages. All methods return `true` if successful, `false` if the operation couldn't be performed. A page that was loaded is redrawn with its status line, which counts the pages; the header keeps its title. Nothing is redrawn when there is no such page, for example `nextPage()` on the last one.
+- **`setAutoPaging()`** switches auto-paging on or off. While it is on, the viewer looks at the size of the file once a second. When the size has changed, it counts the file and shows its last page from the first column. A file that is as long as before or longer is taken for the same file with text added at its end: only what it has gained is read. A shorter one is counted from its start. Switching it on does not turn the page by itself; the first change of the file does.
+- **`isAutoPagingEnabled()`** tells whether it is on.
+- **`refreshFile()`** counts the whole file again from its start and shows the page the viewer was on, or the last page when the file has become shorter. It returns `false` when the file cannot be read. Call it on an open viewer when a file was replaced by another one: the viewer cannot tell that from the size alone.
 
-### Horizontal Scrolling
+On the screen SELECT switches auto-paging, and a notification says which way.
+
+## What the Screen Shows
+
+The header shows the title. The content area shows the lines of the page in the text color on the background color, and in its last row the status line. A file without lines shows a note in place of the text.
+
+### Status Line
+
+The status line is the last row of the content area, in gray text of size 1 whatever the size of the text is. It says:
+
+- the page shown and the number of pages
+- the first column in view, while the view is scrolled sideways
+- that auto-paging is on, while it is
+
+A small display shows a shorter form of each part. A part that does not fit the row is left out whole, never cut inside a number.
+
+### Marks for Longer Lines
+
+Rows whose line does not end where the view ends are marked, in the color of the status line:
+
+- **`<` in the left margin** of every row whose line has text to the left of the view. The margin has room for it on every display, so it takes no column of the text.
+- **`>` over the last whole column** of every row whose line goes on to the right, on displays that are not small. The character under it comes into view with the next step to the right.
+- **A [small display](RenderTarget.md#small-displays)** gives up no column. Its status line ends in a `>` while a line of the page goes on to the right.
+
+### Footer Hints
+
+The footer shows the control hints of [`UIHints.h`](../Code-Structure.md#ui-hints-uihintsh) for the file and the page as they are at that moment:
+
+| Hint          | Shown when                                                                  |
+| ------------- | --------------------------------------------------------------------------- |
+| `[M] Back`    | A back screen is set with `setBackScreen()`                                 |
+| `[^v] Page`   | The file has more than one page, or an error is shown in place of a page    |
+| `[<>] Scroll` | A line of the page is longer than the view, or the view is scrolled         |
+| `[S] Auto`    | Always                                                                      |
+
+A display narrower than 264 pixels shows the compact form, `[M]Back`, and a small display has no footer. Labels set with `setButtonItems()` take the place of the hints; see [ContentScreen](ContentScreen.md).
+
+## Input
+
+| Input              | What it does                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| UP                 | Shows the page before the one shown                                                   |
+| DOWN               | Shows the page after the one shown                                                    |
+| LEFT               | Moves the view 5 columns to the left                                                  |
+| RIGHT              | Moves the view 5 columns to the right                                                 |
+| SELECT             | Switches auto-paging on or off                                                        |
+| MENU               | Goes to the back screen where one is set, and does nothing where none is              |
+| The joystick press | Nothing                                                                               |
+
+The directions are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`; a diagonal of the stick counts as up or down. They repeat while held; see [Input Timing](M1Shield.md#input-timing). Of several inputs at once MENU comes first, then UP, DOWN, LEFT, RIGHT and SELECT. The back screen is set with [`setBackScreen()`](ContentScreen.md#back-navigation), which a `FileBrowser` does for the viewers it opens.
+
+## Read Errors
+
+The viewer never refuses to open. A file that cannot be read leaves it open with a message in place of the text.
+
+- **A file that cannot be counted.** If the card cannot be mounted, the file cannot be opened, or a read fails while the lines are counted as the screen opens, the message shows and the file has no pages. No button reads it again: `refreshFile()` does, and so does leaving the viewer and opening it again.
+- **A page that cannot be read.** The message takes the place of the page, and after a turn or a scroll the viewer stays on the page and at the column it was on. UP and DOWN turn the page as always, which reads the card again; on the first page UP reads that page again, and on the last page DOWN does. The first read that succeeds brings the text back.
+- **A page that needs too much memory** is treated as one that cannot be read. That is a page of more than 4096 bytes, see [Memory](#memory), or one the heap has no room for.
+- **While a file is followed,** a check that cannot open the file changes nothing: the page stays as it is.
+
+## Protected Members
+
+`TextFileViewer` implements these methods of its base classes as protected members. `M1Shield` calls them through [Screen](Screen.md); a subclass that overrides one calls the `TextFileViewer` method as well.
 
 ```cpp
-void scrollLeft()
-void scrollRight()
-void resetHorizontalScroll()
+bool open() override;
+void close() override;
+void loop() override;
+void _drawContent() override;
+void _drawFooter() override;
+Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 ```
 
-Scroll horizontally to view long lines. Character width is calculated based on text size. The page is read from the card again for the columns that scrolled into view, and its content is redrawn; nothing happens at either end of the scroll range. A scroll whose page cannot be read shows the error and leaves the view at the column it was at.
+- **`open()`** opens the screen, counts the lines of the file and shows the first page. It returns `true` also when the file cannot be read.
+- **`close()`** frees the page and forgets the count; the next `open()` counts again.
+- **`loop()`** runs the loop of `ContentScreen` and, with auto-paging on, the check of the file once a second.
+- **`_drawContent()`** fills the content area with the background color and draws the page, the marks and the status line. A subclass that adds something to the page calls it first and draws on top.
+- **`_drawFooter()`** draws the [footer hints](#footer-hints).
+- **`actionTaken()`** acts on the [input](#input).
 
-## Information Methods
+## Notes
 
-```cpp
-uint32_t getCurrentPage() const      // 1-based for display
-uint32_t getTotalPages() const
-bool isFileLoaded() const
-bool refreshFile()                   // Refresh file information
-```
+- **Opening takes time.** The file is read once from start to end, 64 bytes at a time, to count its lines. Reading more than 16384 bytes in one go shows on the progress bar. No button is read meanwhile. The time was not measured on a card.
+- **The file is opened for every read** and closed again: for the count, for every page and for every check of a file that is followed. A card that was pulled or swapped is therefore noticed at the next read.
+- **One page at a time.** Nothing of the file is kept but the page shown and the [page index](#the-page-index).
+- **Several displays.** A page holds the columns of the widest display that is attached, and each display shows the rows and columns it has room for.
 
-Get current status and refresh file content for real-time viewing. `refreshFile()` reads the whole file again, counts its lines and redraws the page it was on, or the last page if the file has become shorter. Call it when a file was replaced by another one while the viewer was open: the viewer cannot tell that from the size alone.
+### The Page Index
 
-## Title and Status Line
+To turn to a page without reading the file from its start, the viewer notes where pages start while it counts the lines. The index holds 32 page starts and is part of the viewer object: 144 bytes whatever the length of the file, as the compiler counts `TextPageIndex` of `src/utils.h` for the Mega 2560.
 
-The header shows the title: the name of the file, unless the sketch set another. Neither the path nor the page is part of it.
+- While the file has up to 32 pages, every page start is in the index.
+- A longer file keeps every 2nd page start, then every 4th, every 8th and so on, so that 17 to 32 of them are held at any length.
+- A turn seeks to the nearest page start the index holds at or before the page, and reads on from there. With every 8th page start held that is 7 pages at most, plus the page itself.
+- `setTextSize()` changes where pages start. The index is emptied and fills again as pages are read; the count of the lines stays.
 
-The last row of the content area is the status line. Each display gets as much of it as it has columns for, built on the stack while the display is drawn; a refresh takes nothing from the heap.
+A log of 3125 lines is 157 pages on a 320 x 240 display. Every 8th page start is held, so a jump to the last page reads the 4 pages before it and the page itself, not the 156 pages before it. The figures follow from the rule above; they were not measured.
 
-- `Page 3/12`: the page shown and the number of pages
-- `Col 11`: the first column shown, when the view is scrolled sideways
-- `Auto`: auto-paging is on
+### Memory
 
-Small displays use a compact form, `3/12 C11 A`. A part that does not fit the row is left out whole, never cut inside a number.
-
-Lines that are longer than the view are marked in the color of the status line:
-
-- `<` in the left margin of every row whose line has text to the left of the view. The margin has room for it on every display, so no column of text is used.
-- `>` over the last whole column of every row whose line goes on to the right, on displays that are not small. The character under it comes into view with the next scroll step. A small display has 20 to 26 columns and gives none of them up: its status line ends in ` >` while a line of the page goes on.
-
-## Input Handling
-
-TextFileViewer responds to standard ContentScreen inputs:
-
-- **UP/DOWN**: Previous/Next page. While an error is shown in place of a page, they read the page again
-- **LEFT/RIGHT**: Horizontal scrolling, 5 columns at a time, where a line of the page is longer than the view
-- **SELECT Button**: Toggle auto-paging
-- **MENU Button**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation). Does nothing when none is set
-
-Unless the sketch sets its own labels, the footer shows the control hints for the file and the page as they are at that moment:
-
-| Hint          | Shown when                                                              |
-| ------------- | ----------------------------------------------------------------------- |
-| `[M] Back`    | A back screen is set                                                    |
-| `[^v] Page`   | The file has more than one page, or an error is shown in place of a page |
-| `[<>] Scroll` | A line of the page is longer than the view, or the view has been scrolled |
-| `[S] Auto`    | Always                                                                  |
-
-On a display narrower than 264 pixels the hints are compact (`[M]Back`), and a small display has no footer.
-
-## Memory Management
-
-The class is designed for Arduino efficiency:
-
-- Only current page content is stored in memory, and of each line only the columns one row of the display shows: a page takes lines x (columns + 2) bytes whatever the file contains (1100 bytes on a 320x240 display at text size 1)
-- A line can be scrolled up to its 512th character; a longer line is cut there and ends in `...`
-- A page is found without reading the file from its start, see [Paging Cost](#paging-cost)
-- Dynamic page calculation based on display size
-- Automatic cleanup of resources
-
-## Paging Cost
-
-Opening a file reads it once, in blocks of 64 bytes, to count its lines. On the way the viewer notes where pages start, in an index of 32 entries that is part of the viewer object: 144 bytes, whatever the length of the file. While the file has up to 32 pages, every page start is in the index. A longer file keeps every 2nd, 4th, 8th page start and so on, so that 17 to 32 of them are held at any length.
-
-A page turn seeks to the nearest page start the index holds at or before the page, and reads on from there. That is less than a 16th of the file in the worst case. For a log of 200 KB in 3125 lines on a 320x240 display (157 pages, every 8th page start held):
-
-| Step                          | Bytes read | Before the index |
-| ----------------------------- | ---------- | ---------------- |
-| Open                          | 198 KB     | 198 KB           |
-| Jump to the last page         | 5.4 KB     | 197 KB           |
-| One page back                 | 5.0 KB     | 197 KB           |
-| Auto-paging: 5 lines appended | 6.0 KB     | 394 KB           |
-
-- **Text size**: `setTextSize()` changes the lines of a page, and with them where pages start. The index is emptied and filled again as pages are read; the first jump far into the file reads up to there once.
-- **Progress bar**: reading more than 16 KB in one go shows on the progress bar: the count of a file of that size, or a long way to a page. A shorter read leaves the bar alone.
-- **Scrolling sideways** reads the page again from where it starts, which the viewer keeps for the page it shows.
-
-## Error Handling
-
-- Returns `false` for invalid operations (e.g., next page when on last page)
-- Graceful handling of missing or corrupted files
-- A read error, a card that was removed or a page that does not fit in memory replaces the content with an error message; the viewer keeps running, and the next page turn or scroll that succeeds brings the text back
-- Safe operation with zero-length files
+- **The viewer object** is 233 bytes, as the compiler counts them for the Mega 2560, 144 of them the page index.
+- **The page** is on the heap. Of each line it holds the columns one row shows, a terminator and one more byte: lines x (columns + 2) bytes, whatever the file holds. At text size 1 that is 115 bytes on a 128 x 64 display, 364 on 160 x 128, 820 on 240 x 240, 715 on 320 x 170, 1100 on 320 x 240, 2430 on 480 x 320 and 2750 on 320 x 480. A larger text size needs less.
+- **The cap** is 4096 bytes for a page, half the SRAM of the Mega 2560. No display of the library reaches it.
+- **Drawing a page** takes nothing from the heap: the status line is put together on the stack.
 
 ## Example Usage
 
+Shows a log file in green and follows it as it grows. `goToLastPage()` is called after `setScreen()`, because the file is counted when the screen opens.
+
 ```cpp
-// Create viewer for a log file
-TextFileViewer* logViewer = new TextFileViewer("debug.log");
+#include <new>
+#include <Display_ST7789_320x240.h>
+#include <M1Shield.h>
+#include <TextFileViewer.h>
 
-// Configure for log monitoring
-logViewer->setAutoPaging(true);
-logViewer->setTextColor(M1Shield.convertColor(0x07E0)); // Green
-logViewer->setTitleF(F("Debug Log"));
+Display_ST7789_320x240 displayProvider;
 
-// Display the screen
-M1Shield.setScreen(logViewer);
+void setup() {
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+    M1Shield.activateJoystick(); // The stick pages and scrolls like the buttons
+
+    // Created here, not as a global: M1Shield owns the screen from now on
+    TextFileViewer *viewer = new (std::nothrow) TextFileViewer(F("/LOGS/BOOT.LOG"));
+    if (viewer != nullptr) {
+        viewer->setTextColor(0x07E0); // Green, as a raw RGB565 value
+        viewer->setAutoPaging(true);  // Follow the file
+    }
+
+    if (M1Shield.setScreen(viewer)) { // Refuses a null pointer
+        if (!viewer->goToLastPage()) {
+            Serial.println(F("The file has no lines, or could not be read"));
+        }
+    } else {
+        Serial.println(F("Viewer failed to open"));
+    }
+}
+
+void loop() {
+    M1Shield.loop(); // Reads the buttons and runs the check of the file
+}
 ```
-
-## Implementation Notes
-
-- Extends ContentScreen for consistent UI behavior
-- Uses M1Shield.getSD() for SD card access
-- Calculates pages dynamically based on display dimensions
-- Optimized for real-time log file monitoring
-- Supports files of any size within SD card limits
 
 ## Related Classes
 
-- **ContentScreen**: Base class providing layout framework
-- **M1Shield**: Hardware abstraction for SD card access
-- **Screen**: Root UI class for input/output management
+- [ContentScreen](ContentScreen.md) - the base class: header, footer, progress bar, notifications and the back screen
+- [Screen](Screen.md) - the title, the logger, `open()` and `close()`
+- [BinaryFileViewer](BinaryFileViewer.md) - the same file as a hex dump
+- [FileBrowser](FileBrowser.md) - lists the card and opens the viewers, with the way back
+- [SDCard](SDCard.md) - mounting the card and opening files
+- [TextFileViewer examples](../examples/UI/TextFileViewer/README.md) - two sketches for the class

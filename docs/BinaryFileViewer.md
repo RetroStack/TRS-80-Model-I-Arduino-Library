@@ -1,183 +1,217 @@
 # BinaryFileViewer
 
-BinaryFileViewer is a ConsoleScreen extension that provides hex dump viewing of binary files from SD card. It displays files in the traditional hex editor format with address, hexadecimal bytes, and ASCII representation columns, similar to the ROM content viewer design.
+`BinaryFileViewer` is a [ContentScreen](ContentScreen.md) that shows a file of the SD card as a hex dump, a page at a time: an address column, the bytes in hex and, where the display has room, the characters they stand for. UP and DOWN turn the page, LEFT and RIGHT go to the first and the last one. It keeps only the page it shows in memory. A sketch creates one with `new (std::nothrow) BinaryFileViewer(name)` and hands it to `M1Shield.setScreen()`, which owns it from then on; a [FileBrowser](FileBrowser.md) creates one for every file without a text extension. The viewer opens the file through [SDCard](SDCard.md), which mounts the card when needed, so the sketch calls no `SD.begin()`.
 
-## Key Features
+## Table of Contents
 
-- **Hex Dump Format**: Address, hex bytes, and ASCII columns
-- **Memory Efficient**: Loads only the current page, not the entire file
-- **Dynamic Layout**: Adapts to display size for optimal viewing
-- **Color-coded Display**: Yellow addresses, cyan hex bytes, white ASCII
-- **Large File Support**: Handles files of any size within SD card limits
-- **Page Navigation**: Navigate through files with next/previous page controls
+- [Constructor](#constructor)
+- [Pages and Offsets](#pages-and-offsets)
+- [What the Screen Shows](#what-the-screen-shows)
+- [Input](#input)
+- [Read Errors](#read-errors)
+- [Protected Members](#protected-members)
+- [Notes](#notes)
+- [Example Usage](#example-usage)
+- [Related Classes](#related-classes)
 
 ## Constructor
 
 ```cpp
-BinaryFileViewer(const char* filename)
-BinaryFileViewer(String filename)
-BinaryFileViewer(const __FlashStringHelper* filename)
+BinaryFileViewer(const char *filename);
+BinaryFileViewer(String filename);
+BinaryFileViewer(const __FlashStringHelper *filename);
+~BinaryFileViewer();
 ```
 
-Creates a new BinaryFileViewer for the specified binary file. The file must exist on the SD card. The name is given as a C-string, as an Arduino `String` or as a FlashString (`new BinaryFileViewer(F("firmware.bin"))`), and the viewer keeps a copy of it.
+`filename` is the path of the file on the card, in the 8.3 names the SD library knows: `/ROMS/LEVEL2.ROM`. The viewer keeps a copy of it. The file is not touched before the screen opens.
 
-**Default Configuration:**
+A new viewer is titled with the name of the file without the folders that lead to it, `LEVEL2.ROM` for `/ROMS/LEVEL2.ROM`, and with a general title for a path that names no file. A title set later with `setTitle()` or `setTitleF()` replaces it and is kept. The viewer has no settings of its own: the dump is text of size 1 in fixed colors. The destructor frees the page.
 
-- Titles the screen with the name of the file, without the folders that lead to it: `LEVEL2.ROM` for `/ROMS/LEVEL2.ROM`, and "Binary File Viewer" for a file without a name. A title set with `setTitle()` or `setTitleF()` replaces it and is kept
-- Black console background with white text
-- Footer shows the control hints for the file (see [Input Handling](#input-handling))
-- Automatic display layout calculation
-
-## Display Format
-
-The hex dump format follows standard conventions:
-
-```
-00000000: 48 65 6C 6C 6F 20 57 6F 72 6C 64 21 0A -- -- --  Hello World!....
-00000010: 54 68 69 73 20 69 73 20 61 20 62 69 6E 61 72 79  This is a binary
-00000020: 20 66 69 6C 65 20 65 78 61 6D 70 6C 65 2E -- --   file example...
-```
-
-- **Address Column (Yellow)**: Hexadecimal file offset, 8 digits on panels 320 pixels wide or wider; on narrower panels the 4, 6 or 8 digits the size of the file needs
-- **Hex Bytes (Cyan)**: Hexadecimal representation of file bytes
-- **ASCII Column (White)**: Printable ASCII characters (0x20-0x7F), others as "."; left out on a panel too narrow to show it beside the bytes
-
-## Navigation Methods
-
-### Page Navigation
+## Pages and Offsets
 
 ```cpp
-bool nextPage()
-bool previousPage()
-bool goToPage(uint32_t page)
-bool goToLastPage()
-bool goToOffset(uint32_t offset)
+bool nextPage();
+bool previousPage();
+bool goToPage(uint32_t page);
+bool goToOffset(uint32_t offset);
+bool goToLastPage();
+uint32_t getCurrentOffset() const;
+uint32_t getFileSize() const;
+uint32_t getCurrentPage() const;
+uint32_t getTotalPages() const;
+bool isFileOpen() const;
 ```
 
-Navigate through the file by pages or jump to specific locations. All methods return `true` if successful.
+A page holds the rows the display has room for, and a turn moves by exactly the bytes of a page, so every byte of the file is on one page. [Layout per Display](#layout-per-display) has the numbers.
 
-## Information Methods
+- **`nextPage()`** shows the bytes behind the page shown. It returns `false` when the page shown reaches the end of the file.
+- **`previousPage()`** goes back by one page, or to the start of the file when less than a page lies before the view. It returns `false` at offset 0.
+- **`goToPage()`** shows a page by its number, counted from 0. It returns `false` for a number the file has no page for.
+- **`goToOffset()`** makes any byte of the file the first one shown; the pages that follow are counted on from there. It returns `false` for an offset at or past the end of the file.
+- **`goToLastPage()`** shows the last page as `goToPage()` counts them. It returns `false` for an empty file.
+- **`getCurrentOffset()`** returns the offset of the first byte shown.
+- **`getFileSize()`** returns the size of the file in bytes, as it was when the first page was read.
+- **`getCurrentPage()`** returns the number of the page the first byte shown lies on, counted from 1. `goToPage()` counts from 0.
+- **`getTotalPages()`** returns the number of pages, and 0 for an empty file.
+- **`isFileOpen()`** tells whether the file could be opened the last time a page was read. The viewer holds no file open: it opens the file for every page and closes it again.
 
-```cpp
-uint32_t getCurrentOffset() const    // Current file position
-uint32_t getFileSize() const         // Total file size in bytes
-bool isFileOpen() const              // File open status
-uint32_t getCurrentPage() const      // Current page (1-based)
-uint32_t getTotalPages() const       // Total pages in file
+The size of the file and the layout are known once the first page was read, which is when the screen opens. Before that the size and the number of pages are 0, and the five navigation methods return `false`. They also return `false` when the page cannot be read; see [Read Errors](#read-errors). A file that changes its length while it is shown is not followed.
+
+## What the Screen Shows
+
+The header shows the title. Each row of the content area shows the offset of its first byte, a colon, the bytes as two hex digits each and, where it fits, the characters of the bytes:
+
+```
+00000000: 48 65 6c 6c 6f 2c 20 4d  Hello, M
+00000008: 6f 64 65 6c 20 49 0d 0a  odel I..
+00000010: 00 ff -- -- -- -- -- --  ..
 ```
 
-Get current status and file information.
+- **Address** in yellow, **bytes** in cyan, **characters** in white, on black. Hex digits are lower case.
+- **Characters.** The bytes `0x20` to `0x7F` are shown as their character, every other byte as a dot.
+- **Past the end of the file** the last row shows `--` in place of a byte.
 
-## Title and Status Line
+### Layout per Display
 
-The header shows the title: the name of the file, unless the sketch set another.
-
-Below the rows of a page, the last row of the content area is the status line: the page and the number of pages, the offsets of the first and the last byte shown, and the size of the file. The offsets and the size are in hex, with the digits of the address column:
-
-```
-Page 3/81  00000130-000001c7 of 00003000
-```
-
-Small displays use a compact form, `3/181 0088-00cb/3000`. A part that does not fit the row is left out whole. An empty file shows `Empty file`.
-
-The status line takes the last row of a content area that holds 8 rows or more, and a page has the rows before it. A 128x64 display holds 6 rows and keeps all of them for bytes: it shows no status line, the header names the file, and the address column says where the page is.
-
-## Input Handling
-
-BinaryFileViewer responds to ConsoleScreen inputs:
-
-- **UP**: Previous page
-- **DOWN**: Next page
-- **LEFT**: Go to first page (offset 0)
-- **RIGHT**: Go to last page
-- **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation). Does nothing when none is set
-- **SELECT**: Does nothing
-
-While an error is shown in place of the page, UP, DOWN and LEFT read the page again.
-
-Unless the sketch sets its own labels, the footer shows the control hints for the file as it is at that moment: `[M] Back` when a back screen is set, and `[^v] Page` and `[<>] Ends` when the file has more than the page shown or an error is shown. A file of one page without a back screen shows no hint. On a display narrower than 264 pixels the hints are compact (`[M]Back`), and a small display has no footer.
-
-## Automatic Layout Calculation
-
-The viewer dynamically calculates the optimal display layout based on screen size:
-
-### Lines Per Page
-
-- The rows that fit the content area whole, below a top margin of 5 pixels (2 on panels narrower than 320 pixels), less the row of the status line where the area holds 8 rows or more
-- A page turn moves by exactly the rows shown, so every byte of the file is on one page
-- Adapts to different display sizes
-
-### Bytes Per Line
-
-- Calculates based on available content width, so that a row never runs past the edge of the panel
-- 320 pixels and wider: `XXXXXXXX: XX XX XX ... ASCII` with 8, 16, 24 or 32 bytes per line
-- Narrower: a shorter address and 8, 4, 2 or 1 bytes per line, as many as fit; the ASCII column only where it fits beside them
+The layout follows from the width and height of the content area. A display with room for 8 bytes in a full row, which every display of 320 pixels or more is, shows full rows: an address of 8 digits, the characters, and 8, 16, 24 or 32 bytes. A narrower one shows an address of as many digits as the size of the file needs, the 8, 4, 2 or 1 bytes that fit, and the characters only where they fit beside the bytes. A page has the rows that fit whole.
 
 For a file of up to 64 KB:
 
-| Panel   | Address digits | Bytes per line | Lines per page | ASCII column | Status line |
-| ------- | -------------- | -------------- | -------------- | ------------ | ----------- |
-| 128x64  | 4              | 4              | 6              | no           | no          |
-| 128x160 | 4              | 4              | 17             | no           | yes         |
-| 160x128 | 4              | 4              | 13             | yes          | yes         |
-| 240x240 | 4              | 8              | 20             | yes          | yes         |
-| 320x170 | 8              | 8              | 12             | yes          | yes         |
-| 320x240 | 8              | 8              | 19             | yes          | yes         |
-| 320x480 | 8              | 8              | 49             | yes          | yes         |
-| 480x320 | 8              | 16             | 29             | yes          | yes         |
+| Display                    | Address digits | Bytes in a row | Rows on a page | Bytes on a page | Characters | Status line |
+| -------------------------- | -------------- | -------------- | -------------- | --------------- | ---------- | ----------- |
+| 128 x 64 (SSD1306, SH1106) | 4              | 4              | 6              | 24              | No         | No          |
+| 160 x 128 (ST7735)         | 4              | 4              | 13             | 52              | Yes        | Yes         |
+| 240 x 240                  | 4              | 8              | 20             | 160             | Yes        | Yes         |
+| 320 x 170                  | 8              | 8              | 12             | 96              | Yes        | Yes         |
+| 320 x 240                  | 8              | 8              | 19             | 152             | Yes        | Yes         |
+| 480 x 320 (ST7796)         | 8              | 16             | 29             | 464             | Yes        | Yes         |
+| 320 x 480 (HX8357)         | 8              | 8              | 49             | 392             | Yes        | Yes         |
 
-A larger file needs a 6-digit address (8 above 16 MB) on the narrow panels. The ASCII column makes room for it first: a 240-pixel panel then shows 8 bytes per line without it.
+A larger file needs an address of 6 digits on the narrow displays, and of 8 digits above 16 MB. The characters make room for it first, then the bytes:
 
-With more than one render target, the layout is that of the primary target; a smaller secondary target shows the part of the page that fits it.
+| Display   | Up to 16 MB (6 digits)          | Larger (8 digits)               |
+| --------- | ------------------------------- | ------------------------------- |
+| 128 x 64  | 4 bytes, no characters          | 2 bytes, with characters        |
+| 160 x 128 | 4 bytes, with characters        | 4 bytes, no characters          |
+| 240 x 240 | 8 bytes, no characters          | 8 bytes, no characters          |
 
-## Memory Management
+The numbers are computed with `hexViewLayout()` of `src/utils.h` for the content area of each display.
 
-Designed for Arduino efficiency:
+The layout is set when the screen opens, for the primary display. With more displays attached, each draws the same rows and shows the part of them that fits it.
 
-- **Page Buffering**: Only current page data stored in memory
-- **Dynamic Allocation**: Buffer size calculated based on display
-- **Automatic Cleanup**: Resources freed on destruction
-- **Large File Support**: No file size limitations
+### Status Line
 
-## Error Handling
+Where the content area has room for 8 rows or more, its last row is the status line and a page has the rows before it. A 128 x 64 display has 6 rows and keeps all of them for bytes: there the address column alone says where the page is.
 
-- Graceful handling of missing files
-- File access error reporting
-- Safe operation with corrupted files
-- Memory allocation failure protection
+The status line is gray and says which page of how many is shown, the offsets of the first and the last byte shown, and the size of the file. Offsets and size are in hex with the digits of the address column. A small display shows a shorter form, a part that does not fit the row is left out whole, and an empty file is named as one.
+
+### Footer Hints
+
+The footer shows the control hints of [`UIHints.h`](../Code-Structure.md#ui-hints-uihintsh) for the file as it is at that moment:
+
+| Hint        | Shown when                                                                                         |
+| ----------- | -------------------------------------------------------------------------------------------------- |
+| `[M] Back`  | A back screen is set with `setBackScreen()`                                                        |
+| `[^v] Page` | The file has more than one page, the view does not start at offset 0, or an error is shown         |
+| `[<>] Ends` | The same                                                                                           |
+
+A file of one page without a back screen shows no hint. A display narrower than 264 pixels shows the compact form, `[M]Back`, and a [small display](RenderTarget.md#small-displays) has no footer. Labels set with `setButtonItems()` take the place of the hints; see [ContentScreen](ContentScreen.md).
+
+## Input
+
+| Input                      | What it does                                                             |
+| -------------------------- | ------------------------------------------------------------------------ |
+| UP                         | Shows the page before the one shown                                      |
+| DOWN                       | Shows the page after the one shown                                       |
+| LEFT                       | Shows the first page, from offset 0                                      |
+| RIGHT                      | Shows the last page                                                      |
+| MENU                       | Goes to the back screen where one is set, and does nothing where none is |
+| SELECT, the joystick press | Nothing                                                                  |
+
+The directions are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`; a diagonal of the stick counts as up or down. They repeat while held; see [Input Timing](M1Shield.md#input-timing). Of several inputs at once MENU comes first, then UP, DOWN, LEFT and RIGHT. The back screen is set with [`setBackScreen()`](ContentScreen.md#back-navigation), which a `FileBrowser` does for the viewers it opens.
+
+## Read Errors
+
+The viewer never refuses to open. A page that cannot be read leaves it open with a message in place of the dump, and at the offset it was at. The message says which of three things went wrong:
+
+- no card could be mounted
+- the card is mounted and the file cannot be opened
+- the file was opened and the page could not be read, or there is no memory for the page
+
+While the message shows, the direction buttons read the card again: UP, DOWN and LEFT turn the page as always, and where they have no page to turn to they read the page the viewer is on. RIGHT reads the last page, once the size of the file is known. The first read that succeeds brings the dump back.
+
+## Protected Members
+
+`BinaryFileViewer` implements these methods of its base classes as protected members. `M1Shield` calls them through [Screen](Screen.md); a subclass that overrides one calls the `BinaryFileViewer` method as well.
+
+```cpp
+bool open() override;
+void _drawContent() override;
+void _drawFooter() override;
+Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
+```
+
+- **`open()`** opens the screen, lays the page out for the file and the display as they are now, and reads the page at the current offset, which is 0 on a new viewer. It returns `true` also when the page cannot be read.
+- **`_drawContent()`** fills the content area and draws the rows and the status line.
+- **`_drawFooter()`** draws the [footer hints](#footer-hints).
+- **`actionTaken()`** acts on the [input](#input). A subclass that gives SELECT a meaning handles it first and passes everything else on.
+
+## Notes
+
+- **The file is opened for every page** and closed again. A card that was pulled or swapped is therefore noticed at the next turn.
+- **Large files.** Offsets and sizes are 32 bits wide, as they are on the card.
+- **Memory of the object.** A `BinaryFileViewer` is 66 bytes, as the compiler counts them for the Mega 2560.
+- **Memory of the page.** The bytes of one page are on the heap from the first page on: the "Bytes on a page" of the [table](#layout-per-display), 152 on a 320 x 240 display and 464 on a 480 x 320 one.
+- **Drawing takes heap for a moment.** The three parts of a row are put together in `String` objects while the row is drawn, and each is copied once as it is drawn: about 110 bytes at the most for a row of 16 bytes and about 60 for a row of 8. Counted from the lengths of the texts, not measured. A row loses text when the heap is too short for it.
+- **Time.** A turn reads one page from the card and draws it. No button is read meanwhile. Not measured on a card.
 
 ## Example Usage
 
+Shows a ROM image. After `setScreen()` the size of the file is known, and the sketch moves to the second half of it.
+
 ```cpp
-// Create viewer for a binary file
-BinaryFileViewer* binViewer = new BinaryFileViewer("firmware.bin");
+#include <new>
+#include <Display_ST7789_320x240.h>
+#include <M1Shield.h>
+#include <BinaryFileViewer.h>
 
-// The viewer automatically configures itself
-M1Shield.setScreen(binViewer);
+Display_ST7789_320x240 displayProvider;
 
-// Navigation happens through standard input handling
-// UP/DOWN for pages, LEFT/RIGHT for first/last page
+void setup() {
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+    M1Shield.activateJoystick(); // The stick pages like the buttons
+
+    // Created here, not as a global: M1Shield owns the screen from now on
+    BinaryFileViewer *viewer = new (std::nothrow) BinaryFileViewer(F("/ROMS/LEVEL2.ROM"));
+
+    if (M1Shield.setScreen(viewer)) { // Refuses a null pointer
+        Serial.print(F("Bytes: "));
+        Serial.println(viewer->getFileSize());
+        Serial.print(F("Pages: "));
+        Serial.println(viewer->getTotalPages());
+
+        if (!viewer->goToOffset(viewer->getFileSize() / 2)) {
+            Serial.println(F("The file is empty, or could not be read"));
+        }
+    } else {
+        Serial.println(F("Viewer failed to open"));
+    }
+}
+
+void loop() {
+    M1Shield.loop();
+}
 ```
-
-## Implementation Notes
-
-- Extends ConsoleScreen for text-based display
-- Opens the file through `SDCard`, which mounts the card when needed; the file is opened for each page and closed again
-- Follows ROM content viewer design patterns
-- Color scheme optimized for readability
-- Efficient file streaming for large files
-
-## Use Cases
-
-- **Firmware Analysis**: Examine binary firmware files
-- **Data File Inspection**: View binary data files in hex format
-- **ROM Dumps**: Analyze ROM dump files
-- **Debugging**: Inspect binary output from programs
-- **File Verification**: Check file contents and structure
 
 ## Related Classes
 
-- **ConsoleScreen**: Base class providing text console functionality
-- **TextFileViewer**: Sister class for viewing text files
-- **SDCard**: Mounts the SD card and opens the file
-- **Screen**: Root UI class for input/output management
+- [ContentScreen](ContentScreen.md) - the base class: header, footer, progress bar, notifications and the back screen
+- [Screen](Screen.md) - the title, the logger, `open()` and `close()`
+- [TextFileViewer](TextFileViewer.md) - the same file as text
+- [FileBrowser](FileBrowser.md) - lists the card and opens the viewers, with the way back
+- [SDCard](SDCard.md) - mounting the card and opening files
+- [BinaryFileViewer examples](../examples/UI/BinaryFileViewer/README.md) - two sketches for the class
