@@ -8,7 +8,7 @@ The `ROM` class provides high-level utilities for interacting with TRS-80 Model 
 - [Constructor](#constructor)
 - [Configuration Methods](#configuration-methods)
   - [setLogger](#void-setloggerilogger-logger)
-  - [getLogger](#ilogger-getlogger)
+  - [getLogger](#ilogger-getlogger-const)
 - [ROM Information Methods](#rom-information-methods)
   - [getROMStartAddress](#uint16_t-getromstartaddressuint8_t-rom-const)
   - [getROMLength](#uint16_t-getromlengthuint8_t-rom-const)
@@ -28,10 +28,12 @@ The ROM class enables interaction with the TRS-80 Model I's ROM memory regions (
 ## Constructor
 
 ```cpp
-ROM()
+ROM();
 ```
 
-Creates a new ROM instance. No parameters required.
+Creates a new ROM instance. The constructor touches no hardware, so a `ROM` can be a global object: `ROM rom;`, which is the object the samples on this page use. An object takes 2 bytes of SRAM.
+
+Reading a ROM needs the bus: call `Model1.begin()` and `Model1.activateTestSignal()` first. While the bus is not mutable a method that reads is refused: it logs one error and returns 0, `nullptr` or `false`, as described with each method. A ROM index above 3 is refused in the same way.
 
 ## Configuration Methods
 
@@ -47,7 +49,7 @@ _This is often useful for debugging as it tells what went wrong._
 
 Without a logger of its own, a ROM logs to the logger of `Model1`, so `Model1.setLogger()` alone is enough to see its errors.
 
-### `ILogger* getLogger()`
+### `ILogger *getLogger() const`
 
 Returns the logger in use: the one set with `setLogger()`, else the one of `Model1`.
 
@@ -57,13 +59,13 @@ Returns the logger in use: the one set with `setLogger()`, else the one of `Mode
 
 ### `uint16_t getROMStartAddress(uint8_t rom) const`
 
-Returns the start address of the selected ROM.
+Returns the start address of the selected ROM. It reads nothing and needs no bus.
 
 **Parameters:**
 
 - `rom`: ROM index (0-3 for ROMs A-D)
 
-**Returns:** Start address of the ROM region
+**Returns:** Start address of the ROM region; 0, after one error in the log, for an index above 3. 0 is the start address of ROM A as well, so this result does not show a wrong index.
 
 | ROM index | ROM | Start Address | Length        | Last Address |
 | --------- | --- | ------------- | ------------- | ------------ |
@@ -78,36 +80,41 @@ The numbers come from the memory map constants `M1_ROM_START`, `M1_ROM_LENGTH`, 
 
 ### `uint16_t getROMLength(uint8_t rom) const`
 
-Returns the length in bytes of the selected ROM.
+Returns the length in bytes of the selected ROM. It reads nothing and needs no bus.
 
 **Parameters:**
 
 - `rom`: ROM index (0-3 for ROMs A-D)
 
-**Returns:** Length of the ROM in bytes
+**Returns:** Length of the ROM in bytes: 4096 for ROM A, B and C, 1024 for ROM D; 0, after one error in the log, for an index above 3
 
 ### `uint32_t getChecksum(uint8_t rom)`
 
-Calculates a 16-bit checksum over the ROM data.
+Reads every byte of the ROM and adds the bytes up. The checksum is the lower 16 bits of that sum.
 
 **Parameters:**
 
 - `rom`: ROM index (0-3 for ROMs A-D)
 
-**Returns:** 32-bit checksum value; 0, after one error in the log, when the ROM index is invalid or the bus is not mutable
+**Returns:** The checksum, 0 to 65535, in a `uint32_t`; 0, after one error in the log, when the ROM index is invalid or the bus is not mutable. A ROM can add up to 0 as well, so test `Model1.isMutable()` where the difference matters.
 
-### `const __FlashStringHelper* identifyROM()`
+### `const __FlashStringHelper *identifyROM()`
 
-Tries to identify the ROM based on known checksums. Returns a string with the ROM name or `nullptr` if unknown.
+Tries to identify the ROM set of the machine: it calculates the checksums of ROM A, B, C and D, 13312 memory reads in all, and looks them up in a table of 22 known sets. Returns the name of the set, held in flash, or `nullptr` if unknown. `Serial.println()` and the `%S` of a logger's `F()` format take the name as it is.
+
+The table has the Level I and Level II BASIC ROMs of the Model I in their versions, patched and TEC variants among them, the ROMs of the System-80, the LNW-80 and the HT-1080Z, and a diagnostic ROM. A name is at most 21 characters long, for example `LII v1.3`.
 
 The checksums of ROM A and B have to match an entry of the table. For ROM C and D an entry may leave the checksum open, and of the entries that match, the one that names more of them is reported: System-80 ROM-4 and ROM-5 differ in ROM D alone, which only the ROM-4 entry names.
 
 System-80 ROM-1 and ROM-2 carry the same four checksums in the table and cannot be told apart. Both are reported as "System-80-ROM-2 Black".
 
+Two entries have 0 for ROM B: "LI v1.0" and "ADB Diagnostic ROM". ROM A and B are compared as they are, so such an entry only matches when the bytes read from 0x1000 to 0x1FFF add up to 0. What a Model I returns where no ROM answers has not been measured, so these two may never be reported.
+
 **Returns:**
 
 - ROM identification string if known
-- `nullptr` if ROM is unrecognized, or, after one error in the log, when the bus is not mutable
+- `nullptr` if ROM is unrecognized, after a warning in the log that names the four checksums
+- `nullptr`, after one error in the log, when the bus is not mutable
 
 ## Content Methods
 
@@ -122,9 +129,11 @@ Logs a human-readable hexdump of the ROM contents in hex and ASCII.
 - `relative`: If true, shows relative addresses; if false, shows absolute addresses
 - `bytesPerLine`: Number of bytes to display per line (default: 32)
 
-**Returns:** `false` when nothing was printed: there is no logger, the ROM index is invalid or the bus is not mutable
+**Returns:** `false` when nothing was printed: there is no logger, the ROM index is invalid, the bus is not mutable or `bytesPerLine` is not 1 to 60
 
 _This form prints through the logger in use and nowhere else: the logger of the ROM or, without one, the logger of `Model1`. With neither it prints nothing and returns `false`; it does not fall back to `Serial`._
+
+The dump itself is the one of [`Model1.printMemoryContents()`](Model1.md#memory-display), which describes the layout of a line and the styles. `relative` is `true` by default here, so the address column counts from `0000` for every ROM; `false` shows the addresses of the ROM in memory.
 
 ### `bool printROMContents(Print &output, uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)`
 
@@ -135,20 +144,24 @@ Prints the same hexdump to any `Print`: `Serial`, an open SD card file, a consol
 - `output`: Where the dump is printed
 - `rom`, `style`, `relative`, `bytesPerLine`: As above
 
-**Returns:** `false` when nothing was printed: the ROM index is invalid or the bus is not mutable
+**Returns:** `false` when nothing was printed: the ROM index is invalid, the bus is not mutable or `bytesPerLine` is not 1 to 60
 
 ```cpp
 rom.printROMContents(Serial, 0);                        // ROM A to the serial port
 rom.printROMContents(Serial, 3, HEXADECIMAL, true, 16); // ROM D, hex only, 16 bytes per line
 ```
 
+A whole ROM is a long dump: ROM A in the default layout is 128 lines, about 18000 characters, which take about a second and a half at 115200 baud. The bus is held for all of it, so select a refresh timer with `Model1.begin(1)` or `Model1.begin(2)`.
+
 ## Constants
 
-**PRINT_STYLE enum values:**
+**PRINT_STYLE enum values**, declared in `Model1.h`:
 
 - `ASCII`: Display only ASCII representation
 - `HEXADECIMAL`: Display only hexadecimal values
 - `BOTH`: Display both hex and ASCII (default)
+
+`ROM.h` also declares the function pointer type `ContentPrinter`. No method of the library takes one.
 
 ## Notes
 
@@ -156,9 +169,10 @@ rom.printROMContents(Serial, 3, HEXADECIMAL, true, 16); // ROM D, hex only, 16 b
 - ROM D (index 3, 0x3000-0x33FF) is optional and lies in the range `Model1.isUnusedAddress()` reports, not in the one `Model1.isROMAddress()` reports
 - Always call `Model1.activateTestSignal()` before using these methods
 - Remember to call `Model1.deactivateTestSignal()` when finished
-- ROM identification is based on a database of known ROM checksums
+- ROM identification is based on a table of known ROM checksums; a ROM set that is not in it, a damaged one for instance, is not recognized
 - The checksum calculation covers the entire ROM content
 - `printROMContents(rom)` requires a logger, set via `setLogger()` here or on `Model1`; `printROMContents(output, rom)` does not
+- A dump and a print run through `Model1`, which logs their details and failures to the logger set with `Model1.setLogger()`. A logger set on the ROM alone gets the errors of the ROM itself and one line for the outcome of a dump
 
 ## Example
 
@@ -170,14 +184,19 @@ rom.printROMContents(Serial, 3, HEXADECIMAL, true, 16); // ROM D, hex only, 16 b
 ROM rom;
 SerialLogger logger;
 
+// Refreshes the Model I's RAM while the TEST* signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect) {
+  Model1.nextUpdate();
+}
+
 void setup() {
   Serial.begin(115200);
 
-  // Set up logger
-  logger.begin();
-  rom.setLogger(logger);
+  // One logger for Model1 and, through it, for the ROM
+  Model1.setLogger(logger);
 
-  Model1.begin();
+  // Timer 2 refresh: this sketch prints while it holds the bus
+  Model1.begin(2);
 
   // Take control of the bus
   Model1.activateTestSignal();
@@ -188,24 +207,24 @@ void setup() {
   uint32_t checksum = rom.getChecksum(0);
 
   // Print ROM information
-  Serial.print("ROM A Start Address: 0x");
+  Serial.print(F("ROM A Start Address: 0x"));
   Serial.println(startAddr, HEX);
-  Serial.print("ROM A Length: ");
+  Serial.print(F("ROM A Length: "));
   Serial.println(length);
-  Serial.print("ROM A Checksum: 0x");
+  Serial.print(F("ROM A Checksum: 0x"));
   Serial.println(checksum, HEX);
 
   // Try to identify the ROM
-  const __FlashStringHelper* romName = rom.identifyROM();
+  const __FlashStringHelper *romName = rom.identifyROM();
   if (romName) {
-    Serial.print("ROM Identified as: ");
+    Serial.print(F("ROM Identified as: "));
     Serial.println(romName);
   } else {
-    Serial.println("ROM not recognized");
+    Serial.println(F("ROM not recognized"));
   }
 
-  // Print ROM contents (first 256 bytes in both hex and ASCII)
-  Serial.println("\nROM A Contents:");
+  // Print all 4096 bytes of ROM A through the logger, in hex and ASCII, 16 to a line
+  Serial.println(F("ROM A Contents:"));
   rom.printROMContents(0, BOTH, true, 16);
 
   // Release control
@@ -227,26 +246,34 @@ bool dumpAllROMsToSD(String filename);                               // ... name
 bool dumpAllROMsToSDF(const __FlashStringHelper *filename);          // ... named by a FlashString
 ```
 
+`dumpROMToSD()` writes one ROM to a file: 4096 bytes for ROM A, B or C and
+1024 for ROM D. `dumpAllROMsToSD()` writes the range of all four, 0x0000 to
+0x33FF, as one image of 13312 bytes, whether a ROM D is fitted or not.
+
 Both require the TEST* signal to be active. A file that already exists is
 replaced, so the file always holds exactly one image. Both return `false` if
-the bus is not mutable, the card cannot be initialised, the file cannot be
-replaced or opened, or a write is short. The bus is checked first: a dump that
-is refused because the bus is not mutable logs one error and leaves an existing
-file as it is. The card is mounted through [`SDCard`](SDCard.md).
+the file name is null, the ROM index is above 3, the bus is not mutable, the
+card cannot be mounted, the file cannot be replaced or opened, or a write is
+short. The bus is checked first: a dump that is refused because the bus is not
+mutable logs one error and leaves an existing file as it is. The dump is the
+one of [`Model1.dumpMemoryToSD()`](Model1.md#dumping-memory-to-sd-card), which
+describes how the card is mounted, what an empty slot costs and the 8.3 file
+names the SD library opens. The ROM logs one line for the outcome: an info
+line that names the ROM, its address, its size and the file, or an error.
 
 The file name is taken as a C-string, as an Arduino `String` or, with the
-`...F()` forms, as a FlashString: `ROM.dumpROMToSDF(0, F("rom0.bin"))`. The SD
+`...F()` forms, as a FlashString: `rom.dumpROMToSDF(0, F("rom0.bin"))`. The SD
 library needs the name in RAM, so the FlashString forms copy it to the heap for
 the length of the call.
 
 ```cpp
 Model1.activateTestSignal();
 
-if (!ROM.dumpROMToSD(0, "rom0.bin")) {
-    logger.errF(F("ROM 0 dump failed"));
+if (!rom.dumpROMToSD(0, "rom0.bin")) {
+    Serial.println(F("ROM A was not written"));
 }
 
-ROM.dumpAllROMsToSD("roms.bin");
+rom.dumpAllROMsToSD("roms.bin");
 
 Model1.deactivateTestSignal();
 ```

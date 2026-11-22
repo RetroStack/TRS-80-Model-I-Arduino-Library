@@ -8,14 +8,15 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
 - [Constructor](#constructor)
 - [Configuration Methods](#configuration-methods)
   - [setLogger](#void-setloggerilogger-logger)
-  - [getLogger](#ilogger-getlogger)
+  - [getLogger](#ilogger-getlogger-const)
   - [setViewPort](#void-setviewportviewport-viewport)
+  - [ViewPort](#viewport)
   - [setAutoScroll](#void-setautoscrollbool-autoscroll)
   - [setLowerCaseMod](#void-setlowercasemodbool-haslowercasemod)
-  - [isAutoScroll](#bool-isautoscroll)
-  - [hasLowerCaseMod](#bool-haslowercasemod)
+  - [isAutoScroll](#bool-isautoscroll-const)
+  - [hasLowerCaseMod](#bool-haslowercasemod-const)
   - [set32CharacterLayout](#void-set32characterlayoutbool-enabled)
-  - [is32CharacterLayout](#bool-is32characterlayout)
+  - [is32CharacterLayout](#bool-is32characterlayout-const)
 - [Screen Clearing Methods](#screen-clearing-methods)
   - [cls](#bool-cls)
   - [cls (character)](#bool-clschar-character)
@@ -25,19 +26,19 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
   - [cls (string with length)](#bool-clsconst-char-characters-uint16_t-length)
   - [clsRaw](#bool-clsrawuint8_t-code)
 - [Cursor Management](#cursor-management)
-  - [getX](#uint8_t-getx)
+  - [getX](#uint8_t-getx-const)
   - [setX](#void-setxuint8_t-x)
-  - [getY](#uint8_t-gety)
+  - [getY](#uint8_t-gety-const)
   - [setY](#void-setyuint8_t-y)
   - [setXY](#void-setxyuint8_t-x-uint8_t-y)
 - [Viewport Information](#viewport-information)
-  - [getStartX](#uint8_t-getstartx)
-  - [getStartY](#uint8_t-getstarty)
-  - [getEndX](#uint8_t-getendx)
-  - [getEndY](#uint8_t-getendy)
-  - [getWidth](#uint8_t-getwidth)
-  - [getHeight](#uint8_t-getheight)
-  - [getSize](#uint16_t-getsize)
+  - [getStartX](#uint8_t-getstartx-const)
+  - [getStartY](#uint8_t-getstarty-const)
+  - [getEndX](#uint8_t-getendx-const)
+  - [getEndY](#uint8_t-getendy-const)
+  - [getWidth](#uint8_t-getwidth-const)
+  - [getHeight](#uint8_t-getheight-const)
+  - [getSize](#uint16_t-getsize-const)
 - [Address Calculation](#address-calculation)
   - [getRowAddress](#uint16_t-getrowaddressuint8_t-y-const)
   - [getColumnAddress](#uint16_t-getcolumnaddressuint16_t-rowaddress-uint8_t-x-const)
@@ -72,10 +73,12 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
 ## Constructor
 
 ```cpp
-Video()
+Video();
 ```
 
-Creates a Video instance using the full 64x16 screen viewport. The cursor starts at position (0,0), auto-scroll is enabled, and lowercase modification and the 32-character layout are disabled by default.
+Creates a Video instance using the full 64x16 screen viewport. The cursor starts at position (0,0), auto-scroll is enabled, and lowercase modification and the 32-character layout are disabled by default. The constructor touches no hardware, so a `Video` can be a global object: `Video video;`, which is the object the samples on this page use. An object takes 16 bytes of SRAM, and several can be used side by side, each with a viewport and a cursor of its own.
+
+Everything that reads or writes the screen needs the bus: call `Model1.begin()` and `Model1.activateTestSignal()` first. While the bus is not mutable such a method is refused: it logs one error, leaves the screen and the cursor as they are and returns `false`, 0 or `nullptr`, as described with each method.
 
 ## Configuration Methods
 
@@ -91,7 +94,7 @@ _This is often useful for debugging as it tells what went wrong._
 
 Without a logger of its own, a Video logs to the logger of `Model1`, so `Model1.setLogger()` alone is enough to see its errors and warnings.
 
-### `ILogger* getLogger()`
+### `ILogger *getLogger() const`
 
 Returns the logger in use: the one set with `setLogger()`, else the one of `Model1`.
 
@@ -103,9 +106,32 @@ Sets the active viewport for all video operations.
 
 **Parameters:**
 
-- `viewPort`: ViewPort structure defining the active screen region
+- `viewPort`: [`ViewPort`](#viewport) structure defining the active screen region
 
-A viewport that reaches past the 64x16 screen is cut to it, and a width or height of 0 is raised to 1; each correction is a warning in the log. In the [32-character layout](#void-set32characterlayoutbool-enabled) the screen is 32x16 columns, and the viewport counts those. The cursor stays where it is when that is inside the new viewport. When it is not, it moves to the last column or row of the viewport, so nothing is ever printed outside of it.
+A viewport that reaches past the 64x16 screen is cut to it, and a width or height of 0 is raised to 1; each correction is a warning in the log. In the [32-character layout](#void-set32characterlayoutbool-enabled) the screen is 32x16 columns, and the viewport counts those. The cursor stays where it is when that is inside the new viewport. When it is not, it moves to the last column or row of the viewport, so nothing is ever printed outside of it. The call writes nothing to the screen and needs no bus.
+
+### ViewPort
+
+```cpp
+struct ViewPort
+{
+  uint8_t x;
+  uint8_t y;
+  uint8_t width;
+  uint8_t height;
+};
+```
+
+A rectangle of the screen, declared in `Video.h`: `x` and `y` are the column and the row of its top left cell on the screen, `width` and `height` its size in columns and rows. The whole screen is `{0, 0, 64, 16}`, which is what a new `Video` has; in the 32-character layout it is `{0, 0, 32, 16}`.
+
+```cpp
+ViewPort window = {8, 4, 48, 8}; // 48 columns and 8 rows, from column 8 of row 4
+video.setViewPort(window);
+video.cls();                     // Clears those 8 rows of 48 cells and nothing else
+video.printF(0, 0, F("TOP LEFT OF THE WINDOW"));
+```
+
+Inside a viewport every coordinate counts from its top left cell: the cursor, `setXY()`, the positioned `print()`, `read()` and `getAddress()`. Text wraps at its right edge and scrolls inside it; the rest of the screen is not touched.
 
 ### `void setAutoScroll(bool autoScroll)`
 
@@ -125,15 +151,15 @@ Enables or disables lowercase character support.
 
 - `hasLowerCaseMod`: true if the system has lowercase modification, false for uppercase-only
 
-_Without lowercase mod enabled, all lowercase characters will be converted to uppercase._
+_Without lowercase mod enabled, all lowercase characters will be converted to uppercase. See [Character Conversion](#character-conversion) for the codes this covers._
 
-### `bool isAutoScroll()`
+### `bool isAutoScroll() const`
 
 Returns whether auto-scroll is on, as set with `setAutoScroll()`.
 
 **Returns:** true when the viewport scrolls at its last row (the default), false when the output carries on at the top row
 
-### `bool hasLowerCaseMod()`
+### `bool hasLowerCaseMod() const`
 
 Returns whether lowercase support is on, as set with `setLowerCaseMod()`. It reports the setting; the hardware is not asked.
 
@@ -147,7 +173,7 @@ Lays text out for the 32-character mode of the Model I.
 
 - `enabled`: true for 32 columns, false for 64 columns (the default)
 
-In its 32-character mode the Model I shows every other cell of video memory at double width: of the 64 cells of a row, the 32 at even addresses. A Video that prints into consecutive cells would have every second character hidden. With this layout on, a row has 32 columns and column `x` is the cell at offset `2 * x` of the row. Everything that takes or gives a column counts in those 32: the viewport, the cursor, the wrap at the right edge, tab stops, `cls()`, `clsRaw()`, `scroll()`, the positioned `print()`, `writeRaw()`, `read()`, `getAddress()` and `captureToSD()`. The cells in between, which the Model I does not show in that mode, are neither read nor written.
+In its 32-character mode the Model I shows every other cell of video memory at double width: of the 64 cells of a row, the 32 at even addresses. That is how the machine is described; it has not been checked on a Model I for this library. A Video that prints into consecutive cells would have every second character hidden. With this layout on, a row has 32 columns and column `x` is the cell at offset `2 * x` of the row. Everything that takes or gives a column counts in those 32: the viewport, the cursor, the wrap at the right edge, tab stops, `cls()`, `clsRaw()`, `scroll()`, the positioned `print()`, `writeRaw()`, `read()`, `getAddress()` and `captureToSD()`. The cells in between, which the Model I does not show in that mode, are neither read nor written.
 
 The layout does not switch the mode of the display. `Cassette::set32CharacterMode()` and `Cassette::set64CharacterMode()` do that, through the port that class owns, and this method leaves the port alone. Use the two together:
 
@@ -155,7 +181,7 @@ The layout does not switch the mode of the display. `Cassette::set32CharacterMod
 cassette.set32CharacterMode();    // The Model I shows 32 wide characters per row
 video.set32CharacterLayout(true); // and Video prints into the cells it shows
 video.cls();
-video.print(0, 0, "32 CHARACTERS PER ROW");
+video.printF(0, 0, F("32 CHARACTERS PER ROW"));
 
 cassette.set64CharacterMode();
 video.set32CharacterLayout(false);
@@ -166,7 +192,7 @@ A change of layout puts the viewport back to the whole screen, 32x16 or 64x16, b
 
 With the layout on while the display is in 64-character mode, text shows with a gap after every character. The cells in between keep what they held before the layout was switched on; a `cls()` in the 64-column layout clears them.
 
-### `bool is32CharacterLayout()`
+### `bool is32CharacterLayout() const`
 
 Returns whether text is laid out for the 32-character mode, as set with `set32CharacterLayout()`. It reports the setting of this object; the mode of the display is `Cassette::is64CharacterMode()`.
 
@@ -176,9 +202,9 @@ Returns whether text is laid out for the 32-character mode, as set with `set32Ch
 
 ### `bool cls()`
 
-Clears the viewport by filling it with space characters.
+Clears the viewport by filling it with space characters, and moves the cursor to its top left cell.
 
-Every `cls()` variant returns `false`, after one error in the log, when the bus is not mutable or the character array is null.
+Every `cls()` variant and `clsF()` returns `false`, after one error in the log, when the bus is not mutable or the character array is null. An empty string, or a `length` of 0, is a warning: nothing is written, the cursor stays and the result is `true`. The characters are converted like printed text, see [Character Conversion](#character-conversion); for codes that have to arrive unchanged use `clsRaw()`.
 
 ### `bool cls(char character)`
 
@@ -190,7 +216,7 @@ Fills the viewport with the specified character.
 
 ### `bool cls(const char* characters)`
 
-Repeats the given string to fill the viewport.
+Repeats the given string to fill the viewport. The string runs on from one row into the next: it does not start again at the beginning of a row.
 
 **Parameters:**
 
@@ -214,12 +240,12 @@ Repeats a string held in flash to fill the viewport: `video.clsF(F("*-"))`. The 
 
 ### `bool cls(const char* characters, uint16_t length)`
 
-Repeats the given string (with specified length) to fill the viewport.
+Repeats the first `length` characters of an array to fill the viewport. The array needs no terminating zero.
 
 **Parameters:**
 
-- `characters`: String to repeat across the viewport
-- `length`: Length of the string to use
+- `characters`: Characters to repeat across the viewport
+- `length`: Number of characters to use
 
 ### `bool clsRaw(uint8_t code)`
 
@@ -233,7 +259,9 @@ Fills the viewport with a character code that goes into video memory as it is, a
 
 ## Cursor Management
 
-### `uint8_t getX()`
+The cursor is where the next printed character goes. It is a column and a row inside the viewport, kept in the `Video` object; the cursor the Model I itself shows is not moved. The setters need no bus.
+
+### `uint8_t getX() const`
 
 Returns the current cursor column position (relative to viewport).
 
@@ -241,13 +269,13 @@ Returns the current cursor column position (relative to viewport).
 
 ### `void setX(uint8_t x)`
 
-Sets the cursor column position.
+Sets the cursor column position. A column past the right edge of the viewport is set to its last column, with a warning in the log.
 
 **Parameters:**
 
 - `x`: Column position (0-based, relative to viewport)
 
-### `uint8_t getY()`
+### `uint8_t getY() const`
 
 Returns the current cursor row position (relative to viewport).
 
@@ -255,7 +283,7 @@ Returns the current cursor row position (relative to viewport).
 
 ### `void setY(uint8_t y)`
 
-Sets the cursor row position.
+Sets the cursor row position. A row past the bottom of the viewport is set to its last row, with a warning in the log.
 
 **Parameters:**
 
@@ -272,43 +300,43 @@ Sets both cursor coordinates simultaneously.
 
 ## Viewport Information
 
-### `uint8_t getStartX()`
+### `uint8_t getStartX() const`
 
 Returns the absolute starting X coordinate of the viewport.
 
-**Returns:** Absolute starting column
+**Returns:** Absolute starting column, the `x` of the viewport
 
-### `uint8_t getStartY()`
+### `uint8_t getStartY() const`
 
 Returns the absolute starting Y coordinate of the viewport.
 
-**Returns:** Absolute starting row
+**Returns:** Absolute starting row, the `y` of the viewport
 
-### `uint8_t getEndX()`
+### `uint8_t getEndX() const`
 
-Returns the absolute ending X coordinate of the viewport.
+Returns the absolute X coordinate at which the viewport ends.
 
-**Returns:** Absolute ending column
+**Returns:** `x + width` of the viewport: the first column to the right of it, not its last column. For the whole screen that is 64.
 
-### `uint8_t getEndY()`
+### `uint8_t getEndY() const`
 
-Returns the absolute ending Y coordinate of the viewport.
+Returns the absolute Y coordinate at which the viewport ends.
 
-**Returns:** Absolute ending row
+**Returns:** `y + height` of the viewport: the first row below it, not its last row. For the whole screen that is 16.
 
-### `uint8_t getWidth()`
+### `uint8_t getWidth() const`
 
 Returns the viewport width in characters.
 
 **Returns:** Width in characters
 
-### `uint8_t getHeight()`
+### `uint8_t getHeight() const`
 
 Returns the viewport height in characters.
 
 **Returns:** Height in characters
 
-### `uint16_t getSize()`
+### `uint16_t getSize() const`
 
 Returns the total number of characters in the viewport.
 
@@ -316,15 +344,17 @@ Returns the total number of characters in the viewport.
 
 ## Address Calculation
 
+These calculate addresses in video memory (0x3C00-0x3FFF, 64 bytes per row) and read nothing. None of them checks its arguments: a coordinate outside the viewport gives an address outside of it, and a row past the screen an address past video memory.
+
 ### `uint16_t getRowAddress(uint8_t y) const`
 
 Calculates the memory address for a specific row.
 
 **Parameters:**
 
-- `y`: Row position (0-based)
+- `y`: Row position (0-based, relative to viewport)
 
-**Returns:** Memory address of the row start
+**Returns:** Memory address of the first cell of that screen row, column 0 of the screen and not of the viewport
 
 ### `uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x) const`
 
@@ -332,21 +362,21 @@ Calculates the memory address for a specific column within a row.
 
 **Parameters:**
 
-- `rowAddress`: Starting address of the row
-- `x`: Column position (0-based)
+- `rowAddress`: Starting address of the row, as `getRowAddress()` returns it
+- `x`: Column position (0-based, relative to viewport)
 
 **Returns:** Memory address of the specific position. In the 32-character layout a column is two cells wide, so the address is that of every other cell.
 
 ### `uint16_t getAddress(uint8_t x, uint8_t y) const`
 
-Calculates the memory address for specific coordinates.
+Calculates the memory address for specific coordinates. It is `getColumnAddress(getRowAddress(y), x)`.
 
 **Parameters:**
 
-- `x`: Column position (0-based)
-- `y`: Row position (0-based)
+- `x`: Column position (0-based, relative to viewport)
+- `y`: Row position (0-based, relative to viewport)
 
-**Returns:** Memory address of the position
+**Returns:** Memory address of the position, for `Model1.readMemory()` and `Model1.writeMemory()`
 
 ### `uint8_t getAbsoluteX(uint8_t x) const`
 
@@ -356,7 +386,7 @@ Converts viewport-relative X coordinate to absolute screen coordinate.
 
 - `x`: Relative X coordinate
 
-**Returns:** Absolute X coordinate, in columns of the layout in use
+**Returns:** Absolute X coordinate, in columns of the layout in use; never more than the number of columns of the screen (64, or 32 in the 32-character layout)
 
 ### `uint8_t getAbsoluteY(uint8_t y) const`
 
@@ -366,13 +396,13 @@ Converts viewport-relative Y coordinate to absolute screen coordinate.
 
 - `y`: Relative Y coordinate
 
-**Returns:** Absolute Y coordinate
+**Returns:** Absolute Y coordinate; never more than 16
 
 ## Text Output Methods
 
 ### `bool print(const char character, bool raw)`
 
-Prints a single character with optional raw output.
+Prints a single character at the cursor, with optional raw output, and moves the cursor one cell on.
 
 The `print()` variants of this class and `printF()` return `false`, after one error in the log, when the bus is not mutable or the string is null. Nothing is printed and the cursor stays where it was.
 
@@ -381,15 +411,25 @@ The `print()` variants of this class and `printF()` return `false`, after one er
 - `character`: Character to print
 - `raw`: If true, the byte goes into video memory as it is, and that includes 0, `\t`, `\n` and `\r`; if false, the character is converted and those four act as control characters
 
+The control characters of text that is not raw:
+
+| Character | Effect                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------ |
+| `\n`      | The cursor goes to column 0 of the next row; on the last row the viewport scrolls or wraps |
+| `\t`      | Spaces up to the next tab stop; the stops are every 4 columns of the viewport              |
+| `\r`, 0   | Ignored                                                                                    |
+
 ### `bool print(uint8_t x, uint8_t y, const char* str)`
 
-Prints a string at the specified coordinates.
+Prints a string at the specified coordinates. The cursor is moved there first, as `setXY(x, y)` does it, and ends behind the last character, so a `print()` without coordinates carries on where this one stopped.
 
 **Parameters:**
 
 - `x`: Column position (0-based, relative to viewport)
 - `y`: Row position (0-based, relative to viewport)
 - `str`: String to print
+
+**Returns:** `true` when every character was printed
 
 ### `bool print(uint8_t x, uint8_t y, String str)`
 
@@ -413,13 +453,13 @@ Prints a string held in flash at the specified coordinates: `video.printF(0, 0, 
 
 ### `bool print(uint8_t x, uint8_t y, const char* str, uint16_t length)`
 
-Prints a string with specified length at the specified coordinates.
+Prints the first `length` characters of an array at the specified coordinates. The array needs no terminating zero. A `length` of 0 is a warning in the log: nothing is printed, the cursor stays and the result is `true`.
 
 **Parameters:**
 
 - `x`: Column position (0-based, relative to viewport)
 - `y`: Row position (0-based, relative to viewport)
-- `str`: String to print
+- `str`: Characters to print
 - `length`: Number of characters to print
 
 ### `bool writeRaw(uint8_t x, uint8_t y, const uint8_t* data, uint16_t length)`
@@ -445,30 +485,38 @@ video.writeRaw(10, 5, bar, 4); // Four solid blocks from column 10 of row 5
 ### Write Methods
 
 ```cpp
-size_t write(uint8_t ch) override
-size_t write(const uint8_t *buffer, size_t size) override
+size_t write(uint8_t ch) override;
+size_t write(const uint8_t *buffer, size_t size) override;
 ```
 
 Implements the Print interface for standard Arduino print functionality.
 
-Both return the number of characters written, which is 0, after one error in the log, when the bus is not mutable. The inherited `print()` and `println()` methods report the same count.
+Both return the number of characters written, which is 0, after one error in the log, when the bus is not mutable. The inherited `print()` and `println()` methods report the same count. A `println()` that is refused logs one error and not a second one for its line ending.
 
 ## Reading Methods
 
 ### `char* read(uint8_t x, uint8_t y, uint16_t length, bool raw)`
 
-Reads characters from video RAM starting at the specified position.
+Reads characters from video RAM starting at the specified position, row after row to the end of the viewport, into a new string.
 
 **Parameters:**
 
 - `x`: Starting column (0-based, relative to viewport)
 - `y`: Starting row (0-based, relative to viewport)
 - `length`: Number of characters to read
-- `raw`: If true, returns raw values; if false, applies character conversion
+- `raw`: If true, returns the codes as video memory holds them; if false, applies [`convertModel1CharacterToLocal()`](#char-convertmodel1charactertolocalchar-character-const)
 
-**Returns:** Pointer to allocated character buffer, or `nullptr`, after one error in the log, when the bus is not mutable or the buffer cannot be allocated
+**Returns:** Pointer to a buffer allocated with `malloc()` that ends in a zero, or `nullptr`, after one error in the log, when the bus is not mutable or the buffer cannot be allocated
 
-_Make sure to release the buffer when finished._
+The caller has to `free()` the buffer. The read stops at the last cell of the viewport: a `length` that reaches past it is cut, and a position outside the viewport gives an empty string. A `length` of 0 is a warning and gives an empty string as well; both have to be freed. In a raw read a cell that holds the code 0 looks like the end of the string, so go by the number of cells and not by `strlen()`.
+
+```cpp
+char *line = video.read(0, 0, video.getWidth(), false); // The top row of the viewport
+if (line) {
+  Serial.println(line);
+  free(line);
+}
+```
 
 ## Scrolling Methods
 
@@ -480,17 +528,21 @@ Both `scroll()` variants return `false`, after one error in the log, when the bu
 
 ### `bool scroll(uint8_t rows)`
 
-Scrolls the viewport content up by the specified number of rows.
+Scrolls the viewport content up by the specified number of rows. The rows that come free at the bottom are filled with spaces, and the cursor moves up with the text, by `rows` or to the top row.
 
 **Parameters:**
 
-- `rows`: Number of rows to scroll (default: 1)
+- `rows`: Number of rows to scroll. 0 is a warning and scrolls nothing. More rows than the viewport has are cut to its height, with a warning, which clears the viewport.
+
+A scroll reads and writes every cell of the viewport: about 1000 memory reads and 1000 memory writes for the whole screen.
 
 ## Character Conversion
 
+Both work on the 7-bit character codes and clear bit 7, so the graphics codes 0x80 to 0xBF do not pass through them. Use `writeRaw()`, `clsRaw()` or a raw `print()` and `read()` for those.
+
 ### `char convertLocalCharacterToModel1(char character) const`
 
-Converts ASCII character to TRS-80 character encoding.
+Converts an ASCII character to the code that is written to video memory. Without the lowercase modification (see `setLowerCaseMod()`) the codes 96 to 127 are moved down by 32: `a` to `z` become `A` to `Z`, and the other characters of that range land between 64 and 95 as well. With it, the code stays as it is.
 
 **Parameters:**
 
@@ -500,7 +552,7 @@ Converts ASCII character to TRS-80 character encoding.
 
 ### `char convertModel1CharacterToLocal(char character) const`
 
-Converts TRS-80 character encoding to ASCII.
+Converts a code read from video memory to ASCII. Codes below 32 are moved up by 64, which makes them `@`, the upper-case letters and the characters up to `_`. The lowercase setting plays no part in this direction.
 
 **Parameters:**
 
@@ -510,15 +562,16 @@ Converts TRS-80 character encoding to ASCII.
 
 ## Inherited Print Methods
 
-All standard Arduino Print methods are available:
+`Video` is a `Print`, so every `print()` and `println()` of the Arduino core works on it and writes at the cursor: text, `F()` text, `String` objects, characters and numbers in any base. `Print` on the Mega has no `printf()`.
 
 ```cpp
-print(value)          // Various data types
-println(value)        // With newline
-printf(format, ...)   // Formatted output (if supported)
+video.print(F("FREE: "));
+video.print(1024);
+video.println(F(" BYTES"));
+video.print(0x3C00, HEX);
 ```
 
-_By default, all Print methods use `convertLocalCharacterToModel1` automatically._
+_All of them go through `write()`, which converts every character with `convertLocalCharacterToModel1()`._
 
 ## Behavior Details
 
@@ -531,8 +584,9 @@ _By default, all Print methods use `convertLocalCharacterToModel1` automatically
 
 ## Notes
 
-- Always call `activateTestSignal()` on the `Model1` instance before using these methods.
-- `ViewPort` coordinates and sizes must be within the 64x16 bounds, or 32x16 in the 32-character layout.
+- Always call `Model1.activateTestSignal()` before using the methods that read or write the screen.
+- A `ViewPort` that does not fit the screen, 64x16 or 32x16 in the 32-character layout, is cut to it by `setViewPort()`.
+- `free()` what `read()` returns.
 
 ## Example
 
@@ -542,26 +596,30 @@ _By default, all Print methods use `convertLocalCharacterToModel1` automatically
 
 Video video;
 
-void setup() {
-  Serial.begin(115200);
+// Refreshes the Model I's RAM while the TEST* signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect) {
+  Model1.nextUpdate();
+}
 
-  Model1.begin();
+void setup() {
+  // Timer 2 refresh: this sketch holds the bus for as long as it runs
+  Model1.begin(2);
   Model1.activateTestSignal();
 }
 
 void loop() {
-    video.cls();
+  video.cls();
 
-    video.println("Hello World!");
-    video.print("Second line");
+  video.println(F("HELLO WORLD!"));
+  video.print(F("SECOND LINE"));
 
-    video.setXY(20, 12);
-    video.print("Somewhere in the middle");
+  video.setXY(20, 12);
+  video.print(F("SOMEWHERE IN THE MIDDLE"));
 
-    video.scroll();
-    video.print("Scrolled up.");
+  video.scroll();
+  video.print(F("SCROLLED UP."));
 
-    delay(2000);
+  delay(2000);
 }
 ```
 
@@ -574,23 +632,30 @@ bool captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet
 ```
 
 Writes the current viewport to a file, one row per line. With
-`useLocalCharacterSet` true the Model 1 character codes are translated to
-ASCII; pass `false` to write the bytes of video memory as they were read. Both
-end every row with a line break; for an image of video memory and nothing else
-use `Model1.dumpMemoryToSD(0x3C00, 1024, filename)`. A file that already exists
-is kept: the capture is appended to it after an empty line. Returns `false` if
-the bus is not mutable, the card cannot be initialised, the file cannot be
-opened or a write fails. The bus is checked first, so a capture that is refused
-because the bus is not mutable logs one error and does not touch the card.
+`useLocalCharacterSet` true the Model I character codes are translated to
+ASCII with `convertModel1CharacterToLocal()`; pass `false` to write the bytes
+of video memory as they were read. Both end every row with a line break (CR
+LF); for an image of video memory and nothing else use
+`Model1.dumpMemoryToSD(0x3C00, 1024, filename)`. A file that already exists
+is kept: the capture is appended to it after an empty line. Returns `false`,
+after one error in the log, if the file name is null, the bus is not mutable,
+the card cannot be mounted, the file cannot be opened or a write fails. The
+bus is checked first, so a capture that is refused because the bus is not
+mutable does not touch the card. A capture logs one info line when it is done.
+
+The card is mounted through [`SDCard`](SDCard.md) when that is needed. With no
+card in the slot that takes about two seconds, and as long again when a logger
+is set, because the error line names the reason. The SD library opens 8.3 file
+names only.
 
 The file name is taken as a C-string, as an Arduino `String` or, with
-`captureToSDF()`, as a FlashString: `Video.captureToSDF(F("screen.txt"))`. The
+`captureToSDF()`, as a FlashString: `video.captureToSDF(F("screen.txt"))`. The
 SD library needs the name in RAM, so the FlashString form copies it to the heap
 for the length of the call.
 
 ```cpp
 Model1.activateTestSignal();
-Video.captureToSD("screen.txt");        // Readable text
-Video.captureToSD("screen.bin", false); // Raw Model 1 bytes
+video.captureToSD("screen.txt");        // Readable text
+video.captureToSD("screen.bin", false); // Raw Model I bytes, a line break after each row
 Model1.deactivateTestSignal();
 ```

@@ -1,6 +1,6 @@
 # Cassette Class
 
-The `Cassette` class provides control over the TRS-80 Model I cassette interface, reading bits from the input, allowing you to play audio signals to the cassette port, control the cassette motor relay, and switch video character modes. This class builds on the `Model1` class to issue I/O commands.
+The `Cassette` class provides control over the TRS-80 Model I cassette interface, reading bits from the input, allowing you to play audio signals to the cassette port, control the cassette motor relay, and switch video character modes. This class builds on the `Model1` class to issue I/O commands: everything it does is a read or a write of I/O port 0xFF.
 
 ## Table of Contents
 
@@ -8,7 +8,7 @@ The `Cassette` class provides control over the TRS-80 Model I cassette interface
 - [Setters](#setters)
 
   - [setLogger](#void-setlogger-ilogger-logger)
-  - [getLogger](#ilogger-getlogger)
+  - [getLogger](#ilogger-getlogger-const)
 
 - [Methods](#methods)
 
@@ -20,12 +20,12 @@ The `Cassette` class provides control over the TRS-80 Model I cassette interface
   - [playSongPGM](#bool-playsongpgmconst-int-const-float-size_t-int)
   - [activateRemote](#bool-activateremote)
   - [deactivateRemote](#bool-deactivateremote)
-  - [isRemoteActive](#bool-isremoteactive)
+  - [isRemoteActive](#bool-isremoteactive-const)
 
 - [Video Methods](#video-methods)
   - [setCharGenA](#bool-setchargena)
   - [setCharGenB](#bool-setchargenb)
-  - [isCharGenB](#bool-ischargenb)
+  - [isCharGenB](#bool-ischargenb-const)
   - [is64CharacterMode](#bool-is64charactermode)
   - [set32CharacterMode](#bool-set32charactermode)
   - [set64CharacterMode](#bool-set64charactermode)
@@ -35,8 +35,12 @@ The `Cassette` class provides control over the TRS-80 Model I cassette interface
 ## Constructor
 
 ```cpp
-Cassette()
+Cassette();
 ```
+
+Creates a Cassette instance. The constructor touches no hardware, so a `Cassette` can be a global object: `Cassette cassette;`, which is the object the samples on this page use. An object takes 4 bytes of SRAM.
+
+Every method that reads or writes the port needs the bus: call `Model1.begin()` and `Model1.activateTestSignal()` first.
 
 ## Setters
 
@@ -48,7 +52,7 @@ _This is often useful for debugging as it tells what went wrong._
 
 Without a logger of its own, a Cassette logs to the logger of `Model1`, so `Model1.setLogger()` alone is enough to see its errors and warnings.
 
-### `ILogger* getLogger()`
+### `ILogger *getLogger() const`
 
 Returns the logger in use: the one set with `setLogger()`, else the one of `Model1`; `nullptr` when neither has one.
 
@@ -56,17 +60,30 @@ Returns the logger in use: the one set with `setLogger()`, else the one of `Mode
 
 Every method here and under [Video Methods](#video-methods) that returns `bool`, apart from `readRaw()`, `is64CharacterMode()` and the two queries `isRemoteActive()` and `isCharGenB()`, returns `false` when it was refused: the bus is not mutable, or an argument is invalid. A bus that is not mutable is logged as one error per call, nothing is written to the port, and a tone or a song returns at once.
 
+The port has one meaning when it is written and another when it is read:
+
+| Bit | Written                                             | Read                                        |
+| --- | --------------------------------------------------- | ------------------------------------------- |
+| 0   | Cassette output 1 (`value1` of `writeRaw()`)        |                                             |
+| 1   | Cassette output 2 (`value2` of `writeRaw()`)        |                                             |
+| 2   | Cassette remote: 1 switches it on                   |                                             |
+| 3   | Display mode: 1 selects 32 characters, 0 selects 64 |                                             |
+| 6   |                                                     | Display mode: 0 for 32 characters, 1 for 64 |
+| 7   | Character generator: 1 selects B, 0 selects A       | Cassette input                              |
+
+A write sets all of the written bits at once, and most of them cannot be read back. The object therefore keeps the byte it last wrote and writes that byte again with one bit changed. That is why two `Cassette` objects in one sketch get in each other's way: each writes its own idea of the bits it did not change.
+
 ### `bool update()`
 
-Synchronizes the internal cassette state with the hardware I/O port.
+Synchronizes the internal cassette state with the hardware I/O port: it reads the port and takes the display mode from it. The output bits, the remote and the character generator are kept as the object last wrote them, because the port does not give them back. Nothing is written.
 
-_This should be done ones for initialization or whenever a change is expected._
+_This should be done once for initialization or whenever a change is expected._
 
-The port holds the display mode next to the cassette bits, and every write to it writes the internal state. `writeRaw()` and `readRaw()` therefore call `update()` themselves when the state has never been read, so that their first write does not switch a machine in 32-character mode to 64 characters.
+The port holds the display mode next to the cassette bits, and every write to it writes the internal state. `writeRaw()` and `readRaw()` therefore call `update()` themselves when the state has never been read, so that their first write does not switch a machine in 32-character mode to 64 characters. `play()`, the remote, the character generator and the display mode methods call it on every call.
 
 ### `bool writeRaw(bool value1, bool value2)`
 
-Sets the two cassette audio output bits directly.
+Sets the two cassette audio output bits directly, with one write of the port.
 
 Here a list of output values you can get at the cassette output:
 
@@ -75,32 +92,38 @@ Here a list of output values you can get at the cassette output:
 - `value1=true`, `value2=false` => ~0.85V
 - `value1=true`, `value2=true` => ~0V
 
+_These voltages have not been measured for this library._
+
 ### `bool readRaw()`
 
-Reads a raw bit from the cassette input port.
+Reads a raw bit from the cassette input port: bit 7 of the port. After the read it writes the kept state back to the port, which by the comment in the source resets the flip-flop that holds the input, so that the next pulse can set it again.
 
-**Returns:** `true` if the input signal is high, `false` if low or, after one error in the log, when the bus is not mutable.
+**Returns:** `true` if the input bit is set, `false` if it is clear or, after one error in the log, when the bus is not mutable.
 
-_This method allows direct reading of the cassette input signal for custom tape decoding routines._
+_This method allows direct reading of the cassette input signal for custom tape decoding routines. A call is two or three I/O cycles; how fast a signal it can follow has not been measured._
 
 ### `bool play(uint16_t frequency, uint32_t durationMs)`
 
-Plays a tone at the specified frequency and duration.
+Plays a tone at the specified frequency and duration: a square wave on output 2, with output 1 held at 1. The call returns when the tone is over.
 
-A tone lasts a whole number of periods, and at least one: a duration shorter than one period plays one. A duration past 4294967 ms, 71 minutes, plays as 4294967 ms. From 31 Hz, the lowest note constant, half a period is timed with `delayMicroseconds()`. A lower frequency, down to 1 Hz, is longer than that function waits exactly and is timed against `micros()`. 0 Hz is refused.
+A tone lasts a whole number of periods, and at least one: a duration shorter than one period plays one. A duration past 4294967 ms, 71 minutes, plays as 4294967 ms. From 31 Hz, the lowest note constant, half a period is timed with `delayMicroseconds()`. A lower frequency, down to 1 Hz, is longer than that function waits exactly and is timed against `micros()`. 0 Hz is refused, with an error in the log. A frequency above 10000 Hz is played, after a warning. A duration of 0 plays nothing, is a warning and returns `true`.
+
+Half a period is 500000 / `frequency` microseconds, rounded down, plus the time of the port write that ends it, so a tone is a little lower than asked. By how much has not been measured. A refresh interrupt stretches the half periods it falls into: for a clean tone call `Model1.begin()` without a refresh timer, and expect that the Model I's dynamic RAM does not keep its contents while the bus is held. See [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active).
 
 ### `bool playSong(const int* melody, const float* durations, size_t numNotes, int bpm)`
 
-Plays a melody sequence given note frequencies and note durations.
+Plays a melody sequence given note frequencies and note durations. The call returns when the last note is over.
 
 **Parameters:**
 
-- `melody`: Array of note frequencies (use NOTE\_\* constants)
-- `durations`: Array of note durations as fractions (0.25 = quarter note, 0.5 = half note, etc.)
-- `numNotes`: Number of notes in the melody
-- `bpm`: Beats per minute for tempo control
+- `melody`: Array of note frequencies in Hz (use the [note constants](#note-constants)); `REST` (0) is a pause
+- `durations`: Array of note durations as fractions of a whole note (0.25 = quarter note, 0.5 = half note, etc.)
+- `numNotes`: Number of notes in the melody; both arrays have to hold that many
+- `bpm`: Beats per minute for tempo control, a beat being a quarter note
 
-`playSong()` and `playSongPGM()` refuse a tempo of 0 or less with an error in the log and return `false`. A note whose duration is 0 or less is left out.
+A whole note lasts 240000 / `bpm` milliseconds: at 120 beats per minute a quarter note takes 500 ms. Each note sounds for nine tenths of its time and is silent for the last tenth.
+
+`playSong()` and `playSongPGM()` refuse a tempo of 0 or less, and a null array, with an error in the log and return `false`. A note whose duration is 0 or less is left out. A song of 0 notes is a warning and returns `true`.
 
 ### `bool playSongPGM(const int* melody, const float* durations, size_t numNotes, int bpm)`
 
@@ -113,58 +136,61 @@ Plays a melody sequence stored in program memory (PROGMEM) to save RAM.
 - `numNotes`: Number of notes in the melody
 - `bpm`: Beats per minute for tempo control
 
-_Use this method when storing large melodies to conserve RAM by keeping the data in program memory._
+_Use this method when storing large melodies to conserve RAM by keeping the data in program memory: a note takes 6 bytes, 2 for its frequency and 4 for its duration. The arrays have to be global or `static` to be placed in flash._
 
 ### `bool activateRemote()`
 
-Activates the cassette motor relay to start tape movement.
+Activates the cassette motor relay to start tape movement: it reads the port, sets the remote bit and writes the port.
 
 ### `bool deactivateRemote()`
 
 Deactivates the cassette motor relay.
 
-### `bool isRemoteActive()`
+### `bool isRemoteActive() const`
 
 Returns `true` if the motor relay was last switched on with `activateRemote()`. The answer comes from the state this object keeps; the port cannot be read back for this bit and no bus access takes place. It is `false` for a new object and after a refused `activateRemote()`.
 
 ## Video Methods
 
-The cassette interface also includes video-related methods to control display modes and select character generators. Tandy designed this I/O port to reuse existing flip-flop circuits instead of dedicating a separate port, combining cassette and video functions in a single register.
+The cassette port also carries the display mode and the selection of the character generator, so the methods for them are in this class.
 
 ### `bool setCharGenA()`
 
 Selects Character Generator A. Requires hardware jumpers configured accordingly.
 
-_This only works on the Japanese (TEC) versions of the Model 1._
+_This only works on the Japanese (TEC) versions of the Model I._
 
 ### `bool setCharGenB()`
 
 Selects Character Generator B. Requires hardware jumpers configured accordingly.
 
-_This only works on the Japanese (TEC) versions of the Model 1._
+_This only works on the Japanese (TEC) versions of the Model I._
 
-### `bool isCharGenB()`
+### `bool isCharGenB() const`
 
-Returns `true` if Character Generator B was last selected with `setCharGenB()`, `false` for A. Like `isRemoteActive()` it answers from the state this object keeps, without a bus access, and says nothing about the jumpers of the machine.
+Returns `true` if Character Generator B was last selected with `setCharGenB()`, `false` for A. Like `isRemoteActive()` it answers from the state this object keeps, without a bus access, and says nothing about the jumpers of the machine. It is `false` for a new object.
 
 ### `bool is64CharacterMode()`
 
-Returns `true` if the video is in 64-character mode. When the bus is not mutable, one error is logged and the answer is the mode that was last read.
+Reads the port and returns `true` if the video is in 64-character mode. When the bus is not mutable, one error is logged and the answer is the mode that was last read; for an object that never read the port that is `true`.
 
 ### `bool set32CharacterMode()`
 
 Switches video mode to 32 characters per line.
 
-The Model I then shows every other cell of video memory at double width. To print text for that mode with the `Video` class, switch its layout as well with `video.set32CharacterLayout(true)`, and back with `video.set32CharacterLayout(false)` after `set64CharacterMode()`. The layout of a `Video` never writes this port; the mode is switched here only.
+The Model I then shows every other cell of video memory at double width. To print text for that mode with the [`Video`](Video.md#void-set32characterlayoutbool-enabled) class, switch its layout as well with `video.set32CharacterLayout(true)`, and back with `video.set32CharacterLayout(false)` after `set64CharacterMode()`. The layout of a `Video` never writes this port; the mode is switched here only.
 
 ### `bool set64CharacterMode()`
 
-Switches video mode to 64 characters per line. (default)
+Switches video mode to 64 characters per line.
 
 ## Notes
 
-- You must call `model1.activateTestSignal()` before using cassette operations.
+- You must call `Model1.activateTestSignal()` before using cassette operations.
 - Some methods require correct hardware configuration (jumpers) to take effect.
+- `play()`, `playSong()` and `playSongPGM()` need the bus for as long as they sound, and a refresh interrupt stretches their tones. See `play()` for what that means for the Model I's RAM.
+- Use one `Cassette` object in a sketch, so that there is one copy of the bits that cannot be read back.
+- The [M1Shield](M1Shield.md#cassette-interface) has methods with "cassette" in their names as well: `readCassetteOut()`, `writeCassetteIn()` and the CR1 and CR2 methods. They use pins of the shield's cassette connector and are independent of this class, which reaches the cassette port of the Model I over the bus.
 
 ## Example
 
@@ -177,12 +203,16 @@ Cassette cassette;
 void setup() {
   Serial.begin(115200);
 
+  // No refresh timer: its interrupt would stretch the tone. The Model I's RAM
+  // is not refreshed while the bus is held, so reset the Model I afterwards.
   Model1.begin();
 
   Model1.activateTestSignal();
 
   // Play a 1 kHz tone for 2 seconds
-  cassette.play(1000, 2000);
+  if (!cassette.play(1000, 2000)) {
+    Serial.println(F("The tone was refused"));
+  }
 
   // Switch to 32-character mode
   cassette.set32CharacterMode();
@@ -196,12 +226,20 @@ void loop() {
 
 ## Note Constants
 
-A set of note frequency constants is also available for use with `play` and `playSong`, for example `NOTE_C4`, `NOTE_A4`, `NOTE_G5`, etc. These constants cover notes from B0 (31 Hz) up to DS8 (4978 Hz).
+A set of note frequency constants is also available for use with `play` and `playSong`, for example `NOTE_C4`, `NOTE_A4`, `NOTE_G5`, etc. These constants cover notes from B0 (31 Hz) up to DS8 (4978 Hz). In a name, `S` stands for sharp: `NOTE_CS4` is C sharp 4.
 
-These constants are defined as macros mapping note names to their frequencies in Hertz. You can use them like this:
+These constants are defined as macros in `Cassette.h`, mapping note names to their frequencies in Hertz. You can use them like this:
 
 ```cpp
 cassette.play(NOTE_A4, 500);
+```
+
+`REST` is 0 and stands for a pause in a melody: `playSong()` and `playSongPGM()` stay silent for the duration of that note. It is not a frequency for `play()`, which refuses 0 Hz.
+
+```cpp
+int melody[] = {NOTE_C4, NOTE_E4, REST, NOTE_G4};
+float durations[] = {0.25, 0.25, 0.25, 0.5};
+cassette.playSong(melody, durations, 4, 120); // Two quarter notes, a quarter rest, a half note
 ```
 
 ## More Examples
@@ -223,12 +261,12 @@ cassette.playSong(melody, durations, 3, 120);
 // Read cassette input
 bool inputSignal = cassette.readRaw();
 if (inputSignal) {
-  Serial.println("Cassette input is HIGH");
+  Serial.println(F("Cassette input is HIGH"));
 }
 
 // Play a melody from PROGMEM to save RAM
-const int PROGMEM pgmMelody[] = { NOTE_C4, NOTE_E4, NOTE_G4, NOTE_C5 };
-const float PROGMEM pgmDurations[] = { 0.25, 0.25, 0.25, 0.5 };
+static const int pgmMelody[] PROGMEM = { NOTE_C4, NOTE_E4, NOTE_G4, NOTE_C5 };
+static const float pgmDurations[] PROGMEM = { 0.25, 0.25, 0.25, 0.5 };
 cassette.playSongPGM(pgmMelody, pgmDurations, 4, 100);
 ```
 

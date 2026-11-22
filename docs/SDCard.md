@@ -4,7 +4,10 @@
 remembers whether the card is mounted. Every part of the library that touches
 the card mounts it through `SDCard`, so the card is initialised once instead of
 before every file operation. It is a global object, like `Model1` and
-`M1Shield`; include `SDCard.h` to use it.
+`M1Shield`: the one object of the class `SDCardClass`, which `SDCard.h`
+declares (`extern SDCardClass SDCard;`). Include `SDCard.h` to use it; that
+includes the Arduino SD library, whose `File`, `FILE_READ` and `FILE_WRITE`
+the methods use.
 
 ## Table of Contents
 
@@ -12,6 +15,7 @@ before every file operation. It is a global object, like `Model1` and
 - [Card Status](#card-status)
 - [Card Swaps](#card-swaps)
 - [How the Library Uses It](#how-the-library-uses-it)
+- [Example](#example)
 - [See Also](#see-also)
 
 ## API
@@ -29,12 +33,18 @@ const __FlashStringHelper *getStatusText(SDCardStatus status) const;  // a statu
 File open(const char *path, uint8_t mode = FILE_READ);
 ```
 
+`mount()` and `remount()` return `true` when the card is mounted afterwards.
+Neither has a counterpart that unmounts: a mount is forgotten by a `remount()`
+that fails and by an `open()` that finds the card gone.
+
 `open()` is the usual entry point. It mounts the card when that is needed and
 returns a `File` exactly as `SD.open()` does: test it, use it, `close()` it.
+`FILE_WRITE` is the mode of the SD library: it creates a file that is missing
+and appends to one that is there. A null or an empty path gives a closed
+`File` without a look at the card. The SD library opens 8.3 names only
+(`notes.txt`, not `my_notes.text`).
 
 ```cpp
-#include <SDCard.h>
-
 File file = SDCard.open("notes.txt", FILE_READ);
 if (!file) {
     if (!SDCard.isMounted()) {
@@ -53,11 +63,21 @@ file.close();
 
 After a failed `open()`, `isMounted()` tells the two causes apart: `false` means nothing could be mounted, `true` means the card is there and the file could not be opened. [`getStatus()`](#card-status) says why nothing could be mounted.
 
-`SDCard` logs nothing and holds one byte of state. The chip select pin is fixed by the shield; `M1Shield.getSDCardSelectPin()` returns the same number.
+`SDCard` logs nothing and holds one byte of state. The chip select pin is fixed by the shield: pin 49, which `getSelectPin()` and `M1Shield.getSDCardSelectPin()` both return. `SDCard` needs neither `M1Shield.begin()` nor `Model1.begin()` before it is used.
 
 ## Card Status
 
-`mount()`, `remount()` and `open()` only say that they failed. `getStatus()` says why, and `getStatusText()` turns its answer into a short text held in flash for a log line or a display: `card mounted`, `no card`, `card error` or `no FAT volume`.
+```cpp
+enum SDCardStatus : uint8_t
+{
+    SD_CARD_STATUS_OK,
+    SD_CARD_STATUS_NO_CARD,
+    SD_CARD_STATUS_CARD_ERROR,
+    SD_CARD_STATUS_NO_FAT_VOLUME
+};
+```
+
+`mount()`, `remount()` and `open()` only say that they failed. `getStatus()` says why, and `getStatusText()` turns its answer into a short text held in flash for a log line or a display: `card mounted`, `no card`, `card error` or `no FAT volume`. Print it with `Serial.println()`, or log it with `%S` in an `F()` format.
 
 | `SDCardStatus`                 | Meaning                                                                                                        |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
@@ -67,8 +87,6 @@ After a failed `open()`, `isMounted()` tells the two causes apart: `false` means
 | `SD_CARD_STATUS_NO_FAT_VOLUME` | The card works, but the SD library finds no FAT16 or FAT32 volume on it, as on an exFAT or an unformatted card |
 
 ```cpp
-#include <SDCard.h>
-
 File file = SDCard.open("notes.txt", FILE_READ);
 if (!file) {
     switch (SDCard.getStatus()) {
@@ -94,7 +112,7 @@ How it works, and what it costs:
 - **While a mount is remembered the answer is `SD_CARD_STATUS_OK` and the card is not touched**, exactly as with `isMounted()`. A card that was pulled since still counts as mounted until `open()` or `remount()` notices.
 - **Without a mount the card is asked.** `SD.begin()` does not report why it fails, so `getStatus()` initialises the card by itself with the SD library's `Sd2Card` class and looks at its error code. If the card answers, it mounts it with `remount()`: a mount that succeeds makes the status `SD_CARD_STATUS_OK` and is remembered, and one that fails means that the volume is what is missing.
 - **Mounting does not get slower.** `mount()`, `remount()` and `open()` never look for the reason of a failure. Only `getStatus()` does, and only when nothing is mounted.
-- **An empty slot takes time.** The SD library waits two seconds for a card before it gives up. After a mount that failed for that reason, `getStatus()` waits those two seconds once more. Ask for the status when you are about to tell the user what is wrong, not in a loop.
+- **An empty slot takes time.** The SD library waits two seconds for a card before it gives up. After a mount that failed for that reason, `getStatus()` waits those two seconds once more, so a failed `open()` followed by `getStatus()` holds the sketch up for about four seconds. Ask for the status when you are about to tell the user what is wrong, not in a loop. The two seconds are the time-out of the SD library (`SD_INIT_TIMEOUT`); the wait has not been timed on a board.
 
 `M1Shield.getSDCardStatus()` returns the same value.
 
@@ -114,15 +132,50 @@ What it does not cover:
 
 ## How the Library Uses It
 
-| Caller | Call | Why |
-|---|---|---|
-| `TextFileViewer` (every page, every auto-refresh check) | `open()` | Opens one file per operation; the mount is reused |
-| `BinaryFileViewer` (every page) | `open()` | Same |
-| `Model1.dumpMemoryToSD()`, `ROM.dumpROMToSD()` | `remount()` | Removes the old file with `SD.remove()` before writing, see above |
-| `Video.captureToSD()` | `open()` | Same; also learns whether the file is already there |
-| `FileBrowser` (when the screen opens) | `remount()` | Lists folders, see above |
-| `M1Shield.isSDCardInserted()` | `remount()` | Its answer has to be about the card now |
-| `SDCardLogger::begin()` | `remount()` | An explicit request to initialise the card |
+| Caller                                                                                                | Call                             | Why                                                                          |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------- |
+| `TextFileViewer` (every page, every auto-refresh check)                                               | `open()`                         | Opens one file per operation; the mount is reused                            |
+| `BinaryFileViewer` (every page)                                                                       | `open()`                         | Same                                                                         |
+| `Model1.dumpMemoryToSD()`, `ROM.dumpROMToSD()`, `ROM.dumpAllROMsToSD()`                               | `remount()`                      | Removes the old file with `SD.remove()` before writing, see above            |
+| `Video.captureToSD()`                                                                                 | `open()`                         | Opens one file per operation; also learns whether the file is already there  |
+| `FileBrowser` (when the screen opens and on `reloadDirectory()`)                                      | `remount()`                      | Lists folders, see above                                                     |
+| `FileBrowser` (when a folder is entered)                                                              | `mount()`                        | The mount is reused                                                          |
+| `M1Shield.isSDCardInserted()`                                                                         | `remount()`                      | Its answer has to be about the card now                                      |
+| `M1Shield.getSDCardStatus()`                                                                          | `getStatus()`                    | Returns it as it is                                                          |
+| `SDCardLogger::begin()`                                                                               | `remount()`                      | An explicit request to initialise the card                                   |
+| `Model1.dumpMemoryToSD()`, `Video.captureToSD()`, `SDCardLogger::begin()` (after a mount that failed) | `getStatus()`, `getStatusText()` | Name the reason in their error line; the first two only when a logger is set |
+
+## Example
+
+```cpp
+#include <SDCard.h>
+
+void setup() {
+  Serial.begin(115200);
+
+  // Mounts the card and opens the file for reading
+  File file = SDCard.open("notes.txt");
+  if (!file) {
+    // The card is asked why only now. With an empty slot that takes two more seconds.
+    SDCardStatus status = SDCard.getStatus();
+    if (status == SD_CARD_STATUS_OK) {
+      Serial.println(F("notes.txt: no such file"));
+    } else {
+      Serial.print(F("SD card: "));
+      Serial.println(SDCard.getStatusText(status));
+    }
+    return;
+  }
+
+  while (file.available()) {
+    Serial.write(file.read());
+  }
+  file.close();
+}
+
+void loop() {
+}
+```
 
 ## See Also
 

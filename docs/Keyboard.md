@@ -8,16 +8,16 @@ The `Keyboard` class provides high-level access to the TRS-80 Model I keyboard. 
 - [Constructor](#constructor)
 - [Configuration Methods](#configuration-methods)
   - [setLogger](#void-setloggerilogger-logger)
-  - [getLogger](#ilogger-getlogger)
+  - [getLogger](#ilogger-getlogger-const)
 - [Keyboard State Methods](#keyboard-state-methods)
-  - [isKeyPressed](#bool-iskeypressed)
+  - [isKeyPressed](#bool-iskeypressed-const)
   - [update](#void-update)
   - [getFirstJustPressedKey](#uint8_t-getfirstjustpressedkey)
   - [changes](#keyboardchangeiterator-changes)
 - [Live Queries](#live-queries)
-  - [isKeyPressed (row, column)](#bool-iskeypresseduint8_t-row-uint8_t-column)
-  - [readRow](#uint8_t-readrowuint8_t-row)
-  - [isShiftPressed](#bool-isshiftpressed)
+  - [isKeyPressed (row, column)](#bool-iskeypresseduint8_t-row-uint8_t-column-const)
+  - [readRow](#uint8_t-readrowuint8_t-row-const)
+  - [isShiftPressed](#bool-isshiftpressed-const)
 - [KeyboardChangeIterator Class](#keyboardchangeiterator-class)
   - [Constructor](#keyboardchangeiterator-constructor)
   - [Navigation Methods](#navigation-methods)
@@ -34,10 +34,12 @@ The `Keyboard` class provides high-level access to the TRS-80 Model I keyboard. 
 ## Constructor
 
 ```cpp
-Keyboard()
+Keyboard();
 ```
 
-Creates a new Keyboard instance. Initializes the keyboard state tracking arrays.
+Creates a new Keyboard instance with a saved state in which no key is down. The constructor touches no hardware, so a `Keyboard` can be a global object: `Keyboard keyboard;`, which is the object the samples on this page use. An object takes 10 bytes of SRAM.
+
+Reading the keyboard needs the bus: call `Model1.begin()` and `Model1.activateTestSignal()` first. The keyboard is read through memory: row `n` of the matrix at address `0x3800 + (1 << n)`, and all rows at once at 0x38FF.
 
 ## Configuration Methods
 
@@ -53,7 +55,7 @@ _This is often useful for debugging as it tells what went wrong._
 
 Without a logger of its own, a Keyboard logs to the logger of `Model1`, so `Model1.setLogger()` alone is enough to see its errors.
 
-### `ILogger* getLogger()`
+### `ILogger *getLogger() const`
 
 Returns the logger in use: the one set with `setLogger()`, else the one of `Model1`.
 
@@ -65,31 +67,31 @@ Returns the logger in use: the one set with `setLogger()`, else the one of `Mode
 
 When the bus is not mutable, the keyboard cannot be read. Each of the four methods then checks once, logs one error through the logger in use, reads nothing and reports nothing: `isKeyPressed()` returns false, `changes()` has no changes, `getFirstJustPressedKey()` returns 0, and the saved state stays as it was.
 
-### `bool isKeyPressed()`
+### `bool isKeyPressed() const`
 
-Returns `true` if any key on the keyboard is currently pressed.
+Returns `true` if any key on the keyboard is currently pressed. It reads all eight rows with one memory read and leaves the saved state alone, so it does not take a change away from the three methods below.
 
 **Returns:** true if any key is currently pressed, false otherwise
 
 ### `void update()`
 
-Scans the keyboard and saves the current state internally for change detection.
+Scans the keyboard and saves the current state internally for change detection. It reports nothing: whatever changed since the scan before is forgotten.
 
 _Call this function once before starting to read state to make sure the last state is up to date._
 
 ### `uint8_t getFirstJustPressedKey()`
 
-Scans for the first key that has just been pressed since the last update and returns its key code.
+Scans the keyboard and returns the first key that went down since the scan before. The scan becomes the saved state, so every other change in it is gone: a second key that went down, and every release.
 
-**Returns:** Key code of the first pressed key, or 0 if no key was just pressed
+**Returns:** The value of that key, as [`keyValue()`](KeyboardChangeIterator.md#identifying-the-key) of the iterator gives it: its character or one of the [key codes](#special-key-codes). 0 if no key was just pressed
 
-_This recognizes only the first of all changes. The other keys that changed in the same scan are not reported again. If you want to get a full picture, use the `changes()` function._
+_"First" is the first in the order of the matrix, row 0 to 7 and column 0 to 7 in a row, not the first in time. If you want to get a full picture, use the `changes()` function._
 
 ### `KeyboardChangeIterator changes()`
 
-Returns an iterator over keys whose state has changed since the last call to `update()`, `changes()`, or `getFirstJustPressedKey()`.
+Scans the keyboard and returns an iterator over the keys whose state differs from the saved state: every key that changed since the last call to `update()`, `changes()`, or `getFirstJustPressedKey()`. The scan becomes the saved state.
 
-**Returns:** Iterator for enumerating key state changes
+**Returns:** Iterator for enumerating key state changes; it holds copies of both states and stays valid whatever is called next
 
 Use this to detect both presses and releases of all keys that have changed.
 
@@ -99,7 +101,7 @@ These three read the matrix as it is at the moment of the call. They do not touc
 
 Each call checks the bus once and reads one row. When the bus is not mutable it logs one error and reports the key as not pressed. A row or column above 7 is logged as one error and reported as not pressed, without a bus access.
 
-### `bool isKeyPressed(uint8_t row, uint8_t column)`
+### `bool isKeyPressed(uint8_t row, uint8_t column) const`
 
 Returns `true` if the key at a position of the matrix is down now.
 
@@ -112,7 +114,7 @@ Returns `true` if the key at a position of the matrix is down now.
 
 `row()` and `column()` of a `KeyboardChangeIterator` give the position of a key in the same terms.
 
-### `uint8_t readRow(uint8_t row)`
+### `uint8_t readRow(uint8_t row) const`
 
 Returns the eight keys of a row as they are now.
 
@@ -122,7 +124,7 @@ Returns the eight keys of a row as they are now.
 
 **Returns:** One bit per column, bit 0 for column 0, set while the key is down; 0 when refused or out of range
 
-### `bool isShiftPressed()`
+### `bool isShiftPressed() const`
 
 Returns `true` if the SHIFT key is down now. It is the key at row 7, column 0.
 
@@ -142,7 +144,7 @@ The `KeyboardChangeIterator` inspects the differences between two keyboard state
 ### KeyboardChangeIterator Constructor
 
 ```cpp
-KeyboardChangeIterator(const uint8_t *previous, const uint8_t *current)
+KeyboardChangeIterator(const uint8_t *previous, const uint8_t *current);
 ```
 
 **Parameters:**
@@ -154,39 +156,37 @@ _Typically created via `Keyboard::changes()` rather than directly._
 
 ### Navigation Methods
 
-#### `bool hasNext()`
+#### `bool hasNext() const`
 
-Returns true if there is at least one more changed key to examine.
+Returns true while the iterator is on a changed key. The iterator starts on the first change, so read the key first and call `next()` after.
 
-**Returns:** true if more changes are available
+**Returns:** true if the iterator is on a change
 
 #### `void next()`
 
-Moves the iterator to the next changed key.
-
-_Must call `hasNext()` first to ensure there are more changes._
+Moves the iterator to the next changed key. Past the last change it does nothing.
 
 ### State Query Methods
 
-#### `bool wasJustPressed()`
+#### `bool wasJustPressed() const`
 
 Returns true if the current key was previously released and is now pressed.
 
 **Returns:** true if key was just pressed
 
-#### `bool wasReleased()`
+#### `bool wasReleased() const`
 
 Returns true if the current key was previously pressed and is now released.
 
 **Returns:** true if key was just released
 
-#### `bool wasPressed()`
+#### `bool wasPressed() const`
 
 Returns true if the key was pressed in the previous state.
 
 **Returns:** true if previously pressed
 
-#### `bool isPressed()`
+#### `bool isPressed() const`
 
 Returns true if the key is pressed in the current state.
 
@@ -194,7 +194,7 @@ Returns true if the key is pressed in the current state.
 
 ### Key Information Methods
 
-#### `uint8_t keyValue()`
+#### `uint8_t keyValue() const`
 
 Returns the key code from the lookup tables (ASCII or special code).
 
@@ -202,47 +202,48 @@ Returns the key code from the lookup tables (ASCII or special code).
 
 The code depends on Shift. A key that was just pressed is looked up with the Shift state of the current scan, a key that was released with the Shift state of the previous scan, the one it was still held in. So 1 pressed with Shift and released together with Shift is `!` both times. When Shift changes in a scan of its own between the press and the release of a key, the two codes still differ, because two scans are all the iterator has. Use `keyIndex()`, which does not depend on Shift, to pair a release with its press.
 
-#### `string keyName()`
+#### `String keyName() const`
 
-Returns a human-readable string name for the key.
+Returns a human-readable name for the key, as an Arduino `String`.
 
 **Returns:** String representation of the key name
 
-- Special keys return descriptive names: "ENTER", "SHIFT", "SPACE", "CLEAR", etc.
-- ASCII characters return single-character strings: "A", "1", "!", etc.
-- Unknown keys return hex notation: "0x7F", "0xA0", etc.
+- Special keys return descriptive names: "ENTER", "CLEAR", "BREAK", "UP", "DOWN", "LEFT", "RIGHT", "SPACE" and "SHIFT".
+- Keys with a character return it as a single-character string: "a", "A", "1", "!", etc.
+- The positions of the matrix that have no key return their value in hex notation, lower case: "0xc2" to "0xcd".
 
 **Example:**
 ```cpp
 KeyboardChangeIterator it = keyboard.changes();
 while (it.hasNext()) {
-    string name = it.keyName();  // e.g., "ENTER", "A", "SPACE"
-    Serial.println("Key: " + name);
+    String name = it.keyName();  // e.g., "ENTER", "a", "SPACE"
+    Serial.print(F("Key: "));
+    Serial.println(name);
     it.next();
 }
 ```
 
-#### `uint8_t keyIndex()`
+#### `uint8_t keyIndex() const`
 
-Returns the linear key index (0-63) in the 8x8 matrix.
+Returns the linear key index (0-63) in the 8x8 matrix: `row() * 8 + column()`.
 
 **Returns:** Key index (0-63)
 
-#### `uint8_t row()`
+#### `uint8_t row() const`
 
 Returns the keyboard matrix row (0-7).
 
 **Returns:** Row number (0-7)
 
-#### `uint8_t column()`
+#### `uint8_t column() const`
 
 Returns the keyboard matrix column (0-7).
 
 **Returns:** Column number (0-7)
 
-#### `bool isShiftPressed()`
+#### `bool isShiftPressed() const`
 
-Returns true if Shift was pressed during the current scan.
+Returns true if Shift is down in the current scan, whichever key the iterator is on.
 
 **Returns:** true if Shift key is pressed
 
@@ -267,7 +268,7 @@ In addition to standard ASCII characters, some keys have unique codes. They are 
 ```cpp
 uint8_t key = keyboard.getFirstJustPressedKey();
 if (key == KeyboardChangeIterator::KEY_ENTER) {
-  Serial.println("ENTER");
+  Serial.println(F("ENTER"));
 }
 ```
 
@@ -275,16 +276,21 @@ None of these are the ASCII control codes: ENTER is 0xB0, not 0x0D, and BREAK is
 
 **Character Encoding:**
 
-- Regular ASCII letters (a-z, A-Z) are returned as their ASCII values
-- Numbers (0-9) and symbols follow standard ASCII encoding
-- Case is determined by Shift key state via `isShiftPressed()`
-- Special function keys use the codes above
+- A letter key gives the lower-case letter (`a` to `z`) without Shift and the upper-case letter (`A` to `Z`) with it
+- A digit or symbol key gives its ASCII character without Shift and another symbol with Shift: `1` and `!`, `;` and `+`
+- `@` and `0` give the same value with and without Shift
+- The keys without a character use the codes above
+- The twelve positions of the matrix that have no key give 0xC2 to 0xCD
+
+The [key map](KeyboardChangeIterator.md#key-map) has every position of the matrix.
 
 ## Notes
 
-- Always call `model1.activateTestSignal()` before reading keyboard state.
+- Always call `Model1.activateTestSignal()` before reading keyboard state.
 - The lookup tables map matrix positions to characters or codes.
 - Upper/lower case is determined by whether Shift is pressed.
+- Nothing is debounced: a scan reports the matrix as it reads at that moment. A pause between two scans, as in the example, is the usual way to keep a bouncing contact from showing up as several presses.
+- A full scan, in `update()`, `changes()` and `getFirstJustPressedKey()`, is eight memory reads, one for each row.
 
 ## Example
 
@@ -294,10 +300,16 @@ None of these are the ASCII control codes: ENTER is 0xB0, not 0x0D, and BREAK is
 
 Keyboard keyboard;
 
+// Refreshes the Model I's RAM while the TEST* signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect) {
+  Model1.nextUpdate();
+}
+
 void setup() {
   Serial.begin(115200);
 
-  Model1.begin();
+  // Timer 2 refresh: this sketch holds the bus for as long as it runs
+  Model1.begin(2);
   Model1.activateTestSignal();
 
   // Take the keys that are down now as the starting point
@@ -305,38 +317,33 @@ void setup() {
 }
 
 void loop() {
-  // Check if any key is pressed
-  if (keyboard.isKeyPressed()) {
-    Serial.println("A key is pressed");
-  }
-
   // Iterate through all changed keys. This is the one call per pass that
   // takes the changes: update() or getFirstJustPressedKey() here as well
   // would leave it nothing to report.
   KeyboardChangeIterator it = keyboard.changes();
   while (it.hasNext()) {
     if (it.wasJustPressed()) {
-      Serial.print("Key pressed: ");
+      Serial.print(F("Key pressed: "));
       Serial.print(it.keyName());        // Human-readable name
-      Serial.print(" (0x");
+      Serial.print(F(" (0x"));
       Serial.print(it.keyValue(), HEX);
-      Serial.print(") at row ");
+      Serial.print(F(") at row "));
       Serial.print(it.row());
-      Serial.print(", col ");
+      Serial.print(F(", col "));
       Serial.print(it.column());
 
       if (it.isShiftPressed()) {
-        Serial.print(" (with Shift)");
+        Serial.print(F(" (with Shift)"));
       }
       Serial.println();
     }
 
     if (it.wasReleased()) {
-      Serial.print("Key released: ");
+      Serial.print(F("Key released: "));
       Serial.print(it.keyName());        // Human-readable name
-      Serial.print(" (0x");
+      Serial.print(F(" (0x"));
       Serial.print(it.keyValue(), HEX);
-      Serial.println(")");
+      Serial.println(F(")"));
     }
 
     it.next();
