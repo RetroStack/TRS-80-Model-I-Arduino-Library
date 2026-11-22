@@ -1,4 +1,4 @@
-# SimpleMenu
+# SimpleMenu Example
 
 A menu of five items that set the color of the LED: the least a `MenuScreen` needs.
 
@@ -26,7 +26,7 @@ The sketch calls `M1Shield.activateJoystick()`, so the joystick works like the b
 | `[S] Select` | SELECT, joystick press, LEFT, RIGHT | Activate the selected item |
 | | MENU | Nothing: this menu is the only screen and has no back screen |
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `SimpleMenu.ino`

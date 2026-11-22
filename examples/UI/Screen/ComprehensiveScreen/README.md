@@ -1,4 +1,4 @@
-# ComprehensiveScreen
+# ComprehensiveScreen Example
 
 Three screens derived from `Screen`: a list of demos, a demo that shows every input as it arrives, and a demo that animates a ball in `loop()`.
 
@@ -34,7 +34,7 @@ The sketch calls `M1Shield.activateJoystick()`. The list and the animation demo 
 
 A small display shows only `[M]Back [Joy]Pause` in the animation demo; the other controls work all the same.
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveScreen.ino`

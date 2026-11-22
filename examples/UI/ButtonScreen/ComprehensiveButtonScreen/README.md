@@ -1,4 +1,4 @@
-# ComprehensiveButtonScreen
+# ComprehensiveButtonScreen Example
 
 Two button bars over one set of made-up settings. Values under the buttons change as the settings do, buttons are disabled by other settings, and the buttons lead to four kinds of screens.
 
@@ -33,7 +33,7 @@ The sketch does not activate the joystick. The second bar shows its hints in the
 | Audio, Debug | `[^v] Toggle` | UP, DOWN | Switch the setting on or off |
 | Info, About, Audio, Debug | `[M] Back` | MENU | Back to the main screen |
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveButtonScreen.ino`

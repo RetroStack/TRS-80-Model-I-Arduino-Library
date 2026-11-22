@@ -1,4 +1,4 @@
-# SimpleBinaryFileViewer
+# SimpleBinaryFileViewer Example
 
 One `BinaryFileViewer` on the file `firmware.bin` in the root folder of the SD card.
 
@@ -24,7 +24,7 @@ The sketch does not activate the joystick.
 | `[^v] Page` | UP, DOWN | Previous or next page |
 | `[<>] Ends` | LEFT, RIGHT | First or last page |
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `SimpleBinaryFileViewer.ino`

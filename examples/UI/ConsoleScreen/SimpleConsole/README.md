@@ -1,4 +1,4 @@
-# SimpleConsole
+# SimpleConsole Example
 
 A console that prints a status line every three seconds and answers each button with a line of its own.
 
@@ -31,7 +31,7 @@ The sketch does not activate the joystick. Its footer shows the labels `[M] Clea
 
 While a page waits to be turned, a press belongs to the page: LEFT holds the countdown, every other button turns the page, and none of them does its own job.
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `SimpleConsole.ino`

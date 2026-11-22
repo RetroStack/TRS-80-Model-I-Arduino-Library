@@ -1,4 +1,4 @@
-# SimpleButtonScreen
+# SimpleButtonScreen Example
 
 A bar of six buttons in the footer, each with a value under its label, and a second screen that names the button that was activated.
 
@@ -29,7 +29,7 @@ The sketch calls `M1Shield.activateJoystick()`, so the joystick works like the b
 | Buttons | | MENU | Nothing: there is no screen to go back to |
 | Result | `[M] Back` | MENU | Back to the buttons |
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `SimpleButtonScreen.ino`

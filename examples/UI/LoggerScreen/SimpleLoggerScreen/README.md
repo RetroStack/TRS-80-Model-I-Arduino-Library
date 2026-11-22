@@ -1,4 +1,4 @@
-# SimpleLoggerScreen
+# SimpleLoggerScreen Example
 
 The least a `LoggerScreen` needs: create one, hand it to `M1Shield`, log.
 
@@ -20,7 +20,7 @@ On a color display the warning is yellow, the error red and the debug line cyan,
 
 None. MENU would lead back if a back screen were set; this sketch sets none.
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `SimpleLoggerScreen.ino`

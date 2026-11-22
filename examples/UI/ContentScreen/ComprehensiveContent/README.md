@@ -1,4 +1,4 @@
-# ComprehensiveContent
+# ComprehensiveContent Example
 
 One screen derived from `ContentScreen` that switches between six modes and draws each of them itself: option lists, bars, a line chart and a circle that the buttons move.
 
@@ -44,7 +44,7 @@ The sketch does not activate the joystick. Its controls differ from those of the
 | Interactive Demo | | MENU | Back to the main menu |
 | Alert | | any button | Dismiss |
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveContent.ino`

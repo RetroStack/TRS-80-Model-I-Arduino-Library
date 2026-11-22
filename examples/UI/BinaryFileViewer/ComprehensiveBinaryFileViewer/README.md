@@ -1,4 +1,4 @@
-# ComprehensiveBinaryFileViewer
+# ComprehensiveBinaryFileViewer Example
 
 A menu of three files. Each opens in `HexDumpViewer`, a class of the sketch that adds a jump through the file and reports where it is.
 
@@ -32,7 +32,7 @@ The call that activates the joystick is commented out in the sketch. The menu sh
 | Viewer | `[S] Jump` | SELECT | A quarter of the file ahead |
 | Viewer | `[M] Back` | MENU | Back to the menu |
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveBinaryFileViewer.ino`

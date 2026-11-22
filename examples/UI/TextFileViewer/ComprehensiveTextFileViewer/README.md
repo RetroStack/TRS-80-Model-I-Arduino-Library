@@ -1,4 +1,4 @@
-# ComprehensiveTextFileViewer
+# ComprehensiveTextFileViewer Example
 
 A menu of four text files. Three open in the viewer of the library; the log opens in a class of the sketch that follows the file and draws a position bar.
 
@@ -38,7 +38,7 @@ The sketch does not activate the joystick. Menu and viewers show their hints in 
 | Viewer | `[S] Auto` | SELECT | Switch auto-paging on or off |
 | Viewer | `[M] Back` | MENU | Back to the menu |
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveTextFileViewer.ino`

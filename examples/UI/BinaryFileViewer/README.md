@@ -1,18 +1,26 @@
 # BinaryFileViewer Examples
 
+Two sketches for the `BinaryFileViewer` class: one viewer on one file, and a menu of files with a viewer class of its own.
+
+## What You'll Learn
+
+- How to show a file as a hex dump and move through it
+- How to read where the viewer is in the file
+- How to add a control of your own to the viewer
+
+## What It Does
+
+| Sketch | What it does |
+| --- | --- |
+| [SimpleBinaryFileViewer](SimpleBinaryFileViewer/README.md) | One viewer on the file `firmware.bin`. |
+| [ComprehensiveBinaryFileViewer](ComprehensiveBinaryFileViewer/README.md) | A menu of three files that open in a viewer of the sketch's own, which jumps through the file and reports its place on the progress bar and on Serial. |
+
 `BinaryFileViewer` is a `ContentScreen` that shows any file from the SD card as a hex dump, one page at a time. A row holds the offset of its first byte, the bytes in hex and, where the display has room for it, the same bytes as characters. Only the current page is kept in memory.
 
 - The header shows the name of the file, unless the sketch sets another title.
 - Where the content has eight rows or more, the last one is a status line such as `Page 3/74  0150-01f7 of 3000`: the page, the offsets of the first and last byte shown and the size of the file, in hex.
 - A file that cannot be shown does not close the viewer. It shows "No SD card", "Cannot open file" or "Error loading file data" in place of the dump.
 - A file name has to fit the 8.3 form of the SD library: up to eight characters, a dot and up to three more.
-
-## Sketches
-
-| Sketch | What it shows |
-| --- | --- |
-| [SimpleBinaryFileViewer](SimpleBinaryFileViewer/README.md) | One viewer on the file `firmware.bin`. |
-| [ComprehensiveBinaryFileViewer](ComprehensiveBinaryFileViewer/README.md) | A menu of three files that open in a viewer of the sketch's own, which jumps through the file and reports its place on the progress bar and on Serial. |
 
 ## Controls
 
@@ -25,6 +33,11 @@ These are the controls of every `BinaryFileViewer`. The footer shows the hints f
 | `[M] Back` | MENU | Go to the back screen. The hint is shown only where one was set with `setBackScreen()` |
 
 UP and DOWN repeat while they are held. The joystick works like the direction buttons once the sketch has called `M1Shield.activateJoystick()`.
+
+## Hardware Requirements
+
+- Arduino Mega 2560 with the M1Shield and one of the supported displays
+- An SD card (FAT16 or FAT32) in the slot of the shield; each sketch page says what it has to hold
 
 ## See Also
 

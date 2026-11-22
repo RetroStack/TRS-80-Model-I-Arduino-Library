@@ -1,4 +1,4 @@
-# SimpleScreen
+# SimpleScreen Example
 
 The smallest screen there is: a class derived from `Screen` that draws its own text, counts button presses and changes the color of the LED.
 
@@ -26,7 +26,7 @@ The smallest screen there is: a class derived from `Screen` that draws its own t
 
 The screen draws the two hints itself. A direction button that is held down repeats, so the count keeps rising.
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `SimpleScreen.ino`: uncomment its two lines and comment out the default (ST7789, 320x240)

@@ -1,4 +1,4 @@
-# SimpleFileBrowser
+# SimpleFileBrowser Example
 
 A `FileBrowser` on the root folder of the SD card: one line of code for the whole card.
 
@@ -29,7 +29,7 @@ The sketch does not activate the joystick. Browser and viewers show their hints 
 | Hex viewer | `[^v] Page`, `[<>] Ends` | UP, DOWN, LEFT, RIGHT | Page, go to the first or last page |
 | Either viewer | `[M] Back` | MENU | Back to the browser |
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `SimpleFileBrowser.ino`

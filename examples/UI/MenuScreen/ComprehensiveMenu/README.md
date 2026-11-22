@@ -1,4 +1,4 @@
-# ComprehensiveMenu
+# ComprehensiveMenu Example
 
 A settings menu of ten items that uses everything `MenuScreen` offers: values beside the items, disabled items, dialogs and a submenu that leads back.
 
@@ -53,7 +53,7 @@ Dialogs take the place of the footer and wait for a button:
 
 A notification does not wait: it leaves after its time.
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveMenu.ino`

@@ -1,4 +1,4 @@
-# ComprehensiveFileBrowser
+# ComprehensiveFileBrowser Example
 
 A menu of five `FileBrowser` configurations: the whole card, a browser confined to a folder, one that starts with a file selected, and two with their own list of text extensions.
 
@@ -45,7 +45,7 @@ The sketch does not activate the joystick. Menu, browsers and viewers show their
 | Browser | `[M] Back` | MENU | Back to the menu |
 | Viewer | `[M] Back` | MENU | Back to the browser |
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveFileBrowser.ino`

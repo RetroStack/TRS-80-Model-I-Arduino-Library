@@ -1,5 +1,20 @@
 # FileBrowser Examples
 
+Two sketches for the `FileBrowser` class: a browser on the whole card, and a menu of five configurations.
+
+## What You'll Learn
+
+- How to browse the card and open files in the viewer for their type
+- How to confine a browser to a folder and start it with a file selected
+- How to choose which files count as text
+
+## What It Does
+
+| Sketch | What it does |
+| --- | --- |
+| [SimpleFileBrowser](SimpleFileBrowser/README.md) | A browser on the root folder of the card. |
+| [ComprehensiveFileBrowser](ComprehensiveFileBrowser/README.md) | A menu of five browsers: the whole card, a browser confined to a folder, one that starts with a file selected, and two with their own text extensions. |
+
 `FileBrowser` is a `MenuScreen` whose rows are the entries of a folder on the SD card. Opening a folder lists it; opening a file shows it in a [TextFileViewer](../TextFileViewer/README.md) when its extension is in the list of text extensions (`txt` and `log` unless the sketch sets others) and in a [BinaryFileViewer](../BinaryFileViewer/README.md) otherwise. MENU in the viewer comes back to the same folder with the file selected.
 
 What the screen shows:
@@ -10,13 +25,6 @@ What the screen shows:
 - **Errors**: "No SD card" and "Cannot read folder" take the place of the rows; SELECT then reads the card again. "Invalid root folder" and "Out of memory" are shown in the same place, without the retry.
 
 The SD library knows 8.3 names only: up to eight characters, a dot and up to three more. A folder or file with a longer name on the card is listed under its short form, such as `DOCUME~1`. A path in a sketch has to be given in the short form, and an extension of more than three characters never matches.
-
-## Sketches
-
-| Sketch | What it shows |
-| --- | --- |
-| [SimpleFileBrowser](SimpleFileBrowser/README.md) | A browser on the root folder of the card. |
-| [ComprehensiveFileBrowser](ComprehensiveFileBrowser/README.md) | A menu of five browsers: the whole card, a browser confined to a folder, one that starts with a file selected, and two with their own text extensions. |
 
 ## Controls
 
@@ -30,6 +38,11 @@ These are the controls of every `FileBrowser`. The footer shows the hints for th
 | `[M] Back` | MENU | Go to the back screen. The hint is shown only where one was set with `setBackScreen()` |
 
 UP and DOWN repeat while they are held. The joystick works like the buttons once the sketch has called `M1Shield.activateJoystick()`.
+
+## Hardware Requirements
+
+- Arduino Mega 2560 with the M1Shield and one of the supported displays
+- An SD card (FAT16 or FAT32) in the slot of the shield; each sketch page says what it has to hold
 
 ## See Also
 

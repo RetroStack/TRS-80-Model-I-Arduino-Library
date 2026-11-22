@@ -1,4 +1,4 @@
-# ComprehensiveLoggerScreen
+# ComprehensiveLoggerScreen Example
 
 A `LoggerScreen` with a buffer: lines that were logged before the screen was shown appear when it opens.
 
@@ -22,7 +22,7 @@ The buffer always holds the 15 newest lines; Serial shows how many it holds afte
 
 None. MENU would lead back if a back screen were set; this sketch sets none, and the footer stays empty.
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveLoggerScreen.ino`

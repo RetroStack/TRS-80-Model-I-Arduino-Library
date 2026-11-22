@@ -1,4 +1,4 @@
-# SimpleRenderTargets
+# SimpleRenderTargets Example
 
 The display panel and a second render target that prints what the UI draws to the Serial Monitor.
 
@@ -23,7 +23,7 @@ The console says that its text is "drawn once and pushed to every registered ren
 
 None. The console has no back screen, and the sketch gives the buttons nothing to do.
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `SimpleRenderTargets.ino`

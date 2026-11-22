@@ -1,4 +1,4 @@
-# SimpleContent
+# SimpleContent Example
 
 Two screens derived from `ContentScreen` that lead to each other. Between them they show the three kinds of feedback: an alert, a notification and a confirmation.
 
@@ -32,7 +32,7 @@ The sketch does not activate the joystick.
 | Confirmation | | LEFT | No |
 | Confirmation | | RIGHT, SELECT | Yes |
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `SimpleContent.ino`

@@ -1,15 +1,23 @@
 # ButtonScreen Examples
 
-`ButtonScreen` is a `ContentScreen` whose footer is a bar of buttons side by side. The labels are set with `setButtonItems()`. A class derived from it draws the content area and answers one question: which screen follows when button `index` is activated. It may also show a value under each label, and disable buttons.
+Two sketches for the `ButtonScreen` class: one bar of buttons, and two bars over shared settings.
 
-The bar holds one button for every 100 pixels of display width: three on a display 320 pixels wide, one on a display 128 pixels wide. A triangle at an end of the bar marks buttons that lie beyond it. The bar takes the whole footer, so a sketch that wants to show hints draws them in the content area.
+## What You'll Learn
 
-## Sketches
+- How to set the buttons of the bar and act on the one that is activated
+- How to show a value under a button and how to disable buttons
+- How to draw the content area above the bar
 
-| Sketch | What it shows |
+## What It Does
+
+| Sketch | What it does |
 | --- | --- |
 | [SimpleButtonScreen](SimpleButtonScreen/README.md) | A bar of six buttons with fixed values, one of them disabled, and a screen that names the button that was activated. |
 | [ComprehensiveButtonScreen](ComprehensiveButtonScreen/README.md) | Two button bars over shared settings: values that change, buttons that are disabled by other settings, and four kinds of screens behind the buttons. |
+
+`ButtonScreen` is a `ContentScreen` whose footer is a bar of buttons side by side. The labels are set with `setButtonItems()`. A class derived from it draws the content area and answers one question: which screen follows when button `index` is activated. It may also show a value under each label, and disable buttons.
+
+The bar holds one button for every 100 pixels of display width: three on a display 320 pixels wide, one on a display 128 pixels wide. A triangle at an end of the bar marks buttons that lie beyond it. The bar takes the whole footer, so a sketch that wants to show hints draws them in the content area.
 
 ## Controls
 
@@ -22,6 +30,10 @@ These are the controls of every `ButtonScreen`.
 | `[M] Back` | MENU | Go to the back screen where one was set with `setBackScreen()`; without one the class is asked with index -1 |
 
 LEFT and RIGHT repeat while they are held. The joystick moves and activates like the buttons once the sketch has called `M1Shield.activateJoystick()`.
+
+## Hardware Requirements
+
+- Arduino Mega 2560 with the M1Shield and one of the supported displays
 
 ## See Also
 

@@ -1,5 +1,20 @@
 # ContentScreen Examples
 
+Two sketches for the `ContentScreen` class: two small screens with feedback, and one screen that draws six modes.
+
+## What You'll Learn
+
+- How to draw the content area of a screen and leave the rest to the class
+- How to show notifications, alerts and confirmations
+- How to use the footer labels, the progress bar and a second content area
+
+## What It Does
+
+| Sketch | What it does |
+| --- | --- |
+| [SimpleContent](SimpleContent/README.md) | Two screens that lead to each other and show an alert, a notification and a confirmation. |
+| [ComprehensiveContent](ComprehensiveContent/README.md) | One screen with six modes: two option lists, simulated data as bars and as a chart, system figures and a circle to move, with a second content area and the progress bar. |
+
 `ContentScreen` lays a screen out in regions: a header with the title, a content area, a footer and a progress bar. A class derived from it draws only the content area, in `_drawContent()`, and handles its input in `actionTaken()`. `MenuScreen`, `ButtonScreen`, `ConsoleScreen` and the file screens are all built on it.
 
 What it gives a screen:
@@ -13,13 +28,6 @@ What it gives a screen:
 
 A small display (128 pixels or less in either dimension) has a header of one line and no footer. Notifications and dialogs use the bottom of the content area there.
 
-## Sketches
-
-| Sketch | What it shows |
-| --- | --- |
-| [SimpleContent](SimpleContent/README.md) | Two screens that lead to each other and show an alert, a notification and a confirmation. |
-| [ComprehensiveContent](ComprehensiveContent/README.md) | One screen with six modes: two option lists, simulated data as bars and as a chart, system figures and a circle to move, with a second content area and the progress bar. |
-
 ## Controls
 
 `ContentScreen` leaves the buttons to the class derived from it. Only its dialogs have controls of their own:
@@ -29,6 +37,10 @@ A small display (128 pixels or less in either dimension) has a header of one lin
 | Alert | any button | Dismiss |
 | Confirmation | LEFT | The left label ("Cancel" unless set) |
 | Confirmation | RIGHT, SELECT | The right label ("OK" unless set) |
+
+## Hardware Requirements
+
+- Arduino Mega 2560 with the M1Shield and one of the supported displays
 
 ## See Also
 

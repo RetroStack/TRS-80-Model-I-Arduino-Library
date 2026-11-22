@@ -1,4 +1,4 @@
-# ComprehensiveRenderTargets
+# ComprehensiveRenderTargets Example
 
 A screen that lists the registered render targets and switches each of them on and off. A serial mirror is the second target, so the sketch needs no extra hardware; the code for a second panel is in it and switched off.
 
@@ -27,7 +27,7 @@ The sketch does not activate the joystick. The screen sets its two hints as foot
 | `[^v] Move` | UP, DOWN | Select the previous or next target, wrapping at the ends |
 | `[S] Toggle` | SELECT, LEFT | Switch the selected target on or off |
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveRenderTargets.ino`

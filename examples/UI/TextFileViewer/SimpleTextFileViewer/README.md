@@ -1,4 +1,4 @@
-# SimpleTextFileViewer
+# SimpleTextFileViewer Example
 
 One `TextFileViewer` on the file `readme.txt` in the root folder of the SD card.
 
@@ -26,7 +26,7 @@ The sketch calls `M1Shield.activateJoystick()`, so the joystick pages and scroll
 | `[<>] Scroll` | LEFT, RIGHT | Move the view sideways; only where a line of the page is longer than the display |
 | `[S] Auto` | SELECT | Switch auto-paging on or off |
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `SimpleTextFileViewer.ino`

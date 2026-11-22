@@ -1,4 +1,4 @@
-# ComprehensiveConsole
+# ComprehensiveConsole Example
 
 One console with seven modes of output. It uses two paging modes, tab stops, a background color and auto-forward.
 
@@ -40,7 +40,7 @@ The sketch activates the joystick, but the console acts on the buttons only. Its
 | `[M] Status` | MENU | Prints the uptime, message count and mode number |
 | `[Any] Next` | any button | Turns a page that waits in the paging demo, and does nothing else |
 
-## What You Need
+## Hardware Requirements
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveConsole.ino`
