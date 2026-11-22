@@ -1181,8 +1181,9 @@ void Model1Class::logState()
     if (!state)
         return; // getState() has logged why
 
-    // A line through the flash format path of the logger holds 127
-    // characters, so the state goes out in parts that end between two fields
+    // The state can fill the 254 characters a line of the logger holds, and
+    // the line has a prefix as well, so it goes out in parts that end between
+    // two fields
     const uint16_t PART_LENGTH = 100;
     char *part = state;
     while (*part)
