@@ -1,43 +1,22 @@
 # Render Target Examples
 
-`M1Shield` keeps a list of render targets. The display panel is target 0;
-anything else registered is drawn to as well, from the same drawing code and
-without changing a single call site.
+A render target is a surface the UI is drawn to. `M1Shield.begin()` registers the display panel as target 0. A sketch can register more: a second panel with `M1Shield.addDisplay()`, or a class of its own derived from `RenderTarget`, such as the serial mirror both sketches here use.
 
-Target 0 is the **layout authority**: every size the UI computes comes from it,
-whatever else is registered afterwards, and whether or not it is enabled.
+Screens do not change for this. Whenever something is drawn, the drawing runs once for each enabled target, and during that run `M1Shield.getGFX()`, `getScreenWidth()`, `getScreenHeight()` and `convertColor()` answer for the target being drawn. Each target therefore gets the header, footer and rows that fit its own size.
 
-## Examples Overview
+What is decided outside such a run follows target 0, whether it is enabled or not: where a console breaks its lines and pages, for one. Drawing that a sketch does on its own, outside a screen, reaches only target 0 unless it is wrapped in `M1Shield.renderAll()`.
 
-### SimpleRenderTargets
+## Sketches
 
-**Location:** `SimpleRenderTargets/`
-**Purpose:** The registry, with one target in it
-**Features:**
+| Sketch | What it shows |
+| --- | --- |
+| [SimpleRenderTargets](SimpleRenderTargets/README.md) | The panel and a second target that prints every frame to the Serial Monitor. |
+| [ComprehensiveRenderTargets](ComprehensiveRenderTargets/README.md) | A screen that lists the targets and switches them on and off, with a mirror that prints at most every five seconds and the code for a second panel. |
 
-- `M1Shield.begin()` registering the panel as target 0
-- Reading the target count back from the render manager
-- Ordinary drawing code reaching every enabled target
+## See Also
 
-**Best for:** Understanding what a render target is before adding a second one.
-
-### ComprehensiveRenderTargets
-
-**Location:** `ComprehensiveRenderTargets/`
-**Purpose:** More than one target at once
-**Features:**
-
-- A second physical panel on its own chip-select, data/command and reset pins
-- A custom `RenderTarget` that mirrors the UI to Serial
-- Enabling and disabling targets at runtime
-- What happens when the targets are different sizes
-
-**Best for:** Driving two panels, or capturing the UI somewhere other than a
-screen.
-
-## A Warning About Pins
-
-The second panel must not share the primary's reset line. The Adafruit driver
-toggles reset while initialising, which would reset the primary panel and leave
-it blank. `M1Shield.addDisplay()` refuses that case rather than letting it
-happen silently.
+- [RenderTarget reference](../../../docs/RenderTarget.md)
+- [RenderManager reference](../../../docs/RenderManager.md)
+- [DisplayRenderTarget reference](../../../docs/DisplayRenderTarget.md)
+- [M1Shield reference](../../../docs/M1Shield.md): `addDisplay()` and `renderAll()`
+- [UI examples](../README.md)

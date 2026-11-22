@@ -1,75 +1,85 @@
-# Comprehensive Render Targets Example
+# ComprehensiveRenderTargets
 
-Draws one UI to several destinations at once, and lets you switch each one on and off at runtime.
+A screen that lists the registered render targets and switches each of them on and off. A serial mirror is the second target, so the sketch needs no extra hardware; the code for a second panel is in it and switched off.
 
-Out of the box this runs on a single panel plus a **serial mirror** target, so it is useful with no extra hardware — you can watch the mirrored UI in the Serial Monitor.
+## What You'll Learn
 
-## What It Demonstrates
+- How to register several render targets and read them back from the render manager
+- How to switch a target on and off with `setEnabled()`
+- How to add a second display panel with `M1Shield.addDisplay()`, and which pins it may use
+- How to write a `RenderTarget` of your own that limits how often it prints
 
-- Registering more than one `RenderTarget`
-- One draw pass reaching every enabled target, with no screen code aware of it
-- Toggling a target at runtime with `setEnabled()`
-- Writing a custom `RenderTarget` (`MirrorTarget.h/.cpp`)
-- Adding a second physical panel with `M1Shield.addDisplay()`
+## What It Does
+
+- Registers the panel as target 0 and a `MirrorTarget`, a 1-bit canvas of 128x64 pixels, after it. The number of targets is printed to Serial.
+- Shows `TargetsScreen`, a `ContentScreen` titled "Render Targets". Each target has a row with `[x]` or `[ ]` and its name, with `>` before the selected one. A display that is not small shows the size of the target below its name.
+- SELECT switches the selected target. A target that is off is neither drawn to nor pushed. That also goes for the panel: its picture stops changing until SELECT switches it on again, while the mirror still gets every new frame.
+- `loop()` calls `serialMirror.flush()`. The mirror prints the last frame that was drawn, at most once every five seconds. Printing takes about 0.7 s at 115200 baud, and the buttons are not read meanwhile.
+- The mirror is small, so it gets the layout of a small display: a header of one line and no footer.
+- The canvas costs 1024 bytes of SRAM; `MirrorTarget(64, 32)` takes 256.
 
 ## Controls
 
-| Input | Action |
-|---|---|
-| UP / DOWN | Select a render target |
-| SELECT (or LEFT) | Toggle the selected target on/off |
+The sketch does not activate the joystick. The screen sets its two hints as footer labels.
 
-The screen lists each registered target's name, its dimensions, and whether it is enabled.
+| Hint | Input | Action |
+| --- | --- | --- |
+| `[^v] Move` | UP, DOWN | Select the previous or next target, wrapping at the ends |
+| `[S] Toggle` | SELECT, LEFT | Switch the selected target on or off |
 
-## Files
+## What You Need
 
-| File | Purpose |
-|---|---|
-| `ComprehensiveRenderTargets.ino` | Providers, targets, registration, second-panel pin block |
-| `MirrorTarget.h/.cpp` | A custom `RenderTarget` backed by a `GFXcanvas1`, printed to Serial as ASCII |
-| `TargetsScreen.h/.cpp` | The `ContentScreen` that lists and toggles targets |
+- Arduino Mega 2560 with the M1Shield and one of the supported displays
+- Your display selected at the top of `ComprehensiveRenderTargets.ino`
+- Serial Monitor at 115200 baud, wide enough for lines of 128 characters
+- For the second panel only: an ST7735 panel, or another one with its provider in place of `Display_ST7735`
 
-## The Serial Mirror
+## A Second Panel
 
-`MirrorTarget` owns a 1-bit offscreen canvas, so it receives the same drawing the panel does, and prints it to Serial as ASCII art (throttled to once every 5 seconds so it cannot flood the port). The sketch's `loop()` calls `flush()` for that, so the frame printed is the last one drawn. Printing holds the sketch up: a 128x64 frame is 8320 bytes, about 0.7 s at 115200 baud.
+Set `SECOND_PANEL_PRESENT` to `true` and wire the panel to the SPI bus of the Mega (MOSI 51, SCK 52) and to the three pins named in the sketch: chip select 5, data/command 6 and reset 7.
 
-**It costs 1024 bytes of SRAM** for the default 128×64 canvas — 12.5% of the Mega's 8 KB. Construct it as `MirrorTarget(64, 32)` for 256 bytes if your sketch is tight.
+- `addDisplay()` refuses a pin that the Model 1 bus or the shield uses, and the sketch then prints "Second panel failed to initialize". Pass -1 for a line the panel does not have.
+- Pins 5, 6 and 7 have no other use. Whether they are within reach on your board is yours to check before you wire anything.
+- Pin 17 is not free, although the comment in the sketch lists it: the shield wires it to edge pin 39 of the Model 1. Pins 20 and 21 are the I2C pins that the shield brings out on a header. Pin 53 is the SS pin of the SPI bus, which the shield leaves unused; `addDisplay()` accepts it.
+- The second panel needs a reset line of its own, or none (-1). On the reset pin of the first panel, creating the second one would reset the first, and nothing sets that one up again; `addDisplay()` refuses that pin as well.
 
-A canvas allocation can fail on an 8 KB part. `MirrorTarget::isValid()` reports that, and `isEnabled()` returns false when the buffer is missing so the render pass skips it — `GFXcanvas1`'s line-drawing helpers do not null-check their buffer.
+The switch is a `constexpr bool` and not an `#ifdef`, so that the code for the second panel is compiled and checked even while it is off.
 
-## Adding a Second Physical Panel
+## The Code
 
-Set `SECOND_PANEL_PRESENT` to `true` in the sketch and wire a panel to the pins in the block above it.
+```cpp
+if (SECOND_PANEL_PRESENT)
+{
+    if (M1Shield.addDisplay(secondPanel, SECOND_PANEL_CS, SECOND_PANEL_DC, SECOND_PANEL_RST))
+    {
+        Serial.println(F("Second panel registered"));
+    }
+    else
+    {
+        Serial.println(F("Second panel failed to initialize"));
+    }
+}
+```
 
-It is a `constexpr bool` rather than an `#ifdef` on purpose: the compiler type-checks the registration code either way, so CI catches API breakage even though the default build has no second panel, and `-Os` removes the dead branch.
+The screen reads the targets from the render manager and switches one of them:
 
-### Choosing pins
+```cpp
+RenderTarget *target = targets.getRenderTarget(_selected);
+if (target)
+{
+    // Toggling the primary is allowed: it stops being drawn and
+    // pushed, but it remains the layout authority.
+    target->setEnabled(!target->isEnabled());
 
-The defaults are CS=5, DC=6, RST=7. Those are free in the **ATmega2560's** pin assignment — the TRS-80 bus claims pins on ports A, C, F, L, J, H, E and D; the shield claims 4, 8–13, 17, 38–43, 49 and A8–A15; and 50–52 are the hardware SPI bus. That leaves 5, 6, 7, 20, 21 and 53. `M1Shield.addDisplay()` refuses a pin that the bus or the shield uses and logs which one it was; pass `-1` for a line the panel does not have.
-
-> **Whether those pins are physically broken out on your board is yours to verify.** Check your shield before wiring anything.
-
-### The reset pin matters
-
-The second panel needs **its own reset line, or none at all** (`-1`).
-
-It must not share the primary's reset pin. `Adafruit_SPITFT::initSPI()` toggles reset unconditionally while initializing, so creating the second panel on the primary's reset line would reset the primary too — clearing its sleep-out, rotation and colour mode — and nothing re-initializes it afterwards. `M1Shield.addDisplay()` refuses this rather than letting it happen silently.
-
-## How It Works
-
-`M1Shield.getGFX()`, `getScreenWidth()`, `getScreenHeight()` and `convertColor()` resolve through the render manager to whichever target is currently being drawn. `M1Shield.renderAll()` nominates each enabled target in turn and runs the drawing once per target, so **existing screen code reaches every target without changing a line**.
-
-Layout adapts per target automatically: `isSmallDisplay()` reads the active target's height, so a 320×240 UI mirrored onto a 128×64 target picks up the small header, footer and progress bar on its own.
-
-## Limits
-
-- **Target 0 is the layout authority.** Disabling the primary stops it being drawn and pushed, but it still defines the layout — otherwise turning the panel off would reflow the whole UI.
-- **Drawing outside a `Screen`** (directly in your sketch's `loop()`) reaches only the primary. Wrap it in `M1Shield.renderAll([]{ ... })` if you want it mirrored.
-- **Pagination of the file viewers follows the primary.** `TextFileViewer`'s page slice and `BinaryFileViewer`'s rows and bytes per row are decided once, outside the render pass, so a differently-sized secondary shows the primary's slice, possibly clipped or short. `MenuScreen` pages per target: each one shows the page that holds the selected item for its own rows per page.
-- **Draw time scales with target count.** Two targets means two full draw passes.
+    // Redraw so the change is visible on whatever is still enabled
+    refresh();
+}
+```
 
 ## See Also
 
-- [RenderTarget documentation](../../../../docs/RenderTarget.md)
-- [M1Shield documentation](../../../../docs/M1Shield.md)
-- [DisplayProvider documentation](../../../../docs/DisplayProvider.md)
+- [SimpleRenderTargets](../SimpleRenderTargets/README.md): the mirror alone
+- [Render target examples](../README.md)
+- [RenderTarget reference](../../../../docs/RenderTarget.md): what follows target 0, and the limits
+- [Pin mapping](../../../../docs/PinMapping.md#m1shield-pins): the pins the shield uses
+- [M1Shield reference](../../../../docs/M1Shield.md)
