@@ -261,7 +261,7 @@ The rows are the menu items of the browser, and a row has the index of its entry
 - **8.3 names.** Names appear in the listing as the SD library reports them, in their short form. A name a sketch passes, a folder, a `targetFile` or an extension, has to fit that form.
 - **The card is mounted again** each time the browser opens and on every `reloadDirectory()`, because a card that was swapped could otherwise go unnoticed; see [Card Swaps](SDCard.md#card-swaps). Entering a folder reuses the mount.
 - **Time.** A folder is read twice, once to count its entries and once to keep them, and then sorted with a bubble sort, whose time grows with the square of the number of entries. No button is read meanwhile. Not measured on a card.
-- **Memory.** A `FileBrowser` is 77 bytes, as the compiler counts them for the Mega 2560. Each listed entry takes 11 bytes, two copies of its name on the heap and 2 bytes in the list of rows. All of that is freed before the next folder is read, and when the browser is deleted.
+- **Memory.** A `FileBrowser` is 91 bytes, as the compiler counts them for the Mega 2560. Each listed entry takes 11 bytes, two copies of its name on the heap and 2 bytes in the list of rows. All of that is freed before the next folder is read, and when the browser is deleted.
 - **Logging.** The browser logs through the methods of `MenuScreen`: every entry that is activated and every MENU press write an info line.
 
 ## Example

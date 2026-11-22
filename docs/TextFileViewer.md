@@ -220,7 +220,7 @@ A log of 3125 lines is 157 pages on a 320 x 240 display. Every 8th page start is
 
 ### Memory
 
-- **The viewer object** is 233 bytes, as the compiler counts them for the Mega 2560, 144 of them the page index.
+- **The viewer object** is 244 bytes, as the compiler counts them for the Mega 2560, 144 of them the page index.
 - **The page** is on the heap. Of each line it holds the columns one row shows, a terminator and one more byte: lines x (columns + 2) bytes, whatever the file holds. At text size 1 that is 115 bytes on a 128 x 64 display, 364 on 160 x 128, 820 on 240 x 240, 715 on 320 x 170, 1100 on 320 x 240, 2430 on 480 x 320 and 2750 on 320 x 480. A larger text size needs less.
 - **The cap** is 4096 bytes for a page, half the SRAM of the Mega 2560. No display of the library reaches it.
 - **Drawing a page** takes nothing from the heap: the status line is put together on the stack.
