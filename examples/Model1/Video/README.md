@@ -1,72 +1,34 @@
 # Video Examples
 
-This folder contains examples demonstrating basic video operations for the TRS-80 Model I using the full screen without viewport constraints.
+Two sketches that write text to the whole Model I screen, 64 columns by 16 rows, with the `Video` class.
 
-## What Are Basic Video Operations?
+## What You'll Learn
 
-Basic video operations use the full 64x16 character screen of the TRS-80 Model I. These operations include:
+- How to clear the screen, print at the cursor and at a position, and scroll
+- What happens at the last row with auto-scroll on and off
+- How characters are converted on their way to video memory
+- How the 32-character mode and the 32-column layout of `Video` go together
 
-- Text output and positioning
-- Screen clearing with various patterns
-- Cursor management and tracking
-- Scrolling and character mode switching
-- Memory reading and character conversion
+## What It Does
 
-## Examples
+| Sketch                                             | What it does                                                                                                                                 |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [SimpleVideo](SimpleVideo/README.md)               | Clears the screen in three ways, prints text, positions the cursor and scrolls. It prints nothing on Serial.                                |
+| [ComprehensiveVideo](ComprehensiveVideo/README.md) | Adds character conversion, a dump of video memory on Serial, the viewport getters, auto-scroll on and off and the 32-character mode.         |
 
-### [SimpleVideo](SimpleVideo/README.md)
+Both sketches create a `Cassette` object as well, because the switch between 64 and 32 characters per row is a bit of the cassette port.
 
-**Fundamental video operations**
+## Hardware Requirements
 
-Learn the basics of TRS-80 video control including:
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, with its screen, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../docs/PinMapping.md).
+- Serial Monitor at 115200 baud for ComprehensiveVideo.
 
-- Screen clearing techniques
-- Basic text output and positioning
-- Cursor movement and tracking
-- Simple scrolling operations
+Both sketches keep the TEST signal active for as long as they run, which holds the Model I's CPU off the bus. They call `Model1.begin(2)` and define `ISR(TIMER2_COMPA_vect)`, so the Model I's dynamic RAM is refreshed in that time. What was on the screen is overwritten.
 
-### [ComprehensiveVideo](ComprehensiveVideo/README.md)
+## See Also
 
-**Advanced video features and memory operations**
-
-Explore advanced video capabilities including:
-
-- Memory reading and analysis
-- Character set conversion
-- Performance optimization
-- Detailed logging and debugging
-- Character mode switching effects
-
-## Key Features
-
-### Screen Management
-
-- **Full screen access**: 64 characters × 16 rows
-- **Multiple clearing modes**: Spaces, characters, or patterns
-- **Automatic wrapping**: Text flows naturally across rows
-
-### Character Modes
-
-- **64-character mode**: Standard full-width display
-- **32-character mode**: Double-width characters for accessibility
-
-### Memory Operations
-
-- **Direct memory access**: Read video RAM at 0x3C00-0x3FFF
-- **Character conversion**: Between local ASCII and TRS-80 character sets
-- **Address calculation**: Automatic row/column to memory mapping
-
-### Performance Features
-
-- **Auto-scroll control**: Enable/disable automatic scrolling
-- **Efficient memory operations**: Optimized for speed
-- **Logging integration**: Debug and monitor video operations
-
-## Getting Started
-
-1. **Start with SimpleVideo**: Learn fundamental concepts
-2. **Practice positioning**: Experiment with cursor and text placement
-3. **Understand scrolling**: See how text flows and scrolls
-4. **Advanced features**: Move to ComprehensiveVideo for memory operations
-
-These examples provide the foundation for all TRS-80 video programming and are essential before working with viewport-constrained operations.
+- [Video](../../../docs/Video.md): reference of the class
+- [Cassette](../../../docs/Cassette.md): `set64CharacterMode()` and `set32CharacterMode()`
+- [ViewPort examples](../ViewPort/README.md): the same calls inside a rectangle of the screen
+- [Model1 interface examples](../README.md)

@@ -1,58 +1,73 @@
 # ComprehensiveVideo Example
 
-This example demonstrates advanced video operations, memory manipulation, character conversion, and performance features of the Video class.
-
-## What It Does
-
-- **Advanced Screen Operations**: Complex clearing patterns and boundary testing
-- **Character Conversion**: Demonstrates conversion between local and Model1 character sets
-- **Memory Operations**: Reads and analyzes video memory contents
-- **Viewport Information**: Shows coordinate system and address calculation
-- **Performance Features**: Tests auto-scroll behavior and timing
-- **Character Mode Switching**: Demonstrates 32/64 character mode changes
+Writes to the corners of the Model I screen, converts characters, dumps video memory on Serial, shows the viewport getters, auto-scroll on and off and the 32-character mode, with a `SerialLogger` attached to `Video`.
 
 ## What You'll Learn
 
-- Advanced video memory manipulation techniques
-- Character encoding differences between systems
-- Video memory address calculation and mapping
-- Performance optimization with auto-scroll settings
-- Memory reading techniques for screen capture
-- Character mode switching effects on display
-- Logging integration for debugging video operations
+- How to place text in the corners and the center of the screen
+- How `convertLocalCharacterToModel1()` and `convertModel1CharacterToLocal()` change a character
+- How to read video memory with `Model1.readMemory()` and print it as hex and text
+- What `setAutoScroll(false)` changes at the last row
+- How to switch to 32 characters per row with `Cassette` and lay text out for it with `set32CharacterLayout()`
+
+## What It Does
+
+`loop()` repeats six demonstrations, 3 seconds apart. Each prints a heading and a closing line on Serial; the rest is on the Model I screen.
+
+1. **Advanced Screen Operations**: fills the screen with `*-*-`, then prints `TESTING BOUNDARIES` in the top row, a label in each of the four corners and `CENTER` in the middle, placed with `getWidth()` and `getHeight()`.
+2. **Character Conversion**: prints `ABCabc123!@#` as it is, converted to Model I codes and converted back. The sketch sets no lowercase modification, so all three rows show `ABCABC123!@#`.
+3. **Memory Operations**: reads the 1024 bytes of video memory into a buffer and prints them on Serial, a line per screen row.
+4. **Viewport Information**: prints width, height, start, end and size of the viewport, which is the whole screen here, and the address of column 10 in row 5.
+5. **Performance Features**: prints 25 lines with auto-scroll on, so the screen scrolls, then 20 lines with auto-scroll off, where the cursor goes back to the top row after the last one and the text overwrites what is there. Nothing is timed.
+6. **Character Mode Switching**: prints a row of characters in 64-character mode, switches the Model I to 32 characters per row and `Video` to the 32-column layout, prints again, and switches both back.
+
+```cpp
+    cassette.set32CharacterMode();
+    delay(500);
+
+    video.cls(); // Still in the 64-column layout: clears the cells that are not shown as well
+    video.set32CharacterLayout(true);
+    video.println(F("32-CHAR MODE:"));
+```
 
 ## Hardware Requirements
 
-- Arduino Mega 2560
-- TRS-80 Model I with 40-pin edge connector interface
-- Serial monitor for memory dump output
-- Proper bus control via TEST signal
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, with its screen, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
+- Serial Monitor at 115200 baud.
 
-## Key Functions Demonstrated
+The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus. It calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the library refreshes the Model I's dynamic RAM in that time. What was on the screen is overwritten.
 
-- `video.convertLocalCharacterToModel1()` - Character encoding conversion
-- `video.convertModel1CharacterToLocal()` - Character decoding conversion
-- `video.getAddress()` - Memory address calculation
-- `video.setAutoScroll()` - Performance control
-- `Model1.readMemory()` - Direct video memory access
-- `video.setLogger()` - Debug logging setup
-- Memory dump analysis and formatting
+## Sample Output
 
-## Serial Output
+`NN` stands for a byte of video memory in hex and `c` for one as text. Each dump row has eight groups of eight bytes and then the 64 characters of the row.
 
-This example produces detailed output on the serial monitor including:
+```
+=== Comprehensive Video Example ===
+Demonstrating advanced video operations
+--- Advanced Screen Operations ---
+Cleared with pattern: *-*-
+Positioned text at screen boundaries and center
+--- Character Conversion ---
+Character conversion test completed
+--- Memory Operations ---
+=== VIDEO MEMORY DUMP ===
+Row      | Hex Data, 8 bytes per group | ASCII
+Row 00   | NN NN NN NN NN NN NN NN | NN NN NN NN NN NN NN NN | ... | cccccccc...
+Row 01   | NN NN NN NN NN NN NN NN | NN NN NN NN NN NN NN NN | ... | cccccccc...
+...
+Row 15   | NN NN NN NN NN NN NN NN | NN NN NN NN NN NN NN NN | ... | cccccccc...
+--- Viewport Information ---
+Viewport information displayed
+--- Performance Features ---
+Performance test completed
+--- Character Mode Switching ---
+Character mode switching completed
+```
 
-- Video memory hex dumps with ASCII representation
-- Memory address mappings
-- Character conversion test results
-- Performance timing information
+## See Also
 
-## Usage
-
-1. Connect your Arduino to the TRS-80 Model I edge connector
-2. Open the Serial Monitor at 115200 baud
-3. Upload this sketch to your Arduino Mega 2560
-4. Watch both the TRS-80 display and serial output
-5. Observe advanced video operations and memory analysis
-
-This example is ideal for developers who need deep control over video operations, memory analysis, or are building diagnostic tools for TRS-80 systems.
+- [SimpleVideo](../SimpleVideo/README.md): clearing, printing, cursor and scrolling only
+- [ComprehensiveViewPort](../../ViewPort/ComprehensiveViewPort/README.md): several rectangles of the screen
+- [Video](../../../../docs/Video.md) and [Cassette](../../../../docs/Cassette.md): reference of the two classes
+- [Video examples](../README.md)

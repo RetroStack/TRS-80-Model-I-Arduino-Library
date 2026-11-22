@@ -1,52 +1,52 @@
 # SimpleViewPort Example
 
-This example demonstrates basic viewport functionality, showing how to constrain video operations to a specific rectangular area of the screen.
-
-## What It Does
-
-- **Viewport Definition**: Creates a 44x10 character window within the full screen
-- **Boundary Visualization**: Shows how viewport constraints work
-- **Wrapping and Clamping**: Demonstrates how text wraps at the viewport edges and how positions past them are clamped
-- **Relative Coordinates**: Shows how coordinates work within a viewport
-- **Viewport Scrolling**: Demonstrates scrolling within the constrained area
+Confines the output of the `Video` class to a rectangle of 44 by 10 characters in the middle of the Model I screen.
 
 ## What You'll Learn
 
-- How to define and apply a viewport using `ViewPort` structure
-- Understanding relative vs absolute coordinate systems
-- How text automatically wraps at viewport boundaries
-- Viewport-constrained scrolling behavior
-- Switching between different viewport configurations
-- Visual representation of viewport boundaries
+- How to fill in a `ViewPort` and apply it with `setViewPort()`
+- That positions count from the top left corner of the viewport
+- That text wraps at the right edge of the viewport and that a position past the edge is moved to the last column
+- That scrolling moves only the rows of the viewport
+
+## What It Does
+
+`setup()` takes the bus and sets a viewport that starts at column 10 of row 3:
+
+```cpp
+    ViewPort viewPort;
+    viewPort.x = 10;      // Start 10 characters from left edge
+    viewPort.y = 3;       // Start 3 rows from top
+    viewPort.width = 44;  // 44 characters wide
+    viewPort.height = 10; // 10 rows tall
+
+    // Apply the viewport to video operations
+    video.setViewPort(viewPort);
+```
+
+`loop()` repeats four demonstrations, 3 seconds apart:
+
+1. **Boundaries**: sets a viewport of the whole screen and fills it with dots, sets the 44 by 10 viewport again, clears it and draws a border along its edge with `VIEWPORT AREA` and `44x10 CHARS` inside.
+2. **Basic operations**: prints lines from the top left corner of the viewport, two texts at a position and `SCREEN: (10,3)` from `getStartX()` and `getStartY()`.
+3. **Wrapping**: prints a line of 81 characters, which carries on in the next row. `EDGE TEXT` at column 40 of row 5 wraps into row 6. `CLAMPED` is printed at column 45, which is past the last column, 43: it starts in column 43 and wraps into row 7.
+4. **Scrolling**: prints 15 numbered lines into the 10 rows, so the viewport scrolls, then calls `scroll(2)` and `scroll()`.
+
+The dots outside the viewport stay untouched from the first demonstration on.
 
 ## Hardware Requirements
 
-- Arduino Mega 2560
-- TRS-80 Model I with 40-pin edge connector interface
-- Proper bus control via TEST signal
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, with its screen, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
 
-## Key Functions Demonstrated
+The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus. It calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the library refreshes the Model I's dynamic RAM in that time. What was on the screen is overwritten.
 
-- `video.setViewPort()` - Apply viewport constraints
-- Viewport structure definition (`ViewPort.x`, `.y`, `.width`, `.height`)
-- Automatic text wrapping within viewport
-- Coordinate translation between viewport and screen space
-- Scrolling behavior within constrained area
+## Sample Output
 
-## Viewport Configuration
+The sketch does not use Serial. Its output is the Model I screen, as described above.
 
-This example uses a viewport positioned at:
+## See Also
 
-- **Position**: (10, 3) - 10 characters from left, 3 rows from top
-- **Size**: 44 characters wide by 10 rows tall
-- **Coverage**: Center portion of the 64x16 screen
-
-## Usage
-
-1. Connect your Arduino to the TRS-80 Model I edge connector
-2. Upload this sketch to your Arduino Mega 2560
-3. Watch how text operations are constrained to the viewport area
-4. Observe the visual boundaries and wrapping behavior
-5. See how scrolling only affects the viewport region
-
-This example provides a foundation for creating windowed interfaces, status bars, or multi-panel displays on the TRS-80.
+- [ComprehensiveViewPort](../ComprehensiveViewPort/README.md): several viewports, coordinates and addresses
+- [SimpleVideo](../../Video/SimpleVideo/README.md): the same calls on the whole screen
+- [Video](../../../../docs/Video.md): reference of the class
+- [ViewPort examples](../README.md)

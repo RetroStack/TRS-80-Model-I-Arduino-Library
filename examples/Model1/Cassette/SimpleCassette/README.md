@@ -1,65 +1,80 @@
 # SimpleCassette Example
 
-This example demonstrates basic cassette interface operations including sound generation and video mode control.
-
-## What It Does
-
-- **Character Mode Control**: Switch between 32 and 64 character display modes
-- **Simple Sound Generation**: Play basic tones and simple melodies
-- **Remote Control**: Control cassette motor/relay operations
-- **Mode Verification**: Check and verify current display mode settings
+Switches the Model I between 64 and 32 characters per row, plays a scale and three tones on the cassette output and switches the cassette remote, with the `Cassette` class.
 
 ## What You'll Learn
 
-- How to control TRS-80 display character modes
-- Basic sound generation through the cassette interface
-- Remote control operations for cassette motor
-- Understanding the relationship between cassette and video systems
-- Simple melody playback techniques
+- How to set the character mode with `set64CharacterMode()` and `set32CharacterMode()` and read it with `is64CharacterMode()`
+- How to play a melody from two arrays with `playSong()`
+- How to play one tone with `play()`
+- How to switch the remote with `activateRemote()` and `deactivateRemote()`
+
+## What It Does
+
+`loop()` repeats three demonstrations, 3 seconds apart:
+
+1. **Character mode control**: prints the current mode, sets 64 characters per row, then 32, printing the mode read back each time, and returns to 64. The Model I screen changes with it: in 32-character mode every other cell is shown at double width.
+2. **Simple sound generation**: plays the scale from C4 to C5 at 120 beats per minute, then 262 Hz, 440 Hz and 523 Hz for 900 ms each.
+3. **Remote control**: activates the cassette remote for 2 seconds and deactivates it.
+
+```cpp
+// Simple melody data for demonstration
+int simpleMelody[] = {
+    262, 294, 330, 349, 392, 440, 494, 523 // C4 to C5 scale
+};
+
+float simpleDurations[] = {
+    0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.0};
+```
+
+The frequencies are in Hz, the durations in fractions of a whole note.
 
 ## Hardware Requirements
 
-- Arduino Mega 2560
-- TRS-80 Model I with 40-pin edge connector interface
-- Serial monitor for operation status
-- Optional: External cassette recorder for remote control testing
-- Proper bus control via TEST signal
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, with its screen, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
+- Something that makes the cassette output audible, to hear the tones. The Model I has no speaker.
+- Serial Monitor at 115200 baud.
 
-## Key Functions Demonstrated
+The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus. It calls `Model1.begin()` without a refresh timer, because the refresh interrupt would stretch the tones. With the default `begin()` the Model I's dynamic RAM is not refreshed while the TEST signal is active, so its contents can no longer be relied on: reset the Model I afterwards.
 
-- `cassette.set64CharacterMode()` / `cassette.set32CharacterMode()` - Display mode control
-- `cassette.is64CharacterMode()` - Mode verification
-- `cassette.playSong()` - Melody playback
-- `cassette.activateRemote()` / `cassette.deactivateRemote()` - Motor control
-- Simple melody data structure setup
+## Sample Output
 
-## Character Modes
+The first `Current mode` line shows the mode the Model I was in.
 
-- **64-Character Mode**: Standard full-width display (80 columns equivalent)
-- **32-Character Mode**: Double-width characters for accessibility
+```
+=== Simple Cassette Example ===
+Basic cassette and video control operations
 
-## Sound Features
+--- Character Mode Control ---
+Current mode: 64 characters
+Setting 64-character mode...
+Mode is now: 64 characters
+Setting 32-character mode...
+Mode is now: 32 characters
+Returning to 64-character mode...
 
-- Individual tone generation
-- Simple melody playback
-- Frequency control (Hz)
-- Duration control (beats)
-- Tempo control (BPM)
+--- Simple Sound Generation ---
+Playing simple scale...
+Scale complete
+Playing individual tones:
+Middle C (262 Hz)
+A440 (440 Hz)
+High C (523 Hz)
 
-## Serial Output
+--- Remote Control Operations ---
+Activating remote control...
+Remote is now active
+(This would typically start a cassette motor)
+Deactivating remote control...
+Remote is now inactive
+(This would typically stop a cassette motor)
+Remote control demonstration complete
+```
 
-- Character mode status and changes
-- Sound generation progress
-- Remote control operation status
-- Mode verification results
+## See Also
 
-## Usage
-
-1. Connect your Arduino to the TRS-80 Model I edge connector
-2. Open the Serial Monitor at 9600 baud
-3. Upload this sketch to your Arduino Mega 2560
-4. Watch the display mode changes on the TRS-80 screen
-5. Listen to the sound generation through the TRS-80 speaker
-6. Observe remote control operations
-
-This example provides a foundation for applications requiring display control, sound output, or cassette interface operations.
+- [ComprehensiveCassette](../ComprehensiveCassette/README.md): timings and a melody from flash
+- [Cassette](../../../../docs/Cassette.md): reference of the class
+- [Model1](../../../../docs/Model1.md): DRAM refresh while the TEST signal is active
+- [Cassette examples](../README.md)

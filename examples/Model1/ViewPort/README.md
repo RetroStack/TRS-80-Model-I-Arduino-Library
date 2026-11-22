@@ -1,70 +1,38 @@
 # ViewPort Examples
 
-This folder contains examples demonstrating viewport functionality for the TRS-80 Model I Video class. Viewports allow you to constrain video operations to specific rectangular areas of the screen, enabling windowed interfaces and complex layouts.
+Two sketches that confine the output of the `Video` class to a rectangle of the Model I screen with `setViewPort()`.
 
-## What Are ViewPorts?
+## What You'll Learn
 
-A viewport is a rectangular region of the screen that constrains all video operations. When a viewport is active:
+- How to describe a rectangle with a `ViewPort` and apply it
+- That columns and rows count from the top left corner of the viewport once one is set
+- What happens to text at the right edge and at the last row of a viewport
+- How to use several viewports one after the other
 
-- All text output is clipped to the viewport boundaries
-- Coordinates become relative to the viewport's top-left corner
-- Scrolling only affects the viewport area
-- Cursor movement is constrained to the viewport
+## What It Does
 
-## Examples
+| Sketch                                                   | What it does                                                                                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [SimpleViewPort](SimpleViewPort/README.md)               | Draws a border around one viewport of 44 by 10 characters and prints, wraps and scrolls text inside it. It prints nothing on Serial.  |
+| [ComprehensiveViewPort](ComprehensiveViewPort/README.md) | Switches between viewports from 54 by 12 characters down to a single cell, translates coordinates and reads a viewport back.          |
 
-### [SimpleViewPort](SimpleViewPort/README.md)
+How `Video` treats a viewport in these sketches:
 
-**Basic viewport operations and concepts**
+- `cls()` and `scroll()` change only the cells of the viewport.
+- Text that reaches the right edge carries on at the start of the next row. Nothing is cut off.
+- A column or row past the edge is set to the last column or row of the viewport. A logger, if one is set, gets a warning.
+- After the last row the viewport scrolls up by one row when the next character arrives. That is auto-scroll, which is on unless a sketch switches it off.
 
-Learn the fundamentals of viewport usage including:
+## Hardware Requirements
 
-- Defining viewport boundaries
-- Understanding relative coordinates
-- Text clipping behavior
-- Viewport-constrained scrolling
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, with its screen, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../docs/PinMapping.md).
+- Serial Monitor at 115200 baud for ComprehensiveViewPort.
 
-### [ComprehensiveViewPort](ComprehensiveViewPort/README.md)
+Both sketches keep the TEST signal active for as long as they run, which holds the Model I's CPU off the bus. They call `Model1.begin(2)` and define `ISR(TIMER2_COMPA_vect)`, so the Model I's dynamic RAM is refreshed in that time. What was on the screen is overwritten.
 
-**Advanced viewport techniques and multiple viewport management**
+## See Also
 
-Explore advanced viewport capabilities including:
-
-- Multiple simultaneous viewports
-- Dynamic viewport switching and animation
-- Memory operations within viewports
-- Complex layout techniques
-- Edge case handling
-
-## Key Concepts
-
-### ViewPort Structure
-
-```cpp
-ViewPort viewPort;
-viewPort.x = 10;        // Left edge position (screen coordinates)
-viewPort.y = 3;         // Top edge position (screen coordinates)
-viewPort.width = 44;    // Width in characters
-viewPort.height = 10;   // Height in characters
-```
-
-### Coordinate Systems
-
-- **Screen Coordinates**: Absolute positions on the full 64x16 screen
-- **Viewport Coordinates**: Relative positions within the viewport (0,0 = viewport's top-left)
-
-### Common Use Cases
-
-- **Status bars**: Single-line viewports for system information
-- **Dialog boxes**: Small centered viewports for user interaction
-- **Multi-panel interfaces**: Multiple viewports for complex layouts
-- **Scrolling text areas**: Constrained regions for large text content
-
-## Getting Started
-
-1. **Start with SimpleViewPort**: Learn basic viewport concepts
-2. **Understand coordinates**: Practice with relative vs absolute positioning
-3. **Experiment with sizes**: Try different viewport dimensions
-4. **Advanced techniques**: Move to ComprehensiveViewPort for complex operations
-
-ViewPorts are essential for creating sophisticated user interfaces on the TRS-80 Model I display.
+- [Video](../../../docs/Video.md): reference of the class, with `setViewPort()`
+- [Video examples](../Video/README.md): the same calls on the whole screen
+- [Model1 interface examples](../README.md)

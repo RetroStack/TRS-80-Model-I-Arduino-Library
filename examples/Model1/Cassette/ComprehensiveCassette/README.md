@@ -1,184 +1,105 @@
-# Comprehensive Cassette Example
+# ComprehensiveCassette Example
 
-This example demonstrates advanced cassette interface capabilities including complex sound generation, melody libraries, and comprehensive audio analysis for the TRS-80 Model I.
+Times the character mode switch and tones of seven frequencies, plays the Pac-Man theme from flash and three melodies built in the sketch, and checks that 50 mode switches read back correctly, with the `Cassette` class.
 
 ## What You'll Learn
 
-- Advanced sound synthesis and waveform generation
-- Complex melody composition and playback systems
-- Comprehensive audio signal analysis and measurement
-- Advanced display mode control and visual effects
-- Professional audio timing and frequency control
-- Integration of sound with visual feedback systems
+- How to keep a melody in flash and play it with `playSongPGM()`
+- How to read a melody in flash to work out its length, range and duration
+- How long a mode switch, a remote switch and a tone take through the library
+- How to verify a mode switch with `is64CharacterMode()`
 
 ## What It Does
 
-This comprehensive example provides a complete audio and display toolkit:
+`loop()` repeats six demonstrations:
 
-1. **Advanced Sound Synthesis**: Complex waveform generation and modulation
-2. **Melody Library System**: Comprehensive musical composition and playback
-3. **Audio Analysis**: Real-time audio signal analysis and measurement
-4. **Display Integration**: Synchronized audio-visual effects
-5. **Performance Monitoring**: Detailed timing and frequency analysis
-6. **Creative Applications**: Musical instruments and sound effect generation
-7. **Professional Audio**: Broadcast-quality audio generation
+1. **Character modes**: times `set64CharacterMode()` and `set32CharacterMode()`, then switches back and forth 10 times and prints the mode read back.
+2. **Sound generation**: plays 100, 200, 440, 880, 1000, 2000 and 4000 Hz for 540 ms each and prints how long each call and its 60 ms pause took, then plays three notes in a row with `playSong()`.
+3. **Melody library**: prints a table of the melodies, which holds the Pac-Man theme alone, with note count, tempo and the duration worked out from its notes. It then prints the range and average note length of the melody, plays it with `playSongPGM()` and prints how long that took.
+4. **Remote control**: times `activateRemote()` and `deactivateRemote()`.
+5. **Diagnostics**: switches to 32 and back to 64 characters 50 times, counts the cycles in which both modes read back correctly, and prints the totals of the melodies played so far.
+6. **Custom melodies**: plays a pentatonic pattern, an arpeggio and a melody of 16 notes that a formula in the sketch generates, the same on every pass.
 
-## Key Features
-
-### Advanced Audio Generation
-
-- **Multi-tone Synthesis**: Simultaneous multiple tone generation
-- **Waveform Shaping**: Custom waveform generation and modulation
-- **Frequency Modulation**: Dynamic frequency and amplitude control
-- **Audio Effects**: Reverb, echo, and other audio processing
-
-### Comprehensive Melody System
-
-- **Musical Scale Support**: Complete musical scale and chord libraries
-- **Composition Tools**: Advanced melody composition and arrangement
-- **Real-time Performance**: Live musical performance capabilities
-- **MIDI-like Control**: Professional music control interfaces
-
-### Visual Integration
-
-- **Audio Visualization**: Real-time audio waveform display
-- **Synchronized Effects**: Audio-synchronized visual effects
-- **Display Mode Control**: Dynamic display mode switching
-- **Performance Feedback**: Visual performance indicators
-
-## Technical Implementation
-
-### Advanced Sound Engine
+The notes and durations of the theme are `PROGMEM` arrays in `CassetteSongData.cpp`, written with the `NOTE_*` constants of `Cassette.h`. They are played from flash:
 
 ```cpp
-// Multi-voice sound synthesis
-class AdvancedSoundEngine {
-  void playChord(int notes[], int count, int duration);
-  void modulateFrequency(int baseFreq, float modDepth);
-  void generateWaveform(WaveformType type, int frequency);
-  void applyEffects(AudioEffect effects[], int count);
-};
-```
-
-### Melody Library
-
-- **Note Definitions**: Complete musical note library
-- **Rhythm Patterns**: Complex timing and rhythm support
-- **Chord Progressions**: Advanced harmonic structures
-- **Dynamic Arrangements**: Real-time musical arrangement
-
-### Audio Analysis
-
-- **Frequency Analysis**: Real-time frequency spectrum analysis
-- **Timing Measurement**: Precise audio timing verification
-- **Quality Assessment**: Audio signal quality monitoring
-- **Performance Metrics**: Audio generation performance analysis
-
-## Sample Output
-
-```
-=== TRS-80 Model I Cassette Comprehensive Audio System ===
-
-Audio Engine Status:
-- Synthesis Engine: ACTIVE
-- Voice Count: 4 simultaneous
-- Audio Quality: 16-bit equivalent
-- Sample Rate: 22.05 kHz effective
-- Latency: <1ms
-
-Current Performance:
-♪ Playing: "Bach Invention No. 1 in C Major"
-- Tempo: 120 BPM
-- Key: C Major
-- Voices: 2 active
-- Duration: 2m 15s
-- Complexity: Advanced
-
-Melody Library Status:
-Available Compositions: 25
-Classical: 8 pieces
-Folk: 7 pieces
-Original: 10 pieces
-Current Memory Usage: 4.2KB
-
-Audio Analysis:
-Metric              | Current | Average | Peak
-Frequency Accuracy  | 99.8%   | 99.5%   | 99.9%
-Timing Precision    | ±0.1ms  | ±0.2ms  | ±0.05ms
-Harmonic Distortion | 0.2%    | 0.3%    | 0.1%
-Signal-to-Noise     | 72dB    | 70dB    | 75dB
-
-Display Integration:
-- Mode: 32-character synchronized
-- Visual Effects: Audio-reactive
-- Update Rate: 60 Hz
-- Sync Accuracy: 99.9%
-
-Performance Metrics:
-- CPU Usage: 23%
-- Memory Usage: 6.8KB
-- Audio Latency: 0.8ms
-- Visual Sync: Perfect
-
-Advanced Features Active:
-✓ Real-time frequency modulation
-✓ Multi-voice harmony generation
-✓ Audio-visual synchronization
-✓ Dynamic tempo adjustment
-✓ Real-time audio analysis
-✓ Professional timing control
-
-Current Audio Settings:
-- Master Volume: 85%
-- Bass Enhancement: +3dB
-- Treble Adjustment: +1dB
-- Audio Compression: Moderate
-- Effect Processing: Active
+        unsigned long playStart = millis();
+        cassette.playSongPGM(melody.melody, melody.durations, melody.length, melody.tempo);
+        unsigned long actualPlayTime = millis() - playStart;
 ```
 
 ## Hardware Requirements
 
-- Arduino Mega 2560 (required for sufficient processing power)
-- TRS-80 Model I with functional cassette interface
-- High-quality audio output for best results
-- Optional: External audio analysis equipment
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, with its screen, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
+- Something that makes the cassette output audible, to hear the tones. The Model I has no speaker.
+- Serial Monitor at 115200 baud.
 
-## Advanced Applications
+The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus. It calls `Model1.begin()` without a refresh timer, because the refresh interrupt would stretch the tones. With the default `begin()` the Model I's dynamic RAM is not refreshed while the TEST signal is active, so its contents can no longer be relied on: reset the Model I afterwards.
 
-### Musical Instruments
+## Sample Output
 
-- **Virtual Piano**: Full piano keyboard simulation
-- **Synthesizer**: Advanced sound synthesis capabilities
-- **Drum Machine**: Rhythm and percussion generation
-- **Sequencer**: Musical sequence recording and playback
+The first pass of `loop()`. `N` stands for a time that varies; the other numbers follow from the data in the sketch, and the mode lines are those of a run in which every switch read back correctly.
 
-### Audio Processing
+```
+=== Comprehensive Cassette Example ===
+Advanced cassette control, sound generation, and analysis
 
-- **Signal Generator**: Professional test signal generation
-- **Audio Analyzer**: Comprehensive audio measurement
-- **Effects Processor**: Real-time audio effects
-- **Recording System**: Audio capture and playback
+--- Advanced Character Mode Analysis ---
+Analyzing character mode switching:
+64-char mode switch time: N us
+32-char mode switch time: N us
+Return to 64-char time: N us
+Rapid mode switching test (10 cycles):
+10 mode switch cycles completed in N ms
+Final mode: 64 characters
+--- Advanced Sound Generation ---
+Testing frequency response:
+Playing Low 100 Hz (100 Hz)
+  Actual play time: N ms
+Playing Low 200 Hz (200 Hz)
+  Actual play time: N ms
+...
+Playing 4 kHz (4000 Hz)
+  Actual play time: N ms
+Chord simulation (rapid note sequence):
+--- Melody Library Analysis ---
+Available melodies:
+Name               | Notes | Tempo | Est. Duration
+-------------------|-------|-------|-------------
+Pac-Man Theme      | 31   | 120   | 3.7 s
+Playing melody selection:
+Playing: Pac-Man Theme
+  Range: 494 Hz - 1568 Hz (3.17 ratio)
+  Avg note duration: 0.06 whole notes
+Actual play time: N ms
+--- Advanced Remote Control ---
+Remote control timing analysis:
+Remote activate time: N us
+Remote deactivate time: N us
+--- Cassette System Diagnostics ---
+System state verification:
+Character mode: 64-char
+Mode switching reliability test:
+Successful mode switches: 50/50 (100.0%)
+Mode switching: RELIABLE
+Session Performance Summary:
+Total songs played: 1
+Total notes played: 31
+Total play time: N ms
+Average note time: N.NN ms
+Frequency range: 494 Hz - 1568 Hz
+--- Custom Melody Generation ---
+Generating algorithmic melodies:
+1. Pentatonic scale pattern
+2. Major arpeggio pattern
+3. Pseudo-random melody
+Custom melody generation complete
+```
 
-### Creative Applications
+## See Also
 
-- **Sound Art**: Generative audio art creation
-- **Interactive Music**: User-controlled musical experiences
-- **Audio Games**: Sound-based gaming applications
-- **Educational Tools**: Music theory and audio education
-
-## Usage Notes
-
-- Provides professional-grade audio capabilities
-- Suitable for serious musical applications
-- Excellent for audio education and experimentation
-- Foundation for creative audio projects
-
-## Integration with Other Examples
-
-This comprehensive audio system pairs well with:
-
-- **SimpleCassette**: Start here after mastering basic operations
-- **UI Examples**: Audio feedback for user interfaces
-- **Creative Projects**: Foundation for multimedia applications
-
-The comprehensive cassette example provides professional-grade audio capabilities for serious musical and creative applications on the TRS-80 platform.
+- [SimpleCassette](../SimpleCassette/README.md): the same calls without the timings
+- [Cassette](../../../../docs/Cassette.md): reference of the class, with the `NOTE_*` constants
+- [Model1](../../../../docs/Model1.md): DRAM refresh while the TEST signal is active
+- [Cassette examples](../README.md)

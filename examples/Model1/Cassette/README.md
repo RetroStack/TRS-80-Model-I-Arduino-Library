@@ -1,104 +1,35 @@
 # Cassette Examples
 
-This folder contains examples demonstrating cassette interface functionality for the TRS-80 Model I.
+Two sketches that use the `Cassette` class: the 64 and 32 character modes of the Model I screen, tones on the cassette output and the cassette remote.
 
-## Overview
+## What You'll Learn
 
-The TRS-80 Model I cassette interface controls audio output for program storage and includes display mode control. These examples show how to generate sounds, control cassette operations, and manage display modes.
+- How to switch between 64 and 32 characters per row and read the mode back
+- How to play a tone with `play()` and a melody with `playSong()` or, from flash, `playSongPGM()`
+- How to switch the cassette remote on and off
+- Why these sketches run without a refresh timer, and what that costs
 
-## TRS-80 Model I Cassette Interface
+## What It Does
 
-The cassette interface provides:
+| Sketch                                                   | What it does                                                                                                                |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [SimpleCassette](SimpleCassette/README.md)               | Switches the character mode, plays a scale and three tones and switches the remote on and off.                              |
+| [ComprehensiveCassette](ComprehensiveCassette/README.md) | Times mode switches and tones, plays the Pac-Man theme from flash and three short melodies, and checks 50 mode switches.     |
 
-- **Audio Output**: Sound generation for cassette recording
-- **Display Mode Control**: Switch between 32/64 character modes
-- **Remote Control**: Cassette deck motor control
-- **Character Mode**: Display width configuration
+The tones are a square wave on the cassette output of the Model I. A melody is an array of frequencies in Hz and an array of durations in fractions of a whole note, played at a tempo in beats per minute.
 
-## Examples
+## Hardware Requirements
 
-### [SimpleCassette](SimpleCassette/README.md)
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../docs/PinMapping.md).
+- Something that makes the cassette output audible, to hear the tones. The Model I has no speaker.
+- Serial Monitor at 115200 baud.
 
-**Basic cassette and sound operations**
+Both sketches keep the TEST signal active for as long as they run, which holds the Model I's CPU off the bus. They call `Model1.begin()` without a refresh timer, because the refresh interrupt would stretch the tones. With the default `begin()` the Model I's dynamic RAM is not refreshed while the TEST signal is active, so its contents can no longer be relied on: reset the Model I afterwards.
 
-Learn fundamental cassette concepts including:
+## See Also
 
-- Basic sound generation
-- Simple tone production
-- Display mode switching
-- Basic cassette control operations
-
-### [ComprehensiveCassette](ComprehensiveCassette/README.md)
-
-**Advanced sound generation and analysis**
-
-Explore advanced cassette capabilities including:
-
-- Complex melody generation
-- Advanced sound synthesis
-- Performance timing analysis
-- Comprehensive display mode control
-- Audio signal analysis
-
-## Key Concepts
-
-### Sound Generation
-
-The cassette interface generates audio:
-
-- **Tone Generation**: Create specific frequencies
-- **Timing Control**: Precise duration control
-- **Waveform Shaping**: Control sound characteristics
-- **Musical Notes**: Generate musical scales and melodies
-
-### Display Mode Control
-
-Control TRS-80 display characteristics:
-
-- **32-Character Mode**: Standard narrow display
-- **64-Character Mode**: Extended wide display (if supported)
-- **Mode Switching**: Dynamic display reconfiguration
-- **Visual Effects**: Use mode changes for effects
-
-### Cassette Operations
-
-Interface with cassette hardware:
-
-- **Motor Control**: Start/stop cassette deck
-- **Recording Signals**: Generate data encoding tones
-- **Playback Control**: Manage cassette playback
-- **Remote Interface**: Control external cassette decks
-
-## Important Considerations
-
-### Audio Generation
-
-- **Frequency Range**: Limited by hardware capabilities
-- **Timing Precision**: Accurate timing for data encoding
-- **Volume Control**: Manage audio output levels
-- **Signal Quality**: Clean audio generation
-
-### System Integration
-
-- **Non-Disruptive**: Minimal impact on system operation
-- **Display Compatibility**: Ensure proper display mode handling
-- **Hardware Safety**: Protect cassette interface circuits
-- **Power Management**: Efficient operation
-
-## Common Use Cases
-
-- **Sound Effects**: Generate game and application sounds
-- **Musical Applications**: Create music and melodies
-- **Display Control**: Dynamic screen width adjustment
-- **Audio Testing**: Test cassette interface functionality
-- **Data Encoding**: Generate cassette storage signals
-- **User Feedback**: Audio notifications and alerts
-
-## Getting Started
-
-1. **Start with SimpleCassette**: Learn basic sound generation
-2. **Understand timing**: Critical for accurate sound production
-3. **Experiment with frequencies**: Create different tones and effects
-4. **Advanced applications**: Move to ComprehensiveCassette for complex audio
-
-The cassette interface provides both audio output and display control - master both aspects for full functionality.
+- [Cassette](../../../docs/Cassette.md): reference of the class
+- [Model1](../../../docs/Model1.md): DRAM refresh while the TEST signal is active
+- [Video examples](../Video/README.md): text in the 32-character mode
+- [Model1 interface examples](../README.md)

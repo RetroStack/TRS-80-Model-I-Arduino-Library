@@ -1,69 +1,72 @@
 # ComprehensiveViewPort Example
 
-This example demonstrates advanced viewport techniques including multiple viewports, dynamic switching, memory operations, and edge case handling.
-
-## What It Does
-
-- **Multiple Viewports**: Creates and manages several different viewport configurations
-- **Dynamic Switching**: Animates viewport size and position changes
-- **Coordinate Analysis**: Detailed examination of viewport coordinate systems
-- **Memory Operations**: Direct memory access within viewport constraints
-- **Edge Case Testing**: Tests minimum sizes and boundary conditions
-- **Advanced Layout**: Creates complex multi-panel interfaces
+Switches the `Video` class between viewports of several sizes on the Model I screen, translates viewport positions to screen positions and addresses, and reads a viewport back, with a `SerialLogger` attached to `Video`.
 
 ## What You'll Learn
 
-- Managing multiple viewport configurations
-- Dynamic viewport switching techniques
-- Coordinate translation between viewport and screen space
-- Memory address calculation within viewports
-- Advanced layout techniques for complex interfaces
-- Edge case handling and viewport limitations
-- Performance considerations with frequent viewport changes
+- How to lay out a screen with several viewports, set one after the other
+- How to get from a viewport position to the screen position and the address in video memory
+- How to read text from a viewport with `read()`
+- How small viewports behave: a width of a few characters, one row, one cell
+
+## What It Does
+
+The sketch defines five viewports and switches between them with `setViewPort()`:
+
+```cpp
+ViewPort fullScreen = {0, 0, M1_VIDEO_COLS, M1_VIDEO_ROWS};
+ViewPort mainWindow = {5, 2, 54, 12};
+ViewPort smallWindow = {20, 5, 24, 6};
+ViewPort narrowColumn = {M1_VIDEO_COLS - 4, 0, 4, M1_VIDEO_ROWS};
+ViewPort statusBar = {0, M1_VIDEO_ROWS - 1, M1_VIDEO_COLS, 1};
+```
+
+`loop()` repeats six demonstrations, 4 seconds apart. Each prints a heading and a closing line on Serial; the rest is on the Model I screen.
+
+1. **Multiple viewports**: fills the screen with dots, draws a bordered main window and a bordered small window on top of it, a status bar in the bottom row and a column of 4 characters at the right edge.
+2. **Advanced operations**: prints width, height, start, end and size of the main window, then prints a text, reads 4 characters of it back with `read()` and prints them.
+3. **Analysis**: prints ten viewport positions with the screen position `getAbsoluteX()` and `getAbsoluteY()` give for them, and for five of them the address from `getAddress()`.
+4. **Dynamic switching**: sets nine centered viewports that grow from 10 by 3 to 50 by 16 characters and prints three lines into each. The lines wrap and scroll in the small ones.
+5. **Memory operations**: fills the small window with `AB` repeated, reads its cells with `Model1.readMemory()` and prints them on Serial, then prints its first and last address on the screen.
+6. **Edge cases**: a viewport of 4 by 2 characters, one of a single cell, a column along the right edge, the bottom row, and five lines printed into the 4 by 2 viewport, which scrolls.
 
 ## Hardware Requirements
 
-- Arduino Mega 2560
-- TRS-80 Model I with 40-pin edge connector interface
-- Serial monitor for detailed analysis output
-- Proper bus control via TEST signal
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, with its screen, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
+- Serial Monitor at 115200 baud.
 
-## Key Functions Demonstrated
+The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus. It calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the library refreshes the Model I's dynamic RAM in that time. What was on the screen is overwritten.
 
-- Multiple `ViewPort` structure definitions
-- `video.getAbsoluteX()` / `video.getAbsoluteY()` - Coordinate translation
-- `video.getAddress()` - Memory address calculation within viewports
-- `video.read()` - Reading text from viewport areas
-- Dynamic viewport animation and switching
-- Memory dump operations within viewport constraints
+## Sample Output
 
-## Viewport Configurations
+`Row 0` to `Row 5` are the six rows of the small window, 24 characters each, as read back from video memory. They are shown for a run in which every cell read back as written.
 
-This example demonstrates several viewport types:
+```
+=== Comprehensive ViewPort Example ===
+Testing multiple viewport configurations
+--- Multiple Viewport Demonstration ---
+Multiple viewports created with different sizes
+--- Advanced Viewport Operations ---
+Advanced viewport operations completed
+--- Viewport Analysis ---
+Viewport coordinate analysis completed
+--- Dynamic Viewport Switching ---
+Dynamic viewport switching completed
+--- Viewport Memory Operations ---
+Viewport Memory Contents:
+Row 0: ABABABABABABABABABABABAB
+Row 1: ABABABABABABABABABABABAB
+...
+Row 5: ABABABABABABABABABABABAB
+Viewport memory operations completed
+--- Viewport Edge Cases ---
+Edge case testing completed
+```
 
-- **Full Screen**: 64x16 - Complete screen access
-- **Main Window**: 54x12 - Primary content area with border
-- **Small Window**: 24x6 - Overlay window
-- **Narrow Column**: 4x16 - Side panel
-- **Status Bar**: 64x1 - Bottom status line
-- **Dynamic Viewports**: Animated size changes
+## See Also
 
-## Serial Output
-
-Detailed analysis output includes:
-
-- Coordinate mapping tables
-- Memory address calculations
-- Viewport boundary analysis
-- Memory content dumps
-- Performance timing information
-
-## Usage
-
-1. Connect your Arduino to the TRS-80 Model I edge connector
-2. Open the Serial Monitor at 115200 baud for detailed analysis
-3. Upload this sketch to your Arduino Mega 2560
-4. Watch the complex multi-viewport interface demonstration
-5. Observe dynamic viewport changes and memory operations
-
-This example is perfect for developers creating sophisticated user interfaces, diagnostic tools, or applications requiring complex screen layouts on the TRS-80.
+- [SimpleViewPort](../SimpleViewPort/README.md): one viewport, with wrapping and scrolling
+- [ComprehensiveVideo](../../Video/ComprehensiveVideo/README.md): the whole screen, with a dump of video memory
+- [Video](../../../../docs/Video.md): reference of the class
+- [ViewPort examples](../README.md)

@@ -1,42 +1,43 @@
 # SimpleVideo Example
 
-This example demonstrates basic video operations on the TRS-80 Model I using the Video class without viewport constraints.
-
-## What It Does
-
-- **Screen Clearing**: Shows different ways to clear the screen (spaces, characters, patterns)
-- **Text Output**: Demonstrates basic text printing at cursor and specific positions
-- **Cursor Management**: Shows how to position and track the cursor
-- **Scrolling**: Demonstrates single and multi-line scrolling
+Clears the Model I screen, prints text, positions the cursor and scrolls, with the `Video` class.
 
 ## What You'll Learn
 
-- How to initialize the Video class for full-screen operations
-- Basic text output methods (`print`, `println`)
-- Cursor positioning with `setXY`, `getX`, `getY`
-- Screen clearing techniques with `cls()`
-- Simple scrolling with `scroll()`
-- Integration with Cassette class for character mode control
+- How to clear the screen with spaces, with one character or with a repeated string
+- How to print at the cursor and at a column and row
+- How to read and set the cursor position
+- How to scroll by one row or several
+
+## What It Does
+
+`setup()` takes the bus, sets the 64-character mode with a `Cassette` object and tells `Video` that the machine has no lowercase modification, so lowercase letters are written as uppercase. `loop()` repeats four demonstrations, 2 seconds apart:
+
+1. **Screen clearing**: `cls()`, `cls('*')` and `clsF(F("HELLO "))`, which fills the screen with the string over and over.
+2. **Text output**: `BASIC VIDEO OUTPUT` at the top left, `SECOND LINE` in the row below and `POSITIONED TEXT` at column 10 of row 5.
+3. **Cursor positioning**: prints `CURSOR AT: 11,0` from `getX()` and `getY()`, then `CENTER` at (25, 8) and `BOTTOM RIGHT` at (50, 14) with `setXY()`.
+4. **Scrolling**: prints `LINE 1` to `LINE 20`. The screen has 16 rows, so it scrolls as the last rows are printed. Then `scroll()` moves the text up by one row and `scroll(3)` by three.
+
+```cpp
+    // Move cursor to center of screen
+    video.setXY(25, 8);
+    video.print(F("CENTER"));
+```
 
 ## Hardware Requirements
 
-- Arduino Mega 2560
-- TRS-80 Model I with 40-pin edge connector interface
-- Proper bus control via TEST signal
+- Arduino Mega 2560. The library compiles for no other board.
+- A TRS-80 Model I that is switched on, with its screen, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
 
-## Key Functions Demonstrated
+The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus. It calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the library refreshes the Model I's dynamic RAM in that time. What was on the screen is overwritten.
 
-- `video.cls()` - Clear screen with different patterns
-- `video.print()` - Print text at cursor or specific coordinates
-- `video.setXY()` - Position cursor
-- `video.scroll()` - Scroll screen content
-- `cassette.set64CharacterMode()` - Set display width
+## Sample Output
 
-## Usage
+The sketch does not use Serial. Its output is the Model I screen, as described above.
 
-1. Connect your Arduino to the TRS-80 Model I edge connector
-2. Upload this sketch to your Arduino Mega 2560
-3. Watch the display cycle through various text operations
-4. Observe how text wraps and scrolls naturally
+## See Also
 
-This example provides a foundation for understanding basic video operations before moving to more advanced features like viewports and memory manipulation.
+- [ComprehensiveVideo](../ComprehensiveVideo/README.md): character conversion, a memory dump and the 32-character mode
+- [SimpleViewPort](../../ViewPort/SimpleViewPort/README.md): the same calls inside a rectangle of the screen
+- [Video](../../../../docs/Video.md): reference of the class
+- [Video examples](../README.md)
