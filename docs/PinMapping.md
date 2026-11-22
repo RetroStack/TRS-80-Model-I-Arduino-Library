@@ -10,7 +10,10 @@ This document provides the complete pin mapping between the TRS-80 Model I 40-pi
   - [Address Bus (16-bit)](#address-bus-16-bit)
   - [Data Bus (8-bit)](#data-bus-8-bit)
   - [Control Signals](#control-signals)
+  - [Names in port_config.h](#names-in-port_configh)
   - [M1Shield Pins](#m1shield-pins)
+  - [Pins Free for Additional Panels](#pins-free-for-additional-panels)
+  - [Shield Input Timing](#shield-input-timing)
   - [Pins Shared with Mega Peripherals](#pins-shared-with-mega-peripherals)
   - [Power and Ground](#power-and-ground)
 - [Connection Diagram](#connection-diagram)
@@ -126,38 +129,89 @@ The library does not use, and the shield does not connect, any other Z80 signal:
 
 Before `Model1.begin()` runs, every pin above is an input. After it, the Arduino drives TEST*, WAIT* and INT* all the time, so no other device may drive those three lines.
 
+### Names in port_config.h
+
+`src/port_config.h` gives every bus signal a port and a bit. For a signal, `..._ON` is the bit of the signal within its port, `..._OFF` the complement of that bit, and `..._PORT` the letter of the port. The three buses are whole ports and have a port only. The header stops the build with an `#error` for any processor but the ATmega2560.
+
+| Signal                 | Bit constants                           | Port macro           | Port |
+| ---------------------- | --------------------------------------- | -------------------- | ---- |
+| Address bus, low byte  |                                         | `BUS_ADDR_LOW_PORT`  | A    |
+| Address bus, high byte |                                         | `BUS_ADDR_HIGH_PORT` | C    |
+| Data bus               |                                         | `BUS_DATA_PORT`      | F    |
+| SYS_RES*               | `PIN_SYS_RES_ON`, `PIN_SYS_RES_OFF`     | `PIN_SYS_RES_PORT`   | L    |
+| INT_ACK*               | `PIN_INT_ACK_ON`, `PIN_INT_ACK_OFF`     | `PIN_INT_ACK_PORT`   | L    |
+| RAS*                   | `PIN_RAS_ON`, `PIN_RAS_OFF`             | `PIN_RAS_PORT`       | E    |
+| CAS*                   | `PIN_CAS_ON`, `PIN_CAS_OFF`             | `PIN_CAS_PORT`       | E    |
+| MUX                    | `PIN_MUX_ON`, `PIN_MUX_OFF`             | `PIN_MUX_PORT`       | H    |
+| RD*                    | `PIN_RD_ON`, `PIN_RD_OFF`               | `PIN_RD_PORT`        | D    |
+| WR*                    | `PIN_WR_ON`, `PIN_WR_OFF`               | `PIN_WR_PORT`        | J    |
+| IN*                    | `PIN_IN_ON`, `PIN_IN_OFF`               | `PIN_IN_PORT`        | D    |
+| OUT*                   | `PIN_OUT_ON`, `PIN_OUT_OFF`             | `PIN_OUT_PORT`       | J    |
+| INT*                   | `PIN_INT_ON`, `PIN_INT_OFF`             | `PIN_INT_PORT`       | L    |
+| TEST*                  | `PIN_TEST_ON`, `PIN_TEST_OFF`           | `PIN_TEST_PORT`      | L    |
+| WAIT*                  | `PIN_WAIT_ON`, `PIN_WAIT_OFF`           | `PIN_WAIT_PORT`      | L    |
+| DETECT_5V              | `PIN_DETECT_5V_ON`, `PIN_DETECT_5V_OFF` | `PIN_DETECT_5V_PORT` | H    |
+
 ### M1Shield Pins
 
-These pins belong to the shield's own hardware. They are listed here because they are not free for anything else when the shield is fitted, and because a direct-wiring setup that also uses the `M1Shield` class has to match them. They come from the pin constants at the top of `src/M1Shield.cpp`.
+These pins belong to the shield's own hardware. They are listed here because they are not free for anything else when the shield is fitted, and because a direct-wiring setup that also uses the `M1Shield` class has to match them. They come from the pin constants at the top of `src/M1Shield.cpp`, except the last two: the SD card select is in `src/SDCard.cpp` and `DETECT_5V` in `src/port_config.h`.
 
-| Function                       | Constant in `M1Shield.cpp` | Arduino Mega Pin | AVR Port |
-| ------------------------------ | -------------------------- | ---------------- | -------- |
-| Activity LED                   | `PIN_ACTIVE_LED`           | 13               | PB7      |
-| RGB LED, blue                  | `PIN_LED_BLUE`             | 10               | PB4      |
-| RGB LED, green                 | `PIN_LED_GREEN`            | 11               | PB5      |
-| RGB LED, red                   | `PIN_LED_RED`              | 12               | PB6      |
-| Menu button                    | `PIN_MENU`                 | 41               | PG0      |
-| Select button                  | `PIN_SELECT`               | 40               | PG1      |
-| Left button                    | `PIN_LEFT`                 | A8 (62)          | PK0      |
-| Right button                   | `PIN_RIGHT`                | A9 (63)          | PK1      |
-| Down button                    | `PIN_DOWN`                 | A10 (64)         | PK2      |
-| Up button                      | `PIN_UP`                   | A11 (65)         | PK3      |
-| Joystick button                | `PIN_JOYSTICK_BUTTON`      | 39               | PG2      |
-| Joystick X axis                | `PIN_JOYSTICK_X`           | A12 (66)         | PK4      |
-| Joystick Y axis                | `PIN_JOYSTICK_Y`           | A13 (67)         | PK5      |
-| Display chip select            | `PIN_TFT_CS`               | 9                | PH6      |
-| Display data/command           | `PIN_TFT_DC`               | 8                | PH5      |
-| Display reset                  | `PIN_TFT_RST`              | 38               | PD7      |
-| Cassette remote 1 (CR1)        | `PIN_CR1`                  | 43               | PL6      |
-| Cassette remote 2 (CR2)        | `PIN_CR2`                  | 42               | PL7      |
-| Cassette input of the Model I  | `PIN_CASS_IN`              | A14 (68)         | PK6      |
-| Cassette output of the Model I | `PIN_CASS_OUT`             | A15 (69)         | PK7      |
-| Buzzer                         | `PIN_BUZZER`               | 4                | PG5      |
-| SD card chip select            | `PIN_SD_SELECT`            | 49               | PL0      |
+| Function                       | Constant              | Arduino Mega Pin | AVR Port | How the Library Uses It                                        |
+| ------------------------------ | --------------------- | ---------------- | -------- | -------------------------------------------------------------- |
+| Activity LED                   | `PIN_ACTIVE_LED`      | 13               | PB7      | Output from `M1Shield.begin()` on. LOW while TEST* is held     |
+| RGB LED, blue                  | `PIN_LED_BLUE`        | 10               | PB4      | Output from `M1Shield.begin()` on. Lit while the pin is low    |
+| RGB LED, green                 | `PIN_LED_GREEN`       | 11               | PB5      | Output from `M1Shield.begin()` on. Lit while the pin is low    |
+| RGB LED, red                   | `PIN_LED_RED`         | 12               | PB6      | Output from `M1Shield.begin()` on. Lit while the pin is low    |
+| Menu button                    | `PIN_MENU`            | 41               | PG0      | Input with pull-up. LOW while pressed                          |
+| Select button                  | `PIN_SELECT`          | 40               | PG1      | Input with pull-up. LOW while pressed                          |
+| Left button                    | `PIN_LEFT`            | A8 (62)          | PK0      | Input with pull-up. LOW while pressed                          |
+| Right button                   | `PIN_RIGHT`           | A9 (63)          | PK1      | Input with pull-up. LOW while pressed                          |
+| Down button                    | `PIN_DOWN`            | A10 (64)         | PK2      | Input with pull-up. LOW while pressed                          |
+| Up button                      | `PIN_UP`              | A11 (65)         | PK3      | Input with pull-up. LOW while pressed                          |
+| Joystick button                | `PIN_JOYSTICK_BUTTON` | 39               | PG2      | Input with pull-up. LOW while pressed                          |
+| Joystick X axis                | `PIN_JOYSTICK_X`      | A12 (66)         | PK4      | Analog input, without pull-up                                  |
+| Joystick Y axis                | `PIN_JOYSTICK_Y`      | A13 (67)         | PK5      | Analog input, without pull-up                                  |
+| Display chip select            | `PIN_TFT_CS`          | 9                | PH6      | Handed to the display provider by `M1Shield.begin(provider)`   |
+| Display data/command           | `PIN_TFT_DC`          | 8                | PH5      | Handed to the display provider by `M1Shield.begin(provider)`   |
+| Display reset                  | `PIN_TFT_RST`         | 38               | PD7      | Output, pulsed LOW for 50 ms before the panel is created       |
+| Cassette remote 1 (CR1)        | `PIN_CR1`             | 43               | PL6      | Untouched until `setCR1Mode()`                                 |
+| Cassette remote 2 (CR2)        | `PIN_CR2`             | 42               | PL7      | Untouched until `setCR2Mode()`                                 |
+| Cassette input of the Model I  | `PIN_CASS_IN`         | A14 (68)         | PK6      | Untouched until `writeCassetteIn()`, which makes it an output  |
+| Cassette output of the Model I | `PIN_CASS_OUT`        | A15 (69)         | PK7      | Analog input, read by `readCassetteOut()`                      |
+| Buzzer                         | `PIN_BUZZER`          | 4                | PG5      | Output from `M1Shield.begin()` on. HIGH while the buzzer is on |
+| SD card chip select            | `PIN_SD_SELECT`       | 49               | PL0      | Chip select of the SD library, from the first mount on         |
+| DETECT_5V                      | `PIN_DETECT_5V_ON`    | 17               | PH0      | Input only (see [Power and Ground](#power-and-ground))         |
 
 The display and the SD card also use the Mega's hardware SPI pins (50 MISO, 51 MOSI, 52 SCK), and the shield brings the I2C pins (20 SDA, 21 SCL) out on a header.
 
 CR1 and CR2 need care of their own: see the cassette section of the [M1Shield documentation](M1Shield.md#cassette-interface).
+
+### Pins Free for Additional Panels
+
+`M1Shield.addDisplay()` gives a second panel pins of its own. It refuses every pin of the tables above, the SPI pins 50 to 52 and every number from 70 up, before anything is driven. What it does not refuse:
+
+| Arduino Mega Pin | Note                                                             |
+| ---------------- | ---------------------------------------------------------------- |
+| 5, 6, 7          | Free                                                             |
+| 53               | Free. The SPI select pin of the Mega                             |
+| 20, 21           | The I2C bus (SDA, SCL). Free unless an I2C panel is connected    |
+| 0, 1             | The serial port to the computer. Not free while `Serial` is used |
+
+Whether your shield brings a free pin out to a header is for you to check. See [addDisplay()](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1).
+
+### Shield Input Timing
+
+The buttons and the joystick are read by software, whenever `M1Shield.loop()` or one of the `was...Pressed()` methods runs. The times are constants in `src/InputKernel.cpp`:
+
+| What                     | Time or value | Meaning                                                                   |
+| ------------------------ | ------------- | ------------------------------------------------------------------------- |
+| Debounce after a press   | 40 ms         | The button counts as pressed for this long, whatever it reads             |
+| Debounce after a release | 40 ms         | The button has to read up for this long to count as let go                |
+| Repeat delay             | 400 ms        | Hold time before Up, Down, Left, Right or a stick direction is sent again |
+| Repeat rate              | 120 ms        | Interval between repeats after that                                       |
+| Joystick center          | 100 to 155    | Readings (0 to 255) between these count as the center of an axis          |
+
+Menu, Select and the joystick button do not repeat. [Input Timing](M1Shield.md#input-timing) describes the behavior.
 
 ### Pins Shared with Mega Peripherals
 

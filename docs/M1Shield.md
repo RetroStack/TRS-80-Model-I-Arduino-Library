@@ -21,29 +21,25 @@ The `M1Shield` class provides a comprehensive hardware abstraction layer for the
   - [RGB LED](#rgb-led)
   - [LED Intensity and the Model1 Refresh Timers](#led-intensity-and-the-model1-refresh-timers)
   - [Activity LED](#activity-led)
-- [SD Card Detection](#sd-card-detection)
-  - [bool isSDCardInserted()](#bool-issdcardinserted)
-  - [SDCardStatus getSDCardStatus()](#sdcardstatus-getsdcardstatus)
+- [SD Card](#sd-card)
+  - [bool isSDCardInserted() const](#bool-issdcardinserted-const)
+  - [SDCardStatus getSDCardStatus() const](#sdcardstatus-getsdcardstatus-const)
+  - [uint8_t getSDCardSelectPin() const](#uint8_t-getsdcardselectpin-const)
 - [Cassette Interface](#cassette-interface)
-  - [WARNING: Critical Safety Warning](#warning-critical-safety-warning)
+  - [CR1 and CR2 Can Be Connected](#cr1-and-cr2-can-be-connected)
   - [Pin Assignments](#pin-assignments)
-  - [Cassette Remote Control (CR1/CR2)](#cassette-remote-control-cr1cr2)
-  - [Model I Audio Interface](#model-i-audio-interface)
+  - [Cassette Remote Lines](#cassette-remote-lines)
+  - [Cassette Audio Lines](#cassette-audio-lines)
   - [Hardware Considerations](#hardware-considerations)
-- [Main Loop](#main-loop)
-  - [Main Update Loop](#main-update-loop)
 - [Render Targets](#render-targets)
   - [RenderManager &getRenderManager()](#rendermanager-getrendermanager)
   - [bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1)](#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1)
   - [void renderAll(DrawFn draw)](#void-renderalldrawfn-draw)
 - [Buzzer](#buzzer)
 - [Screen Management](#screen-management)
-- [Hardware Status](#hardware-status)
-- [Display Support](#display-support)
-  - [DisplayProvider Architecture](#displayprovider-architecture)
-  - [Supported Display Types](#supported-display-types)
-  - [Migration from Legacy System](#migration-from-legacy-system)
-  - [Display Information Access](#display-information-access)
+  - [bool setScreen(Screen *screen)](#bool-setscreenscreen-screen)
+  - [Screen *getScreen() const](#screen-getscreen-const)
+  - [void loop()](#void-loop)
 - [Notes](#notes)
 - [Example](#example)
 - [Logging](#logging)
@@ -364,30 +360,25 @@ The activity LED on pin 13 has no method of its own. `begin()` switches it off, 
 
 The LED shows what `loop()` found the last time it ran. Code that takes the bus and releases it again without returning to the sketch's `loop()` in between does not light it.
 
-## SD Card Detection
+## SD Card
 
-The M1Shield provides hardware-level SD card detection functionality to check if an SD card is properly inserted and accessible.
+The slot is read through the [SDCard](SDCard.md) object, which mounts the card and opens files. These three methods pass its answers on.
 
-### `bool isSDCardInserted()`
+### `bool isSDCardInserted() const`
 
-Attempts to initialize the SD card and returns whether it was successful. This method provides a reliable way to detect if an SD card is present and accessible.
-
-**Returns:** `true` if SD card is inserted and can be initialized, `false` otherwise.
-
-**Note:** This method attempts SD card initialization which may take a moment. Use sparingly in time-critical code.
+Initializes the card anew, whatever is remembered about it, and returns whether one was mounted. It logs the outcome on every call, as information or as a warning. With an empty slot it takes about two seconds, so do not call it in a loop.
 
 ```cpp
-// Check if SD card is available before file operations
-if (M1Shield.isSDCardInserted()) {
-    Serial.println("SD card detected and ready");
-    // Proceed with file operations
-} else {
-    Serial.println("No SD card detected or initialization failed");
-    // Handle missing SD card case
+void reportCard() {
+    if (M1Shield.isSDCardInserted()) {
+        Serial.println(F("SD card ready"));
+    } else {
+        Serial.println(F("No SD card, or one that cannot be used"));
+    }
 }
 ```
 
-### `SDCardStatus getSDCardStatus()`
+### `SDCardStatus getSDCardStatus() const`
 
 Returns what the card in the slot amounts to, so that a sketch can tell a missing card from one it cannot use. It is the value of [`SDCard.getStatus()`](SDCard.md#card-status).
 
@@ -398,38 +389,42 @@ Returns what the card in the slot amounts to, so that a sketch can tell a missin
 - `SD_CARD_STATUS_CARD_ERROR`: a card answers, but does not get through its initialisation
 - `SD_CARD_STATUS_NO_FAT_VOLUME`: the card works, but holds no FAT16 or FAT32 volume, as an exFAT or an unformatted card
 
-**Note:** While a card is mounted the answer is `SD_CARD_STATUS_OK` and the card is not touched. Otherwise the card is asked, which takes about two seconds when the slot is empty, and a card that turns out to be usable is mounted. To ask about the card as it is now, call `isSDCardInserted()` first.
+While a card is mounted the answer is `SD_CARD_STATUS_OK` and the card is not touched. Otherwise the card is asked, which takes about two seconds when the slot is empty, and a card that turns out to be usable is mounted. To ask about the card as it is now, call `isSDCardInserted()` first.
 
 ```cpp
 #include <M1Shield.h>
 #include <SDCard.h> // The SD_CARD_STATUS_ values
 
-if (!M1Shield.isSDCardInserted()) {
-    switch (M1Shield.getSDCardStatus()) {
-    case SD_CARD_STATUS_NO_CARD:
-        Serial.println(F("No SD card"));
-        break;
-    case SD_CARD_STATUS_CARD_ERROR:
-        Serial.println(F("SD card does not answer correctly"));
-        break;
-    case SD_CARD_STATUS_NO_FAT_VOLUME:
-        Serial.println(F("SD card is not formatted as FAT16 or FAT32"));
-        break;
-    case SD_CARD_STATUS_OK:
-        break; // A card was put in between the two calls
+void reportCardProblem() {
+    if (!M1Shield.isSDCardInserted()) {
+        switch (M1Shield.getSDCardStatus()) {
+        case SD_CARD_STATUS_NO_CARD:
+            Serial.println(F("No SD card"));
+            break;
+        case SD_CARD_STATUS_CARD_ERROR:
+            Serial.println(F("SD card does not answer correctly"));
+            break;
+        case SD_CARD_STATUS_NO_FAT_VOLUME:
+            Serial.println(F("SD card is not formatted as FAT16 or FAT32"));
+            break;
+        case SD_CARD_STATUS_OK:
+            break; // A card was put in between the two calls
+        }
     }
 }
 ```
 
+### `uint8_t getSDCardSelectPin() const`
+
+Returns the chip select pin of the SD card slot, 49. It is the value of `SDCard.getSelectPin()`.
+
 ## Cassette Interface
 
-WARNING: **ADVANCED FEATURE: Incorrect usage can permanently damage your Arduino!**
+> **Warning:** This is an advanced feature. Incorrect usage can permanently damage your Arduino.
 
-The M1Shield provides direct access to the TRS-80 Model I cassette interface, including cassette remote control (CR1/CR2) and audio interface. This is an advanced feature that requires careful understanding of both TRS-80 and Arduino hardware limitations.
+`M1Shield` gives direct access to four lines of the Model I's cassette port: the two cassette remote lines, CR1 and CR2, and the two audio lines. `begin()` does not touch any of the four pins. The [Cassette](Cassette.md) class is something else: it works the cassette port of the Model I through the bus.
 
-### WARNING: Critical Safety Warning
-
-**CR1 and CR2 can be electrically connected to each other!**
+### CR1 and CR2 Can Be Connected
 
 CR1 and CR2 are the two cassette remote lines. On the Model I they are the two contacts of the cassette motor relay, so they are joined whenever that relay is closed. The shield wires them straight to two Arduino pins, with no resistor in between.
 
@@ -453,45 +448,29 @@ These are the pins the code uses (`PIN_CR1`, `PIN_CR2`, `PIN_CASS_IN` and `PIN_C
 | A14         | Cassette Input          | Output       | Model I Cassette Input  |
 | A15         | Cassette Output         | Input        | Model I Cassette Output |
 
-### Cassette Remote Control (CR1/CR2)
-
-#### Configuration Methods
-
-- **`void setCR1Mode(bool isOutput)`** - Configure CR1 as input (false) or output (true)
-- **`void setCR2Mode(bool isOutput)`** - Configure CR2 as input (false) or output (true)
-
-#### Digital I/O Methods
-
-- **`void writeCR1(bool value)`** - Write HIGH/LOW to CR1 (when configured as output)
-- **`void writeCR2(bool value)`** - Write HIGH/LOW to CR2 (when configured as output)
-- **`bool readCR1()`** - Read HIGH/LOW from CR1 (when configured as input)
-- **`bool readCR2()`** - Read HIGH/LOW from CR2 (when configured as input)
-
-#### Safe Usage Example
+### Cassette Remote Lines
 
 ```cpp
-void setup() {
-    M1Shield.begin(displayProvider);
+void setCR1Mode(bool isOutput) const;
+void setCR2Mode(bool isOutput) const;
+void writeCR1(bool value) const;
+void writeCR2(bool value) const;
+bool readCR1() const;
+bool readCR2() const;
+```
 
-    // Show whether CR1 and CR2 are connected right now
-    testCRConnection();
+- `setCR1Mode()` and `setCR2Mode()` make the pin an output (`true`) or an input without pull-up (`false`).
+- `writeCR1()` and `writeCR2()` drive the pin HIGH (`true`) or LOW (`false`). Make the pin an output first.
+- `readCR1()` and `readCR2()` return `true` while the pin reads HIGH.
 
-    // One output at most: CR2 becomes an input first, then CR1 an output
-    M1Shield.setCR2Mode(false);  // CR2 as input (never make both pins outputs!)
-    M1Shield.setCR1Mode(true);   // CR1 as output for remote control
-}
-
-void controlCassette() {
-    M1Shield.writeCR1(true);     // Start cassette
-    delay(1000);
-    M1Shield.writeCR1(false);    // Stop cassette
-}
+```cpp
+#include <M1Shield.h>
 
 // Reports whether CR1 and CR2 are connected at this moment.
 // It uses one output and one input, which is safe either way.
 void testCRConnection() {
-    M1Shield.setCR2Mode(false);  // CR2 as input first
-    M1Shield.setCR1Mode(true);   // then CR1 as output
+    M1Shield.setCR2Mode(false); // CR2 as input first
+    M1Shield.setCR1Mode(true);  // then CR1 as output
 
     M1Shield.writeCR1(true);
     delay(10);
@@ -502,61 +481,72 @@ void testCRConnection() {
     bool lowTest = M1Shield.readCR2();
 
     if (highTest && !lowTest) {
-        Serial.println("WARNING: CR1 and CR2 are connected!");
-        Serial.println("Use only one as output to prevent damage!");
+        Serial.println(F("WARNING: CR1 and CR2 are connected!"));
+        Serial.println(F("Use only one as output to prevent damage!"));
     } else {
-        Serial.println("CR1 and CR2 are not connected right now");
-        Serial.println("They can still become connected: use only one as output!");
+        Serial.println(F("CR1 and CR2 are not connected right now"));
+        Serial.println(F("They can still become connected: use only one as output!"));
     }
 
-    // Reset to safe state
+    // Back to the safe state
     M1Shield.setCR1Mode(false);
     M1Shield.setCR2Mode(false);
 }
+
+void setup() {
+    Serial.begin(115200);
+    M1Shield.begin();
+
+    testCRConnection();
+
+    // One output at most: CR2 becomes an input first, then CR1 an output
+    M1Shield.setCR2Mode(false);
+    M1Shield.setCR1Mode(true);
+}
+
+void loop() {
+    M1Shield.writeCR1(true);
+    delay(1000);
+    M1Shield.writeCR1(false);
+    delay(1000);
+}
 ```
 
-### Model I Audio Interface
+CR2 is read as an input without pull-up. While nothing is connected to it, what it reads is not defined, so the test can report a connection that is not there.
 
-#### Audio Methods
-
-- **`void writeCassetteIn(uint8_t value)`** - Send audio data TO Model I (0-255)
-- **`uint16_t readCassetteOut()`** - Read audio data FROM Model I (0-1023)
-
-**Note**: Method names are from the Model I's perspective:
-
-- `writeCassetteIn()` - Arduino writes TO Model I's cassette input
-- `readCassetteOut()` - Arduino reads FROM Model I's cassette output
-
-#### Audio Interface Example
+### Cassette Audio Lines
 
 ```cpp
-// Send audio sample to Model I
-void sendAudioSample(uint8_t sample) {
-    M1Shield.writeCassetteIn(sample);  // 0-255 analog value
-}
+void writeCassetteIn(uint8_t value) const;
+uint16_t readCassetteOut() const;
+```
 
-// Generate a simple tone for Model I
-void generateTone(uint16_t frequency, uint16_t duration) {
-    uint32_t halfPeriod = 500000 / frequency;  // microseconds
-    uint32_t cycles = (uint32_t)frequency * duration / 1000;
+The names are from the Model I's point of view: `writeCassetteIn()` writes to the cassette input of the Model I, and `readCassetteOut()` reads its cassette output.
+
+- `writeCassetteIn()` sets a digital level, not an analog one. It calls `analogWrite()` on A14, a pin without PWM on the Mega, and there `analogWrite()` makes the pin an output and drives it LOW for a value below 128 and HIGH for 128 and above. The first call is what makes A14 an output.
+- `readCassetteOut()` returns the analog reading of A15, from 0 to 1023.
+
+```cpp
+// A square wave on the cassette input of the Model I, for tones from 100 Hz up
+void sendSquareWave(uint16_t frequency, uint16_t durationMs) {
+    const uint16_t halfPeriodUs = (uint16_t)(500000UL / frequency);
+    const uint32_t cycles = (uint32_t)frequency * durationMs / 1000;
 
     for (uint32_t i = 0; i < cycles; i++) {
-        M1Shield.writeCassetteIn(255);  // High
-        delayMicroseconds(halfPeriod);
-        M1Shield.writeCassetteIn(0);    // Low
-        delayMicroseconds(halfPeriod);
+        M1Shield.writeCassetteIn(255); // HIGH
+        delayMicroseconds(halfPeriodUs);
+        M1Shield.writeCassetteIn(0); // LOW
+        delayMicroseconds(halfPeriodUs);
     }
 }
 
-// Read audio from Model I
-void monitorAudio() {
-    uint16_t level = M1Shield.readCassetteOut();  // 0-1023
-
-    if (level > 512) {
-        Serial.println("Audio signal detected from Model I");
-    }
+// Whether the cassette output of the Model I is above half of the range
+bool isCassetteOutHigh() {
+    return M1Shield.readCassetteOut() > 512;
 }
 ```
+
+What the Model I makes of these levels, and what levels its cassette output delivers, was not measured.
 
 ### Hardware Considerations
 
@@ -566,32 +556,6 @@ void monitorAudio() {
 - Use shielded cables for audio connections to reduce noise
 - Add protection diodes if connecting to external circuits
 - Test with multimeter before connecting any external devices
-
-## Main Loop
-
-### Main Update Loop
-
-- **`void loop()`** - Main update loop for shield operations
-
-This method handles all shield operations including:
-
-- Input polling and debouncing
-- Screen update calls
-- Input event processing and screen navigation
-- Hardware state management
-- The activity LED (pin 13)
-
-**Activity LED:** `loop()` lights the activity LED while this board holds TEST* low, that is, between `Model1.activateTestSignal()` and `Model1.deactivateTestSignal()`. TEST* is only looked at once it is an output, which `Model1.begin()` makes it. In a sketch that never calls `Model1.begin()`, and after `Model1.end()`, the LED stays off.
-
-**Important:** Must be called regularly from main Arduino loop()
-
-**Example Usage:**
-
-```cpp
-void loop() {
-    M1Shield.loop();    // Handle input, screen updates, and transitions
-}
-```
 
 ## Render Targets
 
@@ -643,326 +607,205 @@ void drawBanner() {
 
 ## Buzzer
 
-A piezo buzzer is driven directly from the shield. `buzz()` blocks for the
-requested duration; use `buzzerOn()`/`buzzerOff()` when the sketch needs to keep
-running.
+```cpp
+void buzzerOn() const;
+void buzzerOff() const;
+void buzz(unsigned int durationMs) const;
+```
 
-- **`void buzzerOn()`** - Start the buzzer and return immediately
-- **`void buzzerOff()`** - Stop the buzzer
-- **`void buzz(unsigned int durationMs)`** - Buzz for `durationMs` milliseconds, then stop
+`buzzerOn()` switches the buzzer pin (4) high and returns; the buzzer sounds until `buzzerOff()` switches the pin low. `buzz()` does both with a `delay()` of `durationMs` milliseconds in between. It blocks for that long: `M1Shield.loop()` does not run, no input is read and no screen is updated. The pin is only switched on and off; the library does not generate a tone on it.
 
 ```cpp
-// Short confirmation beep
-M1Shield.buzz(50);
-
-// Non-blocking: start here, stop from your own timing logic
-M1Shield.buzzerOn();
-// ... later ...
-M1Shield.buzzerOff();
+void confirm() {
+    M1Shield.buzz(50); // Returns after 50 ms
+}
 ```
+
+The Arduino `tone()` function is not a way to a pitch in a sketch that uses `Model1.begin(2)`. On the Mega `tone()` runs on Timer 2 and brings its own `ISR(TIMER2_COMPA_vect)`, the interrupt function such a sketch has to define for the memory refresh, and the build stops at the linker with "multiple definition of `__vector_13`".
 
 ## Screen Management
 
-Advanced screen management system for complex applications:
+`M1Shield` shows one [Screen](Screen.md) at a time, sends it the input and deletes it when the next one takes over. Create a screen with `new (std::nothrow)` at the place where it is handed over, never as a global object: a global is constructed before `setup()` runs, and `M1Shield` deletes the screen it owns.
 
-- **`bool setScreen(Screen* screen)`** - Set active screen; takes ownership of the pointer and deletes the outgoing screen
-- **`Screen* getScreen()`** - Get the active screen, or `nullptr` when none was set
-- **`void loop()`** - Process input, dispatch to the active screen and handle screen transitions. Call this once per sketch `loop()`.
+### `bool setScreen(Screen *screen)`
 
-What `setScreen()` has done when it returns depends on where it is called from:
+Makes `screen` the current screen and takes ownership of it. A screen without a logger gets the logger of `M1Shield`. `nullptr` is refused with a warning in the log and the result `false`, and the current screen stays: this is what happens when `new (std::nothrow)` could not allocate the screen.
+
+What has happened when it returns depends on where it is called from:
 
 - **From the sketch** (`setup()`, `loop()`): the outgoing screen has been closed and deleted, and after that the new screen was opened. The result is that of the new screen's `open()`.
 - **From inside the current screen** (its `actionTaken()`, `loop()`, `open()`, `close()` or anything they call, while `M1Shield` is the caller of that method): nothing has changed yet and the result is `true`. The current screen stays whole until `M1Shield`'s call into it has returned; then it is closed and deleted, and the new screen is opened. A second request made before that replaces the first, which is deleted without having been opened.
 - **A screen returned from `actionTaken()`** is treated like the case before: the switch happens as soon as `actionTaken()` has returned.
 
-Passing the current screen, or returning `this` from `actionTaken()`, changes nothing. A screen whose `open()` returns `false` is not deleted: it stays the current screen, is activated and drawn as it is, and keeps receiving input, so that it can be left again. The outgoing screen is always released before the new one opens, so the two never hold their memory at the same time.
+Passing the current screen, or returning `this` from `actionTaken()`, changes nothing and counts as success. A screen whose `open()` returns `false` is not deleted: it stays the current screen, is activated and drawn as it is, and keeps receiving input, so that it can be left again; an error is logged. The outgoing screen is always closed and deleted before the new one opens, so what the new screen allocates in `open()` does not have to fit beside the old screen.
 
-`getScreen()` does not hand the screen over: `M1Shield` keeps owning it and deletes it when the next screen takes over. Do not `delete` the pointer and do not keep it across a `setScreen()` or a `loop()`, either of which can switch screens. A screen that was asked for from inside the current screen is returned once it has taken over.
+A button or a direction of the joystick that is still held when a screen takes over is not sent to that screen (see [Input Timing](#input-timing)).
 
-**Screen Lifecycle:**
+### `Screen *getScreen() const`
 
-1. Create screen instance
-2. Call `setScreen()` to activate
-3. M1Shield automatically calls screen's `open()`, `loop()`, and `actionTaken()` methods
-4. Screen transitions handled automatically based on `actionTaken()` return values
+Returns the current screen, or `nullptr` when none was set. `M1Shield` keeps owning it and deletes it when the next screen takes over. Do not `delete` the pointer and do not keep it across a `setScreen()` or a `loop()`, either of which can switch screens. A screen that was asked for from inside the current screen is returned once it has taken over.
 
-**Example Usage:**
+### `void loop()`
+
+Call it once in every pass of the sketch's `loop()`. Each call:
+
+1. sets the [activity LED](#activity-led)
+2. stops here when there is no screen
+3. reads the joystick, if it is active, and all buttons, and works out what they amount to (see [Input Timing](#input-timing))
+4. when there is a press, a repeat or a direction of the stick, calls the screen's `actionTaken()` once with all of them combined, and switches to the screen it returns
+5. calls the screen's `loop()`, and switches to a screen that was asked for with `setScreen()`
 
 ```cpp
-#include "MenuScreen.h"
-#include "GameScreen.h"
+#include <new>
 #include <Display_ST7789_320x240.h>
 #include <M1Shield.h>
 
 Display_ST7789_320x240 displayProvider;
-MenuScreen* mainMenu = new MenuScreen();
-GameScreen* game = new GameScreen();
 
-void setup() {
-    M1Shield.begin(displayProvider);
+// Fills the panel with one color; Menu moves on to a screen of the other color
+class ColorScreen : public Screen {
+private:
+    uint16_t _color;
 
-    // Optional: Enable joystick input for screen actions
-    // M1Shield.activateJoystick();
-
-    M1Shield.setScreen(mainMenu);  // Start with main menu
-}
-
-void loop() {
-    M1Shield.loop();    // Handle input, screen updates, and transitions
-}
-```
-
-## Hardware Status
-
-Query hardware initialization status:
-
-```cpp
-bool isDisplayInitialized()     // Display ready for use
-```
-
-**Example Usage:**
-
-```cpp
-Display_ST7789_320x240 displayProvider;
-
-void setup() {
-    M1Shield.begin(displayProvider);
-
-    if (M1Shield.isDisplayInitialized()) {
-        Serial.println("M1Shield ready!");
-        M1Shield.setLEDColor(COLOR_GREEN);
-    } else {
-        Serial.println("M1Shield initialization failed!");
-        M1Shield.setLEDColor(COLOR_RED);
+protected:
+    void _drawScreen() override {
+        M1Shield.getGFX().fillScreen(M1Shield.convertColor(_color));
     }
-}
-```
 
-## Display Support
+public:
+    explicit ColorScreen(uint16_t color) : _color(color) {}
 
-### DisplayProvider Architecture
+    void loop() override {}
 
-The M1Shield uses a modern DisplayProvider system for flexible display support. Instead of compile-time defines, you select display providers at runtime:
-
-```cpp
-// Example: Using ST7789_320x240 display
-#include <Display_ST7789_320x240.h>
-#include "M1Shield.h"
-
-Display_ST7789_320x240 displayProvider;
-
-void setup() {
-    M1Shield.begin(displayProvider);
-}
-```
-
-### Supported Display Types
-
-| Provider Class           | Display Controller | Resolution         | Notes                      |
-| ------------------------ | ------------------ | ------------------ | -------------------------- |
-| `Display_ST7789_240x240` | ST7789             | 240x240            | Square displays            |
-| `Display_ST7789_320x170` | ST7789             | 320x170            | Wide displays              |
-| `Display_ST7789_320x240` | ST7789             | 320x240            | Landscape displays         |
-| `Display_ST7735`         | ST7735             | 128x160            | Smaller displays           |
-| `Display_ILI9341`        | ILI9341            | 240x320 -> 320x240 | Alternative common display |
-| `Display_ST7796`         | ST7796             | 320x480 -> 480x320 | Large displays, landscape  |
-| `Display_HX8357`         | HX8357             | 320x480            | Large displays, portrait   |
-| `Display_ILI9325`        | ILI9325            | 240x320 -> 320x240 | Parallel interface         |
-| `Display_SSD1306`        | SSD1306            | 128x64             | OLED monochrome display    |
-| `Display_SH1106`         | SH1106             | 128x64             | OLED monochrome display    |
-
-### Migration from Legacy System
-
-**Old way (deprecated):**
-
-```cpp
-#define USE_ST7789  // Compile-time selection
-#include <M1Shield.h>
-M1Shield.begin();
-```
-
-**New way (recommended):**
-
-```cpp
-#include <Display_ILI9341.h>  // Runtime selection
-#include <M1Shield.h>
-Display_ILI9341 displayProvider;
-M1Shield.begin(displayProvider);
-```
-
-### Display Information Access
-
-Get display information from the provider:
-
-```cpp
-#include <Display_ILI9341.h>
-#include <M1Shield.h>
-
-Display_ILI9341 displayProvider;
-M1Shield.begin(displayProvider);
-
-// Access display info
-const char* name = displayProvider.getName();      // "ILI9341 240x320"
-uint16_t width = displayProvider.getScreenWidth();       // 320 (after rotation)
-uint16_t height = displayProvider.getScreenHeight();     // 240 (after rotation)
-
-// Also available from M1Shield
-uint16_t w = M1Shield.getScreenWidth();         // Same as provider.getScreenWidth()
-uint16_t h = M1Shield.getScreenHeight();        // Same as provider.getScreenHeight()
-```
-
-## Notes
-
-- **Single Instance**: Use the global `M1Shield` instance, don't create additional instances
-- **Initialization Required**: Always call `begin()` before using any shield functions
-- **Input Polling**: Button and joystick state is read when methods are called
-- **Memory Management**: Screen transitions automatically handle memory cleanup
-- **Thread Safety**: Designed for single-threaded Arduino main loop usage
-- **Display Compatibility**: Automatically adapts to different display types and resolutions
-
-## Example
-
-```cpp
-#include <Display_ILI9341.h>  // Select your display provider
-#include <M1Shield.h>
-
-// Create display provider instance
-Display_ILI9341 displayProvider;
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        if (action & BUTTON_MENU) {
+            // M1Shield deletes this screen once actionTaken() has returned
+            return new (std::nothrow) ColorScreen(_color == 0xF800 ? 0x07E0 : 0xF800);
+        }
+        return nullptr; // Stay on this screen
+    }
+};
 
 void setup() {
     Serial.begin(115200);
 
-    // Initialize M1Shield hardware with display provider
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
 
-    // Optional: Enable joystick input for screen actions
-    // M1Shield.activateJoystick();
-
-    // Verify initialization
-    if (M1Shield.isDisplayInitialized()) {
-        Serial.print("Display ready: ");
-        Serial.println(displayProvider.getName());
-        Serial.print("Resolution: ");
-        Serial.print(displayProvider.getScreenWidth());
-        Serial.print("x");
-        Serial.println(displayProvider.getScreenHeight());
-
-        // Draw welcome message
-        Adafruit_GFX& gfx = M1Shield.getGFX();
-        gfx.fillScreen(M1Shield.convertColor(0x0000));
-        gfx.setTextColor(M1Shield.convertColor(0xFFFF));
-        gfx.setTextSize(2);
-        gfx.setCursor(10, 10);
-        gfx.print("M1Shield Ready!");
-
-        // Show display provider info on screen
-        gfx.setTextSize(1);
-        gfx.setCursor(10, 40);
-        gfx.print("Provider: ");
-        gfx.print(displayProvider.getName());
-
-        M1Shield.setLEDColor(COLOR_GREEN);
-    } else {
-        Serial.println("Display initialization failed!");
-        M1Shield.setLEDColor(COLOR_RED);
+    // Created here, not as a global: M1Shield owns the screen from now on
+    if (!M1Shield.setScreen(new (std::nothrow) ColorScreen(0xF800))) {
+        Serial.println(F("Screen failed to open"));
     }
 }
 
-// Alternative way to access display provider later in your code
-void displayInfo() {
-    if (M1Shield.isDisplayInitialized()) {
-        // Access display provider through M1Shield
-        DisplayProvider& provider = M1Shield.getDisplayProvider();
+void loop() {
+    M1Shield.loop();
+}
+```
 
-        Serial.print("Current display: ");
-        Serial.println(provider.getName());
-        Serial.print("Dimensions: ");
-        Serial.print(provider.getScreenWidth());
-        Serial.print("x");
-        Serial.println(provider.getScreenHeight());
+## Notes
 
-        // You can also access the graphics context through the provider
-        Adafruit_GFX& gfx = provider.getGFX();
+- **Pins**: [M1Shield Pins](PinMapping.md#m1shield-pins) lists every pin the shield uses. They are fixed in `src/M1Shield.cpp`; the display and the SD card share the SPI bus of the Mega.
+- **Keep `loop()` turning**: Buttons, the joystick and the current screen are served only by `M1Shield.loop()`. Anything that holds the sketch up, `buzz()` and `delay()` included, holds them up as well.
+- **Time in `begin(provider)`**: The reset pulse takes 100 ms, and the provider adds what its panel needs; the SH1106 provider waits a second or more (see [Display_SH1106](DisplayProvider.md#display_sh1106)). Counted from the `delay()` calls in the code.
+- **Memory**: Screens live on the heap, one at a time. The `M1Shield` object takes 64 bytes of SRAM, as the compiler counts them; 19 of those are the registry of render targets and 29 the input state, whether or not they are used.
+- **Not from an interrupt**: Call these methods from `setup()` and `loop()`. `begin(provider)` and `buzz()` wait with `delay()`, which does not work inside an interrupt function.
+- **One shield**: The pins are fixed, and the library defines the only `M1Shield` object.
+
+## Example
+
+```cpp
+#include <new>
+#include <Display_ST7789_320x240.h>
+#include <M1Shield.h>
+#include <SerialLogger.h>
+
+Display_ST7789_320x240 displayProvider;
+SerialLogger logger;
+
+// Shows the name and the size of the panel. Up and Down set the LED, Select beeps, Menu switches the LED off.
+class StatusScreen : public Screen {
+protected:
+    void _drawScreen() override {
+        Adafruit_GFX &gfx = M1Shield.getGFX();
+
         gfx.fillScreen(M1Shield.convertColor(0x0000));
         gfx.setTextColor(M1Shield.convertColor(0xFFFF));
-        gfx.setCursor(10, 10);
-        gfx.print("Display: ");
-        gfx.println(provider.getName());
-
-        // Update the display (important for OLED displays)
-        if (provider.display()) {
-            Serial.println("Display updated successfully");
-        }
-        // Alternative: M1Shield.display();
-    }
-}void loop() {
-    // Test all inputs with LED feedback
-    if (M1Shield.isJoystickPressed()) {
-        M1Shield.setLEDColor(COLOR_WHITE);
-        Serial.println("Joystick button pressed");
-    } else if (M1Shield.isMenuPressed()) {
-        M1Shield.setLEDColor(COLOR_CYAN);
-        Serial.println("Menu button pressed");
-    } else if (M1Shield.isLeftPressed() || M1Shield.isRightPressed() ||
-               M1Shield.isUpPressed() || M1Shield.isDownPressed()) {
-        M1Shield.setLEDColor(COLOR_BLUE);
-        Serial.println("Directional button pressed");
-    } else if (!M1Shield.isJoystickCentered()) {
-        M1Shield.setLEDColor(COLOR_MAGENTA);
-
-        JoystickDirection dir = M1Shield.getJoystickDirection();
-        Serial.print("Joystick moved: ");
-
-        // Convert direction to string manually
-        switch (dir) {
-            case UP: Serial.print("UP"); break;
-            case DOWN: Serial.print("DOWN"); break;
-            case LEFT: Serial.print("LEFT"); break;
-            case RIGHT: Serial.print("RIGHT"); break;
-            case UP_LEFT: Serial.print("UP_LEFT"); break;
-            case UP_RIGHT: Serial.print("UP_RIGHT"); break;
-            case DOWN_LEFT: Serial.print("DOWN_LEFT"); break;
-            case DOWN_RIGHT: Serial.print("DOWN_RIGHT"); break;
-            default: Serial.print("UNKNOWN"); break;
-        }
-        Serial.println();
-    } else {
-        M1Shield.setLEDColor(COLOR_OFF);
+        gfx.setTextSize(1);
+        gfx.setCursor(0, 0);
+        gfx.print(M1Shield.getDisplayProvider().getName());
+        gfx.setCursor(0, 12);
+        gfx.print(M1Shield.getScreenWidth());
+        gfx.print('x');
+        gfx.print(M1Shield.getScreenHeight());
     }
 
-    delay(50);  // Small delay to prevent overwhelming serial output
+public:
+    void loop() override {}
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        if (action & BUTTON_SELECT) {
+            M1Shield.buzz(50);
+        }
+
+        if (action & UP_ANY) {
+            M1Shield.setLEDColor(COLOR_GREEN);
+        } else if (action & DOWN_ANY) {
+            M1Shield.setLEDColor(COLOR_BLUE);
+        } else if (action & BUTTON_MENU) {
+            M1Shield.setLEDColor(COLOR_OFF);
+        }
+
+        return nullptr; // Stay on this screen
+    }
+};
+
+void setup() {
+    Serial.begin(115200);
+    M1Shield.setLogger(logger); // First, so that begin() can say what failed
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+        M1Shield.setLEDColor(COLOR_RED);
+    }
+
+    M1Shield.activateJoystick(); // Stick up and down count like the buttons
+
+    if (!M1Shield.setScreen(new (std::nothrow) StatusScreen())) {
+        Serial.println(F("Screen failed to open"));
+    }
+}
+
+void loop() {
+    M1Shield.loop();
 }
 ```
 
 ## Logging
 
 ```cpp
-void setLogger(ILogger &logger);  // Attach a logger
-ILogger *getLogger() const;       // The attached logger, or nullptr
+void setLogger(ILogger &logger);
+ILogger *getLogger() const;
 ```
 
-With no logger attached, diagnostics are discarded silently -- this is the
-first thing to set up when something is not behaving. Any `ILogger` works:
-`SerialLogger`, `SDCardLogger`, `LoggerScreen`, or a `CompositeLogger` fanning
-out to several at once.
+`setLogger()` attaches a logger, and `getLogger()` returns it, or `nullptr` when there is none. Without a logger nothing is reported: a `begin(provider)` or an `addDisplay()` that fails only returns `false`. Set the logger before `begin(provider)` to read why a panel did not come up. Any [ILogger](ILogger.md) works: `SerialLogger`, `SDCardLogger`, `LoggerScreen`, or a `CompositeLogger` that passes each line on to several.
 
-A screen takes the logger of `M1Shield` when it has none of its own: at its
-construction, when it is passed to `setScreen()`, and, for the screen that is
-active at that moment, when `setLogger()` is called. A screen that already has
-a logger keeps it. `Model1` has its own `setLogger()`, which covers `Video`,
-`ROM`, `Keyboard` and `Cassette`; the logger of `M1Shield` does not reach it.
+A screen takes the logger of `M1Shield` when it has none of its own: at its construction, when it is passed to `setScreen()`, and, for the screen that is active at that moment, when `setLogger()` is called. A screen that already has a logger keeps it. `Model1` has its own `setLogger()`; the logger of `M1Shield` does not reach it.
 
 ```cpp
+#include <M1Shield.h>
+#include <SerialLogger.h>
+
 SerialLogger logger;
 
 void setup() {
     Serial.begin(115200);
     M1Shield.setLogger(logger);
+    M1Shield.begin();
 }
-```
 
-`M1Shield` also exposes the card select pin the SD helpers use:
-
-```cpp
-uint8_t getSDCardSelectPin() const;
+void loop() {
+    M1Shield.loop();
+}
 ```
