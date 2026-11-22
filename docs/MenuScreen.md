@@ -1,727 +1,365 @@
 # MenuScreen Class
 
-The `MenuScreen` class provides a complete framework for creating navigable menu interfaces with automatic pagination, visual selection feedback, and input handling. It extends `ContentScreen` to offer standardized menu functionality while allowing customization of menu items and actions.
-
-**NEW: Comprehensive String Support** - Menu items now support three formats:
-
-- **C-string arrays** (`const char**`) - For simple static menus
-- **String arrays** (`String*`) - For dynamic menus built at runtime
-- **F-string arrays** (`const __FlashStringHelper**`) - For memory-efficient static menus
-
-Plus all inherited ContentScreen string functions (setTitle, notify, alert, confirm, drawText).
+`MenuScreen` is a [ContentScreen](ContentScreen.md) that shows a list of items, one row each, moves a selection through them and activates the selected one. It is abstract: a sketch derives a class from it, sets the items in the constructor and says in [`_getSelectedMenuItemScreen()`](#virtual-screen-_getselectedmenuitemscreenint-index--0) what an item does. The menu is created with `new (std::nothrow)` and handed to `M1Shield.setScreen()`, which owns it from then on. What a menu inherits, the title, the notifications and dialogs, the progress bar and `setBackScreen()`, is described with [ContentScreen](ContentScreen.md) and [Screen](Screen.md).
 
 ## Table of Contents
 
 - [Constructor](#constructor)
-- [Destructor](#destructor)
-- [Menu Management](#menu-management)
-- [Navigation System](#navigation-system)
-- [Input Handling](#input-handling)
-- [Pagination](#pagination)
-- [Protected Methods](#protected-methods)
-  - [Abstract Methods](#abstract-methods)
-  - [Optional Override Methods](#optional-override-methods)
-  - [Protected Utility Methods](#protected-utility-methods)
-- [Visual Design](#visual-design)
-- [Implementation Pattern](#implementation-pattern)
-- [Memory Management](#memory-management)
+- [Menu Items](#menu-items)
+- [Selection and Input](#selection-and-input)
+- [Hooks](#hooks)
+- [Pages](#pages)
+- [Footer Hints](#footer-hints)
+- [Protected Members](#protected-members)
 - [Notes](#notes)
 - [Example](#example)
 
 ## Constructor
 
-- **`MenuScreen()`** - Creates a new MenuScreen instance
-
-Creates a new `MenuScreen` instance with:
-
-- No menu items initially
-- First item selected by default
-- Page 0 displayed
-- Automatic pagination based on content area height
-
-> **Note**: This is an abstract class - derived classes must implement `_getSelectedMenuItemScreen()`
-
-## Destructor
-
-- **`virtual ~MenuScreen()`** - Frees dynamically allocated menu items
-
-Ensures proper cleanup of any dynamically allocated menu items to prevent memory leaks when menu screens are destroyed.
-
-## Menu Management
-
-MenuScreen supports three ways to set menu items for maximum flexibility:
-
-- **`void setMenuItems(const char** menuItems, uint8_t menuItemCount)`\*\* - Set menu items from C-string array
-- **`void setMenuItems(String* menuItems, uint8_t menuItemCount)`** - Set menu items from Arduino String array
-- **`void setMenuItemsF(const \_\_FlashStringHelper** menuItems, uint8_t menuItemCount)`\*\* - Set menu items from F-string array
-- **`void clearMenuItems()`** - Clear and free all dynamically allocated menu items
-- **`void refreshMenu()`** - Refresh the menu content area display
-
-### Setting Menu Items
-
-Choose the method that best fits your use case:
-
-#### Static Menus (C-strings)
-
-For simple, unchanging menu items:
-
 ```cpp
-const char* items[] = {"New Game", "Load Game", "Settings", "Exit"};
-setMenuItems(items, 4);
+MenuScreen();
+virtual ~MenuScreen();
 ```
 
-#### Dynamic Menus (Arduino Strings)
-
-For menus with content built at runtime:
-
-```cpp
-String playerName = "Alice";
-int score = 1250;
-
-String items[] = {
-    String("Continue as ") + playerName,
-    String("High Score: ") + String(score),
-    "New Game",
-    "Settings"
-};
-setMenuItems(items, 4);
-```
-
-#### Memory-Efficient Static Menus (F-strings)
-
-For static menus that save RAM:
-
-```cpp
-const __FlashStringHelper* items[] = {
-    F("New Game"),
-    F("Load Game"),
-    F("Settings"),
-    F("Exit")
-};
-setMenuItemsF(items, 4);
-```
-
-### Menu Item Management
-
-All `setMenuItems()` methods:
-
-- **Deep Copy**: Creates copies of all strings - original array can be freed
-- **Dynamic Allocation**: Automatically manages memory for menu items
-- **Auto-Reset**: Selection returns to first item when menu changes
-- **Pagination Update**: Automatically recalculates pages when items change
-- **Indices Kept**: Every item keeps the index it was given, in all three forms. A null entry, or an item whose copy could not be allocated, leaves an empty row that cannot be selected; an empty string is an item with an empty label
-- **Empty Menu**: With no items the menu shows "No items". Then, and when every item is disabled, nothing is selected and the navigation and selection controls do nothing
-
-**Example:**
-
-```cpp
-const char* items[] = {"New Game", "Load Game", "Settings", "Exit"};
-setMenuItems(items, 4);
-```
-
-### Setting Menu Items from FlashString
-
-The `setMenuItemsF()` method provides memory-efficient menu configuration using FlashString (F() macro):
-
-- **Flash Storage**: Menu text stored in flash memory instead of RAM
-- **Deep Copy**: Converts FlashStrings to regular strings with automatic allocation
-- **Memory Efficient**: Significant RAM savings for static menu text
-- **Same Behavior**: Identical functionality to `setMenuItems()` with better memory usage
-
-**Example:**
-
-```cpp
-// Memory-efficient menu using FlashString array
-static const __FlashStringHelper* flashItems[] = {
-    F("New Game"),     // Stored in flash, not RAM
-    F("Load Game"),
-    F("Settings"),
-    F("Exit")
-};
-setMenuItemsF(flashItems, 4);
-```
-
-**Memory Benefits:**
-
-- **RAM Savings**: Menu text stored in abundant flash memory instead of scarce RAM
-- **Static Text**: Ideal for fixed menu items that don't change at runtime
-- **Automatic Conversion**: FlashStrings automatically converted and allocated as needed
-
-### Refreshing Menu Display
-
-The `refreshMenu()` method allows efficient updating of the menu content area without redrawing the entire screen:
-
-- **Efficient Updates**: Only redraws the menu content area, preserving header/footer/notifications
-- **Safe Operation**: Only updates when screen is active, ignores calls when screen is inactive
-- **Common Usage**: Call after operations that change menu item text or appearance
-
-**Example Usage:**
-
-```cpp
-void MyMenuScreen::_toggleSetting() {
-    _settingEnabled = !_settingEnabled;
-
-    // Update menu item text to reflect new state
-    _menuItems[2] = _settingEnabled ? "Disable Feature" : "Enable Feature";
-
-    // Refresh the menu display to show updated text
-    refreshMenu();
-}
-```
-
-**When to Use:**
-
-- After changing menu item text dynamically
-- Following toggle operations that affect menu display
-- When menu appearance needs updating without full screen refresh
-- For responsive UI updates during user interactions
-
-## Navigation System
-
-### Selection Control
-
-Navigation is handled automatically by the base class:
-
-- **UP**: Move to the previous enabled item (wraps to the last one)
-- **DOWN**: Move to the next enabled item (wraps to the first one)
-- **SELECT, the joystick press, LEFT or RIGHT**: Activate the selected item
-- **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation); when none is set, `_getSelectedMenuItemScreen(-1)` decides
-
-UP, DOWN, LEFT and RIGHT are the direction buttons or the joystick. A direction that is held repeats.
-
-No control jumps a page. The shield has no page keys, and Left and Right activate the selected item; Up and Down take the selection through the pages one item at a time. Where the menu is longer than a page, the header shows how far it has come: see [Position in the Header](#position-in-the-header).
-
-### Selection Wrapping
-
-- **Top Wrap**: Selecting up from first item goes to last item
-- **Bottom Wrap**: Selecting down from last item goes to first item
-- **Page Boundaries**: Selection automatically handles page transitions
-- **Smooth Navigation**: Page changes maintain relative position when possible
-
-## Input Handling
-
-- **`virtual void loop()`** - Main loop processing for menu screen updates (override for custom processing)
-- **`Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override`** - Handle user input actions and navigate accordingly
-
-The `actionTaken()` method processes user input for menu navigation including:
-
-- Up/Down: Navigate between menu items with wraparound
-- Select, the joystick press, Left or Right: Activate selected menu item
-- Menu: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation). When none is set, `_getSelectedMenuItemScreen(-1)` decides
-
-### Footer Hints
-
-Unless the sketch sets its own labels with `setButtonItems()`, the footer shows the control hints of [`UIHints.h`](../Code-Structure.md#ui-hints-uihintsh) for the items as they are at that moment:
-
-| Hint         | Shown when                                                                 |
-| ------------ | -------------------------------------------------------------------------- |
-| `[M] Back`   | A back screen is set with `setBackScreen()`                                |
-| `[^v] Move`  | An item other than the selected one can be selected                        |
-| `[S] Select` | The selected item is enabled                                               |
-
-An empty menu without a back screen therefore shows no hint. A menu whose `_getSelectedMenuItemScreen(-1)` handles the menu button itself is not known to the library: it sets its own labels. On a display narrower than 264 pixels the hints are compact (`[M]Back`), and a small display has no footer. Labels set with `setButtonItems()` or cleared with `clearButtonItems()` are shown as they are and never replaced by hints.
-
-## Navigation System
-
-### Selection Control
-
-Navigation is handled automatically by the base class:
-
-- **UP**: Move to the previous enabled item (wraps to the last one)
-- **DOWN**: Move to the next enabled item (wraps to the first one)
-- **SELECT, the joystick press, LEFT or RIGHT**: Activate the selected item
-- **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation); when none is set, `_getSelectedMenuItemScreen(-1)` decides
-
-UP, DOWN, LEFT and RIGHT are the direction buttons or the joystick. A direction that is held repeats.
-
-No control jumps a page. The shield has no page keys, and Left and Right activate the selected item; Up and Down take the selection through the pages one item at a time. Where the menu is longer than a page, the header shows how far it has come: see [Position in the Header](#position-in-the-header).
-
-### Selection Wrapping
-
-- **Top Wrap**: Selecting up from first item goes to last item
-- **Bottom Wrap**: Selecting down from last item goes to first item
-- **Page Boundaries**: Selection automatically handles page transitions
-- **Smooth Navigation**: Page changes maintain relative position when possible
-
-## Pagination
-
-### Automatic Page Calculation
-
-Pagination is handled automatically by the MenuScreen system:
-
-- **Automatic**: Pages change automatically when selection moves beyond page boundaries
-- **Efficient**: Only displays items for current page
-- **Adaptive**: Page size adjusts to available content area height
-- **Position**: A menu that is longer than one page shows where the selection stands, as `n/N`, in the header
-
-**Pagination Example** (ten items, four rows to a page):
-
-```
-Game Menu   1/10   Game Menu   5/10   Game Menu  10/10
-----------------   ----------------   ----------------
-> New Game         > Options            Credits
-  Load Game          Graphics         > Exit
-  Quick Start        Audio
-  Tutorial           Controls
-```
-
-### Position in the Header
-
-A menu with more items than one page holds shows the selected item and the number of items at the right end of the header, for example `10/20`. It is there on every panel, color or monochrome, 128x64 included, and follows the selection. A menu that fits one page shows no position: its header is the title alone, as it is for every other screen.
-
-- **Counted by item**: `n` is the place of the selected item in the list and `N` the number of items given to `setMenuItems()`. Items are counted as the list has them, so an item without text and an item that cannot be selected count as well, and `n` is the index a subclass sees plus one. An item rather than a page is counted because it says exactly where the selection is, changes with every press, and reads the same on every display; a page count would stand still for a page and differ from panel to panel
-- **Per display**: each display pages the menu for the rows it has: 5 on 128x64, 14 on 128x160, 6 on 240x240 and 320x240, 9 on 480x320. With a 320x240 panel and a 128x64 OLED attached, a menu of six items shows `3/6` on the OLED and no position on the panel, which holds all six
-- **Room beside the title**: the header keeps room for the longest position the menu has, `N/N`, so neither it nor the title moves while the selection does. A title that is clear of that room stays centered in the header. A longer one is centered in what is left, at the largest text size at which it fits there, and cut with `...` only when it does not fit at size 1; it is never drawn over
-- **Text size**: size 1 on small displays; size 2 on the others, whatever size the title has beside it
-- **Refresh**: when the selection moves, the rows and the position are drawn again and reach the display in one push; the title is not redrawn. A header whose position has not changed is left alone, and so is the header of a display that shows none. A list of another length redraws the header once, with its title
-- **Errors**: while an error message stands in place of the menu, no position is shown
-
-`FileBrowser` is a `MenuScreen`, so a folder with more entries than a page shows the position as well. A subclass that wants no position, or another one, overrides `_getListPosition()`.
-
-On displays that leave 5 pixels or more below the last row, three dots there say that a further page follows. The 128x64 panels have no room for them, and no page announces the one before it; the position in the header is the cue that is always there.
-
-## Protected Methods
-
-### Abstract Methods
-
-- **`virtual Screen* _getSelectedMenuItemScreen(int index) = 0`** - Abstract method to get the screen for a selected menu item
-
-**Must be implemented** by derived classes to define what happens when a menu item is selected. Return nullptr to stay on current screen.
-
-> **Ownership**: the returned pointer is handed to `M1Shield.setScreen()`, which
-> takes ownership of it and `delete`s the outgoing screen - including the menu
-> that returned it. Return a freshly constructed screen (`return new
-> SettingsScreen();`). Never return a screen cached as a member and deleted in
-> the menu's destructor: activating it destroys the menu, whose destructor then
-> deletes the screen that is now active.
-
-### Optional Override Methods
-
-- **`virtual const char* _getMenuItemConfigValue(uint8_t index)`** - Get configuration value string for a menu item
-- **`virtual const __FlashStringHelper* _getMenuItemConfigValueF(uint8_t index)`** - Get configuration value FlashString for a menu item
-- **`virtual bool _isMenuItemEnabled(uint8_t index) const`** - Check if a menu item is enabled/selectable
-
-### Protected Utility Methods
-
-- **`void _drawContent()`** - Draw the menu content area with paginated item list
-- **`ListPosition _getListPosition() const override`** - Where the selection stands in the menu, for the header: the index of the selected item, the number of items, and the rows a page holds on the display being drawn. See [Position in the Header](#position-in-the-header) and [`ContentScreen`](ContentScreen.md#listposition-_getlistposition-const)
-- **`void _setSelectedMenuItemIndex(uint8_t index)`** - Set the currently selected menu item by index
-- **`uint8_t _getSelectedMenuItemIndex() const`** - Get the index of the currently selected menu item
-- **`UIHintSet _getMenuHints() const`** - Get the control hints for the items as they are now: back, move and the hint for activating the selected item
-- **`void _setActivateHint(UIHint hint)`** - Set the hint the footer shows for activating the selected item. `UI_HINT_SELECT` unless set; `FileBrowser` sets `UI_HINT_OPEN`
-- **`void _freeMenuItems()`** - Free the menu items and reset the selection without redrawing, for a subclass that needs their memory before it sets new ones. `clearMenuItems()` does the same and redraws
-- **`uint8_t _getStoredMenuItemCount() const`** - Get the number of menu items that hold text. `setMenuItems()` keeps an item it has no memory to copy as an empty row that cannot be selected, and keeps no item when it cannot allocate the list. A subclass that set every item with a text compares this with the number it set to find out whether all of them arrived
-
-### Menu Configuration
-
-```cpp
-void setMenuItems(const char** items, uint8_t count)  // Set menu items
-void setTitle(const char* title)                      // Set menu title
-void setButtonItems(const char** buttons, uint8_t count)  // Set footer buttons
-```
-
-### Configuration Values (Optional)
-
-```cpp
-virtual const char* _getMenuItemConfigValue(int index)  // Get config value for menu item
-```
-
-**Optional override** to display configuration values right-aligned on each menu row:
-
-```cpp
-class SettingsMenu : public MenuScreen {
-private:
-    bool _soundEnabled = true;
-    uint8_t _difficulty = 2;
-    char _timeoutBuffer[8];
-
-protected:
-    const char* _getMenuItemConfigValue(int index) override {
-        switch(index) {
-            case 0: return _soundEnabled ? "On" : "Off";        // Boolean setting
-            case 1: return _difficulty == 0 ? "Easy" :
-                          _difficulty == 1 ? "Normal" : "Hard"; // Enum setting
-            case 2:
-                snprintf(_timeoutBuffer, sizeof(_timeoutBuffer), "%ds", _timeout);
-                return _timeoutBuffer;                          // Numeric value
-            default: return nullptr;                           // No config value
-        }
-    }
-};
-```
-
-### FlashString Configuration Values (Optional)
-
-```cpp
-virtual const __FlashStringHelper* _getMenuItemConfigValueF(int index)  // Get flash config value for menu item
-```
-
-**Optional override** to display memory-efficient configuration values using FlashString (F() macro). Takes precedence over `_getMenuItemConfigValue()` if both are implemented:
-
-```cpp
-class SettingsMenu : public MenuScreen {
-private:
-    bool _soundEnabled = true;
-    uint8_t _displayMode = 0;
-    bool _autoSave = true;
-
-protected:
-    const __FlashStringHelper* _getMenuItemConfigValueF(int index) override {
-        switch(index) {
-            case 0: return _soundEnabled ? F("On") : F("Off");           // Boolean setting with flash storage
-            case 1: return _displayMode == 0 ? F("LCD") :                // Enum with flash strings
-                          _displayMode == 1 ? F("OLED") : F("CRT");
-            case 2: return _autoSave ? F("Enabled") : F("Disabled");     // Status with flash storage
-            case 3: return F("Default");                                 // Static value in flash
-            default: return nullptr;                                     // No config value
-        }
-    }
-};
-```
-
-**FlashString Benefits:**
-
-- **Memory Efficient**: Configuration text stored in flash memory instead of RAM
-- **Static Values**: Perfect for fixed configuration options that don't change
-- **Priority**: FlashString version takes precedence over regular string version
-- **Automatic Fallback**: System falls back to `_getMenuItemConfigValue()` if FlashString version returns nullptr
-
-## Visual Design
-
-### Menu Appearance
-
-- **Selection Highlight**: Currently selected item is visually highlighted
-- **Alternating Rows**: Subtle background alternation for readability
-- **Consistent Spacing**: Uniform spacing between menu items
-- **Position**: `n/N` at the right end of the header when the menu is longer than one page
-- **Scroll Hints**: Three dots below the list when a further page follows, on displays with room for them
-
-### Color Scheme
-
-- **Selected Item**: Highlighted background with contrasting text
-- **Normal Items**: Standard text color on transparent background
-- **Alternating Rows**: Subtle background color variation
-- **Position**: In the color of the title, on the header background
-
-## Implementation Pattern
-
-### Standard Menu Implementation
-
-```cpp
-class SettingsMenu : public MenuScreen {
-private:
-    // Optional: Store menu-specific state
-    bool _soundEnabled;
-    uint8_t _difficulty;
-
-public:
-    SettingsMenu() {
-        // Configure menu items
-        const char* items[] = {
-            "Display Settings",
-            "Audio Settings",
-            "Input Settings",
-            "Game Difficulty",
-            "Reset to Defaults",
-            "Back to Main Menu"
-        };
-        setMenuItems(items, 6);
-
-        // Configure layout
-        setTitle("Settings");
-
-        const char* buttons[] = {"[M] Exit", "Select >"};`
-        setButtonItems(buttons, 2);
-
-        // Initialize state
-        _soundEnabled = true;
-        _difficulty = 2;
-    }
-
-protected:
-    Screen* _getSelectedMenuItemScreen(int index) override {
-        switch(index) {
-            case 0: return new DisplaySettingsScreen();
-            case 1: return new AudioSettingsScreen();
-            case 2: return new InputSettingsScreen();
-            case 3: return new DifficultySettingsScreen();
-            case 4:
-                resetToDefaults();
-                return nullptr;  // Stay on menu
-            case 5: return previousScreen;  // Back to main menu
-        }
-        return nullptr;
-    }
-
-    const char* _getMenuItemConfigValue(int index) override {
-        switch(index) {
-            case 1: return _soundEnabled ? "On" : "Off";        // Audio Settings
-            case 3: return _difficulty == 0 ? "Easy" :
-                          _difficulty == 1 ? "Normal" : "Hard"; // Game Difficulty
-            default: return nullptr;                           // No config for other items
-        }
-    }
-
-private:
-    void resetToDefaults() {
-        _soundEnabled = true;
-        _difficulty = 2;
-        // Update settings...
-    }
-};
-```
-
-### Enabled/Disabled Items (Optional)
-
-**Optional override** to control which menu items are enabled or disabled:
-
-```cpp
-virtual bool _isMenuItemEnabled(int index) { return true; }
-```
-
-- **Default**: All items enabled (returns `true`)
-- **Visual**: Disabled items are grayed out with reduced contrast
-- **Navigation**: Selection automatically skips over disabled items
-- **Auto-adjustment**: If current selection becomes disabled, moves to next enabled item
-
-**Visual Appearance:**
-
-- **Enabled Items**: Normal colors with selection highlighting
-- **Disabled Items**: Grayed out colors, cannot be selected
-- **Selection**: Only enabled items can be highlighted and selected
-
-**Example - Conditional Menu Items:**
-
-```cpp
-class GameMenu : public MenuScreen {
-private:
-    bool _gameInProgress;
-    bool _hasSaveFile;
-
-public:
-    GameMenu() {
-        const char* items[] = {
-            "New Game",
-            "Continue Game",
-            "Load Game",
-            "Settings",
-            "Exit"
-        };
-        setMenuItems(items, 5);
-        setTitle("Main Menu");
-
-        // Check game state
-        _gameInProgress = checkGameState();
-        _hasSaveFile = checkSaveFile();
-    }
-
-protected:
-    Screen* _getSelectedMenuItemScreen(int index) override {
-        switch(index) {
-            case 0: return new NewGameScreen();
-            case 1: return new ContinueGameScreen();
-            case 2: return new LoadGameScreen();
-            case 3: return new SettingsScreen();
-            case 4: return nullptr; // Exit
-        }
-        return nullptr;
-    }
-
-    bool _isMenuItemEnabled(int index) override {
-        switch(index) {
-            case 0: return true;                    // New Game - always enabled
-            case 1: return _gameInProgress;         // Continue - only if game active
-            case 2: return _hasSaveFile;           // Load - only if save exists
-            case 3: return true;                    // Settings - always enabled
-            case 4: return true;                    // Exit - always enabled
-            default: return true;
-        }
-    }
-
-private:
-    bool checkGameState() {
-        // Check if game is currently in progress
-        return false; // Implementation specific
-    }
-
-    bool checkSaveFile() {
-        // Check if save file exists
-        return true; // Implementation specific
-    }
-};
-```
-
-### Dynamic Menu Generation
-
-```cpp
-class FileMenu : public MenuScreen {
-private:
-    std::vector<String> _fileList;
-
-public:
-    FileMenu() {
-        loadFileList();
-        updateMenuItems();
-        setTitle("Select File");
-    }
-
-private:
-    void loadFileList() {
-        // Load files from storage
-        _fileList.clear();
-        _fileList.push_back("game1.save");
-        _fileList.push_back("game2.save");
-        _fileList.push_back("game3.save");
-    }
-
-    void updateMenuItems() {
-        // Convert vector to const char* array
-        const char** items = new const char*[_fileList.size()];
-        for (size_t i = 0; i < _fileList.size(); i++) {
-            items[i] = _fileList[i].c_str();
-        }
-
-        setMenuItems(items, _fileList.size());
-        delete[] items;  // MenuScreen made copies
-    }
-
-protected:
-    Screen* _getSelectedMenuItemScreen(int index) override {
-        if (index < _fileList.size()) {
-            return new GameScreen(_fileList[index]);
-        }
-        return nullptr;
-    }
-};
-```
-
-## Memory Management
-
-### Automatic Memory Handling
-
-- **String Duplication**: All menu item strings are duplicated internally
-- **Automatic Cleanup**: Memory freed when menu is destroyed or items change
-- **Safe References**: Original string arrays can be freed after `setMenuItems()`
-- **Dynamic Sizing**: Memory allocated based on actual menu size
-
-### Screen Ownership
-
-`M1Shield.setScreen()` takes ownership of the screen it is given and deletes the
-previous one. Because a menu is itself the previous screen when one of its items
-is activated, a menu must not own the screens it returns:
-
-```cpp
-// Correct - the shield owns it from here on
-Screen* _getSelectedMenuItemScreen(int index) override {
-    return new SettingsScreen();
-}
-```
-
-Keep any state that must outlive a child screen in the menu itself, not in a
-cached child-screen instance.
-
-### Memory Considerations
-
-- **Per-Item Overhead**: Each menu item requires strlen + 1 bytes
-- **Page Calculation**: Minimal overhead for pagination calculations
-- **Selection State**: Single byte for current selection index
-- **Total Usage**: Approximately (total string length + item count + 16) bytes
-
-## Notes
-
-- **Abstract Class**: Cannot be instantiated directly - must be subclassed
-- **Automatic Input**: Navigation input handled automatically by base class
-- **Memory Efficient**: Only allocates memory for actual menu items
-- **Display Adaptive**: Automatically adjusts to different screen sizes
-- **Thread Safety**: Designed for single-threaded Arduino main loop usage
-- **Consistent Behavior**: All MenuScreen instances share the same navigation model
-
-## Example
+The constructor makes a menu without items, and the destructor frees the items. A class derived from `MenuScreen` calls the constructor in its own, sets its items and its title there, and implements `_getSelectedMenuItemScreen()`. Without that method the class is abstract and cannot be created.
 
 ```cpp
 #include <MenuScreen.h>
-#include "GameScreen.h"
-#include <SettingsScreen.h>
 
-class MainMenu : public MenuScreen {
-private:
-    // State that must outlive a child screen lives here, not in a cached
-    // child-screen instance - setScreen() deletes this menu when one is opened.
-    bool _hasSavedGame;
+class ToolsMenu : public MenuScreen {
+protected:
+    Screen *_getSelectedMenuItemScreen(int index) override {
+        (void)index;
+        return nullptr; // Stay on the menu
+    }
 
 public:
-    MainMenu() : _hasSavedGame(false) {
-        // Configure menu
-        const char* items[] = {
-            "New Game",
-            "Continue Game",
-            "Settings",
-            "High Scores",
-            "About",
-            "Exit"
-        };
-        setMenuItems(items, 6);
+    ToolsMenu() : MenuScreen() {
+        const __FlashStringHelper *items[] = {F("Dump ROM"), F("Test RAM"), F("About")};
+        setMenuItemsF(items, 3);
+        setTitleF(F("Tools"));
+    }
+};
+```
 
-        setTitle("Main Menu");
+## Menu Items
 
-        const char* buttons[] = {"Select", "Exit"};
-        setButtonItems(buttons, 2);
+### Setting the Items
+
+```cpp
+void setMenuItems(const char **menuItems, uint8_t menuItemCount);
+void setMenuItems(String *menuItems, uint8_t menuItemCount);
+void setMenuItemsF(const __FlashStringHelper **menuItems, uint8_t menuItemCount);
+```
+
+Replace the items of the menu with the texts of an array: C-strings, Arduino `String` objects, or `F()` strings. The three forms behave the same.
+
+- **Copies.** The menu copies every text to the heap, an `F()` text straight from flash, so the array and its strings can go when the call returns. The items the menu had are freed before the new ones are copied.
+- **Selection.** The first item that can be selected becomes the selected one.
+- **Redraw.** On an open screen the rows are drawn again at once, with the position in the header and the footer hints. Before the screen is open nothing is drawn, which is why the constructor is the place for the call.
+- **No items.** A null array or a count of 0 empties the menu, as `clearMenuItems()` does.
+- **At most 255 items.** The count and every index are a `uint8_t`.
+
+The statements below stand in the constructor of a menu or in one of its methods:
+
+```cpp
+// C-strings
+const char *names[] = {"Start", "Options", "About"};
+setMenuItems(names, 3);
+
+// String objects, for texts that are built at run time
+String entries[] = {String("Slot ") + 1, String("Slot ") + 2};
+setMenuItems(entries, 2);
+
+// F() strings: the texts are never held in SRAM as literals
+const __FlashStringHelper *labels[] = {F("Start"), F("Options"), F("About")};
+setMenuItemsF(labels, 3);
+```
+
+### What an Entry Becomes
+
+Every entry keeps the index it has in the array, whatever it holds, because the hooks tell the items apart by index.
+
+| Entry                                                                       | Row                    | Can be selected                    |
+| --------------------------------------------------------------------------- | ---------------------- | ---------------------------------- |
+| A text                                                                      | The text               | Yes, unless the class disables it  |
+| An empty string, `""`, `F("")` or `String("")`                              | A row without a label  | Yes, unless the class disables it  |
+| `nullptr`, or a `String` without a buffer (`String()`, or one out of memory) | An empty row           | No                                 |
+| A text for whose copy there is no memory                                    | An empty row           | No                                 |
+
+A copy that fails is logged as an error, and the rest of the items are still set. When there is no memory for the list itself, the menu has no items. [`_getStoredMenuItemCount()`](#protected-members) tells a subclass how many items arrived with a text.
+
+### `void clearMenuItems()`
+
+Frees all items and redraws. A menu without items shows a short note in place of the rows, has no selection, and nothing on it can be activated.
+
+### `void refreshMenu()`
+
+Draws the rows again on every display, the position in the header where it has changed, and the footer when its hints are no longer the ones it shows. Call it when something a [hook](#hooks) returns has changed: a config value, or whether an item is enabled. It does nothing while the screen is not open, and it leaves a notification in place.
+
+## Selection and Input
+
+```cpp
+Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
+void loop() override;
+```
+
+`M1Shield.loop()` calls both. `actionTaken()` reads the input as follows:
+
+| Input                                  | What it does                                                                                                   |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| UP                                     | Selects the item before the selected one, and from the first item the last                                      |
+| DOWN                                   | Selects the item after the selected one, and from the last item the first                                       |
+| SELECT, the joystick press, LEFT, RIGHT | Activates the selected item: calls `_getSelectedMenuItemScreen()` with its index                                |
+| MENU                                   | Goes to the back screen where one is set; otherwise calls `_getSelectedMenuItemScreen(-1)`                      |
+
+- **Only items that can be selected.** An item can be selected when it has a text and `_isMenuItemEnabled()` returns `true` for it. UP and DOWN pass over the others, and the wrap-around does too.
+- **Nothing to select.** In a menu without items, and in one where no item can be selected, UP, DOWN and the activating inputs do nothing. MENU works as always.
+- **Directions.** UP, DOWN, LEFT and RIGHT are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`. They repeat while held; see [Input Timing](M1Shield.md#input-timing). A diagonal of the stick counts for the axis the stick is further out on, and for neither when it is equally far out on both.
+- **Several inputs at once.** Activating comes first, then MENU, then UP, then DOWN.
+- **No page keys.** No input moves the selection by a page. UP and DOWN take it through the [pages](#pages) one item at a time.
+- **Back screen.** `setBackScreen()` is inherited; see [Back Navigation](ContentScreen.md#back-navigation).
+
+`loop()` runs the loop of `ContentScreen`, which ends a notification when its time is up. A subclass that overrides `loop()` or `actionTaken()` calls the `MenuScreen` method first.
+
+## Hooks
+
+A subclass overrides these. They are protected, and the signatures are the ones of the header: an override with another parameter type, or without the `const`, does not compile with `override`.
+
+### `virtual Screen *_getSelectedMenuItemScreen(int index) = 0`
+
+Called when the selected item is activated, with the index the item has in the array that was set. It is only called for an item that can be selected.
+
+- Return a screen created with `new (std::nothrow)` to go there. `M1Shield` takes ownership of it, and closes and deletes the menu as soon as the menu's `actionTaken()` has returned. Never return a screen that something else owns, such as a global or a member of the menu.
+- Return `nullptr` to stay on the menu. That is also what a failed `new (std::nothrow)` returns, so the menu stays when there is no memory for the next screen.
+
+**Index -1** means that MENU was pressed on a menu that has no back screen. Return a screen to leave the menu, or `nullptr` to do nothing. With a back screen set, MENU never reaches the hook. Every implementation has to deal with -1 before it uses the index, as the [Example](#example) does: an array access with it reads outside the array.
+
+### Config Values
+
+```cpp
+virtual const char *_getMenuItemConfigValue(uint8_t index);
+virtual const __FlashStringHelper *_getMenuItemConfigValueF(uint8_t index);
+```
+
+A config value is a short text at the right end of the row of an item, such as the state of the setting the item changes. Both hooks return `nullptr` unless overridden, which stands for "no value".
+
+- The menu asks each time it draws a row that has a text. It asks the `F` form first, and the C-string form only when the `F` form returned `nullptr`.
+- A C-string has to stay valid after the hook has returned: a literal or a buffer that is a member, not a local array.
+- An `F()` value is copied to the heap while its row is drawn and freed again. Without the memory for the copy the row shows no value, and an error is logged.
+- The value is drawn whole. The label of the item gets what is left of the row and is cut with `...` where that is not enough.
+
+After a value has changed, call [`refreshMenu()`](#void-refreshmenu).
+
+```cpp
+#include <MenuScreen.h>
+
+class SoundMenu : public MenuScreen {
+private:
+    bool _isSoundOn;
+    uint8_t _volume;
+    char _volumeText[5]; // "100%" and its terminator
+
+protected:
+    Screen *_getSelectedMenuItemScreen(int index) override {
+        if (index == 0) {
+            _isSoundOn = !_isSoundOn;
+        } else if (index == 1) {
+            _volume = (_volume >= 100) ? 0 : _volume + 25;
+        }
+        refreshMenu(); // The values have changed
+        return nullptr;
+    }
+
+    const __FlashStringHelper *_getMenuItemConfigValueF(uint8_t index) override {
+        if (index == 0) {
+            return _isSoundOn ? F("On") : F("Off");
+        }
+        return nullptr; // Ask the C-string form
+    }
+
+    const char *_getMenuItemConfigValue(uint8_t index) override {
+        if (index == 1) {
+            snprintf_P(_volumeText, sizeof(_volumeText), PSTR("%u%%"), _volume);
+            return _volumeText;
+        }
+        return nullptr; // No value
+    }
+
+public:
+    SoundMenu() : MenuScreen(), _isSoundOn(true), _volume(50) {
+        const __FlashStringHelper *items[] = {F("Sound"), F("Volume")};
+        setMenuItemsF(items, 2);
+        setTitleF(F("Sound"));
+    }
+};
+```
+
+### `virtual bool _isMenuItemEnabled(uint8_t index) const`
+
+Whether an item can be selected. The default returns `true` for every item. The menu only asks about items it has and that have a text, and it asks often: for every row it draws and for every move of the selection. Keep it short.
+
+A disabled item is drawn in gray, is passed over by UP and DOWN and cannot be activated. A 1-bit panel cannot show gray: there a disabled row looks like any other, and the selection passing it over is the only cue.
+
+The selection does not move by itself when the hook starts to return `false` for the selected item. After `refreshMenu()` no row is highlighted, and the activating inputs do nothing until UP or DOWN is pressed. To move the selection right away, call `_setSelectedMenuItemIndex()`, as the [Example](#example) does for its "Off" item; it settles on an item that can be selected and redraws.
+
+## Pages
+
+A menu with more items than the content area has rows is shown a page at a time. The pages are fixed: the first page holds the first rows of items, the second the next ones, and the page shown is the one that holds the selected item. The selection reaches the next page by DOWN from the last row of a page, and the page before by UP from the first row.
+
+A row is 26 pixels high with text of size 2, and 10 pixels high with text of size 1 on a [small display](RenderTarget.md#small-displays). The rows a page holds follow from the height of the content area, which is that of a `ContentScreen` without a secondary content area:
+
+| Display                              | Rows on a page |
+| ------------------------------------ | -------------- |
+| 128 x 64 (SSD1306, SH1106)           | 5              |
+| 160 x 128 (ST7735)                   | 11             |
+| 240 x 240 and 320 x 240              | 6              |
+| 320 x 170                            | 4              |
+| 480 x 320 (ST7796)                   | 9              |
+| 320 x 480 (HX8357)                   | 15             |
+
+The numbers are computed from the layout constants in `src/UITheme.h` and `src/MenuScreen.cpp`. A subclass that takes a secondary content area gets fewer rows.
+
+With more than one display attached, each one pages the menu for the rows it has, and each shows the page with the selected item.
+
+Three dots below the last row say that a further page follows. They are drawn where 5 pixels or more are left below the rows, which is every display of the table but the 128 x 64 ones. Nothing marks that a page comes before the one shown; the position in the header is the cue that is always there.
+
+### Position in the Header
+
+A menu with more items than one page holds shows where the selection stands at the right end of the header, as `n/N`: `3/12` is the third of twelve items.
+
+- **Counted by index.** `n` is the index of the selected item plus one, and `N` the number of entries that were set. Rows without a text and disabled items count as well.
+- **Per display.** A display whose page holds the whole menu shows no position. With a 320 x 240 panel and a 128 x 64 OLED attached, a menu of six items shows `3/6` on the OLED and none on the panel.
+- **Not with an error.** While an error message stands in place of the rows, no position is shown.
+- **Beside the title.** How the header shares its line between the title and the position is described with [`_getListPosition()`](ContentScreen.md#listposition-_getlistposition-const) of `ContentScreen`.
+
+The menu reports the position through its override of `_getListPosition()`; see [Protected Members](#protected-members).
+
+## Footer Hints
+
+The footer of a menu shows the control hints of [`UIHints.h`](../Code-Structure.md#ui-hints-uihintsh) for the items as they are at that moment:
+
+| Hint         | Shown when                                          |
+| ------------ | --------------------------------------------------- |
+| `[M] Back`   | A back screen is set with `setBackScreen()`         |
+| `[^v] Move`  | An item other than the selected one can be selected |
+| `[S] Select` | The selected item can be activated                  |
+
+- A menu without items and without a back screen shows no hint.
+- The library cannot know what `_getSelectedMenuItemScreen(-1)` does, so a menu that handles MENU there gets no `[M] Back`.
+- A display narrower than 264 pixels shows the compact form, `[M]Back`. A small display has no footer and no hints.
+- Labels of the sketch take the place of the hints: after `setButtonItems()` the footer shows those labels, and after `clearButtonItems()` it is empty. Both are methods of [ContentScreen](ContentScreen.md).
+
+## Protected Members
+
+For subclasses, next to the [hooks](#hooks):
+
+```cpp
+void _setSelectedMenuItemIndex(uint8_t index);
+uint8_t _getSelectedMenuItemIndex() const;
+uint8_t _getStoredMenuItemCount() const;
+void _freeMenuItems();
+UIHintSet _getMenuHints() const;
+void _setActivateHint(UIHint hint);
+ListPosition _getListPosition() const override;
+void _drawContent() override;
+void _drawFooter() override;
+```
+
+- **`_setSelectedMenuItemIndex()`** selects the item at an index and redraws. An index past the end stands for the last item, and an item that cannot be selected for the next one that can, searched towards the end and on from the first item. Nothing changes when no item can be selected.
+- **`_getSelectedMenuItemIndex()`** returns the index of the selected item. It is 0 when nothing can be selected, so 0 alone does not say that the first item is selected.
+- **`_getStoredMenuItemCount()`** returns the number of items that hold a text. A subclass that set every item with a text compares it with the number it set, to find out whether memory ran out while they were copied.
+- **`_freeMenuItems()`** frees the items and resets the selection without redrawing, for a subclass that needs the memory before it sets new items. `clearMenuItems()` is the same with a redraw.
+- **`_getMenuHints()`** returns the hints of the [table above](#footer-hints) as a set. A subclass that draws a footer of its own for some state uses it for the others.
+- **`_setActivateHint()`** sets the hint that the footer shows for activating the selected item. It is `UI_HINT_SELECT` unless set; [FileBrowser](FileBrowser.md) sets `UI_HINT_OPEN`. It draws nothing, so set it in the constructor.
+- **`_getListPosition()`** returns the index of the selected item, the number of items and the rows a page holds on the display being drawn. Override it to report another position, or `{0, 0, 0}` for none.
+- **`_drawContent()`** draws the rows of the page shown. A subclass that shows something else in their place for a time overrides it and calls `MenuScreen::_drawContent()` otherwise.
+- **`_drawFooter()`** draws the footer with the hints of `_getMenuHints()`.
+
+## Notes
+
+- **Colors.** A selected row is black on yellow and starts with `>`. The other rows are white on two shades of dark gray that alternate, and disabled rows gray on two darker shades. A 1-bit panel shows white on black and inverts the selected row. The colors are those of `src/UITheme.h` and cannot be set per menu.
+- **Memory of the items.** Each item with a text takes the length of the text plus 1 byte on the heap, and the 2 bytes the allocator of the AVR C library adds to a block. The list takes 2 bytes per entry. The `String` form also takes 2 bytes per entry for the length of the call. Counted from the allocations in `src/MenuScreen.cpp`.
+- **Memory of the object.** A `MenuScreen` is 44 bytes, as the compiler counts them for the Mega 2560; the members of the subclass come on top. The screen lives on the heap for as long as it is the current one.
+- **Drawing takes no heap**, except for the copy of an `F()` config value while its row is drawn.
+- **Logging.** With a logger set, every activation and every MENU press writes an info line, and an attempt to activate a disabled item a warning.
+- **One menu at a time.** `M1Shield` deletes the menu when another screen takes over. State that has to outlast it belongs in the sketch, not in the menu.
+
+## Example
+
+A menu for the RGB LED of the shield. The item for the brightness shows its state as a config value, and "Off" is disabled while the LED is off.
+
+```cpp
+#include <new>
+#include <Display_ST7789_320x240.h>
+#include <M1Shield.h>
+#include <MenuScreen.h>
+
+Display_ST7789_320x240 displayProvider;
+
+class LedMenu : public MenuScreen {
+private:
+    LEDColor _color;
+    bool _isDimmed;
+
+    void _apply() {
+        M1Shield.setLEDColor(_color, _isDimmed ? 64 : 255);
+        refreshMenu(); // The config value and the disabled item follow the state
     }
 
 protected:
-    Screen* _getSelectedMenuItemScreen(int index) override {
-        switch(index) {
-            case 0:  // New Game
-                return new GameScreen(GameScreen::NEW_GAME);
+    Screen *_getSelectedMenuItemScreen(int index) override {
+        if (index < 0) {
+            return nullptr; // -1: MENU on a menu without a back screen
+        }
 
-            case 1:  // Continue Game
-                if (_hasSavedGame) {
-                    return new GameScreen(GameScreen::CONTINUE);
-                } else {
-                    // Show message: "No saved game"
-                    return nullptr;  // Stay on menu
-                }
+        static const LEDColor colors[] = {COLOR_RED, COLOR_GREEN, COLOR_BLUE};
+        if (index <= 2) {
+            _color = colors[index];
+        } else if (index == 3) {
+            _isDimmed = !_isDimmed;
+        } else {
+            _color = COLOR_OFF;
+        }
 
-            case 2:  // Settings
-                return new SettingsScreen();
+        _apply();
+        if (index == 4) {
+            _setSelectedMenuItemIndex(0); // "Off" is disabled now
+        }
+        return nullptr; // Stay on the menu
+    }
 
-            case 3:  // High Scores
-                return new HighScoreScreen();
-
-            case 4:  // About
-                return new AboutScreen();
-
-            case 5:  // Exit
-                // Handle exit logic
-                return nullptr;
+    const __FlashStringHelper *_getMenuItemConfigValueF(uint8_t index) override {
+        if (index == 3) {
+            return _isDimmed ? F("Dim") : F("Bright");
         }
         return nullptr;
     }
 
+    bool _isMenuItemEnabled(uint8_t index) const override {
+        return index != 4 || _color != COLOR_OFF;
+    }
+
 public:
-    // Override actionTaken to handle exit
-    Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
-        // Let parent handle navigation first
-        Screen* result = MenuScreen::actionTaken(action, offsetX, offsetY);
-
-        // Handle exit button
-        if ((action & BUTTON_RIGHT) && _getSelectedMenuItemIndex() == 5) {
-            // Exit application
-            M1Shield.setLEDColor(COLOR_RED);
-            Serial.println("Exiting application...");
-            // Could return nullptr or shutdown screen
-        }
-
-        return result;
+    LedMenu() : MenuScreen(), _color(COLOR_OFF), _isDimmed(false) {
+        const __FlashStringHelper *items[] = {F("Red"), F("Green"), F("Blue"), F("Brightness"), F("Off")};
+        setMenuItemsF(items, 5);
+        setTitleF(F("LED"));
     }
 };
 
-// Usage
 void setup() {
-    M1Shield.begin(displayProvider);
+    Serial.begin(115200);
 
-    MainMenu* menu = new MainMenu();
-    M1Shield.setScreen(menu);
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+    M1Shield.activateJoystick(); // The stick moves and activates like the buttons
+
+    // Created here, not as a global: M1Shield owns the screen from now on
+    if (!M1Shield.setScreen(new (std::nothrow) LedMenu())) {
+        Serial.println(F("Menu failed to open"));
+    }
 }
 
 void loop() {
@@ -729,100 +367,78 @@ void loop() {
 }
 ```
 
-## FlashString Example
+### A Submenu and the Way Back
 
-This example demonstrates memory-efficient menu creation using FlashString (F() macro):
+A menu cannot keep a pointer to the menu it came from, because that one is deleted when this one opens. The way back is a function that builds the first menu again, set with `setBackScreen()`. The submenu then shows `[M] Back` and MENU leads back without reaching its hook; the main menu has no back screen and gets MENU as index -1.
 
 ```cpp
+#include <new>
+#include <Display_ST7789_320x240.h>
+#include <M1Shield.h>
 #include <MenuScreen.h>
 
-class FlashStringMenu : public MenuScreen {
-private:
-    // Menu-owned state; child screens are constructed on demand because
-    // setScreen() deletes this menu when one is opened.
-    bool _hasSavedGame;
+Display_ST7789_320x240 displayProvider;
+
+Screen *createMainMenu(void *context);
+
+class BuzzerMenu : public MenuScreen {
+protected:
+    Screen *_getSelectedMenuItemScreen(int index) override {
+        if (index == 0) {
+            M1Shield.buzz(50);
+        } else if (index == 1) {
+            M1Shield.buzz(200);
+        }
+        return nullptr; // MENU does not arrive here: a back screen is set
+    }
 
 public:
-    FlashStringMenu() : _hasSavedGame(false) {
-        // Configure menu using FlashString - saves significant RAM
-        static const __FlashStringHelper* flashMenuItems[] = {
-            F("New Game"),         // Stored in flash memory
-            F("Continue Game"),    // Not consuming precious RAM
-            F("Settings"),
-            F("High Scores"),
-            F("Credits"),
-            F("Exit")
-        };
-        setMenuItemsF(flashMenuItems, 6);  // Memory-efficient menu setup
-
-        // Title using FlashString
-        setTitleF(F("Main Menu"));
-
-        // Footer buttons using FlashString
-        static const __FlashStringHelper* flashButtons[] = {
-            F("Select"),
-            F("Exit")
-        };
-        setButtonItemsF(flashButtons, 2);
-    }
-
-protected:
-    Screen* _getSelectedMenuItemScreen(int index) override {
-        switch(index) {
-            case 0:  // New Game
-                return new GameScreen(GameScreen::NEW_GAME);
-
-            case 1:  // Continue Game
-                if (_hasSavedGame) {
-                    return new GameScreen(GameScreen::CONTINUE);
-                } else {
-                    // Could show "No saved game" message
-                    return nullptr;
-                }
-
-            case 2:  // Settings
-                return new SettingsScreen();
-
-            case 3:  // High Scores
-                return new HighScoreScreen();
-
-            case 4:  // Credits
-                return new CreditsScreen();
-
-            case 5:  // Exit
-                // Handle application exit
-                return nullptr;
-        }
-        return nullptr;
-    }
-
-    // Dynamic menu updates using FlashString
-    void updateMenuForGameState() {
-        if (_hasSavedGame) {
-            // Show continue option
-            static const __FlashStringHelper* gameMenuItems[] = {
-                F("New Game"),
-                F("Continue Game"),  // Available
-                F("Settings"),
-                F("Exit")
-            };
-            setMenuItemsF(gameMenuItems, 4);
-        } else {
-            // Hide continue option
-            static const __FlashStringHelper* noGameItems[] = {
-                F("New Game"),
-                F("Settings"),
-                F("Exit")
-            };
-            setMenuItemsF(noGameItems, 3);
-        }
+    BuzzerMenu() : MenuScreen() {
+        const __FlashStringHelper *items[] = {F("Short Beep"), F("Long Beep")};
+        setMenuItemsF(items, 2);
+        setTitleF(F("Buzzer"));
     }
 };
+
+class MainMenu : public MenuScreen {
+protected:
+    Screen *_getSelectedMenuItemScreen(int index) override {
+        if (index == 0) {
+            BuzzerMenu *submenu = new (std::nothrow) BuzzerMenu();
+            if (submenu != nullptr) {
+                submenu->setBackScreen(createMainMenu);
+            }
+            return submenu; // nullptr without memory: the main menu stays
+        }
+        return nullptr; // "About", and -1 for MENU
+    }
+
+public:
+    MainMenu() : MenuScreen() {
+        const __FlashStringHelper *items[] = {F("Buzzer"), F("About")};
+        setMenuItemsF(items, 2);
+        setTitleF(F("Main Menu"));
+    }
+};
+
+Screen *createMainMenu(void *context) {
+    (void)context;
+    return new (std::nothrow) MainMenu();
+}
+
+void setup() {
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+
+    if (!M1Shield.setScreen(new (std::nothrow) MainMenu())) {
+        Serial.println(F("Menu failed to open"));
+    }
+}
+
+void loop() {
+    M1Shield.loop();
+}
 ```
-
-**FlashString Benefits:**
-
-- **RAM Conservation**: Menu text stored in flash memory instead of scarce RAM
-- **Static Efficiency**: Perfect for fixed menu items that don't change
-- **Easy Conversion**: Simple replacement of regular strings with F() macro
-- **Same Functionality**: Identical behavior to regular string methods
