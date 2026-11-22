@@ -15,21 +15,21 @@ constexpr uint8_t SPACE_CHARACTER = 0x20;
 // Log that a function was given a null pointer for an argument; both names are held in flash
 static void logNullArgument(ILogger *logger, const __FlashStringHelper *function, const __FlashStringHelper *argument)
 {
-  ILogger::logErrF(logger, F("Video: %S(): %S is null"), function, argument);
+    ILogger::logErrF(logger, F("Video: %S(): %S is null"), function, argument);
 }
 
 // Log that a function was given a length of 0 and has nothing to do
 static void logZeroLength(ILogger *logger, const __FlashStringHelper *function)
 {
-  ILogger::logWarnF(logger, F("Video: %S(): length is 0; nothing to do"), function);
+    ILogger::logWarnF(logger, F("Video: %S(): length is 0; nothing to do"), function);
 }
 
 // The value inside a range that is nearest to one outside of it, which is logged
 static uint8_t nearestInRange(ILogger *logger, const __FlashStringHelper *function, const __FlashStringHelper *name, uint8_t value, uint8_t low, uint8_t high)
 {
-  const uint8_t nearest = (value < low) ? low : high;
-  ILogger::logWarnF(logger, F("Video: %S(): %S %u is not %u to %u; set to %u"), function, name, value, low, high, nearest);
-  return nearest;
+    const uint8_t nearest = (value < low) ? low : high;
+    ILogger::logWarnF(logger, F("Video: %S(): %S %u is not %u to %u; set to %u"), function, name, value, low, high, nearest);
+    return nearest;
 }
 
 // Constructor
@@ -41,822 +41,822 @@ Video::Video() : _logger(nullptr),
                  _hasLowerCaseMod(false),
                  _wideCharacters(false)
 {
-  _viewPort.x = 0;
-  _viewPort.y = 0;
-  _viewPort.width = M1_VIDEO_COLS;
-  _viewPort.height = M1_VIDEO_ROWS;
+    _viewPort.x = 0;
+    _viewPort.y = 0;
+    _viewPort.width = M1_VIDEO_COLS;
+    _viewPort.height = M1_VIDEO_ROWS;
 }
 
 // Set the logger for debugging output
 void Video::setLogger(ILogger &logger)
 {
-  _logger = &logger;
+    _logger = &logger;
 }
 
 // Get the logger in use
 ILogger *Video::getLogger() const
 {
-  return loggerInUse(_logger, Model1.getLogger());
+    return loggerInUse(_logger, Model1.getLogger());
 }
 
 // Check that the bus can be driven
 bool Video::_checkMutability() const
 {
-  if (Model1.isMutable())
-    return true;
+    if (Model1.isMutable())
+        return true;
 
-  ILogger::logErrF(getLogger(), F("Video: bus is not mutable; call Model1.activateTestSignal() first"));
-  return false;
+    ILogger::logErrF(getLogger(), F("Video: bus is not mutable; call Model1.activateTestSignal() first"));
+    return false;
 }
 
 // Set the active video viewport
 void Video::setViewPort(ViewPort viewPort)
 {
-  ILogger *logger = getLogger();
-  const uint8_t columns = videoColumns(_wideCharacters);
+    ILogger *logger = getLogger();
+    const uint8_t columns = videoColumns(_wideCharacters);
 
-  // Validate and auto-correct viewport
-  const __FlashStringHelper *function = F("setViewPort");
-  if (viewPort.x >= columns)
-  {
-    viewPort.x = nearestInRange(logger, function, F("x"), viewPort.x, 0, columns - 1);
-  }
-  if (viewPort.y >= M1_VIDEO_ROWS)
-  {
-    viewPort.y = nearestInRange(logger, function, F("y"), viewPort.y, 0, M1_VIDEO_ROWS - 1);
-  }
-  // A viewport holds at least one cell, for the cursor to be on, and ends where the screen does
-  if (viewPort.width == 0 || viewPort.x + viewPort.width > columns)
-  {
-    viewPort.width = nearestInRange(logger, function, F("width"), viewPort.width, 1, columns - viewPort.x);
-  }
-  if (viewPort.height == 0 || viewPort.y + viewPort.height > M1_VIDEO_ROWS)
-  {
-    viewPort.height = nearestInRange(logger, function, F("height"), viewPort.height, 1, M1_VIDEO_ROWS - viewPort.y);
-  }
+    // Validate and auto-correct viewport
+    const __FlashStringHelper *function = F("setViewPort");
+    if (viewPort.x >= columns)
+    {
+        viewPort.x = nearestInRange(logger, function, F("x"), viewPort.x, 0, columns - 1);
+    }
+    if (viewPort.y >= M1_VIDEO_ROWS)
+    {
+        viewPort.y = nearestInRange(logger, function, F("y"), viewPort.y, 0, M1_VIDEO_ROWS - 1);
+    }
+    // A viewport holds at least one cell, for the cursor to be on, and ends where the screen does
+    if (viewPort.width == 0 || viewPort.x + viewPort.width > columns)
+    {
+        viewPort.width = nearestInRange(logger, function, F("width"), viewPort.width, 1, columns - viewPort.x);
+    }
+    if (viewPort.height == 0 || viewPort.y + viewPort.height > M1_VIDEO_ROWS)
+    {
+        viewPort.height = nearestInRange(logger, function, F("height"), viewPort.height, 1, M1_VIDEO_ROWS - viewPort.y);
+    }
 
-  _viewPort = viewPort;
+    _viewPort = viewPort;
 
-  // The cursor stays inside the viewport. A scroll owed to the old one is dropped.
-  _cursorPositionX = clampIndex(_cursorPositionX, _viewPort.width);
-  _cursorPositionY = clampIndex(_cursorPositionY, _viewPort.height);
-  _scrollPending = false;
+    // The cursor stays inside the viewport. A scroll owed to the old one is dropped.
+    _cursorPositionX = clampIndex(_cursorPositionX, _viewPort.width);
+    _cursorPositionY = clampIndex(_cursorPositionY, _viewPort.height);
+    _scrollPending = false;
 }
 
 // Get memory address for the start of a video row
 uint16_t Video::getRowAddress(uint8_t y) const
 {
-  return M1_VIDEO_START + ((_viewPort.y + y) * M1_VIDEO_COLS);
+    return M1_VIDEO_START + ((_viewPort.y + y) * M1_VIDEO_COLS);
 }
 
 // Get memory address for a specific column in a row
 uint16_t Video::getColumnAddress(uint16_t rowAddress, uint8_t x) const
 {
-  return rowAddress + videoColumnOffset(_viewPort.x + x, _wideCharacters);
+    return rowAddress + videoColumnOffset(_viewPort.x + x, _wideCharacters);
 }
 
 // Get memory address for specific x,y coordinates
 uint16_t Video::getAddress(uint8_t x, uint8_t y) const
 {
-  uint16_t rowAddress = getRowAddress(y);
-  return getColumnAddress(rowAddress, x);
+    uint16_t rowAddress = getRowAddress(y);
+    return getColumnAddress(rowAddress, x);
 }
 
 // Get current cursor X position
 uint8_t Video::getX() const
 {
-  return _cursorPositionX;
+    return _cursorPositionX;
 }
 
 // Set cursor X position with bounds checking
 void Video::setX(uint8_t x)
 {
-  if (x >= _viewPort.width)
-  {
-    _cursorPositionX = nearestInRange(getLogger(), F("setX"), F("x"), x, 0, _viewPort.width - 1);
-  }
-  else
-  {
-    _cursorPositionX = x;
-  }
+    if (x >= _viewPort.width)
+    {
+        _cursorPositionX = nearestInRange(getLogger(), F("setX"), F("x"), x, 0, _viewPort.width - 1);
+    }
+    else
+    {
+        _cursorPositionX = x;
+    }
 }
 
 // Get current cursor Y position
 uint8_t Video::getY() const
 {
-  return _cursorPositionY;
+    return _cursorPositionY;
 }
 
 // Set cursor Y position with bounds checking
 void Video::setY(uint8_t y)
 {
-  // The cursor is put on a row: no scroll is owed for it
-  _scrollPending = false;
+    // The cursor is put on a row: no scroll is owed for it
+    _scrollPending = false;
 
-  if (y >= _viewPort.height)
-  {
-    _cursorPositionY = nearestInRange(getLogger(), F("setY"), F("y"), y, 0, _viewPort.height - 1);
-  }
-  else
-  {
-    _cursorPositionY = y;
-  }
+    if (y >= _viewPort.height)
+    {
+        _cursorPositionY = nearestInRange(getLogger(), F("setY"), F("y"), y, 0, _viewPort.height - 1);
+    }
+    else
+    {
+        _cursorPositionY = y;
+    }
 }
 
 // Set cursor X and Y positions
 void Video::setXY(uint8_t x, uint8_t y)
 {
-  setX(x);
-  setY(y);
+    setX(x);
+    setY(y);
 }
 
 // Get viewport start X coordinate
 uint8_t Video::getStartX() const
 {
-  return _viewPort.x;
+    return _viewPort.x;
 }
 
 // Get viewport end X coordinate
 uint8_t Video::getEndX() const
 {
-  return _viewPort.x + _viewPort.width;
+    return _viewPort.x + _viewPort.width;
 }
 
 // Get viewport start Y coordinate
 uint8_t Video::getStartY() const
 {
-  return _viewPort.y;
+    return _viewPort.y;
 }
 
 // Get viewport end Y coordinate
 uint8_t Video::getEndY() const
 {
-  return _viewPort.y + _viewPort.height;
+    return _viewPort.y + _viewPort.height;
 }
 
 // Get viewport width
 uint8_t Video::getWidth() const
 {
-  return _viewPort.width;
+    return _viewPort.width;
 }
 
 // Get viewport height
 uint8_t Video::getHeight() const
 {
-  return _viewPort.height;
+    return _viewPort.height;
 }
 
 // Get total size of viewport (width * height)
 uint16_t Video::getSize() const
 {
-  return _viewPort.width * _viewPort.height;
+    return _viewPort.width * _viewPort.height;
 }
 
 // Convert relative X coordinate to absolute screen coordinate
 uint8_t Video::getAbsoluteX(uint8_t x) const
 {
-  int xCoord = _viewPort.x + x;
-  const uint8_t columns = videoColumns(_wideCharacters);
-  return xCoord > columns ? columns : xCoord;
+    int xCoord = _viewPort.x + x;
+    const uint8_t columns = videoColumns(_wideCharacters);
+    return xCoord > columns ? columns : xCoord;
 }
 
 // Convert relative Y coordinate to absolute screen coordinate
 uint8_t Video::getAbsoluteY(uint8_t y) const
 {
-  int yCoord = _viewPort.y + y;
-  return yCoord > M1_VIDEO_ROWS ? M1_VIDEO_ROWS : yCoord;
+    int yCoord = _viewPort.y + y;
+    return yCoord > M1_VIDEO_ROWS ? M1_VIDEO_ROWS : yCoord;
 }
 
 // Clear screen with space characters
 bool Video::cls()
 {
-  return cls(SPACE_CHARACTER);
+    return cls(SPACE_CHARACTER);
 }
 
 // Clear screen with specified character
 bool Video::cls(char character)
 {
-  return cls(&character, 1);
+    return cls(&character, 1);
 }
 
 // Clear screen with character array
 bool Video::cls(const char *characters)
 {
-  return _cls(characters, characters ? strlen(characters) : 0, false);
+    return _cls(characters, characters ? strlen(characters) : 0, false);
 }
 
 // Clear screen with the characters of an Arduino String object
 bool Video::cls(String characters)
 {
-  return cls(characters.c_str());
+    return cls(characters.c_str());
 }
 
 // Clear screen with the characters of a FlashString
 bool Video::clsF(const __FlashStringHelper *characters)
 {
-  const char *source = (const char *)characters;
-  return _cls(source, source ? strlen_P(source) : 0, true);
+    const char *source = (const char *)characters;
+    return _cls(source, source ? strlen_P(source) : 0, true);
 }
 
 // Clear screen with character array of specified length
 bool Video::cls(const char *characters, uint16_t length)
 {
-  return _cls(characters, length, false);
+    return _cls(characters, length, false);
 }
 
 // Clear screen with a character array that is read from RAM or, if asked, from flash
 bool Video::_cls(const char *characters, uint16_t length, bool fromFlash)
 {
-  if (!characters)
-  {
-    logNullArgument(getLogger(), fromFlash ? F("clsF") : F("cls"), F("characters"));
-    return false;
-  }
-  if (length == 0)
-  {
-    logZeroLength(getLogger(), fromFlash ? F("clsF") : F("cls"));
-    return true; // Nothing to fill with; no action taken
-  }
-
-  // Verification of access, once for the whole viewport
-  if (!_checkMutability())
-    return false;
-
-  int i = 0;
-  for (uint16_t y = 0; y < _viewPort.height; y++)
-  {
-    int rowAddress = getRowAddress(y);
-    for (uint16_t x = 0; x < _viewPort.width; x++)
+    if (!characters)
     {
-      const char *source = characters + (i % length);
-      char character = fromFlash ? (char)pgm_read_byte(source) : *source;
-      if (!Model1.writeMemory(getColumnAddress(rowAddress, x), convertLocalCharacterToModel1(character)))
+        logNullArgument(getLogger(), fromFlash ? F("clsF") : F("cls"), F("characters"));
         return false;
-      i++;
     }
-  }
-  _cursorPositionX = 0;
-  _cursorPositionY = 0;
-  _scrollPending = false;
-  return true;
+    if (length == 0)
+    {
+        logZeroLength(getLogger(), fromFlash ? F("clsF") : F("cls"));
+        return true; // Nothing to fill with; no action taken
+    }
+
+    // Verification of access, once for the whole viewport
+    if (!_checkMutability())
+        return false;
+
+    int i = 0;
+    for (uint16_t y = 0; y < _viewPort.height; y++)
+    {
+        int rowAddress = getRowAddress(y);
+        for (uint16_t x = 0; x < _viewPort.width; x++)
+        {
+            const char *source = characters + (i % length);
+            char character = fromFlash ? (char)pgm_read_byte(source) : *source;
+            if (!Model1.writeMemory(getColumnAddress(rowAddress, x), convertLocalCharacterToModel1(character)))
+                return false;
+            i++;
+        }
+    }
+    _cursorPositionX = 0;
+    _cursorPositionY = 0;
+    _scrollPending = false;
+    return true;
 }
 
 // Clear screen with a character code that is written as it is
 bool Video::clsRaw(uint8_t code)
 {
-  // Verification of access, once for the whole viewport
-  if (!_checkMutability())
-    return false;
-
-  for (uint8_t y = 0; y < _viewPort.height; y++)
-  {
-    uint16_t rowAddress = getRowAddress(y);
-    for (uint8_t x = 0; x < _viewPort.width; x++)
-    {
-      if (!Model1.writeMemory(getColumnAddress(rowAddress, x), code))
+    // Verification of access, once for the whole viewport
+    if (!_checkMutability())
         return false;
+
+    for (uint8_t y = 0; y < _viewPort.height; y++)
+    {
+        uint16_t rowAddress = getRowAddress(y);
+        for (uint8_t x = 0; x < _viewPort.width; x++)
+        {
+            if (!Model1.writeMemory(getColumnAddress(rowAddress, x), code))
+                return false;
+        }
     }
-  }
-  _cursorPositionX = 0;
-  _cursorPositionY = 0;
-  _scrollPending = false;
-  return true;
+    _cursorPositionX = 0;
+    _cursorPositionY = 0;
+    _scrollPending = false;
+    return true;
 }
 
 // Scroll screen up by one row
 bool Video::scroll()
 {
-  return scroll(1);
+    return scroll(1);
 }
 
 // Scroll screen up by specified number of rows
 bool Video::scroll(uint8_t rows)
 {
-  if (rows == 0)
-  {
-    ILogger::logWarnF(getLogger(), F("Video: scroll(): rows is 0; nothing to do"));
-    return true;
-  }
-
-  // Validate viewport height is reasonable
-  if (_viewPort.height == 0)
-  {
-    ILogger::logWarnF(getLogger(), F("Video: scroll(): viewport height is 0; nothing to do"));
-    return true;
-  }
-
-  // Verification of access, once for the whole viewport
-  if (!_checkMutability())
-    return false;
-
-  // The row owed since the last cell was written comes first
-  if (!_settlePendingScroll())
-    return false;
-
-  // If there are more rows than available, just cap it at the maximum number of rows
-  if (rows > _viewPort.height)
-  {
-    rows = nearestInRange(getLogger(), F("scroll"), F("rows"), rows, 1, _viewPort.height);
-  }
-
-  // Only copy if not the whole memory gets replaced with spaces anyways
-  if (rows < _viewPort.height)
-  {
-    for (uint16_t y = rows; y < _viewPort.height; y++)
+    if (rows == 0)
     {
-      // Column by column: in the 32-character layout a column is every other cell
-      uint16_t src = getRowAddress(y);
-      uint16_t dst = getRowAddress(y - rows);
-      for (uint8_t x = 0; x < _viewPort.width; x++)
-      {
-        if (!Model1.writeMemory(getColumnAddress(dst, x), Model1.readMemory(getColumnAddress(src, x))))
-          return false;
-      }
+        ILogger::logWarnF(getLogger(), F("Video: scroll(): rows is 0; nothing to do"));
+        return true;
     }
-  }
 
-  // Fill the bottom rows with spaces
-  for (uint8_t y = _viewPort.height - rows; y < _viewPort.height; y++)
-  {
-    uint16_t rowAddress = getRowAddress(y);
-    for (uint8_t x = 0; x < _viewPort.width; x++)
+    // Validate viewport height is reasonable
+    if (_viewPort.height == 0)
     {
-      if (!Model1.writeMemory(getColumnAddress(rowAddress, x), SPACE_CHARACTER))
+        ILogger::logWarnF(getLogger(), F("Video: scroll(): viewport height is 0; nothing to do"));
+        return true;
+    }
+
+    // Verification of access, once for the whole viewport
+    if (!_checkMutability())
         return false;
-    }
-  }
 
-  // Move the current cursor position up by the number of scrolled rows
-  if (_cursorPositionY >= rows)
-  {
-    _cursorPositionY -= rows;
-  }
-  else
-  {
-    _cursorPositionY = 0;
-  }
-  return true;
+    // The row owed since the last cell was written comes first
+    if (!_settlePendingScroll())
+        return false;
+
+    // If there are more rows than available, just cap it at the maximum number of rows
+    if (rows > _viewPort.height)
+    {
+        rows = nearestInRange(getLogger(), F("scroll"), F("rows"), rows, 1, _viewPort.height);
+    }
+
+    // Only copy if not the whole memory gets replaced with spaces anyways
+    if (rows < _viewPort.height)
+    {
+        for (uint16_t y = rows; y < _viewPort.height; y++)
+        {
+            // Column by column: in the 32-character layout a column is every other cell
+            uint16_t src = getRowAddress(y);
+            uint16_t dst = getRowAddress(y - rows);
+            for (uint8_t x = 0; x < _viewPort.width; x++)
+            {
+                if (!Model1.writeMemory(getColumnAddress(dst, x), Model1.readMemory(getColumnAddress(src, x))))
+                    return false;
+            }
+        }
+    }
+
+    // Fill the bottom rows with spaces
+    for (uint8_t y = _viewPort.height - rows; y < _viewPort.height; y++)
+    {
+        uint16_t rowAddress = getRowAddress(y);
+        for (uint8_t x = 0; x < _viewPort.width; x++)
+        {
+            if (!Model1.writeMemory(getColumnAddress(rowAddress, x), SPACE_CHARACTER))
+                return false;
+        }
+    }
+
+    // Move the current cursor position up by the number of scrolled rows
+    if (_cursorPositionY >= rows)
+    {
+        _cursorPositionY -= rows;
+    }
+    else
+    {
+        _cursorPositionY = 0;
+    }
+    return true;
 }
 
 // Scroll the row that is owed since the last cell of the viewport was written
 bool Video::_settlePendingScroll()
 {
-  if (!_scrollPending)
+    if (!_scrollPending)
+        return true;
+
+    _scrollPending = false;
+    if (!scroll(1))
+    {
+        _scrollPending = true;
+        return false;
+    }
+
+    // The cursor waited below the last row, which is the last row now
+    _cursorPositionY = _viewPort.height - 1;
     return true;
-
-  _scrollPending = false;
-  if (!scroll(1))
-  {
-    _scrollPending = true;
-    return false;
-  }
-
-  // The cursor waited below the last row, which is the last row now
-  _cursorPositionY = _viewPort.height - 1;
-  return true;
 }
 
 // Carry on after the last row, where the cursor rests at its start
 bool Video::_leaveLastRow(bool scrollNow)
 {
-  if (!_autoScroll)
-  {
-    _cursorPositionY = 0; // Wrap to the top; what is on the screen stays
-    return true;
-  }
+    if (!_autoScroll)
+    {
+        _cursorPositionY = 0; // Wrap to the top; what is on the screen stays
+        return true;
+    }
 
-  // The viewport scrolls when a character needs the room
-  _scrollPending = true;
-  return scrollNow ? _settlePendingScroll() : true;
+    // The viewport scrolls when a character needs the room
+    _scrollPending = true;
+    return scrollNow ? _settlePendingScroll() : true;
 }
 
 // Read a block of characters from the screen
 char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
 {
-  // Verification of access, once for the whole block
-  if (!_checkMutability())
-    return nullptr;
+    // Verification of access, once for the whole block
+    if (!_checkMutability())
+        return nullptr;
 
-  if (length == 0)
-  {
-    logZeroLength(getLogger(), F("read"));
-  }
-
-  // The read stops at the end of the viewport, so the length is cut to what
-  // the viewport holds from here on. Uncut, length + 1 wraps to 0 at 65535,
-  // and avr-libc answers malloc(0) with a block rather than a null pointer.
-  uint16_t available = 0;
-  if (x < _viewPort.width && y < _viewPort.height)
-  {
-    available = (uint16_t)(_viewPort.height - y) * _viewPort.width - x;
-  }
-  if (length > available)
-  {
-    length = available;
-  }
-
-  uint8_t *buffer = (uint8_t *)malloc((length + 1) * sizeof(uint8_t));
-  if (!buffer)
-  {
-    ILogger::logErrF(getLogger(), F("Video: read(): cannot allocate %u bytes"), (uint16_t)(length + 1));
-    return nullptr;
-  }
-
-  // The length was cut to what the viewport holds from here on, so the read
-  // below fills all of it and the terminator is all that is left to set
-  buffer[length] = 0;
-
-  // Read in string
-  for (uint16_t i = 0; i < length; i++)
-  {
-    uint16_t addr = getColumnAddress(getRowAddress(y), x);
-    uint8_t character = Model1.readMemory(addr);
-
-    if (raw)
+    if (length == 0)
     {
-      buffer[i] = character;
-    }
-    else
-    {
-      buffer[i] = convertModel1CharacterToLocal(character);
+        logZeroLength(getLogger(), F("read"));
     }
 
-    x++;
-    if (x >= _viewPort.width)
+    // The read stops at the end of the viewport, so the length is cut to what
+    // the viewport holds from here on. Uncut, length + 1 wraps to 0 at 65535,
+    // and avr-libc answers malloc(0) with a block rather than a null pointer.
+    uint16_t available = 0;
+    if (x < _viewPort.width && y < _viewPort.height)
     {
-      x = 0;
-      y++;
-      if (y >= _viewPort.height)
-      {
-        break; // Prevent reading out of bounds
-      }
+        available = (uint16_t)(_viewPort.height - y) * _viewPort.width - x;
     }
-  }
+    if (length > available)
+    {
+        length = available;
+    }
 
-  return (char *)buffer;
+    uint8_t *buffer = (uint8_t *)malloc((length + 1) * sizeof(uint8_t));
+    if (!buffer)
+    {
+        ILogger::logErrF(getLogger(), F("Video: read(): cannot allocate %u bytes"), (uint16_t)(length + 1));
+        return nullptr;
+    }
+
+    // The length was cut to what the viewport holds from here on, so the read
+    // below fills all of it and the terminator is all that is left to set
+    buffer[length] = 0;
+
+    // Read in string
+    for (uint16_t i = 0; i < length; i++)
+    {
+        uint16_t addr = getColumnAddress(getRowAddress(y), x);
+        uint8_t character = Model1.readMemory(addr);
+
+        if (raw)
+        {
+            buffer[i] = character;
+        }
+        else
+        {
+            buffer[i] = convertModel1CharacterToLocal(character);
+        }
+
+        x++;
+        if (x >= _viewPort.width)
+        {
+            x = 0;
+            y++;
+            if (y >= _viewPort.height)
+            {
+                break; // Prevent reading out of bounds
+            }
+        }
+    }
+
+    return (char *)buffer;
 }
 
 // Write a single character to the screen
 size_t Video::write(uint8_t ch)
 {
-  return _print((char)ch, false) ? 1 : 0;
+    return _print((char)ch, false) ? 1 : 0;
 }
 
 // Write a block of characters to the screen
 size_t Video::write(const uint8_t *buffer, size_t size)
 {
-  if (!buffer)
-  {
-    logNullArgument(getLogger(), F("write"), F("buffer"));
-    return 0;
-  }
-  if (size == 0)
-  {
-    return 0; // Nothing to write, as when an empty string is printed: no error and no warning
-  }
+    if (!buffer)
+    {
+        logNullArgument(getLogger(), F("write"), F("buffer"));
+        return 0;
+    }
+    if (size == 0)
+    {
+        return 0; // Nothing to write, as when an empty string is printed: no error and no warning
+    }
 
-  // A line ending by itself is how println() ends what it has just printed.
-  // On a bus that cannot be driven that text was refused and has said so, and
-  // the line ending is refused without saying it a second time.
-  if (size == 2 && buffer[0] == '\r' && buffer[1] == '\n' && !Model1.isMutable())
-    return 0;
+    // A line ending by itself is how println() ends what it has just printed.
+    // On a bus that cannot be driven that text was refused and has said so, and
+    // the line ending is refused without saying it a second time.
+    if (size == 2 && buffer[0] == '\r' && buffer[1] == '\n' && !Model1.isMutable())
+        return 0;
 
-  // Verification of access, once for the whole buffer
-  if (!_checkMutability())
-    return 0;
+    // Verification of access, once for the whole buffer
+    if (!_checkMutability())
+        return 0;
 
-  size_t result = 0;
-  for (uint16_t i = 0; i < size; i++)
-  {
-    if (write(buffer[i]) == 0)
-      break;
-    result++;
-  }
-  return result;
+    size_t result = 0;
+    for (uint16_t i = 0; i < size; i++)
+    {
+        if (write(buffer[i]) == 0)
+            break;
+        result++;
+    }
+    return result;
 }
 
 // Print a single character to the screen
 bool Video::print(const char character, bool raw)
 {
-  return _print(character, raw);
+    return _print(character, raw);
 }
 
 // Print a single character at the cursor: as it is if raw, else with the control characters acting on the cursor
 bool Video::_print(const char character, bool raw)
 {
-  // Verification of access, before the cursor moves
-  if (!_checkMutability())
-    return false;
+    // Verification of access, before the cursor moves
+    if (!_checkMutability())
+        return false;
 
-  // Raw output puts every byte into video memory. Otherwise the control
-  // characters act on the cursor.
-  if (!raw)
-  {
-    if (character == '\0' || character == '\r')
+    // Raw output puts every byte into video memory. Otherwise the control
+    // characters act on the cursor.
+    if (!raw)
     {
-      return true; // Do nothing
+        if (character == '\0' || character == '\r')
+        {
+            return true; // Do nothing
+        }
+        if (character == '\t')
+        {
+            // Distance to the next tab stop, not the distance past the last one
+            uint8_t len = 4 - (_cursorPositionX % 4);
+            for (int i = 0; i < len; i++)
+            {
+                print(' ');
+            }
+            return true;
+        }
     }
-    if (character == '\t')
+
+    // A scroll is owed since the last cell was written: this character needs the room now
+    if (!_settlePendingScroll())
+        return false;
+
+    if (!raw && character == '\n')
     {
-      // Distance to the next tab stop, not the distance past the last one
-      uint8_t len = 4 - (_cursorPositionX % 4);
-      for (int i = 0; i < len; i++)
-      {
-        print(' ');
-      }
-      return true;
+        _cursorPositionX = 0;
+        if (nextCursorRow(_cursorPositionY, _viewPort.height))
+            return true;
+        return _leaveLastRow(true);
     }
-  }
 
-  // A scroll is owed since the last cell was written: this character needs the room now
-  if (!_settlePendingScroll())
-    return false;
+    uint16_t address = getAddress(_cursorPositionX, _cursorPositionY);
+    uint8_t data = character;
+    if (!raw)
+    {
+        data = convertLocalCharacterToModel1(character);
+    }
+    if (!Model1.writeMemory(address, data))
+        return false;
 
-  if (!raw && character == '\n')
-  {
-    _cursorPositionX = 0;
-    if (nextCursorRow(_cursorPositionY, _viewPort.height))
-      return true;
-    return _leaveLastRow(true);
-  }
-
-  uint16_t address = getAddress(_cursorPositionX, _cursorPositionY);
-  uint8_t data = character;
-  if (!raw)
-  {
-    data = convertLocalCharacterToModel1(character);
-  }
-  if (!Model1.writeMemory(address, data))
-    return false;
-
-  // After the last cell the viewport is full, and stays as it is until the
-  // next character arrives
-  if (advanceCursor(_cursorPositionX, _cursorPositionY, _viewPort.width, _viewPort.height))
-    return true;
-  return _leaveLastRow(false);
+    // After the last cell the viewport is full, and stays as it is until the
+    // next character arrives
+    if (advanceCursor(_cursorPositionX, _cursorPositionY, _viewPort.width, _viewPort.height))
+        return true;
+    return _leaveLastRow(false);
 }
 
 // Print a string to the screen at a position
 bool Video::print(uint8_t x, uint8_t y, const char *str)
 {
-  if (!str)
-  {
-    logNullArgument(getLogger(), F("print"), F("str"));
-    return false;
-  }
-  uint16_t length = strlen(str);
+    if (!str)
+    {
+        logNullArgument(getLogger(), F("print"), F("str"));
+        return false;
+    }
+    uint16_t length = strlen(str);
 
-  // Verification of access, before the cursor moves
-  if (!_checkMutability())
-    return false;
+    // Verification of access, before the cursor moves
+    if (!_checkMutability())
+        return false;
 
-  setXY(x, y);
-  return write((const uint8_t *)str, length) == length;
+    setXY(x, y);
+    return write((const uint8_t *)str, length) == length;
 }
 
 // Print an Arduino String object to the screen
 bool Video::print(uint8_t x, uint8_t y, String str)
 {
-  return print(x, y, str.c_str());
+    return print(x, y, str.c_str());
 }
 
 // Print a FlashString to the screen, read from flash as it is written
 bool Video::printF(uint8_t x, uint8_t y, const __FlashStringHelper *str)
 {
-  if (!str)
-  {
-    logNullArgument(getLogger(), F("printF"), F("str"));
-    return false;
-  }
+    if (!str)
+    {
+        logNullArgument(getLogger(), F("printF"), F("str"));
+        return false;
+    }
 
-  // Verification of access, before the cursor moves
-  if (!_checkMutability())
-    return false;
+    // Verification of access, before the cursor moves
+    if (!_checkMutability())
+        return false;
 
-  setXY(x, y);
-  const char *source = (const char *)str;
-  for (char character = pgm_read_byte(source); character != '\0'; character = pgm_read_byte(++source))
-  {
-    if (!_print(character, false))
-      return false;
-  }
-  return true;
+    setXY(x, y);
+    const char *source = (const char *)str;
+    for (char character = pgm_read_byte(source); character != '\0'; character = pgm_read_byte(++source))
+    {
+        if (!_print(character, false))
+            return false;
+    }
+    return true;
 }
 
 // Print a block of characters to the screen
 bool Video::print(uint8_t x, uint8_t y, const char *str, uint16_t length)
 {
-  if (!str)
-  {
-    logNullArgument(getLogger(), F("print"), F("str"));
-    return false;
-  }
-  if (length == 0)
-  {
-    logZeroLength(getLogger(), F("print"));
-    return true; // Nothing to print; no action taken
-  }
+    if (!str)
+    {
+        logNullArgument(getLogger(), F("print"), F("str"));
+        return false;
+    }
+    if (length == 0)
+    {
+        logZeroLength(getLogger(), F("print"));
+        return true; // Nothing to print; no action taken
+    }
 
-  // Verification of access, before the cursor moves
-  if (!_checkMutability())
-    return false;
+    // Verification of access, before the cursor moves
+    if (!_checkMutability())
+        return false;
 
-  setXY(x, y);
-  return write((const uint8_t *)str, length) == length;
+    setXY(x, y);
+    return write((const uint8_t *)str, length) == length;
 }
 
 // Write a block of character codes to the screen as they are
 bool Video::writeRaw(uint8_t x, uint8_t y, const uint8_t *data, uint16_t length)
 {
-  if (!data)
-  {
-    logNullArgument(getLogger(), F("writeRaw"), F("data"));
-    return false;
-  }
-  if (length == 0)
-  {
-    logZeroLength(getLogger(), F("writeRaw"));
-    return true; // Nothing to write; no action taken
-  }
+    if (!data)
+    {
+        logNullArgument(getLogger(), F("writeRaw"), F("data"));
+        return false;
+    }
+    if (length == 0)
+    {
+        logZeroLength(getLogger(), F("writeRaw"));
+        return true; // Nothing to write; no action taken
+    }
 
-  // Verification of access, before the cursor moves
-  if (!_checkMutability())
-    return false;
+    // Verification of access, before the cursor moves
+    if (!_checkMutability())
+        return false;
 
-  setXY(x, y);
-  for (uint16_t i = 0; i < length; i++)
-  {
-    if (!_print(data[i], true))
-      return false;
-  }
-  return true;
+    setXY(x, y);
+    for (uint16_t i = 0; i < length; i++)
+    {
+        if (!_print(data[i], true))
+            return false;
+    }
+    return true;
 }
 
 // Set auto scroll mode
 void Video::setAutoScroll(bool autoScroll)
 {
-  _autoScroll = autoScroll;
+    _autoScroll = autoScroll;
 }
 
 // Set lower case mode
 void Video::setLowerCaseMod(bool hasLowerCaseMod)
 {
-  _hasLowerCaseMod = hasLowerCaseMod;
+    _hasLowerCaseMod = hasLowerCaseMod;
 }
 
 // Check if auto scroll mode is on
 bool Video::isAutoScroll() const
 {
-  return _autoScroll;
+    return _autoScroll;
 }
 
 // Check if lower case mode is on
 bool Video::hasLowerCaseMod() const
 {
-  return _hasLowerCaseMod;
+    return _hasLowerCaseMod;
 }
 
 // Lay text out for the 32-character mode or for 64 columns
 void Video::set32CharacterLayout(bool enabled)
 {
-  if (enabled == _wideCharacters)
-    return;
+    if (enabled == _wideCharacters)
+        return;
 
-  _wideCharacters = enabled;
+    _wideCharacters = enabled;
 
-  // A viewport counts the columns of its layout. That of the other layout
-  // gives way to the whole screen, which also brings the cursor inside.
-  ViewPort wholeScreen = {0, 0, videoColumns(_wideCharacters), M1_VIDEO_ROWS};
-  setViewPort(wholeScreen);
+    // A viewport counts the columns of its layout. That of the other layout
+    // gives way to the whole screen, which also brings the cursor inside.
+    ViewPort wholeScreen = {0, 0, videoColumns(_wideCharacters), M1_VIDEO_ROWS};
+    setViewPort(wholeScreen);
 }
 
 // Check if text is laid out for the 32-character mode
 bool Video::is32CharacterLayout() const
 {
-  return _wideCharacters;
+    return _wideCharacters;
 }
 
 // Capture current viewport to SD card file
 bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
 {
-  ILogger *logger = getLogger();
+    ILogger *logger = getLogger();
 
-  if (!filename)
-  {
-    logNullArgument(logger, F("captureToSD"), F("filename"));
-    return false;
-  }
-
-  // Verification of access, before anything on the card is touched
-  if (!_checkMutability())
-    return false;
-
-  // Check if file already exists, before opening it for writing creates it.
-  // The card is mounted on first use.
-  File existingFile = SDCard.open(filename, FILE_READ);
-  if (!SDCard.isMounted())
-  {
-    // The card is asked why only for a logger: with an empty slot that takes
-    // as long again as the mount that failed
-    if (logger)
-      logger->errF(F("Video: captureToSD(): cannot mount the SD card (%S)"), SDCard.getStatusText(SDCard.getStatus()));
-    return false;
-  }
-
-  bool fileExists = existingFile;
-  existingFile.close();
-
-  // Open file for writing. The card has just answered, so this goes straight
-  // to the SD library.
-  File videoFile = SD.open(filename, FILE_WRITE);
-  if (!videoFile)
-  {
-    ILogger::logErrF(logger, F("Video: captureToSD(): cannot open %s for writing"), filename);
-    return false;
-  }
-
-  ILogger::logDebugF(logger, F("Video: captureToSD(): viewport to %s"), filename);
-
-  // Every write is checked: a card that is full or was pulled writes nothing
-  bool written = true;
-
-  // If file existed before, add an empty line separator
-  if (fileExists)
-  {
-    written = videoFile.println() > 0;
-  }
-
-  // Capture the viewport area
-  for (uint8_t row = 0; written && row < _viewPort.height; row++)
-  {
-    for (uint8_t col = 0; written && col < _viewPort.width; col++)
+    if (!filename)
     {
-      uint16_t address = getAddress(col, row);
-      uint8_t character = Model1.readMemory(address);
-
-      if (useLocalCharacterSet)
-      {
-        character = convertModel1CharacterToLocal(character);
-      }
-
-      written = videoFile.write(character) == 1;
+        logNullArgument(logger, F("captureToSD"), F("filename"));
+        return false;
     }
-    if (written)
+
+    // Verification of access, before anything on the card is touched
+    if (!_checkMutability())
+        return false;
+
+    // Check if file already exists, before opening it for writing creates it.
+    // The card is mounted on first use.
+    File existingFile = SDCard.open(filename, FILE_READ);
+    if (!SDCard.isMounted())
     {
-      written = videoFile.println() > 0; // Add newline at end of each row
+        // The card is asked why only for a logger: with an empty slot that takes
+        // as long again as the mount that failed
+        if (logger)
+            logger->errF(F("Video: captureToSD(): cannot mount the SD card (%S)"), SDCard.getStatusText(SDCard.getStatus()));
+        return false;
     }
-  }
 
-  videoFile.close();
+    bool fileExists = existingFile;
+    existingFile.close();
 
-  if (!written)
-  {
-    ILogger::logErrF(logger, F("Video: captureToSD(): write to %s failed"), filename);
-    return false;
-  }
+    // Open file for writing. The card has just answered, so this goes straight
+    // to the SD library.
+    File videoFile = SD.open(filename, FILE_WRITE);
+    if (!videoFile)
+    {
+        ILogger::logErrF(logger, F("Video: captureToSD(): cannot open %s for writing"), filename);
+        return false;
+    }
 
-  ILogger::logInfoF(logger, F("Video: captureToSD(): viewport written to %s"), filename);
+    ILogger::logDebugF(logger, F("Video: captureToSD(): viewport to %s"), filename);
 
-  return true;
+    // Every write is checked: a card that is full or was pulled writes nothing
+    bool written = true;
+
+    // If file existed before, add an empty line separator
+    if (fileExists)
+    {
+        written = videoFile.println() > 0;
+    }
+
+    // Capture the viewport area
+    for (uint8_t row = 0; written && row < _viewPort.height; row++)
+    {
+        for (uint8_t col = 0; written && col < _viewPort.width; col++)
+        {
+            uint16_t address = getAddress(col, row);
+            uint8_t character = Model1.readMemory(address);
+
+            if (useLocalCharacterSet)
+            {
+                character = convertModel1CharacterToLocal(character);
+            }
+
+            written = videoFile.write(character) == 1;
+        }
+        if (written)
+        {
+            written = videoFile.println() > 0; // Add newline at end of each row
+        }
+    }
+
+    videoFile.close();
+
+    if (!written)
+    {
+        ILogger::logErrF(logger, F("Video: captureToSD(): write to %s failed"), filename);
+        return false;
+    }
+
+    ILogger::logInfoF(logger, F("Video: captureToSD(): viewport written to %s"), filename);
+
+    return true;
 }
 
 // Capture current viewport to SD card file named by an Arduino String object
 bool Video::captureToSD(String filename, bool useLocalCharacterSet)
 {
-  return captureToSD(filename.c_str(), useLocalCharacterSet);
+    return captureToSD(filename.c_str(), useLocalCharacterSet);
 }
 
 // Capture current viewport to SD card file named by a FlashString
 bool Video::captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet)
 {
-  // The SD library takes the name from RAM. A name that cannot be copied is
-  // refused like a null one.
-  FlashBuffer name(filename);
-  return captureToSD(name.c_str(), useLocalCharacterSet);
+    // The SD library takes the name from RAM. A name that cannot be copied is
+    // refused like a null one.
+    FlashBuffer name(filename);
+    return captureToSD(name.c_str(), useLocalCharacterSet);
 }
 
 // Convert a character from Model 1 to local representation
 char Video::convertModel1CharacterToLocal(char character) const
 {
-  character &= 0x7F; // Clear the high bit - No graphics support
+    character &= 0x7F; // Clear the high bit - No graphics support
 
-  if (character < 32)
-  {
-    character += 64; // Shift to real upper-case
-  }
+    if (character < 32)
+    {
+        character += 64; // Shift to real upper-case
+    }
 
-  return character;
+    return character;
 }
 
 // Convert a character from local representation to Model 1
 char Video::convertLocalCharacterToModel1(char character) const
 {
-  character &= 0x7F; // Clear the high bit - No graphics support
+    character &= 0x7F; // Clear the high bit - No graphics support
 
-  if (!_hasLowerCaseMod && character >= 96)
-  {
-    character -= 32; // Shift to upper-case
-  }
+    if (!_hasLowerCaseMod && character >= 96)
+    {
+        character -= 32; // Shift to upper-case
+    }
 
-  return character;
+    return character;
 }
