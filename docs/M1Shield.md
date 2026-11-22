@@ -4,377 +4,340 @@ The `M1Shield` class provides a comprehensive hardware abstraction layer for the
 
 ## Table of Contents
 
-- [Constructor](#constructor)
+- [Global Instance](#global-instance)
 - [Initialization](#initialization)
-- [Display Provider System](#display-provider-system)
+  - [bool begin()](#bool-begin)
+  - [bool begin(DisplayProvider &provider)](#bool-begindisplayprovider-provider)
 - [Display Management](#display-management)
   - [Display Access](#display-access)
-  - [Screen Dimensions](#screen-dimensions)
   - [Display Update](#display-update)
   - [Color Conversion](#color-conversion)
 - [Input Handling](#input-handling)
   - [Button Input](#button-input)
   - [Joystick Input](#joystick-input)
+  - [Input Timing](#input-timing)
+  - [Input Kernel](#input-kernel)
 - [LED Control](#led-control)
+  - [RGB LED](#rgb-led)
+  - [LED Intensity and the Model1 Refresh Timers](#led-intensity-and-the-model1-refresh-timers)
+  - [Activity LED](#activity-led)
+- [SD Card Detection](#sd-card-detection)
+  - [bool isSDCardInserted()](#bool-issdcardinserted)
+  - [SDCardStatus getSDCardStatus()](#sdcardstatus-getsdcardstatus)
+- [Cassette Interface](#cassette-interface)
+  - [WARNING: Critical Safety Warning](#warning-critical-safety-warning)
+  - [Pin Assignments](#pin-assignments)
+  - [Cassette Remote Control (CR1/CR2)](#cassette-remote-control-cr1cr2)
+  - [Model I Audio Interface](#model-i-audio-interface)
+  - [Hardware Considerations](#hardware-considerations)
+- [Main Loop](#main-loop)
+  - [Main Update Loop](#main-update-loop)
 - [Render Targets](#render-targets)
+  - [RenderManager &getRenderManager()](#rendermanager-getrendermanager)
+  - [bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1)](#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1)
+  - [void renderAll(DrawFn draw)](#void-renderalldrawfn-draw)
 - [Buzzer](#buzzer)
 - [Screen Management](#screen-management)
-- [SD Card Detection](#sd-card-detection)
-- [Cassette Interface](#cassette-interface)
-- [Main Loop](#main-loop)
 - [Hardware Status](#hardware-status)
+- [Display Support](#display-support)
+  - [DisplayProvider Architecture](#displayprovider-architecture)
+  - [Supported Display Types](#supported-display-types)
+  - [Migration from Legacy System](#migration-from-legacy-system)
+  - [Display Information Access](#display-information-access)
 - [Notes](#notes)
 - [Example](#example)
+- [Logging](#logging)
 
-## Constructor
+## Global Instance
 
 ```cpp
-M1Shield()
+extern M1ShieldClass M1Shield;
 ```
 
-Creates a new `M1Shield` instance. The shield is not initialized until `begin()` is called with a DisplayProvider.
+`M1Shield` is the object of the class `M1ShieldClass` that the library defines. The class cannot be copied or assigned. Do not create a second object: the screens of the library draw and log through the global one. Its constructor touches no pin; `begin()` sets the hardware up.
+
+`M1Shield.h` includes `Screen.h`, `DisplayProvider.h`, `RenderManager.h`, `DisplayRenderTarget.h`, `ILogger.h` and `InputKernel.h`, so a sketch that includes it has their names as well. The header of the display provider is included separately.
 
 ## Initialization
 
 ### `bool begin()`
 
-Initializes the shield hardware that does not depend on a display: button pins
-with internal pull-ups, the analog joystick pins, the RGB LED pins and the
-buzzer pin. Returns `true`.
+Sets up the hardware that does not depend on a display and returns `true`:
 
-This is the library's standard no-argument initialization entry point. It is
-always safe to call, and shared setup added here in future releases reaches
-existing sketches without changing their call sites. It does not initialize the
-display - use `begin(DisplayProvider &)` for that, which calls this first.
+- the activity LED pin as an output, LED off
+- the three pins of the RGB LED as outputs, LED off
+- the pins of Menu, Select, Left, Right, Down, Up and the joystick button as inputs with pull-up, so that a pressed button reads LOW
+- the two axis pins of the joystick as inputs
+- the buzzer pin as an output
+
+The display, the cassette pins and the SD card are not touched.
+
+This is the library's standard no-argument initialization entry point. It is always safe to call, and shared setup added here in future releases reaches existing sketches without changing their call sites. It does not initialize the display: use `begin(DisplayProvider &)` for that, which calls this first. No `USE_...` define selects a panel; the provider object does.
 
 ### `bool begin(DisplayProvider &provider)`
 
-Initializes all M1Shield hardware components using the specified display provider:
+Calls `begin()`, then brings up the panel of the [display provider](DisplayProvider.md) on the display pins of the shield (chip select 9, data/command 8, reset 38) and registers it as the primary [render target](#render-targets). The reset line is held low for 50 ms and released for 50 ms before the provider creates the panel.
 
-- Display subsystem (via DisplayProvider architecture)
-- Button input pins with internal pull-ups
-- Analog joystick pins
-- RGB LED control pins
-- Buzzer pin
-- Hardware abstraction layer setup
+The provider is not copied and not owned. It has to exist for as long as the shield draws through it, so declare it as a global of the sketch.
 
 ```cpp
-#include <Display_ILI9341.h>
+#include <Display_ST7789_320x240.h>
 #include <M1Shield.h>
 
-Display_ILI9341 displayProvider;
+Display_ST7789_320x240 displayProvider;
 
 void setup() {
-    M1Shield.begin(displayProvider);
-    // Hardware is now ready for use
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+}
+
+void loop() {
+    M1Shield.loop();
 }
 ```
 
-Returns `true` when the panel was created and registered as the primary render target. Returns `false` when the panel could not be created (no memory for its driver, or a panel that does not answer) or could not be registered (no memory, or eight render targets registered already). One error line in the log then names the provider and the reason, and no line reports success.
+Returns `true` when the panel was created and registered as the primary render target. Returns `false` when the panel could not be created (no memory for its driver, or a driver whose own `begin()` reports a failure) or could not be registered (no memory, or eight render targets registered already). One error line in the log then names the provider and the reason, and no line reports success.
+
+The drivers of the color TFT panels cannot tell whether a panel is connected: with such a provider the result is `true` also when nothing is wired to the display pins.
 
 After a `false` the shield has no display. Buttons, joystick, LEDs and buzzer work as after `begin()`. `isDisplayInitialized()` is `false`, and `getGFX()` and `getDisplayProvider()` hand out stand-ins that draw nothing (see [Display Access](#display-access)).
 
-Calling `begin(provider)` again replaces the primary panel. The panel that was registered before is given up first, also when the new one then fails: creating a panel resets the one on the display pins.
-
-## Display Provider System
-
-The M1Shield uses a DisplayProvider architecture for flexible display support. Each display type has an optimized provider class:
-
-### Available Display Providers
-
-**TFT Color Displays:**
-
-- **`Display_ST7789_240x240`** - Square ST7789 240x240 displays
-- **`Display_ST7789_320x170`** - Wide ST7789 320x170 displays
-- **`Display_ST7789_320x240`** - Landscape ST7789 320x240 displays
-- **`Display_ST7735`** - Smaller ST7735 128x160 displays
-- **`Display_ILI9341`** - ILI9341 240x320 displays (landscape: 320x240)
-- **`Display_ST7796`** - Large ST7796 320x480 displays (landscape: 480x320)
-- **`Display_HX8357`** - Large HX8357 320x480 displays
-- **`Display_ILI9325`** - Parallel ILI9325 240x320 displays
-
-**OLED Monochrome Displays:**
-
-- **`Display_SSD1306`** - I2C/SPI SSD1306 128x64 OLED displays
-- **`Display_SH1106`** - I2C/SPI SH1106 128x64 OLED displays
-
-### Display Provider Benefits
-
-- **Automatic Configuration**: Each provider handles optimal initialization, rotation, and color settings
-- **Type Safety**: Compile-time verification of display compatibility
-- **Performance**: Display-specific optimizations
-- **Extensibility**: Easy to add new display types
-
-### Example Display Provider Usage
-
-```cpp
-// Select your display provider (example using ILI9341)
-#include <Display_ILI9341.h>
-Display_ILI9341 displayProvider;
-
-void setup() {
-    // Initialize with provider
-    M1Shield.begin(displayProvider);
-
-    // Get display information
-    Serial.print("Display: ");
-    Serial.println(displayProvider.getName());        // "ILI9341 240x320"
-    Serial.print("Size: ");
-    Serial.print(displayProvider.getScreenWidth());         // 320 (after rotation)
-    Serial.print("x");
-    Serial.println(displayProvider.getScreenHeight());      // 240 (after rotation)
-}
-```
+Calling `begin(provider)` again replaces the primary panel. The panel that was registered before is given up first, also when the new one then fails: creating a panel resets the one on the display pins. The new panel becomes target 0 again, in front of the targets that were registered in the meantime.
 
 ## Display Management
 
+The panel is chosen by the provider passed to `begin(provider)`; [DisplayProvider](DisplayProvider.md#available-providers) lists the providers that come with the library. The methods of this section answer for the active render target: inside [`renderAll()`](#void-renderalldrawfn-draw) that is the target being drawn, everywhere else the primary one, target 0.
+
 ### Display Access
 
-- **`Adafruit_GFX& getGFX()`** - Returns reference to graphics library for direct drawing
-- **`DisplayProvider& getDisplayProvider()`** - Returns reference to the display provider instance
+```cpp
+bool isDisplayInitialized() const;
+Adafruit_GFX &getGFX();
+DisplayProvider &getDisplayProvider() const;
+uint16_t getScreenWidth() const;
+uint16_t getScreenHeight() const;
+```
 
-Both are safe to call without a display, that is, before `begin(provider)` and after one that returned `false`. `getGFX()` then returns a graphics context of 0 by 0 pixels: everything drawn to it is clipped away, and `width()` and `height()` are 0. `getDisplayProvider()` returns a provider named `"None"` that reports 0 by 0 pixels, whose `create()` and `display()` return `false` and whose `getGFX()` is that same empty context. `getDisplayProvider()` also returns it when the primary render target is not a display panel. The first such call logs one error; later ones are silent.
+- `isDisplayInitialized()` is `true` when the active target reports a width and a height above 0, as it does after a `begin(provider)` that returned `true`. It is `false` before `begin(provider)` and after one that returned `false`, as long as no other render target was registered either.
+- `getGFX()` returns the `Adafruit_GFX` to draw with.
+- `getDisplayProvider()` returns the provider of the active target. When that target is not a display panel, it returns the provider given to `begin(provider)`, or the stand-in below when there is none.
+- `getScreenWidth()` and `getScreenHeight()` return the size of the active target in pixels, as the panel is oriented. Without a display both are 0.
 
-### Screen Dimensions
-
-- **`uint16_t getScreenWidth()`** - Returns display width in pixels
-- **`uint16_t getScreenHeight()`** - Returns display height in pixels
+`getGFX()` and `getDisplayProvider()` are safe to call without a display, that is, before `begin(provider)` and after one that returned `false`. `getGFX()` then returns a graphics context of 0 by 0 pixels: everything drawn to it is clipped away, and its `width()` and `height()` are 0. `getDisplayProvider()` returns a provider named `"None"` that reports 0 by 0 pixels, whose `create()` and `display()` return `false` and whose `getGFX()` is that same empty context. The first such call with a logger attached logs one error; later ones are silent.
 
 ### Display Update
 
-- **`bool display()`** - Updates the display (pushes framebuffer for OLED, validates for TFT)
-- **`bool isDisplayInitialized()`** - Returns true if display initialization was successful
+```cpp
+bool display();
+```
+
+Pushes what was drawn to the panel. A color TFT shows every drawing call at once, and `display()` only reports that the panel has a driver. An SSD1306 or SH1106 draws into a framebuffer in RAM and shows nothing until `display()` has transferred it (see [Monochrome Panels](DisplayProvider.md#monochrome-panels)).
+
+Inside `renderAll()` it pushes only the target being drawn. Outside it pushes every enabled render target and returns `true` when none of them failed. It returns `false`, and logs a warning, when a target failed or when no render target is registered.
+
+`Screen::open()` and `Screen::refresh()` draw the screen to every enabled target and push each one. Code that draws through `getGFX()` on its own has to call `display()` when it is done:
+
+```cpp
+void drawReady() {
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+
+    gfx.fillRect(10, 10, 100, 30, M1Shield.convertColor(0xFFFF));
+    gfx.setTextColor(M1Shield.convertColor(0x0000));
+    gfx.setCursor(15, 20);
+    gfx.print(F("Ready"));
+
+    M1Shield.display(); // An OLED shows nothing before this
+}
+```
+
+Called like this, outside a screen, the drawing reaches the primary target only. [`renderAll()`](#void-renderalldrawfn-draw) takes it to every target.
 
 ### Color Conversion
 
-- **`uint16_t convertColor(uint16_t color)`** - Converts 16-bit RGB565 color values to the optimal format for the current display
-- **`bool isMonochrome() const`** - Returns true if the current display only has lit and unlit pixels (SSD1306, SH1106); during `renderAll()` it answers for the target being drawn
-
-### Display Updates and OLED Compatibility
-
-The `display()` method is **REQUIRED** for OLED displays (SSD1306, SH1106) and optional for TFT displays:
-
-- **OLED Displays**: Use a framebuffer architecture where drawing operations update RAM, and `display()` transfers the framebuffer to the physical screen
-- **TFT Displays**: Drawing operations update the screen immediately, so `display()` simply returns `true`
-
-**When display() is called automatically:**
-
-- Screen opening (`Screen::open()`)
-- Screen refreshing (`Screen::refresh()`)
-- After drawing operations in built-in screen classes
-- After text output in console/terminal/logger screens
-- After menu navigation changes
-
-**When you must call display() manually:**
-
-- Custom drawing operations outside of screen classes
-- Direct GFX operations in your application code
-
 ```cpp
-// Example: Manual display update required
-Adafruit_GFX& gfx = M1Shield.getGFX();
-
-// Draw operations only update OLED framebuffer
-gfx.fillRect(10, 10, 100, 50, M1Shield.convertColor(0xFFFF));
-gfx.setTextColor(M1Shield.convertColor(0x0000));
-gfx.setCursor(15, 25);
-gfx.print("Hello OLED");
-
-// REQUIRED: Push framebuffer to OLED display
-M1Shield.display();
+uint16_t convertColor(uint16_t color);
+bool isMonochrome() const;
 ```
 
-### Color Conversion System
+`convertColor()` turns a 16-bit RGB565 color (`0x0000` black, `0xFFFF` white, `0xF800` red, `0x07E0` green, `0x001F` blue) into the value the active target draws with. The color TFT providers return it unchanged. The monochrome providers return the driver's value for a lit or an unlit pixel; [Color Conversion](DisplayProvider.md#color-conversion) has the rule. Without a display the color comes back unchanged. Pass every color through it, so that the same drawing code works on each panel.
 
-The M1Shield provides automatic color conversion to ensure compatibility across different display types and color depths:
-
-- `uint16_t convertColor(uint16_t color)`: Converts 16-bit RGB565 color values to the optimal format for the current display
-
-**Why use convertColor():**
-
-- **Display Compatibility**: Automatically handles different color depths (16-bit TFT vs 1-bit OLED)
-- **Monochrome Support**: Converts RGB colors to appropriate monochrome values for OLED displays
-- **Future Compatibility**: Ensures your code works with different display providers
-- **Performance**: Optimized conversions per display type
-
-**Color Conversion Examples:**
-
-```cpp
-Adafruit_GFX& gfx = M1Shield.getGFX();
-
-// Always use convertColor() for cross-display compatibility
-gfx.fillScreen(M1Shield.convertColor(0x0000));        // Black background
-gfx.setTextColor(M1Shield.convertColor(0xFFFF));      // White text
-gfx.fillRect(10, 10, 50, 30, M1Shield.convertColor(0xF800));  // Red rectangle
-gfx.fillRect(70, 10, 50, 30, M1Shield.convertColor(0x07E0));  // Green rectangle
-gfx.fillRect(130, 10, 50, 30, M1Shield.convertColor(0x001F)); // Blue rectangle
-
-// Color conversion works with any RGB565 color
-gfx.setTextColor(M1Shield.convertColor(0xFFE0));      // Yellow text
-gfx.fillCircle(50, 100, 20, M1Shield.convertColor(0x07FF));   // Cyan circle
-```
-
-**Common RGB565 Color Values:**
-
-- `0x0000` - Black
-- `0xFFFF` - White
-- `0xF800` - Red
-- `0x07E0` - Green
-- `0x001F` - Blue
-- `0xFFE0` - Yellow
-- `0xF81F` - Magenta
-- `0x07FF` - Cyan
-
-### Display Types
+`isMonochrome()` is `true` when the active target only has lit and unlit pixels, as the SSD1306 and the SH1106 do, and `false` without a display.
 
 ## Input Handling
 
+The shield has seven buttons: Menu, Select, Left, Right, Up, Down and the push button of the joystick. With a screen set, `loop()` reads them and tells the screen through `actionTaken()`; [Screen](Screen.md) lists the `ActionTaken` flags. The methods here read the inputs directly.
+
 ### Button Input
 
-Seven buttons are supported: Menu, Select, Up, Down, Left, Right, and the
-joystick push button.
+```cpp
+bool isMenuPressed() const;
+bool isSelectPressed() const;
+bool isLeftPressed() const;
+bool isRightPressed() const;
+bool isUpPressed() const;
+bool isDownPressed() const;
+bool isJoystickPressed() const;
+```
 
-**Current State Methods (continuous reading):**
+`is...Pressed()` is the level of the pin at that moment: `true` while the button reads as held down. It is not debounced and changes nothing.
 
-- **`bool isMenuPressed()`** - Menu/center button
-- **`bool isSelectPressed()`** - Select button (activates the current item)
-- **`bool isUpPressed()`** - Up directional button
-- **`bool isDownPressed()`** - Down directional button
-- **`bool isLeftPressed()`** - Left directional button
-- **`bool isRightPressed()`** - Right directional button
-- **`bool isJoystickPressed()`** - Joystick center button (push down)
+```cpp
+bool wasMenuPressed();
+bool wasSelectPressed();
+bool wasLeftPressed();
+bool wasRightPressed();
+bool wasUpPressed();
+bool wasDownPressed();
+bool wasJoystickPressed();
+```
 
-**Event Detection Methods (one-shot, consuming):**
+`was...Pressed()` reports a press once: `true` on the first call that finds the button down, then `false` until the button has been let go and is pressed again. It never repeats, however long the button is held. It reads the pin when it is called, so a tap that begins and ends between two calls is not seen.
 
-- **`bool wasMenuPressed()`** - Menu button was pressed since last call
-- **`bool wasSelectPressed()`** - Select button was pressed since last call
-- **`bool wasUpPressed()`** - Up button was pressed since last call
-- **`bool wasDownPressed()`** - Down button was pressed since last call
-- **`bool wasLeftPressed()`** - Left button was pressed since last call
-- **`bool wasRightPressed()`** - Right button was pressed since last call
-- **`bool wasJoystickPressed()`** - Joystick button was pressed since last call
+`was...Pressed()` and `loop()` share the state of a button. A press that `was...Pressed()` has reported is not sent to the screen and does not repeat there, and a press that `loop()` has sent to the screen is not reported by `was...Pressed()`. For one button, use the one or the other.
 
-**Timing:**
-
-- **Debounce (40 ms on both edges)**: The first reading that finds a button down is its press. From then on the button counts as held until it has read up for 40 ms, so contacts that bounce as it goes down or as it comes up are one press. Taps are each reported as long as the button is let go for 40 ms between two of them.
-- **Hold-to-repeat**: Up, Down, Left and Right repeat while they are held. `M1Shield.loop()` sends the action of such a button to the screen's `actionTaken()` on its press, again after 400 ms and then every 120 ms until it is let go: the delay and the rate of the joystick. Menu, Select and the joystick push button are sent once per press, however long they are held.
-- **`was...Pressed()` never repeats**: it reports each press once, however long the button is held. A press it has reported is not sent to the screen and does not repeat there. `is...Pressed()` is the level of the pin at that moment and is not debounced.
-- **Screen changes**: A button, or a direction of the joystick, that is still held when a new screen takes over sends nothing to that screen. It acts again once it has been let go (the joystick: has been at the center) and is pressed anew.
+`isJoystickPressed()` and `wasJoystickPressed()` work whether or not the joystick is active.
 
 ### Joystick Input
 
-Analog joystick with direction detection, activation control, and raw value access:
+```cpp
+void activateJoystick();
+void deactivateJoystick();
+bool isJoystickActive() const;
+JoystickDirection getJoystickDirection() const;
+bool isJoystickCentered() const;
+uint8_t getJoystickX() const;
+uint8_t getJoystickY() const;
+```
 
-- **`void activateJoystick()`** - Enable joystick for screen actions
-- **`void deactivateJoystick()`** - Disable joystick for screen actions
-- **`bool isJoystickActive()`** - Check if the joystick is enabled for screen actions
-- **`JoystickDirection getJoystickDirection()`** - Get current direction
-- **`bool isJoystickCentered()`** - Check if joystick is centered
-- **`uint8_t getJoystickX()`** - Raw X value (0-255, 128 = center)
-- **`uint8_t getJoystickY()`** - Raw Y value (0-255, 128 = center)
+The joystick is not active until `activateJoystick()` is called. While it is not active, `loop()` does not read the stick, does not send its push button to the screen, and passes 0 for both offsets to `actionTaken()`. Once it is active, `loop()` sends the direction of the stick as one of the `JOYSTICK_...` flags and its push button as `BUTTON_JOYSTICK`. `deactivateJoystick()` switches that off again, and `isJoystickActive()` tells which of the two holds. The four reading methods below work either way.
 
-**Joystick Activation:**
+- `getJoystickX()` and `getJoystickY()` return the position on one axis from 0 to 255: the analog reading of the pin divided by 4. X grows to the right and Y grows downward.
+- `getJoystickDirection()` turns the two readings into a direction. A reading below 100 is left or up, one above 155 is right or down, and anything between counts as the center of that axis. Both axes off-center give a diagonal.
+- `isJoystickCentered()` is `true` when that direction is `CENTER`.
 
-By default, joystick input is **disabled** for screen actions. You can still read joystick values and button states, but they won't be sent to screens via `actionTaken()`. To enable joystick for screen navigation:
+| `JoystickDirection` | X reading | Y reading |
+| ------------------- | --------- | --------- |
+| `CENTER`            | 100-155   | 100-155   |
+| `LEFT`              | below 100 | 100-155   |
+| `RIGHT`             | above 155 | 100-155   |
+| `UP`                | 100-155   | below 100 |
+| `DOWN`              | 100-155   | above 155 |
+| `UP_LEFT`           | below 100 | below 100 |
+| `UP_RIGHT`          | above 155 | below 100 |
+| `DOWN_LEFT`         | below 100 | above 155 |
+| `DOWN_RIGHT`        | above 155 | above 155 |
+
+The offsets that `actionTaken()` receives are the two readings less 127, from -127 to 127.
+
+The axis pins are inputs without pull-up. On a shield without a stick fitted nothing drives them, so leave the joystick inactive there (not tried on such a shield).
 
 ```cpp
+#include <M1Shield.h>
+
 void setup() {
-    M1Shield.begin(displayProvider);
+    Serial.begin(115200);
+    M1Shield.begin();
+}
 
-    // Enable joystick for screen actions (optional)
-    M1Shield.activateJoystick();
+void loop() {
+    if (!M1Shield.isJoystickCentered()) {
+        Serial.print(F("X: "));
+        Serial.print(M1Shield.getJoystickX());
+        Serial.print(F(" Y: "));
+        Serial.println(M1Shield.getJoystickY());
+    }
 
-    M1Shield.setScreen(new MyScreen());
+    if (M1Shield.wasJoystickPressed()) {
+        Serial.println(F("Joystick button"));
+    }
+
+    delay(50);
 }
 ```
 
-When activated, joystick movements and button presses are sent to the current screen as `ActionTaken` flags.
+### Input Timing
 
-**JoystickDirection Enum:**
+- **Debounce (40 ms on both edges)**: The first reading that finds a button down is its press. From then on the button counts as held until it has read up for 40 ms, so contacts that bounce as it goes down or as it comes up are one press. Taps are each reported as long as the button is let go for 40 ms between two of them.
+- **Hold-to-repeat**: Up, Down, Left and Right repeat while they are held. `M1Shield.loop()` sends the action of such a button to the screen's `actionTaken()` on its press, again after 400 ms and then every 120 ms until it is let go. Menu, Select and the joystick push button are sent once per press, however long they are held.
+- **Joystick**: A direction of the stick is sent when the stick enters it, again after 400 ms and then every 120 ms while the stick stays there. A change to another direction is sent at once and starts the delay anew.
+- **Screen changes**: A button, or a direction of the joystick, that is still held when a new screen takes over sends nothing to that screen. It acts again once it has been let go (the joystick: has been at the center) and is pressed anew.
+- **The clock is the sketch's loop**: The inputs are read when `M1Shield.loop()` or a `was...Pressed()` runs, and at no other time. A `loop()` pass that takes longer than these times stretches them, and `buzz()` or any other wait stops them for its length.
 
-- `CENTER` - Joystick is centered
-- `UP` - Joystick moved up
-- `DOWN` - Joystick moved down
-- `LEFT` - Joystick moved left
-- `RIGHT` - Joystick moved right
-- `UP_LEFT` - Diagonal up-left
-- `UP_RIGHT` - Diagonal up-right
-- `DOWN_LEFT` - Diagonal down-left
-- `DOWN_RIGHT` - Diagonal down-right
+### Input Kernel
 
-**Example Usage:**
+`InputKernel.h`, which `M1Shield.h` includes, holds the rules above as functions on plain values. They read no pin and no clock: the caller passes the level of every button, the two readings of the stick and the time, which is why the same code also runs in the tests on a computer. `M1Shield` calls them; a sketch only needs them to build its own input handling on the same rules.
 
 ```cpp
-void loop() {
-    JoystickDirection dir = M1Shield.getJoystickDirection();
-
-    if (dir != CENTER) {
-        Serial.print("Joystick moved: ");
-
-        // Convert direction to string manually
-        switch (dir) {
-            case UP: Serial.print("UP"); break;
-            case DOWN: Serial.print("DOWN"); break;
-            case LEFT: Serial.print("LEFT"); break;
-            case RIGHT: Serial.print("RIGHT"); break;
-            case UP_LEFT: Serial.print("UP_LEFT"); break;
-            case UP_RIGHT: Serial.print("UP_RIGHT"); break;
-            case DOWN_LEFT: Serial.print("DOWN_LEFT"); break;
-            case DOWN_RIGHT: Serial.print("DOWN_RIGHT"); break;
-            default: Serial.print("UNKNOWN"); break;
-        }
-
-        Serial.print(" (X: ");
-        Serial.print(M1Shield.getJoystickX());
-        Serial.print(", Y: ");
-        Serial.print(M1Shield.getJoystickY());
-        Serial.println(")");
-    }
-}
+JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y);
+bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now);
+void inputDropHeld(InputState &state);
+InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActive, uint8_t joystickX, uint8_t joystickY, uint16_t now);
 ```
+
+- `inputJoystickDirection()` is the rule behind `getJoystickDirection()`.
+- `inputButtonStep()` advances one button by one reading and returns `true` on the reading that is its press. It is what `was...Pressed()` calls.
+- `inputDropHeld()` makes everything that is held at that moment send nothing more until it has been let go. `M1Shield` calls it when a screen takes over.
+- `inputPoll()` advances every button and the stick by one pass and returns what the pass amounts to. It is what `loop()` calls.
+
+`now` is `millis()` cut to 16 bits.
+
+`InputButton` numbers the buttons in the order they are polled: `INPUT_BUTTON_JOYSTICK`, `INPUT_BUTTON_MENU`, `INPUT_BUTTON_SELECT`, `INPUT_BUTTON_LEFT`, `INPUT_BUTTON_RIGHT`, `INPUT_BUTTON_UP`, `INPUT_BUTTON_DOWN`, and `INPUT_BUTTON_COUNT` for their number. `buttonsDown` and the bit fields below have bit `1 << button` for each of them.
+
+`InputState` is what the kernel remembers between two passes, 29 bytes. An `InputState` of all zeros is a shield that nobody touches.
+
+| Field of `InputState` | Meaning                                                                        |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `holdUntil`           | Per button, the time up to which it counts as pressed whatever it reads        |
+| `repeatSent`          | Per direction button, Left first, when it was last sent                        |
+| `directionSent`       | When the direction the stick is held in was last sent                          |
+| `pressed`             | Bit per button that counts as pressed                                          |
+| `repeatArmed`         | Bit per button that is sent again while it stays down                          |
+| `repeatRunning`       | Bit per button among those that has been sent again before                     |
+| `direction`           | The `JoystickDirection` the stick is held in                                   |
+| `repeat`              | How far the repeat of that direction has come: sent once, repeating or dropped |
+
+`InputEvents` is what one pass amounts to.
+
+| Field of `InputEvents` | Meaning                                                             |
+| ---------------------- | ------------------------------------------------------------------- |
+| `pressed`              | Bit per button whose press this pass reports                        |
+| `repeated`             | Bit per button that is held and sent again by this pass             |
+| `direction`            | Direction of the stick this pass sends, `CENTER` when it sends none |
+| `offsetX`, `offsetY`   | Stick position relative to its center, 0 while it is not active     |
+| `dispatch`             | Whether the pass has a press, a repeat or a direction for a screen  |
 
 ## LED Control
 
-RGB LED with predefined color constants:
-
-- **`void setLEDColor(LEDColor color, uint8_t intensity = 255)`** - Set LED color using predefined constants with optional intensity
-- **`void setLEDColor(uint8_t r, uint8_t g, uint8_t b)`** - Set LED color using custom RGB values
-
-**LEDColor Constants:**
-
-- `COLOR_OFF` - LED turned off
-- `COLOR_RED` - Red color (errors, alerts)
-- `COLOR_GREEN` - Green color (success, ready)
-- `COLOR_BLUE` - Blue color (information, processing)
-- `COLOR_YELLOW` - Yellow color (warnings)
-- `COLOR_MAGENTA` - Magenta color (special states)
-- `COLOR_CYAN` - Cyan color (active operations)
-- `COLOR_WHITE` - White color (maximum brightness)
-
-**Example Usage:**
+### RGB LED
 
 ```cpp
-void updateLEDStatus() {
-    if (M1Shield.isJoystickPressed()) {
-        M1Shield.setLEDColor(COLOR_WHITE);
-    } else if (M1Shield.isMenuPressed()) {
-        M1Shield.setLEDColor(COLOR_CYAN);
-    } else if (M1Shield.isLeftPressed() || M1Shield.isRightPressed()) {
-        M1Shield.setLEDColor(COLOR_BLUE);
-    } else if (!M1Shield.isJoystickCentered()) {
-        M1Shield.setLEDColor(COLOR_MAGENTA);
+void setLEDColor(LEDColor color, uint8_t intensity = 255) const;
+void setLEDColor(uint8_t r, uint8_t g, uint8_t b) const;
+```
+
+The first form lights one of the colors below. Each channel the color is made of gets `intensity`, from 0 (off) to 255 (full), and the other channels are off. The second form sets the red, green and blue channel separately, each from 0 to 255.
+
+| `LEDColor`      | Channels lit     |
+| --------------- | ---------------- |
+| `COLOR_OFF`     | none             |
+| `COLOR_RED`     | red              |
+| `COLOR_GREEN`   | green            |
+| `COLOR_BLUE`    | blue             |
+| `COLOR_YELLOW`  | red, green       |
+| `COLOR_MAGENTA` | red, blue        |
+| `COLOR_CYAN`    | green, blue      |
+| `COLOR_WHITE`   | red, green, blue |
+
+```cpp
+void showResult(bool ok) {
+    if (ok) {
+        M1Shield.setLEDColor(COLOR_GREEN);
     } else {
-        M1Shield.setLEDColor(COLOR_OFF);
+        M1Shield.setLEDColor(COLOR_RED, 128); // Half intensity
     }
-}
-
-void setup() {
-    M1Shield.begin(displayProvider);
-
-    // Optional: Enable joystick for screen actions
-    // M1Shield.activateJoystick();
-
-    M1Shield.setScreen(new MyScreen());
 }
 ```
 
@@ -394,6 +357,12 @@ The LED channels are PWM outputs of two timers of the Mega: red (pin 12) and gre
 - Selecting or releasing a refresh timer does not update the LED. A channel on that timer that was dimmed goes back to the last on or off level it was given, so set the color again after `Model1.begin()` and `Model1.end()`.
 
 See [Refresh Timers, PWM and the RGB LED](Model1.md#refresh-timers-pwm-and-the-rgb-led) for the Model1 side.
+
+### Activity LED
+
+The activity LED on pin 13 has no method of its own. `begin()` switches it off, and every `M1Shield.loop()` sets it: on while this board holds TEST* low, that is, between `Model1.activateTestSignal()` and `Model1.deactivateTestSignal()`, and off otherwise. TEST* is only looked at once it is an output, which `Model1.begin()` makes it. In a sketch that never calls `Model1.begin()`, and after `Model1.end()`, the LED stays off.
+
+The LED shows what `loop()` found the last time it ran. Code that takes the bus and releases it again without returning to the sketch's `loop()` in between does not light it.
 
 ## SD Card Detection
 
@@ -626,26 +595,51 @@ void loop() {
 
 ## Render Targets
 
-```cpp
-RenderManager& getRenderManager();
-```
+`begin(provider)` wraps the display provider in a [DisplayRenderTarget](DisplayRenderTarget.md) and registers it as the primary render target. `getGFX()`, `getScreenWidth()`, `getScreenHeight()`, `convertColor()`, `isMonochrome()`, `getDisplayProvider()` and `isDisplayInitialized()` resolve to whichever target is being drawn, so `renderAll()` can run one drawing operation across every enabled target without the drawing code changing.
+
+### `RenderManager &getRenderManager()`
+
+Returns the [RenderManager](RenderManager.md) of the shield, the registry of its render targets. Its `addRenderTarget()` neither checks pins nor calls `begin()` on a target: use it for a target that manages itself, such as a serial mirror, and `addDisplay()` for a display panel. The number of registered targets, the primary panel included, is `M1Shield.getRenderManager().getRenderTargetCount()`.
+
+### `bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1)`
+
+Brings up an additional panel on its own pins and registers it behind the targets there are, so that the UI is drawn to it as well. The caller owns the target and its provider; neither is deleted by `M1Shield`. [DisplayRenderTarget](DisplayRenderTarget.md#example) has a sketch.
+
+Returns `false`, registers nothing and logs one error that names the panel and the reason when:
+
+- a pin already has a use (see below)
+- the target is registered already, or eight targets are
+- the panel could not be created
+
+A chip-select, data/command or reset pin that already has a use is refused before anything is driven: a pin of the Model I bus (see [Pin Mapping](PinMapping.md)), pin 17, which the shield wires to edge pin 39, every pin the shield uses itself (buttons, joystick, LEDs, buzzer, cassette lines, SD card select, the SPI bus on 50 to 52, and the primary display's pins 8, 9 and 38), and every number from 70 up, which is not a pin of the board. Creating a panel makes its pins outputs, so such a pin would be driven into the Model I or into the shield's own hardware; the primary's reset pin would reset the primary panel and leave it blank.
+
+That leaves pins 0, 1, 5, 6, 7, 20, 21 and 53. Pins 0 and 1 are the serial port to the computer and pins 20 and 21 the I2C bus, which are not refused but are not free either; use 5, 6, 7 and 53. Pass `-1` for a pin the panel does not have, for example chip select and data/command of an I2C panel, or a reset line that is not connected.
+
+### `void renderAll(DrawFn draw)`
 
 ```cpp
-bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1);
-template <typename F> void renderAll(F draw);
+template <typename DrawFn> void renderAll(DrawFn draw);
 ```
 
-`begin(provider)` wraps the display provider in a `DisplayRenderTarget` and registers it as the primary render target. `getGFX()`, `getScreenWidth()`, `getScreenHeight()` and `convertColor()` resolve to whichever target is currently being drawn, so `renderAll()` can run one drawing operation across every enabled target **without any screen code changing**.
+Runs `draw`, a lambda or another callable without arguments, once for every enabled render target. For the length of each call the display accessors of `M1Shield` answer for that target. The targets are visited in reverse order of registration, the primary last. A target that is not enabled is skipped: it is neither drawn nor pushed.
 
-`addDisplay()` initializes an additional panel on its own pins and registers it. It refuses a panel that fails to initialize, a target that is registered already and a ninth target, and logs one error that names the panel and the reason.
+- The callable pushes what it drew: end it with `M1Shield.display()`, which inside the pass pushes only the target being drawn.
+- Resolve `getGFX()`, the size and the colors inside the callable. A reference or a value taken outside belongs to the primary target, and the code compiles all the same; do not capture by reference.
+- Text wrap is switched off on each target before it is drawn, as `begin(provider)` and `addDisplay()` do when they create a panel. The UI cuts its own text off at the edge of a region, and a target that wraps would spill it onto the row below. A sketch that wants wrapped text has to switch it on again: inside the callable for what it draws there, and after every pass, those of `Screen::open()` and `Screen::refresh()` included, for what it draws outside.
+- A `renderAll()` inside the callable does not start a second pass: its callable runs once, for the target of the pass that is running.
 
-It also refuses, before anything is driven, a chip-select, data/command or reset pin that already has a use: a pin of the Model I bus (see [Pin Mapping](PinMapping.md)), pin 17, which the shield wires to edge pin 39, and every pin the shield uses itself (buttons, joystick, LEDs, buzzer, cassette lines, SD card select, the SPI bus on 50 to 52, and the primary display's pins 8, 9 and 38). Creating a panel makes its pins outputs, so such a pin would be driven into the Model I or into the shield's own hardware; the primary's reset pin would reset the primary panel and leave it blank. The error names the pin and what it is. That leaves pins 5, 6, 7, 20, 21 and 53. Pass `-1` for a pin the panel does not have, for example chip select and data/command of an I2C panel, or a reset line that is not connected.
+```cpp
+void drawBanner() {
+    M1Shield.renderAll([] {
+        Adafruit_GFX &gfx = M1Shield.getGFX(); // Resolved for each target
 
-`renderAll()` switches text wrap off on each target before it draws to it, as `begin(provider)` and `addDisplay()` do when they create a panel. The UI cuts its own text off at the edge of a region, and a target that wraps would spill it onto the row below. A sketch that wants wrapped text on a target has to switch it on again after each pass.
+        gfx.fillRect(0, 0, M1Shield.getScreenWidth(), 10, M1Shield.convertColor(0xFFFF));
+        M1Shield.display(); // Pushes this target
+    });
+}
+```
 
-The number of registered targets, the primary panel, panels added with `addDisplay()` and any other target together, is `M1Shield.getRenderManager().getRenderTargetCount()`.
-
-See [RenderTarget](RenderTarget.md) for the interface and for writing a custom target.
+[The Render Pass](RenderManager.md#the-render-pass) describes what happens underneath.
 
 ## Buzzer
 
