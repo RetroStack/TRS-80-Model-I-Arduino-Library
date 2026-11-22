@@ -17,6 +17,10 @@ names 2.0.0 it means the code as that entry describes it.
   `M1Shield.h` through it has to include it itself.
 - Display providers cannot be copied. Write `Display_SH1106 p(true);`, not
   `Display_SH1106 p = Display_SH1106(true);`.
+- The constructors of `SDCardLogger`, `Display_SH1106` and `Display_SSD1306`
+  are `explicit`: a file name or a `bool` no longer turns into one of them by
+  itself. `SDCardLogger log = "X.LOG";` does not compile; write
+  `SDCardLogger log("X.LOG");`.
 - `actionTaken()` is never called with `NONE`. A screen that read the joystick
   offsets from such calls has to poll `M1Shield.getJoystickX()` and
   `getJoystickY()` in its `loop()`.
@@ -40,6 +44,10 @@ names 2.0.0 it means the code as that entry describes it.
   order, from the least to the most severe; the 2.0.0 names `INFO`, `WARN`,
   `ERR` and `DEBUG` clashed with macros and had `DEBUG` last. A logger written
   against them has to rename, and to look again at any comparison of levels.
+- `LoggerScreen::_levelLabel()`, a public method in 2.0.0, is gone: the screen
+  takes its level labels from the table the loggers share.
+  `LoggerScreen::LogLevel` is still declared, and the library no longer uses
+  it.
 - `setBackScreen(factory, context = nullptr, freeContext = nullptr)` replaces
   the 2.0.0 shape: the factory takes a `void *` context instead of a `String`,
   and `freeContext` releases a context no factory received.
@@ -114,6 +122,9 @@ names 2.0.0 it means the code as that entry describes it.
 - **Files:** the progress bar stayed full after `FileBrowser` had listed a
   folder and after `TextFileViewer` had counted its lines, with nothing in
   progress any more. It returns to 0.
+- **Files:** `normalizePath()` refused a path whose result fits the buffer
+  when a segment that a later ".." takes away again did not: "/a/.." into 2
+  bytes, where the result is "/".
 - **Menus:** `setBackScreen()` was ignored on `MenuScreen`, `ButtonScreen` and
   `FileBrowser`, whose "[M] Back" did nothing.
 - **Menus:** `setMenuItems()` dropped a null or uncopied entry and moved the
@@ -128,6 +139,9 @@ names 2.0.0 it means the code as that entry describes it.
   without the selected item.
 - **Menus:** on SSD1306 and SH1106 panels unselected menu rows, `FileBrowser`
   entries and disabled buttons were white text on a white bar.
+- **Menus:** when memory was short, a menu row was drawn without its label,
+  and a centered text that was too long, a title for one, was clipped instead
+  of ending in "...". Drawing them takes nothing from the heap now.
 - **Dialogs:** `alert()` and `confirm()` showed no text on small panels.
 - **Dialogs:** on a panel without a footer the band of a notification or
   dialog stayed after it was gone, and a redraw of the footer or the content
@@ -181,9 +195,14 @@ names 2.0.0 it means the code as that entry describes it.
   change; on a bus that had not been taken every key was reported released.
 - **Cassette:** the first `writeRaw()` or `readRaw()` switched a machine in
   32-character mode to 64 characters, and `play()` below 31 Hz was off pitch.
+- **Cassette:** the duration of `play()` wrapped around above 4,294,967 ms (71
+  minutes): 4,294,968 ms of 1 kHz was a single period. A longer duration
+  counts as 4,294,967 ms.
 - **Loggers:** `SerialLogger` and `SDCardLogger` wrote `println()` as CR CR
   LF, `SDCardLogger` opened the file for every character of `print(F())`, and
   a `CompositeLogger` added to itself recursed until the stack was gone.
+- **Loggers:** `SerialLogger::write(buffer, size)` read from a null buffer. It
+  writes nothing and returns 0, as `SDCardLogger` and `CompositeLogger` do.
 - **Examples:** the Keyboard sketches tested for codes `keyValue()` never
   returns, so ENTER, BREAK, CLEAR and the arrows were never named; the ROM
   sketches printed slot ranges that did not match their checksums.
@@ -197,6 +216,12 @@ names 2.0.0 it means the code as that entry describes it.
   0x38 as the bytes for RST 10H to RST 38H, whose opcodes are 0xD7 to 0xFF;
   `CompositeLogger` logged a random number as free memory; four UI sketches
   promised joystick control and never switched the joystick on.
+- **Examples:** the UI sketches created their screens with plain `new`, which
+  on the Mega runs the constructor at address zero when memory is out. They
+  use `new (std::nothrow)`; `SimpleLoggerScreen`, `SimpleTextFileViewer` and
+  `SimpleBinaryFileViewer`, which go on to configure the screen, say so on
+  Serial and leave `setup()`. `ComprehensiveScreen` cleared its input state
+  with `memset()` and lost the buffer of the `String` in it, once per screen.
 
 ### Added
 
@@ -231,6 +256,15 @@ names 2.0.0 it means the code as that entry describes it.
 - **Hardware layer:** the bus of an SSD1306 panel is chosen in the
   constructor, as on `Display_SH1106`:
   `Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C)`.
+- **Hardware layer:** for a display provider of a sketch, two bases beside
+  `DisplayProviderTFT`, which now stands on the first: `DisplayProviderBase`
+  owns the driver object (`_display`, `_reset()`, `getGFX()`, `destroy()`),
+  and `DisplayProviderMono` adds `display()`, `convertColor()` and
+  `isMonochrome()` for a 1-bit panel, with `_started()` to end `create()`
+  with. See "Adding a Display" in `docs/DisplayProvider.md`.
+- **Hardware layer:** `KeyboardChangeIterator::ROWS`, the rows of the keyboard
+  matrix and the bytes of a keyboard state, and `getLogger()` on `AddressBus`
+  and `DataBus`.
 - **Diagnostics:** `M1Version.h`: `M1_VERSION_MAJOR`, `M1_VERSION_MINOR`,
   `M1_VERSION_REVISION` and `M1_VERSION` (one comparable number), available at
   compile time. `Model1.h` and `M1Shield.h` include it.
@@ -240,6 +274,9 @@ names 2.0.0 it means the code as that entry describes it.
   `M1_RAM_START`, `M1_HIGHER_RAM_END` and the rest of the map.
 - **Diagnostics:** `freeMemory()` in `utils.h` returns the bytes of SRAM free
   between the heap and the stack.
+- **Diagnostics:** `FlashBuffer`, the copy of an `F()` string in RAM for the
+  length of a scope, has a header of its own, `FlashBuffer.h`. `utils.h`
+  includes it, so a sketch that got the class from there still does.
 - **Diagnostics:** `SDCard.getStatus()` and `M1Shield.getSDCardStatus()` tell
   an empty slot (`SD_CARD_STATUS_NO_CARD`) from a card that does not answer as
   one (`SD_CARD_STATUS_CARD_ERROR`) and from one without a FAT volume
@@ -261,8 +298,9 @@ names 2.0.0 it means the code as that entry describes it.
   that takes a `String`.
 - **Loggers:** `CompositeLogger::addLogger()`, `removeLogger()` and
   `hasLogger()` take a reference too. For a logger of a sketch:
-  `ILogger::LOG_MESSAGE_SIZE` and the protected `_logFormatted()` and
-  `_accepts()`.
+  `ILogger::LOG_MESSAGE_SIZE` and the protected `_logFormatted()`,
+  `_accepts()` and `_levelPrefix()`, which hands out the "[INFO] " of a level
+  from flash, `ILogger::LEVEL_PREFIX_SIZE` bytes with its terminator.
 - **UI:** `UITheme.h`: the character cell (`UI_CHAR_WIDTH`, `UI_CHAR_HEIGHT`),
   every colour of the screens as `UI_COLOR_*`, and a 1-bit palette
   (`uiMenuRowColors()`, `uiButtonColors()`) chosen by the new `isMonochrome()`
@@ -294,11 +332,28 @@ names 2.0.0 it means the code as that entry describes it.
   `_drawOverlayBand()`, `_restoreOverlayBand()`, `_restoreOverlayContent()`,
   `_findEnabledItem()` and `_stepEnabledItem()`;
   `ConsoleScreen::_setPagingBlocking()`.
+- **UI:** for derived screens that step through a list:
+  `ContentScreen::_itemActionOf()` says what an input asks of one
+  (`ITEM_ACTION_ACTIVATE`, `ITEM_ACTION_BACK`, `ITEM_ACTION_PREVIOUS` or
+  `ITEM_ACTION_NEXT`), along the axis the screen names, as `MenuScreen` and
+  `ButtonScreen` now ask it. `_beginAction()` begins an `actionTaken()` whose
+  menu button only leads back, and `_flashTextOrLog()` logs a flash text there
+  was no memory to copy.
+- **UI:** `ContentScreen::_drawTruncatedText()` draws a text cut to a width,
+  from the left edge of a region or centered in it, without a copy on the
+  heap; `textFit()` in `utils.h` is the rule it cuts by.
+  `RenderTarget::isSmallSize(width, height)` is the small-display rule for
+  code that has a size and no target.
 - **Tests:** native tests for the version, `SDCard`, `UITheme.h`, the input
   kernel, the loggers and the hardware arithmetic (`make -C extras/test`),
   with pure helpers in `utils.h` such as `formatElapsedTime()`,
   `busStatus16()`, `videoColumns()`, `areaTextPosition()` and
   `isListedEntryName()`.
+- **Tests:** `make -C extras/test SANITIZE=1` builds and runs the native tests
+  with AddressSanitizer and UndefinedBehaviorSanitizer; CI runs them both
+  ways. A ninth binary, `test_text`, covers the text helpers of `utils.h` and
+  `FlashBuffer`, the others gained cases at the ends of their ranges, and a
+  test is built again when a header of any of its sources changes.
 - **Docs:** the Mega peripherals that share pins with the bus (Serial1,
   Serial2, Serial3 and several PWM pins) and cannot be used alongside the
   library, and the DRAM-refresh consequence of holding TEST* with the default
@@ -329,6 +384,10 @@ names 2.0.0 it means the code as that entry describes it.
   fail on a compiler warning in a file of this repository, and to report per
   example what a change does to flash and SRAM. `platformio.ini` pins its
   platform, Adafruit BusIO and SD as well.
+- **Project:** `Shield/README.md` and `Case/README.md` say what the files of
+  the shield and of the case are, which of them are sources and which are
+  fabrication outputs, and that a sketch compiles none of them. A change to
+  one of the three KiCad files shows as text in a diff.
 
 ### Changed
 
@@ -342,6 +401,13 @@ names 2.0.0 it means the code as that entry describes it.
   reference, as the project standard asks. Existing calls compile unchanged;
   the `String` is copied once more on its way in. The `Video::cls()` forms for
   a character array take `const char *`.
+- Pointers the library only reads are pointers to `const`: the data of the
+  block forms of `Model1.writeMemory()`, the pattern of `fillMemory()`, the
+  melody and the durations of `Cassette::playSong()`. A `const` table can be
+  passed to them. Queries that change nothing are `const`: in `Model1` the
+  address predicates such as `isROMAddress()`, `getState()` and
+  `getVersion()`; the conversions of `Video`; `ROM::getROMStartAddress()` and
+  `getROMLength()`. Existing calls compile unchanged.
 - `Video`, `ROM`, `Keyboard` and `Cassette` log to the logger of `Model1` when
   they have none; a screen takes M1Shield's logger when it is constructed, and
   the active screen takes it from `M1Shield.setLogger()` when it has none.
@@ -360,7 +426,36 @@ names 2.0.0 it means the code as that entry describes it.
 - A log message is formatted once (`ILogger::LOG_MESSAGE_SIZE`, 255 bytes);
   `F()` lines keep 254 characters, not 127. Worst-case stack of
   `CompositeLogger.infoF()` into a `LoggerScreen` adapter and a
-  `SerialLogger`: 884 bytes, down from 1211; 928 with the new line layout.
+  `SerialLogger`: 671 bytes, down from 1211. The adapter takes a line that
+  is formatted already without a second buffer.
+- The level labels of the loggers and of `LoggerScreen` are one table in
+  flash: static SRAM falls by 32 bytes in a sketch with a `SerialLogger` or an
+  `SDCardLogger` and by 26 in one with a `LoggerScreen`.
+- `setMenuItemsF()` and `setButtonItemsF()` copy each label once, from flash
+  into the block that keeps it: ten `F()` items take 11 allocations where
+  they took 22, and 148 bytes of heap at their peak where they took 282.
+- A redraw of a menu, a button screen, a footer, a notification, a dialog or
+  the paging prompt takes nothing from the heap, where it made 1 to 21
+  allocations. Text that has to fit a width is cut by one rule everywhere:
+  whole when it fits, ending in "..." when it does not, the dots alone where
+  only three characters fit, nothing where fewer do. `_truncateText()` stays
+  for subclasses and follows that rule.
+- Inside the library, with nothing for a sketch to change: code that could
+  not run is gone from `src/`; `Display_SSD1306` and `Display_SH1106` share
+  their base; the accessors and state packers of `Model1LowLevel` come from
+  one list of the twelve signals; the buses, `Cassette`, `Keyboard` and `ROM`
+  say once what they said several times; M1Shield releases a screen and its
+  display target in one place each; `MenuScreen` and `ButtonScreen` read
+  their input through one function, and `FileBrowser` walks a folder with
+  one routine. The text helper alone takes 506 to 2154 bytes of flash out of
+  each of the twelve UI sketches it was measured in.
+- The example sketches are built alike: one preamble, the library included
+  before the display provider, a source file beside the header for the
+  classes that were written out inside one, private members with an
+  underscore, and the addresses of the Model 1 from `M1MemoryMap.h`. In
+  `examples/UI/ButtonScreen` the classes carry the names of their sketches,
+  `SimpleButtonScreen` and `ComprehensiveButtonScreen`, and the screen that
+  edits the settings is `SettingsButtonScreen`.
 - An `SDCardLogger` takes 106 bytes of SRAM where it took 8. Without a
   display, `getGFX()` and `getDisplayProvider()` hand out objects that draw
   nothing: 80 bytes of SRAM when a sketch reaches one, 120 with both. A
