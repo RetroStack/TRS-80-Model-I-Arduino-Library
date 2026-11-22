@@ -1,396 +1,118 @@
 # UI Examples
 
-This directory contains comprehensive examples demonstrating all UI components available in the M1Shield Arduino Library. Each UI component provides different capabilities for creating interactive displays and user interfaces.
+Twenty sketches for the screens of the M1Shield UI. Each of the ten folders has a Simple sketch and a Comprehensive one.
 
-## UI Components Overview
+## What You'll Learn
 
-### Screen (Base Class)
+- How a sketch starts the shield, creates a screen and hands it to `M1Shield`
+- Which class to derive from: a free-form screen, a screen with regions, a menu, a bar of buttons or a console
+- How to show log lines, text files, hex dumps and the folders of an SD card
+- How one screen leads to the next and back
+- How the screens name their controls
 
-**Location:** `Screen/`
-**Purpose:** Foundation for all UI screens
-**Key Features:**
+## What It Does
 
-- Screen lifecycle management (open, close, active states)
-- Basic input handling
-- Display integration
-- Memory management
+| Folder | Sketch | What it does |
+| --- | --- | --- |
+| [Screen](Screen/README.md) | [SimpleScreen](Screen/SimpleScreen/README.md) | Counts button presses and steps the LED through its colors. |
+| | [ComprehensiveScreen](Screen/ComprehensiveScreen/README.md) | Lists two demos: one shows every input as it arrives, the other animates a ball. |
+| [ContentScreen](ContentScreen/README.md) | [SimpleContent](ContentScreen/SimpleContent/README.md) | Two screens that lead to each other and show an alert, a notification and a confirmation. |
+| | [ComprehensiveContent](ContentScreen/ComprehensiveContent/README.md) | One screen that draws six modes: option lists, bars, a chart and a circle to move. |
+| [MenuScreen](MenuScreen/README.md) | [SimpleMenu](MenuScreen/SimpleMenu/README.md) | A menu of five items that set the color of the LED. |
+| | [ComprehensiveMenu](MenuScreen/ComprehensiveMenu/README.md) | A settings menu with values, disabled items, dialogs and a submenu. |
+| [ButtonScreen](ButtonScreen/README.md) | [SimpleButtonScreen](ButtonScreen/SimpleButtonScreen/README.md) | A bar of six buttons with values, one of them disabled, and a screen for the button that was activated. |
+| | [ComprehensiveButtonScreen](ButtonScreen/ComprehensiveButtonScreen/README.md) | Two bars over shared settings, with values that change and buttons that other settings disable. |
+| [ConsoleScreen](ConsoleScreen/README.md) | [SimpleConsole](ConsoleScreen/SimpleConsole/README.md) | Prints a status line every three seconds and a line for each button. |
+| | [ComprehensiveConsole](ConsoleScreen/ComprehensiveConsole/README.md) | Seven modes of output with two paging modes, tabs, a background color and auto-forward. |
+| [LoggerScreen](LoggerScreen/README.md) | [SimpleLoggerScreen](LoggerScreen/SimpleLoggerScreen/README.md) | Logs one line at each of the four levels to the display. |
+| | [ComprehensiveLoggerScreen](LoggerScreen/ComprehensiveLoggerScreen/README.md) | Fills a buffer of log lines before the screen is shown and prints it when the screen opens. |
+| [TextFileViewer](TextFileViewer/README.md) | [SimpleTextFileViewer](TextFileViewer/SimpleTextFileViewer/README.md) | Shows `readme.txt` from the SD card a page at a time. |
+| | [ComprehensiveTextFileViewer](TextFileViewer/ComprehensiveTextFileViewer/README.md) | A menu of four text files; the log opens in a viewer that follows the file. |
+| [BinaryFileViewer](BinaryFileViewer/README.md) | [SimpleBinaryFileViewer](BinaryFileViewer/SimpleBinaryFileViewer/README.md) | Shows `firmware.bin` from the SD card as a hex dump. |
+| | [ComprehensiveBinaryFileViewer](BinaryFileViewer/ComprehensiveBinaryFileViewer/README.md) | A menu of three files that open in a hex viewer with a jump and a position report. |
+| [FileBrowser](FileBrowser/README.md) | [SimpleFileBrowser](FileBrowser/SimpleFileBrowser/README.md) | Browses the SD card and opens each file in the viewer for its type. |
+| | [ComprehensiveFileBrowser](FileBrowser/ComprehensiveFileBrowser/README.md) | A menu of five browsers: confined to a folder, with a file selected, with other text extensions. |
+| [RenderTargets](RenderTargets/README.md) | [SimpleRenderTargets](RenderTargets/SimpleRenderTargets/README.md) | Draws a console to the panel and to a second target that prints it to Serial. |
+| | [ComprehensiveRenderTargets](RenderTargets/ComprehensiveRenderTargets/README.md) | Lists the render targets and switches them on and off; holds the code for a second panel. |
 
-**Examples:**
+The classes build on each other:
 
-- **SimpleScreen** - Basic screen implementation
-- **ComprehensiveScreen** - Advanced features with animations, input demos, and lifecycle management
+```
+Screen
++-- ContentScreen
+    +-- MenuScreen
+    |   +-- FileBrowser
+    +-- ButtonScreen
+    +-- ConsoleScreen
+    |   +-- LoggerScreen
+    +-- TextFileViewer
+    +-- BinaryFileViewer
+```
 
-**[View Screen Examples and Documentation →](Screen/README.md)**
-
-### ContentScreen (Structured Layout)
-
-**Location:** `ContentScreen/`
-**Purpose:** Structured screen layout with header, content area, footer, and progress bar
-**Key Features:**
-
-- Automatic layout management
-- Title and progress bar support
-- User feedback system (notifications, alerts, confirmations)
-- Button labels and footer management
-- Content area clipping and positioning
-
-**Examples:**
-
-- **SimpleContent** - Basic content screen with text and user feedback
-- **ComprehensiveContent** - Advanced layout with multiple modes, real-time data, and interactive elements
-
-**[View ContentScreen Examples and Documentation →](ContentScreen/README.md)**
-
-### MenuScreen (Navigation Interface)
-
-**Location:** `MenuScreen/`
-**Purpose:** Menu-based navigation system
-**Key Features:**
-
-- Dynamic menu item management
-- Pagination for large menus
-- Configuration value display
-- Menu item enabling/disabling
-- Hierarchical menu support
-
-**Examples:**
-
-- **SimpleMenu** - Basic menu implementation
-- **ComprehensiveMenu** - Advanced menu with submenus, configuration, and complex navigation
-
-**[View MenuScreen Examples and Documentation →](MenuScreen/README.md)**
-
-### ConsoleScreen (Terminal Interface)
-
-**Location:** `ConsoleScreen/`
-**Purpose:** Terminal-like text output with advanced scrolling and paging
-**Key Features:**
-
-- Automatic scrolling and paging
-- Multiple paging modes (auto-clear, wait-button, wait-timeout)
-- Color-coded text output
-- Auto-forward functionality
-- One-time execution support
-- Print interface compatibility
-
-**Examples:**
-
-- **SimpleConsole** - Basic terminal functionality
-- **ComprehensiveConsole** - Advanced console with paging, auto-forward, and debugging features
-
-**[View ConsoleScreen Examples and Documentation →](ConsoleScreen/README.md)**
-
-### TextFileViewer (File Display)
-
-**Location:** `TextFileViewer/`
-**Purpose:** Display and navigate through text files from SD card
-**Key Features:**
-
-- Memory-efficient paging system
-- Horizontal scrolling for wide lines
-- Auto-paging for log file monitoring
-- Real-time file updates
-- Configurable text appearance
-
-**Examples:**
-
-- **SimpleTextFileViewer** - Basic file viewing with navigation and auto-update
-- **ComprehensiveTextFileViewer** - Menu integration and enhanced features
-
-**[View TextFileViewer Examples and Documentation →](TextFileViewer/README.md)**
-
-### BinaryFileViewer (Hex Dump Display)
-
-**Location:** `BinaryFileViewer/`
-**Purpose:** Display binary files in hex dump format from SD card
-**Key Features:**
-
-- Standard hex dump format (address + hex + ASCII)
-- Color-coded display (yellow address, cyan hex, white ASCII)
-- Memory-efficient page buffering
-- Dynamic layout calculation
-- Large file support
-
-**Examples:**
-
-- **SimpleBinaryFileViewer** - Basic binary file viewing in hex dump format
-
-**[View BinaryFileViewer Examples and Documentation →](BinaryFileViewer/README.md)**
-
-### FileBrowser (SD Card Navigation)
-
-**Location:** `FileBrowser/`
-**Purpose:** Browse SD card directories and files with automatic viewer selection
-**Key Features:**
-
-- Directory navigation with ".." support
-- Automatic file type detection and viewer selection
-- Directory restrictions and root limiting
-- File pre-selection and auto-scrolling
-- Custom file type extensions
-- Integration with TextFileViewer and BinaryFileViewer
-
-**Examples:**
-
-- **SimpleFileBrowser** - Basic SD card file and directory browsing
-- **ComprehensiveFileBrowser** - Advanced features, restrictions, and configurations
-
-**[View FileBrowser Examples and Documentation →](FileBrowser/README.md)**
-
-### RenderTargets (Multiple Output Destinations)
-
-Draw one UI to several destinations at once and toggle each at runtime. Includes a custom `RenderTarget` that mirrors the UI to the Serial Monitor, so it runs with no extra hardware.
-
-- **RenderTargets** - Register a second panel and a serial mirror; SELECT toggles each
-
-### LoggerScreen (Specialized Display)
-
-**Location:** `LoggerScreen/`
-**Purpose:** Specialized screen for logging and monitoring applications
-**Key Features:**
-
-- Timestamp integration
-- Log level color coding
-- Automatic formatting
-- Real-time log display
-
-**Examples:**
-
-- **LoggerScreen** - Demonstrates log display and real-time monitoring
-
-**[View LoggerScreen Examples and Documentation →](LoggerScreen/README.md)**
-
-## Quick Start
-
-### 1. Choose Your UI Component
-
-| Component            | Best For                                             | Complexity |
-| -------------------- | ---------------------------------------------------- | ---------- |
-| **Screen**           | Custom interfaces, games, specialized displays       | Low        |
-| **ContentScreen**    | Structured applications, dashboards, status displays | Medium     |
-| **MenuScreen**       | Navigation, settings, hierarchical interfaces        | Medium     |
-| **ConsoleScreen**    | Logging, debugging, terminal-style interfaces        | Low-Medium |
-| **TextFileViewer**   | File viewing, log monitoring, documentation display  | Low-Medium |
-| **BinaryFileViewer** | Hex dump viewing, firmware analysis, ROM inspection  | Low-Medium |
-| **LoggerScreen**     | System monitoring, data logging, diagnostics         | Low        |
-
-### 2. Start with Simple Examples
-
-Each component has a **Simple** example that demonstrates basic usage:
-
-- `Screen/SimpleScreen/` - Basic screen implementation
-- `ContentScreen/SimpleContent/` - Structured layout basics
-- `MenuScreen/SimpleMenu/` - Basic menu navigation
-- `ConsoleScreen/SimpleConsole/` - Terminal-style output
-- `TextFileViewer/SimpleTextFileViewer/` - File viewing and navigation
-- `BinaryFileViewer/SimpleBinaryFileViewer/` - Hex dump viewing
-- `LoggerScreen/` - Logging interface
-
-### 3. Explore Advanced Features
-
-**Comprehensive** examples showcase all available features:
-
-- `Screen/ComprehensiveScreen/` - Animations, lifecycle, input handling
-- `ContentScreen/ComprehensiveContent/` - Real-time data, interactive elements
-- `MenuScreen/ComprehensiveMenu/` - Submenus, configuration, complex navigation
-- `ConsoleScreen/ComprehensiveConsole/` - All paging modes, auto-forward, performance monitoring
-
-## Common Usage Patterns
-
-### Basic Application Structure
+Every sketch has the same frame. One display provider is declared, `M1Shield.begin()` starts the shield with it, a screen is created with `new` and handed to `M1Shield.setScreen()`, and `loop()` calls `M1Shield.loop()`:
 
 ```cpp
+#include <new>
+#include <M1Shield.h>
+#include <LoggerScreen.h>
 #include <Display_ST7789_320x240.h>
+
 Display_ST7789_320x240 displayProvider;
 
-#include <M1Shield.h>
-#include "MyScreen.h"
+void setup()
+{
+    Serial.begin(115200);
 
-void setup() {
-    M1Shield.begin(displayProvider);
+    if (!M1Shield.begin(displayProvider))
+    {
+        Serial.println(F("Display failed to initialize."));
+    }
 
-    // Always new, never a global: a global screen's constructor runs before
-    // begin() and before the display exists.
-    M1Shield.setScreen(new MyScreen());
+    M1Shield.setScreen(new (std::nothrow) LoggerScreen(F("Log")));
 }
 
-void loop() {
+void loop()
+{
     M1Shield.loop();
 }
 ```
 
-### Screen Navigation
+Three rules hold for all of them:
 
-```cpp
-Screen* MyScreen::actionTaken(ActionTaken action, uint8_t x, uint8_t y) {
-    if (action & BUTTON_MENU) {
-        return new NextScreen();  // Navigate to different screen
-    }
-    return nullptr;  // Stay on current screen
-}
-```
+- **Screens are created with `new`, never as globals.** `M1Shield` owns the screen it is given: it closes and deletes it when the next one takes over. A screen therefore never keeps a pointer to another screen. It returns a new one from `actionTaken()`, or sets a function that builds one with `setBackScreen()`.
+- **Colors are raw RGB565 values.** `drawText()`, `setTextColor()`, `setConsoleBackground()`, `notify()` and the setters of the viewers convert them for the display. Only what a sketch draws through `M1Shield.getGFX()` itself is converted with `M1Shield.convertColor()`.
+- **Layout follows the display.** A small display, 128 pixels or less in either dimension, has a header of one line and no footer.
 
-### Memory Efficiency
+## Controls
 
-```cpp
-// Use F-strings for static text to save RAM
-setTitleF(F("My Application"));
-println(F("Static message"));
+The screens of the library name their controls as hints in the footer: a key in brackets and what it does. `[M]` is MENU, `[S]` is SELECT, `[^v]` is UP and DOWN, `[<>]` is LEFT and RIGHT. A footer shows only the hints that do something at that moment.
 
-// Use regular strings for dynamic content
-String status = "Value: " + String(sensorReading);
-println(status);
-```
+| Screen | Controls |
+| --- | --- |
+| Menu, file browser | `[^v] Move`. `[S] Select`, or `[S] Open` in the browser: SELECT, the joystick press, LEFT or RIGHT. `[S] Retry` in the browser after a card error |
+| Bar of buttons | LEFT and RIGHT move; SELECT, the joystick press, UP or DOWN activate |
+| Text viewer | `[^v] Page`, `[<>] Scroll`, `[S] Auto` for auto-paging |
+| Hex viewer | `[^v] Page`, `[<>] Ends` for the first and the last page |
+| Console with a full page | `[<] Pause` holds the timeout, `[>] Next` turns the page, `[Any] Next` where the page waits for a button |
+| Alert | Any button dismisses it |
+| Confirmation | LEFT answers with the left label, RIGHT or SELECT with the right one |
+| All of these but the dialogs | `[M] Back`, only where a back screen was set with `setBackScreen()` |
 
-## Display Support
-
-All examples support multiple display types. Uncomment the appropriate display in each example:
-
-```cpp
-// Most common - ST7789 320x240 landscape
-#include <Display_ST7789_320x240.h>
-Display_ST7789_320x240 displayProvider;
-
-// Square displays
-// #include <Display_ST7789_240x240.h>
-// Display_ST7789_240x240 displayProvider;
-
-// Wide displays
-// #include <Display_ST7789_320x170.h>
-// Display_ST7789_320x170 displayProvider;
-
-// Smaller displays
-// #include <Display_ST7735.h>
-// Display_ST7735 displayProvider;
-
-// Large displays
-// #include <Display_ST7796.h>
-// Display_ST7796 displayProvider;
-
-// OLED displays
-// #include <Display_SSD1306.h>
-// Display_SSD1306 displayProvider;
-```
+The direction buttons repeat while they are held. The joystick is off until a sketch calls `M1Shield.activateJoystick()`; from then on its directions work like the direction buttons in menus, the file browser, bars of buttons and the viewers.
 
 ## Hardware Requirements
 
-- **Arduino-compatible board** (ESP32 recommended for performance)
-- **M1Shield hardware** with display and buttons
-- **Supported display** (see display options above)
-- **Optional:** Joystick for enhanced navigation
+- Arduino Mega 2560. The library compiles for no other board.
+- M1Shield with a display. Select its provider at the top of the sketch: uncomment exactly one and comment out the rest.
+- An SD card (FAT16 or FAT32) for the TextFileViewer, BinaryFileViewer and FileBrowser sketches. Files and folders need 8.3 names.
+- Serial Monitor at 115200 baud for what the sketches print.
 
-## Input Controls
+None of these sketches reads or writes the Model I bus, and none needs a Model I to be connected.
 
-All UI components support standard M1Shield controls:
+## See Also
 
-| Button         | Action         | Description                           |
-| -------------- | -------------- | ------------------------------------- |
-| **MENU**       | Select/Confirm | Primary action button                 |
-| **UP/DOWN**    | Navigate       | Vertical navigation                   |
-| **LEFT/RIGHT** | Navigate/Back  | Horizontal navigation or back action  |
-| **Joystick**   | Enhanced Nav   | 8-directional navigation (if enabled) |
-
-## API Integration
-
-### String Functions
-
-All UI components support three string formats:
-
-```cpp
-// C-strings (simple)
-setTitle("My Title");
-
-// Arduino Strings (dynamic)
-setTitle(String("Score: ") + String(score));
-
-// F-strings (memory efficient)
-setTitleF(F("My Title"));
-```
-
-### Color Management
-
-```cpp
-// Use M1Shield color conversion for consistency
-uint16_t white = M1Shield.convertColor(0xFFFF);
-uint16_t red = M1Shield.convertColor(0xF800);
-setTextColor(white, black);
-```
-
-### Memory Management
-
-```cpp
-// UI components handle memory automatically
-// No need to manually free titles, menu items, etc.
-// Just set new values and old memory is freed
-```
-
-## Development Tips
-
-### 1. Start Simple
-
-- Begin with Simple examples to understand basic concepts
-- Gradually explore Comprehensive examples for advanced features
-
-### 2. Use Appropriate Component
-
-- **Screen:** For custom interfaces requiring full control
-- **ContentScreen:** For structured applications with standard layout
-- **MenuScreen:** For navigation and settings interfaces
-- **ConsoleScreen:** For logging and terminal-style applications
-- **LoggerScreen:** For specialized logging needs
-
-### 3. Follow Patterns
-
-- Study existing examples for best practices
-- Use F-strings for static text
-- Implement proper button handling
-- Handle screen lifecycle correctly
-
-### 4. Test on Target Hardware
-
-- Different displays have different capabilities
-- Test navigation and readability on actual hardware
-- Consider performance on your target Arduino board
-
-## Example Applications
-
-### System Monitor
-
-Use **ConsoleScreen** or **LoggerScreen** for real-time system monitoring with color-coded status messages.
-
-### Settings Interface
-
-Use **MenuScreen** for navigating configuration options with submenus and value displays.
-
-### Dashboard
-
-Use **ContentScreen** for structured data display with real-time updates and user feedback.
-
-### Game Interface
-
-Use **Screen** for custom game interfaces with animations and complex input handling.
-
-### Data Logger
-
-Use **LoggerScreen** or **ConsoleScreen** for continuous data logging with timestamps and automatic scrolling.
-
-## API Documentation
-
-For complete API documentation, see:
-
-- [Screen API](../../../docs/Screen.md)
-- [ContentScreen API](../../../docs/ContentScreen.md)
-- [MenuScreen API](../../../docs/MenuScreen.md)
-- [ConsoleScreen API](../../../docs/ConsoleScreen.md)
-- [LoggerScreen API](../../../docs/LoggerScreen.md)
-- [M1Shield API](../../../docs/M1Shield.md)
-
-## Support
-
-For questions, issues, or contributions:
-
-- Check the [main README](../../../README.md) for general information
-- Review the [API documentation](../../../docs/) for detailed reference
-- Examine the example code for practical implementation patterns
-
-Each UI component directory contains its own README.md with specific details and usage examples.
+- Reference pages: [Screen](../../docs/Screen.md), [ContentScreen](../../docs/ContentScreen.md), [MenuScreen](../../docs/MenuScreen.md), [ButtonScreen](../../docs/ButtonScreen.md), [ConsoleScreen](../../docs/ConsoleScreen.md), [LoggerScreen](../../docs/LoggerScreen.md), [TextFileViewer](../../docs/TextFileViewer.md), [BinaryFileViewer](../../docs/BinaryFileViewer.md), [FileBrowser](../../docs/FileBrowser.md), [RenderTarget](../../docs/RenderTarget.md)
+- [M1Shield](../../docs/M1Shield.md) and [DisplayProvider](../../docs/DisplayProvider.md): the shield and the panels it supports
+- [M1Shield examples](../M1Shield/README.md): the buttons, the LED and the display without a screen class
+- [Logger examples](../Logger/README.md): logging to Serial and to the SD card
+- [All examples](../README.md)

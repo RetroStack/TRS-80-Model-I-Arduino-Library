@@ -10,7 +10,7 @@ The TRS-80 Model I Arduino Library transforms your Arduino Mega 2560 into a powe
 
 - **Read and write memory** including RAM, ROM, and video memory
 - **Monitor and control** all bus signals and hardware states
-- **Emulate peripherals** like cassette drives and external devices
+- **Drive the cassette port** with raw bits and tones, and switch the cassette remote and the video mode
 - **Provide modern interfaces** with displays, buttons, and logging
 - **Debug and analyze** the TRS-80's operation in real-time
 
