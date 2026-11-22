@@ -18,6 +18,7 @@ private:
     bool _autoPaging;            // Auto-paging for log files
     unsigned long _lastCheck;    // Last auto-paging check time
     unsigned long _lastFileSize; // Last known file size for change detection
+    UIText _problem;             // What kept the file from being counted or a page from being loaded, the last time one of the two failed
 
     // Current page content only (memory efficient)
     char *_pageBuffer;            // Current page only: per line, a row of _pageColumns characters and a terminator, and a byte that says where the line goes on
@@ -43,9 +44,9 @@ private:
     uint16_t _charWidth;       // Width per character in pixels
 
     // File operations - load only what's needed
-    bool _loadCurrentPage(bool samePage = false); // Load only the current page from file; samePage starts at _pageOffset
+    bool _loadCurrentPage(bool samePage = false); // Load only the current page from file; samePage starts at _pageOffset. False, with the reason in _problem, when it cannot be loaded
     void _freeCurrentPage();                      // Free current page memory
-    bool _countFileLines(bool showProgress);      // Count the lines of the file from where the last count ended, or from its start when it is another file; on the progress bar if asked to
+    bool _countFileLines(bool showProgress);      // Count the lines of the file from where the last count ended, or from its start when it is another file; on the progress bar if asked to. False, with the reason in _problem, when it cannot be read
     uint32_t _calculateTotalPages() const;        // Calculate total pages based on lines per page
     void _calculateLayout();                      // Calculate lines per page and layout
     bool _checkFileUpdate() const;                // Check if file has been updated (for auto-paging)
@@ -61,7 +62,7 @@ private:
     UIHintSet _getViewerHints() const;                                      // Hints for the file and the page as they are now: back, page, scroll and auto-paging
 
 protected:
-    void _drawContent() override; // Draw file content
+    void _drawContent() override; // Draw file content, or a note in its place while there is no page: the card is being read, or the file no longer has the page
     void _drawFooter() override;  // Draw the footer with the hints for the file and the page as they are now
 
 public:

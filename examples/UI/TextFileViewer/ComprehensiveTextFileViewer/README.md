@@ -21,7 +21,7 @@ The menu "File Viewer" offers four files from the root folder of the card:
 
 - With auto-paging on, the log viewer shows the last page again whenever the file has grown.
 - `EnhancedTextFileViewer` adds a bar at the right end of the status line, with a marker where the current page lies in the file. The marker is green while the viewer follows the file and yellow otherwise. The bar is drawn only where the content is at least 300 pixels wide, so not on the narrower displays.
-- A file that is not on the card opens a viewer that shows "Cannot read file".
+- A file that is not on the card opens a viewer that shows "Cannot open file".
 - MENU in a viewer creates a new menu, with the selection on the first item.
 
 ## Controls

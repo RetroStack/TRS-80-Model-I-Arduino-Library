@@ -10,6 +10,7 @@
 #include <Arduino.h>
 #include "FlashBuffer.h" // Everything that includes this file has FlashBuffer as well
 #include "UIHints.h"
+#include "UITexts.h"
 
 // Wait for exactly 1 CPU cycle (1x nop): 62.5 ns at 16 MHz
 #define asmShortNoop() __asm__ __volatile__("nop")
@@ -268,6 +269,9 @@ UIHintSet textViewerHints(bool hasBack, bool canPage, bool canScroll);          
 UIHintSet binaryViewerHints(bool hasBack, bool canPage);                                     // Hints of a hex viewer: back and, where the buttons have a page to turn to or to read again, UI_HINT_PAGE and UI_HINT_ENDS
 UIHintSet pagingHints(bool usesTimeout, bool usesButtons, bool paused);                      // Hints of a console page that waits to be turned, from what its paging mode listens to: UI_HINT_PAUSE and UI_HINT_NEXT while a timeout runs, UI_HINT_NEXT while it is held, UI_HINT_ANY where only the buttons turn it
 uint8_t headerTextSize(uint16_t width, uint16_t titleLength, uint8_t charWidth, uint8_t largestSize, uint8_t count, uint8_t perPage, uint8_t positionCharWidth); // Largest text size, from largestSize down, at which a title of titleLength characters, charWidth pixels wide at size 1, is whole in the part of a header line that headerSplit() gives it beside the position of a list; size 1 where it is whole at none
+
+const __FlashStringHelper *uiText(UIText text);         // One of the texts of UITexts.h in flash, as the F() forms of the screens take it; the last one for a value that is none of them
+UIText fileOpenText(bool isNamed, bool isCardMounted);  // What a viewer says of a file that did not open: UI_TEXT_NO_CARD where a file is named and no card is mounted, else UI_TEXT_NO_FILE
 
 const char *pathBaseName(const char *path); // The name behind the last slash of a path: the path itself when it has no slash, and an empty text for a path that ends in one or is null
 

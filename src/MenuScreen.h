@@ -27,7 +27,7 @@ private:
     void _storeMenuItems(const void *menuItems, uint8_t menuItemCount, bool inFlash); // Replace the menu items with copies of the strings of an array of const char *, or of const __FlashStringHelper * when inFlash is set, and redraw the menu
 
 protected:
-    void _drawContent() override; // Draw the menu content area with paginated item list
+    void _drawContent() override; // Draw the menu content area with paginated item list, or a note in its place for a menu without items
     void _drawFooter() override;  // Draw the footer with the hints for the items as they are now
 
     UIHintSet _getMenuHints() const;       // Hints for the items as they are now: back where the menu button leads back, move where another item can be selected, and the activate hint where the selected one is enabled

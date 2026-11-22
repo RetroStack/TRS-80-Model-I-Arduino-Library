@@ -115,6 +115,7 @@ TextFileViewer::TextFileViewer(const char *filename) : ContentScreen()
     _autoPaging = false;
     _lastCheck = 0;
     _lastFileSize = 0;
+    _problem = UI_TEXT_NO_FILE;
 
     // Current page data only
     _pageBuffer = nullptr;
@@ -386,7 +387,7 @@ bool TextFileViewer::open()
     textPageIndexReset(_index, _maxLinesPerPage);
     if (!_countFileLines(true))
     {
-        _setErrorState(F("Cannot read file"));
+        _setErrorState(uiText(_problem));
         return true;
     }
 
@@ -395,7 +396,14 @@ bool TextFileViewer::open()
 
     if (!_loadCurrentPage())
     {
-        _setErrorState(F("Cannot load file"));
+        _setErrorState(uiText(_problem));
+        return true;
+    }
+
+    // A file without lines has no page: that is said in place of one
+    if (_totalFileLines == 0)
+    {
+        _setErrorState(uiText(UI_TEXT_FILE_EMPTY));
         return true;
     }
 
@@ -436,25 +444,23 @@ void TextFileViewer::loop()
 
 void TextFileViewer::_drawContent()
 {
+    // Without a page there is a note in its place, where an error would
+    // stand. The lines are counted after the first frame, which says that
+    // the card is being read; a file that has no lines once they are counted
+    // is an error state and is not drawn here. A page without a line is one
+    // the file no longer has.
+    if (!isFileLoaded() || _linesOnCurrentPage == 0)
+    {
+        char text[UI_TEXT_SIZE];
+        strcpy_P(text, (const char *)uiText(isFileLoaded() ? UI_TEXT_PAGE_EMPTY : UI_TEXT_LOADING));
+        _drawContentMessage(text);
+        return;
+    }
+
     // The background also wipes what the area showed before, so a redraw
     // does not need the screen cleared first.
     M1Shield.getGFX().fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(),
                                M1Shield.convertColor(_backgroundColor));
-
-    // drawText()/drawTextF() take content-relative coordinates and add the
-    // content origin themselves; passing absolute ones shifted everything down
-    // by a second header height.
-    if (!isFileLoaded())
-    {
-        drawTextF(10, 20, F("No file loaded"), _textColor, _textSize);
-        return;
-    }
-
-    if (_linesOnCurrentPage == 0)
-    {
-        drawTextF(10, 20, F("Page is empty"), _textColor, _textSize);
-        return;
-    }
 
     // Last row belongs to the status line
     uint16_t textHeight = (_getContentHeight() > _lineHeight) ? (_getContentHeight() - _lineHeight) : 0;
@@ -615,6 +621,7 @@ bool TextFileViewer::_loadCurrentPage(bool samePage)
     uint32_t pageBytes = (uint32_t)linesToRead * ((uint32_t)_pageColumns + 2u);
     if (pageBytes > MAX_PAGE_BYTES)
     {
+        _problem = UI_TEXT_NO_MEMORY;
         return false;
     }
 
@@ -622,6 +629,7 @@ bool TextFileViewer::_loadCurrentPage(bool samePage)
     File file = SDCard.open(_filename.c_str(), FILE_READ);
     if (!file)
     {
+        _problem = fileOpenText(_filename.length() > 0, SDCard.isMounted());
         return false;
     }
 
@@ -630,6 +638,7 @@ bool TextFileViewer::_loadCurrentPage(bool samePage)
     if (_pageBuffer == nullptr)
     {
         file.close();
+        _problem = UI_TEXT_NO_MEMORY;
         return false;
     }
 
@@ -708,6 +717,7 @@ bool TextFileViewer::_loadCurrentPage(bool samePage)
     if (!readOk)
     {
         _freeCurrentPage(); // A page that was only partly read is not shown
+        _problem = UI_TEXT_NO_READ;
         return false;
     }
 
@@ -731,6 +741,7 @@ bool TextFileViewer::_countFileLines(bool showProgress)
     File file = SDCard.open(_filename.c_str(), FILE_READ);
     if (!file)
     {
+        _problem = fileOpenText(_filename.length() > 0, SDCard.isMounted());
         return false;
     }
 
@@ -791,6 +802,7 @@ bool TextFileViewer::_countFileLines(bool showProgress)
     file.close();
     if (!readOk)
     {
+        _problem = UI_TEXT_NO_READ;
         return false;
     }
 
@@ -866,7 +878,7 @@ bool TextFileViewer::_reloadFile(bool follow)
     }
     if (!_countFileLines(!follow))
     {
-        _setErrorState(F("Cannot read file"));
+        _setErrorState(uiText(_problem));
         return false;
     }
 
@@ -890,16 +902,21 @@ bool TextFileViewer::_showCurrentPage(bool samePage, bool fileWasRead)
 // Redraw the current page as it was loaded, or show the error when it was not
 //
 // The page and the column are the ones the viewer is at when this is called:
-// the footer is drawn with the hints for them, also with the error.
+// the footer is drawn with the hints for them, also with the error. A file
+// that was read and has no lines has no page, which is said in place of one.
 bool TextFileViewer::_showPage(bool loaded, bool fileWasRead)
 {
     if (!loaded)
     {
-        _setErrorState(F("Cannot load file"));
+        _setErrorState(uiText(_problem));
         return false;
     }
 
-    if (_hasErrorState())
+    if (fileWasRead && _totalFileLines == 0)
+    {
+        _setErrorState(uiText(UI_TEXT_FILE_EMPTY));
+    }
+    else if (_hasErrorState())
     {
         // The error stays until the card has answered again. A page without
         // lines loads without asking it.

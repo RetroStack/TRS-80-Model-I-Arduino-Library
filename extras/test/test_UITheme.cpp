@@ -164,7 +164,6 @@ static void testMonoFixedPairs()
     CHECK(readableOnMono(UI_COLOR_PROGRESS_BG, UI_COLOR_PROGRESS_FG), "progress bar");
     CHECK(readableOnMono(UI_COLOR_PROGRESS_BG, UI_COLOR_PROGRESS_SMALL_FG), "progress bar on small panels");
     CHECK(readableOnMono(UI_COLOR_SCREEN_BG, UI_COLOR_SCREEN_FG), "borders, error state and other messages on the content area");
-    CHECK(readableOnMono(UI_COLOR_SCREEN_BG, UI_COLOR_ROW_FG), "\"No items\" on the content area");
     CHECK(readableOnMono(UI_COLOR_SCREEN_BG, UI_COLOR_PAGE_INDICATOR_FG), "page indicator on the content area");
     CHECK(readableOnMono(UI_COLOR_ALERT_BG, UI_COLOR_ALERT_FG), "alert");
     CHECK(readableOnMono(UI_COLOR_CONFIRM_BG, UI_COLOR_CONFIRM_FG), "confirmation");

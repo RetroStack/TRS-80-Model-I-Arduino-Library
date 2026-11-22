@@ -106,7 +106,7 @@ The layout is set when the screen opens, for the primary display. With more disp
 
 Where the content area has room for 8 rows or more, its last row is the status line and a page has the rows before it. A 128 x 64 display has 6 rows and keeps all of them for bytes: there the address column alone says where the page is.
 
-The status line is gray and says which page of how many is shown, the offsets of the first and the last byte shown, and the size of the file. Offsets and size are in hex with the digits of the address column. A small display shows a shorter form, a part that does not fit the row is left out whole, and an empty file is named as one.
+The status line is gray and says which page of how many is shown, the offsets of the first and the last byte shown, and the size of the file. Offsets and size are in hex with the digits of the address column. A small display shows a shorter form, and a part that does not fit the row is left out whole. An empty file has no page and no status line: a note in the middle of the content area says that it is empty.
 
 ### Footer Hints
 
@@ -135,11 +135,12 @@ The directions are the direction buttons, and the joystick once the sketch has c
 
 ## Read Errors
 
-The viewer never refuses to open. A page that cannot be read leaves it open with a message in place of the dump, and at the offset it was at. The message says which of three things went wrong:
+The viewer never refuses to open. A page that cannot be read leaves it open with a message in place of the dump, and at the offset it was at. The message says which of four things went wrong:
 
 - no card could be mounted
 - the card is mounted and the file cannot be opened
-- the file was opened and the page could not be read, or there is no memory for the page
+- the file was opened and the page could not be read
+- there is no memory for the page
 
 While the message shows, the direction buttons read the card again: UP, DOWN and LEFT turn the page as always, and where they have no page to turn to they read the page the viewer is on. RIGHT reads the last page, once the size of the file is known. The first read that succeeds brings the dump back.
 

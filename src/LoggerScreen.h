@@ -57,7 +57,8 @@ public:
         LEVEL_DEBUG
     };
 
-    explicit LoggerScreen(const char *title = "Logger");     // Constructor - create logger screen with optional title
+    LoggerScreen();                                          // Constructor - create logger screen with the title "Logger"
+    explicit LoggerScreen(const char *title);                // Constructor with title
     explicit LoggerScreen(String title);                     // Constructor with title from Arduino String object
     explicit LoggerScreen(const __FlashStringHelper *title); // Constructor with title from FlashString (F() macro)
     virtual ~LoggerScreen();                                 // Destructor

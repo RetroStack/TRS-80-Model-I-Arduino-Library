@@ -153,6 +153,7 @@ protected:
     void _setErrorState(String message);                     // Show a copy of this Arduino String object instead of the content
     void _clearErrorState();                                 // Resume drawing content
     bool _hasErrorState() const;                             // Whether an error is being shown
+    void _drawContentMessage(const char *message);           // Clear the primary content area and draw a text in its middle, as an error is shown: for _drawContent() of a screen that has no content to show
 
     void _drawHeader();         // Draw the header region with the title, at the largest text size at which it fits, and, for a list that does not fit one page, the position in it
     virtual const char *_getHeaderText(char *buffer, uint8_t size) const; // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 and a terminator

@@ -56,7 +56,7 @@ void ContentScreen::_setErrorState(const __FlashStringHelper *message)
 void ContentScreen::_setErrorState(const char *message)
 {
     // The flash message stands in for the copy when there is no memory for it
-    _setError(message != nullptr ? F("Out of memory") : nullptr,
+    _setError(message != nullptr ? uiText(UI_TEXT_NO_MEMORY) : nullptr,
               message != nullptr ? strdup(message) : nullptr);
 }
 
@@ -364,35 +364,43 @@ void ContentScreen::_drawPrimaryContent()
 {
     if (_errorMessage != nullptr)
     {
-        uint16_t primaryLeft = _getContentLeft();
-        uint16_t primaryTop = _getContentTop();
-        uint16_t primaryWidth = _getContentWidth();
-        uint16_t primaryHeight = _getContentHeight();
-
-        Adafruit_GFX &gfx = M1Shield.getGFX();
-        uint8_t textSize = isSmallDisplay() ? 1 : 2;
-        uint8_t charWidth = uiCharWidth(textSize);
-        uint8_t halfHeight = (textSize == 1) ? TEXT_SIZE_1_HALF_HEIGHT : TEXT_SIZE_2_HALF_HEIGHT;
-
-        gfx.fillRect(primaryLeft, primaryTop, primaryWidth, primaryHeight,
-                     M1Shield.convertColor(UI_COLOR_SCREEN_BG));
-        gfx.setTextColor(M1Shield.convertColor(UI_COLOR_SCREEN_FG));
-        gfx.setTextSize(textSize);
-
         // _errorMessage is a flash pointer; copy it out before measuring.
         // _errorText is in RAM already.
         FlashBuffer flashCopy(_errorText == nullptr ? _errorMessage : nullptr);
-        const char *message = (_errorText != nullptr) ? _errorText : flashCopy.c_str();
-        if (message != nullptr)
-        {
-            _drawCenteredText(message, primaryLeft, primaryTop + (primaryHeight / 2) - halfHeight,
-                              primaryWidth, charWidth);
-        }
+        _drawContentMessage((_errorText != nullptr) ? _errorText : flashCopy.c_str());
     }
     else
     {
         _drawContent();
     }
+}
+
+// Draw a message in place of the primary content
+//
+// The area is cleared and the text stands in its middle, on one line that is
+// cut to the width of the area: in size 2, and in size 1 on a small display.
+// An error state is shown this way, and so is what a screen draws from
+// _drawContent() while it has no content: every screen then says it in the
+// same place. Without a text the area is cleared and stays empty.
+void ContentScreen::_drawContentMessage(const char *message)
+{
+    uint16_t primaryLeft = _getContentLeft();
+    uint16_t primaryTop = _getContentTop();
+    uint16_t primaryWidth = _getContentWidth();
+    uint16_t primaryHeight = _getContentHeight();
+
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+    uint8_t textSize = isSmallDisplay() ? 1 : 2;
+    uint8_t charWidth = uiCharWidth(textSize);
+    uint8_t halfHeight = (textSize == 1) ? TEXT_SIZE_1_HALF_HEIGHT : TEXT_SIZE_2_HALF_HEIGHT;
+
+    gfx.fillRect(primaryLeft, primaryTop, primaryWidth, primaryHeight,
+                 M1Shield.convertColor(UI_COLOR_SCREEN_BG));
+    gfx.setTextColor(M1Shield.convertColor(UI_COLOR_SCREEN_FG));
+    gfx.setTextSize(textSize);
+
+    _drawCenteredText(message, primaryLeft, primaryTop + (primaryHeight / 2) - halfHeight,
+                      primaryWidth, charWidth);
 }
 
 // Draw the secondary content area and the borders of both content areas
@@ -1909,14 +1917,14 @@ void ContentScreen::_drawAlert(const char *text)
 
     // Draw left indicator "<" (left-aligned) on the last row
     gfx.setCursor(2, band.labelY);
-    gfx.print("<");
+    gfx.print('<');
 
     // The message, each line centered between the two indicators
     _drawDialogText(text, band);
 
     // Draw right indicator ">" (right-aligned) on the last row
     gfx.setCursor(screenWidth - charWidth - 2, band.labelY);
-    gfx.print(">");
+    gfx.print('>');
 }
 
 // Draw confirmation dialog
@@ -1944,7 +1952,7 @@ void ContentScreen::_drawConfirm(const char *text, const char *leftText, const c
     if (hasLabel(leftText))
     {
         gfx.setCursor(2, band.labelY); // Small margin from left edge
-        gfx.print("<");
+        gfx.print('<');
         writeCut(gfx, leftText, left.length, left.dots);
     }
 
@@ -1956,7 +1964,7 @@ void ContentScreen::_drawConfirm(const char *text, const char *leftText, const c
     {
         gfx.setCursor(screenWidth - shownWidth(right, charWidth) - charWidth - 2, band.labelY); // Room for ">" and a small margin from right edge
         writeCut(gfx, rightText, right.length, right.dots);
-        gfx.print(">");
+        gfx.print('>');
     }
 }
 

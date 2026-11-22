@@ -23,7 +23,7 @@ The menu "FileBrowser Examples" shows the kind of each browser at the right end 
 
 - Every browser has the menu as its back screen, so its footer also shows `[M] Back`.
 - The text extensions decide the viewer only. A browser lists every file, also "Docs Only"; a file whose extension is not in the list opens as a hex dump.
-- A folder that the card does not have shows "Cannot read folder" with `[S] Retry`.
+- A folder that the card does not have shows "Cannot open folder" with `[S] Retry`.
 
 Folder and file names follow the 8.3 form the SD library works with: at most eight characters, and at most three for an extension.
 

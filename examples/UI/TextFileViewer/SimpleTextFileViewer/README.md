@@ -13,7 +13,7 @@ One `TextFileViewer` on the file `readme.txt` in the root folder of the SD card.
 - Opens `readme.txt` in a viewer titled "Text File Viewer", white on black in text size 1. The progress bar fills while the lines of the file are counted.
 - Shows the file a page at a time, with the status line at the bottom of the content.
 - Auto-paging is off at the start; SELECT switches it and a notification says which way.
-- Without a card or without the file, the viewer shows "Cannot read file" in place of the text.
+- Without a card the viewer shows "No SD card" in place of the text, without the file "Cannot open file".
 - The sketch has no other screen, so MENU does nothing and the footer shows no `[M] Back`.
 
 ## Controls

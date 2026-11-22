@@ -22,7 +22,7 @@ What the screen shows:
 - **Rows**: the entry `..` for the folder above, marked `UP`, then the entries of the folder. A folder is marked `DIR`, a file shows its size.
 - **Header**: the title at the root of the browser, which is the root folder of the card or the folder the browser is confined to, and below it the path of the current folder. In a folder with more entries than a page holds, the position of the selection is shown as `n/N`.
 - **States**: "Loading..." while the card is read, and a row "Folder is empty" in a folder without entries. A folder with more entries than there is memory for shows as many as fit and says so in a notification, such as "Showing 40 of 63". The progress bar moves while a folder is listed.
-- **Errors**: "No SD card" and "Cannot read folder" take the place of the rows; SELECT then reads the card again. "Invalid root folder" and "Out of memory" are shown in the same place, without the retry.
+- **Errors**: "No SD card" and "Cannot open folder" take the place of the rows; SELECT then reads the card again. "Invalid root folder" and "Out of memory" are shown in the same place, without the retry.
 
 The SD library knows 8.3 names only: up to eight characters, a dot and up to three more. A folder or file with a longer name on the card is listed under its short form, such as `DOCUME~1`. A path in a sketch has to be given in the short form, and an extension of more than three characters never matches.
 
@@ -34,7 +34,7 @@ These are the controls of every `FileBrowser`. The footer shows the hints for th
 | --- | --- | --- |
 | `[^v] Move` | UP, DOWN | Select the previous or next entry, wrapping at the ends |
 | `[S] Open` | SELECT, joystick press, LEFT, RIGHT | Enter the selected folder or open the selected file; on `..`, go to the folder above |
-| `[S] Retry` | SELECT | Read the card again, while "No SD card" or "Cannot read folder" is shown |
+| `[S] Retry` | SELECT | Read the card again, while "No SD card" or "Cannot open folder" is shown |
 | `[M] Back` | MENU | Go to the back screen. The hint is shown only where one was set with `setBackScreen()` |
 
 UP and DOWN repeat while they are held. The joystick works like the buttons once the sketch has called `M1Shield.activateJoystick()`.

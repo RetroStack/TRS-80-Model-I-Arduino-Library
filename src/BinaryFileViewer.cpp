@@ -116,20 +116,18 @@ bool BinaryFileViewer::_showCurrentPage()
 {
     if (!_loadCurrentPage())
     {
-        // A notification expires; this screen would then show an empty grid
-        // with no explanation. Keep the reason on screen instead.
-        if (_fileOpen)
+        // The reason stays on the screen in place of the page: the file did
+        // not open, there is no memory for a page of it, or the read failed
+        UIText problem = UI_TEXT_NO_READ;
+        if (!_fileOpen)
         {
-            _setErrorState(F("Error loading file data"));
+            problem = fileOpenText(_filename.length() > 0, SDCard.isMounted());
         }
-        else if (SDCard.isMounted())
+        else if (_pageBuffer == nullptr)
         {
-            _setErrorState(F("Cannot open file"));
+            problem = UI_TEXT_NO_MEMORY;
         }
-        else
-        {
-            _setErrorState(F("No SD card"));
-        }
+        _setErrorState(uiText(problem));
         return false;
     }
 
@@ -196,6 +194,16 @@ void BinaryFileViewer::_drawFooter()
 // Display methods
 void BinaryFileViewer::_drawContent()
 {
+    // A file without bytes has no page: that is said in place of one, where
+    // an error would stand
+    if (_pageBuffer != nullptr && _fileSize == 0)
+    {
+        char text[UI_TEXT_SIZE];
+        strcpy_P(text, (const char *)uiText(UI_TEXT_FILE_EMPTY));
+        _drawContentMessage(text);
+        return;
+    }
+
     // The background also wipes the page shown before, so a redraw does not
     // need the screen cleared first.
     M1Shield.getGFX().fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(),
@@ -239,10 +247,11 @@ void BinaryFileViewer::_displayBinaryContent()
         for (uint8_t digit = _layout.addressDigits; digit > 1; digit--)
         {
             if (lineOffset < ((uint32_t)1 << (4 * (digit - 1))))
-                addressPart += "0";
+                addressPart += '0';
         }
         addressPart += String(lineOffset, HEX);
-        addressPart += ": ";
+        addressPart += ':';
+        addressPart += ' ';
 
         // Draw address in yellow
         drawText(currentX, currentY, addressPart, UI_COLOR_HEX_ADDRESS_FG, 1);
@@ -257,13 +266,15 @@ void BinaryFileViewer::_displayBinaryContent()
             {
                 uint8_t value = _pageBuffer[bufferIndex];
                 if (value < 0x10)
-                    hexPart += "0";
+                    hexPart += '0';
                 hexPart += String(value, HEX);
-                hexPart += " ";
+                hexPart += ' ';
             }
             else
             {
-                hexPart += "-- ";
+                hexPart += '-';
+                hexPart += '-';
+                hexPart += ' ';
             }
         }
 
@@ -275,7 +286,8 @@ void BinaryFileViewer::_displayBinaryContent()
         if (_layout.showAscii)
         {
             // Build and display ASCII representation
-            String asciiPart = " ";
+            String asciiPart;
+            asciiPart += ' ';
             for (uint16_t byte = 0; byte < bytesPerLine; byte++)
             {
                 uint16_t bufferIndex = lineStartInBuffer + byte;
@@ -292,12 +304,12 @@ void BinaryFileViewer::_displayBinaryContent()
                     }
                     else
                     {
-                        asciiPart += ".";
+                        asciiPart += '.';
                     }
                 }
                 else
                 {
-                    asciiPart += " ";
+                    asciiPart += ' ';
                 }
             }
 

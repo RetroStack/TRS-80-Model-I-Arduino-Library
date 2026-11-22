@@ -703,6 +703,7 @@ void _setErrorState(const char *message);
 void _setErrorState(String message);
 void _clearErrorState();
 bool _hasErrorState() const;
+void _drawContentMessage(const char *message);
 ```
 
 Protected. A screen that is open and cannot show its content, because a card is missing or a file cannot be read, shows a message in place of it and stays open.
@@ -710,6 +711,7 @@ Protected. A screen that is open and cannot show its content, because a card is 
 - `_setErrorState()` shows `message` centered in the primary content area, on one line that is cut with `...` where it is too long, in size 2 (size 1 on a small display). `_drawContent()` is not called while it stands, and the header shows no list position. An open screen is drawn again at once.
 - The flash form keeps the pointer it is given. The C-string and `String` forms keep a copy, so that a message built at run time can be shown; without memory for the copy a fixed message from flash says so instead.
 - `_clearErrorState()` brings the content back and frees the copy. `_hasErrorState()` tells whether a message is showing.
+- `_drawContentMessage()` clears the primary content area of the display being drawn and draws `message` the way an error is shown: same place, color and size. Call it from `_drawContent()` while the screen has nothing to show that is not an error, such as a list without entries or content that is still being read. It sets no state, and `_hasErrorState()` stays as it is. The menu, the file browser and the viewers draw their notes with it.
 
 ```cpp
 class BufferScreen : public ContentScreen {

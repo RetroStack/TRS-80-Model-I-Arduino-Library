@@ -5,10 +5,8 @@
  */
 
 #include "FileBrowser.h"
-#include "M1Shield.h"
 #include "SDCard.h"
 #include "utils.h"
-#include <Adafruit_GFX.h>
 #include <new>
 
 // Longest path this browser will build. SD short names are 12 characters, so
@@ -401,26 +399,26 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory)
 
     if (_rootDirectory.length() == 0)
     {
-        problem = F("Invalid root folder");
+        problem = uiText(UI_TEXT_NO_ROOT);
     }
     else if (!(remount ? SDCard.remount() : SDCard.mount()))
     {
-        problem = F("No SD card");
+        problem = uiText(UI_TEXT_NO_CARD);
         isCardProblem = true;
     }
     else if (_isRootUnsettled && !_settleRoot())
     {
-        problem = F("Invalid root folder");
+        problem = uiText(UI_TEXT_NO_ROOT);
     }
     else if (!_loadDirectoryContents())
     {
-        problem = F("Cannot read folder");
+        problem = uiText(UI_TEXT_NO_FOLDER);
         isCardProblem = true;
     }
     else if (_fileCount == 0 && _isListingIncomplete)
     {
         // The folder has entries and none of them could be listed
-        problem = F("Out of memory");
+        problem = uiText(UI_TEXT_NO_MEMORY);
     }
     else
     {
@@ -437,7 +435,7 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory)
         if (!_updateMenuItems())
         {
             // The entries could not be given to the menu
-            problem = F("Out of memory");
+            problem = uiText(UI_TEXT_NO_MEMORY);
         }
     }
 
@@ -467,12 +465,12 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory)
         if (_entryTotal > _fileCount)
         {
             char text[24];
-            snprintf_P(text, sizeof(text), PSTR("Showing %u of %u"), (unsigned int)(uint8_t)(_fileCount - above), (unsigned int)(uint16_t)(_entryTotal - above));
+            snprintf_P(text, sizeof(text), (const char *)uiText(UI_TEXT_SHOWN_OF), (unsigned int)(uint8_t)(_fileCount - above), (unsigned int)(uint16_t)(_entryTotal - above));
             notify(text);
         }
         else
         {
-            notifyF(F("Not all files shown"));
+            notifyF(uiText(UI_TEXT_NOT_ALL_SHOWN));
         }
     }
     return true;
@@ -790,18 +788,19 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     // accepts "/logsecret" for a root of "/logs".
     if (_hasRootRestriction && !pathIsWithin(newPath.c_str(), _rootDirectory.c_str()))
     {
-        notifyF(F("Outside root folder"));
+        notifyF(uiText(UI_TEXT_OUTSIDE_ROOT));
         return false;
     }
 
     // Verify directory exists. A card that was not mounted, because there was
-    // none when the browser opened, gets its chance here.
+    // none when the browser opened, gets its chance here. The notification
+    // says which of the two stands in the way, the card or the folder.
     File testDir = SDCard.mount() ? SD.open(newPath.c_str()) : File();
     if (!testDir || !testDir.isDirectory())
     {
         if (testDir)
             testDir.close();
-        notifyF(F("Folder not found"));
+        notifyF(uiText(SDCard.isMounted() ? UI_TEXT_NO_FOLDER : UI_TEXT_NO_CARD));
         return false;
     }
     testDir.close();
@@ -952,9 +951,13 @@ bool FileBrowser::_updateMenuItems()
     {
         menuItems[i] = _files[i].name.c_str();
     }
+
+    // The menu copies the texts, so the one from flash need not outlive this
+    char emptyText[UI_TEXT_SIZE];
     if (isEmpty)
     {
-        menuItems[_fileCount] = "Folder is empty";
+        strcpy_P(emptyText, (const char *)uiText(UI_TEXT_FOLDER_EMPTY));
+        menuItems[_fileCount] = emptyText;
     }
 
     setMenuItems(menuItems, rowCount);
@@ -978,15 +981,15 @@ String FileBrowser::_getFileSizeString(uint32_t size) const
 {
     if (size < 1024)
     {
-        return String(size) + "B";
+        return String(size) + 'B';
     }
     else if (size < 1024UL * 1024UL)
     {
-        return String(size / 1024) + "K";
+        return String(size / 1024) + 'K';
     }
     else
     {
-        return String(size / (1024UL * 1024UL)) + "M";
+        return String(size / (1024UL * 1024UL)) + 'M';
     }
 }
 
@@ -1027,8 +1030,8 @@ void FileBrowser::resetTextExtensions()
 {
     if (_ensureTextExtensionCapacity(2))
     {
-        _textExtensions[0] = "log";
-        _textExtensions[1] = "txt";
+        _textExtensions[0] = F("log");
+        _textExtensions[1] = F("txt");
         _textExtensionCount = 2;
     }
 }
@@ -1125,20 +1128,9 @@ void FileBrowser::_drawContent()
         return;
     }
 
-    const uint8_t textSize = isSmallDisplay() ? 1 : 2;
-    const uint16_t left = _getContentLeft();
-    const uint16_t top = _getContentTop();
-    const uint16_t width = _getContentWidth();
-    const uint16_t height = _getContentHeight();
-
-    char text[11];
-    strcpy_P(text, PSTR("Loading..."));
-
-    Adafruit_GFX &gfx = M1Shield.getGFX();
-    gfx.fillRect(left, top, width, height, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
-    gfx.setTextColor(M1Shield.convertColor(UI_COLOR_SCREEN_FG));
-    gfx.setTextSize(textSize);
-    _drawCenteredText(text, left, top + centeredOffset(height, uiCharHeight(textSize)), width, uiCharWidth(textSize));
+    char text[UI_TEXT_SIZE];
+    strcpy_P(text, (const char *)uiText(UI_TEXT_LOADING));
+    _drawContentMessage(text);
 }
 
 // Draw the footer with the hints for the state the browser is in: none while
@@ -1198,7 +1190,7 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
         if (viewer == nullptr)
         {
             delete state;
-            notifyF(F("Out of memory"));
+            notifyF(uiText(UI_TEXT_NO_MEMORY));
             return nullptr;
         }
 
@@ -1221,19 +1213,16 @@ const char *FileBrowser::_getMenuItemConfigValue(uint8_t index)
 
     const FileEntry &entry = _files[index];
 
+    // The text is held in the browser: the menu draws it after this returns
     if (entry.isDirectory)
     {
-        if (entry.name == "..")
-            return "UP";
-        else
-            return "DIR";
+        _sizeText = (entry.name == "..") ? F("UP") : F("DIR");
     }
     else
     {
-        // The text is held in the browser: the menu draws it after this returns
         _sizeText = _getFileSizeString(entry.size);
-        return _sizeText.c_str();
     }
+    return _sizeText.c_str();
 }
 
 // Check if a path contains a filename (has an extension)

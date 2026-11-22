@@ -320,6 +320,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void _setErrorState(String message)` // Show a copy of a String object in place of the content
 - `void _clearErrorState()` // Resume drawing content
 - `bool _hasErrorState() const` // Whether an error is being shown
+- `void _drawContentMessage(const char* message)` // Clear the primary content area and draw a text in its middle, as an error is shown: for _drawContent() of a screen that has no content to show
 - `void _drawHeader()` // Draw the header region with the title, at the largest text size at which it fits, and, for a list that does not fit one page, the position in it
 - `virtual const char* _getHeaderText(char* buffer, uint8_t size) const` // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 and a terminator
 - `virtual void _drawFooter()` // Draw the footer region with button labels (virtual for customization)
@@ -356,7 +357,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## MenuScreen (MenuScreen.h)
 
-- `void _drawContent() override` // Protected: draw the menu content area with paginated item list
+- `void _drawContent() override` // Protected: draw the menu content area with paginated item list, or a note in its place for a menu without items
 - `void _drawFooter() override` // Protected: draw the footer with the hints for the items as they are now
 - `UIHintSet _getMenuHints() const` // Protected: hints for the items as they are now: back where the menu button leads back, move where another item can be selected, and the activate hint where the selected one is enabled
 - `void _setActivateHint(UIHint hint)` // Protected: set the hint the footer shows for activating the selected item (UI_HINT_SELECT unless set)
@@ -472,7 +473,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool open() override` // Protected: initialize and load file
 - `void close() override` // Protected: cleanup resources
 - `void loop() override` // Protected: handle auto-paging and updates
-- `void _drawContent() override` // Protected: draw file content
+- `void _drawContent() override` // Protected: draw file content, or a note in its place while there is no page: the card is being read, or the file no longer has the page
 - `void _drawFooter() override` // Protected: draw the footer with the hints for the file and the page as they are now
 - `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override` // Protected: handle navigation input
 
@@ -493,7 +494,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool goToOffset(uint32_t offset)` // Go to specific file offset
 - `bool goToLastPage()` // Go to last page
 - `bool open() override` // Protected: initialize file and screen
-- `void _drawContent() override` // Protected: draw the hex dump content
+- `void _drawContent() override` // Protected: draw the hex dump content, or a note in its place for a file without bytes
 - `void _drawFooter() override` // Protected: draw the footer with the hints for the file and the offset as they are now
 - `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override` // Protected: handle navigation input
 
@@ -523,7 +524,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 ## LoggerScreen (LoggerScreen.h)
 
 - `enum LogLevel` // Levels of a log line: LEVEL_INFO, LEVEL_WARN, LEVEL_ERROR, LEVEL_DEBUG
-- `explicit LoggerScreen(const char* title = "Logger")` // Constructor with optional title
+- `LoggerScreen()` // Constructor with the title "Logger"
+- `explicit LoggerScreen(const char* title)` // Constructor with title
 - `explicit LoggerScreen(String title)` // Constructor with title from String object
 - `explicit LoggerScreen(const __FlashStringHelper* title)` // Constructor with title from FlashString
 - `virtual ~LoggerScreen()` // Destructor
@@ -1185,6 +1187,8 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `UIHintSet binaryViewerHints(bool hasBack, bool canPage)` // Hints of a hex viewer: back and, where the buttons have a page to turn to or to read again, UI_HINT_PAGE and UI_HINT_ENDS
 - `UIHintSet pagingHints(bool usesTimeout, bool usesButtons, bool paused)` // Hints of a console page that waits to be turned: UI_HINT_PAUSE and UI_HINT_NEXT while a timeout runs, UI_HINT_NEXT while it is held, UI_HINT_ANY where only the buttons turn it
 - `uint8_t headerTextSize(uint16_t width, uint16_t titleLength, uint8_t charWidth, uint8_t largestSize, uint8_t count, uint8_t perPage, uint8_t positionCharWidth)` // Largest text size, from largestSize down, at which a title is whole in the part of a header line that headerSplit() gives it beside the position of a list; size 1 where it is whole at none
+- `const __FlashStringHelper* uiText(UIText text)` // One of the texts of UITexts.h in flash, as the F() forms of the screens take it; the last one for a value that is none of them
+- `UIText fileOpenText(bool isNamed, bool isCardMounted)` // What a viewer says of a file that did not open: UI_TEXT_NO_CARD where a file is named and no card is mounted, else UI_TEXT_NO_FILE
 - `const char* pathBaseName(const char* path)` // The name behind the last slash of a path: the path itself when it has no slash, and an empty text for a path that ends in one or is null
 - `VIEWER_STATUS_SIZE` // Bytes that hold the longest status line of a file viewer, the terminating zero included (64)
 - `uint8_t formatTextViewerStatus(char* buffer, uint8_t size, uint32_t page, uint32_t pages, uint16_t scrolled, bool autoPaging, bool more, bool compact)` // Write the status line of a text viewer, "Page 3/12  Col 11  Auto" or compact "3/12 C11 A >", and return its length; a part that does not fit the size is left out with all behind it
@@ -1215,6 +1219,14 @@ The control hints of the UI screens in one vocabulary, `[key] Verb`, held once i
 - `constexpr UIHintSet uiHintBit(UIHint hint)` // The set that holds one hint
 - `UI_HINT_FULL_WIDTH` // A panel narrower than this (264 pixels) shows a hint in its compact form, without the space behind the key: "[M]Back"
 - `UI_HINT_ROW_COUNT`, `UI_HINT_ROW_SIZE` // Most hints a footer shows (4), and the characters of the fullest row of hints with a terminator behind each (40)
+
+## UI Texts (UITexts.h)
+
+What the file screens say when a card, a folder or a file cannot be shown, in one wording and held once in flash. Every screen that meets a condition shows the text of that condition, and each text fits the content area and the notification band of every display at the size it is drawn there. Constants only, so it also compiles on the host; `uiText()` in `utils.h` gives a text as the `F()` forms of the screens take it.
+
+- `enum UIText : uint8_t` // UI_TEXT_LOADING "Loading...", UI_TEXT_NO_CARD "No SD card", UI_TEXT_NO_FOLDER "Cannot open folder", UI_TEXT_NO_FILE "Cannot open file", UI_TEXT_NO_READ "Cannot read file", UI_TEXT_NO_MEMORY "Out of memory", UI_TEXT_NO_ROOT "Invalid root folder", UI_TEXT_OUTSIDE_ROOT "Outside root folder", UI_TEXT_FOLDER_EMPTY "Folder is empty", UI_TEXT_FILE_EMPTY "File is empty", UI_TEXT_PAGE_EMPTY "Page is empty", UI_TEXT_NOT_ALL_SHOWN "Not all files shown", UI_TEXT_SHOWN_OF "Showing %u of %u"; UI_TEXT_COUNT is their number
+- `UI_TEXTS` // The texts in flash, one after the other in the order of UIText, each with its terminator
+- `UI_TEXT_SIZE` // Characters of the longest text, and its terminator (20)
 
 ## UI Theme (UITheme.h)
 

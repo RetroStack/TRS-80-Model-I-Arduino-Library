@@ -46,7 +46,7 @@ private:
     bool _isLoading;                // Whether the card is being read with no rows to show meanwhile, which "Loading..." stands in for
     bool _canRetry;                 // Whether the message shown says that the card or a folder could not be read, which SELECT tries again
     uint16_t _entryTotal;           // Entries the counting pass found in the current directory, the one for the folder above included; 0 once a filter left a file out, when it is no longer the number there is to list
-    String _sizeText;               // Size of a file as its row shows it, held while the menu draws that row
+    String _sizeText;               // What the row of an entry shows at its right end, the size of a file or the mark of a folder, held while the menu draws that row
     BrowserFactory _browserFactory; // Creates the browser a file viewer leads back to; nullptr for a plain FileBrowser
 
     // Dynamic array management

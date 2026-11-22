@@ -26,7 +26,8 @@
 ## Constructor
 
 ```cpp
-explicit LoggerScreen(const char *title = "Logger");
+LoggerScreen();
+explicit LoggerScreen(const char *title);
 explicit LoggerScreen(String title);
 explicit LoggerScreen(const __FlashStringHelper *title);
 virtual ~LoggerScreen();

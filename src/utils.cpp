@@ -1387,7 +1387,7 @@ void fitPathTail(const char *path, char *buffer, size_t size)
     }
   }
 
-  memcpy(buffer, "...", dots);
+  memset(buffer, '.', dots);
   strcpy(buffer + dots, tail);
 }
 
@@ -1816,6 +1816,30 @@ uint8_t headerTextSize(uint16_t width, uint16_t titleLength, uint8_t charWidth, 
   }
 
   return 1;
+}
+
+// One of the texts of UITexts.h, where it stands in flash. They lie one behind
+// the other, so the ones before it are passed over. A value that is none of
+// them gives the last one.
+const __FlashStringHelper *uiText(UIText text)
+{
+  const char *entry = UI_TEXTS;
+
+  for (uint8_t i = 0; i < text && i < UI_TEXT_COUNT - 1; i++)
+  {
+    entry += strlen_P(entry) + 1u;
+  }
+
+  return (const __FlashStringHelper *)entry;
+}
+
+// What a viewer says of a file that did not open. Without a card that could
+// be mounted that is what stands in the way. On a mounted card the file is
+// missing, and a viewer that names no file has none to open whatever the
+// card: no card is asked for it.
+UIText fileOpenText(bool isNamed, bool isCardMounted)
+{
+  return (isNamed && !isCardMounted) ? UI_TEXT_NO_CARD : UI_TEXT_NO_FILE;
 }
 
 // The name of the file a path leads to: what stands behind its last slash.

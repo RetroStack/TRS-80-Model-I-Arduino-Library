@@ -184,6 +184,11 @@ public:
     }
 };
 
+// Constructor with the title "Logger", which is held in flash
+LoggerScreen::LoggerScreen() : LoggerScreen(F("Logger"))
+{
+}
+
 // Constructor with title
 LoggerScreen::LoggerScreen(const char *title) : ConsoleScreen(), _loggerAdapter(nullptr)
 {
@@ -386,7 +391,7 @@ uint16_t LoggerScreen::getLogBufferCount() const
 // Log a String as a info message
 void LoggerScreen::info(String message)
 {
-    info("%s", message.c_str());
+    infoF(F("%s"), message.c_str());
 }
 
 // Log a flash-held format string as a info message
@@ -404,7 +409,7 @@ void LoggerScreen::infoF(const __FlashStringHelper *fmt, ...)
 // Log a String as a warn message
 void LoggerScreen::warn(String message)
 {
-    warn("%s", message.c_str());
+    warnF(F("%s"), message.c_str());
 }
 
 // Log a flash-held format string as a warn message
@@ -422,7 +427,7 @@ void LoggerScreen::warnF(const __FlashStringHelper *fmt, ...)
 // Log a String as a err message
 void LoggerScreen::err(String message)
 {
-    err("%s", message.c_str());
+    errF(F("%s"), message.c_str());
 }
 
 // Log a flash-held format string as a err message
@@ -440,7 +445,7 @@ void LoggerScreen::errF(const __FlashStringHelper *fmt, ...)
 // Log a String as a debug message
 void LoggerScreen::debug(String message)
 {
-    debug("%s", message.c_str());
+    debugF(F("%s"), message.c_str());
 }
 
 // Log a flash-held format string as a debug message

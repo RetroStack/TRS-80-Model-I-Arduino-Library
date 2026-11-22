@@ -3780,6 +3780,66 @@ static void testViewerStatus()
     CHECK(hex(20, 12, 512, 0x150, 168, 0x13000, 6, true) == "12/512" && hex(6, 12, 512, 0x150, 168, 0x13000, 6, true) == "", "a range that does not fit goes whole; so does the page count");
 }
 
+// The text of the table that a value stands for
+static std::string uiTextOf(uint8_t value)
+{
+    return std::string((const char *)uiText((UIText)value));
+}
+
+static void testUITexts()
+{
+    printf("UI texts: one wording for a card, a folder or a file that cannot be shown\n");
+
+    // What each value says. The table lies in flash as one block, so a text
+    // that is added in the wrong place moves every text behind it.
+    static const char *const wording[UI_TEXT_COUNT] = {
+        "Loading...", "No SD card", "Cannot open folder", "Cannot open file", "Cannot read file", "Out of memory",
+        "Invalid root folder", "Outside root folder", "Folder is empty", "File is empty", "Page is empty",
+        "Not all files shown", "Showing %u of %u"};
+
+    bool reached = true;
+    size_t longest = 0;
+    size_t bytes = 0;
+    for (uint8_t value = 0; value < UI_TEXT_COUNT; value++)
+    {
+        reached = reached && uiTextOf(value) == wording[value];
+        bytes += uiTextOf(value).size() + 1;
+        if (value != UI_TEXT_SHOWN_OF && uiTextOf(value).size() > longest)
+        {
+            longest = uiTextOf(value).size();
+        }
+    }
+    CHECK(reached, "every value gives its own text, in the order of UIText");
+    CHECK(bytes == sizeof(UI_TEXTS), "the table holds these texts and nothing else");
+    CHECK(uiTextOf(UI_TEXT_COUNT) == "Showing %u of %u" && uiTextOf(255) == "Showing %u of %u", "a value that is none of them gives the last text and reads nothing behind the table");
+    CHECK(longest + 1 == UI_TEXT_SIZE, "UI_TEXT_SIZE holds the longest text and its terminator");
+
+    // An error state and the placeholders are drawn in the content area, two
+    // pixels narrower than the panel, and a notification in a band four
+    // pixels narrower: in size 2, 12 pixels a character, from 240 pixels on
+    // and in size 1, 6 pixels a character, on a panel of 128 pixels.
+    const size_t columns = (240 - 4) / 12;
+    const size_t smallColumns = (128 - 4) / 6;
+    CHECK(columns == 19 && smallColumns == 20 && longest <= columns && longest <= smallColumns, "the longest text is whole on a panel of 240 pixels at size 2 and on one of 128 pixels at size 1");
+
+    char notice[32];
+    snprintf(notice, sizeof(notice), (const char *)uiText(UI_TEXT_SHOWN_OF), 255u, 9999u);
+    CHECK(std::string(notice) == "Showing 255 of 9999" && strlen(notice) <= columns, "the count of a listing that is cut short is whole there up to 9999 entries");
+
+    bool plain = true;
+    for (uint8_t value = 0; value < UI_TEXT_COUNT; value++)
+    {
+        const std::string text = uiTextOf(value);
+        plain = plain && text.find("Error") == std::string::npos && text.find("error") == std::string::npos;
+    }
+    CHECK(plain, "no text names itself an error");
+
+    // The same failure reads the same in both viewers
+    CHECK(fileOpenText(true, false) == UI_TEXT_NO_CARD, "a file that did not open without a mounted card: there is no card");
+    CHECK(fileOpenText(true, true) == UI_TEXT_NO_FILE, "on a mounted card: the file cannot be opened");
+    CHECK(fileOpenText(false, false) == UI_TEXT_NO_FILE && fileOpenText(false, true) == UI_TEXT_NO_FILE, "a viewer that names no file has none to open, whatever the card");
+}
+
 // Where page `page` of the test files starts: any offset that grows with the page
 static uint32_t pageStartOf(uint32_t page) { return page * 1000u + (page % 7u); }
 
@@ -4239,6 +4299,7 @@ int main()
     testHeaderTextSize();
     testPathBaseName();
     testViewerStatus();
+    testUITexts();
     testTextPageIndex();
     testPercentOf();
     testPageCountdown();

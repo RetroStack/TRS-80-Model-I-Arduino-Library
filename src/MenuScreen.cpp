@@ -196,16 +196,13 @@ void MenuScreen::_drawContent()
         rightPadding = 5;
     }
 
-    // Render up to itemsPerPage items for current page
-    // With nothing to show, the loop below painted blank alternating rows and
-    // left the user with no idea whether the menu had failed or was simply
-    // empty. Say which.
+    // A menu without items says so in the middle of the area, where an
+    // error would stand, in place of rows that stand for nothing
     if (_menuItemCount == 0)
     {
-        gfx.fillRect(left, top, width, height, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
-        gfx.setTextColor(M1Shield.convertColor(UI_COLOR_ROW_FG));
-        _drawCenteredText("No items", left, top + (rowHeight / 2),
-                          width, textSizeWidth);
+        char text[9];
+        strcpy_P(text, PSTR("No items"));
+        _drawContentMessage(text);
         gfx.endWrite();
         return;
     }
@@ -214,6 +211,7 @@ void MenuScreen::_drawContent()
     // panel, where the row grays would light the pixel as the text does
     bool isMono = M1Shield.isMonochrome();
 
+    // Render up to itemsPerPage items for current page
     for (uint8_t i = 0; i < itemsPerPage; i++)
     {
         int y = top + (i * rowHeight);
@@ -268,13 +266,10 @@ void MenuScreen::_drawContent()
 
             // Draw selection indicator
             gfx.setCursor(menuTextStartX, y + textSizeHalfHeight);
-            if (isSmall)
+            gfx.print(isSelected ? '>' : ' ');
+            if (!isSmall)
             {
-                gfx.print(isSelected ? ">" : " ");
-            }
-            else
-            {
-                gfx.print(isSelected ? "> " : "  ");
+                gfx.print(' ');
             }
 
             // Draw the menu item text behind it, truncated if it would
