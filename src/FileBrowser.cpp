@@ -426,15 +426,12 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory)
     {
         _isLoading = false;
 
-        // The header names the folder, so it is drawn again after a move. It
-        // is not pushed here: the rows are when they are set, and a display
-        // that has to be pushed then shows both.
-        if (previousDirectory != nullptr && isActive())
+        // The header names the folder, so it is drawn again after a move:
+        // with the rows when they are set, its path laid out beside the
+        // position in the new listing, and both in one push
+        if (previousDirectory != nullptr)
         {
-            M1Shield.renderAll([this]
-                               {
-                                   _drawHeader();
-                               });
+            _invalidateHeader();
         }
 
         if (!_updateMenuItems())

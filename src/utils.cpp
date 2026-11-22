@@ -958,9 +958,16 @@ HeaderSplit headerSplit(uint16_t width, uint16_t titleLength, uint8_t titleCharW
 // before and holds it now. A selection that moved in a list of the same
 // length needs the position alone, because the room for it is as wide as it
 // was. A list of another length may need other room, or none: the whole
-// header is drawn.
-HeaderRefresh headerRefreshOf(uint8_t shownIndex, uint8_t shownCount, uint8_t index, uint8_t count, uint8_t perPage)
+// header is drawn. So it is with `textChanged`, when the text beside the
+// position is another one, whatever the list was and is: text and position
+// are laid out together.
+HeaderRefresh headerRefreshOf(uint8_t shownIndex, uint8_t shownCount, uint8_t index, uint8_t count, uint8_t perPage, bool textChanged)
 {
+  if (textChanged)
+  {
+    return HEADER_REFRESH_ALL;
+  }
+
   const bool isShown = hasListPosition(count, perPage);
 
   if (shownCount != count)

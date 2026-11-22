@@ -228,7 +228,7 @@ void _drawScreen() override;
 
 Protected.
 
-- `_refreshContent()` draws both content areas and their borders again on every enabled display and pushes each one. Header, footer and progress bar stay as they are, with one exception: a [list position](#listposition-_getlistposition-const) in the header that is out of date is drawn again in the same pass. It is the call for a change that only affects the content. Nothing is cleared before `_drawContent()` runs. On a display without a footer, a notification that is showing is drawn again on top. Inside a render pass it draws on the display of that pass and pushes nothing.
+- `_refreshContent()` draws both content areas and their borders again on every enabled display and pushes each one. Header, footer and progress bar stay as they are, with one exception: a [list position](#listposition-_getlistposition-const) in the header that is out of date is drawn again in the same pass, and so is the whole header after [`_invalidateHeader()`](#header). It is the call for a change that only affects the content. Nothing is cleared before `_drawContent()` runs. On a display without a footer, a notification that is showing is drawn again on top. Inside a render pass it draws on the display of that pass and pushes nothing.
 - `_drawMainContent()` is the part of it that draws one display: the primary content, or the error state in its place, then the secondary content and the borders.
 - `_drawScreen()` is `ContentScreen`'s implementation of the hook of [Screen](Screen.md#virtual-void-_drawscreen--0). It fills the display with the background and draws the header, the content areas, the footer or the notification in its place, and the progress bar. A derived class implements `_drawContent()` and leaves `_drawScreen()` alone.
 
@@ -318,9 +318,12 @@ public:
 
 ```cpp
 void _drawHeader();
+void _invalidateHeader();
 ```
 
 The header shows the [title](Screen.md#title-management) of the screen, centered, in black on green. `_drawHeader()`, protected, draws it on the display that is being drawn; `ContentScreen` calls it as part of the whole screen.
+
+`_invalidateHeader()`, protected, has the next `_refreshContent()` draw the whole header again on every display, in the same pass and push as the content. It draws nothing itself. A screen whose [`_getHeaderText()`](#const-char-_getheadertextchar-buffer-uint8_t-size-const) gives another text calls it before it refreshes its content, so that the text and a [list position](#listposition-_getlistposition-const) beside it are laid out together.
 
 The title is drawn at the largest text size at which all of it fits the header line, from the size in the [table](#regions) down to 1. Each display decides for its own width, so one title can have size 3 on a 480 pixel wide display and size 2 on a 320 pixel wide one. Only a title that does not fit at size 1 is cut, and ends in `...`. The line is 4 pixels narrower than the display:
 
@@ -337,7 +340,7 @@ A new title does not appear by itself on an open screen: call `refresh()` after 
 
 Protected, virtual. Returns the text the header shows. The default returns the title and does not use the buffer.
 
-Override it in a screen whose header shows something other than its title. Build the text in `buffer` and return `buffer`; `size` is the room in it, the terminator included. That room is what fits the header of the display being drawn at text size 1, and never more than 80 bytes, so that a text that is too long can be shortened where it matters least. The header then shows the text like a title: at the largest size at which all of it fits, and cut at its end where it does not fit at size 1. Return `nullptr` or an empty text for an empty header. It is called every time a header is drawn, once for each display. `FileBrowser` overrides it to show the folder it is in.
+Override it in a screen whose header shows something other than its title. Build the text in `buffer` and return `buffer`; `size` is the room in it, the terminator included. That room is what fits the header of the display being drawn at text size 1, and never more than 80 bytes, so that a text that is too long can be shortened where it matters least. The header then shows the text like a title: at the largest size at which all of it fits, and cut at its end where it does not fit at size 1. Return `nullptr` or an empty text for an empty header. It is called every time a header is drawn, once for each display. `FileBrowser` overrides it to show the folder it is in, and calls `_invalidateHeader()` when it has moved to another one.
 
 ### `ListPosition _getListPosition() const`
 
@@ -648,7 +651,7 @@ Protected. Notifications and dialogs draw into the overlay band, and a derived c
 - `_getOverlayTop()` and `_getOverlayHeight()` describe the band on the display that is being drawn. It is the footer. A display without a footer lends it the bottom 10 rows of the primary content area instead.
 - `_getOverlayTextSize()` is the text size the band carries: 2, and 1 on a small display.
 - `_drawOverlayBand()` fills a band across the full width of the display that is being drawn and sets the color and the size of the text that follows. The colors are raw RGB565 and are converted here. The rectangle is an argument, so a band can be higher than the overlay band. Nothing is pushed.
-- `_restoreOverlayBand()` puts back what the overlay band covered, on every enabled display, and pushes each one: the footer, or on a display without one the rows of the content area, which are cleared and then drawn by `_restoreOverlayContent()`. It does nothing while the screen is not active.
+- `_restoreOverlayBand()` puts back what the overlay band covered, on every enabled display, and pushes each one: the footer, or on a display without one the rows of the content area, which are cleared and then drawn by `_restoreOverlayContent()`. A notification that is showing keeps the band and is drawn again in it. It does nothing while the screen is not active.
 - `_restoreOverlayContent()` draws again what a band covered of the primary content area. `ContentScreen` calls it inside a render pass after it has cleared those rows, `height` of them from `top` down, across the display. The default draws the primary content, or the error state in its place; the secondary content and the borders follow by themselves. Override it in a screen that cannot draw its content a second time. `ConsoleScreen` does: it keeps no copy of its text, so it only fills the rows it is given.
 - `_pollButtons()` polls the buttons named by their `ActionTaken` bits once each and returns the bits of those that were pressed; `BUTTON_ANY` names all seven. A press counts once however long the button is held. A press that is polled here is taken: `M1Shield.loop()` does not send it to `actionTaken()` as well.
 

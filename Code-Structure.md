@@ -323,7 +323,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void _drawFooterHints(UIHintSet hints)` // Draw the footer region: the button labels where the sketch set or cleared them, else these control hints, compact on a display narrower than UI_HINT_FULL_WIDTH
 - `void _syncFooterHints(UIHintSet hints)` // Draw the footer again unless these are the hints it was last drawn for
 - `void _refreshFooter()` // Redraw the footer, or the notification shown in its place, on every enabled render target
-- `void _refreshContent()` // Redraw just the content areas on every enabled render target and push them; nothing is cleared first. The list position of a header that shows another one is drawn again with them
+- `void _invalidateHeader()` // Protected: have the next _refreshContent() draw the whole header again: for a screen whose _getHeaderText() gives another text than the header shows
+- `void _refreshContent()` // Redraw just the content areas on every enabled render target, and the list position of a header that shows another one, or the whole header after _invalidateHeader()
 - `void _drawProgressBar()` // Draw the progress bar region
 - `void _drawScreen() override` // Implement Screen's _drawScreen() to manage layout regions
 - `virtual void _drawContent() = 0` // Pure virtual: render primary content area
@@ -1141,7 +1142,7 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `struct HeaderSplit` // How a header line is shared by a title and the position of a list: `titleWidth` from its left end, `positionWidth` at its right end
 - `HeaderSplit headerSplit(uint16_t width, uint16_t titleLength, uint8_t titleCharWidth, uint8_t count, uint8_t perPage, uint8_t positionCharWidth)` // Share a line between a title and the position in a list of count items: room for the longest position, "N/N", at the right end, and the title where it stands without one when that stays a character clear of the room, else in what is left of it
 - `enum HeaderRefresh : uint8_t` // What a header draws again after the list of its screen changed: HEADER_REFRESH_NONE, HEADER_REFRESH_POSITION, HEADER_REFRESH_ALL
-- `HeaderRefresh headerRefreshOf(uint8_t shownIndex, uint8_t shownCount, uint8_t index, uint8_t count, uint8_t perPage)` // What a header that was drawn for item shownIndex of shownCount has to draw again now that the selection is item index of count, on a display whose page holds perPage items
+- `HeaderRefresh headerRefreshOf(uint8_t shownIndex, uint8_t shownCount, uint8_t index, uint8_t count, uint8_t perPage, bool textChanged)` // What a header that was drawn for item shownIndex of shownCount has to draw again now that the selection is item index of count, on a display whose page holds perPage items: all of it also when the text it shows beside the position is another one
 - `struct HexViewLayout` // How a hex dump divides a content area: `addressDigits`, `bytesPerRow`, `rowsPerPage`, `margin`, `showAscii`, `statusRow`
 - `HEX_STATUS_ROWS` // Rows an area has to hold for a hex dump to give the last of them to its status line (8)
 - `HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8_t charWidth, uint8_t charHeight, uint32_t fileSize)` // Rows and columns of a hex dump of a file that fit a content area whole, and whether its last row is the status line

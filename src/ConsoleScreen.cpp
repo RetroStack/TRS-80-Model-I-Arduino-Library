@@ -407,17 +407,22 @@ void ConsoleScreen::cls()
 
     M1Shield.renderAll([this, wasWaiting]
                        {
-                           // Inside this pass the band is put back on its
-                           // target alone and pushed with the cleared page
-                           if (wasWaiting)
-                           {
-                               _restoreOverlayBand();
-                           }
-
                            // Dimensions and colour are per-target
                            Adafruit_GFX &gfx = M1Shield.getGFX();
                            gfx.fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(),
                                         M1Shield.convertColor(_consoleBgColor));
+
+                           // The overlay band is put back over the cleared
+                           // page: the footer where the prompt of a page that
+                           // waited stood, or the notification that is
+                           // showing. On a target without a footer the
+                           // notification stands on rows that were cleared
+                           // just now. Inside this pass the band is put back
+                           // on its target alone and pushed with the page.
+                           if (wasWaiting || (isNotificationActive() && _getFooterHeight() == 0))
+                           {
+                               _restoreOverlayBand();
+                           }
 
                            M1Shield.display();
                        });

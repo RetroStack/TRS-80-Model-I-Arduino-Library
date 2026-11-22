@@ -119,6 +119,7 @@ TextFileViewer::TextFileViewer(const char *filename) : ContentScreen()
     // Current page data only
     _pageBuffer = nullptr;
     _pageColumns = 1;
+    _scrollColumns = 1;
     _pageOffset = 0;
     _linesOnCurrentPage = 0;
     _maxLinesPerPage = 0;
@@ -297,11 +298,9 @@ void TextFileViewer::scrollLeft()
 
 void TextFileViewer::scrollRight()
 {
-    // Calculate maximum scroll based on screen width and longest line
-    uint16_t maxCharsOnScreen = _getContentWidth() / _charWidth;
-
-    if (_maxLineLength > maxCharsOnScreen &&
-        _horizontalOffset < (_maxLineLength - maxCharsOnScreen))
+    // While the longest line of the page has columns to the right of the view
+    if (_maxLineLength > _scrollColumns &&
+        _horizontalOffset < (_maxLineLength - _scrollColumns))
     {
         _scrollTo(_horizontalOffset + 5); // Scroll 5 characters at a time
     }
@@ -330,16 +329,20 @@ void TextFileViewer::_drawMark(char mark, int16_t x, int16_t y, uint8_t size) co
 //
 // The page holds only the columns that were showing, so it is read again. A
 // page that cannot be loaded leaves the view at the column it was at, with
-// the error in its place: the next scroll then starts from there.
+// the error in its place: the next scroll then starts from there. The view
+// is back at that column before the error is drawn, so that the footer has
+// the hints of the column the view is at.
 void TextFileViewer::_scrollTo(uint16_t offset)
 {
     const uint16_t previousOffset = _horizontalOffset;
 
     _horizontalOffset = offset;
-    if (!_showCurrentPage(true))
+    const bool loaded = _loadCurrentPage(true);
+    if (!loaded)
     {
         _horizontalOffset = previousOffset;
     }
+    _showPage(loaded);
 }
 
 // Status methods
@@ -520,13 +523,13 @@ void TextFileViewer::_drawContent()
 // Up and down have a page to turn to in a file of several pages and, with an
 // error shown in place of a page, that page to read again. A file that could
 // not be counted has no page for them. Left and right scroll where a line of
-// the page is longer than the view, or the view has been scrolled.
+// the page is longer than the view, or the view has been scrolled. The view
+// is the one scrollRight() counts with, whichever display is being drawn: the
+// hints say what the buttons do, and are the same on every display.
 UIHintSet TextFileViewer::_getViewerHints() const
 {
-    const uint16_t columns = _getContentWidth() / _charWidth;
-
     return textViewerHints(hasBackScreen(), _totalPages > 1 || (_totalPages > 0 && _hasErrorState()),
-                           _horizontalOffset > 0 || _maxLineLength > columns);
+                           _horizontalOffset > 0 || _maxLineLength > _scrollColumns);
 }
 
 // Draw the footer with the hints for the file and the page as they are now
@@ -818,6 +821,10 @@ void TextFileViewer::_calculateLayout()
     // Pages of another length start elsewhere
     textPageIndexSetLayout(_index, _maxLinesPerPage);
 
+    // Columns a scroll counts as showing: those of the primary target, which
+    // is the one asked outside a render pass
+    _scrollColumns = _getContentWidth() / _charWidth;
+
     // Columns of a row, counted as scrollRight() counts them, on the widest
     // enabled target: each draws the same rows and clips what it cannot show.
     // Nothing is drawn in this pass, so there is nothing to push.
@@ -877,7 +884,16 @@ bool TextFileViewer::_reloadFile(bool follow)
 
 bool TextFileViewer::_showCurrentPage(bool samePage, bool fileWasRead)
 {
-    if (!_loadCurrentPage(samePage))
+    return _showPage(_loadCurrentPage(samePage), fileWasRead);
+}
+
+// Redraw the current page as it was loaded, or show the error when it was not
+//
+// The page and the column are the ones the viewer is at when this is called:
+// the footer is drawn with the hints for them, also with the error.
+bool TextFileViewer::_showPage(bool loaded, bool fileWasRead)
+{
+    if (!loaded)
     {
         _setErrorState(F("Cannot load file"));
         return false;
@@ -907,7 +923,9 @@ bool TextFileViewer::_showCurrentPage(bool samePage, bool fileWasRead)
 //
 // A page that cannot be loaded leaves the viewer on the page it was on, with
 // the error in its place. The next turn then starts from there, where one
-// that had kept the new page would pass over it.
+// that had kept the new page would pass over it. The viewer is back on that
+// page and at its column before the error is drawn, so that the footer has
+// the hints of where the viewer is.
 bool TextFileViewer::_turnToPage(uint32_t page)
 {
     const uint32_t previousPage = _currentPage;
@@ -915,13 +933,12 @@ bool TextFileViewer::_turnToPage(uint32_t page)
 
     _currentPage = page;
     _horizontalOffset = 0; // Reset horizontal scroll
-    if (_showCurrentPage())
+    const bool loaded = _loadCurrentPage();
+    if (!loaded)
     {
-        return true;
+        _currentPage = previousPage;
+        _horizontalOffset = previousOffset;
     }
-
-    _currentPage = previousPage;
-    _horizontalOffset = previousOffset;
-    return false;
+    return _showPage(loaded);
 }
 

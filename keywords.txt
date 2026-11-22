@@ -532,6 +532,7 @@ _drawFooterHints	KEYWORD2
 _syncFooterHints	KEYWORD2
 _refreshFooter	KEYWORD2
 _refreshContent	KEYWORD2
+_invalidateHeader	KEYWORD2
 _drawProgressBar	KEYWORD2
 _getMenuHints	KEYWORD2
 _setActivateHint	KEYWORD2

@@ -1663,24 +1663,32 @@ static void testHeaderRefresh()
     printf("headerRefreshOf\n");
 
     // 20 items, 5 to a page
-    CHECK(headerRefreshOf(3, 20, 4, 20, 5) == HEADER_REFRESH_POSITION, "the selection moved: the position is drawn again");
-    CHECK(headerRefreshOf(19, 20, 0, 20, 5) == HEADER_REFRESH_POSITION, "also from the last item round to the first");
-    CHECK(headerRefreshOf(9, 20, 9, 20, 5) == HEADER_REFRESH_NONE, "it did not move, 10/20 is 10/20: nothing is drawn");
-    CHECK(headerRefreshOf(3, 20, 3, 12, 5) == HEADER_REFRESH_ALL, "the list has another length: the whole header");
-    CHECK(headerRefreshOf(3, 20, 0, 12, 5) == HEADER_REFRESH_ALL, "another length and another item: the whole header, once");
+    CHECK(headerRefreshOf(3, 20, 4, 20, 5, false) == HEADER_REFRESH_POSITION, "the selection moved: the position is drawn again");
+    CHECK(headerRefreshOf(19, 20, 0, 20, 5, false) == HEADER_REFRESH_POSITION, "also from the last item round to the first");
+    CHECK(headerRefreshOf(9, 20, 9, 20, 5, false) == HEADER_REFRESH_NONE, "it did not move, 10/20 is 10/20: nothing is drawn");
+    CHECK(headerRefreshOf(3, 20, 3, 12, 5, false) == HEADER_REFRESH_ALL, "the list has another length: the whole header");
+    CHECK(headerRefreshOf(3, 20, 0, 12, 5, false) == HEADER_REFRESH_ALL, "another length and another item: the whole header, once");
 
     // A position that comes or goes
-    CHECK(headerRefreshOf(0, 4, 0, 20, 5) == HEADER_REFRESH_ALL, "a list that fitted the page and no longer does: the whole header, which gains a position");
-    CHECK(headerRefreshOf(7, 20, 0, 4, 5) == HEADER_REFRESH_ALL, "one that fits now: the whole header, which loses it");
-    CHECK(headerRefreshOf(7, 20, 0, 0, 5) == HEADER_REFRESH_ALL, "a list that is gone: the whole header");
-    CHECK(headerRefreshOf(0, 0, 0, 20, 5) == HEADER_REFRESH_ALL, "the first list of a screen that had none");
+    CHECK(headerRefreshOf(0, 4, 0, 20, 5, false) == HEADER_REFRESH_ALL, "a list that fitted the page and no longer does: the whole header, which gains a position");
+    CHECK(headerRefreshOf(7, 20, 0, 4, 5, false) == HEADER_REFRESH_ALL, "one that fits now: the whole header, which loses it");
+    CHECK(headerRefreshOf(7, 20, 0, 0, 5, false) == HEADER_REFRESH_ALL, "a list that is gone: the whole header");
+    CHECK(headerRefreshOf(0, 0, 0, 20, 5, false) == HEADER_REFRESH_ALL, "the first list of a screen that had none");
 
     // A display whose page holds the list shows no position and is left alone
-    CHECK(headerRefreshOf(3, 6, 4, 6, 6) == HEADER_REFRESH_NONE, "6 items on a page of 6: a move draws nothing");
-    CHECK(headerRefreshOf(3, 6, 4, 6, 5) == HEADER_REFRESH_POSITION, "the same move on a display whose page holds 5: the position");
-    CHECK(headerRefreshOf(3, 6, 0, 4, 6) == HEADER_REFRESH_NONE && headerRefreshOf(3, 4, 0, 6, 6) == HEADER_REFRESH_NONE, "a list that fits before and after: nothing");
-    CHECK(headerRefreshOf(0, 0, 0, 0, 0) == HEADER_REFRESH_NONE && headerRefreshOf(0, 0, 0, 0, 5) == HEADER_REFRESH_NONE, "a screen without a list: nothing");
-    CHECK(headerRefreshOf(4, 0, 0, 0, 5) == HEADER_REFRESH_NONE, "an index alone, without a list, is no position");
+    CHECK(headerRefreshOf(3, 6, 4, 6, 6, false) == HEADER_REFRESH_NONE, "6 items on a page of 6: a move draws nothing");
+    CHECK(headerRefreshOf(3, 6, 4, 6, 5, false) == HEADER_REFRESH_POSITION, "the same move on a display whose page holds 5: the position");
+    CHECK(headerRefreshOf(3, 6, 0, 4, 6, false) == HEADER_REFRESH_NONE && headerRefreshOf(3, 4, 0, 6, 6, false) == HEADER_REFRESH_NONE, "a list that fits before and after: nothing");
+    CHECK(headerRefreshOf(0, 0, 0, 0, 0, false) == HEADER_REFRESH_NONE && headerRefreshOf(0, 0, 0, 0, 5, false) == HEADER_REFRESH_NONE, "a screen without a list: nothing");
+    CHECK(headerRefreshOf(4, 0, 0, 0, 5, false) == HEADER_REFRESH_NONE, "an index alone, without a list, is no position");
+
+    // A header whose text is another one, as when a browser enters a folder,
+    // is drawn whole, so that text and position are laid out together
+    CHECK(headerRefreshOf(0, 9, 0, 9, 5, true) == HEADER_REFRESH_ALL, "another text over a list of the same length, the same item selected: the whole header");
+    CHECK(headerRefreshOf(3, 9, 0, 9, 5, true) == HEADER_REFRESH_ALL, "another text and another item of as many: the whole header, not the position alone");
+    CHECK(headerRefreshOf(3, 20, 0, 12, 5, true) == HEADER_REFRESH_ALL, "another text and another length: the whole header, once");
+    CHECK(headerRefreshOf(0, 2, 0, 2, 5, true) == HEADER_REFRESH_ALL, "another text over a list that fits its page before and after: the whole header, which has no position");
+    CHECK(headerRefreshOf(0, 0, 0, 0, 5, true) == HEADER_REFRESH_ALL && headerRefreshOf(0, 0, 0, 0, 0, true) == HEADER_REFRESH_ALL, "another text on a screen without a list: the whole header");
 
     // Against what the header shows: the text, and the room kept for it
     bool onlyWhenItShowsAnother = true;
@@ -1708,7 +1716,7 @@ static void testHeaderRefresh()
                         formatListPosition(index, count, perPage, after);
                         const bool sameText = strcmp(before, after) == 0;
                         const bool sameRoom = headerSplit(480, 0, 6, shownCount, perPage, 6).positionWidth == headerSplit(480, 0, 6, count, perPage, 6).positionWidth;
-                        const HeaderRefresh refresh = headerRefreshOf(shownIndex, shownCount, index, count, perPage);
+                        const HeaderRefresh refresh = headerRefreshOf(shownIndex, shownCount, index, count, perPage, false);
 
                         onlyWhenItShowsAnother = onlyWhenItShowsAnother && (refresh == HEADER_REFRESH_NONE) == sameText;
                         wholeWhenTheRoomChanges = wholeWhenTheRoomChanges && (sameRoom || refresh == HEADER_REFRESH_ALL);
@@ -1719,6 +1727,25 @@ static void testHeaderRefresh()
     }
     CHECK(onlyWhenItShowsAnother, "something is drawn exactly when the position to show is another text than the one shown");
     CHECK(wholeWhenTheRoomChanges, "and the whole header whenever the room for it is another");
+
+    bool alwaysWhole = true;
+    for (uint8_t shownIndex : VALUES)
+    {
+        for (uint8_t shownCount : VALUES)
+        {
+            for (uint8_t index : VALUES)
+            {
+                for (uint8_t count : VALUES)
+                {
+                    for (uint8_t perPage : {(uint8_t)0, (uint8_t)1, (uint8_t)5, (uint8_t)6, (uint8_t)255})
+                    {
+                        alwaysWhole = alwaysWhole && headerRefreshOf(shownIndex, shownCount, index, count, perPage, true) == HEADER_REFRESH_ALL;
+                    }
+                }
+            }
+        }
+    }
+    CHECK(alwaysWhole, "with another text the whole header is drawn, whatever the list was and is");
 }
 
 // The character cell the hex view is drawn in

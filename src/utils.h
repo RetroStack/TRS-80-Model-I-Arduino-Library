@@ -122,10 +122,10 @@ enum HeaderRefresh : uint8_t
 {
     HEADER_REFRESH_NONE,     // Nothing: it shows what it has to
     HEADER_REFRESH_POSITION, // The position, in the room it has
-    HEADER_REFRESH_ALL       // All of it: the room for the position is another one
+    HEADER_REFRESH_ALL       // All of it: the room for the position is another one, or the text beside it
 };
 
-HeaderRefresh headerRefreshOf(uint8_t shownIndex, uint8_t shownCount, uint8_t index, uint8_t count, uint8_t perPage); // What a header that was drawn for item shownIndex of shownCount has to draw again now that the selection is item index of count, on a display whose page holds perPage items
+HeaderRefresh headerRefreshOf(uint8_t shownIndex, uint8_t shownCount, uint8_t index, uint8_t count, uint8_t perPage, bool textChanged); // What a header that was drawn for item shownIndex of shownCount has to draw again now that the selection is item index of count, on a display whose page holds perPage items: all of it also when the text it shows beside the position is another one
 
 // How a hex dump divides a content area
 struct HexViewLayout

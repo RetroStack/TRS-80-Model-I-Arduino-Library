@@ -35,6 +35,7 @@ ContentScreen::ContentScreen() : Screen()
     _progressValue = 0;
     _shownListIndex = 0; // No header drawn yet
     _shownListCount = 0;
+    _isHeaderInvalid = false;
 
     // Initialize notification system
     _notificationText = nullptr;
@@ -319,11 +320,12 @@ void ContentScreen::_drawScreen()
     // Render all layout regions in order
     _drawHeader();
 
-    // Every target is drawn in a pass like this one, so that is the list
-    // position every header shows from here on
+    // Every target is drawn in a pass like this one, so that is the text
+    // and the list position every header shows from here on
     const ListPosition position = _getHeaderListPosition();
     _shownListIndex = position.index;
     _shownListCount = position.count;
+    _isHeaderInvalid = false;
 
     _drawMainContent(); // Combines primary and secondary content with borders
 
@@ -599,6 +601,17 @@ const char *ContentScreen::_getHeaderText(char *buffer, uint8_t size) const
     (void)buffer;
     (void)size;
     return getTitle();
+}
+
+// Have the next _refreshContent() draw the whole header again
+//
+// For a screen whose _getHeaderText() gives another text than the header
+// shows, as a browser does that has moved to another folder. Nothing is drawn
+// here: the header follows with the content, in one pass and one push, with
+// its text and the list position laid out together for what the list then is.
+void ContentScreen::_invalidateHeader()
+{
+    _isHeaderInvalid = true;
 }
 
 // Get the top position of the content area
@@ -1325,15 +1338,16 @@ void ContentScreen::_refreshContent()
     // The headers show a list position as of their last draw. Each target is
     // asked what its header needs, because each pages the list for the rows it
     // has: where the position shown is another one it is drawn again, the
-    // whole header where the room for it has changed, and nothing where the
-    // list fits one page. The targets are compared with what was shown before
-    // this pass, so that is kept until the last of them has been drawn.
+    // whole header where the room for it has changed or the text beside it is
+    // another one, and nothing where the list fits one page. The targets are
+    // compared with what was shown before this pass, so that is kept until
+    // the last of them has been drawn.
     ListPosition position = {_shownListIndex, _shownListCount, 0};
 
     _drawOnEveryTarget([this, &position]
                        {
                            position = _getHeaderListPosition();
-                           const HeaderRefresh headerRefresh = headerRefreshOf(_shownListIndex, _shownListCount, position.index, position.count, position.perPage);
+                           const HeaderRefresh headerRefresh = headerRefreshOf(_shownListIndex, _shownListCount, position.index, position.count, position.perPage, _isHeaderInvalid);
                            if (headerRefresh != HEADER_REFRESH_NONE)
                            {
                                _drawHeaderParts(headerRefresh == HEADER_REFRESH_POSITION);
@@ -1352,6 +1366,7 @@ void ContentScreen::_refreshContent()
     {
         _shownListIndex = position.index;
         _shownListCount = position.count;
+        _isHeaderInvalid = false;
     }
 }
 
@@ -1360,6 +1375,8 @@ void ContentScreen::_refreshContent()
 // On a target with a footer that is the footer. A target without one lent the
 // band the bottom of its content area: there the band is cleared, because a
 // screen need not fill its whole area, and the content drawn again over it.
+// A notification that is showing keeps the band: it is drawn again in place
+// of the footer, and on top of the content of a target without one.
 void ContentScreen::_restoreOverlayBand()
 {
     if (!isActive())
@@ -1390,7 +1407,9 @@ void ContentScreen::_restoreDialogBand(const char *text, const char *leftText, c
 // The rows above the footer, which are all of them on a target without one,
 // are cleared, because a screen need not fill its whole area, and drawn
 // again: the primary content by _restoreOverlayContent(), then the secondary
-// content and the borders. The footer follows where there is one.
+// content and the borders. The footer follows where there is one, or the
+// notification that is showing in its place: that one stays until it expires
+// or is dismissed, whatever else gives the band back.
 void ContentScreen::_restoreOverlayRows(uint16_t top)
 {
     Adafruit_GFX &gfx = M1Shield.getGFX();
@@ -1406,7 +1425,11 @@ void ContentScreen::_restoreOverlayRows(uint16_t top)
         _drawContentFrame();
     }
 
-    if (hasFooter)
+    if (_notificationActive)
+    {
+        _drawNotification();
+    }
+    else if (hasFooter)
     {
         gfx.startWrite();
         _drawFooter();
