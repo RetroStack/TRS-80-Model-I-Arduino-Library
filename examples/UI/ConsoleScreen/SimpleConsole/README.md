@@ -1,111 +1,71 @@
-# Simple Console Example
+# SimpleConsole
 
-This example demonstrates basic ConsoleScreen functionality for terminal-style text output and scrolling.
+A console that prints a status line every three seconds and answers each button with a line of its own.
 
 ## What You'll Learn
 
-- How to create and use a basic ConsoleScreen
-- How to output text with automatic scrolling
-- How to use color-coded output for different message types
-- How to integrate ConsoleScreen with M1Shield display system
-- Basic console interaction patterns
+- How to derive a class from `ConsoleScreen` and write to it with `print()` and `println()`
+- Why the first output belongs in `_executeOnce()` and not in the constructor
+- How to color text with `setTextColor()`
+- What a console does when its page is full
+- How to give the buttons jobs of your own and still let the console turn its pages
 
 ## What It Does
 
-This simple example provides a foundation for console-style applications:
+- Shortly after it opens, the console clears itself and prints a welcome text with the list of controls.
+- Every three seconds it prints a timestamp and one of four lines in turn: `[INFO] Demo running`, `[WARN]` with the free memory, `[DBUG]` with the message number and `[ERR ] Simulated error condition`. A second line shows a made-up temperature, marked "(sim)", and the uptime.
+- When the page is full, a prompt takes the place of the footer: it counts five seconds down and shows the hints `[<] Pause` and `[>] Next`. After that time, or sooner on a button, the page is cleared and the output goes on at the top.
+- The welcome text promises "Automatic scrolling"; what the console does is turn the page.
 
-1. **Basic Console Setup**: Creates a simple console with automatic scrolling
-2. **Text Output**: Demonstrates various text output methods
-3. **Color Support**: Shows different colors for different message types
-4. **Scrolling**: Automatic scrolling when text exceeds screen space
-5. **Display Integration**: Proper integration with M1Shield display system
+## Controls
 
-## Key Features
+The sketch does not activate the joystick. Its footer shows the labels `[M] Clear`, `[^v] Info`, `[<] Help` and `[>] Test`.
 
-### Simple Console Operations
+| Hint | Input | Action |
+| --- | --- | --- |
+| `[M] Clear` | MENU | Clears the console, prints the welcome text and starts counting messages again |
+| `[^v] Info` | UP | Prints a status line: messages and uptime |
+| `[^v] Info` | DOWN | Prints the free memory |
+| `[<] Help` | LEFT | Prints the welcome text again |
+| `[>] Test` | RIGHT | Prints a test message |
 
-- **Text Output**: Basic text writing to console
-- **Automatic Scrolling**: Text scrolls when screen fills
-- **Color Support**: Different colors for various message types
-- **Clear Integration**: Simple M1Shield integration
+While a page waits to be turned, a press belongs to the page: LEFT holds the countdown, every other button turns the page, and none of them does its own job.
 
-### Display Management
+## What You Need
 
-- **Auto-sizing**: Console automatically fits display dimensions
-- **Font Management**: Appropriate font sizing for readability
-- **Background**: Clean console background and appearance
-- **Screen Integration**: Proper M1Shield screen lifecycle
+- Arduino Mega 2560 with the M1Shield and one of the supported displays
+- Your display selected at the top of `SimpleConsole.ino`
 
-## Technical Implementation
+## The Code
 
-### Console Setup
+The constructor only sets the title and the footer labels. Everything that draws waits for `_executeOnce()`, which the console calls once the screen is open:
 
 ```cpp
-#include <M1Shield.h>
-#include "SimpleConsole.h"
+setConsoleBackground(0x0000); // Black background
+setTextColor(0xFFFF);         // White text
+setTextSize(1);
+setTabSize(4);
 
-void setup() {
-    M1Shield.begin(displayProvider);
+// It's the proper place for initial display operations
+cls();
+showWelcomeMessage();
+```
 
-    // Matches SimpleConsole.ino, which already does this. A global screen's
-    // constructor runs before begin().
-    M1Shield.setScreen(new SimpleConsole());
+The colors are raw RGB565 values. The console converts them for the display when it draws, so they are not passed through `M1Shield.convertColor()`.
+
+`actionTaken()` asks the parent first, so that a waiting page gets the press:
+
+```cpp
+const bool pageWaited = isWaitingForPaging();
+Screen *backScreen = ConsoleScreen::actionTaken(action, offsetX, offsetY);
+if (backScreen != nullptr || pageWaited)
+{
+    return backScreen;
 }
 ```
 
-### Basic Output
+## See Also
 
-- **Text Output**: Simple text writing methods
-- **Color Coding**: Different colors for info, warnings, errors
-- **Line Management**: Automatic line wrapping and scrolling
-- **Display Updates**: Efficient screen updates
-
-## Sample Output
-
-```
-Simple Console Demo
-==================
-Starting console operations...
-[INFO] System initialized successfully
-[WARN] Low memory warning
-[ERR ] Connection failed - retrying
-Status: All systems operational
-Debug: Processing complete
-Ready for user input...
-```
-
-## Hardware Requirements
-
-- Arduino Mega 2560 (required for sufficient GPIO pins)
-- M1Shield with compatible display
-- Proper display provider selection for your hardware
-
-## DisplayProvider Configuration
-
-Select your display provider:
-
-```cpp
-// For ST7789 displays (most common)
-#include <Display_ST7789_320x240.h>
-Display_ST7789_320x240 displayProvider;
-
-// For other display types, see M1Shield examples
-```
-
-## Usage Notes
-
-- Perfect for simple text-based applications
-- Automatic scrolling keeps recent text visible
-- Color coding improves readability
-- Foundation for more complex console applications
-- Integrates well with logging systems
-
-## Integration with Other Examples
-
-This simple console example pairs well with:
-
-- **ComprehensiveConsole**: Move here after mastering basics
-- **Logger Examples**: Use console for visual logging output
-- **M1Shield Examples**: Foundation for text-based interfaces
-
-Simple console provides an easy way to create terminal-style interfaces on the M1Shield display.
+- [ComprehensiveConsole](../ComprehensiveConsole/README.md): paging modes, tabs and auto-forward
+- [ConsoleScreen examples](../README.md)
+- [ConsoleScreen reference](../../../../docs/ConsoleScreen.md)

@@ -1,149 +1,81 @@
-# Comprehensive Console Example
+# ComprehensiveConsole
 
-This example demonstrates advanced ConsoleScreen capabilities including real-time output, interactive features, and comprehensive terminal functionality.
+One console with seven modes of output. It uses two paging modes, tab stops, a background color and auto-forward.
 
 ## What You'll Learn
 
-- Advanced ConsoleScreen features and customization
-- Real-time console output with interactive elements
-- Advanced color coding and formatting techniques
-- Input handling and interactive console features
-- Performance optimization for high-frequency output
-- Professional console application development
+- How to choose what a full page does with `setPagingMode()`
+- How to line up columns with tabs and `setTabSize()`
+- How to set a console background with `setConsoleBackground()`
+- What `setAutoForward()` does on a console
+- How to combine your own button handling with the paging of the console
 
 ## What It Does
 
-This comprehensive example provides a complete console application toolkit:
+The console has a very dark blue background and a tab size of 8. Shortly after it opens it prints an introduction and starts the first mode. Every mode prints a heading when it is entered and then a line at its own pace:
 
-1. **Advanced Console Features**: Full ConsoleScreen capability demonstration
-2. **Real-time Output**: High-frequency console updates with buffering
-3. **Interactive Elements**: Input handling and user interaction
-4. **Performance Monitoring**: Console performance analysis and optimization
-5. **Advanced Formatting**: Complex text formatting and color schemes
-6. **System Integration**: Complete M1Shield integration with joystick support
+| Mode | Every | Output |
+| --- | --- | --- |
+| Welcome | 2 s | The list of modes when entered, then a counter and whether auto-mode is on |
+| System Log | 1.5 s | Four made-up log lines in turn, as `[INFO]`, `[WARN]`, `[DBUG]` and `[ERR ]` in their colors |
+| Data Stream | 0.8 s | Five simulated sensor values, separated by tabs |
+| Interactive | 3 s | A waiting line, and every third time the uptime, message count and mode number |
+| Paging Demo | 1 s | The list of paging modes when entered; then it switches to `PAGING_WAIT_BUTTON`, counts steps up to 10, switches back and starts over |
+| Performance | 2 s | Messages per second and the total |
+| Color Demo | 1.2 s | Seven colors when entered, then one line per color with its RGB565 value |
 
-## Key Features
+- All modes but the paging demo use `PAGING_AUTO_CLEAR`: a full page stays until the next line arrives and is then cleared. In the paging demo a full page waits with the prompt `[Any] Next`.
+- With auto-mode on, the console moves to the next mode every 15 seconds.
+- Auto-forward is set to five seconds. The sketch has no screen to forward to, so what arrives is a MENU press: the progress bar fills, then the status line is printed once. A button pressed before that cancels it.
 
-### Advanced Console Operations
+## Controls
 
-- **Real-time Updates**: High-frequency console output with efficient updates
-- **Interactive Input**: User input handling and response
-- **Advanced Formatting**: Complex text formatting and layout
-- **Performance Optimization**: Efficient console rendering and updates
+The sketch activates the joystick, but the console acts on the buttons only. Its footer shows the labels `[M] Status`, `[^v] Mode`, `[<] Clear` and `[>] Auto`.
 
-### Professional Features
+| Hint | Input | Action |
+| --- | --- | --- |
+| `[^v] Mode` | UP, DOWN | Previous or next mode, wrapping at the ends |
+| `[<] Clear` | LEFT | Clears the console |
+| `[>] Auto` | RIGHT | Switches auto-mode on or off |
+| `[M] Status` | MENU | Prints the uptime, message count and mode number |
+| `[Any] Next` | any button | Turns a page that waits in the paging demo, and does nothing else |
 
-- **Buffer Management**: Advanced text buffering and display optimization
-- **Color Schemes**: Sophisticated color coding and theming
-- **Status Displays**: Real-time status monitoring and display
-- **Input Processing**: Advanced input handling and validation
+## What You Need
 
-### System Integration
+- Arduino Mega 2560 with the M1Shield and one of the supported displays
+- Your display selected at the top of `ComprehensiveConsole.ino`
 
-- **Joystick Support**: Enhanced control with joystick input
-- **Performance Monitoring**: Console performance analysis
-- **Memory Management**: Efficient memory usage and optimization
-- **Error Handling**: Comprehensive error detection and reporting
+## The Code
 
-## Technical Implementation
-
-### Advanced Console Setup
+The constructor configures the console; none of this draws:
 
 ```cpp
-#include <M1Shield.h>
-#include "ComprehensiveConsole.h"
+setTitleF(F("Comprehensive Console"));
+setConsoleBackground(0x0008); // Very dark blue
+setTextColor(0xFFFF);         // White text
+setTextSize(1);
+setTabSize(8);
 
-void setup() {
-    M1Shield.begin(displayProvider);
-    M1Shield.activateJoystick();  // Enhanced control
+// Start with PAGING_AUTO_CLEAR mode
+setPagingMode(PAGING_AUTO_CLEAR);
 
-    // Matches ComprehensiveConsole.ino, which already does this. A global
-    // screen's constructor runs before begin().
-    M1Shield.setScreen(new ComprehensiveConsole());
+// Enable auto-forward with 5 second delay
+setAutoForward(true, 5000);
+```
+
+A mode that must not be held up by a waiting page sets its paging mode when it is entered:
+
+```cpp
+if (newMode != MODE_PAGING_DEMO)
+{
+    setPagingMode(PAGING_AUTO_CLEAR);
+    _pagingDemoActive = false;
+    _pagingStep = 0;
 }
 ```
 
-### Advanced Features
+## See Also
 
-- **Real-time Processing**: High-frequency updates with optimization
-- **Interactive Elements**: User input and response handling
-- **Performance Analysis**: Console performance monitoring
-- **Advanced Formatting**: Complex text layout and presentation
-
-## Sample Output
-
-```
-Comprehensive Console System
-===========================
-[00:15] [SYS ] Console system initialized
-[00:15] [INFO] Real-time monitoring active
-[00:15] [PERF] Render time: 12ms avg
-[00:16] [DATA] Sensor readings: T:23.5°C H:45%
-[00:16] [WARN] High CPU usage detected: 78%
-[00:16] [NET ] Network status: Connected (signal: 85%)
-[00:17] [USR ] User input detected: Menu pressed
-[00:17] [DBG ] Processing user request...
-[00:17] [INFO] Request completed successfully
-
-Performance Metrics:
-- Frame Rate: 60 FPS
-- Memory Usage: 2.1KB / 8KB
-- CPU Load: 23%
-- Console Lines: 147 total
-
-> Ready for input_
-```
-
-## Hardware Requirements
-
-- Arduino Mega 2560 (required for sufficient GPIO pins and processing power)
-- M1Shield with compatible display
-- Sufficient memory for advanced console operations
-- Optional: Enhanced input devices for advanced interaction
-
-## Advanced Features
-
-### Real-time Processing
-
-- **High-frequency Updates**: Smooth real-time console updates
-- **Performance Optimization**: Efficient rendering and display management
-- **Buffer Management**: Advanced text buffering for smooth operation
-- **Memory Efficiency**: Optimized memory usage for large text displays
-
-### Interactive Console
-
-- **Input Handling**: Comprehensive user input processing
-- **Command Processing**: Interactive command interpretation
-- **Response System**: Real-time response to user actions
-- **Status Feedback**: Immediate visual feedback for all operations
-
-### Professional Interface
-
-- **Status Bar**: Real-time system status display
-- **Performance Metrics**: Live performance monitoring
-- **Color Theming**: Advanced color schemes and customization
-- **Layout Management**: Sophisticated text layout and formatting
-
-## Performance Considerations
-
-- Optimized for high-frequency output without display lag
-- Efficient memory management for extended operation
-- Smart buffering to maintain smooth scrolling
-- Performance monitoring to detect and resolve bottlenecks
-
-## Usage Notes
-
-- Requires solid understanding of console application concepts
-- Provides professional-grade console functionality
-- Suitable for complex interactive applications
-- Foundation for advanced system monitoring tools
-
-## Integration with Other Examples
-
-This comprehensive console example pairs well with:
-
-- **SimpleConsole**: Start here after mastering basic operations
-- **Logger Examples**: Advanced visual logging capabilities
-- **System Monitoring**: Foundation for complex monitoring applications
-
-The comprehensive console example provides professional-grade terminal functionality for advanced Arduino Library applications.
+- [SimpleConsole](../SimpleConsole/README.md): the default paging and a handful of colors
+- [ConsoleScreen examples](../README.md)
+- [ConsoleScreen reference](../../../../docs/ConsoleScreen.md)
