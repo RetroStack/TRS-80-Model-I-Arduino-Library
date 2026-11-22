@@ -29,7 +29,10 @@ uint8_t DataBus::readData() const
 // Write 8-bit data value to bus
 void DataBus::writeData(uint8_t data)
 {
-  _write(data, F("DataBus: Data bus is not writable."));
+  if (!tryWrite(data))
+  {
+    ILogger::logErrF(_logger, F("DataBus: writeData(): bus is not writable; 0x%02X not driven"), data);
+  }
 }
 
 // Get the current state of the data bus
@@ -37,6 +40,6 @@ char *DataBus::getState() const
 {
   uint8_t dataConfig = Model1LowLevel::configReadDataBus();
   uint8_t data = Model1LowLevel::readDataBus();
-  return _getState(F("DataBus: Failed to allocate memory for state string"), "DATA", 20, busStatus(dataConfig), data);
+  return _getState(F("DataBus"), F("DATA"), 20, busStatus(dataConfig), data);
 }
 

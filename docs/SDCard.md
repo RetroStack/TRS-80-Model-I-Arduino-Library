@@ -24,6 +24,7 @@ bool remount();          // always initialise the card; false if none answered
 bool isMounted() const;  // what is remembered; does not touch the card
 
 SDCardStatus getStatus();  // why there is no mount, or SD_CARD_STATUS_OK
+const __FlashStringHelper *getStatusText(SDCardStatus status) const;  // a status as text held in flash
 
 File open(const char *path, uint8_t mode = FILE_READ);
 ```
@@ -56,7 +57,7 @@ After a failed `open()`, `isMounted()` tells the two causes apart: `false` means
 
 ## Card Status
 
-`mount()`, `remount()` and `open()` only say that they failed. `getStatus()` says why:
+`mount()`, `remount()` and `open()` only say that they failed. `getStatus()` says why, and `getStatusText()` turns its answer into a short text held in flash for a log line or a display: `card mounted`, `no card`, `card error` or `no FAT volume`.
 
 | `SDCardStatus`                 | Meaning                                                                                                        |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------- |

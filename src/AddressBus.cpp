@@ -28,7 +28,10 @@ uint16_t AddressBus::readMemoryAddress() const
 // Write 16-bit memory address to bus
 void AddressBus::writeMemoryAddress(uint16_t address)
 {
-    _write(address, F("AddressBus: Address bus is not writable."));
+    if (!tryWrite(address))
+    {
+        ILogger::logErrF(_logger, F("AddressBus: writeMemoryAddress(): bus is not writable; 0x%04X not driven"), address);
+    }
 }
 
 // Write refresh address to bus
@@ -46,7 +49,10 @@ uint8_t AddressBus::readIOAddress() const
 // Write 8-bit IO address to bus
 void AddressBus::writeIOAddress(uint8_t address)
 {
-    _write(address, F("AddressBus: IO address bus is not writable."));
+    if (!tryWrite(address))
+    {
+        ILogger::logErrF(_logger, F("AddressBus: writeIOAddress(): bus is not writable; 0x%02X not driven"), address);
+    }
 }
 
 // Get current state of address bus
@@ -54,6 +60,6 @@ char *AddressBus::getState() const
 {
     uint16_t addrConfig = Model1LowLevel::configReadAddressBus();
     uint16_t addr = Model1LowLevel::readAddressBus();
-    return _getState(F("AddressBus: Failed to allocate memory for state string"), "ADDR", 31, busStatus16(addrConfig), addr);
+    return _getState(F("AddressBus"), F("ADDR"), 31, busStatus16(addrConfig), addr);
 }
 

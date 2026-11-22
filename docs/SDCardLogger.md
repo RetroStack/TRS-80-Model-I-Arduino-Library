@@ -52,7 +52,7 @@ bool begin();
 
 Initializes the SD card via `SDCard.remount()` and opens the log file for writing once, which creates it. Returns `false` if the card cannot be initialized or the file cannot be opened, for example because its name is not an 8.3 name.
 
-> **Check the return value.** If `begin()` fails, the logging methods still accept calls but every message is silently discarded, so a missing or unreadable card produces a system that appears to run normally and logs nothing.
+> **Check the return value.** If `begin()` fails, it says why in one error line on `Serial`. The logging methods still accept calls but every message is silently discarded, so a missing or unreadable card produces a system that appears to run normally and logs nothing.
 
 If the card is removed or a write fails later, the logger reports that once on `Serial` and then discards every message without touching the card, so the sketch is not held up. It does not look for the card again by itself: call `begin()` again once the card is back.
 

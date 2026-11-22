@@ -12,6 +12,26 @@
 
 constexpr uint8_t SPACE_CHARACTER = 0x20;
 
+// Log that a function was given a null pointer for an argument; both names are held in flash
+static void logNullArgument(ILogger *logger, const __FlashStringHelper *function, const __FlashStringHelper *argument)
+{
+  ILogger::logErrF(logger, F("Video: %S(): %S is null"), function, argument);
+}
+
+// Log that a function was given a length of 0 and has nothing to do
+static void logZeroLength(ILogger *logger, const __FlashStringHelper *function)
+{
+  ILogger::logWarnF(logger, F("Video: %S(): length is 0; nothing to do"), function);
+}
+
+// The value inside a range that is nearest to one outside of it, which is logged
+static uint8_t nearestInRange(ILogger *logger, const __FlashStringHelper *function, const __FlashStringHelper *name, uint8_t value, uint8_t low, uint8_t high)
+{
+  const uint8_t nearest = (value < low) ? low : high;
+  ILogger::logWarnF(logger, F("Video: %S(): %S %u is not %u to %u; set to %u"), function, name, value, low, high, nearest);
+  return nearest;
+}
+
 // Constructor
 Video::Video() : _logger(nullptr),
                  _cursorPositionX(0),
@@ -45,7 +65,7 @@ bool Video::_checkMutability() const
   if (Model1.isMutable())
     return true;
 
-  ILogger::logErrF(getLogger(), F("Video: Bus is not mutable. Call Model1.activateTestSignal() first."));
+  ILogger::logErrF(getLogger(), F("Video: bus is not mutable; call Model1.activateTestSignal() first"));
   return false;
 }
 
@@ -56,36 +76,23 @@ void Video::setViewPort(ViewPort viewPort)
   const uint8_t columns = videoColumns(_wideCharacters);
 
   // Validate and auto-correct viewport
+  const __FlashStringHelper *function = F("setViewPort");
   if (viewPort.x >= columns)
   {
-    viewPort.x = columns - 1;
-    ILogger::logWarnF(logger, F("Video: X coordinate of viewport is larger than there is space. Reset to %d."), viewPort.x);
+    viewPort.x = nearestInRange(logger, function, F("x"), viewPort.x, 0, columns - 1);
   }
   if (viewPort.y >= M1_VIDEO_ROWS)
   {
-    viewPort.y = M1_VIDEO_ROWS - 1;
-    ILogger::logWarnF(logger, F("Video: Y coordinate of viewport is larger than there is space. Reset to %d."), viewPort.y);
+    viewPort.y = nearestInRange(logger, function, F("y"), viewPort.y, 0, M1_VIDEO_ROWS - 1);
   }
-  // A viewport holds at least one cell, for the cursor to be on
-  if (viewPort.width == 0)
+  // A viewport holds at least one cell, for the cursor to be on, and ends where the screen does
+  if (viewPort.width == 0 || viewPort.x + viewPort.width > columns)
   {
-    viewPort.width = 1;
-    ILogger::logWarnF(logger, F("Video: Width of viewport is 0. Reset to %d."), viewPort.width);
+    viewPort.width = nearestInRange(logger, function, F("width"), viewPort.width, 1, columns - viewPort.x);
   }
-  if (viewPort.height == 0)
+  if (viewPort.height == 0 || viewPort.y + viewPort.height > M1_VIDEO_ROWS)
   {
-    viewPort.height = 1;
-    ILogger::logWarnF(logger, F("Video: Height of viewport is 0. Reset to %d."), viewPort.height);
-  }
-  if (viewPort.x + viewPort.width > columns)
-  {
-    viewPort.width = columns - viewPort.x;
-    ILogger::logWarnF(logger, F("Video: Width of viewport is larger than there is space. Reset to %d."), viewPort.width);
-  }
-  if (viewPort.y + viewPort.height > M1_VIDEO_ROWS)
-  {
-    viewPort.height = M1_VIDEO_ROWS - viewPort.y;
-    ILogger::logWarnF(logger, F("Video: Height of viewport is larger than there is space. Reset to %d."), viewPort.height);
+    viewPort.height = nearestInRange(logger, function, F("height"), viewPort.height, 1, M1_VIDEO_ROWS - viewPort.y);
   }
 
   _viewPort = viewPort;
@@ -126,8 +133,7 @@ void Video::setX(uint8_t x)
 {
   if (x >= _viewPort.width)
   {
-    ILogger::logWarnF(getLogger(), F("Video: X cursor position %d out of bounds (max %d). Reset to %d."), x, _viewPort.width, _viewPort.width - 1);
-    _cursorPositionX = _viewPort.width - 1;
+    _cursorPositionX = nearestInRange(getLogger(), F("setX"), F("x"), x, 0, _viewPort.width - 1);
   }
   else
   {
@@ -149,8 +155,7 @@ void Video::setY(uint8_t y)
 
   if (y >= _viewPort.height)
   {
-    ILogger::logWarnF(getLogger(), F("Video: Y cursor position %d out of bounds (max %d). Reset to %d."), y, _viewPort.height, _viewPort.height - 1);
-    _cursorPositionY = _viewPort.height - 1;
+    _cursorPositionY = nearestInRange(getLogger(), F("setY"), F("y"), y, 0, _viewPort.height - 1);
   }
   else
   {
@@ -237,18 +242,7 @@ bool Video::cls(char character)
 // Clear screen with character array
 bool Video::cls(const char *characters)
 {
-  if (!characters)
-  {
-    ILogger::logErrF(getLogger(), F("Video: cls() called with null character array"));
-    return false;
-  }
-  uint16_t length = strlen(characters);
-  if (length == 0)
-  {
-    ILogger::logWarnF(getLogger(), F("Video: cls() called with empty character array"));
-    return true; // Nothing to fill with; no action taken
-  }
-  return cls(characters, length);
+  return _cls(characters, characters ? strlen(characters) : 0, false);
 }
 
 // Clear screen with the characters of an Arduino String object
@@ -275,12 +269,12 @@ bool Video::_cls(const char *characters, uint16_t length, bool fromFlash)
 {
   if (!characters)
   {
-    ILogger::logErrF(getLogger(), F("Video: cls() called with null character array"));
+    logNullArgument(getLogger(), fromFlash ? F("clsF") : F("cls"), F("characters"));
     return false;
   }
   if (length == 0)
   {
-    ILogger::logWarnF(getLogger(), F("Video: cls() called with length 0"));
+    logZeroLength(getLogger(), fromFlash ? F("clsF") : F("cls"));
     return true; // Nothing to fill with; no action taken
   }
 
@@ -340,14 +334,14 @@ bool Video::scroll(uint8_t rows)
 {
   if (rows == 0)
   {
-    ILogger::logWarnF(getLogger(), F("Video: Scroll called with 0 rows - no action taken"));
+    ILogger::logWarnF(getLogger(), F("Video: scroll(): rows is 0; nothing to do"));
     return true;
   }
 
   // Validate viewport height is reasonable
   if (_viewPort.height == 0)
   {
-    ILogger::logWarnF(getLogger(), F("Video: Scroll called with viewport height 0 - no action taken"));
+    ILogger::logWarnF(getLogger(), F("Video: scroll(): viewport height is 0; nothing to do"));
     return true;
   }
 
@@ -362,8 +356,7 @@ bool Video::scroll(uint8_t rows)
   // If there are more rows than available, just cap it at the maximum number of rows
   if (rows > _viewPort.height)
   {
-    ILogger::logInfoF(getLogger(), F("Video: Scroll rows %d exceeds viewport height %d. Capped to %d."), rows, _viewPort.height, _viewPort.height);
-    rows = _viewPort.height;
+    rows = nearestInRange(getLogger(), F("scroll"), F("rows"), rows, 1, _viewPort.height);
   }
 
   // Only copy if not the whole memory gets replaced with spaces anyways
@@ -444,6 +437,11 @@ char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
   if (!_checkMutability())
     return nullptr;
 
+  if (length == 0)
+  {
+    logZeroLength(getLogger(), F("read"));
+  }
+
   // The read below stops at the end of the viewport regardless, so a longer
   // length only inflates the allocation -- and length + 1 wraps to 0 at 65535,
   // which avr-libc answers with a minimum-size block rather than a null
@@ -461,7 +459,7 @@ char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
   uint8_t *buffer = (uint8_t *)malloc((length + 1) * sizeof(uint8_t));
   if (!buffer)
   {
-    ILogger::logErrF(getLogger(), F("Video: Failed to allocate memory for read buffer"));
+    ILogger::logErrF(getLogger(), F("Video: read(): cannot allocate %u bytes"), (uint16_t)(length + 1));
     return nullptr;
   }
 
@@ -510,13 +508,12 @@ size_t Video::write(const uint8_t *buffer, size_t size)
 {
   if (!buffer)
   {
-    ILogger::logErrF(getLogger(), F("Video: write() called with null buffer"));
+    logNullArgument(getLogger(), F("write"), F("buffer"));
     return 0;
   }
   if (size == 0)
   {
-    ILogger::logWarnF(getLogger(), F("Video: write() called with length 0"));
-    return 0; // Not an error, just nothing to write
+    return 0; // Nothing to write, as when an empty string is printed: no error and no warning
   }
 
   // A line ending by itself is how println() ends what it has just printed.
@@ -605,7 +602,7 @@ bool Video::print(uint8_t x, uint8_t y, const char *str)
 {
   if (!str)
   {
-    ILogger::logErrF(getLogger(), F("Video: print() called with null string"));
+    logNullArgument(getLogger(), F("print"), F("str"));
     return false;
   }
   uint16_t length = strlen(str);
@@ -629,7 +626,7 @@ bool Video::printF(uint8_t x, uint8_t y, const __FlashStringHelper *str)
 {
   if (!str)
   {
-    ILogger::logErrF(getLogger(), F("Video: printF() called with null string"));
+    logNullArgument(getLogger(), F("printF"), F("str"));
     return false;
   }
 
@@ -652,12 +649,12 @@ bool Video::print(uint8_t x, uint8_t y, const char *str, uint16_t length)
 {
   if (!str)
   {
-    ILogger::logErrF(getLogger(), F("Video: print() called with null string"));
+    logNullArgument(getLogger(), F("print"), F("str"));
     return false;
   }
   if (length == 0)
   {
-    ILogger::logWarnF(getLogger(), F("Video: print() called with length 0"));
+    logZeroLength(getLogger(), F("print"));
     return true; // Nothing to print; no action taken
   }
 
@@ -674,12 +671,12 @@ bool Video::writeRaw(uint8_t x, uint8_t y, const uint8_t *data, uint16_t length)
 {
   if (!data)
   {
-    ILogger::logErrF(getLogger(), F("Video: writeRaw() called with null data"));
+    logNullArgument(getLogger(), F("writeRaw"), F("data"));
     return false;
   }
   if (length == 0)
   {
-    ILogger::logWarnF(getLogger(), F("Video: writeRaw() called with length 0"));
+    logZeroLength(getLogger(), F("writeRaw"));
     return true; // Nothing to write; no action taken
   }
 
@@ -747,7 +744,7 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
 
   if (!filename)
   {
-    ILogger::logErrF(logger, F("Video: captureToSD() called with null filename"));
+    logNullArgument(logger, F("captureToSD"), F("filename"));
     return false;
   }
 
@@ -760,7 +757,10 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
   File existingFile = SDCard.open(filename, FILE_READ);
   if (!SDCard.isMounted())
   {
-    ILogger::logErrF(logger, F("Video: Failed to initialize SD card"));
+    // The card is asked why only for a logger: with an empty slot that takes
+    // as long again as the mount that failed
+    if (logger)
+      logger->errF(F("Video: captureToSD(): cannot mount the SD card (%S)"), SDCard.getStatusText(SDCard.getStatus()));
     return false;
   }
 
@@ -772,11 +772,11 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
   File videoFile = SD.open(filename, FILE_WRITE);
   if (!videoFile)
   {
-    ILogger::logErrF(logger, F("Video: Failed to open file %s for writing"), filename);
+    ILogger::logErrF(logger, F("Video: captureToSD(): cannot open %s for writing"), filename);
     return false;
   }
 
-  ILogger::logInfoF(logger, F("Video: Capturing viewport to %s"), filename);
+  ILogger::logDebugF(logger, F("Video: captureToSD(): viewport to %s"), filename);
 
   // Every write is checked: a card that is full or was pulled writes nothing
   bool written = true;
@@ -812,11 +812,11 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
 
   if (!written)
   {
-    ILogger::logErrF(logger, F("Video: Failed to write to file %s"), filename);
+    ILogger::logErrF(logger, F("Video: captureToSD(): write to %s failed"), filename);
     return false;
   }
 
-  ILogger::logInfoF(logger, F("Video: Successfully captured viewport to %s"), filename);
+  ILogger::logInfoF(logger, F("Video: captureToSD(): viewport written to %s"), filename);
 
   return true;
 }

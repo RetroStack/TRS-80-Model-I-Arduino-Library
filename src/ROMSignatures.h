@@ -21,20 +21,22 @@ struct ROMSignature
   uint16_t romD;
 };
 
-// List of system ROM names
+// List of system ROM names. A name has 21 characters at most, a line of the
+// smallest display. LI and LII are Level I and Level II BASIC; "Black" and
+// "Blue" are the label of a System-80 ROM, "LC" is lower case.
 const char DIAG_ROM[] PROGMEM = "ADB Diagnostic ROM";
-const char SYS80_ROM5[] PROGMEM = "System-80-ROM-5 Black Label";
-const char SYS80_ROM4[] PROGMEM = "System-80-ROM-4 Blue Label";
-const char SYS80_ROM3[] PROGMEM = "System-80-ROM-3 Blue Label";
-const char SYS80_ROM2[] PROGMEM = "System-80-ROM-2 Black Label";
-const char SYS80_ROM1[] PROGMEM = "System-80-ROM-1 Black Label";
-const char LNW80_ROM2[] PROGMEM = "LNW-80 Rom 2";
-const char LNW80_ROM1[] PROGMEM = "LNW-80 Rom 1";
-const char HT1080Z[] PROGMEM = "HT-1080z v2.2 HT-1080Z";
+const char SYS80_ROM5[] PROGMEM = "System-80-ROM-5 Black";
+const char SYS80_ROM4[] PROGMEM = "System-80-ROM-4 Blue";
+const char SYS80_ROM3[] PROGMEM = "System-80-ROM-3 Blue";
+const char SYS80_ROM2[] PROGMEM = "System-80-ROM-2 Black";
+const char SYS80_ROM1[] PROGMEM = "System-80-ROM-1 Black";
+const char LNW80_ROM2[] PROGMEM = "LNW-80 ROM 2";
+const char LNW80_ROM1[] PROGMEM = "LNW-80 ROM 1";
+const char HT1080Z[] PROGMEM = "HT-1080z v2.2";
 const char L2V1_3_TEC_KANA[] PROGMEM = "LII v1.3 TEC Kana";
 const char L2V1_3_TEC[] PROGMEM = "LII v1.3 TEC";
 const char L2V1_3_HD_PATCH[] PROGMEM = "LII v1.3 HD Patch";
-const char L2V1_3_LC_PATCH[] PROGMEM = "LII v1.3 Lower-Case Patch";
+const char L2V1_3_LC_PATCH[] PROGMEM = "LII v1.3 LC Patch";
 const char L2V1_3[] PROGMEM = "LII v1.3";
 const char L2V1_2_DELAY_PATCH[] PROGMEM = "LII v1.2 Delay Patch";
 const char L2V1_2[] PROGMEM = "LII v1.2";

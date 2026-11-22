@@ -23,10 +23,20 @@ class Display_SSD1306 : public DisplayProviderMono<Adafruit_SSD1306, SSD1306_WHI
 private:
     bool _useSPI;        // True for SPI mode, false for I2C mode
     uint8_t _i2cAddress; // I2C address for the display (typically 0x3C)
+    char _name[19];      // Name of the display with the bus in use, copied from flash
+
+    // Write the name for the bus in use
+    void _setName()
+    {
+        strcpy_P(_name, _useSPI ? PSTR("SSD1306 128x64 SPI") : PSTR("SSD1306 128x64 I2C"));
+    }
 
 public:
     // Constructor with SPI/I2C mode selection and the address used in I2C mode
-    explicit Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C) : _useSPI(useSPI), _i2cAddress(i2cAddress) {}
+    explicit Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C) : _useSPI(useSPI), _i2cAddress(i2cAddress)
+    {
+        _setName();
+    }
 
     // Create SSD1306 display instance on the selected bus (I2C mode ignores cs and dc)
     bool create(int8_t cs, int8_t dc, int8_t rst) override
@@ -51,12 +61,13 @@ public:
     {
         _useSPI = false;
         _i2cAddress = i2cAddress;
+        _setName();
         return create(-1, -1, rst);
     }
 
     const char *getName() const override
     {
-        return _useSPI ? "SSD1306" : "SSD1306 (I2C)";
+        return _name;
     }
 
     uint16_t getScreenWidth() const override

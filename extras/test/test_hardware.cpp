@@ -33,6 +33,7 @@ class String
 public:
     String() {}
     String(const char *text) : _text(text) {}
+    String(const __FlashStringHelper *text) : _text(reinterpret_cast<const char *>(text)) {}
     explicit String(char character) : _text(1, character) {}
     String(unsigned char value, unsigned char base)
     {
@@ -525,12 +526,12 @@ static void testROMSignatures()
     printf("findROMName\n");
 
     // System-80 ROM-4 and ROM-5 share A, B and C; only ROM-4 names D
-    CHECK(romName(0xA74E, 0xDA67, 0x40BA, 0xB4AD) == "System-80-ROM-4 Blue Label", "the checksums of System-80 ROM-4 are ROM-4, not the ROM-5 entry that leaves D open");
-    CHECK(romName(0xA74E, 0xDA67, 0x40BA, 0x1234) == "System-80-ROM-5 Black Label", "with any other D they are ROM-5");
-    CHECK(romName(0xA74E, 0xDA67, 0x40BA, 0x0000) == "System-80-ROM-5 Black Label", "with a D of 0 they are ROM-5");
+    CHECK(romName(0xA74E, 0xDA67, 0x40BA, 0xB4AD) == "System-80-ROM-4 Blue", "the checksums of System-80 ROM-4 are ROM-4, not the ROM-5 entry that leaves D open");
+    CHECK(romName(0xA74E, 0xDA67, 0x40BA, 0x1234) == "System-80-ROM-5 Black", "with any other D they are ROM-5");
+    CHECK(romName(0xA74E, 0xDA67, 0x40BA, 0x0000) == "System-80-ROM-5 Black", "with a D of 0 they are ROM-5");
 
-    CHECK(romName(0xA94F, 0xDA67, 0x40BA, 0xB4AD) == "System-80-ROM-3 Blue Label", "System-80 ROM-3 is found by its D");
-    CHECK(romName(0xA94F, 0xDA67, 0x40BA, 0x1234) == "System-80-ROM-2 Black Label", "System-80 ROM-2 and ROM-1 carry the same checksums: the answer is ROM-2");
+    CHECK(romName(0xA94F, 0xDA67, 0x40BA, 0xB4AD) == "System-80-ROM-3 Blue", "System-80 ROM-3 is found by its D");
+    CHECK(romName(0xA94F, 0xDA67, 0x40BA, 0x1234) == "System-80-ROM-2 Black", "System-80 ROM-2 and ROM-1 carry the same checksums: the answer is ROM-2");
     CHECK(romName(0xA1CA, 0xDA45, 0x3DC0, 0x75AA) == "LII v1.3 TEC Kana", "LII v1.3 TEC Kana is found by its D");
     CHECK(romName(0xA1CA, 0xDA45, 0x3DC0, 0x1234) == "LII v1.3 TEC", "LII v1.3 TEC is every other D");
     CHECK(romName(0xAE60, 0xDA45, 0x40BA, 0x1234) == "LII v1.2", "LII v1.2 is found by its C");
@@ -573,6 +574,43 @@ static void testROMSignatures()
     CHECK(count == 22, "the table holds 22 ROM sets");
     CHECK(everyEntryFound, "every entry is found by its own checksums");
     CHECK(twins == 1, "but System-80 ROM-1, which is answered as ROM-2");
+}
+
+static void testROMNames()
+{
+    printf("the names of the ROM sets\n");
+
+    // The first word of each name, in the order of the table. A sketch may
+    // tell the families apart by it.
+    static const char *const FIRST_WORDS[] = {"System-80-ROM-5", "System-80-ROM-4", "System-80-ROM-3", "System-80-ROM-2", "System-80-ROM-1",
+                                              "LNW-80", "LNW-80", "HT-1080z", "LII", "LII", "LII", "LII", "LII", "LII", "LII", "LII", "LII", "LII",
+                                              "LI", "LI", "LI", "ADB"};
+    const size_t count = sizeof(ROM_SIGNATURES) / sizeof(ROM_SIGNATURES[0]);
+    bool fit = true, printable = true, firstWords = count == sizeof(FIRST_WORDS) / sizeof(FIRST_WORDS[0]), distinct = true, oneSpelling = true;
+    for (size_t i = 0; i < count && firstWords; i++)
+    {
+        const std::string name = ROM_SIGNATURES[i].name;
+        fit = fit && !name.empty() && name.size() <= 21;
+        for (char character : name)
+        {
+            printable = printable && character >= 0x20 && character <= 0x7E;
+        }
+        firstWords = firstWords && name.substr(0, name.find(' ')) == FIRST_WORDS[i];
+        oneSpelling = oneSpelling && name.find("Rom") == std::string::npos && name.find("rom") == std::string::npos;
+        for (size_t other = 0; other < i; other++)
+        {
+            distinct = distinct && name != ROM_SIGNATURES[other].name;
+        }
+    }
+    CHECK(fit, "every name fits a line of 21 characters, the width of the smallest display");
+    CHECK(printable, "and is printable ASCII");
+    CHECK(firstWords, "the first word of every name is the family it had: System-80-ROM-n, LNW-80, HT-1080z, LII, LI or ADB");
+    CHECK(oneSpelling, "ROM is written in capitals wherever a name has it");
+    CHECK(distinct, "no two entries share a name");
+    CHECK(romName(0xAB79, 0xDA56, 0x40BA, 0x0000) == "LNW-80 ROM 2" && romName(0xAB79, 0xDA45, 0x40BA, 0x0000) == "LNW-80 ROM 1", "the LNW-80 ROMs are LNW-80 ROM 1 and 2");
+    CHECK(romName(0xC437, 0xDA30, 0x40BA, 0x0000) == "HT-1080z v2.2", "the HT-1080Z names its model once");
+    CHECK(romName(0xB058, 0xDA45, 0x4006, 0x0000) == "LII v1.3 LC Patch" && romName(0xAD8C, 0xDA45, 0x40BA, 0x0000) == "LII v1.2 Delay Patch", "the patched Level II ROMs are named by their patch");
+    CHECK(romName(0xAE31, 0x0000, 0x1234, 0x5678) == "ADB Diagnostic ROM", "the diagnostic ROM keeps its name");
 }
 
 static void testBusStatus16()
@@ -1364,6 +1402,7 @@ int main()
     testCursor();
     testVideoLayout();
     testROMSignatures();
+    testROMNames();
     testBusStatus16();
     testBinaryStrings();
     testToneTiming();

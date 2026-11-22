@@ -33,7 +33,7 @@ private:
     uint8_t _nextMemoryRefreshRow; // Next memory row to refresh
     volatile bool _activeRefresh;  // Flag indicating if memory refresh is active
     int _timer;                    // Timer selection for memory refresh
-    uint8_t _testWarningsLogged;   // Warnings of activateTestSignal() that were logged since begin(), one bit each
+    uint8_t _warningFlags;         // One bit each: warnings of activateTestSignal() that were logged since begin(), warnings of begin() that no logger has heard, and a bus that a bus cycle left undriven
 
     void _setMutable();              // Enable bus modification
     void _setImmutable();            // Disable bus modification
@@ -42,6 +42,10 @@ private:
     bool _checkMutability() const;   // Validate bus modification state
 
     void _refreshNextMemoryRow(); // Refresh next memory row in sequence
+
+    void _noteUndrivenBus(uint8_t bus);         // Note that a bus cycle found a bus, given by its bit of _warningFlags, not writable and left it undriven, for deactivateTestSignal() to report
+    void _driveMemoryAddress(uint16_t address); // Put the address of a memory cycle on the address bus; a bus that is not writable is left undriven and, with a logger set, noted
+    void _driveIOAddress(uint8_t address);      // Put the address of an I/O cycle on the address bus; a bus that is not writable is left undriven and, with a logger set, noted
 
     void _initSystemControlSignals();      // Initialize system control signal pins
     void _initExternalControlSignals();    // Initialize external control signal pins
@@ -63,7 +67,9 @@ private:
     void _setTestSignal(bool value);             // Set test signal state
     void _setWaitSignal(bool value);             // Set wait signal state
 
-    void _warnUnchanged(const __FlashStringHelper *message); // Warn that a signal is already in the state it was asked to take
+    void _warnUnchanged(const __FlashStringHelper *message);  // Warn that a signal is already in the state it was asked to take
+    void _warnZeroLength(const __FlashStringHelper *function); // Warn that a function, named in flash, was given a length of 0 and has nothing to do
+    void _logBeginWarnings();                                  // Log the warnings of begin() that no logger has heard, if there is a logger now
 
 public:
     Model1Class(); // Constructor
@@ -71,7 +77,7 @@ public:
     void begin(int refreshTimer = -1); // Initialize Model 1 interface
     void end();                        // Shutdown Model 1 interface
 
-    void setLogger(ILogger &logger); // Set logger for debugging output
+    void setLogger(ILogger &logger); // Set logger for debugging output; it is told what begin() had to warn of before there was one
     ILogger *getLogger() const;      // Get logger instance; nullptr when none is set
 
     void activateMemoryRefresh();   // Enable memory refresh cycles

@@ -508,6 +508,7 @@ readData	KEYWORD2
 reloadDirectory	KEYWORD2
 setAsReadable	KEYWORD2
 setAsWritable	KEYWORD2
+tryWrite	KEYWORD2
 setBackScreen	KEYWORD2
 setProgressValue	KEYWORD2
 setY	KEYWORD2
@@ -549,6 +550,7 @@ mount	KEYWORD2
 remount	KEYWORD2
 isMounted	KEYWORD2
 getStatus	KEYWORD2
+getStatusText	KEYWORD2
 SDCardStatus	KEYWORD1
 SD_CARD_STATUS_OK	LITERAL1
 SD_CARD_STATUS_NO_CARD	LITERAL1

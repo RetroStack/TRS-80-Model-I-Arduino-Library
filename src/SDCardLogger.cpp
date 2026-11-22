@@ -33,22 +33,52 @@ SDCardLogger::SDCardLogger(String filename) : SDCardLogger(filename.c_str())
 {
 }
 
+// Say on Serial why the card takes no lines
+//
+// Serial is the one output that is always available, and a logger that
+// cannot write has no other. The line is an error line as the loggers write
+// them, with the path of the file between the two texts.
+void SDCardLogger::_reportFailure(const __FlashStringHelper *before, const __FlashStringHelper *after) const
+{
+    Serial.print(_levelPrefix(LOGGER_LEVEL_ERROR));
+    Serial.print(F("SDCardLogger: "));
+    Serial.print(before);
+    Serial.print(_filename);
+    Serial.println(after);
+}
+
 // Initialize SD card and prepare log file
 //
 // The file is opened for writing once, which creates it. An empty path opens
-// the root directory, which takes no line.
+// the root directory, which takes no line. Why begin() fails is said on
+// Serial.
 bool SDCardLogger::begin()
 {
     // Initialize SD card on every call, whatever mount is remembered
     _failed = true;
-    if (!SDCard.remount() || _filename[0] == '\0')
+    if (!SDCard.remount())
     {
+        // The card is asked why. With an empty slot that takes as long again
+        // as the mount that failed.
+        Serial.print(_levelPrefix(LOGGER_LEVEL_ERROR));
+        Serial.print(F("SDCardLogger: begin(): cannot mount the SD card ("));
+        Serial.print(SDCard.getStatusText(SDCard.getStatus()));
+        Serial.println(F(")"));
+        return false;
+    }
+    if (_filename[0] == '\0')
+    {
+        _reportFailure(F("begin(): the file name is missing or too long"), F(""));
         return false;
     }
 
     File logFile = SD.open(_filename, FILE_WRITE);
     _failed = !logFile || logFile.isDirectory();
     logFile.close();
+    if (_failed)
+    {
+        _reportFailure(F("begin(): cannot open "), F(" for writing"));
+    }
 
     _sessionPending = !_failed;
 
@@ -129,9 +159,14 @@ void SDCardLogger::_append(const __FlashStringHelper *prefix, const char *messag
     if (!written)
     {
         _failed = true;
-        Serial.print(F("SDCardLogger: cannot "));
-        Serial.print(opened ? F("write ") : F("open "));
-        Serial.println(_filename);
+        if (opened)
+        {
+            _reportFailure(F("write to "), F(" failed"));
+        }
+        else
+        {
+            _reportFailure(F("cannot open "), F(" for writing"));
+        }
     }
 }
 

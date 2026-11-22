@@ -25,9 +25,19 @@
 //   (124+1) x 62.5ns = 7.8125us -> 7.8125us * 128 rows => 1.0ms
 constexpr uint8_t CTC_TRIGGER = 89;
 
-// Bits of _testWarningsLogged: what activateTestSignal() warns of once after each begin()
+// Bits of _warningFlags. What activateTestSignal() warns of once after each begin():
 constexpr uint8_t TEST_WARNING_UNREFRESHED = 0x01; // TEST* without memory refresh
 constexpr uint8_t TEST_WARNING_UNPOWERED = 0x02;   // TEST* while the DETECT_5V line reads low
+
+// What begin() has to warn of and no logger has heard yet:
+constexpr uint8_t BEGIN_WARNING_INVALID_TIMER = 0x04; // A refresh timer that is none
+constexpr uint8_t BEGIN_WARNING_REFRESH_TIMER = 0x08; // What follows from a refresh timer
+constexpr uint8_t BEGIN_WARNINGS = BEGIN_WARNING_INVALID_TIMER | BEGIN_WARNING_REFRESH_TIMER;
+
+// What a bus cycle cannot log:
+constexpr uint8_t BUS_WARNING_ADDRESS_UNDRIVEN = 0x10; // The address bus was not writable and was left undriven
+constexpr uint8_t BUS_WARNING_DATA_UNDRIVEN = 0x20;    // The data bus was not writable and was left undriven
+constexpr uint8_t BUS_WARNINGS = BUS_WARNING_ADDRESS_UNDRIVEN | BUS_WARNING_DATA_UNDRIVEN;
 
 // Define global instance
 Model1Class Model1;
@@ -36,7 +46,7 @@ Model1Class Model1;
 Model1Class::Model1Class() : _logger(nullptr),
                              _mutability(false), // Defines the mutability of the bus systems and signals (e.g. activate TEST signal)
                              _timer(-1),         // Set to default off
-                             _testWarningsLogged(0)
+                             _warningFlags(0)
 {
     // Initializes memory refresh to default values
     deactivateMemoryRefresh();
@@ -46,9 +56,9 @@ Model1Class::Model1Class() : _logger(nullptr),
 void Model1Class::begin(int refreshTimer)
 {
     // Validate refresh timer parameter
-    if (refreshTimer != -1 && refreshTimer != 1 && refreshTimer != 2)
+    const bool invalidTimer = (refreshTimer != -1 && refreshTimer != 1 && refreshTimer != 2);
+    if (invalidTimer)
     {
-        ILogger::logWarnF(_logger, F("Model1: Invalid refresh timer %d. Valid values are -1 (disabled), 1, or 2. Using disabled."), refreshTimer);
         refreshTimer = -1;
     }
 
@@ -66,7 +76,10 @@ void Model1Class::begin(int refreshTimer)
     _deactivateBusAccessSignals();
 
     _timer = refreshTimer;
-    _testWarningsLogged = 0;
+
+    // What there is to warn of. It is said at the end, to the logger there
+    // is, or by setLogger() to one that is set only after begin().
+    _warningFlags = (invalidTimer ? BEGIN_WARNING_INVALID_TIMER : 0) | ((refreshTimer != -1) ? BEGIN_WARNING_REFRESH_TIMER : 0);
 
     if (refreshTimer == 1)
     {
@@ -81,13 +94,29 @@ void Model1Class::begin(int refreshTimer)
         deactivateMemoryRefresh();
     }
 
+    _logBeginWarnings();
+}
+
+// Log the warnings of begin() that no logger has heard yet
+void Model1Class::_logBeginWarnings()
+{
+    if (!_logger)
+        return;
+
+    if (_warningFlags & BEGIN_WARNING_INVALID_TIMER)
+    {
+        _logger->warnF(F("Model1: begin(): the refresh timer has to be -1 (disabled), 1 or 2; memory refresh is disabled"));
+    }
+
     // The timer is no longer free for PWM, and its interrupt has no handler
     // unless the sketch defines one
-    if (refreshTimer != -1 && _logger)
+    if (_warningFlags & BEGIN_WARNING_REFRESH_TIMER)
     {
-        _logger->warnF(F("Model1: Timer %d runs memory refresh. The sketch has to define ISR(TIMER%d_COMPA_vect). The M1Shield LED switches %S on and off without PWM."),
-                       refreshTimer, refreshTimer, (refreshTimer == 1) ? PSTR("green and red") : PSTR("blue"));
+        _logger->warnF(F("Model1: begin(): timer %d runs memory refresh; the sketch has to define ISR(TIMER%d_COMPA_vect), and the M1Shield LED switches %S on and off without PWM"),
+                       _timer, _timer, (_timer == 1) ? PSTR("green and red") : PSTR("blue"));
     }
+
+    _warningFlags &= (uint8_t)~BEGIN_WARNINGS;
 }
 
 // Shutdown the Model1 interface
@@ -123,6 +152,9 @@ void Model1Class::end()
 
     // The refresh interrupt is masked by now; the timer goes back as well
     _releaseMemoryRefreshTimer();
+
+    // What begin() had to warn of is no longer so
+    _warningFlags &= (uint8_t)~BEGIN_WARNINGS;
 }
 
 // Set the logger for debugging output
@@ -131,6 +163,9 @@ void Model1Class::setLogger(ILogger &logger)
     _logger = &logger;
     _addressBus.setLogger(logger);
     _dataBus.setLogger(logger);
+
+    // What begin() had to warn of when there was no logger
+    _logBeginWarnings();
 }
 
 // Get the logger for debugging output
@@ -225,7 +260,7 @@ bool Model1Class::_checkMutability() const
     bool mutability = _isMutable();
     if (!mutability)
     {
-        ILogger::logErrF(_logger, F("Model1: System is not mutable, but a request to access the system was made."));
+        ILogger::logErrF(_logger, F("Model1: bus is not mutable; call activateTestSignal() first"));
     }
     return mutability;
 }
@@ -321,7 +356,7 @@ void Model1Class::activateMemoryRefresh()
     else
     {
         // Nothing would refresh; the state must not claim otherwise
-        ILogger::logWarnF(_logger, F("Model1: No refresh timer was selected in begin(). Memory refresh stays off."));
+        ILogger::logErrF(_logger, F("Model1: activateMemoryRefresh(): no refresh timer was selected in begin(); memory refresh stays off"));
     }
 }
 
@@ -383,6 +418,47 @@ void Model1Class::_refreshNextMemoryRow()
 // ---------- Memory
 // ----------------------------------------
 
+// Nothing logs in a bus cycle, between noInterrupts() and the restore of
+// SREG: a log line takes milliseconds, and the refresh interrupt, which is due
+// every few microseconds, would wait for it. A bus that is not writable in a
+// cycle is left undriven and, if there is a logger to tell, noted in
+// _warningFlags; deactivateTestSignal() reports it. That does not happen
+// while this class alone switches its buses: the address bus is writable for
+// as long as the bus is mutable, and a write cycle makes the data bus
+// writable itself.
+
+// Note that a bus cycle found a bus not writable. The bus is given by its bit
+// of _warningFlags.
+__attribute__((noinline)) void Model1Class::_noteUndrivenBus(uint8_t bus)
+{
+    _warningFlags |= bus;
+}
+
+// Put the address of a memory cycle on the address bus
+//
+// Whether the compiler expands this into a bus cycle or calls it decides the
+// length of the cycle, by ten processor cycles. It expands it in a sketch
+// that has one kind of memory cycle and calls it in a sketch that reads and
+// writes, going by the size of this function: a change to it can move that,
+// and with it the timing of every memory cycle of a sketch. The same holds
+// for _driveIOAddress() and the I/O cycles.
+void Model1Class::_driveMemoryAddress(uint16_t address)
+{
+    if (!_addressBus.tryWrite(address) && _logger)
+    {
+        _noteUndrivenBus(BUS_WARNING_ADDRESS_UNDRIVEN);
+    }
+}
+
+// Put the address of an I/O cycle on the address bus
+void Model1Class::_driveIOAddress(uint8_t address)
+{
+    if (!_addressBus.tryWrite(address) && _logger)
+    {
+        _noteUndrivenBus(BUS_WARNING_ADDRESS_UNDRIVEN);
+    }
+}
+
 // Read memory with single byte
 uint8_t Model1Class::readMemory(uint16_t address)
 {
@@ -394,7 +470,7 @@ uint8_t Model1Class::readMemory(uint16_t address)
     noInterrupts();
 
     // Set address and then data
-    _addressBus.writeMemoryAddress(address);
+    _driveMemoryAddress(address);
 
     // Timing of various signals
     Model1LowLevel::writeRAS(LOW);
@@ -431,8 +507,11 @@ bool Model1Class::writeMemory(uint16_t address, uint8_t data)
     _dataBus.setAsWritable();
 
     // Set address and then data
-    _addressBus.writeMemoryAddress(address);
-    _dataBus.writeData(data);
+    _driveMemoryAddress(address);
+    if (!_dataBus.tryWrite(data) && _logger)
+    {
+        _noteUndrivenBus(BUS_WARNING_DATA_UNDRIVEN);
+    }
 
     // Timing of various signals
     Model1LowLevel::writeRAS(LOW);
@@ -459,7 +538,10 @@ bool Model1Class::writeMemory(uint16_t address, uint8_t data)
 uint8_t *Model1Class::readMemory(uint16_t address, uint16_t length)
 {
     if (length == 0)
+    {
+        _warnZeroLength(F("readMemory"));
         return nullptr;
+    }
 
     // Verification of access, once for the whole block
     if (!_checkMutability())
@@ -468,7 +550,7 @@ uint8_t *Model1Class::readMemory(uint16_t address, uint16_t length)
     uint8_t *buffer = (uint8_t *)malloc(length * sizeof(uint8_t));
     if (!buffer)
     {
-        ILogger::logErrF(_logger, F("Model1: Failed to allocate memory buffer for readMemory (%u bytes)"), length);
+        ILogger::logErrF(_logger, F("Model1: readMemory(): cannot allocate %u bytes"), length);
         return nullptr;
     }
 
@@ -491,12 +573,12 @@ bool Model1Class::writeMemory(uint16_t address, const uint8_t *data, uint16_t le
 {
     if (!data)
     {
-        ILogger::logErrF(_logger, F("Model1: writeMemory called with null data pointer"));
+        ILogger::logErrF(_logger, F("Model1: writeMemory(): data is null"));
         return false;
     }
     if (length == 0)
     {
-        ILogger::logWarnF(_logger, F("Model1: writeMemory called with length 0"));
+        _warnZeroLength(F("writeMemory"));
         return true; // Nothing to do; the requested state already holds
     }
     for (uint16_t i = 0; i < length; i++)
@@ -512,12 +594,12 @@ bool Model1Class::copyMemory(uint16_t sourceAddress, uint16_t destinationAddress
 {
     if (length == 0)
     {
-        ILogger::logWarnF(_logger, F("Model1: Copy memory called with length 0 - no action taken"));
+        _warnZeroLength(F("copyMemory"));
         return true; // Nothing to do; the requested state already holds
     }
     if (destinationAddress == sourceAddress)
     {
-        ILogger::logWarnF(_logger, F("Model1: Copy memory called with same src and dst address 0x%04X - no action taken"), sourceAddress);
+        ILogger::logWarnF(_logger, F("Model1: copyMemory(): source and destination are both 0x%04X; nothing copied"), sourceAddress);
         return true; // Nothing to do; the requested state already holds
     }
 
@@ -528,7 +610,7 @@ bool Model1Class::copyMemory(uint16_t sourceAddress, uint16_t destinationAddress
     {
         // More than half the address space, wrapping onto itself at both
         // ends: neither direction keeps the source intact
-        ILogger::logErrF(_logger, F("Model1: Memory copy src:0x%04X dst:0x%04X len:%u overlaps at both ends and cannot be done"), sourceAddress, destinationAddress, length);
+        ILogger::logErrF(_logger, F("Model1: copyMemory(): %u bytes from 0x%04X to 0x%04X overlap at both ends; nothing copied"), length, sourceAddress, destinationAddress);
         return false;
     }
 
@@ -548,6 +630,11 @@ bool Model1Class::copyMemory(uint16_t sourceAddress, uint16_t destinationAddress
 // Fill memory with a single value
 bool Model1Class::fillMemory(uint8_t fillData, uint16_t address, uint16_t length)
 {
+    if (length == 0)
+    {
+        _warnZeroLength(F("fillMemory"));
+        return true; // Nothing to do; the requested state already holds
+    }
     for (uint16_t i = 0; i < length; i++)
     {
         if (!writeMemory(address + i, fillData))
@@ -561,17 +648,12 @@ bool Model1Class::fillMemory(const uint8_t *fillData, uint16_t length, uint16_t 
 {
     if (!fillData)
     {
-        ILogger::logErrF(_logger, F("Model1: fillMemory called with null fill_data pointer"));
+        ILogger::logErrF(_logger, F("Model1: fillMemory(): fillData is null"));
         return false;
     }
-    if (length == 0)
+    if (length == 0 || lengthInBytes == 0)
     {
-        ILogger::logWarnF(_logger, F("Model1: fillMemory called with length 0"));
-        return true; // Nothing to do; the requested state already holds
-    }
-    if (lengthInBytes == 0)
-    {
-        ILogger::logWarnF(_logger, F("Model1: fillMemory called with length_in_bytes 0"));
+        _warnZeroLength(F("fillMemory"));
         return true; // Nothing to do; the requested state already holds
     }
     for (uint16_t i = 0; i < lengthInBytes; i += length)
@@ -605,7 +687,7 @@ uint8_t Model1Class::readIO(uint8_t address)
     noInterrupts();
 
     // Set address and then data
-    _addressBus.writeIOAddress(address);
+    _driveIOAddress(address);
 
     // Timing of various signals
     Model1LowLevel::writeIN(LOW);
@@ -639,8 +721,11 @@ bool Model1Class::writeIO(uint8_t address, uint8_t data)
     _dataBus.setAsWritable();
 
     // Set address and then data
-    _addressBus.writeIOAddress(address);
-    _dataBus.writeData(data);
+    _driveIOAddress(address);
+    if (!_dataBus.tryWrite(data) && _logger)
+    {
+        _noteUndrivenBus(BUS_WARNING_DATA_UNDRIVEN);
+    }
 
     // Timing of various signals
     Model1LowLevel::writeOUT(LOW);
@@ -799,6 +884,12 @@ void Model1Class::_warnUnchanged(const __FlashStringHelper *message)
     ILogger::logWarnF(_logger, message);
 }
 
+// Warn that a function was given a length of 0 and has nothing to do
+void Model1Class::_warnZeroLength(const __FlashStringHelper *function)
+{
+    ILogger::logWarnF(_logger, F("Model1: %S(): length is 0; nothing to do"), function);
+}
+
 // ---------- Interrupt Request Signal
 
 // Set the INT* signal
@@ -813,7 +904,7 @@ bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls)
     // TEST* holds the CPU off the bus, where it acknowledges nothing
     if (Model1LowLevel::readTEST() == LOW)
     {
-        ILogger::logErrF(_logger, F("Model1: Interrupt not triggered. The CPU cannot acknowledge while TEST* is active."));
+        ILogger::logErrF(_logger, F("Model1: triggerInterrupt(): TEST* is active and the CPU cannot acknowledge; INT* not asserted"));
         return false;
     }
 
@@ -839,7 +930,7 @@ bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls)
 
     deactivateInterruptRequestSignal();
 
-    ILogger::logErrF(_logger, F("Model1: Interrupt trigger timeout - CPU did not respond within %u polls of INT_ACK*"), timeoutPolls);
+    ILogger::logErrF(_logger, F("Model1: triggerInterrupt(): no INT_ACK* within %u polls"), timeoutPolls);
     return false; // CPU did not respond within timeout
 }
 
@@ -854,7 +945,7 @@ void Model1Class::activateInterruptRequestSignal()
 {
     if (hasActiveInterruptRequestSignal())
     {
-        _warnUnchanged(F("Model1: INT* signal already active."));
+        _warnUnchanged(F("Model1: activateInterruptRequestSignal(): INT* is already active"));
         return;
     }
 
@@ -866,7 +957,7 @@ void Model1Class::deactivateInterruptRequestSignal()
 {
     if (!hasActiveInterruptRequestSignal())
     {
-        _warnUnchanged(F("Model1: INT* signal already deactivated."));
+        _warnUnchanged(F("Model1: deactivateInterruptRequestSignal(): INT* is already inactive"));
         return;
     }
 
@@ -894,30 +985,30 @@ void Model1Class::activateTestSignal()
     // nothing, and the Model 1 still drives every line this would drive.
     if (Model1LowLevel::configReadTEST() != OUTPUT)
     {
-        ILogger::logErrF(_logger, F("Model1: TEST* is not an output. Call begin() before activateTestSignal()."));
+        ILogger::logErrF(_logger, F("Model1: activateTestSignal(): TEST* is not an output; call begin() first"));
         return;
     }
 
     if (Model1LowLevel::readTEST() == LOW)
     {
-        _warnUnchanged(F("Model1: TEST* signal already active."));
+        _warnUnchanged(F("Model1: activateTestSignal(): TEST* is already active"));
         return;
     }
 
     // Said before the bus is taken, so that the line does not add to the time
     // without refresh
-    if (_timer == -1 && _logger && !(_testWarningsLogged & TEST_WARNING_UNREFRESHED))
+    if (_timer == -1 && _logger && !(_warningFlags & TEST_WARNING_UNREFRESHED))
     {
-        _testWarningsLogged |= TEST_WARNING_UNREFRESHED;
-        _logger->warnF(F("Model1: TEST* is activated without memory refresh. Dynamic RAM loses its contents while TEST* is held; begin(1) or begin(2) selects a refresh timer."));
+        _warningFlags |= TEST_WARNING_UNREFRESHED;
+        _logger->warnF(F("Model1: activateTestSignal(): no memory refresh, so dynamic RAM loses its contents while TEST* is held; begin(1) or begin(2) selects a refresh timer"));
     }
 
     // A low DETECT_5V line does not refuse the bus: the pin is not wired to
     // edge pin 39 on every setup, and not every Model 1 supplies +5V there
-    if (_logger && !(_testWarningsLogged & TEST_WARNING_UNPOWERED) && !isPowered())
+    if (_logger && !(_warningFlags & TEST_WARNING_UNPOWERED) && !isPowered())
     {
-        _testWarningsLogged |= TEST_WARNING_UNPOWERED;
-        _logger->warnF(F("Model1: DETECT_5V (pin 17) reads low. The Model 1 appears to be off, unless pin 17 is not wired to edge pin 39 or this Model 1 has no +5V on that pin. TEST* is activated anyway."));
+        _warningFlags |= TEST_WARNING_UNPOWERED;
+        _logger->warnF(F("Model1: activateTestSignal(): DETECT_5V (pin 17) reads low, so the Model 1 appears to be off, unless pin 17 is not wired to edge pin 39 or this Model 1 has no +5V there; TEST* is activated anyway"));
     }
 
     // Activate the TEST* signal
@@ -947,7 +1038,7 @@ void Model1Class::deactivateTestSignal()
 {
     if (Model1LowLevel::readTEST() == HIGH)
     {
-        _warnUnchanged(F("Model1: TEST* signal already deactivated."));
+        _warnUnchanged(F("Model1: deactivateTestSignal(): TEST* is already inactive"));
         return;
     }
 
@@ -971,6 +1062,14 @@ void Model1Class::deactivateTestSignal()
 
     // Wait to avoid contention
     asmWait(16); // Wait 4us. Only need 3 (value 12) for 5T, but this is to be safe
+
+    // What the bus cycles since activateTestSignal() could not log
+    if (_warningFlags & BUS_WARNINGS)
+    {
+        ILogger::logErrF(_logger, F("Model1: the %S bus was not writable in a bus cycle and was left undriven; what was read or written since activateTestSignal() is not valid"),
+                         (_warningFlags & BUS_WARNING_ADDRESS_UNDRIVEN) ? PSTR("address") : PSTR("data"));
+        _warningFlags &= (uint8_t)~BUS_WARNINGS;
+    }
 }
 
 // ---------- Wait Signal
@@ -992,7 +1091,7 @@ void Model1Class::activateWaitSignal()
 {
     if (hasActiveWaitSignal())
     {
-        _warnUnchanged(F("Model1: WAIT* signal already active."));
+        _warnUnchanged(F("Model1: activateWaitSignal(): WAIT* is already active"));
         return;
     }
 
@@ -1004,7 +1103,7 @@ void Model1Class::deactivateWaitSignal()
 {
     if (!hasActiveWaitSignal())
     {
-        _warnUnchanged(F("Model1: WAIT* signal already deactivated."));
+        _warnUnchanged(F("Model1: deactivateWaitSignal(): WAIT* is already inactive"));
         return;
     }
 
@@ -1019,30 +1118,29 @@ char *Model1Class::getState() const
     char *addrStatus = _addressBus.getState();
     char *dataStatus = _dataBus.getState();
 
-    const int LEN = 255;
+    const uint16_t LEN = 255;
     char *buffer = (char *)malloc(LEN * sizeof(char));
     if (!buffer)
     {
-        ILogger::logErrF(_logger, F("Model1: Failed to allocate memory for state string"));
+        ILogger::logErrF(_logger, F("Model1: getState(): cannot allocate %u bytes"), LEN);
         free(addrStatus);
         free(dataStatus);
         return nullptr;
     }
 
-    // Handle null returns from bus getState methods
+    // Handle null returns from bus getState methods, which have logged why
     if (!addrStatus || !dataStatus)
     {
-        ILogger::logErrF(_logger, F("Model1: Failed to get bus state information"));
         free(buffer);
         free(addrStatus);
         free(dataStatus);
         return nullptr;
     }
 
-    snprintf(
+    snprintf_P(
         buffer,
         LEN,
-        "Mut<%c>, RfshEn<%c>, RfshRow<%3.d>, RD<%c>(%d), WR<%c>(%d), IN<%c>(%d), OUT<%c>(%d), %s, %s, RAS<%c>(%d), CAS<%c>(%d), MUX<%c>(%d), SYS_RES<%c>(%d), INT_ACK<%c>(%d), INT<%c>(%d), TEST<%c>(%d), WAIT<%c>(%d)",
+        PSTR("Mut<%c>, RfshEn<%c>, RfshRow<%3d>, RD<%c>(%d), WR<%c>(%d), IN<%c>(%d), OUT<%c>(%d), %s, %s, RAS<%c>(%d), CAS<%c>(%d), MUX<%c>(%d), SYS_RES<%c>(%d), INT_ACK<%c>(%d), INT<%c>(%d), TEST<%c>(%d), WAIT<%c>(%d)"),
 
         _mutability ? 'T' : 'F',
         _activeRefresh ? 'T' : 'F',
@@ -1141,18 +1239,18 @@ uint8_t Model1Class::getVersionRevision() const
 // Get version string
 char *Model1Class::getVersion() const
 {
-    const int LEN = 255;
+    const uint16_t LEN = 255;
     char *buffer = (char *)malloc(LEN * sizeof(char));
     if (!buffer)
     {
-        ILogger::logErrF(_logger, F("Model1: Failed to allocate memory for version string"));
+        ILogger::logErrF(_logger, F("Model1: getVersion(): cannot allocate %u bytes"), LEN);
         return nullptr;
     }
 
-    snprintf(
+    snprintf_P(
         buffer,
         LEN,
-        "%d.%d.%d",
+        PSTR("%d.%d.%d"),
         M1_VERSION_MAJOR,
         M1_VERSION_MINOR,
         M1_VERSION_REVISION);
@@ -1173,7 +1271,7 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
 {
     if (bytesPerLine == 0 || bytesPerLine > 60)
     {
-        ILogger::logErrF(_logger, F("Model1: Unsupported value for bytesPerLine with %d."), bytesPerLine);
+        ILogger::logErrF(_logger, F("Model1: printMemoryContents(): bytesPerLine %u is not 1 to 60"), bytesPerLine);
         return false;
     }
 
@@ -1181,10 +1279,15 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
     if (!_checkMutability())
         return false;
 
+    if (length == 0)
+    {
+        _warnZeroLength(F("printMemoryContents"));
+    }
+
     uint8_t *buffer = (uint8_t *)malloc(bytesPerLine);
     if (!buffer)
     {
-        ILogger::logErrF(_logger, F("Model1: Cannot allocate byte buffer."));
+        ILogger::logErrF(_logger, F("Model1: printMemoryContents(): cannot allocate %u bytes"), bytesPerLine);
         return false;
     }
 
@@ -1200,7 +1303,7 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
     char *lineBuffer = (char *)malloc(lineLength);
     if (!lineBuffer)
     {
-        ILogger::logErrF(_logger, F("Model1: Cannot allocate line buffer."));
+        ILogger::logErrF(_logger, F("Model1: printMemoryContents(): cannot allocate %u bytes"), lineLength);
         free(buffer);
         return false;
     }
@@ -1225,7 +1328,7 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
 
         // Address
         uint16_t addr = relative ? (uint16_t)offset : (uint16_t)(start + offset);
-        p += sprintf(p, "%04X: ", addr);
+        p += sprintf_P(p, PSTR("%04X: "), addr);
 
         // Hex bytes
         if (style == BOTH || style == HEXADECIMAL)
@@ -1234,18 +1337,18 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
             {
                 if (i < lineLengthActual)
                 {
-                    p += sprintf(p, "%02X ", buffer[i]);
+                    p += sprintf_P(p, PSTR("%02X "), buffer[i]);
                 }
                 else
                 {
-                    p += sprintf(p, "   "); // Padding for short lines
+                    p += sprintf_P(p, PSTR("   ")); // Padding for short lines
                 }
             }
         }
 
         if (style == BOTH)
         {
-            p += sprintf(p, " |");
+            p += sprintf_P(p, PSTR(" |"));
         }
 
         // ASCII representation
@@ -1286,19 +1389,19 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
 {
     if (!filename)
     {
-        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD() called with null filename"));
+        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): filename is null"));
         return false;
     }
 
     if (length == 0)
     {
-        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD() called with zero length"));
+        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): length is 0; no file written"));
         return false;
     }
 
     if (length > 0x10000UL)
     {
-        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD() called with length %lu; the address space holds 65536 bytes"), length);
+        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): length %lu is more than the 65536 bytes of the address space"), length);
         return false;
     }
 
@@ -1311,13 +1414,16 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
     // FILE_WRITE would then append to the old image.
     if (!SDCard.remount())
     {
-        ILogger::logErrF(_logger, F("Model1: Failed to initialize SD card"));
+        // The card is asked why only for a logger: with an empty slot that
+        // takes as long again as the mount that failed
+        if (_logger)
+            _logger->errF(F("Model1: dumpMemoryToSD(): cannot mount the SD card (%S)"), SDCard.getStatusText(SDCard.getStatus()));
         return false;
     }
 
     if (SD.exists(filename) && !SD.remove(filename))
     {
-        ILogger::logErrF(_logger, F("Model1: Failed to replace file %s"), filename);
+        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): cannot replace %s"), filename);
         return false;
     }
 
@@ -1326,11 +1432,11 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
     File memoryFile = SD.open(filename, FILE_WRITE);
     if (!memoryFile)
     {
-        ILogger::logErrF(_logger, F("Model1: Failed to open file %s for writing"), filename);
+        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): cannot open %s for writing"), filename);
         return false;
     }
 
-    ILogger::logInfoF(_logger, F("Model1: Dumping memory from address 0x%04X, length %lu bytes to %s"), address, length, filename);
+    ILogger::logDebugF(_logger, F("Model1: dumpMemoryToSD(): %lu bytes from 0x%04X to %s"), length, address, filename);
 
     // Read and write memory in chunks to manage memory usage
     const uint16_t CHUNK_SIZE = 64; // Read in 64-byte chunks
@@ -1344,11 +1450,11 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
 
         uint16_t currentAddress = (uint16_t)(address + offset);
 
-        // Read chunk from memory
+        // Read chunk from memory; readMemory() has logged why it could not
         uint8_t *chunk = readMemory(currentAddress, chunkSize);
         if (!chunk)
         {
-            ILogger::logErrF(_logger, F("Model1: Failed to read memory at address 0x%04X"), currentAddress);
+            ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): stopped at 0x%04X; %s holds %lu of %lu bytes"), currentAddress, filename, bytesWritten, length);
             memoryFile.close();
             return false;
         }
@@ -1357,7 +1463,7 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
         size_t written = memoryFile.write(chunk, chunkSize);
         if (written != chunkSize)
         {
-            ILogger::logErrF(_logger, F("Model1: Failed to write chunk to file (wrote %u of %u bytes)"), written, chunkSize);
+            ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): write to %s failed after %lu of %lu bytes"), filename, bytesWritten + written, length);
             free(chunk);
             memoryFile.close();
             return false;
@@ -1369,13 +1475,13 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
         // Optional progress logging for large dumps
         if (length > 1024 && (offset % 256 == 0))
         {
-            ILogger::logInfoF(_logger, F("Model1: Progress: %lu / %lu bytes written"), bytesWritten, length);
+            ILogger::logDebugF(_logger, F("Model1: dumpMemoryToSD(): %lu of %lu bytes written"), bytesWritten, length);
         }
     }
 
     memoryFile.close();
 
-    ILogger::logInfoF(_logger, F("Model1: Successfully dumped %lu bytes to %s"), bytesWritten, filename);
+    ILogger::logInfoF(_logger, F("Model1: dumpMemoryToSD(): %lu bytes from 0x%04X written to %s"), bytesWritten, address, filename);
 
     return true;
 }

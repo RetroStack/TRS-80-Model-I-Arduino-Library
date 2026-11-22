@@ -119,7 +119,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `Model1Class()` // Constructor
 - `void begin()` // Initialize TRS-80 interface
 - `void end()` // Deinitialize TRS-80 interface
-- `void setLogger(ILogger &logger)` // Set logger for debugging
+- `void setLogger(ILogger &logger)` // Set logger for debugging; it is told what begin() had to warn of before there was one
 - `ILogger* getLogger() const` // Get logger instance; nullptr when none is set
 - `uint8_t readMemory(uint16_t address)` // Read byte from memory address
 - `bool writeMemory(uint16_t address, uint8_t data)` // Write byte to memory address
@@ -589,7 +589,7 @@ The table `ROM::identifyROM()` searches. `ROM.cpp` alone includes it; it is a he
 ## AddressBus (AddressBus.h)
 
 - `AddressBus()` // Constructor
-(begin, end, setLogger, getLogger, isReadable, isWritable, setAsReadable, setAsWritable come from `BusBase`)
+(begin, end, setLogger, getLogger, isReadable, isWritable, setAsReadable, setAsWritable, tryWrite come from `BusBase`)
 - `uint16_t readMemoryAddress() const` // Read 16-bit memory address from bus
 - `void writeMemoryAddress(uint16_t address)` // Write 16-bit memory address to bus
 - `void writeRefreshAddress(uint8_t address)` // Write refresh address to bus
@@ -610,11 +610,12 @@ inlines away on the bus-cycle path.
 - `bool isWritable() const` // Check if bus is in write mode
 - `void setAsReadable()` // Configure bus pins as inputs
 - `void setAsWritable()` // Configure bus pins as outputs
+- `bool tryWrite(TWidth value)` // Put a value on the lines of the bus if it is writable; false, with nothing driven and nothing logged, if it is not
 
 ## DataBus (DataBus.h)
 
 - `DataBus()` // Constructor
-(begin, end, setLogger, getLogger, isReadable, isWritable, setAsReadable, setAsWritable come from `BusBase`)
+(begin, end, setLogger, getLogger, isReadable, isWritable, setAsReadable, setAsWritable, tryWrite come from `BusBase`)
 - `uint8_t readData() const` // Read 8-bit data from bus
 - `void writeData(uint8_t data)` // Write 8-bit data to bus
 - `char* getState() const` // Get human-readable bus state string
@@ -689,6 +690,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `bool remount()` // Mount the card again whatever is remembered; false if no card answered
 - `bool isMounted() const` // Check if a mount is remembered, without touching the card
 - `SDCardStatus getStatus()` // Get what the card amounts to: ok while a mount is remembered, without touching the card; otherwise the card is asked, and mounted if it can be
+- `const __FlashStringHelper* getStatusText(SDCardStatus status) const` // Get a status as text held in flash, for a log line or a display: "card mounted", "no card", "card error" or "no FAT volume"
 - `enum SDCardStatus : uint8_t` // What the card in the slot amounts to: SD_CARD_STATUS_OK, SD_CARD_STATUS_NO_CARD, SD_CARD_STATUS_CARD_ERROR, SD_CARD_STATUS_NO_FAT_VOLUME
 - `File open(const char *path, uint8_t mode = FILE_READ)` // Open a file, mounting the card first if needed or if it does not answer
 

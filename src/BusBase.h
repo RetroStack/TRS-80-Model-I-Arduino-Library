@@ -50,35 +50,23 @@ protected:
         setAsReadable();
     }
 
-    // Put a value on the lines of the bus, which has to be writable; the
-    // message is logged when it is not. Always inlined: this is part of every
-    // bus cycle, where a call and a return would add to the cycle.
-    __attribute__((always_inline)) void _write(TWidth value, const __FlashStringHelper *message)
-    {
-        if (!_writable)
-        {
-            ILogger::logErrF(_logger, message);
-            return;
-        }
-        static_cast<TDerived *>(this)->_writePort(value);
-    }
-
     // The state of the bus as a new string of `size` bytes, which the caller
     // frees: the label, the status character of the direction of the pins,
-    // the flag and the levels `value` of the pins in binary. The message is
-    // logged when there is no memory for the string.
-    char *_getState(const __FlashStringHelper *message, const char *label, size_t size, char status, TWidth value) const
+    // the flag and the levels `value` of the pins in binary. The label and
+    // `owner`, the name of the class for the error that is logged when there
+    // is no memory for the string, are held in flash.
+    char *_getState(const __FlashStringHelper *owner, const __FlashStringHelper *label, size_t size, char status, TWidth value) const
     {
         char *buffer = (char *)malloc(size);
         if (!buffer)
         {
-            ILogger::logErrF(_logger, message);
+            ILogger::logErrF(_logger, F("%S: getState(): cannot allocate %u bytes"), owner, (unsigned int)size);
             return nullptr;
         }
 
         char levels[sizeof(TWidth) * 8 + 1];
-        snprintf(buffer, size, "%s<%c-%c>(%s)", label, status, _writable ? 'w' : 'r',
-                 (sizeof(TWidth) > 1) ? uint16ToBinary(value, levels) : uint8ToBinary(value, levels));
+        snprintf_P(buffer, size, PSTR("%S<%c-%c>(%s)"), label, status, _writable ? 'w' : 'r',
+                   (sizeof(TWidth) > 1) ? uint16ToBinary(value, levels) : uint8ToBinary(value, levels));
         return buffer;
     }
 
@@ -96,6 +84,21 @@ public:
 
     void setAsReadable() { _setBus(false); } // Configure bus pins as inputs
     void setAsWritable() { _setBus(true); }  // Configure bus pins as outputs
+
+    // Put a value on the lines of the bus if it is writable; false, with
+    // nothing driven, if it is not. It logs nothing, so that a bus cycle can
+    // use it: that runs with interrupts off, where a log line would hold the
+    // refresh interrupt up for as long as it takes. Always inlined, as a call
+    // and a return would add to the cycle.
+    __attribute__((always_inline)) bool tryWrite(TWidth value)
+    {
+        if (!_writable)
+        {
+            return false;
+        }
+        static_cast<TDerived *>(this)->_writePort(value);
+        return true;
+    }
 };
 
 #endif /* BUS_BASE_H */

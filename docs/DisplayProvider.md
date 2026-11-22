@@ -256,7 +256,7 @@ void setup() {
         Serial.println("SSD1306 I2C display ready!");
     }
 
-    // Display name will show "SSD1306 (I2C)"
+    // Display name will show "SSD1306 128x64 I2C"
     Serial.println(displayProvider.getName());
 }
 ```
@@ -391,7 +391,7 @@ Display_SH1106 displayProvider(true);  // true = SPI mode
 void setup() {
     M1Shield.begin(displayProvider);
 
-    // Display name will show "SH1106 (SPI)"
+    // Display name will show "SH1106 128x64 SPI"
     Serial.println(displayProvider.getName());
 }
 ```
@@ -419,7 +419,7 @@ Display_SH1106 displayProvider;        // Default: I2C mode
 void setup() {
     M1Shield.begin(displayProvider);
 
-    // Display name will show "SH1106 (I2C)"
+    // Display name will show "SH1106 128x64 I2C"
     Serial.println(displayProvider.getName());
 }
 ```

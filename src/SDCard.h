@@ -37,6 +37,8 @@ public:
 
     SDCardStatus getStatus(); // Get what the card amounts to: ok while a mount is remembered, without touching the card; otherwise the card is asked, and mounted if it can be
 
+    const __FlashStringHelper *getStatusText(SDCardStatus status) const; // Get a status as text held in flash, for a log line or a display: "card mounted", "no card", "card error" or "no FAT volume"
+
     File open(const char *path, uint8_t mode = FILE_READ); // Open a file, mounting the card first if needed or if it does not answer; a closed file, card untouched, for a null or empty path
 };
 

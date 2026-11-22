@@ -22,11 +22,21 @@
 class Display_SH1106 : public DisplayProviderMono<Adafruit_SH1106G, SH110X_WHITE, SH110X_BLACK>
 {
 private:
-    bool _useSPI; // True for SPI mode, false for I2C mode
+    bool _useSPI;   // True for SPI mode, false for I2C mode
+    char _name[18]; // Name of the display with the bus in use, copied from flash
+
+    // Write the name for the bus in use
+    void _setName()
+    {
+        strcpy_P(_name, _useSPI ? PSTR("SH1106 128x64 SPI") : PSTR("SH1106 128x64 I2C"));
+    }
 
 public:
     // Constructor with SPI/I2C mode selection
-    explicit Display_SH1106(bool useSPI = false) : _useSPI(useSPI) {}
+    explicit Display_SH1106(bool useSPI = false) : _useSPI(useSPI)
+    {
+        _setName();
+    }
 
     // Create SH1106 display instance with specified pins
     bool create(int8_t cs, int8_t dc, int8_t rst) override
@@ -77,7 +87,7 @@ public:
 
     const char *getName() const override
     {
-        return _useSPI ? "SH1106 (SPI)" : "SH1106 (I2C)";
+        return _name;
     }
 
     uint16_t getScreenWidth() const override

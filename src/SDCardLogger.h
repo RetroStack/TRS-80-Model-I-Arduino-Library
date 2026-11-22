@@ -25,8 +25,9 @@ private:
     bool _afterCarriageReturn = false; // Whether the last character written through the Print path was a carriage return
     bool _failed = false;              // Set when the file cannot be written; the card is left alone until begin() succeeds
 
-    void _log(Level level, const char *fmt, va_list arguments);           // Format a message and log it at a level
-    void _append(const __FlashStringHelper *prefix, const char *message); // Append the session marker if it is due, the characters held back and, if given, a log line to the file with one open
+    void _log(Level level, const char *fmt, va_list arguments);                                    // Format a message and log it at a level
+    void _append(const __FlashStringHelper *prefix, const char *message);                          // Append the session marker if it is due, the characters held back and, if given, a log line to the file with one open
+    void _reportFailure(const __FlashStringHelper *before, const __FlashStringHelper *after) const; // Say on Serial why the card takes no lines: an error line with the path of the file between two texts held in flash
 
 protected:
     void _logFormatted(Level level, const char *message) override; // Append a formatted message as one line, unless muted or below the minimum level
@@ -35,7 +36,7 @@ public:
     explicit SDCardLogger(const char *filename = "log.txt"); // Constructor with optional filename, which is copied
     explicit SDCardLogger(String filename);                  // Constructor with filename from Arduino String object, which is copied
 
-    bool begin(); // Initialize SD card and open the log file for writing once; false when either fails
+    bool begin(); // Initialize SD card and open the log file for writing once; false when either fails, which is said on Serial
 
     void info(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log informational message to SD card
     void warn(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log warning message to SD card

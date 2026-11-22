@@ -111,14 +111,13 @@ private:
     bool _stateRead;  // The state has been read from the port, which has to happen before it is first written back
 
     bool _checkMutability() const;                // Check that the bus can be driven, logging once when it cannot
-    bool _checkTempo(int bpm) const;              // Check that a tempo is positive, logging when it is not
     uint8_t _read();                              // Read data from cassette interface
     bool _write(uint8_t data);                    // Write data to cassette interface; false if refused
     bool _writeOutputs(bool value1, bool value2); // Set the two output bits of the state and write it; false if refused
 
-    bool _checkSong(const void *melody, const void *durations, int bpm) const; // Check that a song has a melody, durations and a positive tempo and that the bus can be driven, logging when it cannot be played
-    bool _playNote(uint16_t note, float duration, int bpm);                    // Play one note of a song, its frequency or REST for a fraction of a whole note at a tempo; false if refused
-    bool _writeStateBit(uint8_t bit, bool value);                              // Read the state from the port, set or clear one bit of it and write it back; false if refused
+    bool _checkSong(const void *melody, const void *durations, size_t numNotes, int bpm, const __FlashStringHelper *function) const; // Check that a song has a melody, durations and a positive tempo and that the bus can be driven, logging for the function named when it cannot be played or has no notes
+    bool _playNote(uint16_t note, float duration, int bpm);                                                                          // Play one note of a song, its frequency or REST for a fraction of a whole note at a tempo; false if refused
+    bool _writeStateBit(uint8_t bit, bool value);                                                                                    // Read the state from the port, set or clear one bit of it and write it back; false if refused
 
 public:
     Cassette(); // Constructor

@@ -161,23 +161,23 @@ String KeyboardChangeIterator::keyName() const
     switch (keyVal)
     {
     case KEY_ENTER:
-        return "ENTER";
+        return F("ENTER");
     case KEY_CLEAR:
-        return "CLEAR";
+        return F("CLEAR");
     case KEY_BREAK:
-        return "BREAK";
+        return F("BREAK");
     case KEY_UP:
-        return "UP";
+        return F("UP");
     case KEY_DOWN:
-        return "DOWN";
+        return F("DOWN");
     case KEY_LEFT:
-        return "LEFT";
+        return F("LEFT");
     case KEY_RIGHT:
-        return "RIGHT";
+        return F("RIGHT");
     case KEY_SPACE:
-        return "SPACE";
+        return F("SPACE");
     case KEY_SHIFT:
-        return "SHIFT";
+        return F("SHIFT");
 
     default:
         // For regular ASCII characters
@@ -188,7 +188,7 @@ String KeyboardChangeIterator::keyName() const
         else
         {
             // For unknown/special keys, show hex value
-            String hex = "0x";
+            String hex = F("0x");
             hex += String(keyVal, HEX);
             return hex;
         }

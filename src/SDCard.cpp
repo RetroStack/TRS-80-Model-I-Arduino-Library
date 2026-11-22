@@ -59,6 +59,27 @@ SDCardStatus SDCardClass::getStatus()
     return remount() ? SD_CARD_STATUS_OK : SD_CARD_STATUS_NO_FAT_VOLUME;
 }
 
+// Get a status as text held in flash
+//
+// One test after the other: the compiler turns a switch over the four into a
+// table of pointers, which it keeps in RAM.
+const __FlashStringHelper *SDCardClass::getStatusText(SDCardStatus status) const
+{
+    if (status == SD_CARD_STATUS_OK)
+    {
+        return F("card mounted");
+    }
+    if (status == SD_CARD_STATUS_NO_CARD)
+    {
+        return F("no card");
+    }
+    if (status == SD_CARD_STATUS_CARD_ERROR)
+    {
+        return F("card error");
+    }
+    return F("no FAT volume");
+}
+
 // Open a file, mounting the card as needed
 File SDCardClass::open(const char *path, uint8_t mode)
 {

@@ -49,17 +49,7 @@ bool Cassette::_checkMutability() const
     if (Model1.isMutable())
         return true;
 
-    ILogger::logErrF(getLogger(), F("Cassette: Bus is not mutable. Call Model1.activateTestSignal() first."));
-    return false;
-}
-
-// Check that a tempo can be played
-bool Cassette::_checkTempo(int bpm) const
-{
-    if (bpm > 0)
-        return true;
-
-    ILogger::logErrF(getLogger(), F("Cassette: Invalid tempo %d bpm - cannot play"), bpm);
+    ILogger::logErrF(getLogger(), F("Cassette: bus is not mutable; call Model1.activateTestSignal() first"));
     return false;
 }
 
@@ -173,18 +163,18 @@ bool Cassette::play(uint16_t frequency, uint32_t durationMs)
 {
     if (frequency == 0)
     {
-        ILogger::logErrF(getLogger(), F("Cassette: Invalid frequency 0 Hz - cannot play"));
+        ILogger::logErrF(getLogger(), F("Cassette: play(): frequency is 0 Hz; nothing played"));
         return false;
     }
 
     if (frequency > 10000)
     {
-        ILogger::logWarnF(getLogger(), F("Cassette: High frequency %d Hz may not be suitable for cassette playback"), frequency);
+        ILogger::logWarnF(getLogger(), F("Cassette: play(): %u Hz is above 10000 Hz and may not suit cassette playback"), frequency);
     }
 
     if (durationMs == 0)
     {
-        ILogger::logWarnF(getLogger(), F("Cassette: Duration 0ms - no output generated"));
+        ILogger::logWarnF(getLogger(), F("Cassette: play(): duration is 0 ms; nothing played"));
         return true; // Nothing to play; no action taken
     }
 
@@ -224,20 +214,31 @@ bool Cassette::play(uint16_t frequency, uint32_t durationMs)
 }
 
 // Check that a song can be played: it has a melody and durations, its tempo
-// is positive and the bus can be driven
-bool Cassette::_checkSong(const void *melody, const void *durations, int bpm) const
+// is positive and the bus can be driven. `function` is the name, held in
+// flash, of the function that plays it.
+bool Cassette::_checkSong(const void *melody, const void *durations, size_t numNotes, int bpm, const __FlashStringHelper *function) const
 {
     if (!melody || !durations)
     {
-        ILogger::logErrF(getLogger(), F("Cassette: playSong called with a null melody or durations pointer"));
+        ILogger::logErrF(getLogger(), F("Cassette: %S(): melody or durations is null"), function);
         return false;
     }
 
-    if (!_checkTempo(bpm))
+    if (bpm <= 0)
+    {
+        ILogger::logErrF(getLogger(), F("Cassette: %S(): tempo %d bpm is not above 0; nothing played"), function, bpm);
         return false;
+    }
 
     // Verification of access, once for the whole song
-    return _checkMutability();
+    if (!_checkMutability())
+        return false;
+
+    if (numNotes == 0)
+    {
+        ILogger::logWarnF(getLogger(), F("Cassette: %S(): numNotes is 0; nothing to do"), function);
+    }
+    return true;
 }
 
 // Play one note of a song: the tone for nine tenths of the note and silence
@@ -270,7 +271,7 @@ bool Cassette::_playNote(uint16_t note, float duration, int bpm)
 // Play a song using the specified melody and durations
 bool Cassette::playSong(const int *melody, const float *durations, size_t numNotes, int bpm)
 {
-    if (!_checkSong(melody, durations, bpm))
+    if (!_checkSong(melody, durations, numNotes, bpm, F("playSong")))
         return false;
 
     for (size_t i = 0; i < numNotes; i++)
@@ -284,7 +285,7 @@ bool Cassette::playSong(const int *melody, const float *durations, size_t numNot
 // Play a song using the specified melody and durations
 bool Cassette::playSongPGM(const int *melody, const float *durations, size_t numNotes, int bpm)
 {
-    if (!_checkSong(melody, durations, bpm))
+    if (!_checkSong(melody, durations, numNotes, bpm, F("playSongPGM")))
         return false;
 
     for (size_t i = 0; i < numNotes; i++)
