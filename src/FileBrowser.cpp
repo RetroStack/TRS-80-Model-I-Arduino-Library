@@ -150,10 +150,9 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
     // Set default text file extensions
     resetTextExtensions();
 
-    // Set title and button items
+    // Set the title; the footer says that the selected entry is opened
     setTitleF(F("File Browser"));
-    const char *buttons[] = {"[M] Back", "[<>] Open"};
-    setButtonItems(buttons, 2);
+    _setActivateHint(UI_HINT_OPEN);
 }
 
 // Rebuild the browser a file viewer was opened from. Everything is taken out
@@ -181,8 +180,7 @@ FileBrowser::FileBrowser(ViewState &state) : MenuScreen()
     state.textExtensions = nullptr;
 
     setTitle(state.title);
-    const char *buttons[] = {"[M] Back", "[<>] Open"};
-    setButtonItems(buttons, 2);
+    _setActivateHint(UI_HINT_OPEN);
 
     setBackScreen(state.backScreenFactory, state.backScreenContext, state.backScreenContextFree);
     state.backScreenContext = nullptr;
@@ -1125,39 +1123,12 @@ void FileBrowser::_drawContent()
     _drawCenteredText(text, left, top + centeredOffset(height, uiCharHeight(textSize)), width, uiCharWidth(textSize));
 }
 
-// Draw the footer. While SELECT reads the card again, the labels are those of
-// the two keys that do something then, in place of the labels for a listing:
-// the menu button where it leads back, and SELECT.
+// Draw the footer with the hints for the state the browser is in: none while
+// the card is read, the menu button where it leads back and SELECT while
+// SELECT reads the card again, and otherwise those of the listing
 void FileBrowser::_drawFooter()
 {
-    if (!_canRetry || !isActive() || isSmallDisplay())
-    {
-        MenuScreen::_drawFooter();
-        return;
-    }
-
-    char back[9];
-    char retry[10];
-    strcpy_P(back, PSTR("[M] Back"));
-    strcpy_P(retry, PSTR("[S] Retry"));
-    const char *const all[2] = {back, retry};
-    const char *const *labels = hasBackScreen() ? all : all + 1;
-    const uint8_t count = hasBackScreen() ? 2 : 1;
-
-    const uint16_t top = _getFooterTop();
-    const uint16_t height = _getFooterHeight();
-    const uint16_t screenWidth = M1Shield.getScreenWidth();
-
-    Adafruit_GFX &gfx = M1Shield.getGFX();
-    gfx.fillRect(0, top, screenWidth, height, M1Shield.convertColor(UI_COLOR_FOOTER_BG));
-    gfx.setTextColor(M1Shield.convertColor(UI_COLOR_FOOTER_FG));
-    gfx.setTextSize(1);
-
-    for (uint8_t i = 0; i < count; i++)
-    {
-        LabelSlot slot = footerLabelSlot(labels, count, i, screenWidth, UI_CHAR_WIDTH);
-        _drawCenteredText(labels[i], slot.x, top + centeredOffset(height, UI_CHAR_HEIGHT), slot.width, UI_CHAR_WIDTH);
-    }
+    _drawFooterHints(fileBrowserHints(_isLoading, _canRetry, hasBackScreen(), _getMenuHints()));
 }
 
 // The row that says a folder is empty is a message, not a file

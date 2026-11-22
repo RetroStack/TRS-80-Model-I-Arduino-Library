@@ -521,7 +521,7 @@ void setupLogging() {
 
 The LoggerScreen works seamlessly with the M1Shield framework:
 
-- **Navigation**: Standard M1Shield navigation (Menu button to exit)
+- **Navigation**: The menu button goes to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation); the footer then shows `[M] Back`. Without a back screen it does nothing and the footer is empty
 - **Display Providers**: Compatible with all DisplayProvider types
 - **Screen Management**: Full lifecycle management by M1Shield
 - **Input Handling**: Inherits standard screen input handling

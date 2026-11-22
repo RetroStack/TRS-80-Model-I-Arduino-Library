@@ -18,6 +18,7 @@ private:
     uint8_t _menuItemCount; // Total number of menu items across all pages
 
     uint8_t _selectedMenuItemIndex; // Currently selected menu item index (global, not page-relative); 0 when nothing can be selected
+    UIHint _activateHint;           // Hint the footer shows for activating the selected item
 
     uint8_t _getItemsPerPage() const; // Calculate maximum items that can fit on one page
 
@@ -27,6 +28,10 @@ private:
 
 protected:
     void _drawContent() override; // Draw the menu content area with paginated item list
+    void _drawFooter() override;  // Draw the footer with the hints for the items as they are now
+
+    UIHintSet _getMenuHints() const;       // Hints for the items as they are now: back where the menu button leads back, move where another item can be selected, and the activate hint where the selected one is enabled
+    void _setActivateHint(UIHint hint);    // Set the hint the footer shows for activating the selected item (UI_HINT_SELECT unless set)
 
     void _freeMenuItems(); // Free the menu items and reset the selection without redrawing, for a subclass that needs their memory before it sets new ones
 

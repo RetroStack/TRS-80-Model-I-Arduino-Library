@@ -10,6 +10,7 @@
 #include <Arduino.h>
 #include "Screen.h"
 #include "UITheme.h"
+#include "UIHints.h"
 
 // Result values for confirmation dialogs
 enum ConfirmResult
@@ -38,6 +39,8 @@ public:
 private:
     char **_buttonItems;      // Dynamic array of button label buffers (allocated as needed)
     uint8_t _buttonItemCount; // Number of button labels currently set
+    bool _hasOwnButtonItems;  // Whether the sketch set or cleared the button labels: the footer is then its own and shows no hints
+    UIHintSet _footerHints;   // Hints the footer was last drawn for
     uint8_t _progressValue;   // Progress bar value (0-100)
 
     // Notification system
@@ -136,6 +139,8 @@ protected:
     void _drawHeader();         // Draw the header region with title
     virtual const char *_getHeaderText(char *buffer, uint8_t size) const; // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds and a terminator
     virtual void _drawFooter(); // Draw the footer region with button labels (virtual for customization)
+    void _drawFooterHints(UIHintSet hints); // Draw the footer region: the button labels where the sketch set or cleared them, else these control hints, compact on a narrow display
+    void _syncFooterHints(UIHintSet hints); // Draw the footer again unless these are the hints it was last drawn for
     void _refreshFooter();      // Redraw the footer, or the notification shown in its place, on every enabled render target
     void _refreshContent();     // Redraw just the content areas on every enabled render target
     void _drawProgressBar();    // Draw the progress bar region

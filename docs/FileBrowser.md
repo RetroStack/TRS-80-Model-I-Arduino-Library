@@ -395,10 +395,23 @@ Use cases:
 ## Navigation Controls
 
 - **UP/DOWN**: Navigate through files and directories
-- **RIGHT**: Select file or enter directory
+- **SELECT, the joystick press, LEFT or RIGHT**: Open the selected file or enter the selected directory. The folder above is reached through its ".." entry
 - **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation), from the listing and from an error message such as "No SD card" alike. Does nothing when none is set
-- **LEFT**: Return to parent directory (when available)
 - **SELECT**: While the browser shows "No SD card" or "Cannot read folder", read the card again (see [Retry](#retry))
+
+### Footer Hints
+
+Unless the sketch sets its own labels with `setButtonItems()`, the footer shows the control hints for the state the browser is in:
+
+| State                                                    | Footer                                  |
+| -------------------------------------------------------- | --------------------------------------- |
+| Listing                                                  | `[M] Back`, `[^v] Move`, `[S] Open`     |
+| A folder with nothing to select ("Folder is empty")      | `[M] Back`                              |
+| "Loading..."                                             | Nothing: no button is read meanwhile    |
+| "No SD card", "Cannot read folder"                       | `[M] Back`, `[S] Retry`                 |
+| "Invalid root folder", "Out of memory"                   | `[M] Back`                              |
+
+`[M] Back` is shown only when a back screen is set, and `[^v] Move` only when another entry can be selected. On a display narrower than 264 pixels the hints are compact (`[M]Back`), and a small display has no footer.
 
 ## File Size Display
 
@@ -429,7 +442,7 @@ The numbers of a truncated listing count files and folders; the ".." entry is in
 
 While the browser shows "No SD card" or "Cannot read folder", SELECT mounts the card again and reads the current directory again, as `reloadDirectory()` does. "Loading..." shows while it does, so the press is seen to do something even when it ends with the same message. MENU leaves as it does from a listing.
 
-The footer names the keys that do something in that state: "[S] Retry", with "[M] Back" in front of it when a back screen is set. The other messages are not about the card, and SELECT does nothing there.
+The footer names the keys that do something in that state: "[S] Retry", with "[M] Back" in front of it when a back screen is set, unless the sketch set labels of its own. The other messages are not about the card, and SELECT does nothing there.
 
 ### Progress Bar
 

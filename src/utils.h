@@ -9,6 +9,7 @@
 
 #include <Arduino.h>
 #include "FlashBuffer.h" // Everything that includes this file has FlashBuffer as well
+#include "UIHints.h"
 
 /**
  * Wait for exactly 1 CPU cycles (1x nop), total delay:
@@ -237,5 +238,14 @@ struct LabelPair
 };
 
 LabelPair labelPairFit(uint16_t columns, uint16_t leftLength, uint16_t rightLength); // Share a row of columns between two labels: each has its length where both fit; else one of up to half the row keeps its length and the other has the rest, and two longer ones have half the row each
+
+uint8_t hintTexts(UIHintSet hints, bool compact, char separator, char *buffer, uint8_t size); // Write the texts of a set of hints into a buffer of that size in the order of UIHint, with the separator between two of them and a terminator behind the last; compact leaves out the space behind the key. Returns how many were written: a hint whose full text the buffer has no room for is left out, and so is every hint after it
+
+UIHintSet backHint(bool hasBack);                                                            // What every screen shows for the menu button: UI_HINT_BACK where it leads back, nothing where it does not
+UIHintSet menuHints(bool hasBack, bool canMove, bool canActivate, UIHint activate);          // Hints of a list of items: back, UI_HINT_MOVE where another item can be selected, and the activate hint where the selected one can be activated
+UIHintSet fileBrowserHints(bool isLoading, bool canRetry, bool hasBack, UIHintSet listing);  // Hints of a file browser: none while the card is read, back and UI_HINT_RETRY while it shows that the card could not be read, and otherwise those of its listing
+UIHintSet textViewerHints(bool hasBack, bool canPage, bool canScroll);                       // Hints of a text viewer: back, UI_HINT_PAGE where up and down have a page to turn to or to read again, UI_HINT_SCROLL where the page can move sideways, and UI_HINT_AUTO
+UIHintSet binaryViewerHints(bool hasBack, bool canPage);                                     // Hints of a hex viewer: back and, where the buttons have a page to turn to or to read again, UI_HINT_PAGE and UI_HINT_ENDS
+UIHintSet pagingHints(bool usesTimeout, bool usesButtons, bool paused);                      // Hints of a console page that waits to be turned, from what its paging mode listens to: UI_HINT_PAUSE and UI_HINT_NEXT while a timeout runs, UI_HINT_NEXT while it is held, UI_HINT_ANY where only the buttons turn it
 
 #endif /* UTILS_H */

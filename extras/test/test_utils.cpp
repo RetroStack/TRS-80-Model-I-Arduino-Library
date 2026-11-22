@@ -1923,7 +1923,7 @@ static void testFooterLabelSlot()
 {
     printf("footerLabelSlot\n");
 
-    // The footers the library sets. Where the labels have room they are
+    // Footers of labels as a sketch sets them. Where the labels have room they are
     // centered at equal distances, panelWidth / (count + 1) apart, and a slot
     // is the label itself.
     const char *const menu[] = {"[M] Exit", "[<>] Select"};
@@ -3054,6 +3054,231 @@ static void testLabelPairFit()
     CHECK(rowUsed, "labels that are cut have the whole row between them");
 }
 
+// The texts hintTexts() writes for a set of hints, with '|' between them
+static std::string hintsOf(UIHintSet hints, bool compact = false)
+{
+    char buffer[160];
+    hintTexts(hints, compact, '|', buffer, sizeof(buffer));
+    return buffer;
+}
+
+// A row of hints as ContentScreen draws it into a footer of size-1 text, in
+// full or compact, through footerLabelSlot(). False when the row does not get
+// into the buffer of the footer, when a hint is cut, or when one lies over
+// the one before it or off the panel. `closest` takes the fewest pixels found
+// between two hints.
+static bool hintRowFits(UIHintSet hints, uint16_t panelWidth, bool compact, int32_t &closest)
+{
+    uint8_t wanted = 0;
+    for (uint8_t hint = 0; hint < UI_HINT_COUNT; hint++)
+    {
+        if (hints & uiHintBit((UIHint)hint)) wanted++;
+    }
+
+    char text[UI_HINT_ROW_SIZE];
+    const char *labels[UI_HINT_ROW_COUNT];
+    const uint8_t count = hintTexts(hints, compact, '\0', text, sizeof(text));
+    if (count != wanted || count > UI_HINT_ROW_COUNT)
+    {
+        return false;
+    }
+
+    const char *label = text;
+    for (uint8_t i = 0; i < count; i++)
+    {
+        labels[i] = label;
+        label += strlen(label) + 1;
+    }
+
+    int32_t previousEnd = 0;
+    for (uint8_t i = 0; i < count; i++)
+    {
+        const DrawnLabel drawn = drawnLabel(footerLabelSlot(labels, count, i, panelWidth, 6), labels[i], 6);
+        if (drawn.chars != strlen(labels[i]) || drawn.start < previousEnd || drawn.end > panelWidth)
+        {
+            return false;
+        }
+        if (i > 0 && drawn.start - previousEnd < closest)
+        {
+            closest = drawn.start - previousEnd;
+        }
+        previousEnd = drawn.end;
+    }
+    return true;
+}
+
+static void testHints()
+{
+    printf("control hints\n");
+
+    // The vocabulary: one text for each hint, "[key] Verb"
+    CHECK(hintsOf(uiHintBit(UI_HINT_BACK)) == "[M] Back", "the menu button leads back: [M] Back");
+    CHECK(hintsOf(uiHintBit(UI_HINT_MOVE)) == "[^v] Move", "up and down move the selection: [^v] Move");
+    CHECK(hintsOf(uiHintBit(UI_HINT_PAGE)) == "[^v] Page", "up and down turn the page: [^v] Page");
+    CHECK(hintsOf(uiHintBit(UI_HINT_SCROLL)) == "[<>] Scroll", "left and right scroll sideways: [<>] Scroll");
+    CHECK(hintsOf(uiHintBit(UI_HINT_ENDS)) == "[<>] Ends", "left and right go to the first and the last page: [<>] Ends");
+    CHECK(hintsOf(uiHintBit(UI_HINT_SELECT)) == "[S] Select", "the select button activates an item: [S] Select");
+    CHECK(hintsOf(uiHintBit(UI_HINT_OPEN)) == "[S] Open", "the select button opens a file or a folder: [S] Open");
+    CHECK(hintsOf(uiHintBit(UI_HINT_RETRY)) == "[S] Retry", "the select button reads the card again: [S] Retry");
+    CHECK(hintsOf(uiHintBit(UI_HINT_AUTO)) == "[S] Auto", "the select button switches auto-paging: [S] Auto");
+    CHECK(hintsOf(uiHintBit(UI_HINT_PAUSE)) == "[<] Pause", "left holds the timeout of a console page: [<] Pause");
+    CHECK(hintsOf(uiHintBit(UI_HINT_NEXT)) == "[>] Next", "right turns a console page: [>] Next");
+    CHECK(hintsOf(uiHintBit(UI_HINT_ANY)) == "[Any] Next", "any button turns a console page: [Any] Next");
+    CHECK(UI_HINT_COUNT == 12 && sizeof(UIHintSet) * 8 >= UI_HINT_COUNT, "twelve hints, and a set has a bit for each");
+
+    bool shaped = true, compacted = true;
+    for (uint8_t hint = 0; hint < UI_HINT_COUNT; hint++)
+    {
+        const std::string full = hintsOf(uiHintBit((UIHint)hint));
+        const size_t close = full.find("] ");
+        if (full.empty() || full[0] != '[' || close == std::string::npos || close < 2 ||
+            close + 2 >= full.size() || full[close + 2] < 'A' || full[close + 2] > 'Z' ||
+            full.find(' ') != close + 1 || full.find(' ', close + 2) != std::string::npos)
+        {
+            shaped = false;
+            compacted = false;
+        }
+        else if (hintsOf(uiHintBit((UIHint)hint), true) != full.substr(0, close + 1) + full.substr(close + 2))
+        {
+            compacted = false;
+        }
+    }
+    CHECK(shaped, "every hint is a key in brackets, one space and a verb that starts with a capital");
+    CHECK(compacted, "the compact form of every hint is the same text without that space");
+    CHECK(hintsOf(uiHintBit(UI_HINT_BACK), true) == "[M]Back" && hintsOf(uiHintBit(UI_HINT_ANY), true) == "[Any]Next",
+          "compact: [M]Back, [Any]Next");
+
+    // hintTexts(): a set comes out in the order of UIHint
+    const UIHintSet backAndMove = (UIHintSet)(uiHintBit(UI_HINT_MOVE) | uiHintBit(UI_HINT_BACK));
+    char buffer[32];
+    memset(buffer, 'x', sizeof(buffer));
+    CHECK(hintTexts(backAndMove, false, ' ', buffer, sizeof(buffer)) == 2 && strcmp(buffer, "[M] Back [^v] Move") == 0,
+          "two hints with a space between them make one line, in the order of UIHint");
+    memset(buffer, 'x', sizeof(buffer));
+    CHECK(hintTexts(backAndMove, false, '\0', buffer, sizeof(buffer)) == 2 &&
+              memcmp(buffer, "[M] Back\0[^v] Move\0x", 20) == 0,
+          "with a terminator between them each is a text of its own, one behind the other");
+    CHECK(hintTexts(backAndMove, true, ' ', buffer, sizeof(buffer)) == 2 && strcmp(buffer, "[M]Back [^v]Move") == 0,
+          "compact, both lose the space behind the key and keep the one between them");
+    CHECK(hintTexts(0, false, ' ', buffer, sizeof(buffer)) == 0 && buffer[0] == '\0', "no hint gives an empty text");
+    CHECK(hintTexts(0xFFFF, false, '|', buffer, sizeof(buffer)) == 3 && strcmp(buffer, "[M] Back|[^v] Move|[^v] Page") == 0,
+          "hints the buffer has no room for are left out, whole");
+
+    // Room: 8 and 9 characters, one between them and a terminator
+    memset(buffer, 'x', sizeof(buffer));
+    CHECK(hintTexts(backAndMove, false, ' ', buffer, 19) == 2 && buffer[18] == '\0' && buffer[19] == 'x',
+          "19 characters hold \"[M] Back [^v] Move\" and its terminator, and nothing is written behind them");
+    memset(buffer, 'x', sizeof(buffer));
+    CHECK(hintTexts(backAndMove, false, ' ', buffer, 18) == 1 && strcmp(buffer, "[M] Back") == 0 && buffer[9] == 'x',
+          "18 characters hold the first hint alone");
+    CHECK(hintTexts(backAndMove, true, ' ', buffer, 18) == 2 && strcmp(buffer, "[M]Back [^v]Move") == 0,
+          "compact, 18 characters hold both: the first one took 7");
+    CHECK(hintTexts(backAndMove, true, ' ', buffer, 17) == 1 && strcmp(buffer, "[M]Back") == 0,
+          "17 do not, although the two would fit: room is asked for the full text of the hint that is next");
+    CHECK(hintTexts(backAndMove, false, ' ', buffer, 9) == 1 && hintTexts(backAndMove, false, ' ', buffer, 8) == 0 && buffer[0] == '\0',
+          "9 characters hold \"[M] Back\", 8 hold no hint and an empty text");
+    memset(buffer, 'x', sizeof(buffer));
+    CHECK(hintTexts(backAndMove, false, ' ', buffer, 0) == 0 && buffer[0] == 'x' && hintTexts(backAndMove, false, ' ', nullptr, 32) == 0,
+          "a buffer without a size is not written to, and none is no buffer");
+    CHECK(hintsOf(0xFFFF).size() == sizeof(UI_HINT_TEXTS) - 1, "a set with every bit holds the twelve hints and nothing else");
+
+    // The menu button: back only where it leads back
+    CHECK(hintsOf(backHint(true)) == "[M] Back", "a back screen is set: [M] Back");
+    CHECK(backHint(false) == 0, "no back screen: the menu button is not advertised");
+
+    // A menu: [S] Select for the selected item, [^v] Move where there is another one
+    CHECK(hintsOf(menuHints(true, true, true, UI_HINT_SELECT)) == "[M] Back|[^v] Move|[S] Select", "a menu with a back screen: back, move, select");
+    CHECK(hintsOf(menuHints(false, true, true, UI_HINT_SELECT)) == "[^v] Move|[S] Select", "a menu without a back screen: move and select, no back");
+    CHECK(hintsOf(menuHints(true, false, true, UI_HINT_SELECT)) == "[M] Back|[S] Select", "a menu with one item that can be selected: nowhere to move to");
+    CHECK(hintsOf(menuHints(false, true, false, UI_HINT_SELECT)) == "[^v] Move", "the selected item is disabled and another one is not: move alone");
+    CHECK(hintsOf(menuHints(true, false, false, UI_HINT_SELECT)) == "[M] Back", "an empty menu with a back screen: back alone");
+    CHECK(menuHints(false, false, false, UI_HINT_SELECT) == 0, "an empty menu without one: no control does anything, no hint");
+    CHECK(hintsOf(menuHints(true, true, true, UI_HINT_OPEN)) == "[M] Back|[^v] Move|[S] Open", "a list whose items are opened says so");
+
+    // A file browser, around the hints of its listing
+    const UIHintSet listing = menuHints(true, true, true, UI_HINT_OPEN);
+    const UIHintSet listingAlone = menuHints(false, true, true, UI_HINT_OPEN);
+    CHECK(hintsOf(fileBrowserHints(false, false, true, listing)) == "[M] Back|[^v] Move|[S] Open", "browser, a folder listed: back, move, open");
+    CHECK(hintsOf(fileBrowserHints(false, false, false, listingAlone)) == "[^v] Move|[S] Open", "browser without a back screen: move and open");
+    CHECK(fileBrowserHints(true, false, true, listing) == 0 && fileBrowserHints(true, true, true, listing) == 0,
+          "browser while the card is read: no button is polled, no hint");
+    CHECK(hintsOf(fileBrowserHints(false, true, true, menuHints(true, false, false, UI_HINT_OPEN))) == "[M] Back|[S] Retry",
+          "browser, the card could not be read: back and retry");
+    CHECK(hintsOf(fileBrowserHints(false, true, false, 0)) == "[S] Retry", "the same without a back screen: retry alone");
+    CHECK(hintsOf(fileBrowserHints(false, false, true, menuHints(true, false, false, UI_HINT_OPEN))) == "[M] Back",
+          "browser, invalid root or out of memory, or an empty folder at the root: back alone");
+    CHECK(fileBrowserHints(false, false, false, menuHints(false, false, false, UI_HINT_OPEN)) == 0,
+          "the same without a back screen: no hint");
+
+    // The text viewer
+    CHECK(hintsOf(textViewerHints(true, true, true)) == "[M] Back|[^v] Page|[<>] Scroll|[S] Auto", "text viewer, pages and long lines: back, page, scroll, auto");
+    CHECK(hintsOf(textViewerHints(false, true, true)) == "[^v] Page|[<>] Scroll|[S] Auto", "without a back screen: no back");
+    CHECK(hintsOf(textViewerHints(true, false, true)) == "[M] Back|[<>] Scroll|[S] Auto", "a file of one page: no page hint");
+    CHECK(hintsOf(textViewerHints(true, true, false)) == "[M] Back|[^v] Page|[S] Auto", "no line longer than the view: no scroll hint");
+    CHECK(hintsOf(textViewerHints(false, false, false)) == "[S] Auto", "one short page and no back screen: the select button alone");
+
+    // The hex viewer
+    CHECK(hintsOf(binaryViewerHints(true, true)) == "[M] Back|[^v] Page|[<>] Ends", "hex viewer, several pages or an error: back, page, ends");
+    CHECK(hintsOf(binaryViewerHints(false, true)) == "[^v] Page|[<>] Ends", "without a back screen: no back");
+    CHECK(hintsOf(binaryViewerHints(true, false)) == "[M] Back", "a file of one page: back alone");
+    CHECK(binaryViewerHints(false, false) == 0, "and without a back screen no hint");
+
+    // A console page that waits to be turned
+    CHECK(hintsOf(pagingHints(true, false, false)) == "[<] Pause|[>] Next", "timeout mode: left holds, right turns");
+    CHECK(hintsOf(pagingHints(true, true, false)) == "[<] Pause|[>] Next", "timeout or button mode: the same two");
+    CHECK(hintsOf(pagingHints(true, false, true)) == "[>] Next" && hintsOf(pagingHints(true, true, true)) == "[>] Next",
+          "a held timeout: left does nothing more, right turns");
+    CHECK(hintsOf(pagingHints(false, true, false)) == "[Any] Next" && hintsOf(pagingHints(false, true, true)) == "[Any] Next",
+          "button mode: any button turns");
+    CHECK(pagingHints(false, false, false) == 0, "a mode that listens to nothing has no page waiting and no hint");
+
+    // Every row of hints a screen can show, in every state
+    std::vector<UIHintSet> rows;
+    for (uint8_t flags = 0; flags < 8; flags++)
+    {
+        const bool back = (flags & 1) != 0, first = (flags & 2) != 0, second = (flags & 4) != 0;
+        const UIHintSet browserListing = menuHints(back, first, second, UI_HINT_OPEN);
+        rows.push_back(backHint(back));
+        rows.push_back(menuHints(back, first, second, UI_HINT_SELECT));
+        rows.push_back(fileBrowserHints(false, false, back, browserListing));
+        rows.push_back(fileBrowserHints(false, true, back, browserListing));
+        rows.push_back(fileBrowserHints(true, false, back, browserListing));
+        rows.push_back(textViewerHints(back, first, second));
+        rows.push_back(binaryViewerHints(back, first));
+    }
+
+    // From 240 pixels on, no hint is cut and none lies over its neighbor
+    bool fits = true;
+    int32_t closest240 = 0x7FFF, closest320 = 0x7FFF, closest480 = 0x7FFF, closestOther = 0x7FFF;
+    for (uint16_t width = 240; width <= 480; width++)
+    {
+        for (size_t i = 0; i < rows.size(); i++)
+        {
+            int32_t &closest = (width == 240) ? closest240 : (width == 320) ? closest320 : (width == 480) ? closest480 : closestOther;
+            if (!hintRowFits(rows[i], width, width < UI_HINT_FULL_WIDTH, closest))
+            {
+                fits = false;
+            }
+        }
+    }
+    CHECK(fits, "240 to 480 pixels: every row fits its footer, compact below UI_HINT_FULL_WIDTH and in full from there on");
+    CHECK(closest240 == 6, "240 pixels, compact: the closest two hints of any row are a character apart");
+    CHECK(closest320 == 4, "320 pixels, in full: 4 pixels, between the same two labels of the text viewer as before");
+    CHECK(closest480 == 36, "480 pixels, in full: 36 pixels");
+
+    int32_t ignored = 0x7FFF;
+    bool fullFitsBelow = true;
+    for (size_t i = 0; i < rows.size(); i++)
+    {
+        if (!hintRowFits(rows[i], UI_HINT_FULL_WIDTH - 1, false, ignored)) fullFitsBelow = false;
+    }
+    CHECK(!fullFitsBelow, "one pixel below UI_HINT_FULL_WIDTH a row in full would be cut: that is where the compact form starts");
+    CHECK(hintRowFits(textViewerHints(true, true, true), 240, true, ignored) && !hintRowFits(textViewerHints(true, true, true), 239, true, ignored),
+          "the four compact hints of the text viewer fit 240 pixels and are cut at 239");
+    CHECK(hintRowFits(menuHints(true, true, true, UI_HINT_SELECT), 162, true, ignored) && !hintRowFits(menuHints(true, true, true, UI_HINT_SELECT), 161, true, ignored),
+          "the three of a menu fit 162 pixels; a narrower footer cuts them to its slots, as it does any label");
+}
+
 int main()
 {
     testChunkLength();
@@ -3084,6 +3309,7 @@ int main()
     testTextFit();
     testWrappedLine();
     testLabelPairFit();
+    testHints();
 
     return checkSummary();
 }

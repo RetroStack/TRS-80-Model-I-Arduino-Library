@@ -24,7 +24,7 @@ Creates a new TextFileViewer for the specified file. The file must exist on the 
 **Default Configuration:**
 
 - Sets title to "Text File Viewer"
-- Sets button items
+- Footer shows the control hints for the file and the page (see [Input Handling](#input-handling))
 - White text on black background
 - Text size 1
 - Auto-paging disabled
@@ -99,10 +99,21 @@ Get current status and refresh file content for real-time viewing. `refreshFile(
 
 TextFileViewer responds to standard ContentScreen inputs:
 
-- **UP/DOWN**: Previous/Next page
-- **LEFT/RIGHT**: Horizontal scrolling
+- **UP/DOWN**: Previous/Next page. While an error is shown in place of a page, they read the page again
+- **LEFT/RIGHT**: Horizontal scrolling, 5 columns at a time, where a line of the page is longer than the view
 - **SELECT Button**: Toggle auto-paging
-- **MENU Button**: Available for custom implementations
+- **MENU Button**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation). Does nothing when none is set
+
+Unless the sketch sets its own labels, the footer shows the control hints for the file and the page as they are at that moment:
+
+| Hint          | Shown when                                                              |
+| ------------- | ----------------------------------------------------------------------- |
+| `[M] Back`    | A back screen is set                                                    |
+| `[^v] Page`   | The file has more than one page, or an error is shown in place of a page |
+| `[<>] Scroll` | A line of the page is longer than the view, or the view has been scrolled |
+| `[S] Auto`    | Always                                                                  |
+
+On a display narrower than 264 pixels the hints are compact (`[M]Back`), and a small display has no footer.
 
 ## Memory Management
 

@@ -31,6 +31,7 @@ private:
     bool _showCurrentPage();           // Load the current page and redraw it, or show the error
     bool _showPageAt(uint32_t offset); // Make the page at an offset the current one and show it; a page that cannot be loaded leaves the viewer at the offset it was at
     void _freePageBuffer();            // Free page buffer memory
+    UIHintSet _getViewerHints() const; // Hints for the file and the offset as they are now: back, and page and ends where there is more than the page shown
 
     // Display methods
     void _displayBinaryContent(); // Display the hex dump
@@ -58,6 +59,7 @@ public:
 protected:
     bool open() override;         // Initialize file and screen
     void _drawContent() override; // Draw the hex dump content
+    void _drawFooter() override;  // Draw the footer with the hints for the file and the offset as they are now
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 };
 

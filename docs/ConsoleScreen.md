@@ -122,6 +122,7 @@ Creates a new console screen instance with default settings:
 - Initializes text positioning at top-left of content area
 - Sets default colors (white text on black background)
 - Configures standard tab size (4 characters)
+- Footer shows the control hint `[M] Back` when a back screen is set with [`setBackScreen()`](ContentScreen.md#back-navigation), and nothing otherwise: no other control does anything on a console that is not waiting to turn a page. Labels set with `setButtonItems()` take the place of the hint
 
 **Important**: Do not call display methods (`print()`, `println()`, `cls()`, etc.) in the constructor. Use the `_executeOnce()` method instead for display operations that should happen after the screen is properly initialized and active.
 
@@ -360,19 +361,19 @@ void continuePaging();        // Programmatically continue from paused state
 
 #### PAGING_WAIT_TIMEOUT
 
-- **Behavior**: Shows message "Auto in Xs | LEFT:pause RIGHT:skip", waits for timeout
+- **Behavior**: Shows message "Next in Xs - [<] Pause [>] Next", waits for timeout
 - **Use Case**: Automatic progression with user read time and pause control
 - **Default Timeout**: 5000ms (5 seconds), configurable
 - **Visual**: Progress indicator showing remaining time with pause/skip options
 - **User Interaction**:
-  - **LEFT button**: Pauses the timeout - display shows "PAUSED - Press RIGHT to continue"
+  - **LEFT button**: Pauses the timeout - display shows "Paused - [>] Next"
   - **RIGHT button**: Immediately skips to next page
-  - **While paused**: Only RIGHT button resumes/continues
+  - **While paused**: Only the RIGHT button turns the page
 - **Pause Feature**: Timeout can be paused indefinitely, allowing extended reading time
 
 #### PAGING_WAIT_BUTTON
 
-- **Behavior**: Shows message "Press MENU/UP/DOWN/JOYSTICK to continue", waits indefinitely
+- **Behavior**: Shows message "[Any] Next", waits indefinitely
 - **Use Case**: Manual control, debugging, step-through operation
 - **Timeout**: None - waits indefinitely
 - **Visual**: Static message
@@ -380,15 +381,15 @@ void continuePaging();        // Programmatically continue from paused state
 
 #### PAGING_WAIT_BOTH
 
-- **Behavior**: Shows message "Auto Xs | Any button or L:pause R:skip", waits for either
+- **Behavior**: Shows message "Next in Xs - [<] Pause [>] Next", waits for either
 - **Use Case**: Flexible operation allowing both manual and automatic progression with pause control
 - **Default Timeout**: 5000ms (5 seconds), configurable
 - **Visual**: Progress indicator with button options and pause/skip controls
 - **User Interaction**:
   - **MENU, SELECT, UP, DOWN or the push of the joystick**: Immediately continue to next page
-  - **LEFT button**: Pauses the timeout - display shows "PAUSED - Press RIGHT or MENU/UP/DOWN"
+  - **LEFT button**: Pauses the timeout - display shows "Paused - [>] Next"
   - **RIGHT button**: Immediately skips to next page
-  - **While paused**: Any button continues/resumes
+  - **While paused**: Any button but LEFT turns the page
 - **Pause Feature**: Timeout can be paused indefinitely, allowing extended reading time
 
 ### Usage Examples
@@ -501,11 +502,12 @@ The timeout-based paging modes (`PAGING_WAIT_TIMEOUT` and `PAGING_WAIT_BOTH`) in
 
 2. **RIGHT Button**:
 
-   - When **not paused**: Immediately skips to next page
-   - When **paused**: Resumes the timeout countdown from the current time
+   - Immediately skips to next page, paused or not
 
 3. **Other Buttons** (in `PAGING_WAIT_BOTH` mode):
-   - MENU/UP/DOWN/JOYSTICK continue immediately regardless of pause state
+   - MENU, SELECT, UP, DOWN and the push of the joystick continue immediately regardless of pause state
+
+The hints in the prompt are those of [`UIHints.h`](../Code-Structure.md#ui-hints-uihintsh). Where the band of the prompt has no room for the whole message they are compact (`[<]Pause [>]Next`), and a message that still does not fit ends in `...`.
 
 #### Pause/Resume Example
 
@@ -530,11 +532,10 @@ void loop() {
     console.loop();
 
     // When screen fills:
-    // 1. Shows "Auto in 10s | LEFT:pause RIGHT:skip"
-    // 2. User presses LEFT -> "PAUSED - Press RIGHT to continue"
+    // 1. Shows "Next in 10s - [<] Pause [>] Next"
+    // 2. User presses LEFT -> "Paused - [>] Next"
     // 3. User can take unlimited time to read
-    // 4. User presses RIGHT -> countdown resumes from 10s
-    // 5. User can press RIGHT again to skip immediately
+    // 4. User presses RIGHT -> the page is turned
 }
 ```
 
@@ -552,14 +553,13 @@ The paging system provides clear visual feedback to users:
 
 #### Timeout Mode Messages
 
-- **Initial**: "--- Press RIGHT or wait 5s to continue ---"
-- **Progress**: "--- Press RIGHT or wait 3s to continue ---" (countdown)
+- **Waiting**: "Next in 5s - [<] Pause [>] Next"
+- **Paused**: "Paused - [>] Next"
 - **Completion**: Message clears, screen clears, normal operation resumes
 
 #### Button Mode Messages
 
-- **Message**: "--- Press RIGHT button to continue ---"
-- **Visual Cue**: Blinking text or cursor to indicate waiting state
+- **Message**: "[Any] Next"
 - **Completion**: Message clears on button press, screen clears
 
 #### Color Coding

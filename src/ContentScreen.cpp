@@ -28,6 +28,8 @@ ContentScreen::ContentScreen() : Screen()
     _errorText = nullptr;
     _buttonItems = nullptr;       // No button storage allocated initially
     _buttonItemCount = 0;
+    _hasOwnButtonItems = false;   // The footer shows the hints of the screen until the sketch sets labels
+    _footerHints = 0;
     _progressValue = 0;
 
     // Initialize notification system
@@ -195,9 +197,17 @@ void ContentScreen::setBackScreen(BackScreenFactory factory, void *context, Back
         _freeBackScreenContext();
     }
 
+    const bool hadBackScreen = hasBackScreen();
+
     _backScreenFactory = factory;
     _backScreenContext = context;
     _backScreenContextFree = freeContext;
+
+    // The footer names the menu button only where it leads back
+    if (hadBackScreen != hasBackScreen())
+    {
+        _refreshFooter();
+    }
 }
 
 // Whether a back destination has been set
@@ -226,7 +236,16 @@ Screen *ContentScreen::_handleBackAction(ActionTaken action)
         _backScreenContextFree = nullptr;
     }
 
-    return factory(context);
+    Screen *backScreen = factory(context);
+
+    // A factory that took its context and built nothing leaves this screen
+    // without a way back, and its footer says so
+    if (backScreen == nullptr && context != nullptr)
+    {
+        _refreshFooter();
+    }
+
+    return backScreen;
 }
 
 // Begin to handle an input on a screen whose menu button only leads back
@@ -575,6 +594,19 @@ uint16_t ContentScreen::_getFooterHeight() const
 // Draw the footer
 void ContentScreen::_drawFooter()
 {
+    _drawFooterHints(0);
+}
+
+// Draw the footer with the button labels or, in their place, control hints
+//
+// A sketch that set or cleared the button labels has the footer to itself.
+// Otherwise the footer shows the hints given, in the order of UIHint and as
+// many as a footer holds: in full on a display that has the width for them,
+// compact on a narrower one.
+void ContentScreen::_drawFooterHints(UIHintSet hints)
+{
+    _footerHints = hints;
+
     if (!isActive() || isSmallDisplay())
         return;
 
@@ -586,8 +618,32 @@ void ContentScreen::_drawFooter()
     // Draw footer background
     gfx.fillRect(0, top, screenWidth, _getFooterHeight(), M1Shield.convertColor(UI_COLOR_FOOTER_BG));
 
-    // Render button labels if configured
-    if (_buttonItems != nullptr && _buttonItemCount > 0)
+    // The labels of the sketch, or the hints as labels: their texts one
+    // behind the other in a buffer
+    const char *const *labels = _buttonItems;
+    uint8_t labelCount = _buttonItemCount;
+    char hintText[UI_HINT_ROW_SIZE];
+    const char *hintLabels[UI_HINT_ROW_COUNT];
+
+    if (!_hasOwnButtonItems)
+    {
+        labelCount = hintTexts(hints, screenWidth < UI_HINT_FULL_WIDTH, '\0', hintText, sizeof(hintText));
+        if (labelCount > UI_HINT_ROW_COUNT)
+        {
+            labelCount = UI_HINT_ROW_COUNT;
+        }
+
+        const char *label = hintText;
+        for (uint8_t i = 0; i < labelCount; i++)
+        {
+            hintLabels[i] = label;
+            label += strlen(label) + 1;
+        }
+        labels = hintLabels;
+    }
+
+    // Render the labels if there are any
+    if (labels != nullptr && labelCount > 0)
     {
         gfx.setTextColor(M1Shield.convertColor(UI_COLOR_FOOTER_FG));
         gfx.setTextSize(1);
@@ -598,16 +654,53 @@ void ContentScreen::_drawFooter()
         // Distribute buttons evenly across footer width. Labels that would
         // run into each other or off the panel that way share the width in
         // equal slots, and one that is wider than its slot is cut to it.
-        for (uint8_t i = 0; i < _buttonItemCount; i++)
+        for (uint8_t i = 0; i < labelCount; i++)
         {
             // Check if button is allocated and not empty
-            if (_buttonItems[i] != nullptr && _buttonItems[i][0] != '\0')
+            if (labels[i] != nullptr && labels[i][0] != '\0')
             {
-                LabelSlot slot = footerLabelSlot(_buttonItems, _buttonItemCount, i, screenWidth, UI_CHAR_WIDTH);
-                _drawCenteredText(_buttonItems[i], slot.x, textY, slot.width, UI_CHAR_WIDTH);
+                LabelSlot slot = footerLabelSlot(labels, labelCount, i, screenWidth, UI_CHAR_WIDTH);
+                _drawCenteredText(labels[i], slot.x, textY, slot.width, UI_CHAR_WIDTH);
             }
         }
     }
+}
+
+// Draw the footer again unless these are the hints it was last drawn for
+//
+// For a screen whose hints follow its state: it calls this where the state
+// may have changed without the screen being drawn. A footer that shows the
+// labels of the sketch is left alone. So is a target that has no footer, and
+// one whose footer a notification covers: nothing is drawn there and nothing
+// pushed, and the footer follows when the notification goes.
+void ContentScreen::_syncFooterHints(UIHintSet hints)
+{
+    if (hints == _footerHints)
+    {
+        return;
+    }
+
+    _footerHints = hints;
+    if (_hasOwnButtonItems || _notificationActive || !isActive())
+    {
+        return;
+    }
+
+    const bool ownPass = !M1Shield.getRenderManager().inRenderPass();
+
+    M1Shield.renderAll([this, ownPass]
+                       {
+                           if (_getFooterHeight() == 0)
+                           {
+                               return;
+                           }
+
+                           _drawFooter();
+                           if (ownPass)
+                           {
+                               M1Shield.display();
+                           }
+                       });
 }
 
 // Get number of button items (for derived classes)
@@ -766,6 +859,7 @@ void ContentScreen::_storeButtonItems(const void *buttonItems, uint8_t buttonIte
     _freeButtonItems();
     _buttonItems = items;
     _buttonItemCount = itemCount;
+    _hasOwnButtonItems = true;
 
     // Update footer immediately if screen is active
     _refreshFooter();
@@ -775,6 +869,7 @@ void ContentScreen::_storeButtonItems(const void *buttonItems, uint8_t buttonIte
 void ContentScreen::clearButtonItems()
 {
     _freeButtonItems();
+    _hasOwnButtonItems = true; // An empty footer is what the sketch asked for
 
     // Update footer immediately if screen is active
     _refreshFooter();

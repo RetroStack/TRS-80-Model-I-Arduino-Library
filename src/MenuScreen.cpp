@@ -24,10 +24,8 @@ MenuScreen::MenuScreen() : ContentScreen()
     _menuItems = nullptr;
     _menuItemCount = 0;
 
-    // Set default button labels - can be overridden by derived classes
-    const char *buttonItems[2] = {
-        "[M] Exit", "[<>] Select"};
-    setButtonItems(buttonItems, 2);
+    // The footer shows control hints unless a derived class sets button labels
+    _activateHint = UI_HINT_SELECT;
 }
 
 // Destructor
@@ -51,6 +49,32 @@ uint8_t MenuScreen::_getItemsPerPage() const
 bool MenuScreen::_isItemEnabled(uint8_t index) const
 {
     return index < _menuItemCount && _menuItems[index] != nullptr && _isMenuItemEnabled(index);
+}
+
+// The hints for the items as they are now
+//
+// Up and down have somewhere to go when an item other than the selected one
+// can be selected, and the selected one can be activated when it is enabled.
+// The menu button is named where a back screen is set: without one it is the
+// subclass that decides what it does.
+UIHintSet MenuScreen::_getMenuHints() const
+{
+    uint8_t other = _selectedMenuItemIndex;
+    const bool canMove = _stepEnabledItem(other, true, _menuItemCount) && other != _selectedMenuItemIndex;
+
+    return menuHints(hasBackScreen(), canMove, _isItemEnabled(_selectedMenuItemIndex), _activateHint);
+}
+
+// Set the hint the footer shows for activating the selected item
+void MenuScreen::_setActivateHint(UIHint hint)
+{
+    _activateHint = hint;
+}
+
+// Draw the footer with the hints for the items as they are now
+void MenuScreen::_drawFooter()
+{
+    _drawFooterHints(_getMenuHints());
 }
 
 // Input Handling and Navigation
@@ -493,4 +517,7 @@ void MenuScreen::refreshMenu()
     // An error takes the place of the menu, here as in a full redraw, and a
     // notification that sits on the rows of a display without a footer stays.
     _refreshContent();
+
+    // The footer follows when the items no longer take the hints it shows
+    _syncFooterHints(_getMenuHints());
 }

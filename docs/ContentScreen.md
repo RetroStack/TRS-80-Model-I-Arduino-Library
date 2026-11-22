@@ -754,6 +754,14 @@ Returns whether a back destination is set.
 
 Protected. Hands the back destination to the caller and makes the screen forget it; the caller owns the context from then on. `FileBrowser` uses it to pass its own back destination through a file viewer.
 
+#### `void _drawFooterHints(UIHintSet hints)`
+
+Protected. Draws the footer of a screen whose controls depend on its state. Where the sketch set labels with `setButtonItems()`, or cleared them with `clearButtonItems()`, those are drawn and the hints are not. Otherwise the footer shows the hints given, which are those of [`UIHints.h`](../Code-Structure.md#ui-hints-uihintsh): in the order of `UIHint`, in full on a display 264 pixels wide or wider and compact (`[M]Back`) on a narrower one. A screen overrides `_drawFooter()` to call it with the hints for its state; `backHint(hasBackScreen())` is `[M] Back` exactly when a back screen is set. `_drawFooter()` itself draws the labels and no hints.
+
+#### `void _syncFooterHints(UIHintSet hints)`
+
+Protected. Draws the footer again unless these are the hints it was last drawn for. A screen calls it where its state may have changed without the whole screen being drawn, as `MenuScreen::refreshMenu()` does. A display without a footer is not drawn on and not pushed.
+
 #### `bool _beginAction(ActionTaken action, Screen*& result)`
 
 Protected. Begins `actionTaken()` on a screen whose menu button only leads back, as the file viewers do. It returns `false` when the screen is not active, or when the menu button was pressed and the back screen was built: `result` is then what `actionTaken()` has to return, `nullptr` or the back screen. It returns `true` when the input is the screen's to handle. That includes the menu button where no back destination is set or its factory returned `nullptr`.

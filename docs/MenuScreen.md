@@ -182,11 +182,12 @@ void MyMenuScreen::_toggleSetting() {
 
 Navigation is handled automatically by the base class:
 
-- **Up Arrow**: Move to previous item (wraps to last item)
-- **Down Arrow**: Move to next item (wraps to first item)
-- **Page Up**: Jump to first item on previous page
-- **Page Down**: Jump to first item on next page
-- **Select Action**: Left, Right arrows, or Joystick button
+- **UP**: Move to the previous enabled item (wraps to the last one)
+- **DOWN**: Move to the next enabled item (wraps to the first one)
+- **SELECT, the joystick press, LEFT or RIGHT**: Activate the selected item
+- **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation); when none is set, `_getSelectedMenuItemScreen(-1)` decides
+
+UP, DOWN, LEFT and RIGHT are the direction buttons or the joystick. A direction that is held repeats.
 
 ### Selection Wrapping
 
@@ -203,9 +204,20 @@ Navigation is handled automatically by the base class:
 The `actionTaken()` method processes user input for menu navigation including:
 
 - Up/Down: Navigate between menu items with wraparound
-- Right/Left/Select: Activate selected menu item
+- Select, the joystick press, Left or Right: Activate selected menu item
 - Menu: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation). When none is set, `_getSelectedMenuItemScreen(-1)` decides
-- Page navigation for multi-page menus
+
+### Footer Hints
+
+Unless the sketch sets its own labels with `setButtonItems()`, the footer shows the control hints of [`UIHints.h`](../Code-Structure.md#ui-hints-uihintsh) for the items as they are at that moment:
+
+| Hint         | Shown when                                                                 |
+| ------------ | -------------------------------------------------------------------------- |
+| `[M] Back`   | A back screen is set with `setBackScreen()`                                |
+| `[^v] Move`  | An item other than the selected one can be selected                        |
+| `[S] Select` | The selected item is enabled                                               |
+
+An empty menu without a back screen therefore shows no hint. A menu whose `_getSelectedMenuItemScreen(-1)` handles the menu button itself is not known to the library: it sets its own labels. On a display narrower than 264 pixels the hints are compact (`[M]Back`), and a small display has no footer. Labels set with `setButtonItems()` or cleared with `clearButtonItems()` are shown as they are and never replaced by hints.
 
 ## Navigation System
 
@@ -213,11 +225,12 @@ The `actionTaken()` method processes user input for menu navigation including:
 
 Navigation is handled automatically by the base class:
 
-- **Up Arrow**: Move to previous item (wraps to last item)
-- **Down Arrow**: Move to next item (wraps to first item)
-- **Page Up**: Jump to first item on previous page
-- **Page Down**: Jump to first item on next page
-- **Select Action**: Left, Right arrows, or Joystick button
+- **UP**: Move to the previous enabled item (wraps to the last one)
+- **DOWN**: Move to the next enabled item (wraps to the first one)
+- **SELECT, the joystick press, LEFT or RIGHT**: Activate the selected item
+- **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation); when none is set, `_getSelectedMenuItemScreen(-1)` decides
+
+UP, DOWN, LEFT and RIGHT are the direction buttons or the joystick. A direction that is held repeats.
 
 ### Selection Wrapping
 
@@ -274,6 +287,8 @@ Page 1 of 3        Page 2 of 3        Page 3 of 3
 - **`void _drawContent()`** - Draw the menu content area with paginated item list
 - **`void _setSelectedMenuItemIndex(uint8_t index)`** - Set the currently selected menu item by index
 - **`uint8_t _getSelectedMenuItemIndex() const`** - Get the index of the currently selected menu item
+- **`UIHintSet _getMenuHints() const`** - Get the control hints for the items as they are now: back, move and the hint for activating the selected item
+- **`void _setActivateHint(UIHint hint)`** - Set the hint the footer shows for activating the selected item. `UI_HINT_SELECT` unless set; `FileBrowser` sets `UI_HINT_OPEN`
 - **`void _freeMenuItems()`** - Free the menu items and reset the selection without redrawing, for a subclass that needs their memory before it sets new ones. `clearMenuItems()` does the same and redraws
 - **`uint8_t _getStoredMenuItemCount() const`** - Get the number of menu items that hold text. `setMenuItems()` keeps an item it has no memory to copy as an empty row that cannot be selected, and keeps no item when it cannot allocate the list. A subclass that set every item with a text compares this with the number it set to find out whether all of them arrived
 

@@ -57,10 +57,6 @@ ConsoleScreen::ConsoleScreen() : ContentScreen()
     _pagingWaitStartTime = 0;
     _pagingPaused = false;  // Paging timeout not paused initially
     _pagingBlocking = true; // A page that waits holds write() until it is turned
-
-    // Set default button labels
-    const char *buttonItems[1] = {"[M] Back"};
-    setButtonItems(buttonItems, 1);
 }
 
 // Initialize console when screen becomes active
@@ -263,7 +259,9 @@ void ConsoleScreen::_restoreOverlayContent(uint16_t top, uint16_t height)
 // page waits to be turned
 //
 // Whatever draws the footer again, such as a notification or a dialog that
-// goes, puts the prompt of a waiting page back instead.
+// goes, puts the prompt of a waiting page back instead. The footer names the
+// menu button where it leads back; no other control does anything on a
+// console.
 void ConsoleScreen::_drawFooter()
 {
     if (_isWaitingForPaging && _getFooterHeight() > 0)
@@ -272,7 +270,7 @@ void ConsoleScreen::_drawFooter()
         return;
     }
 
-    ContentScreen::_drawFooter();
+    _drawFooterHints(backHint(hasBackScreen()));
 }
 
 // Move the cursor through text until the text ends or the page has to be
@@ -624,40 +622,45 @@ void ConsoleScreen::_drawPagingMessage()
     // Draw paging band (black on cyan)
     _drawOverlayBand(top, height, UI_COLOR_PAGING_BG, UI_COLOR_PAGING_FG, textSize);
 
-    // Prepare message text based on current paging mode
-    char countdown[38]; // "Next in ", the seconds in up to 10 digits, "s - [<] hold [>] go" and the terminating zero
-    const char *message;
-    switch (_pagingMode)
-    {
-    case PAGING_WAIT_BUTTON:
-        message = "Any button to continue";
-        break;
+    // The hints for the buttons that act on the page in this paging mode
+    const bool usesTimeout = (_pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH);
+    const bool usesButtons = (_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH);
+    const UIHintSet hints = pagingHints(usesTimeout, usesButtons, _pagingPaused);
+    if (hints == 0)
+        return; // No message to show
 
-    case PAGING_WAIT_TIMEOUT:
-    case PAGING_WAIT_BOTH:
-        if (_pagingPaused)
+    // The band is 4 pixels clear of either edge
+    const uint16_t width = saturatingSubtract(M1Shield.getScreenWidth(), 8);
+    const uint16_t columns = width / uiCharWidth(textSize);
+
+    // What a timeout does with the page, and behind it the hints: in full
+    // where the band has the columns for the whole message, else compact
+    char message[41]; // "Next in ", the seconds in up to 10 digits, "s - ", "[<] Pause [>] Next" and the terminating zero
+    for (uint8_t compact = 0; compact < 2; compact++)
+    {
+        message[0] = '\0';
+        if (usesTimeout && _pagingPaused)
         {
-            message = "Paused - [>] go";
+            strcpy_P(message, PSTR("Paused - "));
         }
-        else
+        else if (usesTimeout)
         {
             // Drawn again after its time is up, the count stays at the end
             const unsigned long elapsed = millis() - _pagingWaitStartTime;
             unsigned long remaining = ((elapsed < _pagingTimeoutMs) ? (_pagingTimeoutMs - elapsed) : 0) / 1000 + 1;
-            strcpy(countdown, "Next in ");
-            ultoa(remaining, countdown + 8, 10);
-            strcat(countdown, "s - [<] hold [>] go");
-            message = countdown;
+            strcpy_P(message, PSTR("Next in "));
+            ultoa(remaining, message + 8, 10);
+            strcat_P(message, PSTR("s - "));
         }
-        break;
 
-    default:
-        return; // No message to show
+        const uint8_t length = (uint8_t)strlen(message);
+        hintTexts(hints, compact != 0, ' ', message + length, (uint8_t)(sizeof(message) - length));
+        if (strlen(message) <= columns)
+            break;
     }
 
-    // Centered in the band, 4 pixels clear of either edge, and cut to what fits
-    _drawCenteredText(message, 4, overlayTextY(top, height, uiCharHeight(textSize)),
-                      saturatingSubtract(M1Shield.getScreenWidth(), 8), uiCharWidth(textSize));
+    // Centered in the band and cut to what fits
+    _drawCenteredText(message, 4, overlayTextY(top, height, uiCharHeight(textSize)), width, uiCharWidth(textSize));
 }
 
 // Show the paging prompt on every enabled render target

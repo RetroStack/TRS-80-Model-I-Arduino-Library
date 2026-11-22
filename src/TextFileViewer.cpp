@@ -126,10 +126,6 @@ TextFileViewer::TextFileViewer(const char *filename) : ContentScreen()
 
     // Set default title
     setTitleF(F("Text File Viewer"));
-
-    // Set default button items
-    const char *buttonLabels[] = {"[M] Back", "[^v] Page", "[<>] Scroll", "[S] Auto"};
-    setButtonItems(buttonLabels, 4);
 }
 
 // Constructor with filename from Arduino String object
@@ -410,6 +406,26 @@ void TextFileViewer::_drawContent()
 
         drawText(5, textHeight, statusInfo, UI_COLOR_STATUS_FG, 1);
     }
+}
+
+// The hints for the file and the page as they are now
+//
+// Up and down have a page to turn to in a file of several pages and, with an
+// error shown in place of a page, that page to read again. A file that could
+// not be counted has no page for them. Left and right scroll where a line of
+// the page is longer than the view, or the view has been scrolled.
+UIHintSet TextFileViewer::_getViewerHints() const
+{
+    const uint16_t columns = _getContentWidth() / _charWidth;
+
+    return textViewerHints(hasBackScreen(), _totalPages > 1 || (_totalPages > 0 && _hasErrorState()),
+                           _horizontalOffset > 0 || _maxLineLength > columns);
+}
+
+// Draw the footer with the hints for the file and the page as they are now
+void TextFileViewer::_drawFooter()
+{
+    _drawFooterHints(_getViewerHints());
 }
 
 Screen *TextFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
@@ -719,6 +735,9 @@ bool TextFileViewer::_showCurrentPage(bool samePage, bool fileWasRead)
     {
         _refreshPage();
     }
+
+    // The footer follows when the page no longer takes the hints it shows
+    _syncFooterHints(_getViewerHints());
 
     return true;
 }

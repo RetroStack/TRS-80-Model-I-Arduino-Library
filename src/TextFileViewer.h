@@ -52,6 +52,7 @@ private:
     bool _showCurrentPage(bool samePage = false, bool fileWasRead = false); // Load the current page and redraw it, or show the error
     bool _turnToPage(uint32_t page);                                        // Make a page the current one and show it; a page that cannot be loaded leaves the viewer on the page it was on
     void _refreshPage();                                                    // Redraw header and content on every enabled render target
+    UIHintSet _getViewerHints() const;                                      // Hints for the file and the page as they are now: back, page, scroll and auto-paging
 
 public:
     TextFileViewer(const char *filename);                // Constructor with filename, sets default button items
@@ -89,6 +90,7 @@ protected:
     void close() override;                                                            // Cleanup resources
     void loop() override;                                                             // Handle auto-paging and updates
     void _drawContent() override;                                                     // Draw file content
+    void _drawFooter() override;                                                      // Draw the footer with the hints for the file and the page as they are now
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle navigation input
 };
 

@@ -273,6 +273,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `virtual void _drawSecondaryContent()` // Virtual: render secondary content area below primary (default: empty)
 - `void _drawMainContent()` // Combines primary and secondary content areas with automatic borders and layout
 - `void _refreshContent()` // Redraw just the content areas on every enabled render target and push them; nothing is cleared first
+- `void _drawFooterHints(UIHintSet hints)` // Draw the footer region: the button labels where the sketch set or cleared them, else these control hints, compact on a display narrower than UI_HINT_FULL_WIDTH
+- `void _syncFooterHints(UIHintSet hints)` // Draw the footer again unless these are the hints it was last drawn for
 - `virtual const char* _getHeaderText(char* buffer, uint8_t size) const` // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds and a terminator
 - `void _setErrorState(const char* message)` // Show a copy of a message in place of the content, as the FlashString form shows a message held in flash
 - `void _setErrorState(String message)` // Show a copy of a String object in place of the content
@@ -297,7 +299,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## MenuScreen (MenuScreen.h)
 
-- `MenuScreen()` // Constructor with default menu state and button labels
+- `MenuScreen()` // Constructor with default menu state; the footer shows control hints unless button labels are set
 - `virtual ~MenuScreen()` // Destructor with dynamic memory cleanup
 - `virtual void loop()` // Main loop processing for menu screen updates
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input for menu navigation (up/down/select/back)
@@ -306,6 +308,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setMenuItemsF(const __FlashStringHelper** menuItems, uint8_t menuItemCount)` // Set menu items from FlashString array with deep copy
 - `void clearMenuItems()` // Clear and free all dynamically allocated menu items
 - `void _freeMenuItems()` // Free the menu items and reset the selection without redrawing
+- `UIHintSet _getMenuHints() const` // Hints for the items as they are now: back where the menu button leads back, move where another item can be selected, and the activate hint where the selected one is enabled
+- `void _setActivateHint(UIHint hint)` // Set the hint the footer shows for activating the selected item (UI_HINT_SELECT unless set)
 - `uint8_t _getStoredMenuItemCount() const` // Get the number of menu items that hold text: fewer than were set with text when memory ran out while they were copied
 - `virtual Screen* _getSelectedMenuItemScreen(int index) = 0` // Pure virtual: get screen for selected menu item
 - `virtual const char* _getMenuItemConfigValue(uint8_t index)` // Optional: get configuration value string for menu item
@@ -389,7 +393,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## BinaryFileViewer (BinaryFileViewer.h)
 
-- `BinaryFileViewer(const char* filename)` // Constructor with filename to display, sets default button items
+- `BinaryFileViewer(const char* filename)` // Constructor with filename to display
 - `BinaryFileViewer(String filename)` // Constructor with filename from String object
 - `BinaryFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
 - `~BinaryFileViewer()` // Destructor
@@ -912,6 +916,24 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `WrappedLine wrappedLine(const char* text, uint16_t columns, uint8_t maxLines, uint8_t line)` // One of those lines, read from the text without a copy; the last line allowed ends in "..." when text is left behind it
 - `struct LabelPair` // The characters each of two labels has in a row that they share: `left`, `right`
 - `LabelPair labelPairFit(uint16_t columns, uint16_t leftLength, uint16_t rightLength)` // Share a row of columns between two labels: each has its length where both fit; else one of up to half the row keeps its length and the other has the rest, and two longer ones have half each
+- `uint8_t hintTexts(UIHintSet hints, bool compact, char separator, char* buffer, uint8_t size)` // Write the texts of a set of hints into a buffer in the order of UIHint, with the separator between two of them; compact leaves out the space behind the key. Returns how many were written: a hint whose full text the buffer has no room for is left out, and so is every hint after it
+- `UIHintSet backHint(bool hasBack)` // What every screen shows for the menu button: UI_HINT_BACK where it leads back, nothing where it does not
+- `UIHintSet menuHints(bool hasBack, bool canMove, bool canActivate, UIHint activate)` // Hints of a list of items: back, UI_HINT_MOVE where another item can be selected, and the activate hint where the selected one can be activated
+- `UIHintSet fileBrowserHints(bool isLoading, bool canRetry, bool hasBack, UIHintSet listing)` // Hints of a file browser: none while the card is read, back and UI_HINT_RETRY while it shows that the card could not be read, and otherwise those of its listing
+- `UIHintSet textViewerHints(bool hasBack, bool canPage, bool canScroll)` // Hints of a text viewer: back, UI_HINT_PAGE, UI_HINT_SCROLL and UI_HINT_AUTO, each where its buttons do something
+- `UIHintSet binaryViewerHints(bool hasBack, bool canPage)` // Hints of a hex viewer: back and, where the buttons have a page to turn to or to read again, UI_HINT_PAGE and UI_HINT_ENDS
+- `UIHintSet pagingHints(bool usesTimeout, bool usesButtons, bool paused)` // Hints of a console page that waits to be turned: UI_HINT_PAUSE and UI_HINT_NEXT while a timeout runs, UI_HINT_NEXT while it is held, UI_HINT_ANY where only the buttons turn it
+
+## UI Hints (UIHints.h)
+
+The control hints of the UI screens in one vocabulary, `[key] Verb`, held once in flash. A screen shows a hint only in a state in which its control does something. Constants only, so it also compiles on the host; the helpers that choose and write hints are in `utils.h`.
+
+- `enum UIHint : uint8_t` // UI_HINT_BACK "[M] Back", UI_HINT_MOVE "[^v] Move", UI_HINT_PAGE "[^v] Page", UI_HINT_SCROLL "[<>] Scroll", UI_HINT_ENDS "[<>] Ends", UI_HINT_SELECT "[S] Select", UI_HINT_OPEN "[S] Open", UI_HINT_RETRY "[S] Retry", UI_HINT_AUTO "[S] Auto", UI_HINT_PAUSE "[<] Pause", UI_HINT_NEXT "[>] Next", UI_HINT_ANY "[Any] Next"; UI_HINT_COUNT is their number
+- `UI_HINT_TEXTS` // The text of every hint in flash, one after the other in the order of UIHint, each with its terminator
+- `typedef uint16_t UIHintSet` // A set of hints, one bit for each; they are shown in the order of UIHint
+- `UIHintSet uiHintBit(UIHint hint)` // The set that holds one hint
+- `UI_HINT_FULL_WIDTH` // A panel narrower than this (264 pixels) shows a hint in its compact form, without the space behind the key: "[M]Back"
+- `UI_HINT_ROW_COUNT`, `UI_HINT_ROW_SIZE` // Most hints a footer shows (4), and the characters of the fullest row of hints with a terminator behind each (40)
 
 ## UI Theme (UITheme.h)
 
@@ -957,7 +979,7 @@ Host-compiled tests, run with `make -C extras/test`. Everything else in `src/`
 reaches AVR registers or the Arduino core and can only be compile-checked.
 
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
-- `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance, pin use
+- `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance, pin use, the control hints of every screen and state and their fit in a footer
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, a card pulled, swapped or put back between two operations, and the status of an empty slot, a faulty card and a card without a FAT volume
 - `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the columns of the 64- and 32-character layouts, the ROM signature search, the direction of a 16-bit bus, tone and note timing, `KeyboardChangeIterator` itself, which LED channels give up PWM to a refresh timer, and the memory map by name against the numbers it replaced, for all 65536 addresses
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background

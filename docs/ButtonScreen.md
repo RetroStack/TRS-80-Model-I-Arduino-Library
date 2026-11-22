@@ -63,6 +63,8 @@ void clearButtonItems();
 
 Set horizontal button items using ContentScreen's button items system. The ButtonScreen displays these horizontally in the expanded footer instead of as traditional footer buttons.
 
+The footer holds the buttons themselves, so a ButtonScreen shows no control hints there.
+
 The buttons can be replaced while the screen is open. The selection keeps its position when a button is still there, so labels can change under it, and moves to the last button when the list became shorter. With no buttons the footer is empty and nothing is selected or activated.
 
 ```cpp
@@ -80,7 +82,7 @@ Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override
 Handle user input:
 
 - **LEFT/RIGHT**: Navigate between button items horizontally. A notification that is showing is dismissed first, because it covers the buttons
-- **UP/SELECT**: Activate selected button item (if enabled)
+- **UP, DOWN, SELECT or the joystick press**: Activate selected button item (if enabled)
 - **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation). When none is set, `_getSelectedButtonItemScreen(-1)` decides
 
 ### Lifecycle

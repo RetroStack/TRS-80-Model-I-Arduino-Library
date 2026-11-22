@@ -25,7 +25,7 @@ Creates a new BinaryFileViewer for the specified binary file. The file must exis
 
 - Sets title to "Binary File Viewer"
 - Black console background with white text
-- Button items: ["Menu", "Up:Prev", "Dn:Next"]
+- Footer shows the control hints for the file (see [Input Handling](#input-handling))
 - Automatic display layout calculation
 
 ## Display Format
@@ -76,8 +76,12 @@ BinaryFileViewer responds to ConsoleScreen inputs:
 - **DOWN**: Next page
 - **LEFT**: Go to first page (offset 0)
 - **RIGHT**: Go to last page
-- **MENU**: Exit viewer
-- **SELECT**: Reserved for future features
+- **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation). Does nothing when none is set
+- **SELECT**: Does nothing
+
+While an error is shown in place of the page, UP, DOWN and LEFT read the page again.
+
+Unless the sketch sets its own labels, the footer shows the control hints for the file as it is at that moment: `[M] Back` when a back screen is set, and `[^v] Page` and `[<>] Ends` when the file has more than the page shown or an error is shown. A file of one page without a back screen shows no hint. On a display narrower than 264 pixels the hints are compact (`[M]Back`), and a small display has no footer.
 
 ## Automatic Layout Calculation
 

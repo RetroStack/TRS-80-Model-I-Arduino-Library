@@ -22,10 +22,6 @@ BinaryFileViewer::BinaryFileViewer(const char *filename)
 
     // Set default title
     setTitleF(F("Binary File Viewer"));
-
-    // Set default button items
-    const char *buttons[] = {"[M] Back", "[^v] Page"};
-    setButtonItems(buttons, 2);
 }
 
 // Constructor with filename from Arduino String object
@@ -127,7 +123,10 @@ bool BinaryFileViewer::_showCurrentPage()
     }
     else
     {
-        _refreshContent(); // Header and footer do not change with the page
+        _refreshContent(); // The header does not change with the page
+
+        // The footer follows when the page no longer takes the hints it shows
+        _syncFooterHints(_getViewerHints());
     }
 
     return true;
@@ -161,6 +160,21 @@ void BinaryFileViewer::_freePageBuffer()
     }
     _bufferSize = 0;
     _bytesInBuffer = 0;
+}
+
+// The hints for the file and the offset as they are now
+//
+// The direction buttons have something to do where there is a page other
+// than the one shown, and with an error shown, which they read again.
+UIHintSet BinaryFileViewer::_getViewerHints() const
+{
+    return binaryViewerHints(hasBackScreen(), getTotalPages() > 1 || _currentOffset > 0 || _hasErrorState());
+}
+
+// Draw the footer with the hints for the file and the offset as they are now
+void BinaryFileViewer::_drawFooter()
+{
+    _drawFooterHints(_getViewerHints());
 }
 
 // Display methods

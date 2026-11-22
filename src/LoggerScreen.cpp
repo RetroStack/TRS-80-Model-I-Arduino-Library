@@ -215,10 +215,6 @@ LoggerScreen::LoggerScreen(const char *title) : ConsoleScreen(), _loggerAdapter(
     // A full page is cleared and written on at once, so that a log call
     // never waits for a page to be turned
     setPagingMode(PAGING_AUTO_CLEAR);
-
-    // Update button labels for logger screen
-    const char *buttonItems[1] = {"[M] Close"};
-    setButtonItems(buttonItems, 1);
 }
 
 // Constructor with title from Arduino String object

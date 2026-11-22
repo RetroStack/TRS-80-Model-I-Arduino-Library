@@ -95,7 +95,7 @@ public:
 protected:
     bool open() override;                                        // Initialize and load directory
     void _drawContent() override;                                // Draw the rows, or "Loading..." while the card is read with none to show
-    void _drawFooter() override;                                 // Draw the button labels, or the keys that try again and leave while a failure of the card is shown
+    void _drawFooter() override;                                 // Draw the footer with the hints for the state the browser is in: none while the card is read, back and retry while a failure of the card is shown, else those of the listing
     const char *_getHeaderText(char *buffer, uint8_t size) const override; // Title at the root; below it the path of the current directory, its end kept when it does not fit
     bool _isMenuItemEnabled(uint8_t index) const override; // The empty-folder placeholder is not selectable
     Screen *_getSelectedMenuItemScreen(int index) override;      // Handle file/directory selection

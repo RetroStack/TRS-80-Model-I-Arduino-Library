@@ -1501,3 +1501,157 @@ LabelPair labelPairFit(uint16_t columns, uint16_t leftLength, uint16_t rightLeng
 
   return {half, (uint16_t)(columns - half)};
 }
+
+// Write the texts of a set of hints into a buffer of `size` characters, in
+// the order of UIHint. `separator` stands between two of them and a
+// terminator behind the last: with a space they make one line, and with a
+// terminator each is a text of its own, one behind the other. In the compact
+// form a hint has no space behind its key. Room is asked for the full text of
+// a hint either way; the first one that has none ends the row, so that no
+// hint is cut and none is shown out of its order. Returns how many were
+// written.
+uint8_t hintTexts(UIHintSet hints, bool compact, char separator, char *buffer, uint8_t size)
+{
+  if (buffer == nullptr || size == 0)
+  {
+    return 0;
+  }
+
+  uint8_t count = 0;
+  uint8_t used = 0; // Characters written, the terminator behind the last hint aside
+  const char *text = UI_HINT_TEXTS;
+
+  buffer[0] = '\0';
+
+  for (uint8_t hint = 0; hint < UI_HINT_COUNT; hint++)
+  {
+    const uint8_t length = (uint8_t)strlen_P(text);
+
+    if (hints & uiHintBit((UIHint)hint))
+    {
+      // The separator before it, the hint and its terminator
+      const uint8_t lead = (count > 0) ? 1 : 0;
+      if ((uint16_t)((uint16_t)used + lead + length + 1u) > size)
+      {
+        break;
+      }
+
+      if (lead != 0)
+      {
+        buffer[used++] = separator;
+      }
+
+      char *written = buffer + used;
+      strcpy_P(written, text);
+
+      char *space = compact ? strchr(written, ' ') : nullptr;
+      if (space != nullptr)
+      {
+        memmove(space, space + 1, strlen(space)); // The terminator moves up with the verb
+      }
+
+      used = (uint8_t)(used + strlen(written));
+      count++;
+    }
+
+    text += length + 1u;
+  }
+
+  return count;
+}
+
+// What a screen shows for the menu button. It leads back where a back screen
+// is set, and is not advertised where it leads nowhere.
+UIHintSet backHint(bool hasBack)
+{
+  return hasBack ? uiHintBit(UI_HINT_BACK) : (UIHintSet)0;
+}
+
+// The hints of a list of items. Up and down have somewhere to go when another
+// item can be selected, and the select button has something to activate when
+// the selected one is enabled: `activate` is the hint that says what it does
+// with it.
+UIHintSet menuHints(bool hasBack, bool canMove, bool canActivate, UIHint activate)
+{
+  UIHintSet hints = backHint(hasBack);
+
+  if (canMove)
+  {
+    hints = (UIHintSet)(hints | uiHintBit(UI_HINT_MOVE));
+  }
+  if (canActivate)
+  {
+    hints = (UIHintSet)(hints | uiHintBit(activate));
+  }
+
+  return hints;
+}
+
+// The hints of a file browser. While the card is read no button is polled.
+// While the browser shows that the card or a folder could not be read, the
+// select button reads it again and nothing is listed. Otherwise the hints
+// are those of the listing, which holds the back hint already.
+UIHintSet fileBrowserHints(bool isLoading, bool canRetry, bool hasBack, UIHintSet listing)
+{
+  if (isLoading)
+  {
+    return 0;
+  }
+  if (canRetry)
+  {
+    return (UIHintSet)(backHint(hasBack) | uiHintBit(UI_HINT_RETRY));
+  }
+
+  return listing;
+}
+
+// The hints of a text viewer. The select button switches auto-paging in every
+// state. Up and down are named where they have a page to turn to or, with an
+// error shown, to read again; left and right where the page can move sideways.
+UIHintSet textViewerHints(bool hasBack, bool canPage, bool canScroll)
+{
+  UIHintSet hints = (UIHintSet)(backHint(hasBack) | uiHintBit(UI_HINT_AUTO));
+
+  if (canPage)
+  {
+    hints = (UIHintSet)(hints | uiHintBit(UI_HINT_PAGE));
+  }
+  if (canScroll)
+  {
+    hints = (UIHintSet)(hints | uiHintBit(UI_HINT_SCROLL));
+  }
+
+  return hints;
+}
+
+// The hints of a hex viewer. Its four direction buttons act in the same
+// states: where there is a page other than the one shown, up and down turn to
+// the one before or after it and left and right go to the first or the last;
+// with an error shown, they read again. Both hints are named there, and
+// neither on a file of one page that is shown.
+UIHintSet binaryViewerHints(bool hasBack, bool canPage)
+{
+  UIHintSet hints = backHint(hasBack);
+
+  if (canPage)
+  {
+    hints = (UIHintSet)(hints | uiHintBit(UI_HINT_PAGE) | uiHintBit(UI_HINT_ENDS));
+  }
+
+  return hints;
+}
+
+// The hints of a console page that waits to be turned, from what its paging
+// mode listens to, as pageWaitStep() acts on the buttons. While a timeout
+// runs, LEFT holds it and RIGHT turns the page; once it is held, LEFT does
+// nothing more. Where only the buttons turn the page, any of them does. A
+// mode that listens to nothing has no page waiting.
+UIHintSet pagingHints(bool usesTimeout, bool usesButtons, bool paused)
+{
+  if (usesTimeout)
+  {
+    return paused ? uiHintBit(UI_HINT_NEXT) : (UIHintSet)(uiHintBit(UI_HINT_PAUSE) | uiHintBit(UI_HINT_NEXT));
+  }
+
+  return usesButtons ? uiHintBit(UI_HINT_ANY) : (UIHintSet)0;
+}
