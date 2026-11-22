@@ -4,24 +4,13 @@
 
 ## Table of Contents
 
-- [How a Target Is Drawn](#how-a-target-is-drawn)
 - [Interface](#interface)
   - [Small Displays](#small-displays)
+- [How a Target Is Drawn](#how-a-target-is-drawn)
 - [Writing a Custom Target](#writing-a-custom-target)
-- [Example](#example)
 - [Notes](#notes)
+- [Example](#example)
 - [See Also](#see-also)
-
-## How a Target Is Drawn
-
-`M1Shield.begin(provider)` creates a `DisplayRenderTarget` around the display provider and registers it as target 0. From then on the display accessors of `M1Shield` read through the registry of render targets instead of through the provider:
-
-- `getGFX()`, `getScreenWidth()`, `getScreenHeight()`, `convertColor()` and `isMonochrome()` resolve to the active target: the one being drawn during a render pass, the primary one outside a pass.
-- `display()` pushes the active target during a pass, and every enabled target outside one.
-
-`M1Shield.renderAll()` runs a drawing operation once for each enabled target and nominates each in turn. The screens draw through it when they open and when they refresh, and every drawing call of theirs goes through those accessors, so a screen reaches every registered target without knowing that there is more than one. [The Render Pass](RenderManager.md#the-render-pass) has the details.
-
-Layout adapts per target: `Screen::isSmallDisplay()` reads the size of the active target, so a 320 x 240 UI that is mirrored onto a 128 x 64 target picks up the small header, footer and progress bar there.
 
 ## Interface
 
@@ -55,6 +44,17 @@ The eight methods marked `= 0` are what a target has to implement. The destructo
 
 `isSmallSize()` is the single definition of the small-display rule: a display is small when either of its dimensions is 128 pixels or less. A panel of 160 x 128 is small, and so is one of 128 x 64. `isSmallDisplay()` is not virtual and applies the rule to the size of the target. `Screen::isSmallDisplay()` applies it to the size `M1Shield` reports, which is that of the target being drawn.
 
+## How a Target Is Drawn
+
+`M1Shield.begin(provider)` creates a `DisplayRenderTarget` around the display provider and registers it as target 0. From then on the display accessors of `M1Shield` read through the registry of render targets instead of through the provider:
+
+- `getGFX()`, `getScreenWidth()`, `getScreenHeight()`, `convertColor()` and `isMonochrome()` resolve to the active target: the one being drawn during a render pass, the primary one outside a pass.
+- `display()` pushes the active target during a pass, and every enabled target outside one.
+
+`M1Shield.renderAll()` runs a drawing operation once for each enabled target and nominates each in turn. The screens draw through it when they open and when they refresh, and every drawing call of theirs goes through those accessors, so a screen reaches every registered target without knowing that there is more than one. [The Render Pass](RenderManager.md#the-render-pass) has the details.
+
+Layout adapts per target: `Screen::isSmallDisplay()` reads the size of the active target, so a 320 x 240 UI that is mirrored onto a 128 x 64 target picks up the small header, footer and progress bar there.
+
 ## Writing a Custom Target
 
 Derive from `RenderTarget` and implement the eight pure virtual methods. The [Example](#example) is a complete one.
@@ -66,6 +66,14 @@ Derive from `RenderTarget` and implement the eight pure virtual methods. The [Ex
 - **Text wrap**: `renderAll()` switches text wrap off on the surface before every pass.
 - **Lifetime**: Declare the target as a global. The registry keeps a pointer to it and never deletes it; a target has to outlive its registration, so remove it with `removeRenderTarget()` before it goes away.
 - **Registration**: `M1Shield.getRenderManager().addRenderTarget(&target)` in `setup()`. Nothing is called on the target at that moment; it is drawn from the next pass on. `M1Shield.begin(provider)` puts the panel of the shield in front of it as target 0, whichever of the two comes first.
+
+## Notes
+
+- **SRAM**: The registry is a fixed array of eight pointers inside `M1Shield`, 19 bytes with its bookkeeping as the compiler counts them, whether or not targets are registered. Registering a target costs nothing beyond what the target itself holds.
+- **Target 0 is the layout authority**, enabled or not. Disabling the primary stops it being drawn and pushed, but outside a render pass the accessors of `M1Shield` still answer for it. Otherwise switching the panel off would lay the whole UI out anew for whatever target 1 happens to be.
+- **Drawing outside a `Screen`**, directly in a sketch's `loop()`, reaches only the primary. Wrap it in `M1Shield.renderAll([] { ... })` to mirror it.
+- **What is decided outside a pass is decided for the primary.** A value that a screen works out from `M1Shield.getScreenWidth()` or `getScreenHeight()` before it calls `renderAll()` is the primary's, and a secondary target of another size is drawn with it, possibly clipped or short.
+- **Draw time grows with the number of targets**: two targets are two full draws.
 
 ## Example
 
@@ -153,14 +161,6 @@ void loop() {
     mirror.print();
 }
 ```
-
-## Notes
-
-- **SRAM**: The registry is a fixed array of eight pointers inside `M1Shield`, 19 bytes with its bookkeeping as the compiler counts them, whether or not targets are registered. Registering a target costs nothing beyond what the target itself holds.
-- **Target 0 is the layout authority**, enabled or not. Disabling the primary stops it being drawn and pushed, but outside a render pass the accessors of `M1Shield` still answer for it. Otherwise switching the panel off would lay the whole UI out anew for whatever target 1 happens to be.
-- **Drawing outside a `Screen`**, directly in a sketch's `loop()`, reaches only the primary. Wrap it in `M1Shield.renderAll([] { ... })` to mirror it.
-- **What is decided outside a pass is decided for the primary.** A value that a screen works out from `M1Shield.getScreenWidth()` or `getScreenHeight()` before it calls `renderAll()` is the primary's, and a secondary target of another size is drawn with it, possibly clipped or short.
-- **Draw time grows with the number of targets**: two targets are two full draws.
 
 ## See Also
 

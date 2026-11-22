@@ -1,17 +1,18 @@
-# DisplayProvider System
+# DisplayProvider
 
-The DisplayProvider system supports multiple display types in the M1Shield library. Each display controller has its own provider class with its initialization, rotation, and configuration.
+`DisplayProvider` is the interface between the library and one display panel. A provider creates the Adafruit driver of its panel, hands out the `Adafruit_GFX` to draw with, reports the name and the size of the panel and converts colors for it. The library comes with a provider class for every panel in the table below. A sketch declares one as a global, for example `Display_ST7789_320x240 displayProvider;`, and passes it to [`M1Shield.begin(displayProvider)`](M1Shield.md#bool-begindisplayprovider-provider), which creates the panel on the display pins of the shield.
 
 ## Table of Contents
 
 - [Available Providers](#available-providers)
 - [Using a Provider](#using-a-provider)
+- [Wiring](#wiring)
+- [Provider Interface](#provider-interface)
 - [Monochrome Panels](#monochrome-panels)
   - [Display Updates](#display-updates)
   - [Color Conversion](#color-conversion)
   - [Display_SSD1306](#display_ssd1306)
   - [Display_SH1106](#display_sh1106)
-- [Provider Interface](#provider-interface)
 - [Base Classes](#base-classes)
   - [DisplayProviderBase](#displayproviderbase)
   - [DisplayProviderTFT](#displayprovidertft)
@@ -23,9 +24,9 @@ The DisplayProvider system supports multiple display types in the M1Shield libra
 - [Troubleshooting](#troubleshooting)
   - [Nothing on the Panel](#nothing-on-the-panel)
   - [Compilation Errors](#compilation-errors)
-- [Wiring](#wiring)
 - [Notes](#notes)
 - [Example](#example)
+- [See Also](#see-also)
 
 ## Available Providers
 
@@ -69,6 +70,47 @@ void printPanel() {
     Serial.println(displayProvider.getScreenHeight()); // 240
 }
 ```
+
+## Wiring
+
+`M1Shield.begin(provider)` creates the panel on fixed pins, the display pins in `src/M1Shield.cpp` and the SPI and I2C pins of the Mega:
+
+| Line              | Arduino Mega pin | Used by                                 |
+| ----------------- | ---------------- | --------------------------------------- |
+| Chip select (CS)  | 9                | SPI panels                              |
+| Data/command (DC) | 8                | SPI panels                              |
+| Reset (RST)       | 38               | every panel; pulsed low before creation |
+| SPI data (MOSI)   | 51               | SPI panels; shared with the SD card     |
+| SPI clock (SCK)   | 52               | SPI panels; shared with the SD card     |
+| I2C data (SDA)    | 20               | I2C panels                              |
+| I2C clock (SCL)   | 21               | I2C panels                              |
+
+An I2C panel ignores the chip-select and data/command pins it is given. A panel that is added to the primary one gets its own pins through [`M1Shield.addDisplay()`](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1). [Pin Mapping](PinMapping.md#m1shield-pins) has every pin of the shield.
+
+## Provider Interface
+
+```cpp
+virtual bool create(int8_t cs, int8_t dc, int8_t rst) = 0;
+virtual void destroy() = 0;
+virtual Adafruit_GFX &getGFX() = 0;
+virtual bool display() = 0;
+virtual uint16_t convertColor(uint16_t color) = 0;
+virtual bool isMonochrome() const;
+virtual const char *getName() const = 0;
+virtual uint16_t getScreenWidth() const = 0;
+virtual uint16_t getScreenHeight() const = 0;
+```
+
+- `create()` allocates the driver for the pins given and initializes the panel, rotation included. It returns `true` when the panel is ready to be drawn on. A sketch does not call it: `M1Shield.begin(provider)` and `M1Shield.addDisplay()` do, after they have pulsed the reset pin if there is one. The providers of the library free a driver from an earlier `create()` and return `false` when there is no memory for the new one. The monochrome ones also return `false` when the `begin()` of their driver fails, and are then left without a driver. The drivers of the color TFTs report nothing, so those providers return `true` whether or not a panel is connected.
+- `destroy()` frees the driver. Without one it does nothing. The providers of the library call it from their destructors, and the destructor of the interface is virtual.
+- `getGFX()` returns the driver as the `Adafruit_GFX` to draw with. The providers of the library hand out the driver without a check: before a `create()` that returned `true`, and after `destroy()`, the reference is to nothing and must not be used. `M1Shield.getGFX()` is the safe way to it.
+- `display()` pushes what was drawn to the panel and returns whether that was done. A color TFT has nothing to push; its provider returns whether it has a driver. See [Display Updates](#display-updates) for the monochrome panels.
+- `convertColor()` turns a 16-bit RGB565 color into the value the panel draws with. The color TFT providers return it unchanged; see [Color Conversion](#color-conversion) for the monochrome ones.
+- `isMonochrome()` says whether the panel only has lit and unlit pixels. It is `false` unless a provider overrides it; `Display_SSD1306` and `Display_SH1106` return `true`.
+- `getName()` returns the name of the panel as text, which the log lines of `M1Shield` use.
+- `getScreenWidth()` and `getScreenHeight()` return the size of the drawing area in pixels, as the provider orients the panel. They are constants of the provider and do not need a created panel.
+
+Before version 2.0.0, `getName()`, `getScreenWidth()` and `getScreenHeight()` were called `name()`, `width()` and `height()`. A provider written for an earlier version has to rename its overrides; the 2.0.0 entry of `CHANGELOG.md` has the details.
 
 ## Monochrome Panels
 
@@ -160,31 +202,6 @@ void loop() {
 `create()` of this provider waits for the panel to power up: one second on SPI and a little over one and a half on I2C, by the `delay()` calls in `Display_SH1106.h`. `M1Shield.begin(provider)` takes that long.
 
 A provider cannot be copied, so `Display_SH1106 displayProvider = Display_SH1106(true);` does not compile. Write `Display_SH1106 displayProvider(true);`.
-
-## Provider Interface
-
-```cpp
-virtual bool create(int8_t cs, int8_t dc, int8_t rst) = 0;
-virtual void destroy() = 0;
-virtual Adafruit_GFX &getGFX() = 0;
-virtual bool display() = 0;
-virtual uint16_t convertColor(uint16_t color) = 0;
-virtual bool isMonochrome() const;
-virtual const char *getName() const = 0;
-virtual uint16_t getScreenWidth() const = 0;
-virtual uint16_t getScreenHeight() const = 0;
-```
-
-- `create()` allocates the driver for the pins given and initializes the panel, rotation included. It returns `true` when the panel is ready to be drawn on. A sketch does not call it: `M1Shield.begin(provider)` and `M1Shield.addDisplay()` do, after they have pulsed the reset pin if there is one. The providers of the library free a driver from an earlier `create()` and return `false` when there is no memory for the new one. The monochrome ones also return `false` when the `begin()` of their driver fails, and are then left without a driver. The drivers of the color TFTs report nothing, so those providers return `true` whether or not a panel is connected.
-- `destroy()` frees the driver. Without one it does nothing. The providers of the library call it from their destructors, and the destructor of the interface is virtual.
-- `getGFX()` returns the driver as the `Adafruit_GFX` to draw with. The providers of the library hand out the driver without a check: before a `create()` that returned `true`, and after `destroy()`, the reference is to nothing and must not be used. `M1Shield.getGFX()` is the safe way to it.
-- `display()` pushes what was drawn to the panel and returns whether that was done. A color TFT has nothing to push; its provider returns whether it has a driver. See [Display Updates](#display-updates) for the monochrome panels.
-- `convertColor()` turns a 16-bit RGB565 color into the value the panel draws with. The color TFT providers return it unchanged; see [Color Conversion](#color-conversion) for the monochrome ones.
-- `isMonochrome()` says whether the panel only has lit and unlit pixels. It is `false` unless a provider overrides it; `Display_SSD1306` and `Display_SH1106` return `true`.
-- `getName()` returns the name of the panel as text, which the log lines of `M1Shield` use.
-- `getScreenWidth()` and `getScreenHeight()` return the size of the drawing area in pixels, as the provider orients the panel. They are constants of the provider and do not need a created panel.
-
-Before version 2.0.0, `getName()`, `getScreenWidth()` and `getScreenHeight()` were called `name()`, `width()` and `height()`. A provider written for an earlier version has to rename its overrides; the 2.0.0 entry of `CHANGELOG.md` has the details.
 
 ## Base Classes
 
@@ -358,22 +375,6 @@ A provider that is to become part of the library goes into `src/` as `Display_<N
 - **"Adafruit_....h: No such file or directory"**: the library of the driver that the provider includes is not installed.
 - **"use of deleted function"** at a line that copies a provider: providers cannot be copied. Pass them by reference.
 
-## Wiring
-
-`M1Shield.begin(provider)` creates the panel on fixed pins, the display pins in `src/M1Shield.cpp` and the SPI and I2C pins of the Mega:
-
-| Line              | Arduino Mega pin | Used by                                 |
-| ----------------- | ---------------- | --------------------------------------- |
-| Chip select (CS)  | 9                | SPI panels                              |
-| Data/command (DC) | 8                | SPI panels                              |
-| Reset (RST)       | 38               | every panel; pulsed low before creation |
-| SPI data (MOSI)   | 51               | SPI panels; shared with the SD card     |
-| SPI clock (SCK)   | 52               | SPI panels; shared with the SD card     |
-| I2C data (SDA)    | 20               | I2C panels                              |
-| I2C clock (SCL)   | 21               | I2C panels                              |
-
-An I2C panel ignores the chip-select and data/command pins it is given. A panel that is added to the primary one gets its own pins through [`M1Shield.addDisplay()`](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1). [Pin Mapping](PinMapping.md#m1shield-pins) has every pin of the shield.
-
 ## Notes
 
 - **Memory**: A color provider object is 4 bytes, `Display_SH1106` 23 and `Display_SSD1306` 25, as the compiler counts them. `create()` allocates the driver on the heap, and for a monochrome panel the driver allocates its framebuffer there too (1024 bytes for 128 x 64, by the allocation in the driver's source).
@@ -414,3 +415,11 @@ void loop() {
     M1Shield.loop();
 }
 ```
+
+## See Also
+
+- [M1Shield](M1Shield.md) - `begin(provider)`, `getGFX()`, `convertColor()` and `display()`
+- [DisplayRenderTarget](DisplayRenderTarget.md) - the render target that wraps a provider, and a second panel
+- [RenderTarget](RenderTarget.md) - the interface the UI draws through, and the small-display rule
+- [Pin Mapping](PinMapping.md) - the pins of the shield
+- [Screen](Screen.md) - screens that draw on whatever panel the provider is for

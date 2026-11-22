@@ -10,6 +10,7 @@
 - [Hardware Fix](#hardware-fix)
   - [Result](#result)
 - [Legacy Use Case: Screen Printers](#legacy-use-case-screen-printers)
+- [See Also](#see-also)
 
 ## Background
 
@@ -56,3 +57,8 @@ In hardware, following steps need to be followed:
 
 - Devices like early TRS-80-compatible **screen printers** used the `TEST` signal to dump video RAM to paper.
 - Under the original flawed design, this occasionally would cause instability.
+
+## See Also
+
+- [Model1](Model1.md) - `activateTestSignal()` and `deactivateTestSignal()`, which drive TEST*
+- [Pin Mapping](PinMapping.md) - where TEST* is on the edge connector and on the Arduino

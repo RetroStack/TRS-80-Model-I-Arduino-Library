@@ -1,10 +1,9 @@
 # TRS-80 Model I Arduino Pin Mapping
 
-This document provides the complete pin mapping between the TRS-80 Model I 40-pin edge connector and the Arduino Mega 2560. This mapping is essential for users who want to connect their Arduino directly to the TRS-80 without using the dedicated M1Shield.
+This document provides the complete pin mapping between the TRS-80 Model I 40-pin edge connector and the Arduino Mega 2560. This mapping is essential for users who want to connect their Arduino directly to the TRS-80 without using the dedicated M1Shield. The TRS-80 Model I uses a 40-pin edge connector to interface with external devices. This library maps these signals to specific pins on the Arduino Mega 2560, allowing direct control of the TRS-80's address bus, data bus, and control signals.
 
 ## Table of Contents
 
-- [Overview](#overview)
 - [Safety Warnings](#safety-warnings)
 - [Pin Mapping Table](#pin-mapping-table)
   - [Address Bus (16-bit)](#address-bus-16-bit)
@@ -25,16 +24,10 @@ This document provides the complete pin mapping between the TRS-80 Model I 40-pi
   - [Common Issues](#common-issues)
   - [Signal Quality Tips](#signal-quality-tips)
 - [M1Shield Alternative](#m1shield-alternative)
-- [Example Connection Code](#example-connection-code)
-- [Pin Assignment Rationale](#pin-assignment-rationale)
-
-## Overview
-
-The TRS-80 Model I uses a 40-pin edge connector to interface with external devices. This library maps these signals to specific pins on the Arduino Mega 2560, allowing direct control of the TRS-80's address bus, data bus, and control signals.
-
-**Important:** This mapping is designed specifically for the Arduino Mega 2560. Other Arduino boards do not have sufficient GPIO pins for this application.
-
-**The code is the reference.** The Arduino pins on this page mirror `src/port_config.h` (the bus) and the pin constants at the top of `src/M1Shield.cpp` (the shield). Those files are what the library actually drives. If this page and the code ever disagree, trust the code, and note that this page has to change whenever `port_config.h` does.
+- [Notes](#notes)
+  - [Pin Assignment Rationale](#pin-assignment-rationale)
+- [Example](#example)
+- [See Also](#see-also)
 
 ## Safety Warnings
 
@@ -414,7 +407,24 @@ void loop() {
 - Prototyping new shield designs
 - Budget constraints (though reliability costs more long-term)
 
-## Example Connection Code
+## Notes
+
+**Important:** This mapping is designed specifically for the Arduino Mega 2560. Other Arduino boards do not have sufficient GPIO pins for this application.
+
+**The code is the reference.** The Arduino pins on this page mirror `src/port_config.h` (the bus) and the pin constants at the top of `src/M1Shield.cpp` (the shield). Those files are what the library actually drives. If this page and the code ever disagree, trust the code, and note that this page has to change whenever `port_config.h` does.
+
+### Pin Assignment Rationale
+
+The pin assignments were chosen based on:
+
+1. **Port Grouping:** The address bus uses all of ports A and C and the data bus all of port F, so each byte is read or written with a single port access
+2. **Signal Grouping:** TEST*, WAIT*, INT*, SYS_RES* and INT_ACK* share port L. RAS* and CAS* share port E
+3. **Arduino Constraints:** Pins 0-1 (Serial) stay free, so `Serial` works for logging. The control signals do not avoid special-function pins: several of them sit on the Serial1, Serial2, Serial3 and PWM pins. See [Pins Shared with Mega Peripherals](#pins-shared-with-mega-peripherals)
+4. **Future Expansion:** Reserve some pins for additional features
+
+The mapping is fixed at compile time in `src/port_config.h`. It is not compatible with sketches or libraries that use Serial1, Serial2, Serial3, PWM on the pins listed above, or the analog inputs A0 to A7.
+
+## Example
 
 Here's how the library uses these pins:
 
@@ -445,13 +455,10 @@ void loop() {
 }
 ```
 
-## Pin Assignment Rationale
+## See Also
 
-The pin assignments were chosen based on:
-
-1. **Port Grouping:** The address bus uses all of ports A and C and the data bus all of port F, so each byte is read or written with a single port access
-2. **Signal Grouping:** TEST*, WAIT*, INT*, SYS_RES* and INT_ACK* share port L. RAS* and CAS* share port E
-3. **Arduino Constraints:** Pins 0-1 (Serial) stay free, so `Serial` works for logging. The control signals do not avoid special-function pins: several of them sit on the Serial1, Serial2, Serial3 and PWM pins. See [Pins Shared with Mega Peripherals](#pins-shared-with-mega-peripherals)
-4. **Future Expansion:** Reserve some pins for additional features
-
-The mapping is fixed at compile time in `src/port_config.h`. It is not compatible with sketches or libraries that use Serial1, Serial2, Serial3, PWM on the pins listed above, or the analog inputs A0 to A7.
+- [M1Shield](M1Shield.md) - the class behind the shield's own pins
+- [Model1](Model1.md) - the class that drives the bus pins
+- [Model1LowLevel](Model1LowLevel.md) - direct access to each bus signal
+- [DisplayProvider](DisplayProvider.md) - the panels the display pins can carry
+- [TEST Mod](TESTMod.md) - what the Model I does with TEST*, and a hardware fix

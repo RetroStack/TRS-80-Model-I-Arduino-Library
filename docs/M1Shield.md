@@ -1,6 +1,8 @@
-# M1Shield Class
+# M1Shield
 
-The `M1Shield` class provides a comprehensive hardware abstraction layer for the TRS-80 Model I Arduino Shield. It manages multi-display support through the DisplayProvider system, input handling (buttons and joystick), LED control, and screen management with a unified API that simplifies shield hardware interaction.
+`M1Shield` is the object for the hardware on the shield: the display, the buttons and the joystick, the RGB LED and the activity LED, the buzzer, the cassette lines and the SD card slot. It also holds the current [screen](Screen.md) and the [render targets](RenderTarget.md) the UI is drawn to. A sketch does not create one: `M1Shield.h` declares the global object `M1Shield`. Call `M1Shield.begin(displayProvider)` in `setup()` before any other method, and `M1Shield.loop()` in every pass of `loop()`.
+
+> **Warning:** CR1 and CR2, the cassette remote lines, can be connected to each other inside the Model I. Two outputs on them can damage the Arduino. Read [Cassette Interface](#cassette-interface) before you call `setCR1Mode()` or `setCR2Mode()`.
 
 ## Table of Contents
 
@@ -8,10 +10,19 @@ The `M1Shield` class provides a comprehensive hardware abstraction layer for the
 - [Initialization](#initialization)
   - [bool begin()](#bool-begin)
   - [bool begin(DisplayProvider &provider)](#bool-begindisplayprovider-provider)
+- [Logging](#logging)
 - [Display Management](#display-management)
   - [Display Access](#display-access)
   - [Display Update](#display-update)
   - [Color Conversion](#color-conversion)
+- [Render Targets](#render-targets)
+  - [RenderManager &getRenderManager()](#rendermanager-getrendermanager)
+  - [bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1)](#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1)
+  - [void renderAll(DrawFn draw)](#void-renderalldrawfn-draw)
+- [Screen Management](#screen-management)
+  - [bool setScreen(Screen *screen)](#bool-setscreenscreen-screen)
+  - [Screen *getScreen() const](#screen-getscreen-const)
+  - [void loop()](#void-loop)
 - [Input Handling](#input-handling)
   - [Button Input](#button-input)
   - [Joystick Input](#joystick-input)
@@ -21,28 +32,20 @@ The `M1Shield` class provides a comprehensive hardware abstraction layer for the
   - [RGB LED](#rgb-led)
   - [LED Intensity and the Model1 Refresh Timers](#led-intensity-and-the-model1-refresh-timers)
   - [Activity LED](#activity-led)
-- [SD Card](#sd-card)
-  - [bool isSDCardInserted() const](#bool-issdcardinserted-const)
-  - [SDCardStatus getSDCardStatus() const](#sdcardstatus-getsdcardstatus-const)
-  - [uint8_t getSDCardSelectPin() const](#uint8_t-getsdcardselectpin-const)
+- [Buzzer](#buzzer)
 - [Cassette Interface](#cassette-interface)
   - [CR1 and CR2 Can Be Connected](#cr1-and-cr2-can-be-connected)
   - [Pin Assignments](#pin-assignments)
   - [Cassette Remote Lines](#cassette-remote-lines)
   - [Cassette Audio Lines](#cassette-audio-lines)
   - [Hardware Considerations](#hardware-considerations)
-- [Render Targets](#render-targets)
-  - [RenderManager &getRenderManager()](#rendermanager-getrendermanager)
-  - [bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1)](#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1)
-  - [void renderAll(DrawFn draw)](#void-renderalldrawfn-draw)
-- [Buzzer](#buzzer)
-- [Screen Management](#screen-management)
-  - [bool setScreen(Screen *screen)](#bool-setscreenscreen-screen)
-  - [Screen *getScreen() const](#screen-getscreen-const)
-  - [void loop()](#void-loop)
+- [SD Card](#sd-card)
+  - [bool isSDCardInserted() const](#bool-issdcardinserted-const)
+  - [SDCardStatus getSDCardStatus() const](#sdcardstatus-getsdcardstatus-const)
+  - [uint8_t getSDCardSelectPin() const](#uint8_t-getsdcardselectpin-const)
 - [Notes](#notes)
 - [Example](#example)
-- [Logging](#logging)
+- [See Also](#see-also)
 
 ## Global Instance
 
@@ -103,6 +106,34 @@ After a `false` the shield has no display. Buttons, joystick, LEDs and buzzer wo
 
 Calling `begin(provider)` again replaces the primary panel. The panel that was registered before is given up first, also when the new one then fails: creating a panel resets the one on the display pins. The new panel becomes target 0 again, in front of the targets that were registered in the meantime.
 
+## Logging
+
+```cpp
+void setLogger(ILogger &logger);
+ILogger *getLogger() const;
+```
+
+`setLogger()` attaches a logger, and `getLogger()` returns it, or `nullptr` when there is none. Without a logger nothing is reported: a `begin(provider)` or an `addDisplay()` that fails only returns `false`. Set the logger before `begin(provider)` to read why a panel did not come up. Any [ILogger](ILogger.md) works: `SerialLogger`, `SDCardLogger`, `LoggerScreen`, or a `CompositeLogger` that passes each line on to several.
+
+A screen takes the logger of `M1Shield` when it has none of its own: at its construction, when it is passed to `setScreen()`, and, for the screen that is active at that moment, when `setLogger()` is called. A screen that already has a logger keeps it. `Model1` has its own `setLogger()`; the logger of `M1Shield` does not reach it.
+
+```cpp
+#include <M1Shield.h>
+#include <SerialLogger.h>
+
+SerialLogger logger;
+
+void setup() {
+    Serial.begin(115200);
+    M1Shield.setLogger(logger);
+    M1Shield.begin();
+}
+
+void loop() {
+    M1Shield.loop();
+}
+```
+
 ## Display Management
 
 The panel is chosen by the provider passed to `begin(provider)`; [DisplayProvider](DisplayProvider.md#available-providers) lists the providers that come with the library. The methods of this section answer for the active render target: inside [`renderAll()`](#void-renderalldrawfn-draw) that is the target being drawn, everywhere else the primary one, target 0.
@@ -161,6 +192,135 @@ bool isMonochrome() const;
 `convertColor()` turns a 16-bit RGB565 color (`0x0000` black, `0xFFFF` white, `0xF800` red, `0x07E0` green, `0x001F` blue) into the value the active target draws with. The color TFT providers return it unchanged. The monochrome providers return the driver's value for a lit or an unlit pixel; [Color Conversion](DisplayProvider.md#color-conversion) has the rule. Without a display the color comes back unchanged. Pass every color through it, so that the same drawing code works on each panel.
 
 `isMonochrome()` is `true` when the active target only has lit and unlit pixels, as the SSD1306 and the SH1106 do, and `false` without a display.
+
+## Render Targets
+
+`begin(provider)` wraps the display provider in a [DisplayRenderTarget](DisplayRenderTarget.md) and registers it as the primary render target. `getGFX()`, `getScreenWidth()`, `getScreenHeight()`, `convertColor()`, `isMonochrome()`, `getDisplayProvider()` and `isDisplayInitialized()` resolve to whichever target is being drawn, so `renderAll()` can run one drawing operation across every enabled target without the drawing code changing.
+
+### `RenderManager &getRenderManager()`
+
+Returns the [RenderManager](RenderManager.md) of the shield, the registry of its render targets. Its `addRenderTarget()` neither checks pins nor calls `begin()` on a target: use it for a target that manages itself, such as a serial mirror, and `addDisplay()` for a display panel. The number of registered targets, the primary panel included, is `M1Shield.getRenderManager().getRenderTargetCount()`.
+
+### `bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1)`
+
+Brings up an additional panel on its own pins and registers it behind the targets there are, so that the UI is drawn to it as well. The caller owns the target and its provider; neither is deleted by `M1Shield`. [DisplayRenderTarget](DisplayRenderTarget.md#example) has a sketch.
+
+Returns `false`, registers nothing and logs one error that names the panel and the reason when:
+
+- a pin already has a use (see below)
+- the target is registered already, or eight targets are
+- the panel could not be created
+
+A chip-select, data/command or reset pin that already has a use is refused before anything is driven: a pin of the Model I bus (see [Pin Mapping](PinMapping.md)), pin 17, which the shield wires to edge pin 39, every pin the shield uses itself (buttons, joystick, LEDs, buzzer, cassette lines, SD card select, the SPI bus on 50 to 52, and the primary display's pins 8, 9 and 38), and every number from 70 up, which is not a pin of the board. Creating a panel makes its pins outputs, so such a pin would be driven into the Model I or into the shield's own hardware; the primary's reset pin would reset the primary panel and leave it blank.
+
+That leaves pins 0, 1, 5, 6, 7, 20, 21 and 53. Pins 0 and 1 are the serial port to the computer and pins 20 and 21 the I2C bus, which are not refused but are not free either; use 5, 6, 7 and 53. Pass `-1` for a pin the panel does not have, for example chip select and data/command of an I2C panel, or a reset line that is not connected.
+
+### `void renderAll(DrawFn draw)`
+
+```cpp
+template <typename DrawFn> void renderAll(DrawFn draw);
+```
+
+Runs `draw`, a lambda or another callable without arguments, once for every enabled render target. For the length of each call the display accessors of `M1Shield` answer for that target. The targets are visited in reverse order of registration, the primary last. A target that is not enabled is skipped: it is neither drawn nor pushed.
+
+- The callable pushes what it drew: end it with `M1Shield.display()`, which inside the pass pushes only the target being drawn.
+- Resolve `getGFX()`, the size and the colors inside the callable. A reference or a value taken outside belongs to the primary target, and the code compiles all the same; do not capture by reference.
+- Text wrap is switched off on each target before it is drawn, as `begin(provider)` and `addDisplay()` do when they create a panel. The UI cuts its own text off at the edge of a region, and a target that wraps would spill it onto the row below. A sketch that wants wrapped text has to switch it on again: inside the callable for what it draws there, and after every pass, those of `Screen::open()` and `Screen::refresh()` included, for what it draws outside.
+- A `renderAll()` inside the callable does not start a second pass: its callable runs once, for the target of the pass that is running.
+
+```cpp
+void drawBanner() {
+    M1Shield.renderAll([] {
+        Adafruit_GFX &gfx = M1Shield.getGFX(); // Resolved for each target
+
+        gfx.fillRect(0, 0, M1Shield.getScreenWidth(), 10, M1Shield.convertColor(0xFFFF));
+        M1Shield.display(); // Pushes this target
+    });
+}
+```
+
+[The Render Pass](RenderManager.md#the-render-pass) describes what happens underneath.
+
+## Screen Management
+
+`M1Shield` shows one [Screen](Screen.md) at a time, sends it the input and deletes it when the next one takes over. Create a screen with `new (std::nothrow)` at the place where it is handed over, never as a global object: a global is constructed before `setup()` runs, and `M1Shield` deletes the screen it owns.
+
+### `bool setScreen(Screen *screen)`
+
+Makes `screen` the current screen and takes ownership of it. A screen without a logger gets the logger of `M1Shield`. `nullptr` is refused with a warning in the log and the result `false`, and the current screen stays: this is what happens when `new (std::nothrow)` could not allocate the screen.
+
+What has happened when it returns depends on where it is called from:
+
+- **From the sketch** (`setup()`, `loop()`): the outgoing screen has been closed and deleted, and after that the new screen was opened. The result is that of the new screen's `open()`.
+- **From inside the current screen** (its `actionTaken()`, `loop()`, `open()`, `close()` or anything they call, while `M1Shield` is the caller of that method): nothing has changed yet and the result is `true`. The current screen stays whole until `M1Shield`'s call into it has returned; then it is closed and deleted, and the new screen is opened. A second request made before that replaces the first, which is deleted without having been opened.
+- **A screen returned from `actionTaken()`** is treated like the case before: the switch happens as soon as `actionTaken()` has returned.
+
+Passing the current screen, or returning `this` from `actionTaken()`, changes nothing and counts as success. A screen whose `open()` returns `false` is not deleted: it stays the current screen, is activated and drawn as it is, and keeps receiving input, so that it can be left again; an error is logged. The outgoing screen is always closed and deleted before the new one opens, so what the new screen allocates in `open()` does not have to fit beside the old screen.
+
+A button or a direction of the joystick that is still held when a screen takes over is not sent to that screen (see [Input Timing](#input-timing)).
+
+### `Screen *getScreen() const`
+
+Returns the current screen, or `nullptr` when none was set. `M1Shield` keeps owning it and deletes it when the next screen takes over. Do not `delete` the pointer and do not keep it across a `setScreen()` or a `loop()`, either of which can switch screens. A screen that was asked for from inside the current screen is returned once it has taken over.
+
+### `void loop()`
+
+Call it once in every pass of the sketch's `loop()`. Each call:
+
+1. sets the [activity LED](#activity-led)
+2. stops here when there is no screen
+3. reads the joystick, if it is active, and all buttons, and works out what they amount to (see [Input Timing](#input-timing))
+4. when there is a press, a repeat or a direction of the stick, calls the screen's `actionTaken()` once with all of them combined, and switches to the screen it returns
+5. calls the screen's `loop()`, and switches to a screen that was asked for with `setScreen()`
+
+```cpp
+#include <new>
+#include <Display_ST7789_320x240.h>
+#include <M1Shield.h>
+
+Display_ST7789_320x240 displayProvider;
+
+// Fills the panel with one color; Menu moves on to a screen of the other color
+class ColorScreen : public Screen {
+private:
+    uint16_t _color;
+
+protected:
+    void _drawScreen() override {
+        M1Shield.getGFX().fillScreen(M1Shield.convertColor(_color));
+    }
+
+public:
+    explicit ColorScreen(uint16_t color) : _color(color) {}
+
+    void loop() override {}
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        if (action & BUTTON_MENU) {
+            // M1Shield deletes this screen once actionTaken() has returned
+            return new (std::nothrow) ColorScreen(_color == 0xF800 ? 0x07E0 : 0xF800);
+        }
+        return nullptr; // Stay on this screen
+    }
+};
+
+void setup() {
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+
+    // Created here, not as a global: M1Shield owns the screen from now on
+    if (!M1Shield.setScreen(new (std::nothrow) ColorScreen(0xF800))) {
+        Serial.println(F("Screen failed to open"));
+    }
+}
+
+void loop() {
+    M1Shield.loop();
+}
+```
 
 ## Input Handling
 
@@ -360,63 +520,23 @@ The activity LED on pin 13 has no method of its own. `begin()` switches it off, 
 
 The LED shows what `loop()` found the last time it ran. Code that takes the bus and releases it again without returning to the sketch's `loop()` in between does not light it.
 
-## SD Card
-
-The slot is read through the [SDCard](SDCard.md) object, which mounts the card and opens files. These three methods pass its answers on.
-
-### `bool isSDCardInserted() const`
-
-Initializes the card anew, whatever is remembered about it, and returns whether one was mounted. It logs the outcome on every call, as information or as a warning. With an empty slot it takes about two seconds, so do not call it in a loop.
+## Buzzer
 
 ```cpp
-void reportCard() {
-    if (M1Shield.isSDCardInserted()) {
-        Serial.println(F("SD card ready"));
-    } else {
-        Serial.println(F("No SD card, or one that cannot be used"));
-    }
+void buzzerOn() const;
+void buzzerOff() const;
+void buzz(unsigned int durationMs) const;
+```
+
+`buzzerOn()` switches the buzzer pin (4) high and returns; the buzzer sounds until `buzzerOff()` switches the pin low. `buzz()` does both with a `delay()` of `durationMs` milliseconds in between. It blocks for that long: `M1Shield.loop()` does not run, no input is read and no screen is updated. The pin is only switched on and off; the library does not generate a tone on it.
+
+```cpp
+void confirm() {
+    M1Shield.buzz(50); // Returns after 50 ms
 }
 ```
 
-### `SDCardStatus getSDCardStatus() const`
-
-Returns what the card in the slot amounts to, so that a sketch can tell a missing card from one it cannot use. It is the value of [`SDCard.getStatus()`](SDCard.md#card-status).
-
-**Returns:** One of the `SDCardStatus` values. They are defined in `SDCard.h`; include it to name them.
-
-- `SD_CARD_STATUS_OK`: a card is mounted
-- `SD_CARD_STATUS_NO_CARD`: nothing answers, there is no card in the slot
-- `SD_CARD_STATUS_CARD_ERROR`: a card answers, but does not get through its initialisation
-- `SD_CARD_STATUS_NO_FAT_VOLUME`: the card works, but holds no FAT16 or FAT32 volume, as an exFAT or an unformatted card
-
-While a card is mounted the answer is `SD_CARD_STATUS_OK` and the card is not touched. Otherwise the card is asked, which takes about two seconds when the slot is empty, and a card that turns out to be usable is mounted. To ask about the card as it is now, call `isSDCardInserted()` first.
-
-```cpp
-#include <M1Shield.h>
-#include <SDCard.h> // The SD_CARD_STATUS_ values
-
-void reportCardProblem() {
-    if (!M1Shield.isSDCardInserted()) {
-        switch (M1Shield.getSDCardStatus()) {
-        case SD_CARD_STATUS_NO_CARD:
-            Serial.println(F("No SD card"));
-            break;
-        case SD_CARD_STATUS_CARD_ERROR:
-            Serial.println(F("SD card does not answer correctly"));
-            break;
-        case SD_CARD_STATUS_NO_FAT_VOLUME:
-            Serial.println(F("SD card is not formatted as FAT16 or FAT32"));
-            break;
-        case SD_CARD_STATUS_OK:
-            break; // A card was put in between the two calls
-        }
-    }
-}
-```
-
-### `uint8_t getSDCardSelectPin() const`
-
-Returns the chip select pin of the SD card slot, 49. It is the value of `SDCard.getSelectPin()`.
+The Arduino `tone()` function is not a way to a pitch in a sketch that uses `Model1.begin(2)`. On the Mega `tone()` runs on Timer 2 and brings its own `ISR(TIMER2_COMPA_vect)`, the interrupt function such a sketch has to define for the memory refresh, and the build stops at the linker with "multiple definition of `__vector_13`".
 
 ## Cassette Interface
 
@@ -557,152 +677,63 @@ What the Model I makes of these levels, and what levels its cassette output deli
 - Add protection diodes if connecting to external circuits
 - Test with multimeter before connecting any external devices
 
-## Render Targets
+## SD Card
 
-`begin(provider)` wraps the display provider in a [DisplayRenderTarget](DisplayRenderTarget.md) and registers it as the primary render target. `getGFX()`, `getScreenWidth()`, `getScreenHeight()`, `convertColor()`, `isMonochrome()`, `getDisplayProvider()` and `isDisplayInitialized()` resolve to whichever target is being drawn, so `renderAll()` can run one drawing operation across every enabled target without the drawing code changing.
+The slot is read through the [SDCard](SDCard.md) object, which mounts the card and opens files. These three methods pass its answers on.
 
-### `RenderManager &getRenderManager()`
+### `bool isSDCardInserted() const`
 
-Returns the [RenderManager](RenderManager.md) of the shield, the registry of its render targets. Its `addRenderTarget()` neither checks pins nor calls `begin()` on a target: use it for a target that manages itself, such as a serial mirror, and `addDisplay()` for a display panel. The number of registered targets, the primary panel included, is `M1Shield.getRenderManager().getRenderTargetCount()`.
-
-### `bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1)`
-
-Brings up an additional panel on its own pins and registers it behind the targets there are, so that the UI is drawn to it as well. The caller owns the target and its provider; neither is deleted by `M1Shield`. [DisplayRenderTarget](DisplayRenderTarget.md#example) has a sketch.
-
-Returns `false`, registers nothing and logs one error that names the panel and the reason when:
-
-- a pin already has a use (see below)
-- the target is registered already, or eight targets are
-- the panel could not be created
-
-A chip-select, data/command or reset pin that already has a use is refused before anything is driven: a pin of the Model I bus (see [Pin Mapping](PinMapping.md)), pin 17, which the shield wires to edge pin 39, every pin the shield uses itself (buttons, joystick, LEDs, buzzer, cassette lines, SD card select, the SPI bus on 50 to 52, and the primary display's pins 8, 9 and 38), and every number from 70 up, which is not a pin of the board. Creating a panel makes its pins outputs, so such a pin would be driven into the Model I or into the shield's own hardware; the primary's reset pin would reset the primary panel and leave it blank.
-
-That leaves pins 0, 1, 5, 6, 7, 20, 21 and 53. Pins 0 and 1 are the serial port to the computer and pins 20 and 21 the I2C bus, which are not refused but are not free either; use 5, 6, 7 and 53. Pass `-1` for a pin the panel does not have, for example chip select and data/command of an I2C panel, or a reset line that is not connected.
-
-### `void renderAll(DrawFn draw)`
+Initializes the card anew, whatever is remembered about it, and returns whether one was mounted. It logs the outcome on every call, as information or as a warning. With an empty slot it takes about two seconds, so do not call it in a loop.
 
 ```cpp
-template <typename DrawFn> void renderAll(DrawFn draw);
-```
-
-Runs `draw`, a lambda or another callable without arguments, once for every enabled render target. For the length of each call the display accessors of `M1Shield` answer for that target. The targets are visited in reverse order of registration, the primary last. A target that is not enabled is skipped: it is neither drawn nor pushed.
-
-- The callable pushes what it drew: end it with `M1Shield.display()`, which inside the pass pushes only the target being drawn.
-- Resolve `getGFX()`, the size and the colors inside the callable. A reference or a value taken outside belongs to the primary target, and the code compiles all the same; do not capture by reference.
-- Text wrap is switched off on each target before it is drawn, as `begin(provider)` and `addDisplay()` do when they create a panel. The UI cuts its own text off at the edge of a region, and a target that wraps would spill it onto the row below. A sketch that wants wrapped text has to switch it on again: inside the callable for what it draws there, and after every pass, those of `Screen::open()` and `Screen::refresh()` included, for what it draws outside.
-- A `renderAll()` inside the callable does not start a second pass: its callable runs once, for the target of the pass that is running.
-
-```cpp
-void drawBanner() {
-    M1Shield.renderAll([] {
-        Adafruit_GFX &gfx = M1Shield.getGFX(); // Resolved for each target
-
-        gfx.fillRect(0, 0, M1Shield.getScreenWidth(), 10, M1Shield.convertColor(0xFFFF));
-        M1Shield.display(); // Pushes this target
-    });
+void reportCard() {
+    if (M1Shield.isSDCardInserted()) {
+        Serial.println(F("SD card ready"));
+    } else {
+        Serial.println(F("No SD card, or one that cannot be used"));
+    }
 }
 ```
 
-[The Render Pass](RenderManager.md#the-render-pass) describes what happens underneath.
+### `SDCardStatus getSDCardStatus() const`
 
-## Buzzer
+Returns what the card in the slot amounts to, so that a sketch can tell a missing card from one it cannot use. It is the value of [`SDCard.getStatus()`](SDCard.md#card-status).
 
-```cpp
-void buzzerOn() const;
-void buzzerOff() const;
-void buzz(unsigned int durationMs) const;
-```
+**Returns:** One of the `SDCardStatus` values. They are defined in `SDCard.h`; include it to name them.
 
-`buzzerOn()` switches the buzzer pin (4) high and returns; the buzzer sounds until `buzzerOff()` switches the pin low. `buzz()` does both with a `delay()` of `durationMs` milliseconds in between. It blocks for that long: `M1Shield.loop()` does not run, no input is read and no screen is updated. The pin is only switched on and off; the library does not generate a tone on it.
+- `SD_CARD_STATUS_OK`: a card is mounted
+- `SD_CARD_STATUS_NO_CARD`: nothing answers, there is no card in the slot
+- `SD_CARD_STATUS_CARD_ERROR`: a card answers, but does not get through its initialisation
+- `SD_CARD_STATUS_NO_FAT_VOLUME`: the card works, but holds no FAT16 or FAT32 volume, as an exFAT or an unformatted card
 
-```cpp
-void confirm() {
-    M1Shield.buzz(50); // Returns after 50 ms
-}
-```
-
-The Arduino `tone()` function is not a way to a pitch in a sketch that uses `Model1.begin(2)`. On the Mega `tone()` runs on Timer 2 and brings its own `ISR(TIMER2_COMPA_vect)`, the interrupt function such a sketch has to define for the memory refresh, and the build stops at the linker with "multiple definition of `__vector_13`".
-
-## Screen Management
-
-`M1Shield` shows one [Screen](Screen.md) at a time, sends it the input and deletes it when the next one takes over. Create a screen with `new (std::nothrow)` at the place where it is handed over, never as a global object: a global is constructed before `setup()` runs, and `M1Shield` deletes the screen it owns.
-
-### `bool setScreen(Screen *screen)`
-
-Makes `screen` the current screen and takes ownership of it. A screen without a logger gets the logger of `M1Shield`. `nullptr` is refused with a warning in the log and the result `false`, and the current screen stays: this is what happens when `new (std::nothrow)` could not allocate the screen.
-
-What has happened when it returns depends on where it is called from:
-
-- **From the sketch** (`setup()`, `loop()`): the outgoing screen has been closed and deleted, and after that the new screen was opened. The result is that of the new screen's `open()`.
-- **From inside the current screen** (its `actionTaken()`, `loop()`, `open()`, `close()` or anything they call, while `M1Shield` is the caller of that method): nothing has changed yet and the result is `true`. The current screen stays whole until `M1Shield`'s call into it has returned; then it is closed and deleted, and the new screen is opened. A second request made before that replaces the first, which is deleted without having been opened.
-- **A screen returned from `actionTaken()`** is treated like the case before: the switch happens as soon as `actionTaken()` has returned.
-
-Passing the current screen, or returning `this` from `actionTaken()`, changes nothing and counts as success. A screen whose `open()` returns `false` is not deleted: it stays the current screen, is activated and drawn as it is, and keeps receiving input, so that it can be left again; an error is logged. The outgoing screen is always closed and deleted before the new one opens, so what the new screen allocates in `open()` does not have to fit beside the old screen.
-
-A button or a direction of the joystick that is still held when a screen takes over is not sent to that screen (see [Input Timing](#input-timing)).
-
-### `Screen *getScreen() const`
-
-Returns the current screen, or `nullptr` when none was set. `M1Shield` keeps owning it and deletes it when the next screen takes over. Do not `delete` the pointer and do not keep it across a `setScreen()` or a `loop()`, either of which can switch screens. A screen that was asked for from inside the current screen is returned once it has taken over.
-
-### `void loop()`
-
-Call it once in every pass of the sketch's `loop()`. Each call:
-
-1. sets the [activity LED](#activity-led)
-2. stops here when there is no screen
-3. reads the joystick, if it is active, and all buttons, and works out what they amount to (see [Input Timing](#input-timing))
-4. when there is a press, a repeat or a direction of the stick, calls the screen's `actionTaken()` once with all of them combined, and switches to the screen it returns
-5. calls the screen's `loop()`, and switches to a screen that was asked for with `setScreen()`
+While a card is mounted the answer is `SD_CARD_STATUS_OK` and the card is not touched. Otherwise the card is asked, which takes about two seconds when the slot is empty, and a card that turns out to be usable is mounted. To ask about the card as it is now, call `isSDCardInserted()` first.
 
 ```cpp
-#include <new>
-#include <Display_ST7789_320x240.h>
 #include <M1Shield.h>
+#include <SDCard.h> // The SD_CARD_STATUS_ values
 
-Display_ST7789_320x240 displayProvider;
-
-// Fills the panel with one color; Menu moves on to a screen of the other color
-class ColorScreen : public Screen {
-private:
-    uint16_t _color;
-
-protected:
-    void _drawScreen() override {
-        M1Shield.getGFX().fillScreen(M1Shield.convertColor(_color));
-    }
-
-public:
-    explicit ColorScreen(uint16_t color) : _color(color) {}
-
-    void loop() override {}
-
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
-        if (action & BUTTON_MENU) {
-            // M1Shield deletes this screen once actionTaken() has returned
-            return new (std::nothrow) ColorScreen(_color == 0xF800 ? 0x07E0 : 0xF800);
+void reportCardProblem() {
+    if (!M1Shield.isSDCardInserted()) {
+        switch (M1Shield.getSDCardStatus()) {
+        case SD_CARD_STATUS_NO_CARD:
+            Serial.println(F("No SD card"));
+            break;
+        case SD_CARD_STATUS_CARD_ERROR:
+            Serial.println(F("SD card does not answer correctly"));
+            break;
+        case SD_CARD_STATUS_NO_FAT_VOLUME:
+            Serial.println(F("SD card is not formatted as FAT16 or FAT32"));
+            break;
+        case SD_CARD_STATUS_OK:
+            break; // A card was put in between the two calls
         }
-        return nullptr; // Stay on this screen
     }
-};
-
-void setup() {
-    Serial.begin(115200);
-
-    if (!M1Shield.begin(displayProvider)) {
-        Serial.println(F("Display failed to initialize"));
-    }
-
-    // Created here, not as a global: M1Shield owns the screen from now on
-    if (!M1Shield.setScreen(new (std::nothrow) ColorScreen(0xF800))) {
-        Serial.println(F("Screen failed to open"));
-    }
-}
-
-void loop() {
-    M1Shield.loop();
 }
 ```
+
+### `uint8_t getSDCardSelectPin() const`
+
+Returns the chip select pin of the SD card slot, 49. It is the value of `SDCard.getSelectPin()`.
 
 ## Notes
 
@@ -782,30 +813,14 @@ void loop() {
 }
 ```
 
-## Logging
+## See Also
 
-```cpp
-void setLogger(ILogger &logger);
-ILogger *getLogger() const;
-```
-
-`setLogger()` attaches a logger, and `getLogger()` returns it, or `nullptr` when there is none. Without a logger nothing is reported: a `begin(provider)` or an `addDisplay()` that fails only returns `false`. Set the logger before `begin(provider)` to read why a panel did not come up. Any [ILogger](ILogger.md) works: `SerialLogger`, `SDCardLogger`, `LoggerScreen`, or a `CompositeLogger` that passes each line on to several.
-
-A screen takes the logger of `M1Shield` when it has none of its own: at its construction, when it is passed to `setScreen()`, and, for the screen that is active at that moment, when `setLogger()` is called. A screen that already has a logger keeps it. `Model1` has its own `setLogger()`; the logger of `M1Shield` does not reach it.
-
-```cpp
-#include <M1Shield.h>
-#include <SerialLogger.h>
-
-SerialLogger logger;
-
-void setup() {
-    Serial.begin(115200);
-    M1Shield.setLogger(logger);
-    M1Shield.begin();
-}
-
-void loop() {
-    M1Shield.loop();
-}
-```
+- [Screen](Screen.md) - what `setScreen()` takes, and the `ActionTaken` flags
+- [DisplayProvider](DisplayProvider.md) - the panels there are a provider for, and how to add one
+- [RenderTarget](RenderTarget.md) - the interface behind every destination the UI is drawn to
+- [RenderManager](RenderManager.md) - the registry behind `getRenderManager()` and the render pass
+- [DisplayRenderTarget](DisplayRenderTarget.md) - the target `addDisplay()` takes
+- [Pin Mapping](PinMapping.md) - the pins of the shield and of the Model I bus
+- [SDCard](SDCard.md) - mounting the card and opening files
+- [Model1](Model1.md) - the bus, the TEST* signal behind the activity LED, and the refresh timers
+- [ILogger](ILogger.md) - what `setLogger()` takes
