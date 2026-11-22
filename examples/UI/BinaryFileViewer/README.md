@@ -1,64 +1,34 @@
-# Binary File Viewer Examples
+# BinaryFileViewer Examples
 
-The BinaryFileViewer class provides hex dump viewing capabilities for binary files stored on SD card. This directory contains examples demonstrating different aspects of binary file viewing.
+`BinaryFileViewer` is a `ContentScreen` that shows any file from the SD card as a hex dump, one page at a time. A row holds the offset of its first byte, the bytes in hex and, where the display has room for it, the same bytes as characters. Only the current page is kept in memory.
 
-## Examples
+- The header shows the name of the file, unless the sketch sets another title.
+- Where the content has eight rows or more, the last one is a status line such as `Page 3/74  0150-01f7 of 3000`: the page, the offsets of the first and last byte shown and the size of the file, in hex.
+- A file that cannot be shown does not close the viewer. It shows "No SD card", "Cannot open file" or "Error loading file data" in place of the dump.
+- A file name has to fit the 8.3 form of the SD library: up to eight characters, a dot and up to three more.
 
-### SimpleBinaryFileViewer
+## Sketches
 
-Basic usage demonstration showing:
+| Sketch | What it shows |
+| --- | --- |
+| [SimpleBinaryFileViewer](SimpleBinaryFileViewer/README.md) | One viewer on the file `firmware.bin`. |
+| [ComprehensiveBinaryFileViewer](ComprehensiveBinaryFileViewer/README.md) | A menu of three files that open in a viewer of the sketch's own, which jumps through the file and reports its place on the progress bar and on Serial. |
 
-- Loading and viewing a binary file in hex dump format
-- Standard navigation controls (UP/DOWN for pages, LEFT/RIGHT for first/last)
-- Automatic layout calculation for optimal display
-- Color-coded hex dump format (address, hex bytes, ASCII)
+## Controls
 
-### ComprehensiveBinaryFileViewer (Future)
+These are the controls of every `BinaryFileViewer`. The footer shows the hints for those that do something at that moment.
 
-Advanced features including:
+| Hint | Input | Action |
+| --- | --- | --- |
+| `[^v] Page` | UP, DOWN | Previous or next page |
+| `[<>] Ends` | LEFT, RIGHT | First or last page |
+| `[M] Back` | MENU | Go to the back screen. The hint is shown only where one was set with `setBackScreen()` |
 
-- Menu-driven file selection
-- Multiple file format support
-- Search and goto functionality
-- Custom display options
+UP and DOWN repeat while they are held. The joystick works like the direction buttons once the sketch has called `M1Shield.activateJoystick()`.
 
-## Binary File Viewer Features
+## See Also
 
-### Display Format
-
-- **Address Column**: Hex file offset (yellow), 8 digits on panels 320 pixels wide or wider, as many as the file size needs on narrower ones
-- **Hex Bytes**: Hexadecimal byte values (cyan)
-- **ASCII Column**: Printable characters and dots (white)
-
-### Navigation
-
-- Page-based viewing for memory efficiency
-- Jump to specific offsets or pages
-- First/last page quick navigation
-
-### Memory Efficiency
-
-- Only current page loaded into memory
-- Dynamic page size calculation
-- Support for files of any size
-
-### File Support
-
-- Any binary file format
-- ROM dumps and firmware files
-- Data files and executables
-- Automatic error handling for missing files
-
-## Getting Started
-
-1. Place binary files on your SD card
-2. Choose the appropriate example
-3. Upload to Arduino Mega 2560
-4. Use directional controls to navigate
-
-The BinaryFileViewer is perfect for:
-
-- Analyzing firmware and ROM files
-- Debugging binary data
-- Learning about file formats
-- Examining binary file structure
+- [BinaryFileViewer reference](../../../docs/BinaryFileViewer.md)
+- [FileBrowser examples](../FileBrowser/README.md): choose the file on the card instead of naming it in the sketch
+- [TextFileViewer examples](../TextFileViewer/README.md): the same for text
+- [UI examples](../README.md)
