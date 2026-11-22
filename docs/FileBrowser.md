@@ -119,6 +119,8 @@ Get the current directory path.
 
 Refresh the current directory contents and update the display. The card is mounted again first, so this is also how a browser showing "No SD card" recovers once a card is in the slot. If the folder cannot be read, the reason replaces the listing.
 
+The entry that was selected is selected again if the folder still has one of that name; otherwise the selection is on the first row.
+
 ## File Type Management
 
 ### Extension Configuration
@@ -186,6 +188,20 @@ The FileBrowser automatically shows:
 - **Directories**: Displayed with "DIR" indicator
 - **Parent Directory**: ".." entry with "UP" indicator (when available)
 - **Files**: Displayed with file size (B, K, M format)
+
+### Header
+
+At its root the browser shows its title in the header: "File Browser", or the title it was given with `setTitle()`. The root is `/`, or the starting directory of a browser created with `restrictToRoot`. Below the root the header shows where the browser is: the path of the current directory, from the top of the card.
+
+A path that is too long for the header keeps its end, because the deepest folders say where you are. Three dots stand for the part that is cut off, and what follows them starts at a folder: `/GAMES/ARCADE/SET1` reads `.../ARCADE/SET1` in the 17 characters of a 320 pixel wide display, and is shown whole in the 20 characters of a 128 pixel wide one. Every display gets the cut that fits its own header. On a small display the path takes the one header line that the title has at the root.
+
+The title is not changed by this. `getTitle()` returns it at any depth, and it is back in the header when the browser returns to its root. A folder change raises no notification: the header says where it led.
+
+### Keeping Your Place
+
+- Going up through ".." selects the folder that was left
+- [`reloadDirectory()`](#void-reloaddirectory) selects the entry that was selected before, if it is still there
+- Coming back from a file viewer selects the file that was viewed
 
 ### File Filtering
 
@@ -382,6 +398,7 @@ Use cases:
 - **RIGHT**: Select file or enter directory
 - **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation), from the listing and from an error message such as "No SD card" alike. Does nothing when none is set
 - **LEFT**: Return to parent directory (when available)
+- **SELECT**: While the browser shows "No SD card" or "Cannot read folder", read the card again (see [Retry](#retry))
 
 ## File Size Display
 
@@ -391,18 +408,37 @@ Files show size in human-readable format:
 - **Kilobytes**: 1-1023K (e.g., "64K")
 - **Megabytes**: 1M+ (e.g., "5M")
 
-## Error Handling
+## States
 
-The FileBrowser handles common error conditions:
+What the content area shows is one of the following. Each has its own text, so that none is taken for another:
 
-- **SD Card Not Present**: Shows "No SD card" in place of the listing, when the browser opens and on `reloadDirectory()`
-- **Folder Cannot Be Read**: Shows "Cannot read folder" in place of the listing; the browser stays at the folder it was in
-- **Root Cannot Be Represented**: Shows "Invalid root folder" and lists nothing
-- **Folder Too Large**: A folder with more than 255 entries, or more than there is memory for, is listed as far as it fits, and a "Not all files shown" notification says so. The rows that are shown open their own entries
-- **No Memory For A Listing**: Shows "Out of memory" in place of the listing when not even one entry fits
+| State | Shown | When |
+| --- | --- | --- |
+| Loading | "Loading..." | The card is being read and there are no rows to show meanwhile: before the first listing, and when the card is read again from one of the messages below. On a folder change and on `reloadDirectory()` the rows that are shown stay until the new ones replace them |
+| Listing | The entries of the folder | The folder was read |
+| Empty folder | A greyed row "Folder is empty", below the ".." entry where the folder has one | The folder has nothing to list, or a filter left nothing of it |
+| Truncated listing | The entries that fit, and a notification such as "Showing 254 of 300" | The folder has more than 255 entries, or more than there is memory for. The rows that are shown open their own entries |
+| Out of memory | "Out of memory" | Not even one entry fits |
+| No card | "No SD card" | There is no card in the slot, when the browser opens and on `reloadDirectory()` |
+| Card error | "Cannot read folder" | The folder could not be opened. The browser stays at the folder it was in |
+| Invalid root | "Invalid root folder" | The browser has no root it can use: the path cannot be represented, or it may name a file and the card has nothing by that name |
+
+The numbers of a truncated listing count files and folders; the ".." entry is in neither. The folder is counted before a subclass filters it, so once [`_isValidFile()`](#virtual-bool-_isvalidfileconst-string-filename) has left out a file the count is not the number of entries there are to list, and the notification reads "Not all files shown" instead. It reads the same when memory ran out while the rows were made.
+
+### Retry
+
+While the browser shows "No SD card" or "Cannot read folder", SELECT mounts the card again and reads the current directory again, as `reloadDirectory()` does. "Loading..." shows while it does, so the press is seen to do something even when it ends with the same message. MENU leaves as it does from a listing.
+
+The footer names the keys that do something in that state: "[S] Retry", with "[M] Back" in front of it when a back screen is set. The other messages are not about the card, and SELECT does nothing there.
+
+### Progress Bar
+
+A folder is listed in three steps: its entries are counted, read and sorted. The progress bar stands at 30 when they are counted and at 70 when they are read, and is empty again when the listing is shown. It is never full while there is work left.
+
+### Notifications
+
 - **Directory Not Found**: Shows error notification
 - **Access Denied**: Shows restriction notification
-- **Empty Directory**: Shows "<Empty Directory>" message
 
 ## Memory Considerations
 

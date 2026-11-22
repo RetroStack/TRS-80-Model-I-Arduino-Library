@@ -1209,3 +1209,50 @@ bool isListedEntryName(const char *name, bool isDirectory)
 
   return true;
 }
+
+// Fit a path into a buffer of a size that includes the terminator
+//
+// A path that is too long loses its start, which three dots stand for: the end
+// says where one is. What is kept starts at a slash, so that no folder shows
+// in part, unless not even the last folder fits behind the dots; then the end
+// of its name is kept. A slash that ends the path leads to no folder and is
+// no place to start. Where the dots leave no room for a character, the end of
+// the path is all there is.
+void fitPathTail(const char *path, char *buffer, size_t size)
+{
+  if (buffer == nullptr || size == 0)
+  {
+    return;
+  }
+
+  if (path == nullptr)
+  {
+    path = "";
+  }
+
+  const size_t room = size - 1;
+  const size_t length = strlen(path);
+
+  if (length <= room)
+  {
+    memcpy(buffer, path, length + 1);
+    return;
+  }
+
+  // The path is longer than the room, so neither difference goes below zero
+  const size_t dots = (room > 3) ? 3 : 0;
+  const size_t kept = room - dots;
+  const char *tail = path + (length - kept);
+
+  if (dots > 0)
+  {
+    const char *slash = strchr(tail, '/');
+    if (slash != nullptr && slash[1] != '\0')
+    {
+      tail = slash;
+    }
+  }
+
+  memcpy(buffer, "...", dots);
+  strcpy(buffer + dots, tail);
+}

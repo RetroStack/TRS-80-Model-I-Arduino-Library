@@ -22,6 +22,7 @@ The `ContentScreen` class provides a structured layout template for screens with
   - [\_refreshContent](#void-_refreshcontent)
   - [\_restoreOverlayBand](#void-_restoreoverlayband)
   - [\_restoreOverlayContent](#void-_restoreoverlaycontent)
+  - [\_getHeaderText](#virtual-const-char-_getheadertextchar-buffer-uint8_t-size-const)
   - [Error State](#error-state)
   - [Item Selection Helpers](#item-selection-helpers)
   - [Layout Getters](#layout-getters)
@@ -190,6 +191,14 @@ Puts back what an overlay band covered, on every enabled render target, and push
 **Virtual** - Draws again what a notification, alert or confirmation covered on a display without a footer, where the overlay takes the bottom of the content area. `ContentScreen` calls it for such a display when the overlay goes, inside a render pass and after it has cleared the band to the screen background. The band starts at `_getOverlayTop()` and is `_getOverlayHeight()` rows high. The default calls `_drawMainContent()`.
 
 Override it in a screen that cannot draw its content a second time. `ConsoleScreen` does: it keeps no copy of its text, so it fills the rows of the band with the console background and leaves the rest of the console as it is.
+
+### `virtual const char* _getHeaderText(char* buffer, uint8_t size) const`
+
+**Virtual** - Returns the text the header shows. The default returns the title, and ignores the buffer.
+
+Override it in a screen whose header shows something other than its title, without giving the title up. Build the text in `buffer` and return `buffer`; `size` is the room in it, the terminator included. The room is what fits the header of the display that is being drawn (`size - 1` characters, and never more than 31), so a text that is too long can be shortened where it matters least. A text that is returned longer than the header is cut at its end, as a title is. Return `nullptr` or an empty text for an empty header.
+
+It is called each time a header is drawn, once for every display. `FileBrowser` overrides it to show the path of the current directory below its root, and keeps the end of a path that does not fit.
 
 ### Error State
 

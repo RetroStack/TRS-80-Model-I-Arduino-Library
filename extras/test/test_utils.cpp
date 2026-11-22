@@ -2578,6 +2578,132 @@ static void testIsListedEntryName()
     CHECK(isListedEntryName("A.", false) && isListedEntryName("A..", false) && isListedEntryName("X.HID", true), "a dot further into the name hides nothing");
 }
 
+// fitPathTail() into a buffer with a guard behind it. What comes back is the
+// text, or a word in angle brackets when the buffer was not left as it has to
+// be: written past its size, or without a terminator inside it.
+static std::string fitPath(const char *path, size_t size)
+{
+    char buffer[80];
+    memset(buffer, '#', sizeof(buffer));
+
+    fitPathTail(path, buffer, size);
+
+    for (size_t i = size; i < sizeof(buffer); i++)
+    {
+        if (buffer[i] != '#')
+        {
+            return "<written past its size>";
+        }
+    }
+    if (size == 0)
+    {
+        return "<untouched>";
+    }
+    if (memchr(buffer, '\0', size) == nullptr)
+    {
+        return "<not terminated>";
+    }
+    return buffer;
+}
+
+// What the header of a FileBrowser shows of the folder it is in. A header
+// holds 17 characters on a 320 pixel panel and 20 on a 128 pixel one, so the
+// buffers below are 18 and 21. The end of a path says where the browser is,
+// and that is the part that has to stay.
+static void testFitPathTail()
+{
+    printf("fitPathTail\n");
+
+    // A path that fits is shown as it is
+    CHECK(fitPath("/", 18) == "/", "the top folder fits");
+    CHECK(fitPath("/GAMES", 18) == "/GAMES", "one level down fits a 320 pixel header");
+    CHECK(fitPath("/GAMES/ARCADE/SET1", 21) == "/GAMES/ARCADE/SET1", "18 characters fit the 20 of a 128 pixel header");
+    CHECK(fitPath("/GAMES/ARCADE/SET1", 19) == "/GAMES/ARCADE/SET1", "and a buffer that has exactly room for them and the terminator");
+
+    // One that does not keeps its end, from a folder boundary
+    CHECK(fitPath("/GAMES/ARCADE/SET1", 18) == ".../ARCADE/SET1", "one character too long for 17: the deepest two folders stay");
+    CHECK(fitPath("/LONGNAME.DIR/SECOND.DIR/THIRDDIR.EXT/FOURTH.DIR", 18) == ".../FOURTH.DIR", "four levels of long names in 17 characters: the folder the browser is in");
+    CHECK(fitPath("/LONGNAME.DIR/SECOND.DIR/THIRDDIR.EXT/FOURTH.DIR", 21) == ".../FOURTH.DIR", "in 20 characters the folder above still does not fit whole, so it is not shown in part");
+    CHECK(fitPath("/LONGNAME.DIR/SECOND.DIR/THIRDDIR.EXT/FOURTH.DIR", 28) == ".../THIRDDIR.EXT/FOURTH.DIR", "in 27 it does");
+    CHECK(fitPath("/LONGNAME.DIR/SECOND.DIR/THIRDDIR.EXT/FOURTH.DIR", 27) == ".../FOURTH.DIR", "and in 26 it is one character short");
+
+    // The boundary that is just in reach, and just out of it
+    CHECK(fitPath("/GAMES/ARCADE/SET1", 16) == ".../ARCADE/SET1", "a tail that fills the room to the last character");
+    CHECK(fitPath("/GAMES/ARCADE/SET1", 15) == ".../SET1", "one character less leaves the next boundary");
+    CHECK(fitPath("/GAMES/ARCADE/SET1", 9) == ".../SET1", "which fits 8 characters exactly");
+
+    // A last folder that does not fit behind the dots is cut inside its name
+    CHECK(fitPath("/GAMES/ARCADE/SET1", 8) == "...SET1", "no boundary in reach: the end of the name");
+    CHECK(fitPath("/VERYLONGFOLDERNAME", 12) == "...LDERNAME", "a single long folder keeps the end of its name");
+    CHECK(fitPath("/A/VERYLONGFOLDERNAME", 12) == "...LDERNAME", "as does one below another folder");
+    CHECK(fitPath("/AB/CD", 6) == "...CD", "five characters hold the dots and two of the name");
+
+    // A slash that ends the path leads to no folder, so it is no place to start
+    CHECK(fitPath("/GAMES/ARCADE/", 10) == "...RCADE/", "a slash at the very end is not taken for a boundary");
+    CHECK(fitPath("/GAMES/ARCADE/", 15) == "/GAMES/ARCADE/", "and a path that fits is not looked into at all");
+
+    // Too little room for the dots and a character: the end of the path alone
+    CHECK(fitPath("/GAMES/ARCADE/SET1", 5) == "...1", "four characters hold the dots and one character");
+    CHECK(fitPath("/GAMES/ARCADE/SET1", 4) == "ET1", "three hold the last three of the path");
+    CHECK(fitPath("/GAMES/ARCADE/SET1", 2) == "1", "one holds the last");
+    CHECK(fitPath("/GAMES/ARCADE/SET1", 1) == "", "a buffer for the terminator alone is left empty");
+    CHECK(fitPath("/GAMES/ARCADE/SET1", 0) == "<untouched>", "and one without a size is not written to");
+
+    // Nothing to fit
+    CHECK(fitPath("", 18) == "", "an empty path is an empty text");
+    CHECK(fitPath(nullptr, 18) == "", "and so is no path at all");
+
+    // Without a buffer there is nothing to write to. The call has to come
+    // back; a write through the null pointer ends the test.
+    fitPathTail("/GAMES", nullptr, 18);
+
+    // Every size against paths of every depth: the text fits, a path that
+    // fits is unchanged, and whatever is cut is the end of the path behind
+    // the dots, the longest one that starts at a boundary
+    const char *paths[] = {"/", "/A", "/GAMES", "/GAMES/ARCADE", "/GAMES/ARCADE/SET1", "/LOGS/2024/11/21/BOOT.LOG",
+                           "/LONGNAME.DIR/SECOND.DIR/THIRDDIR.EXT/FOURTH.DIR", "NOSLASH", "/TRAILING/"};
+    bool fits = true, whole = true, tail = true, longest = true;
+    for (const char *path : paths)
+    {
+        const std::string full = path;
+        for (size_t size = 1; size <= 60; size++)
+        {
+            const std::string text = fitPath(path, size);
+            const size_t room = size - 1;
+
+            fits = fits && text.size() <= room;
+            if (full.size() <= room)
+            {
+                whole = whole && text == full;
+                continue;
+            }
+
+            const bool dots = room > 3;
+            const std::string kept = dots ? text.substr(text.size() < 3 ? text.size() : 3) : text;
+            tail = tail && (!dots || text.compare(0, 3, "...") == 0);
+            tail = tail && kept.size() <= full.size() && full.compare(full.size() - kept.size(), kept.size(), kept) == 0;
+
+            // The longest end that fits and starts at a slash which leads
+            // somewhere, looked for from the other side; without one, as
+            // much of the path as there is room for
+            const size_t most = dots ? room - 3 : room;
+            size_t expected = most;
+            for (size_t n = 2; dots && n <= most; n++)
+            {
+                if (full[full.size() - n] == '/')
+                {
+                    expected = n;
+                }
+            }
+            longest = longest && kept.size() == expected;
+        }
+    }
+    CHECK(fits, "at every size from 1 to 60 the text fits the buffer");
+    CHECK(whole, "a path that fits comes back unchanged");
+    CHECK(tail, "a path that does not is the dots and an end of the path, or that end alone where the dots have no room");
+    CHECK(longest, "and that end is the longest one from a boundary, or fills the room when there is none");
+}
+
 int main()
 {
     testChunkLength();
@@ -2603,6 +2729,7 @@ int main()
     testConsolePaging();
     testAreaTextPosition();
     testIsListedEntryName();
+    testFitPathTail();
 
     return checkSummary();
 }

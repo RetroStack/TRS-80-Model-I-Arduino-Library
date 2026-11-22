@@ -40,6 +40,9 @@ private:
     bool _hasRootRestriction;       // Whether root directory restriction is active
     bool _isRootUnsettled;          // Whether the root still holds the path as it was given, which the card has to tell apart as a folder or a file
     bool _isListingIncomplete;      // Whether the current directory has entries that _files does not hold
+    bool _isLoading;                // Whether the card is being read with no rows to show meanwhile, which "Loading..." stands in for
+    bool _canRetry;                 // Whether the message shown says that the card or a folder could not be read, which SELECT tries again
+    uint16_t _entryTotal;           // Entries the counting pass found in the current directory, the one for the folder above included; 0 once a filter left a file out, when it is no longer the number there is to list
 
     // Dynamic array management
     bool _ensureFileCapacity(uint8_t minCapacity);          // Ensure _files array has minimum capacity; false if it could not grow
@@ -53,7 +56,7 @@ private:
     static void _freeViewState(void *context);                           // Release a state that no browser was rebuilt from
 
     // Directory operations
-    bool _showDirectory(bool remount);                                                // List the current directory, or show why it cannot be listed
+    bool _showDirectory(bool remount, String *previousDirectory = nullptr);           // List the current directory, or show why it cannot be listed; a caller that moved there passes the directory it came from, which becomes the current one again when the new one cannot be listed
     bool _settleRoot();                                                               // Let the card decide whether the root names the folder to stay in or a file in it; false, root untouched, when it cannot
     uint16_t _scanDirectory(File &dir, bool keep);                                    // Go once through the listing of the current directory, whose folder on the card is open: count the entries it has a place for and, if asked to, keep them in _files
     bool _loadDirectoryContents();                                                    // Load files and directories into _files array
@@ -64,7 +67,7 @@ private:
     void _parseFilePath(const String &filePath, String &directory, String &filename); // Parse file path into directory and filename components
     bool _isFilePath(const String &path);                                             // Check if path contains a filename
     bool _isTextFile(const String &filename);                                         // Check if file should open with TextFileViewer
-    void _findAndSelectFile(const String &filename);                                  // Find file in current directory and select it
+    void _findAndSelectFile(const char *name);                                        // Find an entry of the current directory by its name and select it
 
     // Menu generation
     bool _updateMenuItems();                  // Update menu items from _files array; false without the memory to hand any of them over, and the listing incomplete when only some rows could be kept
@@ -85,10 +88,15 @@ public:
     // Directory navigation
     bool navigateToDirectory(String directory);        // Public method to navigate to directory
     String getCurrentDirectory() const;                // Get current directory path
-    void reloadDirectory();                            // Mount the card again and reload the current directory
+    void reloadDirectory();                            // Mount the card again and reload the current directory; the selected entry stays selected if it is still there
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle input as a menu does; SELECT reads the card again while the browser shows that it could not
 
 protected:
     bool open() override;                                        // Initialize and load directory
+    void _drawContent() override;                                // Draw the rows, or "Loading..." while the card is read with none to show
+    void _drawFooter() override;                                 // Draw the button labels, or the keys that try again and leave while a failure of the card is shown
+    const char *_getHeaderText(char *buffer, uint8_t size) const override; // Title at the root; below it the path of the current directory, its end kept when it does not fit
     bool _isMenuItemEnabled(uint8_t index) const override; // The empty-folder placeholder is not selectable
     Screen *_getSelectedMenuItemScreen(int index) override;      // Handle file/directory selection
     const char *_getMenuItemConfigValue(uint8_t index) override; // Show file sizes

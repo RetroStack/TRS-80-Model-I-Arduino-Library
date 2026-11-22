@@ -17,6 +17,7 @@ constexpr uint8_t TEXT_SIZE_2_HALF_HEIGHT = 6; // Half-height of size-2 text for
 // Header region styling
 constexpr uint16_t HEADER_HEIGHT = 34;       // Height of header region in pixels (reduced by 6 pixels)
 constexpr uint16_t HEADER_SMALL_HEIGHT = 10; // Height of small header region in pixels (reduced by 6 pixels)
+constexpr uint8_t HEADER_TEXT_SIZE = 32;     // Most characters of a header text that a subclass builds, the terminator included
 
 // Footer region styling
 constexpr uint16_t FOOTER_HEIGHT = 20;      // Height of footer region in pixels (increased for text size 2)
@@ -448,8 +449,11 @@ void ContentScreen::_drawHeader()
     // Draw header background and centered title
     gfx.fillRect(0, top, screenWidth, _getHeaderHeight(), M1Shield.convertColor(UI_COLOR_HEADER_BG));
 
-    // Check whether title is set
-    const char *title = getTitle();
+    // The title, or what a subclass shows in its place, which it is given a
+    // buffer for that holds no more than this header has room for
+    char built[HEADER_TEXT_SIZE];
+    const uint16_t room = (screenWidth > 4) ? (uint16_t)(screenWidth - 4) / uiCharWidth(isSmallDisplay() ? 1 : 3) : 0;
+    const char *title = _getHeaderText(built, (room < HEADER_TEXT_SIZE) ? (uint8_t)(room + 1) : HEADER_TEXT_SIZE);
     if (title != nullptr && title[0] != '\0')
     {
         gfx.setTextColor(M1Shield.convertColor(UI_COLOR_HEADER_FG));
@@ -467,6 +471,21 @@ void ContentScreen::_drawHeader()
             _drawCenteredText(title, 2, top + 5, screenWidth - 4, uiCharWidth(3));
         }
     }
+}
+
+// Text the header shows
+//
+// The title. A subclass with something else to show there builds it in the
+// buffer and returns the buffer. It is asked each time a header is drawn, for
+// the target that is being drawn, and the buffer is as large as the text that
+// fits the header of that target, so that a subclass can choose which part of
+// a longer text stays. A text that is longer than the header is cut at its
+// end, as a title is.
+const char *ContentScreen::_getHeaderText(char *buffer, uint8_t size) const
+{
+    (void)buffer;
+    (void)size;
+    return getTitle();
 }
 
 // Get the top position of the content area

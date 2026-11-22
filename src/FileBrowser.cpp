@@ -5,8 +5,10 @@
  */
 
 #include "FileBrowser.h"
+#include "M1Shield.h"
 #include "SDCard.h"
 #include "utils.h"
+#include <Adafruit_GFX.h>
 #include <new>
 
 // Longest path this browser will build. SD short names are 12 characters, so
@@ -23,6 +25,15 @@ constexpr size_t MAX_PATH_LENGTH = 128;
 constexpr size_t LISTING_NAME_HEAP_BYTES = 13 + 2;
 constexpr size_t LISTING_ENTRY_HEAP_BYTES = 2 * LISTING_NAME_HEAP_BYTES + 2 * sizeof(char *);
 constexpr size_t LISTING_HEADROOM_BYTES = 512;
+
+// A short name of the card and its terminator
+constexpr size_t SHORT_NAME_SIZE = 13;
+
+// Where the progress bar stands while a folder is listed. Its entries are
+// counted, read and sorted, and the bar is empty again when the listing is
+// made. It is never full while there is work left.
+constexpr uint8_t PROGRESS_COUNTED = 30; // The entries are counted, and are read next
+constexpr uint8_t PROGRESS_READ = 70;    // The entries are read, and are sorted next
 
 // What a file viewer holds of the browser it was opened from, so that going
 // back rebuilds that browser and not a default one. setScreen() deletes the
@@ -85,6 +96,9 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
     _fileCount = 0;
     _fileCapacity = 0;
     _isListingIncomplete = false;
+    _isLoading = false;
+    _canRetry = false;
+    _entryTotal = 0;
     _textExtensions = nullptr;
     _textExtensionCount = 0;
     _textExtensionCapacity = 0;
@@ -151,6 +165,9 @@ FileBrowser::FileBrowser(ViewState &state) : MenuScreen()
     _fileCount = 0;
     _fileCapacity = 0;
     _isListingIncomplete = false;
+    _isLoading = false;
+    _canRetry = false;
+    _entryTotal = 0;
     _isRootUnsettled = false; // A file was opened from it, so it had been listed
 
     _rootDirectory = static_cast<String &&>(state.rootDirectory);
@@ -325,6 +342,13 @@ bool FileBrowser::_ensureTextExtensionCapacity(uint8_t minCapacity)
 // Initialize and load directory
 bool FileBrowser::open()
 {
+    // The first frame says that the card is being read, whatever the browser
+    // showed when it was last open. The listing takes its place, or the
+    // reason why there is none.
+    _isLoading = true;
+    _canRetry = false;
+    _clearErrorState();
+
     // Call parent implementation first
     if (!MenuScreen::open())
     {
@@ -341,7 +365,7 @@ bool FileBrowser::open()
     if (_showDirectory(true) && _targetFilename.length() > 0)
     {
         // Pre-select target file if specified
-        _findAndSelectFile(_targetFilename);
+        _findAndSelectFile(_targetFilename.c_str());
     }
 
     return true;
@@ -349,10 +373,27 @@ bool FileBrowser::open()
 
 // List the current directory, or show why it cannot be listed. Every path
 // that loads a folder ends here, so they all fail the same way: no rows, and
-// the reason in their place. A success takes an earlier reason off the screen.
-bool FileBrowser::_showDirectory(bool remount)
+// the reason in their place.
+//
+// While the card is read, rows that are on the screen stay there. A reason
+// that is on the screen gives way to "Loading...", so that trying again is
+// seen to do something when it ends with the same reason.
+//
+// A caller that made another directory the current one passes the one it
+// came from. That one is the current directory again when the new one cannot
+// be listed, before the reason is drawn: the header and reloadDirectory()
+// then go with a folder that could be read.
+bool FileBrowser::_showDirectory(bool remount, String *previousDirectory)
 {
+    if (_hasErrorState())
+    {
+        _isLoading = true;
+        _canRetry = false;
+        _clearErrorState();
+    }
+
     const __FlashStringHelper *problem = nullptr;
+    bool isCardProblem = false;
 
     if (_rootDirectory.length() == 0)
     {
@@ -361,6 +402,7 @@ bool FileBrowser::_showDirectory(bool remount)
     else if (!(remount ? SDCard.remount() : SDCard.mount()))
     {
         problem = F("No SD card");
+        isCardProblem = true;
     }
     else if (_isRootUnsettled && !_settleRoot())
     {
@@ -369,29 +411,68 @@ bool FileBrowser::_showDirectory(bool remount)
     else if (!_loadDirectoryContents())
     {
         problem = F("Cannot read folder");
+        isCardProblem = true;
     }
-    else if ((_fileCount == 0 && _isListingIncomplete) || !_updateMenuItems())
+    else if (_fileCount == 0 && _isListingIncomplete)
     {
-        // The folder has entries and none of them could be listed, or the
-        // entries could not be given to the menu
+        // The folder has entries and none of them could be listed
         problem = F("Out of memory");
+    }
+    else
+    {
+        _isLoading = false;
+
+        // The header names the folder, so it is drawn again after a move. It
+        // is not pushed here: the rows are when they are set, and a display
+        // that has to be pushed then shows both.
+        if (previousDirectory != nullptr && isActive())
+        {
+            M1Shield.renderAll([this]
+                               {
+                                   _drawHeader();
+                               });
+        }
+
+        if (!_updateMenuItems())
+        {
+            // The entries could not be given to the menu
+            problem = F("Out of memory");
+        }
     }
 
     if (problem != nullptr)
     {
+        if (previousDirectory != nullptr)
+        {
+            _currentDirectory = static_cast<String &&>(*previousDirectory);
+        }
+
         // No entry and no row is left, so that the two cannot disagree. The
         // rows go without a redraw: the message draws the screen, once.
         _fileCount = 0;
         _freeMenuItems();
+        _isLoading = false;
+        _canRetry = isCardProblem;
         _setErrorState(problem);
         return false;
     }
 
-    _clearErrorState();
-
     if (_isListingIncomplete)
     {
-        notifyF(F("Not all files shown"));
+        // The entry for the folder above is neither a file that is shown nor
+        // one of the files there are. Without a count of those, the notice
+        // has no numbers.
+        const uint8_t above = (_fileCount > 0 && _files[0].name == "..") ? 1 : 0;
+        if (_entryTotal > _fileCount)
+        {
+            char text[24];
+            snprintf_P(text, sizeof(text), PSTR("Showing %u of %u"), (unsigned int)(uint8_t)(_fileCount - above), (unsigned int)(uint16_t)(_entryTotal - above));
+            notify(text);
+        }
+        else
+        {
+            notifyF(F("Not all files shown"));
+        }
     }
     return true;
 }
@@ -455,7 +536,9 @@ bool FileBrowser::_settleRoot()
 //
 // A pass that keeps the entries adds them to the array. An entry that
 // belongs in the listing and finds no room in the array makes the listing
-// incomplete.
+// incomplete. A file that the filter leaves out takes the count of the
+// folder from _entryTotal: it is then not the number of entries there are to
+// list.
 uint16_t FileBrowser::_scanDirectory(File &dir, bool keep)
 {
     uint16_t entryCount = 0;
@@ -509,7 +592,11 @@ uint16_t FileBrowser::_scanDirectory(File &dir, bool keep)
 
             // Of the rest, folders are always kept, and files unless the
             // filter leaves them out
-            if (keep && (isDirectory || _isValidFile(entryName)))
+            if (keep && !isDirectory && !_isValidFile(entryName))
+            {
+                _entryTotal = 0;
+            }
+            else if (keep)
             {
                 if (_fileCount >= _fileCapacity)
                 {
@@ -549,6 +636,7 @@ bool FileBrowser::_loadDirectoryContents()
     // Clear existing files
     _fileCount = 0;
     _isListingIncomplete = false;
+    _entryTotal = 0;
 
     File dir = SD.open(_currentDirectory.c_str());
     if (!dir)
@@ -562,13 +650,18 @@ bool FileBrowser::_loadDirectoryContents()
         return false;
     }
 
-    setProgressValue(0); // A scan starts from an empty bar
+    // A scan starts from an empty bar, which it has unless something else
+    // moved it
+    if (getProgressValue() != 0)
+    {
+        setProgressValue(0);
+    }
 
     // First pass: count entries to determine required capacity. The count is
     // clamped to the uint8_t capacity below.
     uint16_t entryCount = _scanDirectory(dir, false);
 
-    setProgressValue(50); // Counting pass done; the reading pass follows
+    setProgressValue(PROGRESS_COUNTED);
 
     dir.close();
 
@@ -605,9 +698,18 @@ bool FileBrowser::_loadDirectoryContents()
     }
 
     // Second pass: add entries to array
+    _entryTotal = entryCount;
     _scanDirectory(dir, true);
 
-    setProgressValue(100);
+    // An entry that was counted and is not held, with no file left out by
+    // the filter, was lost on the way: there was no memory for the copy of
+    // its name that it is judged by
+    if (_entryTotal > _fileCount)
+    {
+        _isListingIncomplete = true;
+    }
+
+    setProgressValue(PROGRESS_READ);
 
     dir.close();
 
@@ -664,7 +766,10 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
 
     String newPath;
 
-    if (dir == "..")
+    // The entries are replaced on the way, and dir may be the name of one
+    const bool goesUp = (dir == "..");
+
+    if (goesUp)
     {
         newPath = _getParentDirectory(_currentDirectory);
     }
@@ -705,10 +810,16 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     // strings change places without being copied.
     String previousDirectory = static_cast<String &&>(_currentDirectory);
     _currentDirectory = static_cast<String &&>(newPath);
-    if (!_showDirectory(false))
+    if (!_showDirectory(false, &previousDirectory))
     {
-        _currentDirectory = static_cast<String &&>(previousDirectory);
         return false;
+    }
+
+    // Back in the folder above, the row of the folder that was left is the
+    // selected one. Its name is what follows the last slash of its path.
+    if (goesUp && previousDirectory.length() > 0)
+    {
+        _findAndSelectFile(previousDirectory.c_str() + previousDirectory.lastIndexOf('/') + 1);
     }
 
     return true;
@@ -780,14 +891,19 @@ bool FileBrowser::_isTextFile(const String &filename)
     return false;
 }
 
-// Find file in current directory and select it
-void FileBrowser::_findAndSelectFile(const String &filename)
+// Find an entry of the current directory by its name and select it. The rows
+// are on the screen with one of them selected, and are drawn again only for
+// another.
+void FileBrowser::_findAndSelectFile(const char *name)
 {
     for (uint8_t i = 0; i < _fileCount; i++)
     {
-        if (_files[i].name.equalsIgnoreCase(filename))
+        if (strcasecmp(_files[i].name.c_str(), name) == 0)
         {
-            _setSelectedMenuItemIndex(i);
+            if (i != _getSelectedMenuItemIndex())
+            {
+                _setSelectedMenuItemIndex(i);
+            }
             return;
         }
     }
@@ -795,25 +911,23 @@ void FileBrowser::_findAndSelectFile(const String &filename)
 
 // Update menu items from _files array. Row and entry share an index.
 //
+// A folder with nothing to list says so in a row of its own, which follows
+// the entry for the folder above where there is one. That row is a message
+// and not an entry: _isMenuItemEnabled() below reports it disabled, so it
+// draws greyed and without the selection marker.
+//
 // The menu copies every name and may run out of memory doing so. A row it
 // could not copy stays in its place without text and cannot be selected: the
-// listing then counts as incomplete. With no row copied at all there is
-// nothing to show, and that is reported as a failure.
+// listing then counts as incomplete, and by how much is not known. With no
+// row copied at all there is nothing to show, and that is reported as a
+// failure.
 bool FileBrowser::_updateMenuItems()
 {
-    if (_fileCount == 0)
-    {
-        // A placeholder row, not a file. _isMenuItemEnabled() below reports it
-        // disabled so it draws greyed and without the selection marker --
-        // before, it carried the highlight and the "> " selector and read as
-        // something you could open.
-        const char *emptyItems[] = {"Folder is empty"};
-        setMenuItems(emptyItems, 1);
-        return _getStoredMenuItemCount() == 1;
-    }
+    const bool isEmpty = !_isListingIncomplete && (_fileCount == 0 || (_fileCount == 1 && _files[0].name == ".."));
+    const uint8_t rowCount = (uint8_t)(_fileCount + (isEmpty ? 1 : 0));
 
     // Create menu item array
-    const char **menuItems = new (std::nothrow) const char *[_fileCount];
+    const char **menuItems = new (std::nothrow) const char *[rowCount];
     if (!menuItems)
     {
         return false;
@@ -822,8 +936,12 @@ bool FileBrowser::_updateMenuItems()
     {
         menuItems[i] = _files[i].name.c_str();
     }
+    if (isEmpty)
+    {
+        menuItems[_fileCount] = "Folder is empty";
+    }
 
-    setMenuItems(menuItems, _fileCount);
+    setMenuItems(menuItems, rowCount);
     delete[] menuItems;
 
     const uint8_t stored = _getStoredMenuItemCount();
@@ -831,9 +949,10 @@ bool FileBrowser::_updateMenuItems()
     {
         return false;
     }
-    if (stored < _fileCount)
+    if (stored < rowCount)
     {
         _isListingIncomplete = true;
+        _entryTotal = 0;
     }
     return true;
 }
@@ -933,16 +1052,118 @@ String FileBrowser::getCurrentDirectory() const
 
 // Refresh current directory contents. The card is mounted again first, which
 // makes this the way out of "No SD card" once a card is in the slot.
+//
+// The selected entry is selected again if the folder still has it. The
+// entries go with the reload, so its name is kept aside, and on the stack: a
+// block on the heap would lie in the way of the new listing.
 void FileBrowser::reloadDirectory()
 {
-    _showDirectory(true);
+    char selected[SHORT_NAME_SIZE] = "";
+    const uint8_t index = _getSelectedMenuItemIndex();
+    if (index < _fileCount && _files[index].name.length() > 0 && _files[index].name.length() < sizeof(selected))
+    {
+        strcpy(selected, _files[index].name.c_str());
+    }
+
+    if (_showDirectory(true) && selected[0] != '\0')
+    {
+        _findAndSelectFile(selected);
+    }
 }
 
-// The empty-folder placeholder is a message, not a file
+// Handle an input as a menu does. While the browser shows that the card or a
+// folder could not be read, the select button reads it again.
+Screen *FileBrowser::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
+{
+    if (isActive() && _canRetry && (action & BUTTON_SELECT))
+    {
+        reloadDirectory();
+        return nullptr;
+    }
+
+    return MenuScreen::actionTaken(action, offsetX, offsetY);
+}
+
+// Text of the header. At the root that is the title. Below it the header
+// says where the browser is: the path of the current directory, of which the
+// end is kept when the header has no room for all of it.
+const char *FileBrowser::_getHeaderText(char *buffer, uint8_t size) const
+{
+    if (_currentDirectory == _rootDirectory)
+    {
+        return getTitle();
+    }
+
+    fitPathTail(_currentDirectory.c_str(), buffer, size);
+    return buffer;
+}
+
+// Draw the rows, or "Loading..." in their place while the card is read and
+// there are none to show: before the first listing, and from a message that
+// said why there was none
+void FileBrowser::_drawContent()
+{
+    if (!_isLoading)
+    {
+        MenuScreen::_drawContent();
+        return;
+    }
+
+    const uint8_t textSize = isSmallDisplay() ? 1 : 2;
+    const uint16_t left = _getContentLeft();
+    const uint16_t top = _getContentTop();
+    const uint16_t width = _getContentWidth();
+    const uint16_t height = _getContentHeight();
+
+    char text[11];
+    strcpy_P(text, PSTR("Loading..."));
+
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+    gfx.fillRect(left, top, width, height, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
+    gfx.setTextColor(M1Shield.convertColor(UI_COLOR_SCREEN_FG));
+    gfx.setTextSize(textSize);
+    _drawCenteredText(text, left, top + centeredOffset(height, uiCharHeight(textSize)), width, uiCharWidth(textSize));
+}
+
+// Draw the footer. While SELECT reads the card again, the labels are those of
+// the two keys that do something then, in place of the labels for a listing:
+// the menu button where it leads back, and SELECT.
+void FileBrowser::_drawFooter()
+{
+    if (!_canRetry || !isActive() || isSmallDisplay())
+    {
+        MenuScreen::_drawFooter();
+        return;
+    }
+
+    char back[9];
+    char retry[10];
+    strcpy_P(back, PSTR("[M] Back"));
+    strcpy_P(retry, PSTR("[S] Retry"));
+    const char *const all[2] = {back, retry};
+    const char *const *labels = hasBackScreen() ? all : all + 1;
+    const uint8_t count = hasBackScreen() ? 2 : 1;
+
+    const uint16_t top = _getFooterTop();
+    const uint16_t height = _getFooterHeight();
+    const uint16_t screenWidth = M1Shield.getScreenWidth();
+
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+    gfx.fillRect(0, top, screenWidth, height, M1Shield.convertColor(UI_COLOR_FOOTER_BG));
+    gfx.setTextColor(M1Shield.convertColor(UI_COLOR_FOOTER_FG));
+    gfx.setTextSize(1);
+
+    for (uint8_t i = 0; i < count; i++)
+    {
+        LabelSlot slot = footerLabelSlot(labels, count, i, screenWidth, UI_CHAR_WIDTH);
+        _drawCenteredText(labels[i], slot.x, top + centeredOffset(height, UI_CHAR_HEIGHT), slot.width, UI_CHAR_WIDTH);
+    }
+}
+
+// The row that says a folder is empty is a message, not a file
 bool FileBrowser::_isMenuItemEnabled(uint8_t index) const
 {
-    (void)index;
-    return _fileCount > 0;
+    return index < _fileCount;
 }
 
 // Handle file/directory selection
@@ -957,12 +1178,8 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
 
     if (selected.isDirectory)
     {
-        // Navigate to directory. A listing that was cut short has said so,
-        // and that stays up.
-        if (_navigateToDirectory(selected.name) && !_isListingIncomplete)
-        {
-            notifyF(F("Folder opened"));
-        }
+        // Navigate to directory; the header says where that is
+        _navigateToDirectory(selected.name);
         return nullptr; // Stay on this screen
     }
     else

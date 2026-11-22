@@ -629,6 +629,7 @@ PAGE_FULL_WAIT	LITERAL1
 PAGE_FULL_TURN	LITERAL1
 areaTextPosition	KEYWORD2
 isListedEntryName	KEYWORD2
+fitPathTail	KEYWORD2
 copyOverlapsAhead	KEYWORD2
 textPartLength	KEYWORD2
 clampIndex	KEYWORD2
@@ -658,6 +659,7 @@ BackScreenContextFree	KEYWORD1
 _releaseBackScreen	KEYWORD2
 _restoreOverlayContent	KEYWORD2
 _restoreOverlayBand	KEYWORD2
+_getHeaderText	KEYWORD2
 normalizeRootPath	KEYWORD2
 IndexEnabledFn	KEYWORD1
 ListPage	KEYWORD1

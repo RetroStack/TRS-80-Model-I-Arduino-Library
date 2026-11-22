@@ -272,6 +272,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `virtual void _drawSecondaryContent()` // Virtual: render secondary content area below primary (default: empty)
 - `void _drawMainContent()` // Combines primary and secondary content areas with automatic borders and layout
 - `void _refreshContent()` // Redraw just the content areas on every enabled render target and push them; nothing is cleared first
+- `virtual const char* _getHeaderText(char* buffer, uint8_t size) const` // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds and a terminator
 - `void _setErrorState(const char* message)` // Show a copy of a message in place of the content, as the FlashString form shows a message held in flash
 - `void _setErrorState(String message)` // Show a copy of a String object in place of the content
 - `bool _findEnabledItem(uint8_t& index, bool forward, uint8_t itemCount) const` // Settle on the item at index or, if it cannot be selected, the next one that can; false, index untouched, when there is none
@@ -408,7 +409,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setTextExtensions(const String* extensions, uint8_t count)` // Set text extensions array
 - `bool navigateToDirectory(String directory)` // Public method to navigate to directory
 - `String getCurrentDirectory() const` // Get current directory path
-- `void reloadDirectory()` // Mount the card again and reload the current directory
+- `void reloadDirectory()` // Mount the card again and reload the current directory; the selected entry stays selected if it is still there
+- `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle input as a menu does; SELECT reads the card again while the browser shows that it could not
 - `virtual bool _isValidFile(const String& filename)` // Protected hook: whether a file is listed, asked once for each file of a folder that is being listed; every file by default. Folders are not asked about and are always listed
 
 ## LoggerScreen (LoggerScreen.h)
@@ -885,6 +887,7 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom)` // What happens to a full page, from what its paging mode listens to and whether a character is waiting for room on it
 - `bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, uint16_t areaHeight, uint16_t &x, uint16_t &y)` // Turn a position relative to an area of a panel into the position on the panel; false, position untouched, when it lies outside the area, as every position does in an area without a size
 - `bool isListedEntryName(const char* name, bool isDirectory)` // Whether a directory listing has a place for an entry: not for one whose name starts with a dot, ".." aside, and not for a file without a name
+- `void fitPathTail(const char* path, char* buffer, size_t size)` // Fit a path into a buffer of that size, the terminator included: the path itself when it is short enough, else "..." and the end of the path, from the first folder boundary that fits where there is one
 
 ## UI Theme (UITheme.h)
 

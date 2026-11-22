@@ -226,4 +226,6 @@ bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, u
 
 bool isListedEntryName(const char *name, bool isDirectory); // Whether a directory listing has a place for an entry: not for one whose name starts with a dot, ".." aside, and not for a file without a name
 
+void fitPathTail(const char *path, char *buffer, size_t size); // Fit a path into a buffer of that size, the terminator included: the path itself when it is short enough, else "..." and the end of the path, from the first folder boundary that fits where there is one
+
 #endif /* UTILS_H */

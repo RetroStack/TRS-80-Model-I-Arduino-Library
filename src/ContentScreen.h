@@ -110,6 +110,7 @@ protected:
     bool _hasErrorState() const;                             // Whether an error is being shown
 
     void _drawHeader();         // Draw the header region with title
+    virtual const char *_getHeaderText(char *buffer, uint8_t size) const; // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds and a terminator
     virtual void _drawFooter(); // Draw the footer region with button labels (virtual for customization)
     void _refreshFooter();      // Redraw the footer, or the notification shown in its place, on every enabled render target
     void _refreshContent();     // Redraw just the content areas on every enabled render target
