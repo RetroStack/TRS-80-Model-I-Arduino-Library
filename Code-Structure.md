@@ -7,37 +7,40 @@ This document provides a comprehensive reference of all classes and functions av
 - `M1ShieldClass()` // Default constructor
 - `~M1ShieldClass()` // Destructor with cleanup
 - `bool begin()` // Initialize hardware without a display (standard no-argument entry point)
-- `bool begin(DisplayProvider &provider)` // Initialize hardware and display
+- `bool begin(DisplayProvider &provider)` // Initialize shield with custom display provider; false when the panel could not be created or registered
+- `void setLogger(ILogger &logger)` // Set logger for debugging output; the active screen takes it as well if it has none
+- `ILogger* getLogger() const` // Get logger instance
 - `void activateJoystick()` // Enable joystick input
 - `void deactivateJoystick()` // Disable joystick input
 - `bool isJoystickActive() const` // Check if joystick input is activated
 - `bool isDisplayInitialized() const` // Check display initialization status
-- `Adafruit_GFX& getGFX()` // Get direct graphics context
+- `Adafruit_GFX& getGFX()` // Get reference to underlying graphics context; without a display, one of 0 by 0 pixels that draws nothing
 - `uint16_t getScreenWidth() const` // Get display width in pixels
 - `uint16_t getScreenHeight() const` // Get display height in pixels
-- `DisplayProvider& getDisplayProvider() const` // Get display provider reference
+- `DisplayProvider& getDisplayProvider() const` // Get reference to the display provider; without one, a provider of 0 by 0 pixels that does nothing
 - `bool display()` // Update/refresh display
 - `uint16_t convertColor(uint16_t color)` // Convert color for current display
 - `bool isMonochrome() const` // Whether the current display only has lit and unlit pixels
 - `bool setScreen(Screen *screen)` // Set active screen with lifecycle management
 - `Screen* getScreen() const` // Get the active screen, nullptr when there is none; M1Shield keeps owning it
-- `void setLogger(ILogger &logger)` // Set logger for debugging output; the active screen takes it as well if it has none
-- `ILogger* getLogger() const` // Get logger instance
+- `RenderManager& getRenderManager()` // Get the render target manager
+- `bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1)` // Initialize and register an additional panel
+- `template <typename DrawFn> void renderAll(DrawFn draw)` // Run a drawing operation once per enabled render target
 - `void setLEDColor(uint8_t r, uint8_t g, uint8_t b) const` // Set RGB LED with individual channels
 - `void setLEDColor(LEDColor color, uint8_t intensity = 255) const` // Set LED with predefined color
 - `bool isMenuPressed() const` // Check menu button current state
-- `bool isSelectPressed() const` // Check select button current state
-- `bool isLeftPressed() const` // Check left button current state
-- `bool isRightPressed() const` // Check right button current state
-- `bool isUpPressed() const` // Check up button current state
-- `bool isDownPressed() const` // Check down button current state
-- `bool isJoystickPressed() const` // Check joystick button current state
 - `bool wasMenuPressed()` // Check and consume menu button press event
+- `bool isSelectPressed() const` // Check select button current state
 - `bool wasSelectPressed()` // Check and consume select button press event
+- `bool isLeftPressed() const` // Check left button current state
 - `bool wasLeftPressed()` // Check and consume left button press event
+- `bool isRightPressed() const` // Check right button current state
 - `bool wasRightPressed()` // Check and consume right button press event
+- `bool isUpPressed() const` // Check up button current state
 - `bool wasUpPressed()` // Check and consume up button press event
+- `bool isDownPressed() const` // Check down button current state
 - `bool wasDownPressed()` // Check and consume down button press event
+- `bool isJoystickPressed() const` // Check joystick button current state
 - `bool wasJoystickPressed()` // Check and consume joystick button press event
 - `JoystickDirection getJoystickDirection() const` // Get 8-directional joystick state
 - `bool isJoystickCentered() const` // Check if joystick is in center position
@@ -57,20 +60,20 @@ This document provides a comprehensive reference of all classes and functions av
 - `void buzzerOn() const` // Activate buzzer sound
 - `void buzzerOff() const` // Deactivate buzzer sound
 - `void buzz(unsigned int durationMs) const` // Buzz for specified duration
-- `RenderManager& getRenderManager()` // Get the render target manager
-- `bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1)` // Initialize and register an additional panel
-- `template <typename F> void renderAll(F draw)` // Run a drawing operation once per enabled render target
 - `void loop()` // Main update loop for all shield operations
+- `extern M1ShieldClass M1Shield` // Global M1Shield instance for hardware access
 
 **Enums:**
 
 - `enum LEDColor` // RGB LED color definitions: COLOR_OFF, COLOR_RED, COLOR_GREEN, COLOR_BLUE, COLOR_YELLOW, COLOR_MAGENTA, COLOR_CYAN, COLOR_WHITE
-- `enum JoystickDirection` // 8-directional joystick states: CENTER, UP, DOWN, LEFT, RIGHT, UP_LEFT, UP_RIGHT, DOWN_LEFT, DOWN_RIGHT (declared in InputKernel.h, which M1Shield.h includes)
+
+`JoystickDirection`, which `getJoystickDirection()` returns, is declared in InputKernel.h, which M1Shield.h includes.
 
 ## RenderTarget (RenderTarget.h)
 
 Abstract destination that screens are drawn to.
 
+- `virtual ~RenderTarget() = default` // Virtual destructor
 - `const char* getName() const` // Human-readable target name
 - `bool isEnabled() const` // Whether the target is drawn to and presented
 - `void setEnabled(bool enabled)` // Enable or disable the target
@@ -80,14 +83,18 @@ Abstract destination that screens are drawn to.
 - `uint16_t convertColor(uint16_t color)` // Convert a color to the target's format
 - `bool isMonochrome() const` // Virtual, default false; whether the target only has lit and unlit pixels
 - `bool display()` // Push what was drawn to the physical device
-- `bool isSmallDisplay() const` // Non-virtual; whether isSmallSize() holds for the width and height of the target
 - `static bool isSmallSize(uint16_t width, uint16_t height)` // The small-display rule: whether either dimension is 128 pixels or less
+- `bool isSmallDisplay() const` // Non-virtual; whether isSmallSize() holds for the width and height of the target
+- `virtual DisplayProvider *getProvider() const` // The provider behind this target, or nullptr for a target that is not a display panel
 
 ## RenderManager (RenderManager.h)
 
 Holds registered render targets and drives them as a group. Target 0 is the primary.
 
+- `RenderManager()` // Constructor: no target registered
+- `~RenderManager()` // Destructor; unregisters all targets, which it does not own
 - `bool addRenderTarget(RenderTarget *target)` // Register a target
+- `bool insertRenderTarget(RenderTarget *target, uint8_t index)` // Insert a target at an index, shifting the rest along; M1Shield uses it to keep the display panel at index 0
 - `bool removeRenderTarget(RenderTarget *target)` // Unregister a target
 - `void clearRenderTargets()` // Unregister all targets
 - `uint8_t getRenderTargetCount() const` // Number of registered targets
@@ -102,31 +109,56 @@ Holds registered render targets and drives them as a group. Target 0 is the prim
 
 **Constants:**
 
-- `constexpr uint8_t MAX_RENDER_TARGETS = 8` // Registration capacity
+- `static const uint8_t MAX_RENDER_TARGETS = 8` // Registration capacity
 
 ## DisplayRenderTarget (DisplayRenderTarget.h)
 
 RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::begin()`.
 
 - `explicit DisplayRenderTarget(DisplayProvider &provider)` // Provider is required, not owned
+- `virtual ~DisplayRenderTarget()` // Destructor; the provider is not owned and stays as it is
 - `bool begin(int8_t cs, int8_t dc, int8_t rst = -1)` // Reset and create the panel
 - `void setDisplayProvider(DisplayProvider &provider)` // Swap the backing provider
 - `DisplayProvider& getDisplayProvider() const` // Get the backing provider
+- `DisplayProvider *getProvider() const override` // The backing provider, as a pointer: what RenderTarget::getProvider() answers for a display panel
+- `const char *getName() const override` // Name of the provider
+- `bool isEnabled() const override` // Whether the target is drawn to and presented
+- `void setEnabled(bool enabled) override` // Enable or disable the target
+- `Adafruit_GFX &getGFX() override` // Forwards to the provider
+- `uint16_t getScreenWidth() const override` // Forwards to the provider
+- `uint16_t getScreenHeight() const override` // Forwards to the provider
+- `uint16_t convertColor(uint16_t color) override` // Forwards to the provider
 - `bool isMonochrome() const` // Forwards to the provider
+- `bool display() override` // Forwards to the provider
 
 ## Model1Class (Model1.h)
 
 - `Model1Class()` // Constructor
-- `void begin()` // Initialize TRS-80 interface
+- `void begin(int refreshTimer = -1)` // Initialize Model 1 interface; refreshTimer selects timer 1 or 2 for memory refresh, -1 none
 - `void end()` // Deinitialize TRS-80 interface
 - `void setLogger(ILogger &logger)` // Set logger for debugging; it is told what begin() had to warn of before there was one
 - `ILogger* getLogger() const` // Get logger instance; nullptr when none is set
+- `void activateMemoryRefresh()` // Enable memory refresh cycles
+- `void deactivateMemoryRefresh()` // Disable memory refresh cycles
+- `int getRefreshTimer() const` // Get the refresh timer selected in begin(): 1 or 2, -1 for none
+- `bool isMemoryRefreshActive() const` // Check if memory refresh cycles are running
+- `bool isROMAddress(uint16_t address) const` // Check if address is in ROM space
+- `bool isUnusedAddress(uint16_t address) const` // Check if address is unused
+- `bool isMemoryMappedIOAddress(uint16_t address) const` // Check if address is memory-mapped I/O
+- `bool isKeyboardAddress(uint16_t address) const` // Check if address is keyboard interface
+- `bool isVideoAddress(uint16_t address) const` // Check if address is video memory
+- `bool isSystemAddress(uint16_t address) const` // Check if address is system space
+- `bool isLowerMemoryAddress(uint16_t address) const` // Check if address is lower memory
+- `bool isHigherMemoryAddress(uint16_t address) const` // Check if address is higher memory
+- `void nextUpdate()` // Refresh the next memory row; the sketch calls this from the interrupt of the refresh timer
 - `uint8_t readMemory(uint16_t address)` // Read byte from memory address
 - `bool writeMemory(uint16_t address, uint8_t data)` // Write byte to memory address
-- `void readMemory(uint16_t address, uint8_t *buffer, uint16_t length)` // Read buffer from memory
-- `bool writeMemory(uint16_t address, const uint8_t *buffer, uint16_t length)` // Write buffer to memory
-- `bool fillMemory(uint8_t fillData, uint16_t address, uint16_t length)` // Fill memory range with value
+- `uint8_t *readMemory(uint16_t address, uint16_t length)` // Read memory block into a new buffer that the caller must free(); nullptr if refused
+- `bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length)` // Write memory block; false if refused
+- `bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length, uint16_t offset)` // Write memory block with offset; false if refused
 - `bool copyMemory(uint16_t sourceAddress, uint16_t destinationAddress, uint16_t length)` // Copy memory range
+- `bool fillMemory(uint8_t fillData, uint16_t address, uint16_t length)` // Fill memory range with value
+- `bool fillMemory(const uint8_t *fillData, uint16_t length, uint16_t address, uint16_t lengthInBytes)` // Fill memory with repeating pattern; false if refused
 - `uint8_t readIO(uint8_t address)` // Read from I/O port
 - `bool writeIO(uint8_t address, uint8_t data)` // Write to I/O port
 - `bool readSystemResetSignal() const` // Read system reset signal state
@@ -136,34 +168,32 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void activateInterruptRequestSignal()` // Activate interrupt request signal
 - `void deactivateInterruptRequestSignal()` // Deactivate interrupt request signal
 - `bool hasActiveInterruptRequestSignal() const` // Check if interrupt request signal is active
-- `bool hasActiveTestSignal()` // Check if test signal is active
+- `bool hasActiveTestSignal() const` // Check if test signal is active
 - `bool isMutable() const` // Check if the bus was taken with activateTestSignal() and can be driven
 - `void activateTestSignal()` // Activate test signal (enables bus access)
 - `void deactivateTestSignal()` // Deactivate test signal
 - `void activateWaitSignal()` // Activate wait signal
 - `void deactivateWaitSignal()` // Deactivate wait signal
 - `bool hasActiveWaitSignal() const` // Check if wait signal is active
-- `void nextUpdate()` // Execute next system update cycle
-- `int getRefreshTimer() const` // Get the refresh timer selected in begin(): 1 or 2, -1 for none
-- `bool isMemoryRefreshActive() const` // Check if memory refresh cycles are running
-- `char* getState() const` // Get human-readable state string
-- `uint64_t getStateData()` // Get packed state data
-- `uint64_t getStateConfigData()` // Get packed configuration data
+- `char* getState() const` // Get current state as a new string that the caller must free(); nullptr when memory is out
+- `uint64_t getStateData() const` // Get the levels of all lines as packed data, laid out as in Model1LowLevel::getStateData()
+- `uint64_t getStateConfigData() const` // Get the direction of all lines as packed data, laid out as in Model1LowLevel::getStateConfigData()
 - `void logState()` // Log current state to logger
-- `uint8_t getVersionMajor()` // Get major version number
-- `uint8_t getVersionMinor()` // Get minor version number
-- `uint8_t getVersionRevision()` // Get revision number
-- `char* getVersion() const` // Get version string
-
-**Version macros (M1Version.h):**
-
-- `M1_VERSION_MAJOR`, `M1_VERSION_MINOR`, `M1_VERSION_REVISION` // Library version parts, available at compile time
-- `M1_VERSION` // major * 10000 + minor * 100 + revision, for #if comparisons
+- `uint8_t getVersionMajor() const` // Get major version number
+- `uint8_t getVersionMinor() const` // Get minor version number
+- `uint8_t getVersionRevision() const` // Get revision number
+- `char* getVersion() const` // Get full version as a new string that the caller must free(); nullptr when memory is out
 - `bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to the logger; false without a logger or if refused
 - `bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to custom output; false if refused
 - `bool dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename)` // Dump up to 65536 bytes of memory to an SD card file as binary, replacing the file
 - `bool dumpMemoryToSD(uint16_t address, uint32_t length, String filename)` // Dump memory to an SD card file named by a String object
 - `bool dumpMemoryToSDF(uint16_t address, uint32_t length, const __FlashStringHelper *filename)` // Dump memory to an SD card file named by a FlashString
+- `extern Model1Class Model1` // Global instance
+
+**Version macros (M1Version.h):**
+
+- `M1_VERSION_MAJOR`, `M1_VERSION_MINOR`, `M1_VERSION_REVISION` // Library version parts, available at compile time
+- `M1_VERSION` // major * 10000 + minor * 100 + revision, for #if comparisons
 
 **Enums:**
 
@@ -189,9 +219,9 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## Screen (Screen.h)
 
+- `virtual void _drawScreen() = 0` // Protected: pure virtual: initial screen rendering
 - `Screen()` // Default constructor (inactive state)
 - `virtual ~Screen()` // Virtual destructor for proper cleanup
-- `bool isActive() const` // Check if screen is currently active
 - `bool isSmallDisplay() const` // Check if display is small (either dimension <= 128px)
 - `void setLogger(ILogger &logger)` // Set logger for debugging output
 - `ILogger* getLogger() const` // Get logger instance
@@ -200,26 +230,31 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setTitleF(const __FlashStringHelper *title)` // Set screen title from FlashString
 - `void clearTitle()` // Clear current title
 - `const char* getTitle() const` // Get current screen title
+- `bool isActive() const` // Check if screen is currently active
 - `void refresh()` // Force complete screen redraw
 - `virtual bool open()` // Activate screen and perform initial setup
 - `virtual void close()` // Deactivate screen and cleanup
-- `virtual void _drawScreen() = 0` // Pure virtual: initial screen rendering
 - `virtual void loop() = 0` // Pure virtual: main update loop
 - `virtual Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) = 0` // Pure virtual: input handling
 
 **Enums:**
 
-- `enum ActionTaken : uint16_t` // Input action bit flags: BUTTON_LEFT, BUTTON_RIGHT, BUTTON_UP, BUTTON_DOWN, BUTTON_MENU, JOYSTICK_LEFT, JOYSTICK_RIGHT, JOYSTICK_UP, JOYSTICK_DOWN, JOYSTICK_BUTTON
+- `enum ActionTaken : uint16_t` // Input action bit flags: NONE, JOYSTICK_LEFT, JOYSTICK_RIGHT, JOYSTICK_UP, JOYSTICK_DOWN, JOYSTICK_UP_LEFT, JOYSTICK_UP_RIGHT, JOYSTICK_DOWN_LEFT, JOYSTICK_DOWN_RIGHT, BUTTON_MENU, BUTTON_LEFT, BUTTON_RIGHT, BUTTON_UP, BUTTON_DOWN, BUTTON_JOYSTICK, BUTTON_SELECT; and the masks JOYSTICK_ANY, BUTTON_ANY, BUTTON_DIRECTIONAL, LEFT_ANY, RIGHT_ANY, UP_ANY, DOWN_ANY
 
 ## ContentScreen (ContentScreen.h)
 
+- `typedef Screen* (*BackScreenFactory)(void* context)` // Builds the screen the menu button goes back to; owns the context it is handed
+- `typedef void (*BackScreenContextFree)(void* context)` // Releases a back context that no factory received
 - `ContentScreen()` // Constructor with structured layout initialization
 - `virtual ~ContentScreen()` // Destructor with memory cleanup
-- `virtual void loop() = 0` // Pure virtual: main update loop for content logic
-- `virtual Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) = 0` // Pure virtual: input handler within structured layout
+- `virtual void loop() override` // Main update loop: the base implementation handles notification timeouts, derived classes can override
+- `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override = 0` // Pure virtual: input handler within structured layout
+- `void setBackScreen(BackScreenFactory factory, void* context = nullptr, BackScreenContextFree freeContext = nullptr)` // Set where the menu button leads; the screen owns the context until back is taken
+- `bool hasBackScreen() const` // Check if a back destination is set
 - `void setProgressValue(int value)` // Set progress bar value (0-100)
 - `uint8_t getProgressValue() const` // Get current progress bar value
 - `void setButtonItems(const char* const* buttonItems, uint8_t buttonItemCount)` // Set button labels for footer with dynamic allocation
+- `void setButtonItems(const String* buttonItems, uint8_t buttonItemCount)` // Set button labels from an Arduino String array
 - `void setButtonItemsF(const __FlashStringHelper* const* buttonItems, uint8_t buttonItemCount)` // Set button labels from FlashString array
 - `void clearButtonItems()` // Clear all button labels and free memory
 - `void clearContentArea()` // Clear content area to background color
@@ -230,9 +265,9 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void drawSecondaryText(uint16_t x, uint16_t y, const char* text, uint16_t color, uint8_t size = 1)` // Draw text within secondary content area with clipping; nothing on a screen or display without one
 - `void drawSecondaryText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size = 1)` // Draw text in secondary content area from String object
 - `void drawSecondaryTextF(uint16_t x, uint16_t y, const __FlashStringHelper* text, uint16_t color, uint8_t size = 1)` // Draw text in secondary content area from FlashString, read from flash as it is drawn
-- `void notify(const char* text, unsigned long durationMs = 3000, uint16_t backgroundColor = 0xFFE0)` // Show notification with customizable background color (default: yellow)
-- `void notify(String text, unsigned long durationMs = 3000, uint16_t backgroundColor = 0xFFE0)` // Show notification from String object with custom background
-- `void notifyF(const __FlashStringHelper* text, unsigned long durationMs = 3000, uint16_t backgroundColor = 0xFFE0)` // Show notification from FlashString with custom background
+- `void notify(const char *text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG)` // Show notification with customizable background color (default: yellow)
+- `void notify(String text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG)` // Show notification from String object with custom background
+- `void notifyF(const __FlashStringHelper *text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG)` // Show notification from FlashString with custom background
 - `bool isNotificationActive() const` // Check if notification is currently active
 - `void dismissNotification()` // Manually dismiss current notification
 - `void alert(const char* text)` // Show blocking alert dialog with cyan background, the message wrapped to as many lines as it needs; any button dismisses it
@@ -242,12 +277,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `ConfirmResult confirm(String text, String leftText = "Cancel", String rightText = "OK")` // Show confirmation with String objects
 - `ConfirmResult confirmF(const __FlashStringHelper* text)` // Show confirmation with a FlashString and the buttons "Cancel" and "OK"
 - `ConfirmResult confirmF(const __FlashStringHelper* text, const __FlashStringHelper* leftText, const __FlashStringHelper* rightText)` // Show confirmation with FlashStrings
-- `typedef Screen* (*BackScreenFactory)(void* context)` // Builds the screen the menu button goes back to; owns the context it is handed
-- `typedef void (*BackScreenContextFree)(void* context)` // Releases a back context that no factory received
-- `void setBackScreen(BackScreenFactory factory, void* context = nullptr, BackScreenContextFree freeContext = nullptr)` // Set where the menu button leads; the screen owns the context until back is taken
-- `bool hasBackScreen() const` // Check if a back destination is set
 
-**Layout Methods for Content Positioning:**
+**Protected Layout Methods for Content Positioning:**
 
 - `uint16_t _getContentTop() const` // Get Y coordinate of content area top edge
 - `uint16_t _getContentLeft() const` // Get X coordinate of content area left edge
@@ -269,34 +300,47 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 
 **Protected Methods for Derived Classes:**
 
-- `virtual void _drawContent() = 0` // Pure virtual: render primary content area
-- `virtual void _drawSecondaryContent()` // Virtual: render secondary content area below primary (default: empty)
-- `void _drawMainContent()` // Combines primary and secondary content areas with automatic borders and layout
-- `void _refreshContent()` // Redraw just the content areas on every enabled render target and push them; nothing is cleared first. The list position of a header that shows another one is drawn again with them
-- `void _drawFooterHints(UIHintSet hints)` // Draw the footer region: the button labels where the sketch set or cleared them, else these control hints, compact on a display narrower than UI_HINT_FULL_WIDTH
-- `void _syncFooterHints(UIHintSet hints)` // Draw the footer again unless these are the hints it was last drawn for
-- `virtual const char* _getHeaderText(char* buffer, uint8_t size) const` // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 and a terminator
-- `virtual ListPosition _getListPosition() const` // Virtual: where the selection stands in a list the screen shows a page at a time, with the items a page holds on the display being drawn; the header shows it as "n/N" when the list does not fit one page (default: no list)
-- `void _setErrorState(const char* message)` // Show a copy of a message in place of the content, as the FlashString form shows a message held in flash
-- `void _setErrorState(String message)` // Show a copy of a String object in place of the content
+- `char *_truncateText(const char *text, uint16_t availableWidth, uint8_t charWidth)` // Truncated copy with "..." if needed
+- `void _drawCenteredText(const char *text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth)` // Centered, truncated and clipped to the region
+- `void _drawTruncatedText(const char* text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth, bool centered)` // Draw text truncated with "..." to a region, from its left edge or centered in it, without allocating a copy
+- `Screen *_handleBackAction(ActionTaken action)` // Back screen when the menu button was pressed, else nullptr
+- `void _releaseBackScreen(BackScreenFactory& factory, void*& context, BackScreenContextFree& freeContext)` // Hand the back destination to the caller, who owns its context from then on
+- `virtual bool _isItemEnabled(uint8_t index) const` // Virtual: whether an item can be selected (default: every item); MenuScreen and ButtonScreen answer with their own hooks
+- `uint8_t _findNextEnabledItem(uint8_t startIndex, bool forward, uint8_t itemCount) const` // Next selectable item, wrapping at either end; the start index when there is none
 - `bool _findEnabledItem(uint8_t& index, bool forward, uint8_t itemCount) const` // Settle on the item at index or, if it cannot be selected, the next one that can; false, index untouched, when there is none
 - `bool _stepEnabledItem(uint8_t& index, bool forward, uint8_t itemCount) const` // Move to the next item that can be selected, wrapping at either end; false, index untouched, when there is none
 - `static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical)` // What an input asks of a list whose items follow each other from top to bottom (vertical) or from left to right
 - `const char* _flashTextOrLog(const char* copy, const __FlashStringHelper* failureFormat) const` // The copy made of a flash string as it is given; when it is nullptr, for want of memory, the line given is logged, which takes the title of the screen
 - `bool _beginAction(ActionTaken action, Screen*& result)` // Begin to handle an input on a screen whose menu button only leads back; false, with what actionTaken() has to return in result, when the screen is not active or the back screen was built
-- `uint8_t _getButtonItemCount() const` // Get number of button items (for derived classes like ButtonScreen)
-- `const char* _getButtonItem(uint8_t index) const` // Get button item text by index (for derived classes like ButtonScreen)
+- `void _setErrorState(const __FlashStringHelper *message)` // Show a message held in flash in place of the content
+- `void _setErrorState(const char* message)` // Show a copy of a message in place of the content, as the FlashString form shows a message held in flash
+- `void _setErrorState(String message)` // Show a copy of a String object in place of the content
+- `void _clearErrorState()` // Resume drawing content
+- `bool _hasErrorState() const` // Whether an error is being shown
+- `void _drawHeader()` // Draw the header region with the title, at the largest text size at which it fits, and, for a list that does not fit one page, the position in it
+- `virtual const char* _getHeaderText(char* buffer, uint8_t size) const` // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 and a terminator
+- `virtual void _drawFooter()` // Draw the footer region with button labels (virtual for customization)
+- `void _drawFooterHints(UIHintSet hints)` // Draw the footer region: the button labels where the sketch set or cleared them, else these control hints, compact on a display narrower than UI_HINT_FULL_WIDTH
+- `void _syncFooterHints(UIHintSet hints)` // Draw the footer again unless these are the hints it was last drawn for
+- `void _refreshFooter()` // Redraw the footer, or the notification shown in its place, on every enabled render target
+- `void _refreshContent()` // Redraw just the content areas on every enabled render target and push them; nothing is cleared first. The list position of a header that shows another one is drawn again with them
+- `void _drawProgressBar()` // Draw the progress bar region
+- `void _drawScreen() override` // Implement Screen's _drawScreen() to manage layout regions
+- `virtual void _drawContent() = 0` // Pure virtual: render primary content area
+- `virtual void _drawSecondaryContent()` // Virtual: render secondary content area below primary (default: empty)
+- `virtual ListPosition _getListPosition() const` // Virtual: where the selection stands in a list the screen shows a page at a time, with the items a page holds on the display being drawn; the header shows it as "n/N" when the list does not fit one page (default: no list)
+- `void _drawMainContent()` // Combines primary and secondary content areas with automatic borders and layout
 - `void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor, uint16_t textColor, uint8_t textSize)` // Fill a full-width band and select the color and size of the text drawn into it
-- `void _drawTruncatedText(const char* text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth, bool centered)` // Draw text truncated with "..." to a region, from its left edge or centered in it, without allocating a copy
 - `void _restoreOverlayBand()` // Put back what an overlay band covered on every enabled render target and push them: the footer, or the content on a display without one
 - `virtual void _restoreOverlayContent(uint16_t top, uint16_t height)` // Draw again what an overlay band covered of the primary content area, after the rows it took above the footer were cleared (default: the primary content; ConsoleScreen blanks its rows among them)
 - `uint16_t _pollButtons(uint16_t buttons)` // Poll the buttons named by their ActionTaken bits, once each, and return the bits of those that were pressed; alert(), confirm() and the console paging prompt wait through it
-- `void _releaseBackScreen(BackScreenFactory& factory, void*& context, BackScreenContextFree& freeContext)` // Hand the back destination to the caller, who owns its context from then on
+- `uint8_t _getButtonItemCount() const` // Get number of button items (for derived classes like ButtonScreen)
+- `const char* _getButtonItem(uint8_t index) const` // Get button item text by index (for derived classes like ButtonScreen)
 
 **Enums:**
 
 - `enum ConfirmResult` // Confirmation dialog result: CONFIRM_LEFT, CONFIRM_RIGHT
-- `enum ItemAction` // Protected. What an input asks of a list of items: ITEM_ACTION_NONE, ITEM_ACTION_ACTIVATE, ITEM_ACTION_BACK, ITEM_ACTION_PREVIOUS, ITEM_ACTION_NEXT
+- `enum ItemAction : uint8_t` // Protected: what an input asks of a list of items: ITEM_ACTION_NONE, ITEM_ACTION_ACTIVATE, ITEM_ACTION_BACK, ITEM_ACTION_PREVIOUS, ITEM_ACTION_NEXT
 
 **Constants:**
 
@@ -308,51 +352,66 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## MenuScreen (MenuScreen.h)
 
+- `void _drawContent() override` // Protected: draw the menu content area with paginated item list
+- `void _drawFooter() override` // Protected: draw the footer with the hints for the items as they are now
+- `UIHintSet _getMenuHints() const` // Protected: hints for the items as they are now: back where the menu button leads back, move where another item can be selected, and the activate hint where the selected one is enabled
+- `void _setActivateHint(UIHint hint)` // Protected: set the hint the footer shows for activating the selected item (UI_HINT_SELECT unless set)
+- `ListPosition _getListPosition() const override` // Protected: where the selection stands in the menu, for the header: shown as "n/N" on a display whose page does not hold every item
+- `void _freeMenuItems()` // Protected: free the menu items and reset the selection without redrawing
+- `void _setSelectedMenuItemIndex(uint8_t index)` // Protected: set the currently selected menu item by index
+- `uint8_t _getSelectedMenuItemIndex() const` // Protected: get the index of the currently selected menu item
+- `uint8_t _getStoredMenuItemCount() const` // Protected: get the number of menu items that hold text: fewer than were set with text when memory ran out while they were copied
+- `virtual Screen* _getSelectedMenuItemScreen(int index) = 0` // Protected: pure virtual: get screen for selected menu item
+- `virtual const char* _getMenuItemConfigValue(uint8_t index)` // Protected: optional: get configuration value string for menu item
+- `virtual const __FlashStringHelper* _getMenuItemConfigValueF(uint8_t index)` // Protected: optional: get configuration FlashString for menu item
+- `virtual bool _isMenuItemEnabled(uint8_t index) const` // Protected: optional: check if menu item is enabled/selectable
 - `MenuScreen()` // Constructor with default menu state; the footer shows control hints unless button labels are set
 - `virtual ~MenuScreen()` // Destructor with dynamic memory cleanup
-- `virtual void loop()` // Main loop processing for menu screen updates
+- `void loop() override` // Main loop processing for menu screen updates
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input for menu navigation (up/down/select/back)
 - `void setMenuItems(const char* const* menuItems, uint8_t menuItemCount)` // Set menu items from C-string array with deep copy
 - `void setMenuItems(const String* menuItems, uint8_t menuItemCount)` // Set menu items from String array with deep copy
 - `void setMenuItemsF(const __FlashStringHelper* const* menuItems, uint8_t menuItemCount)` // Set menu items from FlashString array with deep copy
 - `void clearMenuItems()` // Clear and free all dynamically allocated menu items
-- `void _freeMenuItems()` // Free the menu items and reset the selection without redrawing
-- `UIHintSet _getMenuHints() const` // Hints for the items as they are now: back where the menu button leads back, move where another item can be selected, and the activate hint where the selected one is enabled
-- `void _setActivateHint(UIHint hint)` // Set the hint the footer shows for activating the selected item (UI_HINT_SELECT unless set)
-- `uint8_t _getStoredMenuItemCount() const` // Get the number of menu items that hold text: fewer than were set with text when memory ran out while they were copied
-- `ListPosition _getListPosition() const override` // Where the selection stands in the menu, for the header: shown as "n/N" on a display whose page does not hold every item
-- `virtual Screen* _getSelectedMenuItemScreen(int index) = 0` // Pure virtual: get screen for selected menu item; ITEM_INDEX_BACK asks where the menu button leads when no back screen is set
-- `virtual const char* _getMenuItemConfigValue(uint8_t index)` // Optional: get configuration value string for menu item
-- `virtual const __FlashStringHelper* _getMenuItemConfigValueF(uint8_t index)` // Optional: get configuration FlashString for menu item
-- `virtual bool _isMenuItemEnabled(uint8_t index) const` // Optional: check if menu item is enabled/selectable
+- `void refreshMenu()` // Refresh just the menu content area (for when menu item values change)
 
 ## ButtonScreen (ButtonScreen.h)
 
+- `void _drawContent() override = 0` // Protected: pure virtual method for content area rendering
+- `void _drawFooter() override` // Protected: draw horizontal button display in expanded footer area
+- `uint16_t _getFooterHeight() const override` // Protected: override to provide expanded footer height for horizontal buttons
+- `void _setSelectedButtonItemIndex(uint8_t index)` // Protected: set the currently selected button item by index
+- `uint8_t _getSelectedButtonItemIndex() const` // Protected: get the index of the currently selected button item
+- `virtual Screen* _getSelectedButtonItemScreen(int index) = 0` // Protected: pure virtual: get screen for selected button item
+- `virtual const char* _getButtonItemConfigValue(uint8_t index)` // Protected: optional: get configuration value string for button item
+- `virtual const __FlashStringHelper* _getButtonItemConfigValueF(uint8_t index)` // Protected: optional: get configuration FlashString for button item
+- `virtual bool _isButtonItemEnabled(uint8_t index) const` // Protected: optional: check if button item is enabled/selectable
 - `ButtonScreen()` // Constructor with horizontal button defaults
 - `virtual ~ButtonScreen()` // Destructor - ContentScreen handles button items cleanup
 - `bool open()` // Open with a button selected: one selected beforehand if it is enabled, otherwise the next enabled one
-- `virtual void loop()` // Main loop processing for horizontal button screen updates
+- `void loop() override` // Main loop processing for horizontal button screen updates
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input for horizontal navigation (left/right/select/back)
 - `void refreshButtons()` // Refresh the horizontal button display
-- `uint16_t _getFooterHeight() const override` // Override to provide expanded footer height for horizontal buttons
-- `virtual Screen* _getSelectedButtonItemScreen(int index) = 0` // Pure virtual: get screen for selected button item; ITEM_INDEX_BACK asks where the menu button leads when no back screen is set
-- `virtual const char* _getButtonItemConfigValue(uint8_t index)` // Optional: get configuration value string for button item
-- `virtual const __FlashStringHelper* _getButtonItemConfigValueF(uint8_t index)` // Optional: get configuration FlashString for button item
-- `virtual bool _isButtonItemEnabled(uint8_t index) const` // Optional: check if button item is enabled/selectable
 
 **Note**: Uses ContentScreen's `setButtonItems()` methods for button content since footer buttons aren't visible when horizontal button display is active.
 
 ## ConsoleScreen (ConsoleScreen.h)
 
+- `virtual void _executeOnce()` // Protected: optional one-time execution method called 100 ms after console opens
+- `uint16_t _getTextColor() const` // Protected: get the text foreground color set for output
+- `uint16_t _getTextBackground() const` // Protected: get the text background color output is drawn on: the one set for text, else that of the console
+- `bool _hasTextBackground() const` // Protected: check if text has a background color of its own, set with setTextColor(foreground, background)
+- `uint16_t _getConsoleBackground() const` // Protected: get the background color of the console area
+- `void _setPagingBlocking(bool blocking)` // Protected: set whether write() holds its caller while a page waits to be turned (default) or turns that page and writes on
 - `ConsoleScreen()` // Constructor with default console settings
 - `virtual ~ConsoleScreen()` // Destructor
 - `bool open()` // Override to initialize timing for one-time execution
-- `void loop()` // Main loop processing for console screen updates
-- `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input actions with standard navigation
 - `size_t write(uint8_t c)` // Write single character to console (Print interface requirement)
 - `size_t write(const uint8_t* buffer, size_t size)` // Write buffer of characters for bulk operations
+- `void loop()` // Main loop processing for console screen updates
+- `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input actions with standard navigation
 - `void cls()` // Clear screen and reset cursor to top-left
-- `void refresh()` // Refresh screen and reset cursor to top-left
+- `void clearScreen()` // Clear the console and reset the cursor to top-left
 - `void setTextColor(uint16_t foreground)` // Set text color for subsequent output, drawn on the console background
 - `void setTextColor(uint16_t foreground, uint16_t background)` // Set text color and a background color of its own for subsequent output
 - `void setBackgroundColor(uint16_t color)` // Set console background color (raw RGB565, converted at draw time)
@@ -368,16 +427,13 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `ConsolePagingMode getPagingMode() const` // Get current paging mode
 - `uint16_t getPagingTimeout() const` // Get current paging timeout
 - `bool isWaitingForPaging() const` // Check if console is waiting for paging action
-- `void continuePaging()` // Manually trigger page continuation
 - `void setAutoForward(bool enabled, unsigned long delayMs = 5000)` // Enable/disable auto-forward functionality
 - `bool isAutoForwardEnabled() const` // Check if auto-forward is enabled
 - `unsigned long getAutoForwardDelay() const` // Get current auto-forward delay
-- `virtual void _executeOnce()` // Optional one-time execution method called 1 second after console opens
-- `uint16_t _getTextColor() const` // Get the text foreground color set for output
-- `uint16_t _getTextBackground() const` // Get the text background color output is drawn on: the one set for text, else that of the console
-- `bool _hasTextBackground() const` // Check if text has a background color of its own, set with setTextColor(foreground, background)
-- `uint16_t _getConsoleBackground() const` // Get the background color of the console area
-- `void _setPagingBlocking(bool blocking)` // Set whether write() holds its caller while a page waits to be turned (default) or turns that page and writes on
+- `void continuePaging()` // Manually trigger page continuation
+- `void _drawContent() override` // Protected: draw the console content area
+- `void _drawFooter() override` // Protected: draw the footer, or the paging prompt in its place while a page waits to be turned
+- `void _restoreOverlayContent(uint16_t top, uint16_t height) override` // Protected: blank the rows of the console an overlay band covered and keep the text around them; a waiting page gets its prompt back
 
 **Enums:**
 
@@ -409,6 +465,12 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool isAutoPagingEnabled() const` // Check if auto-paging is enabled
 - `bool isFileLoaded() const` // Check if file is loaded
 - `bool refreshFile()` // Refresh file information and current page
+- `bool open() override` // Protected: initialize and load file
+- `void close() override` // Protected: cleanup resources
+- `void loop() override` // Protected: handle auto-paging and updates
+- `void _drawContent() override` // Protected: draw file content
+- `void _drawFooter() override` // Protected: draw the footer with the hints for the file and the page as they are now
+- `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override` // Protected: handle navigation input
 
 ## BinaryFileViewer (BinaryFileViewer.h)
 
@@ -426,6 +488,10 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool goToPage(uint32_t page)` // Go to specific page (0-based)
 - `bool goToOffset(uint32_t offset)` // Go to specific file offset
 - `bool goToLastPage()` // Go to last page
+- `bool open() override` // Protected: initialize file and screen
+- `void _drawContent() override` // Protected: draw the hex dump content
+- `void _drawFooter() override` // Protected: draw the footer with the hints for the file and the offset as they are now
+- `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override` // Protected: handle navigation input
 
 ## FileBrowser (FileBrowser.h)
 
@@ -439,17 +505,25 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `String getCurrentDirectory() const` // Get current directory path
 - `void reloadDirectory()` // Mount the card again and reload the current directory; the selected entry stays selected if it is still there
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle input as a menu does; SELECT reads the card again while the browser shows that it could not
-- `virtual bool _isValidFile(const String& filename)` // Protected hook: whether a file is listed, asked once for each file of a folder that is being listed; every file by default. Folders are not asked about and are always listed
+- `bool open() override` // Protected: initialize and load directory
+- `void _drawContent() override` // Protected: draw the rows, or "Loading..." while the card is read with none to show
+- `void _drawFooter() override` // Protected: draw the footer with the hints for the state the browser is in: none while the card is read, back and retry while a failure of the card is shown, else those of the listing
+- `const char *_getHeaderText(char *buffer, uint8_t size) const override` // Protected: title at the root; below it the path of the current directory, its end kept when it does not fit
+- `bool _isMenuItemEnabled(uint8_t index) const override` // Protected: the empty-folder placeholder is not selectable
+- `Screen *_getSelectedMenuItemScreen(int index) override` // Protected: handle file/directory selection
+- `const char *_getMenuItemConfigValue(uint8_t index) override` // Protected: show file sizes
+- `virtual bool _isValidFile(const String& filename)` // Protected: whether a file is listed, asked once for each file of a folder that is being listed; every file by default. Folders are not asked about and are always listed
 
 ## LoggerScreen (LoggerScreen.h)
 
+- `enum LogLevel` // Levels of a log line: LEVEL_INFO, LEVEL_WARN, LEVEL_ERROR, LEVEL_DEBUG
 - `explicit LoggerScreen(const char* title = "Logger")` // Constructor with optional title
 - `explicit LoggerScreen(String title)` // Constructor with title from String object
 - `explicit LoggerScreen(const __FlashStringHelper* title)` // Constructor with title from FlashString
 - `virtual ~LoggerScreen()` // Destructor
 - `bool open() override` // Override to replay buffered entries when opening
 - `void setTimestampEnabled(bool enabled)` // Enable/disable timestamp display in log messages
-- `bool isTimestampEnabled() const` // Check if timestamps are enabled
+- `bool isTimestampEnabled() const` // Check if timestamps are enabled: the choice made, or without one whether the display is larger than a small one
 - `void setColorCodingEnabled(bool enabled)` // Enable/disable color coding for different log levels
 - `bool isColorCodingEnabled() const` // Check if color coding is enabled
 - `void resetTimestamp()` // Reset timestamp reference point to current time
@@ -467,6 +541,14 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void warn(const char* fmt, ...)` // Log warning message with printf-style formatting
 - `void err(const char* fmt, ...)` // Log error message with printf-style formatting
 - `void debug(const char* fmt, ...)` // Log debug message with printf-style formatting
+- `void info(String message)` // Log info message from String object
+- `void warn(String message)` // Log warning message from String object
+- `void err(String message)` // Log error message from String object
+- `void debug(String message)` // Log debug message from String object
+- `void infoF(const __FlashStringHelper *fmt, ...)` // Log info message from FlashString (F() macro) with printf-style formatting
+- `void warnF(const __FlashStringHelper *fmt, ...)` // Log warning message from FlashString (F() macro) with printf-style formatting
+- `void errF(const __FlashStringHelper *fmt, ...)` // Log error message from FlashString (F() macro) with printf-style formatting
+- `void debugF(const __FlashStringHelper *fmt, ...)` // Log debug message from FlashString (F() macro) with printf-style formatting
 - `ILogger* asLogger()` // Get ILogger adapter for CompositeLogger compatibility; created by the first call, outlives the screen and then does nothing; nullptr when out of memory
 
 ## Keyboard (Keyboard.h)
@@ -474,13 +556,13 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `Keyboard()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
 - `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
+- `void update()` // Update keyboard state and detect changes; the state stays as it is if refused
 - `bool isKeyPressed() const` // Check if any key is currently pressed; false if refused
 - `bool isKeyPressed(uint8_t row, uint8_t column) const` // Check if the key at a row and column (0-7 each) is pressed now, leaving changes() as it is; false if refused or out of range
 - `uint8_t readRow(uint8_t row) const` // Read the keys of a row (0-7) as they are now, bit 0 for column 0, leaving changes() as it is; 0 if refused or out of range
 - `bool isShiftPressed() const` // Check if the shift key is pressed now, leaving changes() as it is; false if refused
-- `void update()` // Update keyboard state and detect changes; the state stays as it is if refused
-- `uint8_t getFirstJustPressedKey()` // Get first key that was just pressed; 0 if none or refused
 - `KeyboardChangeIterator changes()` // Get iterator for recent keyboard changes; no changes if refused
+- `uint8_t getFirstJustPressedKey()` // Get first key that was just pressed; 0 if none or refused
 
 ## KeyboardChangeIterator (KeyboardChangeIterator.h)
 
@@ -492,12 +574,12 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `uint8_t keyIndex() const` // Get current key index in iteration
 - `uint8_t row() const` // Get keyboard row for current key
 - `uint8_t column() const` // Get keyboard column for current key
-- `uint8_t keyValue() const` // Get the character of the current key or its KEY_* value; a released key with the shift state it was held in
-- `String keyName() const` // Get human-readable name for current key
 - `bool wasPressed() const` // Check if key was pressed in previous state
 - `bool isPressed() const` // Check if key is pressed in current state
 - `bool wasJustPressed() const` // Check if key was just pressed (transition from released to pressed)
 - `bool wasReleased() const` // Check if key was just released (transition from pressed to released)
+- `uint8_t keyValue() const` // Get the character of the current key or its KEY_* value; a released key with the shift state it was held in
+- `String keyName() const` // Get human-readable name for current key
 - `bool isShiftPressed() const` // Check if shift key is currently pressed
 
 ## Video (Video.h)
@@ -509,18 +591,18 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `uint16_t getRowAddress(uint8_t y) const` // Get video memory address for row
 - `uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x) const` // Get column address within row
 - `uint16_t getAddress(uint8_t x, uint8_t y) const` // Get video memory address for coordinates
-- `uint8_t getX()` // Get current cursor X position
+- `uint8_t getX() const` // Get current cursor X position
 - `void setX(uint8_t x)` // Set cursor X position
-- `uint8_t getY()` // Get current cursor Y position
+- `uint8_t getY() const` // Get current cursor Y position
 - `void setY(uint8_t y)` // Set cursor Y position
 - `void setXY(uint8_t x, uint8_t y)` // Set cursor X and Y position
-- `uint8_t getStartX()` // Get viewport start X coordinate
-- `uint8_t getEndX()` // Get viewport end X coordinate
-- `uint8_t getStartY()` // Get viewport start Y coordinate
-- `uint8_t getEndY()` // Get viewport end Y coordinate
-- `uint8_t getWidth()` // Get viewport width
-- `uint8_t getHeight()` // Get viewport height
-- `uint16_t getSize()` // Get total viewport size
+- `uint8_t getStartX() const` // Get viewport start X coordinate
+- `uint8_t getEndX() const` // Get viewport end X coordinate
+- `uint8_t getStartY() const` // Get viewport start Y coordinate
+- `uint8_t getEndY() const` // Get viewport end Y coordinate
+- `uint8_t getWidth() const` // Get viewport width
+- `uint8_t getHeight() const` // Get viewport height
+- `uint16_t getSize() const` // Get total viewport size
 - `uint8_t getAbsoluteX(uint8_t x) const` // Convert relative to absolute X coordinate
 - `uint8_t getAbsoluteY(uint8_t y) const` // Convert relative to absolute Y coordinate
 - `bool cls()` // Clear screen with spaces; false if refused
@@ -532,6 +614,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool clsRaw(uint8_t code)` // Clear screen with a character code written as it is, graphics codes included; false if refused
 - `bool scroll()` // Scroll screen up by one row; false if refused
 - `bool scroll(uint8_t rows)` // Scroll screen up by specified rows; false if refused
+- `char* read(uint8_t x, uint8_t y, uint16_t length, bool raw)` // Read characters from video memory
 - `size_t write(uint8_t ch)` // Write single character (Print interface)
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer (Print interface)
 - `bool print(const char character, bool raw)` // Print character with optional raw mode; false if refused
@@ -540,7 +623,6 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool printF(uint8_t x, uint8_t y, const __FlashStringHelper* str)` // Print FlashString at specific coordinates, read from flash as it is written; false if refused
 - `bool print(uint8_t x, uint8_t y, const char* str, uint16_t length)` // Print string with length limit; false if refused
 - `bool writeRaw(uint8_t x, uint8_t y, const uint8_t* data, uint16_t length)` // Write character codes at specific coordinates as they are, graphics and control codes included; false if refused
-- `char* read(uint8_t x, uint8_t y, uint16_t length, bool raw)` // Read characters from video memory
 - `void setAutoScroll(bool autoScroll)` // Enable/disable automatic scrolling
 - `void setLowerCaseMod(bool hasLowerCaseMod)` // Configure lowercase character support
 - `bool isAutoScroll() const` // Check if automatic scrolling is enabled
@@ -552,6 +634,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool captureToSDF(const __FlashStringHelper* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a FlashString
 - `char convertModel1CharacterToLocal(char character) const` // Convert Model 1 character to local encoding
 - `char convertLocalCharacterToModel1(char character) const` // Convert local character to Model 1 encoding
+- `using Print::print`, `using Print::println` // Keep the print() and println() overloads of Print beside the ones declared here
 
 **Structs:**
 
@@ -559,10 +642,19 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## Cassette (Cassette.h)
 
+- `REST`, `NOTE_B0` // Notes of a melody for playSong() and playSongPGM(), as the frequencies in Hz that play() takes; REST is a silent note
+- `NOTE_C1`, `NOTE_CS1`, `NOTE_D1`, `NOTE_DS1`, `NOTE_E1`, `NOTE_F1`, `NOTE_FS1`, `NOTE_G1`, `NOTE_GS1`, `NOTE_A1`, `NOTE_AS1`, `NOTE_B1` // Notes of octave 1
+- `NOTE_C2`, `NOTE_CS2`, `NOTE_D2`, `NOTE_DS2`, `NOTE_E2`, `NOTE_F2`, `NOTE_FS2`, `NOTE_G2`, `NOTE_GS2`, `NOTE_A2`, `NOTE_AS2`, `NOTE_B2` // Notes of octave 2
+- `NOTE_C3`, `NOTE_CS3`, `NOTE_D3`, `NOTE_DS3`, `NOTE_E3`, `NOTE_F3`, `NOTE_FS3`, `NOTE_G3`, `NOTE_GS3`, `NOTE_A3`, `NOTE_AS3`, `NOTE_B3` // Notes of octave 3
+- `NOTE_C4`, `NOTE_CS4`, `NOTE_D4`, `NOTE_DS4`, `NOTE_E4`, `NOTE_F4`, `NOTE_FS4`, `NOTE_G4`, `NOTE_GS4`, `NOTE_A4`, `NOTE_AS4`, `NOTE_B4` // Notes of octave 4
+- `NOTE_C5`, `NOTE_CS5`, `NOTE_D5`, `NOTE_DS5`, `NOTE_E5`, `NOTE_F5`, `NOTE_FS5`, `NOTE_G5`, `NOTE_GS5`, `NOTE_A5`, `NOTE_AS5`, `NOTE_B5` // Notes of octave 5
+- `NOTE_C6`, `NOTE_CS6`, `NOTE_D6`, `NOTE_DS6`, `NOTE_E6`, `NOTE_F6`, `NOTE_FS6`, `NOTE_G6`, `NOTE_GS6`, `NOTE_A6`, `NOTE_AS6`, `NOTE_B6` // Notes of octave 6
+- `NOTE_C7`, `NOTE_CS7`, `NOTE_D7`, `NOTE_DS7`, `NOTE_E7`, `NOTE_F7`, `NOTE_FS7`, `NOTE_G7`, `NOTE_GS7`, `NOTE_A7`, `NOTE_AS7`, `NOTE_B7` // Notes of octave 7
+- `NOTE_C8`, `NOTE_CS8`, `NOTE_D8`, `NOTE_DS8` // Notes of octave 8
 - `Cassette()` // Constructor
+- `bool update()` // Update cassette state; false if refused
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
 - `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
-- `bool update()` // Update cassette state; false if refused
 - `bool writeRaw(bool value1, bool value2)` // Write raw values to cassette interface; false if refused
 - `bool readRaw()` // Read raw value from cassette interface
 - `bool play(uint16_t frequency, uint32_t durationMs)` // Play tone at specific frequency and duration; false if refused
@@ -580,13 +672,14 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## ROM (ROM.h)
 
+- `typedef void (*ContentPrinter)(const uint8_t *data, uint16_t length, uint16_t offset)` // Signature of a function that takes a block of content, its length and its offset; nothing in the library uses it
 - `ROM()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
 - `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
 - `uint16_t getROMStartAddress(uint8_t rom) const` // Get start address for ROM number
 - `uint16_t getROMLength(uint8_t rom) const` // Get length for ROM number
 - `uint32_t getChecksum(uint8_t rom)` // Calculate checksum for ROM number
-- `const __FlashStringHelper* identifyROM()` // Identify ROM type from checksum
+- `const __FlashStringHelper* identifyROM()` // Identify ROM contents and return description string; nullptr if unknown or refused
 - `bool dumpROMToSD(uint8_t rom, const char* filename)` // Dump single ROM contents as binary to SD card file
 - `bool dumpROMToSD(uint8_t rom, String filename)` // Dump single ROM contents to SD card file named by a String object
 - `bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper* filename)` // Dump single ROM contents to SD card file named by a FlashString
@@ -601,13 +694,16 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 The table `ROM::identifyROM()` searches. `ROM.cpp` alone includes it; it is a header of its own so that the native tests search the table the library ships with.
 
 - `struct ROMSignature` // A ROM set: `name` and the checksums `romA`, `romB`, `romC`, `romD`
+- `DIAG_ROM`, `SYS80_ROM5`, `SYS80_ROM4`, `SYS80_ROM3`, `SYS80_ROM2`, `SYS80_ROM1`, `LNW80_ROM2`, `LNW80_ROM1`, `HT1080Z`, `L2V1_3_TEC_KANA`, `L2V1_3_TEC`, `L2V1_3_HD_PATCH`, `L2V1_3_LC_PATCH`, `L2V1_3`, `L2V1_2_DELAY_PATCH`, `L2V1_2`, `L2V1_1B`, `L2V1_1A`, `L2V1_0`, `L1V1_2`, `L1V1_1`, `L1V1_0` // List of system ROM names. A name has 21 characters at most, a line of the smallest display. LI and LII are Level I and Level II BASIC; "Black" and "Blue" are the label of a System-80 ROM, "LC" is lower case.
 - `ROM_SIGNATURES` // The known ROM sets, in flash; a romC or romD of 0 stands for any checksum
-- `const char* findROMName(uint16_t a, uint16_t b, uint16_t c, uint16_t d)` // Name of the ROM set with these checksums, the entry that names more of C and D first; nullptr when unknown
+- `static inline const char *findROMName(uint16_t a, uint16_t b, uint16_t c, uint16_t d)` // Name of the ROM set with these checksums, the entry that names more of C and D first; nullptr when unknown
 
 ## AddressBus (AddressBus.h)
 
-- `AddressBus()` // Constructor
+Internal: used by Model1; a sketch reaches the bus through Model1.
+
 (begin, end, setLogger, getLogger, isReadable, isWritable, setAsReadable, setAsWritable, tryWrite come from `BusBase`)
+
 - `uint16_t readMemoryAddress() const` // Read 16-bit memory address from bus
 - `void writeMemoryAddress(uint16_t address)` // Write 16-bit memory address to bus
 - `void writeRefreshAddress(uint8_t address)` // Write refresh address to bus
@@ -617,9 +713,17 @@ The table `ROM::identifyROM()` searches. `ROM.cpp` alone includes it; it is a he
 
 ## BusBase (BusBase.h)
 
+Internal: used by Model1; a sketch reaches the bus through Model1.
+
 Shared base for `AddressBus` and `DataBus`. CRTP rather than virtual, so it
 inlines away on the bus-cycle path.
 
+- `ILogger *_logger` // Protected: logger instance for debugging output
+- `volatile bool _writable` // Protected: flag indicating if bus is configured for writing
+- `void _setBus(bool writableOption)` // Protected: switch all pins to outputs or to inputs, unless the flag says they are: all ones for output, all zeros for input
+- `void _release()` // Protected: make the pins inputs whatever the flag says: the direction register may have been written without it
+- `char *_getState(const __FlashStringHelper *owner, const __FlashStringHelper *label, size_t size, char status, TWidth value) const` // Protected: get the state of the bus as a new string of `size` bytes that the caller frees: label, direction status, flag and the pin levels `value` in binary; nullptr, logged under the class name `owner`, when memory is out
+- `BusBase()` // Constructor: no logger, bus taken as readable
 - `void begin()` // Initialize bus pins and configuration: inputs, written to the port whatever the flag says
 - `void end()` // Reset bus to default state: inputs, written to the port whatever the flag says
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
@@ -632,8 +736,10 @@ inlines away on the bus-cycle path.
 
 ## DataBus (DataBus.h)
 
-- `DataBus()` // Constructor
+Internal: used by Model1; a sketch reaches the bus through Model1.
+
 (begin, end, setLogger, getLogger, isReadable, isWritable, setAsReadable, setAsWritable, tryWrite come from `BusBase`)
+
 - `uint8_t readData() const` // Read 8-bit data from bus
 - `void writeData(uint8_t data)` // Write 8-bit data to bus
 - `char* getState() const` // Get human-readable bus state string
@@ -688,14 +794,14 @@ inlines away on the bus-cycle path.
 - `static uint8_t readWAIT()` // Read WAIT signal current state (HIGH/LOW)
 - `static uint8_t readSYS_RES()` // Read SYS_RES signal current state (HIGH/LOW)
 - `static uint8_t readINT_ACK()` // Read INT_ACK signal current state (HIGH/LOW)
-- `static void configWriteAddressBus(uint16_t config)` // Configure address bus pin directions
-- `static void configWriteDataBus(uint8_t config)` // Configure data bus pin directions
+- `static void writeAddressBus(uint16_t address)` // Write 16-bit address to address bus
+- `static uint16_t readAddressBus()` // Read 16-bit address from address bus
+- `static inline void configWriteAddressBus(uint16_t outputMode)` // Configure address bus pin directions
+- `static void writeDataBus(uint8_t data)` // Write 8-bit data to data bus
+- `static uint8_t readDataBus()` // Read 8-bit data from data bus
+- `static inline void configWriteDataBus(uint8_t outputMode)` // Configure data bus pin directions
 - `static uint16_t configReadAddressBus()` // Read address bus pin configurations
 - `static uint8_t configReadDataBus()` // Read data bus pin configurations
-- `static void writeAddressBus(uint16_t address)` // Write 16-bit address to address bus
-- `static void writeDataBus(uint8_t data)` // Write 8-bit data to data bus
-- `static uint16_t readAddressBus()` // Read 16-bit address from address bus
-- `static uint8_t readDataBus()` // Read 8-bit data from data bus
 - `static uint64_t getStateData()` // Get packed 64-bit state data
 - `static uint64_t getStateConfigData()` // Get packed 64-bit configuration data
 
@@ -703,27 +809,26 @@ inlines away on the bus-cycle path.
 
 The shield's SD card slot, as the global `SDCard`. Every mount in the library goes through it.
 
+- `enum SDCardStatus : uint8_t` // What the card in the slot amounts to: SD_CARD_STATUS_OK, SD_CARD_STATUS_NO_CARD, SD_CARD_STATUS_CARD_ERROR, SD_CARD_STATUS_NO_FAT_VOLUME
 - `uint8_t getSelectPin() const` // Get SD card chip select pin number
 - `bool mount()` // Mount the card unless a mount is remembered
 - `bool remount()` // Mount the card again whatever is remembered; false if no card answered
 - `bool isMounted() const` // Check if a mount is remembered, without touching the card
 - `SDCardStatus getStatus()` // Get what the card amounts to: ok while a mount is remembered, without touching the card; otherwise the card is asked, and mounted if it can be
 - `const __FlashStringHelper* getStatusText(SDCardStatus status) const` // Get a status as text held in flash, for a log line or a display: "card mounted", "no card", "card error" or "no FAT volume"
-- `enum SDCardStatus : uint8_t` // What the card in the slot amounts to: SD_CARD_STATUS_OK, SD_CARD_STATUS_NO_CARD, SD_CARD_STATUS_CARD_ERROR, SD_CARD_STATUS_NO_FAT_VOLUME
 - `File open(const char *path, uint8_t mode = FILE_READ)` // Open a file, mounting the card first if needed or if it does not answer
+- `extern SDCardClass SDCard` // Global instance for the shield's SD card slot
 
 ## ILogger (ILogger.h)
 
 - `static const size_t LOG_MESSAGE_SIZE = 255` // Bytes a message is formatted into, the terminating zero included; a longer message is cut off
-- `enum Level` // Levels of a log line, from the least to the most severe: LOGGER_LEVEL_DEBUG, LOGGER_LEVEL_INFO, LOGGER_LEVEL_WARN, LOGGER_LEVEL_ERROR
+- `enum Level : uint8_t` // Levels of a log line, from the least to the most severe: LOGGER_LEVEL_DEBUG, LOGGER_LEVEL_INFO, LOGGER_LEVEL_WARN, LOGGER_LEVEL_ERROR
 - `virtual ~ILogger()` // Lets a logger be deleted through this interface
 - `void mute()` // Drop everything from now on: lines of every level and the Print path
 - `void unmute()` // Log again, from the minimum level up
 - `bool isMuted() const` // Check if the logger is muted
 - `void setMinimumLevel(Level level)` // Drop the lines below a level; LOGGER_LEVEL_DEBUG, the default, lets every line pass; the Print path has no level and is not affected
 - `Level getMinimumLevel() const` // Get the lowest level that is logged
-- `bool _accepts(Level level) const` // Protected: whether a line of a level is logged, which is when the logger is not muted and the level is not below its minimum level
-- `virtual void _logFormatted(Level level, const char* message)` // Protected: log a message that is already formatted; the default hands it to the level methods as the argument of "%s"
 - `virtual void info(const char* fmt, ...) = 0` // Log info message with printf-style formatting
 - `virtual void warn(const char* fmt, ...) = 0` // Log warning message with printf-style formatting
 - `virtual void err(const char* fmt, ...) = 0` // Log error message with printf-style formatting
@@ -732,17 +837,32 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `void warn(String message)` // Log warning message from String object
 - `void err(String message)` // Log error message from String object
 - `void debug(String message)` // Log debug message from String object
-- `static void logInfoF(ILogger* logger, const __FlashStringHelper* fmt, ...)` // Log info message from F() format to a logger pointer that may be nullptr, which logs nothing; takes the place of `if (logger) logger->infoF(...)`
-- `static void logWarnF(ILogger* logger, const __FlashStringHelper* fmt, ...)` // Log warning message from F() format to a logger pointer that may be nullptr
-- `static void logErrF(ILogger* logger, const __FlashStringHelper* fmt, ...)` // Log error message from F() format to a logger pointer that may be nullptr
-- `static void logDebugF(ILogger* logger, const __FlashStringHelper* fmt, ...)` // Log debug message from F() format to a logger pointer that may be nullptr
+- `void infoF(const __FlashStringHelper *fmt, ...)` // Log informational message from FlashString (F() macro)
+- `void warnF(const __FlashStringHelper *fmt, ...)` // Log warning message from FlashString (F() macro)
+- `void errF(const __FlashStringHelper *fmt, ...)` // Log error message from FlashString (F() macro)
+- `void debugF(const __FlashStringHelper *fmt, ...)` // Log debug message from FlashString (F() macro)
+- `template <typename... Args> static inline void logInfoF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log info message from F() format to a logger pointer that may be nullptr, which logs nothing; takes the place of `if (logger) logger->infoF(...)`
+- `template <typename... Args> static inline void logWarnF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log warning message from F() format to a logger pointer that may be nullptr
+- `template <typename... Args> static inline void logErrF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log error message from F() format to a logger pointer that may be nullptr
+- `template <typename... Args> static inline void logDebugF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log debug message from F() format to a logger pointer that may be nullptr
+- `virtual size_t write(uint8_t ch) = 0` // Write single character (Print interface)
+- `virtual size_t write(const uint8_t *buffer, size_t size) = 0` // Write buffer of characters (Print interface)
+- `bool _accepts(Level level) const` // Protected: whether a line of a level is logged, which is when the logger is not muted and the level is not below its minimum level
+- `virtual void _logFormatted(Level level, const char* message)` // Protected: log a message that is already formatted; the default hands it to the level methods as the argument of "%s"
+- `static void _forwardFormatted(ILogger &logger, Level level, const char *message)` // Protected: hand a formatted message to another logger, unless that logger drops the lines of the level
+- `static const uint8_t LEVEL_PREFIX_SIZE = 8` // Protected: bytes of the prefix of a level, the terminating zero included
+- `static const __FlashStringHelper *_levelPrefix(Level level)` // Protected: prefix the loggers of the library start a line of a level with, as "[INFO] ". It is held in flash, once for all of them
+- `void _dispatch(Level level, const char *message)` // Protected: hand a formatted message to the level method of its level, as the argument of "%s"
+- `void _formatFlash(Level level, const __FlashStringHelper *fmt, va_list args)` // Protected: format a format string held in flash into the one buffer a line takes up and log the result; a line that the logger drops is not formatted
 
 ## SerialLogger (SerialLogger.h)
 
+- `void _logFormatted(Level level, const char *message) override` // Protected: write a formatted message as one line, unless muted or below the minimum level
 - `void info(const char* fmt, ...)` // Log info message to Serial
 - `void warn(const char* fmt, ...)` // Log warning message to Serial
 - `void err(const char* fmt, ...)` // Log error message to Serial
 - `void debug(const char* fmt, ...)` // Log debug message to Serial
+- `using ILogger::debug`, `using ILogger::err`, `using ILogger::info`, `using ILogger::warn` // Keep the String overloads of ILogger beside the overrides above
 - `size_t write(uint8_t ch)` // Write single character to Serial
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to Serial
 - `void setTimestampEnabled(bool enabled)` // Start each log line with the time since power-on as HH:MM:SS (off by default); the Print path is written as it is
@@ -752,16 +872,18 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 
 ## SDCardLogger (SDCardLogger.h)
 
+- `void _logFormatted(Level level, const char *message) override` // Protected: append a formatted message as one line, unless muted or below the minimum level
 - `explicit SDCardLogger(const char* filename = "log.txt")` // Constructor with optional filename, which is copied (up to 31 characters)
 - `explicit SDCardLogger(String filename)` // Constructor with filename from String object, which is copied (up to 31 characters)
 - `bool begin()` // Initialize SD card and open the log file for writing once; false when either fails
-- `void flush()` // Write a line of the Print path that has not ended yet to SD card
 - `void info(const char* fmt, ...)` // Log info message to SD card
 - `void warn(const char* fmt, ...)` // Log warning message to SD card
 - `void err(const char* fmt, ...)` // Log error message to SD card
 - `void debug(const char* fmt, ...)` // Log debug message to SD card
+- `using ILogger::debug`, `using ILogger::err`, `using ILogger::info`, `using ILogger::warn` // Keep the String overloads of ILogger beside the overrides above
 - `size_t write(uint8_t ch)` // Write single character to SD card
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to SD card
+- `void flush()` // Write a line of the Print path that has not ended yet to SD card
 - `void setTimestampEnabled(bool enabled)` // Start each log line with the time since power-on as HH:MM:SS, and each run with one session marker line (off by default); the Print path is written as it is
 - `bool isTimestampEnabled() const` // Check if log lines start with a timestamp
 
@@ -769,8 +891,9 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 
 ## CompositeLogger (CompositeLogger.h)
 
+- `void _logFormatted(Level level, const char *message) override` // Protected: forward a formatted message to all registered loggers
 - `CompositeLogger()` // Constructor initializing empty logger list
-- `bool addLogger(ILogger* logger)` // Add logger to composite (max 8 loggers); false for the composite itself
+- `bool addLogger(ILogger* logger)` // Add a logger to the composite logger (max 8 loggers); false for no logger, this logger itself, one that is registered already or a full list
 - `bool addLogger(ILogger& logger)` // Add logger given by reference, with the same refusals
 - `bool removeLogger(ILogger* logger)` // Remove specific logger from composite
 - `bool removeLogger(ILogger& logger)` // Remove specific logger given by reference
@@ -782,6 +905,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `void warn(const char* fmt, ...)` // Forward warning message to all registered loggers
 - `void err(const char* fmt, ...)` // Forward error message to all registered loggers
 - `void debug(const char* fmt, ...)` // Forward debug message to all registered loggers
+- `using ILogger::debug`, `using ILogger::err`, `using ILogger::info`, `using ILogger::warn` // Keep the String overloads of ILogger beside the overrides above
 - `size_t write(uint8_t ch)` // Forward character write to all registered loggers
 - `size_t write(const uint8_t* buffer, size_t size)` // Forward buffer write to all registered loggers
 - `void flush()` // Flush all registered loggers, so that one that holds text back writes it
@@ -797,6 +921,9 @@ from its own.
 
 - `TDisplay* _display` // Protected: the driver, null before create() and after destroy()
 - `bool _reset(TDisplay* created)` // Protected: replace the driver with one allocated by new (std::nothrow); false when that is null
+- `DisplayProviderBase()` // Constructor: no driver yet
+- `Adafruit_GFX &getGFX() override` // Get the driver as Adafruit_GFX; valid only while there is a driver, after create() succeeded
+- `void destroy() override` // Delete the driver object, if there is one
 
 ## DisplayProviderTFT (DisplayProviderTFT.h)
 
@@ -804,6 +931,10 @@ from its own.
 on top of `DisplayProviderBase`. Implements `display()`, `convertColor()` and
 the destructor that releases the driver; each provider supplies `create()`,
 `getName()`, `getScreenWidth()` and `getScreenHeight()`.
+
+- `bool display() override` // Check that there is a driver; a TFT has nothing to push out
+- `uint16_t convertColor(uint16_t color) override` // Return the RGB565 color as it is
+- `~DisplayProviderTFT() override` // Releases the driver on behalf of the providers, which declare no destructor
 
 ## DisplayProviderMono (DisplayProviderMono.h)
 
@@ -815,11 +946,15 @@ by `rgb565IsMonoForeground()`) and `isMonochrome()`; each provider supplies
 destructor that calls `destroy()`.
 
 - `bool _started(bool begun)` // Protected: last step of create(), given the result of the driver's begin(): frees the driver on failure, clears the buffer on success
+- `bool display() override` // Push the framebuffer out to the panel; false when there is no driver
+- `uint16_t convertColor(uint16_t color) override` // Convert an RGB565 color to the value the driver calls lit or unlit
+- `bool isMonochrome() const override` // Report a panel that only has lit and unlit pixels
 
 ## DisplayProvider (DisplayProvider.h)
 
 - `virtual bool create(int8_t cs, int8_t dc, int8_t rst) = 0` // Create display instance with SPI pins
 - `virtual void destroy() = 0` // Destroy display instance and free resources
+- `virtual ~DisplayProvider() = default` // Virtual destructor
 - `virtual Adafruit_GFX& getGFX() = 0` // Get Adafruit_GFX interface for drawing
 - `virtual bool display() = 0` // Update display with buffered content (for buffered displays)
 - `virtual uint16_t convertColor(uint16_t color) = 0` // Convert RGB565 color to display-specific format
@@ -830,18 +965,107 @@ destructor that calls `destroy()`.
 
 **Available Display Drivers:**
 
-- `Display_ST7789_240x240, Display_ST7789_320x170, Display_ST7789_320x240, Display_ST7796, Display_ST7735, Display_ILI9341, Display_ILI9325, Display_HX8357, Display_SSD1306, Display_SH1106`
-- `explicit Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C)` // SPI by default; false selects I2C at the given address
-- `bool Display_SSD1306::createI2C(uint8_t i2cAddress = 0x3C, int8_t rst = -1)` // Select I2C and create the display; later create() calls stay on I2C
+One class for each panel, in the header of its name; a sketch includes the header of the panel it uses.
+
+**Display_ST7789_240x240 (Display_ST7789_240x240.h):**
+
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `const char *getName() const override` // Get display provider name
+- `uint16_t getScreenWidth() const override` // Get display width in pixels
+- `uint16_t getScreenHeight() const override` // Get display height in pixels
+
+**Display_ST7789_320x170 (Display_ST7789_320x170.h):**
+
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `const char *getName() const override` // Get display provider name
+- `uint16_t getScreenWidth() const override` // Get display width in pixels
+- `uint16_t getScreenHeight() const override` // Get display height in pixels
+
+**Display_ST7789_320x240 (Display_ST7789_320x240.h):**
+
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `const char *getName() const override` // Get display provider name
+- `uint16_t getScreenWidth() const override` // Get display width in pixels
+- `uint16_t getScreenHeight() const override` // Get display height in pixels
+
+**Display_ST7796 (Display_ST7796.h):**
+
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `const char *getName() const override` // Get display provider name
+- `uint16_t getScreenWidth() const override` // Get display width in pixels
+- `uint16_t getScreenHeight() const override` // Get display height in pixels
+
+**Display_ST7735 (Display_ST7735.h):**
+
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `const char *getName() const override` // Get display provider name
+- `uint16_t getScreenWidth() const override` // Get display width in pixels
+- `uint16_t getScreenHeight() const override` // Get display height in pixels
+
+**Display_ILI9341 (Display_ILI9341.h):**
+
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `const char *getName() const override` // Get display provider name
+- `uint16_t getScreenWidth() const override` // Get display width in pixels
+- `uint16_t getScreenHeight() const override` // Get display height in pixels
+
+**Display_ILI9325 (Display_ILI9325.h):**
+
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel
+- `const char *getName() const override` // Get display provider name
+- `uint16_t getScreenWidth() const override` // Get display width in pixels
+- `uint16_t getScreenHeight() const override` // Get display height in pixels
+
+**Display_HX8357 (Display_HX8357.h):**
+
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `const char *getName() const override` // Get display provider name
+- `uint16_t getScreenWidth() const override` // Get display width in pixels
+- `uint16_t getScreenHeight() const override` // Get display height in pixels
+
+**Display_SSD1306 (Display_SSD1306.h):**
+
+- `explicit Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C)` // Constructor with SPI/I2C mode selection and the address used in I2C mode
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create SSD1306 display instance on the selected bus (I2C mode ignores cs and dc)
+- `bool createI2C(uint8_t i2cAddress = 0x3C, int8_t rst = -1)` // Select I2C mode at the given address and create the display instance
+- `const char *getName() const override` // Get display provider name
+- `uint16_t getScreenWidth() const override` // Get display width in pixels
+- `uint16_t getScreenHeight() const override` // Get display height in pixels
+- `~Display_SSD1306() override` // Releases the driver: the bases leave that to the provider (DisplayProviderBase.h)
+
+**Display_SH1106 (Display_SH1106.h):**
+
+- `explicit Display_SH1106(bool useSPI = false)` // Constructor with SPI/I2C mode selection
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create SH1106 display instance with specified pins
+- `const char *getName() const override` // Get display provider name
+- `uint16_t getScreenWidth() const override` // Get display width in pixels
+- `uint16_t getScreenHeight() const override` // Get display height in pixels
+- `~Display_SH1106() override` // Releases the driver: the bases leave that to the provider (DisplayProviderBase.h)
 
 ## Port Configuration (port_config.h)
 
 Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections to Arduino Mega 2560 pins.
 
+- `BUS_ADDR_LOW_PORT`, `BUS_ADDR_HIGH_PORT` // Low- and high-byte port for Address Bus
+- `BUS_DATA_PORT` // Byte port for Data Bus
+- `PIN_SYS_RES_ON`, `PIN_SYS_RES_OFF`, `PIN_SYS_RES_PORT` // Port L, Bit(0) 4, Pin 45
+- `PIN_INT_ACK_ON`, `PIN_INT_ACK_OFF`, `PIN_INT_ACK_PORT` // Port L, Bit(0) 5, Pin 44
+- `PIN_RAS_ON`, `PIN_RAS_OFF`, `PIN_RAS_PORT` // Port E, Bit(0) 4, Pin 2
+- `PIN_CAS_ON`, `PIN_CAS_OFF`, `PIN_CAS_PORT` // Port E, Bit(0) 5, Pin 3
+- `PIN_MUX_ON`, `PIN_MUX_OFF`, `PIN_MUX_PORT` // Port H, Bit(0) 1, Pin 16
+- `PIN_RD_ON`, `PIN_RD_OFF`, `PIN_RD_PORT` // Port D, Bit(0) 2, Pin 19
+- `PIN_WR_ON`, `PIN_WR_OFF`, `PIN_WR_PORT` // Port J, Bit(0) 0, Pin 15
+- `PIN_IN_ON`, `PIN_IN_OFF`, `PIN_IN_PORT` // Port D, Bit(0) 3, Pin 18
+- `PIN_OUT_ON`, `PIN_OUT_OFF`, `PIN_OUT_PORT` // Port J, Bit(0) 1, Pin 14
+- `PIN_INT_ON`, `PIN_INT_OFF`, `PIN_INT_PORT` // Port L, Bit(0) 1, Pin 48
+- `PIN_TEST_ON`, `PIN_TEST_OFF`, `PIN_TEST_PORT` // Port L, Bit(0) 2, Pin 47
+- `PIN_WAIT_ON`, `PIN_WAIT_OFF`, `PIN_WAIT_PORT` // Port L, Bit(0) 3, Pin 46
 - `PIN_DETECT_5V_ON`, `PIN_DETECT_5V_OFF`, `PIN_DETECT_5V_PORT` // Pin 17 (PH0), which the shield wires to edge pin 39; read by Model1.isPowered(), never an output and without a pull-up
 
 ## Port Macros (port_macros.h)
 
+- `PORT_CONCAT(a, b)`, `PORT_EXPAND(a, b)` // Utility macros: join two tokens, as they are or after their own expansion
+- `PIN_CONFIG_OUTPUT(_port, _pin)`, `PIN_CONFIG_INPUT(_port, _pin)`, `PIN_CONFIG_READ(_port, _pin)`, `PIN_WRITE_HIGH(_port, _pin)`, `PIN_WRITE_LOW(_port, _pin)`, `PIN_READ(_port, _pin)` // Macros for pin mode and pin operations on a port and a pin of port_config.h; the main macros below expand to them
 - `pinConfigWrite(_pin, _mode)` // Configure pin as INPUT or OUTPUT using direct port manipulation
 - `pinConfigRead(_pin)` // Read pin configuration state using direct port access
 - `pinWrite(_pin, _value)` // Write HIGH/LOW to pin using direct port manipulation
@@ -850,8 +1074,6 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 - `busConfigRead(_bus)` // Read entire bus configuration using direct port access
 - `busWrite(_bus, _value)` // Write value to entire bus using direct port manipulation
 - `busRead(_bus)` // Read value from entire bus using direct port access
-- `asmShortNoop()` // Single CPU cycle delay (62.5ns @ 16MHz)
-- `asmNoop()` // Two CPU cycle delay (125ns @ 16MHz)
 
 ## FlashBuffer (FlashBuffer.h)
 
@@ -866,12 +1088,12 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 
 - `asmShortNoop()` // Wait exactly 1 CPU cycle (62.5ns @ 16MHz)
 - `asmNoop()` // Wait exactly 2 CPU cycles (125ns @ 16MHz)
-- `void asmWait(uint16_t wait)` // Assembly-based precise delay: 4 * wait - 1 cycles in the loop, for 1 to 65535
-- `void asmWait(uint16_t outerLoopCount, uint16_t innerLoopCount)` // Nested loop delay
 - `char* uint8ToBinary(uint8_t value, char* buffer)` // Convert 8-bit value to binary string
 - `char* uint16ToBinary(uint16_t value, char* buffer)` // Convert 16-bit value to binary string
 - `char pinStatus(bool value)` // Convert boolean to pin status character
 - `char busStatus(uint8_t value)` // Convert bus value to status character
+- `void asmWait(uint16_t wait)` // Wait 4 * wait + 16 CPU cycles of 62.5 ns (16 MHz ATmega), the call with a constant included; wait is 1 to 65535, and 0 returns at once
+- `uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize)` // Length of the chunk at an offset, 0 when the range is exhausted
 - `bool copyOverlapsAhead(uint16_t source, uint16_t destination, uint16_t length)` // Whether a copy's destination starts inside its source range past the first byte, so that the copy has to run downwards; addresses wrap at 64 KB
 - `uint16_t textPartLength(const char* text, uint16_t maxLength)` // Length of the leading part of a text that fits maxLength, ending before a ", " where one is in reach; 0 when there is nothing to take
 - `uint8_t clampIndex(uint8_t index, uint8_t count)` // The index, or the last one a range of count has when it lies past it; 0 for an empty range
@@ -889,11 +1111,13 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `void formatElapsedTime(uint32_t milliseconds, char* buffer)` // Write a time span as HH:MM:SS, always 8 characters and the terminating zero; the hours count past 24 and start again at 00 after 99
 - `uint8_t logLineIndent(uint16_t columns, uint8_t prefixLength)` // Columns the rows a log line wraps onto are indented by: the length of the prefix when that leaves the message half a row or more, else 2; 0 when a row has no room behind the prefix
 - `uint16_t logRowLength(const char* text, uint16_t room)` // Length of the leading part of a text that one row with room columns takes: up to and including a line feed, or up to the last character that fits; characters a console does not show take no column
-- `enum LEDChannelDrive` // How a channel of an LED is driven: LED_CHANNEL_PWM, LED_CHANNEL_OFF, LED_CHANNEL_ON
+- `enum LEDChannelDrive : uint8_t` // How a channel of an LED is driven: LED_CHANNEL_PWM, LED_CHANNEL_OFF, LED_CHANNEL_ON
 - `LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensity)` // How an LED channel is driven at an intensity: by PWM, unless its pin is a PWM output of the timer (1 or 2) that memory refresh runs from; then it is switched, on from half intensity (128) up
 - `ILogger* loggerInUse(ILogger* own, ILogger* fallback)` // The logger an object logs to: its own or, when it has none, the fallback; nullptr when there is neither
 - `int freeMemory()` // Bytes of SRAM free between the heap and the stack at this moment; 0 or less when they have met, and always 0 where there is no AVR to measure
+- `bool normalizePath(const char *path, char *out, size_t outSize)` // Collapse "." and ".." segments; returns false if the result does not fit
 - `bool normalizeRootPath(const char* path, char* out, size_t outSize)` // Normalize a folder to confine a browser to; false and an empty result when it is empty, has a ".." segment or does not fit
+- `bool pathIsWithin(const char *path, const char *root)` // Component-wise containment test for two normalized paths; nothing is within an empty root
 - `uint16_t saturatingSubtract(uint16_t a, uint16_t b)` // a - b, or 0 when b is larger
 - `uint16_t centeredOffset(uint16_t outer, uint16_t inner)` // Start of something centered in outer, 0 when it does not fit
 - `uint16_t overlayTextY(uint16_t bandTop, uint16_t bandHeight, uint16_t textHeight)` // Y of text centered in a band, the top of the band when the text is higher than it
@@ -914,7 +1138,7 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `uint8_t formatListPosition(uint8_t index, uint8_t count, uint8_t perPage, char *buffer)` // Write where item index stands in a list of count items as "n/N", n counted from 1, and return its length; a list that fits a page of perPage items has no position to show: an empty text and 0
 - `struct HeaderSplit` // How a header line is shared by a title and the position of a list: `titleWidth` from its left end, `positionWidth` at its right end
 - `HeaderSplit headerSplit(uint16_t width, uint16_t titleLength, uint8_t titleCharWidth, uint8_t count, uint8_t perPage, uint8_t positionCharWidth)` // Share a line between a title and the position in a list of count items: room for the longest position, "N/N", at the right end, and the title where it stands without one when that stays a character clear of the room, else in what is left of it
-- `enum HeaderRefresh` // What a header draws again after the list of its screen changed: HEADER_REFRESH_NONE, HEADER_REFRESH_POSITION, HEADER_REFRESH_ALL
+- `enum HeaderRefresh : uint8_t` // What a header draws again after the list of its screen changed: HEADER_REFRESH_NONE, HEADER_REFRESH_POSITION, HEADER_REFRESH_ALL
 - `HeaderRefresh headerRefreshOf(uint8_t shownIndex, uint8_t shownCount, uint8_t index, uint8_t count, uint8_t perPage)` // What a header that was drawn for item shownIndex of shownCount has to draw again now that the selection is item index of count, on a display whose page holds perPage items
 - `struct HexViewLayout` // How a hex dump divides a content area: `addressDigits`, `bytesPerRow`, `rowsPerPage`, `margin`, `showAscii`, `statusRow`
 - `HEX_STATUS_ROWS` // Rows an area has to hold for a hex dump to give the last of them to its status line (8)
@@ -924,7 +1148,7 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `uint8_t rgb565Luminance(uint16_t color)` // Luminance (0-255) of an RGB565 color, integer arithmetic
 - `bool rgb565IsMonoForeground(uint16_t color)` // Whether a 1-bit panel lights the pixel for a color
 - `uint16_t rgb565TextColorOn(uint16_t background, bool monochrome)` // Black or white, whichever reads on a background
-- `enum PageWaitStep` // What a console page that waits to be turned does next: PAGE_WAIT_KEEP, PAGE_WAIT_PAUSE, PAGE_WAIT_TURN
+- `enum PageWaitStep : uint8_t` // What a console page that waits to be turned does next: PAGE_WAIT_KEEP, PAGE_WAIT_PAUSE, PAGE_WAIT_TURN
 - `PageWaitStep pageWaitStep(bool usesTimeout, bool usesButtons, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, bool left, bool right, bool other)` // Next step of a waiting page, from what its paging mode listens to, the time it has waited and the buttons pressed
 - `struct PinUse` // A run of pins that follow each other and what they are used for: `first`, `last`, `use`
 - `const char *pinUseOf(int8_t pin, const PinUse *table, uint8_t count)` // What a table of runs says a pin is used for; nullptr for a pin it does not list and for a negative pin, which is not connected
@@ -932,9 +1156,9 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t index, uint16_t panelWidth, uint8_t charWidth)` // Slot of one label in a row across a footer: the label itself, centered at an equal distance from its neighbors, or an equal share of the width when the labels would run into each other or off the panel
 - `struct ConsolePage` // The page a console lays its text out on, in pixels: `width`, `height`, `charWidth`, `lineHeight`, `tabSize`
 - `struct ConsoleCursor` // Where a console places its next character: `x`, `y`, and `full` when the page has no room for that line
-- `enum ConsoleCharStep` // What a character does on a console page: CONSOLE_CHAR_SKIP, CONSOLE_CHAR_MOVE, CONSOLE_CHAR_DRAW, CONSOLE_CHAR_TURN
+- `enum ConsoleCharStep : uint8_t` // What a character does on a console page: CONSOLE_CHAR_SKIP, CONSOLE_CHAR_MOVE, CONSOLE_CHAR_DRAW, CONSOLE_CHAR_TURN
 - `ConsoleCharStep consoleCharStep(ConsoleCursor &cursor, const ConsolePage &page, char c, uint16_t &x, uint16_t &y)` // Take one character of console text: move the cursor as it asks and say what it does; x and y are where it is shown, set for CONSOLE_CHAR_DRAW alone
-- `enum PageFullStep` // What a console does about a page that is full: PAGE_FULL_KEEP, PAGE_FULL_WAIT, PAGE_FULL_TURN
+- `enum PageFullStep : uint8_t` // What a console does about a page that is full: PAGE_FULL_KEEP, PAGE_FULL_WAIT, PAGE_FULL_TURN
 - `PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom)` // What happens to a full page, from what its paging mode listens to and whether a character is waiting for room on it
 - `bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, uint16_t areaHeight, uint16_t &x, uint16_t &y)` // Turn a position relative to an area of a panel into the position on the panel; false, position untouched, when it lies outside the area, as every position does in an area without a size
 - `bool isListedEntryName(const char* name, bool isDirectory)` // Whether a directory listing has a place for an entry: not for one whose name starts with a dot, ".." aside, and not for a file without a name
@@ -954,22 +1178,6 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `UIHintSet textViewerHints(bool hasBack, bool canPage, bool canScroll)` // Hints of a text viewer: back, UI_HINT_PAGE, UI_HINT_SCROLL and UI_HINT_AUTO, each where its buttons do something
 - `UIHintSet binaryViewerHints(bool hasBack, bool canPage)` // Hints of a hex viewer: back and, where the buttons have a page to turn to or to read again, UI_HINT_PAGE and UI_HINT_ENDS
 - `UIHintSet pagingHints(bool usesTimeout, bool usesButtons, bool paused)` // Hints of a console page that waits to be turned: UI_HINT_PAUSE and UI_HINT_NEXT while a timeout runs, UI_HINT_NEXT while it is held, UI_HINT_ANY where only the buttons turn it
-- `uint8_t pageWaitSeconds(uint32_t elapsedMs, uint16_t timeoutMs)` // Seconds left of the timeout of a waiting page, as its prompt counts them: rounded up, and 1 from the last second on, also once the time is up
-- `bool pageCountdownStep(bool usesTimeout, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, uint8_t &seconds)` // Bring the count the prompt of a waiting page shows up to date: pageWaitSeconds() while a timeout runs, 0 where there is none or it is held; true when the count changed, so that the prompt has to be drawn again
-- `PAGE_PROMPT_SIZE` // Characters of the longest paging prompt, "Next in 255s - [<] Pause [>] Next", and its terminator (34)
-- `bool pagePromptText(bool usesTimeout, bool usesButtons, bool paused, uint8_t seconds, uint16_t timeoutMs, uint16_t columns, char* buffer, uint8_t size)` // Write the prompt of a waiting page in the longest form that fits the columns: "Next in 5s - [<] Pause [>] Next", "5s [<] Pause [>] Next" or "5s [<]Pause [>]Next" while the timeout runs, "Paused - " and the hint while it is held, the hint alone without a timeout; false, with the shortest form written, when none fits
-- `uint8_t countdownBarValue(uint32_t elapsedMs, uint32_t durationMs)` // Progress value that shows how much of a countdown has run: 5 as it starts, 5 more for each twentieth of its time, and 100 from the last twentieth on
-
-## UI Hints (UIHints.h)
-
-The control hints of the UI screens in one vocabulary, `[key] Verb`, held once in flash. A screen shows a hint only in a state in which its control does something. Constants only, so it also compiles on the host; the helpers that choose and write hints are in `utils.h`.
-
-- `enum UIHint : uint8_t` // UI_HINT_BACK "[M] Back", UI_HINT_MOVE "[^v] Move", UI_HINT_PAGE "[^v] Page", UI_HINT_SCROLL "[<>] Scroll", UI_HINT_ENDS "[<>] Ends", UI_HINT_SELECT "[S] Select", UI_HINT_OPEN "[S] Open", UI_HINT_RETRY "[S] Retry", UI_HINT_AUTO "[S] Auto", UI_HINT_PAUSE "[<] Pause", UI_HINT_NEXT "[>] Next", UI_HINT_ANY "[Any] Next"; UI_HINT_COUNT is their number
-- `UI_HINT_TEXTS` // The text of every hint in flash, one after the other in the order of UIHint, each with its terminator
-- `typedef uint16_t UIHintSet` // A set of hints, one bit for each; they are shown in the order of UIHint
-- `UIHintSet uiHintBit(UIHint hint)` // The set that holds one hint
-- `UI_HINT_FULL_WIDTH` // A panel narrower than this (264 pixels) shows a hint in its compact form, without the space behind the key: "[M]Back"
-- `UI_HINT_ROW_COUNT`, `UI_HINT_ROW_SIZE` // Most hints a footer shows (4), and the characters of the fullest row of hints with a terminator behind each (40)
 - `uint8_t headerTextSize(uint16_t width, uint16_t titleLength, uint8_t charWidth, uint8_t largestSize, uint8_t count, uint8_t perPage, uint8_t positionCharWidth)` // Largest text size, from largestSize down, at which a title is whole in the part of a header line that headerSplit() gives it beside the position of a list; size 1 where it is whole at none
 - `const char* pathBaseName(const char* path)` // The name behind the last slash of a path: the path itself when it has no slash, and an empty text for a path that ends in one or is null
 - `VIEWER_STATUS_SIZE` // Bytes that hold the longest status line of a file viewer, the terminating zero included (64)
@@ -985,13 +1193,29 @@ The control hints of the UI screens in one vocabulary, `[key] Verb`, held once i
 - `void textPageIndexNote(TextPageIndex& index, uint32_t page, uint32_t offset)` // Note where a page starts; a full index gives up every second page start to make room
 - `uint32_t textPageIndexFind(const TextPageIndex& index, uint32_t page, uint32_t& offset)` // The nearest page at or before a page whose start is held, and where it starts
 - `uint8_t percentOf(uint32_t part, uint32_t whole)` // Percent that a part is of a whole, 0 to 100, where part * 100 would not fit 32 bits as well
+- `uint8_t pageWaitSeconds(uint32_t elapsedMs, uint16_t timeoutMs)` // Seconds left of the timeout of a waiting page, as its prompt counts them: rounded up, and 1 from the last second on, also once the time is up
+- `bool pageCountdownStep(bool usesTimeout, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, uint8_t &seconds)` // Bring the count the prompt of a waiting page shows up to date: pageWaitSeconds() while a timeout runs, 0 where there is none or it is held; true when the count changed, so that the prompt has to be drawn again
+- `PAGE_PROMPT_SIZE` // Characters of the longest paging prompt, "Next in 255s - [<] Pause [>] Next", and its terminator (34)
+- `bool pagePromptText(bool usesTimeout, bool usesButtons, bool paused, uint8_t seconds, uint16_t timeoutMs, uint16_t columns, char* buffer, uint8_t size)` // Write the prompt of a waiting page in the longest form that fits the columns: "Next in 5s - [<] Pause [>] Next", "5s [<] Pause [>] Next" or "5s [<]Pause [>]Next" while the timeout runs, "Paused - " and the hint while it is held, the hint alone without a timeout; false, with the shortest form written, when none fits
+- `uint8_t countdownBarValue(uint32_t elapsedMs, uint32_t durationMs)` // Progress value that shows how much of a countdown has run: 5 as it starts, 5 more for each twentieth of its time, and 100 from the last twentieth on
+
+## UI Hints (UIHints.h)
+
+The control hints of the UI screens in one vocabulary, `[key] Verb`, held once in flash. A screen shows a hint only in a state in which its control does something. Constants only, so it also compiles on the host; the helpers that choose and write hints are in `utils.h`.
+
+- `enum UIHint : uint8_t` // UI_HINT_BACK "[M] Back", UI_HINT_MOVE "[^v] Move", UI_HINT_PAGE "[^v] Page", UI_HINT_SCROLL "[<>] Scroll", UI_HINT_ENDS "[<>] Ends", UI_HINT_SELECT "[S] Select", UI_HINT_OPEN "[S] Open", UI_HINT_RETRY "[S] Retry", UI_HINT_AUTO "[S] Auto", UI_HINT_PAUSE "[<] Pause", UI_HINT_NEXT "[>] Next", UI_HINT_ANY "[Any] Next"; UI_HINT_COUNT is their number
+- `UI_HINT_TEXTS` // The text of every hint in flash, one after the other in the order of UIHint, each with its terminator
+- `typedef uint16_t UIHintSet` // A set of hints, one bit for each; they are shown in the order of UIHint
+- `constexpr UIHintSet uiHintBit(UIHint hint)` // The set that holds one hint
+- `UI_HINT_FULL_WIDTH` // A panel narrower than this (264 pixels) shows a hint in its compact form, without the space behind the key: "[M]Back"
+- `UI_HINT_ROW_COUNT`, `UI_HINT_ROW_SIZE` // Most hints a footer shows (4), and the characters of the fullest row of hints with a terminator behind each (40)
 
 ## UI Theme (UITheme.h)
 
 Text metrics, the chrome metrics of `ContentScreen` and the color palette every screen draws with. Constants and inline selection only, so it also compiles on the host. Colors are raw RGB565; screens pass them through `M1Shield.convertColor()`.
 
 - `UI_CHAR_WIDTH`, `UI_CHAR_HEIGHT` // Character cell of the classic font at text size 1 (6x8)
-- `uint16_t uiCharWidth(uint8_t textSize)`, `uint16_t uiCharHeight(uint8_t textSize)` // Character cell at a text size
+- `constexpr uint16_t uiCharWidth(uint8_t textSize)`, `constexpr uint16_t uiCharHeight(uint8_t textSize)` // Character cell at a text size
 - `UI_SHORT_DISPLAY_HEIGHT` // Height (200) below which a display that is not small is short
 - `struct UIChrome` // The regions around the content areas, in pixels: `headerHeight`, `headerTextSize`, `footerHeight`, `progressBarHeight`, `padding`
 - `UIChrome uiChrome(bool small, uint16_t height)` // Chrome of a display: 10-pixel header, no footer and a 2-pixel progress bar when small; else a footer of 20 and a progress bar of 10 with a header of 34 for a size-3 title, or of 20 for a size-2 title on a short display
@@ -1000,13 +1224,14 @@ Text metrics, the chrome metrics of `ContentScreen` and the color palette every 
 - `UI_COLOR_PROGRESS_BG`, `UI_COLOR_PROGRESS_FG`, `UI_COLOR_PROGRESS_SMALL_FG` // Progress bar
 - `UI_COLOR_NOTIFICATION_BG` // Default notification background; its text comes from rgb565TextColorOn()
 - `UI_COLOR_ALERT_BG`, `UI_COLOR_ALERT_FG`, `UI_COLOR_CONFIRM_BG`, `UI_COLOR_CONFIRM_FG`, `UI_COLOR_PAGING_BG`, `UI_COLOR_PAGING_FG` // Alert, confirmation and console paging prompt
-- `UI_COLOR_ROW_BG`, `UI_COLOR_ROW_ALT_BG`, `UI_COLOR_ROW_FG`, `UI_COLOR_PAGE_INDICATOR_FG` // Menu rows
+- `UI_COLOR_ROW_BG`, `UI_COLOR_ROW_ALT_BG`, `UI_COLOR_ROW_FG` // Menu rows
 - `UI_COLOR_SELECTED_BG`, `UI_COLOR_SELECTED_FG`, `UI_COLOR_DISABLED_BG`, `UI_COLOR_DISABLED_ALT_BG`, `UI_COLOR_DISABLED_FG` // Selected and disabled rows and buttons
+- `UI_COLOR_PAGE_INDICATOR_FG` // Dots that announce a further menu page
 - `UI_COLOR_BUTTON_BG`, `UI_COLOR_BUTTON_FG`, `UI_COLOR_BUTTON_CONFIG_FG`, `UI_COLOR_BUTTON_DIVIDER` // Footer buttons of ButtonScreen
 - `UI_COLOR_TEXT_BG`, `UI_COLOR_TEXT_FG`, `UI_COLOR_STATUS_FG`, `UI_COLOR_ERROR_FG`, `UI_COLOR_HEX_ADDRESS_FG`, `UI_COLOR_HEX_BYTES_FG` // Console and file viewers
 - `UI_COLOR_LOG_INFO_FG`, `UI_COLOR_LOG_WARN_FG`, `UI_COLOR_LOG_ERROR_FG`, `UI_COLOR_LOG_DEBUG_FG`, `UI_COLOR_LOG_TIMESTAMP_FG` // LoggerScreen levels
 - `UI_MONO_ROW_BG`, `UI_MONO_ROW_FG`, `UI_MONO_SELECTED_BG`, `UI_MONO_SELECTED_FG` // Rows and buttons on a 1-bit panel: light on dark, selection inverted, disabled like enabled
-- `struct UIColorPair` // A background and the text drawn on it
+- `struct UIColorPair` // A background and the text drawn on it: `background`, `foreground`
 - `UIColorPair uiMonoColors(bool selected, bool enabled)` // Row or button colors on a 1-bit panel
 - `UIColorPair uiMenuRowColors(bool monochrome, bool alternate, bool selected, bool enabled)` // Colors of a menu row
 - `UIColorPair uiButtonColors(bool monochrome, bool selected, bool enabled)` // Colors of a footer button
