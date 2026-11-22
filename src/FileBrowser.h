@@ -15,6 +15,9 @@
 
 class FileBrowser : public MenuScreen
 {
+protected:
+    typedef FileBrowser *(*BrowserFactory)(); // Creates a browser of the class of a subclass, as its constructor leaves it; nullptr without the memory for one
+
 private:
     // Private: this is FileBrowser's own record of a directory entry, not a
     // type callers construct. It was at namespace scope and exported
@@ -44,6 +47,7 @@ private:
     bool _canRetry;                 // Whether the message shown says that the card or a folder could not be read, which SELECT tries again
     uint16_t _entryTotal;           // Entries the counting pass found in the current directory, the one for the folder above included; 0 once a filter left a file out, when it is no longer the number there is to list
     String _sizeText;               // Size of a file as its row shows it, held while the menu draws that row
+    BrowserFactory _browserFactory; // Creates the browser a file viewer leads back to; nullptr for a plain FileBrowser
 
     // Dynamic array management
     bool _ensureFileCapacity(uint8_t minCapacity);          // Ensure _files array has minimum capacity; false if it could not grow
@@ -51,8 +55,8 @@ private:
     void _cleanupArrays();                                  // Free allocated arrays
 
     // Going back from a file viewer
-    explicit FileBrowser(ViewState &state);                              // Rebuild the browser a file viewer was opened from
     void _moveToViewState(ViewState &state, String &selectedFilename);   // Hand this browser's configuration and place over to a viewer
+    void _takeViewState(ViewState &state);                               // Take the configuration and place of the browser a file viewer was opened from, in place of what the constructor set
     static Screen *_createFromViewState(void *context);                  // Back destination of the file viewers
     static void _freeViewState(void *context);                           // Release a state that no browser was rebuilt from
 
@@ -83,6 +87,7 @@ protected:
     const char *_getMenuItemConfigValue(uint8_t index) override;           // Show file sizes
 
     virtual bool _isValidFile(const String &filename); // Whether a file is listed, asked once for each file of a folder that is being listed; every file by default. Folders are not asked about and are always listed
+    void _setBrowserFactory(BrowserFactory factory);   // Set what creates the browser a file viewer leads back to. A subclass gives a function that creates an object of its own class, in its constructor: without one the browser that comes back is a plain FileBrowser, which has none of its overrides
 
 public:
     // Constructor - supports all usage patterns with default parameters

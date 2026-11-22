@@ -513,6 +513,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `Screen *_getSelectedMenuItemScreen(int index) override` // Protected: handle file/directory selection
 - `const char *_getMenuItemConfigValue(uint8_t index) override` // Protected: show file sizes
 - `virtual bool _isValidFile(const String& filename)` // Protected: whether a file is listed, asked once for each file of a folder that is being listed; every file by default. Folders are not asked about and are always listed
+- `typedef FileBrowser *(*BrowserFactory)()` // Creates a browser of the class of a subclass, as its constructor leaves it; nullptr without the memory for one
+- `void _setBrowserFactory(BrowserFactory factory)` // Protected: set what creates the browser a file viewer leads back to. A subclass gives a function that creates an object of its own class, in its constructor: without one the browser that comes back is a plain FileBrowser, which has none of its overrides
 
 ## LoggerScreen (LoggerScreen.h)
 

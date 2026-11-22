@@ -21,6 +21,7 @@ The SD library knows files and folders by their 8.3 names: up to 8 characters, a
 - [Opening a File](#opening-a-file)
 - [Subclassing](#subclassing)
   - [virtual bool \_isValidFile(const String &filename)](#virtual-bool-_isvalidfileconst-string-filename)
+  - [void \_setBrowserFactory(BrowserFactory factory)](#void-_setbrowserfactorybrowserfactory-factory)
   - [Overrides of the Browser](#overrides-of-the-browser)
 - [Notes](#notes)
 - [Example](#example)
@@ -174,9 +175,9 @@ Activating a file creates its viewer, a `TextFileViewer` for a [text extension](
 
 The viewer is given a back screen that builds the browser again. MENU in the viewer therefore leads back to a browser with the same root and restriction, in the same folder, with the file selected, and with the text extensions, the title and the back screen the first one had.
 
-- **It is a `FileBrowser` that comes back.** A class derived from `FileBrowser` returns as a plain `FileBrowser` with that configuration: its overrides, [`_isValidFile()`](#virtual-bool-_isvalidfileconst-string-filename) among them, are gone.
+- **A subclass comes back as itself** when it has told the browser how to create one of its class, with [`_setBrowserFactory()`](#void-_setbrowserfactorybrowserfactory-factory). One that has not returns as a plain `FileBrowser` with that configuration: its overrides, [`_isValidFile()`](#virtual-bool-_isvalidfileconst-string-filename) among them, are gone.
 - **No memory for the viewer.** A notification says so, and the browser stays.
-- **No memory for the way back.** A restricted browser does not open the file then, because the way back would lead to a browser that is confined to nothing. An unrestricted one opens it, and MENU in the viewer leads to a new browser of the whole card, with none of the settings of the first.
+- **No memory for the way back.** A restricted browser does not open the file then, and neither does one with a browser factory, because the way back would lead to a plain browser that is confined to nothing. Any other opens it, and MENU in the viewer leads to a new browser of the whole card, with none of the settings of the first.
 
 ## Subclassing
 
@@ -190,10 +191,16 @@ Whether a file is listed. The default returns `true` for every file; a subclass 
 - In a folder with more entries than fit, the files behind the last one that found room are not asked about.
 
 ```cpp
+#include <new>
 #include <FileBrowser.h>
 
 // Lists the cassette images of the card and nothing else
 class TapeBrowser : public FileBrowser {
+private:
+    static FileBrowser *create() {
+        return new (std::nothrow) TapeBrowser();
+    }
+
 protected:
     bool _isValidFile(const String &filename) override {
         String name = filename;
@@ -204,11 +211,24 @@ protected:
 public:
     TapeBrowser() : FileBrowser(F("/TAPES")) {
         setTitleF(F("Tapes"));
+        _setBrowserFactory(create); // A file viewer leads back to a TapeBrowser
     }
 };
 ```
 
-The filter does not come back from a [file viewer](#opening-a-file).
+`create()` and the call of `_setBrowserFactory()` are what bring the filter back from a [file viewer](#opening-a-file); see below.
+
+### `void _setBrowserFactory(BrowserFactory factory)`
+
+```cpp
+typedef FileBrowser *(*BrowserFactory)();
+```
+
+Sets the function that creates the browser a [file viewer](#opening-a-file) leads back to. `M1Shield` deletes the browser when a viewer takes over, so the way back creates a new one. Without a factory that is a plain `FileBrowser`, which has none of the overrides of a subclass: it lists every file again. A subclass calls this in its constructor, with a function that creates an object of its own class.
+
+- **`factory`** takes no arguments and returns a new browser, created with `new (std::nothrow)`, or `nullptr` without the memory for one; the viewer then stays and has no way back any more (see [Back Navigation](ContentScreen.md#back-navigation)). A static member function, as above, may call a constructor that is not public. `nullptr` in place of a function asks for a plain `FileBrowser` again.
+- **What the new browser is given.** The browser the factory returns takes the root and its restriction, the folder, the selected file, the text extensions, the title, the back screen and the factory of the browser that was left, in place of what its constructor set of them. The factory therefore has nothing to carry over.
+- **What it is not given.** Members that a subclass adds are as its constructor leaves them.
 
 ### Overrides of the Browser
 

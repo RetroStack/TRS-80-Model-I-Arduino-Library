@@ -681,6 +681,8 @@ navigateToDirectory	KEYWORD2
 getCurrentDirectory	KEYWORD2
 reloadDirectory	KEYWORD2
 _isValidFile	KEYWORD2
+BrowserFactory	KEYWORD1
+_setBrowserFactory	KEYWORD2
 
 #######################################
 # Render Targets (RenderTarget.h, RenderManager.h, DisplayRenderTarget.h)

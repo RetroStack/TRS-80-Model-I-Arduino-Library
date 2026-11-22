@@ -38,10 +38,11 @@ constexpr uint8_t PROGRESS_READ = 70;    // The entries are read, and are sorted
 // What a file viewer holds of the browser it was opened from, so that going
 // back rebuilds that browser and not a default one. setScreen() deletes the
 // browser before the viewer opens, so the strings and the extension list move
-// in here instead of being copied, and a browser built from the state takes
-// them out again. Whatever is still inside when the state is destroyed is
-// released with it: the browser's own back context through the function that
-// came with it.
+// in here instead of being copied, and the browser that is created on the way
+// back takes them out again. The state also holds what creates that browser,
+// for one of a subclass. Whatever is still inside when the state is destroyed
+// is released with it: the browser's own back context through the function
+// that came with it.
 struct FileBrowser::ViewState
 {
     String rootDirectory;                         // Empty for a browser without a usable root
@@ -52,6 +53,7 @@ struct FileBrowser::ViewState
     BackScreenFactory backScreenFactory;          // The browser's own back destination
     void *backScreenContext;                      // Its context, owned by the state while it is in here
     BackScreenContextFree backScreenContextFree;  // What releases that context
+    BrowserFactory browserFactory;                // What creates the browser; nullptr for a plain FileBrowser
     uint8_t textExtensionCount;
     uint8_t textExtensionCapacity;
     bool hasRootRestriction;
@@ -69,6 +71,7 @@ FileBrowser::ViewState::ViewState()
     backScreenFactory = nullptr;
     backScreenContext = nullptr;
     backScreenContextFree = nullptr;
+    browserFactory = nullptr;
     textExtensionCount = 0;
     textExtensionCapacity = 0;
     hasRootRestriction = false;
@@ -103,6 +106,7 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
     _textExtensionCount = 0;
     _textExtensionCapacity = 0;
     _isRootUnsettled = false;
+    _browserFactory = nullptr;
 
     // A path whose last part has a dot in it, given without a file to
     // select, may name a file to select or a folder to browse
@@ -155,18 +159,13 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
     _setActivateHint(UI_HINT_OPEN);
 }
 
-// Rebuild the browser a file viewer was opened from. Everything is taken out
-// of the state, so that destroying the state afterwards releases nothing the
-// browser now uses.
-FileBrowser::FileBrowser(ViewState &state) : MenuScreen()
+// Take the configuration and place of the browser a file viewer was opened
+// from. This browser was just created and has not been opened: what its
+// constructor set of these gives way. Everything is taken out of the state,
+// so that destroying the state afterwards releases nothing the browser now
+// uses. The hint for activating an entry stays as the constructor left it.
+void FileBrowser::_takeViewState(ViewState &state)
 {
-    _files = nullptr;
-    _fileCount = 0;
-    _fileCapacity = 0;
-    _isListingIncomplete = false;
-    _isLoading = false;
-    _canRetry = false;
-    _entryTotal = 0;
     _isRootUnsettled = false; // A file was opened from it, so it had been listed
 
     _rootDirectory = static_cast<String &&>(state.rootDirectory);
@@ -174,16 +173,19 @@ FileBrowser::FileBrowser(ViewState &state) : MenuScreen()
     _targetFilename = static_cast<String &&>(state.selectedFilename);
     _hasRootRestriction = state.hasRootRestriction;
 
+    delete[] _textExtensions;
     _textExtensions = state.textExtensions;
     _textExtensionCount = state.textExtensionCount;
     _textExtensionCapacity = state.textExtensionCapacity;
     state.textExtensions = nullptr;
 
     setTitle(state.title);
-    _setActivateHint(UI_HINT_OPEN);
 
     setBackScreen(state.backScreenFactory, state.backScreenContext, state.backScreenContextFree);
     state.backScreenContext = nullptr;
+
+    // Also for a subclass that sets it somewhere else than in its constructor
+    _browserFactory = state.browserFactory;
 }
 
 // Hand this browser's configuration and place over to a file viewer. Strings
@@ -208,25 +210,29 @@ void FileBrowser::_moveToViewState(ViewState &state, String &selectedFilename)
     state.title = (title != nullptr) ? strdup(title) : nullptr;
 
     _releaseBackScreen(state.backScreenFactory, state.backScreenContext, state.backScreenContextFree);
+    state.browserFactory = _browserFactory;
 
     _fileCount = 0;
 }
 
 // Back destination of the file viewers: the browser they were opened from
+//
+// It is created anew, by the function a subclass set for its class or else
+// as a plain FileBrowser, and then given what the state holds. A plain,
+// unrestricted browser may have had no memory for a state when the file was
+// opened: the way back is then a browser of the whole card.
 Screen *FileBrowser::_createFromViewState(void *context)
 {
     ViewState *state = static_cast<ViewState *>(context);
 
-    // An unrestricted browser that had no memory for a state when the file
-    // was opened: the way back is a browser of the whole card
-    if (state == nullptr)
-    {
-        return new (std::nothrow) FileBrowser();
-    }
+    FileBrowser *browser = (state != nullptr && state->browserFactory != nullptr) ? state->browserFactory() : new (std::nothrow) FileBrowser();
 
     // If there is no memory for the browser, the state still holds
     // everything and releases it
-    FileBrowser *browser = new (std::nothrow) FileBrowser(*state);
+    if (browser != nullptr && state != nullptr)
+    {
+        browser->_takeViewState(*state);
+    }
     delete state;
     return browser;
 }
@@ -870,6 +876,21 @@ bool FileBrowser::_isValidFile(const String &filename)
     return true;
 }
 
+// Set what creates the browser a file viewer leads back to
+//
+// setScreen() deletes the browser when a viewer takes over, and the way back
+// creates one. For a subclass that is the function it gives here, which
+// returns a new object of its class, or nullptr without the memory for one.
+// The object is then given the root, the folder, the selected file, the text
+// extensions, the title and the back screen of the browser that was left.
+// What a subclass keeps in members of its own is as its constructor leaves
+// it. Without a function, which nullptr asks for again, the browser that
+// comes back is a plain FileBrowser.
+void FileBrowser::_setBrowserFactory(BrowserFactory factory)
+{
+    _browserFactory = factory;
+}
+
 // Check if file should open with TextFileViewer
 bool FileBrowser::_isTextFile(const String &filename) const
 {
@@ -1160,11 +1181,12 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
         _appendToPath(fullPath, selected.name);
 
         // The viewer is given the way back to this browser as it is now. A
-        // restricted browser does not open a file without it: the way back
-        // would be a browser that is confined to nothing.
+        // restricted browser does not open a file without it, and neither
+        // does one of a subclass: the way back would be a plain browser that
+        // is confined to nothing.
         ViewState *state = new (std::nothrow) ViewState();
         ContentScreen *viewer = nullptr;
-        if (state != nullptr || !_hasRootRestriction)
+        if (state != nullptr || (!_hasRootRestriction && _browserFactory == nullptr))
         {
             if (_isTextFile(selected.name))
             {
