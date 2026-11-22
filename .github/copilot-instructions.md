@@ -122,7 +122,7 @@ Every class should have its own file (header and cpp).
 Keep the "Code-Structure.md" file in the root directory up-to-date. When adding new functions, classes, files, directories, always keep it up to date. This is very important. This should be used by you as well to have a cached index of all functions and definitions and what they are used for.
 
 Any class or method name change should be added to the keywords.txt in the project root.
-Any changes to classnames (including adding/removing) require an update in the library.properties file in the root.
+The `includes=` line of the library.properties file in the root lists the two entry headers, `Model1.h` and `M1Shield.h`, and no other: it is what Sketch > Include Library pastes into a sketch, and a sketch includes the header of the display provider it uses itself.
 
 ### Naming Conventions
 
