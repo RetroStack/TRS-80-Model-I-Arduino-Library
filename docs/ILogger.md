@@ -72,7 +72,14 @@ void infoF(const __FlashStringHelper *fmt, ...);     // Log F() format string as
 void warnF(const __FlashStringHelper *fmt, ...);     // Log F() format string as warning
 void errF(const __FlashStringHelper *fmt, ...);      // Log F() format string as error
 void debugF(const __FlashStringHelper *fmt, ...);    // Log F() format string as debug
+
+static void logInfoF(ILogger *logger, const __FlashStringHelper *fmt, ...);    // Log F() format string as info; nothing if logger is nullptr
+static void logWarnF(ILogger *logger, const __FlashStringHelper *fmt, ...);    // Log F() format string as warning; nothing if logger is nullptr
+static void logErrF(ILogger *logger, const __FlashStringHelper *fmt, ...);     // Log F() format string as error; nothing if logger is nullptr
+static void logDebugF(ILogger *logger, const __FlashStringHelper *fmt, ...);   // Log F() format string as debug; nothing if logger is nullptr
 ```
+
+The static forms are for code that holds a logger pointer that may be `nullptr`, such as the result of `getLogger()`: `ILogger::logErrF(logger, F("Read failed at 0x%04X"), address);` takes the place of `if (logger) logger->errF(...)` and costs the same. The arguments are evaluated even without a logger.
 
 ### Print Interface
 

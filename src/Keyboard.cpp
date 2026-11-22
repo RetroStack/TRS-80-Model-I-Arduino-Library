@@ -32,9 +32,7 @@ bool Keyboard::_checkMutability() const
   if (Model1.isMutable())
     return true;
 
-  ILogger *logger = getLogger();
-  if (logger)
-    logger->errF(F("Keyboard: Bus is not mutable. Call Model1.activateTestSignal() first."));
+  ILogger::logErrF(getLogger(), F("Keyboard: Bus is not mutable. Call Model1.activateTestSignal() first."));
   return false;
 }
 
@@ -65,9 +63,7 @@ uint8_t Keyboard::readRow(uint8_t row) const
 {
   if (row > 7)
   {
-    ILogger *logger = getLogger();
-    if (logger)
-      logger->errF(F("Keyboard: Invalid row: %d. Valid range is 0-7."), row);
+    ILogger::logErrF(getLogger(), F("Keyboard: Invalid row: %d. Valid range is 0-7."), row);
     return 0;
   }
 
@@ -83,9 +79,7 @@ bool Keyboard::isKeyPressed(uint8_t row, uint8_t column) const
 {
   if (column > 7)
   {
-    ILogger *logger = getLogger();
-    if (logger)
-      logger->errF(F("Keyboard: Invalid column: %d. Valid range is 0-7."), column);
+    ILogger::logErrF(getLogger(), F("Keyboard: Invalid column: %d. Valid range is 0-7."), column);
     return false;
   }
 

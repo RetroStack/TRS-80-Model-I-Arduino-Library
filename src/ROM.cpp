@@ -112,8 +112,7 @@ bool ROM::_dumpToSD(int rom, const char *filename)
 
   if (!filename)
   {
-    if (logger)
-      logger->errF(F("ROM: %S() called with null filename"), all ? F("dumpAllROMsToSD") : F("dumpROMToSD"));
+    ILogger::logErrF(logger, F("ROM: %S() called with null filename"), all ? F("dumpAllROMsToSD") : F("dumpROMToSD"));
     return false;
   }
 
@@ -229,9 +228,7 @@ bool ROM::_checkROMNumber(uint8_t rom) const
 {
   if (rom > 3)
   {
-    ILogger *logger = getLogger();
-    if (logger)
-      logger->errF(F("ROM: Invalid ROM number: %d. Valid range is 0-3."), rom);
+    ILogger::logErrF(getLogger(), F("ROM: Invalid ROM number: %d. Valid range is 0-3."), rom);
     return false;
   }
   return true;
@@ -243,8 +240,6 @@ bool ROM::_checkMutability() const
   if (Model1.isMutable())
     return true;
 
-  ILogger *logger = getLogger();
-  if (logger)
-    logger->errF(F("ROM: Bus is not mutable. Call Model1.activateTestSignal() first."));
+  ILogger::logErrF(getLogger(), F("ROM: Bus is not mutable. Call Model1.activateTestSignal() first."));
   return false;
 }

@@ -49,9 +49,7 @@ bool Cassette::_checkMutability() const
     if (Model1.isMutable())
         return true;
 
-    ILogger *logger = getLogger();
-    if (logger)
-        logger->errF(F("Cassette: Bus is not mutable. Call Model1.activateTestSignal() first."));
+    ILogger::logErrF(getLogger(), F("Cassette: Bus is not mutable. Call Model1.activateTestSignal() first."));
     return false;
 }
 
@@ -61,9 +59,7 @@ bool Cassette::_checkTempo(int bpm) const
     if (bpm > 0)
         return true;
 
-    ILogger *logger = getLogger();
-    if (logger)
-        logger->errF(F("Cassette: Invalid tempo %d bpm - cannot play"), bpm);
+    ILogger::logErrF(getLogger(), F("Cassette: Invalid tempo %d bpm - cannot play"), bpm);
     return false;
 }
 
@@ -177,24 +173,18 @@ bool Cassette::play(uint16_t frequency, uint32_t durationMs)
 {
     if (frequency == 0)
     {
-        ILogger *logger = getLogger();
-        if (logger)
-            logger->errF(F("Cassette: Invalid frequency 0 Hz - cannot play"));
+        ILogger::logErrF(getLogger(), F("Cassette: Invalid frequency 0 Hz - cannot play"));
         return false;
     }
 
     if (frequency > 10000)
     {
-        ILogger *logger = getLogger();
-        if (logger)
-            logger->warnF(F("Cassette: High frequency %d Hz may not be suitable for cassette playback"), frequency);
+        ILogger::logWarnF(getLogger(), F("Cassette: High frequency %d Hz may not be suitable for cassette playback"), frequency);
     }
 
     if (durationMs == 0)
     {
-        ILogger *logger = getLogger();
-        if (logger)
-            logger->warnF(F("Cassette: Duration 0ms - no output generated"));
+        ILogger::logWarnF(getLogger(), F("Cassette: Duration 0ms - no output generated"));
         return true; // Nothing to play; no action taken
     }
 
@@ -239,9 +229,7 @@ bool Cassette::_checkSong(const void *melody, const void *durations, int bpm) co
 {
     if (!melody || !durations)
     {
-        ILogger *logger = getLogger();
-        if (logger)
-            logger->errF(F("Cassette: playSong called with a null melody or durations pointer"));
+        ILogger::logErrF(getLogger(), F("Cassette: playSong called with a null melody or durations pointer"));
         return false;
     }
 

@@ -57,8 +57,7 @@ protected:
     {
         if (!_writable)
         {
-            if (_logger)
-                _logger->errF(message);
+            ILogger::logErrF(_logger, message);
             return;
         }
         static_cast<TDerived *>(this)->_writePort(value);
@@ -73,8 +72,7 @@ protected:
         char *buffer = (char *)malloc(size);
         if (!buffer)
         {
-            if (_logger)
-                _logger->errF(message);
+            ILogger::logErrF(_logger, message);
             return nullptr;
         }
 

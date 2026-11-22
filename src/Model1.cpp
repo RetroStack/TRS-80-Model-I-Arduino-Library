@@ -48,8 +48,7 @@ void Model1Class::begin(int refreshTimer)
     // Validate refresh timer parameter
     if (refreshTimer != -1 && refreshTimer != 1 && refreshTimer != 2)
     {
-        if (_logger)
-            _logger->warnF(F("Model1: Invalid refresh timer %d. Valid values are -1 (disabled), 1, or 2. Using disabled."), refreshTimer);
+        ILogger::logWarnF(_logger, F("Model1: Invalid refresh timer %d. Valid values are -1 (disabled), 1, or 2. Using disabled."), refreshTimer);
         refreshTimer = -1;
     }
 
@@ -226,8 +225,7 @@ bool Model1Class::_checkMutability() const
     bool mutability = _isMutable();
     if (!mutability)
     {
-        if (_logger)
-            _logger->errF(F("Model1: System is not mutable, but a request to access the system was made."));
+        ILogger::logErrF(_logger, F("Model1: System is not mutable, but a request to access the system was made."));
     }
     return mutability;
 }
@@ -323,8 +321,7 @@ void Model1Class::activateMemoryRefresh()
     else
     {
         // Nothing would refresh; the state must not claim otherwise
-        if (_logger)
-            _logger->warnF(F("Model1: No refresh timer was selected in begin(). Memory refresh stays off."));
+        ILogger::logWarnF(_logger, F("Model1: No refresh timer was selected in begin(). Memory refresh stays off."));
     }
 }
 
@@ -471,10 +468,7 @@ uint8_t *Model1Class::readMemory(uint16_t address, uint16_t length)
     uint8_t *buffer = (uint8_t *)malloc(length * sizeof(uint8_t));
     if (!buffer)
     {
-        if (_logger)
-        {
-            _logger->errF(F("Model1: Failed to allocate memory buffer for readMemory (%u bytes)"), length);
-        }
+        ILogger::logErrF(_logger, F("Model1: Failed to allocate memory buffer for readMemory (%u bytes)"), length);
         return nullptr;
     }
 
@@ -497,14 +491,12 @@ bool Model1Class::writeMemory(uint16_t address, const uint8_t *data, uint16_t le
 {
     if (!data)
     {
-        if (_logger)
-            _logger->errF(F("Model1: writeMemory called with null data pointer"));
+        ILogger::logErrF(_logger, F("Model1: writeMemory called with null data pointer"));
         return false;
     }
     if (length == 0)
     {
-        if (_logger)
-            _logger->warnF(F("Model1: writeMemory called with length 0"));
+        ILogger::logWarnF(_logger, F("Model1: writeMemory called with length 0"));
         return true; // Nothing to do; the requested state already holds
     }
     for (uint16_t i = 0; i < length; i++)
@@ -520,14 +512,12 @@ bool Model1Class::copyMemory(uint16_t sourceAddress, uint16_t destinationAddress
 {
     if (length == 0)
     {
-        if (_logger)
-            _logger->warnF(F("Model1: Copy memory called with length 0 - no action taken"));
+        ILogger::logWarnF(_logger, F("Model1: Copy memory called with length 0 - no action taken"));
         return true; // Nothing to do; the requested state already holds
     }
     if (destinationAddress == sourceAddress)
     {
-        if (_logger)
-            _logger->warnF(F("Model1: Copy memory called with same src and dst address 0x%04X - no action taken"), sourceAddress);
+        ILogger::logWarnF(_logger, F("Model1: Copy memory called with same src and dst address 0x%04X - no action taken"), sourceAddress);
         return true; // Nothing to do; the requested state already holds
     }
 
@@ -538,8 +528,7 @@ bool Model1Class::copyMemory(uint16_t sourceAddress, uint16_t destinationAddress
     {
         // More than half the address space, wrapping onto itself at both
         // ends: neither direction keeps the source intact
-        if (_logger)
-            _logger->errF(F("Model1: Memory copy src:0x%04X dst:0x%04X len:%u overlaps at both ends and cannot be done"), sourceAddress, destinationAddress, length);
+        ILogger::logErrF(_logger, F("Model1: Memory copy src:0x%04X dst:0x%04X len:%u overlaps at both ends and cannot be done"), sourceAddress, destinationAddress, length);
         return false;
     }
 
@@ -572,20 +561,17 @@ bool Model1Class::fillMemory(const uint8_t *fillData, uint16_t length, uint16_t 
 {
     if (!fillData)
     {
-        if (_logger)
-            _logger->errF(F("Model1: fillMemory called with null fill_data pointer"));
+        ILogger::logErrF(_logger, F("Model1: fillMemory called with null fill_data pointer"));
         return false;
     }
     if (length == 0)
     {
-        if (_logger)
-            _logger->warnF(F("Model1: fillMemory called with length 0"));
+        ILogger::logWarnF(_logger, F("Model1: fillMemory called with length 0"));
         return true; // Nothing to do; the requested state already holds
     }
     if (lengthInBytes == 0)
     {
-        if (_logger)
-            _logger->warnF(F("Model1: fillMemory called with length_in_bytes 0"));
+        ILogger::logWarnF(_logger, F("Model1: fillMemory called with length_in_bytes 0"));
         return true; // Nothing to do; the requested state already holds
     }
     for (uint16_t i = 0; i < lengthInBytes; i += length)
@@ -810,8 +796,7 @@ void Model1Class::_releaseExternalControlSignals()
 // Warn that a signal is already in the state it was asked to take
 void Model1Class::_warnUnchanged(const __FlashStringHelper *message)
 {
-    if (_logger)
-        _logger->warnF(message);
+    ILogger::logWarnF(_logger, message);
 }
 
 // ---------- Interrupt Request Signal
@@ -828,8 +813,7 @@ bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls)
     // TEST* holds the CPU off the bus, where it acknowledges nothing
     if (Model1LowLevel::readTEST() == LOW)
     {
-        if (_logger)
-            _logger->errF(F("Model1: Interrupt not triggered. The CPU cannot acknowledge while TEST* is active."));
+        ILogger::logErrF(_logger, F("Model1: Interrupt not triggered. The CPU cannot acknowledge while TEST* is active."));
         return false;
     }
 
@@ -855,8 +839,7 @@ bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls)
 
     deactivateInterruptRequestSignal();
 
-    if (_logger)
-        _logger->errF(F("Model1: Interrupt trigger timeout - CPU did not respond within %u polls of INT_ACK*"), timeoutPolls);
+    ILogger::logErrF(_logger, F("Model1: Interrupt trigger timeout - CPU did not respond within %u polls of INT_ACK*"), timeoutPolls);
     return false; // CPU did not respond within timeout
 }
 
@@ -911,8 +894,7 @@ void Model1Class::activateTestSignal()
     // nothing, and the Model 1 still drives every line this would drive.
     if (Model1LowLevel::configReadTEST() != OUTPUT)
     {
-        if (_logger)
-            _logger->errF(F("Model1: TEST* is not an output. Call begin() before activateTestSignal()."));
+        ILogger::logErrF(_logger, F("Model1: TEST* is not an output. Call begin() before activateTestSignal()."));
         return;
     }
 
@@ -1041,10 +1023,7 @@ char *Model1Class::getState() const
     char *buffer = (char *)malloc(LEN * sizeof(char));
     if (!buffer)
     {
-        if (_logger)
-        {
-            _logger->errF(F("Model1: Failed to allocate memory for state string"));
-        }
+        ILogger::logErrF(_logger, F("Model1: Failed to allocate memory for state string"));
         free(addrStatus);
         free(dataStatus);
         return nullptr;
@@ -1053,10 +1032,7 @@ char *Model1Class::getState() const
     // Handle null returns from bus getState methods
     if (!addrStatus || !dataStatus)
     {
-        if (_logger)
-        {
-            _logger->errF(F("Model1: Failed to get bus state information"));
-        }
+        ILogger::logErrF(_logger, F("Model1: Failed to get bus state information"));
         free(buffer);
         free(addrStatus);
         free(dataStatus);
@@ -1169,10 +1145,7 @@ char *Model1Class::getVersion() const
     char *buffer = (char *)malloc(LEN * sizeof(char));
     if (!buffer)
     {
-        if (_logger)
-        {
-            _logger->errF(F("Model1: Failed to allocate memory for version string"));
-        }
+        ILogger::logErrF(_logger, F("Model1: Failed to allocate memory for version string"));
         return nullptr;
     }
 
@@ -1200,8 +1173,7 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
 {
     if (bytesPerLine == 0 || bytesPerLine > 60)
     {
-        if (_logger)
-            _logger->errF(F("Model1: Unsupported value for bytesPerLine with %d."), bytesPerLine);
+        ILogger::logErrF(_logger, F("Model1: Unsupported value for bytesPerLine with %d."), bytesPerLine);
         return false;
     }
 
@@ -1212,8 +1184,7 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
     uint8_t *buffer = (uint8_t *)malloc(bytesPerLine);
     if (!buffer)
     {
-        if (_logger)
-            _logger->errF(F("Model1: Cannot allocate byte buffer."));
+        ILogger::logErrF(_logger, F("Model1: Cannot allocate byte buffer."));
         return false;
     }
 
@@ -1229,8 +1200,7 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
     char *lineBuffer = (char *)malloc(lineLength);
     if (!lineBuffer)
     {
-        if (_logger)
-            _logger->errF(F("Model1: Cannot allocate line buffer."));
+        ILogger::logErrF(_logger, F("Model1: Cannot allocate line buffer."));
         free(buffer);
         return false;
     }
@@ -1316,22 +1286,19 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
 {
     if (!filename)
     {
-        if (_logger)
-            _logger->errF(F("Model1: dumpMemoryToSD() called with null filename"));
+        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD() called with null filename"));
         return false;
     }
 
     if (length == 0)
     {
-        if (_logger)
-            _logger->errF(F("Model1: dumpMemoryToSD() called with zero length"));
+        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD() called with zero length"));
         return false;
     }
 
     if (length > 0x10000UL)
     {
-        if (_logger)
-            _logger->errF(F("Model1: dumpMemoryToSD() called with length %lu; the address space holds 65536 bytes"), length);
+        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD() called with length %lu; the address space holds 65536 bytes"), length);
         return false;
     }
 
@@ -1344,15 +1311,13 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
     // FILE_WRITE would then append to the old image.
     if (!SDCard.remount())
     {
-        if (_logger)
-            _logger->errF(F("Model1: Failed to initialize SD card"));
+        ILogger::logErrF(_logger, F("Model1: Failed to initialize SD card"));
         return false;
     }
 
     if (SD.exists(filename) && !SD.remove(filename))
     {
-        if (_logger)
-            _logger->errF(F("Model1: Failed to replace file %s"), filename);
+        ILogger::logErrF(_logger, F("Model1: Failed to replace file %s"), filename);
         return false;
     }
 
@@ -1361,13 +1326,11 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
     File memoryFile = SD.open(filename, FILE_WRITE);
     if (!memoryFile)
     {
-        if (_logger)
-            _logger->errF(F("Model1: Failed to open file %s for writing"), filename);
+        ILogger::logErrF(_logger, F("Model1: Failed to open file %s for writing"), filename);
         return false;
     }
 
-    if (_logger)
-        _logger->infoF(F("Model1: Dumping memory from address 0x%04X, length %lu bytes to %s"), address, length, filename);
+    ILogger::logInfoF(_logger, F("Model1: Dumping memory from address 0x%04X, length %lu bytes to %s"), address, length, filename);
 
     // Read and write memory in chunks to manage memory usage
     const uint16_t CHUNK_SIZE = 64; // Read in 64-byte chunks
@@ -1385,8 +1348,7 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
         uint8_t *chunk = readMemory(currentAddress, chunkSize);
         if (!chunk)
         {
-            if (_logger)
-                _logger->errF(F("Model1: Failed to read memory at address 0x%04X"), currentAddress);
+            ILogger::logErrF(_logger, F("Model1: Failed to read memory at address 0x%04X"), currentAddress);
             memoryFile.close();
             return false;
         }
@@ -1395,8 +1357,7 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
         size_t written = memoryFile.write(chunk, chunkSize);
         if (written != chunkSize)
         {
-            if (_logger)
-                _logger->errF(F("Model1: Failed to write chunk to file (wrote %u of %u bytes)"), written, chunkSize);
+            ILogger::logErrF(_logger, F("Model1: Failed to write chunk to file (wrote %u of %u bytes)"), written, chunkSize);
             free(chunk);
             memoryFile.close();
             return false;
@@ -1406,16 +1367,15 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
         free(chunk); // Free the allocated buffer
 
         // Optional progress logging for large dumps
-        if (_logger && length > 1024 && (offset % 256 == 0))
+        if (length > 1024 && (offset % 256 == 0))
         {
-            _logger->infoF(F("Model1: Progress: %lu / %lu bytes written"), bytesWritten, length);
+            ILogger::logInfoF(_logger, F("Model1: Progress: %lu / %lu bytes written"), bytesWritten, length);
         }
     }
 
     memoryFile.close();
 
-    if (_logger)
-        _logger->infoF(F("Model1: Successfully dumped %lu bytes to %s"), bytesWritten, filename);
+    ILogger::logInfoF(_logger, F("Model1: Successfully dumped %lu bytes to %s"), bytesWritten, filename);
 
     return true;
 }

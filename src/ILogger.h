@@ -147,6 +147,53 @@ public:
         va_end(args);
     }
 
+    // F() macro versions for a logger pointer that may be nullptr, which logs
+    // nothing. They take the place of `if (logger) logger->errF(...)`: each is
+    // expanded where it is called into that very test and call, so it costs
+    // what the guarded call cost and nothing is formatted without a logger.
+    // The arguments are evaluated before the test: one that reads hardware or
+    // takes time belongs behind a test of the caller's own.
+
+    // Log informational message from FlashString (F() macro) to a logger that may be nullptr
+    template <typename... Args>
+    __attribute__((always_inline)) static inline void logInfoF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)
+    {
+        if (logger)
+        {
+            logger->infoF(fmt, args...);
+        }
+    }
+
+    // Log warning message from FlashString (F() macro) to a logger that may be nullptr
+    template <typename... Args>
+    __attribute__((always_inline)) static inline void logWarnF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)
+    {
+        if (logger)
+        {
+            logger->warnF(fmt, args...);
+        }
+    }
+
+    // Log error message from FlashString (F() macro) to a logger that may be nullptr
+    template <typename... Args>
+    __attribute__((always_inline)) static inline void logErrF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)
+    {
+        if (logger)
+        {
+            logger->errF(fmt, args...);
+        }
+    }
+
+    // Log debug message from FlashString (F() macro) to a logger that may be nullptr
+    template <typename... Args>
+    __attribute__((always_inline)) static inline void logDebugF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)
+    {
+        if (logger)
+        {
+            logger->debugF(fmt, args...);
+        }
+    }
+
     virtual size_t write(uint8_t ch) = 0;                         // Write single character (Print interface)
     virtual size_t write(const uint8_t *buffer, size_t size) = 0; // Write buffer of characters (Print interface)
 

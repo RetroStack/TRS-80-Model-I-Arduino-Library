@@ -712,6 +712,10 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `void warn(String message)` // Log warning message from String object
 - `void err(String message)` // Log error message from String object
 - `void debug(String message)` // Log debug message from String object
+- `static void logInfoF(ILogger* logger, const __FlashStringHelper* fmt, ...)` // Log info message from F() format to a logger pointer that may be nullptr, which logs nothing; takes the place of `if (logger) logger->infoF(...)`
+- `static void logWarnF(ILogger* logger, const __FlashStringHelper* fmt, ...)` // Log warning message from F() format to a logger pointer that may be nullptr
+- `static void logErrF(ILogger* logger, const __FlashStringHelper* fmt, ...)` // Log error message from F() format to a logger pointer that may be nullptr
+- `static void logDebugF(ILogger* logger, const __FlashStringHelper* fmt, ...)` // Log debug message from F() format to a logger pointer that may be nullptr
 
 ## SerialLogger (SerialLogger.h)
 

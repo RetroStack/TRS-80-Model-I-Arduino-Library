@@ -123,6 +123,10 @@ err KEYWORD2
 errF    KEYWORD2
 debug   KEYWORD2
 debugF  KEYWORD2
+logInfoF	KEYWORD2
+logWarnF	KEYWORD2
+logErrF	KEYWORD2
+logDebugF	KEYWORD2
 setLogBufferSize    KEYWORD2
 getLogBufferSize    KEYWORD2
 clearLogBuffer  KEYWORD2

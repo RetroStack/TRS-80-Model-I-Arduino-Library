@@ -403,6 +403,57 @@ static void testLoggerInUse()
     CHECK(loggerInUse(nullptr, nullptr) == nullptr, "with neither there is no logger");
 }
 
+static void testNullSafeLogging()
+{
+    printf("logInfoF(), logWarnF(), logErrF() and logDebugF(), for a logger pointer that may be nullptr\n");
+    const unsigned formatted = flashFormatCount();
+    ILogger *none = nullptr;
+    ILogger::logDebugF(none, F("nobody %d"), 1);
+    ILogger::logInfoF(none, F("nobody %d"), 2);
+    ILogger::logWarnF(none, F("nobody %d"), 3);
+    ILogger::logErrF(none, F("nobody %d"), 4);
+    ILogger::logErrF(loggerInUse(nullptr, nullptr), F("nobody"));
+    CHECK(flashFormatCount() == formatted, "without a logger nothing is logged and nothing is formatted");
+
+    SketchLogger sketch, direct;
+    ILogger::logDebugF(&sketch, F("d %d"), 1);
+    ILogger::logInfoF(&sketch, F("i %s"), "two");
+    ILogger::logWarnF(&sketch, F("w 0x%04X %u"), 0x3C00u, 65535u);
+    ILogger::logErrF(&sketch, F("e"));
+    direct.debugF(F("d %d"), 1);
+    direct.infoF(F("i %s"), "two");
+    direct.warnF(F("w 0x%04X %u"), 0x3C00u, 65535u);
+    direct.errF(F("e"));
+    CHECK(sketch.out == "D:d 1\nI:i two\nW:w 0x3C00 65535\nE:e\n", "with a logger each logs a line of its level, arguments included");
+    CHECK(sketch.out == direct.out && flashFormatCount() == formatted + 8, "which is the line debugF(), infoF(), warnF() and errF() log, formatted once");
+
+    uint8_t narrow = 200;
+    uint16_t wide = 40000;
+    char text[] = "text";
+    sketch.out.clear();
+    direct.out.clear();
+    ILogger::logInfoF(&sketch, F("%d %u %s %lu"), narrow, wide, text, 70000ul);
+    direct.infoF(F("%d %u %s %lu"), narrow, wide, text, 70000ul);
+    CHECK(sketch.out == "I:200 40000 text 70000\n" && sketch.out == direct.out, "narrow, unsigned, array and long arguments arrive as they do in a direct call");
+
+    SketchLogger own, shared;
+    ILogger::logWarnF(loggerInUse(&own, &shared), F("own"));
+    ILogger::logWarnF(loggerInUse(nullptr, &shared), F("shared"));
+    CHECK(own.out == "W:own\n" && shared.out == "W:shared\n", "they log to the logger an object of the hardware layer has in use");
+
+    const unsigned before = flashFormatCount();
+    sketch.out.clear();
+    sketch.mute();
+    ILogger::logErrF(&sketch, F("muted %d"), 1);
+    sketch.unmute();
+    sketch.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);
+    ILogger::logDebugF(&sketch, F("below %d"), 2);
+    ILogger::logInfoF(&sketch, F("below %d"), 3);
+    CHECK(flashFormatCount() == before && sketch.out.empty(), "a line the logger drops, muted or below its minimum level, is not formatted");
+    ILogger::logWarnF(&sketch, F("at %d"), 4);
+    CHECK(flashFormatCount() == before + 1 && sketch.out == "W:at 4\n", "one at its minimum level is");
+}
+
 static void testSDBegin()
 {
     printf("SDCardLogger begin() and file name\n");
@@ -821,6 +872,7 @@ int main()
     testMissingBuffer();
     testSerialLongBuffer();
     testLoggerInUse();
+    testNullSafeLogging();
     testSDBegin();
     testSDLines();
     testSDFailures();
