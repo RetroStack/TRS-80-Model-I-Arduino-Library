@@ -95,6 +95,8 @@ setTitle	KEYWORD2
 setTitleF	KEYWORD2
 clearTitle	KEYWORD2
 getTitle	KEYWORD2
+_logName	KEYWORD2
+_logAllocFailure	KEYWORD2
 setViewPort	KEYWORD2
 getRowAddress	KEYWORD2
 getColumnAddress	KEYWORD2

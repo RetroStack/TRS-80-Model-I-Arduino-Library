@@ -230,6 +230,9 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setTitleF(const __FlashStringHelper *title)` // Set screen title from FlashString
 - `void clearTitle()` // Clear current title
 - `const char* getTitle() const` // Get current screen title
+- `const char *_logName() const` // Protected: name of this screen in a log line: its title, or "Unknown" without one
+- `void _logAllocFailure(const __FlashStringHelper *format) const` // Protected: log an error for an allocation that failed, unless there is no logger: a format with a place for the name of the screen, %s
+- `void _logAllocFailure(const __FlashStringHelper *format, int index) const` // Protected: the same for a format that has a place for an index behind the name, %d
 - `bool isActive() const` // Check if screen is currently active
 - `void refresh()` // Force complete screen redraw
 - `virtual bool open()` // Activate screen and perform initial setup

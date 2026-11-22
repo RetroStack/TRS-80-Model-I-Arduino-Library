@@ -185,10 +185,9 @@ ContentScreen::ItemAction ContentScreen::_itemActionOf(ActionTaken action, int8_
 // given, which takes the title of the screen as its one argument.
 const char *ContentScreen::_flashTextOrLog(const char *copy, const __FlashStringHelper *failureFormat) const
 {
-    if (copy == nullptr && getLogger())
+    if (copy == nullptr)
     {
-        const char *title = getTitle();
-        getLogger()->errF(failureFormat, title ? title : "Unknown");
+        _logAllocFailure(failureFormat);
     }
 
     return copy;
@@ -933,19 +932,15 @@ void ContentScreen::_storeButtonItems(const void *buttonItems, uint8_t buttonIte
             // position without a label.
             for (uint8_t i = 0; i < buttonItemCount; i++)
             {
-                if (!copyStringAt(buttonItems, i, inFlash, false, items[i]) && getLogger())
+                if (!copyStringAt(buttonItems, i, inFlash, false, items[i]))
                 {
-                    const char *currentTitle = getTitle();
-                    getLogger()->errF(F("ContentScreen[%s]: Failed to allocate memory for button label %d"),
-                                      currentTitle ? currentTitle : "Unknown", i);
+                    _logAllocFailure(F("ContentScreen[%s]: Failed to allocate memory for button label %d"), i);
                 }
             }
         }
-        else if (getLogger())
+        else
         {
-            const char *currentTitle = getTitle();
-            getLogger()->errF(F("ContentScreen[%s]: Failed to allocate memory for button items array"),
-                              currentTitle ? currentTitle : "Unknown");
+            _logAllocFailure(F("ContentScreen[%s]: Failed to allocate memory for button items array"));
         }
     }
 
@@ -1216,12 +1211,7 @@ void ContentScreen::notify(const char *text, unsigned long durationMs, uint16_t 
     if (text == nullptr)
         return;
 
-    if (getLogger())
-    {
-        const char *title = getTitle();
-        getLogger()->infoF(F("ContentScreen[%s]: Showing notification '%s' for %lu ms"),
-                           title ? title : "Unknown", text, durationMs);
-    }
+    ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: Showing notification '%s' for %lu ms"), _logName(), text, durationMs);
 
     // Clear any existing notification
     _clearNotification();
@@ -1231,12 +1221,7 @@ void ContentScreen::notify(const char *text, unsigned long durationMs, uint16_t 
     _notificationText = (char *)malloc(len + 1);
     if (_notificationText == nullptr)
     {
-        if (getLogger())
-        {
-            const char *title = getTitle();
-            getLogger()->errF(F("ContentScreen[%s]: Failed to allocate memory for notification"),
-                              title ? title : "Unknown");
-        }
+        _logAllocFailure(F("ContentScreen[%s]: Failed to allocate memory for notification"));
         return; // Failed allocation
     }
 
@@ -1640,10 +1625,7 @@ void ContentScreen::alert(const char *text)
     // Clear any existing notification to prevent conflicts
     _clearNotification();
 
-    if (getLogger())
-    {
-        getLogger()->infoF(F("ContentScreen: Showing alert '%s'"), text);
-    }
+    ILogger::logInfoF(getLogger(), F("ContentScreen: Showing alert '%s'"), text);
 
     // Draw the alert dialog on every enabled target
     M1Shield.renderAll([this, text]
@@ -1658,10 +1640,7 @@ void ContentScreen::alert(const char *text)
         delay(10); // Small delay to prevent excessive CPU usage
     }
 
-    if (getLogger())
-    {
-        getLogger()->infoF(F("ContentScreen: Alert confirmed"));
-    }
+    ILogger::logInfoF(getLogger(), F("ContentScreen: Alert confirmed"));
 
     // Put back what the dialog covered (no need for full screen refresh)
     _restoreDialogBand(text, nullptr, nullptr, true);
@@ -1683,12 +1662,7 @@ void ContentScreen::alertF(const __FlashStringHelper *text)
     FlashBuffer copy(text);
     if (!copy.valid())
     {
-        if (getLogger())
-        {
-            const char *currentTitle = getTitle();
-            getLogger()->errF(F("ContentScreen[%s]: Failed to allocate memory for flash alert text"),
-                              currentTitle ? currentTitle : "Unknown");
-        }
+        _logAllocFailure(F("ContentScreen[%s]: Failed to allocate memory for flash alert text"));
         return; // Failed allocation
     }
 
@@ -1706,10 +1680,7 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
     // Clear any existing notification to prevent conflicts
     _clearNotification();
 
-    if (getLogger())
-    {
-        getLogger()->infoF(F("ContentScreen: Showing confirmation dialog '%s' with buttons '%s' and '%s'"), text, leftText, rightText);
-    }
+    ILogger::logInfoF(getLogger(), F("ContentScreen: Showing confirmation dialog '%s' with buttons '%s' and '%s'"), text, leftText, rightText);
 
     // Draw the confirmation dialog on every enabled target
     M1Shield.renderAll([this, text, leftText, rightText]
@@ -1728,10 +1699,7 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
         // RIGHT and SELECT are the right one.
         if (pressed & BUTTON_LEFT)
         {
-            if (getLogger())
-            {
-                getLogger()->infoF(F("ContentScreen: Confirmed with left button '%s'"), leftText);
-            }
+            ILogger::logInfoF(getLogger(), F("ContentScreen: Confirmed with left button '%s'"), leftText);
 
             // Put back what the dialog covered and return left choice
             _restoreDialogBand(text, leftText, rightText, false);
@@ -1739,10 +1707,7 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
         }
         else if (pressed != 0)
         {
-            if (getLogger())
-            {
-                getLogger()->infoF(F("ContentScreen: Confirmed with right button '%s'"), rightText);
-            }
+            ILogger::logInfoF(getLogger(), F("ContentScreen: Confirmed with right button '%s'"), rightText);
 
             // Put back what the dialog covered and return right choice
             _restoreDialogBand(text, leftText, rightText, false);
@@ -1781,12 +1746,7 @@ ConfirmResult ContentScreen::confirmF(const __FlashStringHelper *text, const __F
 
     if (!textCopy.valid() || !leftCopy.valid() || !rightCopy.valid())
     {
-        if (getLogger())
-        {
-            const char *currentTitle = getTitle();
-            getLogger()->errF(F("ContentScreen[%s]: Failed to allocate memory for flash confirm dialog"),
-                              currentTitle ? currentTitle : "Unknown");
-        }
+        _logAllocFailure(F("ContentScreen[%s]: Failed to allocate memory for flash confirm dialog"));
 
         return CONFIRM_LEFT; // Default to left/cancel for safety
     }
@@ -2015,14 +1975,9 @@ char *ContentScreen::_truncateText(const char *text, uint16_t availableWidth, ui
     char *truncated = (char *)malloc(length + 1);
     if (truncated == nullptr)
     {
-        if (getLogger())
-        {
-            const char *currentTitle = getTitle();
-            getLogger()->errF(fit.dots == 0 ? F("ContentScreen[%s]: Failed to allocate memory for text copy")
-                                            : (fit.length == 0 ? F("ContentScreen[%s]: Failed to allocate memory for truncated text ...")
-                                                               : F("ContentScreen[%s]: Failed to allocate memory for truncated text")),
-                              currentTitle ? currentTitle : "Unknown");
-        }
+        _logAllocFailure(fit.dots == 0 ? F("ContentScreen[%s]: Failed to allocate memory for text copy")
+                                       : (fit.length == 0 ? F("ContentScreen[%s]: Failed to allocate memory for truncated text ...")
+                                                          : F("ContentScreen[%s]: Failed to allocate memory for truncated text")));
         return nullptr;
     }
 

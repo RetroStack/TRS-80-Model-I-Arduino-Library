@@ -309,10 +309,7 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
     DisplayRenderTarget *target = new (std::nothrow) DisplayRenderTarget(provider);
     if (!target)
     {
-        if (_logger)
-        {
-            _logger->errF(F("M1Shield: Display '%s' not added: out of memory"), provider.getName());
-        }
+        ILogger::logErrF(_logger, F("M1Shield: Display '%s' not added: out of memory"), provider.getName());
         return false;
     }
 
@@ -330,10 +327,7 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
     _screenWidth = provider.getScreenWidth();
     _screenHeight = provider.getScreenHeight();
 
-    if (_logger)
-    {
-        _logger->infoF(F("M1Shield: Display '%s' initialized (%ux%u)"), provider.getName(), _screenWidth, _screenHeight);
-    }
+    ILogger::logInfoF(_logger, F("M1Shield: Display '%s' initialized (%ux%u)"), provider.getName(), _screenWidth, _screenHeight);
 
     return true;
 }
@@ -379,10 +373,7 @@ bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc
         return true;
     }
 
-    if (_logger)
-    {
-        _logger->errF(F("M1Shield: Display '%s' not added: %S"), target.getName(), reason);
-    }
+    ILogger::logErrF(_logger, F("M1Shield: Display '%s' not added: %S"), target.getName(), reason);
     return false;
 }
 
@@ -519,17 +510,14 @@ bool M1ShieldClass::display()
     if (_renderManager.getRenderTargetCount() > 0)
     {
         bool result = _renderManager.displayAll();
-        if (!result && _logger)
+        if (!result)
         {
-            _logger->warnF(F("M1Shield: Display update failed"));
+            ILogger::logWarnF(_logger, F("M1Shield: Display update failed"));
         }
         return result;
     }
 
-    if (_logger)
-    {
-        _logger->warnF(F("M1Shield: Nothing to update, no render target is registered"));
-    }
+    ILogger::logWarnF(_logger, F("M1Shield: Nothing to update, no render target is registered"));
     return false;
 }
 
@@ -574,10 +562,7 @@ bool M1ShieldClass::setScreen(Screen *screen)
 {
     if (!screen)
     {
-        if (_logger)
-        {
-            _logger->warnF(F("M1Shield: Attempted to set null screen"));
-        }
+        ILogger::logWarnF(_logger, F("M1Shield: Attempted to set null screen"));
         return false;
     }
 
@@ -719,10 +704,7 @@ bool M1ShieldClass::addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc
         const char *use = fixedPinUse(pins[i]);
         if (use != nullptr)
         {
-            if (_logger)
-            {
-                _logger->errF(F("M1Shield: Display '%s' not added: pin %d is %S"), target.getName(), pins[i], use);
-            }
+            ILogger::logErrF(_logger, F("M1Shield: Display '%s' not added: pin %d is %S"), target.getName(), pins[i], use);
             return false;
         }
     }
@@ -733,10 +715,7 @@ bool M1ShieldClass::addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc
         return false;
     }
 
-    if (_logger)
-    {
-        _logger->infoF(F("M1Shield: Added render target '%s'"), target.getName());
-    }
+    ILogger::logInfoF(_logger, F("M1Shield: Added render target '%s'"), target.getName());
 
     return true;
 }
@@ -1047,13 +1026,13 @@ bool M1ShieldClass::isSDCardInserted() const
     // Try to initialize the SD card on every call, whatever mount is remembered
     bool cardDetected = SDCard.remount();
 
-    if (cardDetected && _logger)
+    if (cardDetected)
     {
-        _logger->infoF(F("M1Shield: SD card detected and initialized successfully"));
+        ILogger::logInfoF(_logger, F("M1Shield: SD card detected and initialized successfully"));
     }
-    else if (!cardDetected && _logger)
+    else
     {
-        _logger->warnF(F("M1Shield: SD card not detected or initialization failed"));
+        ILogger::logWarnF(_logger, F("M1Shield: SD card not detected or initialization failed"));
     }
 
     return cardDetected;

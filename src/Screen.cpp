@@ -115,11 +115,9 @@ void Screen::setTitle(const char *title)
         {
             strcpy(copy, title); // Safe because we allocated exact size needed
         }
-        else if (getLogger())
+        else
         {
-            const char *currentTitle = getTitle();
-            getLogger()->errF(F("Screen[%s]: Failed to allocate memory for title"),
-                              currentTitle ? currentTitle : "Unknown");
+            _logAllocFailure(F("Screen[%s]: Failed to allocate memory for title"));
         }
     }
 
@@ -145,12 +143,7 @@ void Screen::setTitleF(const __FlashStringHelper *title)
     FlashBuffer copy(title);
     if (!copy.valid())
     {
-        if (getLogger())
-        {
-            const char *currentTitle = getTitle();
-            getLogger()->errF(F("Screen[%s]: Failed to allocate memory for flash title"),
-                              currentTitle ? currentTitle : "Unknown");
-        }
+        _logAllocFailure(F("Screen[%s]: Failed to allocate memory for flash title"));
         clearTitle();
         return;
     }
@@ -172,4 +165,34 @@ void Screen::clearTitle()
 const char *Screen::getTitle() const
 {
     return _title; // May be nullptr if no title set
+}
+
+// Name of this screen in a log line: its title, or "Unknown" without one
+const char *Screen::_logName() const
+{
+    return (_title != nullptr) ? _title : "Unknown";
+}
+
+// Log an error for an allocation that failed
+//
+// The format has a place for the name of the screen, %s. Without a logger
+// the name is not looked up and nothing is formatted.
+void Screen::_logAllocFailure(const __FlashStringHelper *format) const
+{
+    if (_logger)
+    {
+        _logger->errF(format, _logName());
+    }
+}
+
+// Log an error for an allocation that failed, of one item of several
+//
+// The format has a place for the name of the screen, %s, and for the index
+// of the item behind it, %d.
+void Screen::_logAllocFailure(const __FlashStringHelper *format, int index) const
+{
+    if (_logger)
+    {
+        _logger->errF(format, _logName(), index);
+    }
 }

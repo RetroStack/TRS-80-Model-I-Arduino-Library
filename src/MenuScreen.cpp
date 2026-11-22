@@ -105,16 +105,13 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
         uint8_t selectedIndex = _getSelectedMenuItemIndex();
         if (_isItemEnabled(selectedIndex))
         {
-            if (getLogger())
-            {
-                getLogger()->infoF(F("MenuScreen: Selecting menu item %d: '%s'"), selectedIndex, _menuItems[selectedIndex]);
-            }
+            ILogger::logInfoF(getLogger(), F("MenuScreen: Selecting menu item %d: '%s'"), selectedIndex, _menuItems[selectedIndex]);
             return _getSelectedMenuItemScreen(selectedIndex);
         }
         // A disabled item is not activated, and an empty menu has none to activate
-        if (getLogger() && selectedIndex < _menuItemCount)
+        if (selectedIndex < _menuItemCount)
         {
-            getLogger()->warnF(F("MenuScreen: Attempted to select disabled menu item %d"), selectedIndex);
+            ILogger::logWarnF(getLogger(), F("MenuScreen: Attempted to select disabled menu item %d"), selectedIndex);
         }
         return nullptr;
     }
@@ -123,10 +120,7 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
     // decides, with ITEM_INDEX_BACK standing for "back"
     if (itemAction == ITEM_ACTION_BACK)
     {
-        if (getLogger())
-        {
-            getLogger()->infoF(F("MenuScreen: Exiting menu via menu button"));
-        }
+        ILogger::logInfoF(getLogger(), F("MenuScreen: Exiting menu via menu button"));
         if (hasBackScreen())
         {
             return _handleBackAction(action);
@@ -363,12 +357,7 @@ void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, b
     _menuItems = (char **)malloc(menuItemCount * sizeof(char *));
     if (_menuItems == nullptr)
     {
-        if (getLogger())
-        {
-            const char *currentTitle = getTitle();
-            getLogger()->errF(F("MenuScreen[%s]: Failed to allocate memory for menu items array"),
-                              currentTitle ? currentTitle : "Unknown");
-        }
+        _logAllocFailure(F("MenuScreen[%s]: Failed to allocate memory for menu items array"));
         refreshMenu();
         return; // Allocation failed
     }
@@ -380,11 +369,9 @@ void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, b
     // an empty label.
     for (uint8_t i = 0; i < menuItemCount; i++)
     {
-        if (!copyStringAt(menuItems, i, inFlash, true, _menuItems[i]) && getLogger())
+        if (!copyStringAt(menuItems, i, inFlash, true, _menuItems[i]))
         {
-            const char *currentTitle = getTitle();
-            getLogger()->errF(F("MenuScreen[%s]: Failed to allocate memory for menu item %d"),
-                              currentTitle ? currentTitle : "Unknown", i);
+            _logAllocFailure(F("MenuScreen[%s]: Failed to allocate memory for menu item %d"), i);
         }
     }
 
@@ -415,12 +402,7 @@ void MenuScreen::setMenuItems(const String *menuItems, uint8_t menuItemCount)
     if (items == nullptr)
     {
         clearMenuItems();
-        if (getLogger())
-        {
-            const char *currentTitle = getTitle();
-            getLogger()->errF(F("MenuScreen[%s]: Failed to allocate memory for menu items array"),
-                              currentTitle ? currentTitle : "Unknown");
-        }
+        _logAllocFailure(F("MenuScreen[%s]: Failed to allocate memory for menu items array"));
         return;
     }
 

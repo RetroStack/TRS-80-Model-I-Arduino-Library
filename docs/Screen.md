@@ -405,6 +405,10 @@ void nameScreen(Screen &screen, uint8_t drive) {
 ```cpp
 void setLogger(ILogger &logger);
 ILogger *getLogger() const;
+
+const char *_logName() const;
+void _logAllocFailure(const __FlashStringHelper *format) const;
+void _logAllocFailure(const __FlashStringHelper *format, int index) const;
 ```
 
 A screen logs through an [ILogger](ILogger.md), and logs nothing when it has none. `getLogger()` returns the logger, or `nullptr`. A screen gets its logger in one of these ways:
@@ -414,6 +418,11 @@ A screen logs through an [ILogger](ILogger.md), and logs nothing when it has non
 - `setLogger()` gives the screen a logger of its own, which replaces the one it has.
 
 The screen keeps a pointer to the logger and does not own it: the logger has to exist for as long as the screen does. Declare it as a global of the sketch.
+
+For a derived class, protected:
+
+- `_logName()` returns the name the log lines of the library carry for a screen: its [title](#title-management), or `Unknown` while it has none.
+- `_logAllocFailure()` logs an error for an allocation that failed, and does nothing without a logger. `format` is a text in flash with a `%s` for that name, as in `_logAllocFailure(F("PlotScreen[%s]: Failed to allocate memory for samples"))`. The second form takes a format that also has a `%d` behind the name, for `index`: the item of several that found no memory.
 
 ```cpp
 SerialLogger logger;

@@ -108,12 +108,7 @@ void ButtonScreen::_setSelectedButtonItemIndex(uint8_t index)
         _selectedButtonItemIndex = index;
         _adjustViewWindow();
 
-        if (getLogger())
-        {
-            const char *title = getTitle();
-            getLogger()->infoF(F("ButtonScreen[%s]: Selected item %d, view starts at %d"),
-                               title ? title : "Unknown", _selectedButtonItemIndex, _viewStartIndex);
-        }
+        ILogger::logInfoF(getLogger(), F("ButtonScreen[%s]: Selected item %d, view starts at %d"), _logName(), _selectedButtonItemIndex, _viewStartIndex);
     }
 }
 
@@ -156,20 +151,13 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
         uint8_t selectedIndex = _getSelectedButtonItemIndex();
         if (_isItemEnabled(selectedIndex))
         {
-            if (getLogger())
-            {
-                const char *title = getTitle();
-                getLogger()->infoF(F("ButtonScreen[%s]: Selecting button item %d"),
-                                   title ? title : "Unknown", selectedIndex);
-            }
+            ILogger::logInfoF(getLogger(), F("ButtonScreen[%s]: Selecting button item %d"), _logName(), selectedIndex);
             return _getSelectedButtonItemScreen(selectedIndex);
         }
         // A disabled item is not activated, and without buttons there is none to activate
-        if (getLogger() && selectedIndex < _getButtonItemCount())
+        if (selectedIndex < _getButtonItemCount())
         {
-            const char *title = getTitle();
-            getLogger()->warnF(F("ButtonScreen[%s]: Attempted to select disabled button item %d"),
-                               title ? title : "Unknown", selectedIndex);
+            ILogger::logWarnF(getLogger(), F("ButtonScreen[%s]: Attempted to select disabled button item %d"), _logName(), selectedIndex);
         }
         return nullptr;
     }
@@ -178,12 +166,7 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
     // decides, with ITEM_INDEX_BACK standing for "back"
     if (itemAction == ITEM_ACTION_BACK)
     {
-        if (getLogger())
-        {
-            const char *title = getTitle();
-            getLogger()->infoF(F("ButtonScreen[%s]: Exiting button screen via menu button"),
-                               title ? title : "Unknown");
-        }
+        ILogger::logInfoF(getLogger(), F("ButtonScreen[%s]: Exiting button screen via menu button"), _logName());
         if (hasBackScreen())
         {
             return _handleBackAction(action);

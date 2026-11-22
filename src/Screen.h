@@ -60,6 +60,10 @@ private:
 protected:
     virtual void _drawScreen() = 0; // Pure virtual method for initial screen rendering
 
+    const char *_logName() const;                                              // Name of this screen in a log line: its title, or "Unknown" without one
+    void _logAllocFailure(const __FlashStringHelper *format) const;            // Log an error for an allocation that failed, unless there is no logger: a format with a place for the name of the screen, %s
+    void _logAllocFailure(const __FlashStringHelper *format, int index) const; // The same for a format that has a place for an index behind the name, %d
+
 public:
     Screen();                    // Default constructor initializes screen in inactive state, with the logger M1Shield has at that time
     virtual ~Screen();           // Virtual destructor ensures proper cleanup of derived classes
