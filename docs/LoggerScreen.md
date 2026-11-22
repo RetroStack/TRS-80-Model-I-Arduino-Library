@@ -1,6 +1,6 @@
 # LoggerScreen
 
-The `LoggerScreen` is a visual logging destination that extends `ConsoleScreen` with logging functionality compatible with the `ILogger` interface. It provides real-time, on-screen logging with formatted output, color coding, timestamps, and an optional rotational buffer for preserving log history - perfect for debugging and monitoring applications on the M1Shield display.
+`LoggerScreen` is a [ConsoleScreen](ConsoleScreen.md) that shows a log on the display: each line with the time, the level and the message, colored by level. It can keep the last lines in a buffer and show them again when it is opened. It is a screen and not an [ILogger](ILogger.md): it has the logging methods of one, and `asLogger()` hands out an `ILogger` for the places that take one, such as `M1Shield.setLogger()` and a [CompositeLogger](CompositeLogger.md). A sketch creates it with `new (std::nothrow)` and hands it to `M1Shield.setScreen()`; lines logged before that are only kept if the buffer is switched on.
 
 ## Table of Contents
 
@@ -39,329 +39,224 @@ The `LoggerScreen` is a visual logging destination that extends `ConsoleScreen` 
 - [Integration with M1Shield](#integration-with-m1shield)
 - [Thread Safety](#thread-safety)
 
-## Features
-
-- **Visual Logging**: Display log messages directly on the M1Shield screen
-- **Rotational Buffer**: Optional circular buffer to preserve log history when screen is inactive
-- **Automatic Replay**: Buffered entries are automatically replayed when screen opens
-- **ILogger Compatibility**: Works with CompositeLogger through adapter pattern
-- **Color-Coded Levels**: Different colors for INFO (white), WARN (yellow), ERR (red), and DEBUG (cyan), with gray timestamps
-- **Timestamps**: Optional relative timestamps showing elapsed time as `HH:MM:SS`
-- **Hanging Indent**: The rows a long line wraps onto start under its message
-- **Auto-Scrolling**: Automatic screen clearing when full for continuous logging
-- **Print Interface**: Inherited from ConsoleScreen for direct text output
-- **Real-Time Feedback**: Immediate visual feedback for debugging and monitoring
-
-## Usage
-
-### Basic Logger Screen
+## Constructor
 
 ```cpp
-#include <LoggerScreen.h>
-#include <M1Shield.h>
+LoggerScreen(const char *title = "Logger");
+LoggerScreen(String title);
+LoggerScreen(const __FlashStringHelper *title);
+virtual ~LoggerScreen();
+```
 
-LoggerScreen* logScreen = new LoggerScreen("System Monitor");
+Creates a logger screen with a title, given as a C-string, as an Arduino `String` or as a text from flash. Without an argument the title is "Logger". The screen starts with white text of size 1 on black, color coding on, no buffer, and the paging mode `PAGING_AUTO_CLEAR`. The time of its lines counts from this moment.
 
-void setup() {
-    M1Shield.begin(displayProvider);
-    M1Shield.setScreen(logScreen);
+The destructor frees the buffer. It does not delete the adapter of [`asLogger()`](#ilogger-compatibility).
 
-    // Log some messages
-    logScreen->info("System starting up...");
-    logScreen->warn("Configuration using defaults");
-    logScreen->err("Sensor not detected");
-}
+```cpp
+LoggerScreen *logScreen = nullptr; // Not an owner: M1Shield owns the screen
 
-void loop() {
-    // Your application code here
-    logScreen->info("Loop iteration %d", loopCount++);
-    delay(1000);
+void showLog() {
+    logScreen = new (std::nothrow) LoggerScreen(F("System Log"));
+
+    // setScreen() refuses a nullptr; the pointer is only used after that test
+    if (logScreen != nullptr && M1Shield.setScreen(logScreen)) {
+        logScreen->infoF(F("Log opened"));
+    }
 }
 ```
 
-### Rotational Buffer Usage
+`M1Shield` deletes the screen when another one takes over. A pointer the sketch keeps, like `logScreen` here, is good for as long as the logger screen is the current screen and must not be used afterwards. Create the screen inside a function: a `new` in the initializer of a global pointer runs before `setup()`.
 
-The rotational buffer allows you to preserve log history even when the screen is inactive, perfect for capturing system startup logs or background activity.
+## Logging Methods
 
 ```cpp
-#include <LoggerScreen.h>
+void info(const char *fmt, ...);
+void warn(const char *fmt, ...);
+void err(const char *fmt, ...);
+void debug(const char *fmt, ...);
 
-LoggerScreen* logger = new LoggerScreen("Buffered Logger");
+void info(String message);
+void warn(String message);
+void err(String message);
+void debug(String message);
 
-void setup() {
-    M1Shield.begin(displayProvider);
+void infoF(const __FlashStringHelper *fmt, ...);
+void warnF(const __FlashStringHelper *fmt, ...);
+void errF(const __FlashStringHelper *fmt, ...);
+void debugF(const __FlashStringHelper *fmt, ...);
+```
 
-    // Configure buffer for 20 log entries
-    logger->setLogBufferSize(20);
+Log one line at a level, in the three forms the loggers of the library have:
 
-    // Pre-fill buffer with historical logs (before activating screen)
-    logger->info("System initialization started");
-    logger->debug("Loading configuration from EEPROM");
-    logger->warn("Default configuration loaded");
-    logger->info("Network interface initializing");
-    logger->err("WiFi connection failed, retrying...");
-    logger->info("Connected to WiFi successfully");
-    logger->info("System ready for operation");
+- **Format string**: `fmt` is a `printf()` format, and the arguments behind it fill its conversions. The compiler checks them against the format.
+- **`String`**: the message itself, never a format. A `%` in it is shown as it is.
+- **Format string from flash**: like the first form, with the format kept in flash: `infoF(F("Read %u bytes"), count)`. A `nullptr` logs nothing.
 
-    // Later, when user opens logger screen...
-    // All buffered entries will be replayed in chronological order
-    M1Shield.setScreen(logger);
+[ILogger](ILogger.md#conversions-on-the-mega) lists the conversions that work on the Mega. A message is formatted into 255 bytes, so it has at most 254 characters; the rest is cut off.
 
-    // Buffer status
-    Serial.print("Buffer has ");
-    Serial.print(logger->getLogBufferCount());
-    Serial.print("/");
-    Serial.print(logger->getLogBufferSize());
-    Serial.println(" entries");
-}
+What happens to a line:
 
-void loop() {
-    // Continue logging - entries go to both buffer and display
-    logger->info("Runtime status: %d", millis());
-    delay(5000);
-}
+- On an open screen it is drawn at once, in the [format](#visual-output-format) below, on every display.
+- With a [buffer](#log-buffer) it is kept as well, whether or not the screen is open.
+- On a screen that is not open and has no buffer, it is lost.
 
-// Buffer management
-void clearHistory() {
-    logger->clearLogBuffer();  // Clear all buffered entries
-}
-
-void disableBuffer() {
-    logger->setLogBufferSize(0);  // Disable buffering
+```cpp
+void logForms(LoggerScreen &log, uint16_t address, const String &name) {
+    log.info("Reading 0x%04X", address);      // Format string
+    log.warn(String("No file ") + name);      // String: a % in the name is safe
+    log.errF(F("Checksum 0x%04X is wrong"), address); // Format string from flash
+    log.debugF(F("Done"));
 }
 ```
 
-**Key Buffer Features:**
-
-- **Circular Buffer**: Oldest entries are overwritten when buffer is full
-- **Persistent Logging**: Entries are captured even when screen is inactive
-- **Automatic Replay**: All buffered entries shown when screen opens
-- **Logged Time**: A replayed entry shows the time it was logged at, not the time of the replay
-- **Current Settings**: Replayed entries are drawn with the timestamp and color settings of the moment they are replayed
-- **Configurable Size**: Buffer size is configurable (0 = disabled); see [setLogBufferSize](#void-setlogbuffersizeuint16_t-size) for what it costs
-
-### Integration with CompositeLogger
+## ILogger Compatibility
 
 ```cpp
-#include <CompositeLogger.h>
-#include <SerialLogger.h>
-#include <LoggerScreen.h>
-#include <utils.h> // freeMemory()
+ILogger *asLogger();
+```
 
+`LoggerScreen` does not derive from `ILogger`, so it cannot be passed where an `ILogger &` or an `ILogger *` is expected. `asLogger()` returns an adapter that is one and that logs to this screen.
+
+- The adapter is created by the first call. Every later call returns the same one.
+- It returns `nullptr` when there is no memory for the adapter. Test for that before you dereference it. `CompositeLogger::addLogger()` refuses a `nullptr` by itself.
+- **The adapter outlives the screen.** It is never deleted. When the screen is destroyed, which `M1Shield` does as soon as another screen takes over, the adapter is detached: it takes every call from then on and does nothing. Whatever still holds the pointer, `M1Shield`, `Model1`, a `CompositeLogger` or another screen, can go on logging to it safely.
+- The price is that the few bytes of the adapter stay on the heap for every `LoggerScreen` that handed one out. A sketch that creates logger screens again and again should not call `asLogger()` on each of them.
+
+```cpp
 SerialLogger serialLogger;
-LoggerScreen* screenLogger = new LoggerScreen("Debug Log");
-CompositeLogger multiLogger;
+CompositeLogger logger;
+ILogger *screenLogger = nullptr; // The adapter; it stays valid when its screen is gone
 
-void setup() {
-    Serial.begin(115200);
-    M1Shield.begin(displayProvider);
+void showSharedLog() {
+    LoggerScreen *screen = new (std::nothrow) LoggerScreen(F("Log"));
+    if (screen == nullptr) {
+        return;
+    }
 
-    // Set up multi-destination logging
-    multiLogger.addLogger(&serialLogger);           // Log to Serial
-    multiLogger.addLogger(screenLogger->asLogger()); // Log to screen (use asLogger())
+    screenLogger = screen->asLogger();
+    logger.addLogger(serialLogger);
+    logger.addLogger(screenLogger); // A nullptr is refused
+    M1Shield.setLogger(logger);
 
-    M1Shield.setScreen(screenLogger);
+    M1Shield.setScreen(screen);
+    logger.infoF(F("On Serial and on the display"));
+}
 
-    // Now logs appear in both Serial Monitor and on screen
-    multiLogger.info("Multi-destination logging active");
-    multiLogger.warn("System memory: %d bytes free", freeMemory());
+void leaveSharedLog(Screen *next) {
+    // Not needed for safety: a detached adapter does nothing. It saves the composite the call
+    logger.removeLogger(screenLogger);
+    M1Shield.setScreen(next);
 }
 ```
 
-**Lifetime of the adapter:** `M1Shield` deletes a `LoggerScreen` when another screen replaces it, but the adapter returned by `asLogger()` is never deleted. Whatever still holds the pointer (a `CompositeLogger`, `M1Shield.setLogger()`, `Model1.setLogger()`, another screen) can go on calling it: once its screen is gone the adapter takes every call and does nothing. The price is that the adapter's few bytes of heap stay allocated for every `LoggerScreen` that handed one out, so a sketch that creates logger screens over and over should not call `asLogger()` on each of them. `removeLogger()` on the `CompositeLogger` saves it the wasted call.
+The adapter is an `ILogger`, so it has all of its forms and its `mute()`, `unmute()` and `setMinimumLevel()` (see [Muting and Minimum Level](ILogger.md#muting-and-minimum-level)):
+
+```cpp
+void quietScreen(LoggerScreen &screen) {
+    ILogger *adapter = screen.asLogger();
+    if (adapter != nullptr) {
+        adapter->setMinimumLevel(ILogger::LOGGER_LEVEL_WARN); // Only warnings and errors reach the screen
+    }
+}
+```
+
+These apply to what is logged through the adapter, directly or as one of the loggers of a `CompositeLogger`. A line the adapter drops is neither drawn nor put into the buffer. The logging methods of the screen itself, `screen.info(...)`, are not affected. Text printed through the adapter with `print()` goes to the console as it is, without time and level, unless the adapter is muted.
+
+`LoggerScreen` also declares `enum LogLevel` with `LEVEL_INFO`, `LEVEL_WARN`, `LEVEL_ERROR` and `LEVEL_DEBUG`. None of its methods takes or returns it; the levels the adapter works with are those of [ILogger](ILogger.md#log-levels).
+
+## Configuration
+
+### Timestamps
+
+```cpp
+void setTimestampEnabled(bool enabled);
+bool isTimestampEnabled() const;
+void resetTimestamp();
+```
+
+- Without a call to `setTimestampEnabled()` the size of the display decides: timestamps are shown, except on a small display, where they would leave the message 8 of the 21 columns. A call settles it either way, on every display.
+- `isTimestampEnabled()` returns what a line drawn now would get. Before `M1Shield` has a display, that is the answer for a small one.
+- `resetTimestamp()` makes the time count from now. Lines that are in the buffer keep the time they were logged at.
+
+The setting applies when a line is drawn, not when it is logged: lines from the buffer are shown with or without their time as it is set when they are replayed.
+
+### Color Coding
+
+```cpp
+void setColorCodingEnabled(bool enabled);
+bool isColorCodingEnabled() const;
+```
+
+With color coding, which is on by default, the time is gray and the rest of a line has the [color of its level](#colors). Without it the whole line is in the text color set with `setTextColor()`. Like the timestamps, this applies when a line is drawn.
+
+### Text Size
+
+```cpp
+void setTextSize(uint8_t size);
+```
+
+Sets the text size like [`ConsoleScreen::setTextSize()`](ConsoleScreen.md#colors-and-text); a small display always shows size 1. `LoggerScreen` has a method of its own because it lays out the rows of a wrapped line for that size. The method is not virtual: call it on the `LoggerScreen` itself. A call through a `ConsoleScreen` pointer or reference reaches the console alone, and log lines are then wrapped for the size that was set before.
 
 ### Paging
 
-A `LoggerScreen` starts in `PAGING_AUTO_CLEAR`: a full page is cleared at once and logging continues at the top, so a log call never waits. This differs from `ConsoleScreen`, whose default `PAGING_WAIT_BOTH` holds the caller until the page is turned. A sketch that wants each page to stay can still choose a waiting mode; every caller that logs to the screen, including `Model1` or a `CompositeLogger`, is then held while a full page waits:
+A `LoggerScreen` starts in `PAGING_AUTO_CLEAR`, unlike a `ConsoleScreen`: a full page stays until the next line arrives, which clears it and is written at the top. **A log call never waits.**
+
+A sketch can choose a [paging mode](ConsoleScreen.md#paging-modes) that waits. Every caller that logs to the screen, `Model1` or a `CompositeLogger` included, is then held while a full page waits to be turned:
 
 ```cpp
-logger->setPagingMode(PAGING_WAIT_TIMEOUT); // Each full page stays for the timeout; log calls wait
-logger->setPagingTimeout(2000);
+void keepPages(LoggerScreen &log) {
+    log.setPagingMode(PAGING_WAIT_TIMEOUT); // A full page stays for the timeout, and log calls wait for it
+    log.setPagingTimeout(2000);
+}
 ```
 
-The replay of buffered entries when the screen opens never waits, whatever the mode: a page that fills is cleared and the replay runs on to the last entry.
-
-### Configuration Options
+## Log Buffer
 
 ```cpp
-LoggerScreen* logger = new LoggerScreen("Custom Logger");
-
-// Configure display options
-logger->setTimestampEnabled(false);      // Disable timestamps
-logger->setColorCodingEnabled(false);    // Use monochrome output
-logger->setTextSize(2);                  // Larger text
-logger->setConsoleBackground(M1Shield.convertColor(0x0010));    // Dark blue background
-
-// Reset timestamp counter
-logger->resetTimestamp();
+void setLogBufferSize(uint16_t size);
+uint16_t getLogBufferSize() const;
+void clearLogBuffer();
+uint16_t getLogBufferCount() const;
 ```
 
-Log lines are drawn on the console background. With color coding on, the timestamp is gray and the rest of the line takes the color of its level; with it off, all of the line is in the text color set with `setTextColor()`. Text the sketch prints itself keeps the colors set with `setTextColor()`.
+The buffer keeps the last lines that were logged, so that a logger screen can show what happened before it was opened. It is off by default.
 
-## API Reference
+- `setLogBufferSize()` sets how many lines the buffer keeps and drops what it holds. 0 switches it off. When there is no memory for it, the buffer stays off; `getLogBufferSize()` tells.
+- `getLogBufferSize()` returns the size, and `getLogBufferCount()` how many lines are in the buffer at this moment.
+- `clearLogBuffer()` drops the lines and keeps the size.
 
-### Constructor
+How it works:
 
-```cpp
-LoggerScreen(const char* title = "Logger")
-LoggerScreen(String title)
-LoggerScreen(const __FlashStringHelper* title)
-```
+- Every line is put into the buffer when it is logged, whether or not the screen is open. A full buffer drops its oldest line.
+- When the screen is opened, the lines are replayed from the oldest to the newest. The replay does not wait at a full page, whatever the paging mode: a page that fills is cleared by the line that follows.
+- A replayed line shows the time it was logged at, and is drawn with the timestamp, color and text size settings of the replay.
+- A line is kept as its message, without time and level. A line for which there is no memory is not kept.
 
-Creates a new logger screen with the specified title, given as a C-string, as an Arduino `String` or as a FlashString: `new LoggerScreen(F("System Monitor"))`.
-
-### Configuration Methods
-
-#### `void setTimestampEnabled(bool enabled)`
-
-#### `bool isTimestampEnabled() const`
-
-Control whether timestamps are displayed in log messages.
-
-Without a call to `setTimestampEnabled()` the size of the display decides: timestamps are shown, except on a small display (128 pixels or less in either direction), where they would leave the message 8 of the 21 columns. That default is worked out whenever a line is drawn, so it also holds for lines that were logged before the screen was opened. A call to `setTimestampEnabled()` settles it either way, on every display. `isTimestampEnabled()` returns what a line drawn now would get; before the display is known, that is the answer for a small one.
-
-The setting applies when a line is drawn, not when it is logged: buffered lines are replayed with or without their timestamps as it is set at that time.
-
-#### `void setColorCodingEnabled(bool enabled)`
-
-#### `bool isColorCodingEnabled() const`
-
-Control whether log lines are colored. Switched on (the default), the timestamp is gray and level and message are in the color of the level. Switched off, the whole line is in the text color set with `setTextColor()`. Like the timestamps, this applies when a line is drawn, replayed lines included.
-
-#### `void setTextSize(uint8_t size)`
-
-Set the text size, as `ConsoleScreen::setTextSize()` does; a small display always shows size 1. `LoggerScreen` has its own method because it lays out the rows of a wrapped log line for that size. Call it on the `LoggerScreen` itself: a call through a `ConsoleScreen` pointer or reference reaches the console alone, and log lines are then wrapped for the size set before.
-
-#### `void resetTimestamp()`
-
-Reset the timestamp reference point to the current time. Lines logged from then on count from `00:00:00`; lines already in the buffer keep the time they were logged at.
-
-### Buffer Management
-
-#### `void setLogBufferSize(uint16_t size)`
-
-Configure the size of the rotational log buffer. Set to 0 to disable buffering.
-
-**Parameters:**
-
-- `size` - Number of log entries to buffer (0 = disabled)
-
-**Example:**
+**Memory:** the buffer is on the heap, in the same 8 KB of SRAM as everything else. Setting it up takes 7 bytes for each line, used or not. Each line it holds takes the length of its message plus one byte, and the heap's own bookkeeping for the block. A buffer of 20 lines with messages of 40 characters takes about 1 KB. The 7 bytes are counted from the members of an entry in the code.
 
 ```cpp
-logger->setLogBufferSize(50);  // Buffer 50 entries
-logger->setLogBufferSize(0);   // Disable buffering
-```
+void showBufferedLog() {
+    LoggerScreen *log = new (std::nothrow) LoggerScreen(F("Startup"));
+    if (log == nullptr) {
+        return;
+    }
 
-**Memory:** the buffer lives on the heap, in the same 8 KB of SRAM as everything else. Setting it up takes 7 bytes for each entry, whether used or not (plus 2 bytes for the block). Each line it holds takes the length of its message plus 3 bytes: the message is kept as it was logged, without timestamp and level, with its terminating zero and 2 bytes of heap bookkeeping. A message can have up to 254 characters. A buffer of 20 entries that holds messages of 40 characters takes about 1 KB; `setLogBufferSize(50)` takes about 2.5 KB with such messages. A line for which there is no memory left is not buffered. Calling `setLogBufferSize()` again drops what the buffer holds.
+    log->setLogBufferSize(10);
 
-#### `uint16_t getLogBufferSize() const`
+    // Not open yet: these lines go to the buffer only
+    log->infoF(F("Checking the bus"));
+    log->warnF(F("TEST* was active already"));
 
-Get the current buffer size.
-
-**Returns:** Current buffer size (0 if disabled)
-
-#### `void clearLogBuffer()`
-
-Clear all entries from the log buffer.
-
-**Example:**
-
-```cpp
-logger->clearLogBuffer();  // Remove all buffered entries
-```
-
-#### `uint16_t getLogBufferCount() const`
-
-Get the number of log entries currently stored in the buffer.
-
-**Returns:** Number of entries in buffer (0 to buffer size)
-
-**Example:**
-
-```cpp
-uint16_t used = logger->getLogBufferCount();
-uint16_t total = logger->getLogBufferSize();
-Serial.print("Buffer: ");
-Serial.print(used);
-Serial.print("/");
-Serial.print(total);
-Serial.println(" entries");
-```
-
-### ILogger Compatibility
-
-#### `ILogger* asLogger()`
-
-Get an ILogger adapter for this LoggerScreen. The adapter is created by the first call; every later call returns the same one. It returns `nullptr` when there is no memory for it. The adapter outlives the screen and does nothing once the screen is gone (see [Integration with CompositeLogger](#integration-with-compositelogger)). Use this method to add the LoggerScreen to a CompositeLogger:
-
-```cpp
-LoggerScreen* screen = new LoggerScreen("Debug");
-CompositeLogger composite;
-composite.addLogger(screen->asLogger());  // Use asLogger()
-```
-
-The adapter is an `ILogger`, so it has `mute()`, `unmute()`, `isMuted()`, `setMinimumLevel()` and `getMinimumLevel()` (see [ILogger](ILogger.md#muting-and-minimum-level)):
-
-```cpp
-ILogger* screenSink = screen->asLogger();
-screenSink->setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);  // The screen shows warnings and errors
-screenSink->mute();                                       // The screen shows nothing more
-screenSink->unmute();
-```
-
-They apply to what is logged through the adapter, directly or as one of the loggers of a `CompositeLogger`. A line the adapter drops is neither drawn nor put into the buffer of the screen. The logging methods of the `LoggerScreen` itself (`screen->info(...)`) are not affected.
-
-### Logging Interface
-
-#### `void info(const char *fmt, ...)`
-
-#### `void warn(const char *fmt, ...)`
-
-#### `void err(const char *fmt, ...)`
-
-#### `void debug(const char *fmt, ...)`
-
-Standard logging methods with printf-style formatting. Messages are displayed with appropriate formatting and colors.
-
-**Note:** The adapter returned by `asLogger()` also supports String and F() macro overloads through the ILogger interface:
-
-```cpp
-ILogger* adapter = screen->asLogger();
-adapter->info("Temperature: %dC", temp);           // printf-style
-adapter->warn(String("Status: ") + statusText);    // String support
-adapter->err(F("System error"));                   // F() macro support
-adapter->debug(F("Debug: state=%s"), currentState); // Debug with format
-```
-
-### Inherited from ConsoleScreen
-
-The LoggerScreen inherits all ConsoleScreen functionality:
-
-```cpp
-// Print interface methods
-size_t write(uint8_t ch)
-size_t print(...)
-size_t println(...)
-
-// Console control
-void cls()
-void refresh()
-void setTextColor(uint16_t foreground, uint16_t background = 0)
-void setConsoleBackground(uint16_t color)
-void setTextSize(uint8_t size)
-void setTabSize(uint8_t size)
+    // open() replays them
+    M1Shield.setScreen(log);
+}
 ```
 
 ## Visual Output Format
 
+### Lines
+
 A log line is the time, the level and the message:
-
-```
-HH:MM:SS [LEVEL] message
-```
-
-### With Timestamps (Default)
 
 ```
 00:12:34 [INFO] System initialized
@@ -370,20 +265,18 @@ HH:MM:SS [LEVEL] message
 00:12:37 [DBUG] Variable x=42, state=READY
 ```
 
-The time is the time since the screen was created or since `resetTimestamp()`, as hours, minutes and seconds. It always has 8 characters, so the levels stand in one column from the first line on. The hours do not stop at 24: a day and an hour after the start the time reads `25:00:00`. They run to `99:59:59` and then start again at `00:00:00`.
+The time is the time since the screen was created, or since `resetTimestamp()`, as hours, minutes and seconds. It always has 8 characters, so the levels stand in one column from the first line on. The hours do not stop at 24: a day and an hour after the start the time reads `25:00:00`. They run to `99:59:59` and then start again at `00:00:00`.
 
-### Without Timestamps
+Without timestamps a line starts with the level:
 
 ```
 [INFO] System initialized
 [WARN] Low memory: 512 bytes
-[ERR ] Sensor timeout on pin 7
-[DBUG] Variable x=42, state=READY
 ```
 
 ### Small Displays
 
-A display of 128 pixels has 21 columns. The level is cut to its first letter there, and timestamps are off unless the sketch switches them on:
+A display that is 128 pixels wide has 21 columns. The level is cut to its first letter there, and timestamps are off unless the sketch switches them on:
 
 ```
 [I] System ready
@@ -399,133 +292,102 @@ With `setTimestampEnabled(true)`:
 
 ### Wrapped Lines
 
-A message that is longer than its row continues in the rows below. Those rows start under the message, so that a wrapped line cannot be taken for a new one. A row ends at the last column, not between words. On a display of 320 pixels, which has 53 columns:
+A message that is longer than its row continues in the rows below. Those rows start under the message, so that a wrapped line cannot be taken for a new one. A row ends at the last column, not between words. On a display that is 320 pixels wide, which has 53 columns:
 
 ```
 00:12:38 [WARN] Cassette remote was still active when
                  the test started
 ```
 
-Where that would leave the message less than half of a row (a small display with timestamps, or a large text size), the rows are indented by 2 columns instead. A line feed in a message continues the same way. A message that holds a tab is wrapped by the console, from the left edge.
+Where that would leave the message less than half of a row, as on a small display with timestamps or with a large text size, the rows are indented by 2 columns instead. A line feed in a message continues in the same way. A message that holds a tab is wrapped by the console, from the left edge.
 
-### Color Coding
+### Colors
 
-- **INFO**: White text - normal system information
-- **WARN**: Yellow text - warnings and non-critical issues
-- **ERR**: Red text - errors and critical problems
-- **DEBUG**: Cyan text - debug information and detailed tracing
-- **Timestamps**: Gray text for easy distinction
+| Part of the line        | Color             |
+| ----------------------- | ----------------- |
+| Time                    | Gray (`0x7BEF`)   |
+| Level and message, info | White (`0xFFFF`)  |
+| Warning                 | Yellow (`0xFFE0`) |
+| Error                   | Red (`0xF800`)    |
+| Debug                   | Cyan (`0x07FF`)   |
 
-With `setColorCodingEnabled(false)` all of it, the timestamp included, is in the text color of the console. On a monochrome display every color is drawn lit.
+Log lines are drawn on the console background, and the text colors the sketch set with `setTextColor()` are the same after a line as before it. With `setColorCodingEnabled(false)` all of a line, the time included, is in that text color. On a monochrome display every one of these colors is a lit pixel.
 
-## Use Cases
+## Inherited from ConsoleScreen
 
-### System Diagnostics
+A `LoggerScreen` is a console. Everything on the [ConsoleScreen](ConsoleScreen.md) page holds for it, with the two differences above: the paging mode it starts in and its own `setTextSize()`.
 
 ```cpp
-LoggerScreen* diagLogger = new LoggerScreen("Diagnostics");
-
-void runDiagnostics() {
-    diagLogger->info("Starting system diagnostics...");
-
-    if (testMemory()) {
-        diagLogger->info("Memory test: PASSED");
-    } else {
-        diagLogger->err("Memory test: FAILED");
-    }
-
-    if (testSensors()) {
-        diagLogger->info("Sensor test: PASSED");
-    } else {
-        diagLogger->warn("Sensor test: Some sensors offline");
-    }
-
-    diagLogger->info("Diagnostics complete");
-}
+bool open() override;
 ```
 
-### Real-Time Monitoring
+- `open()` opens the console and then replays the [buffer](#log-buffer).
+- `print()` and `println()` write text between the log lines, without time and level, in the colors set with `setTextColor()`.
+- `cls()` clears the display. The buffer keeps its lines.
+- **Menu** goes to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation), and the footer then shows `[M] Back`. Without a back screen Menu does nothing and the footer is empty.
+- `_executeOnce()`, the auto-forward and the notifications and dialogs of `ContentScreen` work as on a console.
+
+## Notes
+
+- **Stack**: Formatting a message takes 255 bytes of stack for the length of the call.
+- **Memory**: A `LoggerScreen` object takes 120 bytes, as the compiler counts them, on the heap like every screen. The [buffer](#log-buffer) and the adapter of `asLogger()` are separate blocks.
+- **Display updates**: A line goes to the console in pieces of up to 32 characters, and each piece is drawn and pushed to every display. With timestamps and color coding the gray time is a piece of its own.
+- **Blocking**: In `PAGING_AUTO_CLEAR` a log call takes as long as the drawing. In a paging mode that waits it can take as long as the timeout.
+- **No history on the display**: Like a console, the screen keeps no copy of what it shows. Only the buffer brings lines back, and only when the screen is opened.
+- **Not from an interrupt**: A log call draws on the display.
+
+## Example
+
+Logs to Serial and to the display through one `CompositeLogger`. The lines that `setup()` logs before the screen is shown come from the buffer.
 
 ```cpp
+#include <new>
+#include <M1Shield.h>
+#include <CompositeLogger.h>
+#include <LoggerScreen.h>
+#include <SerialLogger.h>
 #include <utils.h> // freeMemory()
 
-LoggerScreen* monitor = new LoggerScreen("System Monitor");
+// The provider of your panel; DisplayProvider.md lists them all
+#include <Display_ST7789_320x240.h>
+Display_ST7789_320x240 displayProvider;
+// #include <Display_SSD1306.h>
+// Display_SSD1306 displayProvider;
+
+SerialLogger serialLogger;
+CompositeLogger logger;
+
+unsigned long lastReport = 0;
+
+void setup() {
+    Serial.begin(115200);
+
+    logger.addLogger(serialLogger);
+    M1Shield.setLogger(logger);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+
+    // Created here, not as a global: M1Shield owns the screen
+    LoggerScreen *screen = new (std::nothrow) LoggerScreen(F("System Log"));
+    if (screen != nullptr) {
+        screen->setLogBufferSize(8);          // Keeps what is logged before the screen is open
+        logger.addLogger(screen->asLogger()); // A nullptr is refused
+
+        logger.infoF(F("Display is %ux%u"), M1Shield.getScreenWidth(), M1Shield.getScreenHeight());
+        logger.warnF(F("This line waits in the buffer"));
+
+        M1Shield.setScreen(screen); // Opens the screen, which replays what the buffer holds
+    }
+}
 
 void loop() {
-    int memFree = freeMemory();
-    int tempC = readTemperature();
+    M1Shield.loop();
 
-    if (memFree < 512) {
-        monitor->warn("Low memory: %d bytes free", memFree);
+    if (millis() - lastReport >= 5000) {
+        lastReport = millis();
+        logger.infoF(F("Free memory: %d bytes"), freeMemory());
     }
-
-    if (tempC > 75) {
-        monitor->err("High temperature: %dC", tempC);
-    } else {
-        monitor->info("Status OK - Temp: %dC, Mem: %d", tempC, memFree);
-    }
-
-    delay(5000);
 }
 ```
-
-### Debug Output
-
-```cpp
-LoggerScreen* debugLog = new LoggerScreen("Debug Output");
-
-void debugFunction() {
-    debugLog->info("Entering function: %s", __FUNCTION__);
-
-    for (int i = 0; i < sensorCount; i++) {
-        int value = readSensor(i);
-        if (value < 0) {
-            debugLog->err("Sensor %d read error: %d", i, value);
-        } else {
-            debugLog->info("Sensor %d: %d", i, value);
-        }
-    }
-
-    debugLog->info("Function complete");
-}
-```
-
-### Development vs Production Logging
-
-```cpp
-CompositeLogger logger;
-SerialLogger serialLogger;
-
-void setupLogging() {
-    // Always log to serial for development
-    logger.addLogger(&serialLogger);
-
-    #ifdef DEBUG_BUILD
-    // In debug builds, also show on screen
-    LoggerScreen* screenLogger = new LoggerScreen("Debug Log");
-    logger.addLogger(screenLogger->asLogger());  // Use asLogger()
-    M1Shield.setScreen(screenLogger);
-    #endif
-
-    logger.info("Logging system configured");
-}
-```
-
-## Performance Considerations
-
-- **Memory Usage**: Uses one string buffer for formatting (255 bytes on the stack for a message) and none for the rest of the line; the optional buffer of past lines is on the heap (see [setLogBufferSize](#void-setlogbuffersizeuint16_t-size))
-- **Display Updates**: A log line goes to the console in pieces of up to 32 characters, and each piece updates the display: once for a short line, and once more when timestamps and color coding are both on, because the gray timestamp is written by itself
-- **Scrolling**: Automatic screen clearing when full provides consistent performance
-
-## Integration with M1Shield
-
-The LoggerScreen works seamlessly with the M1Shield framework:
-
-- **Navigation**: The menu button goes to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation); the footer then shows `[M] Back`. Without a back screen it does nothing and the footer is empty
-- **Display Providers**: Compatible with all DisplayProvider types
-- **Screen Management**: Full lifecycle management by M1Shield
-- **Input Handling**: Inherits standard screen input handling
-
-## Thread Safety
-
-LoggerScreen is not inherently thread-safe. In multi-threaded environments, external synchronization is required when multiple threads log to the same LoggerScreen instance.
