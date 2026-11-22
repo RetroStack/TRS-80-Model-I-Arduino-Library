@@ -166,8 +166,8 @@ The symptom is a sketch that fails on names this documentation describes, or a c
   ```cpp
   #include <Model1.h>
 
-  #if M1_VERSION < 20000
-  #error "This sketch needs version 2.0.0 or later of the TRS-80 Model1 library"
+  #if M1_VERSION < 20100
+  #error "This sketch needs version 2.1.0 or later of the TRS-80 Model1 library"
   #endif
 
   void setup() {

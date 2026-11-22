@@ -1,6 +1,6 @@
 # TRS-80 Model 1 - Arduino Library - Changelog
 
-## 2.1.0 - 21 November 2026 - Second Sweep: Correctness, Completion and Usability
+## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 
 A second whole-codebase review, following the one that produced 2.0.0. It
 covers twelve areas: dead code, documentation, messages, duplication,
@@ -829,6 +829,11 @@ names 2.0.0 it means the code as that entry describes it.
   headers with the signature it has there. This file runs from the newest
   entry to the oldest, under headings of one form, and its 2.0.0 entry says
   that 2.0.0 was never published and what it removed without a line.
+- Every source file is indented with four spaces. Nine files of `src/` used
+  two; the change is whitespace alone, and every sketch builds to the same
+  code as before it. A new `.editorconfig` states this and the other
+  conventions of the files: UTF-8, LF, a final newline, and the one tab that
+  `keywords.txt` needs between a name and its class.
 - An `SDCardLogger` takes 106 bytes of SRAM where it took 8. Without a
   display, `getGFX()` and `getDisplayProvider()` hand out objects that draw
   nothing: 80 bytes of SRAM when a sketch reaches one, 120 with both. A
@@ -859,8 +864,8 @@ names 2.0.0 it means the code as that entry describes it.
   SRAM by 4 to 30 bytes in 17 of the examples, by 80 in `SimpleFileBrowser`
   and by 124 in `ComprehensiveFileBrowser`; no example gained any.
 - The 37 example sketches that were there before, compiled with everything
-  above: 1,218,758 bytes of flash in total (was 1,081,364, +12.7%) and 50,130
-  of static SRAM (was 64,943, -22.8%). Most of the SRAM that came back is the
+  above: 1,219,876 bytes of flash in total (was 1,081,364, +12.8%) and 49,788
+  of static SRAM (was 64,943, -23.3%). Most of the SRAM that came back is the
   text the sketches moved into flash.
 
 ## 2.0.0 - 30 August 2026 - Correctness Sweep and Multi-Target Rendering

@@ -10,7 +10,7 @@
 // The one place the version is written in the source. library.properties must
 // say the same; CI compares the two.
 #define M1_VERSION_MAJOR 2
-#define M1_VERSION_MINOR 0
+#define M1_VERSION_MINOR 1
 #define M1_VERSION_REVISION 0
 
 // Single comparable number: major * 10000 + minor * 100 + revision

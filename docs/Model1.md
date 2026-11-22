@@ -446,7 +446,7 @@ A dump keeps the TEST* signal active for as long as the card takes to write. Whe
 - **`uint8_t getVersionMajor() const`** - Get major version number
 - **`uint8_t getVersionMinor() const`** - Get minor version number
 - **`uint8_t getVersionRevision() const`** - Get revision number
-- **`char *getVersion() const`** - Get the version as a new string such as `2.0.0`; `nullptr` when there is no memory for it
+- **`char *getVersion() const`** - Get the version as a new string such as `2.1.0`; `nullptr` when there is no memory for it
 
 `getVersion()` allocates 255 bytes with `malloc()`, and the caller has to `free()` them. The three numbers cost no memory.
 
@@ -456,8 +456,8 @@ The same numbers are available at compile time from `M1Version.h`, which `Model1
 - **`M1_VERSION`** - One comparable number: major x 10000 + minor x 100 + revision
 
 ```cpp
-#if M1_VERSION < 20000
-#error "This sketch needs library version 2.0.0 or later"
+#if M1_VERSION < 20100
+#error "This sketch needs library version 2.1.0 or later"
 #endif
 ```
 

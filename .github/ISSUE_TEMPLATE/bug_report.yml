@@ -12,7 +12,7 @@ body:
     attributes:
       label: Library version
       description: The `version=` line of `library.properties`, or `M1_VERSION` in `src/M1Version.h`. Add the commit if you did not install a release.
-      placeholder: "2.0.0"
+      placeholder: "2.1.0"
     validations:
       required: true
   - type: input

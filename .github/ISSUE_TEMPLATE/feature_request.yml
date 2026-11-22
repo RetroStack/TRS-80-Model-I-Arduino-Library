@@ -6,7 +6,7 @@ body:
     attributes:
       label: Library version
       description: The version you looked at. The `version=` line of `library.properties`, or `M1_VERSION` in `src/M1Version.h`.
-      placeholder: "2.0.0"
+      placeholder: "2.1.0"
     validations:
       required: true
   - type: textarea

@@ -19,7 +19,7 @@ The steps that turn the state of `main` into a release of the library. A step ma
 3. **Finish the entry in `CHANGELOG.md`.** One entry per release, directly below the title of the file and above the entry before it:
 
    ```
-   ## 2.1.0 - 21 November 2026 - Second Sweep: Correctness, Completion and Usability
+   ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
    ```
 
    That is the version, the date of the release as day, month and year, and a title, with ` - ` between them. Below the heading come a few sentences on what the release is, and then the sections that apply, in this order: `### Breaking`, `### Fixed`, `### Added`, `### Changed`. Each bullet under Breaking says what a sketch has to change. The bullets under Fixed and Added start with their area in bold, as in `- **Files:** ...`.
