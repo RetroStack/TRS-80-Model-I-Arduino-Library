@@ -15,8 +15,8 @@ TargetsScreen::TargetsScreen() : ContentScreen(), _selected(0)
     setTitleF(F("Render Targets"));
 
     // This is the only screen, so the footer offers no exit
-    const char *buttons[] = {"Toggle"};
-    setButtonItems(buttons, 1);
+    const __FlashStringHelper *buttons[] = {F("Toggle")};
+    setButtonItemsF(buttons, 1);
 }
 
 void TargetsScreen::_drawContent()
@@ -68,7 +68,7 @@ void TargetsScreen::_drawContent()
 
     if (count == 0)
     {
-        drawText(x, y, "No render targets", 0xFFFF, textSize);
+        drawTextF(x, y, F("No render targets"), 0xFFFF, textSize);
     }
 }
 

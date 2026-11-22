@@ -15,7 +15,7 @@ static const uint16_t BAR_WIDTH = 80;    // Pixels from one end of the bar to th
 static const uint16_t BAR_MARGIN = 5;    // Pixels between the bar and the right edge of the content
 static const uint16_t MIN_MARKER_WIDTH = 4;
 
-EnhancedTextFileViewer::EnhancedTextFileViewer(const char *filename) : TextFileViewer(filename)
+EnhancedTextFileViewer::EnhancedTextFileViewer(const __FlashStringHelper *filename) : TextFileViewer(filename)
 {
     _showStatus = true;
 }

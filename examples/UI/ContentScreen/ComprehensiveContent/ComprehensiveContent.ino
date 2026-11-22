@@ -59,7 +59,7 @@ void setup()
 {
     // Initialize serial for debugging
     Serial.begin(115200);
-    Serial.println("=== Comprehensive ContentScreen Example ===");
+    Serial.println(F("=== Comprehensive ContentScreen Example ==="));
 
     // Initialize M1Shield
     if (!M1Shield.begin(displayProvider))
@@ -70,13 +70,13 @@ void setup()
     // Set our content screen as active
     M1Shield.setScreen(new (std::nothrow) ComprehensiveContent());
 
-    Serial.println("Comprehensive ContentScreen loaded!");
-    Serial.println("Explore all ContentScreen features:");
-    Serial.println("- Multiple content modes");
-    Serial.println("- Advanced user feedback");
-    Serial.println("- Real-time data display");
-    Serial.println("- Custom graphics and charts");
-    Serial.println("- Dynamic layout management");
+    Serial.println(F("Comprehensive ContentScreen loaded!"));
+    Serial.println(F("Explore all ContentScreen features:"));
+    Serial.println(F("- Multiple content modes"));
+    Serial.println(F("- Advanced user feedback"));
+    Serial.println(F("- Real-time data display"));
+    Serial.println(F("- Custom graphics and charts"));
+    Serial.println(F("- Dynamic layout management"));
 }
 
 void loop()

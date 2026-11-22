@@ -30,9 +30,9 @@ ComprehensiveButtonScreen::ComprehensiveButtonScreen() : ButtonScreen()
 {
     setTitleF(F("Comprehensive Demo"));
 
-    const char *buttonItems[] = {
-        "Settings", "Info", "About", "Test", "Audio", "Debug"};
-    setButtonItems(buttonItems, 6);
+    const __FlashStringHelper *buttonItems[] = {
+        F("Settings"), F("Info"), F("About"), F("Test"), F("Audio"), F("Debug")};
+    setButtonItemsF(buttonItems, 6);
 }
 
 void ComprehensiveButtonScreen::_drawContent()
@@ -53,17 +53,17 @@ void ComprehensiveButtonScreen::_drawContent()
 
     gfx.setCursor(15, y);
     gfx.print(F("Audio: "));
-    gfx.print(buttonDemoSettings.audioEnabled ? F("ON") : F("OFF"));
+    gfx.print(onOffText(buttonDemoSettings.audioEnabled));
     y += 10;
 
     gfx.setCursor(15, y);
     gfx.print(F("WiFi: "));
-    gfx.print(buttonDemoSettings.wifiEnabled ? F("CONNECTED") : F("DISCONNECTED"));
+    gfx.print(onOffText(buttonDemoSettings.wifiEnabled));
     y += 10;
 
     gfx.setCursor(15, y);
     gfx.print(F("Debug: "));
-    gfx.print(buttonDemoSettings.debugMode ? F("ENABLED") : F("DISABLED"));
+    gfx.print(onOffText(buttonDemoSettings.debugMode));
     y += 10;
 
     gfx.setCursor(15, y);
@@ -102,37 +102,43 @@ Screen *ComprehensiveButtonScreen::_getSelectedButtonItemScreen(int index)
     }
 }
 
+// The buttons ask for a flash string first: that is the place for a value
+// that is one of a few fixed words. A button this answers nullptr for is
+// asked again below, for a string in SRAM.
+const __FlashStringHelper *ComprehensiveButtonScreen::_getButtonItemConfigValueF(uint8_t index)
+{
+    switch (index)
+    {
+    case 0:
+        return F("MANAGE");
+    case 1:
+        return F("VIEW");
+    case 2:
+        return F("SHOW");
+    case 3:
+        return F("N/A"); // Disabled item
+    case 4:
+        // The volume is a number while audio is on: see below
+        return buttonDemoSettings.audioEnabled ? nullptr : onOffText(false);
+    case 5:
+        // Show debug status
+        return onOffText(buttonDemoSettings.debugMode);
+    default:
+        return nullptr;
+    }
+}
+
+// A value that is put together at run time goes into a buffer
 const char *ComprehensiveButtonScreen::_getButtonItemConfigValue(uint8_t index)
 {
     static char buffer[16]; // Static buffer for dynamic values
 
-    switch (index)
+    if (index == 4 && buttonDemoSettings.audioEnabled)
     {
-    case 0:
-        return "MANAGE";
-    case 1:
-        return "VIEW";
-    case 2:
-        return "v1.0";
-    case 3:
-        return "N/A"; // Disabled item
-    case 4:
-        // Dynamic config based on audio settings
-        if (buttonDemoSettings.audioEnabled)
-        {
-            formatPercent(buffer, sizeof(buffer), buttonDemoSettings.volume);
-            return buffer;
-        }
-        else
-        {
-            return "OFF";
-        }
-    case 5:
-        // Show debug status
-        return buttonDemoSettings.debugMode ? "ON" : "OFF";
-    default:
-        return nullptr;
+        formatPercent(buffer, sizeof(buffer), buttonDemoSettings.volume);
+        return buffer;
     }
+    return nullptr;
 }
 
 // Demonstrate dynamic enable/disable functionality

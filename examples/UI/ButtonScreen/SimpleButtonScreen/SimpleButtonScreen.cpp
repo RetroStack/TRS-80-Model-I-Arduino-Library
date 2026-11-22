@@ -8,9 +8,9 @@ SimpleButtonScreen::SimpleButtonScreen() : ButtonScreen()
     setTitleF(F("Button Screen Demo"));
 
     // Set up button items - will show 4 at a time with horizontal scrolling
-    const char *buttonItems[] = {
-        "Audio", "Video", "System", "Debug", "Network", "Reset"};
-    setButtonItems(buttonItems, 6);
+    const __FlashStringHelper *buttonItems[] = {
+        F("Audio"), F("Video"), F("System"), F("Debug"), F("Network"), F("Reset")};
+    setButtonItemsF(buttonItems, 6);
 }
 
 void SimpleButtonScreen::_drawContent()
@@ -47,22 +47,22 @@ Screen *SimpleButtonScreen::_getSelectedButtonItemScreen(int index)
     return new (std::nothrow) SelectionDisplay(index);
 }
 
-const char *SimpleButtonScreen::_getButtonItemConfigValue(uint8_t index)
+const __FlashStringHelper *SimpleButtonScreen::_getButtonItemConfigValueF(uint8_t index)
 {
     switch (index)
     {
     case 0:
-        return "HIGH"; // Audio quality
+        return F("HIGH"); // Audio quality
     case 1:
-        return "1024x768"; // Video resolution
+        return F("1024x768"); // Video resolution
     case 2:
-        return "v1.3.0"; // System version
+        return F("INFO"); // System information
     case 3:
-        return "OFF"; // Debug mode status
+        return F("OFF"); // Debug mode status
     case 4:
-        return "WIFI"; // Network type
+        return F("WIFI"); // Network type
     case 5:
-        return "READY"; // Reset status
+        return F("READY"); // Reset status
     default:
         return nullptr;
     }

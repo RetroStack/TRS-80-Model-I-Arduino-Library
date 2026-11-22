@@ -22,4 +22,7 @@ void cyclePercent(uint8_t &value);                            // Step through 25
 bool nudgePercent(uint8_t &value, ActionTaken action);        // Five down on LEFT, five up on RIGHT, within 0 and 100; whether the value changed
 void formatPercent(char *buffer, size_t size, uint8_t value); // Write the value followed by a percent sign
 
+// The one word every screen of this example shows a setting that is on or off as
+const __FlashStringHelper *onOffText(bool on);
+
 #endif /* GLOBAL_SETTINGS_H */

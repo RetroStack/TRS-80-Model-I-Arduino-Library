@@ -10,9 +10,9 @@ SettingsButtonScreen::SettingsButtonScreen() : ButtonScreen()
     _lastUpdate = 0;
     _animationFrame = 0;
 
-    const char *buttonItems[] = {
-        "Audio", "Bright", "Volume", "Network", "View", "Debug"};
-    setButtonItems(buttonItems, 6);
+    const __FlashStringHelper *buttonItems[] = {
+        F("Audio"), F("Bright"), F("Volume"), F("Network"), F("View"), F("Debug")};
+    setButtonItemsF(buttonItems, 6);
 }
 
 void SettingsButtonScreen::_drawContent()
@@ -32,10 +32,10 @@ void SettingsButtonScreen::_drawContent()
     int16_t y = contentY + 8;
 
     // Add some animation to show the advanced features
-    static const char *tips[] = {
-        "Press buttons to toggle values",
-        "Settings update in real-time",
-        "Use arrows to navigate options"};
+    const __FlashStringHelper *tips[] = {
+        F("Press buttons to toggle values"),
+        F("Settings update in real-time"),
+        F("Use arrows to navigate options")};
 
     uint8_t tipIndex = _animationFrame / 60; // Change tip every 60 frames
 
@@ -117,7 +117,7 @@ const char *SettingsButtonScreen::_getButtonItemConfigValue(uint8_t index)
     switch (index)
     {
     case 0: // Audio
-        strcpy_P(buffer, buttonDemoSettings.audioEnabled ? PSTR("ON") : PSTR("OFF"));
+        strcpy_P(buffer, (PGM_P)onOffText(buttonDemoSettings.audioEnabled));
         break;
 
     case 1: // Brightness
@@ -136,7 +136,7 @@ const char *SettingsButtonScreen::_getButtonItemConfigValue(uint8_t index)
         break;
 
     case 3: // Network
-        strcpy_P(buffer, buttonDemoSettings.wifiEnabled ? PSTR("WIFI") : PSTR("OFF"));
+        strcpy_P(buffer, (PGM_P)onOffText(buttonDemoSettings.wifiEnabled));
         break;
 
     case 4: // View (Contrast)
@@ -146,12 +146,12 @@ const char *SettingsButtonScreen::_getButtonItemConfigValue(uint8_t index)
     case 5: // Debug - animated status
         if (buttonDemoSettings.debugMode)
         {
-            const char *frames[] = {"ACT.", "ACT-", "ACT\\", "ACT|"};
-            strcpy(buffer, frames[_animationFrame % 4]);
+            const __FlashStringHelper *frames[] = {F("ACT."), F("ACT-"), F("ACT\\"), F("ACT|")};
+            strcpy_P(buffer, (PGM_P)frames[_animationFrame % 4]);
         }
         else
         {
-            strcpy_P(buffer, PSTR("OFF"));
+            strcpy_P(buffer, (PGM_P)onOffText(false));
         }
         break;
 

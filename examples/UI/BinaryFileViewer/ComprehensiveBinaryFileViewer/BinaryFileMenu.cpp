@@ -11,18 +11,34 @@
 // The files on offer, by their names in the root folder of the card. The SD
 // library opens 8.3 names only: up to 8 characters, a dot and up to 3 more.
 // The last one is not meant to be on the card: it shows what the viewer does
-// with a file it cannot open.
-static const char *FILES[] = {"FIRMWARE.BIN", "LEVEL2.ROM", "NOFILE.BIN"};
+// with a file it cannot open. The names and the table of them are held in
+// flash (PROGMEM).
+static const char FILE_FIRMWARE[] PROGMEM = "FIRMWARE.BIN";
+static const char FILE_LEVEL2[] PROGMEM = "LEVEL2.ROM";
+static const char FILE_MISSING[] PROGMEM = "NOFILE.BIN";
+static const char *const FILES[] PROGMEM = {FILE_FIRMWARE, FILE_LEVEL2, FILE_MISSING};
 static const uint8_t FILE_COUNT = sizeof(FILES) / sizeof(FILES[0]);
 static const uint8_t MISSING_FILE = FILE_COUNT - 1; // Row of the file that is not on the card
+
+// The name of a file as a flash string
+static const __FlashStringHelper *fileName(uint8_t index)
+{
+    return (const __FlashStringHelper *)pgm_read_ptr(&FILES[index]);
+}
 
 // Constructor
 BinaryFileMenu::BinaryFileMenu() : MenuScreen()
 {
     setTitleF(F("Binary Files"));
 
-    // The names are the rows of the menu
-    setMenuItems(FILES, FILE_COUNT);
+    // The names are the rows of the menu. setMenuItemsF() takes an array of
+    // flash strings and copies the text.
+    const __FlashStringHelper *rows[FILE_COUNT];
+    for (uint8_t i = 0; i < FILE_COUNT; i++)
+    {
+        rows[i] = fileName(i);
+    }
+    setMenuItemsF(rows, FILE_COUNT);
 
     // This menu is the first screen: there is nothing for the menu button to
     // go back to, so the footer does not offer it
@@ -39,7 +55,7 @@ Screen *BinaryFileMenu::_getSelectedMenuItemScreen(int index)
         return nullptr;
     }
 
-    HexDumpViewer *viewer = new (std::nothrow) HexDumpViewer(FILES[index]);
+    HexDumpViewer *viewer = new (std::nothrow) HexDumpViewer(fileName(index));
     if (viewer == nullptr)
     {
         Serial.println(F("Not enough memory for the viewer."));

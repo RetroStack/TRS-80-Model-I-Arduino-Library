@@ -52,7 +52,7 @@ void ComprehensiveConsole::_executeOnce()
 
     setTextColor(0xFFFF); // White
     println(F("System initialization complete."));
-    println(F("Auto-forward enabled (5s delay)."));
+    println(F("Auto-forward enabled (5 s delay)."));
     println(F("Starting comprehensive demo..."));
     println();
 
@@ -233,9 +233,9 @@ void ComprehensiveConsole::runSystemLogMode()
 
     const __FlashStringHelper *messages[] = {
         F("System boot sequence completed"),
-        F("Warning: High CPU temperature detected"),
+        F("High CPU temperature detected"),
         F("Network connection established"),
-        F("Error: Failed to write to log file")};
+        F("Failed to write to log file")};
 
     addLogMessage(level, messages[level]);
 }
@@ -347,7 +347,7 @@ void ComprehensiveConsole::addTimestamp()
     setTextColor(0x8410); // Gray
     print(F("["));
     print(millis() / 1000);
-    print(F("s] "));
+    print(F(" s] "));
 }
 
 void ComprehensiveConsole::addLogMessage(int level, const __FlashStringHelper *message)
@@ -358,19 +358,19 @@ void ComprehensiveConsole::addLogMessage(int level, const __FlashStringHelper *m
     {
     case 0: // Info
         setTextColor(0x07E0); // Green
-        print(F("INFO: "));
+        print(F("[INFO] "));
         break;
     case 1: // Warning
         setTextColor(0xFFE0); // Yellow
-        print(F("WARN: "));
+        print(F("[WARN] "));
         break;
     case 2: // Debug
         setTextColor(0x07FF); // Cyan
-        print(F("DEBUG: "));
+        print(F("[DBUG] "));
         break;
     case 3: // Error
         setTextColor(0xF800); // Red
-        print(F("ERROR: "));
+        print(F("[ERR ] "));
         break;
     }
 
@@ -411,7 +411,7 @@ void ComprehensiveConsole::showSystemInfo()
     setTextColor(0x8410); // Gray
     print(F("SYS: Uptime "));
     print((millis() - _startTime) / 1000);
-    print(F("s, Messages: "));
+    print(F(" s, Messages: "));
     print(_totalMessages);
     print(F(", Mode: "));
     print(_currentMode);
@@ -517,7 +517,7 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
         _autoMode = !_autoMode;
         setTextColor(0xFFE0); // Yellow
         print(F("Auto-mode "));
-        println(_autoMode ? F("ENABLED") : F("DISABLED"));
+        println(_autoMode ? F("ON") : F("OFF"));
         return nullptr;
     }
 

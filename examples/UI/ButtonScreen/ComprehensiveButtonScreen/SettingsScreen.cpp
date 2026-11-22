@@ -3,10 +3,10 @@
 
 SettingsScreen::SettingsScreen(int type) : ConsoleScreen(), _settingType(type)
 {
-    const char *titles[] = {"Audio", "Brightness", "Volume", "WiFi", "Contrast", "Debug"};
+    const __FlashStringHelper *titles[] = {F("Audio"), F("Brightness"), F("Volume"), F("WiFi"), F("Contrast"), F("Debug")};
     if (type >= 0 && type < 6)
     {
-        setTitle(titles[type]);
+        setTitleF(titles[type]);
     }
 }
 
@@ -20,7 +20,7 @@ void SettingsScreen::_executeOnce()
         println(F("Audio Settings"));
         println();
         print(F("Status: "));
-        println(buttonDemoSettings.audioEnabled ? F("ENABLED") : F("DISABLED"));
+        println(onOffText(buttonDemoSettings.audioEnabled));
         println();
         println(F("UP/DOWN: Toggle"));
         break;
@@ -56,7 +56,7 @@ void SettingsScreen::_executeOnce()
         println(F("Network Settings"));
         println();
         print(F("WiFi: "));
-        println(buttonDemoSettings.wifiEnabled ? F("CONNECTED") : F("DISABLED"));
+        println(onOffText(buttonDemoSettings.wifiEnabled));
         println();
         println(F("UP/DOWN: Toggle"));
         break;
@@ -75,7 +75,7 @@ void SettingsScreen::_executeOnce()
         println(F("Debug Mode"));
         println();
         print(F("Status: "));
-        println(buttonDemoSettings.debugMode ? F("ACTIVE") : F("INACTIVE"));
+        println(onOffText(buttonDemoSettings.debugMode));
         println();
         println(F("UP/DOWN: Toggle"));
         break;

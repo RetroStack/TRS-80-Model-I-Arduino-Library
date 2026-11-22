@@ -11,6 +11,7 @@
 #include <new>
 #include <M1Shield.h>
 #include <LoggerScreen.h>
+#include <utils.h> // freeMemory()
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -70,7 +71,7 @@ void setup()
 {
     // Initialize serial for debugging
     Serial.begin(115200);
-    Serial.println("=== LoggerScreen with Rotational Buffer Example ===");
+    Serial.println(F("=== LoggerScreen with Rotational Buffer Example ==="));
 
     // Initialize M1Shield
     if (!M1Shield.begin(displayProvider))
@@ -78,10 +79,10 @@ void setup()
         Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
 
-    Serial.println("M1Shield initialized");
+    Serial.println(F("M1Shield initialized"));
 
     // Create logger screen with title
-    logger = new (std::nothrow) LoggerScreen("Logger with Buffer");
+    logger = new (std::nothrow) LoggerScreen(F("Logger with Buffer"));
     if (!logger)
     {
         Serial.println(F("Not enough memory for the logger screen."));
@@ -95,7 +96,7 @@ void setup()
 
     // Configure rotational buffer for 15 log entries
     logger->setLogBufferSize(15);
-    Serial.println("Rotational buffer configured for 15 entries");
+    Serial.println(F("Rotational buffer configured for 15 entries"));
 
     // Configure logger options
     logger->setColorCodingEnabled(true); // Use color coding
@@ -104,31 +105,31 @@ void setup()
 
     // Pre-fill buffer with some log entries BEFORE activating screen
     // This demonstrates the buffer's ability to capture logs when screen is inactive
-    Serial.println("Pre-filling buffer with historical logs...");
-    logger->info("System initialization started");
-    logger->debug("Loading configuration...");
-    logger->info("Configuration loaded successfully");
-    logger->warn("Low memory detected: 512 bytes free");
-    logger->info("Network module initialized");
-    logger->err("Failed to connect to WiFi network");
-    logger->warn("Retrying network connection...");
-    logger->info("Connected to network successfully");
-    logger->debug("System startup complete");
-    logger->info("Ready for user interaction");
+    Serial.println(F("Pre-filling buffer with historical logs..."));
+    logger->infoF(F("System initialization started"));
+    logger->debugF(F("Loading configuration..."));
+    logger->infoF(F("Configuration loaded successfully"));
+    logger->warnF(F("Free memory: %d bytes"), freeMemory()); // Measured, not made up
+    logger->infoF(F("Network module initialized"));
+    logger->errF(F("Failed to connect to WiFi network"));
+    logger->warnF(F("Retrying network connection..."));
+    logger->infoF(F("Connected to network successfully"));
+    logger->debugF(F("System startup complete"));
+    logger->infoF(F("Ready for user interaction"));
 
-    Serial.println("Buffer pre-filled with 10 historical entries");
-    Serial.print("Buffer contains ");
+    Serial.println(F("Buffer pre-filled with 10 historical entries"));
+    Serial.print(F("Buffer contains "));
     Serial.print(logger->getLogBufferCount());
-    Serial.println(" entries");
+    Serial.println(F(" entries"));
 
     // Wait 2 seconds to simulate time passing
     delay(2000);
 
     // NOW activate the screen - this will replay all buffered entries
-    Serial.println("Activating logger screen - buffer will be replayed");
+    Serial.println(F("Activating logger screen - buffer will be replayed"));
     M1Shield.setScreen(logger);
 
-    Serial.println("Logger screen activated with buffer replay");
+    Serial.println(F("Logger screen activated with buffer replay"));
     Serial.println(F("New entries follow every 4 seconds; the buffer keeps the last 15"));
 }
 
@@ -149,37 +150,37 @@ void loop()
         switch (messageCount % 6)
         {
         case 1:
-            logger->info("Runtime message #%d: System operating normally", messageCount);
+            logger->infoF(F("Runtime message #%d"), messageCount);
             break;
         case 2:
-            logger->debug("Debug info: Processing cycle %d complete", messageCount);
+            logger->debugF(F("Processing cycle %d complete"), messageCount);
             break;
         case 3:
-            logger->warn("Warning #%d: Temperature above normal range", messageCount);
+            logger->warnF(F("Message #%d: Temperature above normal range"), messageCount);
             break;
         case 4:
-            logger->info("User action: Button press detected");
+            logger->infoF(F("User action: Button press detected"));
             break;
         case 5:
-            logger->err("Error #%d: Sensor timeout occurred", messageCount);
+            logger->errF(F("Message #%d: Sensor timeout occurred"), messageCount);
             break;
         case 0:
-            logger->info("Status: All systems operational, uptime %lus", millis() / 1000);
+            logger->infoF(F("Status: uptime %lu s"), millis() / 1000);
             break;
         }
 
         // Show buffer status in serial
-        Serial.print("Buffer status: ");
+        Serial.print(F("Buffer status: "));
         Serial.print(logger->getLogBufferCount());
-        Serial.print("/");
+        Serial.print(F("/"));
         Serial.print(logger->getLogBufferSize());
-        Serial.println(" entries");
+        Serial.println(F(" entries"));
 
         // Reset counter after 30 messages to prevent overflow
         if (messageCount >= 30)
         {
             messageCount = 0;
-            logger->info("Session complete - restarting message cycle");
+            logger->infoF(F("Session complete - restarting message cycle"));
         }
     }
 }

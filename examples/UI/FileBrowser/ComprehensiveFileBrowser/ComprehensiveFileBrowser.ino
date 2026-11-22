@@ -59,7 +59,7 @@ void setup()
 {
     // Initialize serial for debugging
     Serial.begin(115200);
-    Serial.println("=== Comprehensive FileBrowser Example ===");
+    Serial.println(F("=== Comprehensive FileBrowser Example ==="));
 
     // Initialize M1Shield
     if (!M1Shield.begin(displayProvider))
@@ -70,20 +70,20 @@ void setup()
     // Create and set the main menu
     M1Shield.setScreen(new (std::nothrow) FileBrowserMenu());
 
-    Serial.println("FileBrowser menu loaded and ready!");
+    Serial.println(F("FileBrowser menu loaded and ready!"));
     Serial.println();
-    Serial.println("Example Configurations:");
-    Serial.println("1. Basic root browsing - Full SD card access");
-    Serial.println("2. Restricted browsing - Limited to /logs directory");
-    Serial.println("3. Pre-selection - Opens /data and highlights config.txt");
-    Serial.println("4. Custom types - Additional file extensions for text viewer");
-    Serial.println("5. Document focus - Only browse /documents with document types");
+    Serial.println(F("Example Configurations:"));
+    Serial.println(F("1. Basic root browsing - Full SD card access"));
+    Serial.println(F("2. Restricted browsing - Limited to /logs directory"));
+    Serial.println(F("3. Pre-selection - Opens /data and highlights config.txt"));
+    Serial.println(F("4. Custom types - Additional file extensions for text viewer"));
+    Serial.println(F("5. Document focus - Only browse /documents with document types"));
     Serial.println();
-    Serial.println("Setup Required:");
-    Serial.println("- Create /logs directory with some .log files");
-    Serial.println("- Create /data directory with config.txt file");
-    Serial.println("- Create /documents directory with .txt/.md files");
-    Serial.println("- Add various file types to test extension handling");
+    Serial.println(F("Setup Required:"));
+    Serial.println(F("- Create /logs directory with some .log files"));
+    Serial.println(F("- Create /data directory with config.txt file"));
+    Serial.println(F("- Create /documents directory with .txt/.md files"));
+    Serial.println(F("- Add various file types to test extension handling"));
 }
 
 void loop()

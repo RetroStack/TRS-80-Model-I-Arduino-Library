@@ -71,7 +71,7 @@ void setup()
     // TIP: For browsing files instead of viewing a specific file,
     // consider using FileBrowser which provides directory navigation:
     // M1Shield.setScreen(new FileBrowser("/path/to/your/file.bin"));
-    BinaryFileViewer *viewer = new (std::nothrow) BinaryFileViewer("firmware.bin");
+    BinaryFileViewer *viewer = new (std::nothrow) BinaryFileViewer(F("firmware.bin"));
     if (viewer == nullptr)
     {
         Serial.println(F("Not enough memory for the viewer."));

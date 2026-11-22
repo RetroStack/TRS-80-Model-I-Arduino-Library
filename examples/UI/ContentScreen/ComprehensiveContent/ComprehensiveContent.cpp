@@ -6,23 +6,34 @@
 
 #include "ComprehensiveContent.h"
 #include <M1Shield.h>
+#include <utils.h> // freeMemory()
 
-// Menu options for each mode
-static const char *const MAIN_MENU_OPTIONS[] = {
-    "Data Display",
-    "Chart View",
-    "System Info",
-    "Interactive Demo",
-    "Settings",
-    "About"};
+// Menu options for each mode. The strings and the tables of them are held in
+// flash (PROGMEM). The options of the main menu are written here once: they
+// are the titles of the modes they lead to as well (see getModeTitle()).
+static const char OPTION_DATA[] PROGMEM = "Data Display";
+static const char OPTION_CHART[] PROGMEM = "Chart View";
+static const char OPTION_SYSTEM[] PROGMEM = "System Info";
+static const char OPTION_INTERACTIVE[] PROGMEM = "Interactive Demo";
+static const char OPTION_SETTINGS[] PROGMEM = "Settings";
+static const char OPTION_ABOUT[] PROGMEM = "About";
+static const char *const MAIN_MENU_OPTIONS[] PROGMEM = {
+    OPTION_DATA, OPTION_CHART, OPTION_SYSTEM, OPTION_INTERACTIVE, OPTION_SETTINGS, OPTION_ABOUT};
 static const int MAIN_MENU_OPTION_COUNT = sizeof(MAIN_MENU_OPTIONS) / sizeof(MAIN_MENU_OPTIONS[0]);
 
-static const char *const SETTINGS_OPTIONS[] = {
-    "Show Timestamp",
-    "Enable Sound",
-    "Refresh Rate",
-    "Back to Main"};
+static const char SETTING_TIMESTAMP[] PROGMEM = "Show Timestamp";
+static const char SETTING_SOUND[] PROGMEM = "Enable Sound";
+static const char SETTING_REFRESH[] PROGMEM = "Refresh Rate";
+static const char SETTING_BACK[] PROGMEM = "Back to Main";
+static const char *const SETTINGS_OPTIONS[] PROGMEM = {
+    SETTING_TIMESTAMP, SETTING_SOUND, SETTING_REFRESH, SETTING_BACK};
 static const int SETTINGS_OPTION_COUNT = sizeof(SETTINGS_OPTIONS) / sizeof(SETTINGS_OPTIONS[0]);
+
+// An entry of one of these tables as a flash string
+static const __FlashStringHelper *optionText(const char *const *table, int index)
+{
+    return (const __FlashStringHelper *)pgm_read_ptr(&table[index]);
+}
 
 ComprehensiveContent::ComprehensiveContent() : ContentScreen()
 {
@@ -52,8 +63,6 @@ ComprehensiveContent::ComprehensiveContent() : ContentScreen()
 
 bool ComprehensiveContent::open()
 {
-    Serial.println("ComprehensiveContent::open() - Initializing advanced content screen");
-
     // Call parent implementation first
     if (!ContentScreen::open())
     {
@@ -239,7 +248,7 @@ void ComprehensiveContent::drawMainMenu()
 
         beginOptionRow(i == _currentOption, y, rowPitch, framed);
         display.setCursor(10, y);
-        display.print(MAIN_MENU_OPTIONS[i]);
+        display.print(optionText(MAIN_MENU_OPTIONS, i));
     }
 
     // Show selection indicator on the last line of the content area
@@ -303,7 +312,7 @@ void ComprehensiveContent::drawDataDisplay()
         display.setCursor(10, contentBottom - 10);           // Last line of the content area
         display.print(F("Last update: "));
         display.print(millis() / 1000);
-        display.print(F("s"));
+        display.print(F(" s"));
     }
 }
 
@@ -353,7 +362,7 @@ void ComprehensiveContent::drawSystemInfo()
     {
         beginMetricRow(y, F("Runtime:"));
         display.print((millis() - _startTime) / 1000);
-        display.print(F("s"));
+        display.print(F(" s"));
     }
     y += rowPitch;
 
@@ -365,7 +374,7 @@ void ComprehensiveContent::drawSystemInfo()
     }
     y += rowPitch;
 
-    // Memory usage (simulated)
+    // Memory usage (measured)
     if (y <= lastRowY)
     {
         beginMetricRow(y, F("Memory:"));
@@ -378,7 +387,7 @@ void ComprehensiveContent::drawSystemInfo()
     // CPU load (simulated)
     if (y <= lastRowY)
     {
-        beginMetricRow(y, F("CPU:"));
+        beginMetricRow(y, F("CPU (sim):"));
         display.print(_cpuLoad);
         display.print(F("%"));
         drawProgressIndicator(130, y, _cpuLoad, 100);
@@ -447,7 +456,7 @@ void ComprehensiveContent::drawSettings()
 
         beginOptionRow(i == _currentOption, y, rowPitch, framed);
         display.setCursor(10, y);
-        display.print(SETTINGS_OPTIONS[i]);
+        display.print(optionText(SETTINGS_OPTIONS, i));
 
         // Show current values
         if (i < 3)
@@ -463,7 +472,7 @@ void ComprehensiveContent::drawSettings()
                 break;
             case 2:
                 display.print(_refreshRate);
-                display.print(F("ms"));
+                display.print(F(" ms"));
                 break;
             }
         }
@@ -579,7 +588,7 @@ void ComprehensiveContent::handleMainMenuSelection()
         switchToMode(MODE_SETTINGS);
         break;
     case 5:
-        alertF(F("Comprehensive ContentScreen Demo v1.0\n\nDemonstrates all ContentScreen features including layout management, user feedback, real-time updates, and interactive elements."));
+        alertF(F("Comprehensive ContentScreen Demo\n\nDemonstrates all ContentScreen features including layout management, user feedback, real-time updates, and interactive elements."));
         break;
     }
 }
@@ -630,7 +639,7 @@ void ComprehensiveContent::switchToMode(ContentMode newMode)
         break;
     }
 
-    setTitle(getModeTitle(newMode));
+    setTitleF(getModeTitle(newMode));
     updateModeProgress();
     refresh(); // Use full refresh when changing modes to update title in header
 }
@@ -648,25 +657,19 @@ void ComprehensiveContent::updateModeProgress()
     }
 }
 
-const char *ComprehensiveContent::getModeTitle(ContentMode mode)
+const __FlashStringHelper *ComprehensiveContent::getModeTitle(ContentMode mode)
 {
-    switch (mode)
+    if (mode == MODE_MAIN_MENU)
     {
-    case MODE_MAIN_MENU:
-        return "Main Menu";
-    case MODE_DATA_DISPLAY:
-        return "Data Display";
-    case MODE_CHART_VIEW:
-        return "Chart View";
-    case MODE_SYSTEM_INFO:
-        return "System Info";
-    case MODE_INTERACTIVE_DEMO:
-        return "Interactive";
-    case MODE_SETTINGS:
-        return "Settings";
-    default:
-        return "";
+        return F("Main Menu");
     }
+    if (mode >= MODE_COUNT)
+    {
+        return F("");
+    }
+
+    // A mode is named as the option of the main menu that leads to it
+    return optionText(MAIN_MENU_OPTIONS, mode - MODE_DATA_DISPLAY);
 }
 
 void ComprehensiveContent::updateData()
@@ -682,8 +685,10 @@ void ComprehensiveContent::updateData()
 
 void ComprehensiveContent::updateSystemMetrics()
 {
-    // Simulate system metrics
-    _memoryUsage = 40 + random(0, 40);
+    // The memory usage is measured: the share of the SRAM that is not free
+    // between the heap and the stack. The CPU load is simulated, and the
+    // screen says so.
+    _memoryUsage = 100 - (int)((long)freeMemory() * 100 / (RAMEND - RAMSTART + 1));
     _cpuLoad = 20 + random(0, 60);
 
     // Calculate FPS
@@ -785,7 +790,7 @@ void ComprehensiveContent::drawSecondaryStatus()
 
     // Current mode indicator with colored background
     display.fillRect(x + 5, y + 18, 60, 12, M1Shield.convertColor(0x07E0));
-    drawSecondaryText(8, 20, getModeTitle(_currentMode), 0x0000);
+    drawSecondaryTextF(8, 20, getModeTitle(_currentMode), 0x0000);
 
     // Runtime progress bar
     unsigned long elapsed = millis() - _startTime;
@@ -796,11 +801,11 @@ void ComprehensiveContent::drawSecondaryStatus()
     display.setTextColor(M1Shield.convertColor(0xFFE0));
     display.setCursor(x + 75, y + 5);
     if (minutes < 10)
-        display.print("0");
+        display.print(F("0"));
     display.print(minutes);
-    display.print(":");
+    display.print(F(":"));
     if (seconds < 10)
-        display.print("0");
+        display.print(F("0"));
     display.print(seconds);
 
     // FPS indicator with visual bar
@@ -854,7 +859,7 @@ void ComprehensiveContent::drawSecondarySystemInfo()
     int cpuX = x + 80;
     int cpuY = y + 18;
 
-    drawSecondaryTextF(80, 18, F("CPU"), 0xFFFF);
+    drawSecondaryTextF(80, 18, F("CPU (sim)"), 0xFFFF);
 
     // LED bar for CPU (10 LEDs)
     for (int i = 0; i < 10; i++)
@@ -881,7 +886,7 @@ void ComprehensiveContent::drawSecondarySystemInfo()
     drawSecondaryTextF(180, 5, F("Refresh"), 0x8410);
     display.setCursor(x + 180, y + 15);
     display.print(_refreshRate);
-    display.print("ms");
+    display.print(F(" ms"));
 
     // Animated refresh indicator
     int refreshBarX = x + 180;
@@ -924,13 +929,21 @@ void ComprehensiveContent::drawSecondaryDataSummary()
     // Chart background
     display.drawRect(chartX, chartY, chartW, chartH, M1Shield.convertColor(0x8410));
 
+    // The range the chart is scaled to. Data that is all one value has none
+    // to divide by: it is drawn as a line along the bottom.
+    float range = maxVal - minVal;
+    if (range <= 0)
+    {
+        range = 1;
+    }
+
     // Plot data points
     for (int i = 0; i < 9; i++)
     {
         int x1 = chartX + (i * chartW / 9);
-        int y1 = chartY + chartH - ((_sensorData[i] - minVal) * chartH / (maxVal - minVal));
+        int y1 = chartY + chartH - ((_sensorData[i] - minVal) * chartH / range);
         int x2 = chartX + ((i + 1) * chartW / 9);
-        int y2 = chartY + chartH - ((_sensorData[i + 1] - minVal) * chartH / (maxVal - minVal));
+        int y2 = chartY + chartH - ((_sensorData[i + 1] - minVal) * chartH / range);
 
         display.drawLine(x1, y1, x2, y2, M1Shield.convertColor(0x07E0));
         display.fillCircle(x1, y1, 1, M1Shield.convertColor(0xFFE0));
@@ -938,7 +951,7 @@ void ComprehensiveContent::drawSecondaryDataSummary()
 
     // Last point
     int lastX = chartX + chartW - 1;
-    int lastY = chartY + chartH - ((_sensorData[9] - minVal) * chartH / (maxVal - minVal));
+    int lastY = chartY + chartH - ((_sensorData[9] - minVal) * chartH / range);
     display.fillCircle(lastX, lastY, 1, M1Shield.convertColor(0xFFE0));
 
     // Statistics with visual indicators

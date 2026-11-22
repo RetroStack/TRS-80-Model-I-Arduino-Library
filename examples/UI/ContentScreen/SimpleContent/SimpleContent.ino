@@ -59,7 +59,7 @@ void setup()
 {
     // Initialize serial for debugging
     Serial.begin(115200);
-    Serial.println("=== Simple ContentScreen Example ===");
+    Serial.println(F("=== Simple ContentScreen Example ==="));
 
     // Initialize M1Shield
     if (!M1Shield.begin(displayProvider))
@@ -70,7 +70,7 @@ void setup()
     // Set our content screen as active
     M1Shield.setScreen(new (std::nothrow) SimpleContent());
 
-    Serial.println("ContentScreen loaded and ready!");
+    Serial.println(F("ContentScreen loaded and ready!"));
 }
 
 void loop()

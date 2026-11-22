@@ -13,18 +13,18 @@ FileViewerMenu::FileViewerMenu() : MenuScreen()
     setTitleF(F("File Viewer"));
 
     // Menu items for different file types
-    const char *menuItems[] = {
-        "View README.TXT",
-        "View CONFIG.TXT",
-        "View DEBUG.LOG",
-        "View SYSTEM.INI"};
+    const __FlashStringHelper *menuItems[] = {
+        F("View README.TXT"),
+        F("View CONFIG.TXT"),
+        F("View DEBUG.LOG"),
+        F("View SYSTEM.INI")};
 
-    setMenuItems(menuItems, 4);
+    setMenuItemsF(menuItems, 4);
 
     // This menu is the first screen: there is nothing for the menu button
     // to exit to, so the footer does not offer it
-    const char *buttons[] = {"[<>] Select"};
-    setButtonItems(buttons, 1);
+    const __FlashStringHelper *buttons[] = {F("[<>] Select")};
+    setButtonItemsF(buttons, 1);
 }
 
 Screen *FileViewerMenu::_getSelectedMenuItemScreen(int index)
@@ -32,13 +32,13 @@ Screen *FileViewerMenu::_getSelectedMenuItemScreen(int index)
     switch (index)
     {
     case 0:
-        return createFileViewer("readme.txt", F("README File"), false);
+        return createFileViewer(F("readme.txt"), F("README File"), false);
     case 1:
-        return createFileViewer("config.txt", F("Configuration"), false);
+        return createFileViewer(F("config.txt"), F("Configuration"), false);
     case 2:
-        return createFileViewer("debug.log", F("Debug Log"), true); // Auto-paging and a position bar for logs
+        return createFileViewer(F("debug.log"), F("Debug Log"), true); // Auto-paging and a position bar for logs
     case 3:
-        return createFileViewer("system.ini", F("System Settings"), false);
+        return createFileViewer(F("system.ini"), F("System Settings"), false);
     }
     return nullptr;
 }
@@ -48,7 +48,7 @@ Screen *FileViewerMenu::backToMenu(void *)
     return new (std::nothrow) FileViewerMenu();
 }
 
-TextFileViewer *FileViewerMenu::createFileViewer(const char *filename, const __FlashStringHelper *title, bool autoPaging)
+TextFileViewer *FileViewerMenu::createFileViewer(const __FlashStringHelper *filename, const __FlashStringHelper *title, bool autoPaging)
 {
     // A log gets the viewer of this sketch, which adds a position bar;
     // the other files get the viewer of the library as it is

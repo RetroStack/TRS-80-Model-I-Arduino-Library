@@ -14,7 +14,7 @@ class FileViewerMenu : public MenuScreen
 {
 private:
     static Screen *backToMenu(void *context);                                                                  // Where the menu button leads from a viewer: a fresh file menu
-    TextFileViewer *createFileViewer(const char *filename, const __FlashStringHelper *title, bool autoPaging); // Build and configure the viewer of a file
+    TextFileViewer *createFileViewer(const __FlashStringHelper *filename, const __FlashStringHelper *title, bool autoPaging); // Build and configure the viewer of a file
 
 protected:
     Screen *_getSelectedMenuItemScreen(int index) override;

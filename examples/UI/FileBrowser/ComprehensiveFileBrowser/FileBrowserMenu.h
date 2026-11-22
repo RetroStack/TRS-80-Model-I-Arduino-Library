@@ -14,7 +14,7 @@ class FileBrowserMenu : public MenuScreen
 {
 protected:
     Screen *_getSelectedMenuItemScreen(int index) override;
-    const char *_getMenuItemConfigValue(uint8_t index) override;
+    const __FlashStringHelper *_getMenuItemConfigValueF(uint8_t index) override;
 
     static Screen *backToMenu(void *context); // Where the menu button leads from a browser: a fresh menu
 

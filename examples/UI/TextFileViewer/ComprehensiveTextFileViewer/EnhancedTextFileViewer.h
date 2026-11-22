@@ -30,7 +30,7 @@ protected:
     void _drawContent() override; // Draw the page as TextFileViewer does, then the position bar
 
 public:
-    EnhancedTextFileViewer(const char *filename); // Constructor with filename; the position bar is on
+    EnhancedTextFileViewer(const __FlashStringHelper *filename); // Constructor with filename from FlashString (F() macro); the position bar is on
 
     void setShowStatus(bool show); // Switch the position bar on or off
 };

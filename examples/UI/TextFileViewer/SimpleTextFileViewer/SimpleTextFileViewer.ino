@@ -77,7 +77,7 @@ void setup()
     // TIP: For browsing files instead of viewing a specific file,
     // consider using FileBrowser which provides directory navigation:
     // M1Shield.setScreen(new FileBrowser("/path/to/your/file.txt"));
-    TextFileViewer *viewer = new (std::nothrow) TextFileViewer("readme.txt");
+    TextFileViewer *viewer = new (std::nothrow) TextFileViewer(F("readme.txt"));
     if (viewer == nullptr)
     {
         Serial.println(F("Not enough memory for the viewer."));

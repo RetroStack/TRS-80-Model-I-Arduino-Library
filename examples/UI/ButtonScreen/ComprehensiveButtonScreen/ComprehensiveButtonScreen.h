@@ -8,6 +8,7 @@ class ComprehensiveButtonScreen : public ButtonScreen
 protected:
     void _drawContent() override;
     Screen *_getSelectedButtonItemScreen(int index) override;
+    const __FlashStringHelper *_getButtonItemConfigValueF(uint8_t index) override;
     const char *_getButtonItemConfigValue(uint8_t index) override;
     bool _isButtonItemEnabled(uint8_t index) const override;
 

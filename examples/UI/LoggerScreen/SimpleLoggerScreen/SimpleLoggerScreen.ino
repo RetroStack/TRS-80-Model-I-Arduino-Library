@@ -66,7 +66,7 @@ void setup()
 
     // Screens are created with new, never as globals: a global constructor
     // runs before begin(), so there would be no display to measure yet.
-    LoggerScreen *logger = new (std::nothrow) LoggerScreen("Simple Logger");
+    LoggerScreen *logger = new (std::nothrow) LoggerScreen(F("Simple Logger"));
     if (logger == nullptr)
     {
         Serial.println(F("Not enough memory for the logger screen."));
@@ -80,14 +80,13 @@ void setup()
     M1Shield.setScreen(logger);
 
     // The four levels. On a colour panel each gets its own colour; on a
-    // monochrome one they are told apart by the level label.
-    logger->info("Screen ready");
-    logger->warn("This is a warning");
-    logger->err("This is an error");
-    logger->debug("This is a debug line");
+    // monochrome one they are told apart by the level label. F() keeps the
+    // text in flash rather than SRAM, which matters on a part with 8KB of it.
+    logger->infoF(F("Screen ready"));
+    logger->warnF(F("This is a warning"));
+    logger->errF(F("This is an error"));
+    logger->debugF(F("This is a debug line"));
 
-    // F() keeps the text in flash rather than SRAM, which matters on a part
-    // with 8KB of it.
     logger->infoF(F("Free to log from anywhere"));
 }
 

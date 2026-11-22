@@ -87,7 +87,7 @@ private:
     void handleSettingsSelection();
 
     // Utility methods
-    const char *getModeTitle(ContentMode mode);
+    const __FlashStringHelper *getModeTitle(ContentMode mode);
 
     // Secondary content area methods (status panel below main content)
     void drawSecondaryStatus();

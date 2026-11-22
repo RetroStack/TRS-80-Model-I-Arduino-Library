@@ -58,7 +58,7 @@ Display_ST7789_320x240 displayProvider;
 void setup()
 {
     Serial.begin(115200);
-    Serial.println(F("Comprehensive Button Screen Example"));
+    Serial.println(F("=== Comprehensive ButtonScreen Example ==="));
 
     if (!M1Shield.begin(displayProvider))
     {

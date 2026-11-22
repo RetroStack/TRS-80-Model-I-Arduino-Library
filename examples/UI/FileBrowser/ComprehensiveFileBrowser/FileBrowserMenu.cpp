@@ -11,20 +11,20 @@
 FileBrowserMenu::FileBrowserMenu() : MenuScreen()
 {
     // Set up menu items
-    const char *items[] = {
-        "Browse Root Directory",
-        "Browse Logs (Restricted)",
-        "Browse Data (Pre-select)",
-        "Browse with Custom Types",
-        "Browse Documents Only"};
-    setMenuItems(items, 5);
+    const __FlashStringHelper *items[] = {
+        F("Browse Root Directory"),
+        F("Browse Logs (Restricted)"),
+        F("Browse Data (Pre-select)"),
+        F("Browse with Custom Types"),
+        F("Browse Documents Only")};
+    setMenuItemsF(items, 5);
 
     setTitleF(F("FileBrowser Examples"));
 
     // This menu is the first screen: there is nothing for the menu button
     // to exit to, so the footer does not offer it
-    const char *buttons[] = {"Select >"};
-    setButtonItems(buttons, 1);
+    const __FlashStringHelper *buttons[] = {F("Select >")};
+    setButtonItemsF(buttons, 1);
 }
 
 Screen *FileBrowserMenu::_getSelectedMenuItemScreen(int index)
@@ -41,37 +41,37 @@ Screen *FileBrowserMenu::_getSelectedMenuItemScreen(int index)
     case 1:
         // Browse logs directory with root restriction
         // User cannot navigate above /logs directory
-        browser = new (std::nothrow) FileBrowser("/logs", "", true);
+        browser = new (std::nothrow) FileBrowser(F("/logs"), F(""), true);
         break;
 
     case 2:
         // Browse data directory and pre-select "config.txt"
-        browser = new (std::nothrow) FileBrowser("/data", "config.txt");
+        browser = new (std::nothrow) FileBrowser(F("/data"), F("config.txt"));
         break;
 
     case 3:
         // Custom file type configuration
-        browser = new (std::nothrow) FileBrowser("/");
+        browser = new (std::nothrow) FileBrowser(F("/"));
         if (browser != nullptr)
         {
             browser->clearTextExtensions();
-            browser->addTextExtension("cfg");
-            browser->addTextExtension("ini");
-            browser->addTextExtension("conf");
-            browser->addTextExtension("log");
-            browser->addTextExtension("txt");
+            browser->addTextExtension(F("cfg"));
+            browser->addTextExtension(F("ini"));
+            browser->addTextExtension(F("conf"));
+            browser->addTextExtension(F("log"));
+            browser->addTextExtension(F("txt"));
         }
         break;
 
     case 4:
         // Documents-only browser (restricted to documents folder)
-        browser = new (std::nothrow) FileBrowser("/documents", "", true);
+        browser = new (std::nothrow) FileBrowser(F("/documents"), F(""), true);
         if (browser != nullptr)
         {
             browser->clearTextExtensions();
-            browser->addTextExtension("txt");
-            browser->addTextExtension("md");
-            browser->addTextExtension("doc");
+            browser->addTextExtension(F("txt"));
+            browser->addTextExtension(F("md"));
+            browser->addTextExtension(F("doc"));
         }
         break;
     }
@@ -90,20 +90,20 @@ Screen *FileBrowserMenu::backToMenu(void *)
     return new (std::nothrow) FileBrowserMenu();
 }
 
-const char *FileBrowserMenu::_getMenuItemConfigValue(uint8_t index)
+const __FlashStringHelper *FileBrowserMenu::_getMenuItemConfigValueF(uint8_t index)
 {
     switch (index)
     {
     case 0:
-        return "Full Access";
+        return F("Full Access");
     case 1:
-        return "Restricted";
+        return F("Restricted");
     case 2:
-        return "Pre-select";
+        return F("Pre-select");
     case 3:
-        return "Custom Types";
+        return F("Custom Types");
     case 4:
-        return "Docs Only";
+        return F("Docs Only");
     default:
         return nullptr;
     }

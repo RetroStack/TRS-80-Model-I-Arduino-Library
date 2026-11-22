@@ -32,3 +32,8 @@ void formatPercent(char *buffer, size_t size, uint8_t value)
 {
     snprintf_P(buffer, size, PSTR("%d%%"), value);
 }
+
+const __FlashStringHelper *onOffText(bool on)
+{
+    return on ? F("ON") : F("OFF");
+}

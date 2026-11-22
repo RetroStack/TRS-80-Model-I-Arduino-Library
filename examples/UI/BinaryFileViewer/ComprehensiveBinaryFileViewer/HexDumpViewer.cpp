@@ -7,10 +7,10 @@
 #include "HexDumpViewer.h"
 
 // Constructor
-HexDumpViewer::HexDumpViewer(const char *filename) : BinaryFileViewer(filename)
+HexDumpViewer::HexDumpViewer(const __FlashStringHelper *filename) : BinaryFileViewer(filename)
 {
     // The name of the file in place of the title "Binary File Viewer"
-    setTitle(filename);
+    setTitleF(filename);
 
     // The footer names the buttons this screen answers to. A small panel,
     // such as the 128x64 OLEDs, has no footer; the buttons work all the same.

@@ -16,7 +16,7 @@ void InfoScreen::_executeOnce()
     println();
     println(F("Current Settings:"));
     print(F("Audio: "));
-    println(buttonDemoSettings.audioEnabled ? F("ON") : F("OFF"));
+    println(onOffText(buttonDemoSettings.audioEnabled));
     print(F("Brightness: "));
     print(buttonDemoSettings.brightness);
     println(F("%"));
@@ -24,12 +24,12 @@ void InfoScreen::_executeOnce()
     print(buttonDemoSettings.volume);
     println(F("%"));
     print(F("WiFi: "));
-    println(buttonDemoSettings.wifiEnabled ? F("ON") : F("OFF"));
+    println(onOffText(buttonDemoSettings.wifiEnabled));
     print(F("Contrast: "));
     print(buttonDemoSettings.contrast);
     println(F("%"));
     print(F("Debug: "));
-    println(buttonDemoSettings.debugMode ? F("ON") : F("OFF"));
+    println(onOffText(buttonDemoSettings.debugMode));
     println();
     println(F("MENU: Return"));
 }

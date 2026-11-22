@@ -59,7 +59,7 @@ void setup()
 {
     // Initialize serial for debugging
     Serial.begin(115200);
-    Serial.println("=== Simple FileBrowser Example ===");
+    Serial.println(F("=== Simple FileBrowser Example ==="));
 
     // Initialize M1Shield
     if (!M1Shield.begin(displayProvider))
@@ -72,18 +72,18 @@ void setup()
     // a file to pre-select, a path to a file, and restricted browsing.
     M1Shield.setScreen(new (std::nothrow) FileBrowser());
 
-    Serial.println("FileBrowser loaded and ready!");
+    Serial.println(F("FileBrowser loaded and ready!"));
     Serial.println();
-    Serial.println("Controls:");
-    Serial.println("- UP/DOWN: Navigate through files and directories");
-    Serial.println("- RIGHT/MENU: Select file or enter directory");
-    Serial.println("- LEFT: Go back to parent directory");
+    Serial.println(F("Controls:"));
+    Serial.println(F("- UP/DOWN: Navigate through files and directories"));
+    Serial.println(F("- RIGHT/MENU: Select file or enter directory"));
+    Serial.println(F("- LEFT: Go back to parent directory"));
     Serial.println();
-    Serial.println("File Types:");
-    Serial.println("- .txt, .log files: Open with TextFileViewer");
-    Serial.println("- Other files: Open with BinaryFileViewer (hex dump)");
-    Serial.println("- Directories: Navigate into them");
-    Serial.println("- '..': Go to parent directory");
+    Serial.println(F("File Types:"));
+    Serial.println(F("- .txt, .log files: Open with TextFileViewer"));
+    Serial.println(F("- Other files: Open with BinaryFileViewer (hex dump)"));
+    Serial.println(F("- Directories: Navigate into them"));
+    Serial.println(F("- '..': Go to parent directory"));
 }
 
 void loop()

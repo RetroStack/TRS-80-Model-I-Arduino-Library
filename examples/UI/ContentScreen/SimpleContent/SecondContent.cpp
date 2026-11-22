@@ -14,11 +14,11 @@
 SecondContent::SecondContent() : ContentScreen()
 {
     // Set the title that appears in the header
-    setTitle("Second Screen");
+    setTitleF(F("Second Screen"));
 
     // Set footer button hints
-    const char *buttons[] = {"Back", "Notify"};
-    setButtonItems(buttons, 2);
+    const __FlashStringHelper *buttons[] = {F("Back"), F("Notify")};
+    setButtonItemsF(buttons, 2);
 }
 
 void SecondContent::_drawContent()

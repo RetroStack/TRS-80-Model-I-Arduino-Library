@@ -83,7 +83,7 @@ void setup()
 
     M1Shield.setScreen(new (std::nothrow) MirrorConsole());
 
-    Serial.println(F("Targets registered: "));
+    Serial.print(F("Targets registered: "));
     Serial.println(M1Shield.getRenderManager().getRenderTargetCount());
 }
 

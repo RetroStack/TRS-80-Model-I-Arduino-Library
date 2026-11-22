@@ -58,7 +58,7 @@ Display_ST7789_320x240 displayProvider;
 void setup()
 {
     Serial.begin(115200);
-    Serial.println(F("Button Screen"));
+    Serial.println(F("=== Simple ButtonScreen Example ==="));
 
     // Initialize the M1Shield with display
     if (M1Shield.begin(displayProvider))

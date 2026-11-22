@@ -316,7 +316,7 @@ void drawProgressIndicator(...)           // Progress bars
 ### Performance Monitoring
 
 - **FPS Tracking**: Real-time frame rate calculation
-- **Memory Usage**: Simulated memory monitoring
+- **Memory Usage**: The share of SRAM in use, measured with `freeMemory()`
 - **CPU Load**: Simulated processing load tracking
 - **Frame Counting**: Total frame count tracking
 

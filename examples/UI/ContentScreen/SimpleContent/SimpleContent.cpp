@@ -17,11 +17,11 @@
 SimpleContent::SimpleContent() : ContentScreen()
 {
     // Set the title that appears in the header
-    setTitle("Simple Content");
+    setTitleF(F("Simple Content"));
 
     // Set footer button hints
-    const char *buttons[] = {"Alert", "Switch"};
-    setButtonItems(buttons, 2);
+    const __FlashStringHelper *buttons[] = {F("Alert"), F("Switch")};
+    setButtonItemsF(buttons, 2);
 }
 
 void SimpleContent::_drawContent()

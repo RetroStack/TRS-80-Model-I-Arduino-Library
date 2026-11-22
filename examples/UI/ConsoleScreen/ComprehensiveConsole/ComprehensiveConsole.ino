@@ -59,7 +59,7 @@ void setup()
 {
     // Initialize serial for debugging
     Serial.begin(115200);
-    Serial.println("=== Comprehensive ConsoleScreen Example ===");
+    Serial.println(F("=== Comprehensive ConsoleScreen Example ==="));
 
     // Initialize M1Shield
     if (!M1Shield.begin(displayProvider))
@@ -73,7 +73,7 @@ void setup()
     // Set our console screen as active
     M1Shield.setScreen(new (std::nothrow) ComprehensiveConsole());
 
-    Serial.println("Comprehensive ConsoleScreen loaded and ready!");
+    Serial.println(F("Comprehensive ConsoleScreen loaded and ready!"));
 }
 
 void loop()

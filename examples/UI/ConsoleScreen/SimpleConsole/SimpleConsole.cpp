@@ -6,6 +6,7 @@
  */
 
 #include "SimpleConsole.h"
+#include <utils.h> // freeMemory()
 
 SimpleConsole::SimpleConsole() : ConsoleScreen()
 {
@@ -83,28 +84,30 @@ void SimpleConsole::addStatusMessage()
     setTextColor(0x8410); // Gray
     print(F("["));
     print(millis() / 1000);
-    print(F("s] "));
+    print(F(" s] "));
 
     // Message with varying colors
     switch (_messageCount % 4)
     {
     case 0:
         setTextColor(0x07E0); // Green
-        print(F("INFO: "));
+        print(F("[INFO] "));
         setTextColor(0xFFFF); // White
-        println(F("System running normally"));
+        println(F("Demo running"));
         break;
 
     case 1:
         setTextColor(0xFFE0); // Yellow
-        print(F("WARN: "));
+        print(F("[WARN] "));
         setTextColor(0xFFFF); // White
-        println(F("Memory usage at 75%"));
+        print(F("Free memory: "));
+        print(freeMemory()); // Measured: the SRAM between the heap and the stack
+        println(F(" bytes"));
         break;
 
     case 2:
         setTextColor(0x001F); // Blue
-        print(F("DEBUG: "));
+        print(F("[DBUG] "));
         setTextColor(0xFFFF); // White
         print(F("Message #"));
         println(_messageCount);
@@ -112,19 +115,20 @@ void SimpleConsole::addStatusMessage()
 
     case 3:
         setTextColor(0xF800); // Red
-        print(F("ERROR: "));
+        print(F("[ERR ] "));
         setTextColor(0xFFFF); // White
         println(F("Simulated error condition"));
         break;
     }
 
-    // Add some sample data
+    // Add some sample data: a made-up temperature, which the line says, and
+    // the real uptime
     setTextColor(0xBDF7); // Light gray
-    print(F("  Temp: "));
+    print(F("  Temp (sim): "));
     print(20.0 + (_messageCount % 10), 1);
     print(F(" C, Uptime: "));
     print(millis() / 1000);
-    println(F("s"));
+    println(F(" s"));
 }
 
 Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
@@ -177,7 +181,7 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
         print(_messageCount);
         print(F(", Uptime: "));
         print(millis() / 1000);
-        println(F("s"));
+        println(F(" s"));
         return nullptr;
     }
 
@@ -187,7 +191,8 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
         setTextColor(0xFFE0); // Yellow
         print(F("MEMORY: "));
         setTextColor(0xFFFF); // White
-        println(F("Simulated memory status OK"));
+        print(freeMemory());
+        println(F(" bytes free"));
         return nullptr;
     }
 
