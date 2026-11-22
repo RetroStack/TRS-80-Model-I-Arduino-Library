@@ -1,10 +1,9 @@
-# Keyboard Class
+# Keyboard
 
-The `Keyboard` class provides high-level access to the TRS-80 Model I keyboard. It abstracts the 8x8 keyboard matrix mapped into memory and provides methods to check which keys are pressed, track changes, and retrieve key codes. It uses the `Model1` object to read memory addresses corresponding to each keyboard row.
+The `Keyboard` class provides high-level access to the TRS-80 Model I keyboard. It abstracts the 8x8 keyboard matrix mapped into memory and provides methods to check which keys are pressed, track changes, and retrieve key codes. It uses the `Model1` object to read memory addresses corresponding to each keyboard row. The associated [`KeyboardChangeIterator`](KeyboardChangeIterator.md) helps enumerate which keys have changed since the last scan.
 
 ## Table of Contents
 
-- [Overview](#overview)
 - [Constructor](#constructor)
 - [Configuration Methods](#configuration-methods)
   - [setLogger](#void-setloggerilogger-logger)
@@ -18,18 +17,11 @@ The `Keyboard` class provides high-level access to the TRS-80 Model I keyboard. 
   - [isKeyPressed (row, column)](#bool-iskeypresseduint8_t-row-uint8_t-column-const)
   - [readRow](#uint8_t-readrowuint8_t-row-const)
   - [isShiftPressed](#bool-isshiftpressed-const)
-- [KeyboardChangeIterator Class](#keyboardchangeiterator-class)
-  - [Constructor](#keyboardchangeiterator-constructor)
-  - [Navigation Methods](#navigation-methods)
-  - [State Query Methods](#state-query-methods)
-  - [Key Information Methods](#key-information-methods)
+- [KeyboardChangeIterator](#keyboardchangeiterator)
 - [Special Key Codes](#special-key-codes)
 - [Notes](#notes)
 - [Example](#example)
-
-## Overview
-
-The `Keyboard` class provides high-level access to the TRS-80 Model I keyboard. It abstracts the 8x8 keyboard matrix mapped into memory and provides methods to check which keys are pressed, track changes, and retrieve key codes. The associated `KeyboardChangeIterator` helps enumerate which keys have changed since the last scan.
+- [See Also](#see-also)
 
 ## Constructor
 
@@ -83,7 +75,7 @@ _Call this function once before starting to read state to make sure the last sta
 
 Scans the keyboard and returns the first key that went down since the scan before. The scan becomes the saved state, so every other change in it is gone: a second key that went down, and every release.
 
-**Returns:** The value of that key, as [`keyValue()`](KeyboardChangeIterator.md#identifying-the-key) of the iterator gives it: its character or one of the [key codes](#special-key-codes). 0 if no key was just pressed
+**Returns:** The value of that key, as [`keyValue()`](KeyboardChangeIterator.md#identifying-the-key) of the iterator gives it: its character or one of the [key codes](KeyboardChangeIterator.md#special-keys). 0 if no key was just pressed
 
 _"First" is the first in the order of the matrix, row 0 to 7 and column 0 to 7 in a row, not the first in time. If you want to get a full picture, use the `changes()` function._
 
@@ -137,82 +129,10 @@ if (keyboard.isShiftPressed())
 }
 ```
 
-## KeyboardChangeIterator Class
+## KeyboardChangeIterator
 
-The `KeyboardChangeIterator` inspects the differences between two keyboard states and allows iteration through all changed keys.
+`changes()` returns a [KeyboardChangeIterator](KeyboardChangeIterator.md), which inspects the differences between two keyboard states and allows iteration through all changed keys. Its page describes its methods: how to iterate, which key the iterator is on, what changed, and the value and the name of the key.
 
-### KeyboardChangeIterator Constructor
-
-```cpp
-KeyboardChangeIterator(const uint8_t *previous, const uint8_t *current);
-```
-
-**Parameters:**
-
-- `previous`: Previous keyboard state array (8 bytes)
-- `current`: Current keyboard state array (8 bytes)
-
-_Typically created via `Keyboard::changes()` rather than directly._
-
-### Navigation Methods
-
-#### `bool hasNext() const`
-
-Returns true while the iterator is on a changed key. The iterator starts on the first change, so read the key first and call `next()` after.
-
-**Returns:** true if the iterator is on a change
-
-#### `void next()`
-
-Moves the iterator to the next changed key. Past the last change it does nothing.
-
-### State Query Methods
-
-#### `bool wasJustPressed() const`
-
-Returns true if the current key was previously released and is now pressed.
-
-**Returns:** true if key was just pressed
-
-#### `bool wasReleased() const`
-
-Returns true if the current key was previously pressed and is now released.
-
-**Returns:** true if key was just released
-
-#### `bool wasPressed() const`
-
-Returns true if the key was pressed in the previous state.
-
-**Returns:** true if previously pressed
-
-#### `bool isPressed() const`
-
-Returns true if the key is pressed in the current state.
-
-**Returns:** true if currently pressed
-
-### Key Information Methods
-
-#### `uint8_t keyValue() const`
-
-Returns the key code from the lookup tables (ASCII or special code).
-
-**Returns:** ASCII character or special key code; 0 when the iterator is past its last change
-
-The code depends on Shift. A key that was just pressed is looked up with the Shift state of the current scan, a key that was released with the Shift state of the previous scan, the one it was still held in. So 1 pressed with Shift and released together with Shift is `!` both times. When Shift changes in a scan of its own between the press and the release of a key, the two codes still differ, because two scans are all the iterator has. Use `keyIndex()`, which does not depend on Shift, to pair a release with its press.
-
-#### `String keyName() const`
-
-Returns a human-readable name for the key, as an Arduino `String`.
-
-**Returns:** String representation of the key name
-
-- Special keys return descriptive names: "ENTER", "CLEAR", "BREAK", "UP", "DOWN", "LEFT", "RIGHT", "SPACE" and "SHIFT".
-- Keys with a character return it as a single-character string: "a", "A", "1", "!", etc.
-- The positions of the matrix that have no key return their value in hex notation, lower case: "0xc2" to "0xcd".
-
-**Example:**
 ```cpp
 KeyboardChangeIterator it = keyboard.changes();
 while (it.hasNext()) {
@@ -223,47 +143,9 @@ while (it.hasNext()) {
 }
 ```
 
-#### `uint8_t keyIndex() const`
-
-Returns the linear key index (0-63) in the 8x8 matrix: `row() * 8 + column()`.
-
-**Returns:** Key index (0-63)
-
-#### `uint8_t row() const`
-
-Returns the keyboard matrix row (0-7).
-
-**Returns:** Row number (0-7)
-
-#### `uint8_t column() const`
-
-Returns the keyboard matrix column (0-7).
-
-**Returns:** Column number (0-7)
-
-#### `bool isShiftPressed() const`
-
-Returns true if Shift is down in the current scan, whichever key the iterator is on.
-
-**Returns:** true if Shift key is pressed
-
-_This affects character case for letter keys._
-
 ## Special Key Codes
 
-In addition to standard ASCII characters, some keys have unique codes. They are constants of the `KeyboardChangeIterator` class, for the values of `keyValue()` and of `getFirstJustPressedKey()`:
-
-| Key                                 | Code | Hex Value | Description     |
-| ----------------------------------- | ---- | --------- | --------------- |
-| `KeyboardChangeIterator::KEY_SPACE` | 32   | 0x20      | Space character |
-| `KeyboardChangeIterator::KEY_SHIFT` | 129  | 0x81      | Shift key       |
-| `KeyboardChangeIterator::KEY_ENTER` | 176  | 0xB0      | Enter key       |
-| `KeyboardChangeIterator::KEY_BREAK` | 177  | 0xB1      | Break key       |
-| `KeyboardChangeIterator::KEY_CLEAR` | 178  | 0xB2      | Clear key       |
-| `KeyboardChangeIterator::KEY_RIGHT` | 215  | 0xD7      | Right arrow     |
-| `KeyboardChangeIterator::KEY_LEFT`  | 216  | 0xD8      | Left arrow      |
-| `KeyboardChangeIterator::KEY_DOWN`  | 217  | 0xD9      | Down arrow      |
-| `KeyboardChangeIterator::KEY_UP`    | 218  | 0xDA      | Up arrow        |
+In addition to standard ASCII characters, some keys have unique codes. They are constants of the `KeyboardChangeIterator` class, for the values of `keyValue()` and of `getFirstJustPressedKey()`. [Special Keys](KeyboardChangeIterator.md#special-keys) lists them, and the [key map](KeyboardChangeIterator.md#key-map) has the value of every position of the matrix, with and without Shift.
 
 ```cpp
 uint8_t key = keyboard.getFirstJustPressedKey();
@@ -271,18 +153,6 @@ if (key == KeyboardChangeIterator::KEY_ENTER) {
   Serial.println(F("ENTER"));
 }
 ```
-
-None of these are the ASCII control codes: ENTER is 0xB0, not 0x0D, and BREAK is 0xB1, not 0x1B.
-
-**Character Encoding:**
-
-- A letter key gives the lower-case letter (`a` to `z`) without Shift and the upper-case letter (`A` to `Z`) with it
-- A digit or symbol key gives its ASCII character without Shift and another symbol with Shift: `1` and `!`, `;` and `+`
-- `@` and `0` give the same value with and without Shift
-- The keys without a character use the codes above
-- The twelve positions of the matrix that have no key give 0xC2 to 0xCD
-
-The [key map](KeyboardChangeIterator.md#key-map) has every position of the matrix.
 
 ## Notes
 
@@ -352,3 +222,10 @@ void loop() {
   delay(50);  // Small delay for debouncing
 }
 ```
+
+## See Also
+
+- [KeyboardChangeIterator](KeyboardChangeIterator.md) - the iterator that `changes()` returns, the key codes and the key map
+- [Model1](Model1.md) - takes the bus that every scan needs
+- [ILogger](ILogger.md) - the loggers that `setLogger()` takes
+- [Keyboard examples](../examples/Model1/Keyboard) - sketches that read the keyboard

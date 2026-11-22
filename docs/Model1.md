@@ -1,42 +1,40 @@
-# Model1 Class
+# Model1
 
-`Model1` is the interface to the TRS-80 Model I system bus. It is a global object that the library defines; a sketch includes `Model1.h` and uses it. It enables:
-
-- Taking control of the bus with the TEST* signal.
-- Reading and writing memory and I/O.
-- Managing DRAM refresh.
-- Triggering interrupts.
-- Controlling the WAIT* signal.
-- Logging system state.
+`Model1` is the interface to the TRS-80 Model I system bus. It is a global object that the library defines; a sketch includes `Model1.h` and uses it. It takes control of the bus with the TEST* signal, reads and writes memory and I/O, manages DRAM refresh, triggers interrupts, controls the WAIT* signal and logs the system state.
 
 ## Table of Contents
 
 - [Global Instance](#global-instance)
 - [Initialization](#initialization)
+  - [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active)
+  - [Refresh Timers, PWM and the RGB LED](#refresh-timers-pwm-and-the-rgb-led)
 - [Loggers](#loggers)
 - [Memory Refresh](#memory-refresh)
 - [Address Space Checks](#address-space-checks)
+  - [Memory Map Constants](#memory-map-constants)
 - [Memory Access](#memory-access)
+  - [Read Memory](#read-memory)
+  - [Write Memory](#write-memory)
 - [I/O Access](#io-access)
 - [System Updates](#system-updates)
 - [System Signals](#system-signals)
+  - [Power Detection](#power-detection)
 - [Interrupt Control](#interrupt-control)
+  - [Known Limitation of triggerInterrupt()](#known-limitation-of-triggerinterrupt)
 - [TEST Signal Control](#test-signal-control)
 - [WAIT Signal Control](#wait-signal-control)
 - [State Reporting](#state-reporting)
 - [Memory Display](#memory-display)
+- [Dumping Memory to SD Card](#dumping-memory-to-sd-card)
 - [Version Info](#version-info)
-- [Example Workflow](#example-workflow)
 - [Notes](#notes)
+  - [Bus Cycle Timing](#bus-cycle-timing)
+- [Example](#example)
+- [See Also](#see-also)
 
 ## Global Instance
 
 `Model1` is the one object of the class `Model1Class`. The library defines it and `Model1.h` declares it (`extern Model1Class Model1;`), so every method on this page is called as `Model1.begin()`, `Model1.readMemory(...)` and so on. Do not create a second `Model1Class` object: both would drive the same pins, and each would keep its own record of whether the bus is taken.
-
-## Initialization
-
-- **`void begin(int refreshTimer = -1)`** - Initializes hardware pins and optional memory refresh
-- **`void end()`** - Releases the bus, the TEST*, WAIT* and INT* signals and the refresh timer
 
 ## Initialization
 
@@ -401,85 +399,6 @@ The first form prints through the logger and nowhere else: without a logger it p
 
 A dump prints while the bus is held, and printing is slow: 1024 bytes in the default layout are about 4400 characters, which take about 0.4 seconds at 115200 baud. Use `begin(1)` or `begin(2)` for a dump of RAM.
 
-## Version Info
-
-- **`uint8_t getVersionMajor() const`** - Get major version number
-- **`uint8_t getVersionMinor() const`** - Get minor version number
-- **`uint8_t getVersionRevision() const`** - Get revision number
-- **`char *getVersion() const`** - Get the version as a new string such as `2.0.0`; `nullptr` when there is no memory for it
-
-`getVersion()` allocates 255 bytes with `malloc()`, and the caller has to `free()` them. The three numbers cost no memory.
-
-The same numbers are available at compile time from `M1Version.h`, which `Model1.h` and `M1Shield.h` include:
-
-- **`M1_VERSION_MAJOR`**, **`M1_VERSION_MINOR`**, **`M1_VERSION_REVISION`** - The three parts
-- **`M1_VERSION`** - One comparable number: major x 10000 + minor x 100 + revision
-
-```cpp
-#if M1_VERSION < 20000
-#error "This sketch needs library version 2.0.0 or later"
-#endif
-```
-
-## Example Workflow
-
-```cpp
-#include <Model1.h>
-
-// Refreshes the Model I's RAM while the TEST* signal is active (Timer 2)
-ISR(TIMER2_COMPA_vect) {
-  Model1.nextUpdate();
-}
-
-void setup() {
-  Serial.begin(115200);
-
-  // Timer 2 refresh: this sketch prints while it holds the bus, which takes
-  // far longer than the RAM can go without refresh
-  Model1.begin(2);
-
-  // Take control of the bus
-  Model1.activateTestSignal();
-
-  // Read the first 256 bytes of ROM
-  for (uint16_t i = 0x0000; i < 0x0100; i++) {
-    uint8_t val = Model1.readMemory(i);
-    Serial.print(F("0x"));
-    Serial.print(i, HEX);
-    Serial.print(F(": "));
-    Serial.println(val, HEX);
-  }
-
-  // Release control
-  Model1.deactivateTestSignal();
-}
-
-void loop() {
-}
-```
-
-## Notes
-
-- Always call `activateTestSignal()` before memory or I/O operations.
-- `free()` what the block `readMemory()`, `getState()` and `getVersion()` return.
-- A sketch that calls `begin(1)` or `begin(2)` has to define the matching interrupt function.
-- With the default `begin()` there is no memory refresh while the TEST* signal is active. Use `begin(1)` or `begin(2)`, or release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
-- The pins and timers are those of the Arduino Mega 2560; the library does not compile for another board.
-
-### Bus Cycle Timing
-
-Every memory and I/O cycle runs with interrupts off and restores them when it is done, so a refresh interrupt that comes due waits for the end of the cycle. The waits inside the cycles, as they are in the compiled library (avr-gcc 7.3 with the Arduino build settings, 62.5 ns per processor cycle at 16 MHz):
-
-| Where                                                                    | Wait         |
-| ------------------------------------------------------------------------ | ------------ |
-| Memory read: from CAS* low to the sample of the data bus                 | 1.75 us      |
-| Memory write and I/O write: strobes low with the data on the bus         | 1.25 us      |
-| I/O read: from the strobes low to the sample of the data bus             | none         |
-| `activateTestSignal()` and `deactivateTestSignal()`: after TEST* changes | 5 us         |
-| `triggerInterrupt()`: before and after INT* is released                  | 1.75 us each |
-
-The numbers are counted from the instructions of the compiled code. Nothing here has been measured on a Model I with an oscilloscope, and the instructions that set and clear the strobes add a few processor cycles to each wait. Whether every device on a Model I answers an I/O read that samples at once is not known.
-
 ## Dumping Memory to SD Card
 
 ```cpp
@@ -521,3 +440,92 @@ Model1.deactivateTestSignal();
 ```
 
 A dump keeps the TEST* signal active for as long as the card takes to write. When the range includes RAM, initialize with `begin(1)` or `begin(2)`, or the RAM is not refreshed while it is being read. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
+
+## Version Info
+
+- **`uint8_t getVersionMajor() const`** - Get major version number
+- **`uint8_t getVersionMinor() const`** - Get minor version number
+- **`uint8_t getVersionRevision() const`** - Get revision number
+- **`char *getVersion() const`** - Get the version as a new string such as `2.0.0`; `nullptr` when there is no memory for it
+
+`getVersion()` allocates 255 bytes with `malloc()`, and the caller has to `free()` them. The three numbers cost no memory.
+
+The same numbers are available at compile time from `M1Version.h`, which `Model1.h` and `M1Shield.h` include:
+
+- **`M1_VERSION_MAJOR`**, **`M1_VERSION_MINOR`**, **`M1_VERSION_REVISION`** - The three parts
+- **`M1_VERSION`** - One comparable number: major x 10000 + minor x 100 + revision
+
+```cpp
+#if M1_VERSION < 20000
+#error "This sketch needs library version 2.0.0 or later"
+#endif
+```
+
+## Notes
+
+- Always call `activateTestSignal()` before memory or I/O operations.
+- `free()` what the block `readMemory()`, `getState()` and `getVersion()` return.
+- A sketch that calls `begin(1)` or `begin(2)` has to define the matching interrupt function.
+- With the default `begin()` there is no memory refresh while the TEST* signal is active. Use `begin(1)` or `begin(2)`, or release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
+- The pins and timers are those of the Arduino Mega 2560; the library does not compile for another board.
+
+### Bus Cycle Timing
+
+Every memory and I/O cycle runs with interrupts off and restores them when it is done, so a refresh interrupt that comes due waits for the end of the cycle. The waits inside the cycles, as they are in the compiled library (avr-gcc 7.3 with the Arduino build settings, 62.5 ns per processor cycle at 16 MHz):
+
+| Where                                                                    | Wait         |
+| ------------------------------------------------------------------------ | ------------ |
+| Memory read: from CAS* low to the sample of the data bus                 | 1.75 us      |
+| Memory write and I/O write: strobes low with the data on the bus         | 1.25 us      |
+| I/O read: from the strobes low to the sample of the data bus             | none         |
+| `activateTestSignal()` and `deactivateTestSignal()`: after TEST* changes | 5 us         |
+| `triggerInterrupt()`: before and after INT* is released                  | 1.75 us each |
+
+The numbers are counted from the instructions of the compiled code. Nothing here has been measured on a Model I with an oscilloscope, and the instructions that set and clear the strobes add a few processor cycles to each wait. Whether every device on a Model I answers an I/O read that samples at once is not known.
+
+## Example
+
+```cpp
+#include <Model1.h>
+
+// Refreshes the Model I's RAM while the TEST* signal is active (Timer 2)
+ISR(TIMER2_COMPA_vect) {
+  Model1.nextUpdate();
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  // Timer 2 refresh: this sketch prints while it holds the bus, which takes
+  // far longer than the RAM can go without refresh
+  Model1.begin(2);
+
+  // Take control of the bus
+  Model1.activateTestSignal();
+
+  // Read the first 256 bytes of ROM
+  for (uint16_t i = 0x0000; i < 0x0100; i++) {
+    uint8_t val = Model1.readMemory(i);
+    Serial.print(F("0x"));
+    Serial.print(i, HEX);
+    Serial.print(F(": "));
+    Serial.println(val, HEX);
+  }
+
+  // Release control
+  Model1.deactivateTestSignal();
+}
+
+void loop() {
+}
+```
+
+## See Also
+
+- [Model1LowLevel](Model1LowLevel.md) - direct access to every pin, and the bit layout of the packed state
+- [Video](Video.md), [Keyboard](Keyboard.md), [ROM](ROM.md) and [Cassette](Cassette.md) - the classes that use the bus through `Model1`
+- [ILogger](ILogger.md) - the loggers that `setLogger()` takes
+- [SDCard](SDCard.md) - the card the dumps are written to
+- [M1Shield](M1Shield.md) - the shield, whose RGB LED shares its timers with memory refresh
+- [Pin Mapping](PinMapping.md) - the Arduino pin and the edge connector pin of every signal
+- [TEST Signal Modification](TESTMod.md) - a flaw in how the Model I hands over its bus, and the hardware fix for it

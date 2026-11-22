@@ -1,6 +1,4 @@
-# Model1LowLevel Class
-
-## Overview
+# Model1LowLevel
 
 The `Model1LowLevel` class provides direct, low-level access to all TRS-80 Model I hardware control signals and buses. Every function is `static`, so there is no object: a sketch includes `Model1LowLevel.h` and calls `Model1LowLevel::readRAS()`. The class checks nothing and logs nothing. It bypasses the safety mechanisms of the main [`Model1`](Model1.md) class and should be used with extreme caution.
 
@@ -8,8 +6,7 @@ The `Model1LowLevel` class provides direct, low-level access to all TRS-80 Model
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [Features](#features)
+- [Signals](#signals)
 - [Taking the Bus First](#taking-the-bus-first)
 - [Configuration Functions](#configuration-functions)
 - [Configuration Readers](#configuration-readers)
@@ -17,17 +14,15 @@ The `Model1LowLevel` class provides direct, low-level access to all TRS-80 Model
 - [Signal Readers](#signal-readers)
 - [Bus Control Functions](#bus-control-functions)
 - [State Data Functions](#state-data-functions)
-- [Usage Examples](#usage-examples)
-- [Performance Notes](#performance-notes)
+  - [Bit Layout](#bit-layout)
+- [Notes](#notes)
+- [Example](#example)
+  - [Basic Signal Control](#basic-signal-control)
+  - [Memory Address/Data Bus Control](#memory-addressdata-bus-control)
+  - [Configuration Checking](#configuration-checking)
+- [See Also](#see-also)
 
-## Features
-
-- **Direct Pin Configuration**: Set pins as INPUT or OUTPUT
-- **Pin Configuration Reading**: Check current INPUT/OUTPUT state
-- **Signal Control**: Set pins HIGH or LOW
-- **Signal Reading**: Read current pin states
-- **Bus Control**: Complete address and data bus manipulation
-- **Direct Port Access**: Every function reads or writes the port registers of the ATmega2560 itself, without `pinMode()`, `digitalWrite()` or `digitalRead()`
+## Signals
 
 The twelve control signals, each with four functions (`configWrite...`, `configRead...`, `write...`, `read...`):
 
@@ -186,37 +181,6 @@ Write pin states: `HIGH` drives the pin high, any other value drives it low. The
 - **`static void writeSYS_RES(uint8_t value)`** - Write SYS_RES (System Reset) signal state
 - **`static void writeINT_ACK(uint8_t value)`** - Write INT_ACK (Interrupt Acknowledge) signal state
 
-## Bus Control Functions
-
-- **`static void writeAddressBus(uint16_t address)`** - Write complete 16-bit address on address bus
-- **`static void writeDataBus(uint8_t data)`** - Write 8-bit data on data bus
-- **`static uint16_t readAddressBus()`** - Read complete 16-bit address from address bus
-- **`static uint8_t readDataBus()`** - Read 8-bit data from data bus
-
-The two readers return the levels on the pins, whoever drives them. The two writers set the output latch of every pin of the bus, the address bus as two bytes with the low byte first; what they write appears on the bus only while its pins are outputs.
-
-**Example:**
-
-```cpp
-Model1.begin();
-Model1.activateTestSignal();              // Take the bus first: RAS is now an output, written high
-
-// Write bus values
-Model1LowLevel::writeAddressBus(0x0005);  // Write address to 0x0005
-
-// Write individual signals: one RAS-only (refresh) cycle for the row on the
-// address bus, the same cycle Model1.nextUpdate() performs
-noInterrupts();                           // No interrupt may stretch the pulse
-Model1LowLevel::writeRAS(LOW);            // Write RAS low
-delayMicroseconds(2);
-Model1LowLevel::writeRAS(HIGH);           // Write RAS high
-interrupts();
-
-Model1.deactivateTestSignal();            // Release the bus
-```
-
-`writeDataBus()` and the WR signal belong inside a complete write cycle. See [Memory Address/Data Bus Control](#memory-addressdata-bus-control).
-
 ## Signal Readers
 
 Read current pin states: `HIGH` (1) or `LOW` (0), the level on the pin whether the pin is an input or an output.
@@ -247,6 +211,37 @@ if (rasState == HIGH) {
 uint16_t address = Model1LowLevel::readAddressBus();
 uint8_t data = Model1LowLevel::readDataBus();
 ```
+
+## Bus Control Functions
+
+- **`static void writeAddressBus(uint16_t address)`** - Write complete 16-bit address on address bus
+- **`static void writeDataBus(uint8_t data)`** - Write 8-bit data on data bus
+- **`static uint16_t readAddressBus()`** - Read complete 16-bit address from address bus
+- **`static uint8_t readDataBus()`** - Read 8-bit data from data bus
+
+The two readers return the levels on the pins, whoever drives them. The two writers set the output latch of every pin of the bus, the address bus as two bytes with the low byte first; what they write appears on the bus only while its pins are outputs.
+
+**Example:**
+
+```cpp
+Model1.begin();
+Model1.activateTestSignal();              // Take the bus first: RAS is now an output, written high
+
+// Write bus values
+Model1LowLevel::writeAddressBus(0x0005);  // Write address to 0x0005
+
+// Write individual signals: one RAS-only (refresh) cycle for the row on the
+// address bus, the same cycle Model1.nextUpdate() performs
+noInterrupts();                           // No interrupt may stretch the pulse
+Model1LowLevel::writeRAS(LOW);            // Write RAS low
+delayMicroseconds(2);
+Model1LowLevel::writeRAS(HIGH);           // Write RAS high
+interrupts();
+
+Model1.deactivateTestSignal();            // Release the bus
+```
+
+`writeDataBus()` and the WR signal belong inside a complete write cycle. See [Memory Address/Data Bus Control](#memory-addressdata-bus-control).
 
 ## State Data Functions
 
@@ -310,7 +305,14 @@ bool wrIsInput = ((config >> 38) & 1) == 0;
 bool testIsOutput = (config >> 28) & 1;
 ```
 
-## Usage Examples
+## Notes
+
+- **Direct Port Access**: Every function reads or writes the port registers of the ATmega2560 itself, without `pinMode()`, `digitalWrite()` or `digitalRead()`.
+- **Static Inline Functions**: All functions are `static inline` and consist of one or two port register accesses.
+- **Usually Expanded in Place**: The compiler expands most calls where they stand. It is free not to: in the build of the ComprehensiveModel1 example, `readTEST()` is a function that is called. Code that depends on the exact length of a cycle has to be checked in the compiled sketch.
+- **Not Always Atomic**: MUX, WR*, OUT*, SYS_RES*, INT_ACK*, INT*, TEST* and WAIT* are on ports H, J and L of the ATmega2560, where setting one pin takes three instructions: read the port, change one bit, write the port back. An interrupt function that changes another pin of the same port in between loses its change. The refresh interrupt of `Model1` does not touch those ports; an interrupt function of your own that uses this class can.
+
+## Example
 
 ### Basic Signal Control
 
@@ -475,8 +477,8 @@ void loop() {
 }
 ```
 
-## Performance Notes
+## See Also
 
-- **Static Inline Functions**: All functions are `static inline` and consist of one or two port register accesses.
-- **Usually Expanded in Place**: The compiler expands most calls where they stand. It is free not to: in the build of the ComprehensiveModel1 example, `readTEST()` is a function that is called. Code that depends on the exact length of a cycle has to be checked in the compiled sketch.
-- **Not Always Atomic**: MUX, WR*, OUT*, SYS_RES*, INT_ACK*, INT*, TEST* and WAIT* are on ports H, J and L of the ATmega2560, where setting one pin takes three instructions: read the port, change one bit, write the port back. An interrupt function that changes another pin of the same port in between loses its change. The refresh interrupt of `Model1` does not touch those ports; an interrupt function of your own that uses this class can.
+- [Model1](Model1.md) - takes the bus, runs whole memory and I/O cycles and refuses them while the bus is not taken
+- [Pin Mapping](PinMapping.md) - the Arduino pin and the edge connector pin of every signal, and the Mega peripherals that share them
+- [TEST Signal Modification](TESTMod.md) - a flaw in how the Model I hands over its bus, and the hardware fix for it

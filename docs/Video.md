@@ -1,10 +1,9 @@
-# Video Class
+# Video
 
 The `Video` class provides comprehensive control over the TRS-80 Model I video RAM and display behavior. It handles text output, viewport clipping, cursor movement, scrolling, and character encoding (including support for systems with or without lowercase modifications). The class inherits from `Print`, making all `Print::print` and `Print::println` methods available.
 
 ## Table of Contents
 
-- [Overview](#overview)
 - [Constructor](#constructor)
 - [Configuration Methods](#configuration-methods)
   - [setLogger](#void-setloggerilogger-logger)
@@ -58,6 +57,7 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
 - [Scrolling Methods](#scrolling-methods)
   - [scroll](#bool-scroll)
   - [scroll (rows)](#bool-scrolluint8_t-rows)
+- [Capturing the Screen to SD Card](#capturing-the-screen-to-sd-card)
 - [Character Conversion](#character-conversion)
   - [convertLocalCharacterToModel1](#char-convertlocalcharactertomodel1char-character-const)
   - [convertModel1CharacterToLocal](#char-convertmodel1charactertolocalchar-character-const)
@@ -65,10 +65,7 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
 - [Behavior Details](#behavior-details)
 - [Notes](#notes)
 - [Example](#example)
-
-## Overview
-
-The `Video` class provides comprehensive control over the TRS-80 Model I video RAM and display behavior. It handles text output, viewport clipping, cursor movement, scrolling, and character encoding (including support for systems with or without lowercase modifications). The class inherits from `Print`, making all `Print::print` and `Print::println` methods available.
+- [See Also](#see-also)
 
 ## Constructor
 
@@ -536,6 +533,43 @@ Scrolls the viewport content up by the specified number of rows. The rows that c
 
 A scroll reads and writes every cell of the viewport: about 1000 memory reads and 1000 memory writes for the whole screen.
 
+## Capturing the Screen to SD Card
+
+```cpp
+bool captureToSD(const char *filename, bool useLocalCharacterSet = true);
+bool captureToSD(String filename, bool useLocalCharacterSet = true);
+bool captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet = true);
+```
+
+Writes the current viewport to a file, one row per line. With
+`useLocalCharacterSet` true the Model I character codes are translated to
+ASCII with `convertModel1CharacterToLocal()`; pass `false` to write the bytes
+of video memory as they were read. Both end every row with a line break (CR
+LF); for an image of video memory and nothing else use
+`Model1.dumpMemoryToSD(0x3C00, 1024, filename)`. A file that already exists
+is kept: the capture is appended to it after an empty line. Returns `false`,
+after one error in the log, if the file name is null, the bus is not mutable,
+the card cannot be mounted, the file cannot be opened or a write fails. The
+bus is checked first, so a capture that is refused because the bus is not
+mutable does not touch the card. A capture logs one info line when it is done.
+
+The card is mounted through [`SDCard`](SDCard.md) when that is needed. With no
+card in the slot that takes about two seconds, and as long again when a logger
+is set, because the error line names the reason. The SD library opens 8.3 file
+names only.
+
+The file name is taken as a C-string, as an Arduino `String` or, with
+`captureToSDF()`, as a FlashString: `video.captureToSDF(F("screen.txt"))`. The
+SD library needs the name in RAM, so the FlashString form copies it to the heap
+for the length of the call.
+
+```cpp
+Model1.activateTestSignal();
+video.captureToSD("screen.txt");        // Readable text
+video.captureToSD("screen.bin", false); // Raw Model I bytes, a line break after each row
+Model1.deactivateTestSignal();
+```
+
 ## Character Conversion
 
 Both work on the 7-bit character codes and clear bit 7, so the graphics codes 0x80 to 0xBF do not pass through them. Use `writeRaw()`, `clsRaw()` or a raw `print()` and `read()` for those.
@@ -623,39 +657,10 @@ void loop() {
 }
 ```
 
-## Capturing the Screen to SD Card
+## See Also
 
-```cpp
-bool captureToSD(const char *filename, bool useLocalCharacterSet = true);
-bool captureToSD(String filename, bool useLocalCharacterSet = true);
-bool captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet = true);
-```
-
-Writes the current viewport to a file, one row per line. With
-`useLocalCharacterSet` true the Model I character codes are translated to
-ASCII with `convertModel1CharacterToLocal()`; pass `false` to write the bytes
-of video memory as they were read. Both end every row with a line break (CR
-LF); for an image of video memory and nothing else use
-`Model1.dumpMemoryToSD(0x3C00, 1024, filename)`. A file that already exists
-is kept: the capture is appended to it after an empty line. Returns `false`,
-after one error in the log, if the file name is null, the bus is not mutable,
-the card cannot be mounted, the file cannot be opened or a write fails. The
-bus is checked first, so a capture that is refused because the bus is not
-mutable does not touch the card. A capture logs one info line when it is done.
-
-The card is mounted through [`SDCard`](SDCard.md) when that is needed. With no
-card in the slot that takes about two seconds, and as long again when a logger
-is set, because the error line names the reason. The SD library opens 8.3 file
-names only.
-
-The file name is taken as a C-string, as an Arduino `String` or, with
-`captureToSDF()`, as a FlashString: `video.captureToSDF(F("screen.txt"))`. The
-SD library needs the name in RAM, so the FlashString form copies it to the heap
-for the length of the call.
-
-```cpp
-Model1.activateTestSignal();
-video.captureToSD("screen.txt");        // Readable text
-video.captureToSD("screen.bin", false); // Raw Model I bytes, a line break after each row
-Model1.deactivateTestSignal();
-```
+- [Model1](Model1.md) - takes the bus that every screen access needs; `dumpMemoryToSD()` for an image of video memory
+- [Cassette](Cassette.md) - switches the display between 32 and 64 characters and selects the character generator
+- [SDCard](SDCard.md) - the card a capture is written to
+- [ILogger](ILogger.md) - the loggers that `setLogger()` takes
+- [Video examples](../examples/Model1/Video) and [ViewPort examples](../examples/Model1/ViewPort) - sketches for the screen and for viewports

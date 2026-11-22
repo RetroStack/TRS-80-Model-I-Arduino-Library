@@ -15,6 +15,7 @@ the methods use.
 - [Card Status](#card-status)
 - [Card Swaps](#card-swaps)
 - [How the Library Uses It](#how-the-library-uses-it)
+- [Notes](#notes)
 - [Example](#example)
 - [See Also](#see-also)
 
@@ -62,8 +63,6 @@ file.close();
 ```
 
 After a failed `open()`, `isMounted()` tells the two causes apart: `false` means nothing could be mounted, `true` means the card is there and the file could not be opened. [`getStatus()`](#card-status) says why nothing could be mounted.
-
-`SDCard` logs nothing and holds one byte of state. The chip select pin is fixed by the shield: pin 49, which `getSelectPin()` and `M1Shield.getSDCardSelectPin()` both return. `SDCard` needs neither `M1Shield.begin()` nor `Model1.begin()` before it is used.
 
 ## Card Status
 
@@ -145,6 +144,12 @@ What it does not cover:
 | `SDCardLogger::begin()`                                                                               | `remount()`                      | An explicit request to initialise the card                                   |
 | `Model1.dumpMemoryToSD()`, `Video.captureToSD()`, `SDCardLogger::begin()` (after a mount that failed) | `getStatus()`, `getStatusText()` | Name the reason in their error line; the first two only when a logger is set |
 
+## Notes
+
+- `SDCard` logs nothing and holds one byte of state.
+- The chip select pin is fixed by the shield: pin 49, which `getSelectPin()` and `M1Shield.getSDCardSelectPin()` both return.
+- `SDCard` needs neither `M1Shield.begin()` nor `Model1.begin()` before it is used.
+
 ## Example
 
 ```cpp
@@ -182,3 +187,4 @@ void loop() {
 - [M1Shield](M1Shield.md) - `isSDCardInserted()`, `getSDCardStatus()` and `getSDCardSelectPin()`
 - [FileBrowser](FileBrowser.md), [TextFileViewer](TextFileViewer.md), [BinaryFileViewer](BinaryFileViewer.md) - the screens that read the card
 - [SDCardLogger](SDCardLogger.md) - logging to a file on the card
+- [Model1](Model1.md#dumping-memory-to-sd-card), [ROM](ROM.md#dumping-roms-to-sd-card) and [Video](Video.md#capturing-the-screen-to-sd-card) - the dumps and captures that write to the card

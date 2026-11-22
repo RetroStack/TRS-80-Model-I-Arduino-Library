@@ -1,4 +1,4 @@
-# SDCardLogger Class
+# SDCardLogger
 
 `SDCardLogger` is the logger for the SD card: an [ILogger](ILogger.md) that appends every log line to a file on the card in the shield's slot, so that the log survives a reset and can be read on another computer. Create one with the name of its file (`SDCardLogger logger("session.log");`), call `begin()` in `setup()`, check what it returns, and hand the logger to whatever is to log.
 

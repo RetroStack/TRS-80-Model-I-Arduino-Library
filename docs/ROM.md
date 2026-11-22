@@ -1,10 +1,9 @@
-# ROM Class
+# ROM
 
-The `ROM` class provides high-level utilities for interacting with TRS-80 Model I ROM memory regions.
+The `ROM` class provides high-level utilities for interacting with the TRS-80 Model I's ROM memory regions (A, B, C, D). It provides methods to query ROM information, calculate checksums, identify known ROM versions, display ROM contents in various formats and dump them to the SD card.
 
 ## Table of Contents
 
-- [Overview](#overview)
 - [Constructor](#constructor)
 - [Configuration Methods](#configuration-methods)
   - [setLogger](#void-setloggerilogger-logger)
@@ -17,13 +16,11 @@ The `ROM` class provides high-level utilities for interacting with TRS-80 Model 
 - [Content Methods](#content-methods)
   - [printROMContents](#bool-printromcontentsuint8_t-rom-print_style-style--both-bool-relative--true-uint16_t-bytesperline--32)
   - [printROMContents (output)](#bool-printromcontentsprint-output-uint8_t-rom-print_style-style--both-bool-relative--true-uint16_t-bytesperline--32)
+- [Dumping ROMs to SD Card](#dumping-roms-to-sd-card)
 - [Constants](#constants)
 - [Notes](#notes)
 - [Example](#example)
-
-## Overview
-
-The ROM class enables interaction with the TRS-80 Model I's ROM memory regions (A, B, C, D). It provides methods to query ROM information, calculate checksums, identify known ROM versions, and display ROM contents in various formats.
+- [See Also](#see-also)
 
 ## Constructor
 
@@ -153,6 +150,49 @@ rom.printROMContents(Serial, 3, HEXADECIMAL, true, 16); // ROM D, hex only, 16 b
 
 A whole ROM is a long dump: ROM A in the default layout is 128 lines, about 18000 characters, which take about a second and a half at 115200 baud. The bus is held for all of it, so select a refresh timer with `Model1.begin(1)` or `Model1.begin(2)`.
 
+## Dumping ROMs to SD Card
+
+```cpp
+bool dumpROMToSD(uint8_t rom, const char *filename);                 // One ROM, as raw binary
+bool dumpROMToSD(uint8_t rom, String filename);                      // ... named by an Arduino String
+bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename); // ... named by a FlashString
+bool dumpAllROMsToSD(const char *filename);                          // All ROMs, concatenated
+bool dumpAllROMsToSD(String filename);                               // ... named by an Arduino String
+bool dumpAllROMsToSDF(const __FlashStringHelper *filename);          // ... named by a FlashString
+```
+
+`dumpROMToSD()` writes one ROM to a file: 4096 bytes for ROM A, B or C and
+1024 for ROM D. `dumpAllROMsToSD()` writes the range of all four, 0x0000 to
+0x33FF, as one image of 13312 bytes, whether a ROM D is fitted or not.
+
+Both require the TEST* signal to be active. A file that already exists is
+replaced, so the file always holds exactly one image. Both return `false` if
+the file name is null, the ROM index is above 3, the bus is not mutable, the
+card cannot be mounted, the file cannot be replaced or opened, or a write is
+short. The bus is checked first: a dump that is refused because the bus is not
+mutable logs one error and leaves an existing file as it is. The dump is the
+one of [`Model1.dumpMemoryToSD()`](Model1.md#dumping-memory-to-sd-card), which
+describes how the card is mounted, what an empty slot costs and the 8.3 file
+names the SD library opens. The ROM logs one line for the outcome: an info
+line that names the ROM, its address, its size and the file, or an error.
+
+The file name is taken as a C-string, as an Arduino `String` or, with the
+`...F()` forms, as a FlashString: `rom.dumpROMToSDF(0, F("rom0.bin"))`. The SD
+library needs the name in RAM, so the FlashString forms copy it to the heap for
+the length of the call.
+
+```cpp
+Model1.activateTestSignal();
+
+if (!rom.dumpROMToSD(0, "rom0.bin")) {
+    Serial.println(F("ROM A was not written"));
+}
+
+rom.dumpAllROMsToSD("roms.bin");
+
+Model1.deactivateTestSignal();
+```
+
 ## Constants
 
 **PRINT_STYLE enum values**, declared in `Model1.h`:
@@ -235,45 +275,9 @@ void loop() {
 }
 ```
 
-## Dumping ROMs to SD Card
+## See Also
 
-```cpp
-bool dumpROMToSD(uint8_t rom, const char *filename);                 // One ROM, as raw binary
-bool dumpROMToSD(uint8_t rom, String filename);                      // ... named by an Arduino String
-bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename); // ... named by a FlashString
-bool dumpAllROMsToSD(const char *filename);                          // All ROMs, concatenated
-bool dumpAllROMsToSD(String filename);                               // ... named by an Arduino String
-bool dumpAllROMsToSDF(const __FlashStringHelper *filename);          // ... named by a FlashString
-```
-
-`dumpROMToSD()` writes one ROM to a file: 4096 bytes for ROM A, B or C and
-1024 for ROM D. `dumpAllROMsToSD()` writes the range of all four, 0x0000 to
-0x33FF, as one image of 13312 bytes, whether a ROM D is fitted or not.
-
-Both require the TEST* signal to be active. A file that already exists is
-replaced, so the file always holds exactly one image. Both return `false` if
-the file name is null, the ROM index is above 3, the bus is not mutable, the
-card cannot be mounted, the file cannot be replaced or opened, or a write is
-short. The bus is checked first: a dump that is refused because the bus is not
-mutable logs one error and leaves an existing file as it is. The dump is the
-one of [`Model1.dumpMemoryToSD()`](Model1.md#dumping-memory-to-sd-card), which
-describes how the card is mounted, what an empty slot costs and the 8.3 file
-names the SD library opens. The ROM logs one line for the outcome: an info
-line that names the ROM, its address, its size and the file, or an error.
-
-The file name is taken as a C-string, as an Arduino `String` or, with the
-`...F()` forms, as a FlashString: `rom.dumpROMToSDF(0, F("rom0.bin"))`. The SD
-library needs the name in RAM, so the FlashString forms copy it to the heap for
-the length of the call.
-
-```cpp
-Model1.activateTestSignal();
-
-if (!rom.dumpROMToSD(0, "rom0.bin")) {
-    Serial.println(F("ROM A was not written"));
-}
-
-rom.dumpAllROMsToSD("roms.bin");
-
-Model1.deactivateTestSignal();
-```
+- [Model1](Model1.md) - takes the bus that every ROM access needs; the memory map, the hex dump and the memory dump behind this class
+- [SDCard](SDCard.md) - the card the dumps are written to
+- [ILogger](ILogger.md) - the loggers that `setLogger()` takes
+- [ROM examples](../examples/Model1/ROM) - sketches that identify and read the ROMs

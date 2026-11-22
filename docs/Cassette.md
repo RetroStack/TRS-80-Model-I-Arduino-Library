@@ -1,27 +1,23 @@
-# Cassette Class
+# Cassette
 
 The `Cassette` class provides control over the TRS-80 Model I cassette interface, reading bits from the input, allowing you to play audio signals to the cassette port, control the cassette motor relay, and switch video character modes. This class builds on the `Model1` class to issue I/O commands: everything it does is a read or a write of I/O port 0xFF.
 
 ## Table of Contents
 
 - [Constructor](#constructor)
-- [Setters](#setters)
-
-  - [setLogger](#void-setlogger-ilogger-logger)
+- [Configuration Methods](#configuration-methods)
+  - [setLogger](#void-setloggerilogger-logger)
   - [getLogger](#ilogger-getlogger-const)
-
 - [Methods](#methods)
-
   - [update](#bool-update)
-  - [writeRaw](#bool-writerawbool-bool)
+  - [writeRaw](#bool-writerawbool-value1-bool-value2)
   - [readRaw](#bool-readraw)
-  - [play](#bool-playuint16_t-uint32_t)
-  - [playSong](#bool-playsongconst-int-const-float-size_t-int)
-  - [playSongPGM](#bool-playsongpgmconst-int-const-float-size_t-int)
+  - [play](#bool-playuint16_t-frequency-uint32_t-durationms)
+  - [playSong](#bool-playsongconst-int-melody-const-float-durations-size_t-numnotes-int-bpm)
+  - [playSongPGM](#bool-playsongpgmconst-int-melody-const-float-durations-size_t-numnotes-int-bpm)
   - [activateRemote](#bool-activateremote)
   - [deactivateRemote](#bool-deactivateremote)
   - [isRemoteActive](#bool-isremoteactive-const)
-
 - [Video Methods](#video-methods)
   - [setCharGenA](#bool-setchargena)
   - [setCharGenB](#bool-setchargenb)
@@ -29,8 +25,11 @@ The `Cassette` class provides control over the TRS-80 Model I cassette interface
   - [is64CharacterMode](#bool-is64charactermode)
   - [set32CharacterMode](#bool-set32charactermode)
   - [set64CharacterMode](#bool-set64charactermode)
+- [Note Constants](#note-constants)
 - [Notes](#notes)
 - [Example](#example)
+  - [More Examples](#more-examples)
+- [See Also](#see-also)
 
 ## Constructor
 
@@ -42,7 +41,7 @@ Creates a Cassette instance. The constructor touches no hardware, so a `Cassette
 
 Every method that reads or writes the port needs the bus: call `Model1.begin()` and `Model1.activateTestSignal()` first.
 
-## Setters
+## Configuration Methods
 
 ### `void setLogger(ILogger &logger)`
 
@@ -184,46 +183,6 @@ The Model I then shows every other cell of video memory at double width. To prin
 
 Switches video mode to 64 characters per line.
 
-## Notes
-
-- You must call `Model1.activateTestSignal()` before using cassette operations.
-- Some methods require correct hardware configuration (jumpers) to take effect.
-- `play()`, `playSong()` and `playSongPGM()` need the bus for as long as they sound, and a refresh interrupt stretches their tones. See `play()` for what that means for the Model I's RAM.
-- Use one `Cassette` object in a sketch, so that there is one copy of the bits that cannot be read back.
-- The [M1Shield](M1Shield.md#cassette-interface) has methods with "cassette" in their names as well: `readCassetteOut()`, `writeCassetteIn()` and the CR1 and CR2 methods. They use pins of the shield's cassette connector and are independent of this class, which reaches the cassette port of the Model I over the bus.
-
-## Example
-
-```cpp
-#include <Model1.h>
-#include <Cassette.h>
-
-Cassette cassette;
-
-void setup() {
-  Serial.begin(115200);
-
-  // No refresh timer: its interrupt would stretch the tone. The Model I's RAM
-  // is not refreshed while the bus is held, so reset the Model I afterwards.
-  Model1.begin();
-
-  Model1.activateTestSignal();
-
-  // Play a 1 kHz tone for 2 seconds
-  if (!cassette.play(1000, 2000)) {
-    Serial.println(F("The tone was refused"));
-  }
-
-  // Switch to 32-character mode
-  cassette.set32CharacterMode();
-
-  Model1.deactivateTestSignal();
-}
-
-void loop() {
-}
-```
-
 ## Note Constants
 
 A set of note frequency constants is also available for use with `play` and `playSong`, for example `NOTE_C4`, `NOTE_A4`, `NOTE_G5`, etc. These constants cover notes from B0 (31 Hz) up to DS8 (4978 Hz). In a name, `S` stands for sharp: `NOTE_CS4` is C sharp 4.
@@ -242,35 +201,7 @@ float durations[] = {0.25, 0.25, 0.25, 0.5};
 cassette.playSong(melody, durations, 4, 120); // Two quarter notes, a quarter rest, a half note
 ```
 
-## More Examples
-
-Here are more specific examples:
-
-```cpp
-// Play middle C for 1 second
-cassette.play(NOTE_C4, 1000);
-
-// Play a short beep at 880 Hz (A5) for 200 ms
-cassette.play(NOTE_A5, 200);
-
-// Play a melody
-int melody[] = { NOTE_E4, NOTE_D4, NOTE_C4 };
-float durations[] = { 0.25, 0.25, 0.5 };
-cassette.playSong(melody, durations, 3, 120);
-
-// Read cassette input
-bool inputSignal = cassette.readRaw();
-if (inputSignal) {
-  Serial.println(F("Cassette input is HIGH"));
-}
-
-// Play a melody from PROGMEM to save RAM
-static const int pgmMelody[] PROGMEM = { NOTE_C4, NOTE_E4, NOTE_G4, NOTE_C5 };
-static const float pgmDurations[] PROGMEM = { 0.25, 0.25, 0.25, 0.5 };
-cassette.playSongPGM(pgmMelody, pgmDurations, 4, 100);
-```
-
-## Full List of Note Constants
+The full list:
 
 | Note     | Frequency (Hz) |
 | -------- | -------------- |
@@ -363,3 +294,79 @@ cassette.playSongPGM(pgmMelody, pgmDurations, 4, 100);
 | NOTE_CS8 | 4435           |
 | NOTE_D8  | 4699           |
 | NOTE_DS8 | 4978           |
+
+## Notes
+
+- You must call `Model1.activateTestSignal()` before using cassette operations.
+- Some methods require correct hardware configuration (jumpers) to take effect.
+- `play()`, `playSong()` and `playSongPGM()` need the bus for as long as they sound, and a refresh interrupt stretches their tones. See `play()` for what that means for the Model I's RAM.
+- Use one `Cassette` object in a sketch, so that there is one copy of the bits that cannot be read back.
+- The [M1Shield](M1Shield.md#cassette-interface) has methods with "cassette" in their names as well: `readCassetteOut()`, `writeCassetteIn()` and the CR1 and CR2 methods. They use pins of the shield's cassette connector and are independent of this class, which reaches the cassette port of the Model I over the bus.
+
+## Example
+
+```cpp
+#include <Model1.h>
+#include <Cassette.h>
+
+Cassette cassette;
+
+void setup() {
+  Serial.begin(115200);
+
+  // No refresh timer: its interrupt would stretch the tone. The Model I's RAM
+  // is not refreshed while the bus is held, so reset the Model I afterwards.
+  Model1.begin();
+
+  Model1.activateTestSignal();
+
+  // Play a 1 kHz tone for 2 seconds
+  if (!cassette.play(1000, 2000)) {
+    Serial.println(F("The tone was refused"));
+  }
+
+  // Switch to 32-character mode
+  cassette.set32CharacterMode();
+
+  Model1.deactivateTestSignal();
+}
+
+void loop() {
+}
+```
+
+### More Examples
+
+Here are more specific examples:
+
+```cpp
+// Play middle C for 1 second
+cassette.play(NOTE_C4, 1000);
+
+// Play a short beep at 880 Hz (A5) for 200 ms
+cassette.play(NOTE_A5, 200);
+
+// Play a melody
+int melody[] = { NOTE_E4, NOTE_D4, NOTE_C4 };
+float durations[] = { 0.25, 0.25, 0.5 };
+cassette.playSong(melody, durations, 3, 120);
+
+// Read cassette input
+bool inputSignal = cassette.readRaw();
+if (inputSignal) {
+  Serial.println(F("Cassette input is HIGH"));
+}
+
+// Play a melody from PROGMEM to save RAM
+static const int pgmMelody[] PROGMEM = { NOTE_C4, NOTE_E4, NOTE_G4, NOTE_C5 };
+static const float pgmDurations[] PROGMEM = { 0.25, 0.25, 0.25, 0.5 };
+cassette.playSongPGM(pgmMelody, pgmDurations, 4, 100);
+```
+
+## See Also
+
+- [Model1](Model1.md) - takes the bus and runs the I/O cycles of port 0xFF; what holding the bus means for the Model I's RAM
+- [Video](Video.md) - lays text out for the 32-character mode that this class switches
+- [M1Shield](M1Shield.md#cassette-interface) - the cassette connector of the shield, which is something else
+- [ILogger](ILogger.md) - the loggers that `setLogger()` takes
+- [Cassette examples](../examples/Model1/Cassette) - sketches for tones, songs and the display modes

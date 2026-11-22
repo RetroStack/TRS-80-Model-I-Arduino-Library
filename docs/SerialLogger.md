@@ -1,4 +1,4 @@
-# SerialLogger Class
+# SerialLogger
 
 `SerialLogger` is the logger for the serial port: an [ILogger](ILogger.md) that writes every log line to `Serial`, one line per call, with its level in front. It needs no set-up of its own. Create one (`SerialLogger logger;`), call `Serial.begin(115200)` in `setup()` and hand the logger to whatever is to log, for example with `Model1.setLogger(logger)`.
 

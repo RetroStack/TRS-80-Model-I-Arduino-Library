@@ -1,4 +1,4 @@
-# ILogger Interface
+# ILogger
 
 `ILogger` is the interface that every logger of the library implements and that every class of the library logs through: `Model1.setLogger()`, `M1Shield.setLogger()` and the others take an `ILogger &`. It is an Arduino `Print` with four log levels, each in three forms, and with muting and a minimum level. A sketch does not create an `ILogger`. It creates one of the loggers, a [SerialLogger](SerialLogger.md), an [SDCardLogger](SDCardLogger.md), a [CompositeLogger](CompositeLogger.md) or the adapter of a [LoggerScreen](LoggerScreen.md#ilogger-compatibility), or it [implements one](#implementing-a-logger).
 

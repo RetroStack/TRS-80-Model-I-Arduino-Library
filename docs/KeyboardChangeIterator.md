@@ -2,11 +2,10 @@
 
 Walks the differences between two snapshots of the TRS-80 keyboard matrix, one
 changed key at a time. `Keyboard::changes()` hands you one; you rarely
-construct it yourself.
-
-The matrix is 8 rows of 8 columns, held as eight bytes. Comparing two snapshots
-byte by byte would mean 64 tests and a lot of bookkeeping in the caller; this
-does that walk once and reports only the keys that actually moved.
+construct it yourself. The matrix is 8 rows of 8 columns, held as eight bytes.
+Comparing two snapshots byte by byte would mean 64 tests and a lot of
+bookkeeping in the caller; this does that walk once and reports only the keys
+that actually moved.
 
 ## Table of Contents
 
@@ -89,17 +88,19 @@ values. `keyIndex()` does not depend on shift and identifies the key in both.
 
 The keys that have no character report one of these class constants:
 
-| Constant                            | Value | Key         |
-| ----------------------------------- | ----- | ----------- |
-| `KeyboardChangeIterator::KEY_SPACE` | 0x20  | Space bar   |
-| `KeyboardChangeIterator::KEY_SHIFT` | 0x81  | Shift       |
-| `KeyboardChangeIterator::KEY_ENTER` | 0xB0  | Enter       |
-| `KeyboardChangeIterator::KEY_BREAK` | 0xB1  | Break       |
-| `KeyboardChangeIterator::KEY_CLEAR` | 0xB2  | Clear       |
-| `KeyboardChangeIterator::KEY_RIGHT` | 0xD7  | Right arrow |
-| `KeyboardChangeIterator::KEY_LEFT`  | 0xD8  | Left arrow  |
-| `KeyboardChangeIterator::KEY_DOWN`  | 0xD9  | Down arrow  |
-| `KeyboardChangeIterator::KEY_UP`    | 0xDA  | Up arrow    |
+| Constant                            | Value | Decimal | Key         |
+| ----------------------------------- | ----- | ------- | ----------- |
+| `KeyboardChangeIterator::KEY_SPACE` | 0x20  | 32      | Space bar   |
+| `KeyboardChangeIterator::KEY_SHIFT` | 0x81  | 129     | Shift       |
+| `KeyboardChangeIterator::KEY_ENTER` | 0xB0  | 176     | Enter       |
+| `KeyboardChangeIterator::KEY_BREAK` | 0xB1  | 177     | Break       |
+| `KeyboardChangeIterator::KEY_CLEAR` | 0xB2  | 178     | Clear       |
+| `KeyboardChangeIterator::KEY_RIGHT` | 0xD7  | 215     | Right arrow |
+| `KeyboardChangeIterator::KEY_LEFT`  | 0xD8  | 216     | Left arrow  |
+| `KeyboardChangeIterator::KEY_DOWN`  | 0xD9  | 217     | Down arrow  |
+| `KeyboardChangeIterator::KEY_UP`    | 0xDA  | 218     | Up arrow    |
+
+None of these are the ASCII control codes: ENTER is 0xB0, not 0x0D, and BREAK is 0xB1, not 0x1B.
 
 ```cpp
 KeyboardChangeIterator it = keyboard.changes();
@@ -220,3 +221,4 @@ void loop() {
 
 - [Keyboard](Keyboard.md) - produces the snapshots and hands out the iterator
 - [Model1](Model1.md) - the bus access underneath
+- [Keyboard examples](../examples/Model1/Keyboard) - sketches that use the iterator
