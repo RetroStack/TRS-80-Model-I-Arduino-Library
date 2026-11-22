@@ -23,7 +23,7 @@ Creates a new BinaryFileViewer for the specified binary file. The file must exis
 
 **Default Configuration:**
 
-- Sets title to "Binary File Viewer"
+- Titles the screen with the name of the file, without the folders that lead to it: `LEVEL2.ROM` for `/ROMS/LEVEL2.ROM`, and "Binary File Viewer" for a file without a name. A title set with `setTitle()` or `setTitleF()` replaces it and is kept
 - Black console background with white text
 - Footer shows the control hints for the file (see [Input Handling](#input-handling))
 - Automatic display layout calculation
@@ -68,6 +68,20 @@ uint32_t getTotalPages() const       // Total pages in file
 
 Get current status and file information.
 
+## Title and Status Line
+
+The header shows the title: the name of the file, unless the sketch set another.
+
+Below the rows of a page, the last row of the content area is the status line: the page and the number of pages, the offsets of the first and the last byte shown, and the size of the file. The offsets and the size are in hex, with the digits of the address column:
+
+```
+Page 3/81  00000130-000001c7 of 00003000
+```
+
+Small displays use a compact form, `3/181 0088-00cb/3000`. A part that does not fit the row is left out whole. An empty file shows `Empty file`.
+
+The status line takes the last row of a content area that holds 8 rows or more, and a page has the rows before it. A 128x64 display holds 6 rows and keeps all of them for bytes: it shows no status line, the header names the file, and the address column says where the page is.
+
 ## Input Handling
 
 BinaryFileViewer responds to ConsoleScreen inputs:
@@ -89,7 +103,7 @@ The viewer dynamically calculates the optimal display layout based on screen siz
 
 ### Lines Per Page
 
-- The rows that fit the content area whole, below a top margin of 5 pixels (2 on panels narrower than 320 pixels)
+- The rows that fit the content area whole, below a top margin of 5 pixels (2 on panels narrower than 320 pixels), less the row of the status line where the area holds 8 rows or more
 - A page turn moves by exactly the rows shown, so every byte of the file is on one page
 - Adapts to different display sizes
 
@@ -101,16 +115,16 @@ The viewer dynamically calculates the optimal display layout based on screen siz
 
 For a file of up to 64 KB:
 
-| Panel   | Address digits | Bytes per line | Lines per page | ASCII column |
-| ------- | -------------- | -------------- | -------------- | ------------ |
-| 128x64  | 4              | 4              | 6              | no           |
-| 128x160 | 4              | 4              | 18             | no           |
-| 160x128 | 4              | 4              | 14             | yes          |
-| 240x240 | 4              | 8              | 21             | yes          |
-| 320x170 | 8              | 8              | 11             | yes          |
-| 320x240 | 8              | 8              | 20             | yes          |
-| 320x480 | 8              | 8              | 50             | yes          |
-| 480x320 | 8              | 16             | 30             | yes          |
+| Panel   | Address digits | Bytes per line | Lines per page | ASCII column | Status line |
+| ------- | -------------- | -------------- | -------------- | ------------ | ----------- |
+| 128x64  | 4              | 4              | 6              | no           | no          |
+| 128x160 | 4              | 4              | 17             | no           | yes         |
+| 160x128 | 4              | 4              | 13             | yes          | yes         |
+| 240x240 | 4              | 8              | 20             | yes          | yes         |
+| 320x170 | 8              | 8              | 12             | yes          | yes         |
+| 320x240 | 8              | 8              | 19             | yes          | yes         |
+| 320x480 | 8              | 8              | 49             | yes          | yes         |
+| 480x320 | 8              | 16             | 29             | yes          | yes         |
 
 A larger file needs a 6-digit address (8 above 16 MB) on the narrow panels. The ASCII column makes room for it first: a 240-pixel panel then shows 8 bytes per line without it.
 

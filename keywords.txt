@@ -634,6 +634,7 @@ UI_HINT_ROW_COUNT	LITERAL1
 UI_HINT_ROW_SIZE	LITERAL1
 HexViewLayout	KEYWORD1
 hexViewLayout	KEYWORD2
+HEX_STATUS_ROWS	LITERAL1
 ConfirmLayout	KEYWORD1
 confirmLayout	KEYWORD2
 overlayTextY	KEYWORD2
@@ -678,6 +679,10 @@ textViewerHints	KEYWORD2
 binaryViewerHints	KEYWORD2
 pagingHints	KEYWORD2
 headerTextSize	KEYWORD2
+pathBaseName	KEYWORD2
+VIEWER_STATUS_SIZE	LITERAL1
+formatTextViewerStatus	KEYWORD2
+formatHexViewerStatus	KEYWORD2
 copyOverlapsAhead	KEYWORD2
 textPartLength	KEYWORD2
 clampIndex	KEYWORD2

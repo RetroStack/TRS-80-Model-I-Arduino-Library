@@ -988,8 +988,9 @@ static uint16_t hexViewColumns(uint8_t addressDigits, uint8_t bytesPerRow, bool 
 // margin is 2 pixels, the address has the 4, 6 or 8 digits the file needs,
 // and a row holds the 8, 4, 2 or 1 bytes that fit, with the character column
 // if that fits beside them. A page holds the rows that fit below the margin
-// whole. An area too small for one row of one byte still gets that, so that
-// a page is never empty.
+// whole. An area with room for HEX_STATUS_ROWS rows gives the last of them
+// to a status line; a lower one keeps every row for bytes. An area too small
+// for one row of one byte still gets that, so that a page is never empty.
 HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8_t charWidth, uint8_t charHeight, uint32_t fileSize)
 {
   HexViewLayout layout;
@@ -1022,6 +1023,11 @@ HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8
 
   // At most 255 rows, so that a page of the widest rows is counted in 16 bits
   uint16_t rows = (charHeight > 0) ? (uint16_t)(saturatingSubtract(contentHeight, layout.margin) / charHeight) : 0;
+  layout.statusRow = rows >= HEX_STATUS_ROWS;
+  if (layout.statusRow)
+  {
+    rows--;
+  }
   layout.rowsPerPage = (uint8_t)((rows == 0) ? 1 : ((rows > 255) ? 255 : rows));
 
   return layout;
@@ -1803,4 +1809,212 @@ uint8_t headerTextSize(uint16_t width, uint16_t titleLength, uint8_t charWidth, 
   }
 
   return 1;
+}
+
+// The name of the file a path leads to: what stands behind its last slash.
+// A path without a slash is a name already. A path that ends in a slash names
+// a folder and has no file name, and neither has a null path: both give an
+// empty text.
+const char *pathBaseName(const char *path)
+{
+  if (path == nullptr)
+  {
+    return "";
+  }
+
+  const char *slash = strrchr(path, '/');
+  return (slash != nullptr) ? slash + 1 : path;
+}
+
+// Words of the status lines, kept in flash
+static const char STATUS_PAGE[] PROGMEM = "Page ";
+static const char STATUS_COLUMN[] PROGMEM = "  Col ";
+static const char STATUS_COLUMN_COMPACT[] PROGMEM = " C";
+static const char STATUS_AUTO[] PROGMEM = "  Auto";
+static const char STATUS_AUTO_COMPACT[] PROGMEM = " A";
+static const char STATUS_MORE_COMPACT[] PROGMEM = " >";
+static const char STATUS_GAP[] PROGMEM = "  ";
+static const char STATUS_OF[] PROGMEM = " of ";
+static const char STATUS_EMPTY[] PROGMEM = "Empty file";
+static const char STATUS_EMPTY_COMPACT[] PROGMEM = "Empty";
+
+// A status line that is put together in a buffer of `size` bytes. What does
+// not fit is left out with everything behind it.
+struct StatusText
+{
+  char *buffer;
+  uint8_t size;
+  uint8_t length;
+  bool full;
+};
+
+// Whether the text has room for `count` more characters and its terminator;
+// a text that has not is full from then on
+static bool statusHasRoom(StatusText &text, size_t count)
+{
+  if (text.full || count >= (size_t)(text.size - text.length))
+  {
+    text.full = true;
+  }
+  return !text.full;
+}
+
+static void statusAddChar(StatusText &text, char c)
+{
+  if (statusHasRoom(text, 1))
+  {
+    text.buffer[text.length++] = c;
+    text.buffer[text.length] = '\0';
+  }
+}
+
+// Add a word that is kept in flash
+static void statusAddWord(StatusText &text, const char *word)
+{
+  const size_t length = strlen_P(word);
+  if (statusHasRoom(text, length))
+  {
+    strcpy_P(text.buffer + text.length, word);
+    text.length = (uint8_t)(text.length + length);
+  }
+}
+
+// Add a number in base 10 or 16, with zeros in front up to `minDigits`
+static void statusAddNumber(StatusText &text, uint32_t value, uint8_t base, uint8_t minDigits)
+{
+  char digits[10]; // 32 bits are 10 decimal digits at most
+  uint8_t count = 0;
+
+  do
+  {
+    const uint8_t digit = (uint8_t)(value % base);
+    digits[count++] = (char)((digit < 10) ? ('0' + digit) : ('a' + digit - 10));
+    value /= base;
+  } while ((value != 0 || count < minDigits) && count < sizeof(digits));
+
+  if (statusHasRoom(text, count))
+  {
+    while (count > 0)
+    {
+      text.buffer[text.length++] = digits[--count];
+    }
+    text.buffer[text.length] = '\0';
+  }
+}
+
+// End a group of parts that started at `start`: when one of them did not fit,
+// none of them stays, so that a line never ends inside "3/12" or a range
+static void statusEndGroup(StatusText &text, uint8_t start)
+{
+  if (text.full)
+  {
+    text.length = start;
+    text.buffer[start] = '\0';
+  }
+}
+
+// Add "Page n/N", or "n/N" in the compact form
+static void statusAddPage(StatusText &text, uint32_t page, uint32_t pages, bool compact)
+{
+  if (!compact)
+  {
+    statusAddWord(text, STATUS_PAGE);
+  }
+  statusAddNumber(text, page, 10, 1);
+  statusAddChar(text, '/');
+  statusAddNumber(text, pages, 10, 1);
+  statusEndGroup(text, 0);
+}
+
+// Write the status line of a text viewer and return its length. It says
+// which page of how many is shown, the first column shown when the view is
+// scrolled sideways by `scrolled` columns, counted from 1, and whether the
+// viewer pages by itself: "Page 3/12  Col 11  Auto". The compact form for
+// narrow displays is "3/12 C11 A", and ends in " >" when a line of the page
+// goes on to the right of the display, which a wider display marks on the
+// line itself.
+uint8_t formatTextViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32_t pages, uint16_t scrolled, bool autoPaging, bool more, bool compact)
+{
+  if (buffer == nullptr || size == 0)
+  {
+    return 0;
+  }
+
+  buffer[0] = '\0';
+  StatusText text = {buffer, size, 0, false};
+  statusAddPage(text, page, pages, compact);
+
+  if (scrolled > 0)
+  {
+    const uint8_t start = text.length;
+    statusAddWord(text, compact ? STATUS_COLUMN_COMPACT : STATUS_COLUMN);
+    statusAddNumber(text, (uint32_t)scrolled + 1u, 10, 1);
+    statusEndGroup(text, start);
+  }
+  if (autoPaging)
+  {
+    statusAddWord(text, compact ? STATUS_AUTO_COMPACT : STATUS_AUTO);
+  }
+  if (more && compact)
+  {
+    statusAddWord(text, STATUS_MORE_COMPACT);
+  }
+
+  return text.length;
+}
+
+// Write the status line of a hex viewer and return its length. It says which
+// page of how many is shown and which bytes of the file those are: the
+// offsets of the first and the last of the `shown` bytes and the size of the
+// file, in hex as the address column has them, with `digits` digits or more:
+// "Page 3/74  0150-01f7 of 3000". The compact form for narrow displays is
+// "3/74 0150-01f7/3000". A file without bytes has no page to count.
+uint8_t formatHexViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32_t pages, uint32_t first, uint16_t shown, uint32_t fileSize, uint8_t digits, bool compact)
+{
+  if (buffer == nullptr || size == 0)
+  {
+    return 0;
+  }
+
+  buffer[0] = '\0';
+  StatusText text = {buffer, size, 0, false};
+
+  if (fileSize == 0)
+  {
+    statusAddWord(text, compact ? STATUS_EMPTY_COMPACT : STATUS_EMPTY);
+    return text.length;
+  }
+
+  statusAddPage(text, page, pages, compact);
+
+  if (shown > 0)
+  {
+    uint8_t start = text.length;
+    if (compact)
+    {
+      statusAddChar(text, ' ');
+    }
+    else
+    {
+      statusAddWord(text, STATUS_GAP);
+    }
+    statusAddNumber(text, first, 16, digits);
+    statusAddChar(text, '-');
+    statusAddNumber(text, first + (uint32_t)(shown - 1u), 16, digits);
+    statusEndGroup(text, start);
+
+    start = text.length;
+    if (compact)
+    {
+      statusAddChar(text, '/');
+    }
+    else
+    {
+      statusAddWord(text, STATUS_OF);
+    }
+    statusAddNumber(text, fileSize, 16, digits);
+    statusEndGroup(text, start);
+  }
+
+  return text.length;
 }

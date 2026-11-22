@@ -19,7 +19,7 @@ private:
     unsigned long _lastFileSize; // Last known file size for change detection
 
     // Current page content only (memory efficient)
-    char *_pageBuffer;            // Current page only: per line, a row of _pageColumns characters and a terminator
+    char *_pageBuffer;            // Current page only: per line, a row of _pageColumns characters and a terminator, and a byte that says where the line goes on
     uint16_t _pageColumns;        // Characters kept of each line: what one row of the display shows
     uint32_t _pageOffset;         // Position in the file of the first line of the current page
     uint16_t _linesOnCurrentPage; // Number of lines actually loaded on current page
@@ -51,7 +51,9 @@ private:
     bool _reloadFile(bool follow);                                          // Count the file again, then show the page it was on or, to follow, the last
     bool _showCurrentPage(bool samePage = false, bool fileWasRead = false); // Load the current page and redraw it, or show the error
     bool _turnToPage(uint32_t page);                                        // Make a page the current one and show it; a page that cannot be loaded leaves the viewer on the page it was on
-    void _refreshPage();                                                    // Redraw header and content on every enabled render target
+    void _scrollTo(uint16_t offset);                                        // Show the page from another column; a page that cannot be loaded leaves the view at the column it was at
+    void _setFileTitle();                                                   // Title the viewer with the name of its file
+    void _drawMark(char mark, int16_t x, int16_t y, uint8_t size);          // Draw a mark of one character at a place on the display, in the color of the status line
     UIHintSet _getViewerHints() const;                                      // Hints for the file and the page as they are now: back, page, scroll and auto-paging
 
 public:

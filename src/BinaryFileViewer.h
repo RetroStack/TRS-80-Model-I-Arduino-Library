@@ -34,7 +34,8 @@ private:
     UIHintSet _getViewerHints() const; // Hints for the file and the offset as they are now: back, and page and ends where there is more than the page shown
 
     // Display methods
-    void _displayBinaryContent(); // Display the hex dump
+    void _displayBinaryContent(); // Display the hex dump and, where the layout has a row for it, the status line
+    void _setFileTitle();         // Title the viewer with the name of its file
 
 public:
     BinaryFileViewer(const char *filename);                // Constructor with filename, sets default button items

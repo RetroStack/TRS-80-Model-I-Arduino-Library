@@ -9,6 +9,7 @@
 #include "M1Shield.h"
 #include "SDCard.h"
 #include "utils.h"
+#include <Adafruit_GFX.h>
 
 // Longest line this viewer will keep. A file with no newline in it -- any
 // binary renamed .txt -- is otherwise one line as long as the file. A longer
@@ -17,13 +18,20 @@ constexpr uint16_t MAX_LINE_LENGTH = 512;
 constexpr uint8_t LINE_CUT_DOTS = 3;
 
 // Most memory one page may take. A page is held as rows of one fixed width:
-// of each line the characters that one row of the display shows, and a
-// terminator. What a line has to the left or right of them is read again when
-// the view scrolls there. A page therefore costs lines x (columns + 1) bytes
-// whatever the file holds: at text size 1, 1080 on a 320x240 panel, 2400 on a
-// 480x320 one and 2700 on that one upright. The cap is half the SRAM of the
-// ATmega2560, and only refuses a geometry that none of its panels has.
+// of each line the characters that one row of the display shows, a terminator
+// and a byte of ROW_ flags. What a line has to the left or right of them is
+// read again when the view scrolls there. A page therefore costs
+// lines x (columns + 2) bytes whatever the file holds: at text size 1, 1100
+// on a 320x240 panel, 2430 on a 480x320 one and 2750 on that one upright. The
+// cap is half the SRAM of the ATmega2560, and only refuses a geometry that
+// none of its panels has.
 constexpr uint16_t MAX_PAGE_BYTES = 4096;
+
+// What a row says about the rest of its line
+constexpr uint8_t ROW_TEXT_LEFT = 1;  // The line has text to the left of the row
+constexpr uint8_t ROW_TEXT_RIGHT = 2; // The line has text behind the last character the row holds
+
+constexpr uint8_t TEXT_MARGIN = 5; // Pixels between the left edge of the content area and the text
 
 // Read one line, up to and including its newline. Of its characters, those
 // from column `first` on go to `row`: at most `columns` of them, and then a
@@ -124,8 +132,7 @@ TextFileViewer::TextFileViewer(const char *filename) : ContentScreen()
     _lineHeight = UI_CHAR_HEIGHT;
     _charWidth = UI_CHAR_WIDTH;
 
-    // Set default title
-    setTitleF(F("Text File Viewer"));
+    _setFileTitle();
 }
 
 // Constructor with filename from Arduino String object
@@ -137,12 +144,29 @@ TextFileViewer::TextFileViewer(String filename) : TextFileViewer(filename.c_str(
 TextFileViewer::TextFileViewer(const __FlashStringHelper *filename) : TextFileViewer((const char *)nullptr)
 {
     _filename = filename; // Copied from flash into the String that keeps it
+    _setFileTitle();
 }
 
 // Destructor
 TextFileViewer::~TextFileViewer()
 {
     _freeCurrentPage();
+}
+
+// Title the viewer with the name of its file, without the folders that lead
+// to it. This is the title a viewer starts with: one the sketch sets later
+// replaces it and is not touched again.
+void TextFileViewer::_setFileTitle()
+{
+    const char *name = pathBaseName(_filename.c_str());
+    if (name[0] != '\0')
+    {
+        setTitle(name);
+    }
+    else
+    {
+        setTitleF(F("Text File Viewer"));
+    }
 }
 
 // Configuration methods
@@ -240,8 +264,7 @@ void TextFileViewer::scrollLeft()
 {
     if (_horizontalOffset > 0)
     {
-        _horizontalOffset -= 5; // Scroll 5 characters at a time
-        _showCurrentPage(true); // The page holds only the columns that were showing
+        _scrollTo(_horizontalOffset - 5); // Scroll 5 characters at a time
     }
 }
 
@@ -253,8 +276,7 @@ void TextFileViewer::scrollRight()
     if (_maxLineLength > maxCharsOnScreen &&
         _horizontalOffset < (_maxLineLength - maxCharsOnScreen))
     {
-        _horizontalOffset += 5; // Scroll 5 characters at a time
-        _showCurrentPage(true); // The page holds only the columns that were showing
+        _scrollTo(_horizontalOffset + 5); // Scroll 5 characters at a time
     }
 }
 
@@ -262,8 +284,34 @@ void TextFileViewer::resetHorizontalScroll()
 {
     if (_horizontalOffset > 0)
     {
-        _horizontalOffset = 0;
-        _showCurrentPage(true);
+        _scrollTo(0);
+    }
+}
+
+// Draw a mark of one character at a place on the display, in the color of
+// the status line
+void TextFileViewer::_drawMark(char mark, int16_t x, int16_t y, uint8_t size)
+{
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+    gfx.setTextColor(M1Shield.convertColor(UI_COLOR_STATUS_FG));
+    gfx.setTextSize(size);
+    gfx.setCursor(x, y);
+    gfx.write(mark);
+}
+
+// Show the page from another column
+//
+// The page holds only the columns that were showing, so it is read again. A
+// page that cannot be loaded leaves the view at the column it was at, with
+// the error in its place: the next scroll then starts from there.
+void TextFileViewer::_scrollTo(uint16_t offset)
+{
+    const uint16_t previousOffset = _horizontalOffset;
+
+    _horizontalOffset = offset;
+    if (!_showCurrentPage(true))
+    {
+        _horizontalOffset = previousOffset;
     }
 }
 
@@ -379,6 +427,14 @@ void TextFileViewer::_drawContent()
     // Last row belongs to the status line
     uint16_t textHeight = (_getContentHeight() > _lineHeight) ? (_getContentHeight() - _lineHeight) : 0;
 
+    // Columns of this display: those a scroll counts, of which the last may
+    // show in part, and those that show whole
+    const bool isSmall = isSmallDisplay();
+    const uint16_t contentWidth = _getContentWidth();
+    const uint16_t columns = contentWidth / _charWidth;
+    const uint16_t wholeColumns = (uint16_t)(saturatingSubtract(contentWidth, TEXT_MARGIN) + _textSize) / _charWidth;
+    bool more = false; // Whether a line of the page goes on to the right of this display
+
     // Draw lines for current page
     uint16_t yPos = 0;
     for (uint16_t i = 0; i < _linesOnCurrentPage; i++)
@@ -386,25 +442,47 @@ void TextFileViewer::_drawContent()
         if (yPos + _lineHeight <= textHeight)
         {
             // Each row already starts at the horizontal scroll offset
-            drawText(5, yPos, _pageBuffer + (size_t)i * (_pageColumns + 1u), _textColor, _textSize);
+            const char *row = _pageBuffer + (size_t)i * (_pageColumns + 2u);
+            const uint8_t flags = (uint8_t)row[_pageColumns + 1u];
+            drawText(TEXT_MARGIN, yPos, row, _textColor, _textSize);
+
+            // Text to the left of the view: a mark in the margin, which has
+            // room for it on every display. The first column of the glyph is
+            // empty, so it starts a pixel before the area and ends a pixel
+            // before the text.
+            if (flags & ROW_TEXT_LEFT)
+            {
+                _drawMark('<', (int16_t)(_getContentLeft() - 1), _getContentTop() + yPos, 1);
+            }
+
+            // Text to the right of it: a mark over the last whole column, which
+            // the next scroll brings into view. A small display has no column
+            // to give and says so once, in its status line.
+            if ((flags & ROW_TEXT_RIGHT) || strlen(row) > columns)
+            {
+                more = true;
+                if (!isSmall && wholeColumns > 0)
+                {
+                    const uint16_t x = TEXT_MARGIN + (uint16_t)(wholeColumns - 1u) * _charWidth;
+                    M1Shield.getGFX().fillRect(_getContentLeft() + x, _getContentTop() + yPos, _charWidth, _lineHeight,
+                                               M1Shield.convertColor(_backgroundColor));
+                    _drawMark('>', _getContentLeft() + x, _getContentTop() + yPos, _textSize);
+                }
+            }
+
             yPos += _lineHeight;
         }
     }
 
-    // Status line, in the row reserved for it at the bottom of the content
+    // Status line, in the row reserved for it at the bottom of the content:
+    // as much of it as this display has columns for, built on the stack
     if (textHeight > 0)
     {
-        String statusInfo = "Page " + String(getCurrentPage()) + "/" + String(getTotalPages());
-        if (_horizontalOffset > 0)
-        {
-            statusInfo += " | Scroll: " + String(_horizontalOffset);
-        }
-        if (_autoPaging)
-        {
-            statusInfo += " | Auto";
-        }
-
-        drawText(5, textHeight, statusInfo, UI_COLOR_STATUS_FG, 1);
+        char status[VIEWER_STATUS_SIZE];
+        const uint16_t room = (uint16_t)(saturatingSubtract(contentWidth, TEXT_MARGIN) / UI_CHAR_WIDTH) + 1u;
+        formatTextViewerStatus(status, (room < sizeof(status)) ? (uint8_t)room : (uint8_t)sizeof(status), getCurrentPage(), getTotalPages(),
+                               _horizontalOffset, _autoPaging, more, isSmall);
+        drawText(TEXT_MARGIN, textHeight, status, UI_COLOR_STATUS_FG, 1);
     }
 }
 
@@ -502,7 +580,7 @@ bool TextFileViewer::_loadCurrentPage(bool samePage)
         return true; // Empty page is valid
     }
 
-    uint32_t pageBytes = (uint32_t)linesToRead * ((uint32_t)_pageColumns + 1u);
+    uint32_t pageBytes = (uint32_t)linesToRead * ((uint32_t)_pageColumns + 2u);
     if (pageBytes > MAX_PAGE_BYTES)
     {
         return false;
@@ -540,10 +618,13 @@ bool TextFileViewer::_loadCurrentPage(bool samePage)
     // Read lines for current page
     while (readOk && _linesOnCurrentPage < linesToRead && file.available())
     {
-        char *row = _pageBuffer + (size_t)_linesOnCurrentPage * (_pageColumns + 1u);
+        char *row = _pageBuffer + (size_t)_linesOnCurrentPage * (_pageColumns + 2u);
         readOk = readLine(file, _horizontalOffset, row, _pageColumns, lineLength);
         if (readOk)
         {
+            row[_pageColumns + 1u] = (char)(((_horizontalOffset > 0 && lineLength > 0) ? ROW_TEXT_LEFT : 0) |
+                                            ((lineLength > (uint32_t)_horizontalOffset + _pageColumns) ? ROW_TEXT_RIGHT : 0));
+
             // Track maximum line length for horizontal scrolling
             if (lineLength > _maxLineLength)
             {
@@ -561,10 +642,6 @@ bool TextFileViewer::_loadCurrentPage(bool samePage)
         _freeCurrentPage(); // A page that was only partly read is not shown
         return false;
     }
-
-    // Update title to show filename and page info
-    String title = "File: " + _filename + " (" + String(getCurrentPage()) + "/" + String(getTotalPages()) + ")";
-    setTitle(title);
 
     return true;
 }
@@ -727,13 +804,9 @@ bool TextFileViewer::_showCurrentPage(bool samePage, bool fileWasRead)
             _clearErrorState(); // Redraws the whole screen
         }
     }
-    else if (samePage)
-    {
-        _refreshContent(); // The title is the same
-    }
     else
     {
-        _refreshPage();
+        _refreshContent(); // The header does not change with the page
     }
 
     // The footer follows when the page no longer takes the hints it shows
@@ -762,22 +835,5 @@ bool TextFileViewer::_turnToPage(uint32_t page)
     _currentPage = previousPage;
     _horizontalOffset = previousOffset;
     return false;
-}
-
-// The title counts the pages, so a page turn redraws the header as well
-void TextFileViewer::_refreshPage()
-{
-    if (!isActive())
-        return;
-
-    M1Shield.renderAll([this]
-                       {
-                           _drawHeader();
-
-                           // Part of this pass, which pushes: the content and, on a display
-                           // without a footer, the notification that sits on it
-                           _refreshContent();
-                           M1Shield.display();
-                       });
 }
 

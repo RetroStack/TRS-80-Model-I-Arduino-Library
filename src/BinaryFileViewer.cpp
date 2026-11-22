@@ -20,8 +20,7 @@ BinaryFileViewer::BinaryFileViewer(const char *filename)
     _layout = HexViewLayout();
     _bytesInBuffer = 0;
 
-    // Set default title
-    setTitleF(F("Binary File Viewer"));
+    _setFileTitle();
 }
 
 // Constructor with filename from Arduino String object
@@ -33,12 +32,29 @@ BinaryFileViewer::BinaryFileViewer(String filename) : BinaryFileViewer(filename.
 BinaryFileViewer::BinaryFileViewer(const __FlashStringHelper *filename) : BinaryFileViewer((const char *)nullptr)
 {
     _filename = filename; // Copied from flash into the String that keeps it
+    _setFileTitle();
 }
 
 // Destructor
 BinaryFileViewer::~BinaryFileViewer()
 {
     _freePageBuffer();
+}
+
+// Title the viewer with the name of its file, without the folders that lead
+// to it. This is the title a viewer starts with: one the sketch sets later
+// replaces it and is not touched again.
+void BinaryFileViewer::_setFileTitle()
+{
+    const char *name = pathBaseName(_filename.c_str());
+    if (name[0] != '\0')
+    {
+        setTitle(name);
+    }
+    else
+    {
+        setTitleF(F("Binary File Viewer"));
+    }
 }
 
 // File operations
@@ -288,6 +304,19 @@ void BinaryFileViewer::_displayBinaryContent()
             // Draw ASCII in white
             drawText(currentX, currentY, asciiPart, UI_COLOR_TEXT_FG, 1);
         }
+    }
+
+    // Status line, in the row the layout keeps for it behind the rows of a
+    // page, on a display that is high enough to show that row: as much of it
+    // as the display has columns for, built on the stack
+    uint16_t statusY = startY + (_layout.rowsPerPage * lineHeight);
+    if (_layout.statusRow && statusY + lineHeight <= _getContentHeight())
+    {
+        char status[VIEWER_STATUS_SIZE];
+        const uint16_t room = (uint16_t)(saturatingSubtract(_getContentWidth(), startX) / UI_CHAR_WIDTH) + 1u;
+        formatHexViewerStatus(status, (room < sizeof(status)) ? (uint8_t)room : (uint8_t)sizeof(status), getCurrentPage(), getTotalPages(),
+                              _currentOffset, _bytesInBuffer, _fileSize, _layout.addressDigits, isSmallDisplay());
+        drawText(startX, statusY, status, UI_COLOR_STATUS_FG, 1);
     }
 }
 

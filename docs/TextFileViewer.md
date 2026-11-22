@@ -23,7 +23,7 @@ Creates a new TextFileViewer for the specified file. The file must exist on the 
 
 **Default Configuration:**
 
-- Sets title to "Text File Viewer"
+- Titles the screen with the name of the file, without the folders that lead to it: `BOOT.LOG` for `/LOGS/BOOT.LOG`, and "Text File Viewer" for a file without a name. A title set with `setTitle()` or `setTitleF()` replaces it and is kept
 - Footer shows the control hints for the file and the page (see [Input Handling](#input-handling))
 - White text on black background
 - Text size 1
@@ -72,7 +72,7 @@ bool goToPage(uint32_t page)
 bool goToLastPage()
 ```
 
-Navigate between pages. All methods return `true` if successful, `false` if the operation couldn't be performed. A page that was loaded is redrawn together with the header, whose title shows the page number. Nothing is redrawn when there is no such page, for example `nextPage()` on the last one.
+Navigate between pages. All methods return `true` if successful, `false` if the operation couldn't be performed. A page that was loaded is redrawn with its status line, which counts the pages; the header keeps its title. Nothing is redrawn when there is no such page, for example `nextPage()` on the last one.
 
 ### Horizontal Scrolling
 
@@ -82,7 +82,7 @@ void scrollRight()
 void resetHorizontalScroll()
 ```
 
-Scroll horizontally to view long lines. Character width is calculated based on text size. The page is read from the card again for the columns that scrolled into view, and its content is redrawn; nothing happens at either end of the scroll range.
+Scroll horizontally to view long lines. Character width is calculated based on text size. The page is read from the card again for the columns that scrolled into view, and its content is redrawn; nothing happens at either end of the scroll range. A scroll whose page cannot be read shows the error and leaves the view at the column it was at.
 
 ## Information Methods
 
@@ -94,6 +94,23 @@ bool refreshFile()                   // Refresh file information
 ```
 
 Get current status and refresh file content for real-time viewing. `refreshFile()` counts the lines again and redraws the page it was on, or the last page if the file has become shorter.
+
+## Title and Status Line
+
+The header shows the title: the name of the file, unless the sketch set another. Neither the path nor the page is part of it.
+
+The last row of the content area is the status line. Each display gets as much of it as it has columns for, built on the stack while the display is drawn; a refresh takes nothing from the heap.
+
+- `Page 3/12`: the page shown and the number of pages
+- `Col 11`: the first column shown, when the view is scrolled sideways
+- `Auto`: auto-paging is on
+
+Small displays use a compact form, `3/12 C11 A`. A part that does not fit the row is left out whole, never cut inside a number.
+
+Lines that are longer than the view are marked in the color of the status line:
+
+- `<` in the left margin of every row whose line has text to the left of the view. The margin has room for it on every display, so no column of text is used.
+- `>` over the last whole column of every row whose line goes on to the right, on displays that are not small. The character under it comes into view with the next scroll step. A small display has 20 to 26 columns and gives none of them up: its status line ends in ` >` while a line of the page goes on.
 
 ## Input Handling
 
@@ -119,7 +136,7 @@ On a display narrower than 264 pixels the hints are compact (`[M]Back`), and a s
 
 The class is designed for Arduino efficiency:
 
-- Only current page content is stored in memory, and of each line only the columns one row of the display shows: a page takes lines x (columns + 1) bytes whatever the file contains (1080 bytes on a 320x240 display at text size 1)
+- Only current page content is stored in memory, and of each line only the columns one row of the display shows: a page takes lines x (columns + 2) bytes whatever the file contains (1100 bytes on a 320x240 display at text size 1)
 - A line can be scrolled up to its 512th character; a longer line is cut there and ends in `...`
 - File position tracking minimizes SD card seeks
 - Dynamic page calculation based on display size

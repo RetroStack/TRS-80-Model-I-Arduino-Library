@@ -1824,11 +1824,14 @@ static const char *onPanel(const char *panel, const char *what)
     return message;
 }
 
+// A layout with these values; from HEX_STATUS_ROWS rows up the last row of
+// the area is the status line, and a page has the rows before it
 static bool sameLayout(const HexViewLayout &layout, uint8_t addressDigits, uint8_t bytesPerRow, uint8_t rowsPerPage,
                        uint8_t margin, bool showAscii)
 {
     return layout.addressDigits == addressDigits && layout.bytesPerRow == bytesPerRow &&
-           layout.rowsPerPage == rowsPerPage && layout.margin == margin && layout.showAscii == showAscii;
+           layout.rowsPerPage == rowsPerPage && layout.margin == margin && layout.showAscii == showAscii &&
+           layout.statusRow == (rowsPerPage >= HEX_STATUS_ROWS - 1);
 }
 
 static void testHexViewLayout()
@@ -1851,8 +1854,10 @@ static void testHexViewLayout()
 
         CHECK(hexRowsShown(layout, area.height) == layout.rowsPerPage,
               onPanel(area.panel, "every row a page turn advances by is drawn"));
-        CHECK(layout.margin + (uint32_t)(layout.rowsPerPage + 1u) * HEX_CELL_HEIGHT > area.height,
-              onPanel(area.panel, "no room is left for another row"));
+        CHECK(layout.margin + (uint32_t)(layout.rowsPerPage + (layout.statusRow ? 2u : 1u)) * HEX_CELL_HEIGHT > area.height,
+              onPanel(area.panel, "no room is left for another row beside the status line"));
+        CHECK(layout.statusRow == (strcmp(area.panel, "128x64") != 0),
+              onPanel(area.panel, "a status line on every panel but 128x64, which keeps its six rows for bytes"));
         CHECK(hexRowWidth(layout) <= area.width, onPanel(area.panel, "a row ends inside the area"));
 
         // Sizes around one page, where a row too many or too few shows
@@ -1892,22 +1897,22 @@ static void testHexViewLayout()
     const HexArea &tft480 = HEX_AREAS[8];
     CHECK(sameLayout(hexViewLayout(126, 52, 6, 8, ROM_SIZE), 4, 4, 6, 2, false),
           "128x64: 4-digit address, 4 bytes, 6 rows, no characters");
-    CHECK(sameLayout(hexViewLayout(126, 148, 6, 8, ROM_SIZE), 4, 4, 18, 2, false),
-          "128x160: 4-digit address, 4 bytes, 18 rows, no characters");
-    CHECK(sameLayout(hexViewLayout(158, 116, 6, 8, ROM_SIZE), 4, 4, 14, 2, true),
-          "160x128: 4-digit address, 4 bytes, 14 rows, characters");
-    CHECK(sameLayout(hexViewLayout(238, 170, 6, 8, ROM_SIZE), 4, 8, 21, 2, true),
-          "240x240: 4-digit address, 8 bytes, 21 rows, characters");
-    CHECK(sameLayout(hexViewLayout(238, 250, 6, 8, ROM_SIZE), 4, 8, 31, 2, true),
-          "240x320: 4-digit address, 8 bytes, 31 rows, characters");
-    CHECK(sameLayout(hexViewLayout(318, 100, 6, 8, ROM_SIZE), 8, 8, 11, 5, true),
-          "320x170: 8-digit address, 8 bytes, 11 rows, characters");
-    CHECK(sameLayout(hexViewLayout(318, 170, 6, 8, ROM_SIZE), 8, 8, 20, 5, true),
-          "320x240: 8-digit address, 8 bytes, 20 rows, characters");
-    CHECK(sameLayout(hexViewLayout(318, 410, 6, 8, ROM_SIZE), 8, 8, 50, 5, true),
-          "320x480: 8-digit address, 8 bytes, 50 rows, characters");
-    CHECK(sameLayout(hexViewLayout(478, 250, 6, 8, ROM_SIZE), 8, 16, 30, 5, true),
-          "480x320: 8-digit address, 16 bytes, 30 rows, characters");
+    CHECK(sameLayout(hexViewLayout(126, 148, 6, 8, ROM_SIZE), 4, 4, 17, 2, false),
+          "128x160: 4-digit address, 4 bytes, 17 rows and the status line, no characters");
+    CHECK(sameLayout(hexViewLayout(158, 116, 6, 8, ROM_SIZE), 4, 4, 13, 2, true),
+          "160x128: 4-digit address, 4 bytes, 13 rows and the status line, characters");
+    CHECK(sameLayout(hexViewLayout(238, 170, 6, 8, ROM_SIZE), 4, 8, 20, 2, true),
+          "240x240: 4-digit address, 8 bytes, 20 rows and the status line, characters");
+    CHECK(sameLayout(hexViewLayout(238, 250, 6, 8, ROM_SIZE), 4, 8, 30, 2, true),
+          "240x320: 4-digit address, 8 bytes, 30 rows and the status line, characters");
+    CHECK(sameLayout(hexViewLayout(318, 100, 6, 8, ROM_SIZE), 8, 8, 10, 5, true),
+          "320x170: 8-digit address, 8 bytes, 10 rows and the status line, characters");
+    CHECK(sameLayout(hexViewLayout(318, 170, 6, 8, ROM_SIZE), 8, 8, 19, 5, true),
+          "320x240: 8-digit address, 8 bytes, 19 rows and the status line, characters");
+    CHECK(sameLayout(hexViewLayout(318, 410, 6, 8, ROM_SIZE), 8, 8, 49, 5, true),
+          "320x480: 8-digit address, 8 bytes, 49 rows and the status line, characters");
+    CHECK(sameLayout(hexViewLayout(478, 250, 6, 8, ROM_SIZE), 8, 16, 29, 5, true),
+          "480x320: 8-digit address, 16 bytes, 29 rows and the status line, characters");
 
     // Where the full-size row does not fit, the address is as wide as the
     // file needs: its last byte is at fileSize - 1.
@@ -1921,23 +1926,24 @@ static void testHexViewLayout()
           "the full-size row keeps 8 digits for a small file");
 
     // A longer address takes its columns from the characters first, then from the bytes
-    CHECK(sameLayout(hexViewLayout(tft240.width, tft240.height, 6, 8, 0x10001ul), 6, 8, 21, 2, false),
+    CHECK(sameLayout(hexViewLayout(tft240.width, tft240.height, 6, 8, 0x10001ul), 6, 8, 20, 2, false),
           "240 pixels, over 64 KB: 6-digit address, 8 bytes, no characters");
-    CHECK(sameLayout(hexViewLayout(tft240.width, tft240.height, 6, 8, 0x1000001ul), 8, 8, 21, 2, false),
+    CHECK(sameLayout(hexViewLayout(tft240.width, tft240.height, 6, 8, 0x1000001ul), 8, 8, 20, 2, false),
           "240 pixels, over 16 MB: 8-digit address, 8 bytes, no characters");
-    CHECK(sameLayout(hexViewLayout(tft160.width, tft160.height, 6, 8, 0x10001ul), 6, 4, 14, 2, true),
+    CHECK(sameLayout(hexViewLayout(tft160.width, tft160.height, 6, 8, 0x10001ul), 6, 4, 13, 2, true),
           "160 pixels, over 64 KB: 6-digit address, 4 bytes, characters");
     CHECK(sameLayout(hexViewLayout(oled.width, oled.height, 6, 8, 0x10001ul), 6, 4, 6, 2, false),
           "128 pixels, over 64 KB: 6-digit address, 4 bytes, no characters");
     CHECK(sameLayout(hexViewLayout(oled.width, oled.height, 6, 8, 0x1000001ul), 8, 2, 6, 2, true),
           "128 pixels, over 16 MB: 8-digit address, 2 bytes, characters");
-    CHECK(sameLayout(hexViewLayout(tft480.width, tft480.height, 6, 8, 0xFFFFFFFFul), 8, 16, 30, 5, true),
+    CHECK(sameLayout(hexViewLayout(tft480.width, tft480.height, 6, 8, 0xFFFFFFFFul), 8, 16, 29, 5, true),
           "480 pixels: the same row for the largest file");
 
     // Every area up to 700 x 300 pixels, for a file on each side of the
     // address widths
     const uint32_t fileSizes[] = {0, 1, 0x10000ul, 0x10001ul, 0x1000000ul, 0x1000001ul, 0xFFFFFFFFul};
     bool rowsFit = true;
+    bool statusWhereItFits = true;
     bool rowFits = true;
     bool addressFits = true;
     bool bytesAligned = true;
@@ -1952,12 +1958,19 @@ static void testHexViewLayout()
                 HexViewLayout layout = hexViewLayout(width, height, HEX_CELL_WIDTH, HEX_CELL_HEIGHT, fileSize);
                 uint8_t bytes = layout.bytesPerRow;
 
-                // Whole rows only, and as many as fit; one row on an area too low for any
-                uint32_t bottom = layout.margin + (uint32_t)layout.rowsPerPage * HEX_CELL_HEIGHT;
+                // Whole rows only, and as many as fit, the status line among
+                // them; one row on an area too low for any
+                uint32_t bottom = layout.margin + (uint32_t)(layout.rowsPerPage + (layout.statusRow ? 1u : 0u)) * HEX_CELL_HEIGHT;
                 bool roomForOne = (uint32_t)layout.margin + HEX_CELL_HEIGHT <= height;
                 if (roomForOne ? (bottom > height || bottom + HEX_CELL_HEIGHT <= height) : (layout.rowsPerPage != 1))
                 {
                     rowsFit = false;
+                }
+
+                // The status line takes a row only where HEX_STATUS_ROWS fit
+                if (layout.statusRow != (layout.margin + (uint32_t)HEX_STATUS_ROWS * HEX_CELL_HEIGHT <= height))
+                {
+                    statusWhereItFits = false;
                 }
 
                 // One byte with its address is the narrowest row there is
@@ -2008,7 +2021,8 @@ static void testHexViewLayout()
             }
         }
     }
-    CHECK(rowsFit, "every area: the rows of a page fit, and no further row would");
+    CHECK(rowsFit, "every area: the rows of a page and the status line fit, and no further row would");
+    CHECK(statusWhereItFits, "every area: the last row is the status line where 8 rows fit, and a row of bytes where fewer do");
     CHECK(rowFits, "every area: a row ends inside it, down to one byte per row");
     CHECK(addressFits, "every area: the address column holds the last address of the file");
     CHECK(bytesAligned, "every area: 1, 2, 4 or 8 bytes per row, or a multiple of 8 up to 32");
@@ -3684,6 +3698,61 @@ static void testHeaderTextSize()
     CHECK(sameAsBefore, "a title that is whole at the largest size has the largest size");
 }
 
+static void testPathBaseName()
+{
+    printf("pathBaseName\n");
+
+    CHECK(strcmp(pathBaseName("/LOGS/BOOT.LOG"), "BOOT.LOG") == 0, "the name behind the last slash");
+    CHECK(strcmp(pathBaseName("/ROOT.TXT"), "ROOT.TXT") == 0 && strcmp(pathBaseName("A/B/C.BIN"), "C.BIN") == 0, "at any depth, with or without a slash in front");
+    CHECK(strcmp(pathBaseName("NOTES.TXT"), "NOTES.TXT") == 0, "a path without a slash is the name");
+    CHECK(pathBaseName("/LOGS/")[0] == '\0' && pathBaseName("/")[0] == '\0', "a path that ends in a slash has no file name");
+    CHECK(pathBaseName("")[0] == '\0' && pathBaseName(nullptr)[0] == '\0', "nor has an empty or a null path");
+
+    const char *path = "/LOGS/BOOT.LOG";
+    CHECK(pathBaseName(path) == path + 6, "the name is the end of the path itself, not a copy");
+}
+
+static void testViewerStatus()
+{
+    printf("formatTextViewerStatus, formatHexViewerStatus\n");
+
+    char buffer[VIEWER_STATUS_SIZE + 2];
+    auto text = [&](uint8_t size, uint32_t page, uint32_t pages, uint16_t scrolled, bool autoPaging, bool more, bool compact) {
+        memset(buffer, '#', sizeof(buffer));
+        const uint8_t length = formatTextViewerStatus(buffer, size, page, pages, scrolled, autoPaging, more, compact);
+        return (length == strlen(buffer) && buffer[size] == '#') ? std::string(buffer) : std::string("(length or bounds)");
+    };
+    auto hex = [&](uint8_t size, uint32_t page, uint32_t pages, uint32_t first, uint16_t shown, uint32_t fileSize, uint8_t digits, bool compact) {
+        memset(buffer, '#', sizeof(buffer));
+        const uint8_t length = formatHexViewerStatus(buffer, size, page, pages, first, shown, fileSize, digits, compact);
+        return (length == strlen(buffer) && buffer[size] == '#') ? std::string(buffer) : std::string("(length or bounds)");
+    };
+    const uint8_t FULL = VIEWER_STATUS_SIZE;
+
+    CHECK(text(FULL, 3, 12, 0, false, false, false) == "Page 3/12", "text: the page of pages");
+    CHECK(text(FULL, 3, 12, 10, false, false, false) == "Page 3/12  Col 11", "scrolled by 10 columns: the first column shown is 11");
+    CHECK(text(FULL, 3, 12, 10, true, true, false) == "Page 3/12  Col 11  Auto", "auto-paging; a line that goes on is marked on the line, not here");
+    CHECK(text(FULL, 12, 12, 0, true, false, false) == "Page 12/12  Auto", "auto-paging without a scroll");
+    CHECK(text(FULL, 3, 12, 0, false, false, true) == "3/12" && text(FULL, 3, 12, 10, true, false, true) == "3/12 C11 A", "the compact form of the same");
+    CHECK(text(FULL, 3, 12, 0, false, true, true) == "3/12 >" && text(FULL, 3, 12, 10, true, true, true) == "3/12 C11 A >", "which ends in a mark when a line goes on to the right");
+    CHECK(text(FULL, 4294967295ul, 4294967295ul, 65535, true, true, false) == "Page 4294967295/4294967295  Col 65536  Auto", "the longest text status fits the buffer whole");
+    CHECK(text(21, 12345, 12345, 500, true, true, true) == "12345/12345 C501 A >", "20 columns hold the compact form of a file of 12345 pages");
+    CHECK(text(20, 12345, 12345, 500, true, true, true) == "12345/12345 C501 A", "one column fewer drops the last part whole");
+    CHECK(text(17, 12345, 12345, 500, true, true, true) == "12345/12345 C501" && text(16, 12345, 12345, 500, true, true, true) == "12345/12345", "a part that does not fit goes whole, and what is behind it with it");
+    CHECK(text(11, 12345, 12345, 500, true, true, true) == "" && text(1, 3, 12, 0, false, false, true) == "", "a line never ends inside the page count");
+    CHECK(formatTextViewerStatus(nullptr, 20, 1, 1, 0, false, false, false) == 0 && formatTextViewerStatus(buffer, 0, 1, 1, 0, false, false, false) == 0, "no buffer, no text");
+
+    CHECK(hex(FULL, 3, 74, 0x150, 168, 0x3000, 4, false) == "Page 3/74  0150-01f7 of 3000", "hex: the page of pages, the bytes shown and the size, as the address column writes them");
+    CHECK(hex(FULL, 3, 74, 0x150, 168, 0x3000, 4, true) == "3/74 0150-01f7/3000", "the compact form of the same, 19 characters");
+    CHECK(hex(FULL, 1, 1, 0, 1, 1, 8, false) == "Page 1/1  00000000-00000000 of 00000001", "a file of one byte, with 8 digits");
+    CHECK(hex(FULL, 2, 2, 0xfff0, 16, 0x10000, 4, false) == "Page 2/2  fff0-ffff of 10000", "a size that needs a digit more has it");
+    CHECK(hex(FULL, 4294967295ul, 4294967295ul, 0xfffffff0ul, 16, 0xfffffffful, 8, false) == "Page 4294967295/4294967295  fffffff0-ffffffff of ffffffff", "the longest hex status fits the buffer whole");
+    CHECK(hex(FULL, 1, 0, 0, 0, 0, 4, false) == "Empty file" && hex(FULL, 1, 0, 0, 0, 0, 4, true) == "Empty", "a file without bytes has no page to count");
+    CHECK(hex(FULL, 3, 74, 0x150, 0, 0x3000, 4, false) == "Page 3/74", "a page whose bytes could not be read shows no range");
+    CHECK(hex(21, 12, 512, 0x150, 168, 0x13000, 6, true) == "12/512 000150-0001f7", "20 columns and 6 digits: the size is left out, the range is whole");
+    CHECK(hex(20, 12, 512, 0x150, 168, 0x13000, 6, true) == "12/512" && hex(6, 12, 512, 0x150, 168, 0x13000, 6, true) == "", "a range that does not fit goes whole; so does the page count");
+}
+
 int main()
 {
     testChunkLength();
@@ -3720,6 +3789,8 @@ int main()
     testLabelPairFit();
     testHints();
     testHeaderTextSize();
+    testPathBaseName();
+    testViewerStatus();
 
     return checkSummary();
 }
