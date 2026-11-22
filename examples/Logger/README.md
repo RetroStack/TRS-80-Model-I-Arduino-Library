@@ -1,120 +1,46 @@
 # Logger Examples
 
-This folder contains examples demonstrating the logging system capabilities for debugging, monitoring, and system analysis.
+Three sketches for the loggers of the library: `SerialLogger`, `SDCardLogger` and `CompositeLogger`.
 
-## Overview
+## What You'll Learn
 
-The Arduino Library provides a comprehensive logging framework with multiple output destinations and advanced features. These examples show how to use different logger types for effective debugging and system monitoring.
+- The four levels of a logger and the prefix each puts in front of a line
+- How to give a logger to `Model1`, so that the library says why it refuses a call
+- How to keep lines back with `mute()`, `unmute()` and `setMinimumLevel()`
+- How to send one line to several loggers at once
 
-## Logging System Components
+## What It Does
 
-The logging framework includes:
+| Sketch                                       | What it does                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| [SerialLogger](SerialLogger/README.md)       | Logs to the Serial Monitor: lines of its own, the error `Model1` logs for a refused write and the state of the bus.    |
+| [SDCardLogger](SDCardLogger/README.md)       | Logs to a file on the SD card and to Serial at once, with timestamps in the file, and carries on without a card.       |
+| [CompositeLogger](CompositeLogger/README.md) | Sends every line of a simulated device monitor to the Serial Monitor and to a `LoggerScreen` on the display.           |
 
-- **SerialLogger**: Basic logging to Serial Monitor
-- **LoggerScreen**: Visual logging on M1Shield display
-- **CompositeLogger**: Multi-destination logging system
-- **Log Levels**: Info, Warning, and Error message types
-- **Advanced Features**: Timestamps, color coding, muting, and formatting
+The sketches that use a `LoggerScreen` on its own are with the UI examples: [SimpleLoggerScreen](../UI/LoggerScreen/SimpleLoggerScreen/README.md) and [ComprehensiveLoggerScreen](../UI/LoggerScreen/ComprehensiveLoggerScreen/README.md).
 
-## Examples
+The levels, from the least to the most severe:
 
-### [SerialLogger](SerialLogger/README.md)
+| Level | Calls                 | Prefix on Serial and on the card |
+| ----- | --------------------- | -------------------------------- |
+| Debug | `debug()`, `debugF()` | `[DBUG]`                         |
+| Info  | `info()`, `infoF()`   | `[INFO]`                         |
+| Warn  | `warn()`, `warnF()`   | `[WARN]`                         |
+| Error | `err()`, `errF()`     | `[ERR ]`                         |
 
-**Basic serial output logging**
+The calls that end in `F` take their format string with `F()`, which keeps it in flash.
 
-Learn fundamental logging concepts including:
+## Hardware Requirements
 
-- Basic serial output logging setup
-- Different log levels (info, warn, err)
-- Logger integration with Model1 class
-- Muting and unmuting functionality
-- Basic debugging techniques
+- Arduino Mega 2560. The library compiles for no other board.
+- Serial Monitor at 115200 baud. All three sketches use this rate.
+- SDCardLogger and CompositeLogger: the M1Shield with its display. SDCardLogger also takes an SD card, formatted as FAT16 or FAT32, and names its file in 8.3 form.
 
-### [CompositeLogger](CompositeLogger/README.md)
+None of the sketches takes the bus of a Model I, and none has to be connected.
 
-**Multi-destination logging system**
+## See Also
 
-Explore advanced logging capabilities including:
-
-- Simultaneous logging to multiple destinations
-- SerialLogger and LoggerScreen integration
-- Dynamic logger registration and management
-- Real-time visual feedback with color coding
-- Complex system monitoring and status reporting
-
-## Key Concepts
-
-### Log Levels
-
-The logging system supports three message types:
-
-- **Info**: General information and status messages
-- **Warn**: Warning conditions that need attention
-- **Error**: Error conditions requiring immediate action
-
-### Output Destinations
-
-Multiple logging destinations available:
-
-- **Serial Monitor**: Traditional text-based debugging output
-- **Display Screen**: Visual logging with color coding and timestamps
-- **Composite**: Combined output to multiple destinations simultaneously
-
-### Advanced Features
-
-Professional logging capabilities:
-
-- **Timestamps**: Automatic time stamping of messages
-- **Color Coding**: Visual differentiation of log levels
-- **Formatted Output**: Printf-style message formatting
-- **Dynamic Control**: Runtime muting and logger management
-
-## Important Considerations
-
-### Serial Logging
-
-- **Baud Rate**: Choose appropriate baud rate for your needs (9600-115200)
-- **Buffer Management**: Be aware of serial buffer limitations
-- **Performance**: High-frequency logging can impact system performance
-- **Debugging**: Essential for troubleshooting and development
-
-### Display Logging
-
-- **Screen Space**: Limited display area for log messages
-- **Visual Impact**: Color coding improves readability
-- **Timestamps**: Help track message timing and sequence
-- **Real-time Feedback**: Immediate visual confirmation of system status
-
-### Composite Logging
-
-- **Resource Usage**: Multiple destinations increase memory and processing overhead
-- **Synchronization**: All registered loggers receive identical messages
-- **Flexibility**: Can add/remove loggers dynamically
-- **Redundancy**: Multiple outputs provide backup logging capability
-
-## Common Use Cases
-
-- **Development Debugging**: Track program execution and identify issues
-- **System Monitoring**: Monitor hardware status and performance
-- **Error Reporting**: Capture and report system errors and warnings
-- **Status Updates**: Provide real-time system status information
-- **Performance Analysis**: Track timing and performance metrics
-- **User Feedback**: Provide visual feedback for system operations
-
-## Getting Started
-
-1. **Start with SerialLogger**: Learn basic logging concepts and setup
-2. **Understand log levels**: Practice using info, warn, and error messages
-3. **Explore integration**: Learn how to integrate with Model1 and other components
-4. **Advanced features**: Move to CompositeLogger for multi-destination logging
-
-## Integration with Other Examples
-
-Logger examples integrate well with:
-
-- **M1Shield Examples**: Use LoggerScreen for visual debugging
-- **Model1 Examples**: Integrate logging for hardware debugging
-- **UI Examples**: Add logging to user interface applications
-- **System Projects**: Essential for complex system development
-
-The logging framework provides essential debugging and monitoring capabilities for all Arduino Library projects.
+- [ILogger](../../docs/ILogger.md): the interface all loggers share
+- [SerialLogger](../../docs/SerialLogger.md), [SDCardLogger](../../docs/SDCardLogger.md), [CompositeLogger](../../docs/CompositeLogger.md) and [LoggerScreen](../../docs/LoggerScreen.md): reference of the classes
+- [LoggerScreen examples](../UI/LoggerScreen/README.md)
+- [All examples](../README.md)
