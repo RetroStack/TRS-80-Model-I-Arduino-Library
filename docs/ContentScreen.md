@@ -1,14 +1,6 @@
 # ContentScreen Class
 
-The `ContentScreen` class provides a structured layout template for screens with standardized header, content area, footer, and progress bar regions. It extends the basic `Screen` interface with automatic layout management, allowing developers to focus on content-specific functionality while maintaining consistent visual structure.
-
-**Inherits from:** [Screen](Screen.md) - Includes all base screen functionality such as lifecycle management, input handling, and title management.
-
-**NEW: Comprehensive String Support** - All text functions now support three formats:
-
-- **C-strings** (`const char*`) - For simple static text
-- **Arduino Strings** (`String`) - For dynamic content built at runtime
-- **F-strings** (`F()` macro) - For memory-efficient static text stored in Flash
+`ContentScreen` is a [Screen](Screen.md) with a fixed layout: a header with the title, a content area that the derived class draws, a footer with labels or control hints, and a progress bar. Over that layout it shows notifications, alerts and confirmations, and it knows where the menu button leads back to. It is abstract: a sketch derives a class from it, implements `_drawContent()` and `actionTaken()`, creates the object with `new (std::nothrow)` and hands it to `M1Shield.setScreen()`. [MenuScreen](MenuScreen.md), [ButtonScreen](ButtonScreen.md), [ConsoleScreen](ConsoleScreen.md), [TextFileViewer](TextFileViewer.md) and [BinaryFileViewer](BinaryFileViewer.md) are built on it.
 
 ## Table of Contents
 
@@ -55,422 +47,651 @@ The `ContentScreen` class provides a structured layout template for screens with
 - [Implementation Pattern](#implementation-pattern)
 - [Examples](#examples)
 
-## String Function Overview
-
-All text-related functions in ContentScreen support three string formats for maximum flexibility:
-
-| Function Type     | C-String                                 | Arduino String                                      | F-String (Flash)                             |
-| ----------------- | ---------------------------------------- | --------------------------------------------------- | -------------------------------------------- |
-| **Drawing**       | `drawText(x, y, "Text", color)`          | `drawText(x, y, String("Text"), color)`             | `drawTextF(x, y, F("Text"), color)`          |
-| **Secondary**     | `drawSecondaryText(x, y, "Text", color)` | `drawSecondaryText(x, y, String("Text"), color)`    | `drawSecondaryTextF(x, y, F("Text"), color)` |
-| **Notifications** | `notify("Text")`                         | `notify(String("Text"))`                            | `notifyF(F("Text"))`                         |
-| **Alerts**        | `alert("Text")`                          | `alert(String("Text"))`                             | `alertF(F("Text"))`                          |
-| **Confirmations** | `confirm("Text", "L", "R")`              | `confirm(String("Text"), String("L"), String("R"))` | `confirmF(F("Text"), F("L"), F("R"))`        |
-
-**When to use each:**
-
-- **C-strings**: Simple static text, constants
-- **Arduino Strings**: Dynamic content, concatenation, runtime-built text
-- **F-strings**: Static text that should be stored in Flash memory to save RAM
-
-> **Note**: Title management (`setTitle`, `setTitleF`, `clearTitle`, `getTitle`) is inherited from the base [Screen](Screen.md#title-management) class and automatically displays in the header area.
-
 ## Constructor
 
 ```cpp
-ContentScreen()
+ContentScreen();
+virtual ~ContentScreen();
 ```
 
-Creates a new `ContentScreen` instance with default layout settings:
+The constructor calls `Screen()` and starts the screen without labels, without a notification, without a back screen and with a progress value of 0. The destructor frees the labels, the text of a notification and of an error state, and hands a back context that no factory received to its free function (see [Back Navigation](#back-navigation)).
 
-- No title text
-- No footer button labels
-- Progress bar hidden (value 0)
-- Content area maximized within available space
-
-## Layout Structure
-
-ContentScreen organizes the display into distinct regions, including an optional secondary content area:
-
-```
-+-----------------------------+
-| Header (Title)              |
-+-----------------------------+
-|                             |
-|     Primary Content Area    |
-|   (implemented by           |
-|    derived classes)         |
-|                             |
-+-----------------------------+
-|   Secondary Content Area    |
-|   (optional - override      |
-|    _getSecondaryContentHeight|
-|     to enable)              |
-+-----------------------------+
-| Footer (Buttons/Status)     |
-+-----------------------------+
-| Progress Bar                |
-+-----------------------------+
-```
-
-**Layout Behavior:**
-
-- **Primary content automatically shrinks** when secondary content is enabled
-- **Secondary content appears below primary content** with automatic positioning
-- **Only height needs to be specified** - position and width are handled automatically
-
-## Protected Methods
-
-### `void _drawContent()`
-
-**Pure virtual method** - Derived classes must implement this to render their specific content within the designated content area bounds.
+A derived class implements `_drawContent()` and `actionTaken()`. The title is that of [Screen](Screen.md#title-management).
 
 ```cpp
-class MyContentScreen : public ContentScreen {
+class AddressScreen : public ContentScreen {
+private:
+    uint16_t _address;
+
 protected:
     void _drawContent() override {
-        uint16_t x = _getContentLeft();
-        uint16_t y = _getContentTop();
-        uint16_t w = _getContentWidth();
-        uint16_t h = _getContentHeight();
-
-        // Your content rendering here. drawText() counts from the top left
-        // corner of the content area, so it takes neither x nor y.
-        drawText(0, 0, "Custom content", 0xFFFF);
-    }
-};
-```
-
-### `void _drawSecondaryContent()`
-
-**Virtual method** - Optional override for derived classes that need a secondary content area positioned below the primary content. Default implementation does nothing.
-
-```cpp
-class MyDualContentScreen : public ContentScreen {
-protected:
-    void _drawContent() override {
-        // Primary content area rendering, 10 pixels in from its corner
-        drawText(10, 10, "Main content", 0xFFFF);
+        clearContentArea();
+        drawTextF(4, 4, F("Address"), 0xFFFF);
+        drawText(4, 16, String(_address, HEX), 0x07E0, 2);
     }
 
-    void _drawSecondaryContent() override {
-        // Secondary content area rendering (only called if height > 0).
-        // drawSecondaryText() counts from the corner of the secondary area.
-        drawSecondaryText(10, 5, "Secondary content below main", 0xFFFF);
+public:
+    AddressScreen() : ContentScreen(), _address(0x3C00) {
+        setTitleF(F("Address"));
     }
 
-    // Only height needs to be overridden - position is automatic
-    uint16_t _getSecondaryContentHeight() const override { return 40; }
-};
-```
-
-### `void _drawMainContent()`
-
-**Internal method** - Combines primary and secondary content areas with borders. Called automatically by `_drawScreen()`. Handles:
-
-- Calls `_drawContent()` for primary content rendering
-- Calls `_drawSecondaryContent()` if secondary area has non-zero size
-- Draws decorative borders around both content areas (when not on small displays)
-
-### `void _refreshContent()`
-
-Redraws the primary and secondary content areas, with their borders, on every enabled render target and pushes each one. Header, footer and progress bar are left as they are, so this is the call for a change that only affects the content. It does nothing while the screen is not active.
-
-One part of the header follows the content: the list position of a screen that has one (see [`_getListPosition()`](#listposition-_getlistposition-const)). Where a header shows another position than the screen has now, the position is drawn again in the same pass, before the push; the title is redrawn with it only when the list has another length.
-
-Nothing is cleared first: `_drawContent()` and `_drawSecondaryContent()` have to paint over what they drew before, for example by filling their area.
-
-On a display without a footer a notification takes the bottom of the content area. One that is active is drawn again on top of the content, so it stays visible.
-
-Called inside a render pass, it draws on the display of that pass alone and pushes nothing, so it can be one step of a larger redraw that pushes when it is done.
-
-### `ListPosition _getListPosition() const`
-
-**Virtual** - Says where the selection stands in a list that the screen shows a page at a time, as a `ListPosition`: the `index` of the selected item, the `count` of items, and how many of them one page holds, `perPage`, on the display that is being drawn. The default says that the screen has no list, a `count` of 0.
-
-```cpp
-struct ListPosition {
-    uint8_t index;   // Index of the selected item
-    uint8_t count;   // Items in the list; 0 when there is no list
-    uint8_t perPage; // Items one page holds on the display being drawn
-};
-```
-
-The header shows the position as `n/N`, item `index + 1` of `count`, at its right end, on every display whose page does not hold the whole list; a list that fits one page shows none, and the header of such a display is the title alone. The title gives way: the header keeps room for the longest position of the list, a title that would reach into that room is centered in what is left of it and cut with `...`, and a shorter one stays centered where it is without a position. The text is formatted on the stack; nothing is allocated. While an error is shown in place of the content there is no position.
-
-`_refreshContent()` keeps the position current, so a screen that moves its selection and refreshes its content has nothing else to do. `MenuScreen` overrides this hook; see [Position in the Header](MenuScreen.md#position-in-the-header).
-
-```cpp
-// The part of a screen that lists tracks, ten pixels to a row
-class TrackList : public ContentScreen {
-    uint8_t _selected = 0;    // Index of the selected track
-    uint8_t _trackCount = 40; // Tracks in the list
-
-    uint8_t _rowsPerPage() const { return (uint8_t)(_getContentHeight() / 10); }
-
-protected:
-    ListPosition _getListPosition() const override {
-        return {_selected, _trackCount, _rowsPerPage()};
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        if (action & UP_ANY) {
+            _address++;
+            _refreshContent(); // Draws the content again on every display
+        }
+        return _handleBackAction(action); // nullptr unless Menu leads back
     }
-
-    // _drawContent() draws the page that holds _selected, and actionTaken()
-    // moves it and calls _refreshContent()
 };
-```
 
-### `void _restoreOverlayBand()`
-
-Puts back what an overlay band covered, on every enabled render target, and pushes each one (inside a render pass: on the display of that pass, which the pass pushes). On a display with a footer that is the footer. A display without one lent the band the bottom of its content area: there the band is cleared to the screen background and `_restoreOverlayContent()` draws the content again. It does nothing while the screen is not active.
-
-`ContentScreen` calls it when a notification goes. An alert or a confirmation is taken away in the same way, with every row its band covered: it is higher than the overlay band when its message has several lines. A screen that draws a band of its own with `_drawOverlayBand()` calls it to take that band away, as `ConsoleScreen` does for its paging prompt.
-
-### `void _restoreOverlayContent(uint16_t top, uint16_t height)`
-
-**Virtual** - Draws again what a notification, alert or confirmation covered of the primary content area. `ContentScreen` calls it when the overlay goes, inside a render pass, wherever the overlay took rows above the footer: on a display without a footer, where it stands at the bottom of the content area, and on every display for a dialog whose message has several lines. Those rows, `height` of them from `top` down, have been cleared to the screen background across the display before. The default draws the primary content again, or the error state shown in its place. `ContentScreen` draws the secondary content and the borders itself afterwards.
-
-Override it in a screen that cannot draw its content a second time. `ConsoleScreen` does: it keeps no copy of its text, so it fills the rows it is given with the console background and leaves the rest of the console as it is.
-
-### `uint16_t _pollButtons(uint16_t buttons)`
-
-Polls the buttons named in `buttons` by their `ActionTaken` bits, once each, and returns the bits of those that were pressed; `BUTTON_ANY` names all seven. `alert()`, `confirm()` and the paging prompt of `ConsoleScreen` wait through it, so they agree on what a press is. A press counts once however long the button is held: a button that is down when the wait begins, such as the one that opened the dialog, answers only after it was let go and pressed again. A press that is polled here is taken, and `M1Shield.loop()` does not send it to `actionTaken()` as well. The press of a button that is not named stays for `M1Shield.loop()`.
-
-### `virtual const char* _getHeaderText(char* buffer, uint8_t size) const`
-
-**Virtual** - Returns the text the header shows. The default returns the title, and ignores the buffer.
-
-Override it in a screen whose header shows something other than its title, without giving the title up. Build the text in `buffer` and return `buffer`; `size` is the room in it, the terminator included. The room is what fits the header of the display that is being drawn at text size 1 (`size - 1` characters, and never more than 79), so a text that is too long can be shortened where it matters least. The header then shows the text at the largest size at which all of it fits, as it does a title. A text that is returned longer than the header holds at size 1 is cut at its end, as a title is. Return `nullptr` or an empty text for an empty header.
-
-It is called each time a header is drawn, once for every display. `FileBrowser` overrides it to show the path of the current directory below its root, and keeps the end of a path that does not fit.
-
-### Error State
-
-- `void _setErrorState(const __FlashStringHelper* message)`
-- `void _setErrorState(const char* message)`
-- `void _setErrorState(String message)`
-
-Show a message centered in the primary content area in place of what `_drawContent()` draws, for a screen that is open and cannot show its content. The FlashString form keeps the pointer it is given. The C-string and `String` forms keep a copy of the text, so a message that is built at runtime can be shown: `_setErrorState(String("Cannot open ") + name)`. Without the memory for that copy the screen shows "Out of memory" instead. `_clearErrorState()` brings the content back and frees the copy.
-
-### Item Selection Helpers
-
-For a screen that keeps a selection in a list of items. Both ask `_isItemEnabled()` whether an item can be selected, and only about items below `itemCount`.
-
-- `bool _findEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const`: Settles `index` on an item that can be selected: the item itself or, if it cannot be selected, the next one that can, searching forward or backward and wrapping at either end. An index past the end starts from the last item.
-- `bool _stepEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const`: Moves `index` one step to the next item that can be selected, wrapping at either end. The only such item stays selected.
-
-Both return `false` and leave `index` untouched when the list is empty or none of its items can be selected.
-
-- `static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical)`: Says what an input asks of a list whose items follow each other from top to bottom (`vertical`) or from left to right. `MenuScreen` and `ButtonScreen` read their inputs through it. The answer is one of `ITEM_ACTION_ACTIVATE`, `ITEM_ACTION_BACK`, `ITEM_ACTION_PREVIOUS`, `ITEM_ACTION_NEXT` and `ITEM_ACTION_NONE`:
-  - An input along the list selects the item before or after: up and down in a vertical list, left and right in a horizontal one.
-  - An input across the list activates the selected item, as the select button and the push of the joystick do.
-  - The menu button leaves the screen.
-  - Of inputs that arrive together, activating comes first, then leaving, then the item before.
-  - A diagonal of the joystick counts for the axis the stick is further out on, by `offsetX` and `offsetY`, and for neither when it is as far out on both.
-- `const char* _flashTextOrLog(const char* copy, const __FlashStringHelper* failureFormat) const`: Returns `copy`, the copy that was made of a flash string in memory. When there was no memory for it and `copy` is `nullptr`, it logs `failureFormat`, a line with one `%s` for the title of the screen. `MenuScreen` and `ButtonScreen` show a config value from flash through it.
-
-### Layout Getters
-
-Access content area boundaries for positioning:
-
-**Primary Content Area:**
-
-- `uint16_t _getContentLeft()`: Returns X coordinate of content area left edge
-- `uint16_t _getContentTop()`: Returns Y coordinate of content area top edge
-- `uint16_t _getContentWidth()`: Returns content area width in pixels
-- `uint16_t _getContentHeight()`: Returns content area height in pixels
-
-**Secondary Content Area (Virtual - Override for Custom Layout):**
-
-- `uint16_t _getSecondaryContentLeft()`: Returns X coordinate of secondary content area left edge (default: 1, same as primary content)
-- `uint16_t _getSecondaryContentTop()`: Returns Y coordinate of secondary content area top edge (default: positioned below primary content)
-- `uint16_t _getSecondaryContentWidth()`: Returns secondary content area width in pixels (default: full screen width)
-- `uint16_t _getSecondaryContentHeight()`: Returns secondary content area height in pixels (default: 0 - **override this to enable secondary content**)
-
-**Overlay Band (notifications, alerts and confirmations):**
-
-- `uint16_t _getOverlayTop()`: Returns Y coordinate of the band the overlays draw into (the footer; on small displays, where the footer has no height, the bottom of the content area)
-- `uint16_t _getOverlayHeight()`: Returns the height of that band in pixels
-- `uint8_t _getOverlayTextSize()`: Returns the text size the band can carry (1 on small displays, otherwise 2)
-- `void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor, uint16_t textColor, uint8_t textSize)`: Fills a band across the full width of the display and selects the color and size of the text drawn into it; colors are RGB565 and converted for the display
-- `void _drawTruncatedText(const char* text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth, bool centered)`: Draws text into a region `availableWidth` pixels wide that starts at `x0`, in the color and size that are set, for characters `charWidth` pixels wide. A text that does not fit ends in "...". It starts at the left edge of the region or, with `centered` set, is centered in it. The characters are written straight from `text`: nothing is allocated
-
-**Secondary Content Design Pattern:**
-
-- **Secondary content appears below the primary content area**
-- **Primary content height automatically reduces** when secondary content is enabled (height > 0)
-- **Only the height needs to be overridden** - position and width are handled automatically
-- **Invisible by default** - override `_getSecondaryContentHeight()` to make it visible
-
-## Public Methods
-
-### Progress Control
-
-Control progress bar visibility and value:
-
-#### `void setProgressValue(int value)`
-
-Sets progress bar value (0-100):
-
-- `0`: Progress bar hidden
-- `1-100`: Progress bar visible with percentage fill
-
-**Example:**
-
-```cpp
-setProgressValue(0);   // Hide progress bar
-setProgressValue(50);  // Show 50% progress
-setProgressValue(100); // Show complete
-```
-
-#### `uint8_t getProgressValue() const`
-
-Returns the current progress bar value (0-100).
-
-### Button Management
-
-Manage button labels in the footer:
-
-#### `void setButtonItems(const char** buttonItems, uint8_t buttonItemCount)`
-
-Sets button labels displayed in the footer region with dynamic memory allocation.
-
-**Parameters:**
-
-- `buttonItems`: Array of string pointers for button labels
-- `buttonItemCount`: Number of strings in the array
-
-**Example:**
-
-```cpp
-const char* buttons[] = {"< Back", "Select >"};
-setButtonItems(buttons, 2);
-
-// Clear all buttons
-setButtonItems(nullptr, 0);
-```
-
-#### `void setButtonItemsF(const __FlashStringHelper** buttonItems, uint8_t buttonItemCount)`
-
-Sets button labels from FlashString array (F() macro) for memory efficiency. The FlashStrings are converted to regular strings and stored using the same dynamic allocation as `setButtonItems()`.
-
-**Parameters:**
-
-- `buttonItems`: Array of FlashString pointers from F() macro
-- `buttonItemCount`: Number of FlashStrings in the array
-
-**Example:**
-
-```cpp
-// More memory efficient button definitions
-static const __FlashStringHelper* buttons[] = {
-    F("< Back"),
-    F("Select >"),
-    F("Menu"),
-    F("Exit")
-};
-setButtonItemsF(buttons, 4);
-
-// Clear all buttons
-setButtonItemsF(nullptr, 0);
-```
-
-**Memory Benefits:**
-
-- Stores button text in flash memory instead of RAM
-- Significant RAM savings with multiple buttons
-- Automatically converted and allocated as needed
-- Same dynamic management as regular button items
-
-#### `void clearButtonItems()`
-
-Clears all button labels and frees allocated memory.
-
-### Content Area Utilities
-
-Utilities for content rendering:
-
-#### `void clearContentArea()`
-
-Clears the content area to background color while preserving header, footer, and progress bar areas.
-
-Inside `_drawContent()`, or any other render pass, it clears the area on the display that is being drawn and pushes nothing: the pass shows the frame once it is complete. Called from anywhere else, such as `loop()`, it clears the area on every enabled render target and pushes each one, so the cleared area is on screen when it returns, on a buffered OLED as well.
-
-#### `void clearSecondaryContentArea()`
-
-Clears the secondary content area to background color. Only performs clearing if the secondary content area has non-zero dimensions. This method is useful when you need to refresh or reset the secondary content display.
-
-It pushes by the same rule as `clearContentArea()`: not inside a render pass, and every enabled render target otherwise.
-
-#### `void drawText(uint16_t x, uint16_t y, const char* text, uint16_t color, uint8_t size = 1)`
-
-Draws text within the content area with clipping.
-
-The text goes to the display that is being drawn and is not pushed, so this is a call for `_drawContent()` and `_drawSecondaryContent()`. Outside a render pass it reaches the primary display only, and a buffered display does not show it until something pushes. To change the content from `loop()` or `actionTaken()`, change what `_drawContent()` draws and call `_refreshContent()`.
-
-**Parameters:**
-
-- `x`: X position relative to content area
-- `y`: Y position relative to content area
-- `text`: Text to display
-- `color`: Text color
-- `size`: Text size multiplier (default: 1)
-
-#### `void drawTextF(uint16_t x, uint16_t y, const __FlashStringHelper* text, uint16_t color, uint8_t size = 1)`
-
-Draws text within the content area from FlashString (F() macro) for memory efficiency.
-
-**Parameters:**
-
-- `x`: X position relative to content area
-- `y`: Y position relative to content area
-- `text`: FlashString text to display (from F() macro)
-- `color`: Text color
-- `size`: Text size multiplier (default: 1)
-
-**Example:**
-
-```cpp
-// Memory-efficient static text rendering
-drawTextF(10, 20, F("Status: Ready"), M1Shield.GREEN, 1);
-drawTextF(10, 40, F("Memory: 75% free"), M1Shield.YELLOW, 1);
-drawTextF(10, 60, F("Connection: Active"), M1Shield.BLUE, 2);
-```
-
-#### `void drawSecondaryText(uint16_t x, uint16_t y, const char* text, uint16_t color, uint8_t size = 1)`
-
-#### `void drawSecondaryText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size = 1)`
-
-#### `void drawSecondaryTextF(uint16_t x, uint16_t y, const __FlashStringHelper* text, uint16_t color, uint8_t size = 1)`
-
-Draw text within the secondary content area, as `drawText()` and `drawTextF()` do within the primary one. `drawText()` cannot reach the secondary area: it counts from the corner of the primary area and skips everything below it.
-
-Like `drawText()`, these are calls for a draw hook, here `_drawSecondaryContent()`: the text goes to the display that is being drawn and is not pushed. To change the text from `loop()` or `actionTaken()`, change what `_drawSecondaryContent()` draws and call `_refreshContent()`.
-
-Text that starts outside the area is skipped. Nothing is drawn on a screen without a secondary area, or on a display for which `_getSecondaryContentHeight()` returns 0. `drawSecondaryTextF()` hands the FlashString to the display, which reads it from flash as it draws, so the text is never copied to RAM.
-
-**Parameters:**
-
-- `x`: X position relative to the secondary content area
-- `y`: Y position relative to the secondary content area
-- `text`: Text to display
-- `color`: Text color as RGB565, converted for each display
-- `size`: Text size multiplier (default: 1)
-
-**Example:**
-
-```cpp
-void _drawSecondaryContent() override {
-    clearSecondaryContentArea();
-    drawSecondaryTextF(5, 5, F("Status:"), 0xFFFF);
-    drawSecondaryText(53, 5, String(_currentValue), 0x07E0); // Green
+void showAddress() {
+    M1Shield.setScreen(new (std::nothrow) AddressScreen());
 }
 ```
 
-**Memory Benefits:**
+## Layout
 
-- **Flash Storage**: Text stored in flash memory instead of RAM
-- **Static Text**: Perfect for UI labels, status messages, and fixed content
-- **Automatic Conversion**: FlashString automatically converted for display
-- **Same Functionality**: Identical behavior to regular `drawText()` method
+### Regions
+
+```
++-----------------------------+
+| Header: title, list position|
++-----------------------------+
+|                             |
+| Primary content area        |
+|                             |
++-----------------------------+
+| Secondary content area      |  only when the class asks for one
++-----------------------------+
+| Footer: labels or hints     |  not on a small display
++-----------------------------+
+| Progress bar                |
++-----------------------------+
+```
+
+The heights depend on the display that is being drawn. `uiChrome()` in `UITheme.h` decides them:
+
+```cpp
+struct UIChrome
+{
+    uint8_t headerHeight;
+    uint8_t headerTextSize;
+    uint8_t footerHeight;
+    uint8_t progressBarHeight;
+    uint8_t padding;
+};
+
+inline UIChrome uiChrome(bool small, uint16_t height);
+constexpr uint16_t UI_SHORT_DISPLAY_HEIGHT = 200;
+```
+
+| Display                               | Header | Title text size | Footer | Progress bar | Padding |
+| ------------------------------------- | ------ | --------------- | ------ | ------------ | ------- |
+| Small: width or height of 128 or less | 10     | 1               | none   | 2            | 0       |
+| Short: not small, height below 200    | 20     | 2               | 20     | 10           | 2       |
+| Every other display                   | 34     | 3               | 20     | 10           | 2       |
+
+All values are pixels. `small` is [`isSmallDisplay()`](Screen.md#bool-issmalldisplay-const), and `UI_SHORT_DISPLAY_HEIGHT` is the height below which a display counts as short. The padding is the free rows after the header, after each content area and after the footer. On a display that is not small, the padding holds a white border around each content area and a white line above the progress bar.
+
+The primary content area gets what is left. It is 2 pixels narrower than the display and starts at x = 1:
+
+| Display | Primary content area | Its top left corner |
+| ------- | -------------------- | ------------------- |
+| 480x320 | 478 x 250            | 1, 36               |
+| 320x240 | 318 x 170            | 1, 36               |
+| 240x240 | 238 x 170            | 1, 36               |
+| 320x170 | 318 x 114            | 1, 22               |
+| 128x160 | 126 x 148            | 1, 10               |
+| 128x64  | 126 x 52             | 1, 10               |
+
+The sizes are calculated from the table above, for a screen without a secondary content area and with the footer of `ContentScreen`.
+
+Text is measured in the character cell of the built-in font, which is 6 by 8 pixels at text size 1 and a multiple of that at every other size:
+
+```cpp
+constexpr uint8_t UI_CHAR_WIDTH = 6;
+constexpr uint8_t UI_CHAR_HEIGHT = 8;
+constexpr uint16_t uiCharWidth(uint8_t textSize);
+constexpr uint16_t uiCharHeight(uint8_t textSize);
+```
+
+### Layout Getters
+
+```cpp
+uint16_t _getContentTop() const;
+uint16_t _getContentLeft() const;
+uint16_t _getContentHeight() const;
+uint16_t _getContentWidth() const;
+
+virtual uint16_t _getSecondaryContentTop() const;
+virtual uint16_t _getSecondaryContentLeft() const;
+virtual uint16_t _getSecondaryContentHeight() const;
+virtual uint16_t _getSecondaryContentWidth() const;
+
+uint16_t _getHeaderTop() const;
+uint16_t _getHeaderHeight() const;
+virtual uint16_t _getFooterTop() const;
+virtual uint16_t _getFooterHeight() const;
+uint16_t _getProgressBarTop() const;
+uint16_t _getProgressBarHeight() const;
+```
+
+Protected. Each returns a position or a size in pixels of the display, for the display that is being drawn. With a second display the answers differ from one call of `_drawContent()` to the next, so ask them while drawing and do not keep them in members.
+
+- The four `_getContent...()` getters describe the primary content area.
+- The four `_getSecondaryContent...()` getters describe the [secondary content area](#secondary-content-area). A class overrides them to have one.
+- `_getHeaderTop()` is 0. `_getFooterHeight()` is 0 on a display without a footer. `ButtonScreen` overrides `_getFooterHeight()` for its higher footer, and `_getFooterTop()` follows from it.
+
+## Drawing the Content
+
+### `virtual void _drawContent() = 0`
+
+Protected. Draws the primary content area on the display that is being drawn. `ContentScreen` calls it:
+
+- when the screen is opened or refreshed, after the whole display was filled with the background
+- from `_refreshContent()`, which clears nothing before
+- when a notification or a dialog that covered a part of the content area goes
+
+It is not called while an [error state](#error-state) is shown. Nothing has to be pushed: the caller does that. Because `_refreshContent()` does not clear, a `_drawContent()` whose output changes starts with `clearContentArea()` or paints over all it drew before.
+
+### Text
+
+```cpp
+void drawText(uint16_t x, uint16_t y, const char *text, uint16_t color, uint8_t size = 1);
+void drawText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size = 1);
+void drawTextF(uint16_t x, uint16_t y, const __FlashStringHelper *text, uint16_t color, uint8_t size = 1);
+
+void drawSecondaryText(uint16_t x, uint16_t y, const char *text, uint16_t color, uint8_t size = 1);
+void drawSecondaryText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size = 1);
+void drawSecondaryTextF(uint16_t x, uint16_t y, const __FlashStringHelper *text, uint16_t color, uint8_t size = 1);
+```
+
+`drawText()` and `drawTextF()` draw into the primary content area, the `drawSecondary...` forms into the secondary one.
+
+- `x`, `y`: the position of the text **relative to the top left corner of its area**. `drawText(0, 0, ...)` starts in the corner. Do not add `_getContentLeft()` or `_getContentTop()`: the method does.
+- `color`: a raw RGB565 value such as `0xFFFF`. The method converts it for the display, so do not pass it through `M1Shield.convertColor()`.
+- `size`: the text size, 1 by default.
+
+What to know about them:
+
+- They draw on the display that is being drawn and push nothing. Call them from `_drawContent()` and `_drawSecondaryContent()`. To change text from `loop()` or `actionTaken()`, change the data and call `_refreshContent()`.
+- Text whose position lies outside its area is not drawn, and nothing is drawn while the screen is not active. `drawText()` cannot reach the secondary area. The `drawSecondary...` forms draw nothing on a screen, or a display, without a secondary area.
+- Only the position is tested. Text that starts inside the area and is longer than the rest of its row runs over the border and off the display. [`_drawTruncatedText()`](#text-that-has-to-fit) cuts text to a width.
+- Only the pixels of the characters are drawn. Text that replaces other text needs the area cleared first.
+- `drawTextF()` copies the text to the heap while it draws, and draws nothing without the memory for that. `drawSecondaryTextF()` has the display read the text from flash.
+
+### Clearing
+
+```cpp
+void clearContentArea();
+void clearSecondaryContentArea();
+```
+
+Fill the primary or the secondary content area with the background color, black. Inside `_drawContent()`, or any other render pass, they clear the area of the display that is being drawn and push nothing. Called from anywhere else, they clear it on every enabled display and push each one. They do nothing while the screen is not active.
+
+### Refreshing
+
+```cpp
+void _refreshContent();
+void _drawMainContent();
+void _drawScreen() override;
+```
+
+Protected.
+
+- `_refreshContent()` draws both content areas and their borders again on every enabled display and pushes each one. Header, footer and progress bar stay as they are, with one exception: a [list position](#listposition-_getlistposition-const) in the header that is out of date is drawn again in the same pass. It is the call for a change that only affects the content. Nothing is cleared before `_drawContent()` runs. On a display without a footer, a notification that is showing is drawn again on top. Inside a render pass it draws on the display of that pass and pushes nothing.
+- `_drawMainContent()` is the part of it that draws one display: the primary content, or the error state in its place, then the secondary content and the borders.
+- `_drawScreen()` is `ContentScreen`'s implementation of the hook of [Screen](Screen.md#virtual-void-_drawscreen--0). It fills the display with the background and draws the header, the content areas, the footer or the notification in its place, and the progress bar. A derived class implements `_drawContent()` and leaves `_drawScreen()` alone.
+
+`refresh()` of `Screen` draws everything again, the header with a changed title included.
+
+### Text That Has to Fit
+
+```cpp
+void _drawTruncatedText(const char *text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth, bool centered);
+void _drawCenteredText(const char *text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth);
+char *_truncateText(const char *text, uint16_t availableWidth, uint8_t charWidth);
+```
+
+Protected. The header, the footer and the overlays fit their texts with these.
+
+- `_drawTruncatedText()` draws `text` into a region that is `availableWidth` pixels wide and starts at `x0`, `y`. Unlike `drawText()`, the position is one **on the display**, not relative to the content area, and the color and the size are those set on `M1Shield.getGFX()` before the call. `charWidth` is the width of a character at that size, `uiCharWidth(size)`. Text that fits is drawn whole. Text that does not ends in `...`. With `centered` it is centered in the region, and otherwise it starts at the left edge. Where not even the dots fit, nothing is drawn from the left edge, and centered the characters that fit are drawn. Nothing is allocated.
+- `_drawCenteredText()` is `_drawTruncatedText()` with `centered` set.
+- `_truncateText()` returns what `_drawTruncatedText()` draws from the left edge as a copy on the heap, which the caller releases with `free()`. It returns `nullptr` for an empty text, where nothing fits, and without memory, which is logged as an error.
+
+```cpp
+class NameScreen : public ContentScreen {
+protected:
+    void _drawContent() override {
+        Adafruit_GFX &gfx = M1Shield.getGFX();
+        const uint8_t size = isSmallDisplay() ? 1 : 2;
+
+        clearContentArea();
+        gfx.setTextColor(M1Shield.convertColor(0xFFFF));
+        gfx.setTextSize(size);
+
+        // A position on the display: the corner of the content area and a margin of 4 pixels
+        _drawTruncatedText("A_LONG_NAME_OF_A_CASSETTE_IMAGE.CAS", _getContentLeft() + 4, _getContentTop() + 4,
+                           _getContentWidth() - 8, uiCharWidth(size), false);
+    }
+
+public:
+    NameScreen() : ContentScreen() {}
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        return _handleBackAction(action);
+    }
+};
+```
+
+## Secondary Content Area
+
+```cpp
+virtual void _drawSecondaryContent();
+```
+
+A screen can have a second content area below the primary one, for a status line or a summary. It is off by default: `_getSecondaryContentHeight()` returns 0.
+
+- Override `_getSecondaryContentHeight()` to return its height. The primary area gets lower by that height and one padding, and the secondary area follows below it with the same left edge and width.
+- Override `_drawSecondaryContent()` to draw it. It is called whenever the content is drawn and the area has a size, also while an error state stands in the primary area. On a display that is not small the area has a border of its own.
+- The getters are asked for each display. Return 0 on a small display to leave the area out there.
+- `_getSecondaryContentLeft()`, `_getSecondaryContentWidth()` and `_getSecondaryContentTop()` can be overridden as well, to make the area narrower or to move it.
+
+```cpp
+class BusScreen : public ContentScreen {
+protected:
+    void _drawContent() override {
+        clearContentArea();
+        drawTextF(4, 4, F("Address bus"), 0xFFFF);
+    }
+
+    void _drawSecondaryContent() override {
+        clearSecondaryContentArea();
+        drawSecondaryTextF(4, 4, F("TEST* is active"), 0x07E0); // Relative to the secondary area
+    }
+
+    uint16_t _getSecondaryContentHeight() const override {
+        return isSmallDisplay() ? 0 : 16; // No second area on a small display
+    }
+
+public:
+    BusScreen() : ContentScreen() {
+        setTitleF(F("Bus"));
+    }
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        return _handleBackAction(action);
+    }
+};
+```
+
+## Header
+
+```cpp
+void _drawHeader();
+```
+
+The header shows the [title](Screen.md#title-management) of the screen, centered, in black on green. `_drawHeader()`, protected, draws it on the display that is being drawn; `ContentScreen` calls it as part of the whole screen.
+
+The title is drawn at the largest text size at which all of it fits the header line, from the size in the [table](#regions) down to 1. Each display decides for its own width, so one title can have size 3 on a 480 pixel wide display and size 2 on a 320 pixel wide one. Only a title that does not fit at size 1 is cut, and ends in `...`. The line is 4 pixels narrower than the display:
+
+| Display width | Characters at size 3 | At size 2 | At size 1 |
+| ------------- | -------------------- | --------- | --------- |
+| 480           | 26                   | 39        | 79        |
+| 320           | 17                   | 26        | 52        |
+| 240           | 13                   | 19        | 39        |
+| 128           | size 1 only          |           | 20        |
+
+A new title does not appear by itself on an open screen: call `refresh()` after `setTitle()`.
+
+### `const char *_getHeaderText(char *buffer, uint8_t size) const`
+
+Protected, virtual. Returns the text the header shows. The default returns the title and does not use the buffer.
+
+Override it in a screen whose header shows something other than its title. Build the text in `buffer` and return `buffer`; `size` is the room in it, the terminator included. That room is what fits the header of the display being drawn at text size 1, and never more than 80 bytes, so that a text that is too long can be shortened where it matters least. The header then shows the text like a title: at the largest size at which all of it fits, and cut at its end where it does not fit at size 1. Return `nullptr` or an empty text for an empty header. It is called every time a header is drawn, once for each display. `FileBrowser` overrides it to show the folder it is in.
+
+### `ListPosition _getListPosition() const`
+
+```cpp
+struct ListPosition
+{
+    uint8_t index;
+    uint8_t count;
+    uint8_t perPage;
+};
+```
+
+Protected, virtual. A screen that shows a list a page at a time says here where its selection stands: the `index` of the selected item, the `count` of items, and how many of them a page holds on the display that is being drawn, `perPage`. The default returns a `count` of 0: the screen has no list.
+
+On every display whose page does not hold the whole list, the header shows the position as `n/N`, item `index + 1` of `count`, at its right end, in text size 2 (size 1 on a small display). A list that fits one page shows none. The header keeps room for the longest position of the list, `N/N`, so that nothing moves while the selection does, and the title keeps clear of that room: it stays centered in the whole line while that leaves a character free in between, and is centered in what is left otherwise. While an error state is shown there is no position.
+
+`_refreshContent()` keeps the position up to date, so a screen that moves its selection and refreshes its content has nothing else to do. `MenuScreen` overrides this method; see [Position in the Header](MenuScreen.md#position-in-the-header).
+
+```cpp
+// A list of 40 tracks, ten pixels to a row
+class TrackList : public ContentScreen {
+private:
+    uint8_t _selected;
+
+    uint8_t _rowsPerPage() const {
+        const uint16_t rows = _getContentHeight() / 10;
+        return (rows == 0) ? 1 : (uint8_t)rows;
+    }
+
+protected:
+    ListPosition _getListPosition() const override {
+        return {_selected, 40, _rowsPerPage()};
+    }
+
+    void _drawContent() override {
+        const uint8_t rows = _rowsPerPage();
+        const uint8_t first = (uint8_t)(_selected - _selected % rows);
+
+        clearContentArea();
+        for (uint8_t row = 0; row < rows && first + row < 40; row++) {
+            drawText(4, row * 10, String(F("Track ")) + (first + row), (first + row == _selected) ? 0xFFE0 : 0xFFFF);
+        }
+    }
+
+public:
+    TrackList() : ContentScreen(), _selected(0) {
+        setTitleF(F("Tracks"));
+    }
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        if ((action & DOWN_ANY) && _selected < 39) {
+            _selected++;
+            _refreshContent(); // Draws the page and the position in the header
+        } else if ((action & UP_ANY) && _selected > 0) {
+            _selected--;
+            _refreshContent();
+        }
+        return _handleBackAction(action);
+    }
+};
+```
+
+## Overlay Band
+
+```cpp
+uint16_t _getOverlayTop() const;
+uint16_t _getOverlayHeight() const;
+uint8_t _getOverlayTextSize() const;
+void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor, uint16_t textColor, uint8_t textSize);
+void _restoreOverlayBand();
+virtual void _restoreOverlayContent(uint16_t top, uint16_t height);
+uint16_t _pollButtons(uint16_t buttons);
+```
+
+Protected. Notifications and dialogs draw into the overlay band, and a derived class can show a band of its own with the same helpers, as `ConsoleScreen` does for its paging prompt.
+
+- `_getOverlayTop()` and `_getOverlayHeight()` describe the band on the display that is being drawn. It is the footer. A display without a footer lends it the bottom 10 rows of the primary content area instead.
+- `_getOverlayTextSize()` is the text size the band carries: 2, and 1 on a small display.
+- `_drawOverlayBand()` fills a band across the full width of the display that is being drawn and sets the color and the size of the text that follows. The colors are raw RGB565 and are converted here. The rectangle is an argument, so a band can be higher than the overlay band. Nothing is pushed.
+- `_restoreOverlayBand()` puts back what the overlay band covered, on every enabled display, and pushes each one: the footer, or on a display without one the rows of the content area, which are cleared and then drawn by `_restoreOverlayContent()`. It does nothing while the screen is not active.
+- `_restoreOverlayContent()` draws again what a band covered of the primary content area. `ContentScreen` calls it inside a render pass after it has cleared those rows, `height` of them from `top` down, across the display. The default draws the primary content, or the error state in its place; the secondary content and the borders follow by themselves. Override it in a screen that cannot draw its content a second time. `ConsoleScreen` does: it keeps no copy of its text, so it only fills the rows it is given.
+- `_pollButtons()` polls the buttons named by their `ActionTaken` bits once each and returns the bits of those that were pressed; `BUTTON_ANY` names all seven. A press counts once however long the button is held. A press that is polled here is taken: `M1Shield.loop()` does not send it to `actionTaken()` as well.
+
+```cpp
+class PromptScreen : public ContentScreen {
+private:
+    // Shows a band of its own and waits for Select
+    void _waitForSelect() {
+        M1Shield.renderAll([this] {
+            const uint8_t size = _getOverlayTextSize();
+            const uint16_t top = _getOverlayTop();
+            const uint16_t height = _getOverlayHeight();
+
+            _drawOverlayBand(top, height, 0x07FF, 0x0000, size);
+            _drawCenteredText("Press Select", 4, top + (height - uiCharHeight(size)) / 2,
+                              M1Shield.getScreenWidth() - 8, uiCharWidth(size));
+            M1Shield.display();
+        });
+
+        while (_pollButtons(BUTTON_SELECT) == 0) {
+            delay(10);
+        }
+
+        _restoreOverlayBand();
+    }
+
+protected:
+    void _drawContent() override {
+        clearContentArea();
+    }
+
+public:
+    PromptScreen() : ContentScreen() {}
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        if (action & BUTTON_DOWN) {
+            _waitForSelect();
+        }
+        return _handleBackAction(action);
+    }
+};
+```
+
+## Error State
+
+```cpp
+void _setErrorState(const __FlashStringHelper *message);
+void _setErrorState(const char *message);
+void _setErrorState(String message);
+void _clearErrorState();
+bool _hasErrorState() const;
+```
+
+Protected. A screen that is open and cannot show its content, because a card is missing or a file cannot be read, shows a message in place of it and stays open.
+
+- `_setErrorState()` shows `message` centered in the primary content area, on one line that is cut with `...` where it is too long, in size 2 (size 1 on a small display). `_drawContent()` is not called while it stands, and the header shows no list position. An open screen is drawn again at once.
+- The flash form keeps the pointer it is given. The C-string and `String` forms keep a copy, so that a message built at run time can be shown; without memory for the copy a fixed message from flash says so instead.
+- `_clearErrorState()` brings the content back and frees the copy. `_hasErrorState()` tells whether a message is showing.
+
+```cpp
+class BufferScreen : public ContentScreen {
+private:
+    uint8_t *_buffer;
+
+protected:
+    void _drawContent() override {
+        clearContentArea();
+        if (_buffer != nullptr) {
+            drawTextF(4, 4, F("Buffer ready"), 0xFFFF);
+        }
+    }
+
+public:
+    BufferScreen() : ContentScreen(), _buffer(nullptr) {}
+
+    ~BufferScreen() {
+        free(_buffer);
+    }
+
+    bool open() override {
+        if (!ContentScreen::open()) {
+            return false;
+        }
+
+        _buffer = (uint8_t *)malloc(1024);
+        if (_buffer == nullptr) {
+            _setErrorState(F("Not enough memory")); // Draws the screen again with the message
+        } else {
+            _refreshContent();
+        }
+        return true; // Open either way: the screen says what is wrong
+    }
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        return _handleBackAction(action);
+    }
+};
+```
+
+A screen whose `open()` returns `false` is kept by `M1Shield` as well and drawn as it is, with the error state if it set one; see [`open()`](Screen.md#virtual-bool-open). Returning `true` with an error state says the same without an error in the log.
+
+## Item Selection Helpers
+
+```cpp
+virtual bool _isItemEnabled(uint8_t index) const;
+bool _findEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const;
+bool _stepEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const;
+uint8_t _findNextEnabledItem(uint8_t startIndex, bool forward, uint8_t itemCount) const;
+
+enum ItemAction : uint8_t
+{
+    ITEM_ACTION_NONE,
+    ITEM_ACTION_ACTIVATE,
+    ITEM_ACTION_BACK,
+    ITEM_ACTION_PREVIOUS,
+    ITEM_ACTION_NEXT
+};
+static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical);
+
+const char *_flashTextOrLog(const char *copy, const __FlashStringHelper *failureFormat) const;
+```
+
+Protected. `MenuScreen` and `ButtonScreen` keep their selection with these, and a screen of your own with a list of items can do the same.
+
+- `_isItemEnabled()` says whether the item at `index` can be selected. The default says yes for every index; a class with items that can be disabled overrides it. The helpers below only ask it about indices below `itemCount`.
+- `_findEnabledItem()` settles `index` on an item that can be selected: the item itself or, if it cannot be selected, the next one that can, searching forward or backward and wrapping at either end. An index past the end starts from the last item.
+- `_stepEnabledItem()` moves `index` one step to the next item that can be selected, wrapping at either end. The only such item stays selected. Both return `false` and leave `index` untouched when the list is empty or none of its items can be selected.
+- `_findNextEnabledItem()` is `_findEnabledItem()` with the index as the result: `startIndex`, or the last index when it lies past the end, moved on to an item that can be selected, and left where it is when there is none. It returns 0 for an empty list. The screens of the library use the two methods above, which tell "none" apart from an item.
+- `_itemActionOf()` says what an input asks of a list whose items follow each other from top to bottom (`vertical`) or from left to right:
+  - `ITEM_ACTION_PREVIOUS` and `ITEM_ACTION_NEXT` for an input along the list: Up and Down in a vertical list, Left and Right in a horizontal one.
+  - `ITEM_ACTION_ACTIVATE` for an input across the list, for Select and for the push button of the joystick.
+  - `ITEM_ACTION_BACK` for Menu, and `ITEM_ACTION_NONE` for nothing.
+  - Of inputs that arrive together, activating comes first, then leaving, then the item before.
+  - A diagonal of the joystick counts for the axis the stick is further out on, by `offsetX` and `offsetY`, and for neither when it is as far out on both.
+- `_flashTextOrLog()` returns `copy`, the copy that was made of a text from flash. When there was no memory for it and `copy` is `nullptr`, it logs `failureFormat` as an error; that format has one `%s`, for the title of the screen.
+
+## Progress Bar
+
+```cpp
+void setProgressValue(int value);
+uint8_t getProgressValue() const;
+void _drawProgressBar();
+```
+
+The band at the bottom of the display is a progress bar. `setProgressValue()` sets how much of its width is filled, from 0 for nothing to 100 for all of it; a value outside of that range is taken as the nearest end. On an open screen the bar is drawn again at once, on every display. `getProgressValue()` returns the value, and `_drawProgressBar()`, protected, draws the bar on the display that is being drawn.
+
+The band is kept free at every value, 0 included, so nothing moves when a bar appears. It is yellow on black and 10 pixels high. A small display shows a white line of one pixel in a band of 2.
+
+```cpp
+void showProgress(ContentScreen &screen, uint32_t done, uint32_t total) {
+    screen.setProgressValue(total == 0 ? 0 : (int)(done * 100 / total));
+}
+```
+
+## Footer
+
+The footer is 20 pixels high and shows text of size 1 in white on black. A small display has no footer: labels and hints are kept, but not shown there.
+
+What the footer shows is decided by the first of these that applies:
+
+1. A [notification](#notifications), while one is showing.
+2. The labels of the sketch, once `setButtonItems()`, `setButtonItemsF()` or `clearButtonItems()` was called. The footer is the sketch's from then on, also when it has no labels.
+3. The [control hints](#control-hints) of the screen. `ContentScreen` itself has none, so the footer of a class that sets neither is empty.
+
+### Labels
+
+```cpp
+void setButtonItems(const char **buttonItems, uint8_t buttonItemCount);
+void setButtonItems(String *buttonItems, uint8_t buttonItemCount);
+void setButtonItemsF(const __FlashStringHelper **buttonItems, uint8_t buttonItemCount);
+void clearButtonItems();
+
+uint8_t _getButtonItemCount() const;
+const char *_getButtonItem(uint8_t index) const;
+```
+
+- `setButtonItems()` and `setButtonItemsF()` replace the labels with copies of the texts of an array: C-strings, Arduino `String` objects or texts from flash. The array itself is not kept. The labels are only text: they say what the buttons of the shield do on this screen, and it is `actionTaken()` that makes them true. [ButtonScreen](ButtonScreen.md) is the class with labels that can be selected.
+- A `nullptr` or an empty text in the array leaves its place in the row without a label. An array of `nullptr`, or a count of 0, leaves the footer without labels.
+- `clearButtonItems()` frees the labels and leaves the footer empty.
+- `_getButtonItemCount()` and `_getButtonItem()`, protected, return the number of labels and the text of one of them. `_getButtonItem()` returns `nullptr` for an index without a label.
+
+The labels are spread across the width, each centered at the same distance from its neighbors. Labels that would run into each other or off the display that way share the width in equal slots instead, and a label wider than its slot is cut and ends in `...`. Each call draws the footer again on an open screen. A label for which there is no memory is left out, and an error is logged.
+
+```cpp
+void labelCapture(ContentScreen &screen, bool running) {
+    if (running) {
+        const char *busy[] = {"[S] Stop", "", "[M] Back"}; // The middle place stays empty
+        screen.setButtonItems(busy, 3);
+    } else {
+        const __FlashStringHelper *idle[] = {F("[S] Start"), F("[M] Back")};
+        screen.setButtonItemsF(idle, 2);
+    }
+}
+```
+
+### Control Hints
+
+```cpp
+virtual void _drawFooter();
+void _drawFooterHints(UIHintSet hints);
+void _syncFooterHints(UIHintSet hints);
+void _refreshFooter();
+```
+
+Protected. A hint names a control and what it does on the screen that shows it, as `[key] Verb`. The screens of the library show hints for the controls that do something in their current state. `UIHints.h` has the vocabulary:
+
+| `UIHint`         | Text          | Meaning                                             |
+| ---------------- | ------------- | --------------------------------------------------- |
+| `UI_HINT_BACK`   | `[M] Back`    | Menu leads back to the screen before this one       |
+| `UI_HINT_MOVE`   | `[^v] Move`   | Up and Down move the selection                      |
+| `UI_HINT_PAGE`   | `[^v] Page`   | Up and Down turn the page                           |
+| `UI_HINT_SCROLL` | `[<>] Scroll` | Left and Right scroll the text sideways             |
+| `UI_HINT_ENDS`   | `[<>] Ends`   | Left goes to the first page and Right to the last   |
+| `UI_HINT_SELECT` | `[S] Select`  | Select activates the selected item                  |
+| `UI_HINT_OPEN`   | `[S] Open`    | Select opens the selected file or folder            |
+| `UI_HINT_RETRY`  | `[S] Retry`   | Select reads the card again                         |
+| `UI_HINT_AUTO`   | `[S] Auto`    | Select switches auto-paging on and off              |
+| `UI_HINT_PAUSE`  | `[<] Pause`   | Left holds the timeout of a console page that waits |
+| `UI_HINT_NEXT`   | `[>] Next`    | Right turns a console page that waits               |
+| `UI_HINT_ANY`    | `[Any] Next`  | Any button turns a console page that waits          |
+
+`UI_HINT_COUNT` is the number of hints, and `UI_HINT_TEXTS` holds their texts in flash, one behind the other.
+
+```cpp
+typedef uint16_t UIHintSet;
+constexpr UIHintSet uiHintBit(UIHint hint);
+UIHintSet backHint(bool hasBack);
+uint8_t hintTexts(UIHintSet hints, bool compact, char separator, char *buffer, uint8_t size);
+
+constexpr uint16_t UI_HINT_FULL_WIDTH = 264;
+constexpr uint8_t UI_HINT_ROW_COUNT = 4;
+constexpr uint8_t UI_HINT_ROW_SIZE = 40;
+```
+
+A `UIHintSet` has one bit for each hint: combine `uiHintBit()` values with `|`. `backHint()`, declared in `utils.h`, is `UI_HINT_BACK` where its argument is `true` and no hint otherwise. `hintTexts()`, declared there as well, writes the texts of a set into a buffer and returns how many it wrote.
+
+- `_drawFooter()` draws the footer of the display that is being drawn. The default shows the labels of the sketch, or nothing. A class with hints overrides it and calls `_drawFooterHints()` with the hints for its state.
+- `_drawFooterHints()` draws the footer: the labels where the sketch set or cleared them, and otherwise the hints given, in the order of the table and at most `UI_HINT_ROW_COUNT` of them. A display that is `UI_HINT_FULL_WIDTH` pixels wide or wider shows them in full; a narrower one shows the compact form without the space, `[M]Back`. `UI_HINT_ROW_SIZE` is the size of the buffer the row is built in.
+- `_syncFooterHints()` draws the footer again on every display, unless these are the hints it was last drawn for. A screen calls it where its state may have changed without the screen being drawn. It leaves a footer with labels of the sketch alone, and one that a notification covers.
+- `_refreshFooter()` draws the footer, or the notification in its place, again on every enabled display and pushes each one.
+
+```cpp
+#include <utils.h> // backHint()
+
+class HintScreen : public ContentScreen {
+protected:
+    void _drawContent() override {}
+
+    void _drawFooter() override {
+        // [M] Back only where Menu leads somewhere, and [S] Select
+        _drawFooterHints(backHint(hasBackScreen()) | uiHintBit(UI_HINT_SELECT));
+    }
+
+public:
+    HintScreen() : ContentScreen() {}
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        return _handleBackAction(action);
+    }
+};
+```
+
+## Public Methods
 
 ### Notification System
 
