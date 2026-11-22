@@ -51,12 +51,12 @@ Open the serial monitor at 115200 baud and reset the board.
 ## The Display Stays Blank
 
 1. **Check the result of `M1Shield.begin(displayProvider)`.** `false` means that the panel was not created or not registered. A logger that was attached before the call gets one error line with the name of the provider and the reason:
-   - `M1Shield: Display '...' not added: out of memory`
-   - `M1Shield: Display '...' not added: the panel could not be created`
-   - `M1Shield: Display '...' not added: it is registered already`
-   - `M1Shield: Display '...' not added: no room for another render target`
+   - `M1Shield: begin(): display '...' not added; out of memory`
+   - `M1Shield: display '...' not added; the panel could not be created`
+   - `M1Shield: display '...' not added; it is registered already`
+   - `M1Shield: display '...' not added; no room for another render target`
 
-   After a `true` the line is `M1Shield: Display '...' initialized (320x240)`, with the size of the panel.
+   After a `true` the line is `M1Shield: begin(): display '...' initialized (320x240)`, with the size of the panel.
 2. **Check the provider against the panel.** The providers of the color TFTs cannot notice a panel that is missing or of another kind: their `create()` fails only when there is no memory for the driver, so `begin()` returns `true` all the same. Use the class for the controller and the size of your panel; [Compatibility](Compatibility.md#display-providers) lists them.
 3. **Check the pins.** `begin(provider)` creates the panel on chip select 9, data/command 8 and reset 38, on the SPI pins of the Mega. [Pin Mapping](PinMapping.md#m1shield-pins) has every pin of the shield, and [Compatibility](Compatibility.md#shield-revisions) says how to tell a shield that was made for other pins.
 4. **On a monochrome panel (`Display_SSD1306`, `Display_SH1106`):**
@@ -64,7 +64,7 @@ Open the serial monitor at 115200 baud and reset the board.
    - The bus is chosen in the constructor. `Display_SSD1306` is on SPI unless it is constructed with `false`, which selects I2C at address 0x3C; a second argument gives another address. `Display_SH1106` is on I2C at address 0x3C unless it is constructed with `true`.
    - A color with a luminance below 32 of 255 is an unlit pixel there. Pure blue (`0x001F`, luminance 18) is one.
    - A color must be converted once. The screen classes take raw RGB565 colors and convert them when they draw. `setTextColor(M1Shield.convertColor(0xFFFF))` on a `ConsoleScreen` converts white twice, and it comes out as an unlit pixel.
-5. **Check that the display exists before it is drawn to.** Before `begin(provider)`, and after one that returned `false`, `M1Shield.getGFX()` hands out a stand-in of 0 by 0 pixels that draws nothing, and the log has, once: `M1Shield: No display provider. An empty one that draws nothing stands in until begin(provider) has worked.`
+5. **Check that the display exists before it is drawn to.** Before `begin(provider)`, and after one that returned `false`, `M1Shield.getGFX()` hands out a stand-in of 0 by 0 pixels that draws nothing, and the log has, once: `M1Shield: no display; a stand-in that draws nothing is used until begin(provider) has succeeded`
 
 [DisplayProvider](DisplayProvider.md) describes the providers, and [M1Shield](M1Shield.md) the display methods.
 
@@ -198,7 +198,7 @@ void loop() {
 ```
 
 - **Read it where memory is tight**, for example after a screen was opened. The answer is smaller when the call comes from deep inside nested functions, and memory that was freed inside the heap is not counted. 0 or less means that the stack has reached the heap.
-- **What the library does when memory runs out:** a screen shows `Out of memory`; a display is `not added: out of memory`; `Model1` logs `cannot allocate ... bytes` and returns `nullptr`; `M1Shield.setScreen()` refuses a screen that `new (std::nothrow)` could not create, with `M1Shield: Attempted to set null screen` in the log.
+- **What the library does when memory runs out:** a screen shows `Out of memory`; a display is `not added; out of memory`; `Model1` logs `cannot allocate ... bytes` and returns `nullptr`; `M1Shield.setScreen()` refuses a screen that `new (std::nothrow)` could not create, with `M1Shield: setScreen(): screen is null; the current screen stays` in the log.
 - **Keep text in flash.** Use the `F()` forms (`setTitleF()`, `drawTextF()`, `infoF()`); a plain string literal takes SRAM for the whole run.
 - **Free what you were given.** The block form of `Model1.readMemory()`, `Model1.getState()` and `Model1.getVersion()` return memory from `malloc()` that the sketch has to `free()`.
 

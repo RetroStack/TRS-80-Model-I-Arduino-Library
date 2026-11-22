@@ -263,6 +263,10 @@ ILogger *LoggerScreen::asLogger()
     if (_loggerAdapter == nullptr)
     {
         _loggerAdapter = new (std::nothrow) LoggerAdapter(this);
+        if (_loggerAdapter == nullptr)
+        {
+            _logAllocFailure(F("LoggerScreen[%s]: asLogger(): cannot allocate the adapter"));
+        }
     }
 
     return _loggerAdapter;
@@ -344,7 +348,11 @@ void LoggerScreen::setLogBufferSize(uint16_t size)
     if (size > 0)
     {
         _logBuffer = new (std::nothrow) LogEntry[size];
-        if (_logBuffer) // Check allocation success
+        if (!_logBuffer)
+        {
+            ILogger::logErrF(getLogger(), F("LoggerScreen[%s]: setLogBufferSize(): cannot allocate %u entries; no line is kept"), _logName(), size);
+        }
+        else
         {
             _bufferSize = size;
             // Initialize all message pointers to nullptr
@@ -640,36 +648,37 @@ void LoggerScreen::_printLine(ILogger::Level level, unsigned long elapsed, const
 }
 
 // Add entry to circular buffer
+//
+// A full buffer gives up its oldest line before the new one is allocated, so
+// that the memory of the one is there for the other. A line that still finds
+// no memory is not kept, and the buffer then holds one line fewer: the count
+// says so, and the lines that are counted all have their text. Nothing is
+// logged about it here: the logger of this screen may be this screen.
 void LoggerScreen::_addToBuffer(ILogger::Level level, unsigned long elapsed, const char *message)
 {
     // Skip if buffer is not allocated
     if (!_logBuffer || _bufferSize == 0)
         return;
 
-    // Free existing message at head position if buffer is full (about to overwrite)
-    if (_bufferCount == _bufferSize && _logBuffer[_bufferHead].message)
+    LogEntry &entry = _logBuffer[_bufferHead];
+
+    if (ringMakeRoom(_bufferSize, _bufferCount))
     {
-        delete[] _logBuffer[_bufferHead].message;
-        _logBuffer[_bufferHead].message = nullptr;
+        delete[] entry.message;
+        entry.message = nullptr;
     }
 
     // Allocate memory for the new message
     size_t msgLen = strlen(message) + 1;
-    _logBuffer[_bufferHead].message = new (std::nothrow) char[msgLen];
-    if (_logBuffer[_bufferHead].message)
+    entry.message = new (std::nothrow) char[msgLen];
+    if (entry.message)
     {
-        strcpy(_logBuffer[_bufferHead].message, message);
-        _logBuffer[_bufferHead].elapsed = elapsed;
-        _logBuffer[_bufferHead].level = level;
+        strcpy(entry.message, message);
+        entry.elapsed = elapsed;
+        entry.level = level;
 
-        // Move head to next position (circular)
-        _bufferHead = (_bufferHead + 1) % _bufferSize;
-
-        // Update count (don't exceed buffer size)
-        if (_bufferCount < _bufferSize)
-        {
-            _bufferCount++;
-        }
+        // Move head to next position (circular) and count the line
+        ringStored(_bufferSize, _bufferHead, _bufferCount);
     }
 }
 
@@ -679,33 +688,17 @@ void LoggerScreen::_replayBuffer()
     if (!_logBuffer || _bufferCount == 0)
         return;
 
-    // Calculate starting position for replay
-    uint16_t startPos;
-    if (_bufferCount < _bufferSize)
-    {
-        // Buffer not full yet, start from beginning
-        startPos = 0;
-    }
-    else
-    {
-        // Buffer is full, start from head (oldest entry)
-        startPos = _bufferHead;
-    }
-
     // The history runs through without a stop, whatever the paging mode: a
     // page that fills is turned by the entry that follows it
     _setPagingBlocking(false);
 
-    // Replay entries in chronological order
+    // Replay entries in chronological order, from the oldest one on. Every
+    // entry that is counted holds a message.
     for (uint16_t i = 0; i < _bufferCount; i++)
     {
-        uint16_t pos = (startPos + i) % _bufferSize;
+        const LogEntry &entry = _logBuffer[ringSlot(_bufferSize, _bufferHead, _bufferCount, i)];
 
-        // Skip entries with null message pointers
-        if (!_logBuffer[pos].message)
-            continue;
-
-        _printLine((ILogger::Level)_logBuffer[pos].level, _logBuffer[pos].elapsed, _logBuffer[pos].message);
+        _printLine((ILogger::Level)entry.level, entry.elapsed, entry.message);
     }
 
     _setPagingBlocking(true);

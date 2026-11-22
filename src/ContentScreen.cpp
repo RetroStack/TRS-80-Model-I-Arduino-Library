@@ -20,6 +20,30 @@ constexpr uint8_t HEADER_TEXT_SIZE = 80;    // Most characters of a header text 
 constexpr uint16_t HEADER_MARGIN = 2;       // Pixels the header line keeps free at either end of the panel
 constexpr uint8_t HEADER_POSITION_SIZE = 2; // Text size of a list position in the header of a display that is not small
 
+// Said when the list of the button labels cannot be allocated, by both forms
+// of setButtonItems() that allocate one. It takes the name of the screen.
+static const char NO_LABEL_LIST[] PROGMEM = "ContentScreen[%s]: setButtonItems(): cannot allocate the label list; the footer has no labels";
+
+// A text as a log line takes it: an empty one in place of none
+static const char *textOrEmpty(const char *text)
+{
+    return (text != nullptr) ? text : "";
+}
+
+// Log that there is no memory for the copy of a text that a dialog was to
+// show. The lines of the two functions differ in the name of the function.
+static void logNoTextMemory(ILogger *logger, const char *screen, const __FlashStringHelper *function)
+{
+    ILogger::logErrF(logger, F("ContentScreen[%s]: %S(): cannot allocate the text; nothing shown"), screen, function);
+}
+
+// Log that a dialog was asked for on a screen that is not open, where it is
+// not shown and not answered
+static void logNotOpen(ILogger *logger, const char *screen, const __FlashStringHelper *function, const char *text)
+{
+    ILogger::logErrF(logger, F("ContentScreen[%s]: %S(): the screen is not open; '%s' not shown"), screen, function, text);
+}
+
 // Constructor
 ContentScreen::ContentScreen() : Screen()
 {
@@ -36,6 +60,7 @@ ContentScreen::ContentScreen() : Screen()
     _shownListIndex = 0; // No header drawn yet
     _shownListCount = 0;
     _isHeaderInvalid = false;
+    _isCopyFailureLogged = false;
 
     // Initialize notification system
     _notificationText = nullptr;
@@ -47,14 +72,27 @@ ContentScreen::ContentScreen() : Screen()
 }
 
 // Show a message in place of the content
+//
+// Every error state of the screens of the library is set here, which makes
+// this the one line in the log for all of them.
 void ContentScreen::_setErrorState(const __FlashStringHelper *message)
 {
+    if (message != nullptr)
+    {
+        ILogger::logWarnF(getLogger(), F("ContentScreen[%s]: _setErrorState(): '%S' is shown in place of the content"), _logName(), message);
+    }
+
     _setError(message, nullptr);
 }
 
 // Show a copy of a message in place of the content
 void ContentScreen::_setErrorState(const char *message)
 {
+    if (message != nullptr)
+    {
+        ILogger::logWarnF(getLogger(), F("ContentScreen[%s]: _setErrorState(): '%s' is shown in place of the content"), _logName(), message);
+    }
+
     // The flash message stands in for the copy when there is no memory for it
     _setError(message != nullptr ? uiText(UI_TEXT_NO_MEMORY) : nullptr,
               message != nullptr ? strdup(message) : nullptr);
@@ -182,11 +220,14 @@ ContentScreen::ItemAction ContentScreen::_itemActionOf(ActionTaken action, int8_
 // The copy made of a flash string, as it is given
 //
 // Without the memory for it there is no copy. That is logged with the line
-// given, which takes the title of the screen as its one argument.
+// given, which takes the title of the screen as its one argument. A draw
+// path comes here for every text of every frame, and a copy that fails keeps
+// failing: the first one is logged for a screen.
 const char *ContentScreen::_flashTextOrLog(const char *copy, const __FlashStringHelper *failureFormat) const
 {
-    if (copy == nullptr)
+    if (copy == nullptr && !_isCopyFailureLogged)
     {
+        _isCopyFailureLogged = true;
         _logAllocFailure(failureFormat);
     }
 
@@ -243,11 +284,16 @@ Screen *ContentScreen::_handleBackAction(ActionTaken action)
 
     Screen *backScreen = factory(context);
 
-    // A factory that took its context and built nothing leaves this screen
-    // without a way back, and its footer says so
-    if (backScreen == nullptr && context != nullptr)
+    if (backScreen == nullptr)
     {
-        _refreshFooter();
+        _logAllocFailure(F("ContentScreen[%s]: _handleBackAction(): the back screen was not created; this screen stays"));
+
+        // A factory that took its context and built nothing leaves this
+        // screen without a way back, and its footer says so
+        if (context != nullptr)
+        {
+            _refreshFooter();
+        }
     }
 
     return backScreen;
@@ -892,6 +938,7 @@ void ContentScreen::setButtonItems(const String *buttonItems, uint8_t buttonItem
     if (items == nullptr)
     {
         clearButtonItems();
+        _logAllocFailure((const __FlashStringHelper *)NO_LABEL_LIST);
         return;
     }
 
@@ -942,13 +989,13 @@ void ContentScreen::_storeButtonItems(const void *buttonItems, uint8_t buttonIte
             {
                 if (!copyStringAt(buttonItems, i, inFlash, false, items[i]))
                 {
-                    _logAllocFailure(F("ContentScreen[%s]: Failed to allocate memory for button label %d"), i);
+                    _logAllocFailure(F("ContentScreen[%s]: setButtonItems(): cannot allocate label %d; it stays empty"), i);
                 }
             }
         }
         else
         {
-            _logAllocFailure(F("ContentScreen[%s]: Failed to allocate memory for button items array"));
+            _logAllocFailure((const __FlashStringHelper *)NO_LABEL_LIST);
         }
     }
 
@@ -1140,14 +1187,10 @@ void ContentScreen::drawTextF(uint16_t x, uint16_t y, const __FlashStringHelper 
         return; // Nothing to draw
     }
 
-    // Convert FlashString to regular string and delegate to existing method
+    // Convert FlashString to regular string and delegate to existing method,
+    // which draws nothing without a text
     FlashBuffer copy(text);
-    if (!copy.valid())
-    {
-        return; // Failed allocation
-    }
-
-    drawText(x, y, copy.c_str(), color, size);
+    drawText(x, y, _flashTextOrLog(copy.c_str(), F("ContentScreen[%s]: drawTextF(): cannot allocate the text; nothing drawn")), color, size);
 }
 
 // Draw text in the secondary content area
@@ -1219,7 +1262,7 @@ void ContentScreen::notify(const char *text, unsigned long durationMs, uint16_t 
     if (text == nullptr)
         return;
 
-    ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: Showing notification '%s' for %lu ms"), _logName(), text, durationMs);
+    ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: notify(): '%s' for %lu ms"), _logName(), text, durationMs);
 
     // Clear any existing notification
     _clearNotification();
@@ -1229,7 +1272,7 @@ void ContentScreen::notify(const char *text, unsigned long durationMs, uint16_t 
     _notificationText = (char *)malloc(len + 1);
     if (_notificationText == nullptr)
     {
-        _logAllocFailure(F("ContentScreen[%s]: Failed to allocate memory for notification"));
+        _logAllocFailure(F("ContentScreen[%s]: notify(): cannot allocate the text; nothing shown"));
         return; // Failed allocation
     }
 
@@ -1265,7 +1308,10 @@ void ContentScreen::notifyF(const __FlashStringHelper *text, unsigned long durat
 
     FlashBuffer copy(text);
     if (!copy.valid())
+    {
+        _logAllocFailure(F("ContentScreen[%s]: notifyF(): cannot allocate the text; nothing shown"));
         return;
+    }
 
     notify(copy.c_str(), durationMs, backgroundColor);
 }
@@ -1627,13 +1673,19 @@ void ContentScreen::_clearNotification()
 // Show an alert dialog
 void ContentScreen::alert(const char *text)
 {
-    if (!isActive() || text == nullptr)
+    if (text == nullptr)
         return;
+
+    if (!isActive())
+    {
+        logNotOpen(getLogger(), _logName(), F("alert"), text);
+        return;
+    }
 
     // Clear any existing notification to prevent conflicts
     _clearNotification();
 
-    ILogger::logInfoF(getLogger(), F("ContentScreen: Showing alert '%s'"), text);
+    ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: alert(): '%s'"), _logName(), text);
 
     // Draw the alert dialog on every enabled target
     M1Shield.renderAll([this, text]
@@ -1648,7 +1700,7 @@ void ContentScreen::alert(const char *text)
         delay(10); // Small delay to prevent excessive CPU usage
     }
 
-    ILogger::logInfoF(getLogger(), F("ContentScreen: Alert confirmed"));
+    ILogger::logDebugF(getLogger(), F("ContentScreen[%s]: alert(): acknowledged"), _logName());
 
     // Put back what the dialog covered (no need for full screen refresh)
     _restoreDialogBand(text, nullptr, nullptr, true);
@@ -1670,7 +1722,7 @@ void ContentScreen::alertF(const __FlashStringHelper *text)
     FlashBuffer copy(text);
     if (!copy.valid())
     {
-        _logAllocFailure(F("ContentScreen[%s]: Failed to allocate memory for flash alert text"));
+        logNoTextMemory(getLogger(), _logName(), F("alertF"));
         return; // Failed allocation
     }
 
@@ -1682,13 +1734,20 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
 {
     // This used to return CONFIRM_LEFT on small panels without ever asking, so
     // any flow gated on a confirmation silently took the cancel branch.
-    if (!isActive() || text == nullptr)
-        return CONFIRM_LEFT; // Default to left/cancel for safety
+    // Default to left/cancel for safety
+    if (text == nullptr)
+        return CONFIRM_LEFT;
+
+    if (!isActive())
+    {
+        logNotOpen(getLogger(), _logName(), F("confirm"), text);
+        return CONFIRM_LEFT;
+    }
 
     // Clear any existing notification to prevent conflicts
     _clearNotification();
 
-    ILogger::logInfoF(getLogger(), F("ContentScreen: Showing confirmation dialog '%s' with buttons '%s' and '%s'"), text, leftText, rightText);
+    ILogger::logDebugF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' with '%s' and '%s'"), _logName(), text, textOrEmpty(leftText), textOrEmpty(rightText));
 
     // Draw the confirmation dialog on every enabled target
     M1Shield.renderAll([this, text, leftText, rightText]
@@ -1707,7 +1766,7 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
         // RIGHT and SELECT are the right one.
         if (pressed & BUTTON_LEFT)
         {
-            ILogger::logInfoF(getLogger(), F("ContentScreen: Confirmed with left button '%s'"), leftText);
+            ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' answered with the left choice '%s'"), _logName(), text, textOrEmpty(leftText));
 
             // Put back what the dialog covered and return left choice
             _restoreDialogBand(text, leftText, rightText, false);
@@ -1715,7 +1774,7 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
         }
         else if (pressed != 0)
         {
-            ILogger::logInfoF(getLogger(), F("ContentScreen: Confirmed with right button '%s'"), rightText);
+            ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' answered with the right choice '%s'"), _logName(), text, textOrEmpty(rightText));
 
             // Put back what the dialog covered and return right choice
             _restoreDialogBand(text, leftText, rightText, false);
@@ -1754,7 +1813,7 @@ ConfirmResult ContentScreen::confirmF(const __FlashStringHelper *text, const __F
 
     if (!textCopy.valid() || !leftCopy.valid() || !rightCopy.valid())
     {
-        _logAllocFailure(F("ContentScreen[%s]: Failed to allocate memory for flash confirm dialog"));
+        logNoTextMemory(getLogger(), _logName(), F("confirmF"));
 
         return CONFIRM_LEFT; // Default to left/cancel for safety
     }
@@ -1983,9 +2042,7 @@ char *ContentScreen::_truncateText(const char *text, uint16_t availableWidth, ui
     char *truncated = (char *)malloc(length + 1);
     if (truncated == nullptr)
     {
-        _logAllocFailure(fit.dots == 0 ? F("ContentScreen[%s]: Failed to allocate memory for text copy")
-                                       : (fit.length == 0 ? F("ContentScreen[%s]: Failed to allocate memory for truncated text ...")
-                                                          : F("ContentScreen[%s]: Failed to allocate memory for truncated text")));
+        _logAllocFailure(F("ContentScreen[%s]: _truncateText(): cannot allocate the copy"));
         return nullptr;
     }
 

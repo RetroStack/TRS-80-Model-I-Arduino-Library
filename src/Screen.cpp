@@ -117,7 +117,7 @@ void Screen::setTitle(const char *title)
         }
         else
         {
-            _logAllocFailure(F("Screen[%s]: Failed to allocate memory for title"));
+            _logAllocFailure(F("Screen[%s]: setTitle(): cannot allocate the title; the screen has none"));
         }
     }
 
@@ -143,7 +143,7 @@ void Screen::setTitleF(const __FlashStringHelper *title)
     FlashBuffer copy(title);
     if (!copy.valid())
     {
-        _logAllocFailure(F("Screen[%s]: Failed to allocate memory for flash title"));
+        _logAllocFailure(F("Screen[%s]: setTitleF(): cannot allocate the title; the screen has none"));
         clearTitle();
         return;
     }

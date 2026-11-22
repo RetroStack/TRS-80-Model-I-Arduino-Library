@@ -16,6 +16,10 @@ constexpr uint8_t TEXT_SIZE_2_HALF_HEIGHT = 6; // Half-height of size-2 text for
 constexpr uint16_t ROW_HEIGHT = 26;       // Height of each menu row in pixels
 constexpr uint16_t ROW_SMALL_HEIGHT = 10; // Small height of each menu row in pixels
 
+// Said when the list of the menu items cannot be allocated, by both forms of
+// setMenuItems() that allocate one. It takes the name of the screen.
+static const char NO_ITEM_LIST[] PROGMEM = "MenuScreen[%s]: setMenuItems(): cannot allocate the item list; the menu has no items";
+
 // Constructor
 MenuScreen::MenuScreen() : ContentScreen()
 {
@@ -105,14 +109,10 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
         uint8_t selectedIndex = _getSelectedMenuItemIndex();
         if (_isItemEnabled(selectedIndex))
         {
-            ILogger::logInfoF(getLogger(), F("MenuScreen: Selecting menu item %d: '%s'"), selectedIndex, _menuItems[selectedIndex]);
+            ILogger::logDebugF(getLogger(), F("MenuScreen[%s]: actionTaken(): item %d '%s' activated"), _logName(), selectedIndex, _menuItems[selectedIndex]);
             return _getSelectedMenuItemScreen(selectedIndex);
         }
         // A disabled item is not activated, and an empty menu has none to activate
-        if (selectedIndex < _menuItemCount)
-        {
-            ILogger::logWarnF(getLogger(), F("MenuScreen: Attempted to select disabled menu item %d"), selectedIndex);
-        }
         return nullptr;
     }
 
@@ -120,7 +120,6 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
     // decides, with ITEM_INDEX_BACK standing for "back"
     if (itemAction == ITEM_ACTION_BACK)
     {
-        ILogger::logInfoF(getLogger(), F("MenuScreen: Exiting menu via menu button"));
         if (hasBackScreen())
         {
             return _handleBackAction(action);
@@ -239,7 +238,7 @@ void MenuScreen::_drawContent()
             // The copy is released when this block ends
             FlashBuffer configCopy(configValueF);
             const char *configValue = (configValueF != nullptr)
-                                          ? _flashTextOrLog(configCopy.c_str(), F("MenuScreen[%s]: Failed to allocate memory for config value display"))
+                                          ? _flashTextOrLog(configCopy.c_str(), F("MenuScreen[%s]: _drawContent(): cannot allocate a config value; its row shows none"))
                                           : _getMenuItemConfigValue(itemIndex); // Fall back to regular string method
 
             uint16_t configWidth = 0;
@@ -352,7 +351,7 @@ void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, b
     _menuItems = (char **)malloc(menuItemCount * sizeof(char *));
     if (_menuItems == nullptr)
     {
-        _logAllocFailure(F("MenuScreen[%s]: Failed to allocate memory for menu items array"));
+        _logAllocFailure((const __FlashStringHelper *)NO_ITEM_LIST);
         refreshMenu();
         return; // Allocation failed
     }
@@ -366,7 +365,7 @@ void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, b
     {
         if (!copyStringAt(menuItems, i, inFlash, true, _menuItems[i]))
         {
-            _logAllocFailure(F("MenuScreen[%s]: Failed to allocate memory for menu item %d"), i);
+            _logAllocFailure(F("MenuScreen[%s]: setMenuItems(): cannot allocate item %d; its row stays empty"), i);
         }
     }
 
@@ -397,7 +396,7 @@ void MenuScreen::setMenuItems(const String *menuItems, uint8_t menuItemCount)
     if (items == nullptr)
     {
         clearMenuItems();
-        _logAllocFailure(F("MenuScreen[%s]: Failed to allocate memory for menu items array"));
+        _logAllocFailure((const __FlashStringHelper *)NO_ITEM_LIST);
         return;
     }
 

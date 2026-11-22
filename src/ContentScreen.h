@@ -71,6 +71,7 @@ private:
     uint8_t _shownListIndex;                      // Index of the list position the headers were last drawn for
     uint8_t _shownListCount;                      // Length of the list they were drawn for; 0 when it had none
     bool _isHeaderInvalid;                        // Whether the headers show a text that is no longer the one to show, until they are next drawn whole
+    mutable bool _isCopyFailureLogged;            // Whether _flashTextOrLog() has logged a copy that failed: one fails again with every frame and is logged once
 
     UIChrome _getChrome() const;                                                       // Chrome of the display being drawn: header, footer and progress bar heights, title text size and padding
     uint8_t _getPadding() const;                                                       // Gets the padding between areas
@@ -143,7 +144,7 @@ protected:
         ITEM_ACTION_NEXT      // Select the item after the selected one
     };
     static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical); // What an input asks of a list whose items follow each other from top to bottom (vertical) or from left to right
-    const char *_flashTextOrLog(const char *copy, const __FlashStringHelper *failureFormat) const;      // The copy made of a flash string as it is given; when it is nullptr, for want of memory, the line given is logged, which takes the title of the screen
+    const char *_flashTextOrLog(const char *copy, const __FlashStringHelper *failureFormat) const;      // The copy made of a flash string as it is given; when it is nullptr, for want of memory, the line given is logged, which takes the title of the screen: once for a screen, as a draw path comes back with every frame
     bool _beginAction(ActionTaken action, Screen *&result);                                             // Begin to handle an input on a screen whose menu button only leads back; false, with what actionTaken() has to return in result, when the screen is not active or the back screen was built
 
     // A screen that cannot show its content -- no card, unreadable file --

@@ -476,7 +476,10 @@ void ConsoleScreen::setConsoleBackground(uint16_t color)
 void ConsoleScreen::setTextSize(uint8_t size)
 {
     if (size < 1)
+    {
+        ILogger::logWarnF(getLogger(), F("ConsoleScreen[%s]: %S(): size is 0; set to 1"), _logName(), F("setTextSize"));
         size = 1;
+    }
 
     _textSize = size;
 }
@@ -485,7 +488,10 @@ void ConsoleScreen::setTextSize(uint8_t size)
 void ConsoleScreen::setTabSize(uint8_t size)
 {
     if (size < 1)
+    {
+        ILogger::logWarnF(getLogger(), F("ConsoleScreen[%s]: %S(): size is 0; set to 1"), _logName(), F("setTabSize"));
         size = 1;
+    }
     _tabSize = size;
 }
 

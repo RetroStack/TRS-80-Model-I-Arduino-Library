@@ -313,7 +313,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool _findEnabledItem(uint8_t& index, bool forward, uint8_t itemCount) const` // Settle on the item at index or, if it cannot be selected, the next one that can; false, index untouched, when there is none
 - `bool _stepEnabledItem(uint8_t& index, bool forward, uint8_t itemCount) const` // Move to the next item that can be selected, wrapping at either end; false, index untouched, when there is none
 - `static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical)` // What an input asks of a list whose items follow each other from top to bottom (vertical) or from left to right
-- `const char* _flashTextOrLog(const char* copy, const __FlashStringHelper* failureFormat) const` // The copy made of a flash string as it is given; when it is nullptr, for want of memory, the line given is logged, which takes the title of the screen
+- `const char* _flashTextOrLog(const char* copy, const __FlashStringHelper* failureFormat) const` // The copy made of a flash string as it is given; when it is nullptr, for want of memory, the line given is logged, which takes the title of the screen: once for a screen, as a draw path comes back with every frame
 - `bool _beginAction(ActionTaken action, Screen*& result)` // Begin to handle an input on a screen whose menu button only leads back; false, with what actionTaken() has to return in result, when the screen is not active or the back screen was built
 - `void _setErrorState(const __FlashStringHelper *message)` // Show a message held in flash in place of the content
 - `void _setErrorState(const char* message)` // Show a copy of a message in place of the content, as the FlashString form shows a message held in flash
@@ -1208,6 +1208,9 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `PAGE_PROMPT_SIZE` // Characters of the longest paging prompt, "Next in 255s - [<] Pause [>] Next", and its terminator (34)
 - `bool pagePromptText(bool usesTimeout, bool usesButtons, bool paused, uint8_t seconds, uint16_t timeoutMs, uint16_t columns, char* buffer, uint8_t size)` // Write the prompt of a waiting page in the longest form that fits the columns: "Next in 5s - [<] Pause [>] Next", "5s [<] Pause [>] Next" or "5s [<]Pause [>]Next" while the timeout runs, "Paused - " and the hint while it is held, the hint alone without a timeout; false, with the shortest form written, when none fits
 - `uint8_t countdownBarValue(uint32_t elapsedMs, uint32_t durationMs)` // Progress value that shows how much of a countdown has run: 5 as it starts, 5 more for each twentieth of its time, and 100 from the last twentieth on
+- `bool ringMakeRoom(uint16_t size, uint16_t &count)` // Make room in a ring of size slots for an entry at its head: a full ring gives up its oldest entry, which lies there, and holds one fewer; true when it did, and the caller releases that entry
+- `void ringStored(uint16_t size, uint16_t &head, uint16_t &count)` // Count the entry that was stored at the head of a ring: the head moves on to the next slot, the first one behind the last
+- `uint16_t ringSlot(uint16_t size, uint16_t head, uint16_t count, uint16_t index)` // Slot of an entry of a ring by its age, 0 for the oldest: the count entries lie in the slots before the head
 
 ## UI Hints (UIHints.h)
 

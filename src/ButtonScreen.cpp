@@ -108,7 +108,7 @@ void ButtonScreen::_setSelectedButtonItemIndex(uint8_t index)
         _selectedButtonItemIndex = index;
         _adjustViewWindow();
 
-        ILogger::logInfoF(getLogger(), F("ButtonScreen[%s]: Selected item %d, view starts at %d"), _logName(), _selectedButtonItemIndex, _viewStartIndex);
+        ILogger::logDebugF(getLogger(), F("ButtonScreen[%s]: _setSelectedButtonItemIndex(): item %d selected; the view starts at item %d"), _logName(), _selectedButtonItemIndex, _viewStartIndex);
     }
 }
 
@@ -151,14 +151,10 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
         uint8_t selectedIndex = _getSelectedButtonItemIndex();
         if (_isItemEnabled(selectedIndex))
         {
-            ILogger::logInfoF(getLogger(), F("ButtonScreen[%s]: Selecting button item %d"), _logName(), selectedIndex);
+            ILogger::logDebugF(getLogger(), F("ButtonScreen[%s]: actionTaken(): item %d activated"), _logName(), selectedIndex);
             return _getSelectedButtonItemScreen(selectedIndex);
         }
         // A disabled item is not activated, and without buttons there is none to activate
-        if (selectedIndex < _getButtonItemCount())
-        {
-            ILogger::logWarnF(getLogger(), F("ButtonScreen[%s]: Attempted to select disabled button item %d"), _logName(), selectedIndex);
-        }
         return nullptr;
     }
 
@@ -166,7 +162,6 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
     // decides, with ITEM_INDEX_BACK standing for "back"
     if (itemAction == ITEM_ACTION_BACK)
     {
-        ILogger::logInfoF(getLogger(), F("ButtonScreen[%s]: Exiting button screen via menu button"), _logName());
         if (hasBackScreen())
         {
             return _handleBackAction(action);
@@ -280,7 +275,7 @@ void ButtonScreen::_drawFooter()
         // The copy is released when this block ends
         FlashBuffer configCopy(configValueF);
         const char *configValue = (configValueF != nullptr)
-                                      ? _flashTextOrLog(configCopy.c_str(), F("ButtonScreen[%s]: Failed to allocate memory for config value display"))
+                                      ? _flashTextOrLog(configCopy.c_str(), F("ButtonScreen[%s]: _drawFooter(): cannot allocate a config value; its button shows none"))
                                       : _getButtonItemConfigValue(itemIndex);
 
         // A bar with room for one button shows which of the buttons it is,

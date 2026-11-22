@@ -209,6 +209,13 @@ namespace
         uint16_t getScreenHeight() const override { return 0; }
     };
 
+    // The title of a screen as a log line takes it: an empty one for a screen without
+    const char *titleOf(const Screen &screen)
+    {
+        const char *title = screen.getTitle();
+        return (title != nullptr) ? title : "";
+    }
+
     // Say, once, that a display was asked for where there is none
     void reportNoDisplay(ILogger *logger)
     {
@@ -221,7 +228,7 @@ namespace
 
         // Set before the line is written: a logger that draws comes back here
         reported = true;
-        logger->errF(F("M1Shield: No display provider. An empty one that draws nothing stands in until begin(provider) has worked."));
+        logger->errF(F("M1Shield: no display; a stand-in that draws nothing is used until begin(provider) has succeeded"));
     }
 }
 
@@ -309,7 +316,7 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
     DisplayRenderTarget *target = new (std::nothrow) DisplayRenderTarget(provider);
     if (!target)
     {
-        ILogger::logErrF(_logger, F("M1Shield: Display '%s' not added: out of memory"), provider.getName());
+        ILogger::logErrF(_logger, F("M1Shield: begin(): display '%s' not added; out of memory"), provider.getName());
         return false;
     }
 
@@ -327,7 +334,7 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
     _screenWidth = provider.getScreenWidth();
     _screenHeight = provider.getScreenHeight();
 
-    ILogger::logInfoF(_logger, F("M1Shield: Display '%s' initialized (%ux%u)"), provider.getName(), _screenWidth, _screenHeight);
+    ILogger::logInfoF(_logger, F("M1Shield: begin(): display '%s' initialized (%ux%u)"), provider.getName(), _screenWidth, _screenHeight);
 
     return true;
 }
@@ -373,7 +380,7 @@ bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc
         return true;
     }
 
-    ILogger::logErrF(_logger, F("M1Shield: Display '%s' not added: %S"), target.getName(), reason);
+    ILogger::logErrF(_logger, F("M1Shield: display '%s' not added; %S"), target.getName(), reason);
     return false;
 }
 
@@ -512,12 +519,12 @@ bool M1ShieldClass::display()
         bool result = _renderManager.displayAll();
         if (!result)
         {
-            ILogger::logWarnF(_logger, F("M1Shield: Display update failed"));
+            ILogger::logErrF(_logger, F("M1Shield: display(): a render target could not be updated"));
         }
         return result;
     }
 
-    ILogger::logWarnF(_logger, F("M1Shield: Nothing to update, no render target is registered"));
+    ILogger::logErrF(_logger, F("M1Shield: display(): no render target is registered; nothing updated"));
     return false;
 }
 
@@ -562,7 +569,7 @@ bool M1ShieldClass::setScreen(Screen *screen)
 {
     if (!screen)
     {
-        ILogger::logWarnF(_logger, F("M1Shield: Attempted to set null screen"));
+        ILogger::logErrF(_logger, F("M1Shield: setScreen(): screen is null; the current screen stays"));
         return false;
     }
 
@@ -628,20 +635,6 @@ bool M1ShieldClass::_applyPendingScreen()
     {
         if (_screen)
         {
-            if (_logger)
-            {
-                // Log screen closing with title if available
-                const char *title = _screen->getTitle();
-                if (title)
-                {
-                    _logger->infoF(F("M1Shield: Closing screen '%s'"), title);
-                }
-                else
-                {
-                    _logger->infoF(F("M1Shield: Closing current screen"));
-                }
-            }
-
             _releaseScreen();
         }
 
@@ -651,19 +644,9 @@ bool M1ShieldClass::_applyPendingScreen()
         // A stick or a button that is still held acted on the screen before, not on this one
         inputDropHeld(_input);
 
-        // Log new screen opening with context if available
-        if (_logger)
-        {
-            const char *title = _screen->getTitle();
-            if (title)
-            {
-                _logger->infoF(F("M1Shield: Opening screen '%s'"), title);
-            }
-            else
-            {
-                _logger->infoF(F("M1Shield: Opening new screen"));
-            }
-        }
+        // A change of screens has one line in the log, and a second one when
+        // the new screen does not open
+        ILogger::logInfoF(_logger, F("M1Shield: setScreen(): opening screen '%s'"), titleOf(*_screen));
 
         _screenCallDepth++;
         opened = _screen->open();
@@ -675,16 +658,9 @@ bool M1ShieldClass::_applyPendingScreen()
         }
         _screenCallDepth--;
 
-        if (_logger)
+        if (!opened)
         {
-            if (opened)
-            {
-                _logger->infoF(F("M1Shield: Screen transition completed successfully"));
-            }
-            else
-            {
-                _logger->errF(F("M1Shield: Failed to open new screen"));
-            }
+            ILogger::logErrF(_logger, F("M1Shield: setScreen(): open() of screen '%s' returned false; it stays the current screen, drawn as it is"), titleOf(*_screen));
         }
     }
 
@@ -704,7 +680,7 @@ bool M1ShieldClass::addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc
         const char *use = fixedPinUse(pins[i]);
         if (use != nullptr)
         {
-            ILogger::logErrF(_logger, F("M1Shield: Display '%s' not added: pin %d is %S"), target.getName(), pins[i], use);
+            ILogger::logErrF(_logger, F("M1Shield: addDisplay(): display '%s' not added; pin %d is %S"), target.getName(), pins[i], use);
             return false;
         }
     }
@@ -715,7 +691,7 @@ bool M1ShieldClass::addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc
         return false;
     }
 
-    ILogger::logInfoF(_logger, F("M1Shield: Added render target '%s'"), target.getName());
+    ILogger::logInfoF(_logger, F("M1Shield: addDisplay(): display '%s' added"), target.getName());
 
     return true;
 }
@@ -1028,11 +1004,11 @@ bool M1ShieldClass::isSDCardInserted() const
 
     if (cardDetected)
     {
-        ILogger::logInfoF(_logger, F("M1Shield: SD card detected and initialized successfully"));
+        ILogger::logDebugF(_logger, F("M1Shield: isSDCardInserted(): a card is mounted"));
     }
     else
     {
-        ILogger::logWarnF(_logger, F("M1Shield: SD card not detected or initialization failed"));
+        ILogger::logDebugF(_logger, F("M1Shield: isSDCardInserted(): no card could be mounted"));
     }
 
     return cardDetected;

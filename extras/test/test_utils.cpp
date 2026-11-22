@@ -4261,6 +4261,97 @@ static void testCountdownBarValue()
           "49 days: 5, 55 at half time and 100 at the end, where a percentage in 32 bits would overflow");
 }
 
+// A ring of lines as LoggerScreen keeps one: the slots, and what says where
+// the lines are. A line is added the way the screen adds one: room is made,
+// the line the ring gives up is released, and the new line is stored only
+// when there is memory for it.
+struct TestRing
+{
+    std::vector<std::string> slots; // An empty slot holds no line
+    uint16_t head;
+    uint16_t count;
+
+    explicit TestRing(uint16_t size) : slots(size), head(0), count(0) {}
+
+    void add(const std::string &line, bool hasMemory = true)
+    {
+        const uint16_t size = (uint16_t)slots.size();
+        if (ringMakeRoom(size, count))
+        {
+            slots[head].clear();
+        }
+        if (hasMemory)
+        {
+            slots[head] = line;
+            ringStored(size, head, count);
+        }
+    }
+
+    // The lines from the oldest on, with '|' between them; '?' for a slot that holds none
+    std::string replay() const
+    {
+        std::string lines;
+        for (uint16_t index = 0; index < count; index++)
+        {
+            const std::string &line = slots[ringSlot((uint16_t)slots.size(), head, count, index)];
+            lines += (index > 0 ? "|" : "") + (line.empty() ? std::string("?") : line);
+        }
+        return lines;
+    }
+};
+
+static void testRing()
+{
+    printf("ring: the lines a logger screen keeps\n");
+
+    TestRing ring(4);
+    CHECK(ring.count == 0 && ring.replay() == "", "an empty ring holds nothing");
+
+    ring.add("A");
+    ring.add("B");
+    ring.add("C");
+    CHECK(ring.count == 3 && ring.replay() == "A|B|C", "lines come back in the order they were added");
+
+    ring.add("lost", false);
+    CHECK(ring.count == 3 && ring.replay() == "A|B|C", "a line there is no memory for leaves a ring with room as it was");
+
+    ring.add("D");
+    ring.add("E");
+    CHECK(ring.count == 4 && ring.replay() == "B|C|D|E", "a full ring gives up its oldest line for a new one");
+
+    // The oldest line is released before the new one is allocated, so that
+    // its memory is there for it. A line that still finds none is lost with
+    // the one that made room: the ring then holds one line fewer, and says so.
+    ring.add("lost", false);
+    CHECK(ring.count == 3, "a full ring that could not store a line holds one line fewer");
+    CHECK(ring.replay() == "C|D|E", "and comes back without the slot that was emptied, oldest line first");
+
+    ring.add("F");
+    CHECK(ring.count == 4 && ring.replay() == "C|D|E|F", "the next line fills that slot and the ring is full again");
+
+    ring.add("lost", false);
+    ring.add("lost", false);
+    CHECK(ring.count == 3 && ring.replay() == "D|E|F", "a second line without memory takes nothing more: the ring has room by then");
+
+    TestRing one(1);
+    one.add("A");
+    one.add("B");
+    CHECK(one.count == 1 && one.replay() == "B", "a ring of one slot holds the last line");
+    one.add("lost", false);
+    CHECK(one.count == 0 && one.replay() == "", "and nothing after a line it had no memory for");
+
+    // 16 bits: the sums of a slot and a count pass 65535 in a large ring
+    uint16_t head = 2;
+    uint16_t count = 65535;
+    CHECK(ringSlot(65535, head, count, 0) == 2 && ringSlot(65535, head, count, 65534) == 1, "a full ring of 65535 slots starts at its head and ends in the slot before it");
+    CHECK(ringSlot(65535, 2, 3, 0) == 65534 && ringSlot(65535, 2, 3, 2) == 1, "three lines before slot 2 lie in the last slot and the first two");
+    ringStored(65535, head, count);
+    CHECK(head == 3 && count == 65535, "the head moves on and a full ring stays full");
+    head = 65534;
+    ringStored(65535, head, count);
+    CHECK(head == 0, "behind the last slot the head is back at the first");
+}
+
 int main()
 {
     testChunkLength();
@@ -4305,6 +4396,7 @@ int main()
     testPageCountdown();
     testPagePromptText();
     testCountdownBarValue();
+    testRing();
 
     return checkSummary();
 }

@@ -441,6 +441,9 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory)
 
     if (problem != nullptr)
     {
+        // The warning of the error state has the reason; this has the folder
+        ILogger::logDebugF(getLogger(), F("FileBrowser[%s]: _showDirectory(): '%s' is not listed"), _logName(), _currentDirectory.c_str());
+
         if (previousDirectory != nullptr)
         {
             _currentDirectory = static_cast<String &&>(*previousDirectory);

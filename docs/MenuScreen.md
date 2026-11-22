@@ -292,7 +292,7 @@ void _drawFooter() override;
 - **Memory of the items.** Each item with a text takes the length of the text plus 1 byte on the heap, and the 2 bytes the allocator of the AVR C library adds to a block. The list takes 2 bytes per entry. The `String` form also takes 2 bytes per entry for the length of the call. Counted from the allocations in `src/MenuScreen.cpp`.
 - **Memory of the object.** A `MenuScreen` is 44 bytes, as the compiler counts them for the Mega 2560; the members of the subclass come on top. The screen lives on the heap for as long as it is the current one.
 - **Drawing takes no heap**, except for the copy of an `F()` config value while its row is drawn.
-- **Logging.** With a logger set, every activation and every MENU press writes an info line, and an attempt to activate a disabled item a warning.
+- **Logging.** With a logger set, every activation writes a debug line with the title of the menu, the index of the item and its text.
 - **One menu at a time.** `M1Shield` deletes the menu when another screen takes over. State that has to outlast it belongs in the sketch, not in the menu.
 
 ## Example

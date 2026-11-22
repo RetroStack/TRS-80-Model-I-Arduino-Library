@@ -972,6 +972,9 @@ pageCountdownStep	KEYWORD2
 PAGE_PROMPT_SIZE	LITERAL1
 pagePromptText	KEYWORD2
 countdownBarValue	KEYWORD2
+ringMakeRoom	KEYWORD2
+ringStored	KEYWORD2
+ringSlot	KEYWORD2
 asmShortNoop	KEYWORD2
 asmNoop	KEYWORD2
 uint8ToBinary	KEYWORD2

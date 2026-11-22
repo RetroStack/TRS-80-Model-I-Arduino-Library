@@ -422,7 +422,7 @@ The screen keeps a pointer to the logger and does not own it: the logger has to 
 For a derived class, protected:
 
 - `_logName()` returns the name the log lines of the library carry for a screen: its [title](#title-management), or `Unknown` while it has none.
-- `_logAllocFailure()` logs an error for an allocation that failed, and does nothing without a logger. `format` is a text in flash with a `%s` for that name, as in `_logAllocFailure(F("PlotScreen[%s]: Failed to allocate memory for samples"))`. The second form takes a format that also has a `%d` behind the name, for `index`: the item of several that found no memory.
+- `_logAllocFailure()` logs an error for an allocation that failed, and does nothing without a logger. `format` is a text in flash with a `%s` for that name, as in `_logAllocFailure(F("PlotScreen[%s]: open(): cannot allocate the samples"))`. The second form takes a format that also has a `%d` behind the name, for `index`: the item of several that found no memory.
 
 ```cpp
 SerialLogger logger;

@@ -163,7 +163,7 @@ bool display();
 
 Pushes what was drawn to the panel. A color TFT shows every drawing call at once, and `display()` only reports that the panel has a driver. An SSD1306 or SH1106 draws into a framebuffer in RAM and shows nothing until `display()` has transferred it (see [Monochrome Panels](DisplayProvider.md#monochrome-panels)).
 
-Inside `renderAll()` it pushes only the target being drawn. Outside it pushes every enabled render target and returns `true` when none of them failed. It returns `false`, and logs a warning, when a target failed or when no render target is registered.
+Inside `renderAll()` it pushes only the target being drawn. Outside it pushes every enabled render target and returns `true` when none of them failed. It returns `false`, and logs an error, when a target failed or when no render target is registered.
 
 `Screen::open()` and `Screen::refresh()` draw the screen to every enabled target and push each one. Code that draws through `getGFX()` on its own has to call `display()` when it is done:
 
@@ -247,7 +247,7 @@ void drawBanner() {
 
 ### `bool setScreen(Screen *screen)`
 
-Makes `screen` the current screen and takes ownership of it. A screen without a logger gets the logger of `M1Shield`. `nullptr` is refused with a warning in the log and the result `false`, and the current screen stays: this is what happens when `new (std::nothrow)` could not allocate the screen.
+Makes `screen` the current screen and takes ownership of it. A screen without a logger gets the logger of `M1Shield`. `nullptr` is refused with an error in the log and the result `false`, and the current screen stays: this is what happens when `new (std::nothrow)` could not allocate the screen.
 
 What has happened when it returns depends on where it is called from:
 
@@ -683,7 +683,7 @@ The slot is read through the [SDCard](SDCard.md) object, which mounts the card a
 
 ### `bool isSDCardInserted() const`
 
-Initializes the card anew, whatever is remembered about it, and returns whether one was mounted. It logs the outcome on every call, as information or as a warning. With an empty slot it takes about two seconds, so do not call it in a loop.
+Initializes the card anew, whatever is remembered about it, and returns whether one was mounted. It logs the outcome on every call, as a debug line. With an empty slot it takes about two seconds, so do not call it in a loop.
 
 ```cpp
 void reportCard() {

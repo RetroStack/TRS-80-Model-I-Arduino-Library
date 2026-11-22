@@ -211,7 +211,7 @@ How it works:
 - Every line is put into the buffer when it is logged, whether or not the screen is open. A full buffer drops its oldest line.
 - When the screen is opened, the lines are replayed from the oldest to the newest. The replay does not wait at a full page, whatever the paging mode: a page that fills is cleared by the line that follows.
 - A replayed line shows the time it was logged at, and is drawn with the timestamp, color and text size settings of the replay.
-- A line is kept as its message, without time and level. A line for which there is no memory is not kept.
+- A line is kept as its message, without time and level. A line for which there is no memory is not kept. A full buffer has dropped its oldest line by then, to make room, and holds one line fewer; `getLogBufferCount()` says so.
 
 **Memory:** the buffer is on the heap, in the same 8 KB of SRAM as everything else. Setting it up takes 7 bytes for each line, used or not. Each line it holds takes the length of its message plus one byte, and the heap's own bookkeeping for the block. A buffer of 20 lines with messages of 40 characters takes about 1 KB. The 7 bytes are counted from the members of an entry in the code.
 

@@ -313,4 +313,8 @@ bool pagePromptText(bool usesTimeout, bool usesButtons, bool paused, uint8_t sec
 
 uint8_t countdownBarValue(uint32_t elapsedMs, uint32_t durationMs); // Progress value that shows how much of a countdown has run: 5 as it starts, 5 more for each twentieth of its time, and 100 from the last twentieth on
 
+bool ringMakeRoom(uint16_t size, uint16_t &count);                               // Make room in a ring of size slots for an entry at its head: a full ring gives up its oldest entry, which lies there, and holds one fewer; true when it did, and the caller releases that entry
+void ringStored(uint16_t size, uint16_t &head, uint16_t &count);                 // Count the entry that was stored at the head of a ring: the head moves on to the next slot, the first one behind the last
+uint16_t ringSlot(uint16_t size, uint16_t head, uint16_t count, uint16_t index); // Slot of an entry of a ring by its age, 0 for the oldest: the count entries lie in the slots before the head
+
 #endif /* UTILS_H */

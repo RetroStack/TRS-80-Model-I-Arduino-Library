@@ -2330,3 +2330,61 @@ uint8_t countdownBarValue(uint32_t elapsedMs, uint32_t durationMs)
 
   return (uint8_t)(((uint8_t)steps + 1u) * 5u);
 }
+
+// A ring of `size` slots holds `count` entries in the slots before its head,
+// the slot the next entry goes to; the slot before the first is the last one.
+// An entry is added in three steps: room is made, the entry is stored at the
+// head, and the store is counted. The caller does the second step and skips
+// the third when it fails, which leaves the ring as the first step left it.
+
+// Make room for an entry at the head of a ring. A ring that is full gives up
+// its oldest entry, the one that lies at the head, and holds one entry fewer
+// from here on, whether or not another one is stored. Returns whether it did:
+// the caller then releases what that slot holds.
+bool ringMakeRoom(uint16_t size, uint16_t &count)
+{
+  if (size == 0 || count < size)
+  {
+    return false;
+  }
+
+  count = (uint16_t)(size - 1u);
+  return true;
+}
+
+// Count the entry that was stored at the head of a ring: the head moves on
+// to the next slot, and the ring holds one entry more. Called after
+// ringMakeRoom(), so the ring has room for it.
+void ringStored(uint16_t size, uint16_t &head, uint16_t &count)
+{
+  if (size == 0)
+  {
+    return;
+  }
+
+  head = (head >= (uint16_t)(size - 1u)) ? 0 : (uint16_t)(head + 1u);
+  if (count < size)
+  {
+    count++;
+  }
+}
+
+// Slot of an entry of a ring by its age: 0 for the oldest of its `count`
+// entries, which lies `count` slots before the head. An index past the
+// entries wraps around the ring like any other.
+uint16_t ringSlot(uint16_t size, uint16_t head, uint16_t count, uint16_t index)
+{
+  if (size == 0)
+  {
+    return 0;
+  }
+
+  // Each step stays below 65536: a sum that could pass it is taken as a
+  // distance from the end of the ring instead
+  head %= size;
+  const uint16_t back = (uint16_t)(count % size);
+  const uint16_t first = (head >= back) ? (uint16_t)(head - back) : (uint16_t)(size - (uint16_t)(back - head));
+  const uint16_t step = (uint16_t)(index % size);
+  const uint16_t toEnd = (uint16_t)(size - first);
+  return (step < toEnd) ? (uint16_t)(first + step) : (uint16_t)(step - toEnd);
+}
