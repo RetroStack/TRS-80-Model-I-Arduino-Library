@@ -3921,6 +3921,259 @@ static void testPercentOf()
     CHECK(rising, "through a file of 4 GB the percentage is the exact one and never falls");
 }
 
+// The counts a prompt shows over the first `untilMs` of a wait, as the console
+// asks for them: when the wait starts and then every 10 ms. `redraws` takes
+// how often the prompt had to be drawn.
+static std::string countsShown(uint16_t timeoutMs, uint32_t untilMs, uint16_t &redraws)
+{
+    std::string shown;
+    uint8_t seconds = 0;
+    redraws = 0;
+
+    for (uint32_t elapsed = 0; elapsed < untilMs; elapsed += 10)
+    {
+        if (pageCountdownStep(true, false, elapsed, timeoutMs, seconds))
+        {
+            if (!shown.empty()) shown += ",";
+            shown += std::to_string(seconds);
+            redraws++;
+        }
+    }
+    return shown;
+}
+
+static void testPageCountdown()
+{
+    printf("pageWaitSeconds and pageCountdownStep\n");
+
+    // What is left is rounded up to whole seconds
+    CHECK(pageWaitSeconds(0, 5000) == 5, "a wait of 5 seconds starts at 5, not at 6");
+    CHECK(pageWaitSeconds(1, 5000) == 5 && pageWaitSeconds(999, 5000) == 5, "and shows 5 for all of its first second");
+    CHECK(pageWaitSeconds(1000, 5000) == 4 && pageWaitSeconds(1001, 5000) == 4, "4 from the moment 4 seconds are left");
+    CHECK(pageWaitSeconds(3999, 5000) == 2 && pageWaitSeconds(4000, 5000) == 1, "1 from the moment 1 second is left");
+    CHECK(pageWaitSeconds(4999, 5000) == 1, "still 1 a millisecond before the page turns, never 0");
+    CHECK(pageWaitSeconds(5000, 5000) == 1 && pageWaitSeconds(5001, 5000) == 1, "a prompt drawn after its time is up stays at 1");
+    CHECK(pageWaitSeconds(0xFFFFFFFFul, 5000) == 1, "however late: 1, where a wrapped difference would give 4294968");
+
+    // The timeout is a 16-bit count of milliseconds, the wait a 32-bit one
+    CHECK(pageWaitSeconds(0, 0) == 1, "a timeout of 0 shows 1 until the page is turned, which is at once");
+    CHECK(pageWaitSeconds(0, 1) == 1 && pageWaitSeconds(0, 1000) == 1 && pageWaitSeconds(0, 1001) == 2, "1 ms and 1000 ms show 1, 1001 ms shows 2");
+    CHECK(pageWaitSeconds(0, 65535) == 66, "the longest timeout, 65535 ms, starts at 66");
+    CHECK(pageWaitSeconds(535, 65535) == 65 && pageWaitSeconds(534, 65535) == 66, "and shows 65 from the moment 65 seconds are left");
+    CHECK(pageWaitSeconds(65534, 65535) == 1, "1 at its last millisecond");
+    CHECK(pageWaitSeconds(65536, 65535) == 1 && pageWaitSeconds(65536ul + 100, 65535) == 1, "a wait of 65536 ms is not taken for one of 0 ms");
+    CHECK(pageWaitSeconds(70000, 100) == 1, "nor is one of 70000 ms taken for one of 4464 ms");
+
+    // Every moment of waits of every kind of length, against the rule in 64 bits
+    bool rounded = true, falling = true, bounded = true;
+    static const uint16_t TIMEOUTS[] = {0, 1, 999, 1000, 1001, 4999, 5000, 5001, 9999, 10000, 32767, 32768, 60000, 65000, 65535};
+    for (uint16_t timeout : TIMEOUTS)
+    {
+        uint8_t previous = 255;
+        for (uint32_t elapsed = 0; elapsed <= (uint32_t)timeout + 2000u; elapsed++)
+        {
+            const int64_t left = (int64_t)timeout - (int64_t)elapsed;
+            const int64_t wanted = (left <= 1000) ? 1 : (left + 999) / 1000;
+            const uint8_t seconds = pageWaitSeconds(elapsed, timeout);
+            if (seconds != wanted) rounded = false;
+            if (seconds > previous) falling = false;
+            if (seconds < 1 || seconds > 66) bounded = false;
+            previous = seconds;
+        }
+    }
+    CHECK(rounded, "every millisecond of 15 timeouts from 0 to 65535 ms: what is left, rounded up, and 1 at the least");
+    CHECK(falling, "the count never goes up during a wait");
+    CHECK(bounded, "and stays between 1 and 66, so it has two digits at most");
+
+    // The prompt is drawn when the second it shows changes, and only then
+    uint16_t redraws = 0;
+    CHECK(countsShown(5000, 5000, redraws) == "5,4,3,2,1", "a wait of 5 seconds, asked every 10 ms: the prompt shows 5, 4, 3, 2, 1");
+    CHECK(redraws == 5, "and is drawn 5 times in those 5 seconds: once as it starts and once for each second after");
+    CHECK(countsShown(3000, 3000, redraws) == "3,2,1" && countsShown(1500, 1500, redraws) == "2,1", "3 seconds: 3, 2, 1; a second and a half: 2, 1");
+    CHECK(countsShown(0, 100, redraws) == "1" && redraws == 1, "a timeout of 0: 1, drawn once");
+    const std::string longest = countsShown(65535, 65535, redraws);
+    CHECK(redraws == 66 && longest.compare(0, 9, "66,65,64,") == 0 && longest.compare(longest.size() - 6, 6, ",3,2,1") == 0,
+          "65535 ms: every second from 66 down to 1, each drawn once");
+
+    uint8_t seconds = 0;
+    CHECK(pageCountdownStep(true, false, 0, 5000, seconds) && seconds == 5, "a wait that starts: the prompt is drawn with 5");
+    CHECK(!pageCountdownStep(true, false, 990, 5000, seconds) && seconds == 5, "the same second: nothing to draw");
+    CHECK(pageCountdownStep(true, false, 1000, 5000, seconds) && seconds == 4, "the next second: drawn with 4");
+    CHECK(!pageCountdownStep(true, false, 1000, 5000, seconds), "and not a second time for the same moment");
+    CHECK(pageCountdownStep(true, false, 3500, 5000, seconds) && seconds == 2, "seconds that went by unseen are skipped: drawn with 2");
+    CHECK(pageCountdownStep(true, false, 0, 5000, seconds) && seconds == 5, "a wait that starts again is drawn with 5 again");
+
+    // A held timeout does not count
+    seconds = 3;
+    CHECK(pageCountdownStep(true, true, 2100, 5000, seconds) && seconds == 0, "LEFT holds the timeout: the prompt is drawn once more, without a count");
+    bool still = true;
+    for (uint32_t elapsed = 2100; elapsed < 200000ul; elapsed += 10)
+    {
+        if (pageCountdownStep(true, true, elapsed, 5000, seconds) || seconds != 0) still = false;
+    }
+    CHECK(still, "and never again while it is held, however long");
+
+    // No timeout, no count
+    seconds = 0;
+    bool none = true;
+    for (uint32_t elapsed = 0; elapsed < 20000; elapsed += 10)
+    {
+        if (pageCountdownStep(false, false, elapsed, 5000, seconds) || pageCountdownStep(false, true, elapsed, 5000, seconds) || seconds != 0) none = false;
+    }
+    CHECK(none, "a mode without a timeout shows no count and is never drawn again for the time");
+    seconds = 4;
+    CHECK(pageCountdownStep(false, false, 100, 5000, seconds) && seconds == 0, "a mode that lost its timeout while it counted is drawn once more, without the count");
+}
+
+// The prompt pagePromptText() writes for a band of that many columns; `fits`
+// takes whether it has the room
+static std::string promptOf(bool usesTimeout, bool usesButtons, bool paused, uint8_t seconds, uint16_t timeoutMs, uint16_t columns, bool &fits)
+{
+    char buffer[PAGE_PROMPT_SIZE + 1];
+    memset(buffer, '#', sizeof(buffer));
+    fits = pagePromptText(usesTimeout, usesButtons, paused, seconds, timeoutMs, columns, buffer, PAGE_PROMPT_SIZE);
+    if (buffer[PAGE_PROMPT_SIZE] != '#' || memchr(buffer, '\0', PAGE_PROMPT_SIZE) == nullptr)
+    {
+        return "WRITTEN PAST THE BUFFER";
+    }
+    return buffer;
+}
+
+// The same for a timeout that runs and shows `seconds`
+static std::string countingPrompt(uint8_t seconds, uint16_t timeoutMs, uint16_t columns, bool &fits)
+{
+    return promptOf(true, true, false, seconds, timeoutMs, columns, fits);
+}
+
+static void testPagePromptText()
+{
+    printf("pagePromptText\n");
+
+    // The columns of the band: 4 pixels clear of either edge, 12 pixels a
+    // character in large text and 6 in small
+    bool fits = false;
+    CHECK(countingPrompt(5, 5000, 39, fits) == "Next in 5s - [<] Pause [>] Next" && fits, "480 pixels, large text, 39 columns: the whole message");
+    CHECK(countingPrompt(5, 5000, 26, fits) == "5s [<] Pause [>] Next" && fits, "320 pixels, 26 columns: the count and both hints in full");
+    CHECK(countingPrompt(5, 5000, 19, fits) == "5s [<]Pause [>]Next" && fits, "240 pixels, 19 columns: the count and both hints, compact");
+    CHECK(countingPrompt(5, 5000, 20, fits) == "5s [<]Pause [>]Next" && fits, "128 pixels, small text, 20 columns: the same");
+    CHECK(countingPrompt(5, 5000, 31, fits) == "Next in 5s - [<] Pause [>] Next" && fits && countingPrompt(5, 5000, 30, fits) == "5s [<] Pause [>] Next" && fits,
+          "the whole message needs 31 columns");
+    CHECK(countingPrompt(5, 5000, 21, fits) == "5s [<] Pause [>] Next" && fits && countingPrompt(5, 5000, 20, fits) == "5s [<]Pause [>]Next" && fits,
+          "the hints in full need 21");
+    CHECK(countingPrompt(5, 5000, 18, fits) == "5s [<]Pause [>]Next" && !fits, "18 columns have no room for the shortest form: it is written and reported as not fitting");
+    CHECK(promptOf(true, false, false, 5, 5000, 26, fits) == "5s [<] Pause [>] Next" && fits, "a mode with the timeout alone shows the same prompt");
+
+    // A count of two digits
+    CHECK(countingPrompt(12, 12000, 39, fits) == "Next in 12s - [<] Pause [>] Next" && fits, "12 seconds, 39 columns: the whole message");
+    CHECK(countingPrompt(12, 12000, 26, fits) == "12s [<] Pause [>] Next" && fits, "26 columns: the hints in full");
+    CHECK(countingPrompt(12, 12000, 20, fits) == "12s [<]Pause [>]Next" && fits, "20 columns: compact");
+    CHECK(countingPrompt(12, 12000, 19, fits) == "12s [<]Pause [>]Next" && !fits, "19 columns: no room, so the console goes to small text there");
+    CHECK(countingPrompt(12, 12000, 38, fits) == "Next in 12s - [<] Pause [>] Next" && fits, "which has 38 columns at 240 pixels: the whole message");
+
+    // A wait keeps its form when its count loses a digit
+    CHECK(countingPrompt(9, 12000, 19, fits) == "9s [<]Pause [>]Next" && !fits, "19 columns, 9 of 12 seconds left: still reported as not fitting, so the text stays small");
+    CHECK(countingPrompt(9, 9000, 19, fits) == "9s [<]Pause [>]Next" && fits, "9 of 9 seconds fit, as the count never had two digits");
+    CHECK(countingPrompt(9, 12000, 21, fits) == "9s [<]Pause [>]Next" && fits && countingPrompt(10, 12000, 21, fits) == "10s [<]Pause [>]Next" && fits,
+          "21 columns, 12 seconds: compact at 9 as it was at 10");
+    CHECK(countingPrompt(9, 12000, 31, fits) == "9s [<] Pause [>] Next" && fits && countingPrompt(9, 12000, 32, fits) == "Next in 9s - [<] Pause [>] Next" && fits,
+          "31 columns: the hints in full at 9 as at 10; 32 have room for the whole message all the way");
+
+    // A held timeout, and a mode without one
+    CHECK(promptOf(true, true, true, 0, 5000, 19, fits) == "Paused - [>] Next" && fits, "a held timeout, 19 columns: Paused and the one hint, in full");
+    CHECK(promptOf(true, false, true, 3, 5000, 17, fits) == "Paused - [>] Next" && fits, "it needs 17 columns, and shows no count whatever was left");
+    CHECK(promptOf(true, true, true, 0, 5000, 16, fits) == "Paused - [>]Next" && fits, "16 columns: compact");
+    CHECK(promptOf(true, true, true, 0, 5000, 15, fits) == "Paused - [>]Next" && !fits, "15 columns: no room");
+    CHECK(promptOf(false, true, false, 0, 5000, 10, fits) == "[Any] Next" && fits, "button mode, 10 columns: the hint alone");
+    CHECK(promptOf(false, true, false, 0, 5000, 9, fits) == "[Any]Next" && fits && promptOf(false, true, false, 0, 5000, 8, fits) == "[Any]Next" && !fits,
+          "9 columns: compact; 8: no room");
+    CHECK(promptOf(false, true, true, 7, 12000, 10, fits) == "[Any] Next" && fits, "button mode has no count and no hold, whatever is left over from another mode");
+    CHECK(promptOf(false, false, false, 0, 5000, 20, fits) == "" && fits, "a mode that listens to nothing has no prompt");
+
+    // Every count of every length of wait, on the bands of the panels: 240
+    // pixels (19 columns in large text, 38 in small), 320 pixels (26), 480
+    // pixels (39) and 128 pixels (20, small text)
+    bool whole240 = true, whole320 = true, whole480 = true, whole128 = true, sameForm = true, inBuffer = true;
+    for (uint32_t timeout = 0; timeout <= 65535; timeout += (timeout < 12000) ? 250 : 1787)
+    {
+        const uint8_t first = pageWaitSeconds(0, (uint16_t)timeout);
+        bool startsLarge = false;
+        countingPrompt(first, (uint16_t)timeout, 19, startsLarge);
+        for (uint8_t seconds = first; seconds >= 1; seconds--)
+        {
+            const std::string digits = std::to_string(seconds);
+
+            // 240 pixels: large text where the wait fits it, else small, and the same all the way
+            bool large = false, small = false;
+            const std::string at19 = countingPrompt(seconds, (uint16_t)timeout, 19, large);
+            const std::string at38 = countingPrompt(seconds, (uint16_t)timeout, 38, small);
+            if (large != startsLarge) sameForm = false;
+            if (large ? (at19 != digits + "s [<]Pause [>]Next") : (!small || at38 != "Next in " + digits + "s - [<] Pause [>] Next")) whole240 = false;
+
+            if (countingPrompt(seconds, (uint16_t)timeout, 26, fits) != digits + "s [<] Pause [>] Next" || !fits) whole320 = false;
+            if (countingPrompt(seconds, (uint16_t)timeout, 39, fits) != "Next in " + digits + "s - [<] Pause [>] Next" || !fits) whole480 = false;
+            if (countingPrompt(seconds, (uint16_t)timeout, 20, fits) != digits + "s [<]Pause [>]Next" || !fits) whole128 = false;
+            if (at19 == "WRITTEN PAST THE BUFFER" || at38 == "WRITTEN PAST THE BUFFER") inBuffer = false;
+        }
+    }
+    CHECK(whole240, "240 pixels, every wait and count: count and both hints compact in large text, or the whole message in small text; nothing cut");
+    CHECK(sameForm, "and a wait keeps the text size it started with");
+    CHECK(whole320, "320 pixels: the count and both hints in full, in large text, for every count");
+    CHECK(whole480, "480 pixels: the whole message for every count");
+    CHECK(whole128, "128 pixels: count and both hints compact, for every count");
+    CHECK(inBuffer, "nothing is written past the buffer");
+
+    // The buffer
+    CHECK(strlen("Next in 255s - [<] Pause [>] Next") + 1 == PAGE_PROMPT_SIZE, "PAGE_PROMPT_SIZE holds the longest prompt there can be and its terminator");
+    CHECK(countingPrompt(255, 5000, 60, fits) == "Next in 255s - [<] Pause [>] Next" && fits, "a count of three digits, which no timeout gives, is written in full");
+    CHECK(countingPrompt(100, 5000, 23, fits) == "100s [<] Pause [>] Next" && fits && countingPrompt(0, 5000, 23, fits) == "0s [<] Pause [>] Next", "100 and 0 are written as they are");
+    char small[PAGE_PROMPT_SIZE - 1];
+    memset(small, '#', sizeof(small));
+    CHECK(!pagePromptText(true, true, false, 5, 5000, 39, small, sizeof(small)) && small[0] == '\0' && small[1] == '#',
+          "a buffer shorter than PAGE_PROMPT_SIZE takes an empty text and is reported as not fitting");
+    CHECK(!pagePromptText(true, true, false, 5, 5000, 39, nullptr, PAGE_PROMPT_SIZE), "no buffer: nothing is written");
+    char untouched[2] = {'#', '#'};
+    CHECK(!pagePromptText(true, true, false, 5, 5000, 39, untouched, 0) && untouched[0] == '#', "a buffer of no size is not written to");
+}
+
+static void testCountdownBarValue()
+{
+    printf("countdownBarValue\n");
+
+    // A twentieth of the bar for each twentieth of the time
+    CHECK(countdownBarValue(0, 5000) == 5, "a countdown of 5 seconds shows 5 as it starts, so that it is seen at once");
+    CHECK(countdownBarValue(249, 5000) == 5 && countdownBarValue(250, 5000) == 10, "and 10 after 250 ms");
+    CHECK(countdownBarValue(2500, 5000) == 55, "55 at half time");
+    CHECK(countdownBarValue(4749, 5000) == 95 && countdownBarValue(4750, 5000) == 100, "the bar is full for the last twentieth");
+    CHECK(countdownBarValue(4999, 5000) == 100 && countdownBarValue(5000, 5000) == 100 && countdownBarValue(0xFFFFFFFFul, 5000) == 100, "and stays full from there on");
+
+    bool stepped = true, rising = true, steps = true;
+    static const uint32_t DURATIONS[] = {20, 21, 39, 40, 100, 999, 1000, 3000, 5000, 5010, 65535, 86400000ul};
+    for (uint32_t duration : DURATIONS)
+    {
+        uint8_t previous = 0;
+        uint8_t seen = 0;
+        const uint32_t stride = (duration > 100000ul) ? 9973 : 1;
+        for (uint32_t elapsed = 0; elapsed < duration; elapsed += stride)
+        {
+            const uint8_t value = countdownBarValue(elapsed, duration);
+            if (value < 5 || value > 100 || value % 5 != 0) stepped = false;
+            if (value < previous) rising = false;
+            if (value != previous) seen++;
+            previous = value;
+        }
+        if (seen != 20) steps = false;
+    }
+    CHECK(stepped, "12 durations from 20 ms to a day: always 5 to 100 in steps of 5, never 0");
+    CHECK(rising, "the bar never goes back");
+    CHECK(steps, "and each shows all 20 steps, so the bar is drawn 20 times however long the countdown is");
+
+    // Durations too short to divide, and the longest
+    CHECK(countdownBarValue(0, 0) == 100 && countdownBarValue(0, 19) == 100, "a countdown shorter than 20 ms is full at once, and divides by nothing");
+    CHECK(countdownBarValue(0, 20) == 5 && countdownBarValue(19, 20) == 100, "20 ms: a step for each millisecond");
+    CHECK(countdownBarValue(0, 0xFFFFFFFFul) == 5 && countdownBarValue(0x80000000ul, 0xFFFFFFFFul) == 55 && countdownBarValue(0xFFFFFFFEul, 0xFFFFFFFFul) == 100,
+          "49 days: 5, 55 at half time and 100 at the end, where a percentage in 32 bits would overflow");
+}
+
 int main()
 {
     testChunkLength();
@@ -3961,6 +4214,9 @@ int main()
     testViewerStatus();
     testTextPageIndex();
     testPercentOf();
+    testPageCountdown();
+    testPagePromptText();
+    testCountdownBarValue();
 
     return checkSummary();
 }

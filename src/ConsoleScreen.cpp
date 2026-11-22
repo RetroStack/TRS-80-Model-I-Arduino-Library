@@ -49,6 +49,7 @@ ConsoleScreen::ConsoleScreen() : ContentScreen()
     _autoForwardDelayMs = 5000; // Default 5 second delay
     _executeOnceCompleteTime = 0;
     _autoForwardTriggered = false;
+    _countdownBar = 0;
 
     // Initialize paging management
     _pagingMode = PAGING_WAIT_BOTH; // Default to button and timeout-based paging
@@ -57,6 +58,7 @@ ConsoleScreen::ConsoleScreen() : ContentScreen()
     _pagingWaitStartTime = 0;
     _pagingPaused = false;  // Paging timeout not paused initially
     _pagingBlocking = true; // A page that waits holds write() until it is turned
+    _pagingSeconds = 0;
 }
 
 // Initialize console when screen becomes active
@@ -136,9 +138,11 @@ void ConsoleScreen::loop()
     }
 
     // Check for auto-forward trigger (after executeOnce completes and delay passes)
+    uint8_t countdown = 0;
     if (_autoForwardEnabled && _hasExecutedOnce && _executeOnceCompleteTime > 0)
     {
-        if (millis() - _executeOnceCompleteTime >= _autoForwardDelayMs)
+        const unsigned long waited = millis() - _executeOnceCompleteTime;
+        if (waited >= _autoForwardDelayMs)
         {
             // Set flag and trigger auto-forward by calling actionTaken with BUTTON_MENU
             _autoForwardTriggered = true;
@@ -155,7 +159,15 @@ void ConsoleScreen::loop()
                 return;
             }
         }
+        else
+        {
+            countdown = countdownBarValue(waited, _autoForwardDelayMs);
+        }
     }
+
+    // The progress bar fills while an auto-forward is pending, and is empty
+    // again once none is: it went ahead, or a button cancelled it
+    _setCountdownBar(countdown);
 
     // Call parent ContentScreen::loop() to handle notification timeouts
     ContentScreen::loop();
@@ -541,8 +553,21 @@ bool ConsoleScreen::_pollPaging()
     const bool usesButtons = (_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH);
     const uint16_t pressed = _pollButtons(usesButtons ? BUTTON_ANY : (BUTTON_LEFT | BUTTON_RIGHT));
 
-    return _servicePaging((pressed & BUTTON_LEFT) != 0, (pressed & BUTTON_RIGHT) != 0,
-                          (pressed & (BUTTON_MENU | BUTTON_SELECT | BUTTON_UP | BUTTON_DOWN | BUTTON_JOYSTICK)) != 0);
+    if (_servicePaging((pressed & BUTTON_LEFT) != 0, (pressed & BUTTON_RIGHT) != 0,
+                       (pressed & (BUTTON_MENU | BUTTON_SELECT | BUTTON_UP | BUTTON_DOWN | BUTTON_JOYSTICK)) != 0))
+    {
+        return true;
+    }
+
+    // The prompt counts its timeout down: it is drawn again when the second
+    // it shows has changed. A notification that stands in its place is not
+    // drawn over; the prompt follows it with the count of that moment.
+    if (_updatePagingSeconds() && !isNotificationActive())
+    {
+        _showPagingMessage();
+    }
+
+    return false;
 }
 
 // ========== Paging Management Methods ==========
@@ -616,56 +641,48 @@ void ConsoleScreen::_drawPagingMessage()
     if (height == 0)
         return;
 
-    // The text is as large as the band can carry
-    uint8_t textSize = _getOverlayTextSize();
-
-    // Draw paging band (black on cyan)
-    _drawOverlayBand(top, height, UI_COLOR_PAGING_BG, UI_COLOR_PAGING_FG, textSize);
-
-    // The hints for the buttons that act on the page in this paging mode
     const bool usesTimeout = (_pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH);
     const bool usesButtons = (_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH);
-    const UIHintSet hints = pagingHints(usesTimeout, usesButtons, _pagingPaused);
-    if (hints == 0)
-        return; // No message to show
 
     // The band is 4 pixels clear of either edge
     const uint16_t width = saturatingSubtract(M1Shield.getScreenWidth(), 8);
-    const uint16_t columns = width / uiCharWidth(textSize);
 
-    // What a timeout does with the page, and behind it the hints: in full
-    // where the band has the columns for the whole message, else compact
-    char message[41]; // "Next in ", the seconds in up to 10 digits, "s - ", "[<] Pause [>] Next" and the terminating zero
-    for (uint8_t compact = 0; compact < 2; compact++)
+    // What a timeout does with the page, and the hints for the buttons that
+    // act on it in this paging mode. The text is as large as the band can
+    // carry where the prompt fits it whole, and small where it does not.
+    char message[PAGE_PROMPT_SIZE];
+    uint8_t textSize = _getOverlayTextSize();
+    while (!pagePromptText(usesTimeout, usesButtons, _pagingPaused, _pagingSeconds, _pagingTimeoutMs,
+                           (uint16_t)(width / uiCharWidth(textSize)), message, sizeof(message)) &&
+           textSize > 1)
     {
-        message[0] = '\0';
-        if (usesTimeout && _pagingPaused)
-        {
-            strcpy_P(message, PSTR("Paused - "));
-        }
-        else if (usesTimeout)
-        {
-            // Drawn again after its time is up, the count stays at the end
-            const unsigned long elapsed = millis() - _pagingWaitStartTime;
-            unsigned long remaining = ((elapsed < _pagingTimeoutMs) ? (_pagingTimeoutMs - elapsed) : 0) / 1000 + 1;
-            strcpy_P(message, PSTR("Next in "));
-            ultoa(remaining, message + 8, 10);
-            strcat_P(message, PSTR("s - "));
-        }
-
-        const uint8_t length = (uint8_t)strlen(message);
-        hintTexts(hints, compact != 0, ' ', message + length, (uint8_t)(sizeof(message) - length));
-        if (strlen(message) <= columns)
-            break;
+        textSize--;
     }
+
+    // Draw paging band (black on cyan)
+    _drawOverlayBand(top, height, UI_COLOR_PAGING_BG, UI_COLOR_PAGING_FG, textSize);
 
     // Centered in the band and cut to what fits
     _drawCenteredText(message, 4, overlayTextY(top, height, uiCharHeight(textSize)), width, uiCharWidth(textSize));
 }
 
+// Bring the count the paging prompt shows up to date
+//
+// The prompt shows the seconds left of a timeout that runs. Returns whether
+// that count changed, which is when the prompt has to be drawn again.
+bool ConsoleScreen::_updatePagingSeconds()
+{
+    const bool usesTimeout = (_pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH);
+
+    return pageCountdownStep(usesTimeout, _pagingPaused, millis() - _pagingWaitStartTime, _pagingTimeoutMs, _pagingSeconds);
+}
+
 // Show the paging prompt on every enabled render target
 void ConsoleScreen::_showPagingMessage()
 {
+    // Every target shows the count of this moment
+    _updatePagingSeconds();
+
     M1Shield.renderAll([this]
                        {
                            _drawPagingMessage();
@@ -746,6 +763,27 @@ void ConsoleScreen::setAutoForward(bool enabled, unsigned long delayMs)
     {
         _executeOnceCompleteTime = 0;
         _autoForwardTriggered = false;
+    }
+}
+
+// Count the delay of a pending auto-forward down in the progress bar; 0
+// empties the bar
+//
+// The bar is this console's while it is empty or holds the value the console
+// gave it. With any other value in it the sketch is using it, and it is left
+// as it is.
+void ConsoleScreen::_setCountdownBar(uint8_t value)
+{
+    if (getProgressValue() != _countdownBar)
+    {
+        _countdownBar = 0; // The sketch's, until the sketch empties it
+        return;
+    }
+
+    if (value != _countdownBar)
+    {
+        _countdownBar = value;
+        setProgressValue(value);
     }
 }
 

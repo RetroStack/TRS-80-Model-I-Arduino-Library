@@ -308,4 +308,13 @@ uint32_t textPageIndexFind(const TextPageIndex &index, uint32_t page, uint32_t &
 
 uint8_t percentOf(uint32_t part, uint32_t whole); // Percent that a part is of a whole, 0 to 100, where part * 100 would not fit 32 bits as well: 100 for a part that is not smaller than the whole, 0 of a whole of 0
 
+uint8_t pageWaitSeconds(uint32_t elapsedMs, uint16_t timeoutMs);                                                 // Seconds left of the timeout of a waiting page, as its prompt counts them: rounded up, and 1 from the last second on, also once the time is up
+bool pageCountdownStep(bool usesTimeout, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, uint8_t &seconds); // Bring the count the prompt of a waiting page shows up to date: pageWaitSeconds() while a timeout runs, 0 where there is none or it is held. True when the count changed, so that the prompt has to be drawn again
+
+constexpr uint8_t PAGE_PROMPT_SIZE = 34; // Characters of the longest paging prompt, "Next in 255s - [<] Pause [>] Next", and its terminator
+
+bool pagePromptText(bool usesTimeout, bool usesButtons, bool paused, uint8_t seconds, uint16_t timeoutMs, uint16_t columns, char *buffer, uint8_t size); // Write the prompt of a waiting page into a buffer of PAGE_PROMPT_SIZE characters or more, in the longest form that fits the columns: "Next in 5s - [<] Pause [>] Next", "5s [<] Pause [>] Next" or "5s [<]Pause [>]Next" while the timeout runs, "Paused - " and the hint while it is held, the hint alone without a timeout. False, with the shortest form written, when none fits; a count that has lost a digit since the wait began fits only where it did with that digit
+
+uint8_t countdownBarValue(uint32_t elapsedMs, uint32_t durationMs); // Progress value that shows how much of a countdown has run: 5 as it starts, 5 more for each twentieth of its time, and 100 from the last twentieth on
+
 #endif /* UTILS_H */

@@ -693,6 +693,11 @@ textPageIndexLines	KEYWORD2
 textPageIndexNote	KEYWORD2
 textPageIndexFind	KEYWORD2
 percentOf	KEYWORD2
+pageWaitSeconds	KEYWORD2
+pageCountdownStep	KEYWORD2
+PAGE_PROMPT_SIZE	LITERAL1
+pagePromptText	KEYWORD2
+countdownBarValue	KEYWORD2
 copyOverlapsAhead	KEYWORD2
 textPartLength	KEYWORD2
 clampIndex	KEYWORD2

@@ -59,6 +59,7 @@ private:
     unsigned long _autoForwardDelayMs;      // Delay in milliseconds before auto-forward triggers
     unsigned long _executeOnceCompleteTime; // Timestamp when _executeOnce() completed
     bool _autoForwardTriggered;             // Flag indicating auto-forward should activate
+    uint8_t _countdownBar;                  // Progress value this console gave the bar to count the auto-forward delay down; 0 while it shows none
 
     // Auto-paging management
     ConsolePagingMode _pagingMode;      // Current paging behavior mode
@@ -67,6 +68,7 @@ private:
     unsigned long _pagingWaitStartTime; // When the paging wait period started
     bool _pagingPaused;                 // True when paging timeout is paused by LEFT button
     bool _pagingBlocking;               // True while write() holds its caller until a waiting page is turned
+    uint8_t _pagingSeconds;             // Seconds of its timeout the paging prompt shows as left; 0 while it shows no count
 
     void _updateDimensions(); // Update cached screen dimensions from ContentScreen
     void _updateLayout();     // Settle the text size and the page that text is laid out in
@@ -78,9 +80,12 @@ private:
     void _handlePaging(bool needsRoom);                     // Deal with a full page as the paging mode asks, given whether a character is waiting for room on it
     bool _servicePaging(bool left, bool right, bool other); // Let a waiting page take its next step; false when it stays as it is
     bool _pollPaging();                                     // Poll the buttons and let a waiting page take its next step; false when it stays as it is
+    bool _updatePagingSeconds();                            // Bring the count the paging prompt shows up to date; true when it changed
     void _showPagingMessage();                              // Display paging prompt message on every enabled target
     void _drawPagingMessage();                              // Draw the paging prompt into the active target
     void _waitForPagingIfNeeded();                          // Block execution until paging wait is resolved
+
+    void _setCountdownBar(uint8_t value); // Count the auto-forward delay down in the progress bar, unless the sketch is using the bar; 0 empties it
 
 protected:
     // Optional one-time execution method called 1 second after console opens

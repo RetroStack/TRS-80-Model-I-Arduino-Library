@@ -361,7 +361,7 @@ void continuePaging();        // Programmatically continue from paused state
 
 #### PAGING_WAIT_TIMEOUT
 
-- **Behavior**: Shows message "Next in Xs - [<] Pause [>] Next", waits for timeout
+- **Behavior**: Shows the seconds left of the timeout, counting down, and the hints `[<] Pause [>] Next`; turns the page when the timeout is reached
 - **Use Case**: Automatic progression with user read time and pause control
 - **Default Timeout**: 5000ms (5 seconds), configurable
 - **Visual**: Progress indicator showing remaining time with pause/skip options
@@ -381,7 +381,7 @@ void continuePaging();        // Programmatically continue from paused state
 
 #### PAGING_WAIT_BOTH
 
-- **Behavior**: Shows message "Next in Xs - [<] Pause [>] Next", waits for either
+- **Behavior**: Shows the seconds left of the timeout, counting down, and the hints `[<] Pause [>] Next`; waits for either
 - **Use Case**: Flexible operation allowing both manual and automatic progression with pause control
 - **Default Timeout**: 5000ms (5 seconds), configurable
 - **Visual**: Progress indicator with button options and pause/skip controls
@@ -507,7 +507,7 @@ The timeout-based paging modes (`PAGING_WAIT_TIMEOUT` and `PAGING_WAIT_BOTH`) in
 3. **Other Buttons** (in `PAGING_WAIT_BOTH` mode):
    - MENU, SELECT, UP, DOWN and the push of the joystick continue immediately regardless of pause state
 
-The hints in the prompt are those of [`UIHints.h`](../Code-Structure.md#ui-hints-uihintsh). Where the band of the prompt has no room for the whole message they are compact (`[<]Pause [>]Next`), and a message that still does not fit ends in `...`.
+The hints in the prompt are those of [`UIHints.h`](../Code-Structure.md#ui-hints-uihintsh). The prompt is shown whole on every panel: see [Visual Feedback System](#visual-feedback-system) for the form it takes where the band has no room for the whole message.
 
 #### Pause/Resume Example
 
@@ -532,7 +532,7 @@ void loop() {
     console.loop();
 
     // When screen fills:
-    // 1. Shows "Next in 10s - [<] Pause [>] Next"
+    // 1. Shows the seconds left, from 10 down to 1, and "[<] Pause [>] Next"
     // 2. User presses LEFT -> "Paused - [>] Next"
     // 3. User can take unlimited time to read
     // 4. User presses RIGHT -> the page is turned
@@ -553,8 +553,17 @@ The paging system provides clear visual feedback to users:
 
 #### Timeout Mode Messages
 
-- **Waiting**: "Next in 5s - [<] Pause [>] Next"
-- **Paused**: "Paused - [>] Next"
+- **Waiting**: the seconds left of the timeout and the hints. The count is rounded up, so a timeout of 5 seconds shows 5, 4, 3, 2, 1 and never 0; the prompt is drawn again once a second, when the count changes, and nothing else on the screen is. It has three forms, and a panel shows the longest one its band has room for:
+
+  | Prompt                            | Shown on                                                             |
+  | --------------------------------- | -------------------------------------------------------------------- |
+  | `Next in 5s - [<] Pause [>] Next` | 480 pixels wide                                                      |
+  | `5s [<] Pause [>] Next`           | 320 pixels wide                                                      |
+  | `5s [<]Pause [>]Next`             | 240 pixels wide, and the small displays of 128 pixels in size-1 text |
+
+  Where not even the last one fits the large text of the band, the prompt is drawn in size-1 text instead: on a 240-pixel panel that is a timeout of 10 seconds or more, which shows `Next in 12s - [<] Pause [>] Next` in small text all the way down to 1. The longest timeout, 65535 ms, starts at 66.
+
+- **Paused**: "Paused - [>] Next". The timeout is held: the prompt shows no count and is not drawn again until the page is turned
 - **Completion**: Message clears, screen clears, normal operation resumes
 
 #### Button Mode Messages
@@ -751,6 +760,7 @@ Get the current auto-forward delay in milliseconds.
 2. **User Interaction**: Any user input (button press, joystick movement) cancels pending auto-forward
 3. **Navigation**: Auto-forward triggers `actionTaken(BUTTON_MENU)` to follow normal navigation flow
 4. **Reset**: Auto-forward state resets each time the screen is opened
+5. **Countdown**: While the delay runs, the progress bar at the bottom of the screen fills in twenty steps and is full just before the screen moves on; it is empty again when a button cancels the auto-forward or the forward leads nowhere. A sketch that uses the bar itself keeps it: a bar that holds a value from `setProgressValue()` is left as it is, and the countdown is shown only while the bar is empty
 
 ### Auto-Forward Examples
 

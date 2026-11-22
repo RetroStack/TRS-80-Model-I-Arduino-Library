@@ -2156,3 +2156,146 @@ uint8_t percentOf(uint32_t part, uint32_t whole)
   const uint32_t percent = part / (whole / 100u);
   return (uint8_t)((percent > 99) ? 99 : percent);
 }
+
+// The seconds left of the timeout of a console page that waits to be turned,
+// as its prompt counts them. What is left is rounded up to whole seconds, so
+// a wait of 5 seconds shows 5 for its first second and 1 for its last. It
+// never shows 0: a prompt that is drawn when its time is up, before the page
+// is turned, still says 1. The longest timeout, 65535 ms, starts at 66.
+uint8_t pageWaitSeconds(uint32_t elapsedMs, uint16_t timeoutMs)
+{
+  if (elapsedMs >= timeoutMs)
+  {
+    return 1;
+  }
+
+  // The wait is shorter than the timeout here, so it has 16 bits as well
+  const uint16_t left = (uint16_t)(timeoutMs - (uint16_t)elapsedMs);
+  const uint8_t whole = (uint8_t)(left / 1000u);
+
+  return (left % 1000u != 0) ? (uint8_t)(whole + 1u) : whole;
+}
+
+// Bring the count that the prompt of a waiting page shows up to date. While
+// a timeout runs that is pageWaitSeconds(). A prompt without a timeout, or
+// with one that LEFT has held, shows no count, which is 0 here. Returns
+// whether the count changed: the prompt is drawn again for that and for
+// nothing else the clock does, so once a second while it counts and not at
+// all while it is held.
+bool pageCountdownStep(bool usesTimeout, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, uint8_t &seconds)
+{
+  const uint8_t shown = (usesTimeout && !paused) ? pageWaitSeconds(elapsedMs, timeoutMs) : 0;
+  if (shown == seconds)
+  {
+    return false;
+  }
+
+  seconds = shown;
+  return true;
+}
+
+// What stands before the hints in the paging prompt, in flash
+static const char PAGE_PROMPT_NEXT_IN[] PROGMEM = "Next in ";
+static const char PAGE_PROMPT_PAUSED[] PROGMEM = "Paused - ";
+
+// Write the prompt of a console page that waits to be turned into a buffer
+// of PAGE_PROMPT_SIZE characters or more. The hints are those of
+// pagingHints(). While a timeout runs, the count of its seconds stands
+// before them, and the prompt has three forms, of which the longest that
+// fits `columns` is written:
+//
+//   "Next in 5s - [<] Pause [>] Next"   the whole message
+//   "5s [<] Pause [>] Next"             the count and the hints in full
+//   "5s [<]Pause [>]Next"               the count and the hints, compact
+//
+// A held timeout shows "Paused - " and its hint, a mode without a timeout
+// its hint alone, each in full or compact. Returns false when no form fits:
+// the shortest one is in the buffer then, and the caller may have a smaller
+// text to show it in. A count that has lost a digit since the wait began
+// is given the room it needed with that digit, so that a prompt does not
+// change its form while it counts down.
+bool pagePromptText(bool usesTimeout, bool usesButtons, bool paused, uint8_t seconds, uint16_t timeoutMs, uint16_t columns, char *buffer, uint8_t size)
+{
+  if (buffer == nullptr || size < PAGE_PROMPT_SIZE)
+  {
+    if (buffer != nullptr && size > 0)
+    {
+      buffer[0] = '\0';
+    }
+    return false;
+  }
+
+  const UIHintSet hints = pagingHints(usesTimeout, usesButtons, paused);
+  const bool counts = usesTimeout && !paused;
+  const uint8_t lostDigit = (counts && seconds < 10 && pageWaitSeconds(0, timeoutMs) >= 10) ? 1 : 0;
+
+  for (uint8_t form = 0; form < 3; form++)
+  {
+    char *end = buffer;
+
+    if (counts)
+    {
+      if (form == 0)
+      {
+        strcpy_P(end, PAGE_PROMPT_NEXT_IN);
+        end += strlen(end);
+      }
+
+      if (seconds >= 100)
+      {
+        *end++ = (char)('0' + seconds / 100);
+      }
+      if (seconds >= 10)
+      {
+        *end++ = (char)('0' + (seconds / 10) % 10);
+      }
+      *end++ = (char)('0' + seconds % 10);
+      *end++ = 's';
+
+      if (form == 0)
+      {
+        *end++ = ' ';
+        *end++ = '-';
+      }
+      *end++ = ' ';
+    }
+    else if (usesTimeout)
+    {
+      strcpy_P(end, PAGE_PROMPT_PAUSED);
+      end += strlen(end);
+    }
+
+    *end = '\0';
+    hintTexts(hints, form == 2, ' ', end, (uint8_t)(size - (uint8_t)(end - buffer)));
+
+    if ((uint16_t)(strlen(buffer) + lostDigit) <= columns)
+    {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// The progress value that shows how much of a countdown has run, in twenty
+// steps: 5 as it starts, so that the bar is seen at once, 5 more for each
+// twentieth of its time, and 100 for the last twentieth and from there on.
+// A bar is drawn again for each step and no more often, however long the
+// countdown is. One too short to have steps is full at once. Nothing is
+// multiplied before it is divided, so no duration overflows.
+uint8_t countdownBarValue(uint32_t elapsedMs, uint32_t durationMs)
+{
+  const uint32_t step = durationMs / 20u;
+  if (step == 0)
+  {
+    return 100;
+  }
+
+  const uint32_t steps = elapsedMs / step;
+  if (steps >= 19u)
+  {
+    return 100;
+  }
+
+  return (uint8_t)(((uint8_t)steps + 1u) * 5u);
+}

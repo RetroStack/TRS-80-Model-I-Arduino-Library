@@ -942,6 +942,11 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `UIHintSet textViewerHints(bool hasBack, bool canPage, bool canScroll)` // Hints of a text viewer: back, UI_HINT_PAGE, UI_HINT_SCROLL and UI_HINT_AUTO, each where its buttons do something
 - `UIHintSet binaryViewerHints(bool hasBack, bool canPage)` // Hints of a hex viewer: back and, where the buttons have a page to turn to or to read again, UI_HINT_PAGE and UI_HINT_ENDS
 - `UIHintSet pagingHints(bool usesTimeout, bool usesButtons, bool paused)` // Hints of a console page that waits to be turned: UI_HINT_PAUSE and UI_HINT_NEXT while a timeout runs, UI_HINT_NEXT while it is held, UI_HINT_ANY where only the buttons turn it
+- `uint8_t pageWaitSeconds(uint32_t elapsedMs, uint16_t timeoutMs)` // Seconds left of the timeout of a waiting page, as its prompt counts them: rounded up, and 1 from the last second on, also once the time is up
+- `bool pageCountdownStep(bool usesTimeout, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, uint8_t &seconds)` // Bring the count the prompt of a waiting page shows up to date: pageWaitSeconds() while a timeout runs, 0 where there is none or it is held; true when the count changed, so that the prompt has to be drawn again
+- `PAGE_PROMPT_SIZE` // Characters of the longest paging prompt, "Next in 255s - [<] Pause [>] Next", and its terminator (34)
+- `bool pagePromptText(bool usesTimeout, bool usesButtons, bool paused, uint8_t seconds, uint16_t timeoutMs, uint16_t columns, char* buffer, uint8_t size)` // Write the prompt of a waiting page in the longest form that fits the columns: "Next in 5s - [<] Pause [>] Next", "5s [<] Pause [>] Next" or "5s [<]Pause [>]Next" while the timeout runs, "Paused - " and the hint while it is held, the hint alone without a timeout; false, with the shortest form written, when none fits
+- `uint8_t countdownBarValue(uint32_t elapsedMs, uint32_t durationMs)` // Progress value that shows how much of a countdown has run: 5 as it starts, 5 more for each twentieth of its time, and 100 from the last twentieth on
 
 ## UI Hints (UIHints.h)
 
