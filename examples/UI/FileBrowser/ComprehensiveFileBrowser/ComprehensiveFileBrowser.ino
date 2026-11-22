@@ -77,12 +77,12 @@ void setup()
     Serial.println(F("2. Restricted browsing - Limited to /logs directory"));
     Serial.println(F("3. Pre-selection - Opens /data and highlights config.txt"));
     Serial.println(F("4. Custom types - Additional file extensions for text viewer"));
-    Serial.println(F("5. Document focus - Only browse /documents with document types"));
+    Serial.println(F("5. Document focus - Only browse /docs with document types"));
     Serial.println();
     Serial.println(F("Setup Required:"));
     Serial.println(F("- Create /logs directory with some .log files"));
     Serial.println(F("- Create /data directory with config.txt file"));
-    Serial.println(F("- Create /documents directory with .txt/.md files"));
+    Serial.println(F("- Create /docs directory with .txt/.md files"));
     Serial.println(F("- Add various file types to test extension handling"));
 }
 

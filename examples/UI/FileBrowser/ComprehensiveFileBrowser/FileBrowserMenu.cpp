@@ -56,15 +56,15 @@ Screen *FileBrowserMenu::_getSelectedMenuItemScreen(int index)
             browser->clearTextExtensions();
             browser->addTextExtension(F("cfg"));
             browser->addTextExtension(F("ini"));
-            browser->addTextExtension(F("conf"));
+            browser->addTextExtension(F("cnf"));
             browser->addTextExtension(F("log"));
             browser->addTextExtension(F("txt"));
         }
         break;
 
     case 4:
-        // Documents-only browser (restricted to documents folder)
-        browser = new (std::nothrow) FileBrowser(F("/documents"), F(""), true);
+        // Documents-only browser (restricted to the /docs folder)
+        browser = new (std::nothrow) FileBrowser(F("/docs"), F(""), true);
         if (browser != nullptr)
         {
             browser->clearTextExtensions();

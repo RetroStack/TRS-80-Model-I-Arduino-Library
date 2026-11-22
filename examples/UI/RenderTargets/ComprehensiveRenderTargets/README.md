@@ -40,7 +40,7 @@ Set `SECOND_PANEL_PRESENT` to `true` and wire the panel to the SPI bus of the Me
 
 - `addDisplay()` refuses a pin that the Model 1 bus or the shield uses, and the sketch then prints "Second panel failed to initialize". Pass -1 for a line the panel does not have.
 - Pins 5, 6 and 7 have no other use. Whether they are within reach on your board is yours to check before you wire anything.
-- Pin 17 is not free, although the comment in the sketch lists it: the shield wires it to edge pin 39 of the Model 1. Pins 20 and 21 are the I2C pins that the shield brings out on a header. Pin 53 is the SS pin of the SPI bus, which the shield leaves unused; `addDisplay()` accepts it.
+- Pin 17 is not free: the shield wires it to edge pin 39 of the Model 1. Pins 20 and 21 are the I2C pins that the shield brings out on a header. Pin 53 is the SS pin of the SPI bus, which the shield leaves unused; `addDisplay()` accepts it.
 - The second panel needs a reset line of its own, or none (-1). On the reset pin of the first panel, creating the second one would reset the first, and nothing sets that one up again; `addDisplay()` refuses that pin as well.
 
 The switch is a `constexpr bool` and not an `#ifdef`, so that the code for the second panel is compiled and checked even while it is off.

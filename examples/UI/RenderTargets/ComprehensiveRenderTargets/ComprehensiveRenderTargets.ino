@@ -77,8 +77,9 @@ constexpr bool SECOND_PANEL_PRESENT = false;
 //
 // These are free in the ATmega2560's pin assignment: the TRS-80 bus claims
 // ports A, C, F, L, J, H, E and D, the shield claims 4, 8-13, 38-43, 49 and
-// A8-A15, and 50-53 are the hardware SPI bus. That leaves 5, 6, 7, 17, 20,
-// 21 and 53 unclaimed at the MCU level.
+// A8-A15, and 50-53 are the hardware SPI bus. That leaves 5, 6 and 7
+// unclaimed at the MCU level. (17 is wired to the Model 1's edge connector,
+// and 20 and 21 are the I2C pins on the shield's header.)
 //
 // WHETHER THEY ARE PHYSICALLY BROKEN OUT ON YOUR BOARD IS YOURS TO VERIFY -
 // check your shield before wiring anything.

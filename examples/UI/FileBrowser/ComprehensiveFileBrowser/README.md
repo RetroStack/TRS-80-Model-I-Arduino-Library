@@ -18,17 +18,14 @@ The menu "FileBrowser Examples" shows the kind of each browser at the right end 
 | Browse Root Directory | Full Access | The root folder, with the default text extensions `txt` and `log` |
 | Browse Logs (Restricted) | Restricted | `/logs`, confined: it has no `..` that leads above `/logs` |
 | Browse Data (Pre-select) | Pre-select | `/data` with `config.txt` selected; `..` leads up to the root |
-| Browse with Custom Types | Custom Types | The root folder, with the text extensions `cfg`, `ini`, `conf`, `log` and `txt` |
-| Browse Documents Only | Docs Only | `/documents`, confined, with the text extensions `txt`, `md` and `doc` |
+| Browse with Custom Types | Custom Types | The root folder, with the text extensions `cfg`, `ini`, `cnf`, `log` and `txt` |
+| Browse Documents Only | Docs Only | `/docs`, confined, with the text extensions `txt`, `md` and `doc` |
 
 - Every browser has the menu as its back screen, so its footer also shows `[M] Back`.
 - The text extensions decide the viewer only. A browser lists every file, also "Docs Only"; a file whose extension is not in the list opens as a hex dump.
 - A folder that the card does not have shows "Cannot read folder" with `[S] Retry`.
 
-Two names in the sketch do not fit the 8.3 form the SD library works with:
-
-- `/documents` has nine characters, so the last item cannot open its folder. To try it, change the name in `FileBrowserMenu.cpp` to one of eight characters or less, such as `/docs`.
-- `conf` has four characters. No file name on the card has such an extension, so that entry of the list never matches.
+Folder and file names follow the 8.3 form the SD library works with: at most eight characters, and at most three for an extension.
 
 ## Controls
 
@@ -49,7 +46,7 @@ The sketch does not activate the joystick. Menu, browsers and viewers show their
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveFileBrowser.ino`
-- An SD card (FAT16 or FAT32) with a folder `LOGS` that holds a few `.log` files and a folder `DATA` that holds `config.txt`. A few files with other extensions in the root folder show the difference the fourth item makes.
+- An SD card (FAT16 or FAT32) with a folder `LOGS` that holds a few `.log` files, a folder `DATA` that holds `config.txt` and a folder `DOCS` with a few text files. A few files with other extensions in the root folder show the difference the fourth item makes.
 
 ## The Code
 

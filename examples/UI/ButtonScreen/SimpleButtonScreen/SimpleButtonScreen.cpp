@@ -7,7 +7,8 @@ SimpleButtonScreen::SimpleButtonScreen() : ButtonScreen()
 {
     setTitleF(F("Button Screen Demo"));
 
-    // Set up button items - will show 4 at a time with horizontal scrolling
+    // Set up button items - the bar shows as many as fit the display (three at
+    // 320 pixels) and moves on with the selection
     const __FlashStringHelper *buttonItems[] = {
         F("Audio"), F("Video"), F("System"), F("Debug"), F("Network"), F("Reset")};
     setButtonItemsF(buttonItems, 6);
