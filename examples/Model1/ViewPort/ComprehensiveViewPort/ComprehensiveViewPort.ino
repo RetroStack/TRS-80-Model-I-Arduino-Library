@@ -98,23 +98,23 @@ void demonstrateMultipleViewports()
     // Create main content window
     video.setViewPort(mainWindow);
     video.cls(' ');
-    drawBorder("MAIN WINDOW");
+    drawBorder(F("MAIN WINDOW"));
 
     // Create small overlay window
     video.setViewPort(smallWindow);
     video.cls(' ');
-    drawBorder("SMALL");
+    drawBorder(F("SMALL"));
 
     // Create status bar
     video.setViewPort(statusBar);
     video.cls('-');
-    video.print(2, 0, "STATUS: MULTI-VIEWPORT DEMO ACTIVE");
+    video.printF(2, 0, F("STATUS: MULTI-VIEWPORT DEMO ACTIVE"));
 
     // Create narrow side column
     video.setViewPort(narrowColumn);
     video.cls(' ');
-    video.print(0, 0, "SIDE");
-    video.print(1, 1, "BAR");
+    video.printF(0, 0, F("SIDE"));
+    video.printF(1, 1, F("BAR"));
 
     Serial.println(F("Multiple viewports created with different sizes"));
     delay(3000);
@@ -122,40 +122,40 @@ void demonstrateMultipleViewports()
 
 void demonstrateAdvancedViewportOperations()
 {
-    Serial.println(F("--- Advanced ViewPort Operations ---"));
+    Serial.println(F("--- Advanced Viewport Operations ---"));
 
     // Work in main window
     video.setViewPort(mainWindow);
     video.cls();
 
-    video.println("ADVANCED VIEWPORT FEATURES:");
+    video.println(F("ADVANCED VIEWPORT FEATURES:"));
     video.println();
 
     // Demonstrate coordinate system
-    video.print("VIEWPORT SIZE: ");
+    video.print(F("VIEWPORT SIZE: "));
     video.print(video.getWidth());
-    video.print(" x ");
+    video.print(F(" x "));
     video.println(video.getHeight());
 
-    video.print("SCREEN POSITION: (");
+    video.print(F("SCREEN POSITION: ("));
     video.print(video.getStartX());
-    video.print(",");
+    video.print(F(","));
     video.print(video.getStartY());
-    video.print(") to (");
+    video.print(F(") to ("));
     video.print(video.getEndX());
-    video.print(",");
+    video.print(F(","));
     video.print(video.getEndY());
-    video.println(")");
+    video.println(F(")"));
 
-    video.print("TOTAL CHARACTERS: ");
+    video.print(F("TOTAL CHARACTERS: "));
     video.println(video.getSize());
     video.println();
 
     // Test reading from viewport
-    video.println("READING TEST:");
-    video.print(5, 8, "READ THIS TEXT");
+    video.println(F("READING TEST:"));
+    video.printF(5, 8, F("READ THIS TEXT"));
     char *readText = video.read(5, 8, 4, false);
-    video.print(0, 9, "READ: '");
+    video.printF(0, 9, F("READ: '"));
     if (readText)
     {
         video.print(readText);
@@ -163,23 +163,23 @@ void demonstrateAdvancedViewportOperations()
     }
     else
     {
-        video.print("ERROR");
+        video.print(F("ERROR"));
     }
-    video.println("'");
+    video.println(F("'"));
 
     Serial.println(F("Advanced viewport operations completed"));
 }
 
 void demonstrateViewportAnalysis()
 {
-    Serial.println(F("--- ViewPort Analysis ---"));
+    Serial.println(F("--- Viewport Analysis ---"));
 
     video.setViewPort(mainWindow);
     video.cls();
 
     // The heading and the ten lines below take eleven of the twelve rows. A
     // newline on the last row would scroll the heading out of the viewport.
-    video.println("VIEWPORT COORDINATE ANALYSIS:");
+    video.println(F("VIEWPORT COORDINATE ANALYSIS:"));
 
     // Show how viewport coordinates translate to screen coordinates
     for (int vp_y = 0; vp_y < 5; vp_y++)
@@ -190,19 +190,19 @@ void demonstrateViewportAnalysis()
             uint8_t screen_y = video.getAbsoluteY(vp_y);
             uint16_t address = video.getAddress(vp_x, vp_y);
 
-            video.print("VP(");
+            video.print(F("VP("));
             video.print(vp_x);
-            video.print(",");
+            video.print(F(","));
             video.print(vp_y);
-            video.print(")=SCR(");
+            video.print(F(")=SCR("));
             video.print(screen_x);
-            video.print(",");
+            video.print(F(","));
             video.print(screen_y);
-            video.print(")");
+            video.print(F(")"));
 
             if (vp_x == 0)
             {
-                video.print(" @0x");
+                video.print(F(" @0x"));
                 video.print(address, HEX);
             }
             video.println();
@@ -214,7 +214,7 @@ void demonstrateViewportAnalysis()
 
 void demonstrateDynamicViewportSwitching()
 {
-    Serial.println(F("--- Dynamic ViewPort Switching ---"));
+    Serial.println(F("--- Dynamic Viewport Switching ---"));
 
     // Animate viewport size changes
     for (int size = 10; size <= 50; size += 5)
@@ -228,14 +228,14 @@ void demonstrateDynamicViewportSwitching()
         video.setViewPort(dynamicViewPort);
         video.cls();
 
-        video.print("SIZE: ");
+        video.print(F("SIZE: "));
         video.print(size);
-        video.print(" x ");
+        video.print(F(" x "));
         video.println(size / 3);
 
-        video.print("DYNAMIC VIEWPORT");
+        video.print(F("DYNAMIC VIEWPORT"));
         video.println();
-        video.print("ANIMATION TEST");
+        video.print(F("ANIMATION TEST"));
 
         delay(500);
     }
@@ -243,23 +243,23 @@ void demonstrateDynamicViewportSwitching()
     // Return to main window
     video.setViewPort(mainWindow);
     video.cls();
-    video.println("DYNAMIC SWITCHING COMPLETE");
+    video.println(F("DYNAMIC SWITCHING COMPLETE"));
 
     Serial.println(F("Dynamic viewport switching completed"));
 }
 
 void demonstrateViewportMemoryOperations()
 {
-    Serial.println(F("--- ViewPort Memory Operations ---"));
+    Serial.println(F("--- Viewport Memory Operations ---"));
 
     video.setViewPort(smallWindow);
     video.cls();
 
     // Fill viewport with pattern
-    video.cls("AB");
+    video.clsF(F("AB"));
     delay(1000);
 
-    Serial.println(F("ViewPort Memory Contents:"));
+    Serial.println(F("Viewport Memory Contents:"));
     for (uint8_t y = 0; y < video.getHeight(); y++)
     {
         Serial.print(F("Row "));
@@ -282,13 +282,13 @@ void demonstrateViewportMemoryOperations()
 
     // Show memory address mapping
     video.cls();
-    video.println("MEMORY MAPPING:");
+    video.println(F("MEMORY MAPPING:"));
     uint16_t startAddr = video.getAddress(0, 0);
     uint16_t endAddr = video.getAddress(video.getWidth() - 1, video.getHeight() - 1);
 
-    video.print("START: 0x");
+    video.print(F("START: 0x"));
     video.println(startAddr, HEX);
-    video.print("END: 0x");
+    video.print(F("END: 0x"));
     video.println(endAddr, HEX);
 
     Serial.println(F("Viewport memory operations completed"));
@@ -296,21 +296,21 @@ void demonstrateViewportMemoryOperations()
 
 void demonstrateViewportEdgeCases()
 {
-    Serial.println(F("--- ViewPort Edge Cases ---"));
+    Serial.println(F("--- Viewport Edge Cases ---"));
 
     // Test minimum viewport
     ViewPort miniViewPort = {30, 8, 4, 2};
     video.setViewPort(miniViewPort);
     video.cls();
-    video.print("MINI");
-    video.print(0, 1, "4x2");
+    video.print(F("MINI"));
+    video.printF(0, 1, F("4x2"));
     delay(2000);
 
     // Test single character viewport
     ViewPort singleChar = {32, 8, 1, 1};
     video.setViewPort(singleChar);
     video.cls();
-    video.print("X");
+    video.print(F("X"));
     delay(1000);
 
     // Test viewport at screen edges
@@ -322,7 +322,7 @@ void demonstrateViewportEdgeCases()
     ViewPort bottomEdge = {0, M1_VIDEO_ROWS - 1, M1_VIDEO_COLS, 1};
     video.setViewPort(bottomEdge);
     video.cls('-');
-    video.print(25, 0, "BOTTOM EDGE");
+    video.printF(25, 0, F("BOTTOM EDGE"));
     delay(2000);
 
     // Test auto-scroll in small viewport
@@ -332,7 +332,7 @@ void demonstrateViewportEdgeCases()
 
     for (int i = 1; i <= 5; i++)
     {
-        video.print("L");
+        video.print(F("L"));
         video.println(i);
         delay(800);
     }
@@ -343,37 +343,38 @@ void demonstrateViewportEdgeCases()
     video.setViewPort(mainWindow);
 }
 
-void drawBorder(const char *title)
+void drawBorder(const __FlashStringHelper *title)
 {
     // Draw top border
-    video.print(0, 0, "+");
+    video.printF(0, 0, F("+"));
     for (int x = 1; x < video.getWidth() - 1; x++)
     {
-        video.print("-");
+        video.print(F("-"));
     }
-    video.println("+");
+    video.println(F("+"));
 
     // Draw title in top border
-    if (title && strlen(title) > 0)
+    size_t titleLength = title ? strlen_P((PGM_P)title) : 0;
+    if (titleLength > 0)
     {
-        uint8_t titleStart = (video.getWidth() - strlen(title) - 2) / 2;
-        video.print(titleStart, 0, " ");
+        uint8_t titleStart = (video.getWidth() - titleLength - 2) / 2;
+        video.printF(titleStart, 0, F(" "));
         video.print(title);
-        video.print(" ");
+        video.print(F(" "));
     }
 
     // Draw side borders
     for (int y = 1; y < video.getHeight() - 1; y++)
     {
-        video.print(0, y, "I");
-        video.print(video.getWidth() - 1, y, "I");
+        video.printF(0, y, F("I"));
+        video.printF(video.getWidth() - 1, y, F("I"));
     }
 
     // Draw bottom border
-    video.print(0, video.getHeight() - 1, "+");
+    video.printF(0, video.getHeight() - 1, F("+"));
     for (int x = 1; x < video.getWidth() - 1; x++)
     {
-        video.print("-");
+        video.print(F("-"));
     }
-    video.print("+");
+    video.print(F("+"));
 }

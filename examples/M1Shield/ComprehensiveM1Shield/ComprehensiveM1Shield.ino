@@ -9,6 +9,7 @@
  */
 
 #include <M1Shield.h>
+#include <utils.h> // freeMemory()
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -78,8 +79,6 @@ struct DisplayStatistics
 struct HardwareHealth
 {
     bool displayHealthy = true;
-    bool inputHealthy = true;
-    bool ledHealthy = true;
     float systemLoad = 0.0;
 };
 
@@ -99,27 +98,27 @@ void setup()
 {
     Serial.begin(115200);
 
-    Serial.println("=== Comprehensive M1Shield Analysis System ===");
-    Serial.println("Advanced hardware testing and diagnostics");
-    Serial.println("");
+    Serial.println(F("=== Comprehensive M1Shield Example ==="));
+    Serial.println(F("Advanced hardware testing and diagnostics"));
+    Serial.println();
 
     // Initialize statistics
     inputStats.sessionStart = millis();
 
     // Display provider information
-    Serial.println("Display Provider Analysis:");
-    Serial.print("  Controller: ");
+    Serial.println(F("Display Provider Analysis:"));
+    Serial.print(F("  Controller: "));
     Serial.println(displayProvider.getName());
-    Serial.print("  Resolution: ");
+    Serial.print(F("  Resolution: "));
     Serial.print(displayProvider.getScreenWidth());
-    Serial.print("x");
+    Serial.print(F("x"));
     Serial.println(displayProvider.getScreenHeight());
-    Serial.print("  Color Depth: ");
-    Serial.println("16-bit RGB565");
-    Serial.println("");
+    Serial.print(F("  Color Depth: "));
+    Serial.println(displayProvider.isMonochrome() ? F("1-bit monochrome") : F("16-bit RGB565"));
+    Serial.println();
 
     // Initialize M1Shield with comprehensive setup
-    Serial.println("Initializing M1Shield hardware...");
+    Serial.println(F("Initializing M1Shield hardware..."));
     unsigned long initStart = millis();
     if (!M1Shield.begin(displayProvider))
     {
@@ -127,9 +126,9 @@ void setup()
     }
     unsigned long initTime = millis() - initStart;
 
-    Serial.print("Initialization completed in ");
+    Serial.print(F("Initialization completed in "));
     Serial.print(initTime);
-    Serial.println("ms");
+    Serial.println(F(" ms"));
 
     // Perform comprehensive hardware test
     performHardwareTest();
@@ -137,11 +136,11 @@ void setup()
     // Initialize display with advanced graphics
     initializeAdvancedDisplay();
 
-    Serial.println("");
-    Serial.println("=== System Ready for Analysis ===");
-    Serial.println("Real-time statistics will be displayed every 5 seconds");
-    Serial.println("Press buttons and use joystick for comprehensive testing");
-    Serial.println("========================================");
+    Serial.println();
+    Serial.println(F("=== System Ready for Analysis ==="));
+    Serial.println(F("Real-time statistics will be displayed every 5 seconds"));
+    Serial.println(F("Press buttons and use joystick for comprehensive testing"));
+    Serial.println(F("========================================"));
 }
 
 // ===================================================================
@@ -186,19 +185,19 @@ void loop()
 // ===================================================================
 void performHardwareTest()
 {
-    Serial.println("Performing comprehensive hardware test...");
+    Serial.println(F("Performing comprehensive hardware test..."));
 
     // Test display functionality
-    Serial.print("  Display test: ");
+    Serial.print(F("  Display test: "));
     hardwareHealth.displayHealthy = testDisplay();
-    Serial.println(hardwareHealth.displayHealthy ? "PASS" : "FAIL");
+    Serial.println(hardwareHealth.displayHealthy ? F("PASS") : F("FAIL"));
 
-    // Test LED functionality
-    Serial.print("  LED test: ");
-    hardwareHealth.ledHealthy = testLED();
-    Serial.println(hardwareHealth.ledHealthy ? "PASS" : "FAIL");
+    // Show the LED colors. Nothing reads the LED back, so whether it works
+    // is for the user to see.
+    Serial.println(F("  LED test: watch for red, green and blue"));
+    showLEDColors();
 
-    Serial.println("Hardware test completed");
+    Serial.println(F("Hardware test completed"));
 }
 
 bool testDisplay()
@@ -217,9 +216,8 @@ bool testDisplay()
     return pushed && M1Shield.isDisplayInitialized();
 }
 
-bool testLED()
+void showLEDColors()
 {
-    // Test LED color changes
     M1Shield.setLEDColor(LEDColor::COLOR_RED);
     delay(50);
     M1Shield.setLEDColor(LEDColor::COLOR_GREEN);
@@ -227,8 +225,6 @@ bool testLED()
     M1Shield.setLEDColor(LEDColor::COLOR_BLUE);
     delay(50);
     M1Shield.setLEDColor(LEDColor::COLOR_OFF);
-
-    return true; // Assume healthy if no exceptions
 }
 
 // ===================================================================
@@ -249,7 +245,7 @@ void analyzeInputs()
         M1Shield.isRightPressed(),
         M1Shield.isJoystickPressed()};
 
-    const char *buttonNames[] = {"Menu", "Select", "Up", "Down", "Left", "Right", "JoyBtn"};
+    const __FlashStringHelper *buttonNames[] = {F("Menu"), F("Select"), F("Up"), F("Down"), F("Left"), F("Right"), F("JoyBtn")};
 
     // Analyze button presses with timing
     for (int i = 0; i < 7; i++)
@@ -263,7 +259,7 @@ void analyzeInputs()
                 inputStats.buttonPresses++;
                 inputStats.totalInputs++;
 
-                Serial.print("INPUT: ");
+                Serial.print(F("INPUT: "));
                 Serial.print(buttonNames[i]);
                 Serial.print(F(" pressed"));
 
@@ -291,7 +287,7 @@ void analyzeInputs()
 
                     Serial.print(F(" (Response: "));
                     Serial.print(responseTime);
-                    Serial.print(F("ms)"));
+                    Serial.print(F(" ms)"));
                 }
                 Serial.println();
 
@@ -309,12 +305,12 @@ void analyzeInputs()
         inputStats.joystickMoves++;
         inputStats.totalInputs++;
 
-        Serial.print("JOYSTICK: ");
-        Serial.print("X=");
+        Serial.print(F("JOYSTICK: "));
+        Serial.print(F("X="));
         Serial.print(M1Shield.getJoystickX());
-        Serial.print(", Y=");
+        Serial.print(F(", Y="));
         Serial.print(M1Shield.getJoystickY());
-        Serial.print(" (Direction changed)");
+        Serial.print(F(" (Direction changed)"));
         Serial.println();
 
         lastJoyDir = currentJoyDir;
@@ -388,7 +384,7 @@ void drawAdvancedInterface()
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(1);
     gfx.setCursor(2, 6);
-    gfx.print("M1Shield Comprehensive Analysis");
+    gfx.print(F("M1Shield Comprehensive Analysis"));
 
     // Status indicator
     gfx.fillCircle(M1Shield.getScreenWidth() - 10, 10, 5,
@@ -399,27 +395,27 @@ void drawStatisticsMode()
 {
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    beginModePage(gfx, "STATISTICS MODE");
+    beginModePage(gfx, F("STATISTICS MODE"));
 
     gfx.setCursor(5, 45);
-    gfx.print("Button Presses: ");
+    gfx.print(F("Button Presses: "));
     gfx.print(inputStats.buttonPresses);
 
     gfx.setCursor(5, 55);
-    gfx.print("Joystick Moves: ");
+    gfx.print(F("Joystick Moves: "));
     gfx.print(inputStats.joystickMoves);
 
     gfx.setCursor(5, 65);
-    gfx.print("Total Inputs: ");
+    gfx.print(F("Total Inputs: "));
     gfx.print(inputStats.totalInputs);
 
     // There is an average once a time between two presses was measured
     if (inputStats.responseCount > 0)
     {
         gfx.setCursor(5, 75);
-        gfx.print("Avg Response: ");
+        gfx.print(F("Avg Response: "));
         gfx.print(inputStats.averageResponseTime, 1);
-        gfx.print("ms");
+        gfx.print(F(" ms"));
     }
 }
 
@@ -427,44 +423,44 @@ void drawDiagnosticsMode()
 {
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    beginModePage(gfx, "DIAGNOSTICS MODE");
+    beginModePage(gfx, F("DIAGNOSTICS MODE"));
 
-    drawHealthLine(gfx, 45, "Display: ", hardwareHealth.displayHealthy);
-    drawHealthLine(gfx, 55, "Inputs: ", hardwareHealth.inputHealthy);
-    drawHealthLine(gfx, 65, "LED: ", hardwareHealth.ledHealthy);
+    drawHealthLine(gfx, 45, F("Display: "), hardwareHealth.displayHealthy);
 
-    gfx.setCursor(5, 75);
-    gfx.print("System Load: ");
+    gfx.setCursor(5, 55);
+    gfx.print(F("System Load: "));
     gfx.print(hardwareHealth.systemLoad, 1);
-    gfx.print("%");
+    gfx.print(F("%"));
 }
 
 void drawPerformanceMode()
 {
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    beginModePage(gfx, "PERFORMANCE MODE");
+    beginModePage(gfx, F("PERFORMANCE MODE"));
 
     gfx.setCursor(5, 45);
-    gfx.print("Frames: ");
+    gfx.print(F("Frames: "));
     gfx.print(displayStats.frameCount);
 
     gfx.setCursor(5, 55);
-    gfx.print("Draw Calls: ");
+    gfx.print(F("Draw Calls: "));
     gfx.print(displayStats.drawCalls);
 
     gfx.setCursor(5, 65);
-    gfx.print("Uptime: ");
+    gfx.print(F("Uptime: "));
     gfx.print((millis() - inputStats.sessionStart) / 1000);
-    gfx.print("s");
+    gfx.print(F(" s"));
 
+    // Measured: the SRAM between the heap and the stack at this moment
     gfx.setCursor(5, 75);
-    gfx.print("Memory: ");
-    gfx.print("OK"); // Simplified for this example
+    gfx.print(F("Free RAM: "));
+    gfx.print(freeMemory());
+    gfx.print(F(" bytes"));
 }
 
 // Clear the content area and print the heading of a display mode
-void beginModePage(Adafruit_GFX &gfx, const char *title)
+void beginModePage(Adafruit_GFX &gfx, const __FlashStringHelper *title)
 {
     gfx.fillRect(0, 25, M1Shield.getScreenWidth(), M1Shield.getScreenHeight() - 25,
                  M1Shield.convertColor(0x0000));
@@ -478,7 +474,7 @@ void beginModePage(Adafruit_GFX &gfx, const char *title)
 
 // Print a label and, in its colour, the state of one part of the hardware.
 // The text colour is white again afterwards.
-void drawHealthLine(Adafruit_GFX &gfx, int16_t y, const char *label, bool healthy)
+void drawHealthLine(Adafruit_GFX &gfx, int16_t y, const __FlashStringHelper *label, bool healthy)
 {
     gfx.setCursor(5, y);
     gfx.print(label);
@@ -488,9 +484,9 @@ void drawHealthLine(Adafruit_GFX &gfx, int16_t y, const char *label, bool health
 }
 
 // The word a health state is shown as, on the display and on Serial
-const char *healthText(bool healthy)
+const __FlashStringHelper *healthText(bool healthy)
 {
-    return healthy ? "HEALTHY" : "ERROR";
+    return healthy ? F("HEALTHY") : F("ERROR");
 }
 
 // ===================================================================
@@ -561,82 +557,74 @@ void displayStatistics()
     unsigned long sessionTime = millis() - inputStats.sessionStart;
     float inputRate = inputStats.totalInputs / (sessionTime / 1000.0);
 
-    Serial.println("");
-    Serial.println("=== REAL-TIME STATISTICS ===");
-    Serial.print("Session Time: ");
+    Serial.println();
+    Serial.println(F("=== REAL-TIME STATISTICS ==="));
+    Serial.print(F("Session Time: "));
     Serial.print(sessionTime / 1000);
-    Serial.println(" seconds");
+    Serial.println(F(" seconds"));
 
-    Serial.print("Total Inputs: ");
+    Serial.print(F("Total Inputs: "));
     Serial.println(inputStats.totalInputs);
 
-    Serial.print("Button Presses: ");
+    Serial.print(F("Button Presses: "));
     Serial.println(inputStats.buttonPresses);
 
-    Serial.print("Joystick Moves: ");
+    Serial.print(F("Joystick Moves: "));
     Serial.println(inputStats.joystickMoves);
 
-    Serial.print("Input Rate: ");
+    Serial.print(F("Input Rate: "));
     Serial.print(inputRate, 2);
-    Serial.println(" inputs/sec");
+    Serial.println(F(" inputs/sec"));
 
     // The response times exist once a time between two presses was measured
     if (inputStats.responseCount > 0)
     {
-        Serial.print("Avg Response: ");
+        Serial.print(F("Avg Response: "));
         Serial.print(inputStats.averageResponseTime, 1);
-        Serial.println("ms");
+        Serial.println(F(" ms"));
 
-        Serial.print("Fastest Response: ");
+        Serial.print(F("Fastest Response: "));
         Serial.print(inputStats.fastestResponse);
-        Serial.println("ms");
+        Serial.println(F(" ms"));
 
-        Serial.print("Slowest Response: ");
+        Serial.print(F("Slowest Response: "));
         Serial.print(inputStats.slowestResponse);
-        Serial.println("ms");
+        Serial.println(F(" ms"));
     }
 
-    Serial.print("Display Frames: ");
+    Serial.print(F("Display Frames: "));
     Serial.println(displayStats.frameCount);
 
-    Serial.print("System Load: ");
+    Serial.print(F("System Load: "));
     Serial.print(hardwareHealth.systemLoad, 1);
-    Serial.println("%");
+    Serial.println(F("%"));
 
-    Serial.println("============================");
+    Serial.println(F("============================"));
 }
 
 void performDiagnostics()
 {
-    Serial.println("");
-    Serial.println("=== HARDWARE DIAGNOSTICS ===");
+    Serial.println();
+    Serial.println(F("=== HARDWARE DIAGNOSTICS ==="));
 
     // Check display health
-    Serial.print("Display Health: ");
+    Serial.print(F("Display Health: "));
     Serial.println(healthText(hardwareHealth.displayHealthy));
 
-    // Check input responsiveness
-    Serial.print("Input Health: ");
-    Serial.println(healthText(hardwareHealth.inputHealthy));
-
-    // Check LED functionality
-    Serial.print("LED Health: ");
-    Serial.println(healthText(hardwareHealth.ledHealthy));
-
     // System performance
-    Serial.print("System Performance: ");
+    Serial.print(F("System Performance: "));
     if (hardwareHealth.systemLoad < 50)
     {
-        Serial.println("EXCELLENT");
+        Serial.println(F("EXCELLENT"));
     }
     else if (hardwareHealth.systemLoad < 75)
     {
-        Serial.println("GOOD");
+        Serial.println(F("GOOD"));
     }
     else
     {
-        Serial.println("STRESSED");
+        Serial.println(F("STRESSED"));
     }
 
-    Serial.println("=============================");
+    Serial.println(F("============================"));
 }

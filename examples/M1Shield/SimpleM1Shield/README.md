@@ -66,7 +66,7 @@ Display_ST7789_320x240 displayProvider;
 ## Sample Output
 
 ```
-=== Simple M1Shield Test ===
+=== Simple M1Shield Example ===
 Learning M1Shield basics...
 
 Display: ST7789_320x240 (320x240)

@@ -72,7 +72,7 @@ void demonstrateScreenClearing()
     delay(1000);
 
     // Clear screen with a repeating string
-    video.cls("HELLO ");
+    video.clsF(F("HELLO "));
     delay(1000);
 }
 
@@ -81,16 +81,16 @@ void demonstrateTextOutput()
     video.cls();
 
     // Print at current cursor location (top-left after cls)
-    video.print("BASIC VIDEO OUTPUT");
+    video.print(F("BASIC VIDEO OUTPUT"));
     delay(1000);
 
     // Move to new line and print
     video.println();
-    video.println("SECOND LINE");
+    video.println(F("SECOND LINE"));
     delay(1000);
 
     // Print at specific coordinates
-    video.print(10, 5, "POSITIONED TEXT");
+    video.printF(10, 5, F("POSITIONED TEXT"));
     delay(1000);
 }
 
@@ -99,20 +99,20 @@ void demonstrateCursorPositioning()
     video.cls();
 
     // Get and display current cursor position
-    video.print("CURSOR AT: ");
+    video.print(F("CURSOR AT: "));
     video.print(video.getX());
-    video.print(",");
+    video.print(F(","));
     video.print(video.getY());
     delay(1000);
 
     // Move cursor to center of screen
     video.setXY(25, 8);
-    video.print("CENTER");
+    video.print(F("CENTER"));
     delay(1000);
 
     // Move cursor to bottom-right area
     video.setXY(50, 14);
-    video.print("BOTTOM RIGHT");
+    video.print(F("BOTTOM RIGHT"));
     delay(1000);
 }
 
@@ -123,7 +123,7 @@ void demonstrateScrolling()
     // Fill screen with numbered lines
     for (int i = 1; i <= 20; i++)
     {
-        video.print("LINE ");
+        video.print(F("LINE "));
         video.print(i);
         video.println();
     }

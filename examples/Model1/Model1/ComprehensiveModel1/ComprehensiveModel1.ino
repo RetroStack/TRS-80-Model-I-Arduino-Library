@@ -80,14 +80,14 @@ void demonstrateAdvancedMemoryOperations()
 
     // Memory region analysis
     Serial.println(F("TRS-80 Model I Memory Map Analysis:"));
-    Serial.println(F("0x0000-0x2FFF: ROM (12KB) - System BASIC"));
-    Serial.println(F("0x3C00-0x3FFF: Video RAM (1KB)"));
-    Serial.println(F("0x4000-0x7FFF: User RAM (16KB)"));
+    Serial.println(F("0x0000-0x2FFF: ROM (12 KB) - System BASIC"));
+    Serial.println(F("0x3C00-0x3FFF: Video RAM (1 KB)"));
+    Serial.println(F("0x4000-0x7FFF: User RAM (16 KB)"));
     Serial.println();
 
     // Test different memory regions
     uint16_t testAddresses[] = {M1_ROM_START, M1_VIDEO_START, M1_RAM_START, 0x7000};
-    const char *regionNames[] = {"ROM", "Video RAM", "User RAM Low", "User RAM High"};
+    const __FlashStringHelper *regionNames[] = {F("ROM"), F("Video RAM"), F("User RAM Low"), F("User RAM High")};
 
     for (int i = 0; i < 4; i++)
     {
@@ -426,7 +426,7 @@ void printBlockTiming(const __FlashStringHelper *label, uint16_t bytes, unsigned
     Serial.print(bytes);
     Serial.print(F(" bytes): "));
     Serial.print(totalMicros);
-    Serial.print(F(" μs ("));
+    Serial.print(F(" us ("));
     Serial.print((float)bytes / totalMicros * 1000000, 0);
     Serial.println(F(" bytes/sec)"));
 }
@@ -439,5 +439,5 @@ void printPerOperation(const __FlashStringHelper *label, int operations, unsigne
     Serial.print(operations);
     Serial.print(F(" ops): "));
     Serial.print((float)totalMicros / operations, 2);
-    Serial.println(F(" μs/op"));
+    Serial.println(F(" us/op"));
 }

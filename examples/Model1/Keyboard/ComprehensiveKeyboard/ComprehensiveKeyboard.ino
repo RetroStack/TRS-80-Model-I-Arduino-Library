@@ -205,7 +205,7 @@ void displayKeyPressDetails(uint8_t keyValue, unsigned long timeSinceLastKey)
 
     Serial.print(F(" | Time: +"));
     Serial.print(timeSinceLastKey);
-    Serial.print(F("ms"));
+    Serial.print(F(" ms"));
 
     if (keyState.keyCount > 1)
     {
@@ -251,30 +251,30 @@ void printHex2(uint8_t value)
     Serial.print(value, HEX);
 }
 
-const char *getKeyName(uint8_t keyValue)
+const __FlashStringHelper *getKeyName(uint8_t keyValue)
 {
     switch (keyValue)
     {
     case KeyboardChangeIterator::KEY_ENTER:
-        return "ENTER";
+        return F("ENTER");
     case KeyboardChangeIterator::KEY_SPACE:
-        return "SPACE";
+        return F("SPACE");
     case KeyboardChangeIterator::KEY_BREAK:
-        return "BREAK";
+        return F("BREAK");
     case KeyboardChangeIterator::KEY_CLEAR:
-        return "CLEAR";
+        return F("CLEAR");
     case KeyboardChangeIterator::KEY_UP:
-        return "UP";
+        return F("UP");
     case KeyboardChangeIterator::KEY_DOWN:
-        return "DOWN";
+        return F("DOWN");
     case KeyboardChangeIterator::KEY_RIGHT:
-        return "RIGHT";
+        return F("RIGHT");
     case KeyboardChangeIterator::KEY_LEFT:
-        return "LEFT";
+        return F("LEFT");
     case KeyboardChangeIterator::KEY_SHIFT:
-        return "SHIFT";
+        return F("SHIFT");
     default:
-        return "UNKNOWN";
+        return F("UNKNOWN");
     }
 }
 
@@ -380,11 +380,11 @@ void demonstrateKeyboardDiagnostics()
         unsigned long scanInterval = currentTime - keyState.lastScanTime;
         Serial.print(F("Scan interval: "));
         Serial.print(scanInterval);
-        Serial.println(F("ms"));
+        Serial.println(F(" ms"));
 
         if (scanInterval > 50)
         {
-            Serial.println(F("Warning: Scan interval >50ms - may miss rapid keypresses"));
+            Serial.println(F("Warning: Scan interval >50 ms - may miss rapid keypresses"));
         }
 
         // Memory usage check

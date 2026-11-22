@@ -80,7 +80,7 @@ struct InputStatistics {
 ## Sample Output
 
 ```
-=== Comprehensive M1Shield Analysis System ===
+=== Comprehensive M1Shield Example ===
 Advanced hardware testing and diagnostics
 
 Display Provider Analysis:
@@ -91,10 +91,10 @@ Display Provider Analysis:
 Performing comprehensive hardware test...
   Display test: PASS
   Input test: PASS
-  LED test: PASS
+  LED test: watch for red, green and blue
 Hardware test completed
 
-Initialization completed in 245ms
+Initialization completed in 245 ms
 
 === System Ready for Analysis ===
 
@@ -104,20 +104,18 @@ Total Inputs: 45
 Button Presses: 32
 Joystick Moves: 13
 Input Rate: 0.35 inputs/sec
-Avg Response: 12.3ms
-Fastest Response: 8ms
-Slowest Response: 23ms
+Avg Response: 12.3 ms
+Fastest Response: 8 ms
+Slowest Response: 23 ms
 Display Frames: 89
 System Load: 12.4%
 ============================
 
 === HARDWARE DIAGNOSTICS ===
 Display Health: HEALTHY
-Input Health: HEALTHY
-LED Health: HEALTHY
 System Performance: EXCELLENT
 Memory Status: OK
-=============================
+============================
 ```
 
 ## Hardware Requirements

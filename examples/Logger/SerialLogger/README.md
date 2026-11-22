@@ -60,8 +60,8 @@ void setup() {
 
 ### Log Level Usage
 
-- **Info Messages**: `logger.info("System is setup")`
-- **Warning Messages**: `logger.warn("System is activated!")`
+- **Info Messages**: `logger.infoF(F("System is set up"))`
+- **Warning Messages**: `logger.warnF(F("System is activated!"))`
 - **Error Messages**: `logger.err("Operation failed")`
 
 ### Muting Control
@@ -76,7 +76,7 @@ logger.info("This will appear");
 ## Sample Output
 
 ```
-[INFO] System is setup
+[INFO] System is set up
 [WARN] System is activated!
 [ERR ] Bus operation failed: TEST* signal not active
 [INFO] I am back!

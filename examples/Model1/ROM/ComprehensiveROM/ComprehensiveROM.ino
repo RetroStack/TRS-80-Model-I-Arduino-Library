@@ -156,8 +156,8 @@ void demonstrateROMContentAnalysis()
 
     // Print first 64 bytes of ROM A as hex dump
     Serial.println(F("First 64 bytes (hex dump):"));
-    Serial.println(F("Addr  | 00 01 02 03 04 05 06 07 | ASCII"));
-    Serial.println(F("------|-------------------------|--------"));
+    Serial.println(F("Addr   | 00 01 02 03 04 05 06 07 | ASCII"));
+    Serial.println(F("-------|-------------------------|--------"));
 
     for (int row = 0; row < 8; row++)
     {

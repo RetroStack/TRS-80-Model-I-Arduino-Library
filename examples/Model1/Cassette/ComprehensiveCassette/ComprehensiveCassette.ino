@@ -19,7 +19,7 @@ Cassette cassette;
 // Analysis structures
 struct MelodyInfo
 {
-    const char *name;
+    const __FlashStringHelper *name; // Held in flash
     const int *melody;
     const float *durations;
     size_t length;
@@ -38,8 +38,9 @@ struct CassetteAnalysis
 CassetteAnalysis analysis = {};
 
 // Define available melodies
+const char pacmanName[] PROGMEM = "Pac-Man Theme";
 MelodyInfo melodies[] = {
-    {"Pac-Man Theme", pacmanMelody, pacmanDurations, pacmanMelodyLength, 120}};
+    {(const __FlashStringHelper *)pacmanName, pacmanMelody, pacmanDurations, pacmanMelodyLength, 120}};
 
 const int melodyCount = 1;
 
@@ -116,15 +117,15 @@ void demonstrateAdvancedCharacterModes()
 
     Serial.print(F("64-char mode switch time: "));
     Serial.print(mode64Time);
-    Serial.println(F(" μs"));
+    Serial.println(F(" us"));
 
     Serial.print(F("32-char mode switch time: "));
     Serial.print(mode32Time);
-    Serial.println(F(" μs"));
+    Serial.println(F(" us"));
 
     Serial.print(F("Return to 64-char time: "));
     Serial.print(returnTime);
-    Serial.println(F(" μs"));
+    Serial.println(F(" us"));
 
     // Rapid mode switching test
     Serial.println(F("Rapid mode switching test (10 cycles):"));
@@ -141,7 +142,7 @@ void demonstrateAdvancedCharacterModes()
     unsigned long totalTime = millis() - startTime;
     Serial.print(F("10 mode switch cycles completed in "));
     Serial.print(totalTime);
-    Serial.println(F("ms"));
+    Serial.println(F(" ms"));
 
     // Verify final state
     bool finalMode = cassette.is64CharacterMode();
@@ -157,7 +158,7 @@ void demonstrateAdvancedSoundGeneration()
     Serial.println(F("Testing frequency response:"));
 
     int testFrequencies[] = {100, 200, 440, 880, 1000, 2000, 4000};
-    const char *freqNames[] = {"Low 100Hz", "Low 200Hz", "A440", "High A", "1kHz", "2kHz", "4kHz"};
+    const __FlashStringHelper *freqNames[] = {F("Low 100 Hz"), F("Low 200 Hz"), F("A440"), F("High A"), F("1 kHz"), F("2 kHz"), F("4 kHz")};
 
     for (int i = 0; i < 7; i++)
     {
@@ -165,7 +166,7 @@ void demonstrateAdvancedSoundGeneration()
         Serial.print(freqNames[i]);
         Serial.print(F(" ("));
         Serial.print(testFrequencies[i]);
-        Serial.println(F("Hz)"));
+        Serial.println(F(" Hz)"));
 
         // A tone of 540 ms and a gap of 60 ms, timed together
         unsigned long playStart = millis();
@@ -177,7 +178,7 @@ void demonstrateAdvancedSoundGeneration()
 
         Serial.print(F("  Actual play time: "));
         Serial.print(playTime);
-        Serial.println(F("ms"));
+        Serial.println(F(" ms"));
 
         delay(200); // Brief pause between tones
     }
@@ -220,7 +221,7 @@ void demonstrateMelodyLibrary()
 
         Serial.print(melody.name);
         // Pad name to 18 characters
-        for (int pad = strlen(melody.name); pad < 18; pad++)
+        for (int pad = strlen_P((PGM_P)melody.name); pad < 18; pad++)
         {
             Serial.print(' ');
         }
@@ -236,7 +237,7 @@ void demonstrateMelodyLibrary()
             Serial.print(' ');
         Serial.print(F("   | "));
         Serial.print(estimatedSeconds, 1);
-        Serial.println(F("s"));
+        Serial.println(F(" s"));
     }
 
     // Play a selection of melodies with analysis
@@ -258,7 +259,7 @@ void demonstrateMelodyLibrary()
 
         Serial.print(F("Actual play time: "));
         Serial.print(actualPlayTime);
-        Serial.println(F("ms"));
+        Serial.println(F(" ms"));
 
         // Update global analysis
         analysis.totalPlayTime += actualPlayTime;
@@ -293,15 +294,15 @@ void analyzeMelody(MelodyInfo &melody)
 
     Serial.print(F("  Range: "));
     Serial.print(localLowest);
-    Serial.print(F("Hz - "));
+    Serial.print(F(" Hz - "));
     Serial.print(localHighest);
-    Serial.print(F("Hz ("));
+    Serial.print(F(" Hz ("));
     Serial.print((float)localHighest / localLowest, 2);
     Serial.println(F(" ratio)"));
 
     Serial.print(F("  Avg note duration: "));
     Serial.print(totalDuration / melody.length, 2);
-    Serial.println(F(" beats"));
+    Serial.println(F(" whole notes"));
 
     // Update global statistics
     if (localLowest < analysis.lowestNote)
@@ -329,11 +330,11 @@ void demonstrateAdvancedRemoteControl()
 
     Serial.print(F("Remote activate time: "));
     Serial.print(activateTime);
-    Serial.println(F(" μs"));
+    Serial.println(F(" us"));
 
     Serial.print(F("Remote deactivate time: "));
     Serial.print(deactivateTime);
-    Serial.println(F(" μs"));
+    Serial.println(F(" us"));
 }
 
 void demonstrateCassetteSystemDiagnostics()
@@ -397,22 +398,22 @@ void demonstrateCassetteSystemDiagnostics()
     Serial.println(analysis.totalNotes);
     Serial.print(F("Total play time: "));
     Serial.print(analysis.totalPlayTime);
-    Serial.println(F("ms"));
+    Serial.println(F(" ms"));
 
     if (analysis.totalNotes > 0)
     {
         Serial.print(F("Average note time: "));
         Serial.print((float)analysis.totalPlayTime / analysis.totalNotes, 2);
-        Serial.println(F("ms"));
+        Serial.println(F(" ms"));
     }
 
     if (analysis.highestNote > 0)
     {
         Serial.print(F("Frequency range: "));
         Serial.print(analysis.lowestNote);
-        Serial.print(F("Hz - "));
+        Serial.print(F(" Hz - "));
         Serial.print(analysis.highestNote);
-        Serial.println(F("Hz"));
+        Serial.println(F(" Hz"));
     }
 }
 

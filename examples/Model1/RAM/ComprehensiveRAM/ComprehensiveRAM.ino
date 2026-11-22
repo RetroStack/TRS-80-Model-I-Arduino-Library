@@ -26,14 +26,17 @@ struct MemoryRegion
 {
     uint16_t start;
     uint16_t length;
-    const char *name;
+    const __FlashStringHelper *name; // Held in flash
 };
 
 // Define memory regions for testing
+const char videoRegionName[] PROGMEM = "Video RAM";
+const char userRegionName[] PROGMEM = "User RAM";
+const char highRegionName[] PROGMEM = "High RAM";
 MemoryRegion memoryRegions[] = {
-    {M1_VIDEO_START, M1_VIDEO_COLS * M1_VIDEO_ROWS, "Video RAM"}, // Video memory
-    {M1_RAM_START, 12288, "User RAM"},                            // User memory (12KB)
-    {0x7000, 4096, "High RAM"}                                    // High memory area
+    {M1_VIDEO_START, M1_VIDEO_COLS * M1_VIDEO_ROWS, (const __FlashStringHelper *)videoRegionName}, // Video memory
+    {M1_RAM_START, 12288, (const __FlashStringHelper *)userRegionName},                            // User memory (12KB)
+    {0x7000, 4096, (const __FlashStringHelper *)highRegionName}                                    // High memory area
 };
 
 // The tests below write to video memory and to the Model 1's RAM from 0x4000,
@@ -96,8 +99,8 @@ void demonstrateMemoryMapping()
     Model1.activateTestSignal();
 
     Serial.println(F("Memory Region Analysis:"));
-    Serial.println(F("Address Range | Size  | Type        | Status"));
-    Serial.println(F("--------------|-------|-------------|--------"));
+    Serial.println(F("Address Range | Size    | Type       | Status"));
+    Serial.println(F("--------------|---------|------------|--------"));
 
     // Analyze each defined memory region
     for (int i = 0; i < 3; i++)
@@ -109,9 +112,13 @@ void demonstrateMemoryMapping()
         Serial.print(F("-0x"));
         Serial.print(region.start + region.length - 1, HEX);
         Serial.print(F(" | "));
+        if (region.length < 10000)
+            Serial.print(' ');
         Serial.print(region.length);
-        Serial.print(F("B | "));
+        Serial.print(F(" B | "));
         Serial.print(region.name);
+        for (size_t pad = strlen_P((PGM_P)region.name); pad < 10; pad++)
+            Serial.print(' ');
 
         // Test if region is accessible
         uint8_t originalValue = Model1.readMemory(region.start);
@@ -131,7 +138,7 @@ void demonstrateMemoryMapping()
 
     // Test ROM regions (should be read-only)
     Serial.println(F("ROM Regions (Read-Only):"));
-    Serial.println(F("0x0000-0x2FFF | 12KB  | System ROM  | R/O"));
+    Serial.println(F("0x0000-0x2FFF |   12 KB | System ROM | R/O"));
 
     Model1.deactivateTestSignal();
 }
@@ -144,8 +151,8 @@ void demonstrateAdvancedMemoryTests()
 
     // Test different patterns
     uint8_t testPatterns[] = {0x00, 0xFF, 0x55, 0xAA, 0x33, 0xCC, 0x0F, 0xF0};
-    const char *patternNames[] = {"All 0s", "All 1s", "0101 Pattern", "1010 Pattern",
-                                  "0011 Pattern", "1100 Pattern", "0000/1111", "1111/0000"};
+    const __FlashStringHelper *patternNames[] = {F("All 0s"), F("All 1s"), F("0101 Pattern"), F("1010 Pattern"),
+                                                 F("0011 Pattern"), F("1100 Pattern"), F("0000/1111"), F("1111/0000")};
 
     uint16_t testAddr = M1_RAM_START;
     uint16_t testSize = 1024;
@@ -195,8 +202,8 @@ void demonstrateMemoryRegionAnalysis()
 
         // Sample memory content
         Serial.println(F("Memory sample (first 32 bytes):"));
-        Serial.println(F("Addr  | 00 01 02 03 04 05 06 07 | ASCII"));
-        Serial.println(F("------|-------------------------|--------"));
+        Serial.println(F("Addr   | 00 01 02 03 04 05 06 07 | ASCII"));
+        Serial.println(F("-------|-------------------------|--------"));
 
         for (int row = 0; row < 4; row++)
         {
@@ -246,6 +253,13 @@ void demonstrateMemoryRegionAnalysis()
         {
             Serial.print(result.totalErrors);
             Serial.println(F(" errors"));
+            Serial.print(F("Errors per data bit (D0 to D7):"));
+            for (int bit = 0; bit < 8; bit++)
+            {
+                Serial.print(' ');
+                Serial.print(result.bitErrors[bit]);
+            }
+            Serial.println();
         }
     }
 
@@ -287,11 +301,11 @@ void demonstrateMemoryPerformance()
 
     Serial.print(F("Write performance: "));
     Serial.print((float)writeTime / testSize, 2);
-    Serial.println(F(" μs/byte"));
+    Serial.println(F(" us/byte"));
 
     Serial.print(F("Read performance: "));
     Serial.print((float)readTime / testSize, 2);
-    Serial.println(F(" μs/byte"));
+    Serial.println(F(" us/byte"));
 
     Serial.print(F("Total bandwidth: "));
     Serial.print((float)(testSize * 2) / (writeTime + readTime) * 1000000, 0);
@@ -348,7 +362,7 @@ void demonstrateLongTermStabilityTest()
         {
             Serial.print(F("Time: "));
             Serial.print(second);
-            Serial.print(F("s, Errors: "));
+            Serial.print(F(" s, Errors: "));
             Serial.println(errors);
         }
 

@@ -61,43 +61,43 @@ void setup()
     // Start serial communication for debug messages
     Serial.begin(115200);
 
-    Serial.println("=== Simple M1Shield Test ===");
-    Serial.println("Learning M1Shield basics...");
-    Serial.println("");
+    Serial.println(F("=== Simple M1Shield Example ==="));
+    Serial.println(F("Learning M1Shield basics..."));
+    Serial.println();
 
     // Show display information
-    Serial.print("Display: ");
+    Serial.print(F("Display: "));
     Serial.print(displayProvider.getName());
-    Serial.print(" (");
+    Serial.print(F(" ("));
     Serial.print(displayProvider.getScreenWidth());
-    Serial.print("x");
+    Serial.print(F("x"));
     Serial.print(displayProvider.getScreenHeight());
-    Serial.println(")");
+    Serial.println(F(")"));
 
     // Initialize M1Shield hardware
-    Serial.println("Initializing M1Shield...");
+    Serial.println(F("Initializing M1Shield..."));
     if (!M1Shield.begin(displayProvider))
     {
         Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
 
     // Check for SD card
-    Serial.print("SD Card Status: ");
+    Serial.print(F("SD Card Status: "));
     if (M1Shield.isSDCardInserted())
     {
-        Serial.println("Detected and initialized");
+        Serial.println(F("Detected and initialized"));
     }
     else
     {
-        Serial.println("Not detected or initialization failed");
+        Serial.println(F("Not detected or initialization failed"));
     }
 
     // Draw simple test display
     drawSimpleDisplay();
 
-    Serial.println("M1Shield ready!");
-    Serial.println("Press buttons and move joystick...");
-    Serial.println("=====================================");
+    Serial.println(F("M1Shield ready!"));
+    Serial.println(F("Press buttons and move joystick..."));
+    Serial.println(F("====================================="));
 }
 
 // ===================================================================
@@ -128,16 +128,16 @@ void drawSimpleDisplay()
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(2);
     gfx.setCursor(10, 10);
-    gfx.print("Simple M1Shield");
+    gfx.print(F("Simple M1Shield"));
 
     // Instructions
     gfx.setTextSize(1);
     gfx.setCursor(10, 40);
-    gfx.print("Press buttons to test");
+    gfx.print(F("Press buttons to test"));
 
     // Status area
     gfx.setCursor(10, 60);
-    gfx.print("Status: Ready");
+    gfx.print(F("Status: Ready"));
 
     // Push the drawing to the panel. A TFT panel shows it as it is drawn, a
     // buffered panel (the OLEDs) only now.
@@ -186,26 +186,26 @@ void checkJoystick()
     JoystickDirection direction = M1Shield.getJoystickDirection();
     if (direction != lastDirection)
     {
-        Serial.print("Joystick: ");
+        Serial.print(F("Joystick: "));
         switch (direction)
         {
         case UP:
-            Serial.println("UP");
+            Serial.println(F("UP"));
             break;
         case DOWN:
-            Serial.println("DOWN");
+            Serial.println(F("DOWN"));
             break;
         case LEFT:
-            Serial.println("LEFT");
+            Serial.println(F("LEFT"));
             break;
         case RIGHT:
-            Serial.println("RIGHT");
+            Serial.println(F("RIGHT"));
             break;
         case CENTER:
-            Serial.println("CENTER");
+            Serial.println(F("CENTER"));
             break;
         default:
-            Serial.println("DIAGONAL");
+            Serial.println(F("DIAGONAL"));
             break;
         }
         lastDirection = direction;

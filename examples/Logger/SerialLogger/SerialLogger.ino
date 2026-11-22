@@ -24,12 +24,13 @@ void setup()
     Model1.begin();
     Model1.setLogger(logger);
 
-    // You can also directly use it
-    logger.info("System is setup");
+    // You can also directly use it. The forms that end in F take their text
+    // with F(), which keeps it in flash and out of the 8 KB of SRAM.
+    logger.infoF(F("System is set up"));
 
     // Instead of using "info", you can also use "warn" for warning and "err" for error
     // There is no distinction in it except a different initial in the Serial logs.
-    logger.warn("System is activated!");
+    logger.warnF(F("System is activated!"));
 }
 
 void loop()
@@ -43,12 +44,13 @@ void loop()
     logger.mute();
 
     // This will not be logged
-    logger.info("Missing in action...");
+    logger.infoF(F("Missing in action..."));
 
     // ...and unmute again
     logger.unmute();
 
-    // This will show up again
+    // This will show up again. The plain forms work as well, for text that is
+    // put together at run time: a literal given to them takes up SRAM.
     logger.info("I am back!");
 
     // Log some debug states

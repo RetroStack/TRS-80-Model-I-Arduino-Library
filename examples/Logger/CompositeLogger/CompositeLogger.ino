@@ -69,21 +69,29 @@ int successfulConnections = 0;
 unsigned long lastScanTime = 0;
 unsigned long lastStatusTime = 0;
 
+// Names of the simulated devices. They stay in flash, and a log format
+// prints such a string with %S (capital S) where %s takes one in SRAM.
+const char NAME_TEMPERATURE[] PROGMEM = "Temperature Sensor";
+const char NAME_HUMIDITY[] PROGMEM = "Humidity Sensor";
+const char NAME_MOTION[] PROGMEM = "Motion Detector";
+const char NAME_LIGHT[] PROGMEM = "Light Sensor";
+const char NAME_DOOR[] PROGMEM = "Door Sensor";
+
 // Simulate device registry
 struct Device
 {
     int id;
-    const char *name;
+    const char *name; // Held in flash: logged with %S
     bool online;
     int signalStrength;
 };
 
 Device devices[] = {
-    {1, "Temperature Sensor", true, 85},
-    {2, "Humidity Sensor", false, 0},
-    {3, "Motion Detector", true, 92},
-    {4, "Light Sensor", true, 78},
-    {5, "Door Sensor", false, 0}};
+    {1, NAME_TEMPERATURE, true, 85},
+    {2, NAME_HUMIDITY, false, 0},
+    {3, NAME_MOTION, true, 92},
+    {4, NAME_LIGHT, true, 78},
+    {5, NAME_DOOR, false, 0}};
 
 const int DEVICE_COUNT = sizeof(devices) / sizeof(devices[0]);
 
@@ -93,8 +101,8 @@ void setup()
     Serial.begin(115200);
     delay(1000); // Allow serial to stabilize
 
-    Serial.println("=== Multi-Destination Logging Example ===");
-    Serial.println("Messages will appear in both Serial Monitor and on-screen display");
+    Serial.println(F("=== Multi-Destination Logging Example ==="));
+    Serial.println(F("Messages will appear in both Serial Monitor and on-screen display"));
     Serial.println();
 
     // Initialize M1Shield
@@ -107,7 +115,7 @@ void setup()
     // M1Shield.activateJoystick();
 
     // Create screen logger
-    screenLogger = new (std::nothrow) LoggerScreen("Multi-Log Demo");
+    screenLogger = new (std::nothrow) LoggerScreen(F("Multi-Log Demo"));
     if (!screenLogger)
     {
         Serial.println(F("Not enough memory for the screen logger."));
@@ -118,16 +126,16 @@ void setup()
     screenLogger->setColorCodingEnabled(true);
 
     // Set up composite logger with multiple destinations
-    Serial.println("Setting up multi-destination logging...");
+    Serial.println(F("Setting up multi-destination logging..."));
 
     if (multiLogger.addLogger(&serialLogger))
     {
-        Serial.println("Serial logger registered");
+        Serial.println(F("Serial logger registered"));
     }
 
     if (multiLogger.addLogger(screenLogger->asLogger()))
     {
-        Serial.println("Screen logger registered");
+        Serial.println(F("Screen logger registered"));
     }
 
     Serial.print(F("Total loggers active: "));
@@ -137,17 +145,17 @@ void setup()
     M1Shield.setScreen(screenLogger);
 
     // Start logging through composite logger
-    multiLogger.info("Multi-destination logging system started");
-    multiLogger.info("Active destinations: Serial + Screen");
-    multiLogger.info("Scanning for %d devices...", DEVICE_COUNT);
+    multiLogger.infoF(F("Multi-destination logging system started"));
+    multiLogger.infoF(F("Active destinations: Serial + Screen"));
+    multiLogger.infoF(F("Scanning for %d devices..."), DEVICE_COUNT);
 
     // Initial device scan
     scanDevices();
 
-    multiLogger.info("System initialization complete");
+    multiLogger.infoF(F("System initialization complete"));
 
-    Serial.println("Starting main monitoring loop...");
-    Serial.println("Watch both Serial Monitor and display for synchronized output");
+    Serial.println(F("Starting main monitoring loop..."));
+    Serial.println(F("Watch both Serial Monitor and display for synchronized output"));
     Serial.println();
 }
 
@@ -178,7 +186,7 @@ void loop()
 
 void scanDevices()
 {
-    multiLogger.info("Device scan initiated");
+    multiLogger.infoF(F("Device scan initiated"));
 
     int onlineCount = 0;
     int offlineCount = 0;
@@ -193,7 +201,7 @@ void scanDevices()
             // Bring offline device online
             device.online = true;
             device.signalStrength = random(70, 95);
-            multiLogger.info("%s (ID:%d) came online", device.name, device.id);
+            multiLogger.infoF(F("%S (ID:%d) came online"), device.name, device.id);
             successfulConnections++;
         }
         else if (device.online && random(100) < 10)
@@ -201,7 +209,7 @@ void scanDevices()
             // Take online device offline
             device.online = false;
             device.signalStrength = 0;
-            multiLogger.warn("%s (ID:%d) went offline", device.name, device.id);
+            multiLogger.warnF(F("%S (ID:%d) went offline"), device.name, device.id);
         }
 
         // Log device status
@@ -211,18 +219,18 @@ void scanDevices()
             device.signalStrength += random(-5, 6);
             device.signalStrength = constrain(device.signalStrength, 50, 95);
 
-            multiLogger.info("%s: Signal %d%%", device.name, device.signalStrength);
+            multiLogger.infoF(F("%S: Signal %d%%"), device.name, device.signalStrength);
 
             if (device.signalStrength < 60)
             {
-                multiLogger.warn("Weak signal on %s: %d%%", device.name, device.signalStrength);
+                multiLogger.warnF(F("Weak signal on %S: %d%%"), device.name, device.signalStrength);
             }
 
             onlineCount++;
         }
         else
         {
-            multiLogger.err("%s: No response", device.name);
+            multiLogger.errF(F("%S: No response"), device.name);
             offlineCount++;
         }
 
@@ -230,56 +238,56 @@ void scanDevices()
     }
 
     // Summary
-    multiLogger.info("Scan complete: %d online, %d offline", onlineCount, offlineCount);
+    multiLogger.infoF(F("Scan complete: %d online, %d offline"), onlineCount, offlineCount);
 
     if (offlineCount > 0)
     {
-        multiLogger.warn("%d devices need attention", offlineCount);
+        multiLogger.warnF(F("%d devices need attention"), offlineCount);
     }
 }
 
 void logSystemStatus()
 {
-    multiLogger.info("System Status Report");
-    multiLogger.info("Uptime: %lu seconds", millis() / 1000);
-    multiLogger.info("Connection attempts: %d", connectionAttempts);
-    multiLogger.info("Successful connections: %d", successfulConnections);
+    multiLogger.infoF(F("System Status Report"));
+    multiLogger.infoF(F("Uptime: %lu seconds"), millis() / 1000);
+    multiLogger.infoF(F("Connection attempts: %d"), connectionAttempts);
+    multiLogger.infoF(F("Successful connections: %d"), successfulConnections);
 
     int successRate = (connectionAttempts > 0) ? (successfulConnections * 100 / connectionAttempts) : 0;
-    multiLogger.info("Success rate: %d%%", successRate);
+    multiLogger.infoF(F("Success rate: %d%%"), successRate);
 
     if (successRate < 70)
     {
-        multiLogger.warn("Low success rate detected");
+        multiLogger.warnF(F("Low success rate detected"));
     }
 
     // The free memory is measured: the SRAM between the heap and the stack
-    // at this moment. The CPU usage is simulated.
+    // at this moment. The CPU usage is simulated, and the log line says so.
     int freeBytes = freeMemory();
     int cpuUsage = random(15, 45);
 
-    multiLogger.info("Free memory: %d bytes", freeBytes);
-    multiLogger.info("CPU usage: %d%%", cpuUsage);
+    multiLogger.infoF(F("Free memory: %d bytes"), freeBytes);
+    multiLogger.infoF(F("CPU usage (simulated): %d%%"), cpuUsage);
 
     if (freeBytes < 500)
     {
-        multiLogger.warn("Low memory: %d bytes", freeBytes);
+        multiLogger.warnF(F("Low memory: %d bytes"), freeBytes);
     }
 
     if (cpuUsage > 80)
     {
-        multiLogger.warn("High CPU usage: %d%%", cpuUsage);
+        multiLogger.warnF(F("High CPU usage (simulated): %d%%"), cpuUsage);
     }
 
     // Simulate occasional errors
     if (random(100) < 15)
     {
-        const char *errors[] = {
-            "Network timeout",
-            "Sensor calibration drift",
-            "Power fluctuation detected",
-            "Communication checksum error"};
-        multiLogger.err("%s", errors[random(4)]);
+        const __FlashStringHelper *errors[] = {
+            F("Network timeout"),
+            F("Sensor calibration drift"),
+            F("Power fluctuation detected"),
+            F("Communication checksum error")};
+        multiLogger.errF(F("%S"), errors[random(4)]);
     }
 }
 

@@ -95,17 +95,17 @@ void demonstrateViewportBoundaries()
     // Draw border around viewport content area, as wide as the viewport. The
     // bottom border ends in the last cell of the viewport, which does not
     // scroll it: that waits for a character to follow.
-    video.print(0, 0, "+------------------------------------------+");
+    video.printF(0, 0, F("+------------------------------------------+"));
     for (int row = 1; row < 9; row++)
     {
-        video.print(0, row, "I");
-        video.print(43, row, "I");
+        video.printF(0, row, F("I"));
+        video.printF(43, row, F("I"));
     }
-    video.print(0, 9, "+------------------------------------------+");
+    video.printF(0, 9, F("+------------------------------------------+"));
 
     // Label the viewport
-    video.print(15, 4, "VIEWPORT AREA");
-    video.print(18, 5, "44x10 CHARS");
+    video.printF(15, 4, F("VIEWPORT AREA"));
+    video.printF(18, 5, F("44x10 CHARS"));
 }
 
 void demonstrateBasicViewportOperations()
@@ -113,62 +113,62 @@ void demonstrateBasicViewportOperations()
     video.cls();
 
     // Show cursor starts at viewport's top-left (0,0 relative to viewport)
-    video.print("CURSOR AT VIEWPORT ORIGIN");
+    video.print(F("CURSOR AT VIEWPORT ORIGIN"));
     video.println();
     video.println();
 
     // Basic text output within viewport
-    video.println("THIS TEXT STAYS WITHIN");
-    video.println("THE DEFINED VIEWPORT");
+    video.println(F("THIS TEXT STAYS WITHIN"));
+    video.println(F("THE DEFINED VIEWPORT"));
     video.println();
 
     // Position text within viewport
-    video.print(5, 6, "POSITIONED TEXT");
-    video.print(25, 7, "MORE TEXT");
+    video.printF(5, 6, F("POSITIONED TEXT"));
+    video.printF(25, 7, F("MORE TEXT"));
 
     // Show viewport coordinates vs screen coordinates
-    video.print(0, 8, "VIEWPORT COORDS");
-    video.print(0, 9, "SCREEN: (");
+    video.printF(0, 8, F("VIEWPORT COORDS"));
+    video.printF(0, 9, F("SCREEN: ("));
     video.print(video.getStartX());
-    video.print(",");
+    video.print(F(","));
     video.print(video.getStartY());
-    video.print(")");
+    video.print(F(")"));
 }
 
 void demonstrateViewportWrapping()
 {
     video.cls();
 
-    video.println("WRAPPING DEMONSTRATION:");
+    video.println(F("WRAPPING DEMONSTRATION:"));
     video.println();
 
     // Text that reaches the right edge of the viewport carries on at the start
     // of the next row. Nothing is cut off.
-    video.println("THIS IS A VERY LONG LINE THAT CARRIES ON IN THE NEXT ROW WHEN IT REACHES THE EDGE");
+    video.println(F("THIS IS A VERY LONG LINE THAT CARRIES ON IN THE NEXT ROW WHEN IT REACHES THE EDGE"));
     video.println();
 
     // Position text near/past viewport edges
-    video.print(40, 5, "EDGE TEXT"); // Near right edge - wraps into row 6
-    video.print(45, 6, "CLAMPED");   // Past right edge - starts in the last column (43) and wraps into row 7
+    video.printF(40, 5, F("EDGE TEXT")); // Near right edge - wraps into row 6
+    video.printF(45, 6, F("CLAMPED"));   // Past right edge - starts in the last column (43) and wraps into row 7
 
     // Show that coordinates are relative to viewport
-    video.print(0, 8, "LEFT EDGE");
-    video.print(38, 9, "RIGHT"); // Near right edge of viewport
+    video.printF(0, 8, F("LEFT EDGE"));
+    video.printF(38, 9, F("RIGHT")); // Near right edge of viewport
 }
 
 void demonstrateViewportScrolling()
 {
     video.cls();
 
-    video.println("SCROLLING IN VIEWPORT:");
+    video.println(F("SCROLLING IN VIEWPORT:"));
     video.println();
 
     // Fill viewport with numbered lines to demonstrate scrolling
     for (int i = 1; i <= 15; i++)
     {
-        video.print("LINE ");
+        video.print(F("LINE "));
         video.print(i);
-        video.print(" - VIEWPORT SCROLL TEST");
+        video.print(F(" - VIEWPORT SCROLL TEST"));
         video.println();
         delay(300);
     }
@@ -177,13 +177,13 @@ void demonstrateViewportScrolling()
 
     // Manual scrolling demonstration
     video.println();
-    video.println("MANUAL SCROLL:");
+    video.println(F("MANUAL SCROLL:"));
     delay(1000);
 
     video.scroll(2); // Scroll 2 lines
-    video.println("SCROLLED 2 LINES");
+    video.println(F("SCROLLED 2 LINES"));
     delay(1000);
 
     video.scroll(); // Scroll 1 line (default)
-    video.println("SCROLLED 1 MORE LINE");
+    video.println(F("SCROLLED 1 MORE LINE"));
 }

@@ -91,24 +91,24 @@ void demonstrateAdvancedScreenOperations()
     video.cls();
 
     // Test different clear patterns
-    video.cls("*-*-");
+    video.clsF(F("*-*-"));
     Serial.println(F("Cleared with pattern: *-*-"));
     delay(1500);
 
     // Advanced positioning with bounds checking
     video.cls();
-    video.print(20, 0, "TESTING BOUNDARIES");
+    video.printF(20, 0, F("TESTING BOUNDARIES"));
 
     // Test edge positions
-    video.print(0, 0, "TOP-LEFT ");
-    video.print(55, 0, "TOP-RIGHT");
-    video.print(0, 15, "BOTTOM-LEFT");
-    video.print(51, 15, "BOTTOM-RIGHT");
+    video.printF(0, 0, F("TOP-LEFT "));
+    video.printF(55, 0, F("TOP-RIGHT"));
+    video.printF(0, 15, F("BOTTOM-LEFT"));
+    video.printF(51, 15, F("BOTTOM-RIGHT"));
 
     // Test center positioning
     uint8_t centerX = (video.getWidth() - 6) / 2; // 6 = length of "CENTER"
     uint8_t centerY = video.getHeight() / 2;
-    video.print(centerX, centerY, "CENTER");
+    video.printF(centerX, centerY, F("CENTER"));
 
     Serial.println(F("Positioned text at screen boundaries and center"));
     delay(2000);
@@ -119,16 +119,16 @@ void demonstrateCharacterConversion()
     Serial.println(F("--- Character Conversion ---"));
 
     video.cls();
-    video.println("CHARACTER CONVERSION TEST:");
+    video.println(F("CHARACTER CONVERSION TEST:"));
     video.println();
 
     // Test character conversion both ways
     const char testChars[] = "ABCabc123!@#";
 
-    video.print("ORIGINAL: ");
+    video.print(F("ORIGINAL: "));
     video.println(testChars);
 
-    video.print("TO MODEL1: ");
+    video.print(F("TO MODEL1: "));
     for (int i = 0; testChars[i] != '\0'; i++)
     {
         char converted = video.convertLocalCharacterToModel1(testChars[i]);
@@ -136,7 +136,7 @@ void demonstrateCharacterConversion()
     }
     video.println();
 
-    video.print("BACK TO LOCAL: ");
+    video.print(F("BACK TO LOCAL: "));
     for (int i = 0; testChars[i] != '\0'; i++)
     {
         char toModel1 = video.convertLocalCharacterToModel1(testChars[i]);
@@ -153,8 +153,8 @@ void demonstrateMemoryOperations()
     Serial.println(F("--- Memory Operations ---"));
 
     video.cls();
-    video.println("MEMORY DUMP EXAMPLE");
-    video.println("CHECK SERIAL OUTPUT");
+    video.println(F("MEMORY DUMP EXAMPLE"));
+    video.println(F("CHECK SERIAL OUTPUT"));
 
     // Quickly read video memory
     for (uint16_t i = 0; i < sizeof(videoMemoryBuffer); i++)
@@ -164,8 +164,7 @@ void demonstrateMemoryOperations()
 
     // Analyze and display memory contents
     Serial.println(F("=== VIDEO MEMORY DUMP ==="));
-    Serial.println(F("Address  | Hex Data                    | ASCII"));
-    Serial.println(F("---------|-----------------------------|---------"));
+    Serial.println(F("Row      | Hex Data, 8 bytes per group | ASCII"));
 
     for (uint16_t row = 0; row < M1_VIDEO_ROWS; row++)
     {
@@ -190,7 +189,6 @@ void demonstrateMemoryOperations()
         }
 
         // Print ASCII representation
-        Serial.print(F("| "));
         for (uint8_t col = 0; col < M1_VIDEO_COLS; col++)
         {
             uint16_t addr = col + (row * M1_VIDEO_COLS);
@@ -211,40 +209,40 @@ void demonstrateViewportInformation()
     Serial.println(F("--- Viewport Information ---"));
 
     video.cls();
-    video.println("VIEWPORT INFO:");
+    video.println(F("VIEWPORT INFO:"));
 
     // Display viewport dimensions
-    video.print("SIZE: ");
+    video.print(F("SIZE: "));
     video.print(video.getWidth());
-    video.print("X");
+    video.print(F("X"));
     video.print(video.getHeight());
     video.println();
 
-    video.print("START: (");
+    video.print(F("START: ("));
     video.print(video.getStartX());
-    video.print(",");
+    video.print(F(","));
     video.print(video.getStartY());
-    video.println(")");
+    video.println(F(")"));
 
-    video.print("END: (");
+    video.print(F("END: ("));
     video.print(video.getEndX());
-    video.print(",");
+    video.print(F(","));
     video.print(video.getEndY());
-    video.println(")");
+    video.println(F(")"));
 
-    video.print("TOTAL CHARS: ");
+    video.print(F("TOTAL CHARS: "));
     video.println(video.getSize());
 
     // Demonstrate address calculation
     video.println();
-    video.println("ADDRESS CALCULATION:");
+    video.println(F("ADDRESS CALCULATION:"));
     uint8_t testX = 10, testY = 5;
     uint16_t address = video.getAddress(testX, testY);
-    video.print("ADDR(");
+    video.print(F("ADDR("));
     video.print(testX);
-    video.print(",");
+    video.print(F(","));
     video.print(testY);
-    video.print(") = 0x");
+    video.print(F(") = 0x"));
     video.println(address, HEX);
 
     Serial.println(F("Viewport information displayed"));
@@ -256,18 +254,18 @@ void demonstratePerformanceFeatures()
     Serial.println(F("--- Performance Features ---"));
 
     video.cls();
-    video.println("PERFORMANCE TEST");
+    video.println(F("PERFORMANCE TEST"));
 
     // Test auto-scroll behavior
-    video.println("TESTING AUTO-SCROLL...");
+    video.println(F("TESTING AUTO-SCROLL..."));
     video.setAutoScroll(true);
 
     // Fill screen to trigger scrolling
     for (int i = 1; i <= 25; i++)
     {
-        video.print("LINE ");
+        video.print(F("LINE "));
         video.print(i);
-        video.print(" - AUTO SCROLL TEST");
+        video.print(F(" - AUTO SCROLL TEST"));
         video.println();
         delay(200);
     }
@@ -276,15 +274,15 @@ void demonstratePerformanceFeatures()
 
     // Test without auto-scroll
     video.cls();
-    video.println("TESTING WITHOUT AUTO-SCROLL...");
+    video.println(F("TESTING WITHOUT AUTO-SCROLL..."));
     video.setAutoScroll(false);
 
     // This should wrap to top when reaching bottom
     for (int i = 1; i <= 20; i++)
     {
-        video.print("LINE ");
+        video.print(F("LINE "));
         video.print(i);
-        video.print(" - NO AUTO SCROLL");
+        video.print(F(" - NO AUTO SCROLL"));
         video.println();
         delay(100);
     }
@@ -301,13 +299,13 @@ void demonstrateCharacterModes()
     Serial.println(F("--- Character Mode Switching ---"));
 
     video.cls();
-    video.println("CHARACTER MODE TEST");
+    video.println(F("CHARACTER MODE TEST"));
     video.println();
 
     // Test 64-character mode
-    video.println("64-CHAR MODE:");
+    video.println(F("64-CHAR MODE:"));
     // These characters will automatically be mapped as best as possible
-    video.println("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+-=[]{}|;:,.<>?");
+    video.println(F("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+-=[]{}|;:,.<>?"));
     delay(2000);
 
     // Switch to 32-character mode. The Model 1 then shows every second cell
@@ -329,8 +327,8 @@ void demonstrateCharacterModes()
     delay(500);
 
     video.cls();
-    video.println("BACK TO 64-CHAR MODE");
-    video.println("FULL WIDTH RESTORED");
+    video.println(F("BACK TO 64-CHAR MODE"));
+    video.println(F("FULL WIDTH RESTORED"));
 
     Serial.println(F("Character mode switching completed"));
     delay(2000);
