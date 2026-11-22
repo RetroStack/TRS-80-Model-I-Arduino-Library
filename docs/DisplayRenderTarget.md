@@ -1,45 +1,138 @@
 # DisplayRenderTarget
 
-`DisplayRenderTarget` is the built-in [render target](RenderTarget.md) that
-draws through a [DisplayProvider](DisplayProvider.md) - a physical panel.
-`M1Shield.begin()` creates one for the shield's own panel and registers it as
-target 0.
+`DisplayRenderTarget` is the [render target](RenderTarget.md) for a display panel: it draws through a [DisplayProvider](DisplayProvider.md). `M1Shield.begin(provider)` creates the one for the panel of the shield and registers it as target 0, so a sketch with one panel never names this class. A sketch with a second panel declares a provider and a `DisplayRenderTarget` for it as globals and hands the target to `M1Shield.addDisplay()`.
 
 ## Table of Contents
 
-- [API](#api)
+- [Constructor](#constructor)
+- [Bringing Up the Panel](#bringing-up-the-panel)
+- [Provider Access](#provider-access)
+- [RenderTarget Methods](#rendertarget-methods)
 - [Adding a Second Panel](#adding-a-second-panel)
+- [Notes](#notes)
+- [Example](#example)
 - [See Also](#see-also)
 
-## API
+## Constructor
 
 ```cpp
-explicit DisplayRenderTarget(DisplayProvider& provider);
-
-void setDisplayProvider(DisplayProvider& provider);
-DisplayProvider& getDisplayProvider() const;
+explicit DisplayRenderTarget(DisplayProvider &provider);
 ```
 
-The provider is taken by reference and is required - a target with no surface to draw on has no valid meaning, so it cannot be constructed in that state. The provider is not owned by the target.
+The provider is taken by reference and is required: a target with no surface to draw on has no valid meaning, so it cannot be constructed in that state. The target does not own the provider and does not copy it; the provider has to exist for as long as the target does. The constructor touches no pin, and the target starts enabled. The destructor leaves the provider alone.
+
+## Bringing Up the Panel
+
+```cpp
+bool begin(int8_t cs, int8_t dc, int8_t rst = -1);
+```
+
+Resets the panel, creates it and switches its text wrap off:
+
+1. With a reset pin, `rst` of 0 or more, the pin becomes an output and is held low for 50 ms and high for 50 ms.
+2. The provider's `create(cs, dc, rst)` is called. When it fails, `begin()` returns `false`.
+3. Text wrap is switched off on the provider's `Adafruit_GFX`, and the result is `true`.
+
+`M1Shield.begin(provider)` and `M1Shield.addDisplay()` call it. A sketch does not have to: `addDisplay()` checks the pins first and registers the target as well. Pass `-1` for `rst` when the panel has no reset line of its own.
+
+Do not register a target whose `begin()` has not succeeded, as `RenderManager::addRenderTarget()` would let you. Its provider has no driver, and the providers of the library hand their driver out without a check.
+
+## Provider Access
+
+```cpp
+void setDisplayProvider(DisplayProvider &provider);
+DisplayProvider &getDisplayProvider() const;
+DisplayProvider *getProvider() const override;
+```
+
+- `setDisplayProvider()` makes the target draw through another provider from then on. It neither creates the panel of the new provider nor frees that of the old one, and owns neither.
+- `getDisplayProvider()` returns the provider the target draws through.
+- `getProvider()` returns the same provider as a pointer, which is never null. It is the accessor of the `RenderTarget` interface that `M1Shield.getDisplayProvider()` reads.
+
+## RenderTarget Methods
+
+```cpp
+const char *getName() const override;
+bool isEnabled() const override;
+void setEnabled(bool enabled) override;
+Adafruit_GFX &getGFX() override;
+uint16_t getScreenWidth() const override;
+uint16_t getScreenHeight() const override;
+uint16_t convertColor(uint16_t color) override;
+bool isMonochrome() const override;
+bool display() override;
+```
+
+`isEnabled()` and `setEnabled()` read and set the target's own flag. The other seven pass the question on to the provider: `getName()` is the provider's `getName()`, and so on. [RenderTarget](RenderTarget.md#interface) says what each of them is for.
 
 ## Adding a Second Panel
 
-Use `M1Shield.addDisplay()` rather than registering the target directly: it
-validates the pins and calls `begin()` on the target, neither of which
-`RenderManager::addRenderTarget()` does. It refuses a pin of the Model I bus
-and a pin the shield uses itself; see [M1Shield](M1Shield.md#render-targets)
-for the pins that are free.
+Use `M1Shield.addDisplay()` rather than registering the target directly: it validates the pins and calls `begin()` on the target, neither of which `RenderManager::addRenderTarget()` does. It refuses a pin of the Model I bus and a pin the shield uses itself; see [addDisplay()](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1) for the pins that are free.
 
-`begin()` resets the panel, creates it and switches its text wrap off.
+A second panel must not share the primary's reset line. `begin()` pulses the reset pin it is given, which would reset the primary panel and leave it blank with nothing to initialize it again. `addDisplay()` refuses that pin rather than letting it happen; pass `-1` for a panel with no reset line of its own.
 
-A second panel must not share the primary's reset line. The Adafruit driver
-toggles reset while initialising, which would reset the primary panel and leave
-it blank with nothing to re-initialise it. `addDisplay()` refuses that case
-rather than letting it happen silently; pass `-1` for a panel with no reset
-line of its own.
+Two SPI panels share the data and clock lines of the SPI bus. Each needs a chip-select and a data/command pin of its own.
+
+The order of the two calls does not decide which panel is the primary: `M1Shield.begin(provider)` puts its panel at index 0 also when `addDisplay()` ran first.
+
+## Notes
+
+- **SRAM**: A `DisplayRenderTarget` is 5 bytes, as the compiler counts them. The provider, its driver and, for a monochrome panel, the framebuffer come on top (see [DisplayProvider](DisplayProvider.md#notes)).
+- **Draw time**: With two panels the UI is drawn twice, once for each.
+- **Different sizes**: Each panel is laid out for its own size while it is drawn. What a screen decides outside the render pass, it decides for the primary (see [RenderTarget](RenderTarget.md#notes)).
+- **No detection on a TFT**: `begin()`, and with it `addDisplay()`, succeeds for a color TFT provider whether or not a panel is connected.
+
+## Example
+
+A second panel, an ST7735, next to the panel of the shield. The sketch compiles as it stands; it was not run with two panels for this page.
+
+```cpp
+#include <Display_ST7789_320x240.h>
+#include <Display_ST7735.h>
+#include <M1Shield.h>
+
+Display_ST7789_320x240 displayProvider;
+
+// The second panel: its provider, and the target that draws through it
+Display_ST7735 secondProvider;
+DisplayRenderTarget secondPanel(secondProvider);
+
+// Pins that neither the Model I bus nor the shield uses
+constexpr int8_t SECOND_PANEL_CS = 5;
+constexpr int8_t SECOND_PANEL_DC = 6;
+constexpr int8_t SECOND_PANEL_RST = 7; // -1 for a panel without a reset line
+
+void setup() {
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+
+    if (!M1Shield.addDisplay(secondPanel, SECOND_PANEL_CS, SECOND_PANEL_DC, SECOND_PANEL_RST)) {
+        Serial.println(F("Second panel not added"));
+    }
+
+    // Each panel shows its own name
+    M1Shield.renderAll([] {
+        Adafruit_GFX &gfx = M1Shield.getGFX();
+
+        gfx.fillScreen(M1Shield.convertColor(0x0000));
+        gfx.setTextColor(M1Shield.convertColor(0xFFFF));
+        gfx.setCursor(0, 0);
+        gfx.print(M1Shield.getDisplayProvider().getName());
+        M1Shield.display();
+    });
+}
+
+void loop() {
+    M1Shield.loop();
+}
+```
 
 ## See Also
 
 - [RenderTarget](RenderTarget.md) - the interface this implements
 - [RenderManager](RenderManager.md) - the registry it is added to
 - [DisplayProvider](DisplayProvider.md) - what it draws through
+- [M1Shield](M1Shield.md) - `begin(provider)` and `addDisplay()`
