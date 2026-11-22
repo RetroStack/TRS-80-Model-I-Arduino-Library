@@ -42,10 +42,10 @@ This file shows basic text viewing capabilities with:
 - Horizontal scrolling for long lines
 - Memory-efficient display
 
-Use the directional buttons to navigate:
+Use the buttons to navigate:
 - UP/DOWN: Page navigation
 - LEFT/RIGHT: Horizontal scrolling
-- A/B: Quick page navigation
+- SELECT: Auto-paging on and off
 
 This is page 1 of the readme file. Add more content
 to see how the paging system works automatically!
@@ -136,7 +136,7 @@ Logging=debug
 
 1. **Setup Files**: Create the sample files on your SD card
 2. **Upload Code**: Upload this example to your Arduino Mega 2560
-3. **Navigate Menu**: Use UP/DOWN to select files, A to open
+3. **Navigate Menu**: Use UP/DOWN to select files, SELECT to open
 4. **View Files**: Navigate within files using directional controls
 5. **Monitor Logs**: Select debug.log to see auto-paging in action
 
@@ -145,15 +145,17 @@ Logging=debug
 ### Menu Navigation
 
 - UP/DOWN: Select file
-- A Button: Open selected file
-- B Button: (Menu handles)
+- SELECT Button, LEFT or RIGHT: Open selected file
+- MENU Button: Nothing; the menu is the first screen
 
 ### File Viewing
 
 - UP/DOWN: Previous/Next page
 - LEFT/RIGHT: Horizontal scrolling
-- A Button: Next page
+- SELECT Button: Toggle auto-paging
 - MENU Button: Return to menu
+
+The footers show these as `[^v] Move` and `[S] Select` in the menu, and as `[M] Back`, `[^v] Page`, `[<>] Scroll` and `[S] Auto` in a file.
 
 ## Code Architecture
 

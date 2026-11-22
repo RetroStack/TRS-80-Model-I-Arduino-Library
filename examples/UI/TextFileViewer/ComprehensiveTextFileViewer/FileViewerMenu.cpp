@@ -21,10 +21,9 @@ FileViewerMenu::FileViewerMenu() : MenuScreen()
 
     setMenuItemsF(menuItems, 4);
 
-    // This menu is the first screen: there is nothing for the menu button
-    // to exit to, so the footer does not offer it
-    const __FlashStringHelper *buttons[] = {F("[<>] Select")};
-    setButtonItemsF(buttons, 1);
+    // The footer needs no setup: the menu shows the hints for its controls
+    // there, "[^v] Move" and "[S] Select". This menu is the first screen: no
+    // back screen is set, so the footer does not offer the menu button.
 }
 
 Screen *FileViewerMenu::_getSelectedMenuItemScreen(int index)

@@ -90,10 +90,6 @@ void setup()
             delay(100);
     }
 
-    // The footer of a LoggerScreen offers "[M] Close". This one is the only
-    // screen and has nowhere to close to, so the footer stays empty.
-    logger->clearButtonItems();
-
     // Configure rotational buffer for 15 log entries
     logger->setLogBufferSize(15);
     Serial.println(F("Rotational buffer configured for 15 entries"));
@@ -125,7 +121,9 @@ void setup()
     // Wait 2 seconds to simulate time passing
     delay(2000);
 
-    // NOW activate the screen - this will replay all buffered entries
+    // NOW activate the screen - this will replay all buffered entries. Its
+    // footer would offer "[M] Back" if a back screen were set; this logger is
+    // the only screen and sets none, so the footer is empty.
     Serial.println(F("Activating logger screen - buffer will be replayed"));
     M1Shield.setScreen(logger);
 

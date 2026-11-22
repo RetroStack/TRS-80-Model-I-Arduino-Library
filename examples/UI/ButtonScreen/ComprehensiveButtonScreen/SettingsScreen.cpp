@@ -22,7 +22,7 @@ void SettingsScreen::_executeOnce()
         print(F("Status: "));
         println(onOffText(buttonDemoSettings.audioEnabled));
         println();
-        println(F("UP/DOWN: Toggle"));
+        println(F("[^v] Toggle"));
         break;
 
     case 1: // Brightness
@@ -32,7 +32,7 @@ void SettingsScreen::_executeOnce()
         print(buttonDemoSettings.brightness);
         println(F("%"));
         println();
-        println(F("LEFT/RIGHT: Adjust"));
+        println(F("[<>] Adjust"));
         break;
 
     case 2: // Volume
@@ -48,7 +48,7 @@ void SettingsScreen::_executeOnce()
             print(buttonDemoSettings.volume);
             println(F("%"));
             println();
-            println(F("LEFT/RIGHT: Adjust"));
+            println(F("[<>] Adjust"));
         }
         break;
 
@@ -58,7 +58,7 @@ void SettingsScreen::_executeOnce()
         print(F("WiFi: "));
         println(onOffText(buttonDemoSettings.wifiEnabled));
         println();
-        println(F("UP/DOWN: Toggle"));
+        println(F("[^v] Toggle"));
         break;
 
     case 4: // Contrast
@@ -68,7 +68,7 @@ void SettingsScreen::_executeOnce()
         print(buttonDemoSettings.contrast);
         println(F("%"));
         println();
-        println(F("LEFT/RIGHT: Adjust"));
+        println(F("[<>] Adjust"));
         break;
 
     case 5: // Debug
@@ -77,12 +77,12 @@ void SettingsScreen::_executeOnce()
         print(F("Status: "));
         println(onOffText(buttonDemoSettings.debugMode));
         println();
-        println(F("UP/DOWN: Toggle"));
+        println(F("[^v] Toggle"));
         break;
     }
 
     println();
-    println(F("MENU: Return"));
+    println(F("[M] Back"));
 }
 
 Screen *SettingsScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)

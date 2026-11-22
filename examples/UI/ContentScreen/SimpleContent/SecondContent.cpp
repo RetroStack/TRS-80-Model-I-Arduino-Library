@@ -16,9 +16,10 @@ SecondContent::SecondContent() : ContentScreen()
     // Set the title that appears in the header
     setTitleF(F("Second Screen"));
 
-    // Set footer button hints
-    const __FlashStringHelper *buttons[] = {F("Back"), F("Notify")};
-    setButtonItemsF(buttons, 2);
+    // Set footer button hints, in the notation of the library's own hints:
+    // the key in brackets, then what it does here
+    const __FlashStringHelper *buttons[] = {F("[M] Back"), F("[^] Notify"), F("[v] Confirm")};
+    setButtonItemsF(buttons, 3);
 }
 
 void SecondContent::_drawContent()
@@ -26,13 +27,23 @@ void SecondContent::_drawContent()
     // This method draws content in the main area
     // (between header and footer)
 
-    drawTextF(10, 10, F("Welcome to Screen 2!"), 0x07E0, 2);
-    drawTextF(10, 40, F("This demonstrates screen"), 0xFFFF, 1);
-    drawTextF(10, 55, F("switching between"), 0xFFFF, 1);
-    drawTextF(10, 70, F("ContentScreen instances."), 0xFFFF, 1);
-    drawTextF(10, 95, F("MENU: Back to first screen"), 0x07FF, 1);
-    drawTextF(10, 110, F("UP: Show notification"), 0x07FF, 1);
-    drawTextF(10, 125, F("DOWN: Show confirmation"), 0x07FF, 1);
+    // A small display has no footer and as few as 52 rows of content: there
+    // the title is of text size 1, the three lines of explanation are left
+    // out and the controls follow 10 rows apart. The texts are short enough
+    // for a display 128 pixels wide, the title at size 2 for one of 240.
+    const bool small = isSmallDisplay();
+    const uint8_t x = small ? 2 : 10;
+
+    drawTextF(x, small ? 2 : 10, F("Welcome to Screen 2"), 0x07E0, small ? 1 : 2);
+    if (!small)
+    {
+        drawTextF(x, 40, F("This demonstrates screen"), 0xFFFF, 1);
+        drawTextF(x, 55, F("switching between"), 0xFFFF, 1);
+        drawTextF(x, 70, F("ContentScreen instances."), 0xFFFF, 1);
+    }
+    drawTextF(x, small ? 14 : 95, F("[M] Back"), 0x07FF, 1);
+    drawTextF(x, small ? 24 : 110, F("[^] Notify"), 0x07FF, 1);
+    drawTextF(x, small ? 34 : 125, F("[v] Confirm"), 0x07FF, 1);
 }
 
 void SecondContent::loop()
@@ -56,15 +67,17 @@ Screen *SecondContent::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
     if (action & BUTTON_UP)
     {
         // Show a notification
-        notifyF(F("Hello from Screen 2!"));
+        notifyF(F("Hello from screen 2"));
         return nullptr; // Stay on this screen
     }
 
     if (action & BUTTON_DOWN)
     {
         // Show a confirmation dialog
-        ConfirmResult result = confirmF(F("Sure?"), F("Yes"), F("No"));
-        if (result == CONFIRM_LEFT)
+        // The choice that says yes goes on the right: SELECT answers it, as
+        // RIGHT does
+        ConfirmResult result = confirmF(F("Sure?"), F("No"), F("Yes"));
+        if (result == CONFIRM_RIGHT)
         {
             notifyF(F("You chose Yes!"));
         }

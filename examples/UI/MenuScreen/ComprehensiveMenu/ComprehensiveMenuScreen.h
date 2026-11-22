@@ -32,7 +32,7 @@ private:
     void _adjustBrightness(int delta);
     void _toggleAutoSave();
     void _cycleLanguage();
-    void _resetToDefaults();
+    void _resetToDemo();
     void _showUserFeedbackDemo();
 
 protected:

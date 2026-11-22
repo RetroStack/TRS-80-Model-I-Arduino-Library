@@ -5,6 +5,11 @@
 SelectionDisplay::SelectionDisplay(int option) : ConsoleScreen(), _selectedOption(option)
 {
     setTitleF(F("Selection Result"));
+
+    // A console names the menu button in its footer where a back screen is
+    // set. This one handles the button itself, so it sets the label.
+    const __FlashStringHelper *buttons[] = {F("[M] Back")};
+    setButtonItemsF(buttons, 1);
 }
 
 void SelectionDisplay::_executeOnce()
@@ -39,7 +44,7 @@ void SelectionDisplay::_executeOnce()
     }
 
     println();
-    println(F("Press MENU to return"));
+    println(F("[M] Back"));
 }
 
 Screen *SelectionDisplay::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)

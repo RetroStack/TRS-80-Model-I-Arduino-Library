@@ -28,7 +28,7 @@ MenuScreen is a specialized ContentScreen that automatically:
 ### 1. Basic Menu Features
 
 - Simple menu navigation with Up/Down
-- Item selection with Menu/Right button
+- Item selection with Select, the joystick press, Left or Right
 - LED feedback for selections
 - Serial output showing user actions
 
@@ -121,7 +121,7 @@ notify("Settings saved");
 
 1. Upload `ComprehensiveMenu.ino` to your Arduino
 2. Navigate through the main menu using Up/Down
-3. Select items with Menu/Right button
+3. Select items with Select, Left or Right; Menu goes back from the submenu
 4. Explore submenus and configuration options
 5. Try disabled items to see feedback
 6. Observe the user feedback systems in action

@@ -51,7 +51,10 @@ This example demonstrates the TextFileViewer class, which displays text files fr
 
 - **UP/DOWN Buttons/Joystick**: Navigate between pages
 - **LEFT/RIGHT Buttons/Joystick**: Scroll horizontally for long lines
-- **MENU Button**: Toggle auto-paging mode (useful for log files)
+- **SELECT Button**: Toggle auto-paging mode (useful for log files)
+- **MENU Button**: Nothing; the viewer is the only screen and no back screen is set
+
+The footer shows these as `[^v] Page`, `[<>] Scroll` and `[S] Auto`.
 
 ## Configuration Options
 

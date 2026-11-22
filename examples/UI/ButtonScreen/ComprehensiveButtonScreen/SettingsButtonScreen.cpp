@@ -28,25 +28,29 @@ void SettingsButtonScreen::_drawContent()
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(1);
 
-    // Draw animated title and instructions
-    int16_t y = contentY + 8;
+    // Draw animated title and instructions. A small display can have as few
+    // as 32 rows of content, which hold the three lines 10 rows apart.
+    const bool small = isSmallDisplay();
+    const uint8_t rowHeight = small ? 10 : 15;
+    int16_t y = contentY + (small ? 1 : 8);
 
-    // Add some animation to show the advanced features
+    // Add some animation to show the advanced features: the controls of this
+    // screen, one after the other
     const __FlashStringHelper *tips[] = {
-        F("Press buttons to toggle values"),
-        F("Settings update in real-time"),
-        F("Use arrows to navigate options")};
+        F("[<>] Move"),
+        F("[S] Select"),
+        F("[M] Back")};
 
     uint8_t tipIndex = _animationFrame / 60; // Change tip every 60 frames
 
     gfx.setCursor(10, y);
     gfx.print(F("Configuration Panel"));
-    y += 15;
+    y += rowHeight;
 
     gfx.setCursor(10, y);
     gfx.print(F("Tip: "));
     gfx.print(tips[tipIndex]);
-    y += 15;
+    y += rowHeight;
 
     // Show current selection info
     gfx.setCursor(10, y);

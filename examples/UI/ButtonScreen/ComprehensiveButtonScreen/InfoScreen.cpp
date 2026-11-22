@@ -6,6 +6,11 @@
 InfoScreen::InfoScreen() : ConsoleScreen()
 {
     setTitleF(F("System Information"));
+
+    // A console names the menu button in its footer where a back screen is
+    // set. This one handles the button itself, so it sets the label.
+    const __FlashStringHelper *buttons[] = {F("[M] Back")};
+    setButtonItemsF(buttons, 1);
 }
 
 void InfoScreen::_executeOnce()
@@ -31,7 +36,7 @@ void InfoScreen::_executeOnce()
     print(F("Debug: "));
     println(onOffText(buttonDemoSettings.debugMode));
     println();
-    println(F("MENU: Return"));
+    println(F("[M] Back"));
 }
 
 Screen *InfoScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)

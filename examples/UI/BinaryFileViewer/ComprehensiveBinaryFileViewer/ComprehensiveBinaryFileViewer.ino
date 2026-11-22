@@ -79,9 +79,9 @@ void setup()
     }
     M1Shield.setScreen(menu);
 
-    Serial.println(F("UP/DOWN picks a file, RIGHT or SELECT opens it."));
-    Serial.println(F("In the viewer: UP/DOWN page, LEFT/RIGHT first and last page,"));
-    Serial.println(F("SELECT jumps a quarter of the file ahead, MENU returns to the files."));
+    Serial.println(F("File menu: [^v] Move  [S] Open (LEFT and RIGHT open as well)"));
+    Serial.println(F("Viewer:    [^v] Page  [<>] Ends (the first and the last page)"));
+    Serial.println(F("           [S] Jump (a quarter of the file ahead)  [M] Back"));
 }
 
 void loop()

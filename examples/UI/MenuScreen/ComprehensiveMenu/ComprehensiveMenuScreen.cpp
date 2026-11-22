@@ -47,9 +47,9 @@ static const char ITEM_BRIGHTNESS[] PROGMEM = "Brightness";
 static const char ITEM_AUTOSAVE[] PROGMEM = "Auto Save";
 static const char ITEM_LANGUAGE[] PROGMEM = "Language";
 static const char ITEM_SUBMENU[] PROGMEM = "Go to Submenu";
-static const char ITEM_RESET[] PROGMEM = "Reset to Defaults";
+static const char ITEM_RESET[] PROGMEM = "Reset to Demo";
 static const char ITEM_FEEDBACK_DEMO[] PROGMEM = "User Feedback Demo";
-static const char ITEM_EXIT[] PROGMEM = "Exit to Main Menu";
+static const char ITEM_EXIT[] PROGMEM = "Exit (Demo)";
 static const char *const MENU_ITEMS[] PROGMEM = {
     ITEM_SOUND, ITEM_DIFFICULTY, ITEM_TIMEOUT, ITEM_BRIGHTNESS, ITEM_AUTOSAVE,
     ITEM_LANGUAGE, ITEM_SUBMENU, ITEM_RESET, ITEM_FEEDBACK_DEMO, ITEM_EXIT};
@@ -112,10 +112,9 @@ ComprehensiveMenuScreen::ComprehensiveMenuScreen()
     // Set the title that appears in the header
     setTitleF(F("Settings Menu"));
 
-    // Set up the footer label (MenuScreen will show it automatically). This
-    // menu is the first screen, so the footer offers no way back.
-    const __FlashStringHelper *buttons[] = {F("Change")};
-    setButtonItemsF(buttons, 1);
+    // The footer needs no setup: MenuScreen shows the hints for its controls
+    // there, "[^v] Move" and "[S] Select". This menu is the first screen and
+    // sets no back screen, so the footer offers no way back.
 
     // Set initial progress
     setProgressValue(0);
@@ -127,7 +126,8 @@ ComprehensiveMenuScreen::ComprehensiveMenuScreen()
 }
 
 // STEP 2: HANDLE MENU ITEM SELECTION
-// This runs when user selects a menu item (presses Menu/Right button)
+// This runs when user selects a menu item (SELECT, the joystick press, LEFT
+// or RIGHT)
 Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
 {
     // The menu button arrives as index -1 on a menu without a back screen.
@@ -156,7 +156,7 @@ Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
         Serial.println();
         _toggleSound();
         refreshMenu(); // Update menu to show new value
-        notifyF(F("Sound effects toggled!"), 2000);
+        notifyF(F("Sound toggled"), 2000);
         break;
 
     case MENU_DIFFICULTY:
@@ -170,29 +170,29 @@ Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
         else
         {
             Serial.println(F(" (DISABLED - Sound is OFF)"));
-            alertF(F("Enable Sound Effects first to change difficulty!"));
+            alertF(F("Difficulty needs Sound on"));
         }
         break;
 
     case MENU_TIMEOUT:
         Serial.println();
-        _adjustTimeout(5); // Increase by 5 seconds
+        _adjustTimeout(5); // Increase by 5 seconds, up to 60
         refreshMenu();     // Update menu to show new value
-        notifyF(F("Timeout adjusted!"), 2000);
+        notifyF(F("+5 s up to 60 s"), 2000);
         break;
 
     case MENU_BRIGHTNESS:
         if (_isMenuItemEnabled(MENU_BRIGHTNESS))
         {
             Serial.println();
-            _adjustBrightness(10); // Increase by 10%
+            _adjustBrightness(10); // Increase by 10%, up to 100%
             refreshMenu();         // Update menu to show new value
-            notifyF(F("Brightness adjusted!"), 2000);
+            notifyF(F("+10% up to 100%"), 2000);
         }
         else
         {
             Serial.println(F(" (DISABLED - Timeout too low)"));
-            alertF(F("Set timeout to 10s or higher to adjust brightness!"));
+            alertF(F("Brightness needs a longer Timeout"));
         }
         break;
 
@@ -214,7 +214,7 @@ Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
         else
         {
             Serial.println(F(" (DISABLED - Auto Save is ON)"));
-            alertF(F("Turn OFF Auto Save to change language!"));
+            alertF(F("Language needs Auto Save off"));
         }
         break;
 
@@ -235,11 +235,11 @@ Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
 
     case MENU_RESET:
         Serial.println();
-        if (confirmF(F("Reset all settings to defaults?"), F("Cancel"), F("Reset")) == CONFIRM_RIGHT)
+        if (confirmF(F("Reset to the demo values?"), F("Cancel"), F("Reset")) == CONFIRM_RIGHT)
         {
-            _resetToDefaults();
-            alertF(F("All settings have been reset to defaults!"));
-            Serial.println(F("Settings reset to defaults"));
+            _resetToDemo();
+            alertF(F("Reset. Three items are now disabled."));
+            Serial.println(F("Settings reset to the demo values"));
         }
         else
         {
@@ -256,11 +256,11 @@ Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
         Serial.println();
         if (confirmF(F("Exit settings menu?"), F("Stay"), F("Exit")) == CONFIRM_RIGHT)
         {
-            alertF(F("Thanks for using the settings menu!"));
             Serial.println(F("User confirmed exit"));
             // In a real app, you would return a new screen here
             // For this example, we'll just show a message and stay
-            notifyF(F("Exit confirmed! (Would navigate in real app)"), 3000);
+            alertF(F("No screen to exit to"));
+            notifyF(F("Staying in the menu"), 3000);
         }
         else
         {
@@ -380,12 +380,12 @@ void ComprehensiveMenuScreen::_toggleSound()
     Serial.print(F("Sound effects: "));
     Serial.println(onOff(_soundEnabled));
 
-    // If sound was turned off and difficulty was Easy, change to Normal
-    // because Easy difficulty will become disabled
+    // Without sound the Game Difficulty item is disabled. It is not left on
+    // Easy then: Easy becomes Normal.
     if (!_soundEnabled && _difficulty == 0)
     {
         _difficulty = 1; // Change from Easy to Normal
-        Serial.println(F("Auto-adjusted difficulty from Easy to Normal (Easy becomes disabled when sound is off)"));
+        Serial.println(F("Auto-adjusted difficulty from Easy to Normal (Game Difficulty is disabled while sound is off)"));
     }
 }
 
@@ -395,11 +395,12 @@ void ComprehensiveMenuScreen::_cycleDifficulty()
     Serial.print(F("Difficulty: "));
     Serial.println(difficultyName(_difficulty));
 
-    // If difficulty was set to Easy, disable auto save
+    // Changing to Easy switches Auto Save off. It can be switched on again
+    // afterwards: the Auto Save item is always enabled.
     if (_difficulty == 0 && _autoSave)
     {
         _autoSave = false;
-        Serial.println(F("Auto-disabled Auto Save (Auto Save not allowed on Easy difficulty)"));
+        Serial.println(F("Auto-disabled Auto Save (changing to Easy switches it off)"));
     }
 }
 
@@ -461,17 +462,18 @@ void ComprehensiveMenuScreen::_cycleLanguage()
     Serial.println(languageName(_language));
 }
 
-void ComprehensiveMenuScreen::_resetToDefaults()
+void ComprehensiveMenuScreen::_resetToDemo()
 {
-    // Reset all settings to their default values
-    _soundEnabled = false; // Default to OFF to show disabled items
+    // Not the values the menu starts with: these disable three items, to
+    // show what a disabled item looks like
+    _soundEnabled = false; // OFF (disables Game Difficulty)
     _difficulty = 1;       // Normal
-    _timeout = 5;          // 5s (low enough to disable brightness)
+    _timeout = 5;          // 5 s (low enough to disable Brightness)
     _brightness = 50;      // 50%
-    _autoSave = true;      // ON (to disable language)
+    _autoSave = true;      // ON (disables Language)
     _language = 0;         // English
 
-    Serial.println(F("All settings reset to defaults (with some items disabled for demo)"));
+    Serial.println(F("Demo values set: Sound off, Timeout 5 s and Auto Save on disable three items"));
 }
 
 void ComprehensiveMenuScreen::_showUserFeedbackDemo()
@@ -479,40 +481,40 @@ void ComprehensiveMenuScreen::_showUserFeedbackDemo()
     Serial.println(F("=== USER FEEDBACK DEMO STARTING ==="));
 
     // Demo 1: Simple alert
-    alertF(F("This is a simple alert dialog!"));
+    alertF(F("This is an alert"));
     Serial.println(F("Alert demo completed"));
 
     // Demo 2: Confirmation with choice handling
-    ConfirmResult choice = confirmF(F("Do you like this menu system?"), F("No"), F("Yes"));
+    ConfirmResult choice = confirmF(F("Like this menu?"), F("No"), F("Yes"));
     if (choice == CONFIRM_LEFT)
     {
-        alertF(F("No problem! We'll keep improving it."));
+        alertF(F("You chose No"));
         Serial.println(F("User said No to liking the menu"));
     }
     else
     {
-        alertF(F("Great! Thanks for the positive feedback!"));
+        alertF(F("You chose Yes"));
         Serial.println(F("User said Yes to liking the menu"));
     }
 
     // Demo 3: Notification (non-blocking)
-    notifyF(F("This notification will auto-dismiss in 4 seconds!"), 4000);
+    notifyF(F("Gone in 4 seconds"), 4000);
     Serial.println(F("Notification demo started (will auto-dismiss)"));
 
     // Demo 4: Chained confirmations for complex workflows
-    if (confirmF(F("Want to see a more complex example?"), F("Skip"), F("Show")) == CONFIRM_RIGHT)
+    if (confirmF(F("See a longer example?"), F("Skip"), F("Show")) == CONFIRM_RIGHT)
     {
-        alertF(F("Complex workflows can chain multiple dialogs..."));
+        alertF(F("Dialogs can follow each other"));
 
-        if (confirmF(F("Should we simulate a file operation?"), F("Cancel"), F("Continue")) == CONFIRM_RIGHT)
+        if (confirmF(F("Simulate a file save?"), F("Cancel"), F("Continue")) == CONFIRM_RIGHT)
         {
             alertF(F("Simulating file save..."));
-            notifyF(F("File saved successfully!"), 3000);
+            notifyF(F("Simulated save done"), 3000);
             Serial.println(F("Complex demo: simulated file operation"));
         }
         else
         {
-            notifyF(F("File operation cancelled"), 2000);
+            notifyF(F("Save cancelled"), 2000);
             Serial.println(F("Complex demo: file operation cancelled"));
         }
     }

@@ -86,10 +86,8 @@ void setup()
 
     Serial.println(F("Binary File Viewer ready!"));
     Serial.println(F("Controls:"));
-    Serial.println(F("- UP: Previous page"));
-    Serial.println(F("- DOWN: Next page"));
-    Serial.println(F("- LEFT: First page"));
-    Serial.println(F("- RIGHT: Last page"));
+    Serial.println(F("- [^v] Page: UP is the previous page, DOWN the next"));
+    Serial.println(F("- [<>] Ends: LEFT is the first page, RIGHT the last"));
 }
 
 void loop()

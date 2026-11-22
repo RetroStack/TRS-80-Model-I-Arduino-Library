@@ -14,9 +14,10 @@ TargetsScreen::TargetsScreen() : ContentScreen(), _selected(0)
 {
     setTitleF(F("Render Targets"));
 
-    // This is the only screen, so the footer offers no exit
-    const __FlashStringHelper *buttons[] = {F("Toggle")};
-    setButtonItemsF(buttons, 1);
+    // The footer names the controls of this screen, in the notation of the
+    // library's own hints. This is the only screen, so it offers no exit.
+    const __FlashStringHelper *buttons[] = {F("[^v] Move"), F("[S] Toggle")};
+    setButtonItemsF(buttons, 2);
 }
 
 void TargetsScreen::_drawContent()

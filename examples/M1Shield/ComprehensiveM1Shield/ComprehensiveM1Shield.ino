@@ -375,19 +375,38 @@ void drawGradientBackground()
     }
 }
 
+// Whether the display is a small one: 128 pixels or less either way, as the
+// OLEDs are. The pages are laid out for 64 rows then.
+bool isSmallPanel()
+{
+    return RenderTarget::isSmallSize(M1Shield.getScreenWidth(), M1Shield.getScreenHeight());
+}
+
+// Row of a line of a display mode, line 0 being its heading. A small display
+// has a title bar of 10 rows and five lines 10 rows apart below it.
+int16_t modeLineY(uint8_t line)
+{
+    if (isSmallPanel())
+    {
+        return 12 + 10 * line;
+    }
+    return (line == 0) ? 30 : 35 + 10 * line;
+}
+
 void drawAdvancedInterface()
 {
     Adafruit_GFX &gfx = M1Shield.getGFX();
+    const bool small = isSmallPanel();
 
     // Title bar
-    gfx.fillRect(0, 0, M1Shield.getScreenWidth(), 20, M1Shield.convertColor(0x001F));
+    gfx.fillRect(0, 0, M1Shield.getScreenWidth(), small ? 10 : 20, M1Shield.convertColor(0x001F));
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(1);
-    gfx.setCursor(2, 6);
-    gfx.print(F("M1Shield Comprehensive Analysis"));
+    gfx.setCursor(2, small ? 1 : 6);
+    gfx.print(small ? F("M1Shield Analysis") : F("M1Shield Comprehensive Analysis"));
 
     // Status indicator
-    gfx.fillCircle(M1Shield.getScreenWidth() - 10, 10, 5,
+    gfx.fillCircle(M1Shield.getScreenWidth() - (small ? 6 : 10), small ? 5 : 10, small ? 3 : 5,
                    M1Shield.convertColor(hardwareHealth.displayHealthy ? 0x07E0 : 0xF800));
 }
 
@@ -397,23 +416,24 @@ void drawStatisticsMode()
 
     beginModePage(gfx, F("STATISTICS MODE"));
 
-    gfx.setCursor(5, 45);
+    gfx.setCursor(5, modeLineY(1));
     gfx.print(F("Button Presses: "));
     gfx.print(inputStats.buttonPresses);
 
-    gfx.setCursor(5, 55);
+    gfx.setCursor(5, modeLineY(2));
     gfx.print(F("Joystick Moves: "));
     gfx.print(inputStats.joystickMoves);
 
-    gfx.setCursor(5, 65);
+    gfx.setCursor(5, modeLineY(3));
     gfx.print(F("Total Inputs: "));
     gfx.print(inputStats.totalInputs);
 
-    // There is an average once a time between two presses was measured
+    // There is an average once a time between two presses was measured. The
+    // label is short where a line holds 20 characters.
     if (inputStats.responseCount > 0)
     {
-        gfx.setCursor(5, 75);
-        gfx.print(F("Avg Response: "));
+        gfx.setCursor(5, modeLineY(4));
+        gfx.print(isSmallPanel() ? F("Avg: ") : F("Avg Response: "));
         gfx.print(inputStats.averageResponseTime, 1);
         gfx.print(F(" ms"));
     }
@@ -425,9 +445,9 @@ void drawDiagnosticsMode()
 
     beginModePage(gfx, F("DIAGNOSTICS MODE"));
 
-    drawHealthLine(gfx, 45, F("Display: "), hardwareHealth.displayHealthy);
+    drawHealthLine(gfx, modeLineY(1), F("Display: "), hardwareHealth.displayHealthy);
 
-    gfx.setCursor(5, 55);
+    gfx.setCursor(5, modeLineY(2));
     gfx.print(F("System Load: "));
     gfx.print(hardwareHealth.systemLoad, 1);
     gfx.print(F("%"));
@@ -439,21 +459,21 @@ void drawPerformanceMode()
 
     beginModePage(gfx, F("PERFORMANCE MODE"));
 
-    gfx.setCursor(5, 45);
+    gfx.setCursor(5, modeLineY(1));
     gfx.print(F("Frames: "));
     gfx.print(displayStats.frameCount);
 
-    gfx.setCursor(5, 55);
+    gfx.setCursor(5, modeLineY(2));
     gfx.print(F("Draw Calls: "));
     gfx.print(displayStats.drawCalls);
 
-    gfx.setCursor(5, 65);
+    gfx.setCursor(5, modeLineY(3));
     gfx.print(F("Uptime: "));
     gfx.print((millis() - inputStats.sessionStart) / 1000);
     gfx.print(F(" s"));
 
     // Measured: the SRAM between the heap and the stack at this moment
-    gfx.setCursor(5, 75);
+    gfx.setCursor(5, modeLineY(4));
     gfx.print(F("Free RAM: "));
     gfx.print(freeMemory());
     gfx.print(F(" bytes"));
@@ -462,13 +482,17 @@ void drawPerformanceMode()
 // Clear the content area and print the heading of a display mode
 void beginModePage(Adafruit_GFX &gfx, const __FlashStringHelper *title)
 {
-    gfx.fillRect(0, 25, M1Shield.getScreenWidth(), M1Shield.getScreenHeight() - 25,
+    // The page starts below the title bar, which is 10 rows high on a small
+    // display and 20 on the others
+    const int16_t top = isSmallPanel() ? 11 : 25;
+
+    gfx.fillRect(0, top, M1Shield.getScreenWidth(), M1Shield.getScreenHeight() - top,
                  M1Shield.convertColor(0x0000));
 
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(1);
 
-    gfx.setCursor(5, 30);
+    gfx.setCursor(5, modeLineY(0));
     gfx.print(title);
 }
 

@@ -100,9 +100,9 @@ void setup()
 
     Serial.println(F("Text File Viewer ready!"));
     Serial.println(F("Controls:"));
-    Serial.println(F("- UP/DOWN buttons or joystick: Navigate pages"));
-    Serial.println(F("- LEFT/RIGHT buttons or joystick: Scroll horizontally"));
-    Serial.println(F("- SELECT button: Toggle auto-paging"));
+    Serial.println(F("- [^v] Page: UP and DOWN, or the joystick"));
+    Serial.println(F("- [<>] Scroll sideways: LEFT and RIGHT, or the joystick"));
+    Serial.println(F("- [S] Auto: SELECT switches auto-paging on and off"));
 }
 
 void loop()

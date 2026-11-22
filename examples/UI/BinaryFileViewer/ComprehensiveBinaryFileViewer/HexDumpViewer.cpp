@@ -12,9 +12,11 @@ HexDumpViewer::HexDumpViewer(const __FlashStringHelper *filename) : BinaryFileVi
     // The name of the file in place of the title "Binary File Viewer"
     setTitleF(filename);
 
-    // The footer names the buttons this screen answers to. A small panel,
-    // such as the 128x64 OLEDs, has no footer; the buttons work all the same.
-    const __FlashStringHelper *buttons[] = {F("[M] Files"), F("[^v] Page"), F("[<>] Ends"), F("[S] Jump")};
+    // The footer names the buttons this screen answers to: those of the
+    // viewer, spelled as its own hints are, and the jump this class adds. A
+    // small panel, such as the 128x64 OLEDs, has no footer; the buttons work
+    // all the same.
+    const __FlashStringHelper *buttons[] = {F("[M] Back"), F("[^v] Page"), F("[<>] Ends"), F("[S] Jump")};
     setButtonItemsF(buttons, 4);
 }
 

@@ -90,8 +90,9 @@ void setup()
     Serial.println(F("- LED color feedback"));
     Serial.println();
     Serial.println(F("=== CONTROLS ==="));
-    Serial.println(F("- UP/DOWN: Navigate menu items"));
-    Serial.println(F("- MENU/RIGHT: Select current item"));
+    Serial.println(F("- [^v] Move: UP and DOWN, or the joystick"));
+    Serial.println(F("- [S] Select: SELECT, the joystick press, LEFT or RIGHT"));
+    Serial.println(F("- MENU does nothing: this menu is the only screen"));
     Serial.println(F("- Watch the LED change colors!"));
     Serial.println();
     Serial.println(F("Ready! Start navigating your first menu!"));

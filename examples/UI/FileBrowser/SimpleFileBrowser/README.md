@@ -59,8 +59,11 @@ FileBrowser is a MenuScreen-based component that provides:
 ## Controls
 
 - **UP/DOWN**: Navigate through files and directories
-- **RIGHT/MENU**: Select file or enter directory
-- **LEFT**: Go back to parent directory (when available)
+- **SELECT** (or LEFT/RIGHT): Open the file or enter the directory; on the `..` entry, go to the parent directory
+- **SELECT** after a card error: Read the card again
+- **MENU**: Nothing in the browser, which is the first screen; from a file, back to the browser
+
+The footer shows these as `[^v] Move` and `[S] Open`, or `[S] Retry` after a card error.
 
 ## File Type Handling
 

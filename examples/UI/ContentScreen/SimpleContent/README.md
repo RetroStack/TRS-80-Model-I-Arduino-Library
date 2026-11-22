@@ -51,10 +51,20 @@ This simple ContentScreen example demonstrates:
 
 ## Controls
 
-- **Up Button**: Navigate to previous option
-- **Down Button**: Navigate to next option
-- **Menu Button**: Select current option / Exit demo mode
+First screen ("Simple Content"):
+
+- **Up Button**: Show an alert; any button dismisses it
+- **Menu Button**: Switch to the second screen
 - **Other Buttons**: No action
+
+Second screen ("Second Screen"):
+
+- **Up Button**: Show a notification
+- **Down Button**: Show a confirmation; Left answers "No", Right or Select "Yes"
+- **Menu Button**: Back to the first screen
+- **Other Buttons**: No action
+
+The footers name these as `[M] Screen 2` and `[^] Alert`, and as `[M] Back`, `[^] Notify` and `[v] Confirm`.
 
 ## Hardware Requirements
 

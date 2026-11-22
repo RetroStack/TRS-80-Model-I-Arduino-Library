@@ -177,7 +177,7 @@ void drawHint()
     gfx.setCursor(4, 20);
     gfx.print(F("Log file: DEMO.LOG"));
     gfx.setCursor(4, 36);
-    gfx.print(F("MENU: mount the card"));
+    gfx.print(F("[M] Mount the card"));
 
     // A TFT panel shows the text as it is drawn, a buffered panel (the OLEDs)
     // only now

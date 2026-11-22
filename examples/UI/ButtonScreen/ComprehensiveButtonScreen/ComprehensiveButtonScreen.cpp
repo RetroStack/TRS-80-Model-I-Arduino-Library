@@ -44,27 +44,34 @@ void ComprehensiveButtonScreen::_drawContent()
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(1);
 
-    // Show current system status in content area
-    int16_t y = contentY + 8;
+    // Show current system status in content area. A small display can have
+    // as few as 32 rows of content: it gets the four values only, one line of
+    // text right below the other.
+    const bool small = isSmallDisplay();
+    const uint8_t rowHeight = small ? 8 : 10;
+    int16_t y = contentY + (small ? 0 : 8);
 
-    gfx.setCursor(10, y);
-    gfx.print(F("System Status:"));
-    y += 12;
+    if (!small)
+    {
+        gfx.setCursor(10, y);
+        gfx.print(F("System Status:"));
+        y += 12;
+    }
 
     gfx.setCursor(15, y);
     gfx.print(F("Audio: "));
     gfx.print(onOffText(buttonDemoSettings.audioEnabled));
-    y += 10;
+    y += rowHeight;
 
     gfx.setCursor(15, y);
     gfx.print(F("WiFi: "));
     gfx.print(onOffText(buttonDemoSettings.wifiEnabled));
-    y += 10;
+    y += rowHeight;
 
     gfx.setCursor(15, y);
     gfx.print(F("Debug: "));
     gfx.print(onOffText(buttonDemoSettings.debugMode));
-    y += 10;
+    y += rowHeight;
 
     gfx.setCursor(15, y);
     gfx.print(F("Volume: "));

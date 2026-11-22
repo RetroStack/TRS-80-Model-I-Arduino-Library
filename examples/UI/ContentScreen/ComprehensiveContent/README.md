@@ -120,7 +120,7 @@ This example showcases the secondary content area positioned below the main cont
 
 ### Data/Chart/System Views
 
-- **Any Button**: Return to main menu
+- **Menu or Left Button**: Return to main menu
 - **Automatic Updates**: Content refreshes automatically
 
 ## Expected Behavior

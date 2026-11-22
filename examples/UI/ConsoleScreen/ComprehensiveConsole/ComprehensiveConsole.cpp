@@ -39,6 +39,11 @@ ComprehensiveConsole::ComprehensiveConsole() : ConsoleScreen()
 
     // Enable auto-forward with 5 second delay
     setAutoForward(true, 5000);
+
+    // A console names the menu button in its footer where a back screen is
+    // set. This one gives the buttons jobs of its own, so it sets the labels.
+    const __FlashStringHelper *buttons[] = {F("[M] Status"), F("[^v] Mode"), F("[<] Clear"), F("[>] Auto")};
+    setButtonItemsF(buttons, 4);
 }
 
 void ComprehensiveConsole::_executeOnce()
@@ -191,8 +196,8 @@ void ComprehensiveConsole::showModeMenu()
     println();
 
     setTextColor(0x07FF); // Cyan
-    println(F("Press UP/DOWN to navigate, MENU to select"));
-    println(F("Press RIGHT to toggle auto-mode"));
+    println(F("[^v] Mode  [M] Status"));
+    println(F("[<] Clear  [>] Auto"));
     println();
 }
 
@@ -200,10 +205,10 @@ void ComprehensiveConsole::showControls()
 {
     setTextColor(0x8410); // Gray
     println(F("Interactive Controls:"));
-    println(F("  UP/DOWN - Navigate modes"));
-    println(F("  LEFT/RIGHT - Special functions"));
-    println(F("  MENU - Select/Execute"));
-    println(F("  Joystick - Enhanced navigation"));
+    println(F("  [^v] Previous or next mode"));
+    println(F("  [<] Clear the screen"));
+    println(F("  [>] Auto-mode on or off"));
+    println(F("  [M] Status line"));
     println();
 }
 
@@ -278,7 +283,7 @@ void ComprehensiveConsole::runPagingDemo()
 
         setTextColor(0x001F); // Blue
         println(F("PAGING: Switched to WAIT_BUTTON mode"));
-        println(F("Press any button to continue..."));
+        println(F("A full page now waits: [Any] Next"));
         return;
     }
 

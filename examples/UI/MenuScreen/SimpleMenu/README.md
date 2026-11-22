@@ -38,9 +38,11 @@ notifyF(F("LED color changed!"));
 
 ## Controls
 
-- **Up/Down**: Navigate menu items
-- **Menu/Right**: Select current item
-- **Left**: Back (if implemented)
+- **Up/Down** (or the joystick): Move to another menu item
+- **Select**, the joystick press, **Left** or **Right**: Select the current item
+- **Menu**: Nothing; this menu is the only screen
+
+The footer shows these as `[^v] Move` and `[S] Select`.
 
 ## What You Need
 
@@ -50,7 +52,7 @@ notifyF(F("LED color changed!"));
 
 1. Upload `SimpleMenu.ino` and watch the menu appear
 2. Use Up/Down to navigate between menu items
-3. Press Menu to select items
+3. Press Select to select items
 4. Watch the LED change colors based on your selection!
 
 ## Menu Items

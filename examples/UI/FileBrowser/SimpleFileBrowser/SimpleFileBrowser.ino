@@ -75,9 +75,10 @@ void setup()
     Serial.println(F("FileBrowser loaded and ready!"));
     Serial.println();
     Serial.println(F("Controls:"));
-    Serial.println(F("- UP/DOWN: Navigate through files and directories"));
-    Serial.println(F("- RIGHT/MENU: Select file or enter directory"));
-    Serial.println(F("- LEFT: Go back to parent directory"));
+    Serial.println(F("- [^v] Move: UP and DOWN go through files and directories"));
+    Serial.println(F("- [S] Open: SELECT opens the file or enters the directory, as LEFT and RIGHT do"));
+    Serial.println(F("- [S] Retry: SELECT reads the card again after a card error"));
+    Serial.println(F("- MENU does nothing here; from a file it comes back to the browser"));
     Serial.println();
     Serial.println(F("File Types:"));
     Serial.println(F("- .txt, .log files: Open with TextFileViewer"));

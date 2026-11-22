@@ -52,7 +52,7 @@ The SD library opens 8.3 names only: up to 8 characters, a dot and up to 3 more.
 - **SELECT**: A quarter of the file ahead; from the last quarter, back to the first page
 - **MENU**: Back to the file menu
 
-The footer names these buttons as `[M] Files`, `[^v] Page`, `[<>] Ends` and `[S] Jump`. With `M1Shield.activateJoystick()` uncommented in the sketch, the joystick moves like the direction buttons and its button does what SELECT does.
+The footer of the file menu names its buttons as `[^v] Move` and `[S] Open`, that of the hex dump as `[M] Back`, `[^v] Page`, `[<>] Ends` and `[S] Jump`. With `M1Shield.activateJoystick()` uncommented in the sketch, the joystick moves like the direction buttons and its button does what SELECT does.
 
 ## What the Panel Shows
 

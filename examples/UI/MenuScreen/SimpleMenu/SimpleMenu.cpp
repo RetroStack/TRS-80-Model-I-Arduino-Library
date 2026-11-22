@@ -6,17 +6,19 @@
 
 #include "SimpleMenu.h"
 
-// The LED colors by index, in the order "Cycle Colors" steps through them
+// The LED colors by index, in the order "Cycle LED" steps through them
 static const LEDColor ledColors[] = {
     COLOR_RED, COLOR_GREEN, COLOR_BLUE, COLOR_YELLOW, COLOR_MAGENTA, COLOR_CYAN, COLOR_WHITE, COLOR_OFF};
 
 // The menu items. The strings and the table of them are held in flash
 // (PROGMEM) and are written here once: the menu shows them and the
-// notification names the one that was selected.
+// notification names the one that was selected. A notification is one line
+// of 19 characters on a display 240 pixels wide, so "Selected: " leaves a
+// name 9 of them.
 static const char ITEM_RED[] PROGMEM = "Red LED";
 static const char ITEM_GREEN[] PROGMEM = "Green LED";
 static const char ITEM_BLUE[] PROGMEM = "Blue LED";
-static const char ITEM_CYCLE[] PROGMEM = "Cycle Colors";
+static const char ITEM_CYCLE[] PROGMEM = "Cycle LED";
 static const char ITEM_OFF[] PROGMEM = "LED Off";
 static const char *const MENU_ITEMS[] PROGMEM = {ITEM_RED, ITEM_GREEN, ITEM_BLUE, ITEM_CYCLE, ITEM_OFF};
 static const uint8_t MENU_ITEM_COUNT = sizeof(MENU_ITEMS) / sizeof(MENU_ITEMS[0]);
@@ -42,9 +44,9 @@ SimpleMenu::SimpleMenu()
     // Set menu title
     setTitleF(F("Simple Menu"));
 
-    // Set up footer buttons
-    const __FlashStringHelper *buttons[] = {F("Back"), F("Select")};
-    setButtonItemsF(buttons, 2);
+    // The footer needs no setup: the menu shows the hints for its controls
+    // there, "[^v] Move" and "[S] Select". It names the menu button only
+    // where a back screen is set, and this menu has none.
 
     // Set initial LED color
     setLedColor(_currentLedColor);
@@ -74,7 +76,7 @@ Screen *SimpleMenu::_getSelectedMenuItemScreen(int index)
         _currentLedColor = 2;
         break;
 
-    case 3: // Cycle Colors
+    case 3: // Cycle LED
         _currentLedColor = (_currentLedColor + 1) % 8;
         break;
 

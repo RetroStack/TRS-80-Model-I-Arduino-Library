@@ -74,8 +74,9 @@ bool ComprehensiveContent::open()
     // Set initial mode
     switchToMode(MODE_MAIN_MENU);
 
-    // Show welcome message
-    notifyF(F("Welcome to Comprehensive ContentScreen Demo!"));
+    // Show welcome message. A notification is one line: 19 characters fit a
+    // display 240 pixels wide.
+    notifyF(F("ContentScreen demo"));
 
     return true;
 }
@@ -270,7 +271,7 @@ void ComprehensiveContent::drawDataDisplay()
     int contentY = _getContentTop();
 
     // Title
-    drawHeading(F("Simulated Data Display"));
+    drawHeading(F("Simulated data"));
 
     // Data grid: the rows share what is left between title and status line
     int contentBottom = contentY + _getContentHeight();
@@ -321,7 +322,7 @@ void ComprehensiveContent::drawChartView()
     Adafruit_GFX &display = M1Shield.getGFX();
     int contentY = _getContentTop();
 
-    drawHeading(F("Data Chart Visualization"));
+    drawHeading(F("Data chart"));
 
     // Draw chart in what is left between the title and the two legend lines
     int chartHeight = (int)_getContentHeight() - 46;
@@ -334,7 +335,7 @@ void ComprehensiveContent::drawChartView()
     display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
     int contentBottom = _getContentTop() + _getContentHeight();
     display.setCursor(10, contentBottom - 22);
-    display.print(F("Simulated sensor data"));
+    display.print(F("Simulated data"));
 
     display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
     display.setCursor(10, contentBottom - 10);
@@ -426,7 +427,7 @@ void ComprehensiveContent::drawInteractiveDemo()
     display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
     int contentBottom = _getContentTop() + _getContentHeight();
     display.setCursor(10, contentBottom - 22);
-    display.print(F("Use buttons to move circle"));
+    display.print(F("[^v] [<>] Move"));
 
     display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
     display.setCursor(10, contentBottom - 10);
@@ -588,7 +589,9 @@ void ComprehensiveContent::handleMainMenuSelection()
         switchToMode(MODE_SETTINGS);
         break;
     case 5:
-        alertF(F("Comprehensive ContentScreen Demo\n\nDemonstrates all ContentScreen features including layout management, user feedback, real-time updates, and interactive elements."));
+        // An alert is read at a glance; the explanation goes to Serial
+        Serial.println(F("About: this sketch demonstrates the ContentScreen features: layout management, user feedback, real-time updates and interactive elements."));
+        alertF(F("ContentScreen demo. More on Serial."));
         break;
     }
 }
@@ -612,7 +615,7 @@ void ComprehensiveContent::handleSettingsSelection()
     case 2:
         _refreshRate = (_refreshRate == 500) ? 1000 : ((_refreshRate == 1000) ? 250 : 500);
         // Demonstrate custom notification colors: cyan for updates
-        notifyF(F("Refresh rate updated"), 3000, 0x07FF);
+        notifyF(F("Refresh rate set"), 3000, 0x07FF);
         refreshContent();
         break;
     case 3:
@@ -788,9 +791,11 @@ void ComprehensiveContent::drawSecondaryStatus()
     // Title
     drawSecondaryTextF(5, 5, F("STATUS"), 0xFFFF);
 
-    // Current mode indicator with colored background
-    display.fillRect(x + 5, y + 18, 60, 12, M1Shield.convertColor(0x07E0));
-    drawSecondaryTextF(8, 20, getModeTitle(_currentMode), 0x0000);
+    // Current mode indicator with colored background, as wide as the title
+    // of the mode at text size 1
+    const __FlashStringHelper *modeTitle = getModeTitle(_currentMode);
+    display.fillRect(x + 5, y + 18, 6 + 6 * strlen_P((PGM_P)modeTitle), 12, M1Shield.convertColor(0x07E0));
+    drawSecondaryTextF(8, 20, modeTitle, 0x0000);
 
     // Runtime progress bar
     unsigned long elapsed = millis() - _startTime;

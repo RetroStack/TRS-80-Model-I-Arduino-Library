@@ -73,10 +73,8 @@ void setup()
         return;
     }
 
-    // The footer of a LoggerScreen offers "[M] Close". This one is the only
-    // screen and has nowhere to close to, so the footer stays empty.
-    logger->clearButtonItems();
-
+    // The footer of a LoggerScreen offers "[M] Back" where a back screen is
+    // set. This one is the only screen and sets none, so the footer is empty.
     M1Shield.setScreen(logger);
 
     // The four levels. On a colour panel each gets its own colour; on a

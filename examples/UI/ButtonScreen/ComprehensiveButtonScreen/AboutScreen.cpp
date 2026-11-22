@@ -11,5 +11,5 @@ void AboutScreen::_executeOnce()
     println(F("TRS-80 Model I Library"));
     println(F("ButtonScreen Demo"));
     println();
-    println(F("MENU: Return"));
+    println(F("[M] Back"));
 }

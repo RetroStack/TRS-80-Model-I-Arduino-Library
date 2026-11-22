@@ -67,7 +67,8 @@ void setup()
         Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
 
-    // Optional: Enable joystick for enhanced control
+    // Optional: hand the movements of the joystick to the screen as well.
+    // This console acts on the buttons only.
     M1Shield.activateJoystick();
 
     // Set our console screen as active

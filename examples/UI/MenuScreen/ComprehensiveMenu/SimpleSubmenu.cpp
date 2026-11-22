@@ -50,9 +50,9 @@ SimpleSubmenu::SimpleSubmenu()
     // Set the title for this submenu
     setTitleF(F("Example Submenu"));
 
-    // Set up footer buttons
-    const __FlashStringHelper *buttons[] = {F("Back"), F("Select")};
-    setButtonItemsF(buttons, 2);
+    // The footer needs no setup: MenuScreen shows the hints for its controls
+    // there. The main menu sets a back screen on this one, so they are
+    // "[M] Back", "[^v] Move" and "[S] Select".
 
     // Set initial progress
     setProgressValue(0);
@@ -81,14 +81,14 @@ Screen *SimpleSubmenu::_getSelectedMenuItemScreen(int index)
     switch (index)
     {
     case SUBMENU_OPTION_A:
-        alertF(F("You selected Option A in the submenu!"));
+        alertF(F("Option A selected"));
         notifyF(F("Option A activated!"), 2000);
         break;
 
     case SUBMENU_OPTION_B:
         if (confirmF(F("Execute Option B?"), F("Cancel"), F("Execute")) == CONFIRM_RIGHT)
         {
-            alertF(F("Option B executed successfully!"));
+            alertF(F("Option B executed"));
             Serial.println(F("Option B confirmed and executed"));
         }
         else
@@ -99,8 +99,8 @@ Screen *SimpleSubmenu::_getSelectedMenuItemScreen(int index)
         break;
 
     case SUBMENU_OPTION_C:
-        alertF(F("Option C is not implemented yet!"));
-        notifyF(F("Coming soon..."), 2000);
+        alertF(F("Option C does nothing"));
+        notifyF(F("Nothing happened"), 2000);
         break;
 
     case SUBMENU_BACK:

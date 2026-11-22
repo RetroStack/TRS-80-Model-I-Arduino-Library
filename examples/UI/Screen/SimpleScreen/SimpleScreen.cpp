@@ -29,15 +29,21 @@ void SimpleScreen::_drawScreen()
     // Clear the screen (make it black)
     display.fillScreen(M1Shield.convertColor(0x0000));
 
+    // A small display can be as low as 64 rows and as narrow as 128 pixels:
+    // there the six lines are 10 rows apart and start at its left edge, where
+    // 21 characters fit a line
+    const bool small = isSmallDisplay();
+    const int16_t x = small ? 0 : 10;
+
     // Set text color to white and size
     display.setTextColor(M1Shield.convertColor(0xFFFF));
-    if (isSmallDisplay())
+    if (small)
         display.setTextSize(1); // Use smaller text on small displays
     else
         display.setTextSize(2); // Use larger text on bigger displays
 
     // Show the title
-    display.setCursor(10, 10);
+    display.setCursor(x, small ? 2 : 10);
     const char *title = getTitle();
     if (title != nullptr)
     {
@@ -50,24 +56,24 @@ void SimpleScreen::_drawScreen()
 
     // Show some instructions
     display.setTextSize(1);
-    display.setCursor(10, 40);
+    display.setCursor(x, small ? 12 : 40);
     display.print(F("Press any button!"));
 
     // Show how many times buttons were pressed
-    display.setCursor(10, 60);
+    display.setCursor(x, small ? 22 : 60);
     display.print(F("Button presses: "));
     display.print(_buttonPressCount);
 
     // Show current LED color
-    display.setCursor(10, 80);
+    display.setCursor(x, small ? 32 : 80);
     display.print(F("LED Color: "));
     display.print(_ledColor);
 
-    // Add some helpful text
-    display.setCursor(10, 100);
-    display.print(F("Up/Down: Change LED"));
-    display.setCursor(10, 110);
-    display.print(F("Menu: Reset counter"));
+    // Add some helpful text: the controls, the key in brackets
+    display.setCursor(x, small ? 42 : 100);
+    display.print(F("[^v] Change LED"));
+    display.setCursor(x, small ? 52 : 110);
+    display.print(F("[M] Reset counter"));
 }
 
 // This method runs continuously while the screen is active

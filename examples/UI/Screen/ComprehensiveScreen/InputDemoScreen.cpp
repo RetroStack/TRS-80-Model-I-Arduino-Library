@@ -399,7 +399,7 @@ void InputDemoScreen::drawStatusArea()
         display.setCursor(0, 5 * SMALL_ROW);
         display.print(F("Try all inputs!"));
         display.setCursor(0, 6 * SMALL_ROW);
-        display.print(F("SELECT twice: Back"));
+        display.print(F("[S] twice: Back"));
     }
     else
     {
@@ -428,7 +428,7 @@ void InputDemoScreen::drawStatusArea()
 
         // The way out, at the right end of the first status line
         display.setCursor(display.width() - 112, bottomY);
-        display.print(F("SELECT twice: Back"));
+        display.print(F("[S] twice: Back"));
     }
 }
 

@@ -40,10 +40,11 @@ BinaryFileMenu::BinaryFileMenu() : MenuScreen()
     }
     setMenuItemsF(rows, FILE_COUNT);
 
-    // This menu is the first screen: there is nothing for the menu button to
-    // go back to, so the footer does not offer it
-    const __FlashStringHelper *buttons[] = {F("[^v] File"), F("[<>] Open")};
-    setButtonItemsF(buttons, 2);
+    // The footer shows the hints of the menu for its controls. The select
+    // button opens a file here, so the hint for it is "[S] Open" in place of
+    // "[S] Select". This menu is the first screen: no back screen is set, so
+    // the footer does not offer the menu button.
+    _setActivateHint(UI_HINT_OPEN);
 }
 
 // Build the viewer for a row

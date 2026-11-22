@@ -109,9 +109,9 @@ void ComprehensiveScreen::_drawScreen()
 
     // Instructions
     display.setCursor(left, small ? 36 : 120);
-    display.print(small ? F("MENU: Launch demo") : F("MENU: Launch selected demo"));
+    display.print(F("[M] Launch demo"));
     display.setCursor(left, small ? 45 : 135);
-    display.print(F("UP/DOWN: Navigate"));
+    display.print(F("[^v] Move"));
 
     // Show statistics
     display.setCursor(left, small ? 54 : 160);

@@ -74,7 +74,8 @@ void setup()
     // moves and selects with it as it does with the buttons.
     M1Shield.activateJoystick();
 
-    Serial.println(F("Use left/right to navigate, up to select, menu to exit"));
+    Serial.println(F("Controls: [<>] Move, [S] Select (UP and DOWN select as well)"));
+    Serial.println(F("On the screen of a selection: [M] Back"));
 
     // Set the button screen as the active screen
     M1Shield.setScreen(new (std::nothrow) SimpleButtonScreen());

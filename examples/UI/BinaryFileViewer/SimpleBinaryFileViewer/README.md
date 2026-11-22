@@ -31,7 +31,9 @@ This example demonstrates basic usage of the BinaryFileViewer class to display b
    - DOWN: Next page
    - LEFT: Jump to first page
    - RIGHT: Jump to last page
-   - MENU: Exit viewer
+   - MENU: Nothing; the viewer is the only screen and no back screen is set
+
+   The footer shows these as `[^v] Page` and `[<>] Ends`.
 
 ## File Suggestions
 

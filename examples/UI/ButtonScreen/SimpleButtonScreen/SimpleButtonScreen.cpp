@@ -15,24 +15,13 @@ SimpleButtonScreen::SimpleButtonScreen() : ButtonScreen()
 
 void SimpleButtonScreen::_drawContent()
 {
-    // Draw instructions in the content area
-    auto &gfx = M1Shield.getGFX();
+    // Draw the controls in the content area, two lines centered vertically.
+    // drawTextF() takes positions relative to the content area and the lines
+    // are short enough for a display 128 pixels wide.
+    uint16_t textY = (_getContentHeight() / 2) - 12;
 
-    // Get content area dimensions
-    uint16_t contentY = _getContentTop();
-    uint16_t contentHeight = _getContentHeight();
-
-    // Set text properties
-    gfx.setTextColor(M1Shield.convertColor(0xFFFF));
-    gfx.setTextSize(1);
-
-    // Draw instruction text centered in content area
-    int16_t textY = contentY + (contentHeight / 2) - 12; // Center vertically
-
-    gfx.setCursor(10, textY);
-    gfx.print(F("Use arrow keys to navigate buttons"));
-    gfx.setCursor(10, textY + 12);
-    gfx.print(F("Press up/down to select"));
+    drawTextF(10, textY, F("[<>] Move"), 0xFFFF);
+    drawTextF(10, textY + 12, F("[S] Select"), 0xFFFF);
 }
 
 Screen *SimpleButtonScreen::_getSelectedButtonItemScreen(int index)

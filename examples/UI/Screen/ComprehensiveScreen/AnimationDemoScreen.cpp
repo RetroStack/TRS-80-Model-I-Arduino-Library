@@ -306,10 +306,13 @@ void AnimationDemoScreen::drawPerformanceStats()
         display.print(F("Min: "));
         display.print(_performanceStats.minFPS, 1);
 
-        // Bounce count
-        display.setCursor(220, y);
-        display.print(F("Bounces: "));
-        display.print(_animationState.bounceCount);
+        // Bounce count, where the display is wide enough for a fourth value
+        if (display.width() >= 300)
+        {
+            display.setCursor(220, y);
+            display.print(F("Bounces: "));
+            display.print(_animationState.bounceCount);
+        }
     }
 }
 
@@ -332,21 +335,25 @@ void AnimationDemoScreen::drawControls()
     // Get access to the display
     Adafruit_GFX &display = M1Shield.getGFX();
 
+    const bool small = isSmallDisplay();
     int y = display.height() - 15;
 
     display.setTextSize(1);
     display.setTextColor(M1Shield.convertColor(0xFFE0)); // Yellow
 
-    if (!isSmallDisplay())
+    // The keys in brackets, [Joy] being the press of the joystick. The line
+    // fits a display 240 pixels wide.
+    if (!small)
     {
         display.setCursor(10, y);
-        display.print(F("UP/DN:Speed LEFT:Stats RIGHT:Reset JOY:"));
-        display.print(_animationState.animationPaused ? F("Resume") : F("Pause"));
+        display.print(F("[^v] Speed  [<] Stats  [>] Reset"));
     }
 
-    // The way out, on the line above the controls; a small display has only this line
-    display.setCursor(10, isSmallDisplay() ? display.height() - 10 : y - 10);
-    display.print(F("MENU:Back"));
+    // The way out and the pause, on the line above the controls. A small
+    // display has only this line, without the spaces behind the keys.
+    display.setCursor(10, small ? display.height() - 10 : y - 10);
+    display.print(small ? F("[M]Back [Joy]") : F("[M] Back  [Joy] "));
+    display.print(_animationState.animationPaused ? F("Resume") : F("Pause"));
 }
 
 void AnimationDemoScreen::updatePerformanceMonitoring()

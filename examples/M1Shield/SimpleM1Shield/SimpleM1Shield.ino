@@ -124,19 +124,25 @@ void drawSimpleDisplay()
     // Clear screen
     gfx.fillScreen(M1Shield.convertColor(0x0000));
 
+    // A small display (128 pixels or less either way, as the OLEDs are) gets
+    // the title at text size 1 and the three lines from its top left corner,
+    // 16 rows apart: 21 characters fit a line there
+    const bool small = RenderTarget::isSmallSize(M1Shield.getScreenWidth(), M1Shield.getScreenHeight());
+    const int16_t x = small ? 0 : 10;
+
     // Title
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
-    gfx.setTextSize(2);
-    gfx.setCursor(10, 10);
+    gfx.setTextSize(small ? 1 : 2);
+    gfx.setCursor(x, small ? 0 : 10);
     gfx.print(F("Simple M1Shield"));
 
     // Instructions
     gfx.setTextSize(1);
-    gfx.setCursor(10, 40);
+    gfx.setCursor(x, small ? 16 : 40);
     gfx.print(F("Press buttons to test"));
 
     // Status area
-    gfx.setCursor(10, 60);
+    gfx.setCursor(x, small ? 32 : 60);
     gfx.print(F("Status: Ready"));
 
     // Push the drawing to the panel. A TFT panel shows it as it is drawn, a

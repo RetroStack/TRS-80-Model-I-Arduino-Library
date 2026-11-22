@@ -15,6 +15,13 @@ SimpleConsole::SimpleConsole() : ConsoleScreen()
 
     // Configure console appearance - these are safe to set in constructor
     setTitleF(F("Simple Console"));
+
+    // A console names the menu button in its footer where a back screen is
+    // set. This one gives the buttons jobs of its own, so it sets the labels;
+    // showControls() spells them out.
+    const __FlashStringHelper *buttons[] = {F("[M] Clear"), F("[^v] Info"), F("[<] Help"), F("[>] Test")};
+    setButtonItemsF(buttons, 4);
+
     // Note: Do not call display operations here - use _executeOnce() instead
 }
 
@@ -57,9 +64,11 @@ void SimpleConsole::showControls()
     setTextColor(0x07FF); // Cyan
     println(F("Controls:"));
     setTextColor(0xBDF7); // Light gray
-    println(F("  MENU - Clear screen"));
-    println(F("  LEFT - Show welcome"));
-    println(F("  RIGHT - Add test message"));
+    println(F("  [M] Clear screen"));
+    println(F("  [^] Status"));
+    println(F("  [v] Free memory"));
+    println(F("  [<] This help"));
+    println(F("  [>] Test message"));
     println();
 }
 
