@@ -1890,6 +1890,7 @@ static bool statusHasRoom(StatusText &text, size_t count)
   return !text.full;
 }
 
+// Add a character to a status text that has room for it
 static void statusAddChar(StatusText &text, char c)
 {
   if (statusHasRoom(text, 1))

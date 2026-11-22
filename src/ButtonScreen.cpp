@@ -10,7 +10,7 @@
 #include <Adafruit_GFX.h>
 
 // Horizontal Button Layout Constants
-constexpr uint16_t BUTTON_FOOTER_HEIGHT = 26;       // Height of expanded footer for horizontal buttons (2 rows of size-2 text)
+constexpr uint16_t BUTTON_FOOTER_HEIGHT = 26;       // Height of expanded footer for horizontal buttons (a row of size-2 text and a row of size-1 text)
 constexpr uint16_t BUTTON_SMALL_FOOTER_HEIGHT = 20; // Height of expanded footer for small displays
 constexpr uint16_t BUTTON_MIN_WIDTH = 100;          // Minimum width of button items to calculate number of buttons
 constexpr uint8_t EDGE_MARK_SIZE = 6;               // Width of the mark at an end of the bar that buttons lie beyond; its height is twice that less one

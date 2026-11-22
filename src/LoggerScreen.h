@@ -51,10 +51,10 @@ public:
     // Log levels in the order of the four log methods; no method of this class takes one
     enum LogLevel
     {
-        LEVEL_INFO,
-        LEVEL_WARN,
-        LEVEL_ERROR,
-        LEVEL_DEBUG
+        LEVEL_INFO,  // Level of info()
+        LEVEL_WARN,  // Level of warn()
+        LEVEL_ERROR, // Level of err()
+        LEVEL_DEBUG  // Level of debug()
     };
 
     LoggerScreen();                                          // Constructor - create logger screen with the title "Logger"
@@ -80,29 +80,23 @@ public:
     uint16_t getLogBufferCount() const;   // Get number of entries currently in buffer
 
     // Logging interface (compatible with ILogger but not inheriting)
-    void info(const char *fmt, ...) __attribute__((format(printf, 2, 3)));
-    void warn(const char *fmt, ...) __attribute__((format(printf, 2, 3)));
-    void err(const char *fmt, ...) __attribute__((format(printf, 2, 3)));
-    void debug(const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+    void info(const char *fmt, ...) __attribute__((format(printf, 2, 3)));  // Log an informational line from a printf format
+    void warn(const char *fmt, ...) __attribute__((format(printf, 2, 3)));  // Log a warning from a printf format
+    void err(const char *fmt, ...) __attribute__((format(printf, 2, 3)));   // Log an error from a printf format
+    void debug(const char *fmt, ...) __attribute__((format(printf, 2, 3))); // Log a debug line from a printf format
 
-    // The String and F() forms its three sibling loggers expose. LoggerScreen
-    // does not inherit ILogger, so it could not pick them up the way they do;
-    // without them the example kept every literal in SRAM.
-    void info(String message);
-    void warn(String message);
-    void err(String message);
-    void debug(String message);
+    void info(String message);  // Log an informational line from an Arduino String object, as it is
+    void warn(String message);  // Log a warning from an Arduino String object, as it is
+    void err(String message);   // Log an error from an Arduino String object, as it is
+    void debug(String message); // Log a debug line from an Arduino String object, as it is
 
-    void infoF(const __FlashStringHelper *fmt, ...);
-    void warnF(const __FlashStringHelper *fmt, ...);
-    void errF(const __FlashStringHelper *fmt, ...);
-    void debugF(const __FlashStringHelper *fmt, ...);
+    void infoF(const __FlashStringHelper *fmt, ...);  // Log an informational line from a printf format in flash (F() macro)
+    void warnF(const __FlashStringHelper *fmt, ...);  // Log a warning from a printf format in flash (F() macro)
+    void errF(const __FlashStringHelper *fmt, ...);   // Log an error from a printf format in flash (F() macro)
+    void debugF(const __FlashStringHelper *fmt, ...); // Log a debug line from a printf format in flash (F() macro)
 
-    // The adapter is created by the first call and is never deleted, because
-    // whoever was given the pointer (M1Shield, a CompositeLogger, Model1) may
-    // keep it for longer than this screen lives. Once the screen is destroyed
-    // the adapter takes every call and does nothing. The few bytes of the
-    // adapter stay allocated for each LoggerScreen that handed one out.
+    // The adapter is created by the first call and never deleted: whoever holds the pointer (M1Shield, a CompositeLogger, Model1) may
+    // keep it for longer than this screen lives. Once the screen is destroyed, the adapter takes every call and does nothing.
     ILogger *asLogger(); // Get an ILogger adapter for this LoggerScreen, nullptr when there is no memory for it
 };
 

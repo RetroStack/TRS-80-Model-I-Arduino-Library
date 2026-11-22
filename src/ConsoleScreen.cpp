@@ -428,6 +428,7 @@ void ConsoleScreen::cls()
                        });
 }
 
+// Clear the console and reset the cursor to top-left, as cls() does
 void ConsoleScreen::clearScreen()
 {
     cls();
@@ -455,8 +456,7 @@ void ConsoleScreen::setTextColor(uint16_t foreground, uint16_t background)
     _hasTextBgColor = true;
 }
 
-// Set console background color
-// This color is used to clear the console area
+// Set console background color, which the console area is cleared to
 void ConsoleScreen::setBackgroundColor(uint16_t color)
 {
     // Stored raw; converted at draw time
@@ -775,7 +775,7 @@ bool ConsoleScreen::isWaitingForPaging() const
     return _isWaitingForPaging;
 }
 
-// Continue paging after it was paused
+// Turn a page that waits to be turned: the prompt and the page are cleared
 void ConsoleScreen::continuePaging()
 {
     if (_isWaitingForPaging)

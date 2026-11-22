@@ -18,10 +18,7 @@
 class RenderManager
 {
 public:
-    // Class-scoped, like CompositeLogger::MAX_LOGGERS. As a namespace-scope
-    // constant this name leaked into every translation unit that included
-    // this header.
-    static const uint8_t MAX_RENDER_TARGETS = 8;
+    static const uint8_t MAX_RENDER_TARGETS = 8; // Most render targets the manager holds
 
 private:
     RenderTarget *_targets[MAX_RENDER_TARGETS];
@@ -31,20 +28,20 @@ private:
     uint8_t _indexOf(const RenderTarget *target) const; // Index of a target in the list; the number of targets when it is not registered
 
 public:
-    RenderManager();
-    ~RenderManager();
+    RenderManager();  // Constructor - no target registered
+    ~RenderManager(); // Destructor - unregisters all targets, which it does not own
 
     // Render target management
-    bool addRenderTarget(RenderTarget *target);
+    bool addRenderTarget(RenderTarget *target); // Register a target behind the ones the manager has; false for nullptr, a target it has, or a full manager
 
     // Insert at a specific index, shifting the rest along. M1Shield uses this
     // to keep the display panel at index 0 -- the layout authority -- when it
     // is replaced after other targets have already been registered.
     bool insertRenderTarget(RenderTarget *target, uint8_t index);
-    bool removeRenderTarget(RenderTarget *target);
-    void clearRenderTargets();
-    uint8_t getRenderTargetCount() const;
-    RenderTarget *getRenderTarget(uint8_t index) const;
+    bool removeRenderTarget(RenderTarget *target);      // Unregister a target; false when it is not registered
+    void clearRenderTargets();                          // Unregister all targets and end a render pass
+    uint8_t getRenderTargetCount() const;               // Get number of registered targets
+    RenderTarget *getRenderTarget(uint8_t index) const; // Get target by index, or nullptr
 
     // The primary target - target 0, or nullptr when none is registered
     RenderTarget *getPrimaryRenderTarget() const;
@@ -53,20 +50,13 @@ public:
     // with no enabled targets there is nothing to push, which is not a failure.
     bool displayAll();
 
-    // Render pass state.
-    //
-    // During a pass the manager nominates one target as active, and M1Shield's
-    // display accessors resolve to it - which is how existing drawing code
-    // reaches every target without changing a single call site.
-    //
-    // Outside a pass the active target is the primary, whether or not it is
-    // enabled: target 0 is the layout authority, so disabling the panel must
-    // not silently reflow the UI to whatever target 1 happens to be.
-    RenderTarget *getActiveTarget() const; // Current target, or the primary outside a pass
-    RenderTarget *getPassTarget() const;   // Current target, or nullptr outside a pass
-    bool inRenderPass() const;             // True while a pass is running
-    void beginRenderPass(RenderTarget *target);
-    void endRenderPass();
+    // Render pass state. During a pass one target is the active one, and M1Shield's display accessors resolve to it.
+    // Outside a pass the active target is the primary, whether or not it is enabled: target 0 is the layout authority.
+    RenderTarget *getActiveTarget() const;      // Current target, or the primary outside a pass
+    RenderTarget *getPassTarget() const;        // Current target, or nullptr outside a pass
+    bool inRenderPass() const;                  // True while a pass is running
+    void beginRenderPass(RenderTarget *target); // Nominate the target that drawing resolves to
+    void endRenderPass();                       // Return drawing resolution to the primary target
 };
 
 #endif /* RENDER_MANAGER_H */

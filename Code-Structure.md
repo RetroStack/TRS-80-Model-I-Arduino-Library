@@ -44,15 +44,15 @@ This document provides a comprehensive reference of all classes and functions av
 - `bool wasJoystickPressed()` // Check and consume joystick button press event
 - `JoystickDirection getJoystickDirection() const` // Get 8-directional joystick state
 - `bool isJoystickCentered() const` // Check if joystick is in center position
-- `uint8_t getJoystickX() const` // Get raw X-axis analog value (0-255)
-- `uint8_t getJoystickY() const` // Get raw Y-axis analog value (0-255)
+- `uint8_t getJoystickX() const` // Get joystick X-axis position: the analog reading (0-1023) scaled to 0-255
+- `uint8_t getJoystickY() const` // Get joystick Y-axis position: the analog reading (0-1023) scaled to 0-255
 - `void setCR1Mode(bool isOutput) const` // Configure CR1 pin as input/output
 - `void setCR2Mode(bool isOutput) const` // Configure CR2 pin as input/output
 - `void writeCR1(bool value) const` // Write digital value to CR1 pin
 - `void writeCR2(bool value) const` // Write digital value to CR2 pin
 - `bool readCR1() const` // Read digital value from CR1 pin
 - `bool readCR2() const` // Read digital value from CR2 pin
-- `void writeCassetteIn(uint8_t value) const` // Write analog to Model 1 cassette input
+- `void writeCassetteIn(uint8_t value) const` // Write a digital level to Model 1 cassette input (A14, a pin without PWM): LOW below 128, HIGH from 128 on
 - `uint16_t readCassetteOut() const` // Read analog from Model 1 cassette output
 - `uint8_t getSDCardSelectPin() const` // Get SD card chip select pin number
 - `bool isSDCardInserted() const` // Check if SD card is inserted and can be initialized
@@ -113,7 +113,7 @@ Holds registered render targets and drives them as a group. Target 0 is the prim
 
 ## DisplayRenderTarget (DisplayRenderTarget.h)
 
-RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::begin()`.
+RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::begin(provider)`.
 
 - `explicit DisplayRenderTarget(DisplayProvider &provider)` // Provider is required, not owned
 - `virtual ~DisplayRenderTarget()` // Destructor; the provider is not owned and stays as it is
@@ -262,10 +262,10 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void clearButtonItems()` // Clear all button labels and free memory
 - `void clearContentArea()` // Clear content area to background color
 - `void clearSecondaryContentArea()` // Clear secondary content area to background color
-- `void drawText(uint16_t x, uint16_t y, const char* text, uint16_t color, uint8_t size = 1)` // Draw text within content area with clipping
+- `void drawText(uint16_t x, uint16_t y, const char* text, uint16_t color, uint8_t size = 1)` // Draw text at a position in the content area; nothing when the position lies outside it, and the text is not cut off at its edge
 - `void drawText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size = 1)` // Draw text in content area from String object
 - `void drawTextF(uint16_t x, uint16_t y, const __FlashStringHelper* text, uint16_t color, uint8_t size = 1)` // Draw text from FlashString
-- `void drawSecondaryText(uint16_t x, uint16_t y, const char* text, uint16_t color, uint8_t size = 1)` // Draw text within secondary content area with clipping; nothing on a screen or display without one
+- `void drawSecondaryText(uint16_t x, uint16_t y, const char* text, uint16_t color, uint8_t size = 1)` // Draw text at a position in the secondary content area; nothing when the position lies outside it or the area has no size
 - `void drawSecondaryText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size = 1)` // Draw text in secondary content area from String object
 - `void drawSecondaryTextF(uint16_t x, uint16_t y, const __FlashStringHelper* text, uint16_t color, uint8_t size = 1)` // Draw text in secondary content area from FlashString, read from flash as it is drawn
 - `void notify(const char *text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG)` // Show notification with customizable background color (default: yellow)
@@ -293,7 +293,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `virtual uint16_t _getSecondaryContentWidth() const` // Get available width of secondary content area (default: full width)
 - `uint16_t _getHeaderTop() const` // Get Y coordinate of header region
 - `uint16_t _getHeaderHeight() const` // Get height of header region
-- `virtual uint16_t _getFooterTop() const` // Get Y coordinate of footer region (virtual for ButtonScreen override)
+- `virtual uint16_t _getFooterTop() const` // Get Y coordinate of footer region, which lies its height above the progress bar (virtual for subclasses)
 - `virtual uint16_t _getFooterHeight() const` // Get height of footer region (virtual for ButtonScreen override)
 - `uint16_t _getProgressBarTop() const` // Get Y coordinate of progress bar region
 - `uint16_t _getProgressBarHeight() const` // Get height of progress bar region

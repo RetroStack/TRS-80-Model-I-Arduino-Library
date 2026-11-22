@@ -11,21 +11,17 @@
 class DisplayProvider;
 #include <Adafruit_GFX.h>
 
-// A destination that screens can be drawn to.
-//
-// A target owns a drawing surface, knows its own dimensions, converts colors
-// into whatever format it needs, and can push what has been drawn to the
-// physical device. Implementations are registered with a RenderManager, which
-// drives them as a group.
+// A destination that screens can be drawn to: it owns a drawing surface, knows its dimensions, converts colors into its format and
+// pushes what has been drawn to the physical device. Implementations are registered with a RenderManager, which drives them as a group.
 class RenderTarget
 {
 public:
-    virtual ~RenderTarget() = default;
+    virtual ~RenderTarget() = default; // Virtual destructor, so that a target can be deleted through this interface
 
     // Configuration and identification
-    virtual const char *getName() const = 0; // Human-readable target name
-    virtual bool isEnabled() const = 0;      // Whether this target should be drawn to and presented
-    virtual void setEnabled(bool enabled) = 0;
+    virtual const char *getName() const = 0;   // Human-readable target name
+    virtual bool isEnabled() const = 0;        // Whether this target should be drawn to and presented
+    virtual void setEnabled(bool enabled) = 0; // Enable or disable the target
 
     // Drawing surface
     virtual Adafruit_GFX &getGFX() = 0;                // Graphics context to draw into
@@ -41,12 +37,10 @@ public:
     // Single home for the small-display rule, shared by every target: a
     // display is small when either of its dimensions is 128 pixels or less.
     static bool isSmallSize(uint16_t width, uint16_t height) { return height <= 128 || width <= 128; }
-    bool isSmallDisplay() const { return isSmallSize(getScreenWidth(), getScreenHeight()); }
+    bool isSmallDisplay() const { return isSmallSize(getScreenWidth(), getScreenHeight()); } // Whether this target is small by that rule
 
-    // The provider behind this target, or nullptr for a target that is not a
-    // display panel -- a serial mirror, for instance. Lets M1Shield resolve the
-    // provider through the active target like every other display property,
-    // instead of answering from a field of its own that could disagree.
+    // The provider behind this target, or nullptr for a target that is not a display panel, a serial mirror for instance.
+    // M1Shield resolves the provider through the active target, like every other display property.
     virtual DisplayProvider *getProvider() const { return nullptr; }
 };
 

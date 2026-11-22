@@ -15,9 +15,9 @@
 enum ConsolePagingMode
 {
     PAGING_AUTO_CLEAR,   // Keep a full page until more text arrives, then clear it and continue without waiting
-    PAGING_WAIT_TIMEOUT, // Wait for timeout before clearing (default)
-    PAGING_WAIT_BUTTON,  // Wait for right button press before clearing
-    PAGING_WAIT_BOTH     // Wait for timeout OR button press (whichever comes first)
+    PAGING_WAIT_TIMEOUT, // Wait for the timeout before clearing; RIGHT clears at once and LEFT holds the timeout
+    PAGING_WAIT_BUTTON,  // Wait for any button press before clearing
+    PAGING_WAIT_BOTH     // Wait for timeout OR button press (whichever comes first); the default
 };
 
 // Scrollable console screen for terminal-like text output
@@ -81,7 +81,7 @@ private:
     void _setCountdownBar(uint8_t value); // Count the auto-forward delay down in the progress bar, unless the sketch is using the bar; 0 empties it
 
 protected:
-    // Optional one-time execution method called 1 second after console opens
+    // Optional one-time execution method called by loop() once 100 ms have passed since the console opened
     virtual void _executeOnce() {}
 
     void _drawContent() override;                                        // Draw the console content area

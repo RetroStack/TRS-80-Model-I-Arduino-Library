@@ -708,8 +708,7 @@ uint16_t ContentScreen::_getSecondaryContentLeft() const
     return 1;
 }
 
-// Get the height of the secondary content area
-// Overwrite this function to redefine the height
+// Get the height of the secondary content area, which a subclass overrides to have one
 uint16_t ContentScreen::_getSecondaryContentHeight() const
 {
     return 0; // Default: not visible
@@ -900,7 +899,7 @@ void ContentScreen::_drawProgressBar()
     // Calculate filled width based on progress percentage
     uint16_t progressWidth = (screenWidth * _progressValue) / 100;
 
-    // Draw filled (progress) portion in blue
+    // Draw filled (progress) portion in yellow, or in white on a small display
     uint16_t height = _getProgressBarHeight();
 
     bool isSmall = isSmallDisplay();
@@ -1151,7 +1150,7 @@ void ContentScreen::drawText(uint16_t x, uint16_t y, const char *text, uint16_t 
     uint16_t absoluteX = _getContentLeft() + x;
     uint16_t absoluteY = _getContentTop() + y;
 
-    // Get content area bounds for clipping
+    // Get the bounds of the content area
     uint16_t contentRight = _getContentLeft() + _getContentWidth();
     uint16_t contentBottom = _getContentTop() + _getContentHeight();
 
@@ -1528,9 +1527,9 @@ uint16_t ContentScreen::_getOverlayHeight() const
         return footerHeight;
     }
 
-    // Small panels give the footer no height at all, which is why the overlays
-    // used to bail out entirely. Borrow one line from the bottom of the content
-    // area instead, so a message still reaches the user.
+    // Small panels give the footer no height at all. The overlays borrow one
+    // line from the bottom of the content area there, so that a message still
+    // reaches the user.
     uint16_t band = (TEXT_SIZE_1_HALF_HEIGHT * 2) + 4;
     uint16_t contentHeight = _getContentHeight();
     return (band > contentHeight) ? contentHeight : band;
@@ -1732,8 +1731,6 @@ void ContentScreen::alertF(const __FlashStringHelper *text)
 // Show a confirmation dialog
 ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, const char *rightText)
 {
-    // This used to return CONFIRM_LEFT on small panels without ever asking, so
-    // any flow gated on a confirmation silently took the cancel branch.
     // Default to left/cancel for safety
     if (text == nullptr)
         return CONFIRM_LEFT;
@@ -1804,9 +1801,8 @@ ConfirmResult ContentScreen::confirmF(const __FlashStringHelper *text, const __F
     if (text == nullptr || leftText == nullptr || rightText == nullptr)
         return CONFIRM_LEFT; // Default to left/cancel for safety
 
-    // Three copies, each released when its scope ends. The hand-written form
-    // needed a partial-failure cleanup block to avoid leaking whichever of the
-    // three had succeeded.
+    // Three copies, each released when its scope ends, also when one of the
+    // others could not be allocated
     FlashBuffer textCopy(text);
     FlashBuffer leftCopy(leftText);
     FlashBuffer rightCopy(rightText);

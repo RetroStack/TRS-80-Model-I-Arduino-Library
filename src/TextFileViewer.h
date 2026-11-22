@@ -11,6 +11,7 @@
 #include "ContentScreen.h"
 #include "utils.h"
 
+// Screen that shows a text file of the SD card a page at a time and can follow a file that grows
 class TextFileViewer : public ContentScreen
 {
 private:

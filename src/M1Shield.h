@@ -4,8 +4,8 @@
  * Released under the MIT License.
  */
 
-#ifndef M1SHIELD_H
-#define M1SHIELD_H
+#ifndef M1_SHIELD_H
+#define M1_SHIELD_H
 
 #include <Arduino.h>
 #include <Adafruit_GFX.h>
@@ -71,10 +71,8 @@ public:
 
     ~M1ShieldClass(); // Destructor performs cleanup of display and screen resources
 
-    // Standard initialization entry point. Always safe to call; shared setup
-    // added here in future releases reaches existing sketches unchanged.
-    // Does not initialize the display - begin(DisplayProvider &) does that,
-    // and calls this first.
+    // The no-argument begin() is the standard initialization entry point and always safe to call: setup added to it reaches every sketch that calls it.
+    // It does not initialize the display: begin(DisplayProvider &) does that, and calls this first.
     bool begin();                          // Initialize shield hardware (no display)
     bool begin(DisplayProvider &provider); // Initialize shield with custom display provider; false when the panel could not be created or registered
 
@@ -97,48 +95,22 @@ public:
     uint16_t convertColor(uint16_t color); // Convert a color value for the current display type
     bool isMonochrome() const;             // Whether the current display only has lit and unlit pixels
 
-    // Takes ownership of the screen. The current screen is closed and deleted
-    // before the new one opens. Asked for from inside the current screen, the
-    // switch waits until M1Shield's call into that screen has returned. A
-    // screen whose open() fails stays the current one and keeps the buttons.
+    // setScreen() takes ownership of the screen and closes and deletes the current one before the new one opens. Asked for from inside
+    // the current screen, the switch waits until M1Shield's call into that screen has returned. A screen whose open() fails stays the current one.
     bool setScreen(Screen *screen); // Set the active screen and perform transition
     Screen *getScreen() const;      // Get the active screen, nullptr when there is none; M1Shield keeps owning it, and it is deleted when the next screen takes over
 
-    // The render-target registry. addRenderTarget() on it does not validate a
-    // reset pin or call begin() on the target -- addDisplay() above is the door
-    // for a display panel; use this one for targets that manage themselves,
-    // such as a serial mirror.
+    // The render-target registry. Its addRenderTarget() neither checks pins nor calls begin() on a target: it is for targets
+    // that manage themselves, such as a serial mirror, and addDisplay() below is the way to add a display panel.
     RenderManager &getRenderManager(); // Get reference to render manager
 
-    // Initialize an additional display panel and register it as a render
-    // target, so the UI is drawn to it as well as to the primary panel.
-    //
-    // The caller owns the target and its provider; neither is deleted here.
-    // Returns false without registering anything if the panel fails to
-    // initialize, so a half-set-up target can never end up in the manager.
-    // A pin of the Model 1 bus or one the shield uses itself is refused
-    // before anything is driven; pass -1 for a pin the panel does not have.
+    // Initialize an additional display panel and register it as a render target, which the caller keeps owning; false, with nothing registered,
+    // when the panel cannot be created or a pin belongs to the Model 1 bus or to the shield. Pass -1 for a pin the panel does not have.
     bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1);
 
-    // Run a drawing operation once per enabled render target.
-    //
-    // Inside the callable, M1Shield's display accessors resolve to the target
-    // being drawn, so existing drawing code reaches every target unchanged.
-    // The callable is responsible for pushing what it drew, so end it with
-    // M1Shield.display().
-    //
-    // Targets are visited in reverse registration order, primary last, so any
-    // state the drawing mutates ends the pass holding the primary's values.
-    // A nested call draws once against the target the outer pass nominated.
-    //
-    // Text wrap is switched off on each target before it is drawn. The UI
-    // cuts its own text off at the edge; a target that wraps would spill it
-    // onto the row below.
-    //
-    // IMPORTANT: never capture by reference, and never let an Adafruit_GFX
-    // reference cross into the callable. Resolve getGFX() *inside* it -
-    // otherwise every target draws into the primary's canvas, and it compiles
-    // cleanly while doing so.
+    // Run a drawing operation once per enabled render target, primary last and with text wrap off; inside it M1Shield's display accessors
+    // resolve to the target being drawn, and it ends with M1Shield.display(). A nested call draws once, on the target of the outer pass.
+    // IMPORTANT: never capture by reference, and resolve getGFX() inside the callable: a reference taken outside draws every target into the primary.
     template <typename DrawFn>
     void renderAll(DrawFn draw)
     {
@@ -192,8 +164,8 @@ public:
 
     JoystickDirection getJoystickDirection() const; // Get current joystick directional state
     bool isJoystickCentered() const;                // Check if joystick is in center (rest) position
-    uint8_t getJoystickX() const;                   // Get raw joystick X-axis position
-    uint8_t getJoystickY() const;                   // Get raw joystick Y-axis position
+    uint8_t getJoystickX() const;                   // Get joystick X-axis position: the analog reading (0-1023) scaled to 0-255
+    uint8_t getJoystickY() const;                   // Get joystick Y-axis position: the analog reading (0-1023) scaled to 0-255
 
     // ========== Cassette Interface Methods ==========
     // WARNING: Incorrect usage can damage your Arduino!
@@ -208,7 +180,7 @@ public:
     bool readCR1() const; // Read digital value from CR1 pin (when configured as input)
     bool readCR2() const; // Read digital value from CR2 pin (when configured as input)
 
-    void writeCassetteIn(uint8_t value) const; // Write analog value to Model 1 cassette input (A14)
+    void writeCassetteIn(uint8_t value) const; // Write a digital level to Model 1 cassette input (A14, a pin without PWM): LOW below 128, HIGH from 128 on
     uint16_t readCassetteOut() const;          // Read analog value from Model 1 cassette output (A15)
 
     // ========== SD Card Methods ==========
@@ -230,4 +202,4 @@ private:
 
 extern M1ShieldClass M1Shield; // Global M1Shield instance for hardware access
 
-#endif /* M1SHIELD_H */
+#endif /* M1_SHIELD_H */

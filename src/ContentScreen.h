@@ -35,16 +35,8 @@ struct ListPosition
 class ContentScreen : public Screen
 {
 public:
-    // Where the menu button goes back to. A factory rather than a screen
-    // pointer: setScreen() closes and deletes the current screen before opening
-    // the next, so a stored pointer to the previous screen would already be
-    // dangling by the time the user pressed back.
-    //
-    // The optional context is whatever the factory needs to rebuild that
-    // screen. The screen owns it until back is taken; the factory then
-    // receives it, owns it from there on and is not called again. A screen
-    // that is destroyed, or given another back destination, first passes the
-    // context to the free function instead.
+    // Where the menu button goes back to: a factory, not a screen pointer, because setScreen() deletes the current screen before it opens the next.
+    // The optional context is what the factory needs to rebuild that screen; the screen owns it until the factory or the free function receives it.
     typedef Screen *(*BackScreenFactory)(void *context);  // Builds the back screen and takes over the context
     typedef void (*BackScreenContextFree)(void *context); // Releases a context that no factory received
 
@@ -112,8 +104,7 @@ private:
     void _drawOnEveryTarget(DrawFn draw); // Draw on every enabled render target and push each; inside a render pass, only on its target, which that pass pushes
 
 protected:
-    // Text fitting. Protected because MenuScreen, ButtonScreen and
-    // ConsoleScreen each grew their own truncation when these were private.
+    // Text fitting, protected so that every subclass cuts its texts the same way
     char *_truncateText(const char *text, uint16_t availableWidth, uint8_t charWidth); // Truncated copy with "..." if needed
     void _drawCenteredText(const char *text, uint16_t x0, uint16_t y,
                            uint16_t availableWidth, uint8_t charWidth); // Centered, truncated and clipped to the region
@@ -124,10 +115,9 @@ protected:
     void _releaseBackScreen(BackScreenFactory &factory, void *&context,
                             BackScreenContextFree &freeContext); // Hand the back destination to the caller, who owns its context from then on
 
-    // Wrap-around scan for the next selectable item. MenuScreen and
-    // ButtonScreen had line-for-line identical copies of this, differing only
-    // in where the count came from and which predicate they asked.
+    // Whether the item at an index can be selected (default: every item); MenuScreen and ButtonScreen answer with their own hooks
     virtual bool _isItemEnabled(uint8_t index) const { (void)index; return true; }
+    // Next selectable item, wrapping at either end; the start index when there is none
     uint8_t _findNextEnabledItem(uint8_t startIndex, bool forward, uint8_t itemCount) const;
     bool _findEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const; // Settle on the item at index or, if it cannot be selected, the next one that can; false, index untouched, when there is none
     bool _stepEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const; // Move to the next item that can be selected, wrapping at either end; false, index untouched, when there is none
@@ -189,7 +179,7 @@ protected:
 
     uint16_t _getHeaderTop() const;            // Get Y coordinate of header region
     uint16_t _getHeaderHeight() const;         // Get height of header region
-    virtual uint16_t _getFooterTop() const;    // Get Y coordinate of footer region (virtual for ButtonScreen override)
+    virtual uint16_t _getFooterTop() const;    // Get Y coordinate of footer region, which lies its height above the progress bar (virtual for subclasses)
     virtual uint16_t _getFooterHeight() const; // Get height of footer region (virtual for ButtonScreen override)
     uint16_t _getProgressBarTop() const;       // Get Y coordinate of progress bar region
     uint16_t _getProgressBarHeight() const;    // Get height of progress bar region
@@ -210,7 +200,7 @@ protected:
     const char *_getButtonItem(uint8_t index) const; // Get button item text by index (for derived classes)
 
 public:
-    ContentScreen();
+    ContentScreen();          // Constructor - no button labels, no notification, no back screen, progress 0
     virtual ~ContentScreen(); // Destructor - frees dynamically allocated button memory
 
     // Required Screen interface methods - must be implemented by derived classes
@@ -235,10 +225,10 @@ public:
     // Content area utilities
     void clearContentArea();                                                                                   // Clear content area to background color
     void clearSecondaryContentArea();                                                                          // Clear secondary content area to background color
-    void drawText(uint16_t x, uint16_t y, const char *text, uint16_t color, uint8_t size = 1);                 // Draw text within content area with clipping
+    void drawText(uint16_t x, uint16_t y, const char *text, uint16_t color, uint8_t size = 1);                 // Draw text at a position in the content area; nothing when the position lies outside it, and the text is not cut off at its edge
     void drawText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size = 1);                      // Draw text in content area from Arduino String object
     void drawTextF(uint16_t x, uint16_t y, const __FlashStringHelper *text, uint16_t color, uint8_t size = 1); // Draw text in content area from FlashString (F() macro)
-    void drawSecondaryText(uint16_t x, uint16_t y, const char *text, uint16_t color, uint8_t size = 1);                 // Draw text within secondary content area with clipping
+    void drawSecondaryText(uint16_t x, uint16_t y, const char *text, uint16_t color, uint8_t size = 1);                 // Draw text at a position in the secondary content area; nothing when the position lies outside it or the area has no size
     void drawSecondaryText(uint16_t x, uint16_t y, String text, uint16_t color, uint8_t size = 1);                      // Draw text in secondary content area from Arduino String object
     void drawSecondaryTextF(uint16_t x, uint16_t y, const __FlashStringHelper *text, uint16_t color, uint8_t size = 1); // Draw text in secondary content area from FlashString (F() macro)
 

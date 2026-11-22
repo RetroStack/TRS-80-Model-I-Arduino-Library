@@ -13,7 +13,7 @@
 // Input action enumeration using bit flags for combining multiple simultaneous actions
 enum ActionTaken : uint16_t
 {
-    NONE = 0,
+    NONE = 0, // No input
 
     // Joystick directions (bit range 1-128)
     JOYSTICK_LEFT = 1,         // Joystick moved left
@@ -25,7 +25,7 @@ enum ActionTaken : uint16_t
     JOYSTICK_DOWN_LEFT = 64,   // Joystick moved diagonally down-left
     JOYSTICK_DOWN_RIGHT = 128, // Joystick moved diagonally down-right
 
-    // Button presses (bit range 256-8192)
+    // Button presses (bit range 256-16384)
     BUTTON_MENU = 256,      // Menu button pressed
     BUTTON_LEFT = 512,      // Left directional button pressed
     BUTTON_RIGHT = 1024,    // Right directional button pressed
@@ -38,7 +38,7 @@ enum ActionTaken : uint16_t
     JOYSTICK_ANY = JOYSTICK_LEFT | JOYSTICK_RIGHT | JOYSTICK_UP | JOYSTICK_DOWN |
                    JOYSTICK_UP_LEFT | JOYSTICK_UP_RIGHT | JOYSTICK_DOWN_LEFT | JOYSTICK_DOWN_RIGHT,                    // Any joystick movement
     BUTTON_ANY = BUTTON_MENU | BUTTON_LEFT | BUTTON_RIGHT | BUTTON_UP | BUTTON_DOWN | BUTTON_JOYSTICK | BUTTON_SELECT, // Any button press
-    BUTTON_DIRECTIONAL = BUTTON_LEFT | BUTTON_RIGHT | BUTTON_UP | BUTTON_DOWN,                                         // Any directional button (excludes menu/joystick buttons)
+    BUTTON_DIRECTIONAL = BUTTON_LEFT | BUTTON_RIGHT | BUTTON_UP | BUTTON_DOWN,                                         // Any directional button (excludes menu, select and joystick buttons)
 
     // Directional input masks (joystick + button combinations)
     LEFT_ANY = JOYSTICK_LEFT | JOYSTICK_UP_LEFT | JOYSTICK_DOWN_LEFT | BUTTON_LEFT,      // Any leftward input

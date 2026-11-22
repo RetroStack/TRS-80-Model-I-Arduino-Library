@@ -25,6 +25,7 @@ constexpr uint16_t uiCharHeight(uint8_t textSize) { return (uint16_t)(UI_CHAR_HE
 // that leaves the content count for more than the size of the title.
 constexpr uint16_t UI_SHORT_DISPLAY_HEIGHT = 200; // A display that is not small is short below this height
 
+// The chrome of one display
 struct UIChrome
 {
     uint8_t headerHeight;      // Height of the header
@@ -115,8 +116,8 @@ constexpr uint16_t UI_MONO_SELECTED_FG = 0x0000; // Selected row or button text
 // A background and the text drawn on it
 struct UIColorPair
 {
-    uint16_t background;
-    uint16_t foreground;
+    uint16_t background; // Color of the background
+    uint16_t foreground; // Color of the text drawn on it
 };
 
 // Colors of a row or button on a 1-bit panel

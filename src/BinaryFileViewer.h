@@ -12,6 +12,7 @@
 #include "ContentScreen.h"
 #include "utils.h"
 
+// Screen that shows a file of the SD card as a hex dump, a page at a time
 class BinaryFileViewer : public ContentScreen
 {
 private:

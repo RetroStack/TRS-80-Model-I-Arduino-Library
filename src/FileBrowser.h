@@ -13,20 +13,19 @@
 #include "TextFileViewer.h"
 #include "BinaryFileViewer.h"
 
+// Menu screen that lists the folders and files of the SD card and opens a file in a TextFileViewer or a BinaryFileViewer
 class FileBrowser : public MenuScreen
 {
 protected:
     typedef FileBrowser *(*BrowserFactory)(); // Creates a browser of the class of a subclass, as its constructor leaves it; nullptr without the memory for one
 
 private:
-    // Private: this is FileBrowser's own record of a directory entry, not a
-    // type callers construct. It was at namespace scope and exported
-    // library-wide while being used only by the array below.
+    // An entry of the current directory as the browser holds it
     struct FileEntry
     {
-        String name;
-        bool isDirectory;
-        uint32_t size;
+        String name;      // Name of the entry; ".." for the folder above
+        bool isDirectory; // Whether it is a folder
+        uint32_t size;    // Size of a file in bytes; 0 for a folder
     };
 
     struct ViewState; // What a file viewer holds of the browser it was opened from

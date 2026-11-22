@@ -108,7 +108,7 @@ static bool readLine(File &file, uint16_t first, char *row, uint16_t columns, ui
     return true;
 }
 
-// Constructor
+// Constructor with filename, titled with the name of the file
 TextFileViewer::TextFileViewer(const char *filename) : ContentScreen()
 {
     _filename = String(filename);
@@ -178,6 +178,8 @@ void TextFileViewer::_setFileTitle()
 }
 
 // Configuration methods
+
+// Enable or disable auto-paging; the status line follows
 void TextFileViewer::setAutoPagingEnabled(bool enabled)
 {
     bool changed = (enabled != _autoPaging);
@@ -200,6 +202,7 @@ void TextFileViewer::setAutoPaging(bool enabled)
     setAutoPagingEnabled(enabled);
 }
 
+// Set text color; the page is drawn again when it is another one
 void TextFileViewer::setTextColor(uint16_t color)
 {
     if (color != _textColor)
@@ -209,6 +212,7 @@ void TextFileViewer::setTextColor(uint16_t color)
     }
 }
 
+// Set background color of the content area; the page is drawn again when it is another one
 void TextFileViewer::setBackgroundColor(uint16_t color)
 {
     if (color != _backgroundColor)
@@ -218,6 +222,7 @@ void TextFileViewer::setBackgroundColor(uint16_t color)
     }
 }
 
+// Set text size and lay the file out again for it; 0 is ignored
 void TextFileViewer::setTextSize(uint8_t size)
 {
     if (size == 0)
@@ -230,41 +235,46 @@ void TextFileViewer::setTextSize(uint8_t size)
     _charWidth = uiCharWidth(size);   // Adjust character width based on text size
     _calculateLayout();               // Recalculate layout with new text size
 
-    // The page count depends on _maxLinesPerPage, which just changed. Leaving
-    // it stale made the tail of the file unreachable when the text grew, and
-    // underflowed the line count on the last page when it shrank.
+    // The page count depends on _maxLinesPerPage, which just changed: the
+    // pages are counted again, and the current page stays among them
     _totalPages = _calculateTotalPages();
     _currentPage = pageClamp(_currentPage, _totalPages);
 
     _showCurrentPage(); // Reload current page with new layout
 }
 
+// Get text color
 uint16_t TextFileViewer::getTextColor() const
 {
     return _textColor;
 }
 
+// Get background color of the content area
 uint16_t TextFileViewer::getBackgroundColor() const
 {
     return _backgroundColor;
 }
 
+// Get text size
 uint8_t TextFileViewer::getTextSize() const
 {
     return _textSize;
 }
 
 // Navigation methods
+
+// Go to next page; false when there is none or it cannot be loaded
 bool TextFileViewer::nextPage()
 {
-    // _totalPages is unsigned - "_totalPages - 1" wraps when it is zero,
-    // which let _currentPage advance past the end of an empty file.
+    // _totalPages is unsigned and "_totalPages - 1" wraps when it is zero, so
+    // the last page is told by a sum: an empty file has no next page
     if (_totalPages == 0 || _currentPage + 1 >= _totalPages)
         return false;
 
     return _turnToPage(_currentPage + 1);
 }
 
+// Go to previous page; false on the first page or when it cannot be loaded
 bool TextFileViewer::previousPage()
 {
     if (_currentPage == 0)
@@ -273,6 +283,7 @@ bool TextFileViewer::previousPage()
     return _turnToPage(_currentPage - 1);
 }
 
+// Go to specific page (0-based); false when the file has no such page or it cannot be loaded
 bool TextFileViewer::goToPage(uint32_t page)
 {
     if (page >= _totalPages)
@@ -281,6 +292,7 @@ bool TextFileViewer::goToPage(uint32_t page)
     return _turnToPage(page);
 }
 
+// Go to last page; false when the file has no page or it cannot be loaded
 bool TextFileViewer::goToLastPage()
 {
     if (_totalPages == 0)
@@ -289,6 +301,7 @@ bool TextFileViewer::goToLastPage()
     return _turnToPage(_totalPages - 1);
 }
 
+// Scroll left by 5 columns, unless the view is at the first column
 void TextFileViewer::scrollLeft()
 {
     if (_horizontalOffset > 0)
@@ -297,6 +310,7 @@ void TextFileViewer::scrollLeft()
     }
 }
 
+// Scroll right by 5 columns, while the longest line of the page has columns beyond the view
 void TextFileViewer::scrollRight()
 {
     // While the longest line of the page has columns to the right of the view
@@ -307,6 +321,7 @@ void TextFileViewer::scrollRight()
     }
 }
 
+// Reset horizontal scroll to the first column
 void TextFileViewer::resetHorizontalScroll()
 {
     if (_horizontalOffset > 0)
@@ -347,33 +362,42 @@ void TextFileViewer::_scrollTo(uint16_t offset)
 }
 
 // Status methods
+
+// Get current page number (1-based for display)
 uint32_t TextFileViewer::getCurrentPage() const
 {
     return _currentPage + 1; // Return 1-based page number for display
 }
 
+// Get total number of pages
 uint32_t TextFileViewer::getTotalPages() const
 {
     return _totalPages;
 }
 
+// Check if auto-paging is enabled
 bool TextFileViewer::isAutoPagingEnabled() const
 {
     return _autoPaging;
 }
 
+// Check if file data is available: the file is counted and has lines
 bool TextFileViewer::isFileLoaded() const
 {
     return _totalFileLines > 0 && _totalPages > 0;
 }
 
 // File operations
+
+// Count the file again from its start and show the current page again
 bool TextFileViewer::refreshFile()
 {
     return _reloadFile(false);
 }
 
 // ContentScreen overrides
+
+// Open the screen, count the lines of the file and show its first page, or what keeps it from being shown
 bool TextFileViewer::open()
 {
     if (!ContentScreen::open())
@@ -409,14 +433,15 @@ bool TextFileViewer::open()
 
     _clearErrorState();
 
-    // ContentScreen::open() drew the screen before the file was counted and
-    // loaded, so the first frame showed an empty page. Redraw now that there
-    // is content. (BinaryFileViewer::open() already does the same.)
+    // ContentScreen::open() draws the screen before the file is counted and
+    // loaded, and that frame says that the card is being read. The screen is
+    // drawn again now that there is a page, as BinaryFileViewer::open() does.
     refresh();
 
     return true;
 }
 
+// Free the page, forget the count of the file and close the screen
 void TextFileViewer::close()
 {
     _freeCurrentPage();
@@ -426,6 +451,7 @@ void TextFileViewer::close()
     ContentScreen::close();
 }
 
+// Handle notifications and, with auto-paging, look once a second whether the file has changed
 void TextFileViewer::loop()
 {
     ContentScreen::loop();
@@ -442,6 +468,7 @@ void TextFileViewer::loop()
     }
 }
 
+// Draw the page and its status line, or a note in place of a page
 void TextFileViewer::_drawContent()
 {
     // Without a page there is a note in its place, where an error would
@@ -544,6 +571,7 @@ void TextFileViewer::_drawFooter()
     _drawFooterHints(_getViewerHints());
 }
 
+// Handle navigation input: up and down turn the page, left and right scroll, SELECT switches auto-paging
 Screen *TextFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
     (void)offsetX; // Parameter not used
@@ -603,6 +631,8 @@ Screen *TextFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t o
 }
 
 // Private helper methods
+
+// Load the current page from the file; samePage starts at _pageOffset. False, with the reason in _problem, when it cannot be loaded
 bool TextFileViewer::_loadCurrentPage(bool samePage)
 {
     // Where the page starts is known for as long as the page itself is held
@@ -724,6 +754,7 @@ bool TextFileViewer::_loadCurrentPage(bool samePage)
     return true;
 }
 
+// Free current page memory
 void TextFileViewer::_freeCurrentPage()
 {
     if (_pageBuffer)
@@ -735,6 +766,7 @@ void TextFileViewer::_freeCurrentPage()
     _maxLineLength = 0;
 }
 
+// Count the lines of the file and note where its pages start; false, with the reason in _problem, when it cannot be read
 bool TextFileViewer::_countFileLines(bool showProgress)
 {
     // Open file for reading; the card is mounted on first use
@@ -810,16 +842,17 @@ bool TextFileViewer::_countFileLines(bool showProgress)
     return true;
 }
 
+// Calculate total pages from the lines of the file and the lines of a page
 uint32_t TextFileViewer::_calculateTotalPages() const
 {
     return pageCount(_totalFileLines, _maxLinesPerPage);
 }
 
+// Calculate the lines of a page and the columns of a row
 void TextFileViewer::_calculateLayout()
 {
-    // The status line is drawn as the last row of the content area. It used to
-    // go into the footer rect, which _drawScreen() paints over immediately
-    // afterwards with the button labels, so it was never visible.
+    // The status line is drawn as the last row of the content area, which
+    // leaves a page one row fewer than the area has
     uint16_t contentHeight = _getContentHeight();
     contentHeight = (contentHeight > _lineHeight) ? (contentHeight - _lineHeight) : 0;
     _maxLinesPerPage = contentHeight / _lineHeight;
@@ -851,6 +884,7 @@ void TextFileViewer::_calculateLayout()
                        });
 }
 
+// Check if the size of the file has changed since it was counted (for auto-paging)
 bool TextFileViewer::_checkFileUpdate() const
 {
     // Check if file size has changed (simple but effective)
@@ -866,6 +900,7 @@ bool TextFileViewer::_checkFileUpdate() const
     return currentSize != _lastFileSize;
 }
 
+// Count the file again, then show the page it was on or, to follow, the last
 bool TextFileViewer::_reloadFile(bool follow)
 {
     // Count lines first, then reload current page. A reload that follows
@@ -894,6 +929,7 @@ bool TextFileViewer::_reloadFile(bool follow)
     return _showCurrentPage(false, true);
 }
 
+// Load the current page and redraw it, or show the error
 bool TextFileViewer::_showCurrentPage(bool samePage, bool fileWasRead)
 {
     return _showPage(_loadCurrentPage(samePage), fileWasRead);

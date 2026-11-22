@@ -23,7 +23,7 @@ namespace
         uint8_t _length;         // Number of characters in _text
 
     public:
-        explicit LineWriter(ConsoleScreen &console) : _console(console), _length(0) {}
+        explicit LineWriter(ConsoleScreen &console) : _console(console), _length(0) {} // Writer for a console, with nothing collected
 
         // Write what is collected, in the text color that is set at this moment
         void flush()
@@ -115,7 +115,7 @@ protected:
     }
 
 public:
-    explicit LoggerAdapter(LoggerScreen *parent) : _parent(parent) {}
+    explicit LoggerAdapter(LoggerScreen *parent) : _parent(parent) {} // Adapter that logs to a screen
     virtual ~LoggerAdapter() = default;
 
     // The level prefixes of the logger family, for the screen that draws them
@@ -169,15 +169,13 @@ public:
     using ILogger::info;
     using ILogger::warn;
 
-    // Log raw byte output
-    // This will be called for each byte written to the logger
+    // Write a raw byte to the screen, unless the adapter is detached or muted
     size_t write(uint8_t ch) override
     {
         return (_parent != nullptr && !isMuted()) ? _parent->write(ch) : 0;
     }
 
-    // Log raw byte output
-    // This will be called for each byte written to the logger
+    // Write raw bytes to the screen, unless the adapter is detached or muted
     size_t write(const uint8_t *buffer, size_t size) override
     {
         return (_parent != nullptr && !isMuted()) ? _parent->write(buffer, size) : 0;
@@ -395,14 +393,13 @@ uint16_t LoggerScreen::getLogBufferCount() const
     return _bufferCount;
 }
 
-// Log informational messages
-// Log a String as a info message
+// Log a String as an info message
 void LoggerScreen::info(String message)
 {
     infoF(F("%s"), message.c_str());
 }
 
-// Log a flash-held format string as a info message
+// Log a flash-held format string as an info message
 void LoggerScreen::infoF(const __FlashStringHelper *fmt, ...)
 {
     if (fmt == nullptr)
@@ -432,13 +429,13 @@ void LoggerScreen::warnF(const __FlashStringHelper *fmt, ...)
     va_end(args);
 }
 
-// Log a String as a err message
+// Log a String as an err message
 void LoggerScreen::err(String message)
 {
     errF(F("%s"), message.c_str());
 }
 
-// Log a flash-held format string as a err message
+// Log a flash-held format string as an err message
 void LoggerScreen::errF(const __FlashStringHelper *fmt, ...)
 {
     if (fmt == nullptr)
@@ -468,6 +465,7 @@ void LoggerScreen::debugF(const __FlashStringHelper *fmt, ...)
     va_end(args);
 }
 
+// Log informational messages
 void LoggerScreen::info(const char *fmt, ...)
 {
     va_list args;

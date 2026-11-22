@@ -8,7 +8,7 @@
 #include "M1Shield.h"
 #include "SDCard.h"
 
-// Constructor
+// Constructor with filename, titled with the name of the file
 BinaryFileViewer::BinaryFileViewer(const char *filename) : ContentScreen()
 {
     _filename = String(filename);
@@ -58,6 +58,8 @@ void BinaryFileViewer::_setFileTitle()
 }
 
 // File operations
+
+// Load the page at the current offset into the buffer, which is set up for the file when there is none; false when it cannot be loaded
 bool BinaryFileViewer::_loadCurrentPage()
 {
     // Nothing of an earlier page counts as read if this one fails
@@ -112,6 +114,7 @@ bool BinaryFileViewer::_loadCurrentPage()
     return true;
 }
 
+// Load the current page and redraw it, or show the error
 bool BinaryFileViewer::_showCurrentPage()
 {
     if (!_loadCurrentPage())
@@ -165,6 +168,7 @@ bool BinaryFileViewer::_showPageAt(uint32_t offset)
     return false;
 }
 
+// Free page buffer memory
 void BinaryFileViewer::_freePageBuffer()
 {
     if (_pageBuffer)
@@ -192,6 +196,8 @@ void BinaryFileViewer::_drawFooter()
 }
 
 // Display methods
+
+// Draw the hex dump content, or a note in its place for a file without bytes
 void BinaryFileViewer::_drawContent()
 {
     // A file without bytes has no page: that is said in place of one, where
@@ -212,6 +218,7 @@ void BinaryFileViewer::_drawContent()
     _displayBinaryContent();
 }
 
+// Display the hex dump and, where the layout has a row for it, the status line
 void BinaryFileViewer::_displayBinaryContent()
 {
     // The screen is drawn once before open() has loaded a page
@@ -333,32 +340,40 @@ void BinaryFileViewer::_displayBinaryContent()
 }
 
 // Public methods
+
+// Get current file offset
 uint32_t BinaryFileViewer::getCurrentOffset() const
 {
     return _currentOffset;
 }
 
+// Get total file size
 uint32_t BinaryFileViewer::getFileSize() const
 {
     return _fileSize;
 }
 
+// Check if the file could be opened the last time a page was read
 bool BinaryFileViewer::isFileOpen() const
 {
     return _fileOpen;
 }
 
+// Get current page number (1-based)
 uint32_t BinaryFileViewer::getCurrentPage() const
 {
     return pageOfIndex(_currentOffset, _bufferSize) + 1;
 }
 
+// Get total number of pages
 uint32_t BinaryFileViewer::getTotalPages() const
 {
     return pageCount(_fileSize, _bufferSize);
 }
 
 // Navigation methods
+
+// Go to next page; false when there is none or it cannot be loaded
 bool BinaryFileViewer::nextPage()
 {
     uint32_t pageSize = _bufferSize;
@@ -369,6 +384,7 @@ bool BinaryFileViewer::nextPage()
     return false;
 }
 
+// Go to previous page; false at the start of the file or when it cannot be loaded
 bool BinaryFileViewer::previousPage()
 {
     if (_currentOffset == 0)
@@ -378,6 +394,7 @@ bool BinaryFileViewer::previousPage()
     return _showPageAt((_currentOffset >= pageSize) ? (_currentOffset - pageSize) : 0);
 }
 
+// Go to specific page (0-based); false when the file has no such page or it cannot be loaded
 bool BinaryFileViewer::goToPage(uint32_t page)
 {
     uint32_t pageSize = _bufferSize;
@@ -393,6 +410,7 @@ bool BinaryFileViewer::goToPage(uint32_t page)
     return _showPageAt(offset);
 }
 
+// Go to specific file offset, which becomes the first byte of the page; false past the end of the file or when the page cannot be loaded
 bool BinaryFileViewer::goToOffset(uint32_t offset)
 {
     if (offset >= _fileSize)
@@ -401,6 +419,7 @@ bool BinaryFileViewer::goToOffset(uint32_t offset)
     return _showPageAt(offset);
 }
 
+// Go to last page; false when the file has no page or it cannot be loaded
 bool BinaryFileViewer::goToLastPage()
 {
     uint32_t totalPages = getTotalPages();
@@ -411,7 +430,9 @@ bool BinaryFileViewer::goToLastPage()
     return false;
 }
 
-// Protected methods
+// Screen interface
+
+// Open the screen and show the first page of the file, or what keeps it from being shown
 bool BinaryFileViewer::open()
 {
     // Call parent implementation first
@@ -427,6 +448,7 @@ bool BinaryFileViewer::open()
     return true;
 }
 
+// Handle navigation input: up and down turn the page, left goes to the first page and right to the last
 Screen *BinaryFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
     (void)offsetX; // Parameter not used

@@ -182,8 +182,8 @@ namespace
     class NullGFX : public Adafruit_GFX
     {
     public:
-        NullGFX() : Adafruit_GFX(0, 0) {}
-        void drawPixel(int16_t, int16_t, uint16_t) override {}
+        NullGFX() : Adafruit_GFX(0, 0) {}                      // A surface of 0 by 0 pixels
+        void drawPixel(int16_t, int16_t, uint16_t) override {} // Draw nothing
     };
 
     // Built when it is first asked for, so that only a sketch that can reach
@@ -199,14 +199,14 @@ namespace
     class NullDisplayProvider : public DisplayProvider
     {
     public:
-        bool create(int8_t, int8_t, int8_t) override { return false; }
-        void destroy() override {}
-        Adafruit_GFX &getGFX() override { return nullGFX(); }
-        bool display() override { return false; }
-        uint16_t convertColor(uint16_t color) override { return color; }
-        const char *getName() const override { return "None"; }
-        uint16_t getScreenWidth() const override { return 0; }
-        uint16_t getScreenHeight() const override { return 0; }
+        bool create(int8_t, int8_t, int8_t) override { return false; }   // Create no panel
+        void destroy() override {}                                       // Nothing to destroy
+        Adafruit_GFX &getGFX() override { return nullGFX(); }            // The GFX of 0 by 0 pixels
+        bool display() override { return false; }                        // Nothing to update
+        uint16_t convertColor(uint16_t color) override { return color; } // The color as it is given
+        const char *getName() const override { return "None"; }          // Name it goes by in the log
+        uint16_t getScreenWidth() const override { return 0; }           // No width
+        uint16_t getScreenHeight() const override { return 0; }          // No height
     };
 
     // The title of a screen as a log line takes it: an empty one for a screen without
@@ -262,15 +262,7 @@ M1ShieldClass::~M1ShieldClass()
     }
 }
 
-// Initialize the shield hardware that does not depend on a display.
-//
-// This no-argument overload is the library's standard initialization entry
-// point. It is always safe to call, and shared setup added here in future
-// releases reaches existing sketches without changing their call sites -
-// which is why it exists even when its body is trivial.
-//
-// It deliberately does not touch the display; use begin(DisplayProvider &)
-// for that. begin(DisplayProvider &) calls this first.
+// Initialize the shield hardware that does not depend on a display: the LEDs, the buttons, the joystick and the buzzer
 bool M1ShieldClass::begin()
 {
     pinMode(PIN_ACTIVE_LED, OUTPUT);
@@ -405,9 +397,8 @@ bool M1ShieldClass::isJoystickActive() const
 // Check if display has been properly initialized
 bool M1ShieldClass::isDisplayInitialized() const
 {
-    // Answered from _displayProvider while getGFX() answered from the render
-    // manager, so the two could disagree once a target was registered or its
-    // provider swapped. Both now ask the manager.
+    // The active render target answers, as it does for getGFX(); the provider
+    // of begin(provider) does when no target is registered
     RenderTarget *active = _renderManager.getActiveTarget();
     if (active != nullptr)
     {
@@ -455,10 +446,9 @@ uint16_t M1ShieldClass::getScreenHeight() const
 // Get reference to the display provider
 DisplayProvider &M1ShieldClass::getDisplayProvider() const
 {
-    // Every sibling accessor resolves through the active render target; this
-    // one answered from _displayProvider unconditionally, so under a render
-    // pass on a second panel it returned the primary's provider while
-    // getScreenWidth() beside it returned the secondary's width.
+    // Resolved through the active render target, like every other display
+    // accessor: in a render pass on a second panel this is the provider of
+    // that panel, as getScreenWidth() is its width
     RenderTarget *active = _renderManager.getActiveTarget();
     if (active != nullptr)
     {
@@ -504,8 +494,7 @@ ILogger *M1ShieldClass::getLogger() const
 // Inside a render pass this pushes only the target currently being drawn -
 // pushing the others would transfer targets that have not been drawn yet this
 // frame, and would touch a second device's bus while the current one holds an
-// open SPI transaction. Outside a pass it pushes every enabled target, which
-// is the documented behaviour and is byte-identical to the single-target case.
+// open SPI transaction. Outside a pass it pushes every enabled target.
 bool M1ShieldClass::display()
 {
     RenderTarget *pass = _renderManager.getPassTarget();
@@ -778,9 +767,7 @@ void M1ShieldClass::setLEDColor(uint8_t r, uint8_t g, uint8_t b) const
 // Set RGB LED color using predefined color constants
 void M1ShieldClass::setLEDColor(LEDColor color, uint8_t intensity) const
 {
-    // The header declares this with `intensity = 255` and says nothing about it
-    // being inert, so a caller passing 64 got full brightness and no
-    // diagnostic. Scale the channels instead of discarding it.
+    // The intensity is the level of every channel the color lights
     const uint8_t full = intensity;
     switch (color)
     {
@@ -926,13 +913,13 @@ bool M1ShieldClass::isJoystickCentered() const
     return getJoystickDirection() == CENTER;
 }
 
-// Get joystick X-axis position (0-255 scaled to 0-63)
+// Get joystick X-axis position (analog reading of 0-1023 scaled to 0-255)
 uint8_t M1ShieldClass::getJoystickX() const
 {
     return analogRead(PIN_JOYSTICK_X) >> 2;
 }
 
-// Get joystick Y-axis position (0-255 scaled to 0-63)
+// Get joystick Y-axis position (analog reading of 0-1023 scaled to 0-255)
 uint8_t M1ShieldClass::getJoystickY() const
 {
     return analogRead(PIN_JOYSTICK_Y) >> 2;
@@ -976,7 +963,7 @@ bool M1ShieldClass::readCR2() const
     return digitalRead(PIN_CR2) == HIGH;
 }
 
-// Write analog value to cassette input pin
+// Write a digital level to the cassette input pin: A14 has no PWM, so analogWrite() drives it LOW below 128 and HIGH from 128 on
 void M1ShieldClass::writeCassetteIn(uint8_t value) const
 {
     analogWrite(PIN_CASS_IN, value);

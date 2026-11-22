@@ -62,6 +62,7 @@ struct FileBrowser::ViewState
     ViewState &operator=(const ViewState &) = delete;
 };
 
+// An empty state, which has nothing to release
 FileBrowser::ViewState::ViewState()
 {
     textExtensions = nullptr;
@@ -75,6 +76,7 @@ FileBrowser::ViewState::ViewState()
     hasRootRestriction = false;
 }
 
+// Release what is still inside: the back context through its function, the extension array and the title
 FileBrowser::ViewState::~ViewState()
 {
     if (backScreenContext != nullptr && backScreenContextFree != nullptr)
