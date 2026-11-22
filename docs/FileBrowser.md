@@ -1,470 +1,329 @@
 # FileBrowser Class
 
-The FileBrowser class provides comprehensive SD card file and directory browsing capabilities through a MenuScreen-based interface. It automatically detects file types and opens appropriate viewers, supports directory navigation with ".." entries, and offers advanced features like directory restrictions and file pre-selection.
+`FileBrowser` is a [MenuScreen](MenuScreen.md) that lists the folders and files of the SD card in the slot of the shield. It moves from folder to folder and opens a file in a viewer: a [TextFileViewer](TextFileViewer.md) for a file with a text extension, a [BinaryFileViewer](BinaryFileViewer.md) for every other one. It needs no subclass: a sketch creates one with `new (std::nothrow) FileBrowser()` and hands it to `M1Shield.setScreen()`, which owns it from then on. The browser mounts the card itself, through [SDCard](SDCard.md), when it opens.
 
-**Memory Efficient Design**: Uses dynamic arrays that grow as needed, providing optimal memory usage without the overhead of std::vector.
-
-## Memory Management
-
-- **Dynamic File Array**: Automatically sized based on directory contents
-- **Dynamic Text Extensions**: Grows as extensions are added
-- **No Fixed Limits**: Arrays expand as needed (limited only by available memory)
-- **Automatic Cleanup**: Memory is properly freed when the FileBrowser is destroyed
+The SD library knows files and folders by their 8.3 names: up to 8 characters, a dot and up to 3. Every folder, file and extension a sketch names to the browser has to be one of those. `/DOCS` can be found, `/documents` cannot.
 
 ## Table of Contents
 
 - [Constructor](#constructor)
-- [Directory Navigation](#directory-navigation)
-- [File Type Management](#file-type-management)
-- [Configuration Methods](#configuration-methods)
-- [Protected Methods](#protected-methods)
+- [Text Extensions](#text-extensions)
+- [Folders](#folders)
+- [The Listing](#the-listing)
+- [States and Input](#states-and-input)
+- [Opening a File](#opening-a-file)
+- [Subclassing](#subclassing)
+- [Notes](#notes)
 - [Usage Examples](#usage-examples)
-- [Integration Patterns](#integration-patterns)
-- [Advanced Features](#advanced-features)
 
 ## Constructor
 
-### Unified Constructor
-
 ```cpp
-FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false)
+FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false);
+~FileBrowser();
 ```
 
-Creates a FileBrowser with intelligent parameter handling that supports all usage patterns.
+- **`directoryOrPath`** is the folder the browser starts in. `.` and `..` segments are resolved and repeated slashes dropped, and a path is always taken from the top of the card: `LOGS` is `/LOGS`.
+- **`targetFile`** is the name of an entry of that folder that is selected when the browser opens. Upper and lower case do not matter. When the folder has no such entry, the first row is selected.
+- **`restrictToRoot`** confines the browser to the folder; see [below](#restricting-the-browser-to-a-folder).
 
-**Parameters:**
+The constructor reads nothing from the card. It sets the title "File Browser", which `setTitle()` replaces, and the two built-in [text extensions](#text-extensions). The destructor frees the listing and the extensions.
 
-- `directoryOrPath` - Directory to browse, or full file path (automatically parsed). Default: "/" (root)
-- `targetFile` - Optional filename to pre-select (ignored if first parameter contains a file path)
-- `restrictToRoot` - If true, prevents navigation above the starting directory. Default: false
+| Created with                               | Starts in | Selected   | Can leave the folder |
+| ------------------------------------------ | --------- | ---------- | -------------------- |
+| `FileBrowser()`                            | `/`       | First row  | Nothing to leave     |
+| `FileBrowser(F("/LOGS"))`                  | `/LOGS`   | First row  | Yes                  |
+| `FileBrowser(F("/LOGS"), F("BOOT.LOG"))`   | `/LOGS`   | `BOOT.LOG` | Yes                  |
+| `FileBrowser(F("/LOGS/BOOT.LOG"))`         | `/LOGS`   | `BOOT.LOG` | Yes                  |
+| `FileBrowser(F("/LOGS"), F(""), true)`     | `/LOGS`   | First row  | No                   |
 
-  Paths are normalized before the check, so `.` and `..` segments are collapsed
-  rather than passed through to the card, and containment is compared one path
-  component at a time -- a root of `/logs` does not contain `/logsecret`. The
-  restriction applies to `navigateToDirectory()` as well as to the on-screen
-  navigation.
+### A Path That Names a File
 
-  The restriction lasts through a visit to a file viewer: the browser that
-  MENU leads back to from the viewer has the same root, folder, selected file,
-  text extensions, title and back destination as the one the file was opened
-  from. A class derived from `FileBrowser` comes back as a plain `FileBrowser`
-  with that configuration. A restricted browser that has no memory left to
-  keep those shows "Out of memory" and does not open the file.
+When `targetFile` is empty and the last part of `directoryOrPath` has a dot in it, the path is taken for that of a file: the browser starts in the folder the file is in and selects the file. An unrestricted browser does not ask the card about it: if the path names a folder with a dot in its name, that folder is selected in the folder above it. A restricted browser asks the card; see below.
 
-  A root the browser cannot represent is refused, never replaced by `/`: an
-  empty path, a path with a `..` segment, or one longer than 127 characters.
-  The browser then shows "Invalid root folder" and lists nothing.
+### Restricting the Browser to a Folder
 
-**Smart Parameter Logic:**
+With `restrictToRoot` the folder given is the root of the browser. The root has no `..` entry, `navigateToDirectory()` refuses every path outside it, and the header shows the title there. Paths are compared part by part, so a root of `/LOGS` does not hold `/LOGS2`. The restriction lasts through a visit to a file viewer and back.
 
-- If `targetFile` is empty and `directoryOrPath` contains a file extension, the path is automatically parsed
-- The directory component becomes the starting directory
-- The filename component becomes the target file to pre-select
+Without `restrictToRoot` the root is `/`, the top of the card.
 
-**Usage Examples:**
+- **A root that cannot be used.** An empty path, a path with a `..` segment and a path of more than 127 characters are refused. The browser then opens, shows a message in place of the listing and lists nothing; it never falls back to the whole card. Nothing can be selected, and MENU leads to the back screen.
+- **A path that may name a file.** Here the card decides, when the browser first lists a folder. If the path is a folder, it is the root. If it is a file, the folder it is in is the root and the file is selected. If the card has nothing by that name, the root cannot be used; the card is asked again on the next `reloadDirectory()`.
+
+## Text Extensions
 
 ```cpp
-// Browse from root directory
-FileBrowser* browser1 = new FileBrowser();
-
-// Browse specific directory
-FileBrowser* browser2 = new FileBrowser("/logs");
-
-// Pre-select file in specific directory
-FileBrowser* browser3 = new FileBrowser("/logs", "error.log");
-
-// Automatic file path parsing
-FileBrowser* browser4 = new FileBrowser("/logs/system.log");
-
-// Restricted browsing with file path
-FileBrowser* browser5 = new FileBrowser("/data/config.txt", "", true);
-
-// All parameters specified explicitly
-FileBrowser* browser6 = new FileBrowser("/restricted", "target.txt", true);
+void addTextExtension(String extension);
+void clearTextExtensions();
+void resetTextExtensions();
+void setTextExtensions(const String *extensions, uint8_t count);
 ```
 
-**Equivalent Old API Patterns:**
+The list of text extensions decides which viewer a file opens in. It does not filter the listing. A file is a text file when what follows the last dot of its name is in the list; upper and lower case do not matter. A file without a dot is never one. The built-in list is `log` and `txt`.
+
+An extension is given without the dot. With 8.3 names it has 3 characters at most: a longer one, such as `json`, never matches a file.
+
+- **`addTextExtension()`** adds an extension to the list, in lower case, unless the list has it already. The list holds 255 extensions at most. Without the memory for it the extension is not added, and nothing reports that.
+- **`clearTextExtensions()`** empties the list. Every file then opens in a `BinaryFileViewer`, until extensions are added again; the built-in ones do not come back by themselves.
+- **`resetTextExtensions()`** puts `log` and `txt` in place of whatever the list holds. Without the memory for two entries the list stays as it is.
+- **`setTextExtensions()`** replaces the list with lower-case copies of `count` strings. A null array changes nothing, and a count of 0 empties the list. When memory is short, the list takes as many of them as it had room for before the call. Entries that are given twice are stored twice.
+
+A change holds from the next file that is opened. The list goes with the browser through a file viewer and back.
 
 ```cpp
-// Old: FileBrowser()
-// New: FileBrowser() or FileBrowser("/")
+#include <new>
+#include <FileBrowser.h>
+#include <M1Shield.h>
 
-// Old: FileBrowser("file.txt")
-// New: FileBrowser("/", "file.txt") or FileBrowser("file.txt")
+void showSourceBrowser() {
+    FileBrowser *browser = new (std::nothrow) FileBrowser(F("/SRC"));
+    if (browser != nullptr) {
+        browser->addTextExtension(F("bas")); // log, txt and bas open as text
 
-// Old: FileBrowser("/dir", "file.txt")
-// New: FileBrowser("/dir", "file.txt")
+        String extensions[] = {"asm", "cfg", "txt"};
+        browser->setTextExtensions(extensions, 3); // Only these three now
 
-// Old: FileBrowser("/dir", "file.txt", true)
-// New: FileBrowser("/dir", "file.txt", true)
+        browser->clearTextExtensions(); // Everything opens as a hex dump
+        browser->resetTextExtensions(); // log and txt again
+    }
+    M1Shield.setScreen(browser); // Refuses a null pointer and keeps the current screen
+}
 ```
 
-## Directory Navigation
+## Folders
 
-### Public Navigation Methods
+### `bool navigateToDirectory(String directory)`
 
-#### `bool navigateToDirectory(String directory)`
+Goes to a folder and lists it, on an open browser. `..` is the folder above the current one, a path that starts with `/` is taken from the top of the card, and anything else from the current folder. Returns `true` when the folder is listed. Otherwise the browser stays in the folder it was in and the result is `false`:
 
-Navigate to a specific directory programmatically.
+- the browser has no root it can use
+- the folder lies outside the root of a restricted browser; a notification says so
+- the card has no folder by that name, or cannot be mounted; a notification says so
+- the folder cannot be listed; the reason takes the place of the listing (see [States and Input](#states-and-input))
 
-**Returns:** `true` if navigation successful, `false` otherwise
+A path of more than 127 characters stands for `/`: an unrestricted browser goes to the top of the card, and a restricted one refuses it unless its root is `/`.
 
-#### `String getCurrentDirectory() const`
+### `String getCurrentDirectory() const`
 
-Get the current directory path.
+Returns the path of the current folder from the top of the card, without a slash at its end, and `/` for the top itself. It is empty for a browser whose root cannot be used.
 
-**Returns:** Current directory path as String
+### `void reloadDirectory()`
 
-#### `void reloadDirectory()`
+Mounts the card again and lists the current folder again. The entry that was selected is selected again when the folder still has one of that name; otherwise the first row is. A folder that cannot be listed shows the reason in place of the listing. This is what SELECT does while the browser shows that the card could not be read, and what a sketch calls after it has written a file to the folder.
 
-Refresh the current directory contents and update the display. The card is mounted again first, so this is also how a browser showing "No SD card" recovers once a card is in the slot. If the folder cannot be read, the reason replaces the listing.
+## The Listing
 
-The entry that was selected is selected again if the folder still has one of that name; otherwise the selection is on the first row.
+A folder is listed in this order: the `..` entry, the folders, the files. Folders and files are each sorted by name, without regard to case.
 
-## File Type Management
+- **`..`** leads to the folder above. It is there wherever the browser may go up: not at the top of the card, and not at the root of a restricted browser.
+- **Hidden entries.** A file or folder whose name starts with a dot is not listed.
+- **Filtered files.** A subclass can leave files out; see [`_isValidFile()`](#virtual-bool-_isvalidfileconst-string-filename).
+- **Sizes.** The right end of a row shows the size of the file in whole bytes, kilobytes or megabytes, rounded down, with `B`, `K` or `M` behind the number. A folder and the `..` entry carry a mark of their own there.
+- **An empty folder** shows one gray row that says so, below the `..` entry where there is one. That row cannot be selected.
 
-### Extension Configuration
-
-#### `void addTextExtension(String extension)`
-
-Add a file extension that should open with TextFileViewer.
-
-**Parameters:**
-
-- `extension` - File extension (without dot, e.g., "cfg")
-
-#### `void clearTextExtensions()`
-
-Empties the list of text file extensions. No file is a text file then, and every file opens with BinaryFileViewer, until extensions are added again with `addTextExtension()` or `setTextExtensions()`. Nothing falls back to the defaults.
-
-#### `void resetTextExtensions()`
-
-Puts the built-in list back in place of whatever the list holds: `log` and `txt`.
-
-```cpp
-browser->clearTextExtensions();
-browser->addTextExtension("cfg"); // Only .cfg opens as text
-browser->resetTextExtensions();   // .log and .txt open as text again, .cfg does not
-```
-
-#### ````cpp
-
-void setTextExtensions(const String\* extensions, uint8_t count)
-
-````
-Sets the complete list of text file extensions from an array.
-
-**Parameters:**
-- `extensions` - Array of extension strings
-- `count` - Number of extensions in the array (no limit, memory permitting)
-
-**Example:**
-```cpp
-String textExts[] = {"txt", "log", "cfg", "ini", "md", "json"};
-browser->setTextExtensions(textExts, 6);
-````
-
-Set the complete list of text file extensions.
-
-**Parameters:**
-
-- `extensions` - Vector of file extensions
-
-### Default Text Extensions
-
-By default, these extensions open with TextFileViewer:
-
-- `txt` - Text files
-- `log` - Log files
-
-All other file types open with BinaryFileViewer for hex dump viewing. `resetTextExtensions()` returns to this list after it was changed.
-
-## Configuration Methods
-
-### Directory Display
-
-The FileBrowser automatically shows:
-
-- **Directories**: Displayed with "DIR" indicator
-- **Parent Directory**: ".." entry with "UP" indicator (when available)
-- **Files**: Displayed with file size (B, K, M format)
+Activating an entry opens it: a folder is entered, `..` goes up and selects the folder that was left, and a file opens in its [viewer](#opening-a-file). While the card is read for a folder, the progress bar of the screen shows how far the listing has come, and is empty again when the rows are shown.
 
 ### Header
 
-At its root the browser shows its title in the header: "File Browser", or the title it was given with `setTitle()`. The root is `/`, or the starting directory of a browser created with `restrictToRoot`. Below the root the header shows where the browser is: the path of the current directory, from the top of the card.
+At its root the browser shows its title in the header. Below the root the header shows where the browser is: the path of the current folder from the top of the card. `getTitle()` returns the title at any depth.
 
-The header shows the path whole for as long as it can, at a smaller text size where it has to, as it does a title: a 320x240 display holds 17 characters at size 3, 26 at size 2 and 52 at size 1. A path that is too long at size 1 keeps its end, because the deepest folders say where you are. Three dots stand for the part that is cut off, and what follows them starts at a folder: `/GAMES/ARCADE/SET1/DISK2` reads `.../SET1/DISK2` in the 20 characters of a 128 pixel wide display, and is shown whole, at size 2, on a 320 pixel wide one. Every display gets the size and the cut that fit its own header, and a listing that shows its position there leaves the path the room beside it. On a small display the path takes the one header line that the title has at the root.
+The path is shown whole wherever it fits, at a smaller text size where it has to. One that is too long at text size 1 keeps its end, because the last folders say where the browser is. Three dots stand for the part that is cut, and what follows them starts at a folder wherever one fits: `/GAMES/ARCADE/SET1/DISK2` reads `.../SET1/DISK2` on a display 128 pixels wide. Each display gets the cut that fits its own header.
 
-The title is not changed by this. `getTitle()` returns it at any depth, and it is back in the header when the browser returns to its root. A folder change raises no notification: the header says where it led.
+A folder with more rows than a page holds shows the [position](MenuScreen.md#position-in-the-header) of the selection at the right end of the header, as `n/N`. The `..` entry and the row of an empty folder count as rows.
 
-### Keeping Your Place
+### How Many Entries Fit
 
-- Going up through ".." selects the folder that was left
-- [`reloadDirectory()`](#void-reloaddirectory) selects the entry that was selected before, if it is still there
-- Coming back from a file viewer selects the file that was viewed
+- **255 rows at most**, the `..` entry included, because a row index is a `uint8_t`.
+- **What the heap has room for.** Before it reads a folder, the browser asks the heap for one block of 512 bytes and 45 bytes for each entry, and lists as many entries as that succeeds for. On a Mega 2560 this is the limit that is met first: with 6 KB of free heap about 120 entries. The figures are the constants of `src/FileBrowser.cpp`; the 120 is computed from them, not measured.
+- **A listing that is cut short** shows the entries that fit, and a notification says how many of how many are shown. The rows that are shown work as always. When a filter has left files out, or memory ran out while the rows were made, the notification only says that some are missing.
+- **No memory for a single entry** shows a message in place of the listing.
 
-### File Filtering
+## States and Input
 
-By default every file and every folder is listed, except entries whose names start with a dot. The text extensions do not filter: they only choose the viewer a file opens with.
+The browser takes the input of a [MenuScreen](MenuScreen.md#selection-and-input): UP and DOWN move the selection, and SELECT, the joystick press, LEFT and RIGHT activate the selected entry. No input leads to the folder above by itself; that is what the `..` entry is for. MENU leads to the back screen where one is set with [`setBackScreen()`](ContentScreen.md#back-navigation), and does nothing where none is.
 
-A subclass narrows the listing by overriding [`_isValidFile()`](#virtual-bool-_isvalidfileconst-string-filename):
+What the content area shows, and what the controls do, depends on the state the browser is in:
+
+| State                                                              | Content area                         | SELECT                    | MENU        | Footer hints                        |
+| ------------------------------------------------------------------ | ------------------------------------ | ------------------------- | ----------- | ----------------------------------- |
+| The card is being read and there are no rows to show               | A note that the browser is loading   | Not read                  | Not read    | None                                |
+| A folder is listed                                                 | The rows                             | Opens the selected entry  | Back screen | `[M] Back`, `[^v] Move`, `[S] Open` |
+| The folder is empty                                                | `..`, and the row that says so       | Opens `..` where it is    | Back screen | `[M] Back`, `[S] Open` with `..`    |
+| No card answers, or the folder cannot be read                      | A message                            | Reads the card again      | Back screen | `[M] Back`, `[S] Retry`             |
+| The root cannot be used, or there is no memory for the listing     | A message                            | Nothing                   | Back screen | `[M] Back`                          |
+
+- **Loading.** The note shows before the first listing, and when the card is read again from one of the messages. On a change of folder and on `reloadDirectory()` the rows that are shown stay until the new ones take their place.
+- **Reading the card again.** SELECT does what `reloadDirectory()` does. The loading note shows meanwhile, so that the press is seen to do something even when it ends with the same message. LEFT, RIGHT and the joystick press do nothing in this state.
+- **A folder that cannot be read** leaves the browser at the folder it was in, so that the header and `reloadDirectory()` go with a folder that could be read.
+- **Hints.** `[M] Back` is shown only where a back screen is set, and `[^v] Move` only where another entry can be selected. A display narrower than 264 pixels shows the compact form, a small display has no footer, and labels set with `setButtonItems()` take the place of the hints, as on every [MenuScreen](MenuScreen.md#footer-hints).
+
+## Opening a File
+
+Activating a file creates its viewer, a `TextFileViewer` for a [text extension](#text-extensions) and a `BinaryFileViewer` otherwise, and returns it to `M1Shield`, which deletes the browser when the viewer takes over.
+
+The viewer is given a back screen that builds the browser again. MENU in the viewer therefore leads back to a browser with the same root and restriction, in the same folder, with the file selected, and with the text extensions, the title and the back screen the first one had.
+
+- **It is a `FileBrowser` that comes back.** A class derived from `FileBrowser` returns as a plain `FileBrowser` with that configuration: its overrides, [`_isValidFile()`](#virtual-bool-_isvalidfileconst-string-filename) among them, are gone.
+- **No memory for the viewer.** A notification says so, and the browser stays.
+- **No memory for the way back.** A restricted browser does not open the file then, because the way back would lead to a browser that is confined to nothing. An unrestricted one opens it, and MENU in the viewer leads to a new browser of the whole card, with none of the settings of the first.
+
+## Subclassing
+
+### `virtual bool _isValidFile(const String &filename)`
+
+Whether a file is listed. The default returns `true` for every file; a subclass overrides it to narrow the listing.
+
+- It is asked once for each file of a folder, every time the folder is listed.
+- `filename` is the name of the file without its path, as the card reports it. `getCurrentDirectory()` is the folder that is being listed.
+- It is not asked about folders or `..`, which are always listed, so that every folder stays in reach. It is not asked about hidden files either.
+- In a folder with more entries than fit, the files behind the last one that found room are not asked about.
 
 ```cpp
-// Lists the cassette images of a folder and nothing else
-class CassetteBrowser : public FileBrowser {
-public:
-    CassetteBrowser() : FileBrowser("/tapes") {}
+#include <FileBrowser.h>
 
+// Lists the cassette images of the card and nothing else
+class TapeBrowser : public FileBrowser {
 protected:
     bool _isValidFile(const String &filename) override {
         String name = filename;
         name.toLowerCase();
-        return name.endsWith(".cas");
+        return name.endsWith(F(".cas"));
     }
-};
-```
 
-Folders and the ".." entry are not filtered, so every folder stays reachable. A folder with nothing left to list shows "Folder is empty".
-
-## Protected Methods
-
-### Core Virtual Method Overrides
-
-#### `bool open() override`
-
-Initializes the SD card, loads directory contents, and sets up the menu.
-
-#### `Screen* _getSelectedMenuItemScreen(int index) override`
-
-Handles file and directory selection:
-
-- **Directories**: Navigates into the directory
-- **Text Files**: Opens with TextFileViewer
-- **Binary Files**: Opens with BinaryFileViewer
-
-#### `const char* _getMenuItemConfigValue(uint8_t index) override`
-
-Provides configuration values displayed on the right side of menu items:
-
-- **Directories**: Shows "DIR"
-- **Parent Directory**: Shows "UP"
-- **Files**: Shows file size in human-readable format
-
-### Filter Hook
-
-#### `virtual bool _isValidFile(const String &filename)`
-
-Decides whether a file is listed. The default returns `true` for every file.
-
-- Called once for each file of a folder, every time that folder is listed (when the browser opens, on navigation and on `reloadDirectory()`)
-- `filename` is the name of the file without its path, as the card reports it; `getCurrentDirectory()` is the folder being listed
-- Not called for folders or for "..", which are always listed
-- Not called for entries whose names start with a dot, which are never listed
-- A listing of a folder with more entries than fit stops at the first file that finds no room; the files after it are not asked about
-
-The array of entries is sized for the whole folder before its files are filtered. In a large folder a filter therefore saves the names and menu rows of the files it leaves out, but not their slots in that array (11 bytes each on the Mega 2560).
-
-## Usage Examples
-
-### Basic File Browsing
-
-```cpp
-// Simple root directory browsing
-M1Shield.setScreen(new FileBrowser());
-```
-
-### Directory-Specific Browsing
-
-```cpp
-// Start in a specific directory
-M1Shield.setScreen(new FileBrowser("/logs"));
-```
-
-### File Pre-selection
-
-```cpp
-// Navigate to directory and highlight specific file
-M1Shield.setScreen(new FileBrowser("/config", "settings.txt"));
-```
-
-### Restricted Browsing
-
-```cpp
-// Restrict browsing to logs directory only
-FileBrowser* browser = new FileBrowser("/logs", "", true);
-M1Shield.setScreen(browser);
-```
-
-### Custom File Types
-
-```cpp
-// Add custom text file extensions
-FileBrowser* browser = new FileBrowser("/");
-browser->addTextExtension("cfg");
-browser->addTextExtension("ini");
-browser->addTextExtension("conf");
-M1Shield.setScreen(browser);
-```
-
-## Integration Patterns
-
-### With MenuScreen Applications
-
-```cpp
-class MainMenu : public MenuScreen {
-protected:
-    Screen* _getSelectedMenuItemScreen(int index) override {
-        switch(index) {
-            case 0: return new FileBrowser("/data");
-            case 1: return new FileBrowser("/logs", "latest.log");
-            case 2: return new FileBrowser("/config", "", true);
-        }
-        return nullptr;
-    }
-};
-```
-
-### Application Data Management
-
-```cpp
-// Application-specific file browser
-class AppFileBrowser : public FileBrowser {
 public:
-    AppFileBrowser() : FileBrowser("/appdata", "", true) {
-        // Open the application's files as text
-        clearTextExtensions();
-        addTextExtension("cfg");
-        addTextExtension("dat");
-        addTextExtension("log");
-    }
-
-protected:
-    // Only show application files
-    bool _isValidFile(const String &filename) override {
-        String name = filename;
-        name.toLowerCase();
-        return name.endsWith(".cfg") || name.endsWith(".dat") || name.endsWith(".log");
+    TapeBrowser() : FileBrowser(F("/TAPES")) {
+        setTitleF(F("Tapes"));
     }
 };
 ```
 
-## Advanced Features
+The filter does not come back from a [file viewer](#opening-a-file).
 
-### Directory Restrictions
+### Overrides of the Browser
 
-```cpp
-// Prevent navigation above specified directory
-FileBrowser* browser = new FileBrowser("/restricted", "", true);
-```
-
-This is useful for:
-
-- **Security**: Prevent access to system directories
-- **Organization**: Keep users in relevant folders
-- **Applications**: Limit scope to application data
-
-### File Pre-selection
+`FileBrowser` implements the hooks of its base classes. A subclass that overrides one of them calls the `FileBrowser` method for everything it does not handle itself.
 
 ```cpp
-// Automatically scroll to and highlight file
-FileBrowser* browser = new FileBrowser("/logs", "error.log");
+Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
+bool open() override;
+void _drawContent() override;
+void _drawFooter() override;
+const char *_getHeaderText(char *buffer, uint8_t size) const override;
+bool _isMenuItemEnabled(uint8_t index) const override;
+Screen *_getSelectedMenuItemScreen(int index) override;
+const char *_getMenuItemConfigValue(uint8_t index) override;
 ```
 
-Benefits:
+- **`actionTaken()`** (public) reads the card again on SELECT while the browser shows that it could not, and hands everything else to `MenuScreen`.
+- **`open()`** opens the screen with the loading note, mounts the card again and lists the start folder. It returns `true` also when the folder cannot be listed: the browser is open and says why.
+- **`_drawContent()`** draws the rows, or the loading note while the card is read and there are none.
+- **`_drawFooter()`** draws the hints of the [state](#states-and-input) the browser is in.
+- **`_getHeaderText()`** returns the title at the root and the fitted path below it.
+- **`_isMenuItemEnabled()`** returns `false` for the row of an empty folder.
+- **`_getSelectedMenuItemScreen()`** enters a folder and returns `nullptr`, or returns the viewer of a file. It returns `nullptr` for -1: MENU does nothing on a browser without a back screen.
+- **`_getMenuItemConfigValue()`** returns the size text of a file, or the mark of a folder.
 
-- **User Experience**: Quick access to important files
-- **Workflow**: Direct navigation to recently used files
-- **Applications**: Context-aware file access
-
-### Custom File Type Handling
-
-```cpp
-FileBrowser* browser = new FileBrowser("/");
-browser->clearTextExtensions();
-browser->addTextExtension("json");
-browser->addTextExtension("xml");
-browser->addTextExtension("csv");
-```
-
-Use cases:
-
-- **Data Files**: Treat structured data as text
-- **Configuration**: Application-specific config formats
-- **Development**: Source code and markup files
-
-## Navigation Controls
-
-- **UP/DOWN**: Navigate through files and directories
-- **SELECT, the joystick press, LEFT or RIGHT**: Open the selected file or enter the selected directory. The folder above is reached through its ".." entry
-- **MENU**: Go to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation), from the listing and from an error message such as "No SD card" alike. Does nothing when none is set
-- **SELECT**: While the browser shows "No SD card" or "Cannot read folder", read the card again (see [Retry](#retry))
-
-### Footer Hints
-
-Unless the sketch sets its own labels with `setButtonItems()`, the footer shows the control hints for the state the browser is in:
-
-| State                                                    | Footer                                  |
-| -------------------------------------------------------- | --------------------------------------- |
-| Listing                                                  | `[M] Back`, `[^v] Move`, `[S] Open`     |
-| A folder with nothing to select ("Folder is empty")      | `[M] Back`                              |
-| "Loading..."                                             | Nothing: no button is read meanwhile    |
-| "No SD card", "Cannot read folder"                       | `[M] Back`, `[S] Retry`                 |
-| "Invalid root folder", "Out of memory"                   | `[M] Back`                              |
-
-`[M] Back` is shown only when a back screen is set, and `[^v] Move` only when another entry can be selected. On a display narrower than 264 pixels the hints are compact (`[M]Back`), and a small display has no footer.
-
-## File Size Display
-
-Files show size in human-readable format:
-
-- **Bytes**: 0-1023B (e.g., "512B")
-- **Kilobytes**: 1-1023K (e.g., "64K")
-- **Megabytes**: 1M+ (e.g., "5M")
-
-## States
-
-What the content area shows is one of the following. Each has its own text, so that none is taken for another:
-
-| State | Shown | When |
-| --- | --- | --- |
-| Loading | "Loading..." | The card is being read and there are no rows to show meanwhile: before the first listing, and when the card is read again from one of the messages below. On a folder change and on `reloadDirectory()` the rows that are shown stay until the new ones replace them |
-| Listing | The entries of the folder | The folder was read |
-| Empty folder | A greyed row "Folder is empty", below the ".." entry where the folder has one | The folder has nothing to list, or a filter left nothing of it |
-| Truncated listing | The entries that fit, and a notification such as "Showing 254 of 300" | The folder has more than 255 entries, or more than there is memory for. The rows that are shown open their own entries |
-| Out of memory | "Out of memory" | Not even one entry fits |
-| No card | "No SD card" | There is no card in the slot, when the browser opens and on `reloadDirectory()` |
-| Card error | "Cannot read folder" | The folder could not be opened. The browser stays at the folder it was in |
-| Invalid root | "Invalid root folder" | The browser has no root it can use: the path cannot be represented, or it may name a file and the card has nothing by that name |
-
-The numbers of a truncated listing count files and folders; the ".." entry is in neither. The folder is counted before a subclass filters it, so once [`_isValidFile()`](#virtual-bool-_isvalidfileconst-string-filename) has left out a file the count is not the number of entries there are to list, and the notification reads "Not all files shown" instead. It reads the same when memory ran out while the rows were made.
-
-### Retry
-
-While the browser shows "No SD card" or "Cannot read folder", SELECT mounts the card again and reads the current directory again, as `reloadDirectory()` does. "Loading..." shows while it does, so the press is seen to do something even when it ends with the same message. MENU leaves as it does from a listing.
-
-The footer names the keys that do something in that state: "[S] Retry", with "[M] Back" in front of it when a back screen is set, unless the sketch set labels of its own. The other messages are not about the card, and SELECT does nothing there.
-
-### Progress Bar
-
-A folder is listed in three steps: its entries are counted, read and sorted. The progress bar stands at 30 when they are counted and at 70 when they are read, and is empty again when the listing is shown. It is never full while there is work left.
-
-### Notifications
-
-- **Directory Not Found**: Shows error notification
-- **Access Denied**: Shows restriction notification
-
-## Memory Considerations
-
-The FileBrowser uses std::vector for file list management:
-
-- **Dynamic Allocation**: Memory usage scales with directory size
-- **Sorting**: Files are sorted (directories first, then alphabetical)
-- **Cleanup**: Automatic memory management through destructors
+The rows are the menu items of the browser, and a row has the index of its entry. Do not call `setMenuItems()` or `clearMenuItems()` on a browser.
 
 ## Notes
 
-- **MenuScreen Inheritance**: FileBrowser inherits all MenuScreen and ContentScreen features
-- **SD Card Required**: Requires SD card initialization and presence
-- **File System Support**: Works with standard Arduino SD library file systems
-- **Path Handling**: Automatic path normalization and validation
-- **Case Sensitivity**: File extension matching is case-insensitive
+- **8.3 names.** Names appear in the listing as the SD library reports them, in their short form. A name a sketch passes, a folder, a `targetFile` or an extension, has to fit that form.
+- **The card is mounted again** each time the browser opens and on every `reloadDirectory()`, because a card that was swapped could otherwise go unnoticed; see [Card Swaps](SDCard.md#card-swaps). Entering a folder reuses the mount.
+- **Time.** A folder is read twice, once to count its entries and once to keep them, and then sorted with a bubble sort, whose time grows with the square of the number of entries. No button is read meanwhile. Not measured on a card.
+- **Memory.** A `FileBrowser` is 77 bytes, as the compiler counts them for the Mega 2560. Each listed entry takes 11 bytes, two copies of its name on the heap and 2 bytes in the list of rows. All of that is freed before the next folder is read, and when the browser is deleted.
+- **Logging.** The browser logs through the methods of `MenuScreen`: every entry that is activated and every MENU press write an info line.
+
+## Usage Examples
+
+A browser for the whole card that also opens BASIC listings as text.
+
+```cpp
+#include <new>
+#include <Display_ST7789_320x240.h>
+#include <M1Shield.h>
+#include <FileBrowser.h>
+
+Display_ST7789_320x240 displayProvider;
+
+void setup() {
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+    M1Shield.activateJoystick(); // The stick moves and opens like the buttons
+
+    // Created here, not as a global: M1Shield owns the screen from now on
+    FileBrowser *browser = new (std::nothrow) FileBrowser();
+    if (browser != nullptr) {
+        browser->addTextExtension(F("bas"));
+    }
+    if (!M1Shield.setScreen(browser)) {
+        Serial.println(F("Browser failed to open"));
+    }
+}
+
+void loop() {
+    M1Shield.loop();
+}
+```
+
+### A Restricted Browser Behind a Menu
+
+A menu opens a browser that cannot leave `/LOGS` and gives it the way back. MENU in the browser leads to the menu, and MENU in a viewer to the browser.
+
+```cpp
+#include <new>
+#include <Display_ST7789_320x240.h>
+#include <M1Shield.h>
+#include <MenuScreen.h>
+#include <FileBrowser.h>
+
+Display_ST7789_320x240 displayProvider;
+
+Screen *createMainMenu(void *context);
+
+class MainMenu : public MenuScreen {
+protected:
+    Screen *_getSelectedMenuItemScreen(int index) override {
+        if (index != 0) {
+            return nullptr; // -1: MENU on a menu without a back screen
+        }
+
+        FileBrowser *browser = new (std::nothrow) FileBrowser(F("/LOGS"), F(""), true);
+        if (browser != nullptr) {
+            browser->setTitleF(F("Logs"));
+            browser->setBackScreen(createMainMenu);
+        }
+        return browser; // nullptr without memory: the menu stays
+    }
+
+public:
+    MainMenu() : MenuScreen() {
+        const __FlashStringHelper *items[] = {F("Browse Logs")};
+        setMenuItemsF(items, 1);
+        setTitleF(F("Main Menu"));
+    }
+};
+
+Screen *createMainMenu(void *context) {
+    (void)context;
+    return new (std::nothrow) MainMenu();
+}
+
+void setup() {
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+
+    if (!M1Shield.setScreen(new (std::nothrow) MainMenu())) {
+        Serial.println(F("Menu failed to open"));
+    }
+}
+
+void loop() {
+    M1Shield.loop();
+}
+```
