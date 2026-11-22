@@ -721,9 +721,8 @@ names 2.0.0 it means the code as that entry describes it.
 
 ## 2.0.0 - 30 August 2026 - Correctness Sweep and Multi-Target Rendering
 
-A whole-codebase review, and the first release to carry the render-target work
--- which had been sitting unreleased inside the 1.4.0 entry below since
-September 2025.
+2.0.0 was never tagged or published. It is a whole-codebase review, together
+with the render-target work, which was first filed in the 1.4.0 entry below.
 
 ### Breaking
 
@@ -741,6 +740,19 @@ September 2025.
   calls still compile; the return value is now available.
 - `FileEntry` is no longer a namespace-scope type; it is private to
   `FileBrowser`.
+- `ConsoleScreen::isPagingWaiting()` is gone. `isWaitingForPaging()` replaces
+  it; the two returned the same value.
+- The two-argument `asmWait(outerLoopCount, innerLoopCount)` of `utils.h` is
+  gone, without a replacement. The one-argument `asmWait(wait)` remains.
+- `Model1.h` and `FileBrowser.h` no longer include `M1Shield.h`, as both did
+  in 1.4.0. `Video.h`, `ROM.h`, `Keyboard.h` and `Cassette.h` include
+  `Model1.h`, so a sketch that got `M1Shield.h` through any of the six has to
+  include it itself.
+- The include guards of `FileBrowser.h`, `TextFileViewer.h`,
+  `BinaryFileViewer.h` and `Model1LowLevel.h` are `FILE_BROWSER_H`,
+  `TEXT_FILE_VIEWER_H`, `BINARY_FILE_VIEWER_H` and `MODEL1_LOW_LEVEL_H`; they
+  were `FILEBROWSER_H`, `TEXTFILEVIEWER_H`, `BINARYFILEVIEWER_H` and
+  `MODEL1_LOWLEVEL_H`. A sketch that tests one of these macros has to rename.
 
 ### Fixed
 
@@ -771,6 +783,64 @@ September 2025.
 - Per-target render state no longer leaks between panels.
 - `Model1::end()` stops the refresh ISR and locks the bus before releasing it,
   and releases TEST*.
+- `ConsoleScreen` stored colours already converted for one display and then
+  used them raw, so console and logger text was invisible on monochrome
+  panels; `_consoleBgColor` was converted twice, rendering a white background
+  black. Colours are now stored raw and converted at draw time.
+- `MenuScreen::refreshMenu()` bracketed `_drawContent()` in an SPI transaction
+  that `_drawContent()` already opened, closing it early and then ending it
+  twice.
+- `ContentScreen::notify()` drew the notification without pushing it, so
+  notifications never appeared on buffered (OLED) panels.
+- `ConsoleScreen` could push the display from inside an open bulk-write
+  transaction when paging triggered mid-write.
+- `LoggerScreen` defaulted its timestamp setting from the display size in its
+  constructor, before any display was known - a globally declared logger
+  always disabled timestamps. The default now runs in `open()` and never
+  overrides an explicit `setTimestampEnabled()`.
+- `TextFileViewer::open()` drew the screen before loading the file, so the
+  first frame showed an empty page.
+- `TextFileViewer` drew its footer background without converting the colour.
+
+### Added
+
+- Completed the render target abstraction introduced alongside
+  `RenderManager`. `RenderTarget` now declares the drawing surface itself -
+  `getGFX()`, `getScreenWidth()`, `getScreenHeight()`, `convertColor()` and
+  `display()` - so targets are genuinely interchangeable rather than only
+  nameable.
+- `RenderManager::displayAll()` pushes every enabled target, and
+  `M1Shield.display()` now goes through it; `getPrimaryRenderTarget()` names
+  target 0.
+- `M1Shield`'s display accessors read through the primary render target
+  instead of the display provider, so the seam is load-bearing rather than
+  decorative.
+- `DisplayRenderTarget` takes its `DisplayProvider` by reference, removing a
+  `getGFX()` path that deliberately returned a dereferenced null pointer.
+- `isSmallDisplay()` lives once, on `RenderTarget`.
+- Screens keep calling `M1Shield.getGFX()` and `M1Shield.display()`; no screen
+  code changes.
+- The UI framework now draws to every registered render target, not just the
+  primary. `RenderManager` tracks which target is being drawn; `M1Shield`'s
+  `getGFX()`, `getScreenWidth()`, `getScreenHeight()` and `convertColor()`
+  resolve to it. Because every draw call already went through those
+  accessors, the whole framework and every existing sketch became
+  multi-target aware with no call-site changes.
+- `M1Shield::renderAll()` runs a drawing operation once per enabled target.
+  Public, so sketches can mirror their own partial redraws. Nested calls draw
+  once against the target already nominated.
+- `M1Shield::addDisplay()` initializes an additional panel on its own pins and
+  registers it, refusing a panel that fails to initialize or that shares the
+  primary's reset pin.
+- `isSmallDisplay()` reads the active target, so a UI mirrored onto a smaller
+  panel picks up the small header, footer and progress bar automatically.
+- `RenderTarget::setEnabled()` now does something - a disabled target is
+  neither drawn nor pushed. Target 0 remains the layout authority whether or
+  not it is enabled.
+- `examples/UI/RenderTargets` demonstrates a second panel and a custom
+  serial-mirror target.
+- Drawing to every registered render target costs 2 bytes of SRAM and roughly
+  1.5 KB of flash. Draw time scales with the number of enabled targets.
 
 ### Changed
 
@@ -780,30 +850,6 @@ September 2025.
 - CI pins every action to a commit SHA and every library to a version, and runs
   with a read-only token.
 - Native tests cover the chunk and path arithmetic as well as `RenderManager`.
-
-- **NEW FEATURE**: Completed the render target abstraction introduced alongside `RenderManager`
-  - **Real Interface**: `RenderTarget` now declares the drawing surface itself - `getGFX()`, `getScreenWidth()`, `getScreenHeight()`, `convertColor()` and `display()` - so targets are genuinely interchangeable rather than only nameable
-  - **Fan-out**: `RenderManager::displayAll()` pushes every enabled target, and `M1Shield.display()` now goes through it; `getPrimaryRenderTarget()` names target 0
-  - **Delegation**: `M1Shield`'s display accessors read through the primary render target instead of the display provider, so the seam is load-bearing rather than decorative
-  - **Non-nullable Provider**: `DisplayRenderTarget` takes its `DisplayProvider` by reference, removing a `getGFX()` path that deliberately returned a dereferenced null pointer
-  - **Single Rule**: `isSmallDisplay()` lives once, on `RenderTarget`
-  - **Unchanged for Screens**: screens keep calling `M1Shield.getGFX()` and `M1Shield.display()`; no screen code changes
-- **NEW FEATURE**: The UI framework now draws to every registered render target, not just the primary
-  - **Active Target**: `RenderManager` tracks which target is being drawn; `M1Shield`'s `getGFX()`, `getScreenWidth()`, `getScreenHeight()` and `convertColor()` resolve to it. Because every draw call already went through those accessors, the whole framework and every existing sketch became multi-target aware with no call-site changes
-  - **`M1Shield::renderAll()`**: runs a drawing operation once per enabled target. Public, so sketches can mirror their own partial redraws. Nested calls draw once against the target already nominated
-  - **`M1Shield::addDisplay()`**: initializes an additional panel on its own pins and registers it, refusing a panel that fails to initialize or that shares the primary's reset pin
-  - **Per-target Layout**: `isSmallDisplay()` reads the active target, so a UI mirrored onto a smaller panel picks up the small header, footer and progress bar automatically
-  - **Runtime Switching**: `RenderTarget::setEnabled()` now does something - a disabled target is neither drawn nor pushed. Target 0 remains the layout authority whether or not it is enabled
-  - **Example**: `examples/UI/RenderTargets` demonstrates a second panel and a custom serial-mirror target
-  - **Cost**: 2 bytes of SRAM and roughly 1.5 KB of flash. Draw time scales with the number of enabled targets
-- **FIX**: `ConsoleScreen` stored colours already converted for one display and then used them raw, so console and logger text was invisible on monochrome panels; `_consoleBgColor` was converted twice, rendering a white background black. Colours are now stored raw and converted at draw time
-- **FIX**: `MenuScreen::refreshMenu()` bracketed `_drawContent()` in an SPI transaction that `_drawContent()` already opened, closing it early and then ending it twice
-- **FIX**: `ContentScreen::notify()` drew the notification without pushing it, so notifications never appeared on buffered (OLED) panels
-- **FIX**: `ConsoleScreen` could push the display from inside an open bulk-write transaction when paging triggered mid-write
-- **FIX**: `LoggerScreen` defaulted its timestamp setting from the display size in its constructor, before any display was known - a globally declared logger always disabled timestamps. The default now runs in `open()` and never overrides an explicit `setTimestampEnabled()`
-- **FIX**: `TextFileViewer::open()` drew the screen before loading the file, so the first frame showed an empty page
-- **FIX**: `TextFileViewer` drew its footer background without converting the colour
-
 
 ## 1.4.0 - 19 September 2025 - FileBrowser and File Viewer Updates
 
@@ -876,7 +922,7 @@ September 2025.
 
 - **NEW FEATURE**: Added ButtonScreen class for horizontal button navigation
 - **NEW FEATURE**: Added secondary content area support to ContentScreen
-- **METHOD NAMING**: Updated layout getters for consistency: `_getHeaderY()` → `_getHeaderTop()`, `_getFooterY()` → `_getFooterTop()`, `_getProgressBarY()` → `_getProgressBarTop()`
+- **METHOD NAMING**: Updated layout getters for consistency: `_getHeaderY()` -> `_getHeaderTop()`, `_getFooterY()` -> `_getFooterTop()`, `_getProgressBarY()` -> `_getProgressBarTop()`
 
 ## 1.3.0 - 20 August 2025 - Updated Release
 
