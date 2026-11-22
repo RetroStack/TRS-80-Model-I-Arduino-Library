@@ -1,4 +1,4 @@
-# ButtonScreen Class
+# ButtonScreen
 
 `ButtonScreen` is a [ContentScreen](ContentScreen.md) whose footer is a bar of buttons side by side. LEFT and RIGHT move a selection along the bar, and the selected button is activated; the content area above the bar is the subclass's to draw. It is abstract: a sketch derives a class from it, sets the buttons in the constructor, draws the content in `_drawContent()` and says in [`_getSelectedButtonItemScreen()`](#virtual-screen-_getselectedbuttonitemscreenint-index--0) what a button does. The screen is created with `new (std::nothrow)` and handed to `M1Shield.setScreen()`, which owns it from then on. What it inherits, the title, the notifications and dialogs, the progress bar and `setBackScreen()`, is described with [ContentScreen](ContentScreen.md) and [Screen](Screen.md).
 
@@ -8,12 +8,24 @@ The hooks have names of their own, `_getSelectedButtonItemScreen()`, `_getButton
 
 - [Constructor](#constructor)
 - [Buttons](#buttons)
+  - [Setting the Buttons](#setting-the-buttons)
+  - [What an Entry Becomes](#what-an-entry-becomes)
+  - [The Selection When the Buttons Change](#the-selection-when-the-buttons-change)
+  - [void refreshButtons()](#void-refreshbuttons)
 - [Selection and Input](#selection-and-input)
 - [Hooks](#hooks)
+  - [void \_drawContent() override = 0](#void-_drawcontent-override--0)
+  - [virtual Screen \*\_getSelectedButtonItemScreen(int index) = 0](#virtual-screen-_getselectedbuttonitemscreenint-index--0)
+  - [Config Values](#config-values)
+  - [virtual bool \_isButtonItemEnabled(uint8_t index) const](#virtual-bool-_isbuttonitemenableduint8_t-index-const)
 - [The Bar](#the-bar)
+  - [Buttons Visible at Once](#buttons-visible-at-once)
+  - [Buttons Beyond the Bar](#buttons-beyond-the-bar)
+  - [Footer Height](#footer-height)
 - [Protected Members](#protected-members)
 - [Notes](#notes)
-- [Usage Example](#usage-example)
+- [Example](#example)
+- [See Also](#see-also)
 
 ## Constructor
 
@@ -206,7 +218,7 @@ uint16_t _getFooterHeight() const override;
 - **Logging.** With a logger set, every activation, every MENU press and every change of the selection writes an info line, and an attempt to activate a disabled button a warning.
 - **No position in the header.** Only a bar of one cell says which button it shows. The header is the title alone.
 
-## Usage Example
+## Example
 
 A screen for the RGB LED of the shield. The content area names the color that is on, the "Dim" button shows its state as a config value, and "Off" is disabled while the LED is off. On a 320 pixel wide display the bar shows three of the five buttons.
 
@@ -308,3 +320,11 @@ void loop() {
     M1Shield.loop();
 }
 ```
+
+## See Also
+
+- [ContentScreen](ContentScreen.md) - the base class: `setButtonItems()`, the content area, notifications, dialogs and the back screen
+- [Screen](Screen.md) - the title, the logger, `open()` and `close()`, and the `ActionTaken` flags
+- [M1Shield](M1Shield.md#screen-management) - `setScreen()`, who owns a screen, and how the inputs repeat
+- [MenuScreen](MenuScreen.md) - the same idea with the items one below the other in the content area
+- [ButtonScreen examples](../examples/UI/ButtonScreen/README.md) - two sketches for the class

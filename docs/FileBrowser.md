@@ -1,4 +1,4 @@
-# FileBrowser Class
+# FileBrowser
 
 `FileBrowser` is a [MenuScreen](MenuScreen.md) that lists the folders and files of the SD card in the slot of the shield. It moves from folder to folder and opens a file in a viewer: a [TextFileViewer](TextFileViewer.md) for a file with a text extension, a [BinaryFileViewer](BinaryFileViewer.md) for every other one. It needs no subclass: a sketch creates one with `new (std::nothrow) FileBrowser()` and hands it to `M1Shield.setScreen()`, which owns it from then on. The browser mounts the card itself, through [SDCard](SDCard.md), when it opens.
 
@@ -7,14 +7,25 @@ The SD library knows files and folders by their 8.3 names: up to 8 characters, a
 ## Table of Contents
 
 - [Constructor](#constructor)
+  - [A Path That Names a File](#a-path-that-names-a-file)
+  - [Restricting the Browser to a Folder](#restricting-the-browser-to-a-folder)
 - [Text Extensions](#text-extensions)
 - [Folders](#folders)
+  - [bool navigateToDirectory(String directory)](#bool-navigatetodirectorystring-directory)
+  - [String getCurrentDirectory() const](#string-getcurrentdirectory-const)
+  - [void reloadDirectory()](#void-reloaddirectory)
 - [The Listing](#the-listing)
+  - [Header](#header)
+  - [How Many Entries Fit](#how-many-entries-fit)
 - [States and Input](#states-and-input)
 - [Opening a File](#opening-a-file)
 - [Subclassing](#subclassing)
+  - [virtual bool \_isValidFile(const String &filename)](#virtual-bool-_isvalidfileconst-string-filename)
+  - [Overrides of the Browser](#overrides-of-the-browser)
 - [Notes](#notes)
-- [Usage Examples](#usage-examples)
+- [Example](#example)
+  - [A Restricted Browser Behind a Menu](#a-restricted-browser-behind-a-menu)
+- [See Also](#see-also)
 
 ## Constructor
 
@@ -233,7 +244,7 @@ The rows are the menu items of the browser, and a row has the index of its entry
 - **Memory.** A `FileBrowser` is 77 bytes, as the compiler counts them for the Mega 2560. Each listed entry takes 11 bytes, two copies of its name on the heap and 2 bytes in the list of rows. All of that is freed before the next folder is read, and when the browser is deleted.
 - **Logging.** The browser logs through the methods of `MenuScreen`: every entry that is activated and every MENU press write an info line.
 
-## Usage Examples
+## Example
 
 A browser for the whole card that also opens BASIC listings as text.
 
@@ -327,3 +338,12 @@ void loop() {
     M1Shield.loop();
 }
 ```
+
+## See Also
+
+- [MenuScreen](MenuScreen.md) - the base class: selection, pages, the position in the header and the footer hints
+- [ContentScreen](ContentScreen.md) - notifications, the progress bar and the back screen
+- [TextFileViewer](TextFileViewer.md) - what a file with a text extension opens in
+- [BinaryFileViewer](BinaryFileViewer.md) - what every other file opens in
+- [SDCard](SDCard.md) - mounting the card, and what a card that was swapped does
+- [FileBrowser examples](../examples/UI/FileBrowser/README.md) - two sketches for the class

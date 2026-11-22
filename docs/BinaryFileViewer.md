@@ -7,12 +7,15 @@
 - [Constructor](#constructor)
 - [Pages and Offsets](#pages-and-offsets)
 - [What the Screen Shows](#what-the-screen-shows)
+  - [Layout per Display](#layout-per-display)
+  - [Status Line](#status-line)
+  - [Footer Hints](#footer-hints)
 - [Input](#input)
 - [Read Errors](#read-errors)
 - [Protected Members](#protected-members)
 - [Notes](#notes)
-- [Example Usage](#example-usage)
-- [Related Classes](#related-classes)
+- [Example](#example)
+- [See Also](#see-also)
 
 ## Constructor
 
@@ -165,7 +168,7 @@ Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override
 - **Drawing takes heap for a moment.** The three parts of a row are put together in `String` objects while the row is drawn, and each is copied once as it is drawn: about 110 bytes at the most for a row of 16 bytes and about 60 for a row of 8. Counted from the lengths of the texts, not measured. A row loses text when the heap is too short for it.
 - **Time.** A turn reads one page from the card and draws it. No button is read meanwhile. Not measured on a card.
 
-## Example Usage
+## Example
 
 Shows a ROM image. After `setScreen()` the size of the file is known, and the sketch moves to the second half of it.
 
@@ -207,7 +210,7 @@ void loop() {
 }
 ```
 
-## Related Classes
+## See Also
 
 - [ContentScreen](ContentScreen.md) - the base class: header, footer, progress bar, notifications and the back screen
 - [Screen](Screen.md) - the title, the logger, `open()` and `close()`

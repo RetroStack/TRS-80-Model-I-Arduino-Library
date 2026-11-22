@@ -10,12 +10,17 @@
 - [Scrolling Sideways](#scrolling-sideways)
 - [Following a File](#following-a-file)
 - [What the Screen Shows](#what-the-screen-shows)
+  - [Status Line](#status-line)
+  - [Marks for Longer Lines](#marks-for-longer-lines)
+  - [Footer Hints](#footer-hints)
 - [Input](#input)
 - [Read Errors](#read-errors)
 - [Protected Members](#protected-members)
 - [Notes](#notes)
-- [Example Usage](#example-usage)
-- [Related Classes](#related-classes)
+  - [The Page Index](#the-page-index)
+  - [Memory](#memory)
+- [Example](#example)
+- [See Also](#see-also)
 
 ## Constructor
 
@@ -214,7 +219,7 @@ A log of 3125 lines is 157 pages on a 320 x 240 display. Every 8th page start is
 - **The cap** is 4096 bytes for a page, half the SRAM of the Mega 2560. No display of the library reaches it.
 - **Drawing a page** takes nothing from the heap: the status line is put together on the stack.
 
-## Example Usage
+## Example
 
 Shows a log file in green and follows it as it grows. `goToLastPage()` is called after `setScreen()`, because the file is counted when the screen opens.
 
@@ -255,7 +260,7 @@ void loop() {
 }
 ```
 
-## Related Classes
+## See Also
 
 - [ContentScreen](ContentScreen.md) - the base class: header, footer, progress bar, notifications and the back screen
 - [Screen](Screen.md) - the title, the logger, `open()` and `close()`

@@ -1,4 +1,4 @@
-# MenuScreen Class
+# MenuScreen
 
 `MenuScreen` is a [ContentScreen](ContentScreen.md) that shows a list of items, one row each, moves a selection through them and activates the selected one. It is abstract: a sketch derives a class from it, sets the items in the constructor and says in [`_getSelectedMenuItemScreen()`](#virtual-screen-_getselectedmenuitemscreenint-index--0) what an item does. The menu is created with `new (std::nothrow)` and handed to `M1Shield.setScreen()`, which owns it from then on. What a menu inherits, the title, the notifications and dialogs, the progress bar and `setBackScreen()`, is described with [ContentScreen](ContentScreen.md) and [Screen](Screen.md).
 
@@ -6,13 +6,23 @@
 
 - [Constructor](#constructor)
 - [Menu Items](#menu-items)
+  - [Setting the Items](#setting-the-items)
+  - [What an Entry Becomes](#what-an-entry-becomes)
+  - [void clearMenuItems()](#void-clearmenuitems)
+  - [void refreshMenu()](#void-refreshmenu)
 - [Selection and Input](#selection-and-input)
 - [Hooks](#hooks)
+  - [virtual Screen \*\_getSelectedMenuItemScreen(int index) = 0](#virtual-screen-_getselectedmenuitemscreenint-index--0)
+  - [Config Values](#config-values)
+  - [virtual bool \_isMenuItemEnabled(uint8_t index) const](#virtual-bool-_ismenuitemenableduint8_t-index-const)
 - [Pages](#pages)
+  - [Position in the Header](#position-in-the-header)
 - [Footer Hints](#footer-hints)
 - [Protected Members](#protected-members)
 - [Notes](#notes)
 - [Example](#example)
+  - [A Submenu and the Way Back](#a-submenu-and-the-way-back)
+- [See Also](#see-also)
 
 ## Constructor
 
@@ -442,3 +452,12 @@ void loop() {
     M1Shield.loop();
 }
 ```
+
+## See Also
+
+- [ContentScreen](ContentScreen.md) - the base class: header, footer, progress bar, notifications, dialogs and the back screen
+- [Screen](Screen.md) - the title, the logger, `open()` and `close()`, and the `ActionTaken` flags
+- [M1Shield](M1Shield.md#screen-management) - `setScreen()`, who owns a screen, and how the inputs repeat
+- [ButtonScreen](ButtonScreen.md) - the same idea with the items side by side in the footer
+- [FileBrowser](FileBrowser.md) - a menu of the files and folders of the SD card
+- [MenuScreen examples](../examples/UI/MenuScreen/README.md) - two sketches for the class
