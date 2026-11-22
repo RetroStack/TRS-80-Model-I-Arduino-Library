@@ -21,6 +21,12 @@ names 2.0.0 it means the code as that entry describes it.
   are `explicit`: a file name or a `bool` no longer turns into one of them by
   itself. `SDCardLogger log = "X.LOG";` does not compile; write
   `SDCardLogger log("X.LOG");`.
+- So are the constructors of `LoggerScreen`, `FileBrowser`, `TextFileViewer`
+  and `BinaryFileViewer`. A screen cannot be copied, so
+  `TextFileViewer viewer = "/BOOT.LOG";` never compiled. What no longer does
+  is the form in braces, `TextFileViewer viewer = {"/BOOT.LOG"};`, and a text
+  given where a function takes one of these screens by reference. Write
+  `TextFileViewer viewer("/BOOT.LOG");`.
 - `actionTaken()` is never called with `NONE`. A screen that read the joystick
   offsets from such calls has to poll `M1Shield.getJoystickX()` and
   `getJoystickY()` in its `loop()`.
@@ -131,6 +137,21 @@ names 2.0.0 it means the code as that entry describes it.
   more to a status line. A page has one row of bytes less there, so
   `getTotalPages()` and the offset a page starts at change with it; a 128x64
   panel keeps its 6 rows.
+- The file screens have one text for one condition, whichever of them meets
+  it: "No SD card" for a card that cannot be mounted, "Cannot open folder",
+  "Cannot open file", "Cannot read file" for a read that failed, "Out of
+  memory", "File is empty", and "Loading..." while the card is read.
+  `FileBrowser` shows "Cannot open folder" where it showed "Cannot read
+  folder", and `navigateToDirectory()` notifies with it, or with "No SD card"
+  when the card is what is missing, where it said "Folder not found".
+  `TextFileViewer` showed "Cannot read file" or "Cannot load file" whatever
+  had failed, and "No file loaded" without a page: it names what failed, the
+  card, the open, the read or the memory for a page, shows "Loading..." in
+  its first frame and "File is empty" for a file without lines.
+  `BinaryFileViewer` shows "Cannot read file" or "Out of memory" where it
+  showed "Error loading file data". "No items" of an empty menu and "Page is
+  empty" stand in the middle of the content area, as an error does, where
+  they stood at its top.
 - `ConsoleScreen::setTextColor(foreground)` draws text on the background of
   the console, whichever `setConsoleBackground()` has set when the text is
   written; it drew it on black. `setTextColor(foreground, background)` gives
@@ -156,6 +177,20 @@ names 2.0.0 it means the code as that entry describes it.
   logs one line, its outcome. `activateMemoryRefresh()` without a refresh
   timer logs an error where it warned, and a scroll by more rows than the
   viewport has warns where it informed.
+- The log lines of the screens and of M1Shield follow that form, the screens
+  with their title in brackets,
+  "<Class>[<title>]: <function>(): <what is wrong>[; <what was done>]", and
+  every one of them has another text than before.
+- Their levels moved as well. What a press does is a debug line: the
+  activation of a menu item or of a button, a move of the selection of a
+  `ButtonScreen`, a confirmation being shown, an alert being acknowledged,
+  and the outcome of `isSDCardInserted()`, which warned without a card. A
+  logger whose minimum level is `LOGGER_LEVEL_INFO` still shows
+  notifications, alerts and the answer to a confirmation. The lines for a
+  disabled item, for the menu button and for the closing of a screen are
+  gone: a change of screens logs "opening screen" once, and an error when
+  `open()` returns false. `setScreen(nullptr)`, a `display()` that fails and
+  a `display()` without a render target log an error where they warned.
 - `identifyROM()` returns names of 21 characters at most:
   "System-80-ROM-5 Black" and "System-80-ROM-4 Blue" where "Label" followed,
   as for ROM-1 to ROM-3; "LNW-80 ROM 1" and "LNW-80 ROM 2" for "LNW-80 Rom 1"
@@ -165,8 +200,9 @@ names 2.0.0 it means the code as that entry describes it.
   do, and the bus: "SH1106 128x64 SPI" and "SH1106 128x64 I2C" for
   "SH1106 (SPI)" and "SH1106 (I2C)", "SSD1306 128x64 SPI" and
   "SSD1306 128x64 I2C" for "SSD1306" and "SSD1306 (I2C)".
-- The include guards of `SDCardLogger.h` and `SDCard.h` are `SD_CARD_LOGGER_H`
-  and `SD_CARD_H`; 2.0.0 had `SDCARD_LOGGER_H`. A sketch that tests the macro
+- The include guards of `SDCardLogger.h`, `SDCard.h` and `M1Shield.h` are
+  `SD_CARD_LOGGER_H`, `SD_CARD_H` and `M1_SHIELD_H`; 2.0.0 had
+  `SDCARD_LOGGER_H` and `M1SHIELD_H`. A sketch that tests one of the macros
   has to rename.
 
 ### Fixed
@@ -184,10 +220,25 @@ names 2.0.0 it means the code as that entry describes it.
   short-circuit warning the wrong way round.
 - **Docs:** the samples in `docs/Model1LowLevel.md` drove the address bus, the
   data bus and RD*/WR* without taking the bus with TEST* first.
+- **Docs:** `README.md` told the reader to install through the Arduino
+  Library Manager, whose index does not have the library. It describes the
+  install from a ZIP file or a clone, and names what has to be installed by
+  hand: Adafruit GFX Library, Adafruit BusIO and SD for every sketch, and the
+  driver of the display.
 - **CI:** the example job failed on every run because three sketches selected
   a panel whose driver the job did not install, and Arduino Lint failed on a
   tracked `.development` file and on a Library Manager check that only applies
   to libraries already in the index.
+- **IDE:** the Arduino IDE highlighted few names of the library. 374 of the
+  418 entries of `keywords.txt` had spaces where the IDE reads a tab, and
+  names such as `BUTTON_SELECT` and `activateJoystick()` had no entry. Every
+  entry has its tab, and the file lists each name a sketch or a subclass can
+  use, 1058 of them.
+- **IDE:** Sketch > Include Library pasted 35 includes, every display provider
+  among them, and the sketch then needed the driver of every panel, also the
+  one of `Display_ILI9325.h`, which none of the libraries that
+  `library.properties` names has. It pastes `Model1.h` and `M1Shield.h`; a
+  sketch includes the provider of its display itself, as the examples do.
 - **Files:** `TextFileViewer` stayed on page 1: page turns, scrolling and the
   setters did not redraw, and `setBackgroundColor()` did nothing.
 - **Files:** `TextFileViewer` looped for ever on a pulled card, asked for
@@ -226,7 +277,10 @@ names 2.0.0 it means the code as that entry describes it.
   above 42 MB. The bar shows a read of more than 16 KB.
 - **Files:** a sideways scroll in `TextFileViewer` whose page could not be
   read left the view at the new column, and `BinaryFileViewer` showed nothing
-  for an empty file. It says "Empty file".
+  for an empty file. It says "File is empty".
+- **Files:** a text size of 32 or more overflowed the 8 bits in which
+  `TextFileViewer` kept the height of a line: at 32 that height was 0, and
+  the layout divided by it.
 - **Menus:** `setBackScreen()` was ignored on `MenuScreen`, `ButtonScreen` and
   `FileBrowser`, whose "[M] Back" did nothing.
 - **Menus:** `setMenuItems()` dropped a null or uncopied entry and moved the
@@ -263,6 +317,9 @@ names 2.0.0 it means the code as that entry describes it.
 - **Dialogs:** notification text was always black, whatever the background.
 - **Dialogs:** `clearContentArea()` and `setProgressValue()` called from a
   draw hook pushed a half-drawn frame, which a buffered OLED showed.
+- **Dialogs:** `confirm()` with a null label, which leaves that side without
+  one, handed the null to the `%s` of its log lines. They have an empty
+  label.
 - **Console:** a page break inside one `write()` lost the text after it.
 - **Console:** a waiting page was served inside `write()` only,
   `setPagingMode(PAGING_AUTO_CLEAR)` on one blocked the next `print()` for
@@ -279,6 +336,9 @@ names 2.0.0 it means the code as that entry describes it.
   and stood still, "Next in 6s" for a wait of 5 seconds, and was cut on every
   panel narrower than 480 pixels, the hint for the button that turns the page
   with it.
+- **Console:** when a full `LoggerScreen` buffer had no memory for a new line,
+  the oldest line was released all the same and `getLogBufferCount()` went on
+  reporting a full buffer. It counts the lines the buffer holds.
 - **Input:** contacts that bounced as a button came up after more than 250 ms
   counted as a second press. A release now takes 40 ms without contact.
 - **Input:** a stick held on a menu item selected again on the screen it
@@ -371,6 +431,11 @@ names 2.0.0 it means the code as that entry describes it.
 - **Examples:** the sparkline of `ComprehensiveContent` divided by the range
   of its data, which is zero for flat data, and the input demo of
   `ComprehensiveScreen` printed the raw joystick value as "Converted".
+- **Examples:** the last item of the menu of `ComprehensiveFileBrowser` could
+  not open its folder, `/documents`, whose name has nine characters where the
+  SD library knows names of eight and an extension of three, and no file had
+  the text extension `conf` of the item before it. They are `/docs` and
+  `cnf`.
 
 ### Added
 
@@ -472,10 +537,11 @@ names 2.0.0 it means the code as that entry describes it.
 - **UI:** `InputKernel.h`: the debouncing of M1Shield and its repeat of the
   direction buttons and of the joystick, as pure functions around
   `inputPoll()`. `M1Shield.getScreen()` and `isJoystickActive()`.
-- **UI:** `LoggerScreen::setTextSize()`; a long message continues under the
-  message, and the time is drawn in its own colour. Lines kept in the buffer
-  are replayed with the settings of `setTimestampEnabled()` and
-  `setColorCodingEnabled()` at that moment, not as they were first drawn.
+- **UI:** on a `LoggerScreen` a long message continues under the message, at
+  the text size that `setTextSize()` of the console has set, and the time is
+  drawn in its own colour. Lines kept in the buffer are replayed with the
+  settings of `setTimestampEnabled()` and `setColorCodingEnabled()` at that
+  moment, not as they were first drawn.
 - **UI:** `ContentScreen::drawSecondaryText()`, for a C-string or a `String`,
   and `drawSecondaryTextF()` write into the secondary content area, at a
   position relative to it. `drawText()` cannot: it stops at the bottom of the
@@ -489,7 +555,12 @@ names 2.0.0 it means the code as that entry describes it.
   at runtime.
 - **UI:** `FileBrowser`: a subclass decides which files are listed by
   overriding the protected `_isValidFile()`, which is asked once for each file
-  of a folder; folders are always listed. `resetTextExtensions()` puts the
+  of a folder; folders are always listed. A file viewer leads back to a
+  browser that is created anew, so such a subclass says how an object of its
+  class is created: in its constructor it calls the protected
+  `_setBrowserFactory()` with a function of the type `BrowserFactory`, which
+  takes no arguments and returns a new one. Without it a plain `FileBrowser`
+  comes back, with none of the overrides. `resetTextExtensions()` puts the
   built-in `log` and `txt` back, and `clearTextExtensions()` is documented as
   what it does: it empties the list.
 - **UI:** for derived screens: `ContentScreen::_refreshContent()`,
@@ -503,7 +574,7 @@ names 2.0.0 it means the code as that entry describes it.
   `ITEM_ACTION_NEXT`), along the axis the screen names, as `MenuScreen` and
   `ButtonScreen` now ask it. `_beginAction()` begins an `actionTaken()` whose
   menu button only leads back, and `_flashTextOrLog()` logs a flash text there
-  was no memory to copy.
+  was no memory to copy, once for a screen.
 - **UI:** `ContentScreen::_drawTruncatedText()` draws a text cut to a width,
   from the left edge of a region or centred in it, without a copy on the
   heap; `textFit()` in `utils.h` is the rule it cuts by.
@@ -526,9 +597,11 @@ names 2.0.0 it means the code as that entry describes it.
 - **UI:** `ContentScreen::_getHeaderText(buffer, size)` lets a subclass build
   the text its header shows in place of the title, as `FileBrowser` does with
   its path: whole up to 52 characters on 320 pixels, and its end behind "..."
-  beyond that.
+  beyond that. A screen whose text has changed calls `_invalidateHeader()`,
+  and the next `_refreshContent()` draws the header whole, the text and the
+  list position laid out together.
 - **UI:** `FileBrowser` tells its states apart. While "No SD card" or
-  "Cannot read folder" is shown, SELECT reads the card again and the footer
+  "Cannot open folder" is shown, SELECT reads the card again and the footer
   says "[S] Retry"; `reloadDirectory()` keeps the selected entry selected.
 - **UI:** `alert()` and `confirm()` show their message whole. It breaks at
   spaces and at line feeds, and the band grows upwards by a line of text for
@@ -557,6 +630,35 @@ names 2.0.0 it means the code as that entry describes it.
   a display, as a `UIChrome`; a display that is not small is short below
   `UI_SHORT_DISPLAY_HEIGHT`. `ConsoleScreen::_hasTextBackground()` tells a
   subclass whether text has a background of its own.
+- **UI:** the console and the text viewer name the same things alike.
+  `ConsoleScreen::setBackgroundColor()` sets the background under the name
+  `TextFileViewer` has for it, and `TextFileViewer::setAutoPagingEnabled()`
+  goes with `isAutoPagingEnabled()`; `setConsoleBackground()` and
+  `setAutoPaging()` stay and do the same. The setters have getters:
+  `getTextColor()`, `getBackgroundColor()` and `getTextSize()` on both,
+  `getTabSize()` on the console. `ITEM_INDEX_BACK` names the -1 with which
+  `MenuScreen` and `ButtonScreen` ask `_getSelectedMenuItemScreen()` and
+  `_getSelectedButtonItemScreen()` where the menu button leads.
+- **UI:** `UITexts.h`: what the file screens say of a card, a folder or a
+  file, as `UIText`, thirteen texts from `UI_TEXT_LOADING` to
+  `UI_TEXT_SHOWN_OF`, in flash. `uiText()` in `utils.h` hands one out as the
+  `F()` forms of the screens take it, and `fileOpenText()` says which of them
+  a file that did not open gets. None is longer than the 19 characters a
+  240-pixel display has at text size 2. For derived screens,
+  `ContentScreen::_drawContentMessage()` clears the content area and draws a
+  text in its middle, as an error is drawn, for a screen that has no content
+  to show.
+- **UI:** the screens log the failures that left no trace. An error state
+  logs one warning with the text it shows, and `FileBrowser` the folder it
+  could not list, as a debug line. A back screen that its factory did not
+  create is an error, and so are `alert()` and `confirm()` on a screen that
+  is not open, where nothing is shown and `confirm()` answers
+  `CONFIRM_LEFT`. `notifyF()` and `drawTextF()` log the copy they have no
+  memory for, `setButtonItems()` with `String`s its list, and a
+  `LoggerScreen` its buffer and the adapter of `asLogger()`. A text size or
+  a tab size of 0 on a console warns and counts as 1. For derived screens,
+  `Screen::_logName()` is the title for a log line, "Unknown" without one,
+  and `_logAllocFailure()` logs an allocation that failed as an error.
 - **Tests:** native tests for the version, `SDCard`, `UITheme.h`, the input
   kernel, the loggers and the hardware arithmetic (`make -C extras/test`),
   with pure helpers in `utils.h` such as `formatElapsedTime()`,
@@ -571,7 +673,8 @@ names 2.0.0 it means the code as that entry describes it.
   each written against its test first: `fitPathTail()`, `pathBaseName()`,
   `wrappedLine()`, `labelPairFit()`, `formatListPosition()`,
   `headerTextSize()`, `hexViewLayout()`, `percentOf()`, `pagePromptText()`
-  and the hint sets, `menuHints()` among them.
+  and the hint sets, `menuHints()` among them; and `ringMakeRoom()`,
+  `ringStored()` and `ringSlot()`, which keep the buffer of `LoggerScreen`.
 - **Docs:** the Mega peripherals that share pins with the bus (Serial1,
   Serial2, Serial3 and several PWM pins) and cannot be used alongside the
   library, and the DRAM-refresh consequence of holding TEST* with the default
@@ -579,6 +682,14 @@ names 2.0.0 it means the code as that entry describes it.
 - **Docs:** "Back Navigation" in `docs/ContentScreen.md`; refresh timers, the
   LED and `tone()` in `docs/Model1.md`, which also says that
   `triggerInterrupt()` has not been seen to work on hardware.
+- **Docs:** `docs/Troubleshooting.md` goes from what is seen to the check and
+  the fix: a blank display, a silent serial monitor, missing log lines, the
+  SD card, a Model 1 that does not answer, a sketch that builds another copy
+  of the library, low memory and a missing display driver.
+  `docs/Compatibility.md` states the board, the core and the versions of the
+  dependencies the library is built with, each display provider with the
+  Library Manager package of its driver, and what the repository says about
+  the revisions of the shield.
 - **Examples:** `examples/Logger/SDCardLogger`: an `SDCardLogger` with a
   checked `begin()` beside a `SerialLogger` in a `CompositeLogger`, with
   muting, a minimum level, timestamps and a retry on MENU after the card was
@@ -596,7 +707,8 @@ names 2.0.0 it means the code as that entry describes it.
 - **Project:** `CONTRIBUTING.md` (how to build and test, and why a compile
   needs `--library .` when a copy of the library is installed), `SECURITY.md`,
   issue forms for bug reports and feature requests, and a pull request
-  template.
+  template. `RELEASING.md` is the checklist of a release, with the steps to
+  register the library with the Arduino Library Manager.
 - **Project:** the build workflow names what it resolves (arduino-cli 1.4.1,
   `arduino:avr` 1.8.7, Arduino Lint 1.3.0, the ubuntu-24.04 image), is set to
   fail on a compiler warning in a file of this repository, and to report per
@@ -621,11 +733,18 @@ names 2.0.0 it means the code as that entry describes it.
   a character array take `const char *`.
 - Pointers the library only reads are pointers to `const`: the data of the
   block forms of `Model1.writeMemory()`, the pattern of `fillMemory()`, the
-  melody and the durations of `Cassette::playSong()`. A `const` table can be
-  passed to them. Queries that change nothing are `const`: in `Model1` the
-  address predicates such as `isROMAddress()`, `getState()` and
-  `getVersion()`; the conversions of `Video`; `ROM::getROMStartAddress()` and
-  `getROMLength()`. Existing calls compile unchanged.
+  melody and the durations of `Cassette::playSong()`, and the arrays of
+  `setMenuItems()`, `setButtonItems()`, `setMenuItemsF()` and
+  `setButtonItemsF()`. A `const` table can be passed to them. Queries that
+  change nothing are `const`: in `Model1` the address predicates such as
+  `isROMAddress()`, `getState()` and `getVersion()`; the conversions of
+  `Video`; `ROM::getROMStartAddress()` and `getROMLength()`. Existing calls
+  compile unchanged.
+- `open()` of `FileBrowser`, `open()` and `actionTaken()` of
+  `BinaryFileViewer` and `open()`, `close()`, `loop()` and `actionTaken()` of
+  `TextFileViewer` are public, as `Screen` declares them. They were
+  protected: a call through a pointer to one of the three did not compile,
+  and the same call through a `Screen` pointer did.
 - `Video`, `ROM`, `Keyboard` and `Cassette` log to the logger of `Model1` when
   they have none; a screen takes M1Shield's logger when it is constructed, and
   the active screen takes it from `M1Shield.setLogger()` when it has none.
@@ -672,8 +791,10 @@ names 2.0.0 it means the code as that entry describes it.
   say once what they said several times; M1Shield releases a screen and its
   display target in one place each; `MenuScreen` and `ButtonScreen` read
   their input through one function, and `FileBrowser` walks a folder with
-  one routine. The text helper alone takes 506 to 2154 bytes of flash out of
-  each of the twelve UI sketches it was measured in.
+  one routine; the screens declare what they share in one way, and they and
+  M1Shield log through one call that takes a null logger. The text helper
+  alone takes 506 to 2154 bytes of flash out of each of the twelve UI
+  sketches it was measured in.
 - The example sketches are built alike: one preamble, the library included
   before the display provider, a source file beside the header for the
   classes that were written out inside one, private members with an
@@ -688,13 +809,26 @@ names 2.0.0 it means the code as that entry describes it.
   1 KB in `SimpleMenu`, `ComprehensiveM1Shield` and `CompositeLogger`. The
   step-by-step traces on Serial are gone; a user action still prints one
   line.
+- The 61 READMEs of the examples are written again from their sketches, in
+  one shape: what the sketch teaches and what it does, its controls, the
+  hardware it needs, its output or its code, and where to read on.
 - The reference pages of `Model1`, `Model1LowLevel`, `Video`, `Keyboard`,
   `ROM`, `Cassette`, `SDCard`, the four loggers, `M1Shield`, the display
   providers and the render classes are written again from the headers, on
-  one page template, and their samples compile. The comments of the hardware
-  layer and of the loggers say what the code does: the waits inside a bus
-  cycle are 1.25, 1.75 and 5 us, counted from the compiled code, where 252
-  ns, 772 ns and 4 us stood.
+  one page template, and their samples compile; so are those of the nine
+  screens, from `Screen` to `BinaryFileViewer`, and the samples of
+  `README.md` and of the project standard compile as well. The comments of
+  the hardware layer and of the loggers say what the code does: the waits
+  inside a bus cycle are 1.25, 1.75 and 5 us, counted from the compiled code,
+  where 252 ns, 772 ns and 4 us stood. Those of the screens, of M1Shield and
+  of the render classes do too, and the sketches build to the same code as
+  before them: a console starts in `PAGING_WAIT_BOTH` and runs
+  `_executeOnce()` 100 ms after it opened, where `PAGING_WAIT_TIMEOUT` and a
+  second stood.
+- `Code-Structure.md` lists every public and protected declaration of the
+  headers with the signature it has there. This file runs from the newest
+  entry to the oldest, under headings of one form, and its 2.0.0 entry says
+  that 2.0.0 was never published and what it removed without a line.
 - An `SDCardLogger` takes 106 bytes of SRAM where it took 8. Without a
   display, `getGFX()` and `getDisplayProvider()` hand out objects that draw
   nothing: 80 bytes of SRAM when a sketch reaches one, 120 with both. A
@@ -714,6 +848,16 @@ names 2.0.0 it means the code as that entry describes it.
   and the header text 4 for each such class, the countdown 2 in each
   `ConsoleScreen`, the repeat 10 in M1Shield, and the index of its pages 144
   in each `TextFileViewer`.
+- What an object of a screen takes, in bytes as the compiler counts them, and
+  what it took in 2.0.0: `ContentScreen` 45 (34), `MenuScreen` 50 (39),
+  `ButtonScreen` 47 (36), `ConsoleScreen` 100 (89), `LoggerScreen` 117 (106),
+  `FileBrowser` 91 (66), `TextFileViewer` 244 (78) and `BinaryFileViewer` 72
+  (86); `Screen` stays at 7. The reference page of each class states its
+  number.
+- The texts of the file screens and of the menus that moved into flash, and
+  the state that moved out of static variables into the objects, lower static
+  SRAM by 4 to 30 bytes in 17 of the examples, by 80 in `SimpleFileBrowser`
+  and by 124 in `ComprehensiveFileBrowser`; no example gained any.
 - The 37 example sketches that were there before, compiled with everything
   above: 1,218,758 bytes of flash in total (was 1,081,364, +12.7%) and 50,130
   of static SRAM (was 64,943, -22.8%). Most of the SRAM that came back is the
