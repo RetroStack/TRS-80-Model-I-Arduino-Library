@@ -1,5 +1,5 @@
 /*
- * Model1.h - Class for accessing the TRS-80 Model 1 low-level signals
+ * Model1.h - High-level interface to the TRS-80 Model 1 bus
  * Authors: Ven Reddy, Marcel Erz (RetroStack)
  * Released under the MIT License.
  */
@@ -39,7 +39,7 @@ private:
     void _setImmutable();            // Disable bus modification
     void _setMutability(bool value); // Set bus modification state
     bool _isMutable() const;         // Check if bus modification is enabled
-    bool _checkMutability() const;   // Validate bus modification state
+    bool _checkMutability() const;   // Check that bus modification is enabled, logging an error when it is not
 
     void _refreshNextMemoryRow(); // Refresh next memory row in sequence
 
@@ -74,8 +74,8 @@ private:
 public:
     Model1Class(); // Constructor
 
-    void begin(int refreshTimer = -1); // Initialize Model 1 interface
-    void end();                        // Shutdown Model 1 interface
+    void begin(int refreshTimer = -1); // Initialize Model 1 interface; refreshTimer selects timer 1 or 2 for memory refresh, -1 none
+    void end();                        // Shutdown Model 1 interface: release TEST*, the buses, the control signals and the refresh timer
 
     void setLogger(ILogger &logger); // Set logger for debugging output; it is told what begin() had to warn of before there was one
     ILogger *getLogger() const;      // Get logger instance; nullptr when none is set
@@ -96,13 +96,12 @@ public:
     bool isHigherMemoryAddress(uint16_t address) const;   // Check if address is higher memory
 
     // ---------- Update
-    void nextUpdate(); // Process next update cycle
+    void nextUpdate(); // Refresh the next memory row; the sketch calls this from the interrupt of the refresh timer
 
     // ---------- Memory
-    uint8_t readMemory(uint16_t address);             // Read byte from memory
+    uint8_t readMemory(uint16_t address);             // Read byte from memory; 0 if the bus is not mutable
     bool writeMemory(uint16_t address, uint8_t data); // Write byte to memory; false if the bus is not mutable
-    // Returns a newly allocated buffer; caller must free() the result
-    uint8_t *readMemory(uint16_t address, uint16_t length);                                              // Read memory block; nullptr if refused
+    uint8_t *readMemory(uint16_t address, uint16_t length);                                              // Read memory block into a new buffer that the caller must free(); nullptr if refused
     bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length);                            // Write memory block; false if refused
     bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length, uint16_t offset);           // Write memory block with offset; false if refused
     bool copyMemory(uint16_t sourceAddress, uint16_t destinationAddress, uint16_t length);               // Copy memory between addresses; false if refused
@@ -110,12 +109,12 @@ public:
     bool fillMemory(const uint8_t *fillData, uint16_t length, uint16_t address, uint16_t lengthInBytes); // Fill memory with repeating pattern; false if refused
 
     // ---------- IO
-    uint8_t readIO(uint8_t address);             // Read from I/O port
+    uint8_t readIO(uint8_t address);             // Read from I/O port; 0 if the bus is not mutable
     bool writeIO(uint8_t address, uint8_t data); // Write to I/O port; false if the bus is not mutable
 
     // ---------- System Control Signals
-    bool readSystemResetSignal() const;          // Read system reset signal state
-    bool readInterruptAcknowledgeSignal() const; // Read interrupt acknowledge signal state
+    bool readSystemResetSignal() const;          // Check if the system reset signal is active (low)
+    bool readInterruptAcknowledgeSignal() const; // Check if the interrupt acknowledge signal is active (low)
     bool isPowered() const;                      // Check if the DETECT_5V line (pin 17, edge pin 39 on the shield) reads high: a Model 1 that supplies +5V there is switched on
 
     // ---------- Interrupt Request Signal
@@ -127,8 +126,8 @@ public:
     // ---------- Test Signal
     bool hasActiveTestSignal() const;  // Check if test signal is active
     bool isMutable() const;            // Check if the bus was taken with activateTestSignal() and can be driven
-    void activateTestSignal();   // Activate test signal
-    void deactivateTestSignal(); // Deactivate test signal
+    void activateTestSignal();   // Activate test signal and take the bus; begin() has to have run
+    void deactivateTestSignal(); // Release the bus and deactivate test signal
 
     // ---------- Wait Signal
     void activateWaitSignal();   // Activate wait signal
@@ -136,15 +135,15 @@ public:
     bool hasActiveWaitSignal() const; // Check if wait signal is active
 
     // ---------- State
-    char *getState() const;              // Get current state as string
-    uint64_t getStateData() const;       // Get state data as 64-bit value
-    uint64_t getStateConfigData() const; // Get configuration state data
+    char *getState() const;              // Get current state as a new string that the caller must free(); nullptr when memory is out
+    uint64_t getStateData() const;       // Get the levels of all lines as packed data, laid out as in Model1LowLevel::getStateData()
+    uint64_t getStateConfigData() const; // Get the direction of all lines as packed data, laid out as in Model1LowLevel::getStateConfigData()
     void logState();                     // Log current state to logger
 
     uint8_t getVersionMajor() const;    // Get major version number
     uint8_t getVersionMinor() const;    // Get minor version number
     uint8_t getVersionRevision() const; // Get revision number
-    char *getVersion() const;           // Get full version string
+    char *getVersion() const;           // Get full version as a new string that the caller must free(); nullptr when memory is out
 
     bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32);                // Print memory contents to the logger; false without a logger or if refused
     bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32); // Print memory contents to output; false if refused
@@ -155,6 +154,6 @@ public:
     bool dumpMemoryToSDF(uint16_t address, uint32_t length, const __FlashStringHelper *filename); // Dump memory to an SD card file named by a FlashString (F() macro)
 };
 
-extern Model1Class Model1;
+extern Model1Class Model1; // Global instance
 
 #endif /* MODEL1_H */

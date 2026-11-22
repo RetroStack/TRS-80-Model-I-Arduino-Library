@@ -17,19 +17,16 @@ public:
     // Levels of a log line, from the least to the most severe
     enum Level : uint8_t
     {
-        LOGGER_LEVEL_DEBUG,
-        LOGGER_LEVEL_INFO,
-        LOGGER_LEVEL_WARN,
-        LOGGER_LEVEL_ERROR
+        LOGGER_LEVEL_DEBUG, // Detail for following what the code does
+        LOGGER_LEVEL_INFO,  // What happened, in normal operation
+        LOGGER_LEVEL_WARN,  // Something unexpected that the code carries on from
+        LOGGER_LEVEL_ERROR  // Something that failed
     };
 
     virtual ~ILogger() {} // Lets a logger be deleted through this interface
 
-    // Muting and the minimum level are kept here and are not virtual: a
-    // logger pays one byte for them and no entry in its vtable. This class
-    // applies them to what it formats or forwards itself, the String and F()
-    // forms and the lines of a CompositeLogger. The level methods and write()
-    // are the logger's own: each of them asks _accepts() or isMuted() first.
+    // Muting and the minimum level are kept here and are not virtual. The level
+    // methods and write() of a logger each ask _accepts() or isMuted() first.
 
     // Drop everything from now on: lines of every level and the Print path
     void mute()
@@ -69,9 +66,7 @@ public:
     virtual void debug(const char *fmt, ...) __attribute__((format(printf, 2, 3))) = 0; // Log debug message with format string
 
     // String versions. These take the message itself, never a format string: a
-    // String is usually built at runtime, and a runtime format string turns any
-    // stray '%' in it -- an SD filename, a line read from a file -- into a
-    // directive that consumes arguments that were never passed.
+    // '%' in a String that is built at runtime would be read as a directive.
 
     // Log informational message from Arduino String object
     void info(String message)
@@ -147,12 +142,8 @@ public:
         va_end(args);
     }
 
-    // F() macro versions for a logger pointer that may be nullptr, which logs
-    // nothing. They take the place of `if (logger) logger->errF(...)`: each is
-    // expanded where it is called into that very test and call, so it costs
-    // what the guarded call cost and nothing is formatted without a logger.
-    // The arguments are evaluated before the test: one that reads hardware or
-    // takes time belongs behind a test of the caller's own.
+    // F() macro versions for a logger pointer that may be nullptr, which logs nothing. The arguments are
+    // evaluated before that test: one that reads hardware or takes time belongs behind a test of the caller's own.
 
     // Log informational message from FlashString (F() macro) to a logger that may be nullptr
     template <typename... Args>
@@ -209,10 +200,8 @@ protected:
         return level >= _threshold;
     }
 
-    // Log a message that is already formatted. A logger that can write such a
-    // message out as it is overrides this, so that the message is not formatted
-    // into a second buffer on its way. The default hands it to the level
-    // methods as the argument of "%s".
+    // Log a message that is already formatted, by default as the argument of
+    // "%s" of a level method. A logger that can write it out as it is overrides this.
     virtual void _logFormatted(Level level, const char *message)
     {
         _dispatch(level, message);
@@ -232,6 +221,7 @@ protected:
     // Prefix the loggers of the library start a line of a level with, as "[INFO] ". It is held in flash, once for all of them
     static const __FlashStringHelper *_levelPrefix(Level level);
 
+    // Hand a formatted message to the level method of its level, as the argument of "%s"
     void _dispatch(Level level, const char *message)
     {
         switch (level)
@@ -251,10 +241,8 @@ protected:
         }
     }
 
-    // Formats a flash-held format string, which vsnprintf_P reads straight out
-    // of flash, and logs the result. This is the one buffer a line takes up
-    // on its way through loggers that override _logFormatted(). A line the
-    // logger drops is not formatted.
+    // Format a format string held in flash into the one buffer a line takes
+    // up and log the result; a line that the logger drops is not formatted
     void _formatFlash(Level level, const __FlashStringHelper *fmt, va_list args)
     {
         if (fmt == nullptr || !_accepts(level))

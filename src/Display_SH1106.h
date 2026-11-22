@@ -85,16 +85,19 @@ public:
         return _started(_display->begin(0x3C, true));
     }
 
+    // Get display provider name
     const char *getName() const override
     {
         return _name;
     }
 
+    // Get display width in pixels
     uint16_t getScreenWidth() const override
     {
         return 128;
     }
 
+    // Get display height in pixels
     uint16_t getScreenHeight() const override
     {
         return 64;

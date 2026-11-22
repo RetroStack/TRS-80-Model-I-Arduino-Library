@@ -188,7 +188,7 @@ void CompositeLogger::debug(const char *fmt, ...)
     va_end(arguments);
 }
 
-// Log raw byte data
+// Write single character to all registered loggers that are not muted
 size_t CompositeLogger::write(uint8_t ch)
 {
     // Data that comes back while it is being forwarded is dropped, and so
@@ -214,7 +214,7 @@ size_t CompositeLogger::write(uint8_t ch)
     return totalWritten;
 }
 
-// Log raw byte data from buffer
+// Write buffer to all registered loggers that are not muted
 size_t CompositeLogger::write(const uint8_t *buffer, size_t size)
 {
     // Can't log an error in a logger about null buffer, just return 0. Data

@@ -4,8 +4,8 @@
  * Released under the MIT License.
  */
 
-#ifndef SDCARD_H
-#define SDCARD_H
+#ifndef SD_CARD_H
+#define SD_CARD_H
 
 #include <Arduino.h>
 #include <SD.h>
@@ -20,9 +20,7 @@ enum SDCardStatus : uint8_t
 };
 
 // Mounts the card in the shield's slot and remembers that it did, so code that
-// opens a file per operation does not initialise the card every time. open()
-// trusts a remembered mount only after the card has answered, which is how a
-// card that was pulled and put back is noticed.
+// opens a file per operation does not initialise the card every time
 class SDCardClass
 {
 private:
@@ -44,4 +42,4 @@ public:
 
 extern SDCardClass SDCard; // Global instance for the shield's SD card slot
 
-#endif /* SDCARD_H */
+#endif /* SD_CARD_H */

@@ -211,7 +211,7 @@ bool ROM::printROMContents(uint8_t rom, PRINT_STYLE style, bool relative, uint16
   return printROMContents(*logger, rom, style, relative, bytesPerLine);
 }
 
-// Print ROM contents with specified formatting options
+// Print ROM contents to a Print target with specified formatting options
 bool ROM::printROMContents(Print &output, uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
 {
   if (!_checkROMNumber(rom, F("printROMContents")))

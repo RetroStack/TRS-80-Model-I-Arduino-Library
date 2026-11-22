@@ -22,6 +22,7 @@ FlashBuffer::FlashBuffer(const __FlashStringHelper *text) : _buffer(nullptr)
     }
 }
 
+// Free the copy
 FlashBuffer::~FlashBuffer()
 {
     if (_buffer != nullptr)

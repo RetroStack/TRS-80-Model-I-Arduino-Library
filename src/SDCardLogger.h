@@ -4,8 +4,8 @@
  * Released under the MIT License.
  */
 
-#ifndef SDCARD_LOGGER_H
-#define SDCARD_LOGGER_H
+#ifndef SD_CARD_LOGGER_H
+#define SD_CARD_LOGGER_H
 
 #include <Arduino.h>
 #include <SD.h>
@@ -43,6 +43,7 @@ public:
     void err(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));   // Log error message to SD card
     void debug(const char *fmt, ...) override __attribute__((format(printf, 2, 3))); // Log debug message to SD card
 
+    // Keep the String overloads of ILogger beside the overrides above
     using ILogger::debug;
     using ILogger::err;
     using ILogger::info;
@@ -56,4 +57,4 @@ public:
     bool isTimestampEnabled() const;        // Check if log lines start with a timestamp
 };
 
-#endif /* SDCARD_LOGGER_H */
+#endif /* SD_CARD_LOGGER_H */

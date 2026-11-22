@@ -49,9 +49,9 @@ void SDCardLogger::_reportFailure(const __FlashStringHelper *before, const __Fla
 
 // Initialize SD card and prepare log file
 //
-// The file is opened for writing once, which creates it. An empty path opens
-// the root directory, which takes no line. Why begin() fails is said on
-// Serial.
+// The file is opened for writing once, which creates it. A path that is
+// missing or names a directory takes no line and is refused. Why begin()
+// fails is said on Serial.
 bool SDCardLogger::begin()
 {
     // Initialize SD card on every call, whatever mount is remembered
@@ -107,20 +107,14 @@ void SDCardLogger::_logFormatted(Level level, const char *message)
     _afterCarriageReturn = false;
 }
 
-// Append the characters held back and, if given, a log line to the file
+// Append the session marker if it is due, the characters held back and, if
+// given, a log line to the file, all with one open
 //
-// The log line starts with the prefix of its level, which is given as it is
-// held in flash. With timestamps the time since power-on comes in front of
-// that, as formatElapsedTime() writes it, and a space. The first time anything
-// is appended after begin() while timestamps are on, a line with that time and
-// SESSION_MARKER goes in front of it all, so that one run can be told from
-// the next in a file that is appended to forever. Without timestamps the
-// file gets what it always got.
-//
-// All of it goes out with one open. A file that cannot be opened or written
-// is reported once on Serial, the one output that is always available, and
-// from then on the card is left alone until begin() succeeds: a card that is
-// gone would hold up every line for as long as the SD library waits for it.
+// With timestamps the log line starts with the time since power-on, and the
+// first append after begin() puts a line with SESSION_MARKER in front, which
+// tells one run from the next. A file that cannot be opened or written is
+// reported once on Serial; the card is then left alone until begin()
+// succeeds, as a card that is gone would hold up every line.
 void SDCardLogger::_append(const __FlashStringHelper *prefix, const char *message)
 {
     const uint8_t held = _lineLength;

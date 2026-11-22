@@ -12,20 +12,13 @@
 #include "Model1.h"
 #include <Print.h>
 
-/**
- * Structure for the viewport information
- */
-// A four-byte aggregate describing a rectangle of the Model 1 screen. Kept in
-// this header rather than a file of its own: it has no behaviour, it is only
-// ever passed to and from Video, and splitting it would mean a header and a
-// docs page for four bytes. It is public API -- examples/Model1/ViewPort uses
-// it directly -- and is documented in docs/Video.md.
+// A rectangle of the Model 1 screen, in columns and rows of characters
 struct ViewPort
 {
-  uint8_t x;
-  uint8_t y;
-  uint8_t width;
-  uint8_t height;
+  uint8_t x;      // First column
+  uint8_t y;      // First row
+  uint8_t width;  // Number of columns
+  uint8_t height; // Number of rows
 };
 
 class Video : public Print
@@ -117,6 +110,7 @@ public:
   char convertModel1CharacterToLocal(char character) const; // Convert TRS-80 character to local character
   char convertLocalCharacterToModel1(char character) const; // Convert local character to TRS-80 character
 
+  // Keep the print() and println() overloads of Print beside the ones declared here
   using Print::print;
   using Print::println;
 };

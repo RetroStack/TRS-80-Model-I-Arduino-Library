@@ -44,6 +44,7 @@ public:
     void err(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));   // Log error message to all registered loggers
     void debug(const char *fmt, ...) override __attribute__((format(printf, 2, 3))); // Log debug message to all registered loggers
 
+    // Keep the String overloads of ILogger beside the overrides above
     using ILogger::debug;
     using ILogger::err;
     using ILogger::info;

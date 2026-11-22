@@ -10,30 +10,16 @@
 #include <new>
 #include "DisplayProvider.h"
 
-// A display provider owns one Adafruit driver object. Taking it over, handing
-// it out, releasing it and refusing to be copied are the same for every panel
-// and live here; DisplayProviderTFT and DisplayProviderMono add what a colour
-// TFT and a 1-bit panel each answer on top.
-//
-// A sketch activates one or two providers, so this instantiates once or twice
-// per binary rather than once per provider.
-//
-// There is no destructor here, and the class that derives from this one calls
-// destroy() from its own. A destructor runs with the object's vtable pointer
-// set to its own class, so a release in a template between DisplayProvider
-// and the provider keeps that template's vtable in the sketch, 26 bytes of
-// RAM. DisplayProviderTFT spends them on behalf of its providers; the
-// monochrome providers release the driver themselves.
+// Owns the one Adafruit driver object of a display provider: takes it over, hands it out, releases it and refuses to be copied.
+// There is no destructor: a class that derives from this one calls destroy() from its own, as one here would keep the vtable of this template, 26 bytes of RAM, in the sketch.
 template <typename TDisplay>
 class DisplayProviderBase : public DisplayProvider
 {
 protected:
-    TDisplay *_display;
+    TDisplay *_display; // The driver object; nullptr while there is none
 
-    // Replaces any existing instance and reports whether the new one was
-    // allocated. Call this first in create(), before anything is called
-    // through the pointer. Allocate with new (std::nothrow): plain new on AVR
-    // runs the constructor on a null pointer when memory is out.
+    // Replace any existing driver with a new one; false when that is null. Call this first in create(), with an object
+    // from new (std::nothrow): plain new on AVR runs the constructor on a null pointer when memory is out.
     bool _reset(TDisplay *created)
     {
         destroy();
@@ -42,17 +28,19 @@ protected:
     }
 
 public:
-    DisplayProviderBase() : _display(nullptr) {}
+    DisplayProviderBase() : _display(nullptr) {} // Constructor: no driver yet
 
     // The driver instance has one owner
     DisplayProviderBase(const DisplayProviderBase &) = delete;
     DisplayProviderBase &operator=(const DisplayProviderBase &) = delete;
 
+    // Get the driver as Adafruit_GFX; valid only while there is a driver, after create() succeeded
     Adafruit_GFX &getGFX() override
     {
         return *_display;
     }
 
+    // Delete the driver object, if there is one
     void destroy() override
     {
         if (_display)

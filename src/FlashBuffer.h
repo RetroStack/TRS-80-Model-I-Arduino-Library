@@ -9,14 +9,11 @@
 
 #include <Arduino.h>
 
-// Copies a flash string into RAM for the duration of a scope, then frees it.
-// The copy-out-of-flash-and-delegate idiom was hand-written at a dozen sites,
-// which had already drifted three ways: some used a heap buffer, one used a
-// runtime-sized stack array, and only some logged an allocation failure.
+// Copies a flash string into RAM for the duration of a scope, then frees it
 class FlashBuffer
 {
 private:
-    char *_buffer;
+    char *_buffer; // The copy in RAM; nullptr when there is none
 
     // Copying would double-free; the buffer is owned by exactly one scope.
     FlashBuffer(const FlashBuffer &);
@@ -26,7 +23,7 @@ public:
     explicit FlashBuffer(const __FlashStringHelper *text); // Copy a flash string into RAM; there is no copy for nullptr or when memory is out
     ~FlashBuffer();                                        // Free the copy
 
-    const char *c_str() const { return _buffer; }     // nullptr if the copy failed
+    const char *c_str() const { return _buffer; }     // Get the copy; nullptr if there is none
     bool valid() const { return _buffer != nullptr; } // Check if there is a copy
 };
 

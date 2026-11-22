@@ -11,18 +11,10 @@
 #include "FlashBuffer.h" // Everything that includes this file has FlashBuffer as well
 #include "UIHints.h"
 
-/**
- * Wait for exactly 1 CPU cycles (1x nop), total delay:
- *   - 16 MHz CPU: 62.5 ns
- *   - Each nop = 62.5 ns
- */
+// Wait for exactly 1 CPU cycle (1x nop): 62.5 ns at 16 MHz
 #define asmShortNoop() __asm__ __volatile__("nop")
 
-/**
- * Wait for exactly 2 CPU cycles (2x nop), total delay:
- *   - 16 MHz CPU: 125 ns
- *   - Each nop = 62.5 ns
- */
+// Wait for exactly 2 CPU cycles (2x nop): 125 ns at 16 MHz
 #define asmNoop() __asm__ __volatile__("nop\nnop")
 
 char *uint8ToBinary(uint8_t value, char *buffer);   // Convert 8-bit value to binary string representation
@@ -31,7 +23,7 @@ char *uint16ToBinary(uint16_t value, char *buffer); // Convert 16-bit value to b
 char pinStatus(bool value);    // Get pin status character ('o' for output, 'i' for input)
 char busStatus(uint8_t value); // Get bus status character ('o' for output, 'i' for input, '?' for unknown)
 
-void asmWait(uint16_t wait);                                    // Precise nanosecond delay using inline assembly (16MHz ATMega)
+void asmWait(uint16_t wait);                                    // Wait 4 * wait + 16 CPU cycles of 62.5 ns (16 MHz ATmega), the call with a constant included; wait is 1 to 65535, and 0 returns at once
 
 uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize); // Length of the chunk at an offset, 0 when the range is exhausted
 bool copyOverlapsAhead(uint16_t source, uint16_t destination, uint16_t length); // Whether a copy's destination starts inside its source range past the first byte, so that copying upwards would overwrite bytes it has not read; addresses wrap at 64 KB

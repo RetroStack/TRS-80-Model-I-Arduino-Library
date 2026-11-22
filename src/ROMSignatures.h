@@ -12,13 +12,14 @@
 // Used by ROM.cpp alone. It is a header of its own so that the native tests
 // can search the table the library ships with.
 
+// Name and checksums of one known set of system ROMs
 struct ROMSignature
 {
-  const char *name;
-  uint16_t romA;
-  uint16_t romB;
-  uint16_t romC;
-  uint16_t romD;
+  const char *name; // Name of the ROM set, held in flash
+  uint16_t romA;    // Checksum of ROM A
+  uint16_t romB;    // Checksum of ROM B
+  uint16_t romC;    // Checksum of ROM C; 0 stands for any
+  uint16_t romD;    // Checksum of ROM D; 0 stands for any
 };
 
 // List of system ROM names. A name has 21 characters at most, a line of the
@@ -74,12 +75,9 @@ const ROMSignature ROM_SIGNATURES[] PROGMEM = {
     {DIAG_ROM, 0xAE31, 0x0000, 0x0000, 0x0000},
 };
 
-// Name of the ROM set with these four checksums, nullptr when it is not in the
-// table. A and B are compared as they are. A C or D of 0 in the table stands
-// for any checksum, and of the entries that match the one that names more of C
-// and D is taken, wherever it stands in the table: System-80 ROM-4 names the D
-// that ROM-5 leaves open. System-80 ROM-1 and ROM-2 carry the same four values
-// and cannot be told apart; the answer is ROM-2, the first of them.
+// Name of the ROM set with these four checksums, nullptr when it is not in the table. A and B are compared as they are;
+// a C or D of 0 in the table stands for any checksum, and of the entries that match the one that names more of C and D
+// is taken. System-80 ROM-1 and ROM-2 carry the same four values: the answer is ROM-2, the first of them.
 static inline const char *findROMName(uint16_t a, uint16_t b, uint16_t c, uint16_t d)
 {
   const char *name = nullptr;

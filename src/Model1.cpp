@@ -1,5 +1,5 @@
 /*
- * Model1.cpp - Class for accessing the TRS-80 Model 1 low-level signals
+ * Model1.cpp - High-level interface to the TRS-80 Model 1 bus
  * Authors: Ven Reddy, Marcel Erz (RetroStack)
  * Released under the MIT License.
  */
@@ -12,7 +12,7 @@
 
 // Refresh trigger
 //
-// Fasted possible with current code:
+// Fastest possible with current code:
 //   (71+1) x 62.5ns = 4.5us -> 4.5us * 128 rows => 0.576ms
 //
 // Reasonable:
@@ -108,8 +108,8 @@ void Model1Class::_logBeginWarnings()
         _logger->warnF(F("Model1: begin(): the refresh timer has to be -1 (disabled), 1 or 2; memory refresh is disabled"));
     }
 
-    // The timer is no longer free for PWM, and its interrupt has no handler
-    // unless the sketch defines one
+    // The timer is not free for PWM while it runs memory refresh, and its
+    // interrupt has no handler unless the sketch defines one
     if (_warningFlags & BEGIN_WARNING_REFRESH_TIMER)
     {
         _logger->warnF(F("Model1: begin(): timer %d runs memory refresh; the sketch has to define ISR(TIMER%d_COMPA_vect), and the M1Shield LED switches %S on and off without PWM"),
@@ -122,15 +122,9 @@ void Model1Class::_logBeginWarnings()
 // Shutdown the Model1 interface
 void Model1Class::end()
 {
-    // Order matters, and this used to be backwards. Releasing the buses first
-    // left the refresh ISR -- which fires roughly every 5.6us and writes the
-    // address bus -- driving pins that had already been reconfigured as inputs.
-    // And nothing set the bus immutable or released TEST*, so _checkMutability()
-    // still passed after end(): a read pulsed control lines on input pins and
-    // returned garbage rather than refusing, while the Z80 stayed halted.
-    //
-    // deactivateTestSignal() already performs that sequence in the right order,
-    // so reuse it when TEST* is asserted.
+    // Refresh stops and the bus becomes immutable before the bus pins are
+    // released, so that neither the refresh interrupt nor a bus cycle drives
+    // pins that are inputs. deactivateTestSignal() keeps that order.
     if (Model1LowLevel::readTEST() == LOW)
     {
         deactivateTestSignal();
@@ -153,7 +147,7 @@ void Model1Class::end()
     // The refresh interrupt is masked by now; the timer goes back as well
     _releaseMemoryRefreshTimer();
 
-    // What begin() had to warn of is no longer so
+    // The warnings of begin() do not hold for an interface that is shut down
     _warningFlags &= (uint8_t)~BEGIN_WARNINGS;
 }
 
@@ -248,13 +242,13 @@ void Model1Class::_setMutability(bool value)
     _mutability = value;
 }
 
-// Check mutability
+// Get mutability
 bool Model1Class::_isMutable() const
 {
     return _mutability;
 }
 
-// Check mutability
+// Check mutability, logging an error when the bus is not mutable
 bool Model1Class::_checkMutability() const
 {
     bool mutability = _isMutable();
@@ -395,7 +389,7 @@ void Model1Class::nextUpdate()
 // Refresh the next memory row
 void Model1Class::_refreshNextMemoryRow()
 {
-    // This function expects mutibility as well as that the refresh is activated
+    // This function expects mutability as well as that the refresh is activated
     uint8_t currentRefreshRow = _nextMemoryRefreshRow;
 
     // Prepare next address; quicker way to manage overflow
@@ -405,13 +399,13 @@ void Model1Class::_refreshNextMemoryRow()
     _addressBus.writeRefreshAddress(currentRefreshRow);
 
     // Timing of various signals
-    Model1LowLevel::writeRAS(LOW); // 45ns (62.5ns, but when the pulse is down)
+    Model1LowLevel::writeRAS(LOW); // 125ns
     asmNoop();                     // 125ns
     asmNoop();                     // 125ns
     asmNoop();                     // 125ns
 
     // Reset, leaving address as-is
-    Model1LowLevel::writeRAS(HIGH); // 45ns (62.5ns, but when the pulse is down)
+    Model1LowLevel::writeRAS(HIGH); // 125ns; RAS* was low for 8 CPU cycles, 500ns
 }
 
 // ----------------------------------------
@@ -422,10 +416,7 @@ void Model1Class::_refreshNextMemoryRow()
 // SREG: a log line takes milliseconds, and the refresh interrupt, which is due
 // every few microseconds, would wait for it. A bus that is not writable in a
 // cycle is left undriven and, if there is a logger to tell, noted in
-// _warningFlags; deactivateTestSignal() reports it. That does not happen
-// while this class alone switches its buses: the address bus is writable for
-// as long as the bus is mutable, and a write cycle makes the data bus
-// writable itself.
+// _warningFlags; deactivateTestSignal() reports it.
 
 // Note that a bus cycle found a bus not writable. The bus is given by its bit
 // of _warningFlags.
@@ -436,12 +427,9 @@ __attribute__((noinline)) void Model1Class::_noteUndrivenBus(uint8_t bus)
 
 // Put the address of a memory cycle on the address bus
 //
-// Whether the compiler expands this into a bus cycle or calls it decides the
-// length of the cycle, by ten processor cycles. It expands it in a sketch
-// that has one kind of memory cycle and calls it in a sketch that reads and
-// writes, going by the size of this function: a change to it can move that,
-// and with it the timing of every memory cycle of a sketch. The same holds
-// for _driveIOAddress() and the I/O cycles.
+// The compiler expands this into a bus cycle or calls it, going by its size,
+// and a call makes the cycle ten processor cycles longer: a change here can
+// move the timing of every memory cycle. The same holds for _driveIOAddress().
 void Model1Class::_driveMemoryAddress(uint16_t address)
 {
     if (!_addressBus.tryWrite(address) && _logger)
@@ -469,7 +457,7 @@ uint8_t Model1Class::readMemory(uint16_t address)
     uint8_t oldSREG = SREG;
     noInterrupts();
 
-    // Set address and then data
+    // Set address
     _driveMemoryAddress(address);
 
     // Timing of various signals
@@ -477,7 +465,7 @@ uint8_t Model1Class::readMemory(uint16_t address)
     Model1LowLevel::writeRD(LOW);
     Model1LowLevel::writeMUX(HIGH);
     Model1LowLevel::writeCAS(LOW);
-    asmWait(3); // 772 ns
+    asmWait(3); // 1.75 us
 
     // Read data
     uint8_t data = _dataBus.readData();
@@ -521,7 +509,7 @@ bool Model1Class::writeMemory(uint16_t address, uint8_t data)
     Model1LowLevel::writeWR(LOW);
     Model1LowLevel::writeMUX(HIGH);
     Model1LowLevel::writeCAS(LOW);
-    asmWait(1); // 252 ns
+    asmWait(1); // 1.25 us
 
     // Reset, leaving address as-is, removing data
     Model1LowLevel::writeWR(HIGH);
@@ -686,7 +674,7 @@ uint8_t Model1Class::readIO(uint8_t address)
     uint8_t oldSREG = SREG;
     noInterrupts();
 
-    // Set address and then data
+    // Set address
     _driveIOAddress(address);
 
     // Timing of various signals
@@ -731,9 +719,9 @@ bool Model1Class::writeIO(uint8_t address, uint8_t data)
     Model1LowLevel::writeOUT(LOW);
     Model1LowLevel::writeMUX(HIGH);
     Model1LowLevel::writeCAS(LOW);
-    asmWait(1); // 252 ns
+    asmWait(1); // 1.25 us
 
-    // Reset, leving address as-is, removing data
+    // Reset, leaving address as-is, removing data
     Model1LowLevel::writeCAS(HIGH);
     Model1LowLevel::writeOUT(HIGH);
     Model1LowLevel::writeMUX(LOW);
@@ -978,7 +966,7 @@ bool Model1Class::hasActiveTestSignal() const
     return Model1LowLevel::readTEST() == LOW;
 }
 
-// Get current state as a string
+// Activate TEST signal and take the bus
 void Model1Class::activateTestSignal()
 {
     // Only begin() makes TEST* an output. Before that a write to it asserts
@@ -1015,7 +1003,7 @@ void Model1Class::activateTestSignal()
     _setTestSignal(true);
 
     // Wait to avoid contention
-    asmWait(16); // Wait 4us. Only need 3 (value 12) for 5T, but this is to be safe
+    asmWait(16); // 5 us; 5T of the Z80 clock take about 3 us, the rest is margin
 
     // Set the signals as active from external system
     _addressBus.setAsWritable();
@@ -1061,7 +1049,7 @@ void Model1Class::deactivateTestSignal()
     _setTestSignal(false);
 
     // Wait to avoid contention
-    asmWait(16); // Wait 4us. Only need 3 (value 12) for 5T, but this is to be safe
+    asmWait(16); // 5 us; 5T of the Z80 clock take about 3 us, the rest is margin
 
     // What the bus cycles since activateTestSignal() could not log
     if (_warningFlags & BUS_WARNINGS)
@@ -1098,7 +1086,7 @@ void Model1Class::activateWaitSignal()
     _setWaitSignal(true);
 }
 
-// Get current state as a string
+// Deactivate WAIT signal
 void Model1Class::deactivateWaitSignal()
 {
     if (!hasActiveWaitSignal())
@@ -1257,7 +1245,7 @@ char *Model1Class::getVersion() const
     return buffer;
 }
 
-// Print memory contents with specified formatting options
+// Print memory contents to the logger
 bool Model1Class::printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
 {
     if (!_logger)
@@ -1266,7 +1254,7 @@ bool Model1Class::printMemoryContents(uint16_t start, uint16_t length, PRINT_STY
     return printMemoryContents(*_logger, start, length, style, relative, bytesPerLine);
 }
 
-// Print memory contents with specified formatting options
+// Print memory contents to a Print target with specified formatting options
 bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
 {
     if (bytesPerLine == 0 || bytesPerLine > 60)
@@ -1317,7 +1305,7 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
         if (lineLengthActual == 0)
             break;
 
-        // Load from ROM
+        // Load from memory
         for (uint16_t i = 0; i < lineLengthActual; ++i)
         {
             buffer[i] = readMemory((uint16_t)(start + offset + i));
@@ -1410,7 +1398,7 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
         return false;
 
     // An existing file is replaced. The card is mounted again first: a remove
-    // through a mount that is no longer good fails without a trace, and
+    // through a mount that has gone stale fails without a trace, and
     // FILE_WRITE would then append to the old image.
     if (!SDCard.remount())
     {

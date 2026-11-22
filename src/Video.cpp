@@ -442,10 +442,9 @@ char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
     logZeroLength(getLogger(), F("read"));
   }
 
-  // The read below stops at the end of the viewport regardless, so a longer
-  // length only inflates the allocation -- and length + 1 wraps to 0 at 65535,
-  // which avr-libc answers with a minimum-size block rather than a null
-  // pointer, leaving the guard below useless and the writes out of bounds.
+  // The read stops at the end of the viewport, so the length is cut to what
+  // the viewport holds from here on. Uncut, length + 1 wraps to 0 at 65535,
+  // and avr-libc answers malloc(0) with a block rather than a null pointer.
   uint16_t available = 0;
   if (x < _viewPort.width && y < _viewPort.height)
   {
@@ -542,7 +541,7 @@ bool Video::print(const char character, bool raw)
   return _print(character, raw);
 }
 
-// Print a single character to the screen
+// Print a single character at the cursor: as it is if raw, else with the control characters acting on the cursor
 bool Video::_print(const char character, bool raw)
 {
   // Verification of access, before the cursor moves
@@ -569,7 +568,7 @@ bool Video::_print(const char character, bool raw)
     }
   }
 
-  // The last cell was written before this character: it needs the room now
+  // A scroll is owed since the last cell was written: this character needs the room now
   if (!_settlePendingScroll())
     return false;
 
@@ -597,7 +596,7 @@ bool Video::_print(const char character, bool raw)
   return _leaveLastRow(false);
 }
 
-// Print a single character to the screen
+// Print a string to the screen at a position
 bool Video::print(uint8_t x, uint8_t y, const char *str)
 {
   if (!str)

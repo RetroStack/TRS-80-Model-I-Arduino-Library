@@ -8,6 +8,7 @@
 #include "utils.h"
 #include "Model1LowLevel.h"
 
+// Configure address bus port direction
 void AddressBus::_configurePort(uint16_t config)
 {
     Model1LowLevel::configWriteAddressBus(config);

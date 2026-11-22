@@ -13,6 +13,7 @@
 class Display_ST7789_320x170 : public DisplayProviderTFT<Adafruit_ST7789>
 {
 public:
+    // Create the driver with the given pins and initialize the panel; false when memory is out
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
         if (!_reset(new (std::nothrow) Adafruit_ST7789(cs, dc, rst)))
@@ -25,16 +26,19 @@ public:
         return true;
     }
 
+    // Get display provider name
     const char *getName() const override
     {
         return "ST7789 320x170";
     }
 
+    // Get display width in pixels
     uint16_t getScreenWidth() const override
     {
         return 320;
     }
 
+    // Get display height in pixels
     uint16_t getScreenHeight() const override
     {
         return 170;

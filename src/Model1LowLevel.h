@@ -4,53 +4,9 @@
  * Released under the MIT License.
  */
 
-/**
- * This class provides direct, low-level access to all TRS-80 Model 1 hardware control signals
- * and buses, bypassing the safety mechanisms of the main Model1 class. Use with caution.
- *
- * Features:
- * - Direct pin configuration (INPUT/OUTPUT mode setting)
- * - Pin configuration reading (check current INPUT/OUTPUT state)
- * - Signal control (HIGH/LOW state setting)
- * - Signal reading (current HIGH/LOW state)
- * - Complete address and data bus control
- * - Static inline functions for maximum performance (zero call overhead)
- *
- * Control Signals Available:
- * - RAS (Row Address Strobe)
- * - CAS (Column Address Strobe)
- * - MUX (Address Multiplexer)
- * - RD (Read signal)
- * - WR (Write signal)
- * - IN (Input signal)
- * - OUT (Output signal)
- * - INT (Interrupt signal)
- * - TEST (Test signal)
- * - WAIT (Wait signal)
- * - SYS_RES (System Reset)
- * - INT_ACK (Interrupt Acknowledge)
- *
- * Bus Control:
- * - 16-bit Address Bus (ADDR_LOW, ADDR_HIGH)
- * - 8-bit Data Bus (DATA)
- *
- * Usage Example:
- *   // Configure RAS pin as output and set it high
- *   Model1LowLevel::configWriteRAS(OUTPUT);
- *   Model1LowLevel::writeRAS(HIGH);
- *
- *   // Read current state
- *   uint8_t rasState = Model1LowLevel::readRAS();
- *   uint8_t rasConfig = Model1LowLevel::configReadRAS();
- *
- *   // Bus operations
- *   Model1LowLevel::writeAddressBus(0x1234);
- *   Model1LowLevel::writeDataBus(0xFF);
- *
- * WARNING: This class bypasses all safety checks and can potentially damage
- * hardware if used incorrectly. Only use if you understand the TRS-80 Model 1
- * hardware architecture and timing requirements.
- */
+// Direct access to the control signals and buses of the Model 1 as static
+// inline functions, without the checks of the Model1 class.
+// WARNING: the Model 1 drives the buses and the bus control lines until TEST* is active; driving them before that can damage hardware.
 
 #ifndef MODEL1_LOW_LEVEL_H
 #define MODEL1_LOW_LEVEL_H
@@ -64,22 +20,13 @@ class Model1LowLevel
 public:
     // ========== Control Signals ==========
     //
-    // The bus control signals, each with the bit it takes in the packed state of
-    // getStateData() and getStateConfigData(). This is the one place a signal is
-    // listed: the four accessors of every signal and its line in each of the two
-    // packers are generated from it, with the token pasting the pin macros in
-    // port_macros.h already use. The packers read the signals in the order of
-    // the list.
-    //
-    // For every signal <SIG> of the list, as a static inline function:
+    // The control signals, each with the bit it takes in the packed state of getStateData() and getStateConfigData().
+    // Its line in the two packers is generated from this list, and so are its accessors, as static inline functions:
     //
     //   void configWrite<SIG>(uint8_t outputMode)  - configure the pin as INPUT or OUTPUT
     //   void write<SIG>(uint8_t value)             - drive the pin HIGH or LOW
     //   uint8_t configRead<SIG>()                  - pin configuration, INPUT (0) or OUTPUT (1)
     //   uint8_t read<SIG>()                        - pin level, HIGH (1) or LOW (0)
-    //
-    // Bits 39-33 are the memory control signals and bits 31-27 the system
-    // signals; bit 32 and bits 26-24 are spare.
 #define M1LL_SIGNALS(X) \
     X(RD, 39)           \
     X(WR, 38)           \
@@ -113,50 +60,59 @@ public:
     static inline uint8_t configRead##SIG() { return pinConfigRead(SIG); } \
     static inline uint8_t read##SIG() { return pinRead(SIG); }
 
+    // The four accessors of every signal of the list
     M1LL_SIGNALS(M1LL_ACCESSORS)
 
     // ========== Bus Control Functions ==========
     // Control 16-bit address bus and 8-bit data bus
-    // Address bus: pins 22-37 (ADDR_LOW: 22-29, ADDR_HIGH: 30-37)
+    // Address bus: ADDR_LOW is port A, pins 22-29 (A0-A7); ADDR_HIGH is port C, pins 37-30 (A8-A15)
     // Data bus: port F, analog pins A0-A7 (digital pins 54-61)
 
+    // Write a 16-bit address to the address bus port; it drives the pins that are outputs
     static inline void writeAddressBus(uint16_t address)
     {
         busWrite(ADDR_LOW, address & 0xff);
         busWrite(ADDR_HIGH, (address & 0xff00) >> 8);
     }
 
+    // Read the levels of the 16 address bus pins
     static inline uint16_t readAddressBus()
     {
         return (busRead(ADDR_HIGH) << 8) | busRead(ADDR_LOW);
     }
 
+    // Set the direction of the address bus pins, a bit for each: 1 for output, 0 for input
     static inline void configWriteAddressBus(uint16_t outputMode)
     {
         busConfigWrite(ADDR_LOW, outputMode & 0xff);
         busConfigWrite(ADDR_HIGH, (outputMode >> 8) & 0xff);
     }
 
+    // Write a byte to the data bus port; it drives the pins that are outputs
     static inline void writeDataBus(uint8_t data)
     {
         busWrite(DATA, data);
     }
 
+    // Read the levels of the 8 data bus pins
     static inline uint8_t readDataBus()
     {
         return busRead(DATA);
     }
 
+    // Set the direction of the data bus pins, a bit for each: 1 for output, 0 for input
     static inline void configWriteDataBus(uint8_t outputMode)
     {
         busConfigWrite(DATA, outputMode);
     }
 
+    // Get the direction of the address bus pins, a bit for each: 1 for output, 0 for input
     static inline uint16_t configReadAddressBus()
     {
         return (busConfigRead(ADDR_HIGH) << 8) | busConfigRead(ADDR_LOW);
     }
 
+    // Get the direction of the data bus pins, a bit for each: 1 for output, 0 for input
     static inline uint8_t configReadDataBus()
     {
         return busConfigRead(DATA);
@@ -168,16 +124,8 @@ public:
 #define M1LL_PACK_LEVEL(SIG, BIT) state |= ((uint64_t)read##SIG()) << BIT;
 #define M1LL_PACK_CONFIG(SIG, BIT) state |= ((uint64_t)configRead##SIG()) << BIT;
 
-    /**
-     * Returns the current state as packed data
-     *
-     * Bit layout (64-bit):
-     * Bits 63-48: Address (16 bits) - Memory address bus
-     * Bits 47-40: Data (8 bits) - Data bus value
-     * Bits 39-32: Memory control signals (8 bits) - RD, WR, IN, OUT, RAS, CAS, MUX, (1 spare)
-     * Bits 31-24: System signals (8 bits) - SYS_RES, INT_ACK, INT, TEST, WAIT, (3 spare)
-     * Bits 23-0:  Reserved for future use (24 bits)
-     */
+    // Get the levels of all lines as packed data: the address bus in bits 63-48, the data bus in
+    // bits 47-40 and every control signal at its bit of the signal list; the other bits are 0
     static inline uint64_t getStateData()
     {
         uint16_t addr = readAddressBus();
@@ -200,18 +148,8 @@ public:
         return state;
     }
 
-    /**
-     * Returns the current configuration state as packed data
-     *
-     * Bit layout (64-bit):
-     * Bits 63-48: Address Bus Config (16 bits) - Memory address bus pin configurations
-     * Bits 47-40: Data Bus Config (8 bits) - Data bus pin configurations
-     * Bits 39-32: Memory control signal configs (8 bits) - RD, WR, IN, OUT, RAS, CAS, MUX, (1 spare)
-     * Bits 31-24: System signal configs (8 bits) - SYS_RES, INT_ACK, INT, TEST, WAIT, (3 spare)
-     * Bits 23-0:  Reserved for future use (24 bits)
-     *
-     * Note: Configuration values represent pin direction (INPUT=0, OUTPUT=1)
-     */
+    // Get the direction of all lines (INPUT=0, OUTPUT=1) as packed data, each at the bits its
+    // level has in getStateData(); the other bits are 0
     static inline uint64_t getStateConfigData()
     {
         uint16_t addrConfig = configReadAddressBus();

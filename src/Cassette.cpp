@@ -8,7 +8,7 @@
 #include "Model1.h"
 #include "utils.h"
 
-// Local port
+// I/O port of the cassette interface
 constexpr uint8_t CASSETTE_PORT = 0xff;
 
 // Bits to set/read
@@ -24,7 +24,7 @@ constexpr uint8_t CASSETTE_BIT_CHARGEN_INV = 7; // Write-only, inverted
 // does not give them back when it is read
 constexpr uint8_t CASSETTE_LATCHED_MASK = (1 << CASSETTE_BIT_CASSOUT1) | (1 << CASSETTE_BIT_CASSOUT2) | (1 << CASSETTE_BIT_CASSREMOTE) | (1 << CASSETTE_BIT_CHARGEN_INV);
 
-constexpr uint8_t CASSETTE_DEFAULT_STATE = 0;
+constexpr uint8_t CASSETTE_DEFAULT_STATE = 0; // Cached state before the port is first read
 
 // Constructor
 Cassette::Cassette() : _logger(nullptr), _state(CASSETTE_DEFAULT_STATE), _stateRead(false)
@@ -53,7 +53,7 @@ bool Cassette::_checkMutability() const
     return false;
 }
 
-// Read cassette input status
+// Read the port and return its mode select bit, at its place in the state
 uint8_t Cassette::_read()
 {
     // Initialize the result
@@ -77,7 +77,7 @@ bool Cassette::_write(uint8_t data)
     return Model1.writeIO(CASSETTE_PORT, data);
 }
 
-// Update cassette state and write to hardware
+// Refresh the cached state from the port, keeping its write-only bits
 bool Cassette::update()
 {
     // Verification of access; a refused read would come back as all zeros and
@@ -122,7 +122,7 @@ __attribute__((always_inline)) inline bool Cassette::_writeOutputs(bool value1, 
     return _write(_state);
 }
 
-// Read raw cassette data
+// Read the cassette input bit and reset its flip-flop
 bool Cassette::readRaw()
 {
     // Verification of access, once for the read and the write that follows it
@@ -242,11 +242,9 @@ bool Cassette::_checkSong(const void *melody, const void *durations, size_t numN
 }
 
 // Play one note of a song: the tone for nine tenths of the note and silence
-// for the rest of it, or silence throughout for a REST. The note arrives as
-// the frequency that play() takes and is handed on as it came. Converted
-// here, behind the test for REST, it is a frequency the compiler knows not to
-// be 0: play() then loses its check for 0, and its tone loops are laid out
-// with other branches.
+// for the rest of it, or silence throughout for a REST. The note is taken as
+// the uint16_t that play() takes: converted here instead, the compiler drops
+// the check of play() for 0 and lays its tone loops out with other branches.
 bool Cassette::_playNote(uint16_t note, float duration, int bpm)
 {
     uint32_t durationMs = noteDurationMs(bpm, duration);
@@ -282,7 +280,7 @@ bool Cassette::playSong(const int *melody, const float *durations, size_t numNot
     return true;
 }
 
-// Play a song using the specified melody and durations
+// Play a song using a melody and durations held in program memory
 bool Cassette::playSongPGM(const int *melody, const float *durations, size_t numNotes, int bpm)
 {
     if (!_checkSong(melody, durations, numNotes, bpm, F("playSongPGM")))
@@ -345,20 +343,20 @@ bool Cassette::isCharGenB() const
     return bitRead(_state, CASSETTE_BIT_CHARGEN_INV);
 }
 
-// Check if cassette is in 64-character mode
+// Check if display is in 64-character mode, refreshing the cached state from the port
 bool Cassette::is64CharacterMode()
 {
     update();
     return !bitRead(_state, CASSETTE_BIT_MODESEL_INV);
 }
 
-// Set cassette to 32-character mode
+// Set display to 32-character mode
 bool Cassette::set32CharacterMode()
 {
     return _writeStateBit(CASSETTE_BIT_MODESEL_INV, true);
 }
 
-// Set cassette to 64-character mode
+// Set display to 64-character mode
 bool Cassette::set64CharacterMode()
 {
     return _writeStateBit(CASSETTE_BIT_MODESEL_INV, false);

@@ -21,7 +21,7 @@ constexpr uint8_t KEY_UNUSED_10 = 0xCB;
 constexpr uint8_t KEY_UNUSED_11 = 0xCC;
 constexpr uint8_t KEY_UNUSED_12 = 0xCD;
 
-// Look-up table for uppercase characters
+// Key values by row and column without shift: lowercase letters
 const uint8_t KeyboardChangeIterator::_lookupTable[8][8] PROGMEM = {
     {'@', 'a', 'b', 'c', 'd', 'e', 'f', 'g'},                                                                         // 3801
     {'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o'},                                                                         // 3802
@@ -30,8 +30,10 @@ const uint8_t KeyboardChangeIterator::_lookupTable[8][8] PROGMEM = {
     {'0', '1', '2', '3', '4', '5', '6', '7'},                                                                         // 3810
     {'8', '9', ':', ';', ',', '-', '.', '/'},                                                                         // 3820
     {KEY_ENTER, KEY_CLEAR, KEY_BREAK, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE},                              // 3840
-    {KEY_SHIFT, KEY_UNUSED_6, KEY_UNUSED_7, KEY_UNUSED_8, KEY_UNUSED_9, KEY_UNUSED_10, KEY_UNUSED_11, KEY_UNUSED_12}, // 3860
+    {KEY_SHIFT, KEY_UNUSED_6, KEY_UNUSED_7, KEY_UNUSED_8, KEY_UNUSED_9, KEY_UNUSED_10, KEY_UNUSED_11, KEY_UNUSED_12}, // 3880
 };
+
+// Key values by row and column while shift is down: uppercase letters
 const uint8_t KeyboardChangeIterator::_lookupTableShift[8][8] PROGMEM = {
     {'@', 'A', 'B', 'C', 'D', 'E', 'F', 'G'},                                                                         // 3801
     {'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O'},                                                                         // 3802
@@ -40,7 +42,7 @@ const uint8_t KeyboardChangeIterator::_lookupTableShift[8][8] PROGMEM = {
     {'0', '!', '"', '#', '$', '%', '&', '\''},                                                                        // 3810
     {'(', ')', '*', '+', '<', '=', '>', '?'},                                                                         // 3820
     {KEY_ENTER, KEY_CLEAR, KEY_BREAK, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE},                              // 3840
-    {KEY_SHIFT, KEY_UNUSED_6, KEY_UNUSED_7, KEY_UNUSED_8, KEY_UNUSED_9, KEY_UNUSED_10, KEY_UNUSED_11, KEY_UNUSED_12}, // 3860
+    {KEY_SHIFT, KEY_UNUSED_6, KEY_UNUSED_7, KEY_UNUSED_8, KEY_UNUSED_9, KEY_UNUSED_10, KEY_UNUSED_11, KEY_UNUSED_12}, // 3880
 };
 
 // Constructor with previous and current keyboard states
@@ -61,7 +63,7 @@ KeyboardChangeIterator::KeyboardChangeIterator(const uint8_t *previous, const ui
     _advanceToNextChange();
 }
 
-// Check if there are more changes to iterate
+// Check if the iterator is on a change
 bool KeyboardChangeIterator::hasNext() const
 {
     return _found;

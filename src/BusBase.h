@@ -11,15 +11,8 @@
 #include "ILogger.h"
 #include "utils.h"
 
-// AddressBus and DataBus are the same class at two widths: the direction flag,
-// the logger, the readable/writable predicates and the direction switch are
-// identical, and only the port width and the mask differ.
-//
-// This uses CRTP rather than a virtual _configurePort() deliberately. These
-// objects sit on Model1's bus-cycle path, where the timing is measured in
-// processor cycles; static dispatch inlines away to exactly the code the
-// hand-written classes produced, where a vtable would add an indirect call to
-// every direction switch and a pointer to every instance.
+// The part AddressBus and DataBus share; they differ in the width of the port alone.
+// CRTP, not a virtual _configurePort(): static dispatch is inlined on the bus-cycle path of Model1, which is timed in processor cycles.
 template <typename TDerived, typename TWidth>
 class BusBase
 {
@@ -27,7 +20,7 @@ protected:
     ILogger *_logger;        // Logger instance for debugging output
     volatile bool _writable; // Flag indicating if bus is configured for writing
 
-    // All ones for output, all zeros for input, at whatever width TWidth is.
+    // Switch all pins to outputs or to inputs, unless the flag says they are: all ones for output, all zeros for input
     void _setBus(bool writableOption)
     {
         if (_writable == writableOption)
@@ -38,23 +31,16 @@ protected:
         _writable = writableOption;
     }
 
-    // Make the pins inputs whatever the flag says. The direction register may
-    // have been written without it, through Model1LowLevel or before begin().
-    // The flag is brought in line by setAsReadable() and not set here: with
-    // begin() and end() among its callers avr-gcc keeps setAsReadable() a
-    // function of its own. Set here, it is expanded into every write cycle,
-    // which then ends 10 processor cycles sooner.
+    // Make the pins inputs whatever the flag says: the direction register may have been written without it.
+    // The flag is left to setAsReadable(): set here, avr-gcc expands that into every write cycle, which then ends 10 processor cycles sooner.
     void _release()
     {
         static_cast<TDerived *>(this)->_configurePort((TWidth)0);
         setAsReadable();
     }
 
-    // The state of the bus as a new string of `size` bytes, which the caller
-    // frees: the label, the status character of the direction of the pins,
-    // the flag and the levels `value` of the pins in binary. The label and
-    // `owner`, the name of the class for the error that is logged when there
-    // is no memory for the string, are held in flash.
+    // Get the state of the bus as a new string of `size` bytes that the caller frees: label, direction status, flag
+    // and the pin levels `value` in binary; nullptr, logged under the class name `owner`, when memory is out
     char *_getState(const __FlashStringHelper *owner, const __FlashStringHelper *label, size_t size, char status, TWidth value) const
     {
         char *buffer = (char *)malloc(size);
@@ -71,7 +57,7 @@ protected:
     }
 
 public:
-    BusBase() : _logger(nullptr), _writable(false) {}
+    BusBase() : _logger(nullptr), _writable(false) {} // Constructor: no logger, bus taken as readable
 
     void begin() { _release(); } // Initialize bus pins and configuration
     void end() { _release(); }   // Reset bus to default state
@@ -85,11 +71,8 @@ public:
     void setAsReadable() { _setBus(false); } // Configure bus pins as inputs
     void setAsWritable() { _setBus(true); }  // Configure bus pins as outputs
 
-    // Put a value on the lines of the bus if it is writable; false, with
-    // nothing driven, if it is not. It logs nothing, so that a bus cycle can
-    // use it: that runs with interrupts off, where a log line would hold the
-    // refresh interrupt up for as long as it takes. Always inlined, as a call
-    // and a return would add to the cycle.
+    // Put a value on the lines of the bus if it is writable; false, with nothing driven, if it is not.
+    // Logs nothing and is always inlined, for a bus cycle: that runs with interrupts off and is timed in processor cycles.
     __attribute__((always_inline)) bool tryWrite(TWidth value)
     {
         if (!_writable)

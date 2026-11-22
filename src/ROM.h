@@ -11,7 +11,7 @@
 #include "ILogger.h"
 #include "Model1.h"
 
-typedef void (*ContentPrinter)(const uint8_t *data, uint16_t length, uint16_t offset);
+typedef void (*ContentPrinter)(const uint8_t *data, uint16_t length, uint16_t offset); // Signature of a function that takes a block of content, its length and its offset; nothing in the library uses it
 
 class ROM
 {

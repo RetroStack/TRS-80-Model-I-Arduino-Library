@@ -21,7 +21,7 @@ private:
 public:
     uint16_t readMemoryAddress() const;        // Read 16-bit memory address from bus
     void writeMemoryAddress(uint16_t address); // Write 16-bit memory address to bus
-    void writeRefreshAddress(uint8_t address); // Write 8-bit refresh address for DRAM operations
+    void writeRefreshAddress(uint8_t address); // Write 8-bit refresh address for DRAM operations; the bus is not checked for being writable
 
     uint8_t readIOAddress() const;        // Read 8-bit I/O port address from bus
     void writeIOAddress(uint8_t address); // Write 8-bit I/O port address to bus
