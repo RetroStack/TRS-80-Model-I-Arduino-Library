@@ -54,6 +54,11 @@ The library is organized into several key areas:
 
 - [**Pin Mapping**](PinMapping.md) - Complete wiring guide for direct Arduino-to-TRS-80 connections with safety procedures and testing.
 - [**TEST Signal Modification**](TESTMod.md) - Essential hardware fix for TRS-80 bus timing issues that can cause crashes during external access.
+- [**Compatibility**](Compatibility.md) - The board and the versions the library is built with, the display providers with their driver libraries, and which shield goes with which version of the library.
+
+### Help
+
+- [**Troubleshooting**](Troubleshooting.md) - What to check when a display stays blank, nothing is logged, or the SD card or the Model I does not answer, and how to ask for help.
 
 ### Development & Debugging
 

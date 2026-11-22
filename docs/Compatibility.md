@@ -1,0 +1,124 @@
+# Compatibility
+
+What the library is built with and what it fits: the board, the Arduino core, the libraries it depends on, the display providers and the shield. The versions on this page are the ones the build of this repository installs (`.github/workflows/build.yml`). They are what was compiled, not the only versions that work.
+
+Nothing in that build runs on hardware. It shows that the code compiles; it cannot show that a panel, a shield or a Model I behaves.
+
+## Table of Contents
+
+- [Board and Core](#board-and-core)
+- [Dependencies](#dependencies)
+- [Display Providers](#display-providers)
+- [Shield Revisions](#shield-revisions)
+  - [What the Repository Says](#what-the-repository-says)
+  - [What It Does Not Say](#what-it-does-not-say)
+  - [Checking a Board](#checking-a-board)
+
+## Board and Core
+
+| Item             | What CI builds with                             | Where it is set                                                              |
+| ---------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
+| Board            | Arduino Mega 2560 (`arduino:avr:mega`)          | `fqbn` in the workflow                                                       |
+| Arduino AVR core | `arduino:avr` 1.8.7                             | `AVR_CORE_VERSION` in the workflow                                           |
+| Build tool       | `arduino-cli` 1.4.1                             | `ARDUINO_CLI_VERSION` in the workflow                                        |
+| Arduino Lint     | 1.3.0, with `library-manager: submit`           | The lint job of the workflow                                                 |
+| Native tests     | The host compiler of the runner, `ubuntu-24.04` | `make -C extras/test`, see [extras/test/README.md](../extras/test/README.md) |
+
+- **The Mega 2560 is the only board.** `src/port_config.h` stops the build of any other board with `The TRS-80 Model I library requires an Arduino Mega 2560 (ATmega2560).`, and `library.properties` names `avr` as the only architecture. The pins and timers the library uses are those of the ATmega2560.
+- **The Arduino IDE is not part of any check.** It builds with the core and the libraries that are installed, at whatever version they have.
+- **PlatformIO is not a build check.** `platformio.ini` describes the library for code completion: `pio run` compiles `src/` and cannot link, because a library has no `setup()` and no `loop()`. It pins `atmelavr@5.3.0`, which is not the core CI builds with.
+
+## Dependencies
+
+The libraries a sketch is compiled with, as the Library Manager names them.
+
+| Library Manager package            | CI builds with | `library.properties` asks for | Compiled into                              |
+| ---------------------------------- | -------------- | ----------------------------- | ------------------------------------------ |
+| Adafruit GFX Library               | 1.12.6         | 1.12.6 or later               | Every sketch                               |
+| Adafruit BusIO                     | 1.17.4         | Not named                     | Every sketch                               |
+| SD                                 | 1.3.0          | 1.3.0 or later                | Every sketch                               |
+| Adafruit ST7735 and ST7789 Library | 1.11.0         | 1.11.0 or later               | Sketches with an ST7789, ST7735 or ST7796  |
+| Adafruit ILI9341                   | 1.6.3          | 1.6.3 or later                | Sketches with an ILI9341                   |
+| Adafruit HX8357 Library            | 1.1.20         | 1.1.20 or later               | Sketches with an HX8357                    |
+| Adafruit SSD1306                   | 2.5.17         | 2.5.17 or later               | Sketches with an SSD1306                   |
+| Adafruit SH110X                    | 2.1.15         | 2.1.15 or later               | Sketches with an SH1106                    |
+
+- **Every sketch** means every sketch that includes a header of this library, also one that only uses `Model1`: the Arduino build compiles all of `src/`, and `M1Shield.cpp` and `SDCard.cpp` are part of it. The display providers are headers only, so a driver is compiled only into a sketch that includes its provider.
+- **Adafruit BusIO** is not in `depends=` of `library.properties`. The Adafruit GFX Library includes its headers, and the workflow installs it by name.
+- **The example job** of the workflow installs the first four packages, Adafruit ILI9341 and Adafruit SH110X, and compiles every sketch under `examples/`. **The provider job** installs all eight and compiles one generated sketch per provider.
+- **Newer versions are not compiled by CI.** `library.properties` sets a lowest version and no highest, so the Library Manager installs the newest one. CI installs exactly the versions in the table.
+- **`platformio.ini`** pins the first four packages of the table to the same versions. The other drivers come from its `lib_extra_dirs`, at whatever version is installed there.
+- The Library Manager also installs what the Adafruit drivers themselves depend on. No sketch of this repository includes those libraries.
+
+## Display Providers
+
+One provider class per panel, each in a header of its own name (`Display_ILI9341.h` for `Display_ILI9341`). The name and the size are what the provider reports with `getName()`, `getScreenWidth()` and `getScreenHeight()`.
+
+| Provider class           | `getName()`                               | Width x height | Driver header        | Library Manager package            | In the CI provider job |
+| ------------------------ | ----------------------------------------- | -------------- | -------------------- | ---------------------------------- | ---------------------- |
+| `Display_ST7789_320x240` | `ST7789 320x240`                          | 320 x 240      | `Adafruit_ST7789.h`  | Adafruit ST7735 and ST7789 Library | Yes                    |
+| `Display_ST7789_240x240` | `ST7789 240x240`                          | 240 x 240      | `Adafruit_ST7789.h`  | Adafruit ST7735 and ST7789 Library | Yes                    |
+| `Display_ST7789_320x170` | `ST7789 320x170`                          | 320 x 170      | `Adafruit_ST7789.h`  | Adafruit ST7735 and ST7789 Library | Yes                    |
+| `Display_ST7735`         | `ST7735 160x128`                          | 160 x 128      | `Adafruit_ST7735.h`  | Adafruit ST7735 and ST7789 Library | Yes                    |
+| `Display_ST7796`         | `ST7796S 480x320`                         | 480 x 320      | `Adafruit_ST7796S.h` | Adafruit ST7735 and ST7789 Library | Yes                    |
+| `Display_ILI9341`        | `ILI9341 320x240`                         | 320 x 240      | `Adafruit_ILI9341.h` | Adafruit ILI9341                   | Yes                    |
+| `Display_HX8357`         | `HX8357D 320x480`                         | 320 x 480      | `Adafruit_HX8357.h`  | Adafruit HX8357 Library            | Yes                    |
+| `Display_SSD1306`        | `SSD1306 128x64 SPI`, `SSD1306 128x64 I2C` | 128 x 64       | `Adafruit_SSD1306.h` | Adafruit SSD1306                   | Yes                    |
+| `Display_SH1106`         | `SH1106 128x64 I2C`, `SH1106 128x64 SPI`  | 128 x 64       | `Adafruit_SH110X.h`  | Adafruit SH110X                    | Yes                    |
+| `Display_ILI9325`        | `ILI9325 320x240`                         | 320 x 240      | `Adafruit_ILI9325.h` | None of the packages above         | No                     |
+
+- **The example sketches** that use a display select `Display_ST7789_320x240` and list the other providers commented out. ComprehensiveRenderTargets adds a `Display_ST7735` as its second panel.
+- **`Display_ILI9325`** includes a driver header that is in none of the packages of `library.properties`, and this repository does not say where to get it. The workflow leaves the provider out because the library with that header is not published. A sketch that includes `Display_ILI9325.h` needs that driver installed.
+- **The two monochrome providers** take their bus in the constructor: `Display_SSD1306` is on SPI by default, `Display_SH1106` on I2C.
+- The versions are those of [Dependencies](#dependencies). [DisplayProvider](DisplayProvider.md) describes the providers themselves, and [Troubleshooting](Troubleshooting.md#the-display-stays-blank) what to check when a panel stays blank.
+
+## Shield Revisions
+
+The pins the library drives are fixed in the source: the Model I bus in `src/port_config.h`, the shield's own parts at the top of `src/M1Shield.cpp` and the SD card select in `src/SDCard.cpp`. A shield fits a version of the library when its copper leads to those pins.
+
+### What the Repository Says
+
+- **The design files in [`Shield/`](../Shield/README.md) are revision 1.5** of the "TRS-80 Model I - Arduino Mega 2560 Shield". The board file has the text `Rev 1.5` on its front silkscreen.
+- **The pins of the current source are the pins of that board.** [Pin Mapping](PinMapping.md#pin-mapping-table) was compared with the netlist of the board file, and the board connects every signal to the same Mega pin as the code.
+- **The pins changed with 1.4.0.** The 1.4.0 entry of [CHANGELOG.md](../CHANGELOG.md) says "Updated M1Shield pin assignments for new hardware revision" and names the new pins. The source at the git tag `1.3.2`, the last tag before that change, has the earlier ones. From 1.4.0 to today no pin has moved; `Model1.isPowered()`, which reads pin 17, was added later.
+
+| Library version | Pin map                                                    | Board                                              |
+| --------------- | ---------------------------------------------------------- | -------------------------------------------------- |
+| 1.3.2           | The earlier one, see [Checking a Board](#checking-a-board) | Not named anywhere in the repository               |
+| 1.4.0 and later | The current one, see [Pin Mapping](PinMapping.md)          | Matches the revision 1.5 design files in `Shield/` |
+
+Versions before 1.3.2 were not compared pin by pin for this page. The bus pins of `src/port_config.h` are the same at the tag `0.92-alpha` as at `1.3.2`.
+
+### What It Does Not Say
+
+- **Which revision the earlier pin map belongs to.** No file, changelog entry or commit message gives that board a number, and its design files are not in the repository.
+- **Whether a board with another revision number has the current pin map.** The 1.4.0 entry speaks of a "new hardware revision" without a number. Only revision 1.5 has been compared with the code.
+- **Which revision a board without `Rev 1.5` on it is.**
+
+So for any board other than a revision 1.5 one, compare it with the code before you use it.
+
+### Checking a Board
+
+These are the pins that differ between the two maps, from the source at tag `1.3.2` and the source today. Measure with a continuity tester from the part on the shield to the header pin of the Mega, without power.
+
+| Signal or part                | Mega pin at tag `1.3.2`                           | Mega pin from 1.4.0 |
+| ----------------------------- | ------------------------------------------------- | ------------------- |
+| OUT*                          | 38                                                | 14                  |
+| WR*                           | 40                                                | 15                  |
+| MUX                           | 49                                                | 16                  |
+| Menu button                   | 10                                                | 41                  |
+| Left, right, down, up buttons | 7, 6, 5, 4                                        | A8, A9, A10, A11    |
+| Select button                 | None                                              | 40                  |
+| Activity LED                  | 41                                                | 13                  |
+| RGB LED: blue, green, red     | A9, A10, A11                                      | 10, 11, 12          |
+| Display reset                 | Not used                                          | 38                  |
+| Buzzer                        | None                                              | 4                   |
+| SD card select                | None                                              | 49                  |
+| CR1, CR2                      | 43, 42 in `port_config.h`; 2, 3 in `M1Shield.cpp` | 43, 42              |
+| DETECT_5V (edge pin 39)       | None                                              | 17                  |
+
+Unchanged between the two: the address bus, the data bus, RAS*, CAS*, RD*, IN*, TEST*, WAIT*, INT*, SYS_RES* and INT_ACK*, the joystick (39, A12, A13), display chip select and data/command (9, 8) and the two cassette audio lines (A14, A15). [Pin Mapping](PinMapping.md#m1shield-pins) has the whole current map.
+
+> **Warning:** Do not run a library from 1.4.0 on with a board that is wired for the earlier map, or the other way round. In the earlier map Mega pins 38 and 49 are OUT* and MUX of the Model I. In the current one they are outputs of the shield itself: `M1Shield.begin(provider)` pulls pin 38 low for 50 ms and then holds it high as the display reset, and pin 49 is driven as the chip select of the SD card.
+
+When you ask for help, say which revision your board is, or that you do not know: see [Asking for Help](Troubleshooting.md#asking-for-help).

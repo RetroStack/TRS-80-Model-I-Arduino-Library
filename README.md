@@ -80,9 +80,19 @@ protected:
 
 ## Installation
 
-1. Install via Arduino Library Manager or download from GitHub
-2. Connect Arduino Mega 2560 to TRS-80 (M1Shield recommended, direct wiring supported)
-3. Try examples: **M1Shield/SimpleM1Shield** or **Model1/Model1/SimpleModel1**
+The library is not in the index of the Arduino Library Manager, and the versions after 1.3.2 have no release tag. Install it from this repository:
+
+1. **Get the library**, in one of two ways:
+   - Download the repository as a ZIP file (Code > Download ZIP on its GitHub page) and add it in the Arduino IDE with Sketch > Include Library > Add .ZIP Library.
+   - Or clone it into the `libraries` folder of your sketchbook: `git clone https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library.git`
+2. **Install what it depends on** with the Library Manager. A ZIP or a clone does not bring these along:
+   - **Adafruit GFX Library**, **Adafruit BusIO** and **SD**. Every sketch needs them, also one without a display.
+   - The driver of your display. **Adafruit ST7735 and ST7789 Library** has the ST7789, ST7735 and ST7796 drivers, and every example with a display uses it. The other panels need **Adafruit ILI9341**, **Adafruit HX8357 Library**, **Adafruit SSD1306** or **Adafruit SH110X**.
+3. **Select the board** Arduino Mega or Mega 2560. The library builds for no other board.
+4. **Connect** the Arduino Mega 2560 to the Model I, with the M1Shield or by direct wiring. See [Connection Options](#connection-options).
+5. **Try an example**: `examples/M1Shield/SimpleM1Shield` or `examples/Model1/Model1/SimpleModel1`.
+
+[Compatibility](docs/Compatibility.md) has the versions the library is built with and says which shield goes with which version. [Troubleshooting](docs/Troubleshooting.md) says what to check when something does not work.
 
 ## Examples
 
@@ -107,6 +117,12 @@ All examples follow a Simple/Comprehensive pattern for progressive learning, wit
 ## Documentation
 
 **[Complete Documentation](docs/)** - Detailed API reference and guides
+
+- **[Troubleshooting](docs/Troubleshooting.md)** - What to check when a display stays blank, nothing is logged, or the SD card or the Model I does not answer, and how to ask for help
+- **[Compatibility](docs/Compatibility.md)** - The board, the versions the library is built with, the display providers with their driver libraries, and the shield revisions
+- **[Releasing](RELEASING.md)** - The release checklist, and the steps to register with the Arduino Library Manager
+
+Questions and bug reports go to the [issue tracker](https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues).
 
 ## Main TRS-80 Model 1 Repository
 
