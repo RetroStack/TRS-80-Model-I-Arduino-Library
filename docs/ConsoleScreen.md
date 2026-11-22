@@ -1,8 +1,6 @@
 # ConsoleScreen Class
 
-The `ConsoleScreen` class provides a scrollable terminal-like interface for text output on the M1Shield Arduino library. It extends the `ContentScreen` class and implements Arduino's `Print` interface to create a simple console that automatically clears when full, making it ideal for logging, debugging, and continuous text output applications.
-
-**Print Interface Implementation**: ConsoleScreen fully implements Arduino's `Print` interface, providing all standard Arduino print functionality including automatic support for various data types, formatting options, and base conversions. This ensures full compatibility with the Arduino ecosystem.
+`ConsoleScreen` is a [ContentScreen](ContentScreen.md) whose content area works like a terminal: text is printed line after line, and a full page is turned. It is an Arduino `Print`, so `print()` and `println()` write to it. It keeps no copy of what it shows. A sketch creates a `ConsoleScreen`, or a class derived from it that prints in `_executeOnce()`, with `new (std::nothrow)` and hands it to `M1Shield.setScreen()`; nothing can be printed before that, because the screen has to be open.
 
 ## Table of Contents
 
@@ -37,805 +35,291 @@ The `ConsoleScreen` class provides a scrollable terminal-like interface for text
 - [Technical Details](#technical-details)
 - [Best Practices](#best-practices)
 
-## Overview
-
-`ConsoleScreen` creates a simple scrollable terminal interface that displays text output sequentially. When the text reaches the bottom of the screen, the entire console is automatically cleared and text continues from the top (wrap-around behavior). This makes it memory efficient and ideal for continuous logging or debugging output.
-
-**Key characteristics:**
-
-- Inherits from `ContentScreen` for structured layout
-- Sequential text output only (no coordinate positioning)
-- Automatic screen clearing when content reaches bottom
-- Memory efficient - doesn't store written content
-- Color support for text foreground and background
-- Tab and newline character support
-- One-time execution capability for initialization
-- **Full Arduino Print Interface**: Inherits all standard Arduino print methods
-
-### Arduino Print Interface Support
-
-- Inherits from `Print` class for full Arduino ecosystem compatibility
-- Automatic support for all data types: int, long, float, double, char, String
-- Base conversion support: print(value, HEX), print(value, BIN), print(value, OCT)
-- Precision control for floating point: print(3.14159, 2) -> "3.14"
-- Can be used anywhere a Print stream is expected
-- Compatible with stream operators and printf-style libraries
-
-## Class Hierarchy
-
-```
-Screen
-    v
-ContentScreen
-    v
-ConsoleScreen (implements Print interface)
-```
-
-**Print Interface**: ConsoleScreen inherits from Arduino's `Print` class, providing full compatibility with Arduino's print ecosystem and all standard print methods automatically.
-
-## Core Features
-
-### Automatic Screen Clearing
-
-- Text automatically wraps to top when reaching screen bottom
-- Entire console clears and starts fresh (memory efficient)
-- No coordinate positioning - sequential output only
-- Content is not stored in memory once rendered
-
-### Auto-Paging System
-
-- **Configurable Behavior**: Four distinct paging modes for different use cases
-- **User Control**: Optional pause-and-wait functionality when screen fills
-- **Timeout Support**: Configurable automatic continuation after specified delay
-- **Button Integration**: M1Shield button support for manual continuation (all buttons + joystick)
-- **Visual Feedback**: Clear progress indicators and user prompts
-- **Blocking Operations**: Print operations pause during paging waits until resolved
-
-### Simple Text Output
-
-- `print()` and `println()` methods for text output
-- Support for String, char\*, int, and float data types
-- Newline character (\n) support
-- Tab character support with configurable tab stops
-
-### Color Support
-
-- Foreground and background color settings
-- Color applies to subsequently printed text
-- Standard ST77XX color constants supported
-
-### Memory Efficiency
-
-- No internal text buffer storage
-- Auto-clear behavior prevents memory buildup
-- Ideal for continuous logging applications
-
 ## Constructor
 
 ```cpp
 ConsoleScreen();
+virtual ~ConsoleScreen();
 ```
 
-Creates a new console screen instance with default settings:
+Creates a console with white text of size 1 on a black background, tab stops every 4 characters, the paging mode `PAGING_WAIT_BOTH` with a timeout of 5 seconds, and auto-forward off. The class is not abstract: a plain `ConsoleScreen` can be created and printed to.
 
-- Inherits content area management from ContentScreen
-- Initializes text positioning at top-left of content area
-- Sets default colors (white text on black background)
-- Configures standard tab size (4 characters)
-- Footer shows the control hint `[M] Back` when a back screen is set with [`setBackScreen()`](ContentScreen.md#back-navigation), and nothing otherwise: no other control does anything on a console that is not waiting to turn a page. Labels set with `setButtonItems()` take the place of the hint
-
-**Important**: Do not call display methods (`print()`, `println()`, `cls()`, etc.) in the constructor. Use the `_executeOnce()` method instead for display operations that should happen after the screen is properly initialized and active.
-
-## Text Output Methods
-
-### Print Methods (No Newline)
+A class derived from it names `ConsoleScreen()` in its initializer list. Its constructor only configures the console: title, colors, text size, paging. **Printing in the constructor shows nothing**, because the screen is not open yet; the place for the first output is [`_executeOnce()`](#first-output).
 
 ```cpp
-void print(const String& text);
-void print(const char* text);
-void print(int value);
-void print(float value, int decimals = 2);
-```
+class HelloConsole : public ConsoleScreen {
+protected:
+    void _executeOnce() override {
+        println(F("Hello from the console"));
+    }
 
-**Usage:**
+public:
+    HelloConsole() : ConsoleScreen() {
+        setTitleF(F("Hello"));
+        setTextColor(0x07E0); // Green; a raw RGB565 value
+    }
+};
 
-```cpp
-ConsoleScreen console;
-
-console.print("Temperature: ");
-console.print(25.6, 1);
-console.print("C");
-// Output: "Temperature: 25.6C"
-```
-
-### Println Methods (With Newline)
-
-```cpp
-void println(const String& text);
-void println(const char* text);
-void println(int value);
-void println(float value, int decimals = 2);
-void println();  // Print newline only
-```
-
-**Usage:**
-
-```cpp
-console.println("=== SYSTEM STATUS ===");
-console.println("CPU Temp: 45C");
-console.println("Memory: 75% used");
-console.println();  // Blank line
-```
-
-### Arduino Print Interface Methods
-
-Since ConsoleScreen implements the Print interface, all standard Arduino print methods are automatically available:
-
-```cpp
-console.print(42);                    // Integer: "42"
-console.print(3.14159, 2);           // Float with 2 decimals: "3.14"
-console.print(255, HEX);             // Hexadecimal: "FF"
-console.print(255, BIN);             // Binary: "11111111"
-console.print('A');                  // Single character: "A"
-console.print("Hello");              // C-string: "Hello"
-console.print(String("World"));      // String object: "World"
-
-// All data types work with println() too
-console.println(millis());           // Current time in milliseconds
-console.println(analogRead(A0));     // Sensor reading
-console.println(42.0f);              // Float value
-
-// Can be used as a Print stream
-void logMessage(Print& output, const char* msg) {
-    output.print("[LOG] ");
-    output.println(msg);
+void showHello() {
+    M1Shield.setScreen(new (std::nothrow) HelloConsole());
 }
-logMessage(console, "System ready");  // Works seamlessly
 ```
 
-### Write Interface Methods
+## Printing
 
-Since ConsoleScreen implements the Print interface, it also provides the core write methods:
+### Print Interface
 
 ```cpp
-size_t write(uint8_t c);                                    // Write single character
-size_t write(const uint8_t *buffer, size_t size);         // Write buffer of characters
+size_t write(uint8_t c) override;
+size_t write(const uint8_t *buffer, size_t size) override;
 ```
 
-**Usage:**
+These two are what `ConsoleScreen` implements of Arduino's `Print`. Every `print()` and `println()` of `Print` ends up in them, so a console takes a C-string, an Arduino `String`, a text from flash, a character, and numbers with a base or a number of decimals:
 
 ```cpp
-// Write single character
-console.write('A');                    // Outputs: "A"
-console.write('\n');                   // Outputs newline
-
-// Write buffer
-uint8_t data[] = {72, 101, 108, 108, 111};  // "Hello"
-console.write(data, 5);                     // Outputs: "Hello"
-
-// These are used internally by all print() methods
-console.print("Hello");  // Uses write() internally
+void printForms(ConsoleScreen &console, uint16_t address, float volts) {
+    console.print("Address ");                  // C-string
+    console.print(String("0x") + String(address, HEX)); // Arduino String
+    console.println(F(" selected"));            // Text from flash
+    console.println(address, BIN);              // A number with a base
+    console.println(volts, 3);                  // A float with three decimals
+    console.print(F("Name:\tValue\n"));         // Tab and line feed
+}
 ```
 
-**Note:** These are low-level methods typically used internally by the Print interface. For normal text output, use the print() and println() methods instead.
+Because it is a `Print`, a console can also be handed to code that prints to a `Print &`, such as `Model1.printMemoryContents()`.
 
-## Color and Formatting
+How text is laid out:
 
-### Text Color Settings
+- A printable ASCII character (32 to 126) is drawn at the cursor, which moves on by one character. A character that does not fit on its line any more goes to the start of the next line; lines break between characters, not between words.
+- `\n` moves the cursor to the start of the next line. `\t` moves it to the next tab stop, or to the next line when that stop is not on this one. Every other character is ignored, `\r` included, so the `\r\n` of `println()` is one line break.
+- When the cursor reaches a line the page has no room for, the page is full, and the [paging mode](#paging) decides what happens.
+- Nothing can be positioned: output is sequential. The cursor starts at the top left of the content area.
+
+What to know about `write()`:
+
+- It returns 0 and shows nothing while the screen is not active. Otherwise it returns `size`.
+- Each call draws its text on every enabled display and pushes each one. Print a line in one call where you can: one `print()` of a C-string, of a `String` or of a whole number is one call. A text from flash, `print(F("..."))`, reaches the console one character at a time, each as a call of its own; that is how the Arduino core for the Mega prints it. On a buffered OLED that is slow.
+- It can wait: with a paging mode that waits, a call that needs a new page does not return before the page was turned; see [How a Page Waits](#how-a-page-waits).
+- The console keeps no copy of its text. Whatever draws the content area again clears it: `refresh()`, and `_refreshContent()` of `ContentScreen`.
+
+A character cell is 6 by 8 pixels at text size 1. That gives these pages at size 1, worked out from the layout of [ContentScreen](ContentScreen.md#regions):
+
+| Display | Columns | Lines                               |
+| ------- | ------- | ----------------------------------- |
+| 480x320 | 79      | 31                                  |
+| 320x240 | 53      | 21                                  |
+| 320x170 | 53      | 14                                  |
+| 128x64  | 21      | 6, or 5 in a paging mode that waits |
+
+### `void cls()`
+
+Clears the console and puts the cursor back to the top left. On an open screen the content area is filled with the console background on every display. A page that waits to be turned counts as turned, and its prompt goes.
+
+### `void clearScreen()`
+
+The same as `cls()`.
+
+## Colors and Text
 
 ```cpp
-void setTextColor(uint16_t color);
+void setTextColor(uint16_t foreground);
 void setTextColor(uint16_t foreground, uint16_t background);
 void setConsoleBackground(uint16_t color);
 void setTextSize(uint8_t size);
-```
-
-`setTextColor(color)` sets the color of the text alone. The text is then drawn on the console background, whichever color `setConsoleBackground()` has set when the text is written, and a console that never calls `setTextColor()` draws that way too. `setTextColor(foreground, background)` gives the text a background color of its own, which it keeps until `setTextColor(color)` is called again.
-
-**Example:**
-
-```cpp
-// Set text color only
-console.setTextColor(M1Shield.convertColor(0x07E0));
-console.println("SUCCESS: Operation completed");
-
-// Set both foreground and background
-console.setTextColor(M1Shield.convertColor(0xFFFF), M1Shield.convertColor(0xF800));
-console.println("ERROR: Critical failure");
-
-// Set console background color
-console.setConsoleBackground(M1Shield.convertColor(0x0000));
-
-// Set text size (1=smallest, 2=medium, 3=large, etc.)
-console.setTextSize(2);
-console.println("Large text");
-```
-
-### Available Colors
-
-```cpp
-0x0000    0xFFFF    0xF800      0x07E0
-0x001F     0x07FF     0xF81F  0xFFE0
-```
-
-### Tab Configuration
-
-```cpp
 void setTabSize(uint8_t size);
-uint8_t getTabSize();
 ```
 
-**Usage:**
+All of them apply to what is printed afterwards; nothing that is on the screen changes.
+
+- **Colors are raw RGB565 values.** The console stores them as they are given and converts them for each display when it draws, so pass `0x07E0` and not `M1Shield.convertColor(0x07E0)`. A color that was converted before is converted twice, which on a monochrome OLED can turn white text black.
+- `setTextColor(foreground)` sets the color of the text. The text is drawn on the console background, whichever color that is when the text is printed.
+- `setTextColor(foreground, background)` gives the text a background of its own as well, behind every character. It stays until `setTextColor(foreground)` is called.
+- `setConsoleBackground()` sets the color the console is cleared with. It shows from the next `cls()` or page turn on; text without a background of its own is drawn on it at once.
+- `setTextSize()` sets the text size, 1 or more; 0 counts as 1. A small display always shows size 1, whatever is set.
+- `setTabSize()` sets the distance of the tab stops in characters, 1 or more; 0 counts as 1.
 
 ```cpp
-console.setTabSize(8);        // Set 8-character tab stops
-console.print("Name:\tValue\n");
-console.print("Temp:\t25.6C\n");
+void printResult(ConsoleScreen &console, bool passed) {
+    if (passed) {
+        console.setTextColor(0x07E0); // Green on the console background
+        console.println(F("PASS"));
+    } else {
+        console.setTextColor(0xFFFF, 0xF800); // White on red
+        console.println(F("FAIL"));
+    }
+    console.setTextColor(0xFFFF); // White on the console background again
+}
 ```
 
-## Screen Management
-
-### Clear Operations
+## Screen Methods
 
 ```cpp
-void cls();           // Clear screen and reset cursor to top
-void clearScreen();       // Redraw screen (clears and resets)
+bool open() override;
+void loop() override;
+Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 ```
 
-**Usage:**
+`ConsoleScreen` implements the methods `M1Shield` calls. A sketch does not call them; a derived class that overrides one calls the parent's as well.
+
+- `open()` opens the screen as [`ContentScreen`](ContentScreen.md) does and starts the 100 ms before `_executeOnce()`.
+- `loop()` services a waiting page, calls `_executeOnce()`, runs the auto-forward and then calls `ContentScreen::loop()`. An override calls `ConsoleScreen::loop()` first.
+- `actionTaken()` cancels a pending auto-forward, gives the press to a waiting page, and otherwise handles Menu: **Menu goes to the back screen if one is set with [`setBackScreen()`](ContentScreen.md#back-navigation), and does nothing if none is.** No other button does anything on a console. An override passes on what it does not handle itself, `return ConsoleScreen::actionTaken(action, offsetX, offsetY);`, or paging by button, back navigation and the cancelling of the auto-forward stop working.
+
+The footer shows `[M] Back` while a back screen is set and is empty otherwise, unless the sketch gave it labels. The notifications, alerts and confirmations of `ContentScreen` work on a console, but the console cannot draw again what they covered: the rows of text under them come back empty, and the text around them stays. A message of one line covers no text on a display with a footer, and up to two lines at the bottom of a display without one. Output goes on at the cursor as before.
 
 ```cpp
-console.cls();        // Clear all text and start fresh
-console.clearScreen();    // Same as cls() - redraw screen
+class CountingConsole : public ConsoleScreen {
+private:
+    unsigned long _lastLine;
+
+public:
+    CountingConsole() : ConsoleScreen(), _lastLine(0) {
+        setPagingMode(PAGING_AUTO_CLEAR); // Never waits
+    }
+
+    void loop() override {
+        ConsoleScreen::loop(); // Parent first
+
+        if (millis() - _lastLine >= 1000) {
+            _lastLine = millis();
+            println(_lastLine);
+        }
+    }
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        if (action & BUTTON_SELECT) {
+            cls();
+            return nullptr;
+        }
+        return ConsoleScreen::actionTaken(action, offsetX, offsetY); // Paging and Menu
+    }
+};
 ```
 
-### Screen State
-
-```cpp
-bool hasWrapped();    // Check if screen has wrapped around
-```
-
-The console automatically wraps when text reaches the bottom, clearing the entire screen and continuing from the top.
-
-### Dialogs over the Console
-
-`alert()` and `confirm()` of `ContentScreen` work on a console with the same buttons as on any screen. The console keeps no copy of its text, so it cannot draw again what a dialog covered: when the dialog is answered, the rows of the console that its band covered come back empty, and the text around them stays. A message of one line covers no text on a display with a footer, and the bottom line of the console on a display without one. A message of several lines covers a line of text more for each further line. Output goes on at the cursor as before.
-
-## Auto-Paging System
-
-The `ConsoleScreen` includes a sophisticated auto-paging system that provides user control over how the console behaves when it reaches the bottom of the screen. Instead of immediately clearing and wrapping to the top, you can configure the console to pause and wait for user interaction.
-
-### Blocking Behavior
-
-When using paging modes other than `PAGING_AUTO_CLEAR`, print operations become **blocking** during paging waits:
-
-- **Print Blocking**: Calls to `print()`, `println()`, and `write()` will pause execution until the paging wait is resolved
-- **User Interaction**: The system continues processing user input (button presses) during the block
-- **Timeout Resolution**: Automatic timeouts continue working during blocked operations
-- **Shield Processing**: The M1Shield system continues running, ensuring responsive user interface
-
-This blocking behavior ensures that:
-
-- Sequential print output maintains proper order
-- Users have full control over output pacing
-- No output is lost or discarded during paging waits
-- Application logic naturally pauses for user reading time
+## Paging
 
 ### Paging Modes
 
-The auto-paging system supports four distinct modes via the `ConsolePagingMode` enum:
-
 ```cpp
-enum ConsolePagingMode {
-    PAGING_AUTO_CLEAR,    // Default: immediately clear and continue (original behavior)
-    PAGING_WAIT_TIMEOUT,  // Wait for timeout, then continue
-    PAGING_WAIT_BUTTON,   // Wait for any button/joystick press to continue
-    PAGING_WAIT_BOTH      // Wait for either timeout OR button press
-};
+enum ConsolePagingMode { PAGING_AUTO_CLEAR, PAGING_WAIT_TIMEOUT, PAGING_WAIT_BUTTON, PAGING_WAIT_BOTH };
 ```
 
-### Configuration Methods
+The paging mode says what happens to a full page. **The default is `PAGING_WAIT_BOTH` with a timeout of 5000 ms.**
+
+| Mode                  | A full page                                                                                 | Turned by                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `PAGING_AUTO_CLEAR`   | Stays until more text arrives. That text clears it and is printed at the top. Nothing waits | The next character that needs room                          |
+| `PAGING_WAIT_TIMEOUT` | Shows the prompt with a countdown and waits                                                 | The timeout, or Right. Left holds the timeout               |
+| `PAGING_WAIT_BUTTON`  | Shows the prompt and waits, without a time limit                                            | Any of the seven buttons                                    |
+| `PAGING_WAIT_BOTH`    | Shows the prompt with a countdown and waits                                                 | The timeout, or any button but Left. Left holds the timeout |
+
+- **Left holds the timeout.** In the two modes with a timeout, the first press of Left stops the countdown: the page then stays until a button turns it. A second press of Left does nothing. In `PAGING_WAIT_BUTTON` there is no timeout, and Left turns the page like every other button.
+- **Right always turns the page.**
+- **The other buttons**, Menu, Select, Up, Down and the push button of the joystick, turn the page in `PAGING_WAIT_BUTTON` and `PAGING_WAIT_BOTH`, also while the timeout is held. In `PAGING_WAIT_TIMEOUT` they do not: Menu leads back there if a back screen is set, as it does on a page that does not wait.
+- The directions of the joystick never turn a page.
+
+A mode that waits shows its prompt as soon as the page is full, whether or not more text follows. When its time is up or a button is pressed, the page is cleared. Text that ends exactly on the last line of a page is therefore cleared after the timeout as well; use `PAGING_AUTO_CLEAR` or `PAGING_WAIT_BUTTON` for output that has to stay.
+
+### How a Page Waits
+
+A page that waits is turned from one of three places:
+
+- **`ConsoleScreen::loop()`**, in every pass of `M1Shield.loop()`: it checks the timeout and counts the prompt down. This is what turns a page when nothing else is printed.
+- **`ConsoleScreen::actionTaken()`**, when `M1Shield.loop()` reports a button. A press that holds the timeout or turns the page is used up by that.
+- **`write()`**, when more text is printed while the page waits. The call does not return until the page was turned: it polls the buttons and the timeout itself, every 10 ms. Neither `M1Shield.loop()` nor the sketch runs in that time.
+
+So in a mode that waits, a `print()` can take as long as the timeout, and without a timeout as long as nobody presses a button. A sketch that must not be held up checks `isWaitingForPaging()` before it prints, or uses `PAGING_AUTO_CLEAR`.
+
+### The Prompt
+
+The prompt is drawn in black on cyan in place of the footer. On a display without a footer it takes the bottom 10 rows of the content area, and the page ends above it, so that it covers no text.
+
+While a timeout runs, the prompt shows the seconds that are left and the hints for Left and Right. The count is rounded up: a timeout of 5 seconds shows 5, 4, 3, 2, 1 and never 0. The prompt is drawn again once a second, when the count changes. It has three forms, of which a display shows the longest that fits:
+
+| Prompt                            | Shown on a display that is                                |
+| --------------------------------- | --------------------------------------------------------- |
+| `Next in 5s - [<] Pause [>] Next` | 480 pixels wide                                           |
+| `5s [<] Pause [>] Next`           | 320 pixels wide                                           |
+| `5s [<]Pause [>]Next`             | 240 pixels wide, or small (128 pixels, in text of size 1) |
+
+On a display that is not small the prompt has text of size 2. Where not even the last form fits at that size, it is drawn in size 1 instead: on a 240 pixel wide display that is the case for a timeout of 10 seconds or more, which is shown as `Next in 12s - [<] Pause [>] Next` in small text all the way down to 1. The widths are worked out from the code and were not looked at on each panel.
+
+| State                | Prompt              |
+| -------------------- | ------------------- |
+| The timeout is held  | `Paused - [>] Next` |
+| `PAGING_WAIT_BUTTON` | `[Any] Next`        |
+
+A held prompt shows no count and is not drawn again until the page is turned. A notification takes the place of the prompt while it shows; the prompt follows it with the count of that moment.
+
+### Paging Methods
 
 ```cpp
 void setPagingMode(ConsolePagingMode mode);
-ConsolePagingMode getPagingMode();
-void setPagingTimeout(unsigned long timeoutMs);
-unsigned long getPagingTimeout();
+void setPagingTimeout(uint16_t timeoutMs);
+ConsolePagingMode getPagingMode() const;
+uint16_t getPagingTimeout() const;
+bool isWaitingForPaging() const;
+void continuePaging();
 ```
 
-### Status and Control Methods
+- `setPagingMode()` sets the mode. A page that is waiting at that moment is turned at once for `PAGING_AUTO_CLEAR`, and otherwise waits on with a fresh timeout and the prompt of the new mode.
+- `setPagingTimeout()` sets the timeout in milliseconds. It is a `uint16_t`: the longest timeout is 65535 ms, about 65 seconds.
+- `getPagingMode()` and `getPagingTimeout()` return what is set.
+- `isWaitingForPaging()` is `true` while a full page waits to be turned.
+- `continuePaging()` turns a waiting page now: it clears the console and ends the wait. Without a waiting page it does nothing.
 
 ```cpp
-bool isWaitingForPaging();    // Check if console is currently paused waiting
-void continuePaging();        // Programmatically continue from paused state
-```
-
-### Paging Mode Details
-
-#### PAGING_AUTO_CLEAR (Default)
-
-- **Behavior**: Immediately clears screen when full and continues from top
-- **Use Case**: Continuous logging where interruption is not desired
-- **Visual**: No pause, seamless operation
-- **User Interaction**: None required
-
-#### PAGING_WAIT_TIMEOUT
-
-- **Behavior**: Shows the seconds left of the timeout, counting down, and the hints `[<] Pause [>] Next`; turns the page when the timeout is reached
-- **Use Case**: Automatic progression with user read time and pause control
-- **Default Timeout**: 5000ms (5 seconds), configurable
-- **Visual**: Progress indicator showing remaining time with pause/skip options
-- **User Interaction**:
-  - **LEFT button**: Pauses the timeout - display shows "Paused - [>] Next"
-  - **RIGHT button**: Immediately skips to next page
-  - **While paused**: Only the RIGHT button turns the page
-- **Pause Feature**: Timeout can be paused indefinitely, allowing extended reading time
-
-#### PAGING_WAIT_BUTTON
-
-- **Behavior**: Shows message "[Any] Next", waits indefinitely
-- **Use Case**: Manual control, debugging, step-through operation
-- **Timeout**: None - waits indefinitely
-- **Visual**: Static message
-- **User Interaction**: Required - any button turns the page: MENU, SELECT, LEFT, RIGHT, UP, DOWN or the push of the joystick, the buttons that also dismiss an `alert()`
-
-#### PAGING_WAIT_BOTH
-
-- **Behavior**: Shows the seconds left of the timeout, counting down, and the hints `[<] Pause [>] Next`; waits for either
-- **Use Case**: Flexible operation allowing both manual and automatic progression with pause control
-- **Default Timeout**: 5000ms (5 seconds), configurable
-- **Visual**: Progress indicator with button options and pause/skip controls
-- **User Interaction**:
-  - **MENU, SELECT, UP, DOWN or the push of the joystick**: Immediately continue to next page
-  - **LEFT button**: Pauses the timeout - display shows "Paused - [>] Next"
-  - **RIGHT button**: Immediately skips to next page
-  - **While paused**: Any button but LEFT turns the page
-- **Pause Feature**: Timeout can be paused indefinitely, allowing extended reading time
-
-### Usage Examples
-
-#### Basic Timeout Paging
-
-```cpp
-ConsoleScreen console;
-
-void setup() {
-    console.setPagingMode(PAGING_WAIT_TIMEOUT);
-    console.setPagingTimeout(3000);  // 3 second wait
-}
-
-void loop() {
-    static int counter = 0;
-
-    console.print("Message ");
-    console.println(counter++);
-
-    delay(100);  // Generate messages quickly to trigger paging
-    console.loop();  // Essential for paging system
-}
-```
-
-#### Manual Button Control
-
-```cpp
-ConsoleScreen console;
-
-void setup() {
-    console.setPagingMode(PAGING_WAIT_BUTTON);
-    // No timeout - waits for button indefinitely
-}
-
-void loop() {
-    if (someCondition()) {
-        console.println("Debug message that requires user attention");
-        // Console will pause when full, waiting for any button/joystick
-    }
-
-    console.loop();  // Essential for button handling
-}
-```
-
-#### Flexible Both Mode
-
-```cpp
-ConsoleScreen console;
-
-void setup() {
-    console.setPagingMode(PAGING_WAIT_BOTH);
-    console.setPagingTimeout(7000);  // 7 second auto-continue
-}
-
-void loop() {
-    static unsigned long lastMessage = 0;
-
-    if (millis() - lastMessage > 500) {
-        lastMessage = millis();
-
-        console.print("Timestamp: ");
-        console.println(millis());
-
-        // Users can either wait 7 seconds or press button to continue
-    }
-
-    console.loop();
-}
-```
-
-#### Programmatic Control
-
-```cpp
-ConsoleScreen console;
-
-void setup() {
-    console.setPagingMode(PAGING_WAIT_BUTTON);
-}
-
-void loop() {
-    // Fill up the console
-    for (int i = 0; i < 100; i++) {
-        console.print("Line ");
-        console.println(i);
-
-        console.loop();  // Allow paging to trigger
-
-        // Check if we're waiting and handle programmatically
-        if (console.isWaitingForPaging()) {
-            delay(2000);  // Simulate some processing
-            console.continuePaging();  // Continue programmatically
-            break;  // Exit loop since paging happened
+class ListingConsole : public ConsoleScreen {
+protected:
+    void _executeOnce() override {
+        for (uint8_t line = 1; line <= 100; line++) {
+            print("Line ");
+            println(line); // Waits here whenever a page is full
         }
     }
-}
-```
 
-### Pause/Resume Feature
-
-The timeout-based paging modes (`PAGING_WAIT_TIMEOUT` and `PAGING_WAIT_BOTH`) include a sophisticated pause/resume system that allows users to extend reading time indefinitely:
-
-#### How Pause/Resume Works
-
-1. **LEFT Button**: Pauses the automatic timeout countdown
-
-   - Timer stops counting down
-   - Display updates to show paused state
-   - Countdown is suspended indefinitely
-
-2. **RIGHT Button**:
-
-   - Immediately skips to next page, paused or not
-
-3. **Other Buttons** (in `PAGING_WAIT_BOTH` mode):
-   - MENU, SELECT, UP, DOWN and the push of the joystick continue immediately regardless of pause state
-
-The hints in the prompt are those of [`UIHints.h`](../Code-Structure.md#ui-hints-uihintsh). The prompt is shown whole on every panel: see [Visual Feedback System](#visual-feedback-system) for the form it takes where the band has no room for the whole message.
-
-#### Pause/Resume Example
-
-```cpp
-ConsoleScreen console;
-
-void setup() {
-    console.setPagingMode(PAGING_WAIT_TIMEOUT);
-    console.setPagingTimeout(10000);  // 10 second timeout
-}
-
-void loop() {
-    static int messageCount = 0;
-
-    // Output that fills the screen
-    for (int i = 0; i < 5; i++) {
-        console.print("Long message line ");
-        console.print(messageCount++);
-        console.println(" with detailed information that users might want to read carefully");
+public:
+    ListingConsole() : ConsoleScreen() {
+        setTitleF(F("Listing"));
+        setPagingMode(PAGING_WAIT_BUTTON); // Each page stays until a button is pressed
     }
-
-    console.loop();
-
-    // When screen fills:
-    // 1. Shows the seconds left, from 10 down to 1, and "[<] Pause [>] Next"
-    // 2. User presses LEFT -> "Paused - [>] Next"
-    // 3. User can take unlimited time to read
-    // 4. User presses RIGHT -> the page is turned
-}
+};
 ```
 
-#### Use Cases for Pause/Resume
-
-- **Educational Content**: Allow students extra time to read complex information
-- **Debugging Output**: Pause to analyze specific log entries without time pressure
-- **Documentation Display**: Give users control over reading pace
-- **Data Analysis**: Pause to study detailed numerical output or tables
-- **Error Messages**: Ensure critical information can be read thoroughly
-
-### Visual Feedback System
-
-The paging system provides clear visual feedback to users:
-
-#### Timeout Mode Messages
-
-- **Waiting**: the seconds left of the timeout and the hints. The count is rounded up, so a timeout of 5 seconds shows 5, 4, 3, 2, 1 and never 0; the prompt is drawn again once a second, when the count changes, and nothing else on the screen is. It has three forms, and a panel shows the longest one its band has room for:
-
-  | Prompt                            | Shown on                                                             |
-  | --------------------------------- | -------------------------------------------------------------------- |
-  | `Next in 5s - [<] Pause [>] Next` | 480 pixels wide                                                      |
-  | `5s [<] Pause [>] Next`           | 320 pixels wide                                                      |
-  | `5s [<]Pause [>]Next`             | 240 pixels wide, and the small displays of 128 pixels in size-1 text |
-
-  Where not even the last one fits the large text of the band, the prompt is drawn in size-1 text instead: on a 240-pixel panel that is a timeout of 10 seconds or more, which shows `Next in 12s - [<] Pause [>] Next` in small text all the way down to 1. The longest timeout, 65535 ms, starts at 66.
-
-- **Paused**: "Paused - [>] Next". The timeout is held: the prompt shows no count and is not drawn again until the page is turned
-- **Completion**: Message clears, screen clears, normal operation resumes
-
-#### Button Mode Messages
-
-- **Message**: "[Any] Next"
-- **Completion**: Message clears on button press, screen clears
-
-#### Color Coding
-
-- **Paging Messages**: Displayed in distinguishable color (typically cyan/yellow)
-- **Normal Text**: Resumes with previously set text colors
-- **Preservation**: Text colors are preserved across paging operations
-
-### Integration with M1Shield
-
-The paging system is fully integrated with the M1Shield button system:
-
-```cpp
-// In your main loop, M1Shield.loop() handles button detection
-void loop() {
-    M1Shield.loop();     // Handles button state changes
-    console.loop();      // Handles paging based on button state
-
-    // Your application code here
-}
-```
-
-**Button Behavior:**
-
-- **Any Button/Joystick**: Continues paging when in wait state
-- **Button Debouncing**: Handled automatically by M1Shield
-- **State Management**: Paging system tracks button press timing
-- **Non-Interference**: Button only responds during paging wait states
-
-### Advanced Configuration
-
-#### Dynamic Mode Switching
-
-```cpp
-void switchToDebugMode() {
-    console.setPagingMode(PAGING_WAIT_BUTTON);  // Manual step-through
-    console.println("Entering debug mode - manual paging enabled");
-}
-
-void switchToProductionMode() {
-    console.setPagingMode(PAGING_AUTO_CLEAR);   // Continuous operation
-    console.println("Production mode - auto-clear enabled");
-}
-```
-
-#### Conditional Paging
-
-```cpp
-void conditionalPaging() {
-    if (debugMode) {
-        console.setPagingMode(PAGING_WAIT_BUTTON);
-    } else if (slowMode) {
-        console.setPagingMode(PAGING_WAIT_TIMEOUT);
-        console.setPagingTimeout(2000);
-    } else {
-        console.setPagingMode(PAGING_AUTO_CLEAR);
-    }
-}
-```
-
-### Performance Considerations
-
-#### Memory Usage
-
-- **Minimal Overhead**: Paging adds ~50 bytes of RAM usage
-- **No Content Storage**: Still no buffering of console content
-- **Efficient State**: Simple state machine for paging logic
-
-#### Timing Considerations
-
-- **Blocking Operations**: Print calls block execution during paging waits until resolved
-- **Automatic Processing**: User input handled automatically during blocked operations
-- **Timeout Accuracy**: Uses millis() for timeout tracking (1ms resolution)
-
-#### Button Responsiveness
-
-- **Immediate Response**: Button presses detected directly during blocking waits
-- **Debouncing**: Handled by M1Shield system automatically
-- **No Dependencies**: No special loop calls required for paging to work
-
-### Best Practices for Paging
-
-#### Automatic Operation
-
-```cpp
-void loop() {
-    // No special implementation needed for paging!
-    // Just call M1Shield.loop() as normal for overall system operation
-    M1Shield.loop();
-
-    // Paging is handled automatically during print operations
-    console.print("Your output here");
-    console.println(" - paging just works!");
-
-    // Your application code
-}
-```
-
-#### Mode Selection Guidelines
-
-- **PAGING_AUTO_CLEAR**: Fast logging, production systems, continuous monitoring
-- **PAGING_WAIT_TIMEOUT**: User-friendly logging, casual debugging, demo applications
-- **PAGING_WAIT_BUTTON**: Interactive debugging, step-through operation, educational demos
-- **PAGING_WAIT_BOTH**: Flexible systems, user preference accommodation, mixed-use scenarios
-
-#### Timeout Configuration
-
-- **Fast Systems**: 2-3 seconds for quick progression
-- **Reading Applications**: 5-7 seconds for comfortable reading time
-- **Debug Applications**: 10+ seconds for detailed analysis
-- **Demo Applications**: 3-5 seconds for presentation pacing
-
-#### Error Handling
-
-```cpp
-// Check for valid timeout values
-if (timeoutValue < 1000) {
-    console.setPagingTimeout(1000);  // Minimum 1 second
-}
-
-// Verify paging state before critical operations
-if (!console.isWaitingForPaging()) {
-    console.println("Critical system message");
-}
-```
-
-## Auto-Forward Feature
-
-The `ConsoleScreen` includes an auto-forward feature that can automatically navigate to the next screen after the `_executeOnce()` method completes and a configurable delay passes. This feature is useful for creating automated sequences or demos where screens should advance without user intervention.
-
-**WARNING: Important Notes:**
-
-- Auto-forward is **disabled by default** and must be explicitly enabled
-- Auto-forward only triggers after `_executeOnce()` completes, not immediately when the screen opens
-- If the user interacts with the screen (any button press), auto-forward is cancelled
-- Auto-forward simulates a `BUTTON_MENU` action to trigger navigation
-
-### Auto-Forward Configuration
-
-#### setAutoForward
+## Auto-Forward
 
 ```cpp
 void setAutoForward(bool enabled, unsigned long delayMs = 5000);
-```
-
-Enable or disable auto-forward functionality with optional delay configuration.
-
-**Parameters:**
-
-- `enabled`: true to enable auto-forward, false to disable
-- `delayMs`: Delay in milliseconds after `_executeOnce()` completion (default: 5000ms = 5 seconds)
-
-**Example:**
-
-```cpp
-// Enable auto-forward with 3 second delay
-console.setAutoForward(true, 3000);
-
-// Enable auto-forward with default 5 second delay
-console.setAutoForward(true);
-
-// Disable auto-forward
-console.setAutoForward(false);
-```
-
-#### isAutoForwardEnabled
-
-```cpp
 bool isAutoForwardEnabled() const;
-```
-
-Check if auto-forward is currently enabled.
-
-**Returns:** true if auto-forward is enabled, false otherwise
-
-#### getAutoForwardDelay
-
-```cpp
 unsigned long getAutoForwardDelay() const;
 ```
 
-Get the current auto-forward delay in milliseconds.
+With auto-forward a console moves on by itself: `delayMs` after `_executeOnce()` has returned, it acts as if Menu had been pressed. It is off by default.
 
-**Returns:** Current delay in milliseconds
-
-### Auto-Forward Behavior
-
-1. **Timing**: Auto-forward countdown starts when `_executeOnce()` completes, not when the screen opens
-2. **User Interaction**: Any user input (button press, joystick movement) cancels pending auto-forward
-3. **Navigation**: Auto-forward triggers `actionTaken(BUTTON_MENU)` to follow normal navigation flow
-4. **Reset**: Auto-forward state resets each time the screen is opened
-5. **Countdown**: While the delay runs, the progress bar at the bottom of the screen fills in twenty steps and is full just before the screen moves on; it is empty again when a button cancels the auto-forward or the forward leads nowhere. A sketch that uses the bar itself keeps it: a bar that holds a value from `setProgressValue()` is left as it is, and the countdown is shown only while the bar is empty
-
-### Auto-Forward Examples
-
-#### Basic Auto-Forward Console
+- **It needs a back screen.** The console calls its own `actionTaken(BUTTON_MENU, 0, 0)` and switches to the screen that returns. With `ConsoleScreen::actionTaken()` that is the screen of [`setBackScreen()`](ContentScreen.md#back-navigation). Without one nothing happens, and the console does not try again.
+- **Any input cancels it.** A button, or a direction of the joystick, that reaches `actionTaken()` before the delay is over cancels the pending auto-forward for good.
+- **The progress bar counts the delay down.** It fills in twenty steps while the delay runs and is empty again when the auto-forward went ahead or was cancelled. A sketch that uses the bar keeps it: while the bar holds a value from `setProgressValue()`, the console leaves it as it is.
+- `setAutoForward(false)` also cancels one that is pending. `isAutoForwardEnabled()` and `getAutoForwardDelay()` return what is set.
 
 ```cpp
-class AutoProgressConsole : public ConsoleScreen {
-protected:
-    void _executeOnce() override {
-        println("=== SYSTEM STATUS ===");
-        println("Checking components...");
-        delay(1000);
-        println("All systems operational");
-        println("Auto-advancing in 3 seconds...");
-        // Auto-forward will trigger 3 seconds after this method completes
-    }
-};
-
-void setup() {
-    AutoProgressConsole* console = new AutoProgressConsole();
-    console->setAutoForward(true, 3000);  // Auto-advance after 3 seconds
-    // ... add to screen system
+Screen *buildHello(void *context) {
+    return new (std::nothrow) HelloConsole();
 }
-```
 
-#### Conditional Auto-Forward
-
-```cpp
-class SmartConsole : public ConsoleScreen {
-private:
-    bool systemOk = false;
-
+class SplashConsole : public ConsoleScreen {
 protected:
     void _executeOnce() override {
-        println("Running diagnostics...");
-        systemOk = runSystemCheck();
+        println(F("Starting up"));
+    }
 
-        if (systemOk) {
-            println("System OK - auto-advancing...");
-            setAutoForward(true, 2000);  // Quick advance for success
-        } else {
-            println("System issues detected - manual review required");
-            setAutoForward(false);  // Disable auto-forward for problems
-        }
+public:
+    SplashConsole() : ConsoleScreen() {
+        setTitleF(F("Splash"));
+        setBackScreen(buildHello);  // Where Menu and the auto-forward lead
+        setAutoForward(true, 3000); // Three seconds after _executeOnce()
     }
 };
-```
-
-#### Demo Sequence Console
-
-```cpp
-class DemoConsole : public ConsoleScreen {
-protected:
-    void _executeOnce() override {
-        println("=== FEATURE DEMONSTRATION ===");
-
-        for (int i = 1; i <= 5; i++) {
-            print("Demo step ");
-            print(i);
-            println(" complete");
-            delay(500);
-        }
-
-        println("");
-        println("Demo complete!");
-        println("Advancing to next demo...");
-        // Will auto-advance after 5 seconds
-    }
-};
-
-void setupDemo() {
-    DemoConsole* demo = new DemoConsole();
-    demo->setAutoForward(true, 5000);  // 5 second delay for reading
-    // ... configure screen navigation
-}
 ```
 
 ## One-Time Execution
