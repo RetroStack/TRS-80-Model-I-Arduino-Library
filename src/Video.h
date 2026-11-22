@@ -15,104 +15,104 @@
 // A rectangle of the Model 1 screen, in columns and rows of characters
 struct ViewPort
 {
-  uint8_t x;      // First column
-  uint8_t y;      // First row
-  uint8_t width;  // Number of columns
-  uint8_t height; // Number of rows
+    uint8_t x;      // First column
+    uint8_t y;      // First row
+    uint8_t width;  // Number of columns
+    uint8_t height; // Number of rows
 };
 
 class Video : public Print
 {
 private:
-  ILogger *_logger;   // Logger instance for debugging output
-  ViewPort _viewPort; // Viewport boundaries for video operations
+    ILogger *_logger;   // Logger instance for debugging output
+    ViewPort _viewPort; // Viewport boundaries for video operations
 
-  uint8_t _cursorPositionX; // Current cursor X position (0-63)
-  uint8_t _cursorPositionY; // Current cursor Y position (0-15)
-  bool _autoScroll;         // Enable automatic scrolling when cursor reaches bottom
-  bool _scrollPending;      // The last cell was written: the viewport scrolls before the next character
-  bool _hasLowerCaseMod;    // True if lowercase modification is available
-  bool _wideCharacters;     // True if text is laid out for the 32-character mode: 32 columns, on every other cell
+    uint8_t _cursorPositionX; // Current cursor X position (0-63)
+    uint8_t _cursorPositionY; // Current cursor Y position (0-15)
+    bool _autoScroll;         // Enable automatic scrolling when cursor reaches bottom
+    bool _scrollPending;      // The last cell was written: the viewport scrolls before the next character
+    bool _hasLowerCaseMod;    // True if lowercase modification is available
+    bool _wideCharacters;     // True if text is laid out for the 32-character mode: 32 columns, on every other cell
 
-  bool _checkMutability() const;               // Check that the bus can be driven, logging once when it cannot
-  bool _print(const char character, bool raw); // Internal character printing with raw mode option; false if refused
-  bool _settlePendingScroll();                 // Scroll the row owed since the last cell was written; false if refused
-  bool _leaveLastRow(bool scrollNow);          // Scroll, now or with the next character, or wrap to the top; false if refused
-  bool _cls(const char *characters, uint16_t length, bool fromFlash); // Clear screen with a character array, read from flash if asked; false if refused
+    bool _checkMutability() const;               // Check that the bus can be driven, logging once when it cannot
+    bool _print(const char character, bool raw); // Internal character printing with raw mode option; false if refused
+    bool _settlePendingScroll();                 // Scroll the row owed since the last cell was written; false if refused
+    bool _leaveLastRow(bool scrollNow);          // Scroll, now or with the next character, or wrap to the top; false if refused
+    bool _cls(const char *characters, uint16_t length, bool fromFlash); // Clear screen with a character array, read from flash if asked; false if refused
 
 public:
-  Video(); // Constructor
+    Video(); // Constructor
 
-  void setLogger(ILogger &logger);     // Set logger for debugging output
-  ILogger *getLogger() const;          // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
-  void setViewPort(ViewPort viewPort); // Set viewport boundaries for video operations
+    void setLogger(ILogger &logger);     // Set logger for debugging output
+    ILogger *getLogger() const;          // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
+    void setViewPort(ViewPort viewPort); // Set viewport boundaries for video operations
 
-  uint16_t getRowAddress(uint8_t y) const;                         // Get memory address for specified row
-  uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x) const; // Get memory address for column within a row
-  uint16_t getAddress(uint8_t x, uint8_t y) const;                 // Get memory address for coordinates
+    uint16_t getRowAddress(uint8_t y) const;                         // Get memory address for specified row
+    uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x) const; // Get memory address for column within a row
+    uint16_t getAddress(uint8_t x, uint8_t y) const;                 // Get memory address for coordinates
 
-  uint8_t getX() const;       // Get current cursor X position
-  void setX(uint8_t x); // Set cursor X position
+    uint8_t getX() const;       // Get current cursor X position
+    void setX(uint8_t x); // Set cursor X position
 
-  uint8_t getY() const;       // Get current cursor Y position
-  void setY(uint8_t y); // Set cursor Y position
+    uint8_t getY() const;       // Get current cursor Y position
+    void setY(uint8_t y); // Set cursor Y position
 
-  void setXY(uint8_t x, uint8_t y); // Set cursor position
+    void setXY(uint8_t x, uint8_t y); // Set cursor position
 
-  uint8_t getStartX() const; // Get viewport start X coordinate
-  uint8_t getEndX() const;   // Get viewport end X coordinate
+    uint8_t getStartX() const; // Get viewport start X coordinate
+    uint8_t getEndX() const;   // Get viewport end X coordinate
 
-  uint8_t getStartY() const; // Get viewport start Y coordinate
-  uint8_t getEndY() const;   // Get viewport end Y coordinate
+    uint8_t getStartY() const; // Get viewport start Y coordinate
+    uint8_t getEndY() const;   // Get viewport end Y coordinate
 
-  uint8_t getWidth() const;  // Get viewport width
-  uint8_t getHeight() const; // Get viewport height
-  uint16_t getSize() const;  // Get total viewport size in characters
+    uint8_t getWidth() const;  // Get viewport width
+    uint8_t getHeight() const; // Get viewport height
+    uint16_t getSize() const;  // Get total viewport size in characters
 
-  uint8_t getAbsoluteX(uint8_t x) const; // Convert relative X to absolute screen coordinate
-  uint8_t getAbsoluteY(uint8_t y) const; // Convert relative Y to absolute screen coordinate
+    uint8_t getAbsoluteX(uint8_t x) const; // Convert relative X to absolute screen coordinate
+    uint8_t getAbsoluteY(uint8_t y) const; // Convert relative Y to absolute screen coordinate
 
-  bool cls();                                        // Clear screen with spaces; false if refused
-  bool cls(char character);                          // Clear screen with specified character; false if refused
-  bool cls(const char *characters);                  // Clear screen with character array; false if refused
-  bool cls(String characters);                       // Clear screen with the characters of an Arduino String object; false if refused
-  bool clsF(const __FlashStringHelper *characters);  // Clear screen with the characters of a FlashString (F() macro), read from flash as they are written; false if refused
-  bool cls(const char *characters, uint16_t length); // Clear screen with character array of specified length; false if refused
-  bool clsRaw(uint8_t code);                         // Clear screen with a character code written as it is, graphics codes included; false if refused
+    bool cls();                                        // Clear screen with spaces; false if refused
+    bool cls(char character);                          // Clear screen with specified character; false if refused
+    bool cls(const char *characters);                  // Clear screen with character array; false if refused
+    bool cls(String characters);                       // Clear screen with the characters of an Arduino String object; false if refused
+    bool clsF(const __FlashStringHelper *characters);  // Clear screen with the characters of a FlashString (F() macro), read from flash as they are written; false if refused
+    bool cls(const char *characters, uint16_t length); // Clear screen with character array of specified length; false if refused
+    bool clsRaw(uint8_t code);                         // Clear screen with a character code written as it is, graphics codes included; false if refused
 
-  bool scroll();             // Scroll screen up by one row; false if refused
-  bool scroll(uint8_t rows); // Scroll screen up by specified number of rows; false if refused
+    bool scroll();             // Scroll screen up by one row; false if refused
+    bool scroll(uint8_t rows); // Scroll screen up by specified number of rows; false if refused
 
-  char *read(uint8_t x, uint8_t y, uint16_t length, bool raw); // Read characters from screen at specified position and length; nullptr if refused
+    char *read(uint8_t x, uint8_t y, uint16_t length, bool raw); // Read characters from screen at specified position and length; nullptr if refused
 
-  size_t write(uint8_t ch) override;                         // Write single character (Print interface); 0 if refused
-  size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters (Print interface); 0 if refused
+    size_t write(uint8_t ch) override;                         // Write single character (Print interface); 0 if refused
+    size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters (Print interface); 0 if refused
 
-  bool print(const char character, bool raw);                         // Print character with raw option; false if refused
-  bool print(uint8_t x, uint8_t y, const char *str);                  // Print string at specified position; false if refused
-  bool print(uint8_t x, uint8_t y, String str);                       // Print Arduino String object at specified position; false if refused
-  bool printF(uint8_t x, uint8_t y, const __FlashStringHelper *str);  // Print FlashString (F() macro) at specified position, read from flash as it is written; false if refused
-  bool print(uint8_t x, uint8_t y, const char *str, uint16_t length); // Print string at specified position with length limit; false if refused
-  bool writeRaw(uint8_t x, uint8_t y, const uint8_t *data, uint16_t length); // Write character codes at specified position as they are, graphics and control codes included; false if refused
+    bool print(const char character, bool raw);                         // Print character with raw option; false if refused
+    bool print(uint8_t x, uint8_t y, const char *str);                  // Print string at specified position; false if refused
+    bool print(uint8_t x, uint8_t y, String str);                       // Print Arduino String object at specified position; false if refused
+    bool printF(uint8_t x, uint8_t y, const __FlashStringHelper *str);  // Print FlashString (F() macro) at specified position, read from flash as it is written; false if refused
+    bool print(uint8_t x, uint8_t y, const char *str, uint16_t length); // Print string at specified position with length limit; false if refused
+    bool writeRaw(uint8_t x, uint8_t y, const uint8_t *data, uint16_t length); // Write character codes at specified position as they are, graphics and control codes included; false if refused
 
-  void setAutoScroll(bool autoScroll);        // Enable or disable automatic scrolling
-  void setLowerCaseMod(bool hasLowerCaseMod); // Set whether lowercase modification is available
-  bool isAutoScroll() const;                  // Check if automatic scrolling is enabled
-  bool hasLowerCaseMod() const;               // Check if lowercase modification is set as available
+    void setAutoScroll(bool autoScroll);        // Enable or disable automatic scrolling
+    void setLowerCaseMod(bool hasLowerCaseMod); // Set whether lowercase modification is available
+    bool isAutoScroll() const;                  // Check if automatic scrolling is enabled
+    bool hasLowerCaseMod() const;               // Check if lowercase modification is set as available
 
-  void set32CharacterLayout(bool enabled); // Lay text out for the 32-character mode, in 32 columns on every other cell, or for 64 columns; a change puts the viewport back to the whole screen. The mode itself is switched with Cassette::set32CharacterMode()
-  bool is32CharacterLayout() const;        // Check if text is laid out for the 32-character mode
+    void set32CharacterLayout(bool enabled); // Lay text out for the 32-character mode, in 32 columns on every other cell, or for 64 columns; a change puts the viewport back to the whole screen. The mode itself is switched with Cassette::set32CharacterMode()
+    bool is32CharacterLayout() const;        // Check if text is laid out for the 32-character mode
 
-  bool captureToSD(const char *filename, bool useLocalCharacterSet = true);                 // Capture current viewport to SD card file
-  bool captureToSD(String filename, bool useLocalCharacterSet = true);                      // Capture current viewport to SD card file named by an Arduino String object
-  bool captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet = true); // Capture current viewport to SD card file named by a FlashString (F() macro)
+    bool captureToSD(const char *filename, bool useLocalCharacterSet = true);                 // Capture current viewport to SD card file
+    bool captureToSD(String filename, bool useLocalCharacterSet = true);                      // Capture current viewport to SD card file named by an Arduino String object
+    bool captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet = true); // Capture current viewport to SD card file named by a FlashString (F() macro)
 
-  char convertModel1CharacterToLocal(char character) const; // Convert TRS-80 character to local character
-  char convertLocalCharacterToModel1(char character) const; // Convert local character to TRS-80 character
+    char convertModel1CharacterToLocal(char character) const; // Convert TRS-80 character to local character
+    char convertLocalCharacterToModel1(char character) const; // Convert local character to TRS-80 character
 
-  // Keep the print() and println() overloads of Print beside the ones declared here
-  using Print::print;
-  using Print::println;
+    // Keep the print() and println() overloads of Print beside the ones declared here
+    using Print::print;
+    using Print::println;
 };
 
 #endif /* VIDEO_H */

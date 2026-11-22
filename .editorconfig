@@ -1,0 +1,30 @@
+# Editor settings: https://editorconfig.org
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Library sources, sketches and native tests: four spaces per level
+[*.{h,cpp,ino}]
+indent_style = space
+indent_size = 4
+
+# Workflows and issue forms
+[*.yml]
+indent_style = space
+indent_size = 2
+
+# The Arduino IDE recognises a keyword only with one tab between the name and its class
+[keywords.txt]
+indent_style = tab
+
+# make takes a recipe line only when it starts with a tab
+[Makefile]
+indent_style = tab
+
+# Two spaces at the end of a line are a line break in Markdown
+[*.md]
+trim_trailing_whitespace = false

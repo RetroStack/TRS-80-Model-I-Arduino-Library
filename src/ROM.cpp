@@ -20,230 +20,230 @@ ROM::ROM() : _logger(nullptr)
 // Set logger for debugging output
 void ROM::setLogger(ILogger &logger)
 {
-  _logger = &logger;
+    _logger = &logger;
 }
 
 // Get the logger in use
 ILogger *ROM::getLogger() const
 {
-  return loggerInUse(_logger, Model1.getLogger());
+    return loggerInUse(_logger, Model1.getLogger());
 }
 
 // Start address of a ROM. The ROM number has to be a valid one.
 static uint16_t romStart(uint8_t rom)
 {
-  return M1_ROM_START + (M1_ROM_LENGTH * rom);
+    return M1_ROM_START + (M1_ROM_LENGTH * rom);
 }
 
 // Length of a ROM. The ROM number has to be a valid one.
 static uint16_t romLength(uint8_t rom)
 {
-  if (rom == 3)
-  {
-    return M1_ROM_D_LENGTH; // Japanese ROM is 1k
-  }
-  return M1_ROM_LENGTH;
+    if (rom == 3)
+    {
+        return M1_ROM_D_LENGTH; // Japanese ROM is 1k
+    }
+    return M1_ROM_LENGTH;
 }
 
 // Get starting memory address for specified ROM number
 uint16_t ROM::getROMStartAddress(uint8_t rom) const
 {
-  if (!_checkROMNumber(rom, F("getROMStartAddress")))
-    return 0;
+    if (!_checkROMNumber(rom, F("getROMStartAddress")))
+        return 0;
 
-  return romStart(rom);
+    return romStart(rom);
 }
 
 // Get length of specified ROM
 uint16_t ROM::getROMLength(uint8_t rom) const
 {
-  if (!_checkROMNumber(rom, F("getROMLength")))
-    return 0;
+    if (!_checkROMNumber(rom, F("getROMLength")))
+        return 0;
 
-  return romLength(rom);
+    return romLength(rom);
 }
 
 // Calculate checksum for specified ROM
 uint32_t ROM::getChecksum(uint8_t rom)
 {
-  if (!_checkROMNumber(rom, F("getChecksum")))
-    return 0;
+    if (!_checkROMNumber(rom, F("getChecksum")))
+        return 0;
 
-  // Verification of access, once for the whole ROM
-  if (!_checkMutability())
-    return 0;
+    // Verification of access, once for the whole ROM
+    if (!_checkMutability())
+        return 0;
 
-  uint16_t addr = romStart(rom);
-  uint16_t size = romLength(rom);
+    uint16_t addr = romStart(rom);
+    uint16_t size = romLength(rom);
 
-  uint32_t checksum = 0;
-  for (uint16_t i = 0; i < size; i++)
-  {
-    uint8_t value = Model1.readMemory(addr + i);
-    checksum += value;
-  }
+    uint32_t checksum = 0;
+    for (uint16_t i = 0; i < size; i++)
+    {
+        uint8_t value = Model1.readMemory(addr + i);
+        checksum += value;
+    }
 
-  checksum &= 0xFFFF;
+    checksum &= 0xFFFF;
 
-  return checksum;
+    return checksum;
 }
 
 // Identify ROM contents and return description string
 const __FlashStringHelper *ROM::identifyROM()
 {
-  // Verification of access, once for all four checksums
-  if (!_checkMutability())
-    return nullptr;
+    // Verification of access, once for all four checksums
+    if (!_checkMutability())
+        return nullptr;
 
-  uint16_t a = getChecksum(0);
-  uint16_t b = getChecksum(1);
-  uint16_t c = getChecksum(2);
-  uint16_t d = getChecksum(3);
+    uint16_t a = getChecksum(0);
+    uint16_t b = getChecksum(1);
+    uint16_t c = getChecksum(2);
+    uint16_t d = getChecksum(3);
 
-  const char *name = findROMName(a, b, c, d);
-  if (!name)
-  {
-    // The checksums are what there is to report of a ROM set that is not in the table
-    ILogger::logWarnF(getLogger(), F("ROM: identifyROM(): no known ROM set has the checksums A=0x%04X B=0x%04X C=0x%04X D=0x%04X"), a, b, c, d);
-  }
+    const char *name = findROMName(a, b, c, d);
+    if (!name)
+    {
+        // The checksums are what there is to report of a ROM set that is not in the table
+        ILogger::logWarnF(getLogger(), F("ROM: identifyROM(): no known ROM set has the checksums A=0x%04X B=0x%04X C=0x%04X D=0x%04X"), a, b, c, d);
+    }
 
-  return (const __FlashStringHelper *)name;
+    return (const __FlashStringHelper *)name;
 }
 
 // Dump one ROM, or all of them as one image when `rom` is ALL_ROMS, as binary
 // to an SD card file
 bool ROM::_dumpToSD(int rom, const char *filename)
 {
-  const bool all = (rom == ALL_ROMS);
-  ILogger *logger = getLogger();
-  const __FlashStringHelper *function = all ? F("dumpAllROMsToSD") : F("dumpROMToSD");
-  const __FlashStringHelper *range = all ? F(" to D") : F(""); // Behind the letter of the first ROM in a log line
+    const bool all = (rom == ALL_ROMS);
+    ILogger *logger = getLogger();
+    const __FlashStringHelper *function = all ? F("dumpAllROMsToSD") : F("dumpROMToSD");
+    const __FlashStringHelper *range = all ? F(" to D") : F(""); // Behind the letter of the first ROM in a log line
 
-  if (!filename)
-  {
-    ILogger::logErrF(logger, F("ROM: %S(): filename is null"), function);
-    return false;
-  }
+    if (!filename)
+    {
+        ILogger::logErrF(logger, F("ROM: %S(): filename is null"), function);
+        return false;
+    }
 
-  if (!all && !_checkROMNumber(rom, function))
-    return false;
+    if (!all && !_checkROMNumber(rom, function))
+        return false;
 
-  // Verification of access, before anything on the card is touched
-  if (!_checkMutability())
-    return false;
+    // Verification of access, before anything on the card is touched
+    if (!_checkMutability())
+        return false;
 
-  // From the start of the first ROM over the length of every ROM up to the last
-  uint8_t first = all ? 0 : rom;
-  uint8_t last = all ? 3 : rom;
-  uint16_t addr = romStart(first);
-  uint16_t size = 0;
-  for (uint8_t i = first; i <= last; i++)
-  {
-    size += romLength(i);
-  }
+    // From the start of the first ROM over the length of every ROM up to the last
+    uint8_t first = all ? 0 : rom;
+    uint8_t last = all ? 3 : rom;
+    uint16_t addr = romStart(first);
+    uint16_t size = 0;
+    for (uint8_t i = first; i <= last; i++)
+    {
+        size += romLength(i);
+    }
 
-  // Use Model1's memory dump method for efficient and consistent SD card handling
-  bool success = Model1.dumpMemoryToSD(addr, size, filename);
+    // Use Model1's memory dump method for efficient and consistent SD card handling
+    bool success = Model1.dumpMemoryToSD(addr, size, filename);
 
-  // One line for the outcome. Model1 logs the dump itself, and why it
-  // failed, to its own logger.
-  if (success)
-  {
-    ILogger::logInfoF(logger, F("ROM: %S(): ROM %c%S (0x%04X, %u bytes) written to %s"), function, 'A' + first, range, addr, size, filename);
-  }
-  else
-  {
-    ILogger::logErrF(logger, F("ROM: %S(): ROM %c%S not written to %s"), function, 'A' + first, range, filename);
-  }
+    // One line for the outcome. Model1 logs the dump itself, and why it
+    // failed, to its own logger.
+    if (success)
+    {
+        ILogger::logInfoF(logger, F("ROM: %S(): ROM %c%S (0x%04X, %u bytes) written to %s"), function, 'A' + first, range, addr, size, filename);
+    }
+    else
+    {
+        ILogger::logErrF(logger, F("ROM: %S(): ROM %c%S not written to %s"), function, 'A' + first, range, filename);
+    }
 
-  return success;
+    return success;
 }
 
 // Dump single ROM contents as binary to SD card file
 bool ROM::dumpROMToSD(uint8_t rom, const char *filename)
 {
-  return _dumpToSD(rom, filename);
+    return _dumpToSD(rom, filename);
 }
 
 // Dump single ROM contents to SD card file named by an Arduino String object
 bool ROM::dumpROMToSD(uint8_t rom, String filename)
 {
-  return dumpROMToSD(rom, filename.c_str());
+    return dumpROMToSD(rom, filename.c_str());
 }
 
 // Dump single ROM contents to SD card file named by a FlashString
 bool ROM::dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename)
 {
-  // The SD library takes the name from RAM. A name that cannot be copied is
-  // refused like a null one.
-  FlashBuffer name(filename);
-  return dumpROMToSD(rom, name.c_str());
+    // The SD library takes the name from RAM. A name that cannot be copied is
+    // refused like a null one.
+    FlashBuffer name(filename);
+    return dumpROMToSD(rom, name.c_str());
 }
 
 // Dump all ROMs combined as binary to SD card file
 bool ROM::dumpAllROMsToSD(const char *filename)
 {
-  return _dumpToSD(ALL_ROMS, filename);
+    return _dumpToSD(ALL_ROMS, filename);
 }
 
 // Dump all ROMs combined to SD card file named by an Arduino String object
 bool ROM::dumpAllROMsToSD(String filename)
 {
-  return dumpAllROMsToSD(filename.c_str());
+    return dumpAllROMsToSD(filename.c_str());
 }
 
 // Dump all ROMs combined to SD card file named by a FlashString
 bool ROM::dumpAllROMsToSDF(const __FlashStringHelper *filename)
 {
-  // The SD library takes the name from RAM. A name that cannot be copied is
-  // refused like a null one.
-  FlashBuffer name(filename);
-  return dumpAllROMsToSD(name.c_str());
+    // The SD library takes the name from RAM. A name that cannot be copied is
+    // refused like a null one.
+    FlashBuffer name(filename);
+    return dumpAllROMsToSD(name.c_str());
 }
 
 // Print ROM contents to the logger in use
 bool ROM::printROMContents(uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
 {
-  ILogger *logger = getLogger();
-  if (!logger)
-    return false;
+    ILogger *logger = getLogger();
+    if (!logger)
+        return false;
 
-  return printROMContents(*logger, rom, style, relative, bytesPerLine);
+    return printROMContents(*logger, rom, style, relative, bytesPerLine);
 }
 
 // Print ROM contents to a Print target with specified formatting options
 bool ROM::printROMContents(Print &output, uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
 {
-  if (!_checkROMNumber(rom, F("printROMContents")))
-    return false;
+    if (!_checkROMNumber(rom, F("printROMContents")))
+        return false;
 
-  // Verification of access, once for the whole ROM
-  if (!_checkMutability())
-    return false;
+    // Verification of access, once for the whole ROM
+    if (!_checkMutability())
+        return false;
 
-  uint16_t addr = romStart(rom);
-  uint16_t size = romLength(rom);
+    uint16_t addr = romStart(rom);
+    uint16_t size = romLength(rom);
 
-  return Model1.printMemoryContents(output, addr, size, style, relative, bytesPerLine);
+    return Model1.printMemoryContents(output, addr, size, style, relative, bytesPerLine);
 }
 
 // Check if the specified ROM number is valid
 bool ROM::_checkROMNumber(uint8_t rom, const __FlashStringHelper *function) const
 {
-  if (rom > 3)
-  {
-    ILogger::logErrF(getLogger(), F("ROM: %S(): ROM number %u is not 0 to 3 (ROM A to D)"), function, rom);
-    return false;
-  }
-  return true;
+    if (rom > 3)
+    {
+        ILogger::logErrF(getLogger(), F("ROM: %S(): ROM number %u is not 0 to 3 (ROM A to D)"), function, rom);
+        return false;
+    }
+    return true;
 }
 
 // Check that the bus can be driven
 bool ROM::_checkMutability() const
 {
-  if (Model1.isMutable())
-    return true;
+    if (Model1.isMutable())
+        return true;
 
-  ILogger::logErrF(getLogger(), F("ROM: bus is not mutable; call Model1.activateTestSignal() first"));
-  return false;
+    ILogger::logErrF(getLogger(), F("ROM: bus is not mutable; call Model1.activateTestSignal() first"));
+    return false;
 }

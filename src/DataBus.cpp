@@ -11,35 +11,35 @@
 // Configure data bus port direction
 void DataBus::_configurePort(uint8_t config)
 {
-  Model1LowLevel::configWriteDataBus(config);
+    Model1LowLevel::configWriteDataBus(config);
 }
 
 // Put a value on the data lines
 void DataBus::_writePort(uint8_t value)
 {
-  Model1LowLevel::writeDataBus(value);
+    Model1LowLevel::writeDataBus(value);
 }
 
 // Read 8-bit data value from bus
 uint8_t DataBus::readData() const
 {
-  return Model1LowLevel::readDataBus();
+    return Model1LowLevel::readDataBus();
 }
 
 // Write 8-bit data value to bus
 void DataBus::writeData(uint8_t data)
 {
-  if (!tryWrite(data))
-  {
-    ILogger::logErrF(_logger, F("DataBus: writeData(): bus is not writable; 0x%02X not driven"), data);
-  }
+    if (!tryWrite(data))
+    {
+        ILogger::logErrF(_logger, F("DataBus: writeData(): bus is not writable; 0x%02X not driven"), data);
+    }
 }
 
 // Get the current state of the data bus
 char *DataBus::getState() const
 {
-  uint8_t dataConfig = Model1LowLevel::configReadDataBus();
-  uint8_t data = Model1LowLevel::readDataBus();
-  return _getState(F("DataBus"), F("DATA"), 20, busStatus(dataConfig), data);
+    uint8_t dataConfig = Model1LowLevel::configReadDataBus();
+    uint8_t data = Model1LowLevel::readDataBus();
+    return _getState(F("DataBus"), F("DATA"), 20, busStatus(dataConfig), data);
 }
 

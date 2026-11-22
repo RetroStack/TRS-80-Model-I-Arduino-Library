@@ -15,11 +15,11 @@
 // Name and checksums of one known set of system ROMs
 struct ROMSignature
 {
-  const char *name; // Name of the ROM set, held in flash
-  uint16_t romA;    // Checksum of ROM A
-  uint16_t romB;    // Checksum of ROM B
-  uint16_t romC;    // Checksum of ROM C; 0 stands for any
-  uint16_t romD;    // Checksum of ROM D; 0 stands for any
+    const char *name; // Name of the ROM set, held in flash
+    uint16_t romA;    // Checksum of ROM A
+    uint16_t romB;    // Checksum of ROM B
+    uint16_t romC;    // Checksum of ROM C; 0 stands for any
+    uint16_t romD;    // Checksum of ROM D; 0 stands for any
 };
 
 // List of system ROM names. A name has 21 characters at most, a line of the
@@ -80,30 +80,30 @@ const ROMSignature ROM_SIGNATURES[] PROGMEM = {
 // is taken. System-80 ROM-1 and ROM-2 carry the same four values: the answer is ROM-2, the first of them.
 static inline const char *findROMName(uint16_t a, uint16_t b, uint16_t c, uint16_t d)
 {
-  const char *name = nullptr;
-  uint8_t bestNamed = 0; // Checksums C and D the best match names, plus one
+    const char *name = nullptr;
+    uint8_t bestNamed = 0; // Checksums C and D the best match names, plus one
 
-  size_t signatureCount = sizeof(ROM_SIGNATURES) / sizeof(ROM_SIGNATURES[0]);
-  for (size_t i = 0; i < signatureCount; ++i)
-  {
-    ROMSignature s;
-    memcpy_P(&s, &ROM_SIGNATURES[i], sizeof(ROMSignature));
-
-    if (s.romA != a || s.romB != b)
-      continue;
-
-    if ((s.romC != 0 && s.romC != c) || (s.romD != 0 && s.romD != d))
-      continue;
-
-    uint8_t named = 1 + (s.romC != 0 ? 1 : 0) + (s.romD != 0 ? 1 : 0);
-    if (named > bestNamed)
+    size_t signatureCount = sizeof(ROM_SIGNATURES) / sizeof(ROM_SIGNATURES[0]);
+    for (size_t i = 0; i < signatureCount; ++i)
     {
-      bestNamed = named;
-      name = s.name;
-    }
-  }
+        ROMSignature s;
+        memcpy_P(&s, &ROM_SIGNATURES[i], sizeof(ROMSignature));
 
-  return name;
+        if (s.romA != a || s.romB != b)
+            continue;
+
+        if ((s.romC != 0 && s.romC != c) || (s.romD != 0 && s.romD != d))
+            continue;
+
+        uint8_t named = 1 + (s.romC != 0 ? 1 : 0) + (s.romD != 0 ? 1 : 0);
+        if (named > bestNamed)
+        {
+            bestNamed = named;
+            name = s.name;
+        }
+    }
+
+    return name;
 }
 
 #endif /* ROM_SIGNATURES_H */

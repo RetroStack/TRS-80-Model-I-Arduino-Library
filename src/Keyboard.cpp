@@ -11,29 +11,29 @@
 // Constructor - initialize keyboard interface
 Keyboard::Keyboard() : _logger(nullptr)
 {
-  memset(_previousState, 0, sizeof(_previousState));
+    memset(_previousState, 0, sizeof(_previousState));
 }
 
 // Set logger for debugging output
 void Keyboard::setLogger(ILogger &logger)
 {
-  _logger = &logger;
+    _logger = &logger;
 }
 
 // Get the logger in use
 ILogger *Keyboard::getLogger() const
 {
-  return loggerInUse(_logger, Model1.getLogger());
+    return loggerInUse(_logger, Model1.getLogger());
 }
 
 // Check that the bus can be driven
 bool Keyboard::_checkMutability() const
 {
-  if (Model1.isMutable())
-    return true;
+    if (Model1.isMutable())
+        return true;
 
-  ILogger::logErrF(getLogger(), F("Keyboard: bus is not mutable; call Model1.activateTestSignal() first"));
-  return false;
+    ILogger::logErrF(getLogger(), F("Keyboard: bus is not mutable; call Model1.activateTestSignal() first"));
+    return false;
 }
 
 // Read the rows of the matrix as they are now, one byte for each row. Inlined
@@ -41,98 +41,98 @@ bool Keyboard::_checkMutability() const
 // other, without a call and a return around the scan.
 __attribute__((always_inline)) inline void Keyboard::_readMatrix(uint8_t (&state)[KeyboardChangeIterator::ROWS]) const
 {
-  for (int i = 0; i < KeyboardChangeIterator::ROWS; i++)
-  {
-    uint16_t keyMemAddress = M1_KEYBOARD_START + (1 << i);
-    state[i] = Model1.readMemory(keyMemAddress);
-  }
+    for (int i = 0; i < KeyboardChangeIterator::ROWS; i++)
+    {
+        uint16_t keyMemAddress = M1_KEYBOARD_START + (1 << i);
+        state[i] = Model1.readMemory(keyMemAddress);
+    }
 }
 
 // Check if any key is currently pressed
 bool Keyboard::isKeyPressed() const
 {
-  // Verification of access
-  if (!_checkMutability())
-    return false;
+    // Verification of access
+    if (!_checkMutability())
+        return false;
 
-  return Model1.readMemory(M1_KEYBOARD_ALL_ROWS) > 0;
+    return Model1.readMemory(M1_KEYBOARD_ALL_ROWS) > 0;
 }
 
 // Read the keys of one row of the matrix as they are now
 uint8_t Keyboard::readRow(uint8_t row) const
 {
-  if (row > 7)
-  {
-    ILogger::logErrF(getLogger(), F("Keyboard: readRow(): row %u is not 0 to 7"), row);
-    return 0;
-  }
+    if (row > 7)
+    {
+        ILogger::logErrF(getLogger(), F("Keyboard: readRow(): row %u is not 0 to 7"), row);
+        return 0;
+    }
 
-  // Verification of access
-  if (!_checkMutability())
-    return 0;
+    // Verification of access
+    if (!_checkMutability())
+        return 0;
 
-  return Model1.readMemory(M1_KEYBOARD_START + (1 << row));
+    return Model1.readMemory(M1_KEYBOARD_START + (1 << row));
 }
 
 // Check if the key at a row and column of the matrix is pressed now
 bool Keyboard::isKeyPressed(uint8_t row, uint8_t column) const
 {
-  if (row > 7 || column > 7)
-  {
-    ILogger::logErrF(getLogger(), F("Keyboard: isKeyPressed(): row %u and column %u are not both 0 to 7"), row, column);
-    return false;
-  }
+    if (row > 7 || column > 7)
+    {
+        ILogger::logErrF(getLogger(), F("Keyboard: isKeyPressed(): row %u and column %u are not both 0 to 7"), row, column);
+        return false;
+    }
 
-  return (readRow(row) & (1 << column)) > 0;
+    return (readRow(row) & (1 << column)) > 0;
 }
 
 // Check if the shift key is pressed now
 bool Keyboard::isShiftPressed() const
 {
-  return isKeyPressed(7, 0); // Column 0 of the row at 0x3880
+    return isKeyPressed(7, 0); // Column 0 of the row at 0x3880
 }
 
 // Update keyboard state by reading current values
 void Keyboard::update()
 {
-  // Verification of access, once for the whole matrix. A refused read would
-  // come back as zeros and be taken for a keyboard with every key up.
-  if (!_checkMutability())
-    return;
+    // Verification of access, once for the whole matrix. A refused read would
+    // come back as zeros and be taken for a keyboard with every key up.
+    if (!_checkMutability())
+        return;
 
-  _readMatrix(_previousState);
+    _readMatrix(_previousState);
 }
 
 // Get iterator for keyboard state changes since last update
 KeyboardChangeIterator Keyboard::changes()
 {
-  // Verification of access, once for the whole matrix. A keyboard that cannot
-  // be read has not changed.
-  if (!_checkMutability())
-    return KeyboardChangeIterator(_previousState, _previousState);
+    // Verification of access, once for the whole matrix. A keyboard that cannot
+    // be read has not changed.
+    if (!_checkMutability())
+        return KeyboardChangeIterator(_previousState, _previousState);
 
-  uint8_t keyboardState[KeyboardChangeIterator::ROWS];
-  _readMatrix(keyboardState);
+    uint8_t keyboardState[KeyboardChangeIterator::ROWS];
+    _readMatrix(keyboardState);
 
-  KeyboardChangeIterator it(_previousState, keyboardState);
+    KeyboardChangeIterator it(_previousState, keyboardState);
 
-  memcpy(_previousState, keyboardState, sizeof(keyboardState));
+    memcpy(_previousState, keyboardState, sizeof(keyboardState));
 
-  return it;
+    return it;
 }
 
 // Get the first key that was just pressed
 uint8_t Keyboard::getFirstJustPressedKey()
 {
-  KeyboardChangeIterator it = changes();
-  while (it.hasNext())
-  {
-    if (it.wasJustPressed())
+    KeyboardChangeIterator it = changes();
+    while (it.hasNext())
     {
-      return it.keyValue();
+        if (it.wasJustPressed())
+        {
+            return it.keyValue();
+        }
+        it.next();
     }
-    it.next();
-  }
 
-  return 0;
+    return 0;
 }
