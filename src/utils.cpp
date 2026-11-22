@@ -1611,24 +1611,24 @@ WrappedLine wrappedLine(const char *text, uint16_t columns, uint8_t maxLines, ui
 // lengths are never added up: a sum past 65535 would wrap and seem to fit.
 LabelPair labelPairFit(uint16_t columns, uint16_t leftLength, uint16_t rightLength)
 {
-  if (leftLength <= columns && rightLength <= (uint16_t)(columns - leftLength))
-  {
-    return {leftLength, rightLength};
-  }
+    if (leftLength <= columns && rightLength <= (uint16_t)(columns - leftLength))
+    {
+        return {leftLength, rightLength};
+    }
 
-  const uint16_t half = (uint16_t)(columns / 2u);
+    const uint16_t half = (uint16_t)(columns / 2u);
 
-  if (leftLength <= half)
-  {
-    return {leftLength, (uint16_t)(columns - leftLength)};
-  }
+    if (leftLength <= half)
+    {
+        return {leftLength, (uint16_t)(columns - leftLength)};
+    }
 
-  if (rightLength <= half)
-  {
-    return {(uint16_t)(columns - rightLength), rightLength};
-  }
+    if (rightLength <= half)
+    {
+        return {(uint16_t)(columns - rightLength), rightLength};
+    }
 
-  return {half, (uint16_t)(columns - half)};
+    return {half, (uint16_t)(columns - half)};
 }
 
 // Write the texts of a set of hints into a buffer of `size` characters, in
@@ -1641,59 +1641,59 @@ LabelPair labelPairFit(uint16_t columns, uint16_t leftLength, uint16_t rightLeng
 // written.
 uint8_t hintTexts(UIHintSet hints, bool compact, char separator, char *buffer, uint8_t size)
 {
-  if (buffer == nullptr || size == 0)
-  {
-    return 0;
-  }
-
-  uint8_t count = 0;
-  uint8_t used = 0; // Characters written, the terminator behind the last hint aside
-  const char *text = UI_HINT_TEXTS;
-
-  buffer[0] = '\0';
-
-  for (uint8_t hint = 0; hint < UI_HINT_COUNT; hint++)
-  {
-    const uint8_t length = (uint8_t)strlen_P(text);
-
-    if (hints & uiHintBit((UIHint)hint))
+    if (buffer == nullptr || size == 0)
     {
-      // The separator before it, the hint and its terminator
-      const uint8_t lead = (count > 0) ? 1 : 0;
-      if ((uint16_t)((uint16_t)used + lead + length + 1u) > size)
-      {
-        break;
-      }
-
-      if (lead != 0)
-      {
-        buffer[used++] = separator;
-      }
-
-      char *written = buffer + used;
-      strcpy_P(written, text);
-
-      char *space = compact ? strchr(written, ' ') : nullptr;
-      if (space != nullptr)
-      {
-        memmove(space, space + 1, strlen(space)); // The terminator moves up with the verb
-      }
-
-      used = (uint8_t)(used + strlen(written));
-      count++;
+        return 0;
     }
 
-    text += length + 1u;
-  }
+    uint8_t count = 0;
+    uint8_t used = 0; // Characters written, the terminator behind the last hint aside
+    const char *text = UI_HINT_TEXTS;
 
-  return count;
+    buffer[0] = '\0';
+
+    for (uint8_t hint = 0; hint < UI_HINT_COUNT; hint++)
+    {
+        const uint8_t length = (uint8_t)strlen_P(text);
+
+        if (hints & uiHintBit((UIHint)hint))
+        {
+            // The separator before it, the hint and its terminator
+            const uint8_t lead = (count > 0) ? 1 : 0;
+            if ((uint16_t)((uint16_t)used + lead + length + 1u) > size)
+            {
+                break;
+            }
+
+            if (lead != 0)
+            {
+                buffer[used++] = separator;
+            }
+
+            char *written = buffer + used;
+            strcpy_P(written, text);
+
+            char *space = compact ? strchr(written, ' ') : nullptr;
+            if (space != nullptr)
+            {
+                memmove(space, space + 1, strlen(space)); // The terminator moves up with the verb
+            }
+
+            used = (uint8_t)(used + strlen(written));
+            count++;
+        }
+
+        text += length + 1u;
+    }
+
+    return count;
 }
 
 // What a screen shows for the menu button. It leads back where a back screen
 // is set, and is not advertised where it leads nowhere.
 UIHintSet backHint(bool hasBack)
 {
-  return hasBack ? uiHintBit(UI_HINT_BACK) : (UIHintSet)0;
+    return hasBack ? uiHintBit(UI_HINT_BACK) : (UIHintSet)0;
 }
 
 // The hints of a list of items. Up and down have somewhere to go when another
@@ -1702,18 +1702,18 @@ UIHintSet backHint(bool hasBack)
 // with it.
 UIHintSet menuHints(bool hasBack, bool canMove, bool canActivate, UIHint activate)
 {
-  UIHintSet hints = backHint(hasBack);
+    UIHintSet hints = backHint(hasBack);
 
-  if (canMove)
-  {
-    hints = (UIHintSet)(hints | uiHintBit(UI_HINT_MOVE));
-  }
-  if (canActivate)
-  {
-    hints = (UIHintSet)(hints | uiHintBit(activate));
-  }
+    if (canMove)
+    {
+        hints = (UIHintSet)(hints | uiHintBit(UI_HINT_MOVE));
+    }
+    if (canActivate)
+    {
+        hints = (UIHintSet)(hints | uiHintBit(activate));
+    }
 
-  return hints;
+    return hints;
 }
 
 // The hints of a file browser. While the card is read no button is polled.
@@ -1722,16 +1722,16 @@ UIHintSet menuHints(bool hasBack, bool canMove, bool canActivate, UIHint activat
 // are those of the listing, which holds the back hint already.
 UIHintSet fileBrowserHints(bool isLoading, bool canRetry, bool hasBack, UIHintSet listing)
 {
-  if (isLoading)
-  {
-    return 0;
-  }
-  if (canRetry)
-  {
-    return (UIHintSet)(backHint(hasBack) | uiHintBit(UI_HINT_RETRY));
-  }
+    if (isLoading)
+    {
+        return 0;
+    }
+    if (canRetry)
+    {
+        return (UIHintSet)(backHint(hasBack) | uiHintBit(UI_HINT_RETRY));
+    }
 
-  return listing;
+    return listing;
 }
 
 // The hints of a text viewer. The select button switches auto-paging in every
@@ -1739,18 +1739,18 @@ UIHintSet fileBrowserHints(bool isLoading, bool canRetry, bool hasBack, UIHintSe
 // error shown, to read again; left and right where the page can move sideways.
 UIHintSet textViewerHints(bool hasBack, bool canPage, bool canScroll)
 {
-  UIHintSet hints = (UIHintSet)(backHint(hasBack) | uiHintBit(UI_HINT_AUTO));
+    UIHintSet hints = (UIHintSet)(backHint(hasBack) | uiHintBit(UI_HINT_AUTO));
 
-  if (canPage)
-  {
-    hints = (UIHintSet)(hints | uiHintBit(UI_HINT_PAGE));
-  }
-  if (canScroll)
-  {
-    hints = (UIHintSet)(hints | uiHintBit(UI_HINT_SCROLL));
-  }
+    if (canPage)
+    {
+        hints = (UIHintSet)(hints | uiHintBit(UI_HINT_PAGE));
+    }
+    if (canScroll)
+    {
+        hints = (UIHintSet)(hints | uiHintBit(UI_HINT_SCROLL));
+    }
 
-  return hints;
+    return hints;
 }
 
 // The hints of a hex viewer. Its four direction buttons act in the same
@@ -1760,14 +1760,14 @@ UIHintSet textViewerHints(bool hasBack, bool canPage, bool canScroll)
 // neither on a file of one page that is shown.
 UIHintSet binaryViewerHints(bool hasBack, bool canPage)
 {
-  UIHintSet hints = backHint(hasBack);
+    UIHintSet hints = backHint(hasBack);
 
-  if (canPage)
-  {
-    hints = (UIHintSet)(hints | uiHintBit(UI_HINT_PAGE) | uiHintBit(UI_HINT_ENDS));
-  }
+    if (canPage)
+    {
+        hints = (UIHintSet)(hints | uiHintBit(UI_HINT_PAGE) | uiHintBit(UI_HINT_ENDS));
+    }
 
-  return hints;
+    return hints;
 }
 
 // The hints of a console page that waits to be turned, from what its paging
@@ -1777,12 +1777,12 @@ UIHintSet binaryViewerHints(bool hasBack, bool canPage)
 // mode that listens to nothing has no page waiting.
 UIHintSet pagingHints(bool usesTimeout, bool usesButtons, bool paused)
 {
-  if (usesTimeout)
-  {
-    return paused ? uiHintBit(UI_HINT_NEXT) : (UIHintSet)(uiHintBit(UI_HINT_PAUSE) | uiHintBit(UI_HINT_NEXT));
-  }
+    if (usesTimeout)
+    {
+        return paused ? uiHintBit(UI_HINT_NEXT) : (UIHintSet)(uiHintBit(UI_HINT_PAUSE) | uiHintBit(UI_HINT_NEXT));
+    }
 
-  return usesButtons ? uiHintBit(UI_HINT_ANY) : (UIHintSet)0;
+    return usesButtons ? uiHintBit(UI_HINT_ANY) : (UIHintSet)0;
 }
 
 // Largest text size, from `largestSize` down, at which a title of
@@ -1794,28 +1794,28 @@ UIHintSet pagingHints(bool usesTimeout, bool usesButtons, bool paused)
 // character is wider than 255 pixels is passed over.
 uint8_t headerTextSize(uint16_t width, uint16_t titleLength, uint8_t charWidth, uint8_t largestSize, uint8_t count, uint8_t perPage, uint8_t positionCharWidth)
 {
-  if (charWidth == 0)
-  {
-    return (largestSize > 0) ? largestSize : 1;
-  }
-
-  for (uint8_t size = largestSize; size > 1; size--)
-  {
-    const uint16_t cell = (uint16_t)((uint16_t)charWidth * size);
-    if (cell > 255)
+    if (charWidth == 0)
     {
-      continue;
+        return (largestSize > 0) ? largestSize : 1;
     }
 
-    // Compared in characters: the width of a long title does not fit 16 bits
-    const HeaderSplit split = headerSplit(width, titleLength, (uint8_t)cell, count, perPage, positionCharWidth);
-    if (titleLength <= (uint16_t)(split.titleWidth / cell))
+    for (uint8_t size = largestSize; size > 1; size--)
     {
-      return size;
-    }
-  }
+        const uint16_t cell = (uint16_t)((uint16_t)charWidth * size);
+        if (cell > 255)
+        {
+            continue;
+        }
 
-  return 1;
+        // Compared in characters: the width of a long title does not fit 16 bits
+        const HeaderSplit split = headerSplit(width, titleLength, (uint8_t)cell, count, perPage, positionCharWidth);
+        if (titleLength <= (uint16_t)(split.titleWidth / cell))
+        {
+            return size;
+        }
+    }
+
+    return 1;
 }
 
 // One of the texts of UITexts.h, where it stands in flash. They lie one behind
@@ -1823,14 +1823,14 @@ uint8_t headerTextSize(uint16_t width, uint16_t titleLength, uint8_t charWidth, 
 // them gives the last one.
 const __FlashStringHelper *uiText(UIText text)
 {
-  const char *entry = UI_TEXTS;
+    const char *entry = UI_TEXTS;
 
-  for (uint8_t i = 0; i < text && i < UI_TEXT_COUNT - 1; i++)
-  {
-    entry += strlen_P(entry) + 1u;
-  }
+    for (uint8_t i = 0; i < text && i < UI_TEXT_COUNT - 1; i++)
+    {
+        entry += strlen_P(entry) + 1u;
+    }
 
-  return (const __FlashStringHelper *)entry;
+    return (const __FlashStringHelper *)entry;
 }
 
 // What a viewer says of a file that did not open. Without a card that could
@@ -1839,7 +1839,7 @@ const __FlashStringHelper *uiText(UIText text)
 // card: no card is asked for it.
 UIText fileOpenText(bool isNamed, bool isCardMounted)
 {
-  return (isNamed && !isCardMounted) ? UI_TEXT_NO_CARD : UI_TEXT_NO_FILE;
+    return (isNamed && !isCardMounted) ? UI_TEXT_NO_CARD : UI_TEXT_NO_FILE;
 }
 
 // The name of the file a path leads to: what stands behind its last slash.
@@ -1848,13 +1848,13 @@ UIText fileOpenText(bool isNamed, bool isCardMounted)
 // empty text.
 const char *pathBaseName(const char *path)
 {
-  if (path == nullptr)
-  {
-    return "";
-  }
+    if (path == nullptr)
+    {
+        return "";
+    }
 
-  const char *slash = strrchr(path, '/');
-  return (slash != nullptr) ? slash + 1 : path;
+    const char *slash = strrchr(path, '/');
+    return (slash != nullptr) ? slash + 1 : path;
 }
 
 // Words of the status lines, kept in flash
@@ -1873,89 +1873,89 @@ static const char STATUS_EMPTY_COMPACT[] PROGMEM = "Empty";
 // not fit is left out with everything behind it.
 struct StatusText
 {
-  char *buffer;
-  uint8_t size;
-  uint8_t length;
-  bool full;
+    char *buffer;
+    uint8_t size;
+    uint8_t length;
+    bool full;
 };
 
 // Whether the text has room for `count` more characters and its terminator;
 // a text that has not is full from then on
 static bool statusHasRoom(StatusText &text, size_t count)
 {
-  if (text.full || count >= (size_t)(text.size - text.length))
-  {
-    text.full = true;
-  }
-  return !text.full;
+    if (text.full || count >= (size_t)(text.size - text.length))
+    {
+        text.full = true;
+    }
+    return !text.full;
 }
 
 // Add a character to a status text that has room for it
 static void statusAddChar(StatusText &text, char c)
 {
-  if (statusHasRoom(text, 1))
-  {
-    text.buffer[text.length++] = c;
-    text.buffer[text.length] = '\0';
-  }
+    if (statusHasRoom(text, 1))
+    {
+        text.buffer[text.length++] = c;
+        text.buffer[text.length] = '\0';
+    }
 }
 
 // Add a word that is kept in flash
 static void statusAddWord(StatusText &text, const char *word)
 {
-  const size_t length = strlen_P(word);
-  if (statusHasRoom(text, length))
-  {
-    strcpy_P(text.buffer + text.length, word);
-    text.length = (uint8_t)(text.length + length);
-  }
+    const size_t length = strlen_P(word);
+    if (statusHasRoom(text, length))
+    {
+        strcpy_P(text.buffer + text.length, word);
+        text.length = (uint8_t)(text.length + length);
+    }
 }
 
 // Add a number in base 10 or 16, with zeros in front up to `minDigits`
 static void statusAddNumber(StatusText &text, uint32_t value, uint8_t base, uint8_t minDigits)
 {
-  char digits[10]; // 32 bits are 10 decimal digits at most
-  uint8_t count = 0;
+    char digits[10]; // 32 bits are 10 decimal digits at most
+    uint8_t count = 0;
 
-  do
-  {
-    const uint8_t digit = (uint8_t)(value % base);
-    digits[count++] = (char)((digit < 10) ? ('0' + digit) : ('a' + digit - 10));
-    value /= base;
-  } while ((value != 0 || count < minDigits) && count < sizeof(digits));
-
-  if (statusHasRoom(text, count))
-  {
-    while (count > 0)
+    do
     {
-      text.buffer[text.length++] = digits[--count];
+        const uint8_t digit = (uint8_t)(value % base);
+        digits[count++] = (char)((digit < 10) ? ('0' + digit) : ('a' + digit - 10));
+        value /= base;
+    } while ((value != 0 || count < minDigits) && count < sizeof(digits));
+
+    if (statusHasRoom(text, count))
+    {
+        while (count > 0)
+        {
+            text.buffer[text.length++] = digits[--count];
+        }
+        text.buffer[text.length] = '\0';
     }
-    text.buffer[text.length] = '\0';
-  }
 }
 
 // End a group of parts that started at `start`: when one of them did not fit,
 // none of them stays, so that a line never ends inside "3/12" or a range
 static void statusEndGroup(StatusText &text, uint8_t start)
 {
-  if (text.full)
-  {
-    text.length = start;
-    text.buffer[start] = '\0';
-  }
+    if (text.full)
+    {
+        text.length = start;
+        text.buffer[start] = '\0';
+    }
 }
 
 // Add "Page n/N", or "n/N" in the compact form
 static void statusAddPage(StatusText &text, uint32_t page, uint32_t pages, bool compact)
 {
-  if (!compact)
-  {
-    statusAddWord(text, STATUS_PAGE);
-  }
-  statusAddNumber(text, page, 10, 1);
-  statusAddChar(text, '/');
-  statusAddNumber(text, pages, 10, 1);
-  statusEndGroup(text, 0);
+    if (!compact)
+    {
+        statusAddWord(text, STATUS_PAGE);
+    }
+    statusAddNumber(text, page, 10, 1);
+    statusAddChar(text, '/');
+    statusAddNumber(text, pages, 10, 1);
+    statusEndGroup(text, 0);
 }
 
 // Write the status line of a text viewer and return its length. It says
@@ -1967,32 +1967,32 @@ static void statusAddPage(StatusText &text, uint32_t page, uint32_t pages, bool 
 // line itself.
 uint8_t formatTextViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32_t pages, uint16_t scrolled, bool autoPaging, bool more, bool compact)
 {
-  if (buffer == nullptr || size == 0)
-  {
-    return 0;
-  }
+    if (buffer == nullptr || size == 0)
+    {
+        return 0;
+    }
 
-  buffer[0] = '\0';
-  StatusText text = {buffer, size, 0, false};
-  statusAddPage(text, page, pages, compact);
+    buffer[0] = '\0';
+    StatusText text = {buffer, size, 0, false};
+    statusAddPage(text, page, pages, compact);
 
-  if (scrolled > 0)
-  {
-    const uint8_t start = text.length;
-    statusAddWord(text, compact ? STATUS_COLUMN_COMPACT : STATUS_COLUMN);
-    statusAddNumber(text, (uint32_t)scrolled + 1u, 10, 1);
-    statusEndGroup(text, start);
-  }
-  if (autoPaging)
-  {
-    statusAddWord(text, compact ? STATUS_AUTO_COMPACT : STATUS_AUTO);
-  }
-  if (more && compact)
-  {
-    statusAddWord(text, STATUS_MORE_COMPACT);
-  }
+    if (scrolled > 0)
+    {
+        const uint8_t start = text.length;
+        statusAddWord(text, compact ? STATUS_COLUMN_COMPACT : STATUS_COLUMN);
+        statusAddNumber(text, (uint32_t)scrolled + 1u, 10, 1);
+        statusEndGroup(text, start);
+    }
+    if (autoPaging)
+    {
+        statusAddWord(text, compact ? STATUS_AUTO_COMPACT : STATUS_AUTO);
+    }
+    if (more && compact)
+    {
+        statusAddWord(text, STATUS_MORE_COMPACT);
+    }
 
-  return text.length;
+    return text.length;
 }
 
 // Write the status line of a hex viewer and return its length. It says which
@@ -2003,65 +2003,65 @@ uint8_t formatTextViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32
 // "3/74 0150-01f7/3000". A file without bytes has no page to count.
 uint8_t formatHexViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32_t pages, uint32_t first, uint16_t shown, uint32_t fileSize, uint8_t digits, bool compact)
 {
-  if (buffer == nullptr || size == 0)
-  {
-    return 0;
-  }
+    if (buffer == nullptr || size == 0)
+    {
+        return 0;
+    }
 
-  buffer[0] = '\0';
-  StatusText text = {buffer, size, 0, false};
+    buffer[0] = '\0';
+    StatusText text = {buffer, size, 0, false};
 
-  if (fileSize == 0)
-  {
-    statusAddWord(text, compact ? STATUS_EMPTY_COMPACT : STATUS_EMPTY);
+    if (fileSize == 0)
+    {
+        statusAddWord(text, compact ? STATUS_EMPTY_COMPACT : STATUS_EMPTY);
+        return text.length;
+    }
+
+    statusAddPage(text, page, pages, compact);
+
+    if (shown > 0)
+    {
+        uint8_t start = text.length;
+        if (compact)
+        {
+            statusAddChar(text, ' ');
+        }
+        else
+        {
+            statusAddWord(text, STATUS_GAP);
+        }
+        statusAddNumber(text, first, 16, digits);
+        statusAddChar(text, '-');
+        statusAddNumber(text, first + (uint32_t)(shown - 1u), 16, digits);
+        statusEndGroup(text, start);
+
+        start = text.length;
+        if (compact)
+        {
+            statusAddChar(text, '/');
+        }
+        else
+        {
+            statusAddWord(text, STATUS_OF);
+        }
+        statusAddNumber(text, fileSize, 16, digits);
+        statusEndGroup(text, start);
+    }
+
     return text.length;
-  }
-
-  statusAddPage(text, page, pages, compact);
-
-  if (shown > 0)
-  {
-    uint8_t start = text.length;
-    if (compact)
-    {
-      statusAddChar(text, ' ');
-    }
-    else
-    {
-      statusAddWord(text, STATUS_GAP);
-    }
-    statusAddNumber(text, first, 16, digits);
-    statusAddChar(text, '-');
-    statusAddNumber(text, first + (uint32_t)(shown - 1u), 16, digits);
-    statusEndGroup(text, start);
-
-    start = text.length;
-    if (compact)
-    {
-      statusAddChar(text, '/');
-    }
-    else
-    {
-      statusAddWord(text, STATUS_OF);
-    }
-    statusAddNumber(text, fileSize, 16, digits);
-    statusEndGroup(text, start);
-  }
-
-  return text.length;
 }
 
 // Forget what is known of a file. Page 0 starts at its first byte, which is
 // the one page start an index always holds.
 void textPageIndexReset(TextPageIndex &index, uint16_t linesPerPage)
 {
-  index.lines = 0;
-  index.lineStart = 0;
-  index.readEnd = 0;
-  index.linesPerPage = linesPerPage;
-  index.offsets[0] = 0;
-  index.count = 1;
-  index.shift = 0;
+    index.lines = 0;
+    index.lineStart = 0;
+    index.readEnd = 0;
+    index.linesPerPage = linesPerPage;
+    index.offsets[0] = 0;
+    index.count = 1;
+    index.shift = 0;
 }
 
 // Set the lines of a page. Where a page starts depends on them, so the page
@@ -2069,13 +2069,13 @@ void textPageIndexReset(TextPageIndex &index, uint16_t linesPerPage)
 // count is kept, and page starts are noted again as pages are read.
 void textPageIndexSetLayout(TextPageIndex &index, uint16_t linesPerPage)
 {
-  if (index.linesPerPage != linesPerPage)
-  {
-    index.linesPerPage = linesPerPage;
-    index.offsets[0] = 0;
-    index.count = 1;
-    index.shift = 0;
-  }
+    if (index.linesPerPage != linesPerPage)
+    {
+        index.linesPerPage = linesPerPage;
+        index.offsets[0] = 0;
+        index.count = 1;
+        index.shift = 0;
+    }
 }
 
 // Whether the count of a file can go on. A file that is as long as it was
@@ -2085,7 +2085,7 @@ void textPageIndexSetLayout(TextPageIndex &index, uint16_t linesPerPage)
 // again and not counted twice. A file that is shorter is another file.
 bool textPageIndexContinues(const TextPageIndex &index, uint32_t fileSize)
 {
-  return fileSize >= index.readEnd;
+    return fileSize >= index.readEnd;
 }
 
 // Count the lines that end in a block of a file. The blocks are given in the
@@ -2094,29 +2094,29 @@ bool textPageIndexContinues(const TextPageIndex &index, uint32_t fileSize)
 // first line of a page, the page start is noted.
 void textPageIndexCount(TextPageIndex &index, uint32_t position, const uint8_t *bytes, uint16_t length)
 {
-  for (uint16_t i = 0; i < length; i++)
-  {
-    if (bytes[i] != '\n')
+    for (uint16_t i = 0; i < length; i++)
     {
-      continue;
+        if (bytes[i] != '\n')
+        {
+            continue;
+        }
+
+        index.lines++;
+        index.lineStart = position + i + 1u;
+        if (index.linesPerPage != 0 && index.lines % index.linesPerPage == 0)
+        {
+            textPageIndexNote(index, index.lines / index.linesPerPage, index.lineStart);
+        }
     }
 
-    index.lines++;
-    index.lineStart = position + i + 1u;
-    if (index.linesPerPage != 0 && index.lines % index.linesPerPage == 0)
-    {
-      textPageIndexNote(index, index.lines / index.linesPerPage, index.lineStart);
-    }
-  }
-
-  index.readEnd = position + length;
+    index.readEnd = position + length;
 }
 
 // Lines of a file as far as it has been counted. Bytes behind the last line
 // feed are a line as well.
 uint32_t textPageIndexLines(const TextPageIndex &index)
 {
-  return (index.readEnd > index.lineStart) ? index.lines + 1u : index.lines;
+    return (index.readEnd > index.lineStart) ? index.lines + 1u : index.lines;
 }
 
 // Note where a page starts. The index holds the pages 0, step, 2 * step and
@@ -2127,22 +2127,22 @@ uint32_t textPageIndexLines(const TextPageIndex &index)
 // way from a page start it holds to any page is less than one step.
 void textPageIndexNote(TextPageIndex &index, uint32_t page, uint32_t offset)
 {
-  if (page == 0 || page != ((uint32_t)index.count << index.shift))
-  {
-    return;
-  }
-
-  if (index.count == TEXT_PAGE_INDEX_SIZE)
-  {
-    for (uint8_t i = 1; i < TEXT_PAGE_INDEX_SIZE / 2; i++)
+    if (page == 0 || page != ((uint32_t)index.count << index.shift))
     {
-      index.offsets[i] = index.offsets[2 * i];
+        return;
     }
-    index.count = TEXT_PAGE_INDEX_SIZE / 2;
-    index.shift++;
-  }
 
-  index.offsets[index.count++] = offset;
+    if (index.count == TEXT_PAGE_INDEX_SIZE)
+    {
+        for (uint8_t i = 1; i < TEXT_PAGE_INDEX_SIZE / 2; i++)
+        {
+            index.offsets[i] = index.offsets[2 * i];
+        }
+        index.count = TEXT_PAGE_INDEX_SIZE / 2;
+        index.shift++;
+    }
+
+    index.offsets[index.count++] = offset;
 }
 
 // The nearest page at or before `page` whose start the index holds, and in
@@ -2150,20 +2150,20 @@ void textPageIndexNote(TextPageIndex &index, uint32_t page, uint32_t offset)
 // nothing nearer is known.
 uint32_t textPageIndexFind(const TextPageIndex &index, uint32_t page, uint32_t &offset)
 {
-  if (index.count == 0)
-  {
-    offset = 0;
-    return 0;
-  }
+    if (index.count == 0)
+    {
+        offset = 0;
+        return 0;
+    }
 
-  uint32_t slot = page >> index.shift;
-  if (slot >= index.count)
-  {
-    slot = (uint32_t)(index.count - 1u);
-  }
+    uint32_t slot = page >> index.shift;
+    if (slot >= index.count)
+    {
+        slot = (uint32_t)(index.count - 1u);
+    }
 
-  offset = index.offsets[slot];
-  return slot << index.shift;
+    offset = index.offsets[slot];
+    return slot << index.shift;
 }
 
 // Percent that `part` is of `whole`. Up to 42949672 the part is multiplied
@@ -2172,21 +2172,21 @@ uint32_t textPageIndexFind(const TextPageIndex &index, uint32_t page, uint32_t &
 // rounded down, so the result is held below 100 until the part is the whole.
 uint8_t percentOf(uint32_t part, uint32_t whole)
 {
-  if (whole == 0)
-  {
-    return 0;
-  }
-  if (part >= whole)
-  {
-    return 100;
-  }
-  if (part <= 0xFFFFFFFFul / 100u)
-  {
-    return (uint8_t)((part * 100u) / whole);
-  }
+    if (whole == 0)
+    {
+        return 0;
+    }
+    if (part >= whole)
+    {
+        return 100;
+    }
+    if (part <= 0xFFFFFFFFul / 100u)
+    {
+        return (uint8_t)((part * 100u) / whole);
+    }
 
-  const uint32_t percent = part / (whole / 100u);
-  return (uint8_t)((percent > 99) ? 99 : percent);
+    const uint32_t percent = part / (whole / 100u);
+    return (uint8_t)((percent > 99) ? 99 : percent);
 }
 
 // The seconds left of the timeout of a console page that waits to be turned,
@@ -2196,16 +2196,16 @@ uint8_t percentOf(uint32_t part, uint32_t whole)
 // is turned, still says 1. The longest timeout, 65535 ms, starts at 66.
 uint8_t pageWaitSeconds(uint32_t elapsedMs, uint16_t timeoutMs)
 {
-  if (elapsedMs >= timeoutMs)
-  {
-    return 1;
-  }
+    if (elapsedMs >= timeoutMs)
+    {
+        return 1;
+    }
 
-  // The wait is shorter than the timeout here, so it has 16 bits as well
-  const uint16_t left = (uint16_t)(timeoutMs - (uint16_t)elapsedMs);
-  const uint8_t whole = (uint8_t)(left / 1000u);
+    // The wait is shorter than the timeout here, so it has 16 bits as well
+    const uint16_t left = (uint16_t)(timeoutMs - (uint16_t)elapsedMs);
+    const uint8_t whole = (uint8_t)(left / 1000u);
 
-  return (left % 1000u != 0) ? (uint8_t)(whole + 1u) : whole;
+    return (left % 1000u != 0) ? (uint8_t)(whole + 1u) : whole;
 }
 
 // Bring the count that the prompt of a waiting page shows up to date. While
@@ -2216,14 +2216,14 @@ uint8_t pageWaitSeconds(uint32_t elapsedMs, uint16_t timeoutMs)
 // all while it is held.
 bool pageCountdownStep(bool usesTimeout, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, uint8_t &seconds)
 {
-  const uint8_t shown = (usesTimeout && !paused) ? pageWaitSeconds(elapsedMs, timeoutMs) : 0;
-  if (shown == seconds)
-  {
-    return false;
-  }
+    const uint8_t shown = (usesTimeout && !paused) ? pageWaitSeconds(elapsedMs, timeoutMs) : 0;
+    if (shown == seconds)
+    {
+        return false;
+    }
 
-  seconds = shown;
-  return true;
+    seconds = shown;
+    return true;
 }
 
 // What stands before the hints in the paging prompt, in flash
@@ -2248,65 +2248,65 @@ static const char PAGE_PROMPT_PAUSED[] PROGMEM = "Paused - ";
 // change its form while it counts down.
 bool pagePromptText(bool usesTimeout, bool usesButtons, bool paused, uint8_t seconds, uint16_t timeoutMs, uint16_t columns, char *buffer, uint8_t size)
 {
-  if (buffer == nullptr || size < PAGE_PROMPT_SIZE)
-  {
-    if (buffer != nullptr && size > 0)
+    if (buffer == nullptr || size < PAGE_PROMPT_SIZE)
     {
-      buffer[0] = '\0';
+        if (buffer != nullptr && size > 0)
+        {
+            buffer[0] = '\0';
+        }
+        return false;
     }
+
+    const UIHintSet hints = pagingHints(usesTimeout, usesButtons, paused);
+    const bool counts = usesTimeout && !paused;
+    const uint8_t lostDigit = (counts && seconds < 10 && pageWaitSeconds(0, timeoutMs) >= 10) ? 1 : 0;
+
+    for (uint8_t form = 0; form < 3; form++)
+    {
+        char *end = buffer;
+
+        if (counts)
+        {
+            if (form == 0)
+            {
+                strcpy_P(end, PAGE_PROMPT_NEXT_IN);
+                end += strlen(end);
+            }
+
+            if (seconds >= 100)
+            {
+                *end++ = (char)('0' + seconds / 100);
+            }
+            if (seconds >= 10)
+            {
+                *end++ = (char)('0' + (seconds / 10) % 10);
+            }
+            *end++ = (char)('0' + seconds % 10);
+            *end++ = 's';
+
+            if (form == 0)
+            {
+                *end++ = ' ';
+                *end++ = '-';
+            }
+            *end++ = ' ';
+        }
+        else if (usesTimeout)
+        {
+            strcpy_P(end, PAGE_PROMPT_PAUSED);
+            end += strlen(end);
+        }
+
+        *end = '\0';
+        hintTexts(hints, form == 2, ' ', end, (uint8_t)(size - (uint8_t)(end - buffer)));
+
+        if ((uint16_t)(strlen(buffer) + lostDigit) <= columns)
+        {
+            return true;
+        }
+    }
+
     return false;
-  }
-
-  const UIHintSet hints = pagingHints(usesTimeout, usesButtons, paused);
-  const bool counts = usesTimeout && !paused;
-  const uint8_t lostDigit = (counts && seconds < 10 && pageWaitSeconds(0, timeoutMs) >= 10) ? 1 : 0;
-
-  for (uint8_t form = 0; form < 3; form++)
-  {
-    char *end = buffer;
-
-    if (counts)
-    {
-      if (form == 0)
-      {
-        strcpy_P(end, PAGE_PROMPT_NEXT_IN);
-        end += strlen(end);
-      }
-
-      if (seconds >= 100)
-      {
-        *end++ = (char)('0' + seconds / 100);
-      }
-      if (seconds >= 10)
-      {
-        *end++ = (char)('0' + (seconds / 10) % 10);
-      }
-      *end++ = (char)('0' + seconds % 10);
-      *end++ = 's';
-
-      if (form == 0)
-      {
-        *end++ = ' ';
-        *end++ = '-';
-      }
-      *end++ = ' ';
-    }
-    else if (usesTimeout)
-    {
-      strcpy_P(end, PAGE_PROMPT_PAUSED);
-      end += strlen(end);
-    }
-
-    *end = '\0';
-    hintTexts(hints, form == 2, ' ', end, (uint8_t)(size - (uint8_t)(end - buffer)));
-
-    if ((uint16_t)(strlen(buffer) + lostDigit) <= columns)
-    {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 // The progress value that shows how much of a countdown has run, in twenty
@@ -2317,19 +2317,19 @@ bool pagePromptText(bool usesTimeout, bool usesButtons, bool paused, uint8_t sec
 // multiplied before it is divided, so no duration overflows.
 uint8_t countdownBarValue(uint32_t elapsedMs, uint32_t durationMs)
 {
-  const uint32_t step = durationMs / 20u;
-  if (step == 0)
-  {
-    return 100;
-  }
+    const uint32_t step = durationMs / 20u;
+    if (step == 0)
+    {
+        return 100;
+    }
 
-  const uint32_t steps = elapsedMs / step;
-  if (steps >= 19u)
-  {
-    return 100;
-  }
+    const uint32_t steps = elapsedMs / step;
+    if (steps >= 19u)
+    {
+        return 100;
+    }
 
-  return (uint8_t)(((uint8_t)steps + 1u) * 5u);
+    return (uint8_t)(((uint8_t)steps + 1u) * 5u);
 }
 
 // A ring of `size` slots holds `count` entries in the slots before its head,
@@ -2344,13 +2344,13 @@ uint8_t countdownBarValue(uint32_t elapsedMs, uint32_t durationMs)
 // the caller then releases what that slot holds.
 bool ringMakeRoom(uint16_t size, uint16_t &count)
 {
-  if (size == 0 || count < size)
-  {
-    return false;
-  }
+    if (size == 0 || count < size)
+    {
+        return false;
+    }
 
-  count = (uint16_t)(size - 1u);
-  return true;
+    count = (uint16_t)(size - 1u);
+    return true;
 }
 
 // Count the entry that was stored at the head of a ring: the head moves on
@@ -2358,16 +2358,16 @@ bool ringMakeRoom(uint16_t size, uint16_t &count)
 // ringMakeRoom(), so the ring has room for it.
 void ringStored(uint16_t size, uint16_t &head, uint16_t &count)
 {
-  if (size == 0)
-  {
-    return;
-  }
+    if (size == 0)
+    {
+        return;
+    }
 
-  head = (head >= (uint16_t)(size - 1u)) ? 0 : (uint16_t)(head + 1u);
-  if (count < size)
-  {
-    count++;
-  }
+    head = (head >= (uint16_t)(size - 1u)) ? 0 : (uint16_t)(head + 1u);
+    if (count < size)
+    {
+        count++;
+    }
 }
 
 // Slot of an entry of a ring by its age: 0 for the oldest of its `count`
@@ -2375,17 +2375,17 @@ void ringStored(uint16_t size, uint16_t &head, uint16_t &count)
 // entries wraps around the ring like any other.
 uint16_t ringSlot(uint16_t size, uint16_t head, uint16_t count, uint16_t index)
 {
-  if (size == 0)
-  {
-    return 0;
-  }
+    if (size == 0)
+    {
+        return 0;
+    }
 
-  // Each step stays below 65536: a sum that could pass it is taken as a
-  // distance from the end of the ring instead
-  head %= size;
-  const uint16_t back = (uint16_t)(count % size);
-  const uint16_t first = (head >= back) ? (uint16_t)(head - back) : (uint16_t)(size - (uint16_t)(back - head));
-  const uint16_t step = (uint16_t)(index % size);
-  const uint16_t toEnd = (uint16_t)(size - first);
-  return (step < toEnd) ? (uint16_t)(first + step) : (uint16_t)(step - toEnd);
+    // Each step stays below 65536: a sum that could pass it is taken as a
+    // distance from the end of the ring instead
+    head %= size;
+    const uint16_t back = (uint16_t)(count % size);
+    const uint16_t first = (head >= back) ? (uint16_t)(head - back) : (uint16_t)(size - (uint16_t)(back - head));
+    const uint16_t step = (uint16_t)(index % size);
+    const uint16_t toEnd = (uint16_t)(size - first);
+    return (step < toEnd) ? (uint16_t)(first + step) : (uint16_t)(step - toEnd);
 }
