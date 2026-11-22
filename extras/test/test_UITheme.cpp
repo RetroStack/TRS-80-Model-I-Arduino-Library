@@ -6,7 +6,8 @@
  * rgb565IsMonoForeground(). The tests walk every background and text pair the
  * screens draw and require that, and they pin the values color panels get, so
  * that a change to the palette is a decision and not an accident. The rule by
- * which a display counts as small, and gets the small metrics, is pinned too.
+ * which a display counts as small, and gets the small metrics, is pinned too,
+ * and so is the chrome each supported display gets around its content.
  *
  * Run with: make -C extras/test
  *
@@ -43,7 +44,7 @@ static void testMetrics()
     CHECK(uiCharWidth(255) == 1530 && uiCharHeight(255) == 2040, "the largest text size is not cut to 8 bits");
 }
 
-// The literals the screens carried before they shared this header
+// The value of every color a color panel gets
 static void testColorPanelValues()
 {
     printf("color panel palette\n");
@@ -58,8 +59,8 @@ static void testColorPanelValues()
     CHECK(UI_COLOR_CONFIRM_BG == 0xF81F && UI_COLOR_CONFIRM_FG == 0x0000, "confirmation is black on magenta");
     CHECK(UI_COLOR_PAGING_BG == 0x07FF && UI_COLOR_PAGING_FG == 0x0000, "paging prompt is black on cyan");
     CHECK(UI_COLOR_PAGE_INDICATOR_FG == 0xFFFF, "page indicator is white");
-    CHECK(UI_COLOR_BUTTON_CONFIG_FG == 0xCCCC, "button value is 0xCCCC");
-    CHECK(UI_COLOR_BUTTON_DIVIDER == 0x4444, "button divider is 0x4444");
+    CHECK(UI_COLOR_BUTTON_CONFIG_FG == 0xC618, "button value is light gray, 0xC618");
+    CHECK(UI_COLOR_BUTTON_DIVIDER == 0x4208, "button divider is dark gray, 0x4208");
     CHECK(UI_COLOR_TEXT_BG == 0x0000 && UI_COLOR_TEXT_FG == 0xFFFF, "console and viewer text is white on black");
     CHECK(UI_COLOR_STATUS_FG == 0x7BEF, "viewer status line is 0x7BEF");
     CHECK(UI_COLOR_ERROR_FG == 0xF800, "viewer errors are red");
@@ -81,6 +82,77 @@ static void testColorPanelValues()
     CHECK(isPair(uiButtonColors(false, true, true), 0xFFE0, 0x0000), "selected button is black on yellow");
     CHECK(isPair(uiButtonColors(false, false, false), 0x2104, 0x7BEF), "disabled button is 0x7BEF on 0x2104");
     CHECK(isPair(uiButtonColors(false, true, false), 0x2104, 0x7BEF), "a disabled button is not highlighted when selected");
+}
+
+// Whether an RGB565 color is a gray: red and blue, of 5 bits each, are equal,
+// and green, of 6 bits, is that value with any lowest bit
+static bool isGray(uint16_t color)
+{
+    const uint8_t red = (uint8_t)(color >> 11);
+    const uint8_t green = (uint8_t)((color >> 5) & 0x3F);
+    const uint8_t blue = (uint8_t)(color & 0x1F);
+
+    return red == blue && (green >> 1) == red;
+}
+
+// Whether every channel of an RGB565 color is fully on or off: black, white,
+// red, green, blue, yellow, cyan or magenta
+static bool isFullColor(uint16_t color)
+{
+    const uint8_t red = (uint8_t)(color >> 11);
+    const uint8_t green = (uint8_t)((color >> 5) & 0x3F);
+    const uint8_t blue = (uint8_t)(color & 0x1F);
+
+    return (red == 0 || red == 0x1F) && (green == 0 || green == 0x3F) && (blue == 0 || blue == 0x1F);
+}
+
+static void testGrays()
+{
+    printf("grays\n");
+
+    CHECK(isGray(0x0000) && isGray(0xFFFF) && isGray(0x7BEF) && isGray(0x8410), "black, white and the grays on either side of half are grays");
+    CHECK(!isGray(0xCCCC) && !isGray(0x4444), "0xCCCC is a tan and 0x4444 a green: a color of four equal hex digits is no gray");
+    CHECK(!isGray(0xF800) && !isGray(0x07E0) && !isGray(0x001F) && !isGray(0xFFE0), "red, green, blue and yellow are no grays");
+
+    // Every color the theme calls a gray
+    CHECK(isGray(UI_COLOR_ROW_BG), "menu row background is a gray");
+    CHECK(isGray(UI_COLOR_ROW_ALT_BG), "background of every second menu row is a gray");
+    CHECK(isGray(UI_COLOR_DISABLED_BG), "disabled background is a gray");
+    CHECK(isGray(UI_COLOR_DISABLED_ALT_BG), "disabled background of every second row is a gray");
+    CHECK(isGray(UI_COLOR_DISABLED_FG), "disabled text is a gray");
+    CHECK(isGray(UI_COLOR_BUTTON_CONFIG_FG), "button value is a gray");
+    CHECK(isGray(UI_COLOR_BUTTON_DIVIDER), "button divider is a gray");
+    CHECK(isGray(UI_COLOR_STATUS_FG), "viewer status line is a gray");
+    CHECK(isGray(UI_COLOR_LOG_TIMESTAMP_FG), "logger timestamps are a gray");
+
+    // And the palette as a whole: nothing in it is a color by accident
+    const uint16_t palette[] = {
+        UI_COLOR_SCREEN_BG, UI_COLOR_SCREEN_FG, UI_COLOR_HEADER_BG, UI_COLOR_HEADER_FG, UI_COLOR_FOOTER_BG, UI_COLOR_FOOTER_FG,
+        UI_COLOR_PROGRESS_BG, UI_COLOR_PROGRESS_FG, UI_COLOR_PROGRESS_SMALL_FG, UI_COLOR_NOTIFICATION_BG, UI_COLOR_ALERT_BG,
+        UI_COLOR_ALERT_FG, UI_COLOR_CONFIRM_BG, UI_COLOR_CONFIRM_FG, UI_COLOR_PAGING_BG, UI_COLOR_PAGING_FG, UI_COLOR_ROW_BG,
+        UI_COLOR_ROW_ALT_BG, UI_COLOR_ROW_FG, UI_COLOR_SELECTED_BG, UI_COLOR_SELECTED_FG, UI_COLOR_DISABLED_BG,
+        UI_COLOR_DISABLED_ALT_BG, UI_COLOR_DISABLED_FG, UI_COLOR_PAGE_INDICATOR_FG, UI_COLOR_BUTTON_BG, UI_COLOR_BUTTON_FG,
+        UI_COLOR_BUTTON_CONFIG_FG, UI_COLOR_BUTTON_DIVIDER, UI_COLOR_TEXT_BG, UI_COLOR_TEXT_FG, UI_COLOR_STATUS_FG,
+        UI_COLOR_ERROR_FG, UI_COLOR_HEX_ADDRESS_FG, UI_COLOR_HEX_BYTES_FG, UI_COLOR_LOG_INFO_FG, UI_COLOR_LOG_WARN_FG,
+        UI_COLOR_LOG_ERROR_FG, UI_COLOR_LOG_DEBUG_FG, UI_COLOR_LOG_TIMESTAMP_FG, UI_MONO_ROW_BG, UI_MONO_ROW_FG,
+        UI_MONO_SELECTED_BG, UI_MONO_SELECTED_FG};
+    bool grayOrFull = true;
+    for (uint16_t color : palette)
+    {
+        if (!isGray(color) && !isFullColor(color))
+        {
+            printf("  0x%04X is neither a gray nor a full color\n", color);
+            grayOrFull = false;
+        }
+    }
+    CHECK(grayOrFull, "every color of the palette is a gray or has each channel fully on or off");
+
+    // A 1-bit panel shows the two grays of the buttons as lit pixels, which
+    // is what it makes of 0xCCCC and 0x4444 too
+    CHECK(rgb565IsMonoForeground(0xCCCC) && rgb565IsMonoForeground(UI_COLOR_BUTTON_CONFIG_FG),
+          "a button value is a lit pixel on a 1-bit panel, as 0xCCCC is");
+    CHECK(rgb565IsMonoForeground(0x4444) && rgb565IsMonoForeground(UI_COLOR_BUTTON_DIVIDER),
+          "a button divider is a lit pixel on a 1-bit panel, as 0x4444 is");
 }
 
 static void testMonoFixedPairs()
@@ -303,11 +375,96 @@ static void testSmallDisplayRule()
     CHECK(sameAsRule, "a target answers isSmallDisplay() by that rule for its own width and height");
 }
 
+// The chrome a display of a size gets
+static UIChrome chromeOf(uint16_t width, uint16_t height)
+{
+    return uiChrome(RenderTarget::isSmallSize(width, height), height);
+}
+
+static bool isChrome(UIChrome chrome, uint8_t headerHeight, uint8_t headerTextSize, uint8_t footerHeight, uint8_t progressBarHeight, uint8_t padding)
+{
+    return chrome.headerHeight == headerHeight && chrome.headerTextSize == headerTextSize && chrome.footerHeight == footerHeight &&
+           chrome.progressBarHeight == progressBarHeight && chrome.padding == padding;
+}
+
+// Height of the content area of a screen without a secondary area, as
+// ContentScreen::_getContentHeight() lays it out: what the header, the footer
+// and the progress bar leave, and the padding after each of the three
+static uint16_t contentHeightOf(uint16_t width, uint16_t height)
+{
+    const UIChrome chrome = chromeOf(width, height);
+    return (uint16_t)(height - chrome.headerHeight - chrome.footerHeight - chrome.progressBarHeight - 3 * chrome.padding);
+}
+
+// Rows a MenuScreen has in that area: 26 pixels each, 10 on a small display
+static uint16_t menuRowsOf(uint16_t width, uint16_t height)
+{
+    return contentHeightOf(width, height) / (RenderTarget::isSmallSize(width, height) ? 10 : 26);
+}
+
+// Lines of size-1 text a ConsoleScreen has in that area
+static uint16_t consoleLinesOf(uint16_t width, uint16_t height)
+{
+    return contentHeightOf(width, height) / uiCharHeight(1);
+}
+
+// Header, footer and progress bar of every supported display, and what they
+// leave for the content
+static void testChrome()
+{
+    printf("chrome\n");
+
+    CHECK(isChrome(chromeOf(128, 64), 10, 1, 0, 2, 0), "128x64: header of 10 pixels for size-1 text, no footer, progress bar of 2, no padding");
+    CHECK(isChrome(chromeOf(128, 160), 10, 1, 0, 2, 0), "128x160: the same, it is small");
+    CHECK(isChrome(chromeOf(160, 128), 10, 1, 0, 2, 0), "160x128: the same, it is small");
+    CHECK(isChrome(chromeOf(240, 240), 34, 3, 20, 10, 2), "240x240: header of 34 pixels for size-3 text, footer of 20, progress bar of 10, padding of 2");
+    CHECK(isChrome(chromeOf(320, 240), 34, 3, 20, 10, 2), "320x240: the same");
+    CHECK(isChrome(chromeOf(480, 320), 34, 3, 20, 10, 2), "480x320: the same");
+    CHECK(isChrome(chromeOf(320, 170), 20, 2, 20, 10, 2), "320x170: header of 20 pixels for size-2 text, the rest as on a higher display");
+
+    CHECK(contentHeightOf(128, 64) == 52 && menuRowsOf(128, 64) == 5 && consoleLinesOf(128, 64) == 6, "128x64: 52 pixels of content, 5 menu rows, 6 console lines");
+    CHECK(contentHeightOf(128, 160) == 148 && menuRowsOf(128, 160) == 14 && consoleLinesOf(128, 160) == 18, "128x160: 148 pixels of content, 14 menu rows, 18 console lines");
+    CHECK(contentHeightOf(160, 128) == 116 && menuRowsOf(160, 128) == 11 && consoleLinesOf(160, 128) == 14, "160x128: 116 pixels of content, 11 menu rows, 14 console lines");
+    CHECK(contentHeightOf(240, 240) == 170 && menuRowsOf(240, 240) == 6 && consoleLinesOf(240, 240) == 21, "240x240: 170 pixels of content, 6 menu rows, 21 console lines");
+    CHECK(contentHeightOf(320, 240) == 170 && menuRowsOf(320, 240) == 6 && consoleLinesOf(320, 240) == 21, "320x240: 170 pixels of content, 6 menu rows, 21 console lines");
+    CHECK(contentHeightOf(480, 320) == 250 && menuRowsOf(480, 320) == 9 && consoleLinesOf(480, 320) == 31, "480x320: 250 pixels of content, 9 menu rows, 31 console lines");
+    CHECK(contentHeightOf(320, 170) == 114 && menuRowsOf(320, 170) == 4 && consoleLinesOf(320, 170) == 14, "320x170: 114 pixels of content, 4 menu rows, 14 console lines");
+
+    // Where the header changes
+    CHECK(UI_SHORT_DISPLAY_HEIGHT == 200, "a display is short below 200 pixels of height");
+    CHECK(chromeOf(320, 199).headerHeight == 20 && chromeOf(320, 200).headerHeight == 34, "199 pixels is the last height with the header of 20 pixels, 200 the first with that of 34");
+    CHECK(chromeOf(129, 129).headerHeight == 20 && chromeOf(129, 129).headerTextSize == 2, "the smallest display that is not small is short");
+    CHECK(chromeOf(170, 320).headerHeight == 34, "320x170 turned upright is not short: its height counts, not its width");
+    CHECK(chromeOf(128, 199).headerHeight == 10 && chromeOf(480, 128).headerHeight == 10, "a small display has the small header whatever its height");
+
+    // The title always has a row of pixels above and below it
+    bool titleFits = true;
+    bool sameBelowHeader = true;
+    const uint16_t sizes[] = {0, 1, 64, 128, 129, 135, 160, 170, 199, 200, 240, 320, 480, 65535};
+    for (uint16_t width : sizes)
+    {
+        for (uint16_t height : sizes)
+        {
+            const UIChrome chrome = chromeOf(width, height);
+            const UIChrome high = chromeOf(width, 65535);
+
+            titleFits = titleFits && chrome.headerHeight >= uiCharHeight(chrome.headerTextSize) + 2;
+            sameBelowHeader = sameBelowHeader && (RenderTarget::isSmallSize(width, height) ||
+                                                  (chrome.footerHeight == high.footerHeight && chrome.progressBarHeight == high.progressBarHeight &&
+                                                   chrome.padding == high.padding));
+        }
+    }
+    CHECK(titleFits, "the header is higher than its title on every display");
+    CHECK(sameBelowHeader, "a display that is not small has the same footer, progress bar and padding at every height");
+}
+
 int main()
 {
     testMetrics();
     testSmallDisplayRule();
+    testChrome();
     testColorPanelValues();
+    testGrays();
     testMonoFixedPairs();
     testMonoRowsAndButtons();
     testMonoColors();

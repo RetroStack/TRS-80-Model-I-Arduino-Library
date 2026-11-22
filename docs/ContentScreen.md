@@ -819,10 +819,20 @@ Screen *MainMenu::_getSelectedMenuItemScreen(int index)
 
 ## Layout Regions
 
+The heights depend on the display, and `uiChrome()` in `UITheme.h` is where they are decided:
+
+| Display                                   | Header | Title text size | Footer | Progress bar | Padding between regions |
+| ----------------------------------------- | ------ | --------------- | ------ | ------------ | ----------------------- |
+| Small: width or height of 128 or less     | 10     | 1               | none   | 2            | 0                       |
+| Short: not small, height below 200        | 20     | 2               | 20     | 10           | 2                       |
+| Every other display                       | 34     | 3               | 20     | 10           | 2                       |
+
+All values are pixels. On a 320x170 display that leaves 114 pixels for the content area, which is four rows of a `MenuScreen` or 14 lines of a console.
+
 ### Header Region
 
 - **Purpose**: Title display and status indicators
-- **Height**: Automatically calculated based on text size
+- **Height**: 34 pixels with the title in text size 3; 20 pixels and text size 2 on a short display; 10 pixels and text size 1 on a small one
 - **Content**: Title text, system status, current mode
 
 ### Content Region
@@ -841,7 +851,7 @@ Screen *MainMenu::_getSelectedMenuItemScreen(int index)
 ### Progress Region
 
 - **Purpose**: Progress indicator for long operations
-- **Height**: Fixed height when visible, hidden when value is 0
+- **Height**: 10 pixels, 2 on a small display. The band is reserved at every value, 0 included, so that nothing moves when a bar appears
 - **Content**: Horizontal progress bar with percentage fill
 
 ## Secondary Content Area Usage

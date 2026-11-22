@@ -14,18 +14,9 @@
 constexpr uint8_t TEXT_SIZE_1_HALF_HEIGHT = 3; // Half-height of size-1 text for centering
 constexpr uint8_t TEXT_SIZE_2_HALF_HEIGHT = 6; // Half-height of size-2 text for centering
 
-// Header region styling
-constexpr uint16_t HEADER_HEIGHT = 34;       // Height of header region in pixels (reduced by 6 pixels)
-constexpr uint16_t HEADER_SMALL_HEIGHT = 10; // Height of small header region in pixels (reduced by 6 pixels)
-constexpr uint8_t HEADER_TEXT_SIZE = 32;     // Most characters of a header text that a subclass builds, the terminator included
-
-// Footer region styling
-constexpr uint16_t FOOTER_HEIGHT = 20;      // Height of footer region in pixels (increased for text size 2)
-constexpr uint16_t FOOTER_SMALL_HEIGHT = 0; // Height of small footer region in pixels
-
-// Progress bar styling
-constexpr uint16_t PROGRESSBAR_HEIGHT = 10;      // Height of progress bar in pixels
-constexpr uint16_t PROGRESSBAR_SMALL_HEIGHT = 2; // Height of small progress bar in pixels
+// Header region styling. The heights of the header, the footer and the
+// progress bar, and the padding between them, come from uiChrome() in UITheme.h.
+constexpr uint8_t HEADER_TEXT_SIZE = 32; // Most characters of a header text that a subclass builds, the terminator included
 
 // Constructor
 ContentScreen::ContentScreen() : Screen()
@@ -443,11 +434,18 @@ uint16_t ContentScreen::_getHeaderTop() const
     return 0;
 }
 
+// Chrome of the display being drawn: the heights of its header, footer and
+// progress bar, the text size of its title and the padding between regions
+UIChrome ContentScreen::_getChrome() const
+{
+    return uiChrome(isSmallDisplay(), M1Shield.getScreenHeight());
+}
+
 // Get the height of the header
 uint16_t ContentScreen::_getHeaderHeight() const
 {
-    // Use smaller header height for small displays
-    return isSmallDisplay() ? HEADER_SMALL_HEIGHT : HEADER_HEIGHT;
+    // Lower on a small display, and on a short one
+    return _getChrome().headerHeight;
 }
 
 // Draw the header
@@ -467,7 +465,8 @@ void ContentScreen::_drawHeader()
     // The title, or what a subclass shows in its place, which it is given a
     // buffer for that holds no more than this header has room for
     char built[HEADER_TEXT_SIZE];
-    const uint16_t room = (screenWidth > 4) ? (uint16_t)(screenWidth - 4) / uiCharWidth(isSmallDisplay() ? 1 : 3) : 0;
+    const UIChrome chrome = _getChrome();
+    const uint16_t room = (screenWidth > 4) ? (uint16_t)(screenWidth - 4) / uiCharWidth(chrome.headerTextSize) : 0;
     const char *title = _getHeaderText(built, (room < HEADER_TEXT_SIZE) ? (uint8_t)(room + 1) : HEADER_TEXT_SIZE);
     if (title != nullptr && title[0] != '\0')
     {
@@ -481,9 +480,9 @@ void ContentScreen::_drawHeader()
         }
         else
         {
-            gfx.setTextSize(3);
-            // Center vertically in the 34-pixel header (34 - 24) / 2 = 5 pixels from top
-            _drawCenteredText(title, 2, top + 5, screenWidth - 4, uiCharWidth(3));
+            gfx.setTextSize(chrome.headerTextSize);
+            // Center vertically: (34 - 24) / 2 = 5 pixels from top, or (20 - 16) / 2 = 2 in the 20-pixel header of a short display
+            _drawCenteredText(title, 2, top + (uint16_t)(chrome.headerHeight - uiCharHeight(chrome.headerTextSize)) / 2, screenWidth - 4, uiCharWidth(chrome.headerTextSize));
         }
     }
 }
@@ -569,8 +568,8 @@ uint16_t ContentScreen::_getFooterTop() const
 // Get the height of the footer
 uint16_t ContentScreen::_getFooterHeight() const
 {
-    // Use smaller footer height for small displays
-    return isSmallDisplay() ? FOOTER_SMALL_HEIGHT : FOOTER_HEIGHT;
+    // A small display has no footer
+    return _getChrome().footerHeight;
 }
 
 // Draw the footer
@@ -637,20 +636,15 @@ uint16_t ContentScreen::_getProgressBarTop() const
 // Get the height of the progress bar
 uint16_t ContentScreen::_getProgressBarHeight() const
 {
-    // Use smaller progress bar height for small displays
-    return isSmallDisplay() ? PROGRESSBAR_SMALL_HEIGHT : PROGRESSBAR_HEIGHT;
+    // Thinner on a small display
+    return _getChrome().progressBarHeight;
 }
 
 // Get the padding between content regions
 uint8_t ContentScreen::_getPadding() const
 {
-    // Use smaller padding for small displays to maximize content area
-    if (isSmallDisplay())
-    {
-        return 0; // 0 pixel padding for small displays
-    }
-
-    return 2; // 2 pixels padding between regions
+    // None on a small display, to maximize the content area
+    return _getChrome().padding;
 }
 
 // Draw the progress bar

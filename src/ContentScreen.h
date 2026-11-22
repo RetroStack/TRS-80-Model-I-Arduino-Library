@@ -53,6 +53,7 @@ private:
     const __FlashStringHelper *_errorMessage;     // Drawn in place of the content when set
     char *_errorText;                             // Own copy of an error message given from RAM, drawn in place of _errorMessage when set
 
+    UIChrome _getChrome() const;                                                       // Chrome of the display being drawn: header, footer and progress bar heights, title text size and padding
     uint8_t _getPadding() const;                                                       // Gets the padding between areas
     void _drawNotification();                                                          // Draw notification overlay in place of footer
     void _clearNotification();                                                         // Clear notification text and free memory

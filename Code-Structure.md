@@ -339,7 +339,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `size_t write(const uint8_t* buffer, size_t size)` // Write buffer of characters for bulk operations
 - `void cls()` // Clear screen and reset cursor to top-left
 - `void refresh()` // Refresh screen and reset cursor to top-left
-- `void setTextColor(uint16_t foreground, uint16_t background = 0x0000)` // Set text color for subsequent output
+- `void setTextColor(uint16_t foreground)` // Set text color for subsequent output, drawn on the console background
+- `void setTextColor(uint16_t foreground, uint16_t background)` // Set text color and a background color of its own for subsequent output
 - `void setConsoleBackground(uint16_t color)` // Set console background color
 - `void setTextSize(uint8_t size)` // Set text size multiplier for subsequent output
 - `void setTabSize(uint8_t size)` // Set tab size in characters
@@ -354,7 +355,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `unsigned long getAutoForwardDelay() const` // Get current auto-forward delay
 - `virtual void _executeOnce()` // Optional one-time execution method called 1 second after console opens
 - `uint16_t _getTextColor() const` // Get the text foreground color set for output
-- `uint16_t _getTextBackground() const` // Get the text background color set for output
+- `uint16_t _getTextBackground() const` // Get the text background color output is drawn on: the one set for text, else that of the console
+- `bool _hasTextBackground() const` // Check if text has a background color of its own, set with setTextColor(foreground, background)
 - `uint16_t _getConsoleBackground() const` // Get the background color of the console area
 - `void _setPagingBlocking(bool blocking)` // Set whether write() holds its caller while a page waits to be turned (default) or turns that page and writes on
 
@@ -913,10 +915,13 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 
 ## UI Theme (UITheme.h)
 
-Text metrics and the color palette every screen draws with. Constants and inline selection only, so it also compiles on the host. Colors are raw RGB565; screens pass them through `M1Shield.convertColor()`.
+Text metrics, the chrome metrics of `ContentScreen` and the color palette every screen draws with. Constants and inline selection only, so it also compiles on the host. Colors are raw RGB565; screens pass them through `M1Shield.convertColor()`.
 
 - `UI_CHAR_WIDTH`, `UI_CHAR_HEIGHT` // Character cell of the classic font at text size 1 (6x8)
 - `uint16_t uiCharWidth(uint8_t textSize)`, `uint16_t uiCharHeight(uint8_t textSize)` // Character cell at a text size
+- `UI_SHORT_DISPLAY_HEIGHT` // Height (200) below which a display that is not small is short
+- `struct UIChrome` // The regions around the content areas, in pixels: `headerHeight`, `headerTextSize`, `footerHeight`, `progressBarHeight`, `padding`
+- `UIChrome uiChrome(bool small, uint16_t height)` // Chrome of a display: 10-pixel header, no footer and a 2-pixel progress bar when small; else a footer of 20 and a progress bar of 10 with a header of 34 for a size-3 title, or of 20 for a size-2 title on a short display
 - `UI_COLOR_SCREEN_BG`, `UI_COLOR_SCREEN_FG` // Content area, borders and messages drawn on it
 - `UI_COLOR_HEADER_BG`, `UI_COLOR_HEADER_FG`, `UI_COLOR_FOOTER_BG`, `UI_COLOR_FOOTER_FG` // Header and footer
 - `UI_COLOR_PROGRESS_BG`, `UI_COLOR_PROGRESS_FG`, `UI_COLOR_PROGRESS_SMALL_FG` // Progress bar

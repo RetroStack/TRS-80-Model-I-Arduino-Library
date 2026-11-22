@@ -33,7 +33,8 @@ private:
 
     // Color settings
     uint16_t _textColor;      // Current text foreground color
-    uint16_t _textBgColor;    // Current text background color
+    uint16_t _textBgColor;    // Text background color set with setTextColor(foreground, background)
+    bool _hasTextBgColor;     // Whether text is drawn on that color; without it, on the console background
     uint16_t _consoleBgColor; // Console area background color
 
     // Tab settings
@@ -86,7 +87,8 @@ protected:
     virtual void _executeOnce() {};
 
     uint16_t _getTextColor() const;         // Text foreground color set for output
-    uint16_t _getTextBackground() const;    // Text background color set for output
+    uint16_t _getTextBackground() const;    // Text background color output is drawn on: the one set for text, else that of the console
+    bool _hasTextBackground() const;        // Whether text has a background color of its own, set with setTextColor(foreground, background)
     uint16_t _getConsoleBackground() const; // Background color of the console area
     void _setPagingBlocking(bool blocking); // Whether write() holds its caller while a page waits to be turned (the default), or turns that page and writes on
 
@@ -109,7 +111,8 @@ public:
     void clearScreen(); // Clear the console and reset the cursor to top-left
 
     // Console Configuration Methods
-    void setTextColor(uint16_t foreground, uint16_t background = UI_COLOR_TEXT_BG); // Set text color for subsequent output
+    void setTextColor(uint16_t foreground);                                         // Set text color for subsequent output, drawn on the console background
+    void setTextColor(uint16_t foreground, uint16_t background);                    // Set text color and a background color of its own for subsequent output
     void setConsoleBackground(uint16_t color);                                      // Set console background color
     void setTextSize(uint8_t size);                                                 // Set text size for subsequent output (a small display always shows size 1)
     void setTabSize(uint8_t size);                                                  // Set tab size in characters

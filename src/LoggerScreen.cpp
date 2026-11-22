@@ -571,6 +571,7 @@ void LoggerScreen::_printLine(ILogger::Level level, unsigned long elapsed, const
 {
     const uint16_t foreground = _getTextColor();
     const uint16_t background = _getTextBackground();
+    const bool ownBackground = _hasTextBackground();
     const uint16_t lineBackground = _getConsoleBackground();
 
     LineWriter writer(*this);
@@ -634,7 +635,15 @@ void LoggerScreen::_printLine(ILogger::Level level, unsigned long elapsed, const
     writer.put('\n');
     writer.flush();
 
-    setTextColor(foreground, background);
+    // Text without a background of its own stays on that of the console
+    if (ownBackground)
+    {
+        setTextColor(foreground, background);
+    }
+    else
+    {
+        setTextColor(foreground);
+    }
 }
 
 // Add entry to circular buffer

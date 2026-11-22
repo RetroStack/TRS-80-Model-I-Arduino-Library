@@ -229,6 +229,8 @@ void setConsoleBackground(uint16_t color);
 void setTextSize(uint8_t size);
 ```
 
+`setTextColor(color)` sets the color of the text alone. The text is then drawn on the console background, whichever color `setConsoleBackground()` has set when the text is written, and a console that never calls `setTextColor()` draws that way too. `setTextColor(foreground, background)` gives the text a background color of its own, which it keeps until `setTextColor(color)` is called again.
+
 **Example:**
 
 ```cpp
@@ -872,12 +874,13 @@ public:
 ```cpp
 protected:
     uint16_t _getTextColor() const;         // Text foreground color set for output
-    uint16_t _getTextBackground() const;    // Text background color set for output
+    uint16_t _getTextBackground() const;    // Text background color output is drawn on
+    bool _hasTextBackground() const;        // Whether text has a background color of its own
     uint16_t _getConsoleBackground() const; // Background color of the console area
     void _setPagingBlocking(bool blocking); // Whether write() holds its caller while a page waits
 ```
 
-The three getters return the colors as they were set, before any conversion for the display. A subclass that prints a passage in colors of its own reads them first and sets them again afterwards.
+The three color getters return the colors as they were set, before any conversion for the display. `_getTextBackground()` is the color text is drawn on: the one given to `setTextColor(foreground, background)`, or the console background after `setTextColor(color)`. `_hasTextBackground()` tells the two apart. A subclass that prints a passage in colors of its own reads them first and sets them again afterwards, with `setTextColor(foreground, background)` where `_hasTextBackground()` was true and with `setTextColor(foreground)` where it was not, so that text without a background of its own goes on following the console background.
 
 `_setPagingBlocking(false)` lets a subclass write a long text without stopping in a waiting paging mode: a page that fills still waits as the mode asks, but the text that follows turns it at once instead of holding the caller. `LoggerScreen` replays its history that way. Call `_setPagingBlocking(true)` when done.
 

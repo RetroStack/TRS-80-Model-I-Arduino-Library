@@ -25,6 +25,7 @@ ConsoleScreen::ConsoleScreen() : ContentScreen()
     // console renders correctly on panels with different colour formats.
     _textColor = UI_COLOR_TEXT_FG;
     _textBgColor = UI_COLOR_TEXT_BG;
+    _hasTextBgColor = false; // Text is drawn on the console background
     _consoleBgColor = UI_COLOR_TEXT_BG;
     _tabSize = DEFAULT_TAB_SIZE;
 
@@ -364,7 +365,7 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
                                    gfx.startWrite();
 
                                    // Set text properties once for the entire bulk operation
-                                   gfx.setTextColor(M1Shield.convertColor(_textColor), M1Shield.convertColor(_textBgColor));
+                                   gfx.setTextColor(M1Shield.convertColor(_textColor), M1Shield.convertColor(_getTextBackground()));
                                    gfx.setTextSize(_drawTextSize);
 
                                    _layoutText(text, taken, true);
@@ -428,12 +429,24 @@ void ConsoleScreen::clearScreen()
 
 // Console Configuration Methods
 
+// Set text color
+//
+// The text is drawn on the console background, whichever that is when the
+// text is written.
+void ConsoleScreen::setTextColor(uint16_t foreground)
+{
+    // Stored raw; converted at draw time
+    _textColor = foreground;
+    _hasTextBgColor = false;
+}
+
 // Set text color and background color
 void ConsoleScreen::setTextColor(uint16_t foreground, uint16_t background)
 {
     // Stored raw; converted at draw time
     _textColor = foreground;
     _textBgColor = background;
+    _hasTextBgColor = true;
 }
 
 // Set console background color
@@ -470,10 +483,16 @@ uint16_t ConsoleScreen::_getTextColor() const
     return _textColor;
 }
 
-// Text background color set for output
+// Text background color output is drawn on
 uint16_t ConsoleScreen::_getTextBackground() const
 {
-    return _textBgColor;
+    return _hasTextBgColor ? _textBgColor : _consoleBgColor;
+}
+
+// Whether text has a background color of its own
+bool ConsoleScreen::_hasTextBackground() const
+{
+    return _hasTextBgColor;
 }
 
 // Background color of the console area

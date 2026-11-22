@@ -1,5 +1,5 @@
 /*
- * UITheme.h - Text metrics and color palette shared by the UI screens
+ * UITheme.h - Text metrics, chrome metrics and color palette shared by the UI screens
  * Authors: Marcel Erz (RetroStack)
  * Released under the MIT License.
  */
@@ -16,6 +16,38 @@ constexpr uint8_t UI_CHAR_HEIGHT = 8; // Height of a character cell in pixels
 
 constexpr uint16_t uiCharWidth(uint8_t textSize) { return (uint16_t)(UI_CHAR_WIDTH * textSize); }   // Character cell width at a text size
 constexpr uint16_t uiCharHeight(uint8_t textSize) { return (uint16_t)(UI_CHAR_HEIGHT * textSize); } // Character cell height at a text size
+
+// Chrome metrics: the regions a ContentScreen lays out around its content
+// areas, in pixels. A small display (RenderTarget::isSmallSize()) has a header
+// of one line of size-1 text, no footer and a thin progress bar. Every other
+// display has a footer and a progress bar of full height. Its header holds a
+// title in text size 3, or in text size 2 on a short display, where the rows
+// that leaves the content count for more than the size of the title.
+constexpr uint16_t UI_SHORT_DISPLAY_HEIGHT = 200; // A display that is not small is short below this height
+
+struct UIChrome
+{
+    uint8_t headerHeight;      // Height of the header
+    uint8_t headerTextSize;    // Text size of the title in the header
+    uint8_t footerHeight;      // Height of the footer with its labels; 0 where there is none
+    uint8_t progressBarHeight; // Height of the progress bar
+    uint8_t padding;           // Rows left free after the header, the content areas and the footer
+};
+
+// Chrome of a display of a height, which is small or not. The fields are set
+// one by one: a braced list of them would be kept as a constant in SRAM.
+inline UIChrome uiChrome(bool small, uint16_t height)
+{
+    const bool isShort = !small && height < UI_SHORT_DISPLAY_HEIGHT;
+
+    UIChrome chrome;
+    chrome.headerHeight = small ? 10 : (isShort ? 20 : 34);
+    chrome.headerTextSize = small ? 1 : (isShort ? 2 : 3);
+    chrome.footerHeight = small ? 0 : 20;
+    chrome.progressBarHeight = small ? 2 : 10;
+    chrome.padding = small ? 0 : 2;
+    return chrome;
+}
 
 // Palette for color panels, as raw RGB565. Screens pass these through
 // M1Shield.convertColor() when they draw.
@@ -42,19 +74,19 @@ constexpr uint16_t UI_COLOR_PAGING_BG = 0x07FF;       // Console paging prompt b
 constexpr uint16_t UI_COLOR_PAGING_FG = 0x0000;       // Console paging prompt text
 
 // Menu rows and footer buttons
-constexpr uint16_t UI_COLOR_ROW_BG = 0x4208;            // Menu row background
-constexpr uint16_t UI_COLOR_ROW_ALT_BG = 0x39C7;        // Menu row background, every second row
+constexpr uint16_t UI_COLOR_ROW_BG = 0x4208;            // Menu row background (dark gray)
+constexpr uint16_t UI_COLOR_ROW_ALT_BG = 0x39C7;        // Menu row background, every second row (dark gray, a shade darker)
 constexpr uint16_t UI_COLOR_ROW_FG = 0xFFFF;            // Menu row text
 constexpr uint16_t UI_COLOR_SELECTED_BG = 0xFFE0;       // Selected row or button background (yellow)
 constexpr uint16_t UI_COLOR_SELECTED_FG = 0x0000;       // Selected row or button text
-constexpr uint16_t UI_COLOR_DISABLED_BG = 0x2104;       // Disabled row or button background
-constexpr uint16_t UI_COLOR_DISABLED_ALT_BG = 0x18E3;   // Disabled row background, every second row
+constexpr uint16_t UI_COLOR_DISABLED_BG = 0x2104;       // Disabled row or button background (very dark gray)
+constexpr uint16_t UI_COLOR_DISABLED_ALT_BG = 0x18E3;   // Disabled row background, every second row (very dark gray, a shade darker)
 constexpr uint16_t UI_COLOR_DISABLED_FG = 0x7BEF;       // Disabled row or button text (gray)
 constexpr uint16_t UI_COLOR_PAGE_INDICATOR_FG = 0xFFFF; // Dots that announce a further menu page
 constexpr uint16_t UI_COLOR_BUTTON_BG = 0x0000;         // Footer button background
 constexpr uint16_t UI_COLOR_BUTTON_FG = 0xFFFF;         // Footer button label
-constexpr uint16_t UI_COLOR_BUTTON_CONFIG_FG = 0xCCCC;  // Value shown under the label of a button that is not selected
-constexpr uint16_t UI_COLOR_BUTTON_DIVIDER = 0x4444;    // Line between two footer buttons
+constexpr uint16_t UI_COLOR_BUTTON_CONFIG_FG = 0xC618;  // Value shown under the label of a button that is not selected (light gray)
+constexpr uint16_t UI_COLOR_BUTTON_DIVIDER = 0x4208;    // Line between two footer buttons (dark gray)
 
 // Console, logger and file viewers
 constexpr uint16_t UI_COLOR_TEXT_BG = 0x0000;          // Background behind console and viewer text

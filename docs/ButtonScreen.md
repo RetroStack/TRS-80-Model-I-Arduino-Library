@@ -132,7 +132,7 @@ Provide configuration values and enable/disable functionality for button items (
 
 - Screen width divided evenly among max visible items (4)
 - Items are centered within their allocated width
-- Vertical borders separate items (normal display only)
+- Vertical borders in dark gray (`0x4208`) separate items (normal display only)
 
 ### Text Handling
 
@@ -145,7 +145,7 @@ Provide configuration values and enable/disable functionality for button items (
 - **Normal Items**: Black background, white text
 - **Selected Items**: Yellow background, black text
 - **Disabled Items**: Dark gray background, light gray text
-- **Config Values**: Light gray text (unless selected)
+- **Config Values**: Light gray text, `0xC618` (unless selected)
 
 ## Usage Example
 

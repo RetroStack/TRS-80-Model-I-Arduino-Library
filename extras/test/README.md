@@ -18,7 +18,7 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 | `test_utils` | `utils.cpp` | The arithmetic and layout the screens share, and the paths of `FileBrowser` |
 | `test_version` | `M1Version.h` | The version in the source against the one in `library.properties` |
 | `test_SDCard` | `SDCard.cpp` | The mount helper, with a card the test supplies |
-| `test_UITheme` | `UITheme.h`, `utils.cpp` | The palette: readable on a 1-bit panel, pinned on a color panel |
+| `test_UITheme` | `UITheme.h`, `utils.cpp` | The palette: readable on a 1-bit panel, pinned on a color panel; the chrome of each display |
 | `test_hardware` | `utils.cpp`, `KeyboardChangeIterator.cpp`, `ROMSignatures.h`, `M1MemoryMap.h` | What the hardware classes compute before they touch a register |
 | `test_input` | `InputKernel.cpp` | The buttons and the stick as a state machine on plain values |
 | `test_loggers` | `SerialLogger.cpp`, `SDCardLogger.cpp`, `CompositeLogger.cpp`, `ILogger.cpp`, `SDCard.cpp`, `utils.cpp` | The three loggers, with a serial port and a card the test supplies |
@@ -125,7 +125,9 @@ The hardware classes reach AVR registers and cannot run here. What they compute 
 
 - Every background and text pair the screens draw is readable on a monochrome panel: header, footer, progress bar, alert, confirmation, paging prompt, content-area messages, viewer and logger text, and menu rows and footer buttons in every combination of selected, enabled and alternate.
 - On such a panel the selected row is the inverse of the others, and a disabled row is light on dark.
-- The palette color panels get is pinned to the values the screens carried before they shared the header, so changing a color is a decision.
+- The palette color panels get is pinned value by value, so changing a color is a decision.
+- Every color the theme calls a gray is one: red and blue are equal and green is twice that, its lowest bit aside. Each color of the palette is a gray or has every channel fully on or off, and the two grays of the footer buttons are a lit pixel on a monochrome panel, as `0xCCCC` and `0x4444` are.
+- `uiChrome()` gives 128x64, 128x160, 160x128, 240x240, 320x170, 320x240 and 480x320 their header, title size, footer, progress bar and padding, and the content height, menu rows and console lines that leaves are checked for each. A display that is not small has the header of 20 pixels up to a height of 199 and that of 34 from 200 on, the title always fits its header, and footer, progress bar and padding do not depend on the height.
 - The notification text is black on the default yellow, white below half luminance, and shows on all 65,536 backgrounds on a monochrome panel.
 - `uiMonoColors()` is asked directly: a row or button is white on black, the selected one black on white, and a disabled one is not drawn as selected when the selection stands on it. Menu rows and footer buttons use that pair in every state.
 
