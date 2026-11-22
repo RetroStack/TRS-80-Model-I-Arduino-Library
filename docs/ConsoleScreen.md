@@ -1,39 +1,27 @@
-# ConsoleScreen Class
+# ConsoleScreen
 
 `ConsoleScreen` is a [ContentScreen](ContentScreen.md) whose content area works like a terminal: text is printed line after line, and a full page is turned. It is an Arduino `Print`, so `print()` and `println()` write to it. It keeps no copy of what it shows. A sketch creates a `ConsoleScreen`, or a class derived from it that prints in `_executeOnce()`, with `new (std::nothrow)` and hands it to `M1Shield.setScreen()`; nothing can be printed before that, because the screen has to be open.
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [Class Hierarchy](#class-hierarchy)
-- [Core Features](#core-features)
 - [Constructor](#constructor)
-- [Text Output Methods](#text-output-methods)
-- [Write Interface Methods](#write-interface-methods)
-- [Color and Formatting](#color-and-formatting)
-  - [setTextColor](#text-color-settings)
-  - [setConsoleBackground](#text-color-settings)
-  - [setTextSize](#text-color-settings)
-  - [setTabSize](#tab-configuration)
-- [Screen Management](#screen-management)
-  - [cls](#clear-operations)
-  - [refresh](#clear-operations)
-- [Auto-Paging System](#auto-paging-system)
-  - [setPagingMode](#paging-modes)
-  - [setPagingTimeout](#paging-modes)
-  - [getPagingMode](#paging-modes)
-  - [getPagingTimeout](#paging-modes)
-  - [isWaitingForPaging](#paging-modes)
-  - [continuePaging](#paging-modes)
-- [Auto-Forward Feature](#auto-forward-feature)
-  - [setAutoForward](#auto-forward-configuration)
-  - [isAutoForwardEnabled](#auto-forward-configuration)
-  - [getAutoForwardDelay](#auto-forward-configuration)
-- [One-Time Execution](#one-time-execution)
+- [Printing](#printing)
+  - [Print Interface](#print-interface)
+  - [void cls()](#void-cls)
+  - [void clearScreen()](#void-clearscreen)
+- [Colors and Text](#colors-and-text)
+- [First Output](#first-output)
+- [Paging](#paging)
+  - [Paging Modes](#paging-modes)
+  - [How a Page Waits](#how-a-page-waits)
+  - [The Prompt](#the-prompt)
+  - [Paging Methods](#paging-methods)
+- [Auto-Forward](#auto-forward)
+- [Screen Methods](#screen-methods)
 - [Protected Helpers for Subclasses](#protected-helpers-for-subclasses)
-- [Examples](#examples)
-- [Technical Details](#technical-details)
-- [Best Practices](#best-practices)
+- [Notes](#notes)
+- [Example](#example)
+- [See Also](#see-also)
 
 ## Constructor
 
@@ -152,50 +140,15 @@ void printResult(ConsoleScreen &console, bool passed) {
 }
 ```
 
-## Screen Methods
+## First Output
 
 ```cpp
-bool open() override;
-void loop() override;
-Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
+virtual void _executeOnce();
 ```
 
-`ConsoleScreen` implements the methods `M1Shield` calls. A sketch does not call them; a derived class that overrides one calls the parent's as well.
+Protected. `ConsoleScreen::loop()` calls it once, in the first pass that finds the screen open for 100 ms. Override it for the output a console starts with. The default does nothing.
 
-- `open()` opens the screen as [`ContentScreen`](ContentScreen.md) does and starts the 100 ms before `_executeOnce()`.
-- `loop()` services a waiting page, calls `_executeOnce()`, runs the auto-forward and then calls `ContentScreen::loop()`. An override calls `ConsoleScreen::loop()` first.
-- `actionTaken()` cancels a pending auto-forward, gives the press to a waiting page, and otherwise handles Menu: **Menu goes to the back screen if one is set with [`setBackScreen()`](ContentScreen.md#back-navigation), and does nothing if none is.** No other button does anything on a console. An override passes on what it does not handle itself, `return ConsoleScreen::actionTaken(action, offsetX, offsetY);`, or paging by button, back navigation and the cancelling of the auto-forward stop working.
-
-The footer shows `[M] Back` while a back screen is set and is empty otherwise, unless the sketch gave it labels. The notifications, alerts and confirmations of `ContentScreen` work on a console, but the console cannot draw again what they covered: the rows of text under them come back empty, and the text around them stays. A message of one line covers no text on a display with a footer, and up to two lines at the bottom of a display without one. Output goes on at the cursor as before.
-
-```cpp
-class CountingConsole : public ConsoleScreen {
-private:
-    unsigned long _lastLine;
-
-public:
-    CountingConsole() : ConsoleScreen(), _lastLine(0) {
-        setPagingMode(PAGING_AUTO_CLEAR); // Never waits
-    }
-
-    void loop() override {
-        ConsoleScreen::loop(); // Parent first
-
-        if (millis() - _lastLine >= 1000) {
-            _lastLine = millis();
-            println(_lastLine);
-        }
-    }
-
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
-        if (action & BUTTON_SELECT) {
-            cls();
-            return nullptr;
-        }
-        return ConsoleScreen::actionTaken(action, offsetX, offsetY); // Paging and Menu
-    }
-};
-```
+It runs inside `loop()`. While it runs, `M1Shield.loop()` is waiting for it: no other screen is drawn, and the buttons are only read where the console polls them for a page that waits. A long listing in `_executeOnce()` with a paging mode that waits therefore stops at every full page, for the timeout or until a button is pressed.
 
 ## Paging
 
@@ -322,15 +275,50 @@ public:
 };
 ```
 
-## First Output
+## Screen Methods
 
 ```cpp
-virtual void _executeOnce();
+bool open() override;
+void loop() override;
+Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 ```
 
-Protected. `ConsoleScreen::loop()` calls it once, in the first pass that finds the screen open for 100 ms. Override it for the output a console starts with. The default does nothing.
+`ConsoleScreen` implements the methods `M1Shield` calls. A sketch does not call them; a derived class that overrides one calls the parent's as well.
 
-It runs inside `loop()`. While it runs, `M1Shield.loop()` is waiting for it: no other screen is drawn, and the buttons are only read where the console polls them for a page that waits. A long listing in `_executeOnce()` with a paging mode that waits therefore stops at every full page, for the timeout or until a button is pressed.
+- `open()` opens the screen as [`ContentScreen`](ContentScreen.md) does and starts the 100 ms before `_executeOnce()`.
+- `loop()` services a waiting page, calls `_executeOnce()`, runs the auto-forward and then calls `ContentScreen::loop()`. An override calls `ConsoleScreen::loop()` first.
+- `actionTaken()` cancels a pending auto-forward, gives the press to a waiting page, and otherwise handles Menu: **Menu goes to the back screen if one is set with [`setBackScreen()`](ContentScreen.md#back-navigation), and does nothing if none is.** No other button does anything on a console. An override passes on what it does not handle itself, `return ConsoleScreen::actionTaken(action, offsetX, offsetY);`, or paging by button, back navigation and the cancelling of the auto-forward stop working.
+
+The footer shows `[M] Back` while a back screen is set and is empty otherwise, unless the sketch gave it labels. The notifications, alerts and confirmations of `ContentScreen` work on a console, but the console cannot draw again what they covered: the rows of text under them come back empty, and the text around them stays. A message of one line covers no text on a display with a footer, and up to two lines at the bottom of a display without one. Output goes on at the cursor as before.
+
+```cpp
+class CountingConsole : public ConsoleScreen {
+private:
+    unsigned long _lastLine;
+
+public:
+    CountingConsole() : ConsoleScreen(), _lastLine(0) {
+        setPagingMode(PAGING_AUTO_CLEAR); // Never waits
+    }
+
+    void loop() override {
+        ConsoleScreen::loop(); // Parent first
+
+        if (millis() - _lastLine >= 1000) {
+            _lastLine = millis();
+            println(_lastLine);
+        }
+    }
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        if (action & BUTTON_SELECT) {
+            cls();
+            return nullptr;
+        }
+        return ConsoleScreen::actionTaken(action, offsetX, offsetY); // Paging and Menu
+    }
+};
+```
 
 ## Protected Helpers for Subclasses
 
@@ -349,6 +337,15 @@ void _restoreOverlayContent(uint16_t top, uint16_t height) override;
 - The three color getters return the colors as they were set, before any conversion. `_getTextBackground()` is the color text is drawn on: the one given to `setTextColor(foreground, background)`, or the console background after `setTextColor(foreground)`. `_hasTextBackground()` tells the two apart. A subclass that prints a passage in colors of its own reads them first and sets them again afterwards, with the form of `setTextColor()` that `_hasTextBackground()` calls for.
 - `_setPagingBlocking(false)` lets a subclass print a long text without stopping in a mode that waits: a page that fills still shows its prompt, but the text that follows turns it at once instead of holding the caller. `LoggerScreen` replays its history that way. Call `_setPagingBlocking(true)` when done.
 - `_drawContent()`, `_drawFooter()` and `_restoreOverlayContent()` are the console's implementations of the hooks of [ContentScreen](ContentScreen.md). `_drawContent()` fills the content area with the console background and starts a fresh page. `_drawFooter()` draws the paging prompt while a page waits and the footer otherwise. `_restoreOverlayContent()` fills the rows it is given with the console background. A subclass that overrides one of them calls the console's.
+
+## Notes
+
+- **No text buffer**: The console draws characters and forgets them. It cannot scroll back, and anything that draws the content area again shows an empty console.
+- **Blocking**: In a paging mode that waits, `write()` holds its caller while a full page waits. `PAGING_AUTO_CLEAR` never does.
+- **Memory**: A `ConsoleScreen` object takes 102 bytes, as the compiler counts them, on the heap like every screen. Printing allocates nothing.
+- **Speed**: Every `write()` call draws on every enabled display and pushes each one. A TFT shows what is drawn anyway; an OLED transfers its whole framebuffer on each push.
+- **Several displays**: Lines and pages are laid out for the primary display, so that every display breaks them at the same characters. A display with a smaller content area shows the part of the page that fits it.
+- **Small displays**: Text is always size 1. Without a footer, the prompt and the notifications take the bottom of the content area.
 
 ## Example
 
@@ -435,11 +432,10 @@ void loop() {
 }
 ```
 
-## Notes
+## See Also
 
-- **No text buffer**: The console draws characters and forgets them. It cannot scroll back, and anything that draws the content area again shows an empty console.
-- **Blocking**: In a paging mode that waits, `write()` holds its caller while a full page waits. `PAGING_AUTO_CLEAR` never does.
-- **Memory**: A `ConsoleScreen` object takes 102 bytes, as the compiler counts them, on the heap like every screen. Printing allocates nothing.
-- **Speed**: Every `write()` call draws on every enabled display and pushes each one. A TFT shows what is drawn anyway; an OLED transfers its whole framebuffer on each push.
-- **Several displays**: Lines and pages are laid out for the primary display, so that every display breaks them at the same characters. A display with a smaller content area shows the part of the page that fits it.
-- **Small displays**: Text is always size 1. Without a footer, the prompt and the notifications take the bottom of the content area.
+- [ContentScreen](ContentScreen.md) - the layout, the footer, notifications, dialogs and back navigation
+- [Screen](Screen.md) - the lifecycle and the input flags
+- [LoggerScreen](LoggerScreen.md) - a console that formats log lines
+- [M1Shield](M1Shield.md) - `setScreen()` and the buttons
+- [TextFileViewer](TextFileViewer.md) - for text that has to be paged back and forth

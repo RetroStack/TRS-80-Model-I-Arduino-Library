@@ -1,21 +1,30 @@
-# Screen Class
+# Screen
 
 `Screen` is the abstract base class of every screen of the UI. [M1Shield](M1Shield.md) shows one screen at a time: it draws it to every display, sends it the buttons and the joystick, calls its `loop()`, and deletes it when the next screen takes over. A sketch derives a class from `Screen` to draw the whole display itself, or from [ContentScreen](ContentScreen.md) to get a header, a footer and a progress bar around its content. It creates the object with `new (std::nothrow)` and hands it to `M1Shield.setScreen()`, after `M1Shield.begin(displayProvider)` has brought up the display.
 
 ## Table of Contents
 
 - [Constructor](#constructor)
-- [Lifecycle Management](#lifecycle-management)
+- [Lifecycle](#lifecycle)
+  - [virtual bool open()](#virtual-bool-open)
+  - [virtual void close()](#virtual-void-close)
+  - [bool isActive() const](#bool-isactive-const)
+  - [virtual void loop() = 0](#virtual-void-loop--0)
+- [Drawing](#drawing)
+  - [virtual void _drawScreen() = 0](#virtual-void-_drawscreen--0)
+  - [void refresh()](#void-refresh)
+  - [Drawing a Part of the Screen](#drawing-a-part-of-the-screen)
+  - [bool isSmallDisplay() const](#bool-issmalldisplay-const)
+- [Input](#input)
+  - [virtual Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) = 0](#virtual-screen-actiontakenactiontaken-action-int8_t-offsetx-int8_t-offsety--0)
+  - [ActionTaken](#actiontaken)
+  - [Repeats](#repeats)
+- [Navigation](#navigation)
 - [Title Management](#title-management)
-- [Input Handling](#input-handling)
-- [Action Enumeration](#action-enumeration)
-- [Screen Navigation](#screen-navigation)
-- [Abstract Methods](#abstract-methods)
-- [State Management](#state-management)
-- [Implementation Pattern](#implementation-pattern)
-- [Memory Management](#memory-management)
+- [Logging](#logging)
 - [Notes](#notes)
 - [Example](#example)
+- [See Also](#see-also)
 
 ## Constructor
 
@@ -529,3 +538,13 @@ void loop() {
     M1Shield.loop();
 }
 ```
+
+## See Also
+
+- [M1Shield](M1Shield.md) - `setScreen()`, the input timing and `renderAll()`
+- [ContentScreen](ContentScreen.md) - a screen with header, footer, progress bar, notifications and dialogs
+- [MenuScreen](MenuScreen.md) - a list of items to choose from
+- [ConsoleScreen](ConsoleScreen.md) - text output like a terminal
+- [RenderTarget](RenderTarget.md) - what a screen is drawn to, and the rule behind `isSmallDisplay()`
+- [DisplayProvider](DisplayProvider.md) - the panels and how their colors are converted
+- [ILogger](ILogger.md) - what `setLogger()` takes

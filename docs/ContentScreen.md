@@ -1,51 +1,40 @@
-# ContentScreen Class
+# ContentScreen
 
 `ContentScreen` is a [Screen](Screen.md) with a fixed layout: a header with the title, a content area that the derived class draws, a footer with labels or control hints, and a progress bar. Over that layout it shows notifications, alerts and confirmations, and it knows where the menu button leads back to. It is abstract: a sketch derives a class from it, implements `_drawContent()` and `actionTaken()`, creates the object with `new (std::nothrow)` and hands it to `M1Shield.setScreen()`. [MenuScreen](MenuScreen.md), [ButtonScreen](ButtonScreen.md), [ConsoleScreen](ConsoleScreen.md), [TextFileViewer](TextFileViewer.md) and [BinaryFileViewer](BinaryFileViewer.md) are built on it.
 
 ## Table of Contents
 
 - [Constructor](#constructor)
-- [String Function Overview](#string-function-overview)
-- [Layout Structure](#layout-structure)
-- [Protected Methods](#protected-methods)
-  - [\_drawContent](#void-_drawcontent)
-  - [\_drawSecondaryContent](#void-_drawsecondarycontent)
-  - [\_drawMainContent](#void-_drawmaincontent)
-  - [\_refreshContent](#void-_refreshcontent)
-  - [\_getListPosition](#listposition-_getlistposition-const)
-  - [\_restoreOverlayBand](#void-_restoreoverlayband)
-  - [\_restoreOverlayContent](#void-_restoreoverlaycontentuint16_t-top-uint16_t-height)
-  - [\_pollButtons](#uint16_t-_pollbuttonsuint16_t-buttons)
-  - [\_getHeaderText](#virtual-const-char-_getheadertextchar-buffer-uint8_t-size-const)
-  - [Error State](#error-state)
-  - [Item Selection Helpers](#item-selection-helpers)
+- [Layout](#layout)
+  - [Regions](#regions)
   - [Layout Getters](#layout-getters)
-- [Public Methods](#public-methods)
-  - [Progress Control](#progress-control)
-    - [setProgressValue](#void-setprogressvalueint-value)
-    - [getProgressValue](#uint8_t-getprogressvalue-const)
-  - [Button Management](#button-management)
-    - [setButtonItems](#button-functions)
-    - [clearButtonItems](#void-clearbuttonitems)
-  - [Content Area Utilities](#content-area-utilities)
-    - [clearContentArea](#void-clearcontentarea)
-    - [clearSecondaryContentArea](#void-clearsecondarycontentarea)
-    - [drawText](#text-drawing-functions)
-    - [drawSecondaryText](#void-drawsecondarytextuint16_t-x-uint16_t-y-const-char-text-uint16_t-color-uint8_t-size--1)
-  - [Notification System](#notification-system)
-    - [notify](#notification-functions)
-    - [isNotificationActive](#bool-isnotificationactive-const)
-    - [dismissNotification](#void-dismissnotification)
-  - [Alert and Confirmation System](#alert-and-confirmation-system)
-    - [alert](#alert-functions)
-    - [confirm](#confirmation-functions)
-  - [Back Navigation](#back-navigation)
-    - [setBackScreen](#void-setbackscreenbackscreenfactory-factory-void-context--nullptr-backscreencontextfree-freecontext--nullptr)
-    - [hasBackScreen](#bool-hasbackscreen-const)
-- [Layout Regions](#layout-regions)
-- [Secondary Content Area Usage](#secondary-content-area-usage)
-- [Implementation Pattern](#implementation-pattern)
-- [Examples](#examples)
+- [Drawing the Content](#drawing-the-content)
+  - [virtual void _drawContent() = 0](#virtual-void-_drawcontent--0)
+  - [Text](#text)
+  - [Clearing](#clearing)
+  - [Refreshing](#refreshing)
+  - [Text That Has to Fit](#text-that-has-to-fit)
+- [Secondary Content Area](#secondary-content-area)
+- [Header](#header)
+  - [const char *_getHeaderText(char *buffer, uint8_t size) const](#const-char-_getheadertextchar-buffer-uint8_t-size-const)
+  - [ListPosition _getListPosition() const](#listposition-_getlistposition-const)
+- [Footer](#footer)
+  - [Labels](#labels)
+  - [Control Hints](#control-hints)
+- [Progress Bar](#progress-bar)
+- [Notifications](#notifications)
+- [Alerts and Confirmations](#alerts-and-confirmations)
+  - [Alerts](#alerts)
+  - [Confirmations](#confirmations)
+  - [What Both Have in Common](#what-both-have-in-common)
+- [Overlay Band](#overlay-band)
+- [Error State](#error-state)
+- [Back Navigation](#back-navigation)
+- [Loop and Input](#loop-and-input)
+- [Item Selection Helpers](#item-selection-helpers)
+- [Notes](#notes)
+- [Example](#example)
+- [See Also](#see-also)
 
 ## Constructor
 
@@ -411,6 +400,237 @@ public:
 };
 ```
 
+## Footer
+
+The footer is 20 pixels high and shows text of size 1 in white on black. A small display has no footer: labels and hints are kept, but not shown there.
+
+What the footer shows is decided by the first of these that applies:
+
+1. A [notification](#notifications), while one is showing.
+2. The labels of the sketch, once `setButtonItems()`, `setButtonItemsF()` or `clearButtonItems()` was called. The footer is the sketch's from then on, also when it has no labels.
+3. The [control hints](#control-hints) of the screen. `ContentScreen` itself has none, so the footer of a class that sets neither is empty.
+
+### Labels
+
+```cpp
+void setButtonItems(const char **buttonItems, uint8_t buttonItemCount);
+void setButtonItems(String *buttonItems, uint8_t buttonItemCount);
+void setButtonItemsF(const __FlashStringHelper **buttonItems, uint8_t buttonItemCount);
+void clearButtonItems();
+
+uint8_t _getButtonItemCount() const;
+const char *_getButtonItem(uint8_t index) const;
+```
+
+- `setButtonItems()` and `setButtonItemsF()` replace the labels with copies of the texts of an array: C-strings, Arduino `String` objects or texts from flash. The array itself is not kept. The labels are only text: they say what the buttons of the shield do on this screen, and it is `actionTaken()` that makes them true. [ButtonScreen](ButtonScreen.md) is the class with labels that can be selected.
+- A `nullptr` or an empty text in the array leaves its place in the row without a label. An array of `nullptr`, or a count of 0, leaves the footer without labels.
+- `clearButtonItems()` frees the labels and leaves the footer empty.
+- `_getButtonItemCount()` and `_getButtonItem()`, protected, return the number of labels and the text of one of them. `_getButtonItem()` returns `nullptr` for an index without a label.
+
+The labels are spread across the width, each centered at the same distance from its neighbors. Labels that would run into each other or off the display that way share the width in equal slots instead, and a label wider than its slot is cut and ends in `...`. Each call draws the footer again on an open screen. A label for which there is no memory is left out, and an error is logged.
+
+```cpp
+void labelCapture(ContentScreen &screen, bool running) {
+    if (running) {
+        const char *busy[] = {"[S] Stop", "", "[M] Back"}; // The middle place stays empty
+        screen.setButtonItems(busy, 3);
+    } else {
+        const __FlashStringHelper *idle[] = {F("[S] Start"), F("[M] Back")};
+        screen.setButtonItemsF(idle, 2);
+    }
+}
+```
+
+### Control Hints
+
+```cpp
+virtual void _drawFooter();
+void _drawFooterHints(UIHintSet hints);
+void _syncFooterHints(UIHintSet hints);
+void _refreshFooter();
+```
+
+Protected. A hint names a control and what it does on the screen that shows it, as `[key] Verb`. The screens of the library show hints for the controls that do something in their current state. `UIHints.h` has the vocabulary:
+
+| `UIHint`         | Text          | Meaning                                             |
+| ---------------- | ------------- | --------------------------------------------------- |
+| `UI_HINT_BACK`   | `[M] Back`    | Menu leads back to the screen before this one       |
+| `UI_HINT_MOVE`   | `[^v] Move`   | Up and Down move the selection                      |
+| `UI_HINT_PAGE`   | `[^v] Page`   | Up and Down turn the page                           |
+| `UI_HINT_SCROLL` | `[<>] Scroll` | Left and Right scroll the text sideways             |
+| `UI_HINT_ENDS`   | `[<>] Ends`   | Left goes to the first page and Right to the last   |
+| `UI_HINT_SELECT` | `[S] Select`  | Select activates the selected item                  |
+| `UI_HINT_OPEN`   | `[S] Open`    | Select opens the selected file or folder            |
+| `UI_HINT_RETRY`  | `[S] Retry`   | Select reads the card again                         |
+| `UI_HINT_AUTO`   | `[S] Auto`    | Select switches auto-paging on and off              |
+| `UI_HINT_PAUSE`  | `[<] Pause`   | Left holds the timeout of a console page that waits |
+| `UI_HINT_NEXT`   | `[>] Next`    | Right turns a console page that waits               |
+| `UI_HINT_ANY`    | `[Any] Next`  | Any button turns a console page that waits          |
+
+`UI_HINT_COUNT` is the number of hints, and `UI_HINT_TEXTS` holds their texts in flash, one behind the other.
+
+```cpp
+typedef uint16_t UIHintSet;
+constexpr UIHintSet uiHintBit(UIHint hint);
+UIHintSet backHint(bool hasBack);
+uint8_t hintTexts(UIHintSet hints, bool compact, char separator, char *buffer, uint8_t size);
+
+constexpr uint16_t UI_HINT_FULL_WIDTH = 264;
+constexpr uint8_t UI_HINT_ROW_COUNT = 4;
+constexpr uint8_t UI_HINT_ROW_SIZE = 40;
+```
+
+A `UIHintSet` has one bit for each hint: combine `uiHintBit()` values with `|`. `backHint()`, declared in `utils.h`, is `UI_HINT_BACK` where its argument is `true` and no hint otherwise. `hintTexts()`, declared there as well, writes the texts of a set into a buffer and returns how many it wrote.
+
+- `_drawFooter()` draws the footer of the display that is being drawn. The default shows the labels of the sketch, or nothing. A class with hints overrides it and calls `_drawFooterHints()` with the hints for its state.
+- `_drawFooterHints()` draws the footer: the labels where the sketch set or cleared them, and otherwise the hints given, in the order of the table and at most `UI_HINT_ROW_COUNT` of them. A display that is `UI_HINT_FULL_WIDTH` pixels wide or wider shows them in full; a narrower one shows the compact form without the space, `[M]Back`. `UI_HINT_ROW_SIZE` is the size of the buffer the row is built in.
+- `_syncFooterHints()` draws the footer again on every display, unless these are the hints it was last drawn for. A screen calls it where its state may have changed without the screen being drawn. It leaves a footer with labels of the sketch alone, and one that a notification covers.
+- `_refreshFooter()` draws the footer, or the notification in its place, again on every enabled display and pushes each one.
+
+```cpp
+#include <utils.h> // backHint()
+
+class HintScreen : public ContentScreen {
+protected:
+    void _drawContent() override {}
+
+    void _drawFooter() override {
+        // [M] Back only where Menu leads somewhere, and [S] Select
+        _drawFooterHints(backHint(hasBackScreen()) | uiHintBit(UI_HINT_SELECT));
+    }
+
+public:
+    HintScreen() : ContentScreen() {}
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        return _handleBackAction(action);
+    }
+};
+```
+
+## Progress Bar
+
+```cpp
+void setProgressValue(int value);
+uint8_t getProgressValue() const;
+void _drawProgressBar();
+```
+
+The band at the bottom of the display is a progress bar. `setProgressValue()` sets how much of its width is filled, from 0 for nothing to 100 for all of it; a value outside of that range is taken as the nearest end. On an open screen the bar is drawn again at once, on every display. `getProgressValue()` returns the value, and `_drawProgressBar()`, protected, draws the bar on the display that is being drawn.
+
+The band is kept free at every value, 0 included, so nothing moves when a bar appears. It is yellow on black and 10 pixels high. A small display shows a white line of one pixel in a band of 2.
+
+```cpp
+void showProgress(ContentScreen &screen, uint32_t done, uint32_t total) {
+    screen.setProgressValue(total == 0 ? 0 : (int)(done * 100 / total));
+}
+```
+
+## Notifications
+
+```cpp
+void notify(const char *text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG);
+void notify(String text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG);
+void notifyF(const __FlashStringHelper *text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG);
+bool isNotificationActive() const;
+void dismissNotification();
+```
+
+A notification is a line of text that takes the place of the footer for a while. The call returns at once and the screen goes on working.
+
+- `text`: one line, centered. It is not wrapped: a text that is wider than the display ends in `...`. `nullptr` shows nothing. The screen keeps a copy until the notification ends.
+- `durationMs`: how long it stays, 3 seconds by default.
+- `backgroundColor`: raw RGB565. The default, `UI_COLOR_NOTIFICATION_BG`, is yellow (`0xFFE0`). The text is black on a light background and white on a dark one, so any color can be passed; on a monochrome display it is whichever of the two the background is not.
+
+How it behaves:
+
+- A new notification replaces the one that is showing. `isNotificationActive()` tells whether one is.
+- It ends when `ContentScreen::loop()` finds its time up, which it checks about every 200 ms. **A class that overrides `loop()` has to call `ContentScreen::loop()`**, or its notifications stay forever. `dismissNotification()` ends it at once, and so does an alert or a confirmation.
+- When it ends, the footer is drawn again.
+- The text has size 2. On a small display it has size 1 and takes the bottom 10 rows of the content area, because there is no footer; when it ends, those rows are drawn again by [`_restoreOverlayContent()`](#overlay-band).
+- Every notification is logged with its text. Without memory for the copy nothing is shown.
+
+```cpp
+void reportSaved(ContentScreen &screen, bool saved) {
+    if (saved) {
+        screen.notifyF(F("File saved")); // Yellow, 3 seconds
+    } else {
+        screen.notifyF(F("Card is full"), 5000, 0xF800); // Red, 5 seconds
+    }
+}
+```
+
+## Alerts and Confirmations
+
+### Alerts
+
+```cpp
+void alert(const char *text);
+void alert(String text);
+void alertF(const __FlashStringHelper *text);
+```
+
+Show a message in black on cyan and wait until it is acknowledged. The message stands between a `<` at the left and a `>` at the right edge. **Any of the seven buttons acknowledges it**: Menu, Select, Left, Right, Up, Down and the push button of the joystick. The directions of the joystick do not.
+
+### Confirmations
+
+```cpp
+enum ConfirmResult { CONFIRM_LEFT, CONFIRM_RIGHT };
+
+ConfirmResult confirm(const char *text, const char *leftText = "Cancel", const char *rightText = "OK");
+ConfirmResult confirm(String text, String leftText = "Cancel", String rightText = "OK");
+ConfirmResult confirmF(const __FlashStringHelper *text);
+ConfirmResult confirmF(const __FlashStringHelper *text, const __FlashStringHelper *leftText, const __FlashStringHelper *rightText);
+```
+
+Show a question in black on magenta with two answers, `<leftText` at the left edge and `rightText>` at the right one, and wait for one of them.
+
+| Button                             | Result                 |
+| ---------------------------------- | ---------------------- |
+| Left                               | `CONFIRM_LEFT`         |
+| Right, Select                      | `CONFIRM_RIGHT`        |
+| Left together with Right or Select | `CONFIRM_LEFT`         |
+| Menu, Up, Down, the joystick       | None: the dialog stays |
+
+`confirmF()` with the message alone has the answers "Cancel" and "OK", like the other two forms. With answers of its own all three arguments are texts from flash.
+
+A confirmation that cannot be shown returns `CONFIRM_LEFT`, so put the answer that changes nothing on the left.
+
+```cpp
+class EraseScreen : public ContentScreen {
+protected:
+    void _drawContent() override {
+        clearContentArea();
+        drawTextF(4, 4, F("Select erases the file"), 0xFFFF);
+    }
+
+public:
+    EraseScreen() : ContentScreen() {
+        setTitleF(F("Erase"));
+    }
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        if (action & BUTTON_SELECT) {
+            if (confirmF(F("Erase the file?"), F("Keep"), F("Erase")) == CONFIRM_RIGHT) {
+                // Erase it here
+                alertF(F("The file was erased"));
+            }
+        }
+        return _handleBackAction(action);
+    }
+};
+```
+
+### What Both Have in Common
+
+- **They block.** The call returns when the dialog is answered. Until then nothing else runs: not `M1Shield.loop()`, not the `loop()` of the screen, no notification ends and no console page is turned. The buttons are polled every 10 ms.
+- **They need an open screen.** On a screen that is not active, and for a `nullptr` text, `alert()` returns at once without showing anything and `confirm()` returns `CONFIRM_LEFT`. So does `confirmF()` when one of its texts is `nullptr` or there is no memory for its copies. Do not call them from a constructor.
+- **A held button does not answer.** A press counts once: the button that opened the dialog answers it only after it was let go and pressed again. A button that a confirmation does not listen to is not polled either; if it is still held when the dialog is answered, the screen gets it in `actionTaken()` afterwards.
+- **Long messages are wrapped.** The dialog takes the place of the footer. A message breaks at spaces and at `\n`, and a word longer than a line is split. Every further line makes the dialog higher by a line of text, upward over the content, at most up to the top of the content area. A message that needs more lines than that is drawn in size 1 where the dialog has size 2, and ends in `...` on its last line when it still does not fit. The message of a confirmation stands between the two answers when it fits there on one line; otherwise it has rows of its own above them. Answers that are together wider than the display are cut and end in `...`.
+- **What they covered comes back.** A notification that is showing is ended first. When the dialog is answered, the footer is drawn again, and so are the rows of the content area it rose over, by [`_restoreOverlayContent()`](#overlay-band).
+- **Size and memory.** The text has size 2, and size 1 on a small display, where the dialog starts at the bottom of the content area. The C-string forms allocate nothing. The `String` and flash forms hold copies of their texts on the heap while the dialog is shown.
+- **They are logged**, when they are shown and when they are answered.
+
 ## Overlay Band
 
 ```cpp
@@ -529,272 +749,6 @@ public:
 ```
 
 A screen whose `open()` returns `false` is kept by `M1Shield` as well and drawn as it is, with the error state if it set one; see [`open()`](Screen.md#virtual-bool-open). Returning `true` with an error state says the same without an error in the log.
-
-## Item Selection Helpers
-
-```cpp
-virtual bool _isItemEnabled(uint8_t index) const;
-bool _findEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const;
-bool _stepEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const;
-uint8_t _findNextEnabledItem(uint8_t startIndex, bool forward, uint8_t itemCount) const;
-
-enum ItemAction : uint8_t
-{
-    ITEM_ACTION_NONE,
-    ITEM_ACTION_ACTIVATE,
-    ITEM_ACTION_BACK,
-    ITEM_ACTION_PREVIOUS,
-    ITEM_ACTION_NEXT
-};
-static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical);
-
-const char *_flashTextOrLog(const char *copy, const __FlashStringHelper *failureFormat) const;
-```
-
-Protected. `MenuScreen` and `ButtonScreen` keep their selection with these, and a screen of your own with a list of items can do the same.
-
-- `_isItemEnabled()` says whether the item at `index` can be selected. The default says yes for every index; a class with items that can be disabled overrides it. The helpers below only ask it about indices below `itemCount`.
-- `_findEnabledItem()` settles `index` on an item that can be selected: the item itself or, if it cannot be selected, the next one that can, searching forward or backward and wrapping at either end. An index past the end starts from the last item.
-- `_stepEnabledItem()` moves `index` one step to the next item that can be selected, wrapping at either end. The only such item stays selected. Both return `false` and leave `index` untouched when the list is empty or none of its items can be selected.
-- `_findNextEnabledItem()` is `_findEnabledItem()` with the index as the result: `startIndex`, or the last index when it lies past the end, moved on to an item that can be selected, and left where it is when there is none. It returns 0 for an empty list. The screens of the library use the two methods above, which tell "none" apart from an item.
-- `_itemActionOf()` says what an input asks of a list whose items follow each other from top to bottom (`vertical`) or from left to right:
-  - `ITEM_ACTION_PREVIOUS` and `ITEM_ACTION_NEXT` for an input along the list: Up and Down in a vertical list, Left and Right in a horizontal one.
-  - `ITEM_ACTION_ACTIVATE` for an input across the list, for Select and for the push button of the joystick.
-  - `ITEM_ACTION_BACK` for Menu, and `ITEM_ACTION_NONE` for nothing.
-  - Of inputs that arrive together, activating comes first, then leaving, then the item before.
-  - A diagonal of the joystick counts for the axis the stick is further out on, by `offsetX` and `offsetY`, and for neither when it is as far out on both.
-- `_flashTextOrLog()` returns `copy`, the copy that was made of a text from flash. When there was no memory for it and `copy` is `nullptr`, it logs `failureFormat` as an error; that format has one `%s`, for the title of the screen.
-
-## Progress Bar
-
-```cpp
-void setProgressValue(int value);
-uint8_t getProgressValue() const;
-void _drawProgressBar();
-```
-
-The band at the bottom of the display is a progress bar. `setProgressValue()` sets how much of its width is filled, from 0 for nothing to 100 for all of it; a value outside of that range is taken as the nearest end. On an open screen the bar is drawn again at once, on every display. `getProgressValue()` returns the value, and `_drawProgressBar()`, protected, draws the bar on the display that is being drawn.
-
-The band is kept free at every value, 0 included, so nothing moves when a bar appears. It is yellow on black and 10 pixels high. A small display shows a white line of one pixel in a band of 2.
-
-```cpp
-void showProgress(ContentScreen &screen, uint32_t done, uint32_t total) {
-    screen.setProgressValue(total == 0 ? 0 : (int)(done * 100 / total));
-}
-```
-
-## Footer
-
-The footer is 20 pixels high and shows text of size 1 in white on black. A small display has no footer: labels and hints are kept, but not shown there.
-
-What the footer shows is decided by the first of these that applies:
-
-1. A [notification](#notifications), while one is showing.
-2. The labels of the sketch, once `setButtonItems()`, `setButtonItemsF()` or `clearButtonItems()` was called. The footer is the sketch's from then on, also when it has no labels.
-3. The [control hints](#control-hints) of the screen. `ContentScreen` itself has none, so the footer of a class that sets neither is empty.
-
-### Labels
-
-```cpp
-void setButtonItems(const char **buttonItems, uint8_t buttonItemCount);
-void setButtonItems(String *buttonItems, uint8_t buttonItemCount);
-void setButtonItemsF(const __FlashStringHelper **buttonItems, uint8_t buttonItemCount);
-void clearButtonItems();
-
-uint8_t _getButtonItemCount() const;
-const char *_getButtonItem(uint8_t index) const;
-```
-
-- `setButtonItems()` and `setButtonItemsF()` replace the labels with copies of the texts of an array: C-strings, Arduino `String` objects or texts from flash. The array itself is not kept. The labels are only text: they say what the buttons of the shield do on this screen, and it is `actionTaken()` that makes them true. [ButtonScreen](ButtonScreen.md) is the class with labels that can be selected.
-- A `nullptr` or an empty text in the array leaves its place in the row without a label. An array of `nullptr`, or a count of 0, leaves the footer without labels.
-- `clearButtonItems()` frees the labels and leaves the footer empty.
-- `_getButtonItemCount()` and `_getButtonItem()`, protected, return the number of labels and the text of one of them. `_getButtonItem()` returns `nullptr` for an index without a label.
-
-The labels are spread across the width, each centered at the same distance from its neighbors. Labels that would run into each other or off the display that way share the width in equal slots instead, and a label wider than its slot is cut and ends in `...`. Each call draws the footer again on an open screen. A label for which there is no memory is left out, and an error is logged.
-
-```cpp
-void labelCapture(ContentScreen &screen, bool running) {
-    if (running) {
-        const char *busy[] = {"[S] Stop", "", "[M] Back"}; // The middle place stays empty
-        screen.setButtonItems(busy, 3);
-    } else {
-        const __FlashStringHelper *idle[] = {F("[S] Start"), F("[M] Back")};
-        screen.setButtonItemsF(idle, 2);
-    }
-}
-```
-
-### Control Hints
-
-```cpp
-virtual void _drawFooter();
-void _drawFooterHints(UIHintSet hints);
-void _syncFooterHints(UIHintSet hints);
-void _refreshFooter();
-```
-
-Protected. A hint names a control and what it does on the screen that shows it, as `[key] Verb`. The screens of the library show hints for the controls that do something in their current state. `UIHints.h` has the vocabulary:
-
-| `UIHint`         | Text          | Meaning                                             |
-| ---------------- | ------------- | --------------------------------------------------- |
-| `UI_HINT_BACK`   | `[M] Back`    | Menu leads back to the screen before this one       |
-| `UI_HINT_MOVE`   | `[^v] Move`   | Up and Down move the selection                      |
-| `UI_HINT_PAGE`   | `[^v] Page`   | Up and Down turn the page                           |
-| `UI_HINT_SCROLL` | `[<>] Scroll` | Left and Right scroll the text sideways             |
-| `UI_HINT_ENDS`   | `[<>] Ends`   | Left goes to the first page and Right to the last   |
-| `UI_HINT_SELECT` | `[S] Select`  | Select activates the selected item                  |
-| `UI_HINT_OPEN`   | `[S] Open`    | Select opens the selected file or folder            |
-| `UI_HINT_RETRY`  | `[S] Retry`   | Select reads the card again                         |
-| `UI_HINT_AUTO`   | `[S] Auto`    | Select switches auto-paging on and off              |
-| `UI_HINT_PAUSE`  | `[<] Pause`   | Left holds the timeout of a console page that waits |
-| `UI_HINT_NEXT`   | `[>] Next`    | Right turns a console page that waits               |
-| `UI_HINT_ANY`    | `[Any] Next`  | Any button turns a console page that waits          |
-
-`UI_HINT_COUNT` is the number of hints, and `UI_HINT_TEXTS` holds their texts in flash, one behind the other.
-
-```cpp
-typedef uint16_t UIHintSet;
-constexpr UIHintSet uiHintBit(UIHint hint);
-UIHintSet backHint(bool hasBack);
-uint8_t hintTexts(UIHintSet hints, bool compact, char separator, char *buffer, uint8_t size);
-
-constexpr uint16_t UI_HINT_FULL_WIDTH = 264;
-constexpr uint8_t UI_HINT_ROW_COUNT = 4;
-constexpr uint8_t UI_HINT_ROW_SIZE = 40;
-```
-
-A `UIHintSet` has one bit for each hint: combine `uiHintBit()` values with `|`. `backHint()`, declared in `utils.h`, is `UI_HINT_BACK` where its argument is `true` and no hint otherwise. `hintTexts()`, declared there as well, writes the texts of a set into a buffer and returns how many it wrote.
-
-- `_drawFooter()` draws the footer of the display that is being drawn. The default shows the labels of the sketch, or nothing. A class with hints overrides it and calls `_drawFooterHints()` with the hints for its state.
-- `_drawFooterHints()` draws the footer: the labels where the sketch set or cleared them, and otherwise the hints given, in the order of the table and at most `UI_HINT_ROW_COUNT` of them. A display that is `UI_HINT_FULL_WIDTH` pixels wide or wider shows them in full; a narrower one shows the compact form without the space, `[M]Back`. `UI_HINT_ROW_SIZE` is the size of the buffer the row is built in.
-- `_syncFooterHints()` draws the footer again on every display, unless these are the hints it was last drawn for. A screen calls it where its state may have changed without the screen being drawn. It leaves a footer with labels of the sketch alone, and one that a notification covers.
-- `_refreshFooter()` draws the footer, or the notification in its place, again on every enabled display and pushes each one.
-
-```cpp
-#include <utils.h> // backHint()
-
-class HintScreen : public ContentScreen {
-protected:
-    void _drawContent() override {}
-
-    void _drawFooter() override {
-        // [M] Back only where Menu leads somewhere, and [S] Select
-        _drawFooterHints(backHint(hasBackScreen()) | uiHintBit(UI_HINT_SELECT));
-    }
-
-public:
-    HintScreen() : ContentScreen() {}
-
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
-        return _handleBackAction(action);
-    }
-};
-```
-
-## Notifications
-
-```cpp
-void notify(const char *text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG);
-void notify(String text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG);
-void notifyF(const __FlashStringHelper *text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG);
-bool isNotificationActive() const;
-void dismissNotification();
-```
-
-A notification is a line of text that takes the place of the footer for a while. The call returns at once and the screen goes on working.
-
-- `text`: one line, centered. It is not wrapped: a text that is wider than the display ends in `...`. `nullptr` shows nothing. The screen keeps a copy until the notification ends.
-- `durationMs`: how long it stays, 3 seconds by default.
-- `backgroundColor`: raw RGB565. The default, `UI_COLOR_NOTIFICATION_BG`, is yellow (`0xFFE0`). The text is black on a light background and white on a dark one, so any color can be passed; on a monochrome display it is whichever of the two the background is not.
-
-How it behaves:
-
-- A new notification replaces the one that is showing. `isNotificationActive()` tells whether one is.
-- It ends when `ContentScreen::loop()` finds its time up, which it checks about every 200 ms. **A class that overrides `loop()` has to call `ContentScreen::loop()`**, or its notifications stay forever. `dismissNotification()` ends it at once, and so does an alert or a confirmation.
-- When it ends, the footer is drawn again.
-- The text has size 2. On a small display it has size 1 and takes the bottom 10 rows of the content area, because there is no footer; when it ends, those rows are drawn again by [`_restoreOverlayContent()`](#overlay-band).
-- Every notification is logged with its text. Without memory for the copy nothing is shown.
-
-```cpp
-void reportSaved(ContentScreen &screen, bool saved) {
-    if (saved) {
-        screen.notifyF(F("File saved")); // Yellow, 3 seconds
-    } else {
-        screen.notifyF(F("Card is full"), 5000, 0xF800); // Red, 5 seconds
-    }
-}
-```
-
-## Alerts and Confirmations
-
-### Alerts
-
-```cpp
-void alert(const char *text);
-void alert(String text);
-void alertF(const __FlashStringHelper *text);
-```
-
-Show a message in black on cyan and wait until it is acknowledged. The message stands between a `<` at the left and a `>` at the right edge. **Any of the seven buttons acknowledges it**: Menu, Select, Left, Right, Up, Down and the push button of the joystick. The directions of the joystick do not.
-
-### Confirmations
-
-```cpp
-enum ConfirmResult { CONFIRM_LEFT, CONFIRM_RIGHT };
-
-ConfirmResult confirm(const char *text, const char *leftText = "Cancel", const char *rightText = "OK");
-ConfirmResult confirm(String text, String leftText = "Cancel", String rightText = "OK");
-ConfirmResult confirmF(const __FlashStringHelper *text);
-ConfirmResult confirmF(const __FlashStringHelper *text, const __FlashStringHelper *leftText, const __FlashStringHelper *rightText);
-```
-
-Show a question in black on magenta with two answers, `<leftText` at the left edge and `rightText>` at the right one, and wait for one of them.
-
-| Button                             | Result                 |
-| ---------------------------------- | ---------------------- |
-| Left                               | `CONFIRM_LEFT`         |
-| Right, Select                      | `CONFIRM_RIGHT`        |
-| Left together with Right or Select | `CONFIRM_LEFT`         |
-| Menu, Up, Down, the joystick       | None: the dialog stays |
-
-`confirmF()` with the message alone has the answers "Cancel" and "OK", like the other two forms. With answers of its own all three arguments are texts from flash.
-
-A confirmation that cannot be shown returns `CONFIRM_LEFT`, so put the answer that changes nothing on the left.
-
-```cpp
-class EraseScreen : public ContentScreen {
-protected:
-    void _drawContent() override {
-        clearContentArea();
-        drawTextF(4, 4, F("Select erases the file"), 0xFFFF);
-    }
-
-public:
-    EraseScreen() : ContentScreen() {
-        setTitleF(F("Erase"));
-    }
-
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
-        if (action & BUTTON_SELECT) {
-            if (confirmF(F("Erase the file?"), F("Keep"), F("Erase")) == CONFIRM_RIGHT) {
-                // Erase it here
-                alertF(F("The file was erased"));
-            }
-        }
-        return _handleBackAction(action);
-    }
-};
-```
-
-### What Both Have in Common
-
-- **They block.** The call returns when the dialog is answered. Until then nothing else runs: not `M1Shield.loop()`, not the `loop()` of the screen, no notification ends and no console page is turned. The buttons are polled every 10 ms.
-- **They need an open screen.** On a screen that is not active, and for a `nullptr` text, `alert()` returns at once without showing anything and `confirm()` returns `CONFIRM_LEFT`. So does `confirmF()` when one of its texts is `nullptr` or there is no memory for its copies. Do not call them from a constructor.
-- **A held button does not answer.** A press counts once: the button that opened the dialog answers it only after it was let go and pressed again. A button that a confirmation does not listen to is not polled either; if it is still held when the dialog is answered, the screen gets it in `actionTaken()` afterwards.
-- **Long messages are wrapped.** The dialog takes the place of the footer. A message breaks at spaces and at `\n`, and a word longer than a line is split. Every further line makes the dialog higher by a line of text, upward over the content, at most up to the top of the content area. A message that needs more lines than that is drawn in size 1 where the dialog has size 2, and ends in `...` on its last line when it still does not fit. The message of a confirmation stands between the two answers when it fits there on one line; otherwise it has rows of its own above them. Answers that are together wider than the display are cut and end in `...`.
-- **What they covered comes back.** A notification that is showing is ended first. When the dialog is answered, the footer is drawn again, and so are the rows of the content area it rose over, by [`_restoreOverlayContent()`](#overlay-band).
-- **Size and memory.** The text has size 2, and size 1 on a small display, where the dialog starts at the bottom of the content area. The C-string forms allocate nothing. The `String` and flash forms hold copies of their texts on the heap while the dialog is shown.
-- **They are logged**, when they are shown and when they are answered.
 
 ## Back Navigation
 
@@ -956,6 +910,41 @@ public:
 };
 ```
 
+## Item Selection Helpers
+
+```cpp
+virtual bool _isItemEnabled(uint8_t index) const;
+bool _findEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const;
+bool _stepEnabledItem(uint8_t &index, bool forward, uint8_t itemCount) const;
+uint8_t _findNextEnabledItem(uint8_t startIndex, bool forward, uint8_t itemCount) const;
+
+enum ItemAction : uint8_t
+{
+    ITEM_ACTION_NONE,
+    ITEM_ACTION_ACTIVATE,
+    ITEM_ACTION_BACK,
+    ITEM_ACTION_PREVIOUS,
+    ITEM_ACTION_NEXT
+};
+static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical);
+
+const char *_flashTextOrLog(const char *copy, const __FlashStringHelper *failureFormat) const;
+```
+
+Protected. `MenuScreen` and `ButtonScreen` keep their selection with these, and a screen of your own with a list of items can do the same.
+
+- `_isItemEnabled()` says whether the item at `index` can be selected. The default says yes for every index; a class with items that can be disabled overrides it. The helpers below only ask it about indices below `itemCount`.
+- `_findEnabledItem()` settles `index` on an item that can be selected: the item itself or, if it cannot be selected, the next one that can, searching forward or backward and wrapping at either end. An index past the end starts from the last item.
+- `_stepEnabledItem()` moves `index` one step to the next item that can be selected, wrapping at either end. The only such item stays selected. Both return `false` and leave `index` untouched when the list is empty or none of its items can be selected.
+- `_findNextEnabledItem()` is `_findEnabledItem()` with the index as the result: `startIndex`, or the last index when it lies past the end, moved on to an item that can be selected, and left where it is when there is none. It returns 0 for an empty list. The screens of the library use the two methods above, which tell "none" apart from an item.
+- `_itemActionOf()` says what an input asks of a list whose items follow each other from top to bottom (`vertical`) or from left to right:
+  - `ITEM_ACTION_PREVIOUS` and `ITEM_ACTION_NEXT` for an input along the list: Up and Down in a vertical list, Left and Right in a horizontal one.
+  - `ITEM_ACTION_ACTIVATE` for an input across the list, for Select and for the push button of the joystick.
+  - `ITEM_ACTION_BACK` for Menu, and `ITEM_ACTION_NONE` for nothing.
+  - Of inputs that arrive together, activating comes first, then leaving, then the item before.
+  - A diagonal of the joystick counts for the axis the stick is further out on, by `offsetX` and `offsetY`, and for neither when it is as far out on both.
+- `_flashTextOrLog()` returns `copy`, the copy that was made of a text from flash. When there was no memory for it and `copy` is `nullptr`, it logs `failureFormat` as an error; that format has one `%s`, for the title of the screen.
+
 ## Notes
 
 - **Colors**: The drawing methods of this class take raw RGB565 and convert it themselves. Only code that draws through `M1Shield.getGFX()` directly calls `M1Shield.convertColor()`.
@@ -1052,3 +1041,13 @@ void loop() {
     M1Shield.loop();
 }
 ```
+
+## See Also
+
+- [Screen](Screen.md) - the lifecycle, the input flags and the title
+- [M1Shield](M1Shield.md) - `setScreen()`, `renderAll()` and the buttons
+- [MenuScreen](MenuScreen.md) - a list of items built on this class
+- [ButtonScreen](ButtonScreen.md) - a footer of buttons that can be selected
+- [ConsoleScreen](ConsoleScreen.md) - text output in the content area
+- [FileBrowser](FileBrowser.md) - uses the header text and the back navigation of this class
+- [RenderTarget](RenderTarget.md) - the displays a screen is drawn to

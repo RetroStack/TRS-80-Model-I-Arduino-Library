@@ -4,40 +4,24 @@
 
 ## Table of Contents
 
-- [Features](#features)
-- [Usage](#usage)
-  - [Basic Logger Screen](#basic-logger-screen)
-  - [Rotational Buffer Usage](#rotational-buffer-usage)
-  - [Integration with CompositeLogger](#integration-with-compositelogger)
+- [Constructor](#constructor)
+- [Logging Methods](#logging-methods)
+- [ILogger Compatibility](#ilogger-compatibility)
+- [Configuration](#configuration)
+  - [Timestamps](#timestamps)
+  - [Color Coding](#color-coding)
+  - [Text Size](#text-size)
   - [Paging](#paging)
-  - [Configuration Options](#configuration-options)
-- [API Reference](#api-reference)
-  - [Constructor](#constructor)
-  - [Configuration Methods](#configuration-methods)
-    - [setTimestampEnabled](#void-settimestampenabledbool-enabled)
-    - [isTimestampEnabled](#bool-istimestampenabled-const)
-    - [setColorCodingEnabled](#void-setcolorcodingenabledbool-enabled)
-    - [isColorCodingEnabled](#bool-iscolorcodingenabled-const)
-    - [setTextSize](#void-settextsizeuint8_t-size)
-    - [resetTimestamp](#void-resettimestamp)
-  - [Buffer Management](#buffer-management)
-    - [setLogBufferSize](#void-setlogbuffersizeuint16_t-size)
-    - [getLogBufferSize](#uint16_t-getlogbuffersize-const)
-    - [clearLogBuffer](#void-clearlogbuffer)
-    - [getLogBufferCount](#uint16_t-getlogbuffercount-const)
-  - [ILogger Compatibility](#ilogger-compatibility)
-    - [asLogger](#ilogger-aslogger)
-  - [Logging Interface](#logging-interface)
-    - [info](#void-infoconst-char-fmt-)
-    - [warn](#void-warnconst-char-fmt-)
-    - [err](#void-errconst-char-fmt-)
-    - [debug](#void-debugconst-char-fmt-)
-  - [Inherited from ConsoleScreen](#inherited-from-consolescreen)
+- [Log Buffer](#log-buffer)
 - [Visual Output Format](#visual-output-format)
-- [Use Cases](#use-cases)
-- [Performance Considerations](#performance-considerations)
-- [Integration with M1Shield](#integration-with-m1shield)
-- [Thread Safety](#thread-safety)
+  - [Lines](#lines)
+  - [Small Displays](#small-displays)
+  - [Wrapped Lines](#wrapped-lines)
+  - [Colors](#colors)
+- [Inherited from ConsoleScreen](#inherited-from-consolescreen)
+- [Notes](#notes)
+- [Example](#example)
+- [See Also](#see-also)
 
 ## Constructor
 
@@ -391,3 +375,13 @@ void loop() {
     }
 }
 ```
+
+## See Also
+
+- [ConsoleScreen](ConsoleScreen.md) - printing, paging and what a console inherits
+- [ILogger](ILogger.md) - the interface of the adapter, its levels and its format strings
+- [CompositeLogger](CompositeLogger.md) - one logger for the display and other destinations
+- [SerialLogger](SerialLogger.md) - the log on the serial port
+- [SDCardLogger](SDCardLogger.md) - the log in a file
+- [ContentScreen](ContentScreen.md#back-navigation) - where Menu leads back to
+- [M1Shield](M1Shield.md) - `setScreen()` and `setLogger()`
