@@ -19,6 +19,14 @@ enum ConfirmResult
     CONFIRM_RIGHT // Right or select button was pressed (typically "OK")
 };
 
+// Where the selection stands in a list that a screen shows a page at a time
+struct ListPosition
+{
+    uint8_t index;   // Index of the selected item
+    uint8_t count;   // Items in the list; 0 when there is no list
+    uint8_t perPage; // Items one page holds on the display being drawn
+};
+
 // Template base class providing structured screen layouts
 class ContentScreen : public Screen
 {
@@ -55,6 +63,8 @@ private:
     BackScreenContextFree _backScreenContextFree; // Releases the context if the factory never receives it
     const __FlashStringHelper *_errorMessage;     // Drawn in place of the content when set
     char *_errorText;                             // Own copy of an error message given from RAM, drawn in place of _errorMessage when set
+    uint8_t _shownListIndex;                      // Index of the list position the headers were last drawn for
+    uint8_t _shownListCount;                      // Length of the list they were drawn for; 0 when it had none
 
     UIChrome _getChrome() const;                                                       // Chrome of the display being drawn: header, footer and progress bar heights, title text size and padding
     uint8_t _getPadding() const;                                                       // Gets the padding between areas
@@ -88,6 +98,8 @@ private:
     void _storeButtonItems(const void *buttonItems, uint8_t buttonItemCount, bool inFlash); // Replace the button labels with copies of the strings of an array of const char *, or of const __FlashStringHelper * when inFlash is set, and redraw the footer
     static bool _isItemEnabledAt(uint8_t index, const void *screen);                   // _isItemEnabled() of a screen, as the index helpers in utils ask it
     bool _beginSecondaryText(uint16_t x, uint16_t y, uint16_t color, uint8_t size);    // Set the display being drawn up for text at a position in the secondary content area; false when the screen is not active or the position lies outside that area
+    ListPosition _getHeaderListPosition() const;                                       // List position the header shows on the display being drawn: that of the screen, or none while an error takes the place of the content
+    void _drawHeaderParts(bool positionOnly);                                          // Draw the header, or with positionOnly the list position alone, over the room the header keeps for it
 
     template <typename DrawFn>
     void _drawOnEveryTarget(DrawFn draw); // Draw on every enabled render target and push each; inside a render pass, only on its target, which that pass pushes
@@ -136,13 +148,13 @@ protected:
     void _clearErrorState();                                 // Resume drawing content
     bool _hasErrorState() const;                             // Whether an error is being shown
 
-    void _drawHeader();         // Draw the header region with title
+    void _drawHeader();         // Draw the header region with title and, for a list that does not fit one page, the position in it
     virtual const char *_getHeaderText(char *buffer, uint8_t size) const; // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds and a terminator
     virtual void _drawFooter(); // Draw the footer region with button labels (virtual for customization)
     void _drawFooterHints(UIHintSet hints); // Draw the footer region: the button labels where the sketch set or cleared them, else these control hints, compact on a narrow display
     void _syncFooterHints(UIHintSet hints); // Draw the footer again unless these are the hints it was last drawn for
     void _refreshFooter();      // Redraw the footer, or the notification shown in its place, on every enabled render target
-    void _refreshContent();     // Redraw just the content areas on every enabled render target
+    void _refreshContent();     // Redraw just the content areas on every enabled render target, and the list position of a header that shows another one
     void _drawProgressBar();    // Draw the progress bar region
 
     void _drawScreen() override;         // Implement Screen's _drawScreen() to manage layout regions
@@ -151,6 +163,7 @@ protected:
     {
         // Default implementation does nothing - secondary content is optional
     }
+    virtual ListPosition _getListPosition() const; // Where the selection stands in a list the screen shows a page at a time, with the items a page holds on the display being drawn; the header shows it as "n/N" when the list does not fit one page (default: no list)
     void _drawMainContent(); // Combines primary and secondary content areas with borders
 
     // Layout dimension getters for content positioning

@@ -7,8 +7,9 @@ The `ButtonScreen` class provides a horizontal button interface that displays bu
 - **Base Class**: `ContentScreen`
 - **Navigation**: Horizontal (left/right) with scrolling view window
 - **Display Area**: Expanded footer (2 rows of text)
-- **Max Visible Items**: 4 items simultaneously
+- **Max Visible Items**: One for every 100 pixels of display width, and at least one: 1 on a 128-pixel panel, 2 on 240 pixels, 3 on 320, 4 on 480
 - **Scrolling**: One-by-one item shifting when moving beyond visible area
+- **Buttons Beyond the Bar**: A mark at each end of the bar that more buttons lie beyond; on a bar of one button also its place among them, as `n/N`
 - **Button Items**: Reuses ContentScreen's button items system (since buttons aren't visible in footer mode)
 - **Features**: Config values, enabled/disabled items, truncated text handling
 
@@ -19,7 +20,7 @@ The `ButtonScreen` class provides a horizontal button interface that displays bu
 - Button items are displayed horizontally in a 2-row expanded footer
 - First row: Button item text (button-style labels)
 - Second row: Configuration values (if provided)
-- Maximum 4 items visible at once
+- As many items are visible at once as the display is hundreds of pixels wide, and at least one
 
 ### Intelligent Scrolling
 
@@ -132,9 +133,28 @@ Provide configuration values and enable/disable functionality for button items (
 
 ### Item Distribution
 
-- Screen width divided evenly among max visible items (4)
+- Screen width divided evenly among the items the display has room for: one for every 100 pixels of width, and at least one
 - Items are centered within their allocated width
 - Vertical borders in dark gray (`0x4208`) separate items (normal display only)
+
+| Display width | Buttons visible |
+| ------------- | --------------- |
+| up to 199 px (128x64, 128x160) | 1 |
+| 200 to 299 px (240x240) | 2 |
+| 300 to 399 px (320x240) | 3 |
+| 400 to 499 px (480x320) | 4 |
+
+Each display shows the buttons it has room for, around the selected one, so two displays of different widths show different parts of the same bar.
+
+### Buttons Beyond the Bar
+
+When there are more buttons than the bar shows, a small filled triangle at an end of the bar says that buttons lie beyond it: at the left edge while buttons come before the first one shown, at the right edge while buttons follow the last one shown. A mark goes when the bar has reached that end of the list, and a bar that shows every button has none.
+
+- **Size**: 6 pixels wide and 11 high; 4 by 7 on small displays. It points out of the bar and is centered on its height
+- **Color**: that of the label of the button it stands in, so it shows on the selected button as on the others, and on monochrome displays
+- **Text**: the label and the config value of that button keep clear of the mark, and are cut a little earlier where they have to be
+
+A bar with room for one button, as on a 128-pixel panel, would otherwise look like a single button. It also shows which of the buttons that is, as `n/N`, for example `3/6`, in the second row. A button with a config value shows the value there instead, and the marks alone say that there are more.
 
 ### Text Handling
 

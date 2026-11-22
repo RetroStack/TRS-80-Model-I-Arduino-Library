@@ -272,10 +272,11 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `virtual void _drawContent() = 0` // Pure virtual: render primary content area
 - `virtual void _drawSecondaryContent()` // Virtual: render secondary content area below primary (default: empty)
 - `void _drawMainContent()` // Combines primary and secondary content areas with automatic borders and layout
-- `void _refreshContent()` // Redraw just the content areas on every enabled render target and push them; nothing is cleared first
+- `void _refreshContent()` // Redraw just the content areas on every enabled render target and push them; nothing is cleared first. The list position of a header that shows another one is drawn again with them
 - `void _drawFooterHints(UIHintSet hints)` // Draw the footer region: the button labels where the sketch set or cleared them, else these control hints, compact on a display narrower than UI_HINT_FULL_WIDTH
 - `void _syncFooterHints(UIHintSet hints)` // Draw the footer again unless these are the hints it was last drawn for
 - `virtual const char* _getHeaderText(char* buffer, uint8_t size) const` // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds and a terminator
+- `virtual ListPosition _getListPosition() const` // Virtual: where the selection stands in a list the screen shows a page at a time, with the items a page holds on the display being drawn; the header shows it as "n/N" when the list does not fit one page (default: no list)
 - `void _setErrorState(const char* message)` // Show a copy of a message in place of the content, as the FlashString form shows a message held in flash
 - `void _setErrorState(String message)` // Show a copy of a String object in place of the content
 - `bool _findEnabledItem(uint8_t& index, bool forward, uint8_t itemCount) const` // Settle on the item at index or, if it cannot be selected, the next one that can; false, index untouched, when there is none
@@ -297,6 +298,10 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `enum ConfirmResult` // Confirmation dialog result: CONFIRM_LEFT, CONFIRM_RIGHT
 - `enum ItemAction` // Protected. What an input asks of a list of items: ITEM_ACTION_NONE, ITEM_ACTION_ACTIVATE, ITEM_ACTION_BACK, ITEM_ACTION_PREVIOUS, ITEM_ACTION_NEXT
 
+**Structs:**
+
+- `struct ListPosition` // Where the selection stands in a list a screen shows a page at a time, as `_getListPosition()` answers: `index`, `count`, `perPage`
+
 ## MenuScreen (MenuScreen.h)
 
 - `MenuScreen()` // Constructor with default menu state; the footer shows control hints unless button labels are set
@@ -311,6 +316,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `UIHintSet _getMenuHints() const` // Hints for the items as they are now: back where the menu button leads back, move where another item can be selected, and the activate hint where the selected one is enabled
 - `void _setActivateHint(UIHint hint)` // Set the hint the footer shows for activating the selected item (UI_HINT_SELECT unless set)
 - `uint8_t _getStoredMenuItemCount() const` // Get the number of menu items that hold text: fewer than were set with text when memory ran out while they were copied
+- `ListPosition _getListPosition() const override` // Where the selection stands in the menu, for the header: shown as "n/N" on a display whose page does not hold every item
 - `virtual Screen* _getSelectedMenuItemScreen(int index) = 0` // Pure virtual: get screen for selected menu item
 - `virtual const char* _getMenuItemConfigValue(uint8_t index)` // Optional: get configuration value string for menu item
 - `virtual const __FlashStringHelper* _getMenuItemConfigValueF(uint8_t index)` // Optional: get configuration FlashString for menu item
@@ -890,8 +896,14 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `bool stepEnabledIndex(uint8_t &index, uint8_t count, bool forward, IndexEnabledFn isEnabled, const void* context)` // One step to the next item that can be selected, with wrap-around; false when there is none
 - `struct ListPage` // The part of a list one page shows: `firstIndex`, `itemCount`, `hasMore`
 - `ListPage listPageOf(uint8_t index, uint8_t count, uint8_t perPage)` // The page that holds an item of a list, at perPage rows to a page
-- `struct ListWindow` // The part of a list a row of cells shows: `firstIndex`, `itemCount`
+- `struct ListWindow` // The part of a list a row of cells shows: `firstIndex`, `itemCount`, and whether the list goes on at either end, `hasBefore`, `hasAfter`
 - `ListWindow listWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t visible)` // The window of visible cells that holds an item, moved from start only as far as that takes
+- `LIST_POSITION_SIZE` // Bytes formatListPosition() writes at most, the terminating zero included (8)
+- `uint8_t formatListPosition(uint8_t index, uint8_t count, uint8_t perPage, char *buffer)` // Write where item index stands in a list of count items as "n/N", n counted from 1, and return its length; a list that fits a page of perPage items has no position to show: an empty text and 0
+- `struct HeaderSplit` // How a header line is shared by a title and the position of a list: `titleWidth` from its left end, `positionWidth` at its right end
+- `HeaderSplit headerSplit(uint16_t width, uint16_t titleLength, uint8_t titleCharWidth, uint8_t count, uint8_t perPage, uint8_t positionCharWidth)` // Share a line between a title and the position in a list of count items: room for the longest position, "N/N", at the right end, and the title where it stands without one when that stays a character clear of the room, else in what is left of it
+- `enum HeaderRefresh` // What a header draws again after the list of its screen changed: HEADER_REFRESH_NONE, HEADER_REFRESH_POSITION, HEADER_REFRESH_ALL
+- `HeaderRefresh headerRefreshOf(uint8_t shownIndex, uint8_t shownCount, uint8_t index, uint8_t count, uint8_t perPage)` // What a header that was drawn for item shownIndex of shownCount has to draw again now that the selection is item index of count, on a display whose page holds perPage items
 - `struct HexViewLayout` // How a hex dump divides a content area: `addressDigits`, `bytesPerRow`, `rowsPerPage`, `margin`, `showAscii`
 - `HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8_t charWidth, uint8_t charHeight, uint32_t fileSize)` // Rows and columns of a hex dump of a file that fit a content area whole
 - `struct ConfirmLayout` // Where the message of a confirmation goes: `messageX`, `messageWidth`

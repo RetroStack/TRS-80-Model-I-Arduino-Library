@@ -20,6 +20,7 @@ The `ContentScreen` class provides a structured layout template for screens with
   - [\_drawSecondaryContent](#void-_drawsecondarycontent)
   - [\_drawMainContent](#void-_drawmaincontent)
   - [\_refreshContent](#void-_refreshcontent)
+  - [\_getListPosition](#listposition-_getlistposition-const)
   - [\_restoreOverlayBand](#void-_restoreoverlayband)
   - [\_restoreOverlayContent](#void-_restoreoverlaycontentuint16_t-top-uint16_t-height)
   - [\_pollButtons](#uint16_t-_pollbuttonsuint16_t-buttons)
@@ -175,11 +176,47 @@ protected:
 
 Redraws the primary and secondary content areas, with their borders, on every enabled render target and pushes each one. Header, footer and progress bar are left as they are, so this is the call for a change that only affects the content. It does nothing while the screen is not active.
 
+One part of the header follows the content: the list position of a screen that has one (see [`_getListPosition()`](#listposition-_getlistposition-const)). Where a header shows another position than the screen has now, the position is drawn again in the same pass, before the push; the title is redrawn with it only when the list has another length.
+
 Nothing is cleared first: `_drawContent()` and `_drawSecondaryContent()` have to paint over what they drew before, for example by filling their area.
 
 On a display without a footer a notification takes the bottom of the content area. One that is active is drawn again on top of the content, so it stays visible.
 
 Called inside a render pass, it draws on the display of that pass alone and pushes nothing, so it can be one step of a larger redraw that pushes when it is done.
+
+### `ListPosition _getListPosition() const`
+
+**Virtual** - Says where the selection stands in a list that the screen shows a page at a time, as a `ListPosition`: the `index` of the selected item, the `count` of items, and how many of them one page holds, `perPage`, on the display that is being drawn. The default says that the screen has no list, a `count` of 0.
+
+```cpp
+struct ListPosition {
+    uint8_t index;   // Index of the selected item
+    uint8_t count;   // Items in the list; 0 when there is no list
+    uint8_t perPage; // Items one page holds on the display being drawn
+};
+```
+
+The header shows the position as `n/N`, item `index + 1` of `count`, at its right end, on every display whose page does not hold the whole list; a list that fits one page shows none, and the header of such a display is the title alone. The title gives way: the header keeps room for the longest position of the list, a title that would reach into that room is centered in what is left of it and cut with `...`, and a shorter one stays centered where it is without a position. The text is formatted on the stack; nothing is allocated. While an error is shown in place of the content there is no position.
+
+`_refreshContent()` keeps the position current, so a screen that moves its selection and refreshes its content has nothing else to do. `MenuScreen` overrides this hook; see [Position in the Header](MenuScreen.md#position-in-the-header).
+
+```cpp
+// The part of a screen that lists tracks, ten pixels to a row
+class TrackList : public ContentScreen {
+    uint8_t _selected = 0;    // Index of the selected track
+    uint8_t _trackCount = 40; // Tracks in the list
+
+    uint8_t _rowsPerPage() const { return (uint8_t)(_getContentHeight() / 10); }
+
+protected:
+    ListPosition _getListPosition() const override {
+        return {_selected, _trackCount, _rowsPerPage()};
+    }
+
+    // _drawContent() draws the page that holds _selected, and actionTaken()
+    // moves it and calls _refreshContent()
+};
+```
 
 ### `void _restoreOverlayBand()`
 
@@ -842,6 +879,7 @@ All values are pixels. On a 320x170 display that leaves 114 pixels for the conte
 - **Purpose**: Title display and status indicators
 - **Height**: 34 pixels with the title in text size 3; 20 pixels and text size 2 on a short display; 10 pixels and text size 1 on a small one
 - **Content**: Title text, system status, current mode
+- **List position**: `n/N` at the right end for a screen whose list is longer than one page, see [`_getListPosition()`](#listposition-_getlistposition-const)
 
 ### Content Region
 

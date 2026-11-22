@@ -106,9 +106,34 @@ struct ListWindow
 {
     uint8_t firstIndex; // Index of the item in the first cell
     uint8_t itemCount;  // Cells that hold an item
+    bool hasBefore;     // Whether the list has items before the one in the first cell
+    bool hasAfter;      // Whether the list has items after the one in the last cell
 };
 
 ListWindow listWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t visible); // The window of visible cells that holds an item, moved from start only as far as that takes
+
+constexpr uint8_t LIST_POSITION_SIZE = 8; // Bytes formatListPosition() writes at most, the terminating zero included
+
+uint8_t formatListPosition(uint8_t index, uint8_t count, uint8_t perPage, char *buffer); // Write where item index stands in a list of count items as "n/N", n counted from 1, and return its length; a list that fits a page of perPage items has no position to show: an empty text and 0
+
+// How a header line is shared by a title and the position of a list
+struct HeaderSplit
+{
+    uint16_t titleWidth;    // Width of the part the title is centered in and cut to, from the left end of the line
+    uint16_t positionWidth; // Width of the room kept for the position at the right end of the line; 0 when no position is shown
+};
+
+HeaderSplit headerSplit(uint16_t width, uint16_t titleLength, uint8_t titleCharWidth, uint8_t count, uint8_t perPage, uint8_t positionCharWidth); // Share a line of a width between a title and the position in a list of count items: room for the longest position, "N/N", at the right end, and the title where it stands without one when that stays a character clear of the room, else in what is left of it; the whole line for the title when the list fits a page of perPage items or the room does not fit the line
+
+// What a header draws again after the list of its screen changed
+enum HeaderRefresh : uint8_t
+{
+    HEADER_REFRESH_NONE,     // Nothing: it shows what it has to
+    HEADER_REFRESH_POSITION, // The position, in the room it has
+    HEADER_REFRESH_ALL       // All of it: the room for the position is another one
+};
+
+HeaderRefresh headerRefreshOf(uint8_t shownIndex, uint8_t shownCount, uint8_t index, uint8_t count, uint8_t perPage); // What a header that was drawn for item shownIndex of shownCount has to draw again now that the selection is item index of count, on a display whose page holds perPage items
 
 // How a hex dump divides a content area
 struct HexViewLayout

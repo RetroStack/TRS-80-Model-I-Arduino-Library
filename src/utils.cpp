@@ -827,10 +827,10 @@ ListPage listPageOf(uint8_t index, uint8_t count, uint8_t perPage)
 // from its first item. A row of fewer cells than the row `start` was kept for
 // gets a window of its own around the item. An index at or past `count`
 // stands for the last item; an empty list or a row without cells shows
-// nothing.
+// nothing. The window also says at which of its ends the list goes on.
 ListWindow listWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t visible)
 {
-  ListWindow shown = {0, (count < visible) ? count : visible};
+  ListWindow shown = {0, (count < visible) ? count : visible, false, false};
   if (count <= visible || visible == 0)
   {
     return shown;
@@ -852,7 +852,123 @@ ListWindow listWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t vis
   }
 
   shown.firstIndex = (start > lastStart) ? lastStart : start;
+  shown.hasBefore = shown.firstIndex > 0;
+  shown.hasAfter = shown.firstIndex < lastStart;
   return shown;
+}
+
+// Write a number of up to three digits without its terminating zero and
+// return how many digits it has
+static uint8_t writeDecimal(uint8_t value, char *out)
+{
+  uint8_t length = 0;
+
+  if (value >= 100)
+  {
+    out[length++] = (char)('0' + value / 100u);
+  }
+  if (value >= 10)
+  {
+    out[length++] = (char)('0' + (value / 10u) % 10u);
+  }
+  out[length++] = (char)('0' + value % 10u);
+  return length;
+}
+
+// Whether a list has a position to show: it has when one page does not hold
+// it whole. A list that the page holds needs none, and an empty list has none.
+static bool hasListPosition(uint8_t count, uint8_t perPage)
+{
+  return count > perPage;
+}
+
+// Write where the selection stands in a list as "n/N": item n of N, counted
+// from 1 and by index, so that an item without text or one that cannot be
+// selected counts as the list has it. An index the list does not have stands
+// for the last item. The text takes up to LIST_POSITION_SIZE bytes; its
+// length is returned. A list that fits one page has no position: the text is
+// empty and the length 0.
+uint8_t formatListPosition(uint8_t index, uint8_t count, uint8_t perPage, char *buffer)
+{
+  if (buffer == nullptr)
+  {
+    return 0;
+  }
+
+  uint8_t length = 0;
+  if (hasListPosition(count, perPage))
+  {
+    length = writeDecimal((index < count) ? (uint8_t)(index + 1u) : count, buffer);
+    buffer[length++] = '/';
+    length = (uint8_t)(length + writeDecimal(count, buffer + length));
+  }
+
+  buffer[length] = '\0';
+  return length;
+}
+
+// Share a header line of `width` pixels between a title and the position in
+// a list of `count` items. The position gets room at the right end of the
+// line for the longest text the list has, "N/N", so that neither it nor the
+// title moves while the selection does. The title is centered in the whole
+// line, where it stands in a header without a position, as long as that
+// leaves one character of the position free between the two. A longer title
+// is centered in, and cut to, what is left of the room and that gap. The line
+// is the title's alone when the list fits one page, and when the room does
+// not fit the line.
+HeaderSplit headerSplit(uint16_t width, uint16_t titleLength, uint8_t titleCharWidth, uint8_t count, uint8_t perPage, uint8_t positionCharWidth)
+{
+  HeaderSplit split = {width, 0};
+  if (!hasListPosition(count, perPage))
+  {
+    return split;
+  }
+
+  // "N/N" is at most 7 characters of at most 255 pixels
+  uint8_t digits = (count >= 100) ? 3 : ((count >= 10) ? 2 : 1);
+  uint16_t room = (uint16_t)((2u * digits + 1u) * positionCharWidth);
+  if (room == 0 || room > width)
+  {
+    return split;
+  }
+
+  split.positionWidth = room;
+
+  // The width of a title of up to 255 characters fits 16 bits. A longer one
+  // is too long for any line, whatever the low bits of its width say.
+  uint16_t left = saturatingSubtract((uint16_t)(width - room), positionCharWidth);
+  if (titleLength <= 255)
+  {
+    uint16_t titleWidth = (uint16_t)(titleLength * titleCharWidth);
+    if (titleWidth <= width && (uint16_t)(centeredOffset(width, titleWidth) + titleWidth) <= left)
+    {
+      return split;
+    }
+  }
+
+  split.titleWidth = left;
+  return split;
+}
+
+// What a header has to draw again when the content of its screen is
+// refreshed. It was drawn for item `shownIndex` of a list of `shownCount`;
+// the selection is now item `index` of `count`, and a page holds `perPage`
+// items on the display in question. Nothing is drawn while the text to show
+// is the one shown, which it also is on a display whose page held the list
+// before and holds it now. A selection that moved in a list of the same
+// length needs the position alone, because the room for it is as wide as it
+// was. A list of another length may need other room, or none: the whole
+// header is drawn.
+HeaderRefresh headerRefreshOf(uint8_t shownIndex, uint8_t shownCount, uint8_t index, uint8_t count, uint8_t perPage)
+{
+  const bool isShown = hasListPosition(count, perPage);
+
+  if (shownCount != count)
+  {
+    return (isShown || hasListPosition(shownCount, perPage)) ? HEADER_REFRESH_ALL : HEADER_REFRESH_NONE;
+  }
+
+  return (isShown && shownIndex != index) ? HEADER_REFRESH_POSITION : HEADER_REFRESH_NONE;
 }
 
 // Characters in one row of a hex dump: the address and ": ", then "hh " for

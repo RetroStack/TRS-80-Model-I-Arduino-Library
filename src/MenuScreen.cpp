@@ -44,6 +44,14 @@ uint8_t MenuScreen::_getItemsPerPage() const
     return (itemsPerPage > 0) ? itemsPerPage : 1;
 }
 
+// Where the selection stands in the menu, with the rows the display being
+// drawn has. Items are counted by index, so an item without text and one that
+// cannot be selected count as well.
+ListPosition MenuScreen::_getListPosition() const
+{
+    return {_selectedMenuItemIndex, _menuItemCount, _getItemsPerPage()};
+}
+
 // Whether an item can be selected. The subclass is only asked about items the
 // menu has, and an item without text cannot be selected whatever it answers.
 bool MenuScreen::_isItemEnabled(uint8_t index) const

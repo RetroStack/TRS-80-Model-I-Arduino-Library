@@ -13,6 +13,19 @@
 constexpr uint16_t BUTTON_FOOTER_HEIGHT = 26;       // Height of expanded footer for horizontal buttons (2 rows of size-2 text)
 constexpr uint16_t BUTTON_SMALL_FOOTER_HEIGHT = 20; // Height of expanded footer for small displays
 constexpr uint16_t BUTTON_MIN_WIDTH = 100;          // Minimum width of button items to calculate number of buttons
+constexpr uint8_t EDGE_MARK_SIZE = 6;               // Width of the mark at an end of the bar that buttons lie beyond; its height is twice that less one
+constexpr uint8_t EDGE_MARK_SMALL_SIZE = 4;         // Width of that mark on small displays
+
+// Draw the mark that says buttons lie beyond an end of the bar: a filled
+// triangle whose tip is one pixel at the edge and points out of the bar, two
+// pixels higher in each column behind it
+static void drawEdgeMark(Adafruit_GFX &gfx, uint16_t tipX, bool atRightEdge, uint16_t centerY, uint8_t size, uint16_t color)
+{
+    for (uint8_t i = 0; i < size; i++)
+    {
+        gfx.drawFastVLine(atRightEdge ? tipX - i : tipX + i, centerY - i, 2 * i + 1, color);
+    }
+}
 
 // Constructor
 ButtonScreen::ButtonScreen() : ContentScreen()
@@ -228,6 +241,7 @@ void ButtonScreen::_drawFooter()
     bool isSmall = isSmallDisplay();
     uint8_t textSize = isSmall ? 1 : 2;
     uint8_t textHeight = uiCharHeight(textSize);
+    uint8_t markSize = isSmall ? EDGE_MARK_SMALL_SIZE : EDGE_MARK_SIZE;
 
     // Buttons are light text on dark, inverted for the selection, on a 1-bit
     // panel, where the disabled gray would light the pixel as its text does
@@ -249,15 +263,33 @@ void ButtonScreen::_drawFooter()
         // Draw item background
         gfx.fillRect(itemX, footerY, itemWidth, footerHeight, M1Shield.convertColor(buttonColors.background));
 
+        // The text of an item keeps 2 pixels clear of either edge. Where
+        // buttons lie beyond the window, the item at that end of the bar
+        // carries a mark at its outer edge, in the color of its text, and its
+        // text keeps clear of the mark as well.
+        uint16_t textX = itemX + 2;
+        uint16_t textWidth = itemWidth - 4;
+        if (i == 0 && window.hasBefore)
+        {
+            drawEdgeMark(gfx, itemX, false, footerY + footerHeight / 2, markSize, M1Shield.convertColor(buttonColors.foreground));
+            textX += markSize;
+            textWidth = saturatingSubtract(textWidth, markSize);
+        }
+        if (i == itemsToShow - 1 && window.hasAfter)
+        {
+            drawEdgeMark(gfx, itemX + itemWidth - 1, true, footerY + footerHeight / 2, markSize, M1Shield.convertColor(buttonColors.foreground));
+            textWidth = saturatingSubtract(textWidth, markSize);
+        }
+
         // Draw button item text (first row)
         const char *buttonItemText = _getButtonItem(itemIndex);
         if (buttonItemText != nullptr)
         {
             gfx.setTextColor(M1Shield.convertColor(buttonColors.foreground));
 
-            // Centered in the item, 2 pixels clear of either edge and
-            // truncated to that width, with a minimal margin from the top
-            _drawCenteredText(buttonItemText, itemX + 2, footerY + 1, itemWidth - 4, uiCharWidth(textSize));
+            // Centered in that width and truncated to it, with a minimal
+            // margin from the top
+            _drawCenteredText(buttonItemText, textX, footerY + 1, textWidth, uiCharWidth(textSize));
         }
 
         // Draw config value (second row)
@@ -268,6 +300,19 @@ void ButtonScreen::_drawFooter()
                                       ? _flashTextOrLog(configCopy.c_str(), F("ButtonScreen[%s]: Failed to allocate memory for config value display"))
                                       : _getButtonItemConfigValue(itemIndex);
 
+        // A bar with room for one button shows which of the buttons it is,
+        // as "n/N", in the second row of a button that has no config value
+        // and where that fits whole
+        char position[LIST_POSITION_SIZE];
+        if (configValue == nullptr && maxVisible == 1)
+        {
+            uint8_t length = formatListPosition(itemIndex, _getButtonItemCount(), maxVisible, position);
+            if (length > 0 && (uint16_t)(length * UI_CHAR_WIDTH) <= textWidth)
+            {
+                configValue = position;
+            }
+        }
+
         if (configValue != nullptr)
         {
             // Set text size to 1 for config values (second row)
@@ -276,7 +321,7 @@ void ButtonScreen::_drawFooter()
 
             // Centered and truncated as the label is, at the width of
             // size-1 text and with a minimal gap between the rows
-            _drawCenteredText(configValue, itemX + 2, footerY + textHeight + 1, itemWidth - 4, UI_CHAR_WIDTH);
+            _drawCenteredText(configValue, textX, footerY + textHeight + 1, textWidth, UI_CHAR_WIDTH);
 
             // Reset text size back to original for next iteration
             gfx.setTextSize(textSize);

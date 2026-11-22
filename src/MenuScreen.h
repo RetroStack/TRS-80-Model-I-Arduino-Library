@@ -33,6 +33,8 @@ protected:
     UIHintSet _getMenuHints() const;       // Hints for the items as they are now: back where the menu button leads back, move where another item can be selected, and the activate hint where the selected one is enabled
     void _setActivateHint(UIHint hint);    // Set the hint the footer shows for activating the selected item (UI_HINT_SELECT unless set)
 
+    ListPosition _getListPosition() const override; // Where the selection stands in the menu, for the header: shown as "n/N" on a display whose page does not hold every item
+
     void _freeMenuItems(); // Free the menu items and reset the selection without redrawing, for a subclass that needs their memory before it sets new ones
 
     void _setSelectedMenuItemIndex(uint8_t index); // Set the currently selected menu item by index

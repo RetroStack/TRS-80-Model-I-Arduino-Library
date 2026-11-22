@@ -16,7 +16,9 @@ constexpr uint8_t TEXT_SIZE_2_HALF_HEIGHT = 6; // Half-height of size-2 text for
 
 // Header region styling. The heights of the header, the footer and the
 // progress bar, and the padding between them, come from uiChrome() in UITheme.h.
-constexpr uint8_t HEADER_TEXT_SIZE = 32; // Most characters of a header text that a subclass builds, the terminator included
+constexpr uint8_t HEADER_TEXT_SIZE = 32;    // Most characters of a header text that a subclass builds, the terminator included
+constexpr uint16_t HEADER_MARGIN = 2;       // Pixels the header line keeps free at either end of the panel
+constexpr uint8_t HEADER_POSITION_SIZE = 2; // Text size of a list position in the header of a display that is not small
 
 // Constructor
 ContentScreen::ContentScreen() : Screen()
@@ -31,6 +33,8 @@ ContentScreen::ContentScreen() : Screen()
     _hasOwnButtonItems = false;   // The footer shows the hints of the screen until the sketch sets labels
     _footerHints = 0;
     _progressValue = 0;
+    _shownListIndex = 0; // No header drawn yet
+    _shownListCount = 0;
 
     // Initialize notification system
     _notificationText = nullptr;
@@ -313,6 +317,13 @@ void ContentScreen::_drawScreen()
 
     // Render all layout regions in order
     _drawHeader();
+
+    // Every target is drawn in a pass like this one, so that is the list
+    // position every header shows from here on
+    const ListPosition position = _getHeaderListPosition();
+    _shownListIndex = position.index;
+    _shownListCount = position.count;
+
     _drawMainContent(); // Combines primary and secondary content with borders
 
     // Draw either notification or footer
@@ -470,40 +481,104 @@ uint16_t ContentScreen::_getHeaderHeight() const
 // Draw the header
 void ContentScreen::_drawHeader()
 {
+    _drawHeaderParts(false);
+}
+
+// Draw the header, or the list position in it alone
+//
+// The position of a list that does not fit one page stands at the right end
+// of the line as "n/N", right-aligned in the room headerSplit() keeps for the
+// longest position of the list. The title keeps clear of that room and is cut
+// where it has to be. With `positionOnly` the room is emptied and the
+// position drawn again, which is all a header needs when the selection has
+// moved. The text is formatted on the stack.
+void ContentScreen::_drawHeaderParts(bool positionOnly)
+{
     if (!isActive())
         return;
 
     uint16_t screenWidth = M1Shield.getScreenWidth();
     uint16_t top = _getHeaderTop();
+    const UIChrome chrome = _getChrome();
+    uint16_t height = chrome.headerHeight;
+
+    const bool isSmall = isSmallDisplay();
+    const uint8_t titleSize = chrome.headerTextSize;
+    const uint8_t positionSize = isSmall ? 1 : HEADER_POSITION_SIZE;
+    const ListPosition position = _getHeaderListPosition();
+    const uint16_t lineWidth = saturatingSubtract(screenWidth, 2 * HEADER_MARGIN);
+
+    // The title, or what a subclass shows in its place, which it is given a
+    // buffer for that holds no more than this header has room for beside the
+    // position: the room a text too long for any line is cut to
+    char built[HEADER_TEXT_SIZE];
+    const HeaderSplit narrowest = headerSplit(lineWidth, 256, uiCharWidth(titleSize), position.count, position.perPage, uiCharWidth(positionSize));
+    const uint16_t room = narrowest.titleWidth / uiCharWidth(titleSize);
+    const char *title = _getHeaderText(built, (room < HEADER_TEXT_SIZE) ? (uint8_t)(room + 1) : HEADER_TEXT_SIZE);
+    const HeaderSplit split = headerSplit(lineWidth, (title != nullptr) ? strlen(title) : 0, uiCharWidth(titleSize),
+                                          position.count, position.perPage, uiCharWidth(positionSize));
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    // Draw header background and centered title
-    gfx.fillRect(0, top, screenWidth, _getHeaderHeight(), M1Shield.convertColor(UI_COLOR_HEADER_BG));
-
-    // The title, or what a subclass shows in its place, which it is given a
-    // buffer for that holds no more than this header has room for
-    char built[HEADER_TEXT_SIZE];
-    const UIChrome chrome = _getChrome();
-    const uint16_t room = (screenWidth > 4) ? (uint16_t)(screenWidth - 4) / uiCharWidth(chrome.headerTextSize) : 0;
-    const char *title = _getHeaderText(built, (room < HEADER_TEXT_SIZE) ? (uint8_t)(room + 1) : HEADER_TEXT_SIZE);
-    if (title != nullptr && title[0] != '\0')
+    if (!positionOnly)
     {
-        gfx.setTextColor(M1Shield.convertColor(UI_COLOR_HEADER_FG));
+        // Draw header background and centered title
+        gfx.fillRect(0, top, screenWidth, height, M1Shield.convertColor(UI_COLOR_HEADER_BG));
 
-        if (isSmallDisplay())
+        // Check whether title is set
+        if (title != nullptr && title[0] != '\0')
         {
-            gfx.setTextSize(1);
-            // Center vertically in the 10-pixel header (10 - 8) / 2 = 1 pixel from top
-            _drawCenteredText(title, 2, top + 1, screenWidth - 4, uiCharWidth(1));
-        }
-        else
-        {
-            gfx.setTextSize(chrome.headerTextSize);
-            // Center vertically: (34 - 24) / 2 = 5 pixels from top, or (20 - 16) / 2 = 2 in the 20-pixel header of a short display
-            _drawCenteredText(title, 2, top + (uint16_t)(chrome.headerHeight - uiCharHeight(chrome.headerTextSize)) / 2, screenWidth - 4, uiCharWidth(chrome.headerTextSize));
+            gfx.setTextColor(M1Shield.convertColor(UI_COLOR_HEADER_FG));
+            gfx.setTextSize(titleSize);
+
+            // Center vertically: 1 pixel from the top of the 10-pixel header,
+            // (10 - 8) / 2, 5 from the top of the 34-pixel one, (34 - 24) / 2,
+            // and 2 from the top of the 20-pixel one of a short display
+            _drawCenteredText(title, HEADER_MARGIN, top + centeredOffset(height, uiCharHeight(titleSize)), split.titleWidth, uiCharWidth(titleSize));
         }
     }
+
+    if (split.positionWidth != 0)
+    {
+        // The room ends where the header line ends
+        const uint16_t right = screenWidth - HEADER_MARGIN;
+        if (positionOnly)
+        {
+            gfx.fillRect(right - split.positionWidth, top, split.positionWidth, height, M1Shield.convertColor(UI_COLOR_HEADER_BG));
+        }
+
+        char text[LIST_POSITION_SIZE];
+        const uint8_t length = formatListPosition(position.index, position.count, position.perPage, text);
+
+        // Center vertically: 1 pixel from the top of the 10-pixel header, 9
+        // from the top of the 34-pixel one, (34 - 16) / 2, and 2 from the top
+        // of the 20-pixel one
+        gfx.setTextColor(M1Shield.convertColor(UI_COLOR_HEADER_FG));
+        gfx.setTextSize(positionSize);
+        gfx.setCursor(right - length * uiCharWidth(positionSize), top + centeredOffset(height, uiCharHeight(positionSize)));
+        gfx.print(text);
+    }
+}
+
+// Where the selection stands in a list (default: the screen has no list)
+ListPosition ContentScreen::_getListPosition() const
+{
+    return {0, 0, 0};
+}
+
+// The list position the header shows on the display being drawn
+//
+// An error takes the place of the content, and with it of the list: there is
+// no position to show while it stands.
+ListPosition ContentScreen::_getHeaderListPosition() const
+{
+    ListPosition position = _getListPosition();
+    if (_errorMessage != nullptr)
+    {
+        position.index = 0;
+        position.count = 0;
+    }
+    return position;
 }
 
 // Text the header shows
@@ -1242,14 +1317,37 @@ void ContentScreen::_refreshContent()
     if (!isActive())
         return;
 
-    _drawOnEveryTarget([this]
+    // The headers show a list position as of their last draw. Each target is
+    // asked what its header needs, because each pages the list for the rows it
+    // has: where the position shown is another one it is drawn again, the
+    // whole header where the room for it has changed, and nothing where the
+    // list fits one page. The targets are compared with what was shown before
+    // this pass, so that is kept until the last of them has been drawn.
+    ListPosition position = {_shownListIndex, _shownListCount, 0};
+
+    _drawOnEveryTarget([this, &position]
                        {
+                           position = _getHeaderListPosition();
+                           const HeaderRefresh headerRefresh = headerRefreshOf(_shownListIndex, _shownListCount, position.index, position.count, position.perPage);
+                           if (headerRefresh != HEADER_REFRESH_NONE)
+                           {
+                               _drawHeaderParts(headerRefresh == HEADER_REFRESH_POSITION);
+                           }
+
                            _drawMainContent();
                            if (_notificationActive && _getFooterHeight() == 0)
                            {
                                _drawNotification();
                            }
                        });
+
+    // Inside a render pass this was one target of several, and the others
+    // are still to be compared
+    if (!M1Shield.getRenderManager().inRenderPass())
+    {
+        _shownListIndex = position.index;
+        _shownListCount = position.count;
+    }
 }
 
 // Put back what an overlay band covered, on every enabled render target

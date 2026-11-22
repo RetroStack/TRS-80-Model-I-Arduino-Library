@@ -189,6 +189,8 @@ Navigation is handled automatically by the base class:
 
 UP, DOWN, LEFT and RIGHT are the direction buttons or the joystick. A direction that is held repeats.
 
+No control jumps a page. The shield has no page keys, and Left and Right activate the selected item; Up and Down take the selection through the pages one item at a time. Where the menu is longer than a page, the header shows how far it has come: see [Position in the Header](#position-in-the-header).
+
 ### Selection Wrapping
 
 - **Top Wrap**: Selecting up from first item goes to last item
@@ -232,6 +234,8 @@ Navigation is handled automatically by the base class:
 
 UP, DOWN, LEFT and RIGHT are the direction buttons or the joystick. A direction that is held repeats.
 
+No control jumps a page. The shield has no page keys, and Left and Right activate the selected item; Up and Down take the selection through the pages one item at a time. Where the menu is longer than a page, the header shows how far it has come: see [Position in the Header](#position-in-the-header).
+
 ### Selection Wrapping
 
 - **Top Wrap**: Selecting up from first item goes to last item
@@ -248,18 +252,33 @@ Pagination is handled automatically by the MenuScreen system:
 - **Automatic**: Pages change automatically when selection moves beyond page boundaries
 - **Efficient**: Only displays items for current page
 - **Adaptive**: Page size adjusts to available content area height
-- **Visual Indicators**: Page numbers shown when multiple pages exist
+- **Position**: A menu that is longer than one page shows where the selection stands, as `n/N`, in the header
 
-**Pagination Example:**
+**Pagination Example** (ten items, four rows to a page):
 
 ```
-Page 1 of 3        Page 2 of 3        Page 3 of 3
------------        -----------        -----------
-> New Game         > Options          > Credits
-  Load Game          Graphics           About
-  Quick Start        Audio            > Exit
+Game Menu   1/10   Game Menu   5/10   Game Menu  10/10
+----------------   ----------------   ----------------
+> New Game         > Options            Credits
+  Load Game          Graphics         > Exit
+  Quick Start        Audio
   Tutorial           Controls
 ```
+
+### Position in the Header
+
+A menu with more items than one page holds shows the selected item and the number of items at the right end of the header, for example `10/20`. It is there on every panel, color or monochrome, 128x64 included, and follows the selection. A menu that fits one page shows no position: its header is the title alone, as it is for every other screen.
+
+- **Counted by item**: `n` is the place of the selected item in the list and `N` the number of items given to `setMenuItems()`. Items are counted as the list has them, so an item without text and an item that cannot be selected count as well, and `n` is the index a subclass sees plus one. An item rather than a page is counted because it says exactly where the selection is, changes with every press, and reads the same on every display; a page count would stand still for a page and differ from panel to panel
+- **Per display**: each display pages the menu for the rows it has: 5 on 128x64, 14 on 128x160, 6 on 240x240 and 320x240, 9 on 480x320. With a 320x240 panel and a 128x64 OLED attached, a menu of six items shows `3/6` on the OLED and no position on the panel, which holds all six
+- **Room beside the title**: the header keeps room for the longest position the menu has, `N/N`, so neither it nor the title moves while the selection does. A title that is clear of that room stays centered in the header. A longer one is centered in what is left and, where it has to be, cut with `...`; it is never drawn over
+- **Text size**: size 1 on small displays; size 2, beside the size-3 title, on the others
+- **Refresh**: when the selection moves, the rows and the position are drawn again and reach the display in one push; the title is not redrawn. A header whose position has not changed is left alone, and so is the header of a display that shows none. A list of another length redraws the header once, with its title
+- **Errors**: while an error message stands in place of the menu, no position is shown
+
+`FileBrowser` is a `MenuScreen`, so a folder with more entries than a page shows the position as well. A subclass that wants no position, or another one, overrides `_getListPosition()`.
+
+On displays that leave 5 pixels or more below the last row, three dots there say that a further page follows. The 128x64 panels have no room for them, and no page announces the one before it; the position in the header is the cue that is always there.
 
 ## Protected Methods
 
@@ -285,6 +304,7 @@ Page 1 of 3        Page 2 of 3        Page 3 of 3
 ### Protected Utility Methods
 
 - **`void _drawContent()`** - Draw the menu content area with paginated item list
+- **`ListPosition _getListPosition() const override`** - Where the selection stands in the menu, for the header: the index of the selected item, the number of items, and the rows a page holds on the display being drawn. See [Position in the Header](#position-in-the-header) and [`ContentScreen`](ContentScreen.md#listposition-_getlistposition-const)
 - **`void _setSelectedMenuItemIndex(uint8_t index)`** - Set the currently selected menu item by index
 - **`uint8_t _getSelectedMenuItemIndex() const`** - Get the index of the currently selected menu item
 - **`UIHintSet _getMenuHints() const`** - Get the control hints for the items as they are now: back, move and the hint for activating the selected item
@@ -373,15 +393,15 @@ protected:
 - **Selection Highlight**: Currently selected item is visually highlighted
 - **Alternating Rows**: Subtle background alternation for readability
 - **Consistent Spacing**: Uniform spacing between menu items
-- **Page Indicators**: Page numbers displayed when multiple pages exist
-- **Scroll Hints**: Visual indicators when more items are available
+- **Position**: `n/N` at the right end of the header when the menu is longer than one page
+- **Scroll Hints**: Three dots below the list when a further page follows, on displays with room for them
 
 ### Color Scheme
 
 - **Selected Item**: Highlighted background with contrasting text
 - **Normal Items**: Standard text color on transparent background
 - **Alternating Rows**: Subtle background color variation
-- **Page Info**: Dimmed text for page indicators
+- **Position**: In the color of the title, on the header background
 
 ## Implementation Pattern
 

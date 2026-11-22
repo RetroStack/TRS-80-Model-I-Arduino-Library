@@ -1410,6 +1410,311 @@ static void testListWindow()
     CHECK(movesOnlyWhenNeeded, "a window that already holds the item is not moved");
 }
 
+// The ends of a row of cells that the list goes on behind, which is where
+// ButtonScreen draws a mark
+static void testListWindowEdges()
+{
+    printf("listWindowOf: the list beyond the window\n");
+
+    // 6 buttons in a footer with room for 3
+    ListWindow window = listWindowOf(0, 0, 6, 3);
+    CHECK(!window.hasBefore && window.hasAfter, "a window at the start has items after it and none before");
+    window = listWindowOf(0, 3, 6, 3);
+    CHECK(window.hasBefore && window.hasAfter, "moved by one, it has items on both sides");
+    window = listWindowOf(1, 4, 6, 3);
+    CHECK(window.firstIndex == 2 && window.hasBefore && window.hasAfter, "one before the end it still has one after it");
+    window = listWindowOf(2, 5, 6, 3);
+    CHECK(window.hasBefore && !window.hasAfter, "at the end it has items before it and none after");
+    window = listWindowOf(3, 0, 6, 3);
+    CHECK(!window.hasBefore && window.hasAfter, "back at the start the items before it are gone");
+
+    // One button to a panel, as on 128 pixels
+    window = listWindowOf(0, 0, 6, 1);
+    CHECK(!window.hasBefore && window.hasAfter, "one cell on the first of six: more after it");
+    window = listWindowOf(0, 2, 6, 1);
+    CHECK(window.hasBefore && window.hasAfter, "one cell on the third: more on both sides");
+    window = listWindowOf(2, 5, 6, 1);
+    CHECK(window.hasBefore && !window.hasAfter, "one cell on the last: more before it");
+    window = listWindowOf(0, 0, 1, 1);
+    CHECK(!window.hasBefore && !window.hasAfter, "one cell and one button: nothing on either side");
+
+    window = listWindowOf(0, 1, 3, 3);
+    CHECK(!window.hasBefore && !window.hasAfter, "a list that fits the row exactly has nothing beyond it");
+    window = listWindowOf(3, 1, 2, 3);
+    CHECK(!window.hasBefore && !window.hasAfter, "nor has a shorter one, whatever start was left behind");
+    window = listWindowOf(0, 0, 0, 3);
+    CHECK(!window.hasBefore && !window.hasAfter, "nor an empty one");
+    window = listWindowOf(2, 4, 6, 0);
+    CHECK(!window.hasBefore && !window.hasAfter, "a row without a cell has no end to mark");
+    window = listWindowOf(0, 254, 255, 3);
+    CHECK(window.hasBefore && !window.hasAfter, "the last three of 255 items");
+    window = listWindowOf(0, 100, 255, 3);
+    CHECK(window.hasBefore && window.hasAfter, "three in the middle of 255");
+
+    bool beforeIsTheStart = true;
+    bool afterIsTheEnd = true;
+    long both = 0;
+    static const uint8_t STARTS[] = {0, 1, 2, 3, 5, 8, 12, 13, 200, 255};
+    for (uint8_t count = 0; count <= 12; count++)
+    {
+        for (uint8_t visible = 0; visible <= 8; visible++)
+        {
+            for (uint8_t start : STARTS)
+            {
+                for (uint8_t index = 0; index <= count + 1; index++)
+                {
+                    window = listWindowOf(start, index, count, visible);
+                    const bool shows = window.itemCount > 0;
+
+                    beforeIsTheStart = beforeIsTheStart && window.hasBefore == (shows && window.firstIndex > 0);
+                    afterIsTheEnd = afterIsTheEnd && window.hasAfter == (shows && (uint16_t)window.firstIndex + window.itemCount < count);
+                    both += (window.hasBefore && window.hasAfter) ? 1 : 0;
+                }
+            }
+        }
+    }
+    CHECK(beforeIsTheStart, "for every start, list and row there are items before the window exactly when it does not start with the first");
+    CHECK(afterIsTheEnd, "and items after it exactly when it does not end with the last");
+    CHECK(both > 0, "among them are windows with items on both sides");
+}
+
+// The position as snprintf() writes it
+static std::string positionText(unsigned item, unsigned count)
+{
+    char text[16];
+    snprintf(text, sizeof(text), "%u/%u", item, count);
+    return std::string(text);
+}
+
+// formatListPosition() into a buffer whose bytes behind LIST_POSITION_SIZE are
+// marked; `kept` says whether those are as they were and the length returned
+// is that of the text
+static std::string positionOf(uint8_t index, uint8_t count, uint8_t perPage, bool &kept)
+{
+    char buffer[LIST_POSITION_SIZE + 4];
+    memset(buffer, '#', sizeof(buffer));
+
+    const uint8_t length = formatListPosition(index, count, perPage, buffer);
+
+    kept = true;
+    for (size_t i = LIST_POSITION_SIZE; i < sizeof(buffer); i++)
+    {
+        kept = kept && buffer[i] == '#';
+    }
+    buffer[LIST_POSITION_SIZE] = '\0';
+    kept = kept && length == strlen(buffer);
+    return std::string(buffer);
+}
+
+// The position a header shows for a list that does not fit one page
+static void testFormatListPosition()
+{
+    bool kept = false;
+
+    printf("formatListPosition\n");
+
+    CHECK(LIST_POSITION_SIZE == 8, "the longest position, 255/255, and its terminating zero are 8 bytes");
+    CHECK(positionOf(0, 20, 5, kept) == "1/20" && kept, "the first of 20 items is 1/20");
+    CHECK(positionOf(9, 20, 5, kept) == "10/20" && kept, "the item at index 9 is 10/20");
+    CHECK(positionOf(19, 20, 5, kept) == "20/20" && kept, "the last is 20/20");
+    CHECK(positionOf(5, 6, 5, kept) == "6/6" && kept, "six items on a page of five have a position");
+    CHECK(positionOf(254, 255, 5, kept) == "255/255" && kept, "the last of 255 items is 255/255, the longest there is");
+    CHECK(positionOf(99, 100, 5, kept) == "100/100" && positionOf(8, 100, 5, kept) == "9/100", "the digits are those of the numbers, without padding");
+
+    // A list that one page shows whole has no position
+    CHECK(positionOf(2, 5, 5, kept) == "" && kept, "five items on a page of five have none: an empty text and length 0");
+    CHECK(positionOf(0, 1, 5, kept) == "" && positionOf(3, 4, 6, kept) == "", "nor has a shorter list");
+    CHECK(positionOf(0, 0, 5, kept) == "" && positionOf(7, 0, 0, kept) == "" && kept, "nor an empty one, whatever the index and the page");
+    CHECK(positionOf(0, 3, 0, kept) == "1/3", "a page that holds no item never shows a list whole");
+
+    // An index the list does not have stands for its last item
+    CHECK(positionOf(20, 20, 5, kept) == "20/20" && positionOf(255, 20, 5, kept) == "20/20" && kept, "an index at or past the end is the last item");
+    CHECK(positionOf(255, 255, 5, kept) == "255/255", "index 255 of 255 items as well, not item 256 or 0");
+
+    CHECK(formatListPosition(3, 20, 5, nullptr) == 0, "without a buffer nothing is written and the length is 0");
+
+    bool everyPosition = true;
+    bool noneWhenItFits = true;
+    long shown = 0;
+    for (unsigned count = 0; count <= 255; count++)
+    {
+        for (unsigned index = 0; index <= 255; index++)
+        {
+            for (unsigned perPage : {0u, 1u, 3u, 5u, 6u, 11u, 100u, 254u, 255u})
+            {
+                const std::string text = positionOf((uint8_t)index, (uint8_t)count, (uint8_t)perPage, kept);
+                if (count > perPage)
+                {
+                    everyPosition = everyPosition && kept && text == positionText(index < count ? index + 1 : count, count);
+                    shown++;
+                }
+                else
+                {
+                    noneWhenItFits = noneWhenItFits && kept && text.empty();
+                }
+            }
+        }
+    }
+    CHECK(shown > 400000, "every index of every list of up to 255 items is tried on nine page sizes");
+    CHECK(everyPosition, "a list longer than the page shows the item and the count as decimal numbers, in the 8 bytes and with their length returned");
+    CHECK(noneWhenItFits, "a list the page holds whole shows nothing");
+}
+
+static bool splitIs(const HeaderSplit &split, uint16_t titleWidth, uint16_t positionWidth)
+{
+    return split.titleWidth == titleWidth && split.positionWidth == positionWidth;
+}
+
+// The header line of ContentScreen: the panel less 2 pixels at either end,
+// the title in characters of 6 pixels on a small panel and of 18 on another,
+// the position in characters of 6 and of 12. The split is asked with the
+// length of the list and not with the item, so it is the same wherever the
+// selection stands.
+static void testHeaderSplit()
+{
+    printf("headerSplit\n");
+
+    // Without a position the title has the line, as it always had
+    CHECK(splitIs(headerSplit(124, 9, 6, 5, 5, 6), 124, 0), "128 pixels, a menu that fits its page: the whole line is the title's");
+    CHECK(splitIs(headerSplit(316, 9, 18, 6, 6, 12), 316, 0), "320 pixels, the same");
+    CHECK(splitIs(headerSplit(316, 40, 18, 0, 6, 12), 316, 0), "an empty list, and a title that is too long: the whole line");
+
+    // 128 pixels: 20 items take room for "20/20", 30 pixels, at the right end
+    CHECK(splitIs(headerSplit(124, 4, 6, 20, 5, 6), 124, 30), "a title of 4 characters stays centered in the line, clear of the room");
+    CHECK(splitIs(headerSplit(124, 8, 6, 20, 5, 6), 124, 30), "one of 8 characters ends at pixel 86, 8 clear of the room: it stays");
+    CHECK(splitIs(headerSplit(124, 9, 6, 20, 5, 6), 88, 30), "one of 9 would end at 89, less than a character clear: it is centered in the 88 pixels left of the room and its gap");
+    CHECK(splitIs(headerSplit(124, 30, 6, 20, 5, 6), 88, 30), "a title longer than the line is cut to those 88 pixels");
+    CHECK(splitIs(headerSplit(124, 9, 6, 9, 5, 6), 124, 18), "9 items need 18 pixels for \"9/9\", and the title of 9 characters stays where it was");
+    CHECK(splitIs(headerSplit(124, 9, 6, 255, 5, 6), 76, 42), "255 items need 42 for \"255/255\"");
+
+    // 320 pixels: the title in characters of 18 pixels, the position of 12
+    CHECK(splitIs(headerSplit(316, 9, 18, 20, 6, 12), 316, 60), "a title of 9 characters ends at 239 and stays in the line");
+    CHECK(splitIs(headerSplit(316, 10, 18, 20, 6, 12), 244, 60), "one of 10 would end at 248, 8 before the room: it moves into the 244 pixels left");
+    CHECK(splitIs(headerSplit(316, 17, 18, 100, 6, 12), 220, 84), "a title that fills the line shares it with \"100/100\"");
+
+    // Lines too short for both
+    CHECK(splitIs(headerSplit(30, 4, 6, 20, 5, 6), 0, 30), "a line the room fills leaves the title nothing");
+    CHECK(splitIs(headerSplit(33, 4, 6, 20, 5, 6), 0, 30), "nor does one that is shorter than the room and its gap");
+    CHECK(splitIs(headerSplit(29, 4, 6, 20, 5, 6), 29, 0), "a line shorter than the room shows the title alone");
+    CHECK(splitIs(headerSplit(0, 4, 6, 20, 5, 6), 0, 0), "a line of no width has neither");
+    CHECK(splitIs(headerSplit(124, 9, 0, 20, 5, 6), 124, 30), "a title without a character width has no width and keeps the line");
+    CHECK(splitIs(headerSplit(124, 65535, 6, 20, 5, 6), 88, 30) && splitIs(headerSplit(316, 3641, 18, 20, 6, 12), 244, 60), "a title whose width is past 16 bits is too long, not as short as the low bits say");
+    CHECK(splitIs(headerSplit(124, 255, 255, 20, 5, 6), 88, 30) && splitIs(headerSplit(124, 256, 1, 20, 5, 6), 88, 30), "nor is one of 255 characters of 255 pixels, or one of 256 characters");
+    CHECK(splitIs(headerSplit(124, 9, 6, 20, 5, 0), 124, 0), "a position without a character width takes no room");
+
+    bool roomIsTheLongest = true;
+    bool neverOverlaps = true;
+    bool keepsItsPlace = true;
+    bool movesOnlyWhenNeeded = true;
+    static const uint8_t COUNTS[] = {0, 1, 5, 6, 9, 10, 20, 99, 100, 255};
+    for (uint16_t width = 0; width <= 480; width++)
+    {
+        for (uint8_t count : COUNTS)
+        {
+            for (uint16_t titleLength = 0; titleLength <= 30; titleLength++)
+            {
+                for (int large = 0; large < 2; large++)
+                {
+                    const uint8_t titleCharWidth = large ? 18 : 6;
+                    const uint8_t positionCharWidth = large ? 12 : 6;
+                    const uint8_t perPage = 5;
+                    const HeaderSplit split = headerSplit(width, titleLength, titleCharWidth, count, perPage, positionCharWidth);
+                    const uint16_t digits = count >= 100 ? 3 : (count >= 10 ? 2 : 1);
+                    const uint16_t room = (uint16_t)((2 * digits + 1) * positionCharWidth);
+                    const bool shown = count > perPage && room <= width;
+
+                    const uint16_t positionX = (uint16_t)(width - split.positionWidth); // Where the room starts
+
+                    roomIsTheLongest = roomIsTheLongest && split.positionWidth == (shown ? room : 0);
+                    neverOverlaps = neverOverlaps && split.titleWidth <= width;
+
+                    // Where the title is drawn: centered in its part, cut to it
+                    const uint16_t titleWidth = (uint16_t)(titleLength * titleCharWidth);
+                    const uint16_t drawn = (titleWidth <= split.titleWidth) ? titleWidth : (uint16_t)(split.titleWidth - split.titleWidth % titleCharWidth);
+                    const uint16_t titleEnd = (uint16_t)((split.titleWidth - drawn) / 2 + drawn);
+                    if (shown && drawn > 0)
+                    {
+                        neverOverlaps = neverOverlaps && (uint32_t)titleEnd + positionCharWidth <= positionX;
+                    }
+
+                    // The whole line is kept when the title, centered in it, is clear of the room
+                    const bool clear = !shown || (titleWidth <= width && (uint32_t)(width - titleWidth) / 2 + titleWidth + positionCharWidth <= positionX);
+                    keepsItsPlace = keepsItsPlace && (!clear || split.titleWidth == width);
+                    movesOnlyWhenNeeded = movesOnlyWhenNeeded && (clear || split.titleWidth == (positionX > positionCharWidth ? positionX - positionCharWidth : 0));
+                }
+            }
+        }
+    }
+    CHECK(roomIsTheLongest, "on every line up to 480 pixels the room is that of \"N/N\" at the right end, and there is none for a list that fits or a line too short for it");
+    CHECK(neverOverlaps, "the title as it is drawn ends a character or more before the room");
+    CHECK(keepsItsPlace, "a title that is clear of the room when centered in the line is centered in the line");
+    CHECK(movesOnlyWhenNeeded, "any other is centered in, and cut to, what is left of the room and its gap");
+}
+
+// What a header draws again when its screen refreshes its content
+static void testHeaderRefresh()
+{
+    printf("headerRefreshOf\n");
+
+    // 20 items, 5 to a page
+    CHECK(headerRefreshOf(3, 20, 4, 20, 5) == HEADER_REFRESH_POSITION, "the selection moved: the position is drawn again");
+    CHECK(headerRefreshOf(19, 20, 0, 20, 5) == HEADER_REFRESH_POSITION, "also from the last item round to the first");
+    CHECK(headerRefreshOf(9, 20, 9, 20, 5) == HEADER_REFRESH_NONE, "it did not move, 10/20 is 10/20: nothing is drawn");
+    CHECK(headerRefreshOf(3, 20, 3, 12, 5) == HEADER_REFRESH_ALL, "the list has another length: the whole header");
+    CHECK(headerRefreshOf(3, 20, 0, 12, 5) == HEADER_REFRESH_ALL, "another length and another item: the whole header, once");
+
+    // A position that comes or goes
+    CHECK(headerRefreshOf(0, 4, 0, 20, 5) == HEADER_REFRESH_ALL, "a list that fitted the page and no longer does: the whole header, which gains a position");
+    CHECK(headerRefreshOf(7, 20, 0, 4, 5) == HEADER_REFRESH_ALL, "one that fits now: the whole header, which loses it");
+    CHECK(headerRefreshOf(7, 20, 0, 0, 5) == HEADER_REFRESH_ALL, "a list that is gone: the whole header");
+    CHECK(headerRefreshOf(0, 0, 0, 20, 5) == HEADER_REFRESH_ALL, "the first list of a screen that had none");
+
+    // A display whose page holds the list shows no position and is left alone
+    CHECK(headerRefreshOf(3, 6, 4, 6, 6) == HEADER_REFRESH_NONE, "6 items on a page of 6: a move draws nothing");
+    CHECK(headerRefreshOf(3, 6, 4, 6, 5) == HEADER_REFRESH_POSITION, "the same move on a display whose page holds 5: the position");
+    CHECK(headerRefreshOf(3, 6, 0, 4, 6) == HEADER_REFRESH_NONE && headerRefreshOf(3, 4, 0, 6, 6) == HEADER_REFRESH_NONE, "a list that fits before and after: nothing");
+    CHECK(headerRefreshOf(0, 0, 0, 0, 0) == HEADER_REFRESH_NONE && headerRefreshOf(0, 0, 0, 0, 5) == HEADER_REFRESH_NONE, "a screen without a list: nothing");
+    CHECK(headerRefreshOf(4, 0, 0, 0, 5) == HEADER_REFRESH_NONE, "an index alone, without a list, is no position");
+
+    // Against what the header shows: the text, and the room kept for it
+    bool onlyWhenItShowsAnother = true;
+    bool wholeWhenTheRoomChanges = true;
+    static const uint8_t VALUES[] = {0, 1, 4, 5, 6, 9, 10, 20, 99, 100, 255};
+    for (uint8_t shownIndex : VALUES)
+    {
+        for (uint8_t shownCount : VALUES)
+        {
+            for (uint8_t index : VALUES)
+            {
+                for (uint8_t count : VALUES)
+                {
+                    for (uint8_t perPage : {(uint8_t)0, (uint8_t)1, (uint8_t)5, (uint8_t)6, (uint8_t)255})
+                    {
+                        // Indices a list does not have are not asked about
+                        if ((shownCount > 0 && shownIndex >= shownCount) || (count > 0 && index >= count))
+                        {
+                            continue;
+                        }
+
+                        char before[LIST_POSITION_SIZE];
+                        char after[LIST_POSITION_SIZE];
+                        formatListPosition(shownIndex, shownCount, perPage, before);
+                        formatListPosition(index, count, perPage, after);
+                        const bool sameText = strcmp(before, after) == 0;
+                        const bool sameRoom = headerSplit(480, 0, 6, shownCount, perPage, 6).positionWidth == headerSplit(480, 0, 6, count, perPage, 6).positionWidth;
+                        const HeaderRefresh refresh = headerRefreshOf(shownIndex, shownCount, index, count, perPage);
+
+                        onlyWhenItShowsAnother = onlyWhenItShowsAnother && (refresh == HEADER_REFRESH_NONE) == sameText;
+                        wholeWhenTheRoomChanges = wholeWhenTheRoomChanges && (sameRoom || refresh == HEADER_REFRESH_ALL);
+                    }
+                }
+            }
+        }
+    }
+    CHECK(onlyWhenItShowsAnother, "something is drawn exactly when the position to show is another text than the one shown");
+    CHECK(wholeWhenTheRoomChanges, "and the whole header whenever the room for it is another");
+}
+
 // The character cell the hex view is drawn in
 static const uint8_t HEX_CELL_WIDTH = 6;
 static const uint8_t HEX_CELL_HEIGHT = 8;
@@ -3294,6 +3599,10 @@ int main()
     testPageMaths();
     testListPage();
     testListWindow();
+    testListWindowEdges();
+    testFormatListPosition();
+    testHeaderSplit();
+    testHeaderRefresh();
     testHexViewLayout();
     testRgb565Luminance();
     testPageWaitStep();
