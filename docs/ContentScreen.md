@@ -691,776 +691,364 @@ public:
 };
 ```
 
-## Public Methods
-
-### Notification System
-
-The notification system provides a way to temporarily display important messages to the user by replacing the footer area with a highlighted notification banner. Custom background colors are supported for semantic color coding.
-
-#### `void notify(const char* text, unsigned long durationMs = 3000, uint16_t backgroundColor = 0xFFE0)`
-
-Shows a notification that temporarily replaces the footer area with customizable background color.
-
-**Parameters:**
-
-- `text`: Notification text to display (dynamically allocated copy made)
-- `durationMs`: How long to show notification in milliseconds (default: 3000ms)
-- `backgroundColor`: RGB565 background color (default: 0xFFE0 = yellow)
-
-**Visual Appearance:**
-
-- **Background**: Customizable color for semantic meaning (default: yellow)
-- **Text Color**: Black on a light background, white on a dark one (below half luminance, such as red or blue); on a monochrome panel, whichever of the two the background is not
-- **Positioning**: Replaces footer area temporarily
-- **Duration**: Configurable timeout with automatic restoration
-
-**Common Colors:**
-
-- **Yellow (0xFFE0)**: Default - general information
-- **Green (0x07E0)**: Success, enabled states
-- **Red (0xF800)**: Errors, warnings, disabled states
-- **Cyan (0x07FF)**: Updates, changes, neutral information
-- **Blue (0x001F)**: System messages
-- **Magenta (0xF81F)**: Special alerts
-
-**Example:**
+## Notifications
 
 ```cpp
-// Default yellow notification
-notify("File saved successfully!");
-
-// Green for success
-notify("Operation completed", 3000, 0x07E0);
-
-// Red for warnings
-notify("Warning: Low battery", 5000, 0xF800);
-
-// Cyan for updates
-notify("Settings updated", 2000, 0x07FF);
+void notify(const char *text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG);
+void notify(String text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG);
+void notifyF(const __FlashStringHelper *text, unsigned long durationMs = 3000, uint16_t backgroundColor = UI_COLOR_NOTIFICATION_BG);
+bool isNotificationActive() const;
+void dismissNotification();
 ```
 
-#### `void notify(String text, unsigned long durationMs = 3000, uint16_t backgroundColor = 0xFFE0)`
+A notification is a line of text that takes the place of the footer for a while. The call returns at once and the screen goes on working.
 
-Shows a notification from Arduino String object with customizable background color.
+- `text`: one line, centered. It is not wrapped: a text that is wider than the display ends in `...`. `nullptr` shows nothing. The screen keeps a copy until the notification ends.
+- `durationMs`: how long it stays, 3 seconds by default.
+- `backgroundColor`: raw RGB565. The default, `UI_COLOR_NOTIFICATION_BG`, is yellow (`0xFFE0`). The text is black on a light background and white on a dark one, so any color can be passed; on a monochrome display it is whichever of the two the background is not.
 
-**Parameters:**
+How it behaves:
 
-- `text`: Arduino String notification text
-- `durationMs`: How long to show notification in milliseconds (default: 3000ms)
-- `backgroundColor`: RGB565 background color (default: 0xFFE0 = yellow)
-
-**Example:**
+- A new notification replaces the one that is showing. `isNotificationActive()` tells whether one is.
+- It ends when `ContentScreen::loop()` finds its time up, which it checks about every 200 ms. **A class that overrides `loop()` has to call `ContentScreen::loop()`**, or its notifications stay forever. `dismissNotification()` ends it at once, and so does an alert or a confirmation.
+- When it ends, the footer is drawn again.
+- The text has size 2. On a small display it has size 1 and takes the bottom 10 rows of the content area, because there is no footer; when it ends, those rows are drawn again by [`_restoreOverlayContent()`](#overlay-band).
+- Every notification is logged with its text. Without memory for the copy nothing is shown.
 
 ```cpp
-String status = enabled ? "Feature enabled" : "Feature disabled";
-uint16_t color = enabled ? 0x07E0 : 0xF800; // Green or red
-notify(status, 3000, color);
-```
-
-#### `void notifyF(const __FlashStringHelper* text, unsigned long durationMs = 3000, uint16_t backgroundColor = 0xFFE0)`
-
-Shows a notification from FlashString (F() macro) for memory efficiency with customizable background color.
-
-**Parameters:**
-
-- `text`: FlashString notification text (automatically converted and copied)
-- `durationMs`: How long to show notification in milliseconds (default: 3000ms)
-- `backgroundColor`: RGB565 background color (default: 0xFFE0 = yellow)
-
-**Example:**
-
-```cpp
-// Memory-efficient notification with custom colors
-notifyF(F("System initialized"), 2000, 0x07E0);  // Green
-notifyF(F("Error occurred"), 4000, 0xF800);      // Red
-notifyF(F("Update available"), 3000, 0x07FF);    // Cyan
-```
-
-#### `bool isNotificationActive() const`
-
-Checks if a notification is currently being displayed.
-
-**Returns:** `true` if notification is active, `false` otherwise
-
-**Example:**
-
-```cpp
-if (!isNotificationActive()) {
-    notify("Ready for new operation");
-}
-```
-
-#### `void dismissNotification()`
-
-Manually dismisses the current notification immediately.
-
-**Example:**
-
-```cpp
-// Dismiss notification on user action
-if (M1Shield.wasMenuPressed() && isNotificationActive()) {
-    dismissNotification();
-}
-```
-
-#### Notification Behavior
-
-- **Automatic Expiration**: Notifications automatically disappear after the specified duration
-- **Footer Restoration**: Original footer content is restored when notification expires
-- **Single Notification**: Only one notification can be active at a time (new ones replace existing)
-- **Memory Management**: Notification text is dynamically allocated and automatically freed
-- **Screen Updates**: Calling `notify()` automatically triggers a screen refresh if the screen is active
-- **Small Display Handling**: Text size 1. A screen without a footer there shows the notification on the bottom line of its content area; when it goes, that line is cleared and the content is drawn again
-
-#### Use Cases
-
-- **Success Messages**: "File saved successfully", "Connection established"
-- **Warnings**: "Low battery", "Network timeout", "Invalid input"
-- **Status Updates**: "Processing...", "Upload complete", "System ready"
-- **Error Notifications**: "Operation failed", "File not found", "Access denied"
-
-### Alert and Confirmation System
-
-The alert and confirmation system provides blocking dialog functionality for critical user interactions. Unlike notifications, these dialogs block execution until the user responds, ensuring important messages are acknowledged and decisions are made.
-
-#### `void alert(const char* text)`
-
-Shows a blocking alert dialog that halts execution until acknowledged.
-
-**Parameters:**
-
-- `text`: Alert message to display (each line centered; wrapped at spaces and at `\n` when it is longer than one line)
-
-**Visual Appearance:**
-
-- **Background**: Cyan color for high attention and urgency
-- **Text Color**: Black text for maximum contrast
-- **Positioning**: A band at the bottom of the display, in place of the footer; it grows upwards over the content by a line of text for every further line of the message
-- **Blocking**: Execution halts until a button is pressed: MENU, SELECT, LEFT, RIGHT, UP, DOWN or the push of the joystick
-
-**Example:**
-
-```cpp
-// Show critical alert
-alert("System error detected!");
-
-// Execution continues only after the user presses a button
-notify("Alert acknowledged", 2000);
-```
-
-#### `void alertF(const __FlashStringHelper* text)`
-
-Shows a blocking alert dialog from FlashString (F() macro) for memory efficiency.
-
-**Parameters:**
-
-- `text`: FlashString alert message (automatically converted)
-
-**Example:**
-
-```cpp
-// Memory-efficient alert
-alertF(F("Low battery warning!"));
-alertF(F("File save failed"));
-```
-
-#### `ConfirmResult confirm(const char* text, const char* leftText = "Cancel", const char* rightText = "OK")`
-
-Shows a blocking confirmation dialog that requires user choice.
-
-**Parameters:**
-
-- `text`: Main confirmation message (centered between the two button texts; when it does not fit there on one line, it is wrapped over rows of its own above them)
-- `leftText`: Left button text (default: "Cancel", left-aligned)
-- `rightText`: Right button text (default: "OK", right-aligned)
-
-**Returns:**
-
-- `CONFIRM_LEFT` if the LEFT button was pressed
-- `CONFIRM_RIGHT` if the RIGHT or the SELECT button was pressed
-
-**Visual Layout:**
-
-```
-[Cancel]        Delete all files?        [Delete]
-```
-
-**Example:**
-
-```cpp
-// Basic confirmation
-ConfirmResult result = confirm("Delete file?");
-if (result == CONFIRM_RIGHT) {
-    // User chose OK/right option
-    deleteFile();
-    notify("File deleted", 2000);
-} else {
-    // User chose Cancel/left option
-    notify("Operation cancelled", 2000);
-}
-
-// Custom button labels
-ConfirmResult choice = confirm("Save changes?", "Discard", "Save");
-if (choice == CONFIRM_RIGHT) {
-    saveChanges();
-}
-```
-
-#### `ConfirmResult confirm(String text, String leftText = "Cancel", String rightText = "OK")`
-
-Shows a blocking confirmation dialog from Arduino String objects, with the same default button texts as the C-string form: `confirm(String("Delete ") + name + "?")`.
-
-**Returns:** `CONFIRM_LEFT` or `CONFIRM_RIGHT`
-
-#### `ConfirmResult confirmF(const __FlashStringHelper* text)`
-
-#### `ConfirmResult confirmF(const __FlashStringHelper* text, const __FlashStringHelper* leftText, const __FlashStringHelper* rightText)`
-
-Shows a blocking confirmation dialog from FlashString (F() macro).
-
-**Parameters:**
-
-- `text`: FlashString main message
-- `leftText`, `rightText`: FlashString button labels. Give both, or neither: with the message alone the buttons are "Cancel" and "OK", which are kept in flash as well
-
-**Returns:** `CONFIRM_LEFT` or `CONFIRM_RIGHT`
-
-The dialog measures and shortens its texts in RAM, so the FlashStrings are copied to the heap for as long as the dialog is shown.
-
-**Example:**
-
-```cpp
-// Memory-efficient confirmation with the default buttons
-if (confirmF(F("Delete file?")) == CONFIRM_RIGHT) {
-    deleteFile();
-}
-
-// With button texts all three arguments are FlashStrings: mixing F() with
-// plain literals is exactly the pattern the project's own rules forbid, and
-// it does not compile.
-ConfirmResult result = confirmF(F("Format disk?"), F("Cancel"), F("Format"));
-if (result == CONFIRM_RIGHT) {
-    formatDisk();
-}
-```
-
-#### Alert/Confirmation Behavior
-
-- **Blocking Execution**: Functions do not return until user responds
-- **Button Response**: Any button dismisses an `alert()`. A `confirm()` is answered by LEFT (the left choice) and by RIGHT or SELECT (the right choice); LEFT counts when it is pressed together with one of the others. MENU, UP, DOWN and the joystick do not answer a confirmation and are not polled by it: the dialog stays, and a press of one of them that is still held when the dialog is answered reaches the screen afterwards. A button that is held when a dialog opens does not answer it until it was let go and pressed again
-- **Long Messages**: The message is shown whole. It breaks at spaces and at `\n`, and a word longer than a line is split. Every further line makes the band higher by a line of text, on each display by as much as the message needs there, at most up to the header. A message that needs more lines than that is drawn in text size 1 where the band has size 2, and ends in "..." on its last line when it still does not fit. Button texts that are together wider than the display are cut and end in "..." too. A message of one line that fits looks as it always did
-- **M1Shield Processing**: `M1Shield.loop()` continues during blocking to maintain system responsiveness
-- **Screen Restoration**: Original screen content is automatically restored after dialog dismissal
-- **Conflict Prevention**: Any active notifications are cleared before showing dialogs
-- **Small Display Handling**: Text size 1. A screen without a footer there shows the dialog at the bottom of its content area; when it is answered, the rows it took are cleared and the content is drawn again
-- **Memory Management**: The C-string forms allocate nothing: the message is wrapped as it is drawn. The `String` and FlashString forms hold their copies while the dialog is shown
-
-#### Multi-Step Confirmations
-
-Alert and confirmation dialogs can be chained for complex decision workflows:
-
-```cpp
-// Multi-step critical operation
-ConfirmResult step1 = confirm("Format drive?", "Cancel", "Continue");
-if (step1 == CONFIRM_RIGHT) {
-    ConfirmResult step2 = confirm("This will erase ALL data!", "Cancel", "Format");
-    if (step2 == CONFIRM_RIGHT) {
-        ConfirmResult step3 = confirm("Are you ABSOLUTELY sure?", "No", "Yes");
-        if (step3 == CONFIRM_RIGHT) {
-            alert("Formatting started...");
-            performFormat();
-            notify("Format complete!", 3000);
-        }
+void reportSaved(ContentScreen &screen, bool saved) {
+    if (saved) {
+        screen.notifyF(F("File saved")); // Yellow, 3 seconds
+    } else {
+        screen.notifyF(F("Card is full"), 5000, 0xF800); // Red, 5 seconds
     }
 }
 ```
 
-#### Use Cases
+## Alerts and Confirmations
 
-- **Critical Alerts**: System errors, low battery, connection failures
-- **Delete Confirmations**: File deletion, data clearing, factory reset
-- **Save Dialogs**: Unsaved changes, export operations, configuration updates
-- **Action Verification**: Irreversible operations, dangerous commands
-- **Multi-Step Processes**: Complex workflows requiring multiple confirmations
+### Alerts
 
-### Back Navigation
+```cpp
+void alert(const char *text);
+void alert(String text);
+void alertF(const __FlashStringHelper *text);
+```
 
-A screen can be told where the menu button leads back to. `MenuScreen`, `ButtonScreen`, `FileBrowser`, `ConsoleScreen`, `LoggerScreen`, `TextFileViewer` and `BinaryFileViewer` all honour it. A screen of your own that derives from `ContentScreen` directly does so by returning `_handleBackAction(action)` from its `actionTaken()` when that is not `nullptr`.
+Show a message in black on cyan and wait until it is acknowledged. The message stands between a `<` at the left and a `>` at the right edge. **Any of the seven buttons acknowledges it**: Menu, Select, Left, Right, Up, Down and the push button of the joystick. The directions of the joystick do not.
 
-The destination is a factory function, not a screen pointer: `M1Shield.setScreen()` deletes the outgoing screen, so the screen to go back to no longer exists and has to be built again.
+### Confirmations
 
-#### `void setBackScreen(BackScreenFactory factory, void* context = nullptr, BackScreenContextFree freeContext = nullptr)`
+```cpp
+enum ConfirmResult { CONFIRM_LEFT, CONFIRM_RIGHT };
 
-Sets the factory that builds the screen the menu button goes to. `setBackScreen(nullptr)` removes it.
+ConfirmResult confirm(const char *text, const char *leftText = "Cancel", const char *rightText = "OK");
+ConfirmResult confirm(String text, String leftText = "Cancel", String rightText = "OK");
+ConfirmResult confirmF(const __FlashStringHelper *text);
+ConfirmResult confirmF(const __FlashStringHelper *text, const __FlashStringHelper *leftText, const __FlashStringHelper *rightText);
+```
 
-- `factory`: `Screen* (*)(void* context)`. Returns the new screen, or `nullptr` to stay. A lambda without captures works: `setBackScreen([](void*) -> Screen* { return new MainMenu(); })`.
-- `context`: optional, whatever the factory needs to rebuild the screen.
-- `freeContext`: optional, `void (*)(void* context)`. Releases a context the factory never received.
+Show a question in black on magenta with two answers, `<leftText` at the left edge and `rightText>` at the right one, and wait for one of them.
+
+| Button                             | Result                 |
+| ---------------------------------- | ---------------------- |
+| Left                               | `CONFIRM_LEFT`         |
+| Right, Select                      | `CONFIRM_RIGHT`        |
+| Left together with Right or Select | `CONFIRM_LEFT`         |
+| Menu, Up, Down, the joystick       | None: the dialog stays |
+
+`confirmF()` with the message alone has the answers "Cancel" and "OK", like the other two forms. With answers of its own all three arguments are texts from flash.
+
+A confirmation that cannot be shown returns `CONFIRM_LEFT`, so put the answer that changes nothing on the left.
+
+```cpp
+class EraseScreen : public ContentScreen {
+protected:
+    void _drawContent() override {
+        clearContentArea();
+        drawTextF(4, 4, F("Select erases the file"), 0xFFFF);
+    }
+
+public:
+    EraseScreen() : ContentScreen() {
+        setTitleF(F("Erase"));
+    }
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        if (action & BUTTON_SELECT) {
+            if (confirmF(F("Erase the file?"), F("Keep"), F("Erase")) == CONFIRM_RIGHT) {
+                // Erase it here
+                alertF(F("The file was erased"));
+            }
+        }
+        return _handleBackAction(action);
+    }
+};
+```
+
+### What Both Have in Common
+
+- **They block.** The call returns when the dialog is answered. Until then nothing else runs: not `M1Shield.loop()`, not the `loop()` of the screen, no notification ends and no console page is turned. The buttons are polled every 10 ms.
+- **They need an open screen.** On a screen that is not active, and for a `nullptr` text, `alert()` returns at once without showing anything and `confirm()` returns `CONFIRM_LEFT`. So does `confirmF()` when one of its texts is `nullptr` or there is no memory for its copies. Do not call them from a constructor.
+- **A held button does not answer.** A press counts once: the button that opened the dialog answers it only after it was let go and pressed again. A button that a confirmation does not listen to is not polled either; if it is still held when the dialog is answered, the screen gets it in `actionTaken()` afterwards.
+- **Long messages are wrapped.** The dialog takes the place of the footer. A message breaks at spaces and at `\n`, and a word longer than a line is split. Every further line makes the dialog higher by a line of text, upward over the content, at most up to the top of the content area. A message that needs more lines than that is drawn in size 1 where the dialog has size 2, and ends in `...` on its last line when it still does not fit. The message of a confirmation stands between the two answers when it fits there on one line; otherwise it has rows of its own above them. Answers that are together wider than the display are cut and end in `...`.
+- **What they covered comes back.** A notification that is showing is ended first. When the dialog is answered, the footer is drawn again, and so are the rows of the content area it rose over, by [`_restoreOverlayContent()`](#overlay-band).
+- **Size and memory.** The text has size 2, and size 1 on a small display, where the dialog starts at the bottom of the content area. The C-string forms allocate nothing. The `String` and flash forms hold copies of their texts on the heap while the dialog is shown.
+- **They are logged**, when they are shown and when they are answered.
+
+## Back Navigation
+
+```cpp
+typedef Screen *(*BackScreenFactory)(void *context);
+typedef void (*BackScreenContextFree)(void *context);
+
+void setBackScreen(BackScreenFactory factory, void *context = nullptr, BackScreenContextFree freeContext = nullptr);
+bool hasBackScreen() const;
+
+Screen *_handleBackAction(ActionTaken action);
+bool _beginAction(ActionTaken action, Screen *&result);
+void _releaseBackScreen(BackScreenFactory &factory, void *&context, BackScreenContextFree &freeContext);
+```
+
+A screen can be told where the menu button leads back to. The destination is a function that builds a screen, not a pointer to one: `M1Shield` deletes the screen it leaves, so the screen to go back to no longer exists and has to be built again.
+
+**What Menu does.** `ContentScreen` handles no input itself; `actionTaken()` belongs to the derived class. The screens of the library build the back screen when Menu is pressed and one is set: `MenuScreen`, `ButtonScreen`, `FileBrowser`, `ConsoleScreen`, `LoggerScreen`, `TextFileViewer` and `BinaryFileViewer`. Those that show control hints name `[M] Back` only while one is set. What Menu does without a back screen is on the page of each class. A class of your own returns `_handleBackAction(action)` from its `actionTaken()`.
+
+- `setBackScreen()` sets the function that builds the back screen. `setBackScreen(nullptr)` removes it. The footer is drawn again when that changes whether there is one.
+- `hasBackScreen()` returns whether one is set.
+- `factory` returns the new screen, or `nullptr` to stay; `new (std::nothrow)` returns that without memory.
+- `context` is optional: whatever the factory needs to build the screen as it was. `freeContext` is optional as well and releases a context that no factory received.
 
 **Who owns the context:**
 
 - The screen owns it from the call on.
-- When the menu button is pressed, the factory receives it and owns it from then on: it uses it up or releases it, also when it returns `nullptr`. The screen forgets a destination that had a context, so a context reaches the factory once.
-- When the screen is destroyed, or given another destination, before that, it passes the context to `freeContext`.
+- When Menu is pressed, the factory receives it and owns it from then on: it uses it up or releases it, also when it returns `nullptr`. The screen forgets a destination that had a context, so a context reaches its factory once.
+- When the screen is destroyed or given another destination before that, it passes the context to `freeContext`.
 - A destination without a context stays set, and its factory runs again on every press.
 
-#### `bool hasBackScreen() const`
+For a derived class, all protected:
 
-Returns whether a back destination is set.
-
-#### `void _releaseBackScreen(BackScreenFactory& factory, void*& context, BackScreenContextFree& freeContext)`
-
-Protected. Hands the back destination to the caller and makes the screen forget it; the caller owns the context from then on. `FileBrowser` uses it to pass its own back destination through a file viewer.
-
-#### `void _drawFooterHints(UIHintSet hints)`
-
-Protected. Draws the footer of a screen whose controls depend on its state. Where the sketch set labels with `setButtonItems()`, or cleared them with `clearButtonItems()`, those are drawn and the hints are not. Otherwise the footer shows the hints given, which are those of [`UIHints.h`](../Code-Structure.md#ui-hints-uihintsh): in the order of `UIHint`, in full on a display 264 pixels wide or wider and compact (`[M]Back`) on a narrower one. A screen overrides `_drawFooter()` to call it with the hints for its state; `backHint(hasBackScreen())` is `[M] Back` exactly when a back screen is set. `_drawFooter()` itself draws the labels and no hints.
-
-#### `void _syncFooterHints(UIHintSet hints)`
-
-Protected. Draws the footer again unless these are the hints it was last drawn for. A screen calls it where its state may have changed without the whole screen being drawn, as `MenuScreen::refreshMenu()` does. A display without a footer is not drawn on and not pushed.
-
-#### `bool _beginAction(ActionTaken action, Screen*& result)`
-
-Protected. Begins `actionTaken()` on a screen whose menu button only leads back, as the file viewers do. It returns `false` when the screen is not active, or when the menu button was pressed and the back screen was built: `result` is then what `actionTaken()` has to return, `nullptr` or the back screen. It returns `true` when the input is the screen's to handle. That includes the menu button where no back destination is set or its factory returned `nullptr`.
-
-**Example:**
+- `_handleBackAction()` returns the screen the factory built when `action` has `BUTTON_MENU` and a back screen is set, and `nullptr` otherwise.
+- `_beginAction()` begins an `actionTaken()` whose Menu only leads back. It returns `false` when the screen is not active, or when Menu was pressed and the back screen was built; `result` is then what `actionTaken()` has to return. It returns `true` when the input is the screen's to handle, Menu included where no back screen is set or its factory returned `nullptr`.
+- `_releaseBackScreen()` hands the destination to the caller and makes the screen forget it; the caller owns the context from then on. `FileBrowser` passes its own destination on to a file viewer with it.
 
 ```cpp
-class MainMenu : public MenuScreen
-{
-public:
-    explicit MainMenu(uint8_t selected = 0)
-    {
-        const char *items[] = {"Browse Logs", "Read Me"};
-        setMenuItems(items, 2);
-        _setSelectedMenuItemIndex(selected);
+Screen *backToOverview(void *context);
+Screen *backToOverviewAt(void *context);
+void freeSelection(void *context);
+
+class DetailScreen : public ContentScreen {
+protected:
+    void _drawContent() override {
+        clearContentArea();
+        drawTextF(4, 4, F("Details"), 0xFFFF);
     }
 
-protected:
-    Screen *_getSelectedMenuItemScreen(int index) override;
+    void _drawFooter() override {
+        _drawFooterHints(backHint(hasBackScreen()));
+    }
+
+public:
+    DetailScreen() : ContentScreen() {}
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        return _handleBackAction(action); // Menu builds the overview again
+    }
 };
 
-// No context: MENU builds a fresh main menu
-Screen *backToMainMenu(void *)
-{
-    return new MainMenu();
+class OverviewScreen : public ContentScreen {
+private:
+    uint8_t _selected;
+
+protected:
+    void _drawContent() override {
+        clearContentArea();
+        drawText(4, 4, String(F("Entry ")) + _selected, 0xFFFF);
+    }
+
+public:
+    explicit OverviewScreen(uint8_t selected = 0) : ContentScreen(), _selected(selected) {}
+
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        if (action & DOWN_ANY) {
+            _selected++;
+            _refreshContent();
+        }
+
+        if (action & BUTTON_SELECT) {
+            DetailScreen *detail = new (std::nothrow) DetailScreen();
+            if (detail != nullptr) {
+                // Menu on the detail screen builds an overview with the same entry
+                detail->setBackScreen(backToOverviewAt, new (std::nothrow) uint8_t(_selected), freeSelection);
+            }
+            return detail;
+        }
+
+        if (action & BUTTON_RIGHT) {
+            DetailScreen *detail = new (std::nothrow) DetailScreen();
+            if (detail != nullptr) {
+                detail->setBackScreen(backToOverview); // No context: a fresh overview
+            }
+            return detail;
+        }
+
+        return nullptr;
+    }
+};
+
+Screen *backToOverview(void *context) {
+    return new (std::nothrow) OverviewScreen();
 }
 
-// With a context: MENU builds the main menu with the same row selected.
-// The factory owns the context once it is called, so it releases it.
-Screen *backToMainMenuAt(void *context)
-{
+// The factory owns the context once it is called, so it releases it
+Screen *backToOverviewAt(void *context) {
     uint8_t *selected = static_cast<uint8_t *>(context);
-    MainMenu *menu = new MainMenu(*selected);
+    Screen *overview = new (std::nothrow) OverviewScreen(selected != nullptr ? *selected : 0);
+
     delete selected;
-    return menu;
+    return overview;
 }
 
-// Called instead when the screen goes away without MENU having been pressed
-void freeSelected(void *context)
-{
+// Called instead when the detail screen goes away without Menu having been pressed
+void freeSelection(void *context) {
     delete static_cast<uint8_t *>(context);
 }
-
-Screen *MainMenu::_getSelectedMenuItemScreen(int index)
-{
-    if (index == 0)
-    {
-        FileBrowser *browser = new FileBrowser("/logs");
-        browser->setBackScreen(backToMainMenu);
-        return browser;
-    }
-
-    if (index == 1)
-    {
-        TextFileViewer *viewer = new TextFileViewer("/readme.txt");
-        viewer->setBackScreen(backToMainMenuAt, new uint8_t(1), freeSelected);
-        return viewer;
-    }
-
-    return nullptr;
-}
 ```
 
-## Layout Regions
-
-The heights depend on the display, and `uiChrome()` in `UITheme.h` is where they are decided:
-
-| Display                                   | Header | Title text size | Footer | Progress bar | Padding between regions |
-| ----------------------------------------- | ------ | --------------- | ------ | ------------ | ----------------------- |
-| Small: width or height of 128 or less     | 10     | 1               | none   | 2            | 0                       |
-| Short: not small, height below 200        | 20     | 2               | 20     | 10           | 2                       |
-| Every other display                       | 34     | 3               | 20     | 10           | 2                       |
-
-All values are pixels. On a 320x170 display that leaves 114 pixels for the content area, which is four rows of a `MenuScreen` or 14 lines of a console.
-
-### Header Region
-
-- **Purpose**: Title display and status indicators
-- **Height**: 34 pixels with the title in text size 3; 20 pixels and text size 2 on a short display; 10 pixels and text size 1 on a small one
-- **Content**: Title text, system status, current mode
-- **Title size**: The text size above is the largest a title has. A title that does not fit the header line at that size is drawn at the largest smaller size at which all of it fits, beside the list position where there is one, and centered in the height of the header. Each display decides for its own width, so a title can be size 3 on a 480 pixel wide display and size 2 on a 320 pixel wide one. A 320 pixel wide header holds 17 characters at size 3, 26 at size 2 and 52 at size 1; a 240 pixel wide one 13, 19 and 39. Only a title that does not fit at size 1 is cut, and ends in `...`
-- **List position**: `n/N` at the right end for a screen whose list is longer than one page, see [`_getListPosition()`](#listposition-_getlistposition-const)
-
-### Content Region
-
-- **Purpose**: Main application area (implemented by subclasses)
-- **Size**: Remaining space after header, footer, and progress bar
-- **Content**: Custom rendering by derived classes
-
-### Footer Region
-
-- **Purpose**: Button labels and help text
-- **Height**: Automatically calculated based on button labels
-- **Labels**: Centered at equal distances across the width. Labels that would run into each other or off the display that way share the width in equal slots instead, and a label wider than its slot is cut to it and ends in `...`
-- **Content**: Action prompts, navigation hints, status text
-
-### Progress Region
-
-- **Purpose**: Progress indicator for long operations
-- **Height**: 10 pixels, 2 on a small display. The band is reserved at every value, 0 included, so that nothing moves when a bar appears
-- **Content**: Horizontal progress bar with percentage fill
-
-## Secondary Content Area Usage
-
-The secondary content area is positioned below the primary content area and provides an additional rendering space for derived classes. This is perfect for status panels, summary information, or secondary controls.
-
-### Basic Secondary Content Pattern
-
-The simplest way to enable secondary content is to override only the height method:
+## Loop and Input
 
 ```cpp
-class MyContentScreen : public ContentScreen {
-protected:
-    void _drawContent() override {
-        // Primary content rendering, relative to the primary content area
-        drawText(10, 10, "Main Content", 0xFFFF);
-    }
-
-    void _drawSecondaryContent() override {
-        // Secondary content rendering (only called if height > 0),
-        // relative to the secondary content area
-        drawSecondaryText(10, 10, "Status Info", 0xFFFF);
-    }
-
-    uint16_t _getSecondaryContentHeight() const override {
-        return 40; // Enable secondary area with 40 pixels height
-    }
-};
+virtual void loop() override;
+Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override = 0;
 ```
 
-### Advanced Secondary Content Layout
-
-For more control over secondary content positioning, override additional layout methods:
-
-```cpp
-class AdvancedContentScreen : public ContentScreen {
-protected:
-    uint16_t _getSecondaryContentHeight() const override {
-        return 60; // Secondary area height
-    }
-
-    uint16_t _getSecondaryContentLeft() const override {
-        return _getContentLeft() + 20; // Indent secondary content
-    }
-
-    uint16_t _getSecondaryContentWidth() const override {
-        return _getContentWidth() - 40; // Narrower secondary content
-    }
-
-    void _drawSecondaryContent() override {
-        // Custom positioned secondary content. The coordinates count from
-        // the corner of the area, wherever the overrides above put it.
-        drawSecondaryText(0, 5, "Secondary Area", 0xFFFF);
-        drawSecondaryText(0, 20, "Custom Layout", 0xFFFF);
-    }
-};
-```
-
-### Secondary Content Best Practices
-
-1. **Height-Only Override**: For most use cases, only override `_getSecondaryContentHeight()` - positioning is automatic
-2. **Automatic Layout**: Primary content height automatically adjusts when secondary content is enabled
-3. **Border Management**: Borders around both areas are drawn automatically by `_drawMainContent()`
-4. **Clearing**: Use `clearSecondaryContentArea()` to refresh the secondary area
-5. **Performance**: Secondary content is only rendered when height > 0
-6. **Text**: Use `drawSecondaryText()` or `drawSecondaryTextF()` with coordinates relative to the secondary area; `drawText()` draws into the primary area only
-
-### Use Cases for Secondary Content
-
-- **Status Panels**: Real-time system information, connection status, performance metrics
-- **Summary Information**: Data statistics, progress summaries, current settings
-- **Secondary Controls**: Additional buttons, mini-menus, quick actions
-- **Information Display**: Help text, tooltips, contextual information
-
-## Implementation Pattern
-
-Derived classes follow this standard pattern:
+- `loop()` ends a notification whose time is up. A class that overrides it calls `ContentScreen::loop()` first.
+- `actionTaken()` stays pure virtual: every derived class implements it, as described for [Screen](Screen.md#input).
 
 ```cpp
-class MyContentScreen : public ContentScreen {
+class BlinkScreen : public ContentScreen {
 private:
-    int _currentValue;
+    unsigned long _lastBlink;
+    bool _lit;
 
 protected:
     void _drawContent() override {
-        // Get content area bounds
-        uint16_t x = _getContentLeft();
-        uint16_t y = _getContentTop();
-        uint16_t w = _getContentWidth();
-        uint16_t h = _getContentHeight();
-
-        // Render content within bounds
-        drawText(x + 10, y + 10, "Current Value:");
-        drawText(x + 10, y + 30, String(_currentValue).c_str());
+        clearContentArea();
+        drawTextF(4, 4, _lit ? F("On") : F("Off"), 0xFFFF);
     }
 
 public:
-    MyContentScreen() : ContentScreen() {
-        setTitle("My Screen");
-
-        const char* buttons[] = {"< Back", "Select >"};
-        setButtonItems(buttons, 2);
-
-        setProgressValue(0);  // Hide progress bar
-        _currentValue = 42;
-    }
+    BlinkScreen() : ContentScreen(), _lastBlink(0), _lit(false) {}
 
     void loop() override {
-        // Update content as needed
-        _currentValue++;
-        if (_currentValue > 100) _currentValue = 0;
+        ContentScreen::loop(); // Parent first: it ends notifications
+
+        if (millis() - _lastBlink >= 500) {
+            _lastBlink = millis();
+            _lit = !_lit;
+            _refreshContent();
+        }
     }
 
-    Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
-        if (action & BUTTON_MENU) {
-            return nullptr;  // Handle back navigation
-        }
-        return nullptr;  // Stay on current screen
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        return _handleBackAction(action);
     }
 };
 ```
 
 ## Notes
 
-- **Automatic Layout**: All layout calculations are handled automatically
-- **Memory Management**: Title and button labels are dynamically managed
-- **Change Detection**: Only modified regions are redrawn for efficiency
-- **Consistent Styling**: All ContentScreen implementations share visual consistency
-- **Responsive Design**: Layout adapts to different display sizes automatically
+- **Colors**: The drawing methods of this class take raw RGB565 and convert it themselves. Only code that draws through `M1Shield.getGFX()` directly calls `M1Shield.convertColor()`.
+- **Blocking**: `alert()` and `confirm()` hold the sketch until a button is pressed. Only interrupts run in between.
+- **Memory**: A `ContentScreen` object by itself takes 39 bytes, as the compiler counts them. The title, each label, the text of a notification and the copy of an error message are on the heap, each with its length plus one byte; the labels take two bytes more each for their list. `drawTextF()`, `notifyF()`, `alertF()` and `confirmF()` copy their texts to the heap for the time of the call.
+- **Stack**: Drawing the header takes a buffer of 80 bytes on the stack for the text a subclass may build, and drawing the footer one of 40 for the hints. Both are read from the code, not measured.
+- **Several displays**: Every method that draws from outside a render pass draws on every enabled display. The layout is worked out for each display, so a 128x64 OLED beside a 320x240 panel shows the same screen without a footer and with a lower header.
+- **Small displays**: Without a footer there are no labels and no hints, and notifications and dialogs cover the bottom of the content.
 
 ## Example
 
-```cpp
-#include <ContentScreen.h>
+A screen that reads a value once a second, with a status line in a secondary content area. Select asks before it resets the count, and Menu is announced in the footer only when it leads back.
 
-class StatusScreen : public ContentScreen {
+```cpp
+#include <new>
+#include <M1Shield.h>
+#include <ContentScreen.h>
+#include <utils.h> // backHint()
+
+// The provider of your panel; DisplayProvider.md lists them all
+#include <Display_ST7789_320x240.h>
+Display_ST7789_320x240 displayProvider;
+// #include <Display_SSD1306.h>
+// Display_SSD1306 displayProvider;
+
+class SampleScreen : public ContentScreen {
 private:
-    uint8_t _batteryLevel;
-    bool _wifiConnected;
+    uint16_t _samples;
+    uint16_t _value;
+    unsigned long _lastSample;
 
 protected:
     void _drawContent() override {
-        uint16_t x = _getContentLeft();
-        uint16_t y = _getContentTop();
+        clearContentArea();
+        drawTextF(4, 4, F("Cassette output"), 0xFFFF);
+        drawText(4, 18, String(_value), 0xFFE0, isSmallDisplay() ? 2 : 3);
+    }
 
-        // Draw status information
-        drawText(x + 10, y + 10, "System Status");
+    void _drawSecondaryContent() override {
+        clearSecondaryContentArea();
+        drawSecondaryText(4, 4, String(F("Samples: ")) + _samples, 0x07FF);
+    }
 
-        String battery = "Battery: " + String(_batteryLevel) + "%";
-        drawText(x + 10, y + 30, battery.c_str());
+    uint16_t _getSecondaryContentHeight() const override {
+        return 16;
+    }
 
-        String wifi = "WiFi: " + String(_wifiConnected ? "Connected" : "Disconnected");
-        drawText(x + 10, y + 50, wifi.c_str());
+    void _drawFooter() override {
+        _drawFooterHints(backHint(hasBackScreen()) | uiHintBit(UI_HINT_SELECT));
     }
 
 public:
-    StatusScreen() : ContentScreen() {
-        setTitle("Device Status");
-
-        const char* buttons[] = {"< Back", "Refresh"};
-        setButtonItems(buttons, 2);
-
-        _batteryLevel = 85;
-        _wifiConnected = true;
+    SampleScreen() : ContentScreen(), _samples(0), _value(0), _lastSample(0) {
+        setTitleF(F("Sampler"));
     }
 
     void loop() override {
-        // Update status periodically
-        static unsigned long lastUpdate = 0;
-        if (millis() - lastUpdate > 5000) {
-            _batteryLevel = random(0, 101);
-            _wifiConnected = random(0, 2);
-            lastUpdate = millis();
+        ContentScreen::loop(); // Parent first: it ends notifications
+
+        if (millis() - _lastSample >= 1000) {
+            _lastSample = millis();
+            _value = M1Shield.readCassetteOut();
+            _samples++;
+            setProgressValue(_samples % 101);
+            _refreshContent();
         }
     }
 
-    Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
-        if (action & BUTTON_MENU) {
-            return previousScreen;  // Navigate back
-        }
-        if (action & BUTTON_RIGHT) {
-            // Refresh status
-            _batteryLevel = random(0, 101);
-            _wifiConnected = random(0, 2);
-        }
-        return nullptr;
-    }
-};
-```
-
-## FlashString Example
-
-This example demonstrates the memory-efficient FlashString methods using the F() macro:
-
-```cpp
-#include <ContentScreen.h>
-
-class FlashStringDemo : public ContentScreen {
-protected:
-    void _drawContent() override {
-        // Draw demonstration content using FlashString methods
-        drawTextF(10, 20, F("FlashString Demo"), M1Shield.WHITE, 1);
-        drawTextF(10, 40, F("Using F() macro for"), M1Shield.YELLOW, 1);
-        drawTextF(10, 60, F("memory efficiency"), M1Shield.YELLOW, 1);
-
-        drawTextF(10, 100, F("Title and buttons use"), M1Shield.GREEN, 1);
-        drawTextF(10, 120, F("flash memory storage"), M1Shield.GREEN, 1);
-
-        // Demonstrate mixed usage with regular drawText for dynamic content
-        String timestamp = "Time: " + String(millis() / 1000) + "s";
-        drawText(10, 140, timestamp.c_str(), M1Shield.CYAN, 1);
-    }public:
-    FlashStringDemo() : ContentScreen() {
-        // Set title using FlashString - saves RAM
-        setTitleF(F("Flash Memory Demo"));
-
-        // Set button items using FlashString array - very memory efficient
-        static const __FlashStringHelper* flashButtons[] = {
-            F("Memory"),  // Stored in flash, not RAM
-            F("Test"),
-            F("Demo"),
-            F("Exit")
-        };
-        setButtonItemsF(flashButtons, 4);
-    }
-
-    Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
-        if (action & BUTTON_MENU) {
-            // Change title dynamically using FlashString
-            setTitleF(F("Menu Pressed!"));
-        }
-        if (action & BUTTON_RIGHT) {
-            // Different button set using FlashString
-            static const __FlashStringHelper* altButtons[] = {
-                F("Home"),
-                F("Settings")
-            };
-            setButtonItemsF(altButtons, 2);
-        }
-        return nullptr;
-    }
-};
-```
-
-**Memory Comparison:**
-
-- **Regular methods**: All text stored in RAM (scarce resource)
-  - `setTitle("text")`, `setButtonItems()`, `drawText()`
-- **FlashString methods**: Text stored in flash memory (abundant)
-  - `setTitleF(F("text"))`, `setButtonItemsF()`, `drawTextF()`
-- **RAM savings**: Significant, especially with:
-  - Multiple UI labels and status messages (`drawTextF`)
-  - Menu items and button labels (`setButtonItemsF`)
-  - Screen titles and headers (`setTitleF`)
-- **Best practices**: Use FlashString for static text, regular methods for dynamic content
-
-## Notification System Example
-
-This example demonstrates the notification system for user feedback:
-
-```cpp
-class NotificationExampleScreen : public ContentScreen {
-private:
-    int _operationCount;
-    unsigned long _lastOperation;
-
-public:
-    NotificationExampleScreen() : ContentScreen() {
-        setTitleF(F("Notification Demo"));
-
-        const char* buttons[] = {"Save", "Load", "Reset", "Exit"};
-        setButtonItems(buttons, 4);
-
-        _operationCount = 0;
-        _lastOperation = 0;
-    }
-
-protected:
-    void _drawContent() override {
-        // Draw some content
-        drawTextF(10, 10, F("Press buttons to see notifications:"), M1Shield.WHITE, 1);
-
-        drawText(10, 30, "Operations completed: ", M1Shield.WHITE, 1);
-        drawText(160, 30, String(_operationCount).c_str(), M1Shield.YELLOW, 1);
-
-        if (isNotificationActive()) {
-            drawTextF(10, 50, F("Notification is active"), M1Shield.GREEN, 1);
-        } else {
-            drawTextF(10, 50, F("No notification"), M1Shield.RED, 1);
-        }
-    }
-
-public:
-    void loop() override {
-        // Update content periodically
-        if (millis() - _lastOperation > 100) {
-            refresh();
-            _lastOperation = millis();
-        }
-    }
-
-    Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
-        if (action & BUTTON_LEFT) {
-            // Save operation
-            _operationCount++;
-            notify("File saved successfully!", 2000);
-        }
-        else if (action & BUTTON_RIGHT) {
-            // Load operation
-            _operationCount++;
-            notifyF(F("File loaded"), 3000);
-        }
-        else if (action & BUTTON_UP) {
-            // Reset operation with warning
-            _operationCount = 0;
-            notify("System reset - all data cleared", 4000);
-        }
-        else if (action & BUTTON_DOWN) {
-            // Manual dismiss
-            if (isNotificationActive()) {
-                dismissNotification();
-                notify("Notification dismissed", 1500);
-            } else {
-                notify("No notification to dismiss", 2000);
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override {
+        if (action & BUTTON_SELECT) {
+            if (confirmF(F("Reset the count?"), F("Keep"), F("Reset")) == CONFIRM_RIGHT) {
+                _samples = 0;
+                _refreshContent();
+                notifyF(F("Count reset"), 2000, 0x07E0);
             }
         }
-        else if (action & BUTTON_MENU) {
-            // Exit
-            return nullptr; // Return to previous screen
-        }
-
-        return this; // Stay on this screen
+        return _handleBackAction(action);
     }
 };
+
+void setup() {
+    Serial.begin(115200);
+
+    if (!M1Shield.begin(displayProvider)) {
+        Serial.println(F("Display failed to initialize"));
+    }
+
+    if (!M1Shield.setScreen(new (std::nothrow) SampleScreen())) {
+        Serial.println(F("Screen failed to open"));
+    }
+}
+
+void loop() {
+    M1Shield.loop();
+}
 ```
-
-**Key Features Demonstrated:**
-
-- **Success Messages**: Confirming save operations
-- **Memory-Efficient Notifications**: Using `notifyF()` with FlashString
-- **Warning Messages**: Reset confirmation with longer duration
-- **Manual Control**: Dismissing notifications with button press
-- **Status Checking**: Using `isNotificationActive()` to adapt UI
-- **Automatic Expiration**: Different durations for different message types
