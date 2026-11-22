@@ -2018,3 +2018,141 @@ uint8_t formatHexViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32_
 
   return text.length;
 }
+
+// Forget what is known of a file. Page 0 starts at its first byte, which is
+// the one page start an index always holds.
+void textPageIndexReset(TextPageIndex &index, uint16_t linesPerPage)
+{
+  index.lines = 0;
+  index.lineStart = 0;
+  index.readEnd = 0;
+  index.linesPerPage = linesPerPage;
+  index.offsets[0] = 0;
+  index.count = 1;
+  index.shift = 0;
+}
+
+// Set the lines of a page. Where a page starts depends on them, so the page
+// starts of another layout are forgotten. The lines of the file do not: the
+// count is kept, and page starts are noted again as pages are read.
+void textPageIndexSetLayout(TextPageIndex &index, uint16_t linesPerPage)
+{
+  if (index.linesPerPage != linesPerPage)
+  {
+    index.linesPerPage = linesPerPage;
+    index.offsets[0] = 0;
+    index.count = 1;
+    index.shift = 0;
+  }
+}
+
+// Whether the count of a file can go on. A file that is as long as it was
+// counted, or longer, is taken for the same file with text added at its end,
+// which is how a log grows. The lines counted stand then, and the count goes
+// on at the start of the last line: a line that had no line feed yet is read
+// again and not counted twice. A file that is shorter is another file.
+bool textPageIndexContinues(const TextPageIndex &index, uint32_t fileSize)
+{
+  return fileSize >= index.readEnd;
+}
+
+// Count the lines that end in a block of a file. The blocks are given in the
+// order of the file, the first of a count from `lineStart`. Every line feed
+// ends a line, and the byte behind it starts the next one: where that is the
+// first line of a page, the page start is noted.
+void textPageIndexCount(TextPageIndex &index, uint32_t position, const uint8_t *bytes, uint16_t length)
+{
+  for (uint16_t i = 0; i < length; i++)
+  {
+    if (bytes[i] != '\n')
+    {
+      continue;
+    }
+
+    index.lines++;
+    index.lineStart = position + i + 1u;
+    if (index.linesPerPage != 0 && index.lines % index.linesPerPage == 0)
+    {
+      textPageIndexNote(index, index.lines / index.linesPerPage, index.lineStart);
+    }
+  }
+
+  index.readEnd = position + length;
+}
+
+// Lines of a file as far as it has been counted. Bytes behind the last line
+// feed are a line as well.
+uint32_t textPageIndexLines(const TextPageIndex &index)
+{
+  return (index.readEnd > index.lineStart) ? index.lines + 1u : index.lines;
+}
+
+// Note where a page starts. The index holds the pages 0, step, 2 * step and
+// so on without a gap, so the one page it takes is the one behind the last it
+// holds; any other is passed over, and found again from the page before it.
+// When the index is full it gives up every second page start and goes on at
+// twice the step: its size stays the same for a file of any length, and the
+// way from a page start it holds to any page is less than one step.
+void textPageIndexNote(TextPageIndex &index, uint32_t page, uint32_t offset)
+{
+  if (page == 0 || page != ((uint32_t)index.count << index.shift))
+  {
+    return;
+  }
+
+  if (index.count == TEXT_PAGE_INDEX_SIZE)
+  {
+    for (uint8_t i = 1; i < TEXT_PAGE_INDEX_SIZE / 2; i++)
+    {
+      index.offsets[i] = index.offsets[2 * i];
+    }
+    index.count = TEXT_PAGE_INDEX_SIZE / 2;
+    index.shift++;
+  }
+
+  index.offsets[index.count++] = offset;
+}
+
+// The nearest page at or before `page` whose start the index holds, and in
+// `offset` where it starts. That is page 0 at the start of the file when
+// nothing nearer is known.
+uint32_t textPageIndexFind(const TextPageIndex &index, uint32_t page, uint32_t &offset)
+{
+  if (index.count == 0)
+  {
+    offset = 0;
+    return 0;
+  }
+
+  uint32_t slot = page >> index.shift;
+  if (slot >= index.count)
+  {
+    slot = (uint32_t)(index.count - 1u);
+  }
+
+  offset = index.offsets[slot];
+  return slot << index.shift;
+}
+
+// Percent that `part` is of `whole`. Up to 42949672 the part is multiplied
+// first, which is exact. A larger part is divided by a hundredth of the
+// whole, because its product with 100 is past 32 bits; that hundredth is
+// rounded down, so the result is held below 100 until the part is the whole.
+uint8_t percentOf(uint32_t part, uint32_t whole)
+{
+  if (whole == 0)
+  {
+    return 0;
+  }
+  if (part >= whole)
+  {
+    return 100;
+  }
+  if (part <= 0xFFFFFFFFul / 100u)
+  {
+    return (uint8_t)((part * 100u) / whole);
+  }
+
+  const uint32_t percent = part / (whole / 100u);
+  return (uint8_t)((percent > 99) ? 99 : percent);
+}

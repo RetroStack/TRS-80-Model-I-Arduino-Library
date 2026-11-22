@@ -3753,6 +3753,174 @@ static void testViewerStatus()
     CHECK(hex(20, 12, 512, 0x150, 168, 0x13000, 6, true) == "12/512" && hex(6, 12, 512, 0x150, 168, 0x13000, 6, true) == "", "a range that does not fit goes whole; so does the page count");
 }
 
+// Where page `page` of the test files starts: any offset that grows with the page
+static uint32_t pageStartOf(uint32_t page) { return page * 1000u + (page % 7u); }
+
+// Count a text in blocks of `blockSize` bytes, from where the index left off
+static void countText(TextPageIndex &index, const std::string &text, size_t blockSize)
+{
+    for (size_t at = index.lineStart; at < text.size(); at += blockSize)
+    {
+        const size_t length = (text.size() - at < blockSize) ? text.size() - at : blockSize;
+        textPageIndexCount(index, (uint32_t)at, (const uint8_t *)text.data() + at, (uint16_t)length);
+    }
+}
+
+static bool sameIndex(const TextPageIndex &a, const TextPageIndex &b)
+{
+    if (a.lines != b.lines || a.lineStart != b.lineStart || a.readEnd != b.readEnd || a.count != b.count || a.shift != b.shift) return false;
+    for (uint8_t i = 0; i < a.count; i++) if (a.offsets[i] != b.offsets[i]) return false;
+    return true;
+}
+
+// The sparse index TextFileViewer pages a file by: 32 page starts, whatever
+// the length of the file
+static void testTextPageIndex()
+{
+    printf("textPageIndex\n");
+
+    TextPageIndex index;
+    uint32_t offset = 99;
+    memset(&index, 0xFF, sizeof(index));
+    textPageIndexReset(index, 20);
+    CHECK(textPageIndexFind(index, 0, offset) == 0 && offset == 0, "a fresh index knows that page 0 starts at 0");
+    offset = 99;
+    CHECK(textPageIndexFind(index, 500, offset) == 0 && offset == 0, "and nothing nearer to any other page");
+    CHECK(textPageIndexLines(index) == 0 && index.linesPerPage == 20, "no line is counted");
+
+    // Page starts are taken in order, without a gap
+    textPageIndexNote(index, 2, 2222);
+    CHECK(textPageIndexFind(index, 2, offset) == 0, "a page start that is not the next one is passed over");
+    for (uint32_t page = 1; page <= 31; page++) textPageIndexNote(index, page, pageStartOf(page));
+    textPageIndexNote(index, 7, 1);
+    textPageIndexNote(index, 0, 1);
+    bool exact = true;
+    for (uint32_t page = 0; page <= 31; page++) if (textPageIndexFind(index, page, offset) != page || offset != pageStartOf(page)) exact = false;
+    CHECK(exact && index.count == 32 && index.shift == 0, "32 page starts are held one for one, and a page noted again changes nothing");
+    CHECK(textPageIndexFind(index, 40, offset) == 31 && offset == pageStartOf(31), "a page behind them is found from the last one held");
+
+    // Insert policy when full: every second page start goes, the step doubles
+    textPageIndexNote(index, 32, pageStartOf(32));
+    CHECK(index.count == 17 && index.shift == 1, "the 33rd page start halves the index: 17 held, every second page");
+    CHECK(textPageIndexFind(index, 32, offset) == 32 && offset == pageStartOf(32), "the page start that did not fit is held");
+    CHECK(textPageIndexFind(index, 31, offset) == 30 && offset == pageStartOf(30), "page 31 is found from page 30");
+    CHECK(textPageIndexFind(index, 1, offset) == 0 && offset == 0, "and page 1 from page 0");
+    textPageIndexNote(index, 33, pageStartOf(33));
+    CHECK(index.count == 17, "an odd page is passed over at step 2");
+    textPageIndexNote(index, 34, pageStartOf(34));
+    CHECK(index.count == 18 && textPageIndexFind(index, 35, offset) == 34 && offset == pageStartOf(34), "the next even one is taken");
+
+    // Files of every length up to 5000 pages, and some far longer
+    bool held = true, near = true, bounded = true;
+    for (uint32_t pages = 1; pages <= 300000; pages = (pages < 5000) ? pages + 1 : pages * 3)
+    {
+        textPageIndexReset(index, 20);
+        for (uint32_t page = 1; page < pages; page++) textPageIndexNote(index, page, pageStartOf(page));
+        const uint32_t step = (uint32_t)1 << index.shift;
+        if (index.count > TEXT_PAGE_INDEX_SIZE || (pages > TEXT_PAGE_INDEX_SIZE && index.count <= TEXT_PAGE_INDEX_SIZE / 2)) bounded = false;
+        if (pages > TEXT_PAGE_INDEX_SIZE && step * 16u >= pages) bounded = false; // Less than a 16th of the file from a page start to any page
+        for (uint32_t page = 0; page < pages; page += (pages < 2000) ? 1 : 97)
+        {
+            const uint32_t found = textPageIndexFind(index, page, offset);
+            if (found > page || found % step != 0 || offset != pageStartOf(found)) held = false;
+            if (page - found >= step) near = false;
+        }
+    }
+    CHECK(held, "for files of 1 to 300000 pages, a page is found from a page at or before it, at the offset noted for that one");
+    CHECK(near, "which is less than one step away");
+    CHECK(bounded, "with 17 to 32 page starts held once there are more pages than that, a step under a 16th of the file");
+
+    // Counting: a line feed ends a line, and the bytes behind the last one are a line
+    static const struct { const char *text; uint32_t lines; } TEXTS[] = {{"", 0}, {"\n", 1}, {"a", 1}, {"a\n", 1}, {"a\nb", 2}, {"a\r\nb\r\n", 2}, {"\n\n\n", 3}, {"a\n\nb", 3}};
+    bool counted = true;
+    for (auto &t : TEXTS)
+    {
+        textPageIndexReset(index, 20);
+        countText(index, t.text, 3);
+        if (textPageIndexLines(index) != t.lines || index.readEnd != strlen(t.text)) counted = false;
+    }
+    CHECK(counted, "lines are counted as the viewer shows them: one for each line feed, and one for text behind the last");
+
+    // 45 lines of 10 bytes, 4 lines to a page: page p starts at byte 40 * p
+    std::string text;
+    for (int i = 0; i < 45; i++) { char line[16]; snprintf(line, sizeof(line), "line %03d\r\n", i); text += line; }
+    TextPageIndex whole;
+    textPageIndexReset(whole, 4);
+    countText(whole, text, 64);
+    bool starts = whole.count == 12;
+    for (uint32_t page = 0; page < 12; page++) if (textPageIndexFind(whole, page, offset) != page || offset != 40u * page) starts = false;
+    CHECK(textPageIndexLines(whole) == 45 && starts, "a count notes the start of every page: 45 lines, 12 pages, page p at byte 40 * p");
+
+    bool anyBlocks = true;
+    for (size_t blockSize = 1; blockSize <= 70; blockSize++)
+    {
+        textPageIndexReset(index, 4);
+        countText(index, text, blockSize);
+        if (!sameIndex(index, whole)) anyBlocks = false;
+    }
+    CHECK(anyBlocks, "whatever the size of the blocks the file is read in");
+
+    // The file grows: only what is behind the last line start is read again
+    bool grows = true;
+    for (size_t firstSize = 0; firstSize <= text.size(); firstSize++)
+    {
+        textPageIndexReset(index, 4);
+        countText(index, text.substr(0, firstSize), 64);
+        const uint32_t resumeAt = index.lineStart;
+        if (!textPageIndexContinues(index, (uint32_t)text.size()) || resumeAt > firstSize || firstSize - resumeAt >= 10) grows = false;
+        countText(index, text, 64);
+        if (!sameIndex(index, whole)) grows = false;
+    }
+    CHECK(grows, "a file counted at any length and then at its full one gives the count of one pass, reading again less than a line");
+    textPageIndexReset(index, 4);
+    countText(index, "abc\ndef", 64);
+    countText(index, "abc\ndefghi\n", 64);
+    CHECK(textPageIndexLines(index) == 2 && index.lineStart == 11, "a last line that gets its line feed later is not counted twice");
+
+    // Invalidation: a shorter file is another file, another layout has other page starts
+    CHECK(textPageIndexContinues(whole, 450) && textPageIndexContinues(whole, 451) && !textPageIndexContinues(whole, 449), "a file as long as counted or longer goes on; a shorter one does not");
+    index = whole;
+    textPageIndexSetLayout(index, 4);
+    CHECK(sameIndex(index, whole), "the same lines per page leave the index as it is");
+    textPageIndexSetLayout(index, 5);
+    CHECK(index.count == 1 && index.shift == 0 && textPageIndexFind(index, 11, offset) == 0 && offset == 0, "other lines per page forget the page starts");
+    CHECK(textPageIndexLines(index) == 45 && index.lineStart == 450 && index.linesPerPage == 5, "and keep the lines counted");
+    countText(index, text + "1\n2\n3\n4\n5\n", 64);
+    CHECK(textPageIndexLines(index) == 50 && index.count == 1, "a count that goes on behind pages it did not see notes none of them, not the page that starts at line 50 either");
+    for (uint32_t line = 5; line <= 45; line += 5) textPageIndexNote(index, line / 5, 10u * line);
+    CHECK(index.count == 10 && textPageIndexFind(index, 9, offset) == 9 && offset == 450, "they are noted in order as pages are read");
+
+    // 16-bit targets: offsets and line counts past 65535, and a page size of 0
+    std::string big(70000, '\n');
+    textPageIndexReset(index, 1000);
+    for (size_t at = 0; at < big.size(); at += 50000) textPageIndexCount(index, (uint32_t)at, (const uint8_t *)big.data() + at, (uint16_t)((big.size() - at < 50000) ? big.size() - at : 50000));
+    CHECK(textPageIndexLines(index) == 70000 && textPageIndexFind(index, 69, offset) == 68 && offset == 68000, "70000 lines, 70 pages at step 4: page 69 is found from page 68, at byte 68000");
+    textPageIndexReset(index, 0);
+    countText(index, text, 64);
+    CHECK(textPageIndexLines(index) == 45 && index.count == 1, "no lines per page: lines are counted and no page start is noted");
+}
+
+static void testPercentOf()
+{
+    printf("percentOf\n");
+
+    CHECK(percentOf(0, 200) == 0 && percentOf(50, 200) == 25 && percentOf(199, 200) == 99 && percentOf(200, 200) == 100, "a part of a whole, rounded down");
+    CHECK(percentOf(1, 3) == 33 && percentOf(2, 3) == 66, "thirds");
+    CHECK(percentOf(300, 200) == 100 && percentOf(0, 0) == 0 && percentOf(5, 0) == 0, "never more than 100, and 0 of nothing");
+    CHECK(percentOf(42949672ul, 85899344ul) == 50 && percentOf(42949673ul, 85899346ul) == 50, "50 on either side of the largest part that can be multiplied by 100");
+    CHECK(percentOf(2147483648ul, 4294967295ul) == 50 && percentOf(4294967294ul, 4294967295ul) == 99, "a file of 4 GB: where position * 100 wrapped, half is 50 and the last byte but one 99");
+
+    bool rising = true;
+    uint8_t last = 0;
+    for (uint32_t part = 0; part < 4000000000ul; part += 9999991ul)
+    {
+        const uint8_t percent = percentOf(part, 4000000000ul);
+        if (percent < last || percent > 100 || percent != (uint8_t)(((uint64_t)part * 100u) / 4000000000ul)) rising = false;
+        last = percent;
+    }
+    CHECK(rising, "through a file of 4 GB the percentage is the exact one and never falls");
+}
+
 int main()
 {
     testChunkLength();
@@ -3791,6 +3959,8 @@ int main()
     testHeaderTextSize();
     testPathBaseName();
     testViewerStatus();
+    testTextPageIndex();
+    testPercentOf();
 
     return checkSummary();
 }

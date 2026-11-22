@@ -958,6 +958,16 @@ The control hints of the UI screens in one vocabulary, `[key] Verb`, held once i
 - `VIEWER_STATUS_SIZE` // Bytes that hold the longest status line of a file viewer, the terminating zero included (64)
 - `uint8_t formatTextViewerStatus(char* buffer, uint8_t size, uint32_t page, uint32_t pages, uint16_t scrolled, bool autoPaging, bool more, bool compact)` // Write the status line of a text viewer, "Page 3/12  Col 11  Auto" or compact "3/12 C11 A >", and return its length; a part that does not fit the size is left out with all behind it
 - `uint8_t formatHexViewerStatus(char* buffer, uint8_t size, uint32_t page, uint32_t pages, uint32_t first, uint16_t shown, uint32_t fileSize, uint8_t digits, bool compact)` // Write the status line of a hex viewer, "Page 3/74  0150-01f7 of 3000" or compact "3/74 0150-01f7/3000", and return its length; "Empty file" for a file without bytes
+- `TEXT_PAGE_INDEX_SIZE` // Page starts a TextPageIndex holds (32)
+- `struct TextPageIndex` // What is known of a text file that is shown a page at a time: `offsets` of the pages that are multiples of 1 << `shift`, `count` of them, `lines` counted, `lineStart`, `readEnd`, `linesPerPage`
+- `void textPageIndexReset(TextPageIndex& index, uint16_t linesPerPage)` // Forget the file: no line is counted, and only page 0 is known to start at 0
+- `void textPageIndexSetLayout(TextPageIndex& index, uint16_t linesPerPage)` // Set the lines of a page; when they change, the page starts are forgotten and the count is kept
+- `bool textPageIndexContinues(const TextPageIndex& index, uint32_t fileSize)` // Whether a file of that size can be the one counted, as it was or longer, so that the count goes on from lineStart
+- `void textPageIndexCount(TextPageIndex& index, uint32_t position, const uint8_t* bytes, uint16_t length)` // Count the lines that end in a block that was read from a position, and note the pages that start in it
+- `uint32_t textPageIndexLines(const TextPageIndex& index)` // Lines of the file as far as it has been counted, a last line without a line feed included
+- `void textPageIndexNote(TextPageIndex& index, uint32_t page, uint32_t offset)` // Note where a page starts; a full index gives up every second page start to make room
+- `uint32_t textPageIndexFind(const TextPageIndex& index, uint32_t page, uint32_t& offset)` // The nearest page at or before a page whose start is held, and where it starts
+- `uint8_t percentOf(uint32_t part, uint32_t whole)` // Percent that a part is of a whole, 0 to 100, where part * 100 would not fit 32 bits as well
 
 ## UI Theme (UITheme.h)
 

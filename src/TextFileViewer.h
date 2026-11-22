@@ -9,6 +9,7 @@
 
 #include <Arduino.h>
 #include "ContentScreen.h"
+#include "utils.h"
 
 class TextFileViewer : public ContentScreen
 {
@@ -26,6 +27,7 @@ private:
     uint16_t _maxLinesPerPage;    // Maximum lines that can fit on one page
 
     // File and navigation state
+    TextPageIndex _index;       // Lines counted and where pages start, so that a page is found without reading the file from its start
     uint32_t _totalFileLines;   // Total number of lines in file (from last count)
     uint32_t _currentPage;      // Current page number (0-based)
     uint32_t _totalPages;       // Total number of pages
@@ -42,7 +44,7 @@ private:
     // File operations - load only what's needed
     bool _loadCurrentPage(bool samePage = false); // Load only the current page from file; samePage starts at _pageOffset
     void _freeCurrentPage();                      // Free current page memory
-    bool _countFileLines(bool showProgress);      // Count total lines in file without loading content, on the progress bar if asked to
+    bool _countFileLines(bool showProgress);      // Count the lines of the file from where the last count ended, or from its start when it is another file; on the progress bar if asked to
     uint32_t _calculateTotalPages();              // Calculate total pages based on lines per page
     void _calculateLayout();                      // Calculate lines per page and layout
     bool _checkFileUpdate();                      // Check if file has been updated (for auto-paging)

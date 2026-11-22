@@ -683,6 +683,16 @@ pathBaseName	KEYWORD2
 VIEWER_STATUS_SIZE	LITERAL1
 formatTextViewerStatus	KEYWORD2
 formatHexViewerStatus	KEYWORD2
+TEXT_PAGE_INDEX_SIZE	LITERAL1
+TextPageIndex	KEYWORD1
+textPageIndexReset	KEYWORD2
+textPageIndexSetLayout	KEYWORD2
+textPageIndexContinues	KEYWORD2
+textPageIndexCount	KEYWORD2
+textPageIndexLines	KEYWORD2
+textPageIndexNote	KEYWORD2
+textPageIndexFind	KEYWORD2
+percentOf	KEYWORD2
 copyOverlapsAhead	KEYWORD2
 textPartLength	KEYWORD2
 clampIndex	KEYWORD2

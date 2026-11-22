@@ -31,7 +31,12 @@ constexpr uint16_t MAX_PAGE_BYTES = 4096;
 constexpr uint8_t ROW_TEXT_LEFT = 1;  // The line has text to the left of the row
 constexpr uint8_t ROW_TEXT_RIGHT = 2; // The line has text behind the last character the row holds
 
-constexpr uint8_t TEXT_MARGIN = 5; // Pixels between the left edge of the content area and the text
+constexpr uint8_t TEXT_MARGIN = 5;       // Pixels between the left edge of the content area and the text
+constexpr uint8_t COUNT_BLOCK_SIZE = 64; // Bytes the file is read in while its lines are counted
+
+// Reading more of the file than this, to count it or on the way to a page,
+// shows on the progress bar; less is read before the bar could be looked at
+constexpr uint16_t PROGRESS_BYTES = 16384;
 
 // Read one line, up to and including its newline. Of its characters, those
 // from column `first` on go to `row`: at most `columns` of them, and then a
@@ -119,6 +124,7 @@ TextFileViewer::TextFileViewer(const char *filename) : ContentScreen()
     _maxLinesPerPage = 0;
 
     // File state
+    textPageIndexReset(_index, 0);
     _totalFileLines = 0;
     _currentPage = 0;
     _totalPages = 0;
@@ -351,7 +357,9 @@ bool TextFileViewer::open()
     _calculateLayout();
 
     // A file that cannot be read does not fail the open: the viewer is open
-    // and says so.
+    // and says so. Whatever was known of the file is from before it was
+    // closed.
+    textPageIndexReset(_index, _maxLinesPerPage);
     if (!_countFileLines(true))
     {
         _setErrorState(F("Cannot read file"));
@@ -604,13 +612,49 @@ bool TextFileViewer::_loadCurrentPage(bool samePage)
     bool readOk = true;
     uint16_t lineLength = 0;
 
-    // Skip to start line
+    // Skip to start line: from the nearest page whose start is known, which
+    // is the start of the file when the index holds nothing nearer. The page
+    // starts that are passed on the way are noted.
     if (!startKnown || !file.seek(_pageOffset))
     {
-        uint32_t startLine = pageFirstIndex(_currentPage, _maxLinesPerPage);
-        for (uint32_t line = 0; readOk && line < startLine && file.available(); line++)
+        uint32_t offset = 0;
+        uint32_t line = pageFirstIndex(textPageIndexFind(_index, _currentPage, offset), _maxLinesPerPage);
+        if (!file.seek(offset))
+        {
+            offset = 0; // The file is shorter than it was when its pages were noted
+            line = 0;
+            readOk = file.seek(0);
+        }
+
+        const uint32_t firstLine = line;
+        const uint32_t startLine = pageFirstIndex(_currentPage, _maxLinesPerPage);
+        bool barShown = false;
+        uint8_t lastShown = 0;
+        while (readOk && line < startLine && file.available())
         {
             readOk = readLine(file, 0, nullptr, 0, lineLength);
+            line++;
+
+            // A line that is followed by another one ended in a line feed
+            if (readOk && file.available() && line % _maxLinesPerPage == 0)
+            {
+                textPageIndexNote(_index, line / _maxLinesPerPage, file.position());
+            }
+
+            if ((uint32_t)(file.position() - offset) > PROGRESS_BYTES)
+            {
+                const uint8_t percent = percentOf(line - firstLine, startLine - firstLine);
+                if (!barShown || percent != lastShown)
+                {
+                    barShown = true;
+                    lastShown = percent;
+                    setProgressValue(percent);
+                }
+            }
+        }
+        if (barShown)
+        {
+            setProgressValue(0); // The page is found
         }
         _pageOffset = file.position();
     }
@@ -666,36 +710,45 @@ bool TextFileViewer::_countFileLines(bool showProgress)
         return false;
     }
 
-    // Count lines without loading content. This reads the whole file, which is
-    // seconds on a large one, and used to show nothing at all -- the progress
-    // bar existed but no library operation ever drove it.
-    uint32_t lines = 0;
-    uint16_t lineLength = 0;
-    _lastFileSize = file.size();
-    const uint32_t totalBytes = _lastFileSize;
+    // Count lines without loading content, and note where pages start. A
+    // file that is as long as it was when it was counted, or longer, is
+    // counted on from its last line start: what a log has gained is read, and
+    // not the log. Any other file is read whole, which is seconds on a large
+    // one and shows on the progress bar then.
+    const uint32_t totalBytes = file.size();
+    _lastFileSize = totalBytes;
+    if (!textPageIndexContinues(_index, totalBytes))
+    {
+        textPageIndexReset(_index, _maxLinesPerPage);
+    }
+
+    uint32_t position = _index.lineStart;
+    bool readOk = file.seek(position);
+    uint8_t block[COUNT_BLOCK_SIZE];
     uint8_t lastShown = 0;
 
+    showProgress = showProgress && (uint32_t)(totalBytes - position) > PROGRESS_BYTES;
     if (showProgress)
     {
         setProgressValue(0);
     }
 
-    while (file.available())
+    while (readOk && position < totalBytes)
     {
-        if (!readLine(file, 0, nullptr, 0, lineLength))
+        const uint32_t left = totalBytes - position;
+        const int count = file.read(block, (uint16_t)((left < COUNT_BLOCK_SIZE) ? left : COUNT_BLOCK_SIZE));
+        if (count <= 0)
         {
-            file.close();
-            if (showProgress)
-            {
-                setProgressValue(0); // Nothing is in progress any more
-            }
-            return false;
+            readOk = false; // The card failed, or the file ends before its size
+            break;
         }
-        lines++;
 
-        if (showProgress && totalBytes > 0)
+        textPageIndexCount(_index, position, block, (uint16_t)count);
+        position += (uint16_t)count;
+
+        if (showProgress)
         {
-            uint8_t percent = (uint8_t)(((uint32_t)file.position() * 100) / totalBytes);
+            uint8_t percent = percentOf(position, totalBytes);
             if (percent != lastShown)
             {
                 lastShown = percent;
@@ -704,14 +757,20 @@ bool TextFileViewer::_countFileLines(bool showProgress)
         }
     }
 
-    // The bar has reached the end of the file; it does not stay full
+    // The bar has reached the end of the file, or nothing is in progress any
+    // more; it does not stay full
     if (showProgress)
     {
         setProgressValue(0);
     }
 
     file.close();
-    _totalFileLines = lines; // Only a count that reached the end replaces the last one
+    if (!readOk)
+    {
+        return false;
+    }
+
+    _totalFileLines = textPageIndexLines(_index); // Only a count that reached the end replaces the last one
     return true;
 }
 
@@ -734,6 +793,9 @@ void TextFileViewer::_calculateLayout()
     {
         _maxLinesPerPage = 1;
     }
+
+    // Pages of another length start elsewhere
+    textPageIndexSetLayout(_index, _maxLinesPerPage);
 
     // Columns of a row, counted as scrollRight() counts them, on the widest
     // enabled target: each draws the same rows and clips what it cannot show.
@@ -768,7 +830,12 @@ bool TextFileViewer::_reloadFile(bool follow)
 {
     // Count lines first, then reload current page. A reload that follows
     // the file is the one auto-paging makes, as often as once a second while
-    // the file grows: that one leaves the progress bar alone.
+    // the file grows: that one leaves the progress bar alone and counts what
+    // the file has gained. A refresh that was asked for reads the file again.
+    if (!follow)
+    {
+        textPageIndexReset(_index, _maxLinesPerPage);
+    }
     if (!_countFileLines(!follow))
     {
         _setErrorState(F("Cannot read file"));

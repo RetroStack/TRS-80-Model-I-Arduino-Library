@@ -59,7 +59,7 @@ void setAutoPaging(bool enabled)
 bool isAutoPagingEnabled() const
 ```
 
-Enable auto-paging for log files that grow over time. When enabled, the viewer automatically advances to show new content.
+Enable auto-paging for log files that grow over time. When enabled, the viewer automatically advances to show new content. It looks at the size of the file once a second. A file that has grown is taken for the same file with text added at its end: only what it has gained is read, from the start of its last line, and the lines counted before stand. A file that has become shorter is counted from its start.
 
 ## Navigation Methods
 
@@ -93,7 +93,7 @@ bool isFileLoaded() const
 bool refreshFile()                   // Refresh file information
 ```
 
-Get current status and refresh file content for real-time viewing. `refreshFile()` counts the lines again and redraws the page it was on, or the last page if the file has become shorter.
+Get current status and refresh file content for real-time viewing. `refreshFile()` reads the whole file again, counts its lines and redraws the page it was on, or the last page if the file has become shorter. Call it when a file was replaced by another one while the viewer was open: the viewer cannot tell that from the size alone.
 
 ## Title and Status Line
 
@@ -138,9 +138,26 @@ The class is designed for Arduino efficiency:
 
 - Only current page content is stored in memory, and of each line only the columns one row of the display shows: a page takes lines x (columns + 2) bytes whatever the file contains (1100 bytes on a 320x240 display at text size 1)
 - A line can be scrolled up to its 512th character; a longer line is cut there and ends in `...`
-- File position tracking minimizes SD card seeks
+- A page is found without reading the file from its start, see [Paging Cost](#paging-cost)
 - Dynamic page calculation based on display size
 - Automatic cleanup of resources
+
+## Paging Cost
+
+Opening a file reads it once, in blocks of 64 bytes, to count its lines. On the way the viewer notes where pages start, in an index of 32 entries that is part of the viewer object: 144 bytes, whatever the length of the file. While the file has up to 32 pages, every page start is in the index. A longer file keeps every 2nd, 4th, 8th page start and so on, so that 17 to 32 of them are held at any length.
+
+A page turn seeks to the nearest page start the index holds at or before the page, and reads on from there. That is less than a 16th of the file in the worst case. For a log of 200 KB in 3125 lines on a 320x240 display (157 pages, every 8th page start held):
+
+| Step                          | Bytes read | Before the index |
+| ----------------------------- | ---------- | ---------------- |
+| Open                          | 198 KB     | 198 KB           |
+| Jump to the last page         | 5.4 KB     | 197 KB           |
+| One page back                 | 5.0 KB     | 197 KB           |
+| Auto-paging: 5 lines appended | 6.0 KB     | 394 KB           |
+
+- **Text size**: `setTextSize()` changes the lines of a page, and with them where pages start. The index is emptied and filled again as pages are read; the first jump far into the file reads up to there once.
+- **Progress bar**: reading more than 16 KB in one go shows on the progress bar: the count of a file of that size, or a long way to a page. A shorter read leaves the bar alone.
+- **Scrolling sideways** reads the page again from where it starts, which the viewer keeps for the page it shows.
 
 ## Error Handling
 
