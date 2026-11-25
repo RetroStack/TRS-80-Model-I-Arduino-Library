@@ -17,6 +17,7 @@
 
 #include "UITheme.h"
 #include "RenderTarget.h"
+#include "FakeRenderTarget.h"
 #include "utils.h"
 #include "check.h"
 #include <cstdio>
@@ -326,26 +327,14 @@ static void testNotificationText()
     CHECK(onlyBlackOrWhite, "the text is black or white on every background");
 }
 
-// A target of a given size, to ask what the screens ask their target
-class SizedTarget : public RenderTarget
+// Whether a target of this size counts as a small display, asked as the
+// screens ask their target
+static bool isSmall(uint16_t width, uint16_t height)
 {
-private:
-    uint16_t _width;
-    uint16_t _height;
-    Adafruit_GFX _gfx;
-
-public:
-    SizedTarget(uint16_t width, uint16_t height) : _width(width), _height(height) {}
-
-    const char *getName() const override { return "sized"; }
-    bool isEnabled() const override { return true; }
-    void setEnabled(bool) override {}
-    Adafruit_GFX &getGFX() override { return _gfx; }
-    uint16_t getScreenWidth() const override { return _width; }
-    uint16_t getScreenHeight() const override { return _height; }
-    uint16_t convertColor(uint16_t color) override { return color; }
-    bool display() override { return true; }
-};
+    FakeRenderTarget target("sized", width, height);
+    const RenderTarget &asTarget = target;
+    return asTarget.isSmallDisplay();
+}
 
 // The rule that picks the small header, footer, rows and text size
 static void testSmallDisplayRule()
@@ -367,11 +356,13 @@ static void testSmallDisplayRule()
     {
         for (uint16_t height : sizes)
         {
-            SizedTarget target(width, height);
+            FakeRenderTarget target("sized", width, height);
             sameAsRule = sameAsRule && target.isSmallDisplay() == RenderTarget::isSmallSize(width, height) && target.isSmallDisplay() == (width <= 128 || height <= 128);
         }
     }
     CHECK(sameAsRule, "a target answers isSmallDisplay() by that rule for its own width and height");
+    CHECK(isSmall(129, 128) && isSmall(128, 129), "128 on one side and 129 on the other is small, whichever side it is");
+    CHECK(isSmall(1, 65535) && isSmall(65535, 1) && !isSmall(65535, 65535) && !isSmall(384, 384), "the largest sizes, and one whose low byte is 128, are not cut to 8 bits");
 }
 
 // The chrome a display of a size gets

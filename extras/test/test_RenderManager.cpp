@@ -12,87 +12,22 @@
  */
 
 #include "RenderManager.h"
+#include "FakeRenderTarget.h"
 #include "check.h"
 #include <cstdio>
 #include <string>
 #include <type_traits>
 #include <vector>
 
-static std::vector<std::string> pushed;
-
-class FakeTarget : public RenderTarget
-{
-private:
-    const char *_name;
-    bool _enabled;
-    Adafruit_GFX _gfx;
-
-public:
-    FakeTarget(const char *name, bool enabled = true) : _name(name), _enabled(enabled) {}
-
-    const char *getName() const override { return _name; }
-    bool isEnabled() const override { return _enabled; }
-    void setEnabled(bool enabled) override { _enabled = enabled; }
-    Adafruit_GFX &getGFX() override { return _gfx; }
-    uint16_t getScreenWidth() const override { return 320; }
-    uint16_t getScreenHeight() const override { return 240; }
-    uint16_t convertColor(uint16_t color) override { return color; }
-
-    bool display() override
-    {
-        pushed.push_back(std::string("display:") + _name);
-        return true;
-    }
-};
-
-// A target of a given size whose display() answers as it is told
-class SizedTarget : public FakeTarget
-{
-private:
-    uint16_t _width;
-    uint16_t _height;
-    bool _displays;
-
-public:
-    SizedTarget(const char *name, uint16_t width, uint16_t height, bool displays = true)
-        : FakeTarget(name), _width(width), _height(height), _displays(displays) {}
-
-    uint16_t getScreenWidth() const override { return _width; }
-    uint16_t getScreenHeight() const override { return _height; }
-
-    bool display() override
-    {
-        FakeTarget::display();
-        return _displays;
-    }
-};
-
-// Whether a target of this size counts as a small display
-static bool isSmall(uint16_t width, uint16_t height)
-{
-    SizedTarget target("sized", width, height);
-    const RenderTarget &asTarget = target;
-    return asTarget.isSmallDisplay();
-}
+// What the targets of this file note in display()
+static std::vector<std::string> &pushed = pushedTargets();
 
 // What a target answers when it leaves the optional parts of RenderTarget alone
 static void testRenderTargetDefaults()
 {
-    printf("RenderTarget: the small-display rule\n");
-
-    CHECK(!isSmall(320, 240) && !isSmall(480, 320) && !isSmall(240, 320), "the 320x240 and 480x320 panels are not small, in either orientation");
-    CHECK(isSmall(128, 64) && isSmall(128, 128), "the 128x64 and 128x128 panels are small");
-    CHECK(isSmall(160, 128) && isSmall(128, 160), "a 160x128 panel is small in either orientation: one side at 128 is enough");
-    CHECK(!isSmall(129, 129), "129 pixels on both sides is past the limit");
-    CHECK(isSmall(129, 128) && isSmall(128, 129), "128 on one side and 129 on the other is small, whichever side it is");
-    CHECK(isSmall(320, 128) && !isSmall(320, 129), "the height alone decides for a wide panel: small at 128, not at 129");
-    CHECK(isSmall(128, 320) && !isSmall(129, 320), "and the width alone for a high one");
-    CHECK(isSmall(0, 0) && isSmall(0, 240) && isSmall(320, 0), "a target of no size is small");
-    CHECK(isSmall(1, 65535) && isSmall(65535, 1) && !isSmall(65535, 65535) && !isSmall(384, 384), "the largest sizes, and one whose low byte is 128, are not cut to 8 bits");
-
     printf("RenderTarget: what a target does not have to say\n");
 
-    SizedTarget plain("plain", 320, 240);
+    FakeRenderTarget plain("plain", 320, 240);
     const RenderTarget &plainTarget = plain;
 
     CHECK(!plainTarget.isMonochrome(), "a target is not monochrome unless it says so");
@@ -109,9 +44,9 @@ static void testDisplayAllResults()
     pushed.clear();
     CHECK(manager.displayAll() && pushed.empty(), "with no target there is nothing to push, which is not a failure");
 
-    SizedTarget first("first", 320, 240);
-    SizedTarget failing("failing", 128, 64, false);
-    SizedTarget last("last", 320, 240);
+    FakeRenderTarget first("first", 320, 240);
+    FakeRenderTarget failing("failing", 128, 64, false);
+    FakeRenderTarget last("last", 320, 240);
     manager.addRenderTarget(&first);
     manager.addRenderTarget(&failing);
     manager.addRenderTarget(&last);
@@ -155,7 +90,7 @@ static void testRegistryEdges()
     printf("RenderManager: the ends of the registry\n");
 
     RenderManager manager;
-    FakeTarget a("a"), b("b"), c("c"), x("x");
+    FakeRenderTarget a("a"), b("b"), c("c"), x("x");
 
     CHECK(!manager.removeRenderTarget(nullptr) && !manager.removeRenderTarget(&a), "nothing can be removed from an empty manager, not even no target");
     CHECK(manager.getRenderTarget(0) == nullptr && manager.getRenderTarget(255) == nullptr, "an empty manager has no target at any index");
@@ -182,7 +117,7 @@ static void testRegistryEdges()
 
     // Every place taken
     RenderManager full;
-    FakeTarget many[RenderManager::MAX_RENDER_TARGETS] = {{"0"}, {"1"}, {"2"}, {"3"}, {"4"}, {"5"}, {"6"}, {"7"}};
+    FakeRenderTarget many[RenderManager::MAX_RENDER_TARGETS] = {{"0"}, {"1"}, {"2"}, {"3"}, {"4"}, {"5"}, {"6"}, {"7"}};
     for (uint8_t i = 0; i < RenderManager::MAX_RENDER_TARGETS; i++)
     {
         full.addRenderTarget(&many[i]);
@@ -203,7 +138,7 @@ int main()
 {
     printf("RenderManager behaviour\n");
     RenderManager m;
-    FakeTarget a("A"), b("B"), c("C", false);
+    FakeRenderTarget a("A"), b("B"), c("C", false);
 
     CHECK(m.getRenderTargetCount() == 0, "starts empty");
     CHECK(m.getPrimaryRenderTarget() == nullptr, "no primary when empty");
@@ -259,7 +194,7 @@ int main()
 
     // Capacity
     RenderManager full;
-    FakeTarget many[RenderManager::MAX_RENDER_TARGETS + 1] = {{"0"}, {"1"}, {"2"}, {"3"}, {"4"}, {"5"}, {"6"}, {"7"}, {"8"}};
+    FakeRenderTarget many[RenderManager::MAX_RENDER_TARGETS + 1] = {{"0"}, {"1"}, {"2"}, {"3"}, {"4"}, {"5"}, {"6"}, {"7"}, {"8"}};
     for (uint8_t i = 0; i < RenderManager::MAX_RENDER_TARGETS; i++)
     {
         full.addRenderTarget(&many[i]);
@@ -275,9 +210,9 @@ int main()
     printf("Ordered insert keeps the layout authority at index 0\n");
     {
         RenderManager im;
-        FakeTarget panel("panel");
-        FakeTarget mirror("mirror");
-        FakeTarget replacement("replacement");
+        FakeRenderTarget panel("panel");
+        FakeRenderTarget mirror("mirror");
+        FakeRenderTarget replacement("replacement");
 
         im.addRenderTarget(&panel);
         im.addRenderTarget(&mirror);
@@ -295,7 +230,7 @@ int main()
         CHECK(!im.insertRenderTarget(&replacement, 0), "inserting a duplicate is rejected");
         CHECK(!im.insertRenderTarget(nullptr, 0), "inserting null is rejected");
 
-        FakeTarget tail("tail");
+        FakeRenderTarget tail("tail");
         CHECK(im.insertRenderTarget(&tail, 99), "an index past the end clamps to the end");
         CHECK(im.getRenderTarget(2) == &tail, "clamped insert landed last");
     }
