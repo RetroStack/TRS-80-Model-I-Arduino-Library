@@ -73,6 +73,8 @@ A second panel must not share the primary's reset line. `begin()` pulses the res
 
 Two SPI panels share the data and clock lines of the SPI bus. Each needs a chip-select and a data/command pin of its own.
 
+> **Warning:** The shield converts levels for the primary panel only. Its header J4 brings SCK, MOSI, reset, data/command and chip select down to about 3.0 V. The pins a second panel gets from `addDisplay()` pass no divider and carry 5 V, as SCK and MOSI do everywhere but at pins 3 and 4 of J4. A panel made for 3.3 V needs a divider or a level shifter on each of its lines and a 3.3 V supply; wired straight to the Mega pins it gets 5 V on its inputs, which can damage it. See [Shield Headers](PinMapping.md#shield-headers).
+
 The order of the two calls does not decide which panel is the primary: `M1Shield.begin(provider)` puts its panel at index 0 also when `addDisplay()` ran first.
 
 ## Notes
@@ -84,7 +86,7 @@ The order of the two calls does not decide which panel is the primary: `M1Shield
 
 ## Example
 
-A second panel, an ST7735, next to the panel of the shield. The sketch compiles as it stands; it was not run with two panels for this page.
+A second panel, an ST7735, next to the panel of the shield. The sketch compiles as it stands; it was not run with two panels for this page. Its three pins carry 5 V, and so do SCK and MOSI at the Mega: a panel made for 3.3 V needs the level conversion described under [Adding a Second Panel](#adding-a-second-panel).
 
 ```cpp
 #include <Display_ST7789_320x240.h>
@@ -97,7 +99,8 @@ Display_ST7789_320x240 displayProvider;
 Display_ST7735 secondProvider;
 DisplayRenderTarget secondPanel(secondProvider);
 
-// Pins that neither the Model I bus nor the shield uses
+// Pins that neither the Model I bus nor the shield uses. They carry 5 V:
+// a 3.3 V panel needs a divider or a level shifter on each of them.
 constexpr int8_t SECOND_PANEL_CS = 5;
 constexpr int8_t SECOND_PANEL_DC = 6;
 constexpr int8_t SECOND_PANEL_RST = 7; // -1 for a panel without a reset line

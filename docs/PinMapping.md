@@ -12,6 +12,7 @@ This document provides the complete pin mapping between the TRS-80 Model I 40-pi
   - [Control Signals](#control-signals)
   - [Names in port_config.h](#names-in-port_configh)
   - [M1Shield Pins](#m1shield-pins)
+  - [Shield Headers](#shield-headers)
   - [Pins Free for Additional Panels](#pins-free-for-additional-panels)
   - [Shield Input Timing](#shield-input-timing)
   - [Pins Shared with Mega Peripherals](#pins-shared-with-mega-peripherals)
@@ -199,6 +200,23 @@ The display and the SD card also use the Mega's hardware SPI pins (50 MISO, 51 M
 
 CR1 and CR2 need care of their own: see the cassette section of the [M1Shield documentation](M1Shield.md#cassette-interface).
 
+### Shield Headers
+
+Besides J1, the shield has five pin headers. The table says what revision 1.5 connects to each of them. It is read from the design files in `Shield/`, where the board and the schematic agree on every pin of these headers; nothing was measured. Pin 1 of a header has the square pad. The name is what the board prints at the header; of the reference numbers it prints J6 alone. A number in parentheses is the Arduino Mega pin of the line.
+
+| Header | Name on the Board | Pins, from Pin 1                                                                      | Supply Pin | Signal Levels                                           |
+| ------ | ----------------- | ------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------- |
+| J2     | Cassette Int.     | CR1 (43), GND, CR2 (42), cassette input (A14), cassette output (A15)                  | None       | The Mega pins themselves                                |
+| J3     | SD-CARD           | GND, +5V, MISO (50), MOSI (51), SCK (52), chip select (49)                            | +5V        | The Mega pins themselves: 5 V                           |
+| J4     | SPI Disp.         | GND, +3.3V, SCK (52), MOSI (51), reset (38), data/command (8), chip select (9), +3.3V | +3.3V      | Each of the five signals through a divider: about 3.0 V |
+| J5     | I2C               | GND, +5V, SCL (21), SDA (20)                                                          | +5V        | The Mega pins themselves: 5 V                           |
+| J6     | Joystick          | GND, +5V, X axis (A12), Y axis (A13), button (39)                                     | +5V        | The Mega pins themselves                                |
+
+- **J4 is the only header with level conversion.** Each of its five signals comes from its Mega pin through a 2.2k resistor (R5 to R9) and has 3.3k to ground at the header (RN1), so a HIGH of 5 V arrives as 5 V x 3.3 / 5.5 = 3.0 V. The dividers lead from the Mega to the panel only, and J4 has no MISO pin: nothing can be read from a panel on this header.
+- **J4 supplies +3.3V, on pin 2 and on pin 8**, from the 3.3V pin of the Mega. The board prints `+5V` beside pin 2 and `BL` beside pin 8, but in the board file and in the schematic both pins are on the +3.3V net: measure pin 2 before you connect a panel. The other labels at J4 are `GND`, `SCL` for SCK, `SDA` for MOSI, `RST`, `OC` for data/command and `CS`.
+- **J3 and J5 carry 5 V.** Their supply pin is +5V, and their signal pins are the Mega pins with nothing in between: no divider, and on J5 no pull-up resistor. What is plugged into J3 or J5 has to take a 5 V supply and 5 V signals.
+- **No other pin has a divider.** The pins that `addDisplay()` leaves free are no exception: see [Pins Free for Additional Panels](#pins-free-for-additional-panels).
+
 ### Pins Free for Additional Panels
 
 `M1Shield.addDisplay()` gives a second panel pins of its own. It refuses every pin of the tables above, the SPI pins 50 to 52 and every number from 70 up, before anything is driven. What it does not refuse:
@@ -210,7 +228,7 @@ CR1 and CR2 need care of their own: see the cassette section of the [M1Shield do
 | 20, 21           | The I2C bus (SDA, SCL). Free unless an I2C panel is connected    |
 | 0, 1             | The serial port to the computer. Not free while `Serial` is used |
 
-Whether your shield brings a free pin out to a header is for you to check. See [addDisplay()](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1).
+On revision 1.5 of the shield only 20 and 21 reach a header, J5. The board routes 0, 1, 5, 6, 7 and 53 nowhere: they end at the pads of the Mega connector. That is the board file and the Gerber files; the schematic file differs for 5 and 6, which it joins to J1 pins 30 and 38. All of them carry 5 V, and none passes a divider as the lines of the display header do, so a 3.3 V panel must not be wired to them directly (see [Shield Headers](#shield-headers)). See [addDisplay()](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1).
 
 ### Shield Input Timing
 

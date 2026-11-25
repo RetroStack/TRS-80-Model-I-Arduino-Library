@@ -85,6 +85,10 @@ void printPanel() {
 | I2C data (SDA)    | 20               | I2C panels                              |
 | I2C clock (SCL)   | 21               | I2C panels                              |
 
+These are the pins of the Mega, and they carry 5 V. The shield brings them to a panel on two headers. An SPI panel goes on J4, which supplies +3.3V and passes SCK, MOSI, reset, data/command and chip select through dividers, so that the panel gets about 3.0 V on them. An I2C panel goes on J5, which supplies +5V and has SDA and SCL as the Mega drives them. [Shield Headers](PinMapping.md#shield-headers) has the pin order of both.
+
+> **Warning:** A panel made for 3.3 V must not be wired to the Mega pins of the table directly. Without the dividers of J4 it gets 5 V on its inputs, which can damage it.
+
 An I2C panel ignores the chip-select and data/command pins it is given. A panel that is added to the primary one gets its own pins through [`M1Shield.addDisplay()`](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1). [Pin Mapping](PinMapping.md#m1shield-pins) has every pin of the shield.
 
 ## Provider Interface

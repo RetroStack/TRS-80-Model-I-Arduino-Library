@@ -215,6 +215,8 @@ A chip-select, data/command or reset pin that already has a use is refused befor
 
 That leaves pins 0, 1, 5, 6, 7, 20, 21 and 53. Pins 0 and 1 are the serial port to the computer and pins 20 and 21 the I2C bus, which are not refused but are not free either; use 5, 6, 7 and 53. Pass `-1` for a pin the panel does not have, for example chip select and data/command of an I2C panel, or a reset line that is not connected.
 
+> **Warning:** These pins carry 5 V. The dividers of the shield serve the primary panel on header J4 and no other pin, so a panel made for 3.3 V that is added needs a divider or a level shifter on its chip-select, data/command and reset lines, and on SCK and MOSI unless they come from pins 3 and 4 of J4. Wired straight to the Mega pins it gets 5 V on its inputs, which can damage it. See [Shield Headers](PinMapping.md#shield-headers).
+
 ### `void renderAll(DrawFn draw)`
 
 ```cpp

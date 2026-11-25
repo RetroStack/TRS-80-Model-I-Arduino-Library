@@ -25,6 +25,16 @@ published version meets the changes of all three entries.
   bus lines run straight from the edge connector to the pins of the Mega, with
   no series resistors, no fuses and no ESD parts. Both pages say so now, and
   recommend the shield for its wiring.
+- **Docs:** no page said that the display header of the shield works at 3.3 V
+  and that no other pin does. `docs/PinMapping.md` has a section "Shield
+  Headers" with the pin order, the supply and the signal levels of J2 to J6,
+  read from the design files of revision 1.5: J4 supplies +3.3V, divides its
+  five signals to about 3.0 V and has no MISO; J3 and J5 carry 5 V.
+  `docs/DisplayProvider.md`, `docs/DisplayRenderTarget.md` and
+  `docs/M1Shield.md` warn that a second panel on the pins `addDisplay()`
+  leaves free gets 5 V on its inputs, which can damage a panel made for 3.3 V.
+  The two-panel example of `docs/DisplayRenderTarget.md` wired an ST7735 that
+  way without a word about it.
 
 ### Added
 
