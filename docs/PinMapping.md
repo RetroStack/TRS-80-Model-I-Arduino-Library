@@ -5,6 +5,7 @@ This document provides the complete pin mapping between the TRS-80 Model I 40-pi
 ## Table of Contents
 
 - [Safety Warnings](#safety-warnings)
+  - [Power Order](#power-order)
 - [Pin Mapping Table](#pin-mapping-table)
   - [Address Bus (16-bit)](#address-bus-16-bit)
   - [Data Bus (8-bit)](#data-bus-8-bit)
@@ -33,13 +34,32 @@ This document provides the complete pin mapping between the TRS-80 Model I 40-pi
 
 WARNING: **CRITICAL SAFETY INFORMATION:**
 
-1. **Power Sequence:** Always power on the TRS-80 Model I first and let it fully boot before connecting or powering the Arduino
+1. **Power Sequence:** Connect and disconnect the cable only while both machines are off. Switch the Arduino on first and the Model I right after it, and switch the Model I off first. See [Power Order](#power-order)
 2. **Signal Levels:** Both systems operate at 5V logic levels, but ensure proper ground connections
 3. **Double-Check Wiring:** Incorrect connections can damage both the TRS-80 and Arduino
 4. **Use the M1Shield:** For beginners, the dedicated M1Shield is much safer and easier to use
 5. **No Serial1, Serial2 or Serial3:** Their pins carry bus control signals. Starting one of them puts a second driver on a Model I control line. See [Pins Shared with Mega Peripherals](#pins-shared-with-mega-peripherals)
 6. **No Power Through Edge Pin 39:** Connect only the grounds. Never join the Model I's +5V to the Arduino's 5V pin. See [Power and Ground](#power-and-ground)
 7. **DRAM Refresh:** With the default `Model1.begin()` the library runs no DRAM refresh while it holds TEST*, so the contents of the Model I's dynamic RAM decay if TEST* stays active for long. See [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active)
+
+### Power Order
+
+Plug and unplug the cable between the two machines only while both are switched off. Never do it while one of them has power.
+
+Switching on:
+
+1. The Arduino.
+2. The Model I, right after it, within a few seconds.
+
+Switching off: the Model I first, then the Arduino right after it.
+
+Why this order and no other:
+
+- **The Arduino has power whenever the Model I has.** Every signal line of the edge connector goes straight to a pin of the Mega, on the shield as with direct wiring. A Model I that is switched on drives its bus into those pins, and a Mega without power is fed through them. On the shield one of the lines is a supply: edge pin 39, which carries +5V on some board revisions, goes to Mega pin 17 without a resistor (see [Power and Ground](#power-and-ground)).
+- **The Model I follows within seconds.** `Model1.begin()` makes INT*, TEST* and WAIT* outputs and drives them HIGH until `Model1.end()`, so from that call on these three pins feed a Model I that has no power yet.
+- **A sketch takes the bus only while the Model I is on.** `Model1.activateTestSignal()` drives the 16 address lines and RAS*, CAS*, MUX, RD*, WR*, IN* and OUT* as well. It does not refuse a Model I that is off: with a logger it warns once when pin 17 reads LOW, and takes the bus all the same. A sketch that takes the bus as soon as it starts, as most of the Model1 examples do, has done so before the Model I is on: press the reset button of the Arduino or of the shield once the Model I runs, and the sketch starts again.
+
+All of this follows from the schematic of the shield and from the code. None of it was measured.
 
 ## Pin Mapping Table
 
@@ -318,13 +338,12 @@ void setup() {
   Serial.begin(115200);
   Serial.println("TRS-80 Arduino Pin Mapping Test");
 
-  // Configure all bus pins as inputs with pullups for safety
+  // Every bus pin is an input without pull-up, so nothing is fed into the Model I
   for (uint8_t i = 0; i < sizeof(BUS_PINS); i++) {
-    pinMode(BUS_PINS[i], INPUT_PULLUP);
+    pinMode(BUS_PINS[i], INPUT);
   }
 
-  Serial.println("All bus pins configured as inputs with pullups");
-  Serial.println("Safe to connect TRS-80 edge connector");
+  Serial.println("All bus pins are inputs");
 }
 
 void loop() {
@@ -349,11 +368,11 @@ void loop() {
 
 ### 3. Signal Testing
 
-1. Power on TRS-80 first
-2. Let it boot completely
-3. Connect Arduino (powered separately)
-4. Run the test sketch above
-5. Verify signals change when TRS-80 operates
+1. Upload the test sketch above to the Arduino while it is not connected to the Model I, then take its power away
+2. With both machines off, connect the cable
+3. Power the Arduino, then switch the Model I on (see [Power Order](#power-order))
+4. Open the serial monitor and verify that the signals change while the Model I runs
+5. Switch the Model I off first, then the Arduino
 
 ## Troubleshooting
 

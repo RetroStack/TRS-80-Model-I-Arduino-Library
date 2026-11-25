@@ -116,7 +116,7 @@ The library is not in the index of the Arduino Library Manager, and the versions
    - **Adafruit GFX Library**, **Adafruit BusIO** and **SD**. Every sketch needs them, also one without a display.
    - The driver of your display. **Adafruit ST7735 and ST7789 Library** has the ST7789, ST7735 and ST7796 drivers, and every example with a display uses it. The other panels need **Adafruit ILI9341**, **Adafruit HX8357 Library**, **Adafruit SSD1306** or **Adafruit SH110X**.
 3. **Select the board** Arduino Mega or Mega 2560. The library builds for no other board.
-4. **Connect** the Arduino Mega 2560 to the Model I, with the M1Shield or by direct wiring. See [Connection Options](#connection-options).
+4. **Connect** the Arduino Mega 2560 to the Model I while both are switched off, with the M1Shield or by direct wiring. See [Connection Options](#connection-options).
 5. **Try an example**: `examples/M1Shield/SimpleM1Shield` or `examples/Model1/Model1/SimpleModel1`. The Arduino IDE lists the library, and its examples, as **TRS-80 Model1**.
 
 [Compatibility](docs/Compatibility.md) has the versions the library is built with and says which shield goes with which version. [Troubleshooting](docs/Troubleshooting.md) says what to check when something does not work.
@@ -140,6 +140,8 @@ Most examples come as a Simple and a Comprehensive sketch for progressive learni
 **Direct Wiring:** Connect via jumper wires using our [pin mapping guide](docs/PinMapping.md)
 
 **WARNING:** **See [TEST Signal Fix](docs/TESTMod.md)** for hardware reliability improvement
+
+**WARNING:** Plug and unplug the cable only while both machines are off, and switch them on and off in the [power order](docs/PinMapping.md#power-order): the Arduino on first, the Model I right after it, and the Model I off first
 
 ## Documentation
 

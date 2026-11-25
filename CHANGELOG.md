@@ -10,6 +10,17 @@ published version meets the changes of all three entries.
 
 ### Fixed
 
+- **Docs:** `docs/PinMapping.md`, `docs/README.md` and
+  `docs/Troubleshooting.md` said to switch the Model I on first and to connect
+  the Arduino to the running machine. A Model I that is on feeds a Mega
+  without power through the bus lines and, on the shield, through edge pin 39,
+  which goes to pin 17 without a resistor. The pages now name one order, under
+  "Power Order" in `docs/PinMapping.md`: the cable is plugged and unplugged
+  only while both machines are off, the Arduino is switched on first and the
+  Model I right after it, and the Model I is switched off first. The test
+  sketch of that page leaves the bus pins without pull-ups and no longer
+  prints "Safe to connect". Bench check owed.
+
 ### Added
 
 - `extras/bench/README.md` lists what only a Model I on the bench can settle:

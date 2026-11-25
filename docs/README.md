@@ -167,7 +167,7 @@ void loop() {
 
 ## Safety & Best Practices
 
-- **Always power on the TRS-80 first** and let it boot completely
+- **Connect the cable only while both machines are off**, and follow the [power order](PinMapping.md#power-order): the Arduino on first, the Model I right after it, and the Model I off first
 - **Use the M1Shield** for reliable connections and built-in protection
 - **Follow the pin mapping guide carefully** if direct wiring
 - **Review the TEST signal modification** for stable operation

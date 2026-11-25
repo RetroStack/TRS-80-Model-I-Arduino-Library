@@ -45,13 +45,6 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 - **Source:** `Model1Class::isPowered()` and `Model1Class::activateTestSignal()` in `src/Model1.cpp`, and the table under [Power Detection](../../docs/Model1.md#power-detection). The levels follow from the schematic of the shield.
 - **Result:**
 
-### Edge pin 39 into a Mega without power
-
-- **Set-up:** A Model I with +5V on edge pin 39, switched on. The shield connected, the Mega without any supply: no USB cable and nothing in the barrel jack. A meter in series with J1 pin 40 and a voltmeter on the 5V pin of the Mega. This is a state the documentation warns of: keep it to the seconds a reading takes.
-- **Expected:** Current flows from edge pin 39 into Mega pin 17, and the 5V net of the Mega rises. Note both values.
-- **Source:** Step 1 of [The Model I Does Not Answer or Crashes](../../docs/Troubleshooting.md#the-model-i-does-not-answer-or-crashes), and the net `DETECT_5V` in `Shield/TRS80_Model_I_Arduino_Mega_Shield.kicad_pcb`, which has no resistor. The back-feed is claimed from the schematic alone.
-- **Result:**
-
 ### `triggerInterrupt()` on a running Model I
 
 - **Set-up:** A Model I that runs a program with interrupts enabled. The interrupt part of `examples/Model1/Model1/ComprehensiveModel1`. A logic analyzer on INT*, INT_ACK*, WR* and D0 to D7.
@@ -280,4 +273,10 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 
 A change of 2.2.0 that alters what the Arduino does on the bus, or that states something no measurement backs, adds its check here. Each entry names the subject of its commit, so that a change which fails its check can be found with `git log --grep` and reverted.
 
-No entry yet.
+### What flows while one of the two machines is off
+
+- **Commit:** `docs: one safe power order for the Model I and the Mega`
+- **Set-up:** Two measurements. First, a Model I with +5V on edge pin 39, switched on, and the shield connected to a Mega without any supply: no USB cable and nothing in the barrel jack. A meter in series with J1 pin 40 and a voltmeter on the 5V pin of the Mega. This is the state the power order forbids: keep it to the seconds a reading takes. Second, the Arduino on with a sketch that has called `Model1.begin()`, and the Model I off. A meter in series with Mega pins 48, 47 and 46 (INT*, TEST*, WAIT*), one after the other, and a voltmeter on the 5 V supply of the Model I.
+- **Expected:** First: current flows from edge pin 39 into Mega pin 17, and the 5V net of the Mega rises. Second: a small current out of each of the three pins, and a supply of the Model I that stays far below 5 V. Note all values.
+- **Source:** [Power Order](../../docs/PinMapping.md#power-order). The net `DETECT_5V` in `Shield/TRS80_Model_I_Arduino_Mega_Shield.kicad_pcb` has no resistor, and `Model1Class::_initExternalControlSignals()` in `src/Model1.cpp` drives the three lines HIGH. The order is reasoned from these two; nothing was measured.
+- **Result:**
