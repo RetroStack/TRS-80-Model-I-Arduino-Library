@@ -16,8 +16,14 @@
 # land on the command line as extra inputs, which the compiler rejects with
 # "cannot specify -o when generating multiple output files".
 
-CXX      ?= g++
-CXXFLAGS ?= -std=c++11 -Wall -Wextra -I ../../src -I stub
+# Flags given to make, as `make CXXFLAGS=-O2` or from the environment, take the
+# place of the warnings alone. The include paths and the language standard are
+# added to whatever came in: the paths in front, so that the stubs are found
+# before a header of the same name elsewhere, and the standard behind, where it
+# is the one that counts.
+CXXFLAGS ?= -Wall -Wextra
+override CPPFLAGS := -I ../../src -I stub $(CPPFLAGS)
+override CXXFLAGS += -std=c++11
 
 # SANITIZE=1 builds every test with AddressSanitizer and
 # UndefinedBehaviorSanitizer. Undefined behavior ends the test with a failure,
@@ -31,8 +37,8 @@ TESTS := test_RenderManager test_utils test_version test_SDCard test_UITheme tes
 
 # Build $@ from the sources given, then write its .d file from the same sources
 define build
-$(CXX) $(CXXFLAGS) $(SANFLAGS) -o $@ $(1)
-$(CXX) $(CXXFLAGS) $(SANFLAGS) -MM -MP -MT $@ $(1) > $@.d
+$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(SANFLAGS) -o $@ $(1)
+$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(SANFLAGS) -MM -MP -MT $@ $(1) > $@.d
 endef
 
 # A test whose .d file could not be written does not stay behind as up to date
@@ -63,10 +69,12 @@ test_UITheme: test_UITheme.cpp ../../src/utils.cpp
 
 # The helpers of the hardware classes live in utils.cpp as well. The test
 # includes a .cpp among others, KeyboardChangeIterator.cpp, which the .d file
-# then lists and which cannot be compiled by itself here: the two sources are
-# named instead of filtered from the prerequisites.
-test_hardware: ../../src/utils.cpp test_hardware.cpp
-	$(call build,../../src/utils.cpp test_hardware.cpp)
+# then lists and which cannot be compiled by itself here: the sources are one
+# list, for the prerequisites and for the compiler, instead of being filtered
+# from the prerequisites.
+HARDWARE_SRC := ../../src/utils.cpp test_hardware.cpp
+test_hardware: $(HARDWARE_SRC)
+	$(call build,$(HARDWARE_SRC))
 
 # The kernel takes pin levels, stick readings and the time as plain values.
 test_input: test_input.cpp ../../src/InputKernel.cpp
@@ -74,9 +82,11 @@ test_input: test_input.cpp ../../src/InputKernel.cpp
 
 # The loggers are built against stub/Print.h and stub/SD.h. The test supplies
 # the serial port and the card, and includes SerialLogger.cpp and
-# SDCardLogger.cpp itself, below that port, so its sources are named as above.
-test_loggers: ../../src/CompositeLogger.cpp ../../src/ILogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp
-	$(call build,../../src/CompositeLogger.cpp ../../src/ILogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp)
+# SDCardLogger.cpp itself, below that port, so its sources are one list as
+# above.
+LOGGERS_SRC := ../../src/CompositeLogger.cpp ../../src/ILogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp
+test_loggers: $(LOGGERS_SRC)
+	$(call build,$(LOGGERS_SRC))
 
 # The helpers that write or carry text are in utils.cpp like the others;
 # FlashBuffer has a file of its own.
@@ -88,7 +98,7 @@ test_text: test_text.cpp ../../src/utils.cpp ../../src/FlashBuffer.cpp
 # `make SANITIZE=1` after a plain build builds every test again instead of
 # running the binaries that are there without a sanitizer, and the other way
 # round.
-BUILD_FLAGS := $(CXX) $(CXXFLAGS) $(SANFLAGS)
+BUILD_FLAGS := $(CXX) $(CPPFLAGS) $(CXXFLAGS) $(SANFLAGS)
 build.flags: FORCE
 	@echo '$(BUILD_FLAGS)' | cmp -s - $@ || echo '$(BUILD_FLAGS)' > $@
 
