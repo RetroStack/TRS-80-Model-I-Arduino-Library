@@ -20,6 +20,11 @@ published version meets the changes of all three entries.
   Model I right after it, and the Model I is switched off first. The test
   sketch of that page leaves the bus pins without pull-ups and no longer
   prints "Safe to connect". Bench check owed.
+- **Docs:** `docs/PinMapping.md` and `docs/README.md` said that the shield has
+  overcurrent and ESD protection built in. It has none: on revision 1.5 the
+  bus lines run straight from the edge connector to the pins of the Mega, with
+  no series resistors, no fuses and no ESD parts. Both pages say so now, and
+  recommend the shield for its wiring.
 
 ### Added
 

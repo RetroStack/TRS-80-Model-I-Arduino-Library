@@ -168,7 +168,7 @@ void loop() {
 ## Safety & Best Practices
 
 - **Connect the cable only while both machines are off**, and follow the [power order](PinMapping.md#power-order): the Arduino on first, the Model I right after it, and the Model I off first
-- **Use the M1Shield** for reliable connections and built-in protection
+- **Use the M1Shield** for its routed connections. It adds no protection: the bus lines run straight to the Mega, with no series resistors, fuses or ESD parts
 - **Follow the pin mapping guide carefully** if direct wiring
 - **Review the TEST signal modification** for stable operation
 - **Start with high-level classes** (Model1, Video) before using low-level access

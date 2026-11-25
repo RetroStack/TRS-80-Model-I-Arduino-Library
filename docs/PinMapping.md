@@ -413,11 +413,12 @@ void loop() {
 ### Advantages of M1Shield:
 
 - **Pre-verified connections** - No wiring errors
-- **Built-in protection** - Overcurrent and ESD protection
 - **Integrated display** - ST7789, ST7735, ST7796, ILI9341, ILI9325, HX8357, SSD1306, SH1106 support
 - **User interface** - Buttons, joystick, LED
 - **Professional reliability** - PCB quality connections
 - **Easier debugging** - Known-good hardware
+
+Protection is not among them. On revision 1.5 of the shield, the one in `Shield/`, the 36 bus lines and edge pin 39 run straight from J1 to the pins of the Mega: there are no series resistors, no fuses and no ESD parts on them. The only resistors of the board belong to the LEDs and to the display header. What the shield saves is the wiring and the errors that come with it; the [power order](#power-order) and the warnings at the top of this page hold with it as they do with direct wiring.
 
 ### When to Use Direct Wiring:
 
