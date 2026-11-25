@@ -31,11 +31,6 @@ public:
         _text = digits;
     }
 
-    String &operator+=(const char *text)
-    {
-        _text += text;
-        return *this;
-    }
     String &operator+=(const String &other)
     {
         _text += other._text;

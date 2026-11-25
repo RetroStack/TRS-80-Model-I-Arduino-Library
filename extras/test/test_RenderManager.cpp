@@ -134,7 +134,8 @@ static void testRegistryEdges()
     CHECK(full.getRenderTarget(0) == nullptr && full.addRenderTarget(&many[5]) && full.getPrimaryRenderTarget() == &many[5], "a cleared manager has no target left at index 0 and takes targets again, the first of them as the primary");
 }
 
-int main()
+// Registering and removing targets, the render pass and the capacity of a manager
+static void testRegistry()
 {
     printf("RenderManager behaviour\n");
     RenderManager m;
@@ -202,38 +203,46 @@ int main()
     CHECK(full.getRenderTargetCount() == RenderManager::MAX_RENDER_TARGETS, "fills to capacity");
     CHECK(!full.addRenderTarget(&many[RenderManager::MAX_RENDER_TARGETS]), "rejects past capacity");
     CHECK(!full.addRenderTarget(nullptr), "rejects null");
+}
 
+// insertRenderTarget() at the front, as M1Shield::begin() uses it when it is called again
+static void testOrderedInsert()
+{
+    printf("Ordered insert keeps the layout authority at index 0\n");
+
+    RenderManager im;
+    FakeRenderTarget panel("panel");
+    FakeRenderTarget mirror("mirror");
+    FakeRenderTarget replacement("replacement");
+
+    im.addRenderTarget(&panel);
+    im.addRenderTarget(&mirror);
+    CHECK(im.getPrimaryRenderTarget() == &panel, "panel starts as primary");
+
+    // What M1Shield::begin() does when it is called a second time.
+    im.removeRenderTarget(&panel);
+    CHECK(im.getPrimaryRenderTarget() == &mirror, "removing the panel promotes the mirror");
+
+    CHECK(im.insertRenderTarget(&replacement, 0), "replacement inserts at the front");
+    CHECK(im.getPrimaryRenderTarget() == &replacement, "replacement is primary, not appended past the mirror");
+    CHECK(im.getRenderTarget(1) == &mirror, "the mirror shifted along rather than being displaced");
+    CHECK(im.getRenderTargetCount() == 2, "count is right after the insert");
+
+    CHECK(!im.insertRenderTarget(&replacement, 0), "inserting a duplicate is rejected");
+    CHECK(!im.insertRenderTarget(nullptr, 0), "inserting null is rejected");
+
+    FakeRenderTarget tail("tail");
+    CHECK(im.insertRenderTarget(&tail, 99), "an index past the end clamps to the end");
+    CHECK(im.getRenderTarget(2) == &tail, "clamped insert landed last");
+}
+
+int main()
+{
+    testRegistry();
     testRenderTargetDefaults();
     testDisplayAllResults();
     testRegistryEdges();
-
-    printf("Ordered insert keeps the layout authority at index 0\n");
-    {
-        RenderManager im;
-        FakeRenderTarget panel("panel");
-        FakeRenderTarget mirror("mirror");
-        FakeRenderTarget replacement("replacement");
-
-        im.addRenderTarget(&panel);
-        im.addRenderTarget(&mirror);
-        CHECK(im.getPrimaryRenderTarget() == &panel, "panel starts as primary");
-
-        // What M1Shield::begin() does when it is called a second time.
-        im.removeRenderTarget(&panel);
-        CHECK(im.getPrimaryRenderTarget() == &mirror, "removing the panel promotes the mirror");
-
-        CHECK(im.insertRenderTarget(&replacement, 0), "replacement inserts at the front");
-        CHECK(im.getPrimaryRenderTarget() == &replacement, "replacement is primary, not appended past the mirror");
-        CHECK(im.getRenderTarget(1) == &mirror, "the mirror shifted along rather than being displaced");
-        CHECK(im.getRenderTargetCount() == 2, "count is right after the insert");
-
-        CHECK(!im.insertRenderTarget(&replacement, 0), "inserting a duplicate is rejected");
-        CHECK(!im.insertRenderTarget(nullptr, 0), "inserting null is rejected");
-
-        FakeRenderTarget tail("tail");
-        CHECK(im.insertRenderTarget(&tail, 99), "an index past the end clamps to the end");
-        CHECK(im.getRenderTarget(2) == &tail, "clamped insert landed last");
-    }
+    testOrderedInsert();
 
     return checkSummary();
 }

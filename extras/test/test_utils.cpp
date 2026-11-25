@@ -516,14 +516,12 @@ struct EnabledList
 {
     const bool *enabled;
     uint8_t count;
-    mutable uint16_t asked;      // Times the list was asked about an item
     mutable uint16_t outOfRange; // Times it was asked about an item it does not have
 };
 
 static bool listItemEnabled(uint8_t index, const void *context)
 {
     const EnabledList *list = static_cast<const EnabledList *>(context);
-    list->asked++;
     if (index >= list->count)
     {
         list->outOfRange++;
@@ -538,7 +536,7 @@ static uint16_t strayQuestions = 0;
 // Settle from `from`, expecting to end on `expected`
 static bool settlesOn(const bool *enabled, uint8_t count, uint8_t from, bool forward, uint8_t expected)
 {
-    EnabledList list = {enabled, count, 0, 0};
+    EnabledList list = {enabled, count, 0};
     uint8_t index = from;
     bool found = findEnabledIndex(index, count, forward, listItemEnabled, &list);
     strayQuestions += list.outOfRange;
@@ -548,7 +546,7 @@ static bool settlesOn(const bool *enabled, uint8_t count, uint8_t from, bool for
 // Settle from `from`, expecting a refusal that leaves the index alone
 static bool refusesToSettle(const bool *enabled, uint8_t count, uint8_t from, bool forward)
 {
-    EnabledList list = {enabled, count, 0, 0};
+    EnabledList list = {enabled, count, 0};
     uint8_t index = from;
     bool found = findEnabledIndex(index, count, forward, listItemEnabled, &list);
     strayQuestions += list.outOfRange;
@@ -558,7 +556,7 @@ static bool refusesToSettle(const bool *enabled, uint8_t count, uint8_t from, bo
 // One step from `from`, expecting to land on `expected`
 static bool movesTo(const bool *enabled, uint8_t count, uint8_t from, bool forward, uint8_t expected)
 {
-    EnabledList list = {enabled, count, 0, 0};
+    EnabledList list = {enabled, count, 0};
     uint8_t index = from;
     bool moved = stepEnabledIndex(index, count, forward, listItemEnabled, &list);
     strayQuestions += list.outOfRange;
@@ -568,7 +566,7 @@ static bool movesTo(const bool *enabled, uint8_t count, uint8_t from, bool forwa
 // One step from `from`, expecting a refusal that leaves the index alone
 static bool refusesToMove(const bool *enabled, uint8_t count, uint8_t from, bool forward)
 {
-    EnabledList list = {enabled, count, 0, 0};
+    EnabledList list = {enabled, count, 0};
     uint8_t index = from;
     bool moved = stepEnabledIndex(index, count, forward, listItemEnabled, &list);
     strayQuestions += list.outOfRange;
