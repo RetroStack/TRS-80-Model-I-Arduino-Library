@@ -19,49 +19,20 @@
 #include <string>
 #include <vector>
 
-// What the sources below use of the Arduino core beyond stub/Arduino.h. On the
-// host flash and RAM are one address space.
-inline void *memcpy_P(void *destination, const void *source, size_t length) { return std::memcpy(destination, source, length); }
-#define pgm_read_byte(address) (*(const uint8_t *)(address))
-#define HEX 16
-
-// As much of the Arduino String as KeyboardChangeIterator::keyName() uses
-class String
-{
-    std::string _text;
-
-public:
-    String() {}
-    String(const char *text) : _text(text) {}
-    String(const __FlashStringHelper *text) : _text(reinterpret_cast<const char *>(text)) {}
-    explicit String(char character) : _text(1, character) {}
-    String(unsigned char value, unsigned char base)
-    {
-        char digits[9];
-        snprintf(digits, sizeof(digits), base == HEX ? "%x" : "%u", (unsigned)value);
-        _text = digits;
-    }
-
-    String &operator+=(const char *text)
-    {
-        _text += text;
-        return *this;
-    }
-    String &operator+=(const String &other)
-    {
-        _text += other._text;
-        return *this;
-    }
-
-    const std::string &text() const { return _text; }
-};
-
 #include "ROMSignatures.h"
 #include "M1MemoryMap.h"
 
-// KeyboardChangeIterator needs no hardware. It is compiled into this file,
-// behind the String above, as the stub has none.
+// KeyboardChangeIterator needs no hardware. Its header expects the String in
+// Arduino.h, where the stub has none, so it is compiled into this file, behind
+// the String of the stub.
+#include <WString.h>
 #include "KeyboardChangeIterator.cpp"
+
+// The name of the key an iterator stands on, as text the checks can compare
+static std::string keyNameOf(const KeyboardChangeIterator &it)
+{
+    return it.keyName().c_str();
+}
 
 // Walks a range the way Model1::dumpMemoryToSD() does and reports how many
 // bytes and chunks it covered. Returns false if the walk did not terminate.
@@ -866,12 +837,12 @@ static void testKeyboardChangeIterator()
         CHECK(it.hasNext(), "the iterator starts on the first change");
         CHECK(it.row() == 6 && it.column() == 0 && it.keyIndex() == 48, "which is the key at row 6, column 0");
         CHECK(it.wasJustPressed() && it.isPressed() && !it.wasPressed() && !it.wasReleased(), "reported as just pressed");
-        CHECK(it.keyValue() == KeyboardChangeIterator::KEY_ENTER && it.keyName().text() == "ENTER", "with the value and the name of ENTER");
+        CHECK(it.keyValue() == KeyboardChangeIterator::KEY_ENTER && keyNameOf(it) == "ENTER", "with the value and the name of ENTER");
 
         it.next();
         CHECK(!it.hasNext(), "after next() there is no further change");
         CHECK(it.keyValue() == 0, "keyValue() is 0 then");
-        CHECK(it.keyName().text().empty(), "keyName() is empty");
+        CHECK(keyNameOf(it).empty(), "keyName() is empty");
         CHECK(it.row() == 0 && it.column() == 0 && it.keyIndex() == 0, "row, column and index are 0");
         CHECK(!it.wasPressed() && !it.isPressed() && !it.wasJustPressed() && !it.wasReleased(), "and no key state is reported");
 
@@ -883,11 +854,11 @@ static void testKeyboardChangeIterator()
     }
     {
         KeyboardChangeIterator it(previous, previous);
-        CHECK(!it.hasNext() && it.keyValue() == 0 && it.keyName().text().empty() && !it.isPressed(), "two equal snapshots have no change and report no key");
+        CHECK(!it.hasNext() && it.keyValue() == 0 && keyNameOf(it).empty() && !it.isPressed(), "two equal snapshots have no change and report no key");
     }
     {
         KeyboardChangeIterator it(nullptr, current);
-        CHECK(!it.hasNext() && it.keyValue() == 0 && it.keyName().text().empty(), "a missing snapshot has no change and reports no key");
+        CHECK(!it.hasNext() && it.keyValue() == 0 && keyNameOf(it).empty(), "a missing snapshot has no change and reports no key");
     }
 
     printf("KeyboardChangeIterator in the documented loop\n");
@@ -911,7 +882,7 @@ static void testKeyboardChangeIterator()
     while (it.hasNext())
     {
         visited.push_back(it.keyIndex());
-        names += it.keyName().text() + "|";
+        names += keyNameOf(it) + "|";
         pressed += it.wasJustPressed() ? 1 : 0;
         released += it.wasReleased() ? 1 : 0;
         it.next();
@@ -998,7 +969,7 @@ static void testKeyboardChangeIterator()
             setKey(current, specialKeys[i].row, specialKeys[i].column, true);
 
             KeyboardChangeIterator key(previous, current);
-            constantsMatch = constantsMatch && key.hasNext() && key.keyValue() == specialKeys[i].value && key.keyName().text() == specialKeys[i].name;
+            constantsMatch = constantsMatch && key.hasNext() && key.keyValue() == specialKeys[i].value && keyNameOf(key) == specialKeys[i].name;
         }
     }
     CHECK(constantsMatch, "each of the nine keys without a character reports its constant and its name, with and without shift");
@@ -1054,7 +1025,7 @@ static KeyReport pressAlone(uint8_t row, uint8_t column, bool shiftHeld)
     {
         report.alone = it.row() == row && it.column() == column && it.keyIndex() == row * 8 + column && it.wasJustPressed();
         report.value = it.keyValue();
-        report.name = it.keyName().text();
+        report.name = keyNameOf(it);
         it.next();
         report.alone = report.alone && !it.hasNext();
     }
@@ -1162,7 +1133,7 @@ static void testKeyboardMatrix()
     }
     {
         KeyboardChangeIterator it(allDown, nullptr);
-        CHECK(!it.hasNext() && it.keyValue() == 0 && it.keyName().text().empty() && !it.wasPressed(), "without a current snapshot there is no change and no key either");
+        CHECK(!it.hasNext() && it.keyValue() == 0 && keyNameOf(it).empty() && !it.wasPressed(), "without a current snapshot there is no change and no key either");
     }
 
     printf("KeyboardChangeIterator::isShiftPressed\n");

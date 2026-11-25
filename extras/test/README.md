@@ -114,7 +114,7 @@ The same file tests the fixed-width arithmetic the UI shares. An `int` is 16 bit
 
 ## What Is Covered - `test_hardware.cpp`
 
-The hardware classes reach AVR registers and cannot run here. What they compute before they touch a register sits in `utils`, or in a source that needs nothing but the stub, and is tested in this file. The file supplies what such a source uses of the Arduino core that `stub/Arduino.h` does not have: two ways to read flash, and a `String` with the few operations `KeyboardChangeIterator::keyName()` needs.
+The hardware classes reach AVR registers and cannot run here. What they compute before they touch a register sits in `utils`, or in a source that needs nothing but the stub, and is tested in this file.
 
 - `chunkLength()` walks all 65536 bytes of the Model 1 address space, one more than a 16-bit length can name: the walk `Model1.dumpMemoryToSD()` makes ends after exactly 65536 bytes and 1024 chunks of 64, the last chunk is full, and a 16-bit total walks as before.
 - `copyOverlapsAhead()` tells `Model1.copyMemory()` when a copy has to run from the last byte down. The test copies on a 64 KB array in the order the helper asks for and compares the result with a copy made from a snapshot: a line moved right by one keeps every character, where a copy that always ran upwards smeared the first one across the line. Ranges that run past 0xFFFF are covered, which a sum of address and length misses because it wraps; so is every copy of 1 to 12 bytes over up to 14 bytes in both directions. A range longer than half the address space that overlaps itself at both ends is recognized, and refused, because neither direction copies it.
@@ -179,12 +179,13 @@ The helpers in `utils` that write or carry text: the state texts of the bus clas
 
 The headers under `stub/` stand in for the Arduino core and the two libraries the sources above include. Every name in them is used by a source that a test builds and runs; they grow only when a test needs more.
 
-- `stub/Arduino.h` has the fixed-width integer types, and flash strings as what they are on a host, ordinary pointers: `PROGMEM` is nothing, `F()` is a cast, and `strlen_P()` and `strcpy_P()` are their plain equivalents. `malloc()` and `free()` are there by their plain names, for `FlashBuffer`.
+- `stub/Arduino.h` has the fixed-width integer types, and flash strings as what they are on a host, ordinary pointers: `PROGMEM` is nothing, `F()` is a cast, and `strlen_P()`, `strcpy_P()`, `memcpy_P()` and `pgm_read_byte()` are their plain equivalents. `HEX` is the base 16, and `malloc()` and `free()` are there by their plain names, for `FlashBuffer`.
 - `stub/Adafruit_GFX.h` is an empty polymorphic `Adafruit_GFX`, which `RenderTarget` returns a reference to and `RenderManager` never calls through.
-- `stub/Print.h` is the `Print` the loggers derive from and the `String` they take. Text leaves it the way the AVR core sends it: a flash string one character per `write()`, a C string in one `write()`, a line end as CR LF. Its `vsnprintf_P()` counts the messages formatted from flash, which is how a test shows that a dropped line was never formatted.
+- `stub/WString.h` is the one `String` of the tests: the loggers take it, and `KeyboardChangeIterator::keyName()` builds the name of a key in it. It is made from a C string, a flash string, a character or a number in a base, grows by `+=`, and hands its text out through `c_str()`. `stub/Print.h` includes it, as `Print.h` does on the board.
+- `stub/Print.h` is the `Print` the loggers derive from. Text leaves it the way the AVR core sends it: a flash string one character per `write()`, a C string in one `write()`, a line end as CR LF. Its `vsnprintf_P()` counts the messages formatted from flash, which is how a test shows that a dropped line was never formatted.
 - `stub/SD.h` declares the part of the SD library that `SDCard.cpp` and `SDCardLogger.cpp` call and defines none of `File` and `SDClass`. `test_SDCard.cpp` and `test_loggers.cpp` each supply the definitions, so the behavior of the card is in the test that depends on it. `Sd2Card`, the card below the file system that `SDCard.getStatus()` asks, is whole in the header and answers what the test sets.
 
-What one test alone needs is defined in that test: `test_hardware.cpp` has `memcpy_P()`, `pgm_read_byte()` and a `String` with the few operations `KeyboardChangeIterator::keyName()` uses, and `test_loggers.cpp` has the `Serial` port and `millis()`.
+What one test alone needs is defined in that test: `test_loggers.cpp` has the `Serial` port and `millis()`.
 
 `utils.cpp` guards its inline AVR assembly behind `#ifdef __AVR__`, so the translation unit compiles on the host untouched.
 
@@ -197,7 +198,7 @@ test_Thing: test_Thing.cpp ../../src/Thing.cpp
 	$(call build,$(filter %.cpp,$^))
 ```
 
-The prerequisites are the sources, and `build` compiles all of them in one run of the compiler. A second run writes `test_Thing.d` with the headers of every source, so that a change to a header in `src/` builds the test again. A test that includes a `.cpp` of `src/` itself, as `test_hardware.cpp` and `test_loggers.cpp` do to compile it below their own `String` or serial port, hands its sources to `build` by name instead of through `$(filter ...)`: the `.d` file lists the included file as a prerequisite, and that file cannot be compiled by itself.
+The prerequisites are the sources, and `build` compiles all of them in one run of the compiler. A second run writes `test_Thing.d` with the headers of every source, so that a change to a header in `src/` builds the test again. A test that includes a `.cpp` of `src/` itself, as `test_hardware.cpp` and `test_loggers.cpp` do to compile it below the `String` of the stub or their own serial port, hands its sources to `build` by name instead of through `$(filter ...)`: the `.d` file lists the included file as a prerequisite, and that file cannot be compiled by itself.
 
 Keep the binary named after its source and without an extension. `.gitignore` ignores every `extras/test/test_*` and takes back those with an extension (`!extras/test/test_*.*`), so a new binary stays out of `git status` with nothing more to list; the `.d` files, `build.flags` and the `.dSYM` folders of a sanitizer build are ignored as well, and `make clean` removes them all.
 

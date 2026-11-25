@@ -1,9 +1,10 @@
 /*
  * Print.h - Stand-in for the Arduino Print class in native (host) tests
  *
- * What the loggers use of Print, with the String and the flash formatting the
- * board has beside it. Text goes out as the AVR core sends it: a flash string
- * one character per write(), a C-string in one write(), a line end as "\r\n".
+ * What the loggers use of Print, with the flash formatting the board has
+ * beside it and the String of WString.h, which Print.h brings along there as
+ * well. Text goes out as the AVR core sends it: a flash string one character
+ * per write(), a C-string in one write(), a line end as "\r\n".
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
@@ -13,9 +14,9 @@
 #define TEST_STUB_PRINT_H
 
 #include <Arduino.h>
+#include <WString.h>
 #include <cstdarg>
 #include <cstdio>
-#include <string>
 
 // Messages formatted from a format string in flash so far. A function-local
 // static, so every translation unit of a test binary counts into the same
@@ -32,15 +33,6 @@ inline int vsnprintf_P(char *buffer, size_t size, const char *fmt, va_list args)
     flashFormatCount()++;
     return vsnprintf(buffer, size, fmt, args);
 }
-
-// A String that holds text and hands it out again
-struct String
-{
-    std::string text;
-
-    String(const char *text = "") : text(text) {}
-    const char *c_str() const { return text.c_str(); }
-};
 
 class Print
 {
