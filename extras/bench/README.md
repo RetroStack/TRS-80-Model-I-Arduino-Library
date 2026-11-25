@@ -1,0 +1,283 @@
+# Open Hardware Checks
+
+What only a Model I on the bench can settle. Nothing in CI runs on a Model I, on a shield or on a panel, and the [native tests](../test/README.md) reach only the logic that needs no hardware. Every entry below is a statement of the code or of the documentation that was reasoned out, counted from the compiled code or tuned on the host, and that nobody has measured yet.
+
+## Before Any Check
+
+Make sure that the sketch is built from this repository. The Arduino IDE builds the copy of the library that sits in the `libraries` folder of the sketchbook. An older installed copy there shadows the repository: the sketch then runs the old code, and the check says nothing about this one.
+
+1. Replace the installed copy with this repository, or link that folder to it.
+2. Compile with verbose output and read the line `Using library TRS-80 Model1 at version ... in folder: ...`. The folder has to be this repository, and the version the one in `library.properties`.
+
+With `arduino-cli`, `--library <folder>` names the copy to build, as [CONTRIBUTING.md](../../CONTRIBUTING.md#compiling-sketches) shows. [Troubleshooting](../../docs/Troubleshooting.md#the-sketch-builds-another-copy-of-the-library) has a way for the sketch itself to check the version.
+
+Read the [safety warnings](../../docs/PinMapping.md#safety-warnings) and [TEST Signal Modification](../../docs/TESTMod.md) before you connect anything.
+
+## How to Read an Entry
+
+- **Set-up** - what to connect and what to run.
+- **Expected** - the reading that confirms what the code or the documentation says. Any other reading is a finding: open an issue, or follow [SECURITY.md](../../SECURITY.md) when it can damage hardware.
+- **Source** - the code or the page the check is about, and why the statement is not yet certain.
+- **Result** - empty until the check is done. Fill in the reading, the date and the hardware: the board revision of the Model I, with or without the TEST modification, the shield revision and the panel.
+
+Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](../../docs/PinMapping.md#pin-mapping-table).
+
+## Bus and Control Lines
+
+### Every edge contact reaches its Mega pin
+
+- **Set-up:** Both machines without power. A continuity tester from each of the 40 contacts of the edge connector, through the cable and J1, to the Mega pin that the tables in [Pin Mapping](../../docs/PinMapping.md#pin-mapping-table) name.
+- **Expected:** Each contact reaches the pin of its table row and no other signal. Contacts 8, 29 and 37 are joined to the ground of the Model I.
+- **Source:** `docs/PinMapping.md`. The edge numbering was taken from board files of the Model I that are not in this repository, and nothing on that page was measured.
+- **Result:**
+
+### TEST*, WAIT* and INT* after `Model1.end()`
+
+- **Set-up:** A running Model I. A sketch that calls `Model1.begin()`, takes the bus and releases it once, and then calls `Model1.end()`. A voltmeter or a scope on edge pins 23 (TEST*), 33 (WAIT*) and 21 (INT*).
+- **Expected:** The three lines stay HIGH after `end()`, held by the pull-ups of the Model I, and the Model I runs on.
+- **Source:** `Model1Class::_releaseExternalControlSignals()` in `src/Model1.cpp`. It leaves the three pins as inputs without pull-up, so the level is the Model I's to hold.
+- **Result:**
+
+### DETECT_5V and `Model1.isPowered()`
+
+- **Set-up:** The shield on a Model I. A sketch that prints `Model1.isPowered()` before `Model1.begin()` and after it. Run it with the Model I switched on and with it switched off, on a board revision with +5V on edge pin 39 and on one with ground there.
+- **Expected:** With +5V on pin 39: `true` while the Model I is on and `false` while it is off, before `begin()` and after it. With ground on pin 39: always `false`. A `true` after `begin()` for a Model I that is off means that the lines `begin()` drives HIGH lift its supply, and that the warning of `activateTestSignal()` about a Model I that is off cannot be relied on.
+- **Source:** `Model1Class::isPowered()` and `Model1Class::activateTestSignal()` in `src/Model1.cpp`, and the table under [Power Detection](../../docs/Model1.md#power-detection). The levels follow from the schematic of the shield.
+- **Result:**
+
+### Edge pin 39 into a Mega without power
+
+- **Set-up:** A Model I with +5V on edge pin 39, switched on. The shield connected, the Mega without any supply: no USB cable and nothing in the barrel jack. A meter in series with J1 pin 40 and a voltmeter on the 5V pin of the Mega. This is a state the documentation warns of: keep it to the seconds a reading takes.
+- **Expected:** Current flows from edge pin 39 into Mega pin 17, and the 5V net of the Mega rises. Note both values.
+- **Source:** Step 1 of [The Model I Does Not Answer or Crashes](../../docs/Troubleshooting.md#the-model-i-does-not-answer-or-crashes), and the net `DETECT_5V` in `Shield/TRS80_Model_I_Arduino_Mega_Shield.kicad_pcb`, which has no resistor. The back-feed is claimed from the schematic alone.
+- **Result:**
+
+### `triggerInterrupt()` on a running Model I
+
+- **Set-up:** A Model I that runs a program with interrupts enabled. The interrupt part of `examples/Model1/Model1/ComprehensiveModel1`. A logic analyzer on INT*, INT_ACK*, WR* and D0 to D7.
+- **Expected:** The requests that are made with TEST* released are reported as acknowledged. INT_ACK* goes low once for each request, the byte is on the data bus while INT_ACK* is low, and the Arduino has let go of the data bus before the CPU writes the return address to the stack. Note what the program on the Model I does after an acknowledged RST 10H to RST 38H.
+- **Source:** `Model1Class::triggerInterrupt()` in `src/Model1.cpp`. No acknowledge has been seen yet. One poll takes about 0.75 us and an acknowledge lasts about 0.85 us, and the byte stays on the data bus for about 3.5 us after the acknowledge was seen (two `asmWait(3)`).
+- **Result:**
+
+### `readIO()` reads settled data
+
+- **Set-up:** With the bus taken, `Model1.readIO(0xFF)`, the cassette port, some thousand times in a row, every result compared with the first. A scope on IN* and on one data line.
+- **Expected:** Every read returns the same value, and the data line is valid before the Arduino samples it.
+- **Source:** `Model1Class::readIO()` in `src/Model1.cpp`. It samples the data bus right after the strobes, where every other bus cycle waits 1.25 us or more (`asmWait(1)`, `asmWait(3)`).
+- **Result:**
+
+### Bus cycles with the 16-bit `asmWait()`
+
+- **Set-up:** A scope on RAS*, CAS*, RD* and WR* during `Model1.readMemory()` and `Model1.writeMemory()`, and on TEST* and one address line during `Model1.activateTestSignal()`. Then `examples/Model1/RAM/SimpleRAM` and `examples/Model1/ROM/SimpleROM`.
+- **Expected:** CAS* is low for the 1.75 us of `asmWait(3)` in a read and for the 1.25 us of `asmWait(1)` in a write, each plus the port writes around it. The address line is driven 5 us after TEST* went low (`asmWait(16)`). Both examples read what the Model I holds.
+- **Source:** `asmWait()` in `src/utils.cpp`. Its cycle count, 4 x wait + 16, is read from the compiled code and was not measured on a pin.
+- **Result:**
+
+### No glitch on the bus at `begin()` and `end()`
+
+- **Set-up:** A running Model I. A scope on address and data lines while a sketch calls `Model1.begin()` and `Model1.end()` again and again, without taking the bus.
+- **Expected:** The Arduino drives no address or data line at any moment, and the Model I runs on.
+- **Source:** `BusBase::_release()` in `src/BusBase.h`, which writes the direction register of the port at every `begin()` and `end()`.
+- **Result:**
+
+### Bus cycle length from sketch to sketch
+
+- **Set-up:** A scope on RAS* for memory cycles and on IN* and OUT* for I/O cycles, in `ComprehensiveModel1`, `ComprehensiveCassette` and `ComprehensiveVideo`. Measure from one strobe to the next in a run of cycles.
+- **Expected:** The same length in the three sketches. A sketch in which the compiler calls the address helper has cycles that are ten processor cycles, 625 ns, longer than one in which it expands it: note which sketch has which.
+- **Source:** `Model1Class::_driveMemoryAddress()` and `Model1Class::_driveIOAddress()` in `src/Model1.cpp`.
+- **Result:**
+
+### ROM checksums of a Level I machine and of the diagnostic ROM
+
+- **Set-up:** `examples/Model1/ROM/SimpleROM` on a Model I with Level I BASIC, and on one with the ADB diagnostic ROM.
+- **Expected:** The ROM set is named. Note the four checksums it prints, above all the one of 0x1000 to 0x1FFF, where these machines have no ROM.
+- **Source:** `ROM_SIGNATURES` and `findROMName()` in `src/ROMSignatures.h`. An entry with 0 for ROM B matches only a checksum of exactly 0, and the Level I values of the table may be those of a 2 KB chip, not of a 4 KB slot.
+- **Result:**
+
+## Timers and Refresh
+
+### PWM after `Model1.end()`
+
+- **Set-up:** A sketch that calls `Model1.begin(1)`, takes and releases the bus, calls `Model1.end()` and then `analogWrite()` with a value between 1 and 254 on pins 11 and 12. The same with `Model1.begin(2)` and pin 10. A scope on the pin, or the RGB LED of the shield.
+- **Expected:** PWM with the duty that was asked for, at the 490 Hz of the Arduino core: the LED dims smoothly.
+- **Source:** `Model1Class::_releaseMemoryRefreshTimer()` in `src/Model1.cpp`, which writes the timer registers back to the set-up of the core.
+- **Result:**
+
+### Speed of the sketch under refresh, and how long RAM lasts without it
+
+- **Set-up:** A sketch with `Model1.begin(2)` and its interrupt function that times a fixed loop with `micros()`, once before `Model1.activateTestSignal()` and once while TEST* is held. Then, with `Model1.begin()` and no refresh: write a pattern to RAM, hold TEST* for a time that grows from run to run, and read the pattern back.
+- **Expected:** The loop takes about five times as long while refresh runs. For the RAM there is no figure yet: note the longest time after which the pattern still reads back.
+- **Source:** `CTC_TRIGGER` and `Model1Class::_refreshNextMemoryRow()` in `src/Model1.cpp`. The slowdown is estimated from the load of the interrupt. [DRAM Refresh While the TEST Signal Is Active](../../docs/Model1.md#dram-refresh-while-the-test-signal-is-active) says that the retention time was not measured.
+- **Result:**
+
+### The RGB LED under `begin(2)` while TEST* is held
+
+- **Set-up:** `Model1.begin(2)` with its interrupt function, TEST* held. Change the color and the intensity of the LED again and again with `M1Shield.setLEDColor()`. A scope on RAS*, edge pin 1. Then the RAM examples.
+- **Expected:** The period of RAS* stays at about 5.6 us (`OCR2A` at 89). Blue switches on and off, red and green still dim smoothly, and the RAM examples pass.
+- **Source:** `M1ShieldClass::setLEDColor()` in `src/M1Shield.cpp` and `Model1Class::activateMemoryRefresh()` in `src/Model1.cpp`. Seen in a simulation only.
+- **Result:**
+
+### `begin(1)` or `begin(2)` without the interrupt function
+
+- **Set-up:** A sketch with `Model1.begin(2)` and no `ISR(TIMER2_COMPA_vect)` that prints a line at the start of `setup()` and then calls `Model1.activateTestSignal()`. The serial monitor, and a scope on TEST*.
+- **Expected:** The sketch hangs at the first `activateTestSignal()`, with TEST* active, until the board is reset. Note whether it restarts again and again instead, which the line at the start of `setup()` shows.
+- **Source:** `Model1Class::begin()` in `src/Model1.cpp`, and [Initialization](../../docs/Model1.md#initialization), which states the hang from the start-up code of the Arduino core.
+- **Result:**
+
+## Cassette
+
+### Pitch of a tone
+
+- **Set-up:** `Cassette::play()` with 440 Hz and with 1000 Hz for a few seconds each, after `Model1.begin()` without a refresh timer, and with a frequency below 31 Hz. A frequency counter or a tuner on the cassette output of the Model I.
+- **Expected:** A tone a little lower than asked, by a few cents at the most. Note by how much. The tone below 31 Hz has the period that was asked for.
+- **Source:** `Cassette::play()` in `src/Cassette.cpp`. Half a period is the delay plus the port write that ends it, and below 31 Hz it is timed against `micros()`.
+- **Result:**
+
+## Video
+
+### Scroll after the last cell, wrap, and the first `writeRaw()` in the 32-character layout
+
+- **Set-up:** A sketch that prints into the last cell of the viewport and then one character more, once with auto-scroll on and once with it off, and one that calls `writeRaw()` as the first output after `set32CharacterLayout(true)`.
+- **Expected:** The last cell is filled and the viewport stays as it is. With auto-scroll on, it scrolls when the next character arrives. With auto-scroll off, that character goes into the first cell of the top row. The block of `writeRaw()` appears from the column that was asked for.
+- **Source:** `Video::_settlePendingScroll()`, `Video::_print()`, `Video::scroll()` and `Video::writeRaw()` in `src/Video.cpp`.
+- **Result:**
+
+### The 32-character mode shows the even cells
+
+- **Set-up:** `examples/Model1/Video/ComprehensiveVideo`, the part that switches to the 32-character mode.
+- **Expected:** The Model I shows the 32 characters of the row in full, at double width, with none missing.
+- **Source:** `Video::set32CharacterLayout()` in `src/Video.cpp`. That the Model I shows the cells at even addresses is how the machine is described; it was not checked.
+- **Result:**
+
+## SD Card
+
+### Memory and ROM dumps on a real card
+
+- **Set-up:** `Model1.dumpMemoryToSD()` and the ROM dumps to a card: a dump to a new file, a second dump to the same file name, and a dump after the card was taken out and another one put in.
+- **Expected:** Each file has the length that was asked for and the content of the memory. The second dump replaces the file and does not append to it. The dump after the swap lands on the new card.
+- **Source:** `Model1Class::dumpMemoryToSD()` in `src/Model1.cpp`. Mounting the card again and replacing the file were checked against a stand-in for the card only.
+- **Result:**
+
+### Card status and the wait for an empty slot
+
+- **Set-up:** A sketch that times `M1Shield.getSDCardStatus()` with `millis()`: with an empty slot, with a card formatted as exFAT and with a good FAT card. Then the same call after a mount that failed.
+- **Expected:** No card, no FAT volume and card mounted, in that order. The call takes about 2 s with an empty slot, and a failed mount followed by the call about 4 s.
+- **Source:** `SDCardClass::getStatus()` in `src/SDCard.cpp`. The 2 s are the timeout of the SD library and were not timed on a board.
+- **Result:**
+
+## Shield Input
+
+### Buttons: debounce and repeat
+
+- **Set-up:** `examples/M1Shield/SimpleM1Shield` for single presses and `examples/UI/MenuScreen/ComprehensiveMenu` for held ones. Tap a button fast, press it once, hold LEFT or RIGHT on a menu item, and hold a button while an `alert()` or a `confirm()` closes.
+- **Expected:** Taps of about 60 ms all register. One press is never reported twice. A held LEFT or RIGHT activates the item again after 400 ms and then every 120 ms, at a rate that can be followed. A button that is held through a dialog does nothing on the screen behind it until it is let go.
+- **Source:** `DEBOUNCE_PRESS_TIME`, `DEBOUNCE_RELEASE_TIME`, `REPEAT_DELAY` and `REPEAT_RATE` in `src/InputKernel.cpp`. The values were tuned on the host; the 40 ms after a release were not measured on a switch.
+- **Result:**
+
+### Joystick near its thresholds
+
+- **Set-up:** A sketch that prints `M1Shield.getJoystickX()` and `M1Shield.getJoystickY()` in a loop, for the readings, and `examples/M1Shield/SimpleM1Shield` for the directions it reports. Leave the stick at rest, then move it slowly through the readings 100 and 155.
+- **Expected:** At rest both readings stay well between 100 and 155. Note how far they wander, and whether a direction is reported more than once while the stick crosses a threshold slowly.
+- **Source:** `JOYSTICK_CENTER_MIN`, `JOYSTICK_CENTER_MAX` and `inputJoystickDirection()` in `src/InputKernel.cpp`. The thresholds have no hysteresis.
+- **Result:**
+
+### A shield without a joystick
+
+- **Set-up:** A shield with no joystick fitted, and a sketch that calls `M1Shield.activateJoystick()`: `SimpleMenu`, `SimpleScreen`, `SimpleButtonScreen`, `SimpleTextFileViewer`, `ComprehensiveConsole` or `ComprehensiveScreen`.
+- **Expected:** No input without a button being pressed. Note what the two axis pins read.
+- **Source:** `M1ShieldClass::activateJoystick()` in `src/M1Shield.cpp`. The axis pins are inputs without pull-up, and nothing drives them on such a shield.
+- **Result:**
+
+### SELECT in the input demo
+
+- **Set-up:** `examples/UI/Screen/ComprehensiveScreen`, the input demo. Press SELECT once, and then twice within a second.
+- **Expected:** The first press lights SELECT. A second press while it is lit, which is for about 1 s, goes back to the list of demos.
+- **Source:** `InputDemoScreen::actionTaken()` in `examples/UI/Screen/ComprehensiveScreen/InputDemoScreen.cpp`. Compiled only.
+- **Result:**
+
+## Display
+
+### `begin(provider)` without a panel
+
+- **Set-up:** `M1Shield.begin(provider)` with nothing on the display header, once for each color TFT provider, with the result printed.
+- **Expected:** `true` for every one of them.
+- **Source:** [begin(DisplayProvider &provider)](../../docs/M1Shield.md#bool-begindisplayprovider-provider) and the notes of [DisplayProvider](../../docs/DisplayProvider.md#notes), which say that these drivers cannot notice a missing panel. Not confirmed for each driver.
+- **Result:**
+
+### Footers and status rows of the two file viewers
+
+- **Set-up:** `TextFileViewer` and `BinaryFileViewer` on a large panel and on a small one, in every state: loading, an error, a retry, an empty file, the last page, a page scrolled sideways.
+- **Expected:** In each state the footer shows the hints for the buttons that act in it, and the status row shows the page and the position, with nothing left over from the state before.
+- **Source:** `TextFileViewer::_showPage()` in `src/TextFileViewer.cpp` and `BinaryFileViewer::_displayBinaryContent()` in `src/BinaryFileViewer.cpp`. The combined states were not seen on a panel.
+- **Result:**
+
+### Header of the file browser across folders
+
+- **Set-up:** A card with two folders that hold the same number of entries. In a `FileBrowser`, enter one, leave it, enter the other and enter the first again.
+- **Expected:** After every move the header shows the path of the folder that is listed and the position in it.
+- **Source:** `ContentScreen::_refreshContent()` in `src/ContentScreen.cpp` and `FileBrowser::_showDirectory()` in `src/FileBrowser.cpp`. Checked on the host only, with a display that records calls.
+- **Result:**
+
+### Row selected when the file browser opens on a file
+
+- **Set-up:** `examples/UI/FileBrowser/ComprehensiveFileBrowser`, the entry that opens a folder with a file selected, on a 320x240 TFT.
+- **Expected:** The file is the selected row. Note whether the first row is seen selected for a frame before it.
+- **Source:** `FileBrowser::_findAndSelectFile()` in `src/FileBrowser.cpp`.
+- **Result:**
+
+### Page prompt of the console
+
+- **Set-up:** A `ConsoleScreen` in a paging mode that waits, on panels 480, 320, 240 and 128 pixels wide: with the count running, paused, with a timeout of 0, and with a notification on the screen at the moment the page fills.
+- **Expected:** The prompt fits the band on every panel and counts down once a second. Under a notification the prompt is not drawn, and it follows with the count of that moment when the notification has gone.
+- **Source:** `ConsoleScreen::_pollPaging()` and `ConsoleScreen::_drawPagingMessage()` in `src/ConsoleScreen.cpp`. Not seen on a panel.
+- **Result:**
+
+### Time of a line on the console
+
+- **Set-up:** A sketch that times `println(F("..."))` with a text of 30 characters on a `ConsoleScreen` with `micros()`, on an SSD1306 on I2C and on an ST7789.
+- **Expected:** No figure yet: note the time for each panel.
+- **Source:** `ConsoleScreen::write()` in `src/ConsoleScreen.cpp`.
+- **Result:**
+
+### First frame of the hex viewer on an OLED
+
+- **Set-up:** Open a `BinaryFileViewer` on an SSD1306 or an SH1106.
+- **Expected:** Note whether a frame without content shows before the first page.
+- **Source:** `BinaryFileViewer::open()` in `src/BinaryFileViewer.cpp`, which draws once before the page is read.
+- **Result:**
+
+### The serial mirror and input
+
+- **Set-up:** `examples/UI/RenderTargets/SimpleRenderTargets` with the serial monitor at 115200 baud. Use the buttons while frames are printed.
+- **Expected:** A frame takes about 0.7 s to print. Presses made meanwhile are not lost.
+- **Source:** `MirrorTarget::flush()` in `examples/UI/RenderTargets/SimpleRenderTargets/MirrorTarget.cpp`.
+- **Result:**
+
+### Position bar of the enhanced text viewer
+
+- **Set-up:** `examples/UI/TextFileViewer/ComprehensiveTextFileViewer`, the entry for `debug.log`, on a panel whose content area is at least 300 pixels wide, with a log that grows while auto-paging is on.
+- **Expected:** The marker of the bar is at the left end on the first page and at the right end on the last, and follows as the file grows.
+- **Source:** `EnhancedTextFileViewer::drawStatusInfo()` in `examples/UI/TextFileViewer/ComprehensiveTextFileViewer/EnhancedTextFileViewer.cpp`. Never seen on a panel.
+- **Result:**
+
+## Memory
+
+### Free memory of an empty sketch
+
+- **Set-up:** A sketch that does nothing but print `freeMemory()` from `utils.h` in `setup()`.
+- **Expected:** About 7200.
+- **Source:** `freeMemory()` in `src/utils.cpp`.
+- **Result:**
+
+### Stack of the deepest logging path
+
+- **Set-up:** Fill the free SRAM with a known byte at the start of `setup()`. Log one `F()` line through a `CompositeLogger` into a `LoggerScreen` and a `SerialLogger`, on an ST7789. Then count how many of the bytes were overwritten.
+- **Expected:** About 670 bytes of stack.
+- **Source:** The notes of [ILogger](../../docs/ILogger.md#notes) and [CompositeLogger](../../docs/CompositeLogger.md#notes). The figure was added up from the stack frames in the compiled code and was not measured on a board.
+- **Result:**
+
+## Checks Owed by 2.2.0 Changes
+
+A change of 2.2.0 that alters what the Arduino does on the bus, or that states something no measurement backs, adds its check here. Each entry names the subject of its commit, so that a change which fails its check can be found with `git log --grep` and reverted.
+
+No entry yet.

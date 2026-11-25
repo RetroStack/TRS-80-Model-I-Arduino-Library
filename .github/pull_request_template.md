@@ -4,7 +4,7 @@
 
 ## Tested On
 
-<!-- Nothing in CI runs on a Model 1, a shield or a panel. Say what you ran this on: board, shield revision, display provider and panel, Model 1 revision. Say as plainly what you could not test. -->
+<!-- Nothing in CI runs on a Model 1, a shield or a panel. Say what you ran this on: board, shield revision, display provider and panel, Model 1 revision. Say as plainly what you could not test. If you ran one of the open hardware checks in `extras/bench/README.md`, name it and fill in its Result there. -->
 
 ## Checklist
 

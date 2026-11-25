@@ -12,6 +12,10 @@ published version meets the changes of all three entries.
 
 ### Added
 
+- `extras/bench/README.md` lists what only a Model I on the bench can settle:
+  one entry for each open hardware check, with its set-up and the expected
+  reading.
+
 ### Changed
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
