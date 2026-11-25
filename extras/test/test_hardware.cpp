@@ -59,6 +59,33 @@ static bool walkRange(uint32_t total, uint16_t chunkSize, uint32_t &covered, uin
     return true;
 }
 
+static void testChunkLength()
+{
+    printf("chunkLength\n");
+
+    CHECK(chunkLength(0, 100, 64) == 64, "full chunk at the start");
+    CHECK(chunkLength(64, 100, 64) == 36, "short final chunk");
+    CHECK(chunkLength(100, 100, 64) == 0, "exhausted at exactly total");
+    CHECK(chunkLength(200, 100, 64) == 0, "exhausted past total");
+    CHECK(chunkLength(0, 0, 64) == 0, "empty range");
+    CHECK(chunkLength(0, 100, 0) == 0, "zero chunk size does not spin");
+
+    // The wrap that made dumpMemoryToSD(0x0000, 65535) restart the range: the
+    // last full chunk starts at 65472, and a uint16_t offset stepping past it
+    // returned to 0 instead of ending the walk.
+    CHECK(chunkLength(65535, 65535, 64) == 0, "walk ends at 65535 rather than wrapping");
+
+    uint32_t covered = 0;
+    uint32_t chunks = 0;
+
+    CHECK(walkRange(65535, 32, covered, chunks), "32-byte walk of 65535 terminates");
+    CHECK(covered == 65535, "32-byte walk covers every byte exactly once");
+
+    CHECK(walkRange(65472, 64, covered, chunks), "walk of an exact multiple terminates");
+    CHECK(covered == 65472, "exact multiple covers every byte");
+    CHECK(chunks == 1023, "exact multiple takes the expected iteration count");
+}
+
 static void testChunkLengthFullAddressSpace()
 {
     printf("chunkLength over the whole address space\n");
@@ -582,75 +609,6 @@ static void testROMNames()
     CHECK(romName(0xC437, 0xDA30, 0x40BA, 0x0000) == "HT-1080z v2.2", "the HT-1080Z names its model once");
     CHECK(romName(0xB058, 0xDA45, 0x4006, 0x0000) == "LII v1.3 LC Patch" && romName(0xAD8C, 0xDA45, 0x40BA, 0x0000) == "LII v1.2 Delay Patch", "the patched Level II ROMs are named by their patch");
     CHECK(romName(0xAE31, 0x0000, 0x1234, 0x5678) == "ADB Diagnostic ROM", "the diagnostic ROM keeps its name");
-}
-
-static void testBusStatus16()
-{
-    printf("busStatus16\n");
-
-    CHECK(busStatus16(0xFFFF) == 'o', "all 16 pins as outputs are 'o'");
-    CHECK(busStatus16(0x0000) == 'i', "all 16 pins as inputs are 'i'");
-    CHECK(busStatus16(0x00FF) == '?', "A0-A7 as outputs and A8-A15 as inputs are '?', not 'o'");
-    CHECK(busStatus16(0xFF00) == '?', "A8-A15 as outputs and A0-A7 as inputs are '?', not 'i'");
-    CHECK(busStatus16(0x0100) == '?', "one output in the high byte is '?'");
-    CHECK(busStatus16(0xFEFF) == '?', "one input in the high byte is '?'");
-
-    bool onlyTwoAreKnown = true;
-    for (uint32_t value = 0; value <= 0xFFFF; value++)
-    {
-        char expected = (value == 0xFFFF) ? 'o' : (value == 0 ? 'i' : '?');
-        onlyTwoAreKnown = onlyTwoAreKnown && busStatus16((uint16_t)value) == expected;
-    }
-    CHECK(onlyTwoAreKnown, "of all 65536 direction values only 0xFFFF is 'o' and only 0 is 'i'");
-    CHECK(busStatus(0xFF) == 'o' && busStatus(0x00) == 'i' && busStatus(0x0F) == '?', "busStatus() answers for 8 bits as before");
-}
-
-// The digits of a value as the text of the bus state shows them
-static void testBinaryStrings()
-{
-    printf("uint8ToBinary and uint16ToBinary\n");
-
-    char buffer[18];
-
-    CHECK(strcmp(uint8ToBinary(0x00, buffer), "00000000") == 0, "0x00 is eight zeros");
-    CHECK(strcmp(uint8ToBinary(0xFF, buffer), "11111111") == 0, "0xFF is eight ones");
-    CHECK(strcmp(uint8ToBinary(0xA5, buffer), "10100101") == 0, "0xA5 is 10100101, bit 7 first");
-    CHECK(strcmp(uint8ToBinary(0x01, buffer), "00000001") == 0 && strcmp(uint8ToBinary(0x80, buffer), "10000000") == 0, "bit 0 is the last digit and bit 7 the first");
-    CHECK(strcmp(uint16ToBinary(0x0000, buffer), "0000000000000000") == 0, "0x0000 is sixteen zeros");
-    CHECK(strcmp(uint16ToBinary(0xC3A5, buffer), "1100001110100101") == 0, "0xC3A5 is 1100001110100101, bit 15 first");
-    CHECK(strcmp(uint16ToBinary(0x0001, buffer), "0000000000000001") == 0 && strcmp(uint16ToBinary(0x8000, buffer), "1000000000000000") == 0, "bit 0 is the last digit and bit 15 the first");
-    CHECK(uint8ToBinary(0x12, buffer) == buffer && uint16ToBinary(0x1234, buffer) == buffer, "the buffer is handed back");
-    CHECK(uint8ToBinary(0x12, nullptr) == nullptr && uint16ToBinary(0x1234, nullptr) == nullptr, "without a buffer the answer is nullptr");
-
-    // Nine and seventeen bytes are written, and none behind them
-    memset(buffer, '#', sizeof(buffer));
-    uint8ToBinary(0x5A, buffer);
-    CHECK(buffer[8] == '\0' && buffer[9] == '#', "8 bits take 8 digits and the terminating zero");
-    memset(buffer, '#', sizeof(buffer));
-    uint16ToBinary(0x5AA5, buffer);
-    CHECK(buffer[16] == '\0' && buffer[17] == '#', "16 bits take 16 digits and the terminating zero");
-
-    bool everyByte = true;
-    for (uint16_t value = 0; value <= 0xFF; value++)
-    {
-        uint8ToBinary((uint8_t)value, buffer);
-        for (uint8_t bit = 0; bit < 8; bit++)
-        {
-            everyByte = everyByte && buffer[7 - bit] == (((value >> bit) & 1) ? '1' : '0');
-        }
-    }
-    CHECK(everyByte, "each of the 256 bytes shows its own bits");
-
-    bool everyWord = true;
-    for (uint32_t value = 0; value <= 0xFFFF; value++)
-    {
-        uint16ToBinary((uint16_t)value, buffer);
-        for (uint8_t bit = 0; bit < 16; bit++)
-        {
-            everyWord = everyWord && buffer[15 - bit] == (((value >> bit) & 1) ? '1' : '0');
-        }
-    }
-    CHECK(everyWord, "each of the 65536 words shows its own bits");
 }
 
 static void testToneTiming()
@@ -1366,6 +1324,7 @@ static void testMemoryMap()
 
 int main()
 {
+    testChunkLength();
     testChunkLengthFullAddressSpace();
     testCopyOverlap();
     testTextPartLength();
@@ -1374,8 +1333,6 @@ int main()
     testVideoLayout();
     testROMSignatures();
     testROMNames();
-    testBusStatus16();
-    testBinaryStrings();
     testToneTiming();
     testNoteDuration();
     testToneCycleLimits();

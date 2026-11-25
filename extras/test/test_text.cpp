@@ -79,6 +79,7 @@ static void testBinaryStrings()
     CHECK(binary16(0x0001, kept) == "0000000000000001", "bit 0 is the last character");
     CHECK(binary16(0x00FF, kept) == "0000000011111111" && binary16(0xFF00, kept) == "1111111100000000", "the high byte comes first");
     CHECK(binary16(0x3C00, kept) == "0011110000000000", "0x3C00, the first address of video memory, reads as it is written in binary");
+    CHECK(binary16(0xC3A5, kept) == "1100001110100101", "0xC3A5 is 1100001110100101, bit 15 first");
     CHECK(uint16ToBinary(0x3C00, nullptr) == nullptr, "without a buffer there is no string");
 
     allRead = true;
@@ -128,6 +129,26 @@ static void testStatusCharacters()
     CHECK(outputs == 1 && inputs == 1 && mixed == 254, "of all 256 direction values one is 'o', one is 'i' and the other 254 are '?'");
     CHECK(sameAsWideBus, "a 16-bit bus with both bytes set alike has the status of one of them");
     CHECK(busStatus(0xFF) == pinStatus(true) && busStatus(0x00) == pinStatus(false), "a bus that is all one way has the character of a pin that way");
+}
+
+static void testBusStatus16()
+{
+    printf("busStatus16\n");
+
+    CHECK(busStatus16(0xFFFF) == 'o', "all 16 pins as outputs are 'o'");
+    CHECK(busStatus16(0x0000) == 'i', "all 16 pins as inputs are 'i'");
+    CHECK(busStatus16(0x00FF) == '?', "A0-A7 as outputs and A8-A15 as inputs are '?', not 'o'");
+    CHECK(busStatus16(0xFF00) == '?', "A8-A15 as outputs and A0-A7 as inputs are '?', not 'i'");
+    CHECK(busStatus16(0x0100) == '?', "one output in the high byte is '?'");
+    CHECK(busStatus16(0xFEFF) == '?', "one input in the high byte is '?'");
+
+    bool onlyTwoAreKnown = true;
+    for (uint32_t value = 0; value <= 0xFFFF; value++)
+    {
+        char expected = (value == 0xFFFF) ? 'o' : (value == 0 ? 'i' : '?');
+        onlyTwoAreKnown = onlyTwoAreKnown && busStatus16((uint16_t)value) == expected;
+    }
+    CHECK(onlyTwoAreKnown, "of all 65536 direction values only 0xFFFF is 'o' and only 0 is 'i'");
 }
 
 // A text as a logger sends it: with a carriage return in front of every
@@ -485,6 +506,7 @@ int main()
 {
     testBinaryStrings();
     testStatusCharacters();
+    testBusStatus16();
     testNeedsCarriageReturn();
     testFlashBuffer();
     testPathsThatShrink();

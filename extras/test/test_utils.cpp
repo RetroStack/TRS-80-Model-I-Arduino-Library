@@ -1,8 +1,8 @@
 /*
  * test_utils.cpp - Native tests for the pure helpers in utils
  *
- * Free functions over plain types, so that arithmetic needed by Model1, the
- * file browser, the screens and the display providers runs on the host in
+ * Free functions over plain types, so that arithmetic needed by the file
+ * browser, the screens and the display providers runs on the host in
  * milliseconds instead of only being compile-checked.
  *
  * The host cannot reproduce one thing. An int is 16 bits on the ATmega, so
@@ -23,63 +23,6 @@
 #include <cstring>
 #include <string>
 #include <vector>
-
-// Walk a range exactly as the chunked loops in Model1 do, and report how many
-// bytes were covered. Returns false if the walk did not terminate promptly,
-// which is the defect this helper exists to prevent.
-static bool walkRange(uint16_t total, uint16_t chunkSize, uint32_t &covered, uint32_t &iterations)
-{
-    covered = 0;
-    iterations = 0;
-
-    for (uint32_t offset = 0;; offset += chunkSize)
-    {
-        uint16_t length = chunkLength(offset, total, chunkSize);
-        if (length == 0)
-        {
-            break;
-        }
-
-        covered += length;
-        if (++iterations > 70000u)
-        {
-            return false; // Did not terminate
-        }
-    }
-
-    return true;
-}
-
-static void testChunkLength()
-{
-    printf("chunkLength\n");
-
-    CHECK(chunkLength(0, 100, 64) == 64, "full chunk at the start");
-    CHECK(chunkLength(64, 100, 64) == 36, "short final chunk");
-    CHECK(chunkLength(100, 100, 64) == 0, "exhausted at exactly total");
-    CHECK(chunkLength(200, 100, 64) == 0, "exhausted past total");
-    CHECK(chunkLength(0, 0, 64) == 0, "empty range");
-    CHECK(chunkLength(0, 100, 0) == 0, "zero chunk size does not spin");
-
-    // The wrap that made dumpMemoryToSD(0x0000, 65535) restart the range: the
-    // last full chunk starts at 65472, and a uint16_t offset stepping past it
-    // returned to 0 instead of ending the walk.
-    CHECK(chunkLength(65472, 65535, 64) == 63, "final 63-byte chunk at the 16-bit boundary");
-    CHECK(chunkLength(65535, 65535, 64) == 0, "walk ends at 65535 rather than wrapping");
-
-    uint32_t covered = 0;
-    uint32_t iterations = 0;
-
-    CHECK(walkRange(65535, 64, covered, iterations), "64-byte walk of 65535 terminates");
-    CHECK(covered == 65535, "64-byte walk covers every byte exactly once");
-
-    CHECK(walkRange(65535, 32, covered, iterations), "32-byte walk of 65535 terminates");
-    CHECK(covered == 65535, "32-byte walk covers every byte exactly once");
-
-    CHECK(walkRange(65472, 64, covered, iterations), "walk of an exact multiple terminates");
-    CHECK(covered == 65472, "exact multiple covers every byte");
-    CHECK(iterations == 1023, "exact multiple takes the expected iteration count");
-}
 
 static void testNormalizePath()
 {
@@ -4354,7 +4297,6 @@ static void testRing()
 
 int main()
 {
-    testChunkLength();
     testNormalizePath();
     testPathIsWithin();
     testNormalizeRootPath();
