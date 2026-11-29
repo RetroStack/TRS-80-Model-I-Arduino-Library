@@ -356,18 +356,18 @@ Controls whether the CPU is held in a wait state.
 
 - **`char *getState() const`** - Get the current state as a new string; `nullptr` when there is no memory for it
 - **`void logState()`** - Log the current state to the logger, as several lines that each fit a log line
-- **`uint64_t getStateData() const`** - Get the levels of the buses and of every control signal, packed into 64 bits
-- **`uint64_t getStateConfigData() const`** - Get the direction of every bus and control pin, packed into 64 bits
+- **`uint64_t getStateData() const`** - Get the levels of the buses, of every control signal and of DETECT_5V, packed into 64 bits
+- **`uint64_t getStateConfigData() const`** - Get the direction of every bus and control pin and of the DETECT_5V pin, packed into 64 bits
 
 None of the four needs the TEST* signal or changes anything: they read the pins as they are.
 
 `getState()` allocates 255 bytes with `malloc()`, and the caller has to `free()` them. The string names every signal with the direction of its pin (`o` for output, `i` for input) and its level, and each bus with the direction of its pins (`?` when they are not all the same), the direction this class has recorded for it (`w` or `r`) and its levels in binary:
 
 ```
-Mut<T>, RfshEn<F>, RfshRow<  0>, RD<o>(1), WR<o>(1), IN<o>(1), OUT<o>(1), ADDR<o-w>(0000000000000000), DATA<i-r>(11111111), RAS<o>(1), CAS<o>(1), MUX<o>(0), SYS_RES<i>(1), INT_ACK<i>(1), INT<i>(1), TEST<o>(0), WAIT<i>(1)
+Mut<T>, RfshEn<F>, RfshRow<  0>, RD<o>(1), WR<o>(1), IN<o>(1), OUT<o>(1), ADDR<o-w>(0000000000000000), DATA<i-r>(11111111), RAS<o>(1), CAS<o>(1), MUX<o>(0), SYS_RES<i>(1), INT_ACK<i>(1), INT<i>(1), TEST<o>(0), WAIT<i>(1), PWR<1>
 ```
 
-`Mut` is [`isMutable()`](#test-signal-control), `RfshEn` is [`isMemoryRefreshActive()`](#memory-refresh) and `RfshRow` is the row the next refresh cycle takes. The levels shown are an example, not a recording.
+`Mut` is [`isMutable()`](#test-signal-control), `RfshEn` is [`isMemoryRefreshActive()`](#memory-refresh), `RfshRow` is the row the next refresh cycle takes and `PWR` is the level of DETECT_5V, 1 when [`isPowered()`](#system-signals) is `true`. The levels shown are an example, not a recording.
 
 `logState()` logs that string at the info level, cut between two fields into lines of up to 100 characters that each start with `Model1: State: `. Without a logger it does nothing.
 
@@ -379,7 +379,7 @@ if (state) {
 }
 ```
 
-`getStateData()` and `getStateConfigData()` return what [`Model1LowLevel::getStateData()`](Model1LowLevel.md#state-data-functions) and `Model1LowLevel::getStateConfigData()` return; the bit layout is described there, once for both classes. In short: the address bus is in bits 63-48, the data bus in bits 47-40 and one bit for each of the twelve control signals in bits 39-33 and 31-27. The bits of the first are the levels of the pins, so a signal that is active low reads 0 while it is asserted; the bits of the second are 1 for an output and 0 for an input.
+`getStateData()` and `getStateConfigData()` return what [`Model1LowLevel::getStateData()`](Model1LowLevel.md#state-data-functions) and `Model1LowLevel::getStateConfigData()` return; the bit layout is described there, once for both classes. In short: the address bus is in bits 63-48, the data bus in bits 47-40, one bit for each of the twelve control signals in bits 39-33 and 31-27, and DETECT_5V in bit 32. The bits of the first are the levels of the pins, so a signal that is active low reads 0 while it is asserted; the bits of the second are 1 for an output and 0 for an input.
 
 ```cpp
 uint64_t state = Model1.getStateData();

@@ -248,8 +248,8 @@ Model1.deactivateTestSignal();            // Release the bus
 
 ## State Data Functions
 
-- **`static uint64_t getStateData()`** - Get the levels of the buses and of every control signal, packed into 64 bits
-- **`static uint64_t getStateConfigData()`** - Get the direction of every bus and control pin, packed into 64 bits
+- **`static uint64_t getStateData()`** - Get the levels of the buses, of every control signal and of DETECT_5V, packed into 64 bits
+- **`static uint64_t getStateConfigData()`** - Get the direction of every bus and control pin and of the DETECT_5V pin, packed into 64 bits
 
 Both read the pins as they are, need no bus and change nothing. They use the same bit layout: where `getStateData()` has the level of a pin, `getStateConfigData()` has its direction. `Model1.getStateData()` and `Model1.getStateConfigData()` return the same two values.
 
@@ -266,7 +266,7 @@ Both read the pins as they are, need no bus and change nothing. They use the sam
 | 35    | RAS*                              | RAS* pin                                      |
 | 34    | CAS*                              | CAS* pin                                      |
 | 33    | MUX                               | MUX pin                                       |
-| 32    | Not used, always 0                | Not used, always 0                            |
+| 32    | DETECT_5V                         | DETECT_5V pin                                 |
 | 31    | SYS_RES*                          | SYS_RES* pin                                  |
 | 30    | INT_ACK*                          | INT_ACK* pin                                  |
 | 29    | INT*                              | INT* pin                                      |

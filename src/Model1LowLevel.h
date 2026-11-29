@@ -125,7 +125,8 @@ public:
 #define M1LL_PACK_CONFIG(SIG, BIT) state |= ((uint64_t)configRead##SIG()) << BIT;
 
     // Get the levels of all lines as packed data: the address bus in bits 63-48, the data bus in
-    // bits 47-40 and every control signal at its bit of the signal list; the other bits are 0
+    // bits 47-40, every control signal at its bit of the signal list and DETECT_5V in bit 32; the
+    // other bits are 0
     static inline uint64_t getStateData()
     {
         uint16_t addr = readAddressBus();
@@ -143,7 +144,10 @@ public:
         // memory control signals in bits 39-33, system signals in bits 31-27
         M1LL_SIGNALS(M1LL_PACK_LEVEL)
 
-        // Bit 32, bits 26-24 and bits 23-0 are reserved
+        // DETECT_5V in bit 32: high while the Model 1 supplies +5V on edge pin 39
+        state |= ((uint64_t)pinRead(DETECT_5V)) << 32;
+
+        // Bits 26-24 and bits 23-0 are reserved
 
         return state;
     }
@@ -167,7 +171,10 @@ public:
         // list: memory control signals in bits 39-33, system signals in bits 31-27
         M1LL_SIGNALS(M1LL_PACK_CONFIG)
 
-        // Bit 32, bits 26-24 and bits 23-0 are reserved
+        // The pin of DETECT_5V in bit 32, as its level is in getStateData()
+        state |= ((uint64_t)pinConfigRead(DETECT_5V)) << 32;
+
+        // Bits 26-24 and bits 23-0 are reserved
 
         return state;
     }

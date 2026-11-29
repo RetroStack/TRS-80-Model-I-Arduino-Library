@@ -1433,7 +1433,7 @@ char *Model1Class::getState() const
     snprintf_P(
         buffer,
         LEN,
-        PSTR("Mut<%c>, RfshEn<%c>, RfshRow<%3d>, RD<%c>(%d), WR<%c>(%d), IN<%c>(%d), OUT<%c>(%d), %s, %s, RAS<%c>(%d), CAS<%c>(%d), MUX<%c>(%d), SYS_RES<%c>(%d), INT_ACK<%c>(%d), INT<%c>(%d), TEST<%c>(%d), WAIT<%c>(%d)"),
+        PSTR("Mut<%c>, RfshEn<%c>, RfshRow<%3d>, RD<%c>(%d), WR<%c>(%d), IN<%c>(%d), OUT<%c>(%d), %s, %s, RAS<%c>(%d), CAS<%c>(%d), MUX<%c>(%d), SYS_RES<%c>(%d), INT_ACK<%c>(%d), INT<%c>(%d), TEST<%c>(%d), WAIT<%c>(%d), PWR<%d>"),
 
         _mutability ? 'T' : 'F',
         _activeRefresh ? 'T' : 'F',
@@ -1456,7 +1456,9 @@ char *Model1Class::getState() const
 
         pinStatus(Model1LowLevel::configReadINT()), Model1LowLevel::readINT(),
         pinStatus(Model1LowLevel::configReadTEST()), Model1LowLevel::readTEST(),
-        pinStatus(Model1LowLevel::configReadWAIT()), Model1LowLevel::readWAIT());
+        pinStatus(Model1LowLevel::configReadWAIT()), Model1LowLevel::readWAIT(),
+
+        isPowered() ? 1 : 0);
 
     free(addrStatus);
     free(dataStatus);

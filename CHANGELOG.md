@@ -726,6 +726,11 @@ published version meets the changes of all three entries.
   counts. `getCurrentPage()` counts from 1, for display, so code that went
   to a page relative to the one shown had to subtract 1. The examples that
   did now use the new getter; `getCurrentPage()` is unchanged.
+- **Model1:** the state reports DETECT_5V. `getState()`, and with it
+  `logState()`, ends in `PWR<1>` or `PWR<0>`, the level `isPowered()`
+  reads, and `getStateData()` has it in bit 32, which was always 0;
+  `getStateConfigData()` has the direction of its pin there. No state dump
+  showed whether the Model I appeared to be on.
 
 ### Changed
 
