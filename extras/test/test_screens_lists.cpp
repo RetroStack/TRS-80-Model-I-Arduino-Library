@@ -309,7 +309,8 @@ static void testBrowserRoot()
         {"/GAMES.OLD", "no /GAMES", "nor is one whose name is the root's with an extension"},
         {"/GAMES/../DOCS", "no /GAMES", "a path that climbs out of the root is not followed"},
         {"ARCADE/../..", "no /GAMES", "nor is a relative path that does"},
-        {"/games/ARCADE", "no /GAMES", "a folder within the root that is named in another case is not entered"},
+        {"/games/ARCADE", "yes /GAMES/ARCADE", "a folder within the root that is named in small letters is entered, in the capitals the card has"},
+        {"..", "yes /GAMES", "from there the folder above is the root, which is entered"},
         {"/GAMES/NOPE", "no /GAMES", "a folder the card does not have is not entered"},
         {"/GAMES/ZORK.TXT", "no /GAMES", "a file is not entered"},
         {"/GAMES/ARCADE", "yes /GAMES/ARCADE", "a folder within the root is entered"},
@@ -395,7 +396,11 @@ static void testBrowserRoot()
     checkText(shown(browser), "File Browser|  |DOCS|DIR|> |GAMES|DIR|  |GAMES.OLD|DIR|  |GAMESAVE|DIR|  |README.TXT|15B", "the top folder has no entry for a folder above it");
 
     browser = openBrowser("/GAMES/..", false);
-    checkText(where(browser), "/GAMES #0", "a browser that is not confined takes the .. at the end of its path for a file: it lists /GAMES with the entry for the folder above selected");
+    checkText(where(browser), "/ #0", "a browser that is not confined takes a .. at the end of its path for the folder above: it lists the top folder, not /GAMES with the entry for the folder above selected");
+
+    browser = openBrowser("/games");
+    checkText(folderOf(browser), "/GAMES", "a root given in small letters is the folder in the capitals the card has");
+    checkText(goTo(browser, "/GAMES/ARCADE"), "yes /GAMES/ARCADE", "so a folder within it, named as the card names it, is entered");
 
     browser = openBrowser("/GAMES");
     browser->navigateToDirectory("ARCADE");

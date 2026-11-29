@@ -184,6 +184,42 @@ static void testHeapHasRoom()
     CHECK(!heapHasRoom((size_t)-1 - 511), "a request that wraps to 0 with the headroom added is refused as well");
 }
 
+// pathNamesFile() takes a dot in the last part of a path for a file name,
+// unless that part is "." or ".."
+static void testPathNamesFile()
+{
+    printf("pathNamesFile\n");
+
+    CHECK(pathNamesFile("/GAMES/ZORK.TXT") && pathNamesFile("ZORK.TXT"), "a last part with a dot in it names a file, with folders before it or without");
+    CHECK(pathNamesFile("/GAMES.OLD"), "so does a folder with a dot in its name: only the card can tell the two apart");
+    CHECK(pathNamesFile("/GAMES/.HIDDEN"), "a name that starts with a dot is a name");
+    CHECK(!pathNamesFile("/GAMES") && !pathNamesFile("/") && !pathNamesFile("GAMES"), "a last part without a dot names no file");
+    CHECK(!pathNamesFile("/GAMES.OLD/PONG") && !pathNamesFile("/GAMES.OLD/"), "a dot in a folder before the last part does not count");
+    CHECK(!pathNamesFile("/GAMES/..") && !pathNamesFile(".."), "a last part of .. is the folder above, no file name");
+    CHECK(!pathNamesFile("/GAMES/.") && !pathNamesFile("."), "a last part of . is the folder itself, no file name");
+    CHECK(pathNamesFile("/GAMES/...") && pathNamesFile("/GAMES/..A"), "three dots, or two and a letter, are a name");
+    CHECK(!pathNamesFile("") && !pathNamesFile(nullptr), "no path names no file");
+}
+
+// pathToUpperCase() puts the letters of a path in capitals, as the card lists its short names
+static void testPathToUpperCase()
+{
+    printf("pathToUpperCase\n");
+
+    char path[] = "/logs/Day-1/a_b.txt";
+    pathToUpperCase(path);
+    CHECK(strcmp(path, "/LOGS/DAY-1/A_B.TXT") == 0, "small letters become capitals; capitals, digits, slashes and signs stay");
+
+    char bytes[] = {'/', 'a', (char)0xE4, 'z', '\0'};
+    pathToUpperCase(bytes);
+    CHECK(bytes[1] == 'A' && bytes[2] == (char)0xE4 && bytes[3] == 'Z', "a byte beyond ASCII is left as it is");
+
+    char empty[] = "";
+    pathToUpperCase(empty);
+    pathToUpperCase(nullptr);
+    CHECK(empty[0] == '\0', "an empty path and no path are left alone");
+}
+
 // Values on either side of every width the helpers could wrap at
 static const uint16_t EDGES_16[] = {0, 1, 2, 15, 16, 17, 254, 255, 256, 257, 32767, 32768, 65534, 65535};
 static const uint32_t EDGES_32[] = {0, 1, 5, 6, 7, 254, 255, 256, 257, 65534, 65535, 65536, 65537,
@@ -4311,6 +4347,8 @@ int main()
     testPathIsWithin();
     testNormalizeRootPath();
     testHeapHasRoom();
+    testPathNamesFile();
+    testPathToUpperCase();
     testSaturatingSubtract();
     testCenteredOffset();
     testOverlayTextY();

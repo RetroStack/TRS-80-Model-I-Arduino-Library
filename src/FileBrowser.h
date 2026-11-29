@@ -69,7 +69,6 @@ private:
     String _normalizePath(const String &path) const;                                        // Normalize directory path
     String _getParentDirectory(const String &path) const;                                   // Get parent directory path
     void _parseFilePath(const String &filePath, String &directory, String &filename) const; // Parse file path into directory and filename components
-    bool _isFilePath(const String &path) const;                                             // Check if path contains a filename
     bool _isTextFile(const String &filename) const;                                         // Check if file should open with TextFileViewer
     void _findAndSelectFile(const char *name);                                              // Find an entry of the current directory by its name and select it
 

@@ -730,6 +730,35 @@ bool pathIsWithin(const char *path, const char *root)
     return path[rootLength] == '\0' || path[rootLength] == '/';
 }
 
+// Whether the last part of a path may name a file: it has a dot in it. A
+// folder can have a dot in its name as well, which only the card can tell.
+// The last part "." is the folder itself and ".." the one above it, neither
+// a file name.
+bool pathNamesFile(const char *path)
+{
+    const char *name = pathBaseName(path); // An empty text for a null path
+    if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0)
+    {
+        return false;
+    }
+    return strchr(name, '.') != nullptr;
+}
+
+// Put the small letters of a path in capitals. The SD library lists the short
+// names of the card in capitals and finds a name whatever its case, so a path
+// in capitals is compared with what the card lists byte for byte. Bytes
+// beyond ASCII stay as they are.
+void pathToUpperCase(char *path)
+{
+    for (char *c = path; c != nullptr && *c != '\0'; c++)
+    {
+        if (*c >= 'a' && *c <= 'z')
+        {
+            *c = (char)(*c - 'a' + 'A');
+        }
+    }
+}
+
 // Difference of two 16-bit quantities that stops at 0. An int is 16 bits on
 // the ATmega, so a plain `a - b` on uint16_t operands stays unsigned there and
 // wraps to about 65,000 when b is larger. The subtraction below only runs when

@@ -109,7 +109,7 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
 
     // A path whose last part has a dot in it, given without a file to
     // select, may name a file to select or a folder to browse
-    const bool mayBeFilePath = filename.length() == 0 && _isFilePath(directoryOrPath);
+    const bool mayBeFilePath = filename.length() == 0 && pathNamesFile(directoryOrPath.c_str());
 
     // Smart path parsing logic. A browser that is not confined takes such a
     // path for a file: if it names a folder, that folder is selected in the
@@ -136,9 +136,13 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
         // was asked for whenever it names a folder. Only the card can tell,
         // and it is asked when the folder is first listed. Until then the
         // root is the path itself, which nothing but that path lies within.
+        //
+        // The root is kept in capitals, as the card lists its names, so that
+        // it compares with the paths of the folders below it byte for byte.
         char root[MAX_PATH_LENGTH];
         if (normalizeRootPath(directory.c_str(), root, sizeof(root)))
         {
+            pathToUpperCase(root);
             _rootDirectory = root;
             _isRootUnsettled = mayBeFilePath;
         }
@@ -817,7 +821,9 @@ void FileBrowser::_appendToPath(String &path, const String &name)
     path += name;
 }
 
-// Normalize directory path
+// Normalize directory path, in capitals as the card lists its names: a path
+// a sketch gives in small letters then compares with the root and with the
+// folders the browser builds from the listing
 String FileBrowser::_normalizePath(const String &path) const
 {
     char buffer[MAX_PATH_LENGTH];
@@ -829,6 +835,7 @@ String FileBrowser::_normalizePath(const String &path) const
         return String("/");
     }
 
+    pathToUpperCase(buffer);
     return String(buffer);
 }
 
@@ -1228,16 +1235,6 @@ const char *FileBrowser::_getMenuItemConfigValue(uint8_t index)
         _sizeText = _getFileSizeString(entry.size);
     }
     return _sizeText.c_str();
-}
-
-// Check if a path contains a filename (has an extension)
-bool FileBrowser::_isFilePath(const String &path) const
-{
-    int lastSlash = path.lastIndexOf('/');
-    int lastDot = path.lastIndexOf('.');
-
-    // If there's a dot after the last slash (or no slash), it's likely a filename
-    return (lastDot > lastSlash);
 }
 
 // Parse a file path into directory and filename components

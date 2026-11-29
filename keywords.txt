@@ -1024,6 +1024,8 @@ heapHasRoom	KEYWORD2
 normalizePath	KEYWORD2
 normalizeRootPath	KEYWORD2
 pathIsWithin	KEYWORD2
+pathNamesFile	KEYWORD2
+pathToUpperCase	KEYWORD2
 saturatingSubtract	KEYWORD2
 centeredOffset	KEYWORD2
 

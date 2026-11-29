@@ -432,6 +432,15 @@ published version meets the changes of all three entries.
   first row, also for a restricted root that names a file. The file is
   selected by the first listing that succeeds, and by that one only, so that
   a folder listed again later never selects a file of the same name.
+- **FileBrowser:** a path that ends in `..` is a folder, and folders are
+  taken in capitals. An unrestricted browser given `/GAMES/..` took the `..`
+  for a file name and listed `/GAMES` with `..` selected; it lists the top of
+  the card. A restricted browser compared its root byte for byte, while the
+  card lists names in capitals and finds them whatever their case: given
+  `/logs`, it refused `navigateToDirectory("/LOGS/2026")` as outside its
+  root. The root and every folder a sketch names are now kept in capitals,
+  so `getCurrentDirectory()` returns `/LOGS` for that browser. The rules are
+  `pathNamesFile()` and `pathToUpperCase()` of `utils.h`.
 
 ### Added
 

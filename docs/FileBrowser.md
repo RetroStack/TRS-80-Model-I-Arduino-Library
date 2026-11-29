@@ -51,11 +51,11 @@ The constructor reads nothing from the card. It sets the title "File Browser", w
 
 ### A Path That Names a File
 
-When `targetFile` is empty and the last part of `directoryOrPath` has a dot in it, the path is taken for that of a file: the browser starts in the folder the file is in and selects the file. An unrestricted browser does not ask the card about it: if the path names a folder with a dot in its name, that folder is selected in the folder above it. A restricted browser asks the card; see below.
+When `targetFile` is empty and the last part of `directoryOrPath` has a dot in it, and is neither `.` nor `..`, the path is taken for that of a file: the browser starts in the folder the file is in and selects the file. An unrestricted browser does not ask the card about it: if the path names a folder with a dot in its name, that folder is selected in the folder above it. A restricted browser asks the card; see below.
 
 ### Restricting the Browser to a Folder
 
-With `restrictToRoot` the folder given is the root of the browser. The root has no `..` entry, `navigateToDirectory()` refuses every path outside it, and the header shows the title there. Paths are compared part by part, so a root of `/LOGS` does not hold `/LOGS2`. The restriction lasts through a visit to a file viewer and back.
+With `restrictToRoot` the folder given is the root of the browser. The root has no `..` entry, `navigateToDirectory()` refuses every path outside it, and the header shows the title there. Paths are compared part by part, so a root of `/LOGS` does not hold `/LOGS2`. The root and every folder a sketch names are kept in capitals, as the card lists its names, so a root given as `/logs` is `/LOGS` and holds `/LOGS/2026` however a sketch writes it. The restriction lasts through a visit to a file viewer and back.
 
 Without `restrictToRoot` the root is `/`, the top of the card.
 
@@ -117,7 +117,7 @@ A path of more than 127 characters stands for `/`: an unrestricted browser goes 
 
 ### `String getCurrentDirectory() const`
 
-Returns the path of the current folder from the top of the card, without a slash at its end, and `/` for the top itself. It is empty for a browser whose root cannot be used.
+Returns the path of the current folder from the top of the card, in capitals, without a slash at its end, and `/` for the top itself. It is empty for a browser whose root cannot be used.
 
 ### `void reloadDirectory()`
 
@@ -258,7 +258,7 @@ The rows are the menu items of the browser, and a row has the index of its entry
 
 ## Notes
 
-- **8.3 names.** Names appear in the listing as the SD library reports them, in their short form. A name a sketch passes, a folder, a `targetFile` or an extension, has to fit that form.
+- **8.3 names.** Names appear in the listing as the SD library reports them, in their short form and in capitals. A name a sketch passes, a folder, a `targetFile` or an extension, has to fit that form; a folder is taken in capitals.
 - **The card is mounted again** each time the browser opens and on every `reloadDirectory()`, because a card that was swapped could otherwise go unnoticed; see [Card Swaps](SDCard.md#card-swaps). Entering a folder reuses the mount once the card has answered: the folder is opened through `SDCard.open()`, which reads one byte of it and mounts the card again when that fails. That byte can come from the block the SD library still holds, so a folder that lists nothing on a reused mount is read once more on a fresh one. An empty folder therefore costs a mount each time it is entered.
 - **Every `File` is closed,** also one that did not open: the SD library allocates a block for the top folder even when it cannot open it, as on a FAT32 card that no longer answers.
 - **Time.** A folder is read twice, once to count its entries and once to keep them, and then sorted with a bubble sort, whose time grows with the square of the number of entries. No button is read meanwhile. Not measured on a card.

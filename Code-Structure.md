@@ -1159,6 +1159,8 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `bool normalizePath(const char *path, char *out, size_t outSize)` // Collapse "." and ".." segments; returns false if the result does not fit
 - `bool normalizeRootPath(const char* path, char* out, size_t outSize)` // Normalize a folder to confine a browser to; false and an empty result when it is empty, has a ".." segment or does not fit
 - `bool pathIsWithin(const char *path, const char *root)` // Component-wise containment test for two normalized paths; nothing is within an empty root
+- `bool pathNamesFile(const char *path)` // Whether the last part of a path may name a file: it has a dot in it and is neither "." nor ".."
+- `void pathToUpperCase(char *path)` // Put the small letters of a path in capitals, as the card lists its short names; nothing for a null path
 - `uint16_t saturatingSubtract(uint16_t a, uint16_t b)` // a - b, or 0 when b is larger
 - `uint16_t centeredOffset(uint16_t outer, uint16_t inner)` // Start of something centered in outer, 0 when it does not fit
 - `uint16_t overlayTextY(uint16_t bandTop, uint16_t bandHeight, uint16_t textHeight)` // Y of text centered in a band, the top of the band when the text is higher than it
