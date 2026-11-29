@@ -11,9 +11,9 @@ A screen that lists the registered render targets and switches each of them on a
 
 ## What It Does
 
-- Registers the panel as target 0 and a `MirrorTarget`, a 1-bit canvas of 128x64 pixels, after it. The number of targets is printed to Serial.
-- Shows `TargetsScreen`, a `ContentScreen` titled "Render Targets". Each target has a row with `[x]` or `[ ]` and its name, with `>` before the selected one. A display that is not small shows the size of the target below its name.
-- SELECT switches the selected target. A target that is off is neither drawn to nor pushed. That also goes for the panel: its picture stops changing until SELECT switches it on again, while the mirror still gets every new frame.
+- Registers the panel as target 0 and a `MirrorTarget`, a 1-bit canvas of 128x64 pixels, after it. The number of targets is printed to Serial. The mirror lights a pixel by the rule of the library's 1-bit panels, from a luminance of 32.
+- Shows `TargetsScreen`, a `ContentScreen` titled "Render Targets". Each target has a row with `[x]` or `[ ]` and its name, with `>` before the selected one; a row too long for the display ends in "...". A display that is not small shows the size of the target below its name.
+- SELECT switches the selected target. A target that is off is neither drawn to nor pushed. The only panel that is on stays on: SELECT then shows "Last panel stays on". With a second panel on, the first can be switched off, and its picture stops changing until SELECT switches it on again, while the other targets still get every new frame.
 - `loop()` calls `serialMirror.flush()`. The mirror prints the last frame that was drawn, at most once every five seconds. Printing takes about 0.7 s at 115200 baud, and the buttons are not read meanwhile.
 - The mirror is small, so it gets the layout of a small display: a header of one line and no footer.
 - The canvas costs 1024 bytes of SRAM; `MirrorTarget(64, 32)` takes 256.
@@ -38,9 +38,9 @@ The sketch does not activate the joystick. The screen sets its two hints as foot
 
 Set `SECOND_PANEL_PRESENT` to `true` and wire the panel to the SPI bus of the Mega (MOSI 51, SCK 52) and to the three pins named in the sketch: chip select 5, data/command 6 and reset 7.
 
-- `addDisplay()` refuses a pin that the Model 1 bus or the shield uses, and the sketch then prints "Second panel failed to initialize". Pass -1 for a line the panel does not have.
+- `addDisplay()` refuses a pin that the Model 1 bus or the shield uses. The sketch gives `M1Shield` a `SerialLogger` before `begin()`, so the reason, with the pin and what takes it, reaches Serial, followed by "Second panel not added (reason above)". Pass -1 for a line the panel does not have.
 - Pins 5, 6 and 7 have no other use. Whether they are within reach on your board is yours to check before you wire anything.
-- Pin 17 is not free: the shield wires it to edge pin 39 of the Model 1. Pins 20 and 21 are the I2C pins that the shield brings out on a header. Pin 53 is the SS pin of the SPI bus, which the shield leaves unused; `addDisplay()` accepts it.
+- Pin 17 is not free: the shield wires it to edge pin 39 of the Model 1. Pins 20 and 21 are the I2C pins that the shield brings out on a header. Pin 53, the SS pin of the SPI bus, is not free either: `addDisplay()` accepts it, but every mount of the SD card makes it an output and drives it high.
 - The second panel needs a reset line of its own, or none (-1). On the reset pin of the first panel, creating the second one would reset the first, and nothing sets that one up again; `addDisplay()` refuses that pin as well.
 
 The switch is a `constexpr bool` and not an `#ifdef`, so that the code for the second panel is compiled and checked even while it is off.
@@ -56,7 +56,7 @@ if (SECOND_PANEL_PRESENT)
     }
     else
     {
-        Serial.println(F("Second panel failed to initialize"));
+        Serial.println(F("Second panel not added (reason above)"));
     }
 }
 ```
@@ -67,6 +67,16 @@ The screen reads the targets from the render manager and switches one of them:
 RenderTarget *target = targets.getRenderTarget(_selected);
 if (target)
 {
+    // The only panel that is on stays on: switched off, it would
+    // show this screen no more, and nothing could be seen to switch
+    // it on again
+    if (target->isEnabled() && target->getProvider() != nullptr &&
+        !otherPanelEnabled(targets, target))
+    {
+        notifyF(F("Last panel stays on"), 2000);
+        return nullptr;
+    }
+
     // Toggling the primary is allowed: it stops being drawn and
     // pushed, but it remains the layout authority.
     target->setEnabled(!target->isEnabled());

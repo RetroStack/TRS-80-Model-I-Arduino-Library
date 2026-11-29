@@ -6,6 +6,7 @@
  */
 
 #include "MirrorTarget.h"
+#include <utils.h> // rgb565IsMonoForeground()
 
 MirrorTarget::MirrorTarget(uint16_t width, uint16_t height, unsigned long dumpIntervalMs)
     : _canvas(width, height), _enabled(true), _pending(false), _lastDump(0), _dumpIntervalMs(dumpIntervalMs)
@@ -52,10 +53,12 @@ uint16_t MirrorTarget::getScreenHeight() const
     return (uint16_t)_canvas.height();
 }
 
-// One bit per pixel: anything non-black becomes set.
+// One bit per pixel, set by the rule of the library's 1-bit panels: a color
+// from a luminance of 32 lights the pixel. The library relies on that rule,
+// for example when it picks black or white text for a notification.
 uint16_t MirrorTarget::convertColor(uint16_t color)
 {
-    return color ? 1 : 0;
+    return rgb565IsMonoForeground(color) ? 1 : 0;
 }
 
 // Lit and unlit pixels only, so menus and buttons use their 1-bit palette.

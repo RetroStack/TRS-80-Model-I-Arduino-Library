@@ -8,7 +8,23 @@
 #include <M1Shield.h>
 #include <RenderManager.h>
 #include <RenderTarget.h>
+#include <UITheme.h> // uiCharWidth()
 #include "TargetsScreen.h"
+
+// Whether a panel other than this target is switched on. A target without a
+// provider, such as the serial mirror, is not a panel: nobody looks at it.
+static bool otherPanelEnabled(RenderManager &targets, const RenderTarget *except)
+{
+    for (uint8_t i = 0; i < targets.getRenderTargetCount(); i++)
+    {
+        RenderTarget *target = targets.getRenderTarget(i);
+        if (target != nullptr && target != except && target->isEnabled() && target->getProvider() != nullptr)
+        {
+            return true;
+        }
+    }
+    return false;
+}
 
 TargetsScreen::TargetsScreen() : ContentScreen(), _selected(0)
 {
@@ -47,12 +63,17 @@ void TargetsScreen::_drawContent()
             break;
         }
 
-        // "> " marks the highlighted row, "[x]" its enabled state
+        // "> " marks the highlighted row, "[x]" its enabled state. A row
+        // wider than the content area ends in "...".
         String row = (i == _selected) ? F("> ") : F("  ");
         row += target->isEnabled() ? F("[x] ") : F("[ ] ");
         row += target->getName();
 
-        drawText(x, y, row.c_str(), 0xFFFF, textSize);
+        Adafruit_GFX &gfx = M1Shield.getGFX();
+        gfx.setTextColor(M1Shield.convertColor(0xFFFF));
+        gfx.setTextSize(textSize);
+        _drawTruncatedText(row.c_str(), _getContentLeft() + x, _getContentTop() + y,
+                           _getContentWidth() - x, uiCharWidth(textSize), false);
         y += rowHeight;
 
         if (!isSmallDisplay() && y + 10 <= contentHeight)
@@ -107,6 +128,16 @@ Screen *TargetsScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
         RenderTarget *target = targets.getRenderTarget(_selected);
         if (target)
         {
+            // The only panel that is on stays on: switched off, it would
+            // show this screen no more, and nothing could be seen to switch
+            // it on again
+            if (target->isEnabled() && target->getProvider() != nullptr &&
+                !otherPanelEnabled(targets, target))
+            {
+                notifyF(F("Last panel stays on"), 2000);
+                return nullptr;
+            }
+
             // Toggling the primary is allowed: it stops being drawn and
             // pushed, but it remains the layout authority.
             target->setEnabled(!target->isEnabled());

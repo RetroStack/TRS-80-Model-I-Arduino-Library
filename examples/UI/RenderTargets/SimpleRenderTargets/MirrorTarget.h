@@ -43,7 +43,7 @@ public:
     Adafruit_GFX &getGFX() override;                // The canvas to draw on
     uint16_t getScreenWidth() const override;       // Width of the canvas in pixels
     uint16_t getScreenHeight() const override;      // Height of the canvas in pixels
-    uint16_t convertColor(uint16_t color) override; // 1 for every color but black
+    uint16_t convertColor(uint16_t color) override; // 1 for a color the library lights on a 1-bit panel
     bool isMonochrome() const override;             // Always true: lit and unlit pixels only
     bool display() override;                        // Take note that the canvas holds a new frame
 };

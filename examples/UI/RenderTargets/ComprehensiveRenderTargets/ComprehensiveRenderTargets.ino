@@ -15,6 +15,7 @@
 #include <new>
 #include <M1Shield.h>
 #include <DisplayRenderTarget.h>
+#include <SerialLogger.h>
 #include "MirrorTarget.h"
 #include "TargetsScreen.h"
 
@@ -75,11 +76,12 @@ constexpr bool SECOND_PANEL_PRESENT = false;
 
 // Pins for the second panel.
 //
-// These are free in the ATmega2560's pin assignment: the TRS-80 bus claims
-// ports A, C, F, L, J, H, E and D, the shield claims 4, 8-13, 38-43, 49 and
-// A8-A15, and 50-53 are the hardware SPI bus. That leaves 5, 6 and 7
-// unclaimed at the MCU level. (17 is wired to the Model 1's edge connector,
-// and 20 and 21 are the I2C pins on the shield's header.)
+// The TRS-80 bus uses pins 2-3, 14-19, 22-37, 44-48 and A0-A7 (17 is wired
+// to edge pin 39 of the Model 1), the shield uses 4, 8-13, 38-43, 49 and
+// A8-A15, and 50-52 are the hardware SPI bus. Pins 0 and 1 are the serial
+// port, and 20 and 21 the I2C pins on the shield's header. Pin 53, the SPI
+// select, is not free either: every mount of the SD card makes it an output
+// and drives it high. That leaves 5, 6 and 7.
 //
 // WHETHER THEY ARE PHYSICALLY BROKEN OUT ON YOUR BOARD IS YOURS TO VERIFY -
 // check your shield before wiring anything.
@@ -105,10 +107,17 @@ DisplayRenderTarget secondPanel(secondPanelProvider);
 // for 256 bytes if you need the room.
 MirrorTarget serialMirror(128, 64);
 
+// addDisplay() says through the logger of M1Shield why it refuses a panel,
+// for example which pin is taken and by what
+SerialLogger logger;
+
 void setup()
 {
     Serial.begin(115200);
     Serial.println(F("=== Render Targets Example ==="));
+
+    // Set before begin(), so that every reason reaches Serial
+    M1Shield.setLogger(logger);
 
     // The primary panel registers itself as render target 0
     if (!M1Shield.begin(displayProvider))
@@ -125,19 +134,19 @@ void setup()
         }
         else
         {
-            Serial.println(F("Second panel failed to initialize"));
+            Serial.println(F("Second panel not added (reason above)"));
         }
     }
 
-    // The serial mirror needs no hardware at all
-    if (serialMirror.isValid())
+    // The serial mirror needs no hardware at all, unless there was no memory
+    // for its canvas
+    if (serialMirror.isValid() && M1Shield.getRenderManager().addRenderTarget(&serialMirror))
     {
-        M1Shield.getRenderManager().addRenderTarget(&serialMirror);
         Serial.println(F("Serial mirror registered"));
     }
     else
     {
-        Serial.println(F("Serial mirror canvas failed to allocate - skipped"));
+        Serial.println(F("Serial mirror not registered"));
     }
 
     Serial.print(F("Render targets registered: "));

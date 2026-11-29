@@ -639,6 +639,18 @@ published version meets the changes of all three entries.
   default and the messages their room. `SimpleLoggerScreen` gives the right
   reason why screens are created with `new`: `M1Shield` owns the screen and
   deletes it when the next one takes over.
+- **Examples:** `ComprehensiveRenderTargets` printed "Second panel failed to
+  initialize" when `addDisplay()` refused a pin, whose reason went to a
+  logger the sketch never set; it gives `M1Shield` a `SerialLogger` before
+  `begin()`, so the refusal names the pin, and checks `addRenderTarget()`.
+  Its rows ran past the edge of a 128-pixel panel and end in "..." now. It
+  let the person switch off the only panel that was on, which then froze;
+  that panel stays on, with the notification "Last panel stays on". Its
+  pin comment called 5, 6 and 7 free while counting their ports as taken;
+  it lists the pins, and it and the README say that pin 53 is driven by
+  every mount of the SD card. The mirror target of both render target
+  sketches lights a pixel by the library's 1-bit rule instead of for every
+  color but black.
 
 ### Added
 
