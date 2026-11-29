@@ -759,8 +759,17 @@ static void testConfirm()
     settle();
     const unsigned long start = millis();
     const bool safeAnswers = ProbeScreen("Closed").confirm("Nobody sees this") == CONFIRM_LEFT && probe->confirm((const char *)nullptr) == CONFIRM_LEFT &&
-                             probe->confirmF(F("Sure?"), nullptr, F("OK")) == CONFIRM_LEFT;
-    CHECK(safeAnswers && after(start) == " after 0 ms" && takeCalls().empty(), "a screen that is not open, no text, and confirmF() with a label that is null answer the left choice at once and draw nothing");
+                             probe->confirmF(nullptr, F("Keep"), F("OK")) == CONFIRM_LEFT;
+    CHECK(safeAnswers && after(start) == " after 0 ms" && takeCalls().empty(), "a screen that is not open, and no text, also in confirmF(), answer the left choice at once and draw nothing");
+
+    settle();
+    tapePress(50, FAKE_PIN_RIGHT);
+    probe->confirm("Sure?", nullptr, "OK");
+    const std::string withoutLeft = takeCalls();
+    settle();
+    tapePress(50, FAKE_PIN_RIGHT);
+    CHECK(probe->confirmF(F("Sure?"), nullptr, F("OK")) == CONFIRM_RIGHT && takeCalls() == withoutLeft && withoutLeft.find("A print \"OK>\"") != std::string::npos && withoutLeft.find("<") == std::string::npos,
+          "confirmF() with a left label that is null shows the dialog with no label at that end and waits for its answer, as confirm() does");
 
     FakeDisplay small("B", 128, 64, true);
     DisplayRenderTarget second(small);

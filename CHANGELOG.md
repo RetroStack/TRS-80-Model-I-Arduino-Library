@@ -576,6 +576,13 @@ published version meets the changes of all three entries.
   band then erased it as it was put back; in `PAGING_AUTO_CLEAR` the line
   could also clear the page under the dialog. The answer is now logged after
   what the dialog covered has come back.
+- **Screens:** `confirmF()` with a label that is `nullptr`, such as
+  `confirmF(F("Erase?"), nullptr, F("OK"))`, returned `CONFIRM_LEFT` at once,
+  without a dialog and without a log line. `confirm()` takes a `nullptr` label
+  as no label, which the 2.1.0 entry made it do. `confirmF()` now passes a
+  `nullptr` label on and shows the dialog with nothing at that end, as
+  `confirm()` does. A `nullptr` text, and a copy that finds no memory, still
+  answer the left choice at once.
 
 ### Added
 

@@ -1822,16 +1822,17 @@ ConfirmResult ContentScreen::confirmF(const __FlashStringHelper *text)
 // Show a confirmation dialog with FlashString
 ConfirmResult ContentScreen::confirmF(const __FlashStringHelper *text, const __FlashStringHelper *leftText, const __FlashStringHelper *rightText)
 {
-    if (text == nullptr || leftText == nullptr || rightText == nullptr)
+    if (text == nullptr)
         return CONFIRM_LEFT; // Default to left/cancel for safety
 
     // Three copies, each released when its scope ends, also when one of the
-    // others could not be allocated
+    // others could not be allocated. A label that is null has none and stays
+    // null: confirm() shows no label at that end.
     FlashBuffer textCopy(text);
     FlashBuffer leftCopy(leftText);
     FlashBuffer rightCopy(rightText);
 
-    if (!textCopy.valid() || !leftCopy.valid() || !rightCopy.valid())
+    if (!textCopy.valid() || (leftText != nullptr && !leftCopy.valid()) || (rightText != nullptr && !rightCopy.valid()))
     {
         logNoTextMemory(getLogger(), _logName(), F("confirmF"));
 
