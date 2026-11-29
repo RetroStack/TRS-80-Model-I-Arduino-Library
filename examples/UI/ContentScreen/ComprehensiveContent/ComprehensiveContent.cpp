@@ -35,6 +35,13 @@ static const __FlashStringHelper *optionText(const char *const *table, int index
     return (const __FlashStringHelper *)pgm_read_ptr(&table[index]);
 }
 
+// Radius of the circle of the interactive demo: 8 pixels, or 3 in a frame
+// too low for the large one
+static int circleRadius(int frameHeight)
+{
+    return (frameHeight >= 24) ? 8 : 3;
+}
+
 ComprehensiveContent::ComprehensiveContent() : ContentScreen()
 {
     _currentMode = MODE_MAIN_MENU;
@@ -45,8 +52,8 @@ ComprehensiveContent::ComprehensiveContent() : ContentScreen()
     _startTime = 0;
     _frameCount = 0;
     _fps = 0.0;
-    _interactiveX = 50;
-    _interactiveY = 50;
+    _interactiveX = 0; // Placed in the middle of its frame when the demo opens
+    _interactiveY = 0;
     _showTimestamp = true;
     _enableSound = false;
     _refreshRate = 500;
@@ -154,41 +161,67 @@ void ComprehensiveContent::refreshContent()
     _refreshContent();
 }
 
+// The layout of the primary content area on the display being drawn. Every
+// position is taken from the content area, so that the screen fits each panel
+// from 128x64 to 480x320. A small display keeps narrow margins and its lines
+// close together, where every row and column counts.
+ComprehensiveContent::ContentLayout ComprehensiveContent::getLayout()
+{
+    const bool small = isSmallDisplay();
+    const int top = _getContentTop();
+    const int bottom = top + _getContentHeight();
+    const int margin = small ? 3 : 9;
+
+    ContentLayout layout;
+    layout.left = _getContentLeft() + margin;
+    layout.right = _getContentLeft() + _getContentWidth() - margin;
+    layout.heading = top + (small ? 1 : 5);
+    layout.body = top + (small ? 10 : 20);
+    layout.status = bottom - (small ? 8 : 10);
+    layout.legend = layout.status - (small ? 9 : 12);
+    return layout;
+}
+
+// The rows a chart or a frame has between the heading and the two lines at
+// the bottom, with a gap of 4 rows above the first of those
+int ComprehensiveContent::getGraphicsHeight(const ContentLayout &layout)
+{
+    return layout.legend - 4 - layout.body;
+}
+
 // Lay a list of options out in the content area: the row of the first option
 // and the distance from one to the next. Returns whether the heading above
 // and the line below the list fit as well; where the rows would then be
 // closer than a line of text, the list has the whole area to itself.
-bool ComprehensiveContent::layoutOptions(int count, int &firstY, int &rowPitch)
+bool ComprehensiveContent::layoutOptions(const ContentLayout &layout, int count, int &firstY, int &rowPitch)
 {
-    int contentY = _getContentTop();
-    int contentHeight = _getContentHeight();
-
-    // 16 rows for the heading, 12 for the line at the bottom
-    rowPitch = (contentHeight - 28) / count;
+    // Below the heading, and the rows of the list end above the last line
+    firstY = layout.heading + 11;
+    rowPitch = (layout.status - 2 - firstY) / count;
     if (rowPitch >= 10)
     {
         rowPitch = min(rowPitch, 18);
-        firstY = contentY + 16;
         return true;
     }
 
-    rowPitch = max(8, contentHeight / count);
-    firstY = contentY;
+    rowPitch = max(8, _getContentHeight() / count);
+    firstY = _getContentTop();
     return false;
 }
 
 // Start the row of an option: highlight it when it is the selected one and
 // set the color of its text. A monochrome display has no gray to highlight
 // with, so there the selected row is lit and its text dark.
-void ComprehensiveContent::beginOptionRow(bool selected, int y, int rowPitch, bool framed)
+void ComprehensiveContent::beginOptionRow(const ContentLayout &layout, bool selected, int y, int rowPitch, bool framed)
 {
     Adafruit_GFX &display = M1Shield.getGFX();
     bool mono = M1Shield.isMonochrome();
 
     if (selected)
     {
-        // Highlight selected option
-        display.fillRect(5, y - (framed ? 2 : 0), display.width() - 10, min(14, rowPitch),
+        // Highlight selected option, a little wider than its text
+        const int pad = isSmallDisplay() ? 2 : 5;
+        display.fillRect(layout.left - pad, y - (framed ? 2 : 0), layout.right - layout.left + 2 * pad, min(14, rowPitch),
                          M1Shield.convertColor(mono ? 0xFFFF : 0x4208));     // Dark gray
         display.setTextColor(M1Shield.convertColor(mono ? 0x0000 : 0xFFE0)); // Yellow
     }
@@ -198,25 +231,25 @@ void ComprehensiveContent::beginOptionRow(bool selected, int y, int rowPitch, bo
     }
 }
 
-void ComprehensiveContent::drawHeading(const __FlashStringHelper *text)
+void ComprehensiveContent::drawHeading(const ContentLayout &layout, const __FlashStringHelper *text)
 {
     Adafruit_GFX &display = M1Shield.getGFX();
 
     display.setTextSize(1);
     display.setTextColor(M1Shield.convertColor(0xFFFF)); // White
-    display.setCursor(10, _getContentTop() + 5);
+    display.setCursor(layout.left, layout.heading);
     display.print(text);
 }
 
-void ComprehensiveContent::beginMetricRow(int y, const __FlashStringHelper *label)
+void ComprehensiveContent::beginMetricRow(const ContentLayout &layout, int y, const __FlashStringHelper *label, int valueX)
 {
     Adafruit_GFX &display = M1Shield.getGFX();
 
     display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
-    display.setCursor(10, y);
+    display.setCursor(layout.left, y);
     display.print(label);
     display.setTextColor(M1Shield.convertColor(0xFFFF)); // White
-    display.setCursor(80, y);
+    display.setCursor(valueX, y);
 }
 
 uint16_t ComprehensiveContent::levelColor(float value, float warn, float critical)
@@ -232,14 +265,15 @@ void ComprehensiveContent::drawMainMenu()
 {
     Adafruit_GFX &display = M1Shield.getGFX();
 
+    ContentLayout layout = getLayout();
     int firstY, rowPitch;
-    bool framed = layoutOptions(_maxOptions, firstY, rowPitch);
+    bool framed = layoutOptions(layout, _maxOptions, firstY, rowPitch);
 
     display.setTextSize(1);
 
     if (framed)
     {
-        drawHeading(F("Select a demonstration:"));
+        drawHeading(layout, F("Select a demonstration:"));
     }
 
     // Draw menu options
@@ -247,8 +281,8 @@ void ComprehensiveContent::drawMainMenu()
     {
         int y = firstY + (i * rowPitch);
 
-        beginOptionRow(i == _currentOption, y, rowPitch, framed);
-        display.setCursor(10, y);
+        beginOptionRow(layout, i == _currentOption, y, rowPitch, framed);
+        display.setCursor(layout.left, y);
         display.print(optionText(MAIN_MENU_OPTIONS, i));
     }
 
@@ -256,8 +290,7 @@ void ComprehensiveContent::drawMainMenu()
     if (framed)
     {
         display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
-        int contentBottom = _getContentTop() + _getContentHeight();
-        display.setCursor(10, contentBottom - 10);
+        display.setCursor(layout.left, layout.status);
         display.print(F("Option "));
         display.print(_currentOption + 1);
         display.print(F(" of "));
@@ -268,25 +301,31 @@ void ComprehensiveContent::drawMainMenu()
 void ComprehensiveContent::drawDataDisplay()
 {
     Adafruit_GFX &display = M1Shield.getGFX();
-    int contentY = _getContentTop();
+    ContentLayout layout = getLayout();
 
     // Title
-    drawHeading(F("Simulated data"));
+    drawHeading(layout, F("Simulated data"));
+
+    // Columns from the content area: the value behind the label "Sensor 5: ",
+    // the bar behind the widest value "100.0C " up to the right edge. Where
+    // fewer than 20 pixels are left for it, the bar is left out.
+    const int valueX = layout.left + 10 * UI_CHAR_WIDTH;
+    const int barX = valueX + 7 * UI_CHAR_WIDTH;
+    const int barWidth = layout.right - barX;
 
     // Data grid: the rows share what is left between title and status line
-    int contentBottom = contentY + _getContentHeight();
-    int rowPitch = constrain(((int)_getContentHeight() - 37) / 5, 9, 16);
+    int rowPitch = constrain((layout.status - 2 - layout.body) / 5, 9, 16);
     for (int i = 0; i < 5; i++)
     {
-        int y = contentY + 25 + (i * rowPitch);
-        if (y + 8 > contentBottom - 12)
+        int y = layout.body + (i * rowPitch);
+        if (y + 8 > layout.status - 2)
         {
             break; // No room for further rows above the status line
         }
 
         // Sensor label
         display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
-        display.setCursor(10, y);
+        display.setCursor(layout.left, y);
         display.print(F("Sensor "));
         display.print(i + 1);
         display.print(F(":"));
@@ -296,21 +335,23 @@ void ComprehensiveContent::drawDataDisplay()
         uint16_t color = levelColor(value, 50, 70);
 
         display.setTextColor(color);
-        display.setCursor(80, y);
+        display.setCursor(valueX, y);
         display.print(value, 1);
         display.print(F("C"));
 
-        // Value bar
-        int barWidth = (int)((value / 100.0f) * 100);
-        display.drawRect(120, y, 102, 8, M1Shield.convertColor(0x8410));
-        display.fillRect(121, y + 1, barWidth, 6, color);
+        // Value bar, filled in proportion to the value out of 100
+        if (barWidth >= 20)
+        {
+            display.drawRect(barX, y, barWidth, 8, M1Shield.convertColor(0x8410));
+            display.fillRect(barX + 1, y + 1, (int)(value * (barWidth - 2) / 100.0f), 6, color);
+        }
     }
 
     // Status information
     if (_showTimestamp)
     {
         display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
-        display.setCursor(10, contentBottom - 10);           // Last line of the content area
+        display.setCursor(layout.left, layout.status);       // Last line of the content area
         display.print(F("Last update: "));
         display.print(millis() / 1000);
         display.print(F(" s"));
@@ -320,25 +361,24 @@ void ComprehensiveContent::drawDataDisplay()
 void ComprehensiveContent::drawChartView()
 {
     Adafruit_GFX &display = M1Shield.getGFX();
-    int contentY = _getContentTop();
+    ContentLayout layout = getLayout();
 
-    drawHeading(F("Data chart"));
+    drawHeading(layout, F("Data chart"));
 
     // Draw chart in what is left between the title and the two legend lines
-    int chartHeight = (int)_getContentHeight() - 46;
+    int chartHeight = getGraphicsHeight(layout);
     if (chartHeight >= 20)
     {
-        drawChart(10, contentY + 20, display.width() - 20, chartHeight);
+        drawChart(layout.left, layout.body, layout.right - layout.left, chartHeight);
     }
 
     // Chart legend on the last two lines of the content area
     display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
-    int contentBottom = _getContentTop() + _getContentHeight();
-    display.setCursor(10, contentBottom - 22);
+    display.setCursor(layout.left, layout.legend);
     display.print(F("Simulated data"));
 
     display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
-    display.setCursor(10, contentBottom - 10);
+    display.setCursor(layout.left, layout.status);
     display.print(F("Points: "));
     display.print(_dataIndex);
     display.print(F("/10"));
@@ -347,21 +387,28 @@ void ComprehensiveContent::drawChartView()
 void ComprehensiveContent::drawSystemInfo()
 {
     Adafruit_GFX &display = M1Shield.getGFX();
-    int contentY = _getContentTop();
+    ContentLayout layout = getLayout();
 
-    drawHeading(F("System Information"));
+    drawHeading(layout, F("System Information"));
+
+    // Columns from the content area: the value behind the longest label
+    // "CPU (sim): ", the gauge behind the widest percentage "100% " up to the
+    // right edge. Where fewer than 20 pixels are left for it, the gauge is
+    // left out.
+    const int valueX = layout.left + 11 * UI_CHAR_WIDTH;
+    const int gaugeX = valueX + 5 * UI_CHAR_WIDTH;
+    const int gaugeWidth = layout.right - gaugeX;
 
     // The four rows share what is left between title and frame count; a row
     // that does not fit above the frame count is left out
-    int contentBottom = contentY + _getContentHeight();
-    int rowPitch = constrain(((int)_getContentHeight() - 37) / 4, 9, 15);
-    int lastRowY = contentBottom - 20;
-    int y = contentY + 25;
+    int rowPitch = constrain((layout.status - 2 - layout.body) / 4, 9, 15);
+    int lastRowY = layout.status - 10;
+    int y = layout.body;
 
     // Runtime
     if (y <= lastRowY)
     {
-        beginMetricRow(y, F("Runtime:"));
+        beginMetricRow(layout, y, F("Runtime:"), valueX);
         display.print((millis() - _startTime) / 1000);
         display.print(F(" s"));
     }
@@ -370,7 +417,7 @@ void ComprehensiveContent::drawSystemInfo()
     // FPS
     if (y <= lastRowY)
     {
-        beginMetricRow(y, F("FPS:"));
+        beginMetricRow(layout, y, F("FPS:"), valueX);
         display.print(_fps, 1);
     }
     y += rowPitch;
@@ -378,25 +425,31 @@ void ComprehensiveContent::drawSystemInfo()
     // Memory usage (measured)
     if (y <= lastRowY)
     {
-        beginMetricRow(y, F("Memory:"));
+        beginMetricRow(layout, y, F("Memory:"), valueX);
         display.print(_memoryUsage);
         display.print(F("%"));
-        drawProgressIndicator(130, y, _memoryUsage, 100);
+        if (gaugeWidth >= 20)
+        {
+            drawProgressIndicator(gaugeX, y, gaugeWidth, _memoryUsage, 100);
+        }
     }
     y += rowPitch;
 
     // CPU load (simulated)
     if (y <= lastRowY)
     {
-        beginMetricRow(y, F("CPU (sim):"));
+        beginMetricRow(layout, y, F("CPU (sim):"), valueX);
         display.print(_cpuLoad);
         display.print(F("%"));
-        drawProgressIndicator(130, y, _cpuLoad, 100);
+        if (gaugeWidth >= 20)
+        {
+            drawProgressIndicator(gaugeX, y, gaugeWidth, _cpuLoad, 100);
+        }
     }
 
     // Frame count on the last line of the content area
     display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
-    display.setCursor(10, contentBottom - 10);
+    display.setCursor(layout.left, layout.status);
     display.print(F("Frames: "));
     display.print(_frameCount);
 }
@@ -404,33 +457,37 @@ void ComprehensiveContent::drawSystemInfo()
 void ComprehensiveContent::drawInteractiveDemo()
 {
     Adafruit_GFX &display = M1Shield.getGFX();
-    int contentY = _getContentTop();
+    ContentLayout layout = getLayout();
 
-    drawHeading(F("Interactive Demo"));
+    drawHeading(layout, F("Interactive Demo"));
 
-    // The bounds take what is left between the title and the two lines at
-    // the bottom; the circle stays inside them
-    int boundsTop = contentY + 20;
-    int boundsHeight = (int)_getContentHeight() - 46;
-    if (boundsHeight >= 24)
+    // The frame takes what is left between the title and the two lines at
+    // the bottom, and the circle stays inside it, on every display it is
+    // drawn on: a display smaller than the one the buttons moved it on has
+    // it at the edge
+    int frameWidth = layout.right - layout.left;
+    int frameHeight = getGraphicsHeight(layout);
+    int radius = circleRadius(frameHeight);
+    if (frameHeight >= 2 * radius + 6)
     {
         // Draw interactive element
-        display.fillCircle(_interactiveX, boundsTop + 10 + min(_interactiveY, boundsHeight - 20), 8,
+        int x = constrain(_interactiveX, radius + 2, frameWidth - radius - 3);
+        int y = constrain(_interactiveY, radius + 2, frameHeight - radius - 3);
+        display.fillCircle(layout.left + x, layout.body + y, radius,
                            M1Shield.convertColor(0xF81F)); // Magenta
 
         // Draw bounds
-        display.drawRect(10, boundsTop, display.width() - 20, boundsHeight,
+        display.drawRect(layout.left, layout.body, frameWidth, frameHeight,
                          M1Shield.convertColor(0x8410));
     }
 
     // Instructions on the last two lines of the content area
     display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
-    int contentBottom = _getContentTop() + _getContentHeight();
-    display.setCursor(10, contentBottom - 22);
+    display.setCursor(layout.left, layout.legend);
     display.print(F("[^v] [<>] Move"));
 
     display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
-    display.setCursor(10, contentBottom - 10);
+    display.setCursor(layout.left, layout.status);
     display.print(F("Position: "));
     display.print(_interactiveX);
     display.print(F(","));
@@ -440,29 +497,37 @@ void ComprehensiveContent::drawInteractiveDemo()
 void ComprehensiveContent::drawSettings()
 {
     Adafruit_GFX &display = M1Shield.getGFX();
+    ContentLayout layout = getLayout();
 
     int firstY, rowPitch;
-    bool framed = layoutOptions(SETTINGS_OPTION_COUNT, firstY, rowPitch);
+    bool framed = layoutOptions(layout, SETTINGS_OPTION_COUNT, firstY, rowPitch);
 
     display.setTextSize(1);
     if (framed)
     {
-        drawHeading(F("Settings Configuration"));
+        drawHeading(layout, F("Settings Configuration"));
     }
+
+    // The values stand in a column behind the longest option "Show Timestamp ".
+    // Where the widest value "1000 ms" would not fit behind it, the column
+    // moves left, but never over the text of its own option.
+    const int valueColumn = min(layout.left + 15 * UI_CHAR_WIDTH, layout.right - 7 * UI_CHAR_WIDTH);
 
     // Draw settings options
     for (int i = 0; i < SETTINGS_OPTION_COUNT; i++)
     {
         int y = firstY + (i * rowPitch);
+        const __FlashStringHelper *option = optionText(SETTINGS_OPTIONS, i);
 
-        beginOptionRow(i == _currentOption, y, rowPitch, framed);
-        display.setCursor(10, y);
-        display.print(optionText(SETTINGS_OPTIONS, i));
+        beginOptionRow(layout, i == _currentOption, y, rowPitch, framed);
+        display.setCursor(layout.left, y);
+        display.print(option);
 
         // Show current values
         if (i < 3)
         {
-            display.setCursor(min(150, display.width() - 46), y);
+            int optionEnd = layout.left + (strlen_P((PGM_P)option) + 1) * UI_CHAR_WIDTH;
+            display.setCursor(max(valueColumn, optionEnd), y);
             switch (i)
             {
             case 0:
@@ -495,28 +560,34 @@ Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, in
 
     if (_currentMode == MODE_INTERACTIVE_DEMO)
     {
-        // Handle interactive demo movement
+        // Handle interactive demo movement: five pixels a press, and the
+        // circle stays inside the frame drawInteractiveDemo() draws
+        ContentLayout layout = getLayout();
+        int frameWidth = layout.right - layout.left;
+        int frameHeight = getGraphicsHeight(layout);
+        int radius = circleRadius(frameHeight);
+
         if (action & BUTTON_UP)
         {
-            _interactiveY = max(0, _interactiveY - 5);
+            _interactiveY = max(radius + 2, _interactiveY - 5);
             refreshContent();
             return nullptr;
         }
         if (action & BUTTON_DOWN)
         {
-            _interactiveY = min(40, _interactiveY + 5);
+            _interactiveY = min(frameHeight - radius - 3, _interactiveY + 5);
             refreshContent();
             return nullptr;
         }
         if (action & BUTTON_LEFT)
         {
-            _interactiveX = max(20, _interactiveX - 5);
+            _interactiveX = max(radius + 2, _interactiveX - 5);
             refreshContent();
             return nullptr;
         }
         if (action & BUTTON_RIGHT)
         {
-            _interactiveX = min(M1Shield.getDisplayProvider().getScreenWidth() - 30, _interactiveX + 5);
+            _interactiveX = min(frameWidth - radius - 3, _interactiveX + 5);
             refreshContent();
             return nullptr;
         }
@@ -662,6 +733,14 @@ void ComprehensiveContent::switchToMode(ContentMode newMode)
     }
     }
 
+    // The circle of the interactive demo starts in the middle of its frame
+    if (newMode == MODE_INTERACTIVE_DEMO)
+    {
+        ContentLayout layout = getLayout();
+        _interactiveX = (layout.right - layout.left) / 2;
+        _interactiveY = getGraphicsHeight(layout) / 2;
+    }
+
     setTitleF(getModeTitle(newMode));
     updateModeProgress();
     refresh(); // Use full refresh when changing modes to update title in header
@@ -744,16 +823,17 @@ void ComprehensiveContent::drawChart(int x, int y, int width, int height)
     }
 }
 
-void ComprehensiveContent::drawProgressIndicator(int x, int y, int value, int maxValue)
+void ComprehensiveContent::drawProgressIndicator(int x, int y, int width, int value, int maxValue)
 {
     Adafruit_GFX &display = M1Shield.getGFX();
 
-    int width = 80;
     int height = 8;
 
     display.drawRect(x, y, width, height, M1Shield.convertColor(0x8410));
 
-    int fillWidth = (value * (width - 2)) / maxValue;
+    // In 32 bits: on a wide display 100 times the width no longer fits an int,
+    // which has 16 bits on this board
+    int fillWidth = (int)((long)value * (width - 2) / maxValue);
     uint16_t color = levelColor(value, 50, 75);
 
     display.fillRect(x + 1, y + 1, fillWidth, height - 2, color);
@@ -1015,11 +1095,11 @@ void ComprehensiveContent::drawSecondaryDataSummary()
     // Sample count with dots
     drawSecondaryTextF(150, 32, F("Samples: 10"), 0xFFE0);
 
-    // Draw 10 sample dots
+    // Draw 10 sample dots, on the row below the text
     for (int i = 0; i < 10; i++)
     {
-        int dotX = x + 200 + (i * 3);
-        int dotY = y + 35;
+        int dotX = x + 151 + (i * 3);
+        int dotY = y + 44;
         display.fillCircle(dotX, dotY, 1, M1Shield.convertColor(0xFFE0));
     }
 }

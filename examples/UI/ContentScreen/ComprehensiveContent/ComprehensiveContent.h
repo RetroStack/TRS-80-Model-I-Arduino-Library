@@ -49,7 +49,8 @@ private:
     int _frameCount;
     float _fps;
 
-    // Interactive demo state
+    // Interactive demo state: the center of the circle, in pixels from the
+    // top left corner of its frame
     int _interactiveX, _interactiveY;
 
     // Settings
@@ -70,19 +71,32 @@ private:
     void drawInteractiveDemo();
     void drawSettings();
 
+    // Where things go in the primary content area of the display being drawn
+    struct ContentLayout
+    {
+        int left;    // Left edge of text and graphics, a margin inside the content area
+        int right;   // Right edge of text and graphics
+        int heading; // Row of the heading, the first line
+        int body;    // First row below the heading
+        int legend;  // Row of the line above the last one
+        int status;  // Row of the last line
+    };
+
     // Helper methods
     void updateData();
     void updateSystemMetrics();
     void executeCurrentOption();
     void switchToMode(ContentMode newMode);
     void updateModeProgress();
-    void drawHeading(const __FlashStringHelper *text);            // Heading on the first line of the content area
-    void beginMetricRow(int y, const __FlashStringHelper *label); // Label of a row, then cursor and color for its value
-    uint16_t levelColor(float value, float warn, float critical); // Green up to warn, yellow up to critical, red above; converted for the display
-    bool layoutOptions(int count, int &firstY, int &rowPitch);
-    void beginOptionRow(bool selected, int y, int rowPitch, bool framed);
+    ContentLayout getLayout();                                                // Layout of the content area on the display being drawn
+    int getGraphicsHeight(const ContentLayout &layout);                       // Rows from the body down to the legend, for a chart or a frame
+    void drawHeading(const ContentLayout &layout, const __FlashStringHelper *text); // Heading on the first line of the content area
+    void beginMetricRow(const ContentLayout &layout, int y, const __FlashStringHelper *label, int valueX); // Label of a row, then cursor and color for its value
+    uint16_t levelColor(float value, float warn, float critical);             // Green up to warn, yellow up to critical, red above; converted for the display
+    bool layoutOptions(const ContentLayout &layout, int count, int &firstY, int &rowPitch);
+    void beginOptionRow(const ContentLayout &layout, bool selected, int y, int rowPitch, bool framed);
     void drawChart(int x, int y, int width, int height);
-    void drawProgressIndicator(int x, int y, int value, int maxValue);
+    void drawProgressIndicator(int x, int y, int width, int value, int maxValue);
     void handleMainMenuSelection();
     void handleSettingsSelection();
 

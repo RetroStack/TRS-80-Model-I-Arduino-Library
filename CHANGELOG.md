@@ -177,6 +177,20 @@ published version meets the changes of all three entries.
   as `[^v] Move`, `[S] Open`, `[S] Select` and `[M] Back`. The list of
   `ComprehensiveScreen` opens a demo with SELECT as well as with MENU, shows
   `[S] Launch demo`, and moves with the stick as well as with UP and DOWN.
+- **Examples:** `ComprehensiveContent` drew its values, bars and gauges at
+  fixed positions made for a panel 240 pixels wide. On the 128x64 and 160x128
+  panels the bars were cut off, so that a bar half full looked full, and the
+  values of the settings ran into "Show Timestamp". On the OLED the data
+  display showed one sensor, the system information one row, and neither
+  the chart nor the circle of the interactive demo appeared. Every position
+  is taken from the content area now: a value column follows the longest
+  label, bars and gauges reach to the right edge of the area and are left
+  out where fewer than 20 pixels remain, and the OLED shows three sensors,
+  three system rows, and a chart and a frame 21 rows high. The circle of the
+  interactive demo starts in the middle of its frame and reaches all of it;
+  the first DOWN moved it up, and most of a tall frame was out of its reach.
+  The ten dots of the data summary sit below "Samples: 10" instead of over
+  it.
 
 ### Added
 
