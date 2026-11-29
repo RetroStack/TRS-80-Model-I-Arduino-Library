@@ -121,7 +121,7 @@ Returns the path of the current folder from the top of the card, without a slash
 
 ### `void reloadDirectory()`
 
-Mounts the card again and lists the current folder again. The entry that was selected is selected again when the folder still has one of that name; otherwise the first row is. A folder that cannot be listed shows the reason in place of the listing. This is what SELECT does while the browser shows that the card could not be read, and what a sketch calls after it has written a file to the folder.
+Mounts the card again and lists the current folder again. The entry that was selected is selected again when the folder still has one of that name; otherwise the first row is. Where nothing was listed before, because the card could not be read when the browser opened, the file the browser was given to select is selected, also one that a root naming a file turned out to be. That file is selected once, by the first listing that succeeds, and never again in another folder. A folder that cannot be listed shows the reason in place of the listing. This is what SELECT does while the browser shows a reason it can try again, and what a sketch calls after it has written a file to the folder.
 
 ## The Listing
 

@@ -32,7 +32,7 @@ private:
 
     String _currentDirectory;       // Current directory path
     String _rootDirectory;          // Root directory (can't go above this); empty when the browser has none it can use
-    String _targetFilename;         // File to pre-select and scroll to
+    String _targetFilename;         // File to select in the first listing that succeeds; empty once one has
     FileEntry *_files;              // Dynamic array of current directory contents
     uint8_t _fileCount;             // Number of files in _files array
     uint8_t _fileCapacity;          // Current capacity of _files array
@@ -105,7 +105,7 @@ public:
     // Directory navigation
     bool navigateToDirectory(String directory);        // Public method to navigate to directory
     String getCurrentDirectory() const;                // Get current directory path
-    void reloadDirectory();                            // Mount the card again and reload the current directory; the selected entry stays selected if it is still there
+    void reloadDirectory();                            // Mount the card again and reload the current directory; the selected entry stays selected if it is still there, and with none the file the browser was given is selected once
 
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle input as a menu does; SELECT reads the card again while the browser shows a reason that reading again can change
 };

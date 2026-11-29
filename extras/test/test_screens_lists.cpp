@@ -335,6 +335,24 @@ static void testBrowserRoot()
     checkText(where(browser), "/GAMES #3", "a root that names a file confines the browser to the folder of the file, with the file selected");
     checkText(goTo(browser, ".."), "no /GAMES", "the folder above that is not entered");
 
+    fakeCard().inserted = false;
+    browser = openBrowser("/GAMES/ZORK.TXT");
+    fakeCard().inserted = true;
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/GAMES #3", "a root that names a file, listed only when SELECT tries again after a missing card, selects the file then");
+
+    fakeCard().inserted = false;
+    browser = openBrowser("/README.TXT", false);
+    fakeCard().inserted = true;
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/ #4", "so does the file of an unconfined browser");
+    browser->navigateToDirectory("/GAMES/ARCADE");
+    fakeCard().inserted = false;
+    browser->reloadDirectory();
+    fakeCard().inserted = true;
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/GAMES/ARCADE #0", "the file is selected once: a folder that has a file of that name and is listed again after a missing card keeps the first entry selected");
+
     browser = openBrowser("/NOPE");
     checkText(shown(browser), "File Browser|Cannot open folder", "with a root the card does not have the browser is open and says that the folder cannot be opened");
     checkText(hints(browser), "[S] Retry", "its footer offers SELECT to try again");

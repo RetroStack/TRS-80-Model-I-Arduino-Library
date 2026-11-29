@@ -426,6 +426,12 @@ published version meets the changes of all three entries.
   the card did not have it, where a root without a dot offered `[S] Retry`.
   Both now show `[S] Retry`. A root that cannot be used at all, empty, too long
   or with a `..` in it, still offers nothing.
+- **FileBrowser:** the file a browser was given to select is selected when the
+  card could only be read on a second attempt. A browser that opened without a
+  card, and listed its folder when SELECT read the card again, selected the
+  first row, also for a restricted root that names a file. The file is
+  selected by the first listing that succeeds, and by that one only, so that
+  a folder listed again later never selects a file of the same name.
 
 ### Added
 

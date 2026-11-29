@@ -311,8 +311,9 @@ bool FileBrowser::open()
     // that was swapped would go unnoticed.
     if (_showDirectory(true) && _targetFilename.length() > 0)
     {
-        // Pre-select target file if specified
+        // Pre-select target file if specified, once
         _findAndSelectFile(_targetFilename.c_str());
+        _targetFilename.remove(0);
     }
 
     return true;
@@ -1058,6 +1059,12 @@ String FileBrowser::getCurrentDirectory() const
 // The selected entry is selected again if the folder still has it. The
 // entries go with the reload, so its name is kept aside, and on the stack: a
 // block on the heap would lie in the way of the new listing.
+//
+// Without an entry that was selected, the browser has listed nothing since
+// it opened, or since a failure: the file it was given to select, which a
+// root that names a file sets only once the card has said so, has not been
+// selected yet. The first listing that succeeds selects it, and only that
+// one, so that it is never selected in another folder later.
 void FileBrowser::reloadDirectory()
 {
     char selected[SHORT_NAME_SIZE] = "";
@@ -1067,9 +1074,17 @@ void FileBrowser::reloadDirectory()
         strcpy(selected, _files[index].name.c_str());
     }
 
-    if (_showDirectory(true) && selected[0] != '\0')
+    if (_showDirectory(true))
     {
-        _findAndSelectFile(selected);
+        if (selected[0] != '\0')
+        {
+            _findAndSelectFile(selected);
+        }
+        else if (_targetFilename.length() > 0)
+        {
+            _findAndSelectFile(_targetFilename.c_str());
+        }
+        _targetFilename.remove(0);
     }
 }
 

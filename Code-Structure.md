@@ -519,7 +519,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setTextExtensions(const String* extensions, uint8_t count)` // Set text extensions array
 - `bool navigateToDirectory(String directory)` // Public method to navigate to directory
 - `String getCurrentDirectory() const` // Get current directory path
-- `void reloadDirectory()` // Mount the card again and reload the current directory; the selected entry stays selected if it is still there
+- `void reloadDirectory()` // Mount the card again and reload the current directory; the selected entry stays selected if it is still there, and with none the file the browser was given is selected once
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle input as a menu does; SELECT reads the card again while the browser shows a reason that reading again can change
 - `bool open() override` // Protected: initialize and load directory
 - `void _drawContent() override` // Protected: draw the rows, or "Loading..." while the card is read with none to show
