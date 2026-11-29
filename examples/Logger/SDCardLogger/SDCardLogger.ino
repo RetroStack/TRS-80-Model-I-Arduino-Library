@@ -141,6 +141,12 @@ void loop()
     // and drops its lines from then on, while Serial keeps getting them. It
     // does not look for the card again by itself. Put the card back and press
     // MENU, and begin() mounts it again.
+    //
+    // Take it out between two Heartbeat lines, a second or more after one has
+    // appeared and not when the next is due. Serial gets a line just before
+    // the SD logger opens the file for it, so a line that appears is being
+    // written at that moment. A card that is pulled during the write can lose
+    // the line, and its file system may need a repair on a computer.
     if (M1Shield.wasMenuPressed())
     {
         startSDLog();

@@ -9,7 +9,7 @@ Logs to a file on the SD card, so that the log is still there after a reset or w
 - How to print free text to a logger and what `flush()` is for
 - How `mute()`, `unmute()` and `setMinimumLevel()` keep lines off the card
 - What `setTimestampEnabled(true)` adds to the file
-- What happens when the card is taken out, and how to get the log going again
+- When the card may be taken out, what happens then, and how to get the log going again
 
 ## What It Does
 
@@ -106,7 +106,9 @@ Insert a card and press MENU to try again.
 
 The logger still takes every call and drops what it is given. Serial keeps getting all lines.
 
-If the card is taken out while the sketch runs, the logger notices with the next line it tries to write. It reports that once on Serial, as `[ERR ] SDCardLogger: cannot open DEMO.LOG for writing` or `[ERR ] SDCardLogger: write to DEMO.LOG failed`, and drops its lines from then on without touching the card. It does not look for the card again by itself. Put the card back and press MENU: `begin()` mounts it, and the lines that follow are written below a new `Logging started` line. Lines logged while the card was out are not in the file.
+The card can be taken out while the sketch runs, but not at any moment. Take it out between two `Heartbeat` lines, a second or more after one has appeared and not when the next is due: the sketch leaves 5 seconds between them. Serial gets a line just before the SD logger opens the file for it, so a line that appears on Serial is being written at that moment. A card that is pulled during the write can lose the line, and its file system may need a repair on a computer.
+
+When the card is out, the logger notices with the next line it tries to write. It reports that once on Serial, as `[ERR ] SDCardLogger: cannot open DEMO.LOG for writing` or `[ERR ] SDCardLogger: write to DEMO.LOG failed`, and drops its lines from then on without touching the card. It does not look for the card again by itself. Put the card back and press MENU: `begin()` mounts it, and the lines that follow are written below a new `Logging started` line. Lines logged while the card was out are not in the file.
 
 ## See Also
 
