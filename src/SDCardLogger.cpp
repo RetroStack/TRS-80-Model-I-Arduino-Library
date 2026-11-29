@@ -55,13 +55,29 @@ SDCardLogger::SDCardLogger(String filename) : SDCardLogger(filename.c_str())
 {
 }
 
-// Say on Serial why the card takes no lines
+// Whether Serial sends what it is given: the transmitter of USART0 is on, as
+// it is from Serial.begin() to Serial.end()
 //
-// Serial is the one output that is always available, and a logger that
-// cannot write has no other. The line is an error line as the loggers write
-// them, with the path of the file between the two texts.
+// While it is off the core keeps what is written, 64 bytes at the most, and
+// the write that brings one more waits for room that never comes.
+static bool serialTransmits()
+{
+    return (UCSR0B & _BV(TXEN0)) != 0;
+}
+
+// Say on Serial why the card takes no lines, while Serial transmits
+//
+// Serial is the one output a logger that cannot write has. In a sketch that
+// has not started it nothing is said, as the call would not return once the
+// port is full. The line is an error line as the loggers write them, with the
+// path of the file between the two texts.
 void SDCardLogger::_reportFailure(const __FlashStringHelper *before, const __FlashStringHelper *after) const
 {
+    if (!serialTransmits())
+    {
+        return;
+    }
+
     Serial.print(_levelPrefix(LOGGER_LEVEL_ERROR));
     Serial.print(F("SDCardLogger: "));
     Serial.print(before);
@@ -73,7 +89,7 @@ void SDCardLogger::_reportFailure(const __FlashStringHelper *before, const __Fla
 //
 // The file is opened for writing once, which creates it. A path that is
 // missing or names a directory takes no line and is refused. Why begin()
-// fails is said on Serial.
+// fails is said on Serial while that transmits.
 bool SDCardLogger::begin()
 {
     // Initialize SD card on every call, whatever mount is remembered
@@ -87,10 +103,13 @@ bool SDCardLogger::begin()
         const SDCardStatus status = SDCard.getStatus();
         if (status != SD_CARD_STATUS_OK)
         {
-            Serial.print(_levelPrefix(LOGGER_LEVEL_ERROR));
-            Serial.print(F("SDCardLogger: begin(): cannot mount the SD card ("));
-            Serial.print(SDCard.getStatusText(status));
-            Serial.println(F(")"));
+            if (serialTransmits())
+            {
+                Serial.print(_levelPrefix(LOGGER_LEVEL_ERROR));
+                Serial.print(F("SDCardLogger: begin(): cannot mount the SD card ("));
+                Serial.print(SDCard.getStatusText(status));
+                Serial.println(F(")"));
+            }
             return false;
         }
     }
@@ -145,8 +164,8 @@ void SDCardLogger::_logFormatted(Level level, const char *message)
 // With timestamps the log line starts with the time since power-on, and the
 // first append after begin() puts a line with SESSION_MARKER in front, which
 // tells one run from the next. A file that cannot be opened or written is
-// reported once on Serial; the card is then left alone until begin()
-// succeeds, as a card that is gone would hold up every line.
+// reported once on Serial, while that transmits; the card is then left alone
+// until begin() succeeds, as a card that is gone would hold up every line.
 void SDCardLogger::_append(const __FlashStringHelper *prefix, const char *message)
 {
     const uint8_t held = _lineLength;

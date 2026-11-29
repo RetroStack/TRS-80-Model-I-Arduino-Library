@@ -71,6 +71,7 @@ Open the serial monitor at 115200 baud and reset the board.
 ## Nothing on the Serial Monitor
 
 - **The sketch has to start the port.** The library never calls `Serial.begin()`. Call `Serial.begin(115200)` in `setup()`, before the first line is printed or logged.
+- **A port that was not started can stop the sketch.** The Arduino core keeps what is written to a `Serial` that `Serial.begin()` has not started: 64 bytes at the most, none of which is sent, and the call that brings one byte more does not return. A sketch that prints or logs more than that without `Serial.begin()` hangs in that call, with nothing on the monitor. That goes for `Serial.print()` in the sketch and for a [SerialLogger](SerialLogger.md). An [SDCardLogger](SDCardLogger.md#initialization) writes its error lines to `Serial` only while the port transmits, so it does not hang there: its `begin()` then returns `false` without a word. This is read from the code of the core, version 1.8.7, and was not tried on a board.
 - **The serial monitor has to be at 115200 baud.** That is the rate of every example sketch.
 - **`SerialLogger` writes to `Serial` only**, the USB port of the Mega. Do not start `Serial1`, `Serial2` or `Serial3`: their pins carry bus signals of the Model I, see [Pins Shared with Mega Peripherals](PinMapping.md#pins-shared-with-mega-peripherals).
 
@@ -92,7 +93,7 @@ If the sketch's own lines arrive and the library's do not, go on with the next s
    - A screen takes the logger of `M1Shield` when it is constructed and when it is passed to `setScreen()`; the screen that is active takes it when `M1Shield.setLogger()` is called. A screen that has a logger keeps it.
 3. **Check that the logger is not muted.** `mute()` drops every line, and `setMinimumLevel()` drops the lines below a level. A new logger is not muted and passes every level. See [ILogger](ILogger.md#muting-and-minimum-level).
 4. **A `SerialLogger` needs `Serial.begin(115200)`**, see above.
-5. **An `SDCardLogger` needs a `begin()` that returned `true`.** After one that returned `false` it accepts every call and drops every line. It says why on `Serial`, for example `SDCardLogger: begin(): cannot mount the SD card (no card)`. The path of its file has at most 31 characters and 8.3 names. See [SDCardLogger](SDCardLogger.md).
+5. **An `SDCardLogger` needs a `begin()` that returned `true`.** After one that returned `false` it accepts every call and drops every line. It says why on `Serial` if `Serial.begin()` came before it, for example `SDCardLogger: begin(): cannot mount the SD card (no card)`. The path of its file has at most 31 characters and 8.3 names. See [SDCardLogger](SDCardLogger.md).
 
 ## SD Card Problems
 

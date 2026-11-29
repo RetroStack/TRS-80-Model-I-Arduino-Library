@@ -56,6 +56,18 @@ published version meets the changes of all three entries.
   mounted. `begin()` now goes on to the name and the file in that case and
   returns `true` when the file can be written. A card that cannot be mounted
   is reported with its reason as before. Bench check owed.
+- **Loggers:** an `SDCardLogger` could stop a sketch that never called
+  `Serial.begin()`. It reports a failed `begin()` and a failed write on
+  `Serial`, and the Arduino core keeps what is written to a port that was not
+  started, 64 bytes at the most, and does not return from the write that
+  brings one byte more. The line for an empty slot has 66 bytes, so `begin()`
+  hung instead of returning `false`. The logger now writes these lines only
+  while the transmitter of `Serial` is on, from `Serial.begin()` to
+  `Serial.end()`; without it `begin()` returns `false` and a failed write
+  stops the logger without a word. `docs/SDCardLogger.md` said that `begin()`
+  needs nothing but `Serial`; it now says that the port has to be started for
+  the line to appear, and `docs/Troubleshooting.md` says that a sketch which
+  prints or logs to a `Serial` it never started can hang. Bench check owed.
 
 ### Added
 

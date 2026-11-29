@@ -3,7 +3,8 @@
  *
  * SerialLogger.cpp, SDCardLogger.cpp and CompositeLogger.cpp are compiled as
  * they are, against stub/Print.h and stub/SD.h. The serial port keeps every
- * byte it is sent, and the clock stands where the test puts it. The card
+ * byte it is sent while its transmitter is on, and notes the write that would
+ * not return while it is off. The clock stands where the test puts it. The card
  * answers nothing until begin() has initialised it, opens only 8.3 names,
  * creates a file opened for writing and opens the root directory for an empty
  * path, as the SD library does. A test can make it refuse a number of mounts.
@@ -30,13 +31,40 @@
 #include <Print.h>
 #include "check.h"
 
+// Control register B of USART0 and its transmitter bit, as the board has
+// them. The port below sets the bit, and SDCardLogger.cpp reads it.
+static uint8_t UCSR0B = 0;
+#define TXEN0 3
+#define _BV(bit) (1 << (bit))
+
+// The serial port as the AVR core runs it. While the transmitter is on, every
+// byte is sent. While it is off, nothing is: the core keeps 64 bytes, one in
+// the data register and 63 in its ring, and the write that brings one more
+// waits for room that never comes. That write returns here, and is noted.
 struct SerialPort : public Print
 {
-    std::string out; // Everything sent since the last clear
+    static const size_t KEPT_SIZE = 64; // Bytes the core keeps for a transmitter that is off
+
+    std::string out;      // Everything sent since the last clear
+    std::string kept;     // Bytes written while the transmitter was off, which nothing sends
+    bool blocked = false; // A byte came for a full buffer while the transmitter was off: on the board that write never returns
+
+    void begin(unsigned long) { UCSR0B |= _BV(TXEN0); }
+    void end() { UCSR0B &= static_cast<uint8_t>(~_BV(TXEN0)); }
 
     size_t write(uint8_t c) override
     {
-        out += static_cast<char>(c);
+        if (UCSR0B & _BV(TXEN0))
+        {
+            out += static_cast<char>(c);
+            return 1;
+        }
+        if (kept.size() >= KEPT_SIZE)
+        {
+            blocked = true;
+            return 0;
+        }
+        kept += static_cast<char>(c);
         return 1;
     }
 };
@@ -667,6 +695,66 @@ static void testSDFailures()
     CHECK(Serial.out == "[ERR ] SDCardLogger: write to log.txt failed\r\n" && card.opens == opens && card.openPath.empty(), "a write the card refuses is reported once, the file is closed and the card is left alone");
 }
 
+// The failure report in a sketch that has not started Serial, where the port keeps 64 bytes and sends none
+static void testSDWithoutSerial()
+{
+    printf("SDCardLogger while Serial does not transmit\n");
+    freshCard();
+    Serial.end();
+    card.inserted = false;
+    SDCardLogger logger;
+    CHECK(!logger.begin(), "begin() without a card fails as it does with Serial started");
+    CHECK(!Serial.blocked, "and returns: the 66 bytes of its report are more than the port keeps, and the write behind the 64th would never return");
+    CHECK(Serial.kept.empty() && Serial.out.empty(), "it writes nothing to a port whose transmitter is off");
+
+    Serial.kept.clear();
+    Serial.blocked = false;
+    freshCard();
+    SDCardLogger unopenable("system_log.txt"), unnamed("");
+    CHECK(!unopenable.begin() && !unnamed.begin() && Serial.kept.empty() && !Serial.blocked, "the name and file checks of begin() fail without a word as well");
+
+    // Reports that fit the port one by one and fill it together
+    Serial.kept.clear();
+    Serial.blocked = false;
+    freshCard();
+    bool begun = true;
+    int opens = 0;
+    for (int run = 0; run < 3; run++)
+    {
+        card.full = false;
+        begun = begun && logger.begin();
+        card.full = true;
+        logger.info("lost");
+        opens = card.opens;
+        logger.info("lost");
+    }
+    CHECK(begun && card.opens == opens && card.files["log.txt"].empty(), "a write the card refuses still stops the logger, which leaves the card alone from then on");
+    CHECK(Serial.kept.empty() && !Serial.blocked, "and three such failures in a row say nothing and return, where their reports of 46 bytes each would have filled the port");
+    card.full = false;
+    begun = logger.begin();
+    card.inserted = card.initialised = false;
+    opens = card.opens;
+    logger.info("lost");
+    CHECK(begun && card.opens == opens + 1 && Serial.kept.empty() && !Serial.blocked, "a file that cannot be opened because the card has gone is not reported either");
+
+    Serial.kept.clear();
+    Serial.blocked = false;
+    Serial.begin(115200);
+    CHECK(!logger.begin() && Serial.out == "[ERR ] SDCardLogger: begin(): cannot mount the SD card (no card)\r\n", "once the sketch has started Serial, begin() reports again");
+    Serial.out.clear();
+    card.inserted = true;
+    logger.begin();
+    card.full = true;
+    logger.info("lost");
+    CHECK(Serial.out == "[ERR ] SDCardLogger: write to log.txt failed\r\n" && Serial.kept.empty(), "and so does a write that fails");
+    Serial.end();
+    logger.begin();
+    logger.info("lost");
+    CHECK(Serial.out == "[ERR ] SDCardLogger: write to log.txt failed\r\n" && Serial.kept.empty() && !Serial.blocked, "after Serial.end() the port is left alone again");
+    Serial.begin(115200);
+    Serial.out.clear();
+}
+
 static int cardProbes = 0; // Times the card was asked below the file system
 
 // A card that answers the first command and gives up after it
@@ -1046,6 +1134,7 @@ static void testLogLineHelpers()
 
 int main()
 {
+    Serial.begin(115200); // As a sketch does in setup(); testSDWithoutSerial() has the port without it
     testSerial();
     testComposite();
     testCompositeByReference();
@@ -1059,6 +1148,7 @@ int main()
     testSDLines();
     testLineEndsInMessages();
     testSDFailures();
+    testSDWithoutSerial();
     testSDStatus();
     testLogLineHelpers();
     testLogLineLimits();
