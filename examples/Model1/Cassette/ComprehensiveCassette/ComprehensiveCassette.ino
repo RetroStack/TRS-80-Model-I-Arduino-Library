@@ -11,6 +11,7 @@
 #include <Arduino.h>
 #include <Model1.h>
 #include <Cassette.h>
+#include <utils.h> // noteDurationMs()
 #include "CassetteSongData.h"
 
 // Cassette class instance
@@ -166,24 +167,32 @@ void demonstrateAdvancedSoundGeneration()
     // Frequency response testing
     Serial.println(F("Testing frequency response:"));
 
+    // The frequencies, and the name of the note where one has a name of its
+    // own: the others are named by their frequency alone
     int testFrequencies[] = {100, 200, 440, 880, 1000, 2000, 4000};
-    const __FlashStringHelper *freqNames[] = {F("Low 100 Hz"), F("Low 200 Hz"), F("A440"), F("High A"), F("1 kHz"), F("2 kHz"), F("4 kHz")};
+    const __FlashStringHelper *noteNames[] = {nullptr, nullptr, F("A4"), F("A5"), nullptr, nullptr, nullptr};
 
     for (int i = 0; i < 7; i++)
     {
         Serial.print(F("Playing "));
-        Serial.print(freqNames[i]);
-        Serial.print(F(" ("));
         Serial.print(testFrequencies[i]);
-        Serial.println(F(" Hz)"));
+        Serial.print(F(" Hz"));
+        if (noteNames[i] != nullptr)
+        {
+            Serial.print(F(" ("));
+            Serial.print(noteNames[i]);
+            Serial.print(F(")"));
+        }
+        Serial.println();
 
-        // A tone of 540 ms and a gap of 60 ms, timed together
+        // A tone of 540 ms, timed on its own, then a gap of 60 ms
         unsigned long playStart = millis();
-        if (cassette.play(testFrequencies[i], 540))
+        bool played = cassette.play(testFrequencies[i], 540);
+        unsigned long playTime = millis() - playStart;
+        if (played)
         {
             delay(60);
         }
-        unsigned long playTime = millis() - playStart;
 
         Serial.print(F("  Actual play time: "));
         Serial.print(playTime);
@@ -214,18 +223,13 @@ void demonstrateMelodyLibrary()
     {
         MelodyInfo &melody = melodies[i];
 
-        // Calculate estimated duration
-        float totalDuration = 0;
+        // Estimated duration: the sum of the notes as playSongPGM() times
+        // them, each with noteDurationMs() of the library
+        uint32_t estimatedMs = 0;
         for (size_t j = 0; j < melody.length; j++)
         {
-            totalDuration += pgm_read_float(&melody.durations[j]);
+            estimatedMs += noteDurationMs(melody.tempo, pgm_read_float(&melody.durations[j]));
         }
-
-        // Match the playSongPGM calculation:
-        // wholeNoteMs = (60000.0 * 4) / bpm
-        // totalMs = totalDuration * wholeNoteMs
-        float wholeNoteMs = (60000.0 * 4) / melody.tempo;
-        float estimatedMs = totalDuration * wholeNoteMs;
         float estimatedSeconds = estimatedMs / 1000.0;
 
         Serial.print(melody.name);
@@ -234,13 +238,14 @@ void demonstrateMelodyLibrary()
         {
             Serial.print(' ');
         }
+        // The count padded to the width of "Notes", the column it stands in
         Serial.print(F(" | "));
         Serial.print(melody.length);
         if (melody.length < 100)
             Serial.print(' ');
         if (melody.length < 10)
             Serial.print(' ');
-        Serial.print(F("  | "));
+        Serial.print(F("   | "));
         Serial.print(melody.tempo);
         if (melody.tempo < 100)
             Serial.print(' ');

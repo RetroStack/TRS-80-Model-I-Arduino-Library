@@ -91,12 +91,9 @@ bool ComprehensiveContent::open()
 
 void ComprehensiveContent::_drawContent()
 {
-    // Clear the primary content area first
-    Adafruit_GFX &gfx = M1Shield.getGFX();
-    uint16_t contentTop = _getContentTop();
-    uint16_t contentHeight = _getContentHeight();
-    uint16_t contentWidth = _getContentWidth();
-    gfx.fillRect(_getContentLeft(), contentTop, contentWidth, contentHeight, M1Shield.convertColor(0x0000));
+    // Clear the primary content area first. Inside the drawing pass the
+    // library clears it on the display being drawn only.
+    clearContentArea();
 
     _frameCount++;
 

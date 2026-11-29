@@ -20,10 +20,11 @@ void SettingsButtonScreen::_drawContent()
     auto &gfx = M1Shield.getGFX();
 
     uint16_t contentY = _getContentTop();
-    uint16_t contentHeight = _getContentHeight();
 
-    // The content is also drawn again on its own, over what it showed before
-    gfx.fillRect(_getContentLeft(), contentY, _getContentWidth(), contentHeight, M1Shield.convertColor(0x0000));
+    // The content is also drawn again on its own, over what it showed before,
+    // so the area is cleared first: inside the drawing pass the library
+    // clears it on the display being drawn only
+    clearContentArea();
 
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(1);

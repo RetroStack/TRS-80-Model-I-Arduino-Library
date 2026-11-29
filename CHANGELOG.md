@@ -282,6 +282,15 @@ published version meets the changes of all three entries.
   needs 1024 bytes less static SRAM; the dump prints as before. Its
   "BOTTOM-RIGHT" label stopped one column short of the right edge and ends
   in the last column now.
+- **Examples:** `ComprehensiveCassette` named its tones with their frequency
+  twice, "Playing 1 kHz (1000 Hz)"; it prints the frequency and the note,
+  "Playing 440 Hz (A4)", where there is one. "Actual play time" took in the
+  60 ms pause after the tone; it times `play()` alone. The count in the
+  melody table stood one column left of its heading, and the duration
+  estimate copied the formula of the library; it adds up `noteDurationMs()`
+  over the notes, as `playSongPGM()` times them. `ComprehensiveContent` and
+  the settings screen of `ComprehensiveButtonScreen` clear their content
+  area with `clearContentArea()` instead of a rectangle of their own.
 
 ### Added
 

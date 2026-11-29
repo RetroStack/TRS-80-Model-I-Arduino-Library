@@ -14,8 +14,8 @@ Times the character mode switch and tones of seven frequencies, plays the Pac-Ma
 `loop()` repeats six demonstrations:
 
 1. **Character modes**: times `set64CharacterMode()` and `set32CharacterMode()`, then switches back and forth 10 times and prints the mode read back.
-2. **Sound generation**: plays 100, 200, 440, 880, 1000, 2000 and 4000 Hz for 540 ms each and prints how long each call and its 60 ms pause took, then plays three notes in a row with `playSong()`.
-3. **Melody library**: prints a table of the melodies, which holds the Pac-Man theme alone, with note count, tempo and the duration worked out from its notes. It then prints the range and average note length of the melody, plays it with `playSongPGM()` and prints how long that took.
+2. **Sound generation**: plays 100, 200, 440, 880, 1000, 2000 and 4000 Hz for 540 ms each, naming the two that are notes, A4 and A5, prints how long each `play()` took and pauses 60 ms after it, then plays three notes in a row with `playSong()`.
+3. **Melody library**: prints a table of the melodies, which holds the Pac-Man theme alone, with note count, tempo and the duration worked out from its notes: the sum of `noteDurationMs()` over the notes, the time `playSongPGM()` gives each of them. It then prints the range and average note length of the melody, plays it with `playSongPGM()` and prints how long that took.
 4. **Remote control**: times `activateRemote()` and `deactivateRemote()`.
 5. **Diagnostics**: switches to 32 and back to 64 characters 50 times, counts the cycles in which both modes read back correctly, and prints the totals of the melodies played so far.
 6. **Custom melodies**: plays a pentatonic pattern, an arpeggio and a melody of 16 notes that a formula in the sketch generates, the same on every pass.
@@ -58,19 +58,21 @@ Rapid mode switching test (10 cycles):
 Final mode: 64 characters
 --- Advanced Sound Generation ---
 Testing frequency response:
-Playing Low 100 Hz (100 Hz)
+Playing 100 Hz
   Actual play time: N ms
-Playing Low 200 Hz (200 Hz)
+Playing 200 Hz
+  Actual play time: N ms
+Playing 440 Hz (A4)
   Actual play time: N ms
 ...
-Playing 4 kHz (4000 Hz)
+Playing 4000 Hz
   Actual play time: N ms
 Chord simulation (rapid note sequence):
 --- Melody Library Analysis ---
 Available melodies:
 Name               | Notes | Tempo | Est. Duration
 -------------------|-------|-------|-------------
-Pac-Man Theme      | 31   | 120   | 3.7 s
+Pac-Man Theme      | 31    | 120   | 3.7 s
 Playing melody selection:
 Playing: Pac-Man Theme
   Range: 494 Hz - 1568 Hz (3.17 ratio)
