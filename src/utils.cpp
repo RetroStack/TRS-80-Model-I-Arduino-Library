@@ -1691,12 +1691,20 @@ TextFit textFit(uint16_t textLength, uint16_t availableWidth, uint8_t charWidth)
     return {(uint16_t)(maxChars - 3), 3};
 }
 
+// Whether a text has a line end of CR LF at an index: the display draws no
+// column for the carriage return, which belongs to the line feed
+static bool isCrLf(const char *text, uint16_t index)
+{
+    return text[index] == '\r' && text[(uint16_t)(index + 1u)] == '\n';
+}
+
 // Take one line off a text that is wrapped to `columns`, 1 or more. The line
 // starts at `start`, shows `length` characters, and the index the next line
-// starts at is returned. A line feed ends the line. A line that is full ends
-// at its last space with text in front of it, and the spaces of that break
-// belong to neither line; without one, the word is split at the last column.
-// A line feed behind such a break ends the same line.
+// starts at is returned. A line feed ends the line, and so does a CR LF. A
+// line that is full ends at its last space with text in front of it, and the
+// spaces of that break belong to neither line; without one, the word is
+// split at the last column. A line end behind such a break ends the same
+// line. A carriage return without a line feed is a character like any other.
 static uint16_t wrapStep(const char *text, uint16_t start, uint16_t columns, uint16_t &length)
 {
     uint16_t textEnd = 0;     // Characters of the line up to the last one that is not a space
@@ -1718,6 +1726,12 @@ static uint16_t wrapStep(const char *text, uint16_t start, uint16_t columns, uin
         {
             length = taken;
             return (uint16_t)(index + 1u);
+        }
+
+        if (isCrLf(text, index))
+        {
+            length = taken;
+            return (uint16_t)(index + 2u);
         }
 
         if (taken == columns)
@@ -1742,6 +1756,10 @@ static uint16_t wrapStep(const char *text, uint16_t start, uint16_t columns, uin
             }
 
             length = textEnd;
+            if (isCrLf(text, next))
+            {
+                return (uint16_t)(next + 2u);
+            }
             return (text[next] == '\n') ? (uint16_t)(next + 1u) : next;
         }
 
@@ -1784,7 +1802,7 @@ uint8_t wrappedLineCount(const char *text, uint16_t columns, uint8_t maxLines)
 // shown on up to `maxLines` lines. The text is read from its start, so nothing
 // is kept between two calls. When text is left behind the last line allowed,
 // that line is cut as textFit() cuts a text: it shows what leaves room for
-// three dots, up to its line feed and without spaces at its end. A line of
+// three dots, up to its line end and without spaces at its end. A line of
 // fewer than three columns has no room for dots and stays as it is wrapped. A
 // line that the text does not have, or that is not allowed, shows nothing.
 WrappedLine wrappedLine(const char *text, uint16_t columns, uint8_t maxLines, uint8_t line)
@@ -1821,7 +1839,7 @@ WrappedLine wrappedLine(const char *text, uint16_t columns, uint8_t maxLines, ui
         while (length < room)
         {
             const char c = text[(uint16_t)(result.start + length)];
-            if (c == '\0' || c == '\n')
+            if (c == '\0' || c == '\n' || isCrLf(text, (uint16_t)(result.start + length)))
             {
                 break;
             }

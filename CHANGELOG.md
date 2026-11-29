@@ -594,6 +594,13 @@ published version meets the changes of all three entries.
   `textFit()`, which every screen fits its texts with, took a text whose width
   passes 16 bits, 10,923 characters of 6 pixels, for one that fits, and drew
   it whole; it now compares in characters and cuts it.
+- **Screens:** a message of `alert()` or `confirm()` with a line end of CR LF,
+  as a text read from a file has it, counted the carriage return as a column,
+  which the display does not draw. Its lines were centered half a character
+  off, and where the text before it filled the row, the carriage return was a
+  line of its own and the dialog one line higher. A CR LF now ends a line as a
+  line feed alone does. A carriage return without a line feed is left as it
+  was.
 
 ### Added
 

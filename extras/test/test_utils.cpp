@@ -3511,6 +3511,33 @@ static void testWrappedLine()
     CHECK(onlyBreaksSkipped, "between two lines there are only spaces and line feeds");
     CHECK(shownWhole, "a text that is not cut is shown to its last character");
     CHECK(cutHasDots, "a text that is cut says so on its last line, within the columns");
+
+    // A line end of CR LF, as a text from a file or a terminal has it: the
+    // display draws no column for the carriage return
+    bool asLineFeed = true;
+    static const char *const PAIRS[][2] = {{"one\r\ntwo", "one\ntwo"}, {"one\r\n", "one\n"}, {"a\r\n\r\nb", "a\n\nb"}, {"aaaa bbbb   \r\ncc", "aaaa bbbb   \ncc"}};
+    for (const auto &pair : PAIRS)
+    {
+        for (uint16_t columns = 1; columns <= 12; columns++)
+        {
+            const uint8_t lines = wrappedLineCount(pair[0], columns, 20);
+            asLineFeed = asLineFeed && lines == wrappedLineCount(pair[1], columns, 20);
+            for (uint8_t i = 0; i < lines; i++)
+            {
+                const WrappedLine crlf = wrappedLine(pair[0], columns, 20, i);
+                const WrappedLine lf = wrappedLine(pair[1], columns, 20, i);
+                asLineFeed = asLineFeed && crlf.length == lf.length && crlf.dots == lf.dots &&
+                             strncmp(pair[0] + crlf.start, pair[1] + lf.start, lf.length) == 0;
+            }
+        }
+    }
+    CHECK(asLineFeed, "a CR LF ends a line as a line feed alone does: the same lines with the same characters, also where the CR stands right behind a full line and behind the spaces of a break");
+    line = wrappedLine("one\r\ntwo", 3, 5, 1);
+    CHECK(wrappedLineCount("one\r\ntwo", 3, 5) == 2 && line.start == 5 && line.length == 3, "3 columns: one, then two, which starts behind the line feed; the carriage return was a line of its own");
+    line = wrappedLine("one\r\ntwo\r\nthree", 10, 1, 0);
+    CHECK(line.start == 0 && line.length == 3 && line.dots == 3, "the last line allowed ends before a CR LF and has the dots behind it");
+    line = wrappedLine("a\rb", 10, 5, 0);
+    CHECK(wrappedLineCount("a\rb", 10, 5) == 1 && line.length == 3, "a carriage return without a line feed stays a character of its line");
 }
 
 // The two labels of a confirmation stand at either end of one row. Labels

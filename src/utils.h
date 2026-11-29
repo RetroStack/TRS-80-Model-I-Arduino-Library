@@ -263,7 +263,7 @@ struct WrappedLine
     uint8_t dots;    // Dots that follow them where the text goes on behind the last line allowed: 3, or 0
 };
 
-uint8_t wrappedLineCount(const char *text, uint16_t columns, uint8_t maxLines);              // Lines a text takes when it is wrapped to columns, never more than maxLines: it breaks at a line feed and at spaces, and a word longer than a line is split; none for an empty text and where there is no column
+uint8_t wrappedLineCount(const char *text, uint16_t columns, uint8_t maxLines);              // Lines a text takes when it is wrapped to columns, never more than maxLines: it breaks at a line feed, also one behind a carriage return, and at spaces, and a word longer than a line is split; none for an empty text and where there is no column
 WrappedLine wrappedLine(const char *text, uint16_t columns, uint8_t maxLines, uint8_t line); // One of those lines, counted from 0. The last line allowed ends in "..." when text is left behind it, and shows as much as leaves room for the dots; a line the text does not have shows nothing
 
 // The characters each of two labels has in a row that they share

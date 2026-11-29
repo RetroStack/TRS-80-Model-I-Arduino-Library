@@ -1218,7 +1218,7 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `struct TextFit` // The part of a text that is shown where it has to fit a width: `length`, `dots`
 - `TextFit textFit(uint16_t textLength, uint16_t availableWidth, uint8_t charWidth)` // What is shown of a text in a width: all of it when it fits, else as many characters as leave room for "..." behind them, the dots alone where only three characters fit, and nothing where fewer do
 - `struct WrappedLine` // A line of a text that is wrapped to a number of columns: `start`, `length`, `dots`
-- `uint8_t wrappedLineCount(const char* text, uint16_t columns, uint8_t maxLines)` // Lines a text takes when it is wrapped to columns, never more than maxLines: it breaks at a line feed and at spaces, and a word longer than a line is split
+- `uint8_t wrappedLineCount(const char* text, uint16_t columns, uint8_t maxLines)` // Lines a text takes when it is wrapped to columns, never more than maxLines: it breaks at a line feed, also one behind a carriage return, and at spaces, and a word longer than a line is split
 - `WrappedLine wrappedLine(const char* text, uint16_t columns, uint8_t maxLines, uint8_t line)` // One of those lines, read from the text without a copy; the last line allowed ends in "..." when text is left behind it
 - `struct LabelPair` // The characters each of two labels has in a row that they share: `left`, `right`
 - `LabelPair labelPairFit(uint16_t columns, uint16_t leftLength, uint16_t rightLength)` // Share a row of columns between two labels: each has its length where both fit; else one of up to half the row keeps its length and the other has the rest, and two longer ones have half each
