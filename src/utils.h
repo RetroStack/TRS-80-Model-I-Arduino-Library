@@ -295,19 +295,20 @@ constexpr uint8_t TEXT_PAGE_INDEX_SIZE = 32; // Page starts a TextPageIndex hold
 struct TextPageIndex
 {
     uint32_t offsets[TEXT_PAGE_INDEX_SIZE]; // Where in the file the pages 0, step, 2 * step, ... start; step is 1 << shift
-    uint32_t lines;                         // Lines counted that end in a line feed
+    uint32_t lines;                         // Lines counted that end in a line feed, a carriage return or the two
     uint32_t lineStart;                     // Where the line behind them starts, which is where a count goes on
     uint32_t readEnd;                       // How far the file has been counted
     uint16_t linesPerPage;                  // Lines of a page
     uint8_t count;                          // Page starts held
     uint8_t shift;                          // The pages held are the multiples of 1 << shift
+    bool afterCR;                           // Whether the last byte counted is a carriage return, whose line feed may come next
 };
 
 void textPageIndexReset(TextPageIndex &index, uint16_t linesPerPage);                                    // Forget the file: no line is counted, and only page 0 is known to start at 0
 void textPageIndexSetLayout(TextPageIndex &index, uint16_t linesPerPage);                                // Set the lines of a page; when they change, the page starts are forgotten and the count is kept
 bool textPageIndexContinues(const TextPageIndex &index, uint32_t fileSize);                              // Whether a file of that size can be the one counted, as it was or longer, so that the count goes on from lineStart; a shorter one is another file
-void textPageIndexCount(TextPageIndex &index, uint32_t position, const uint8_t *bytes, uint16_t length); // Count the lines that end in a block that was read from a position, and note the pages that start in it
-uint32_t textPageIndexLines(const TextPageIndex &index);                                                 // Lines of the file as far as it has been counted, a last line without a line feed included
+void textPageIndexCount(TextPageIndex &index, uint32_t position, const uint8_t *bytes, uint16_t length); // Count the lines that end in a block that was read from a position, at a line feed, a carriage return or CR LF, and note the pages that start in it
+uint32_t textPageIndexLines(const TextPageIndex &index);                                                 // Lines of the file as far as it has been counted, a last line without a line end included
 void textPageIndexNote(TextPageIndex &index, uint32_t page, uint32_t offset);                            // Note where a page starts. It is kept when it is the next one the index has a place for; a full index gives up every second page start to make room
 uint32_t textPageIndexFind(const TextPageIndex &index, uint32_t page, uint32_t &offset);                 // The nearest page at or before a page whose start is held, and where it starts
 

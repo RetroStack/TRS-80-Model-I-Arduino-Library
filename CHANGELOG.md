@@ -767,6 +767,15 @@ published version meets the changes of all three entries.
   128 x 64 displays such a character was a sliver of one or two pixels, with
   no `>` mark and no step to the right left. The view now counts the columns
   that show whole, through the new `textWholeColumns()` of `utils.h`.
+- **TextFileViewer:** a carriage return ends a line, a tab moves the text to
+  the next tab stop, and other control bytes show as a dot. A file with CR
+  line ends, the TRS-80's own text format, showed as one line cut at 512
+  characters; a tab showed as a circle and aligned nothing; a lone CR was
+  counted as a column but not drawn, so the rest of the row stood a column
+  left of where scrolling took it. A line ends now at LF, CR or CR LF, also
+  where CR and LF fall into two blocks of the count, and pages start behind
+  the whole line end. Tab stops are every 4 columns, as on the console. A
+  line of 512 characters that ends in CR LF is no longer marked as cut.
 
 ### Added
 

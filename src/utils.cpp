@@ -2341,6 +2341,7 @@ void textPageIndexReset(TextPageIndex &index, uint16_t linesPerPage)
     index.offsets[0] = 0;
     index.count = 1;
     index.shift = 0;
+    index.afterCR = false;
 }
 
 // Set the lines of a page. Where a page starts depends on them, so the page
@@ -2368,31 +2369,44 @@ bool textPageIndexContinues(const TextPageIndex &index, uint32_t fileSize)
 }
 
 // Count the lines that end in a block of a file. The blocks are given in the
-// order of the file, the first of a count from `lineStart`. Every line feed
-// ends a line, and the byte behind it starts the next one: where that is the
-// first line of a page, the page start is noted.
+// order of the file, the first of a count from `lineStart`. A line feed ends
+// a line, and so does a carriage return, which is how the text files of a
+// TRS-80 end theirs; the byte behind it starts the next one, and where that is
+// the first line of a page, the page start is noted. A line feed right behind
+// a carriage return, also in the next block, belongs to the same line end: the
+// next line, and a page start noted at it, start behind that line feed.
 void textPageIndexCount(TextPageIndex &index, uint32_t position, const uint8_t *bytes, uint16_t length)
 {
     for (uint16_t i = 0; i < length; i++)
     {
-        if (bytes[i] != '\n')
-        {
-            continue;
-        }
+        const uint8_t byte = bytes[i];
+        const uint32_t next = position + i + 1u;
 
-        index.lines++;
-        index.lineStart = position + i + 1u;
-        if (index.linesPerPage != 0 && index.lines % index.linesPerPage == 0)
+        if (byte == '\n' && index.afterCR)
         {
-            textPageIndexNote(index, index.lines / index.linesPerPage, index.lineStart);
+            if (index.offsets[index.count - 1u] == next - 1u)
+            {
+                index.offsets[index.count - 1u] = next;
+            }
+            index.lineStart = next;
         }
+        else if (byte == '\n' || byte == '\r')
+        {
+            index.lines++;
+            index.lineStart = next;
+            if (index.linesPerPage != 0 && index.lines % index.linesPerPage == 0)
+            {
+                textPageIndexNote(index, index.lines / index.linesPerPage, index.lineStart);
+            }
+        }
+        index.afterCR = (byte == '\r');
     }
 
     index.readEnd = position + length;
 }
 
 // Lines of a file as far as it has been counted. Bytes behind the last line
-// feed are a line as well.
+// end are a line as well.
 uint32_t textPageIndexLines(const TextPageIndex &index)
 {
     return (index.readEnd > index.lineStart) ? index.lines + 1u : index.lines;

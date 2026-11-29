@@ -107,7 +107,7 @@ void resetHorizontalScroll();
 
 `scrollRight()` moves the view 5 columns to the right, as long as the longest line of the page reaches beyond it. `scrollLeft()` moves it 5 columns back, and `resetHorizontalScroll()` to the first column. At either end of the range nothing happens, and `scrollLeft()` and `scrollRight()` return `false`; they return `true` when the view moved. The page holds only the columns in view, so every step reads the page from the card again, and a step whose page cannot be read leaves the view where it was and returns `false`; see [Read Errors](#read-errors).
 
-A line is kept up to its 512th character. A longer line is cut there, and its last three columns show dots. Bytes of 0 are left out, and the carriage return of a line that ends in CR LF is not shown.
+A line ends at a line feed, at a carriage return, which is how the text files of a TRS-80 end their lines, or at the two as CR LF; the line end itself is not shown. A tab moves the rest of the line on to the next tab stop, every 4 columns as on the console, and another control byte, DEL among them, shows as a dot. Bytes of 0 are left out. A line is kept up to its 512th column, a tab counting the columns it fills. A longer line is cut there, and its last three columns show dots; a line of exactly 512 columns is whole, also when it ends in CR LF.
 
 ## Following a File
 

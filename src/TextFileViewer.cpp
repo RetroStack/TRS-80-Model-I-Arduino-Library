@@ -11,11 +11,14 @@
 #include "utils.h"
 #include <Adafruit_GFX.h>
 
-// Longest line this viewer will keep. A file with no newline in it -- any
+// Longest line this viewer will keep. A file with no line end in it -- any
 // binary renamed .txt -- is otherwise one line as long as the file. A longer
 // line is cut here, and its last columns show dots in place of its text.
 constexpr uint16_t MAX_LINE_LENGTH = 512;
 constexpr uint8_t LINE_CUT_DOTS = 3;
+
+// Columns from one tab stop to the next, as on the console
+constexpr uint8_t TAB_COLUMNS = 4;
 
 // Most memory one page may take. A page is held as rows of one fixed width:
 // of each line the characters that one row of the display shows, a terminator
@@ -38,15 +41,17 @@ constexpr uint8_t COUNT_BLOCK_SIZE = 64; // Bytes the file is read in while its 
 // shows on the progress bar; less is read before the bar could be looked at
 constexpr uint16_t PROGRESS_BYTES = 16384;
 
-// Read one line, up to and including its newline. Of its characters, those
-// from column `first` on go to `row`: at most `columns` of them, and then a
-// terminator. A null `row` reads past the line and keeps nothing. `length`
-// receives the length of the whole line, MAX_LINE_LENGTH at most. Returns
-// false when the card fails a read.
+// Read one line, up to and including its line end: a line feed, a carriage
+// return, which is how the text files of a TRS-80 end their lines, or the two
+// as CR LF. Of its columns, those from column `first` on go to `row`: at most
+// `columns` of them, and then a terminator. A tab fills the columns up to the
+// next tab stop with spaces, and another control byte, DEL among them, takes
+// a column as a dot; bytes of 0 are left out. A null `row` reads past the
+// line and keeps nothing. `length` receives the columns of the whole line,
+// MAX_LINE_LENGTH at most. Returns false when the card fails a read.
 static bool readLine(File &file, uint16_t first, char *row, uint16_t columns, uint16_t &length)
 {
     uint16_t kept = 0; // Characters in row so far
-    bool endsInCR = false;
     bool cut = false;
 
     length = 0;
@@ -64,22 +69,37 @@ static bool readLine(File &file, uint16_t first, char *row, uint16_t columns, ui
         {
             break;
         }
+        if (c == '\r')
+        {
+            // A line feed right behind it belongs to the same line end. The
+            // line end is recognised before the length is: a line of
+            // MAX_LINE_LENGTH columns that ends in CR LF is whole.
+            if (file.peek() == '\n')
+            {
+                file.read();
+            }
+            break;
+        }
         if (c == '\0')
         {
             continue; // Would end the row where it is drawn
         }
-        if (length >= MAX_LINE_LENGTH)
-        {
-            cut = true;
-            continue; // Read on to the newline
-        }
 
-        if (row != nullptr && length >= first && kept < columns)
+        const uint16_t width = (c == '\t') ? (uint16_t)(TAB_COLUMNS - length % TAB_COLUMNS) : 1u;
+        const char shown = (c == '\t') ? ' ' : (c < 0x20 || c == 0x7F) ? '.' : (char)c;
+        for (uint16_t column = 0; column < width; column++)
         {
-            row[kept++] = (char)c;
+            if (length >= MAX_LINE_LENGTH)
+            {
+                cut = true; // Read on to the line end
+                break;
+            }
+            if (row != nullptr && length >= first && kept < columns)
+            {
+                row[kept++] = shown;
+            }
+            length++;
         }
-        endsInCR = (c == '\r');
-        length++;
     }
 
     if (cut)
@@ -93,16 +113,10 @@ static bool readLine(File &file, uint16_t first, char *row, uint16_t columns, ui
             }
         }
     }
-    else if (endsInCR)
-    {
-        length--; // The carriage return of a CRLF line end
-    }
 
     if (row != nullptr)
     {
-        // Not past the end of the line, which the carriage return may have been
-        uint16_t visible = saturatingSubtract(length, first);
-        row[(kept < visible) ? kept : visible] = '\0';
+        row[kept] = '\0';
     }
 
     return true;

@@ -4080,6 +4080,65 @@ static bool sameIndex(const TextPageIndex &a, const TextPageIndex &b)
 
 // The sparse index TextFileViewer pages a file by: 32 page starts, whatever
 // the length of the file
+// Count a text into an index in blocks that end where the text has a '|'
+static void countBlocks(TextPageIndex &index, const char *text)
+{
+    std::string block;
+    uint32_t position = index.lineStart;
+    for (const char *c = text;; c++)
+    {
+        if (*c == '|' || *c == '\0')
+        {
+            textPageIndexCount(index, position, reinterpret_cast<const uint8_t *>(block.data()), (uint16_t)block.size());
+            position += (uint32_t)block.size();
+            block.clear();
+            if (*c == '\0')
+            {
+                return;
+            }
+        }
+        else
+        {
+            block += *c;
+        }
+    }
+}
+
+// textPageIndexCount() ends a line at a line feed, at a carriage return and at the two together
+static void testTextPageIndexLineEnds()
+{
+    printf("textPageIndexCount and the line ends\n");
+
+    TextPageIndex index;
+    uint32_t offset = 0;
+    textPageIndexReset(index, 20);
+    countBlocks(index, "First\rSecond\rThird\r");
+    CHECK(textPageIndexLines(index) == 3 && index.lineStart == 19, "a carriage return that no line feed follows ends a line");
+
+    textPageIndexReset(index, 20);
+    countBlocks(index, "One\r\nTwo\rThree\nFour");
+    CHECK(textPageIndexLines(index) == 4 && index.lineStart == 15, "CR LF, a lone CR and a lone LF end one line each, and a last line without an end counts");
+
+    textPageIndexReset(index, 20);
+    countBlocks(index, "a\r|\nb\n");
+    CHECK(textPageIndexLines(index) == 2 && index.lineStart == 5, "a CR at the end of a block and the LF at the start of the next are one line end");
+
+    textPageIndexReset(index, 2);
+    countBlocks(index, "1\r\n2\r\n3\r\n4\r\n5");
+    CHECK(textPageIndexFind(index, 2, offset) == 2 && offset == 12, "a page starts behind the LF of CR LF");
+    textPageIndexReset(index, 2);
+    countBlocks(index, "1\r\n2\r|\n3\r\n4\r|\n5");
+    CHECK(textPageIndexFind(index, 2, offset) == 2 && offset == 12, "also where the CR ends one block and the LF starts the next");
+    textPageIndexReset(index, 2);
+    countBlocks(index, "1\r2\r3\r4\r5");
+    CHECK(textPageIndexFind(index, 2, offset) == 2 && offset == 8, "and behind a lone CR");
+
+    textPageIndexReset(index, 20);
+    countBlocks(index, "a\r");
+    countBlocks(index, "\nb\n");
+    CHECK(textPageIndexLines(index) == 2 && index.lineStart == 5, "a count that goes on from the line start after a CR takes a line feed there for the end of CR LF");
+}
+
 static void testTextPageIndex()
 {
     printf("textPageIndex\n");
@@ -4639,6 +4698,7 @@ int main()
     testViewerStatus();
     testUITexts();
     testTextPageIndex();
+    testTextPageIndexLineEnds();
     testPercentOf();
     testProgressBarWidth();
     testPageCountdown();

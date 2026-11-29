@@ -1248,12 +1248,12 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `uint8_t formatHexViewerStatus(char* buffer, uint8_t size, uint32_t page, uint32_t pages, uint32_t first, uint16_t shown, uint32_t fileSize, uint8_t digits, bool compact)` // Write the status line of a hex viewer, "Page 3/74  0150-01f7 of 3000" or compact "3/74 0150-01f7/3000", and return its length; "Empty file" for a file without bytes
 - `uint16_t textWholeColumns(uint16_t width, uint8_t margin, uint8_t textSize)` // Columns of text of a size whose glyph shows whole in a width behind a margin: the last one needs the five pixels of its glyph, not the sixth that parts it from the next; 0 without room for one, or for size 0
 - `TEXT_PAGE_INDEX_SIZE` // Page starts a TextPageIndex holds (32)
-- `struct TextPageIndex` // What is known of a text file that is shown a page at a time: `offsets` of the pages that are multiples of 1 << `shift`, `count` of them, `lines` counted, `lineStart`, `readEnd`, `linesPerPage`
+- `struct TextPageIndex` // What is known of a text file that is shown a page at a time: `offsets` of the pages that are multiples of 1 << `shift`, `count` of them, `lines` counted, `lineStart`, `readEnd`, `linesPerPage`, and `afterCR` while the last byte counted is a carriage return
 - `void textPageIndexReset(TextPageIndex& index, uint16_t linesPerPage)` // Forget the file: no line is counted, and only page 0 is known to start at 0
 - `void textPageIndexSetLayout(TextPageIndex& index, uint16_t linesPerPage)` // Set the lines of a page; when they change, the page starts are forgotten and the count is kept
 - `bool textPageIndexContinues(const TextPageIndex& index, uint32_t fileSize)` // Whether a file of that size can be the one counted, as it was or longer, so that the count goes on from lineStart
-- `void textPageIndexCount(TextPageIndex& index, uint32_t position, const uint8_t* bytes, uint16_t length)` // Count the lines that end in a block that was read from a position, and note the pages that start in it
-- `uint32_t textPageIndexLines(const TextPageIndex& index)` // Lines of the file as far as it has been counted, a last line without a line feed included
+- `void textPageIndexCount(TextPageIndex& index, uint32_t position, const uint8_t* bytes, uint16_t length)` // Count the lines that end in a block that was read from a position, at a line feed, a carriage return or CR LF, and note the pages that start in it
+- `uint32_t textPageIndexLines(const TextPageIndex& index)` // Lines of the file as far as it has been counted, a last line without a line end included
 - `void textPageIndexNote(TextPageIndex& index, uint32_t page, uint32_t offset)` // Note where a page starts; a full index gives up every second page start to make room
 - `uint32_t textPageIndexFind(const TextPageIndex& index, uint32_t page, uint32_t& offset)` // The nearest page at or before a page whose start is held, and where it starts
 - `uint8_t percentOf(uint32_t part, uint32_t whole)` // Percent that a part is of a whole, 0 to 100, where part * 100 would not fit 32 bits as well

@@ -134,9 +134,67 @@ static void testTextColumns()
     loadCard();
 }
 
+// Lines of a number of lines with one line end, "Line 1<end>Line 2<end>..."
+static std::string numberedLines(unsigned count, const char *end)
+{
+    std::string text;
+    for (unsigned line = 1; line <= count; line++)
+    {
+        text += "Line " + std::to_string(line) + end;
+    }
+    return text;
+}
+
+// The rows of a text viewer's page and its status line, without the title
+static std::string pageOf(TextFileViewer *viewer)
+{
+    const std::string text = shown(viewer);
+    return text.substr(text.find('|') + 1);
+}
+
+// How a text viewer ends its lines, and shows tabs and control bytes
+static void testTextLineEnds()
+{
+    printf("a text viewer and the bytes of its lines\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    fakeCard().addFile("/CR.TXT", "First\rSecond\rThird\r");
+    checkText(pageOf(openText("/CR.TXT")), "First|Second|Third|Page 1/1", "a carriage return that no line feed follows ends a line, as in the text files of a TRS-80");
+    fakeCard().addFile("/MIX.TXT", "One\r\nTwo\rThree\nFour");
+    checkText(pageOf(openText("/MIX.TXT")), "One|Two|Three|Four|Page 1/1", "CR LF, a lone CR and a lone LF each end one line");
+    fakeCard().addFile("/CRS.TXT", numberedLines(60, "\r"));
+    TextFileViewer *viewer = openText("/CRS.TXT");
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_DOWN);
+    checkText(pageOf(viewer).substr(0, 8), "Line 41|", "a file of lone CRs is counted in pages, and the third page starts with line 41");
+    fakeCard().addFile("/CRLF.TXT", numberedLines(60, "\r\n"));
+    viewer = openText("/CRLF.TXT");
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_DOWN);
+    checkText(pageOf(viewer).substr(0, 8), "Line 41|", "so is a file of CR LF, without an empty row at the start of a page");
+
+    fakeCard().addFile("/TAB.TXT", "a\tb\tc\n\tx\nabcd\te\n");
+    checkText(pageOf(openText("/TAB.TXT")), "a   b   c|    x|abcd    e|Page 1/1", "a tab moves the text on to the next tab stop, every 4 columns");
+    fakeCard().addFile("/CTRL.TXT", std::string("A\x01" "B\x1b" "C\x7f" "D\n", 8));
+    checkText(pageOf(openText("/CTRL.TXT")), "A.B.C.D|Page 1/1", "another control byte, and DEL, show as a dot");
+
+    fakeCard().addFile("/LONG.TXT", std::string(512, 'x') + "\r\nnext\n");
+    viewer = openText("/LONG.TXT");
+    for (int step = 0; step < 100; step++)
+    {
+        press(FAKE_PIN_RIGHT);
+    }
+    const std::string row = pageOf(viewer);
+    checkText(row.substr(row.find('|') - 4, 5), "xxxx|", "a line of 512 characters that ends in CR LF is whole: its last columns are no dots");
+    loadCard();
+}
+
 void testScreenViewers()
 {
     testTextFollow();
     testTextRetry();
     testTextColumns();
+    testTextLineEnds();
 }
