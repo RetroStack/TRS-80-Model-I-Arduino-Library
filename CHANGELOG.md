@@ -305,6 +305,11 @@ published version meets the changes of all three entries.
   replay of its buffer: it switched waiting on again afterwards whatever
   was set before, so a subclass that had switched it off found it on after
   the screen opened.
+- **Console:** `getTextBackgroundColor()` and `hasTextBackgroundColor()` on
+  `ConsoleScreen` and `LoggerScreen` read back what
+  `setTextColor(foreground, background)` sets: the color text is drawn on,
+  and whether text has a background of its own. The other setters had
+  getters; this one could be read only from a subclass.
 
 ### Changed
 

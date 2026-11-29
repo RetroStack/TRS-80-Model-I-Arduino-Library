@@ -130,6 +130,8 @@ void setTextSize(uint8_t size);
 void setTabSize(uint8_t size);
 
 uint16_t getTextColor() const;
+uint16_t getTextBackgroundColor() const;
+bool hasTextBackgroundColor() const;
 uint16_t getBackgroundColor() const;
 uint8_t getTextSize() const;
 uint8_t getTabSize() const;
@@ -143,7 +145,7 @@ All of them apply to what is printed afterwards; nothing that is on the screen c
 - `setBackgroundColor()` sets the color the console is cleared with; `setConsoleBackground()` is the same call under its older name. It shows from the next `cls()` or page turn on; text without a background of its own is drawn on it at once.
 - `setTextSize()` sets the text size, 1 or more; 0 counts as 1. A small display always shows size 1, whatever is set.
 - `setTabSize()` sets the distance of the tab stops in characters, 1 or more; 0 counts as 1.
-- The getters return what was set: `getTextColor()` and `getBackgroundColor()` the raw RGB565 values, `getTextSize()` the size that was asked for, also on a small display that draws size 1, and `getTabSize()` the distance of the tab stops.
+- The getters return what was set: `getTextColor()` and `getBackgroundColor()` the raw RGB565 values, `getTextSize()` the size that was asked for, also on a small display that draws size 1, and `getTabSize()` the distance of the tab stops. `getTextBackgroundColor()` is the color text is drawn on: the background given to `setTextColor(foreground, background)`, or the console background after `setTextColor(foreground)`. `hasTextBackgroundColor()` tells the two apart, so that colors read before a passage can be set again afterwards with the matching form of `setTextColor()`.
 
 ```cpp
 void printResult(ConsoleScreen &console, bool passed) {

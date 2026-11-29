@@ -136,6 +136,8 @@ public:
     void setTextSize(uint8_t size);                              // Set text size for subsequent output (a small display always shows size 1)
     void setTabSize(uint8_t size);                               // Set tab size in characters
     uint16_t getTextColor() const;                               // Get the text color set for output
+    uint16_t getTextBackgroundColor() const;                     // Get the color text is drawn on: the background given to setTextColor(foreground, background), else the console background
+    bool hasTextBackgroundColor() const;                         // Check if text has a background color of its own, set with setTextColor(foreground, background)
     uint16_t getBackgroundColor() const;                         // Get the console background color
     uint8_t getTextSize() const;                                 // Get the text size asked for
     uint8_t getTabSize() const;                                  // Get the tab size in characters

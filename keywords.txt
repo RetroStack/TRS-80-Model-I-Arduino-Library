@@ -561,6 +561,8 @@ setConsoleBackground	KEYWORD2
 setTextSize	KEYWORD2
 setTabSize	KEYWORD2
 getTextColor	KEYWORD2
+getTextBackgroundColor	KEYWORD2
+hasTextBackgroundColor	KEYWORD2
 getBackgroundColor	KEYWORD2
 getTextSize	KEYWORD2
 getTabSize	KEYWORD2

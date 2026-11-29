@@ -430,6 +430,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setTextSize(uint8_t size)` // Set text size multiplier for subsequent output
 - `void setTabSize(uint8_t size)` // Set tab size in characters
 - `uint16_t getTextColor() const` // Get the text color set for output (raw RGB565)
+- `uint16_t getTextBackgroundColor() const` // Get the color text is drawn on: the background given to setTextColor(foreground, background), else the console background (raw RGB565)
+- `bool hasTextBackgroundColor() const` // Check if text has a background color of its own, set with setTextColor(foreground, background)
 - `uint16_t getBackgroundColor() const` // Get the console background color (raw RGB565)
 - `uint8_t getTextSize() const` // Get the text size asked for (a small display always shows size 1)
 - `uint8_t getTabSize() const` // Get the tab size in characters

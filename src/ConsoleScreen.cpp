@@ -551,6 +551,18 @@ uint16_t ConsoleScreen::getTextColor() const
     return _textColor;
 }
 
+// Get the color text is drawn on
+uint16_t ConsoleScreen::getTextBackgroundColor() const
+{
+    return _getTextBackground();
+}
+
+// Check if text has a background color of its own
+bool ConsoleScreen::hasTextBackgroundColor() const
+{
+    return _hasTextBackground();
+}
+
 // Get the console background color
 uint16_t ConsoleScreen::getBackgroundColor() const
 {
