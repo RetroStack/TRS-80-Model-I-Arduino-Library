@@ -20,6 +20,7 @@
 #include "FakeRenderTarget.h"
 #include "utils.h"
 #include "check.h"
+#include "content_area.h"
 #include <cstdio>
 
 // Whether a 1-bit panel shows this text on this background
@@ -365,25 +366,11 @@ static void testSmallDisplayRule()
     CHECK(isSmall(1, 65535) && isSmall(65535, 1) && !isSmall(65535, 65535) && !isSmall(384, 384), "the largest sizes, and one whose low byte is 128, are not cut to 8 bits");
 }
 
-// The chrome a display of a size gets
-static UIChrome chromeOf(uint16_t width, uint16_t height)
-{
-    return uiChrome(RenderTarget::isSmallSize(width, height), height);
-}
 
 static bool isChrome(UIChrome chrome, uint8_t headerHeight, uint8_t headerTextSize, uint8_t footerHeight, uint8_t progressBarHeight, uint8_t padding)
 {
     return chrome.headerHeight == headerHeight && chrome.headerTextSize == headerTextSize && chrome.footerHeight == footerHeight &&
            chrome.progressBarHeight == progressBarHeight && chrome.padding == padding;
-}
-
-// Height of the content area of a screen without a secondary area, as
-// ContentScreen::_getContentHeight() lays it out: what the header, the footer
-// and the progress bar leave, and the padding after each of the three
-static uint16_t contentHeightOf(uint16_t width, uint16_t height)
-{
-    const UIChrome chrome = chromeOf(width, height);
-    return (uint16_t)(height - chrome.headerHeight - chrome.footerHeight - chrome.progressBarHeight - 3 * chrome.padding);
 }
 
 // Rows a MenuScreen has in that area: 26 pixels each, 10 on a small display

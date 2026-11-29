@@ -19,6 +19,7 @@
 
 #include "utils.h"
 #include "check.h"
+#include "content_area.h"
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -1742,24 +1743,28 @@ static const uint8_t HEX_CELL_WIDTH = 6;
 static const uint8_t HEX_CELL_HEIGHT = 8;
 
 // The content area ContentScreen leaves on a panel: the panel less its header,
-// footer, progress bar and the padding between them
+// footer, progress bar and the padding between them, worked out from the
+// chrome as the screen does
 struct HexArea
 {
     const char *panel;
     uint16_t width;
     uint16_t height;
+
+    HexArea(const char *name, uint16_t panelWidth, uint16_t panelHeight)
+        : panel(name), width(contentWidthOf(panelWidth)), height(contentHeightOf(panelWidth, panelHeight)) {}
 };
 
 static const HexArea HEX_AREAS[] = {
-    {"128x64", 126, 52},
-    {"128x160", 126, 148},
-    {"160x128", 158, 116},
-    {"240x240", 238, 170},
-    {"240x320", 238, 250},
-    {"320x170", 318, 100},
-    {"320x240", 318, 170},
-    {"320x480", 318, 410},
-    {"480x320", 478, 250},
+    {"128x64", 128, 64},
+    {"128x160", 128, 160},
+    {"160x128", 160, 128},
+    {"240x240", 240, 240},
+    {"240x320", 240, 320},
+    {"320x170", 320, 170},
+    {"320x240", 320, 240},
+    {"320x480", 320, 480},
+    {"480x320", 480, 320},
 };
 
 // Characters in a row as the viewer draws it: the address, ": ", "hh " for
@@ -1911,23 +1916,23 @@ static void testHexViewLayout()
     const HexArea &tft240 = HEX_AREAS[3];
     const HexArea &tft320 = HEX_AREAS[6];
     const HexArea &tft480 = HEX_AREAS[8];
-    CHECK(sameLayout(hexViewLayout(126, 52, 6, 8, ROM_SIZE), 4, 4, 6, 2, false),
+    CHECK(sameLayout(hexViewLayout(HEX_AREAS[0].width, HEX_AREAS[0].height, 6, 8, ROM_SIZE), 4, 4, 6, 2, false),
           "128x64: 4-digit address, 4 bytes, 6 rows, no characters");
-    CHECK(sameLayout(hexViewLayout(126, 148, 6, 8, ROM_SIZE), 4, 4, 17, 2, false),
+    CHECK(sameLayout(hexViewLayout(HEX_AREAS[1].width, HEX_AREAS[1].height, 6, 8, ROM_SIZE), 4, 4, 17, 2, false),
           "128x160: 4-digit address, 4 bytes, 17 rows and the status line, no characters");
-    CHECK(sameLayout(hexViewLayout(158, 116, 6, 8, ROM_SIZE), 4, 4, 13, 2, true),
+    CHECK(sameLayout(hexViewLayout(HEX_AREAS[2].width, HEX_AREAS[2].height, 6, 8, ROM_SIZE), 4, 4, 13, 2, true),
           "160x128: 4-digit address, 4 bytes, 13 rows and the status line, characters");
-    CHECK(sameLayout(hexViewLayout(238, 170, 6, 8, ROM_SIZE), 4, 8, 20, 2, true),
+    CHECK(sameLayout(hexViewLayout(HEX_AREAS[3].width, HEX_AREAS[3].height, 6, 8, ROM_SIZE), 4, 8, 20, 2, true),
           "240x240: 4-digit address, 8 bytes, 20 rows and the status line, characters");
-    CHECK(sameLayout(hexViewLayout(238, 250, 6, 8, ROM_SIZE), 4, 8, 30, 2, true),
+    CHECK(sameLayout(hexViewLayout(HEX_AREAS[4].width, HEX_AREAS[4].height, 6, 8, ROM_SIZE), 4, 8, 30, 2, true),
           "240x320: 4-digit address, 8 bytes, 30 rows and the status line, characters");
-    CHECK(sameLayout(hexViewLayout(318, 100, 6, 8, ROM_SIZE), 8, 8, 10, 5, true),
-          "320x170: 8-digit address, 8 bytes, 10 rows and the status line, characters");
-    CHECK(sameLayout(hexViewLayout(318, 170, 6, 8, ROM_SIZE), 8, 8, 19, 5, true),
+    CHECK(sameLayout(hexViewLayout(HEX_AREAS[5].width, HEX_AREAS[5].height, 6, 8, ROM_SIZE), 8, 8, 12, 5, true),
+          "320x170: 8-digit address, 8 bytes, 12 rows and the status line, characters");
+    CHECK(sameLayout(hexViewLayout(HEX_AREAS[6].width, HEX_AREAS[6].height, 6, 8, ROM_SIZE), 8, 8, 19, 5, true),
           "320x240: 8-digit address, 8 bytes, 19 rows and the status line, characters");
-    CHECK(sameLayout(hexViewLayout(318, 410, 6, 8, ROM_SIZE), 8, 8, 49, 5, true),
+    CHECK(sameLayout(hexViewLayout(HEX_AREAS[7].width, HEX_AREAS[7].height, 6, 8, ROM_SIZE), 8, 8, 49, 5, true),
           "320x480: 8-digit address, 8 bytes, 49 rows and the status line, characters");
-    CHECK(sameLayout(hexViewLayout(478, 250, 6, 8, ROM_SIZE), 8, 16, 29, 5, true),
+    CHECK(sameLayout(hexViewLayout(HEX_AREAS[8].width, HEX_AREAS[8].height, 6, 8, ROM_SIZE), 8, 16, 29, 5, true),
           "480x320: 8-digit address, 16 bytes, 29 rows and the status line, characters");
 
     // Where the full-size row does not fit, the address is as wide as the
