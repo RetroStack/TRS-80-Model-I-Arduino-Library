@@ -360,13 +360,17 @@ An I2C panel has no chip-select and no data/command line, so `cs` and `dc` go un
 
 ### Adding It to the Library
 
-A provider that is to become part of the library goes into `src/` as `Display_<Name>.h`, and five more places name it:
+A provider that is to become part of the library goes into `src/` as `Display_<Name>.h`, as a header only: the Arduino build compiles every `.cpp` in `src/`, so a `.cpp` would fail in every sketch for which its driver is not installed. Its `create()` makes the driver with `new (std::nothrow)` and hands it to `_reset()`. These places name it:
 
 - `keywords.txt`: the class name, one tab, `KEYWORD1`
-- `library.properties`: the header in `includes`, and the library of its driver in `depends`
-- `Code-Structure.md`: the class and its methods
-- the table in [Available Providers](#available-providers)
-- the commented-out list of providers at the top of each UI example sketch
+- `Code-Structure.md`: the class and its methods; `extras/tools/index-check.py` reports what is missing in either
+- the table in [Available Providers](#available-providers) and the provider table of [Compatibility](Compatibility.md#display-providers)
+- `.github/workflows/build.yml`: the `provider` matrix of the provider job, which compiles a sketch for each provider
+- a driver package that is new to the library, at one version, in `LIBRARIES` of the workflow, in `depends=` of `library.properties`, in `lib_deps` of `platformio.ini` and in the Dependencies table of Compatibility; `extras/tools/deps-check.py` compares the four. In `LIBRARIES` it goes where the install order keeps every pin, as the comment there says
+- the driver table of [Troubleshooting](Troubleshooting.md#a-display-driver-is-missing), with the header the provider includes
+- the panel-selection block at the top of the example sketches, changed in all of them with one scripted replacement; `extras/tools/panels-check.py` reports a copy that differs
+
+It does not go into `includes=` of `library.properties`. That line names `Model1.h` and `M1Shield.h` alone, and a sketch includes the header of the provider it uses itself.
 
 ## Troubleshooting
 
@@ -387,6 +391,7 @@ A provider that is to become part of the library goes into `src/` as `Display_<N
 
 - **Memory**: A color provider object is 4 bytes, `Display_SH1106` 24 and `Display_SSD1306` 25, as the compiler counts them. `create()` allocates the driver on the heap, and for a monochrome panel the driver allocates its framebuffer there too (1024 bytes for 128 x 64, by the allocation in the driver's source).
 - **Creating a panel again**: `create()` frees the driver of an earlier `create()` before it allocates the new one, except in `Display_ILI9325`, which allocates first, so that for a moment the heap holds both.
+- **`Display_ILI9325` is the stated exception** to `new (std::nothrow)`: its `create()` allocates the driver with a plain `new`. On AVR a plain `new` that finds no memory runs the constructor on a null pointer, so creating this panel without memory to spare can crash. The header is left as it is: its driver is not published, and no build of this repository can compile a change to it.
 - **Time**: `create()` of `Display_SH1106` waits 1 s on SPI and 1.55 s on I2C (counted from the `delay()` calls in its header).
 - **No detection on a TFT**: the color providers cannot tell a missing panel from a working one.
 - **Not measured**: drawing and update speeds of the panels were not measured for this page.

@@ -139,7 +139,7 @@ Each of these has one home. Use it instead of writing the value or the text agai
 - **The text of bus values**, in hex, in binary and as pin directions: `BusText.h`, which the bus headers include instead of `utils.h`
 - **Logic that needs no hardware**: `utils.h` and `utils.cpp`, and `InputKernel.h` for the buttons and the joystick, each with its tests in `extras/test`
 - **A copy of a flash string in RAM**: `FlashBuffer`
-- **A display provider**: derives from `DisplayProviderTFT` or `DisplayProviderMono`, creates its driver with `new (std::nothrow)` and hands it to `_reset()` at the start of `create()`
+- **A display provider**: derives from `DisplayProviderTFT` or `DisplayProviderMono`, creates its driver with `new (std::nothrow)` and hands it to `_reset()` at the start of `create()`. `Display_ILI9325`, whose header is not edited, is the one exception: it uses a plain `new`
 
 ### Naming Conventions
 
