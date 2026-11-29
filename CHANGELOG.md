@@ -1040,6 +1040,11 @@ messages on.
   display(): cannot update render target '...' in a render pass; further
   failures in a render pass are not logged`, and later ones in a pass log
   nothing, so that a logger that draws cannot fill the log.
+- **Screens:** the destructors of `ContentScreen` and `MenuScreen` freed the
+  labels and the items through `clearButtonItems()` and `clearMenuItems()`,
+  which draw: a screen deleted while it was open drew "No items" and an empty
+  footer as it went, through methods of a class half torn down. They now free
+  them without drawing.
 
 ### Added
 

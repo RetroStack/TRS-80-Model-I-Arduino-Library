@@ -347,10 +347,10 @@ void ContentScreen::_freeBackScreenContext()
     _backScreenContextFree = nullptr;
 }
 
-// Destructor
+// Destructor: the labels are freed without the footer being drawn
 ContentScreen::~ContentScreen()
 {
-    clearButtonItems();
+    _freeButtonItems();
     _clearNotification();
     _freeBackScreenContext();
     free(_errorText);

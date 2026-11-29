@@ -177,6 +177,21 @@ static size_t occurrences(const std::string &calls, const char *word)
     return count;
 }
 
+static void testDeletedOpen()
+{
+    printf("a menu deleted while it is open\n");
+
+    static const char *const ITEMS[] = {"Zero", "One"};
+    startShield("A", 320, 240);
+    MenuProbe *menu = new MenuProbe("Gone");
+    menu->setMenuItems(ITEMS, 2);
+    menu->setButtonItems(ITEMS, 2);
+    menu->open();
+    takeCalls();
+    delete menu;
+    CHECK(takeCalls().empty(), "frees its items and its labels without drawing the menu or the footer again");
+}
+
 static void testMenuStepRows()
 {
     printf("the rows a step in a menu draws\n");
@@ -920,6 +935,7 @@ static void testBrowserHeld()
 void testScreenLists()
 {
     testMenuSelection();
+    testDeletedOpen();
     testMenuStepRows();
     testMenuValues();
     testDisabledLook();

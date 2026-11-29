@@ -43,7 +43,7 @@ ContentScreen();
 ~ContentScreen() override;
 ```
 
-The constructor calls `Screen()` and starts the screen without labels, without a notification, without a back screen and with a progress value of 0. The destructor frees the labels, the text of a notification and of an error state, and hands a back context that no factory received to its free function (see [Back Navigation](#back-navigation)).
+The constructor calls `Screen()` and starts the screen without labels, without a notification, without a back screen and with a progress value of 0. The destructor frees the labels, the text of a notification and of an error state, and hands a back context that no factory received to its free function (see [Back Navigation](#back-navigation)). It draws nothing, also for a screen that is deleted while it is open.
 
 A derived class implements `_drawContent()` and `actionTaken()`. The title is that of [Screen](Screen.md#title-management).
 

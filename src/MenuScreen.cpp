@@ -32,10 +32,10 @@ MenuScreen::MenuScreen() : ContentScreen(),
 {
 }
 
-// Destructor
+// Destructor: the items are freed without the menu being drawn
 MenuScreen::~MenuScreen()
 {
-    clearMenuItems();
+    _freeMenuItems();
 }
 
 // Calculate how many menu items fit on one page
