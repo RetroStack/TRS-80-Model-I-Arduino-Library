@@ -82,6 +82,8 @@ _This should be done once for initialization or whenever a change is expected._
 
 The port holds the display mode next to the cassette bits, and every write to it writes the internal state. `writeRaw()` and `readRaw()` therefore call `update()` themselves when the state has never been read, so that their first write does not switch a machine in 32-character mode to 64 characters. `play()`, the remote, the character generator and the display mode methods call it on every call.
 
+The remote and the character generator are not read back, so `update()` cannot keep them. The first write of a new `Cassette` object writes them as the object holds them: the remote off and character generator A, unless the sketch set them through that object before. A sketch that wants the remote on or character generator B calls `activateRemote()` or `setCharGenB()` first.
+
 ### `bool writeRaw(bool value1, bool value2)`
 
 Sets the two cassette audio output bits directly, with one write of the port.

@@ -99,9 +99,11 @@ bool Cassette::update()
 // Write raw cassette data
 bool Cassette::writeRaw(bool value1, bool value2)
 {
-    // The port is read once before the state is first written to it. A state
-    // that was never read holds 0 for the mode and the character generator,
-    // and writing it would switch both.
+    // The port is read once before the state is first written to it, so that
+    // the write keeps the display mode: a state that was never read holds 0
+    // there, 64 characters. The port gives back no other bit that is written,
+    // so the remote and the character generator are written as the object
+    // holds them, off and A for an object that never set them.
     if (!_stateRead && !update())
         return false;
 

@@ -65,7 +65,7 @@ static void testColorPanelValues()
     CHECK(UI_COLOR_BUTTON_DIVIDER == 0x4208, "button divider is dark gray, 0x4208");
     CHECK(UI_COLOR_TEXT_BG == 0x0000 && UI_COLOR_TEXT_FG == 0xFFFF, "console and viewer text is white on black");
     CHECK(UI_COLOR_STATUS_FG == 0x7BEF, "viewer status line is 0x7BEF");
-    CHECK(UI_COLOR_ERROR_FG == 0xF800, "viewer errors are red");
+    CHECK(UI_COLOR_ERROR_FG == 0xF800, "error text, kept for sketches, is red");
     CHECK(UI_COLOR_HEX_ADDRESS_FG == 0xFFE0 && UI_COLOR_HEX_BYTES_FG == 0x07FF, "hex viewer is yellow addresses and cyan bytes");
     CHECK(UI_COLOR_LOG_INFO_FG == 0xFFFF && UI_COLOR_LOG_WARN_FG == 0xFFE0, "logger info is white, warnings yellow");
     CHECK(UI_COLOR_LOG_ERROR_FG == 0xF800 && UI_COLOR_LOG_DEBUG_FG == 0x07FF, "logger errors are red, debug cyan");
@@ -172,7 +172,7 @@ static void testMonoFixedPairs()
     CHECK(readableOnMono(UI_COLOR_PAGING_BG, UI_COLOR_PAGING_FG), "paging prompt");
     CHECK(readableOnMono(UI_COLOR_TEXT_BG, UI_COLOR_TEXT_FG), "console and viewer text");
     CHECK(readableOnMono(UI_COLOR_SCREEN_BG, UI_COLOR_STATUS_FG), "text viewer status line");
-    CHECK(readableOnMono(UI_COLOR_SCREEN_BG, UI_COLOR_ERROR_FG), "hex viewer errors");
+    CHECK(readableOnMono(UI_COLOR_SCREEN_BG, UI_COLOR_ERROR_FG), "error text of a sketch on the content area");
     CHECK(readableOnMono(UI_COLOR_SCREEN_BG, UI_COLOR_HEX_ADDRESS_FG), "hex viewer addresses");
     CHECK(readableOnMono(UI_COLOR_SCREEN_BG, UI_COLOR_HEX_BYTES_FG), "hex viewer bytes");
     CHECK(readableOnMono(UI_COLOR_SCREEN_BG, UI_COLOR_TEXT_FG), "hex viewer characters");
