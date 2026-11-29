@@ -142,7 +142,7 @@ The viewer never refuses to open. A page that cannot be read leaves it open with
 - no card could be mounted
 - the card is mounted and the file cannot be opened
 - the file was opened and the page could not be read
-- there is no memory for the page
+- there is no memory for the page: the heap has no room for it with 512 bytes to spare beside it, see [Notes](#notes)
 
 While the message shows, the direction buttons read the card again: UP, DOWN and LEFT turn the page as always, and where they have no page to turn to they read the page the viewer is on. RIGHT reads the last page, once the size of the file is known. The first read that succeeds brings the dump back.
 
@@ -167,7 +167,7 @@ Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override
 - **The file is opened for every page** and closed again. A card that was pulled or swapped is therefore noticed at the next turn.
 - **Large files.** Offsets and sizes are 32 bits wide, as they are on the card.
 - **Memory of the object.** A `BinaryFileViewer` is 72 bytes, as the compiler counts them for the Mega 2560.
-- **Memory of the page.** The bytes of one page are on the heap from the first page on: the "Bytes on a page" of the [table](#layout-per-display), 152 on a 320 x 240 display and 464 on a 480 x 320 one.
+- **Memory of the page.** The bytes of one page are on the heap from the first page on: the "Bytes on a page" of the [table](#layout-per-display), 152 on a 320 x 240 display and 464 on a 480 x 320 one. They are allocated only while the heap has room for them and 512 bytes more, which stay free for the stack: for drawing and for a log line.
 - **Drawing takes heap for a moment.** The three parts of a row are put together in `String` objects while the row is drawn, and each is copied once as it is drawn: about 110 bytes at the most for a row of 16 bytes and about 60 for a row of 8. Counted from the lengths of the texts, not measured. A row loses text when the heap is too short for it.
 - **Time.** A turn reads one page from the card and draws it. No button is read meanwhile. Not measured on a card.
 

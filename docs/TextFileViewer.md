@@ -179,7 +179,7 @@ The viewer never refuses to open. A file that cannot be read leaves it open with
 
 - **A file that cannot be counted.** If the card cannot be mounted, the file cannot be opened, or a read fails while the lines are counted as the screen opens, the message shows and the file has no pages. No button reads it again: `refreshFile()` does, and so does leaving the viewer and opening it again.
 - **A page that cannot be read.** The message takes the place of the page, and after a turn or a scroll the viewer stays on the page and at the column it was on. UP and DOWN turn the page as always, which reads the card again; on the first page UP reads that page again, and on the last page DOWN does. The first read that succeeds brings the text back.
-- **A page that needs too much memory** is treated as one that cannot be read. That is a page of more than 4096 bytes, see [Memory](#memory), or one the heap has no room for.
+- **A page that needs too much memory** is treated as one that cannot be read. That is a page of more than 4096 bytes, see [Memory](#memory), or one the heap has no room for with 512 bytes to spare beside it.
 - **While a file is followed,** a check that cannot open the file changes nothing: the page stays as it is.
 
 ## Protected Members
@@ -225,6 +225,7 @@ A log of 3125 lines is 157 pages on a 320 x 240 display. Every 8th page start is
 - **The viewer object** is 244 bytes, as the compiler counts them for the Mega 2560, 144 of them the page index.
 - **The page** is on the heap. Of each line it holds the columns one row shows, a terminator and one more byte: lines x (columns + 2) bytes, whatever the file holds. At text size 1 that is 115 bytes on a 128 x 64 display, 364 on 160 x 128, 820 on 240 x 240, 715 on 320 x 170, 1100 on 320 x 240, 2430 on 480 x 320 and 2750 on 320 x 480. A larger text size needs less.
 - **The cap** is 4096 bytes for a page, half the SRAM of the Mega 2560. No display of the library reaches it.
+- **The headroom.** The page is allocated only while the heap has room for it and 512 bytes more, which stay free for the stack: for drawing the page and for a log line, which is formatted in a buffer of up to 255 bytes. Without that room the page is refused as out of memory, before it could end just below the stack.
 - **Drawing a page** takes nothing from the heap: the status line is put together on the stack.
 
 ## Example

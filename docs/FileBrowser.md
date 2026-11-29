@@ -146,7 +146,7 @@ A folder with more rows than a page holds shows the [position](MenuScreen.md#pos
 ### How Many Entries Fit
 
 - **255 rows at most**, the `..` entry included, because a row index is a `uint8_t`.
-- **What the heap has room for.** Before it reads a folder, the browser asks the heap for one block of 512 bytes and 45 bytes for each entry, and lists as many entries as that succeeds for. On a Mega 2560 this is the limit that is met first: with 6 KB of free heap about 120 entries. The figures are the constants of `src/FileBrowser.cpp`; the 120 is computed from them, not measured.
+- **What the heap has room for.** Before it reads a folder, the browser asks the heap for one block of 512 bytes and 45 bytes for each entry, through `heapHasRoom()` of `utils.h`, and lists as many entries as that succeeds for. On a Mega 2560 this is the limit that is met first: with 6 KB of free heap about 120 entries. The figures are the constants of `src/FileBrowser.cpp`; the 120 is computed from them, not measured.
 - **A listing that is cut short** shows the entries that fit, and a notification says how many of how many are shown. The rows that are shown work as always. When a filter has left files out, or memory ran out while the rows were made, the notification only says that some are missing.
 - **No memory for a single entry** shows a message in place of the listing.
 

@@ -86,7 +86,7 @@ bool BinaryFileViewer::_loadCurrentPage()
         _fileSize = file.size();
         _layout = hexViewLayout(_getContentWidth(), _getContentHeight(), UI_CHAR_WIDTH, UI_CHAR_HEIGHT, _fileSize);
         _bufferSize = (uint16_t)(_layout.rowsPerPage * _layout.bytesPerRow);
-        _pageBuffer = (uint8_t *)malloc(_bufferSize);
+        _pageBuffer = heapHasRoom(_bufferSize) ? (uint8_t *)malloc(_bufferSize) : nullptr;
         if (!_pageBuffer)
         {
             // Reset the size too - the navigation methods page by it

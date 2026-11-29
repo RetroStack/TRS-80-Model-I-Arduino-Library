@@ -527,6 +527,33 @@ int freeMemory()
 #endif
 }
 
+// What the heap keeps free beside a block that holds a page or a listing.
+// avr-libc leaves no more than 32 bytes (__malloc_margin) below the stack
+// pointer at the time of the call, and what runs next needs more of the stack:
+// a redraw puts its status lines together there and calls into the driver, a
+// log line is formatted in a buffer of up to 255 bytes, and opening a file
+// creates a viewer and the path of the file.
+constexpr size_t HEAP_HEADROOM_BYTES = 512;
+
+// Whether the heap has a free block of bytes and the headroom beside it: the
+// block is allocated in one piece and freed again at once. A size that wraps
+// with the headroom added would ask for a few bytes and be granted.
+bool heapHasRoom(size_t bytes)
+{
+    if (bytes > (size_t)-1 - HEAP_HEADROOM_BYTES)
+    {
+        return false;
+    }
+
+    void *probe = malloc(bytes + HEAP_HEADROOM_BYTES);
+    if (probe == nullptr)
+    {
+        return false;
+    }
+    free(probe);
+    return true;
+}
+
 // Collapse "." and ".." segments and squeeze repeated separators. The result
 // always starts with "/" and never ends with one (except for root itself). A
 // ".." that would climb above root is clamped there rather than escaping.

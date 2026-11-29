@@ -396,6 +396,14 @@ published version meets the changes of all three entries.
   auto-mode like the buttons. Its message counters, the one of
   `SimpleConsole` and the bounce count of `ComprehensiveScreen` were 16-bit
   and went negative after hours; they are 32-bit.
+- **TextFileViewer, BinaryFileViewer:** the page of a viewer is allocated
+  only while the heap has room for it and 512 bytes more. The viewers took any
+  block that fitted, and avr-libc keeps no more than 32 bytes free below the
+  stack then: the redraw that followed, or a log line formatted in its buffer
+  of up to 255 bytes, could grow the stack into the page and corrupt it.
+  Without that room the viewer shows "Out of memory" in place of the page.
+  `FileBrowser` asked the heap the same way before it read a folder; all three
+  now ask through the new `heapHasRoom()` of `utils.h`. Bench check owed.
 
 ### Added
 

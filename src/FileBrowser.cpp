@@ -17,12 +17,11 @@ constexpr size_t MAX_PATH_LENGTH = 128;
 // its name, the copy of the name that the menu keeps, a pointer in the menu's
 // array and one in the array the menu is filled from. A short name is 12
 // characters and a terminator, and the allocator adds 2 bytes to each block.
-// The headroom stays free for what the browser does next. Opening a file takes
-// the most: the viewer, the state that leads back here and the path of the
-// file, a few hundred bytes together.
+// heapHasRoom() keeps its headroom free beside them for what the browser does
+// next. Opening a file takes the most: the viewer, the state that leads back
+// here and the path of the file, a few hundred bytes together.
 constexpr size_t LISTING_NAME_HEAP_BYTES = 13 + 2;
 constexpr size_t LISTING_ENTRY_HEAP_BYTES = 2 * LISTING_NAME_HEAP_BYTES + 2 * sizeof(char *);
-constexpr size_t LISTING_HEADROOM_BYTES = 512;
 
 // A short name of the card and its terminator
 constexpr size_t SHORT_NAME_SIZE = 13;
@@ -616,14 +615,8 @@ bool FileBrowser::_loadDirectoryContents()
     // As many entries as uint8_t indices allow and the heap has room for,
     // found by asking for all of it in one block
     uint8_t capacity = (entryCount > 255) ? 255 : (uint8_t)entryCount;
-    while (capacity > 0)
+    while (capacity > 0 && !heapHasRoom(capacity * (sizeof(FileEntry) + LISTING_ENTRY_HEAP_BYTES)))
     {
-        void *probe = malloc(LISTING_HEADROOM_BYTES + capacity * (sizeof(FileEntry) + LISTING_ENTRY_HEAP_BYTES));
-        if (probe != nullptr)
-        {
-            free(probe);
-            break;
-        }
         capacity--;
     }
 

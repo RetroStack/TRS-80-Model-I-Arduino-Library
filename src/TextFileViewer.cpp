@@ -669,8 +669,9 @@ bool TextFileViewer::_loadCurrentPage(bool samePage)
         return false;
     }
 
-    // Allocate memory for current page only
-    _pageBuffer = (char *)malloc((size_t)pageBytes);
+    // Allocate memory for current page only, where the heap keeps its
+    // headroom beside it
+    _pageBuffer = heapHasRoom((size_t)pageBytes) ? (char *)malloc((size_t)pageBytes) : nullptr;
     if (_pageBuffer == nullptr)
     {
         file.close();

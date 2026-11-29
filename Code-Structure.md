@@ -1155,6 +1155,7 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensity)` // How an LED channel is driven at an intensity: by PWM, unless its pin is a PWM output of the timer (1 or 2) that memory refresh runs from; then it is switched, on from half intensity (128) up
 - `ILogger* loggerInUse(ILogger* own, ILogger* fallback)` // The logger an object logs to: its own or, when it has none, the fallback; nullptr when there is neither
 - `int freeMemory()` // Bytes of SRAM free between the heap and the stack at this moment; 0 or less when they have met, and always 0 where there is no AVR to measure
+- `bool heapHasRoom(size_t bytes)` // Whether the heap has a free block of bytes and 512 more, kept for the stack and what is drawn and logged next; false for a size that cannot be represented with them
 - `bool normalizePath(const char *path, char *out, size_t outSize)` // Collapse "." and ".." segments; returns false if the result does not fit
 - `bool normalizeRootPath(const char* path, char* out, size_t outSize)` // Normalize a folder to confine a browser to; false and an empty result when it is empty, has a ".." segment or does not fit
 - `bool pathIsWithin(const char *path, const char *root)` // Component-wise containment test for two normalized paths; nothing is within an empty root

@@ -172,6 +172,18 @@ static void testNormalizeRootPath()
     CHECK(!normalizeRootPath("/logs", out, 0) && out[0] == 'x', "no capacity refused, and nothing written");
 }
 
+// heapHasRoom() asks the heap for a block and 512 bytes more and gives it back
+static void testHeapHasRoom()
+{
+    printf("heapHasRoom\n");
+
+    CHECK(heapHasRoom(0), "nothing asked for: the headroom alone, which the host has");
+    CHECK(heapHasRoom(4096), "a page of 4096 bytes and the headroom fit the host's heap");
+    CHECK(heapHasRoom(4096) && heapHasRoom(4096), "the block is given back: asked twice, it fits twice");
+    CHECK(!heapHasRoom((size_t)-1), "the largest request is refused: with the headroom added it would wrap to 511 bytes, which any heap has");
+    CHECK(!heapHasRoom((size_t)-1 - 511), "a request that wraps to 0 with the headroom added is refused as well");
+}
+
 // Values on either side of every width the helpers could wrap at
 static const uint16_t EDGES_16[] = {0, 1, 2, 15, 16, 17, 254, 255, 256, 257, 32767, 32768, 65534, 65535};
 static const uint32_t EDGES_32[] = {0, 1, 5, 6, 7, 254, 255, 256, 257, 65534, 65535, 65536, 65537,
@@ -4298,6 +4310,7 @@ int main()
     testNormalizePath();
     testPathIsWithin();
     testNormalizeRootPath();
+    testHeapHasRoom();
     testSaturatingSubtract();
     testCenteredOffset();
     testOverlayTextY();
