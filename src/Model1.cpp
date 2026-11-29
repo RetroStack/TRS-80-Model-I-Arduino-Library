@@ -184,6 +184,7 @@ void Model1Class::begin(int refreshTimer)
     }
 
     _logBeginWarnings();
+    ILogger::logDebugF(_logger, F("Model1: begin(): done; refresh timer %d"), _timer);
 }
 
 // Log the warnings of begin() that no logger has heard yet
@@ -232,7 +233,8 @@ void Model1Class::end()
     // pins that are inputs. deactivateTestSignal() keeps that order. Before
     // begin() this board holds no TEST*, whatever the line reads, and that
     // call would be refused.
-    if (_hasBegun() && _holdsTest())
+    const bool begun = _hasBegun();
+    if (begun && _holdsTest())
     {
         deactivateTestSignal();
     }
@@ -259,6 +261,13 @@ void Model1Class::end()
 
     // The warnings of begin() do not hold for an interface that is shut down
     _warningFlags &= (uint16_t)~BEGIN_WARNINGS;
+
+    // Said after every line is released; the end() that begin() starts with
+    // has nothing to report
+    if (begun)
+    {
+        ILogger::logDebugF(_logger, F("Model1: end(): every line released"));
+    }
 }
 
 // Set the logger for debugging output
@@ -1236,6 +1245,10 @@ bool Model1Class::activateTestSignal()
         _logger->warnF(F("Model1: activateTestSignal(): DETECT_5V (pin 17) reads low, so the Model I appears to be off, unless pin 17 is not wired to edge pin 39 or this Model I has no +5V there; TEST* is activated anyway"));
     }
 
+    // Said before TEST* goes low, as the warnings above, so that the line
+    // holds neither the Model 1 nor the refresh up
+    ILogger::logDebugF(_logger, F("Model1: activateTestSignal(): taking the bus"));
+
     // Activate the TEST* signal
     _setTestSignal(true);
 
@@ -1325,6 +1338,8 @@ void Model1Class::deactivateTestSignal()
                          (undriven == BUS_WARNINGS) ? PSTR("address and data") : (undriven == BUS_WARNING_ADDRESS_UNDRIVEN) ? PSTR("address") : PSTR("data"));
         _warningFlags &= (uint16_t)~BUS_WARNINGS;
     }
+
+    ILogger::logDebugF(_logger, F("Model1: deactivateTestSignal(): bus released"));
 }
 
 // ---------- Wait Signal

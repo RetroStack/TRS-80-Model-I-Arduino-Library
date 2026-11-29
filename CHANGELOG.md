@@ -734,6 +734,13 @@ published version meets the changes of all three entries.
   ask an empty slot why it failed, up to two seconds, only for a logger
   that is not muted, and `logState()` reads the state only for a logger
   that takes info lines.
+- **Model1:** one debug line each when the interface begins, ends, takes
+  the bus and releases it. `begin()` and `end()` logged only warnings, and
+  `activateTestSignal()` and `deactivateTestSignal()` only refusals and
+  warnings, so a log did not show when the Model I was held. The lines are
+  logged before TEST* goes low and after it is released, outside every
+  timing window; `end()` logs only after a `begin()`, not for the one
+  `begin()` starts with.
 
 ### Added
 
