@@ -34,7 +34,7 @@ These are the controls of every `FileBrowser`. The footer shows the hints for th
 | --- | --- | --- |
 | `[^v] Move` | UP, DOWN | Select the previous or next entry, wrapping at the ends |
 | `[S] Open` | SELECT, joystick press, LEFT, RIGHT | Enter the selected folder or open the selected file; on `..`, go to the folder above |
-| `[S] Retry` | SELECT | Read the card again, while "No SD card" or "Cannot open folder" is shown |
+| `[S] Retry` | SELECT, joystick press | Read the card again, while "No SD card" or "Cannot open folder" is shown |
 | `[M] Back` | MENU | Go to the back screen. The hint is shown only where one was set with `setBackScreen()` |
 | `[M] Up` | MENU | Without a back screen: go to the folder above, as `..` does. Not shown at the top of the card or at the root of a confined browser |
 

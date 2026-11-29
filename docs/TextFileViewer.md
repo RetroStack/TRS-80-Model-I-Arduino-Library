@@ -122,7 +122,7 @@ bool refreshFile();
 - **`isAutoPagingEnabled()`** tells whether it is on.
 - **`refreshFile()`** counts the whole file again from its start and shows the page the viewer was on, or the last page when the file has become shorter. It returns `false` when the file cannot be read. Call it on an open viewer when a file was replaced by another one: the viewer cannot tell that from the size alone.
 
-On the screen SELECT switches auto-paging, and a notification says which way.
+On the screen SELECT, or the press of the joystick, switches auto-paging, and a notification says which way.
 
 ## What the Screen Shows
 
@@ -161,15 +161,14 @@ A display narrower than 264 pixels shows the compact form, `[M]Back`, and a smal
 
 ## Input
 
-| Input              | What it does                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| UP                 | Shows the page before the one shown                                                   |
-| DOWN               | Shows the page after the one shown                                                    |
-| LEFT               | Moves the view 5 columns to the left                                                  |
-| RIGHT              | Moves the view 5 columns to the right                                                 |
-| SELECT             | Switches auto-paging on or off                                                        |
-| MENU               | Goes to the back screen where one is set, and does nothing where none is              |
-| The joystick press | Nothing                                                                               |
+| Input                      | What it does                                                             |
+| -------------------------- | ------------------------------------------------------------------------ |
+| UP                         | Shows the page before the one shown                                      |
+| DOWN                       | Shows the page after the one shown                                       |
+| LEFT                       | Moves the view 5 columns to the left                                     |
+| RIGHT                      | Moves the view 5 columns to the right                                    |
+| SELECT, the joystick press | Switches auto-paging on or off                                           |
+| MENU                       | Goes to the back screen where one is set, and does nothing where none is |
 
 The directions are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`; a diagonal of the stick counts as up or down. They repeat while held; see [Input Timing](M1Shield.md#input-timing). Of several inputs at once MENU comes first, then UP, DOWN, LEFT, RIGHT and SELECT. The back screen is set with [`setBackScreen()`](ContentScreen.md#back-navigation), which a `FileBrowser` does for the viewers it opens.
 

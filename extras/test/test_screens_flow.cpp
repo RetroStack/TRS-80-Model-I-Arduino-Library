@@ -930,6 +930,42 @@ static void testRefreshInsidePass()
     M1Shield.getRenderManager().removeRenderTarget(&second);
 }
 
+// The stick on a console page that waits to be turned
+static void testConsoleStick()
+{
+    printf("the stick on a console page that waits\n");
+
+    startShield("A", 320, 240);
+    FakeBoard &board = fakeBoard();
+    ConsoleScreen *console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    M1Shield.activateJoystick();
+
+    // 21 lines, each with its line end, fill a page of 21, which then waits
+    std::string page;
+    for (unsigned line = 1; line <= 21; line++)
+    {
+        page += "Line " + std::to_string(line) + "\n";
+    }
+    console->print(page.c_str());
+    CHECK(console->isWaitingForPaging(), "a full page waits to be turned");
+    board.analogInput[FAKE_PIN_JOYSTICK_X] = 1023;
+    M1Shield.loop();
+    board.analogInput[FAKE_PIN_JOYSTICK_X] = 512;
+    idle(100);
+    CHECK(!console->isWaitingForPaging(), "the stick pushed right turns it, as RIGHT does");
+
+    console->print(page.c_str());
+    board.analogInput[FAKE_PIN_JOYSTICK_X] = 0;
+    M1Shield.loop();
+    board.analogInput[FAKE_PIN_JOYSTICK_X] = 512;
+    idle(6000);
+    CHECK(console->isWaitingForPaging(), "the stick pushed left holds the timeout, as LEFT does: the page still waits after it");
+
+    M1Shield.deactivateJoystick();
+    M1Shield.setScreen(new BlankScreen());
+}
+
 void testScreenFlow()
 {
     testScreenOnShield();
@@ -939,6 +975,7 @@ void testScreenFlow()
     testContentText();
     testNotificationWithoutFooter();
     testPromptAndNotification();
+    testConsoleStick();
     testConsoleTextSize();
     testConsoleOverlayRestore();
     testLoggerLineStart();

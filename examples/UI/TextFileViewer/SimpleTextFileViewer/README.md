@@ -25,7 +25,7 @@ The sketch calls `M1Shield.activateJoystick()`, so the joystick pages and scroll
 | --- | --- | --- |
 | `[^v] Page` | UP, DOWN | Previous or next page |
 | `[<>] Scroll` | LEFT, RIGHT | Move the view sideways; only where a line of the page is longer than the display |
-| `[S] Auto` | SELECT | Switch auto-paging on or off |
+| `[S] Auto` | SELECT, joystick press | Switch auto-paging on or off |
 
 ## Hardware Requirements
 

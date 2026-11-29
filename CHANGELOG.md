@@ -1316,6 +1316,14 @@ messages on.
   (`UI_HINT_UP`, from `fileBrowserHints()`, which takes whether a folder is
   above as a new last argument that defaults to `false`). With a back screen
   set, MENU leads back as before.
+- **The joystick:** its press works beside SELECT where SELECT reads the card
+  again in a `FileBrowser` and where it switches auto-paging in a
+  `TextFileViewer`; it did nothing in both, though it stands for SELECT in
+  every menu. On a `ConsoleScreen` page that waits, the stick pushed left or
+  right now holds the timeout or turns the page as Left and Right do; 2.1.0
+  documented that the directions of the stick never turn a page. Inside a
+  `write()` that waits for a page only the buttons are read, as before.
+
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

@@ -108,6 +108,13 @@ static void testTextRetry()
     press(FAKE_PIN_UP);
     CHECK(holds(shown(viewer), "Page 1/3"), "so does UP");
 
+    viewer = openText("/GAMES/ZORK.TXT");
+    M1Shield.activateJoystick();
+    press(FAKE_PIN_JOYSTICK_BUTTON);
+    M1Shield.deactivateJoystick();
+    CHECK(viewer->isAutoPagingEnabled(), "the press of the stick switches auto-paging, as SELECT does");
+    viewer->setAutoPagingEnabled(false);
+
     fakeCard().addFile("/EMPTY.TXT", "");
     viewer = openText("/EMPTY.TXT");
     checkText(shown(viewer), "EMPTY.TXT|File is empty", "a file without lines says that it is empty");

@@ -645,9 +645,9 @@ Screen *TextFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t o
     {
         scrollRight();
     }
-    else if (action & BUTTON_SELECT)
+    else if (action & (BUTTON_SELECT | BUTTON_JOYSTICK))
     {
-        // Toggle auto-paging
+        // Toggle auto-paging; the press of the stick stands for SELECT
         setAutoPagingEnabled(!_autoPaging);
         if (_autoPaging)
         {

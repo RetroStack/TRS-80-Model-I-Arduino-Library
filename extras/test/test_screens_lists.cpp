@@ -657,6 +657,14 @@ static void testBrowserHeld()
     fakeBoard().input[FAKE_PIN_RIGHT] = HIGH;
     idle(100);
     checkText(where(browser), "/GAMES/ARCADE #0", "held on the folder again, it enters it once more and stays");
+
+    fakeCard().inserted = false;
+    browser = openBrowser("/GAMES");
+    fakeCard().inserted = true;
+    M1Shield.activateJoystick();
+    press(FAKE_PIN_JOYSTICK_BUTTON);
+    M1Shield.deactivateJoystick();
+    checkText(shown(browser).substr(0, 26), "File Browser|> |ADVENT|DIR", "the press of the stick reads the card again, as SELECT does, where the browser could not read it");
     loadCard();
 }
 

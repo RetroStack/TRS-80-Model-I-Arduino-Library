@@ -191,7 +191,7 @@ The paging mode says what happens to a full page. **The default is `PAGING_WAIT_
 - **Left holds the timeout.** In the two modes with a timeout, the first press of Left stops the countdown: the page then stays until a button turns it. A second press of Left does nothing. In `PAGING_WAIT_BUTTON` there is no timeout, and Left turns the page like every other button.
 - **Right always turns the page.**
 - **The other buttons**, Menu, Select, Up, Down and the push button of the joystick, turn the page in `PAGING_WAIT_BUTTON` and `PAGING_WAIT_BOTH`, also while the timeout is held. In `PAGING_WAIT_TIMEOUT` they do not: Menu leads back there if a back screen is set, as it does on a page that does not wait.
-- The directions of the joystick never turn a page.
+- **The joystick pushed left or right** acts as Left or Right, a diagonal with the side it leans to: it holds the timeout or turns the page as that button does. Pushed up or down it does not turn a page. That holds where `M1Shield.loop()` reports the input to `actionTaken()`; inside a `write()` that waits for a page, see [How a Page Waits](#how-a-page-waits), only the buttons are read, and the joystick does nothing.
 
 A mode that waits shows its prompt as soon as the page is full, whether or not more text follows. When its time is up or a button is pressed, the page is cleared. Text that ends exactly on the last line of a page is therefore cleared after the timeout as well; use `PAGING_AUTO_CLEAR` or `PAGING_WAIT_BUTTON` for output that has to stay.
 
@@ -201,7 +201,7 @@ A page that waits is turned from one of three places:
 
 - **`ConsoleScreen::loop()`**, in every pass of `M1Shield.loop()`: it checks the timeout and counts the prompt down. This is what turns a page when nothing else is printed.
 - **`ConsoleScreen::actionTaken()`**, when `M1Shield.loop()` reports a button. A press that holds the timeout or turns the page is used up by that.
-- **`write()`**, when more text is printed while the page waits. The call does not return until the page was turned: it polls the buttons and the timeout itself, every 10 ms. Neither `M1Shield.loop()` nor the sketch runs in that time.
+- **`write()`**, when more text is printed while the page waits. The call does not return until the page was turned: it polls the buttons and the timeout itself, every 10 ms. Neither `M1Shield.loop()` nor the sketch runs in that time, and the joystick is not read.
 
 So in a mode that waits, a `print()` can take as long as the timeout, and without a timeout as long as nobody presses a button. A sketch that must not be held up checks `isWaitingForPaging()` before it prints, or uses `PAGING_AUTO_CLEAR`.
 

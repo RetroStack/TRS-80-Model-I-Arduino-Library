@@ -1195,7 +1195,7 @@ bool FileBrowser::reloadDirectory()
 // that reading cannot change.
 Screen *FileBrowser::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
-    if (isActive() && _canRetry && (action & BUTTON_SELECT))
+    if (isActive() && _canRetry && (action & (BUTTON_SELECT | BUTTON_JOYSTICK)))
     {
         reloadDirectory();
 

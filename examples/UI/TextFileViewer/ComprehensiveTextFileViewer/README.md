@@ -35,7 +35,7 @@ The sketch does not activate the joystick. Menu and viewers show their hints in 
 | Menu | | MENU | Nothing: the menu is the first screen |
 | Viewer | `[^v] Page` | UP, DOWN | Previous or next page |
 | Viewer | `[<>] Scroll` | LEFT, RIGHT | Move the view sideways |
-| Viewer | `[S] Auto` | SELECT | Switch auto-paging on or off |
+| Viewer | `[S] Auto` | SELECT, joystick press | Switch auto-paging on or off |
 | Viewer | `[M] Back` | MENU | Back to the menu |
 
 ## Hardware Requirements

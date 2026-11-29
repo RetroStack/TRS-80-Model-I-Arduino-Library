@@ -31,7 +31,7 @@ These are the controls of every `TextFileViewer`. The footer shows the hints for
 | --- | --- | --- |
 | `[^v] Page` | UP, DOWN | Previous or next page |
 | `[<>] Scroll` | LEFT, RIGHT | Move the view five characters to the left or right |
-| `[S] Auto` | SELECT | Switch auto-paging on or off |
+| `[S] Auto` | SELECT, joystick press | Switch auto-paging on or off |
 | `[M] Back` | MENU | Go to the back screen. The hint is shown only where one was set with `setBackScreen()` |
 
 The direction buttons repeat while they are held. The joystick pages and scrolls like them once the sketch has called `M1Shield.activateJoystick()`.

@@ -187,8 +187,9 @@ Screen *ConsoleScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
 
         // M1Shield.loop() has taken the press before loop() could poll for it.
         // One that pauses or turns a page that waits to be turned goes no further.
+        // The stick pushed left or right acts as LEFT or RIGHT.
         if (_isWaitingForPaging &&
-            _servicePaging((action & BUTTON_LEFT) != 0, (action & BUTTON_RIGHT) != 0,
+            _servicePaging((action & LEFT_ANY) != 0, (action & RIGHT_ANY) != 0,
                            (action & (BUTTON_MENU | BUTTON_SELECT | BUTTON_UP | BUTTON_DOWN | BUTTON_JOYSTICK)) != 0))
         {
             return nullptr;
