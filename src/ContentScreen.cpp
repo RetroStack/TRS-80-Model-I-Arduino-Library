@@ -606,10 +606,15 @@ void ContentScreen::_drawHeaderParts(bool positionOnly)
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
+    // On a 1-bit panel the lit header leaves its last row dark, so that it
+    // does not run into a lit selected row below it; the text stays where it
+    // is, clear of that row
+    const uint16_t fillHeight = M1Shield.isMonochrome() ? saturatingSubtract(height, 1) : height;
+
     if (!positionOnly)
     {
         // Draw header background and centered title
-        gfx.fillRect(0, top, screenWidth, height, M1Shield.convertColor(UI_COLOR_HEADER_BG));
+        gfx.fillRect(0, top, screenWidth, fillHeight, M1Shield.convertColor(UI_COLOR_HEADER_BG));
 
         // Check whether title is set
         if (title != nullptr && title[0] != '\0')
@@ -631,7 +636,7 @@ void ContentScreen::_drawHeaderParts(bool positionOnly)
         const uint16_t right = screenWidth - HEADER_MARGIN;
         if (positionOnly)
         {
-            gfx.fillRect(right - split.positionWidth, top, split.positionWidth, height, M1Shield.convertColor(UI_COLOR_HEADER_BG));
+            gfx.fillRect(right - split.positionWidth, top, split.positionWidth, fillHeight, M1Shield.convertColor(UI_COLOR_HEADER_BG));
         }
 
         char text[LIST_POSITION_SIZE];

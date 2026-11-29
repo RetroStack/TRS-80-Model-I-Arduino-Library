@@ -323,7 +323,7 @@ void _drawHeader();
 void _invalidateHeader();
 ```
 
-The header shows the [title](Screen.md#title-management) of the screen, centered, in black on green. `_drawHeader()`, protected, draws it on the display that is being drawn; `ContentScreen` calls it as part of the whole screen.
+The header shows the [title](Screen.md#title-management) of the screen, centered, in black on green. On a 1-bit panel, where the green is lit, the last row of the header stays dark, so that the header does not run into a lit selected row below it; the title keeps its place. `_drawHeader()`, protected, draws it on the display that is being drawn; `ContentScreen` calls it as part of the whole screen.
 
 `_invalidateHeader()`, protected, has the next `_refreshContent()` draw the whole header again on every display, in the same pass and push as the content. It draws nothing itself. A screen whose [`_getHeaderText()`](#const-char-_getheadertextchar-buffer-uint8_t-size-const) gives another text calls it before it refreshes its content, so that the text and a [list position](#listposition-_getlistposition-const) beside it are laid out together.
 

@@ -96,8 +96,8 @@ static void testScreenOnShield()
     takeCalls();
     probe->refresh();
     const std::string both = takeCalls();
-    CHECK(both.find("B setTextWrap 0\nB fillScreen 0000\nB fillRect 0 0 128 10 0001\n") == 0 && both.find("B display\nA setTextWrap 0\nA fillScreen 0000\nA fillRect 0 0 320 34 07E0\n") != std::string::npos,
-          "a frame is drawn on every display in turn, the primary last, each laid out for its own size and in its own colors");
+    CHECK(both.find("B setTextWrap 0\nB fillScreen 0000\nB fillRect 0 0 128 9 0001\n") == 0 && both.find("B display\nA setTextWrap 0\nA fillScreen 0000\nA fillRect 0 0 320 34 07E0\n") != std::string::npos,
+          "a frame is drawn on every display in turn, the primary last, each laid out for its own size and in its own colors; the lit header of the 1-bit panel leaves its last row dark");
     CHECK(countLines(both, "B display") == 1 && countLines(both, "A display") == 1 && both.rfind("A display\n") == both.size() - 10, "and each display is pushed once, when its frame is whole");
     M1Shield.getRenderManager().removeRenderTarget(&second);
 }

@@ -1001,6 +1001,10 @@ messages on.
   config value of a disabled `ButtonScreen` button was drawn in a lighter gray
   than its label; it now has the gray of the label. `UITheme.h` has
   `uiMenuSelector()` and `uiButtonValueColor()` for the two rules.
+- **Screens:** on a 1-bit panel the lit header ran straight into a lit
+  selected first row, so the title and `> item` merged into one white block on
+  every menu and file browser that opened. The header now leaves its last row
+  dark there; the title does not move, and nothing changes on color panels.
 
 ### Added
 
