@@ -680,6 +680,72 @@ bool FileBrowser::_keepEntry(const char *name, bool isDirectory, uint32_t size)
     return true;
 }
 
+// Give _files room for the entries of the current directory. The entries of
+// the folder shown before go first, with their names and the rows the menu
+// holds for them, so that they do not count against this one. The rows stay
+// on the screen until the new ones are drawn.
+void FileBrowser::_allocateEntries(uint16_t entryCount)
+{
+    delete[] _files;
+    _files = nullptr;
+    _fileCapacity = 0;
+    _freeMenuItems();
+
+    // As many entries as uint8_t indices allow and the heap has room for,
+    // found by asking for all of it in one block
+    uint8_t capacity = (entryCount > 255) ? 255 : (uint8_t)entryCount;
+    while (capacity > 0 && !heapHasRoom(capacity * (sizeof(FileEntry) + LISTING_ENTRY_HEAP_BYTES)))
+    {
+        capacity--;
+    }
+
+    // Without the array, no entry finds room
+    _files = (capacity > 0) ? new (std::nothrow) FileEntry[capacity] : nullptr;
+    _fileCapacity = (_files != nullptr) ? capacity : 0;
+}
+
+// Sort the entries: the entry for the folder above first, then directories,
+// then files, both alphabetically (simple bubble sort)
+void FileBrowser::_sortEntries()
+{
+    for (uint8_t i = 0; i < _fileCount - 1; i++)
+    {
+        for (uint8_t j = 0; j < _fileCount - i - 1; j++)
+        {
+            bool swap = false;
+
+            // ".." always comes first
+            if (isUpName(_files[j + 1].name))
+            {
+                swap = true;
+            }
+            else if (isUpName(_files[j].name))
+            {
+                swap = false;
+            }
+            else if (_files[j].isDirectory != _files[j + 1].isDirectory)
+            {
+                // Directories before files
+                swap = _files[j + 1].isDirectory;
+            }
+            else
+            {
+                // Alphabetical within same type (case-insensitive comparison)
+                swap = strcasecmp(_files[j].name.c_str(), _files[j + 1].name.c_str()) > 0;
+            }
+
+            // The entries change places without their names being copied,
+            // which could fail and leave an entry without one
+            if (swap)
+            {
+                FileEntry temp = static_cast<FileEntry &&>(_files[j]);
+                _files[j] = static_cast<FileEntry &&>(_files[j + 1]);
+                _files[j + 1] = static_cast<FileEntry &&>(temp);
+            }
+        }
+    }
+}
+
 // Load files and directories into _files array. The listing is cut short,
 // and marked as incomplete, at what the heap has room for; the entries that
 // were read stay usable.
@@ -732,25 +798,7 @@ bool FileBrowser::_loadDirectoryContents(bool freshMount)
 
     dir.close();
 
-    // The entries of the folder shown before go first, with their names and
-    // the rows the menu holds for them, so that they do not count against
-    // this one. The rows stay on the screen until the new ones are drawn.
-    delete[] _files;
-    _files = nullptr;
-    _fileCapacity = 0;
-    _freeMenuItems();
-
-    // As many entries as uint8_t indices allow and the heap has room for,
-    // found by asking for all of it in one block
-    uint8_t capacity = (entryCount > 255) ? 255 : (uint8_t)entryCount;
-    while (capacity > 0 && !heapHasRoom(capacity * (sizeof(FileEntry) + LISTING_ENTRY_HEAP_BYTES)))
-    {
-        capacity--;
-    }
-
-    // Without the array, no entry below finds room
-    _files = (capacity > 0) ? new (std::nothrow) FileEntry[capacity] : nullptr;
-    _fileCapacity = (_files != nullptr) ? capacity : 0;
+    _allocateEntries(entryCount);
 
     // Reset directory position for second pass. A File that did not open
     // must not be read: the SD library does not check it.
@@ -778,43 +826,7 @@ bool FileBrowser::_loadDirectoryContents(bool freshMount)
 
     dir.close();
 
-    // Sort entries: directories first, then files, both alphabetically (simple bubble sort)
-    for (uint8_t i = 0; i < _fileCount - 1; i++)
-    {
-        for (uint8_t j = 0; j < _fileCount - i - 1; j++)
-        {
-            bool swap = false;
-
-            // ".." always comes first
-            if (isUpName(_files[j + 1].name))
-            {
-                swap = true;
-            }
-            else if (isUpName(_files[j].name))
-            {
-                swap = false;
-            }
-            else if (_files[j].isDirectory != _files[j + 1].isDirectory)
-            {
-                // Directories before files
-                swap = _files[j + 1].isDirectory;
-            }
-            else
-            {
-                // Alphabetical within same type (case-insensitive comparison)
-                swap = strcasecmp(_files[j].name.c_str(), _files[j + 1].name.c_str()) > 0;
-            }
-
-            // The entries change places without their names being copied,
-            // which could fail and leave an entry without one
-            if (swap)
-            {
-                FileEntry temp = static_cast<FileEntry &&>(_files[j]);
-                _files[j] = static_cast<FileEntry &&>(_files[j + 1]);
-                _files[j + 1] = static_cast<FileEntry &&>(temp);
-            }
-        }
-    }
+    _sortEntries();
 
     setProgressValue(0); // Nothing is in progress any more
     return true;

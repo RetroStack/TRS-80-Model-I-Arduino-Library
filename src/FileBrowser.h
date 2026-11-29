@@ -63,6 +63,8 @@ private:
     uint16_t _scanDirectory(File &dir, bool keep);                                          // Go once through the listing of the current directory, whose folder on the card is open: count the entries it has a place for and, if asked to, keep them in _files
     bool _keepEntry(const char *name, bool isDirectory, uint32_t size);                     // Add an entry to _files; false, and the listing incomplete, when there is no room for it or no memory for its name
     bool _hasEntryAbove() const;                                                            // Whether the listing of the current directory starts with the entry for the folder above
+    void _allocateEntries(uint16_t entryCount);                                             // Give _files room for as many of that many entries as uint8_t indices allow and the heap has room for, the entries of the folder shown before freed first
+    void _sortEntries();                                                                    // Sort _files: the entry for the folder above first, then the folders, then the files, each in the order of their names
     bool _loadDirectoryContents(bool freshMount);                                           // Load files and directories into _files array; a listing on a mount that was not just made is read once more on a fresh one when it comes back empty
     bool _navigateToDirectory(const String &dir);                                           // Go to a directory and list it; stays where it was if that fails
     static void _appendToPath(String &path, const String &name);                            // Extend the path of a folder to that of an entry in it
