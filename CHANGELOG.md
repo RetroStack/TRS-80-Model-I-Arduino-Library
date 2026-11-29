@@ -35,6 +35,12 @@ published version meets the changes of all three entries.
   leaves free gets 5 V on its inputs, which can damage a panel made for 3.3 V.
   The two-panel example of `docs/DisplayRenderTarget.md` wired an ST7735 that
   way without a word about it.
+- **Loggers:** a line feed inside a log message went out bare. `info("a\nb")`
+  on a `SerialLogger` or an `SDCardLogger` wrote `a`, a line feed, `b` and
+  CR LF, while `print("a\nb")` on the same logger wrote CR LF in both places.
+  The level methods now write a line feed that does not follow a carriage
+  return as CR LF, as the Print path does, so a file from the card has one
+  kind of line end. An `SDCardLogger` still opens its file once for the line.
 
 ### Added
 

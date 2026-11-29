@@ -59,7 +59,7 @@ void err(const char *fmt, ...) override;
 void debug(const char *fmt, ...) override;
 ```
 
-Format a message as `printf()` does and append it to the file as one line: the prefix of its level, the message and a line ending (CR LF). The file is opened, written and closed for every line, so what was logged is on the card when the call returns. A line that is dropped, because the logger is muted or the level lies below the minimum level, is not formatted and does not touch the card.
+Format a message as `printf()` does and append it to the file as one line: the prefix of its level, the message and a line ending (CR LF). A line feed inside the message that does not follow a carriage return is written as CR LF as well, as in the [Print path](#print-interface), so every line of the file ends the same way. The file is opened, written and closed for every line, so what was logged is on the card when the call returns. A line that is dropped, because the logger is muted or the level lies below the minimum level, is not formatted and does not touch the card.
 
 The other forms come from [ILogger](ILogger.md#logging-methods) and write the same kind of line:
 

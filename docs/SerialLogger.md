@@ -29,7 +29,7 @@ void err(const char *fmt, ...) override;
 void debug(const char *fmt, ...) override;
 ```
 
-Format a message as `printf()` does and write it to `Serial` as one line: the prefix of its level, the message and a line ending (CR LF). A line that is dropped, because the logger is muted or the level lies below the minimum level, is not formatted and writes nothing.
+Format a message as `printf()` does and write it to `Serial` as one line: the prefix of its level, the message and a line ending (CR LF). A line feed inside the message that does not follow a carriage return is written as CR LF as well, as in the [Print path](#print-interface), so a message of several lines shows correctly on a terminal that needs both. A line that is dropped, because the logger is muted or the level lies below the minimum level, is not formatted and writes nothing.
 
 The other forms come from [ILogger](ILogger.md#logging-methods) and write the same kind of line:
 

@@ -535,6 +535,59 @@ static void testSDLines()
     CHECK(file == "back\r\n", "after unmute() it writes again");
 }
 
+// A message that holds line ends of its own, on the two loggers that write lines
+static void testLineEndsInMessages()
+{
+    printf("Line ends inside a log message\n");
+    freshCard();
+    SerialLogger serial;
+    SDCardLogger sd;
+    sd.begin();
+    std::string &file = card.files["log.txt"];
+
+    serial.info("a\nb");
+    sd.info("a\nb");
+    CHECK(Serial.out == "[INFO] a\r\nb\r\n", "SerialLogger writes a line feed inside a message as CR LF, as its print path does");
+    CHECK(file == "[INFO] a\r\nb\r\n", "and so does SDCardLogger");
+
+    Serial.out.clear();
+    file.clear();
+    const int opens = card.opens;
+    serial.warnF(F("a\r\nb\n\nc\rd\n"));
+    sd.warnF(F("a\r\nb\n\nc\rd\n"));
+    CHECK(Serial.out == "[WARN] a\r\nb\r\n\r\nc\rd\r\n\r\n", "a CR LF in a message stays one, every line feed alone gets its carriage return, and a carriage return alone stays");
+    CHECK(file == "[WARN] a\r\nb\r\n\r\nc\rd\r\n\r\n" && card.opens == opens + 1, "the same in the file, still with one open for the line");
+
+    Serial.out.clear();
+    file.clear();
+    serial.print("x\r");
+    serial.err("\ny");
+    sd.print("x\r");
+    sd.err("\ny");
+    CHECK(Serial.out == "x\r[ERR ] \r\ny\r\n", "a carriage return printed in front of a line does not count for the line feed its message starts with");
+    CHECK(file == "x\r[ERR ] \r\ny\r\n", "nor does it in the file");
+
+    Serial.out.clear();
+    file.clear();
+    serial.debug("z\r");
+    serial.print("\n");
+    sd.debug("z\r");
+    sd.print("\n");
+    CHECK(Serial.out == "[DBUG] z\r\r\n\r\n" && file == "[DBUG] z\r\r\n\r\n", "a message that ends in a carriage return keeps it in front of its line end, and a line feed printed next is a line of its own");
+
+    Serial.out.clear();
+    file.clear();
+    CompositeLogger composite;
+    composite.addLogger(&serial);
+    composite.addLogger(&sd);
+    clockMs = 5000;
+    serial.setTimestampEnabled(true);
+    composite.infoF(F("%s\n%d"), "one", 2);
+    serial.setTimestampEnabled(false);
+    clockMs = 0;
+    CHECK(Serial.out == "00:00:05 [INFO] one\r\n2\r\n" && file == "[INFO] one\r\n2\r\n", "a line that comes through a composite, with or without a timestamp, is written the same way");
+}
+
 static void testSDFailures()
 {
     printf("SDCardLogger without its card\n");
@@ -932,6 +985,7 @@ int main()
     testNullSafeLogging();
     testSDBegin();
     testSDLines();
+    testLineEndsInMessages();
     testSDFailures();
     testSDStatus();
     testLogLineHelpers();

@@ -17,6 +17,28 @@ static bool put(File &file, const char *text, size_t length)
     return length == 0 || file.write((const uint8_t *)text, length) == length;
 }
 
+// Write a message to an open file, with a carriage return in front of every
+// line feed that does not follow one, as write() does it for the Print path;
+// false when the card did not take all of it
+static bool putMessage(File &file, const char *message)
+{
+    const char carriageReturn = '\r';
+    bool afterCarriageReturn = false;
+    const char *pending = message; // First character that is not written yet
+    for (const char *c = message; *c != '\0'; c++)
+    {
+        if (needsCarriageReturn(*c, afterCarriageReturn))
+        {
+            if (!put(file, pending, (size_t)(c - pending)) || !put(file, &carriageReturn, 1))
+            {
+                return false;
+            }
+            pending = c;
+        }
+    }
+    return put(file, pending, strlen(pending));
+}
+
 // Constructor with optional filename parameter
 //
 // The path is copied. One that does not fit is not cut short, which would
@@ -98,6 +120,10 @@ void SDCardLogger::_log(Level level, const char *fmt, va_list arguments)
 }
 
 // Append a formatted message as one line
+//
+// A line feed in the message that does not follow a carriage return is
+// written as CR LF. A carriage return printed before the line does not count
+// for that.
 void SDCardLogger::_logFormatted(Level level, const char *message)
 {
     if (!_accepts(level))
@@ -146,7 +172,7 @@ void SDCardLogger::_append(const __FlashStringHelper *prefix, const char *messag
     {
         char levelPrefix[LEVEL_PREFIX_SIZE];
         strcpy_P(levelPrefix, (const char *)prefix);
-        written = put(logFile, timestamp, strlen(timestamp)) && put(logFile, levelPrefix, strlen(levelPrefix)) && put(logFile, message, strlen(message)) && put(logFile, "\r\n", 2);
+        written = put(logFile, timestamp, strlen(timestamp)) && put(logFile, levelPrefix, strlen(levelPrefix)) && putMessage(logFile, message) && put(logFile, "\r\n", 2);
     }
     logFile.close();
 

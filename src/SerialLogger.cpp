@@ -22,7 +22,10 @@ void SerialLogger::_log(Level level, const char *fmt, va_list arguments)
 // Write a formatted message as one line
 //
 // With timestamps the line starts with the time since power-on, as
-// formatElapsedTime() writes it, and a space.
+// formatElapsedTime() writes it, and a space. The message goes through
+// write(): a line feed in it that does not follow a carriage return is
+// written as CR LF. A carriage return printed before the line does not count
+// for that.
 void SerialLogger::_logFormatted(Level level, const char *message)
 {
     if (!_accepts(level))
@@ -37,7 +40,9 @@ void SerialLogger::_logFormatted(Level level, const char *message)
     }
 
     Serial.print(_levelPrefix(level));
-    Serial.println(message);
+    _afterCarriageReturn = false;
+    write((const uint8_t *)message, strlen(message));
+    Serial.println();
     _afterCarriageReturn = false;
 }
 
