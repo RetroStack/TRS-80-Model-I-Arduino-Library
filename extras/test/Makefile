@@ -103,7 +103,7 @@ test_text: test_text.cpp ../../src/utils.cpp ../../src/FlashBuffer.cpp
 # defines the pins, the clock and the SD library that the stubs declare.
 # Model1.cpp stays off the host: stub/Model1Stub.cpp answers what M1Shield
 # asks of it.
-SCREENS_SRC := test_screens.cpp stub/FakeShield.cpp stub/Model1Stub.cpp \
+SCREENS_SRC := test_screens.cpp test_screens_flow.cpp stub/FakeShield.cpp stub/Model1Stub.cpp \
 	$(addprefix ../../src/,M1Shield.cpp Screen.cpp ContentScreen.cpp MenuScreen.cpp ButtonScreen.cpp ConsoleScreen.cpp LoggerScreen.cpp \
 	InputKernel.cpp RenderManager.cpp DisplayRenderTarget.cpp SDCard.cpp ILogger.cpp FlashBuffer.cpp utils.cpp)
 test_screens: $(SCREENS_SRC)

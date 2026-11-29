@@ -180,6 +180,7 @@ int main()
     testDrawLog();
     testBoard();
     testShield();
+    testScreenFlow();
 
     return checkSummary();
 }

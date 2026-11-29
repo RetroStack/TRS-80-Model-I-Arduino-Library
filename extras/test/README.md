@@ -23,7 +23,7 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 | `test_input` | `InputKernel.cpp` | The buttons and the stick as a state machine on plain values |
 | `test_loggers` | `SerialLogger.cpp`, `SDCardLogger.cpp`, `CompositeLogger.cpp`, `ILogger.cpp`, `SDCard.cpp`, `FlashBuffer.cpp`, `utils.cpp` | The three loggers, with a serial port and a card the test supplies |
 | `test_text` | `utils.cpp` | Binary strings, status characters, line ends, `FlashBuffer` and the smallest path buffers |
-| `test_screens` | `M1Shield.cpp`, `Screen.cpp`, `ContentScreen.cpp`, `MenuScreen.cpp`, `ButtonScreen.cpp`, `ConsoleScreen.cpp`, `LoggerScreen.cpp`, `InputKernel.cpp`, `RenderManager.cpp`, `DisplayRenderTarget.cpp`, `SDCard.cpp`, `ILogger.cpp`, `FlashBuffer.cpp`, `utils.cpp` | The screen layer on a board the test plays: what the displays record and what `M1Shield` does with its pins |
+| `test_screens` | `M1Shield.cpp`, `Screen.cpp`, `ContentScreen.cpp`, `MenuScreen.cpp`, `ButtonScreen.cpp`, `ConsoleScreen.cpp`, `LoggerScreen.cpp`, `InputKernel.cpp`, `RenderManager.cpp`, `DisplayRenderTarget.cpp`, `SDCard.cpp`, `ILogger.cpp`, `FlashBuffer.cpp`, `utils.cpp` | The screen layer on a board the test plays: what the displays record, what `M1Shield` does with its pins, how one screen follows another, and the dialogs that block |
 
 These sources run on the host because of what they depend on:
 
@@ -191,6 +191,15 @@ The helpers in `utils` that write or carry text: the state texts of the bus clas
 - `M1Shield.begin(provider)` resets and creates the panel on pins 9, 8 and 38, makes the seven buttons inputs with a pull-up and leaves the LEDs off. A panel that cannot be created leaves `M1Shield` without a display, and what is drawn then goes nowhere.
 - The LED is driven by PWM, and a channel on the timer memory refresh runs from is switched through its port instead. The activity LED is lit while TEST* is an output that reads low. A held button is pressed once, the stick is its two readings scaled to 0 to 255, and `isSDCardInserted()` mounts the card each time it is asked.
 
+`test_screens_flow.cpp` is part of the same binary. Its screens are probes from `test_screens.h`, which note what is done to them, so that a check reads as the order of events: `A close; A deleted; B open`.
+
+- A screen: `setScreen()` opens it and it draws itself in one pass with one push at the end. A press reaches `actionTaken()` once, buttons that go down together arrive together, and the stick is read only while the joystick is active. With a second panel a frame is drawn on each display in turn, the primary last, each for its own size and colors and each pushed once.
+- `setScreen()` from the sketch: no screen is refused; the screen before is closed and deleted before the next one opens; the current screen set again is left alone. A screen whose `open()` fails is the answer false and the current screen all the same, activated and drawn by `Screen::open()`.
+- `setScreen()` from inside the current screen, from `actionTaken()`, `loop()`, `open()` or `close()`: it answers true and the switch waits until the call into the screen has returned. The last screen asked for wins and the one it overtakes is deleted unopened; a screen that `actionTaken()` returns overtakes one that was asked for. A screen that asks for another one while it closes overtakes the screen that was replacing it. A direction button held across the switch is not sent to the new screen until it was let go.
+- The back screen: the menu button builds it through the factory, with the context. A context changes hands once: the factory that receives it owns it, also when it builds nothing, which leaves the screen without a back screen. A context that no factory received is released through its function when it is replaced, taken away or when its screen is deleted, and left alone without such a function. The footer is drawn again when a back screen comes or goes.
+- `alert()`: every button acknowledges it at its press, the button of the stick included. The button that is held when the alert comes up does not, until it was let go and pressed again. The band it draws and what is put back when it goes are pinned call by call, for one line, for several lines and on a panel without a footer.
+- `confirm()`: LEFT is the left choice, RIGHT and SELECT the right one, LEFT wins when both come together, and MENU, UP, DOWN and the button of the stick do not answer. A MENU press the dialog did not take reaches the screen afterwards if the button is still down. A screen that is not open, no text and `confirmF()` with a label that is null answer the left choice at once.
+
 ## Stubs
 
 The files under `stub/` stand in for the Arduino core, the two libraries the sources above include, and the hardware behind them. Every name in them is used by a source that a test builds and runs; they grow only when a test needs more.
@@ -203,7 +212,7 @@ The files under `stub/` stand in for the Arduino core, the two libraries the sou
 - `stub/Print.h` is the `Print` the loggers, the console and the `Adafruit_GFX` of the stub derive from. Text leaves it the way the AVR core sends it: a flash string one character per `write()`, a C string in one `write()`, a line end as CR LF. Its `vsnprintf_P()` counts the messages formatted from flash, which is how a test shows that a dropped line was never formatted. Like `snprintf_P()` it reads `%S`, a string in flash, as the ordinary string that is on a host, where the C library would take it for a wide one.
 - `stub/SD.h` declares the part of the SD library that `SDCard.cpp` and `SDCardLogger.cpp` call and defines none of `File` and `SDClass`. `test_SDCard.cpp` and `test_loggers.cpp` each supply the definitions, so the behavior of the card is in the test that depends on it. `Sd2Card`, the card below the file system that `SDCard.getStatus()` asks, is whole in the header and answers what the test sets.
 
-What one test alone needs is defined in that test: `test_loggers.cpp` has the `Serial` port and its own `millis()`.
+What one test alone needs is defined in that test: `test_loggers.cpp` has the `Serial` port and its own `millis()`, and `test_screens.h` has the probe screens and the helpers that press a button.
 
 `utils.cpp` guards its inline AVR assembly behind `#ifdef __AVR__`, so the translation unit compiles on the host untouched.
 

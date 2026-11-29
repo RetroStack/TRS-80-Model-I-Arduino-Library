@@ -1,0 +1,490 @@
+/*
+ * test_screens_flow.cpp - Native tests for how one screen follows another, and for the dialogs that block
+ *
+ * Part of test_screens. M1Shield.setScreen() from the sketch and from inside
+ * the current screen, the back screen of a ContentScreen, and alert() and
+ * confirm() with the buttons arriving from the tape. The checks pin what the
+ * code does today.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
+#include "test_screens.h"
+#include "ConsoleScreen.h"
+#include "DisplayRenderTarget.h"
+
+// The current screen, which these tests know to be a probe
+static ProbeScreen *current()
+{
+    return static_cast<ProbeScreen *>(M1Shield.getScreen());
+}
+
+// Make a new probe the current screen and forget what that noted and drew
+static ProbeScreen *openProbe(const char *name)
+{
+    ProbeScreen *probe = new ProbeScreen(name);
+    M1Shield.setScreen(probe);
+    takeEvents();
+    takeCalls();
+    return probe;
+}
+
+// Lines of a text of calls that hold a word
+static size_t countLines(const std::string &calls, const char *word)
+{
+    size_t count = 0;
+    for (size_t at = calls.find(word); at != std::string::npos; at = calls.find(word, at + 1))
+    {
+        count++;
+    }
+    return count;
+}
+
+// Cut the first render pass off a text of calls: the lines up to and with
+// the first push to a display
+static std::string cutPass(std::string &calls)
+{
+    const size_t push = calls.find(" display\n");
+    const size_t end = (push == std::string::npos) ? calls.size() : push + 9;
+    const std::string pass = calls.substr(0, end);
+    calls.erase(0, end);
+    return pass;
+}
+
+static void testScreenOnShield()
+{
+    printf("a screen on the shield\n");
+
+    FakeBoard &board = fakeBoard();
+    FakeDisplay &panel = startShield("A", 320, 240);
+
+    ProbeScreen *probe = new ProbeScreen("Probe");
+    CHECK(M1Shield.setScreen(probe) && M1Shield.getScreen() == probe && probe->isActive(), "setScreen() opens the screen and makes it the current one");
+    checkText(takeEvents(), "Probe open", "its open() is called once");
+
+    const std::string frame = takeCalls();
+    CHECK(frame.find("A setTextWrap 0\nA fillScreen 0000\n") == 0 && frame.rfind("A display\n") == frame.size() - 10 && countLines(frame, "A display") == 1,
+          "opening draws the screen in one pass: text wrap off, the display cleared, and one push at the end");
+    probe->refresh();
+    checkText(takeTexts(), "Probe|Probe", "the texts of a frame are the title in the header and the content of the screen");
+
+    press(FAKE_PIN_SELECT);
+    checkText(takeEvents(), "Probe SELECT", "a press of a button reaches actionTaken() of the current screen once");
+    board.input[FAKE_PIN_LEFT] = LOW;
+    board.input[FAKE_PIN_MENU] = LOW;
+    M1Shield.loop();
+    M1Shield.loop();
+    checkText(takeEvents(), "Probe MENU+LEFT", "buttons that go down in the same pass arrive together, and a pass with nothing new is not sent");
+
+    settle();
+    board.analogInput[FAKE_PIN_JOYSTICK_X] = 0;
+    M1Shield.loop();
+    M1Shield.activateJoystick();
+    M1Shield.loop();
+    board.analogInput[FAKE_PIN_JOYSTICK_X] = 512;
+    M1Shield.loop();
+    M1Shield.deactivateJoystick();
+    checkText(takeEvents(), "Probe stick-left at -127,1", "the stick is read only while the joystick is active, and sends its direction with its offsets from the center");
+    CHECK(takeCalls().empty(), "input that the screen does nothing with draws nothing");
+
+    FakeDisplay small("B", 128, 64, true);
+    DisplayRenderTarget second(small);
+    CHECK(M1Shield.addDisplay(second, 5, 6, -1) && M1Shield.getRenderManager().getRenderTargetCount() == 2 && &M1Shield.getGFX() == &panel.getGFX(),
+          "addDisplay() registers a second panel behind the primary, which stays the one M1Shield answers for");
+    takeCalls();
+    probe->refresh();
+    const std::string both = takeCalls();
+    CHECK(both.find("B setTextWrap 0\nB fillScreen 0000\nB fillRect 0 0 128 10 0001\n") == 0 && both.find("B display\nA setTextWrap 0\nA fillScreen 0000\nA fillRect 0 0 320 34 07E0\n") != std::string::npos,
+          "a frame is drawn on every display in turn, the primary last, each laid out for its own size and in its own colors");
+    CHECK(countLines(both, "B display") == 1 && countLines(both, "A display") == 1 && both.rfind("A display\n") == both.size() - 10, "and each display is pushed once, when its frame is whole");
+    M1Shield.getRenderManager().removeRenderTarget(&second);
+}
+
+static void testSetScreenFromSketch()
+{
+    printf("setScreen() from the sketch\n");
+
+    startShield("A", 320, 240);
+
+    Screen *blank = M1Shield.getScreen();
+    CHECK(!M1Shield.setScreen(nullptr) && M1Shield.getScreen() == blank, "no screen is refused, and the current screen stays");
+
+    ProbeScreen *a = new ProbeScreen("A");
+    CHECK(M1Shield.setScreen(a) && M1Shield.getScreen() == a && a->isActive(), "a screen that opens is the current one, and active, when setScreen() returns true");
+    CHECK(M1Shield.setScreen(a), "the current screen set again is true as well");
+    checkText(takeEvents(), "A open", "and nothing more is done to it");
+
+    M1Shield.setScreen(new ProbeScreen("B"));
+    checkText(takeEvents(), "A close; A deleted; B open", "the screen before is closed and deleted before the next one opens: M1Shield owns every screen it is given");
+
+    ProbeScreen *c = new ProbeScreen("C");
+    c->opens = false;
+    takeCalls();
+    CHECK(!M1Shield.setScreen(c) && M1Shield.getScreen() == c && c->isActive(), "a screen whose open() fails is the answer false, and is the current screen and active all the same");
+    checkText(takeEvents(), "B close; B deleted; C open", "the screen before it is gone by then, and open() was asked once");
+    checkText(takeTexts(), "C|C", "it is drawn as it is, by the open() of Screen");
+
+    M1Shield.setScreen(new ProbeScreen("D"));
+    checkText(takeEvents(), "C close; C deleted; D open", "and it is closed and deleted like any other when the next screen comes");
+}
+
+static void testSetScreenFromInside()
+{
+    printf("setScreen() from inside the current screen\n");
+
+    startShield("A", 320, 240);
+
+    openProbe("A")->onAction = [](ActionTaken) -> Screen *
+    {
+        const bool accepted = M1Shield.setScreen(new ProbeScreen("B"));
+        note(std::string(accepted ? "B accepted" : "B refused") + " with " + current()->name + " current");
+        return nullptr;
+    };
+    press(FAKE_PIN_SELECT);
+    checkText(takeEvents(), "A SELECT; B accepted with A current; A close; A deleted; B open",
+              "asked for from actionTaken(), the switch waits until that call has returned, and setScreen() answers true before it");
+
+    current()->onAction = [](ActionTaken) -> Screen *
+    {
+        M1Shield.setScreen(new ProbeScreen("C"));
+        M1Shield.setScreen(new ProbeScreen("D"));
+        return nullptr;
+    };
+    press(FAKE_PIN_SELECT);
+    checkText(takeEvents(), "B SELECT; C deleted; B close; B deleted; D open", "the last screen asked for wins, and the one it overtakes is deleted without having been opened");
+
+    current()->onAction = [](ActionTaken) -> Screen *
+    {
+        M1Shield.setScreen(new ProbeScreen("E"));
+        return new ProbeScreen("F");
+    };
+    press(FAKE_PIN_SELECT);
+    checkText(takeEvents(), "D SELECT; E deleted; D close; D deleted; F open", "a screen that actionTaken() returns comes after one it asked for, and overtakes it");
+
+    current()->onLoop = []
+    { M1Shield.setScreen(new ProbeScreen("G")); };
+    M1Shield.loop();
+    checkText(takeEvents(), "F close; F deleted; G open", "asked for from loop(), the switch follows when loop() has returned");
+
+    ProbeScreen *h = new ProbeScreen("H");
+    h->onOpen = []
+    { M1Shield.setScreen(new ProbeScreen("I")); };
+    CHECK(M1Shield.setScreen(h) && current()->name == "I", "a screen that asks for another one while it opens is replaced before setScreen() returns: the screen the sketch passed is deleted by then");
+    checkText(takeEvents(), "G close; G deleted; H open; H close; H deleted; I open", "it is opened, closed and deleted in turn, and the answer is that of the screen that took over");
+
+    current()->onClose = []
+    { M1Shield.setScreen(new ProbeScreen("K")); };
+    CHECK(M1Shield.setScreen(new ProbeScreen("J")) && current()->name == "K", "a screen that asks for another one while it closes has its way, and setScreen() answers true for a screen that never opened");
+    checkText(takeEvents(), "I close; J deleted; I deleted; K open", "the screen that was to replace it is overtaken and deleted unopened");
+
+    current()->onAction = [](ActionTaken) -> Screen *
+    {
+        ProbeScreen *l = new ProbeScreen("L");
+        l->opens = false;
+        note(M1Shield.setScreen(l) ? "L accepted" : "L refused");
+        return nullptr;
+    };
+    press(FAKE_PIN_SELECT);
+    checkText(takeEvents(), "K SELECT; L accepted; K close; K deleted; L open", "asked for from inside, setScreen() answers true whatever becomes of open()");
+    CHECK(current()->name == "L" && current()->isActive(), "and a screen that then does not open is the current one and active");
+
+    current()->onAction = [](ActionTaken action) -> Screen *
+    {
+        if (!(action & BUTTON_SELECT))
+        {
+            return M1Shield.getScreen();
+        }
+
+        ProbeScreen *m = new ProbeScreen("M");
+        M1Shield.setScreen(m);
+        note(M1Shield.setScreen(m) ? "M accepted again" : "M refused");
+        return m;
+    };
+    press(FAKE_PIN_UP);
+    checkText(takeEvents(), "L UP", "a screen that returns itself from actionTaken() stays, and is not opened again");
+    press(FAKE_PIN_SELECT);
+    checkText(takeEvents(), "L SELECT; M accepted again; L close; L deleted; M open", "a screen asked for twice and returned as well is opened once");
+
+    current()->onAction = [](ActionTaken) -> Screen *
+    { return new ProbeScreen("N"); };
+    fakeBoard().input[FAKE_PIN_DOWN] = LOW;
+    for (uint8_t pass = 0; pass < 13; pass++)
+    {
+        M1Shield.loop();
+        fakeAdvance(50);
+    }
+    checkText(takeEvents(), "M DOWN; M close; M deleted; N open", "a direction button that is held while the screens change is not sent to the new screen in 600 ms, where a held one repeats");
+
+    fakeBoard().input[FAKE_PIN_DOWN] = HIGH;
+    M1Shield.loop();
+    fakeBoard().input[FAKE_PIN_DOWN] = LOW;
+    for (uint8_t pass = 0; pass < 10; pass++)
+    {
+        M1Shield.loop();
+        fakeAdvance(50);
+    }
+    checkText(takeEvents(), "N DOWN; N DOWN", "let go and pressed again, it is sent, and again after 400 ms");
+    settle();
+}
+
+static int contextOne, contextTwo; // Two back contexts, told apart by their address
+static bool factoryBuilds = true;  // Whether backFactory() builds a screen
+
+static std::string contextName(void *context)
+{
+    return (context == &contextOne) ? "one" : (context == &contextTwo) ? "two" : (context == nullptr) ? "none" : "another";
+}
+
+static Screen *backFactory(void *context)
+{
+    note("factory(" + contextName(context) + ")");
+    return factoryBuilds ? new ProbeScreen("Back") : nullptr;
+}
+
+static void freeContext(void *context)
+{
+    note("free(" + contextName(context) + ")");
+}
+
+static void testBackScreen()
+{
+    printf("the back screen\n");
+
+    startShield("A", 320, 240);
+
+    ProbeScreen *a = openProbe("A");
+    press(FAKE_PIN_MENU);
+    CHECK(!a->hasBackScreen() && takeEvents() == "A MENU" && current() == a, "without a back screen the menu button is the screen's own to handle, and the screen stays");
+
+    a->setBackScreen(backFactory);
+    checkText(takeCalls(), "A setTextWrap 0\nA startWrite\nA fillRect 0 208 320 20 0000\nA endWrite\nA display\n", "setting a back screen on an open screen draws its footer again");
+    a->setBackScreen(backFactory, &contextOne, freeContext);
+    CHECK(a->hasBackScreen() && takeCalls().empty() && takeEvents().empty(), "and setting another one where there was one draws nothing");
+    a->setBackScreen(backFactory, &contextTwo, freeContext);
+    a->setBackScreen(backFactory, &contextTwo, freeContext);
+    checkText(takeEvents(), "free(one)", "a context that is replaced is released through its function, and one that is set again is not");
+    a->setBackScreen(nullptr);
+    CHECK(!a->hasBackScreen() && takeEvents() == "free(two)" && !takeCalls().empty(), "taking the back screen away releases its context and draws the footer again");
+
+    a->setBackScreen(backFactory);
+    press(FAKE_PIN_MENU);
+    checkText(takeEvents(), "A MENU; factory(none); A close; A deleted; Back open", "the menu button builds the back screen through the factory, and M1Shield switches to it");
+
+    a = openProbe("A");
+    factoryBuilds = false;
+    a->setBackScreen(backFactory);
+    takeCalls();
+    press(FAKE_PIN_MENU);
+    press(FAKE_PIN_MENU);
+    CHECK(takeEvents() == "A MENU; factory(none); A MENU; factory(none)" && current() == a && a->hasBackScreen() && takeCalls().empty(),
+          "a factory without a context that builds nothing leaves the screen as it is, and is asked again by the next press");
+
+    a->setBackScreen(backFactory, &contextOne, freeContext);
+    takeCalls();
+    press(FAKE_PIN_MENU);
+    CHECK(takeEvents() == "A MENU; factory(one)" && current() == a && !a->hasBackScreen(), "a factory that took its context and built nothing leaves the screen without a back screen");
+    checkText(takeCalls(), "A setTextWrap 0\nA startWrite\nA fillRect 0 208 320 20 0000\nA endWrite\nA display\n", "whose footer is drawn again");
+    press(FAKE_PIN_MENU);
+    checkText(takeEvents(), "A MENU", "the context changed hands once: the next press asks no factory, and nothing releases it");
+    factoryBuilds = true;
+
+    a->setBackScreen(backFactory, &contextOne, freeContext);
+    press(FAKE_PIN_MENU);
+    checkText(takeEvents(), "A MENU; factory(one); A close; A deleted; Back open", "a factory that takes its context owns it: the screen that goes does not release it");
+
+    a = openProbe("A");
+    a->setBackScreen(backFactory, &contextTwo, freeContext);
+    M1Shield.setScreen(new ProbeScreen("B"));
+    checkText(takeEvents(), "A close; A deleted; free(two); B open", "a context that no factory received is released when its screen is deleted");
+
+    a = openProbe("A");
+    a->setBackScreen(backFactory, &contextTwo);
+    M1Shield.setScreen(new ProbeScreen("B"));
+    checkText(takeEvents(), "A close; A deleted; B open", "and is left alone where no function was given to release it");
+
+    ConsoleScreen *console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    takeCalls();
+    console->setBackScreen(backFactory);
+    checkText(takeTexts(), "[M] Back", "a screen that shows control hints names the menu button in its footer once it leads back");
+    console->setBackScreen(nullptr);
+    CHECK(countLines(takeCalls(), "print") == 0, "and no longer when it does not");
+}
+
+// How long a call took on the clock of the board, as " after 50 ms"
+static std::string after(unsigned long start)
+{
+    return " after " + std::to_string(millis() - start) + " ms";
+}
+
+static const uint8_t BUTTON_PINS[] = {FAKE_PIN_MENU, FAKE_PIN_SELECT, FAKE_PIN_LEFT, FAKE_PIN_RIGHT, FAKE_PIN_UP, FAKE_PIN_DOWN, FAKE_PIN_JOYSTICK_BUTTON};
+static const char *const BUTTON_NAMES[] = {"MENU", "SELECT", "LEFT", "RIGHT", "UP", "DOWN", "JOYSTICK"};
+
+static void testAlert()
+{
+    printf("alert()\n");
+
+    startShield("A", 320, 240);
+    ProbeScreen *probe = openProbe("Probe");
+
+    std::string answers;
+    for (uint8_t button = 0; button < 7; button++)
+    {
+        settle();
+        tapePress(50, BUTTON_PINS[button]);
+        const unsigned long start = millis();
+        probe->alert("Disk full");
+        answers += std::string(answers.empty() ? "" : "; ") + BUTTON_NAMES[button] + after(start);
+    }
+    checkText(answers, "MENU after 50 ms; SELECT after 50 ms; LEFT after 50 ms; RIGHT after 50 ms; UP after 50 ms; DOWN after 50 ms; JOYSTICK after 50 ms",
+              "every button acknowledges an alert at its press, the button of the stick also while the joystick is not active");
+
+    settle();
+    takeCalls();
+    tapePress(50, FAKE_PIN_SELECT);
+    probe->alert("Disk full");
+    std::string calls = takeCalls();
+    checkText(cutPass(calls), "A setTextWrap 0\nA fillRect 0 208 320 20 07FF\nA setTextColor 0000\nA setTextSize 2\nA setCursor 2 210\nA print \"<\"\n"
+                              "A setCursor 106 210\nA print \"Disk full\"\nA setCursor 306 210\nA print \">\"\nA display\n",
+              "an alert is a cyan band in place of the footer: the message in black between a < and a >, pushed once");
+    checkText(calls, "A setTextWrap 0\nA startWrite\nA fillRect 0 208 320 20 0000\nA endWrite\nA display\n", "acknowledged, it gives way to the footer, and nothing else is drawn again");
+
+    settle();
+    tapePress(50, FAKE_PIN_SELECT);
+    probe->alert("The card is full and nothing more can be saved to it");
+    calls = takeCalls();
+    checkText(cutPass(calls), "A setTextWrap 0\nA fillRect 0 176 320 52 07FF\nA setTextColor 0000\nA setTextSize 2\nA setCursor 2 210\nA print \"<\"\n"
+                              "A setCursor 40 178\nA print \"The card is full and\"\nA setCursor 46 194\nA print \"nothing more can be\"\n"
+                              "A setCursor 94 210\nA print \"saved to it\"\nA setCursor 306 210\nA print \">\"\nA display\n",
+              "a message of several lines makes the band higher, upwards over the content: each line centered, the < and the > on the last row");
+    checkText(calls, "A setTextWrap 0\nA fillRect 0 176 320 32 0000\nA setTextColor FFFF\nA setTextSize 1\nA setCursor 1 36\nA print \"Probe\"\n"
+                     "A drawRect 0 35 320 172 FFFF\nA startWrite\nA fillRect 0 208 320 20 0000\nA endWrite\nA display\n",
+              "when it goes, the rows above the footer are cleared and the content, its border and the footer are drawn again");
+
+    probe->notify("Saved");
+    settle();
+    tapePress(50, FAKE_PIN_SELECT);
+    probe->alert("Disk full");
+    calls = takeCalls();
+    CHECK(!probe->isNotificationActive() && calls.find("Saved", calls.find("Disk full")) == std::string::npos, "an alert ends a notification that is showing: the footer comes back, not the notification");
+
+    settle();
+    probe->onAction = [probe](ActionTaken) -> Screen *
+    {
+        const unsigned long start = millis();
+        probe->alert("Held");
+        note("acknowledged" + after(start));
+        return nullptr;
+    };
+    fakeBoard().input[FAKE_PIN_SELECT] = LOW;
+    fakeTape(300, FAKE_PIN_SELECT, HIGH);
+    tapePress(500, FAKE_PIN_SELECT);
+    M1Shield.loop();
+    checkText(takeEvents(), "Probe SELECT; acknowledged after 500 ms", "the button that is held when an alert comes up does not acknowledge it, nor does letting it go: its next press does");
+    probe->onAction = nullptr;
+
+    settle();
+    fakeBoard().input[FAKE_PIN_DOWN] = LOW;
+    const unsigned long start = millis();
+    probe->alert("Down");
+    const std::string atOnce = after(start);
+    for (uint8_t pass = 0; pass < 13; pass++)
+    {
+        M1Shield.loop();
+        fakeAdvance(50);
+    }
+    CHECK(atOnce == " after 0 ms" && takeEvents().empty(), "a button that went down since M1Shield last looked acknowledges at once, and that press is taken: the screen is not sent it, however long it is held");
+
+    settle();
+    takeCalls();
+    const unsigned long startClosed = millis();
+    ProbeScreen("Closed").alert("Nobody sees this");
+    probe->alert((const char *)nullptr);
+    CHECK(after(startClosed) == " after 0 ms" && takeCalls().empty(), "an alert on a screen that is not open, and one without a text, returns at once and draws nothing");
+
+    startShield("A", 128, 64, true);
+    probe = openProbe("Probe");
+    tapePress(50, FAKE_PIN_SELECT);
+    probe->alert("Disk full");
+    calls = takeCalls();
+    checkText(cutPass(calls), "A setTextWrap 0\nA fillRect 0 52 128 10 0001\nA setTextColor 0000\nA setTextSize 1\nA setCursor 2 53\nA print \"<\"\n"
+                              "A setCursor 37 53\nA print \"Disk full\"\nA setCursor 120 53\nA print \">\"\nA display\n",
+              "a panel without a footer lends the alert the bottom 10 rows of its content area, in text of size 1 and, on a 1-bit panel, dark on lit");
+    checkText(calls, "A setTextWrap 0\nA fillRect 0 52 128 10 0000\nA setTextColor 0001\nA setTextSize 1\nA setCursor 1 10\nA print \"Probe\"\nA display\n",
+              "and gets them back cleared, with the content drawn again");
+}
+
+static void testConfirm()
+{
+    printf("confirm()\n");
+
+    startShield("A", 320, 240);
+    ProbeScreen *probe = openProbe("Probe");
+
+    std::string answers;
+    for (uint8_t button = 0; button < 7; button++)
+    {
+        settle();
+        tapePress(50, BUTTON_PINS[button]);
+        tapePress(400, FAKE_PIN_LEFT);
+        const unsigned long start = millis();
+        const ConfirmResult result = probe->confirm("Delete file?");
+        answers += std::string(answers.empty() ? "" : "; ") + BUTTON_NAMES[button] + ((result == CONFIRM_LEFT) ? " left" : " right") + after(start);
+    }
+    checkText(answers, "MENU left after 400 ms; SELECT right after 50 ms; LEFT left after 50 ms; RIGHT right after 50 ms; UP left after 400 ms; DOWN left after 400 ms; JOYSTICK left after 400 ms",
+              "LEFT answers the left choice, RIGHT and SELECT the right one; MENU, UP, DOWN and the button of the stick do not answer, and the dialog waits on, here for a LEFT at 400 ms");
+
+    settle();
+    fakeTape(50, FAKE_PIN_RIGHT, LOW);
+    fakeTape(50, FAKE_PIN_LEFT, LOW);
+    CHECK(probe->confirm("Delete file?") == CONFIRM_LEFT, "LEFT and RIGHT in the same poll are the left choice");
+
+    settle();
+    takeCalls();
+    takeEvents();
+    fakeTape(50, FAKE_PIN_MENU, LOW);
+    tapePress(100, FAKE_PIN_LEFT, 400);
+    probe->confirm("Delete file?");
+    std::string calls = takeCalls();
+    M1Shield.loop();
+    checkText(takeEvents(), "Probe MENU", "a MENU press the dialog did not take is sent to the screen once the dialog is gone, if the button is still down; the LEFT that answered is not");
+
+    checkText(cutPass(calls), "A setTextWrap 0\nA fillRect 0 208 320 20 F81F\nA setTextColor 0000\nA setTextSize 2\nA setCursor 2 210\nA print \"<Cancel\"\n"
+                              "A setCursor 112 210\nA print \"Delete file?\"\nA setCursor 282 210\nA print \"OK>\"\nA display\n",
+              "a confirmation is a magenta band in place of the footer: <Cancel at the left, OK> at the right and the message centered between them");
+    checkText(calls, "A setTextWrap 0\nA startWrite\nA fillRect 0 208 320 20 0000\nA endWrite\nA display\n", "answered, it gives way to the footer");
+
+    settle();
+    tapePress(50, FAKE_PIN_RIGHT);
+    CHECK(probe->confirm("Overwrite the file that is on the card?", "Keep it", "Overwrite") == CONFIRM_RIGHT, "a message that does not fit between its labels is answered like any other");
+    checkText(takeTexts(), "<Keep it|Overwrite the file that is|on the card?|Overwrite>|Probe", "it is wrapped above the labels, which have the last row to themselves, and the content it covered is drawn again");
+
+    settle();
+    const unsigned long start = millis();
+    const bool safeAnswers = ProbeScreen("Closed").confirm("Nobody sees this") == CONFIRM_LEFT && probe->confirm((const char *)nullptr) == CONFIRM_LEFT &&
+                             probe->confirmF(F("Sure?"), nullptr, F("OK")) == CONFIRM_LEFT;
+    CHECK(safeAnswers && after(start) == " after 0 ms" && takeCalls().empty(), "a screen that is not open, no text, and confirmF() with a label that is null answer the left choice at once and draw nothing");
+
+    FakeDisplay small("B", 128, 64, true);
+    DisplayRenderTarget second(small);
+    M1Shield.addDisplay(second, 5, 6, -1);
+    takeCalls();
+    tapePress(50, FAKE_PIN_SELECT);
+    probe->confirm("Delete file?");
+    calls = takeCalls();
+    CHECK(countLines(calls, "B print \"Delete file?\"") == 1 && countLines(calls, "A print \"Delete file?\"") == 1 && countLines(calls, "B display") == 2 && countLines(calls, "A display") == 2 &&
+              calls.find("A print") > calls.find("B display"),
+          "with a second panel the dialog is drawn on each display and taken off each again, the primary last, with a push each time");
+    M1Shield.getRenderManager().removeRenderTarget(&second);
+}
+
+void testScreenFlow()
+{
+    testScreenOnShield();
+    testSetScreenFromSketch();
+    testSetScreenFromInside();
+    testBackScreen();
+    testAlert();
+    testConfirm();
+}
