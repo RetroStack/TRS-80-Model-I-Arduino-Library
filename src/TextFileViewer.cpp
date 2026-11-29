@@ -510,12 +510,11 @@ void TextFileViewer::_drawContent()
     // Last row belongs to the status line
     uint16_t textHeight = (_getContentHeight() > _lineHeight) ? (_getContentHeight() - _lineHeight) : 0;
 
-    // Columns of this display: those a scroll counts, of which the last may
-    // show in part, and those that show whole
+    // Columns of this display that show whole: a line longer than they are
+    // goes on to the right of the view
     const bool isSmall = isSmallDisplay();
     const uint16_t contentWidth = _getContentWidth();
-    const uint16_t columns = contentWidth / _charWidth;
-    const uint16_t wholeColumns = (uint16_t)(saturatingSubtract(contentWidth, TEXT_MARGIN) + _textSize) / _charWidth;
+    const uint16_t wholeColumns = textWholeColumns(contentWidth, TEXT_MARGIN, _textSize);
     bool more = false; // Whether a line of the page goes on to the right of this display
 
     // Draw lines for current page
@@ -541,7 +540,7 @@ void TextFileViewer::_drawContent()
             // Text to the right of it: a mark over the last whole column, which
             // the next scroll brings into view. A small display has no column
             // to give and says so once, in its status line.
-            if ((flags & ROW_TEXT_RIGHT) || strlen(row) > columns)
+            if ((flags & ROW_TEXT_RIGHT) || strlen(row) > wholeColumns)
             {
                 more = true;
                 if (!isSmall && wholeColumns > 0)
@@ -891,8 +890,9 @@ void TextFileViewer::_calculateLayout()
     textPageIndexSetLayout(_index, _maxLinesPerPage);
 
     // Columns a scroll counts as showing: those of the primary target, which
-    // is the one asked outside a render pass
-    _scrollColumns = _getContentWidth() / _charWidth;
+    // is the one asked outside a render pass, that show whole. A character in
+    // the column the target shows in part is one more scroll away.
+    _scrollColumns = textWholeColumns(_getContentWidth(), TEXT_MARGIN, _textSize);
 
     // Columns of a row, counted as scrollRight() counts them, on the widest
     // enabled target: each draws the same rows and clips what it cannot show.

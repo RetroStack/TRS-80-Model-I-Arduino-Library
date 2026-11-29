@@ -143,7 +143,7 @@ A small display shows a shorter form of each part. A part that does not fit the 
 Rows whose line does not end where the view ends are marked, in the color of the status line:
 
 - **`<` in the left margin** of every row whose line has text to the left of the view. The margin has room for it on every display, so it takes no column of the text.
-- **`>` over the last whole column** of every row whose line goes on to the right, on displays that are not small. The character under it comes into view with the next step to the right.
+- **`>` over the last whole column** of every row whose line goes on to the right, on displays that are not small. The character under it comes into view with the next step to the right. A line whose last character falls in the column a display shows only in part goes on to the right as well: that character is one step away.
 - **A [small display](RenderTarget.md#small-displays)** gives up no column. Its status line ends in a `>` while a line of the page goes on to the right.
 
 ### Footer Hints

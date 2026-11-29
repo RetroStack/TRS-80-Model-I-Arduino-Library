@@ -761,6 +761,12 @@ published version meets the changes of all three entries.
   page, of which such a file has none. They now count the file again, as
   `refreshFile()` does, also a file that was empty. SELECT still switches
   auto-paging. Bench check owed.
+- **TextFileViewer:** the last character of a line that ends in the column a
+  display shows only in part can be scrolled into view. The viewer counted
+  that column as shown: on 320 x 240, 320 x 170, 480 x 320 used upright and
+  128 x 64 displays such a character was a sliver of one or two pixels, with
+  no `>` mark and no step to the right left. The view now counts the columns
+  that show whole, through the new `textWholeColumns()` of `utils.h`.
 
 ### Added
 

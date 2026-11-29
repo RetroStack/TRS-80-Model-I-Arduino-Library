@@ -6,6 +6,7 @@
 
 #include "utils.h"
 #include "M1MemoryMap.h"
+#include "UITheme.h"
 
 // Convert the lowest `bits` bits of a value to a binary string, the highest
 // of them first
@@ -2259,6 +2260,18 @@ uint8_t formatTextViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32
     }
 
     return text.length;
+}
+
+// Columns of text whose glyph shows whole in a width behind a margin. A
+// cell is 6 pixels at size 1, its glyph the first 5 of them: the last column
+// needs no sixth pixel to show whole, so a size more of the width counts.
+uint16_t textWholeColumns(uint16_t width, uint8_t margin, uint8_t textSize)
+{
+    if (textSize == 0)
+    {
+        return 0;
+    }
+    return (uint16_t)((saturatingSubtract(width, margin) + textSize) / uiCharWidth(textSize));
 }
 
 // Write the status line of a hex viewer and return its length. It says which

@@ -974,6 +974,7 @@ pathBaseName	KEYWORD2
 VIEWER_STATUS_SIZE	LITERAL1
 formatTextViewerStatus	KEYWORD2
 formatHexViewerStatus	KEYWORD2
+textWholeColumns	KEYWORD2
 TEXT_PAGE_INDEX_SIZE	LITERAL1
 TextPageIndex	KEYWORD1
 textPageIndexReset	KEYWORD2

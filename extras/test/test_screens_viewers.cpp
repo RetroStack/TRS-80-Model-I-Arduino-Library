@@ -114,8 +114,29 @@ static void testTextRetry()
     loadCard();
 }
 
+// A text viewer and a line that ends in the column a panel shows in part
+static void testTextColumns()
+{
+    printf("a text viewer and the last column\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    // 318 pixels of content: 52 columns show whole behind the margin of 5,
+    // and a 53rd shows its first pixel
+    const std::string line = std::string(52, 'a') + "Z";
+    fakeCard().addFile("/EDGE.TXT", line + "\nshort\n");
+    TextFileViewer *viewer = openText("/EDGE.TXT");
+    checkText(shown(viewer), "EDGE.TXT|" + line + "|>|short|Page 1/1", "a line whose last character falls in the column the panel shows in part has the mark over the last whole column");
+    checkText(hints(viewer), "[<>] Scroll|[S] Auto", "and the footer offers to scroll");
+    press(FAKE_PIN_RIGHT);
+    CHECK(holds(shown(viewer), "aaaaZ|<|"), "RIGHT brings its last character into view");
+    loadCard();
+}
+
 void testScreenViewers()
 {
     testTextFollow();
     testTextRetry();
+    testTextColumns();
 }

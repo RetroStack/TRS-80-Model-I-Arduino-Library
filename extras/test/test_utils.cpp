@@ -3932,6 +3932,31 @@ static void testPathBaseName()
     CHECK(pathBaseName(path) == path + 6, "the name is the end of the path itself, not a copy");
 }
 
+// textWholeColumns() counts the columns of text whose glyph shows whole
+static void testTextWholeColumns()
+{
+    printf("textWholeColumns\n");
+
+    CHECK(textWholeColumns(318, 5, 1) == 52, "318 pixels behind a margin of 5 show 52 whole columns at size 1, where 318 / 6 counts 53");
+    CHECK(textWholeColumns(478, 5, 1) == 79 && textWholeColumns(318, 5, 2) == 26, "79 on 478 pixels, and 26 at size 2 on 318");
+    CHECK(textWholeColumns(9, 5, 1) == 0 && textWholeColumns(10, 5, 1) == 1, "a glyph of 5 pixels shows in the 5 pixels behind the margin, and not in 4");
+    CHECK(textWholeColumns(4, 5, 1) == 0 && textWholeColumns(100, 5, 0) == 0, "a width inside the margin has no column, and neither has text of size 0");
+
+    bool whole = true;
+    for (uint16_t width = 0; width <= 500; width++)
+    {
+        for (uint8_t size = 1; size <= 4; size++)
+        {
+            const uint32_t columns = textWholeColumns(width, 5, size);
+            const uint32_t cell = 6u * size;
+            const bool lastFits = columns == 0 || 5u + columns * cell - size <= width;
+            const bool nextDoesNot = 5u + (columns + 1u) * cell - size > width;
+            whole = whole && lastFits && nextDoesNot;
+        }
+    }
+    CHECK(whole, "on every width up to 500 at sizes 1 to 4 the last column counted shows its glyph whole, and one more would not");
+}
+
 static void testViewerStatus()
 {
     printf("formatTextViewerStatus, formatHexViewerStatus\n");
@@ -4610,6 +4635,7 @@ int main()
     testHints();
     testHeaderTextSize();
     testPathBaseName();
+    testTextWholeColumns();
     testViewerStatus();
     testUITexts();
     testTextPageIndex();
