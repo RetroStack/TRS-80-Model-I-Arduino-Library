@@ -96,6 +96,18 @@ published version meets the changes of all three entries.
   named as before. The checksums of the Level I entries are unchanged and
   not confirmed: `docs/ROM.md` says what that means for a Level I machine.
   Bench check owed.
+- **Video:** a tab ran past the right edge of a viewport. `\t` wrote the
+  spaces up to the next tab stop without regard to the width, so in a
+  viewport whose width is not a multiple of 4 they ran on into the next row:
+  they overwrote its first cells, left the cursor up to 3 columns into it and
+  off the tab stops, and from the last row they scrolled the viewport or,
+  with auto-scroll off, went into the top row. A tab now ends with its row: in
+  a viewport of 10 columns a tab from column 8 fills columns 8 and 9, and the
+  cursor is at the start of the next row. `getAbsoluteX()` and
+  `getAbsoluteY()` answered a position past the screen with 64, or 32 in the
+  32-character layout, and with 16, which are one past the last column and
+  row and no cells. They now give the last column and the last row: 63, or
+  31, and 15. `utils.h` has `tabSpaces()`, which counts the spaces of a tab.
 
 ### Added
 

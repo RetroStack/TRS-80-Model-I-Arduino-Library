@@ -216,16 +216,16 @@ uint16_t Video::getSize() const
 // Convert relative X coordinate to absolute screen coordinate
 uint8_t Video::getAbsoluteX(uint8_t x) const
 {
-    int xCoord = _viewPort.x + x;
+    const uint16_t xCoord = (uint16_t)_viewPort.x + x;
     const uint8_t columns = videoColumns(_wideCharacters);
-    return xCoord > columns ? columns : xCoord;
+    return xCoord < columns ? (uint8_t)xCoord : (uint8_t)(columns - 1);
 }
 
 // Convert relative Y coordinate to absolute screen coordinate
 uint8_t Video::getAbsoluteY(uint8_t y) const
 {
-    int yCoord = _viewPort.y + y;
-    return yCoord > M1_VIDEO_ROWS ? M1_VIDEO_ROWS : yCoord;
+    const uint16_t yCoord = (uint16_t)_viewPort.y + y;
+    return yCoord < M1_VIDEO_ROWS ? (uint8_t)yCoord : (uint8_t)(M1_VIDEO_ROWS - 1);
 }
 
 // Clear screen with space characters
@@ -569,8 +569,8 @@ bool Video::_print(const char character, bool raw, const __FlashStringHelper *fu
         }
         if (character == '\t')
         {
-            // Distance to the next tab stop, not the distance past the last one
-            uint8_t len = 4 - (_cursorPositionX % 4);
+            // Spaces up to the next tab stop, or to the end of the row where that comes first
+            uint8_t len = tabSpaces(_cursorPositionX, _viewPort.width);
             for (int i = 0; i < len; i++)
             {
                 print(' ');

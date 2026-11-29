@@ -445,6 +445,45 @@ static void testCursor()
     CHECK(walksEveryCell, "a cursor passes every cell of every viewport up to 64x16 once, row by row, and rests on the last row after the last cell");
 }
 
+// Whether a tab from every column of a row of `width` columns writes at least
+// one space and ends on a tab stop or at the end of the row, never past it
+static bool tabsStayInRow(uint8_t width)
+{
+    for (uint8_t column = 0; column < width; column++)
+    {
+        uint16_t end = (uint16_t)(column + tabSpaces(column, width));
+        if (end <= column || end > width || (end % 4 != 0 && end != width) || end > (uint16_t)(column + 4))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+static void testTabSpaces()
+{
+    printf("tabSpaces\n");
+
+    CHECK(tabSpaces(0, 64) == 4 && tabSpaces(1, 64) == 3 && tabSpaces(2, 64) == 2 && tabSpaces(3, 64) == 1, "a tab fills up to the next stop, every 4 columns: 4, 3, 2 and 1 spaces from columns 0 to 3");
+    CHECK(tabSpaces(4, 64) == 4 && tabSpaces(56, 64) == 4, "from a stop it goes to the one after");
+    CHECK(tabSpaces(60, 64) == 4 && tabSpaces(62, 64) == 2 && tabSpaces(63, 64) == 1, "64 columns end on a stop: 4 spaces from column 60, 2 from 62 and 1 from the last column");
+    CHECK(tabSpaces(28, 32) == 4 && tabSpaces(31, 32) == 1, "so do 32 columns");
+    CHECK(tabSpaces(4, 10) == 4 && tabSpaces(5, 10) == 3, "in 10 columns a tab from column 4 or 5 reaches the stop at column 8");
+    CHECK(tabSpaces(8, 10) == 2, "a tab from column 8 of 10 fills columns 8 and 9 and ends with the row, where 4 spaces ran into the next row");
+    CHECK(tabSpaces(9, 10) == 1, "from the last column of 10 it is one space, not 3");
+    CHECK(tabSpaces(0, 3) == 3 && tabSpaces(2, 3) == 1 && tabSpaces(0, 1) == 1, "a row narrower than a tab is filled to its end: 3 columns from column 0, 1 column");
+    CHECK(tabSpaces(10, 10) == 0 && tabSpaces(200, 10) == 0 && tabSpaces(0, 0) == 0, "a column past the row has nothing to fill, and neither has an empty row");
+    CHECK(tabsStayInRow(10) && tabsStayInRow(32) && tabsStayInRow(64), "from every column of 10, 32 and 64 a tab writes 1 to 4 spaces and ends on a stop or at the end of the row");
+
+    bool everyWidth = true;
+    for (uint16_t width = 1; width <= 255; width++)
+    {
+        everyWidth = everyWidth && tabsStayInRow((uint8_t)width);
+    }
+    CHECK(everyWidth, "and so for every width from 1 to 255");
+}
+
 // The name findROMName() gives, as text; "" when it gives none
 static std::string romName(uint16_t a, uint16_t b, uint16_t c, uint16_t d)
 {
@@ -1332,6 +1371,7 @@ int main()
     testTextPartLength();
     testClampIndex();
     testCursor();
+    testTabSpaces();
     testVideoLayout();
     testROMSignatures();
     testROMNames();

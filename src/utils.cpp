@@ -196,6 +196,22 @@ bool advanceCursor(uint8_t &x, uint8_t &y, uint8_t width, uint8_t height)
     return nextCursorRow(y, height);
 }
 
+// Spaces a tab writes from a column of a row of `width` columns: up to the
+// next tab stop, which are every 4 columns, or up to the end of the row where
+// that comes first, so that a tab never reaches into the next row. A column
+// at or past the end of the row has nothing to fill.
+uint8_t tabSpaces(uint8_t column, uint8_t width)
+{
+    if (column >= width)
+    {
+        return 0;
+    }
+
+    const uint8_t toStop = (uint8_t)(4 - (column % 4));
+    const uint8_t toEnd = (uint8_t)(width - column);
+    return (toStop < toEnd) ? toStop : toEnd;
+}
+
 // Columns of a row of the Model 1 screen. A row is 64 cells of video memory.
 // In its 32-character mode the Model 1 shows every other one of them at
 // double width, so text that is laid out for that mode has 32 columns.

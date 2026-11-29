@@ -383,7 +383,7 @@ Converts viewport-relative X coordinate to absolute screen coordinate.
 
 - `x`: Relative X coordinate
 
-**Returns:** Absolute X coordinate, in columns of the layout in use; never more than the number of columns of the screen (64, or 32 in the 32-character layout)
+**Returns:** Absolute X coordinate, in columns of the layout in use. A position past the right edge of the screen gives the last column: 63, or 31 in the 32-character layout
 
 ### `uint8_t getAbsoluteY(uint8_t y) const`
 
@@ -393,7 +393,7 @@ Converts viewport-relative Y coordinate to absolute screen coordinate.
 
 - `y`: Relative Y coordinate
 
-**Returns:** Absolute Y coordinate; never more than 16
+**Returns:** Absolute Y coordinate. A position below the screen gives the last row, 15
 
 ## Text Output Methods
 
@@ -413,7 +413,7 @@ The control characters of text that is not raw:
 | Character | Effect                                                                                     |
 | --------- | ------------------------------------------------------------------------------------------ |
 | `\n`      | The cursor goes to column 0 of the next row; on the last row the viewport scrolls or wraps |
-| `\t`      | Spaces up to the next tab stop; the stops are every 4 columns of the viewport              |
+| `\t`      | Spaces up to the next tab stop, every 4 columns of the viewport, or to the end of the row  |
 | `\r`, 0   | Ignored                                                                                    |
 
 ### `bool print(uint8_t x, uint8_t y, const char* str)`
