@@ -18,3 +18,28 @@ const __FlashStringHelper *ILogger::_levelPrefix(Level level)
 
     return (const __FlashStringHelper *)PREFIXES[level > LOGGER_LEVEL_ERROR ? LOGGER_LEVEL_INFO : level];
 }
+
+// Format a line into the one buffer a line takes up and log the result
+//
+// The level methods of the loggers of the library call it, and the F() forms
+// through _formatFlash(): one formatter, with its buffer of LOG_MESSAGE_SIZE
+// bytes on the stack, for all of them.
+void ILogger::_format(Level level, const char *fmt, va_list args, bool inFlash)
+{
+    if (fmt == nullptr || !_accepts(level))
+    {
+        return;
+    }
+
+    char formatted[LOG_MESSAGE_SIZE];
+    if (inFlash)
+    {
+        vsnprintf_P(formatted, sizeof(formatted), fmt, args);
+    }
+    else
+    {
+        vsnprintf(formatted, sizeof(formatted), fmt, args);
+    }
+    formatted[sizeof(formatted) - 1] = '\0';
+    _logFormatted(level, formatted);
+}

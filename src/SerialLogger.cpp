@@ -7,19 +7,6 @@
 #include "SerialLogger.h"
 #include "utils.h"
 
-// Format a message and log it at a level, unless muted or below the minimum level
-void SerialLogger::_log(Level level, const char *fmt, va_list arguments)
-{
-    // A null format logs nothing, as in the F() forms
-    if (fmt == nullptr || !_accepts(level))
-        return;
-
-    char buffer[LOG_MESSAGE_SIZE];
-    vsnprintf(buffer, sizeof(buffer), fmt, arguments);
-
-    _logFormatted(level, buffer);
-}
-
 // Write a formatted message as one line
 //
 // With timestamps the line starts with the time since power-on, as
@@ -97,7 +84,7 @@ void SerialLogger::info(const char *fmt, ...)
     va_list arguments;
     va_start(arguments, fmt);
 
-    _log(LOGGER_LEVEL_INFO, fmt, arguments);
+    _format(LOGGER_LEVEL_INFO, fmt, arguments, false);
 
     va_end(arguments);
 }
@@ -108,7 +95,7 @@ void SerialLogger::warn(const char *fmt, ...)
     va_list arguments;
     va_start(arguments, fmt);
 
-    _log(LOGGER_LEVEL_WARN, fmt, arguments);
+    _format(LOGGER_LEVEL_WARN, fmt, arguments, false);
 
     va_end(arguments);
 }
@@ -119,7 +106,7 @@ void SerialLogger::err(const char *fmt, ...)
     va_list arguments;
     va_start(arguments, fmt);
 
-    _log(LOGGER_LEVEL_ERROR, fmt, arguments);
+    _format(LOGGER_LEVEL_ERROR, fmt, arguments, false);
 
     va_end(arguments);
 }
@@ -130,7 +117,7 @@ void SerialLogger::debug(const char *fmt, ...)
     va_list arguments;
     va_start(arguments, fmt);
 
-    _log(LOGGER_LEVEL_DEBUG, fmt, arguments);
+    _format(LOGGER_LEVEL_DEBUG, fmt, arguments, false);
 
     va_end(arguments);
 }

@@ -25,7 +25,6 @@ private:
     bool _afterCarriageReturn = false; // Whether the last character written through the Print path was a carriage return
     bool _failed = false;              // Set when the file cannot be written; the card is left alone until begin() succeeds
 
-    void _log(Level level, const char *fmt, va_list arguments);                                    // Format a message and log it at a level
     void _append(const __FlashStringHelper *prefix, const char *message);                          // Append the session marker if it is due, the characters held back and, if given, a log line to the file with one open
     void _reportFailure(const __FlashStringHelper *before, const __FlashStringHelper *after) const; // Say on Serial why the card takes no lines: an error line with the path of the file between two texts held in flash; nothing while Serial does not transmit
 

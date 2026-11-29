@@ -275,19 +275,16 @@ protected:
         }
     }
 
+    // Format a line into the one buffer a line takes up and log the result,
+    // from a format held in RAM or, with inFlash, in flash. A null format
+    // logs nothing, and a line that the logger drops is not formatted.
+    void _format(Level level, const char *fmt, va_list args, bool inFlash);
+
     // Format a format string held in flash into the one buffer a line takes
     // up and log the result; a line that the logger drops is not formatted
     void _formatFlash(Level level, const __FlashStringHelper *fmt, va_list args)
     {
-        if (fmt == nullptr || !_accepts(level))
-        {
-            return;
-        }
-
-        char formatted[LOG_MESSAGE_SIZE];
-        vsnprintf_P(formatted, sizeof(formatted), (const char *)fmt, args);
-        formatted[sizeof(formatted) - 1] = '\0';
-        _logFormatted(level, formatted);
+        _format(level, (const char *)fmt, args, true);
     }
 };
 

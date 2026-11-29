@@ -1325,6 +1325,62 @@ static void testCompositeWriteForm()
     CHECK(Serial.out == "a\r\n" && file == "a\r\n", "and both write them as they write a character: the line feed with its carriage return");
 }
 
+// A logger of a sketch that formats its lines with the formatter of ILogger
+// and keeps what reaches _logFormatted()
+struct FormattingLogger : public ILogger
+{
+    std::string out; // Every message formatted, with the letter of its level
+
+    void info(const char *fmt, ...) override { va_list a; va_start(a, fmt); _format(LOGGER_LEVEL_INFO, fmt, a, false); va_end(a); }
+    void warn(const char *fmt, ...) override { va_list a; va_start(a, fmt); _format(LOGGER_LEVEL_WARN, fmt, a, false); va_end(a); }
+    void err(const char *fmt, ...) override { va_list a; va_start(a, fmt); _format(LOGGER_LEVEL_ERROR, fmt, a, false); va_end(a); }
+    void debug(const char *fmt, ...) override { va_list a; va_start(a, fmt); _format(LOGGER_LEVEL_DEBUG, fmt, a, false); va_end(a); }
+    using ILogger::info;
+
+    // A format held in flash, as the F() forms hand it over
+    void errInFlash(const __FlashStringHelper *fmt, ...) { va_list a; va_start(a, fmt); _format(LOGGER_LEVEL_ERROR, (const char *)fmt, a, true); va_end(a); }
+
+    size_t write(uint8_t c) override { return write(&c, 1); }
+    size_t write(const uint8_t *buffer, size_t size) override
+    {
+        out.append(reinterpret_cast<const char *>(buffer), size);
+        return size;
+    }
+
+protected:
+    void _logFormatted(Level level, const char *message) override { out += std::string(1, "DIWE"[level]) + ":" + message + "\n"; }
+};
+
+// ILogger::_format(), the one formatter behind the level methods of the loggers
+static void testFormatter()
+{
+    printf("ILogger::_format()\n");
+    const char *noFormat = nullptr;
+
+    FormattingLogger logger;
+    logger.info("a %d", 1);
+    logger.warn("%s", "b");
+    logger.err("c%c", 'd');
+    logger.debug("e");
+    CHECK(logger.out == "I:a 1\nW:b\nE:cd\nD:e\n", "it formats a line of each level once and hands it to _logFormatted()");
+    logger.out.clear();
+    logger.errInFlash(F("flash %u%%"), 50u);
+    CHECK(logger.out == "E:flash 50%\n", "a format held in flash is read from there");
+    logger.out.clear();
+    logger.info(noFormat, 0);
+    logger.errInFlash(nullptr, 0);
+    CHECK(logger.out.empty(), "a null format logs nothing, from RAM or from flash");
+    logger.err("%s", (LONGEST + "cut").c_str());
+    CHECK(logger.out == "E:" + LONGEST + "\n", "a message is cut to LOG_MESSAGE_SIZE - 1 characters, and ends there");
+    logger.out.clear();
+    logger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);
+    logger.info("dropped");
+    logger.warn("kept");
+    logger.mute();
+    logger.err("muted");
+    CHECK(logger.out == "W:kept\n", "a line below the minimum level, or of a muted logger, does not reach _logFormatted()");
+}
+
 // flush() on a SerialLogger: Serial sends what it holds before the call returns, unless its transmitter is off
 static void testSerialFlush()
 {
@@ -1442,6 +1498,7 @@ int main()
     testTimestamps();
     testFlushForwarding();
     testCompositeWriteForm();
+    testFormatter();
     testSerialFlush();
     return checkSummary();
 }

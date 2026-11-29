@@ -804,6 +804,22 @@ published version meets the changes of all three entries.
   reads, and `getStateData()` has it in bit 32, which was always 0;
   `getStateConfigData()` has the direction of its pin there. No state dump
   showed whether the Model I appeared to be on.
+- **Menus:** `MenuScreen::_getMenuItem(index)`, protected, returns the text
+  of a menu item from the copy the menu made, as `_getButtonItem()` does for
+  the labels of a `ContentScreen`; `nullptr` past the last item and for an
+  item without a text. The menu examples named the selected item from a
+  PROGMEM table of their own, written next to a loop that copied it into the
+  array for `setMenuItemsF()`; SimpleMenu, ComprehensiveMenu and its
+  submenu now pass an array of `F()` strings and read the name back.
+- **Loggers:** `ILogger::_format(level, fmt, args, inFlash)`, protected,
+  formats a line from a format in RAM or, with `inFlash`, in flash into the
+  one buffer of `LOG_MESSAGE_SIZE` bytes and hands it to `_logFormatted()`;
+  it logs nothing for a null format and does not format a line the logger
+  drops. `SerialLogger`, `SDCardLogger` and `CompositeLogger` each carried a
+  private copy of it for their level methods, beside the one of the `F()`
+  forms; all of them now use this one, and a logger a sketch writes can call
+  it from its own level methods. Nine of the example sketches are 48 to 214
+  bytes of flash smaller, the others unchanged.
 
 ### Changed
 

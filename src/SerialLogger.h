@@ -16,8 +16,6 @@ private:
     bool _timestamps = false;          // Whether a log line starts with the time since power-on
     bool _afterCarriageReturn = false; // Whether the last character written through the Print path was a carriage return
 
-    void _log(Level level, const char *fmt, va_list arguments); // Format a message and log it at a level
-
 protected:
     void _logFormatted(Level level, const char *message) override; // Write a formatted message as one line, unless muted or below the minimum level
 

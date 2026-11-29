@@ -366,7 +366,7 @@ What the parts are for:
 - **Flushing.** `flush()` is the virtual method of `Print`, which does nothing. A logger that holds text back overrides it to write what it holds, as [SDCardLogger](SDCardLogger.md#print-interface) does, and [SerialLogger](SerialLogger.md#print-interface) overrides it to wait until `Serial` has sent what was written to it; `CompositeLogger::flush()` calls it on every logger.
 - **The destructor** of `ILogger` is virtual, so a logger can be deleted through an `ILogger *`.
 
-`ILogger` has three more protected members, which the loggers of the library use and a logger of your own rarely needs: `_forwardFormatted()` hands a formatted message to another logger unless that one drops the level, `_dispatch()` hands one to the level method of this logger as the argument of `"%s"`, and `_formatFlash()` formats an `F()` line.
+`ILogger` has four more protected members, which the loggers of the library use and a logger of your own rarely needs: `_forwardFormatted()` hands a formatted message to another logger unless that one drops the level, `_dispatch()` hands one to the level method of this logger as the argument of `"%s"`, `_formatFlash()` formats an `F()` line, and `_format(level, fmt, args, inFlash)` is the formatter behind it and behind the level methods of the library's loggers. `_format()` takes the format from RAM, or from flash when `inFlash` is true, logs nothing for a `nullptr` format and does not format a line that `_accepts()` drops; it formats into a buffer of `LOG_MESSAGE_SIZE` bytes and hands the message to `_logFormatted()`. A logger of your own can call it in its level methods in place of the `_log()` of the example above.
 
 ## Notes
 

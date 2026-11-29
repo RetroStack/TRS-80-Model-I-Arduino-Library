@@ -884,6 +884,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `static const uint8_t LEVEL_PREFIX_SIZE = 8` // Protected: bytes of the prefix of a level, the terminating zero included
 - `static const __FlashStringHelper *_levelPrefix(Level level)` // Protected: prefix the loggers of the library start a line of a level with, as "[INFO] ". It is held in flash, once for all of them
 - `void _dispatch(Level level, const char *message)` // Protected: hand a formatted message to the level method of its level, as the argument of "%s"
+- `void _format(Level level, const char *fmt, va_list args, bool inFlash)` // Protected: format a line into the one buffer a line takes up and log the result, from a format held in RAM or, with inFlash, in flash; a null format logs nothing, and a line that the logger drops is not formatted
 - `void _formatFlash(Level level, const __FlashStringHelper *fmt, va_list args)` // Protected: format a format string held in flash into the one buffer a line takes up and log the result; a line that the logger drops is not formatted
 
 ## SerialLogger (SerialLogger.h)

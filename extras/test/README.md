@@ -121,6 +121,7 @@ The same file tests the fixed-width arithmetic the UI shares. An `int` is 16 bit
 - `write()` with a buffer that is not there, on `SerialLogger`, `SDCardLogger` and `CompositeLogger`, takes nothing and leaves the port, the card and the other loggers alone. `SerialLogger` read from the missing buffer.
 - `SerialLogger.write()` sends a buffer of 70000 bytes once, each line feed as CR LF. Its count was 16 bits, which is every size there is on the ATmega and never reached the end of this one.
 - Every level is dropped below the minimum level of a logger and passes from it up, muting silences the level methods and the print path alike, a line that is dropped is not formatted, and timestamps put `formatElapsedTime()` in front of a line, with one session marker in a file.
+- `ILogger::_format()`, the formatter behind the level methods of the three loggers, on a logger the test writes: one line of each level, a format from flash, nothing for a null format, a message cut to `LOG_MESSAGE_SIZE - 1` characters, and no line below the minimum level or while muted.
 - `logLineIndent()` and `logRowLength()` lay the lines of `LoggerScreen` out. They are pinned for the panels in use and at the ends of their ranges: a prefix of 200 columns doubles to 400 and not to what 8 bits leave of it, and a row of 256 columns takes 256 characters.
 
 ## What Is Covered - `test_hardware.cpp`
