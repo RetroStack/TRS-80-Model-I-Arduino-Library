@@ -1533,7 +1533,8 @@ uint8_t Model1Class::getVersionRevision() const
 // Get version string
 char *Model1Class::getVersion() const
 {
-    const uint16_t LEN = 255;
+    // Three numbers of up to 255, "255.255.255", and the terminator
+    const uint16_t LEN = 12;
     char *buffer = (char *)malloc(LEN * sizeof(char));
     if (!buffer)
     {

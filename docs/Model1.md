@@ -462,7 +462,7 @@ A dump keeps the TEST* signal active for as long as the card takes to write. Whe
 - **`uint8_t getVersionRevision() const`** - Get revision number
 - **`char *getVersion() const`** - Get the version as a new string such as `2.1.0`; `nullptr` when there is no memory for it
 
-`getVersion()` allocates 255 bytes with `malloc()`, and the caller has to `free()` them. The three numbers cost no memory.
+`getVersion()` allocates 12 bytes with `malloc()`, room for `255.255.255`, and the caller has to `free()` them. The three numbers cost no memory.
 
 The same numbers are available at compile time from `M1Version.h`, which `Model1.h` and `M1Shield.h` include:
 

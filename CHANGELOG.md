@@ -618,6 +618,9 @@ published version meets the changes of all three entries.
   bus. `Model1.h`, `Video.h` and `Cassette.h` say what a length of 0
   returns. `dumpMemoryToSD()` still refuses it with an error, as a dump of
   nothing would replace the file with an empty one.
+- **Model1:** `getVersion()` allocated 255 bytes for a string of at most 11
+  characters, `255.255.255`; it allocates 12. The caller still frees the
+  string, and `nullptr` still comes back when there is no memory for it.
 
 ### Added
 
