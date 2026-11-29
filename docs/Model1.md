@@ -85,6 +85,8 @@ While the TEST* signal is active, the Arduino drives RAS*, so the only refresh c
 - After `begin(1)` or `begin(2)`, `activateTestSignal()` switches the timer interrupt on and `deactivateTestSignal()` switches it off again. Every interrupt has to call `Model1.nextUpdate()`, as shown above, which refreshes one of the 128 rows. The timer is set to one interrupt every 5.625 microseconds, which takes it through all 128 rows in 0.72 ms.
 - After `begin()` or `begin(-1)` the library produces no refresh cycles at all. If a logger is set, the first `activateTestSignal()` after such a `begin()` logs one warning about it.
 
+While it runs, the refresh takes most of the processor. Its interrupt takes 71 processor cycles, from the moment it is taken to its return, and comes every 90 cycles: it takes about 80 % of the processor while TEST* is held, and the sketch runs at about a fifth of its speed until `deactivateTestSignal()`. The 71 cycles are counted in the compiled code of the examples, not measured; a [bench check](../extras/bench/README.md#speed-of-the-sketch-under-refresh-and-how-long-ram-lasts-without-it) is owed.
+
 Dynamic RAM has to be refreshed every few milliseconds (typically every 2 ms for the Model I's RAM). If the TEST* signal stays active for longer than that without refresh, the RAM contents can no longer be relied on. How long the RAM of a given Model I really holds its contents has not been measured for this library.
 
 What to do:
@@ -115,7 +117,7 @@ A refresh timer counts up to the value in its compare register, OCR1A for Timer 
 
 Without a logger nothing is logged; a method that returns a value still reports a refusal through it. With a logger, each refusal says why: a bus that is not mutable, for example, is one error line that names the method that met it, `Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal() first`. A method that leaves the access to another one is refused under the name of that one: `fillMemory()` as `writeMemory()`. `setLogger()` also logs the warnings an earlier `begin()` could not log.
 
-No bus cycle logs while it runs: a cycle has interrupts off, and a log line would hold up the refresh interrupt for milliseconds. A cycle that finds a bus not writable leaves it undriven, and `deactivateTestSignal()` reports that afterwards as one error that names the bus, or both. This does not happen as long as the bus directions are only changed through this class.
+No bus cycle logs while it runs: a cycle has interrupts off, and a log line would hold up the refresh interrupt for milliseconds. A cycle goes by the record this class keeps of the direction of each bus, not by the direction registers. `deactivateTestSignal()` has one error for a cycle that found a bus not writable and left it undriven, which names the bus, or both; through this class it does not come, as a bus is always writable where a cycle drives it. A direction changed with `Model1LowLevel` is not in that record and goes undetected: see [Taking the Bus First](Model1LowLevel.md#taking-the-bus-first).
 
 At the debug level the interface says when it changes hands, in one line each: `activateTestSignal()` before TEST* goes low, as `Model1: activateTestSignal(): taking the bus`; `deactivateTestSignal()` once TEST* is released and the Model I has its bus back; and `end()` once every line is released, after a `begin()` only. Each is logged outside the take-over and the release, so that it holds neither the Model I nor the refresh up. `begin()` logs no such line: sketches call it before `setLogger()`.
 
@@ -412,7 +414,7 @@ Both return `false` and print nothing when the bus is not mutable, when `bytesPe
 
 The first form prints through the logger and nowhere else: without a logger it prints nothing and returns `false`. To print to `Serial`, a file or a screen, use the second form, for example `Model1.printMemoryContents(Serial, 0x3C00, 1024)`. Give that form `start` and `length` both: `printMemoryContents(Serial, 0)` does not compile. Before 2.2.0 the compiler took it for the logger form, with `Serial` as the start address 1 and the second number as the length.
 
-A dump prints while the bus is held, and printing is slow: 1024 bytes in the default layout are about 4400 characters, which take about 0.4 seconds at 115200 baud. Use `begin(1)` or `begin(2)` for a dump of RAM.
+A dump prints while the bus is held, and printing is slow: 1024 bytes in the default layout are about 4400 characters, which take about 0.4 seconds at 115200 baud. Use `begin(1)` or `begin(2)` for a dump of RAM. The 0.4 seconds are what the serial line needs. With a refresh timer the refresh takes about 80 % of the processor while the bus is held, as [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active) says, and the dump can take longer; how much longer has not been measured.
 
 ## Dumping Memory to SD Card
 

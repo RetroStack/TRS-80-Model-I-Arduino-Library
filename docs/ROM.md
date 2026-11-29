@@ -161,7 +161,7 @@ rom.printROMContents(Serial, 3, HEXADECIMAL, true, 16); // ROM D, hex only, 16 b
 
 The ROM number has to be given: `rom.printROMContents(Serial)` does not compile. Before 2.2.0 the compiler took it for the logger form, with `Serial` as ROM 1, so ROM B went to the logger, or nowhere without one, and a closed SD card file gave ROM A.
 
-A whole ROM is a long dump: ROM A in the default layout is 128 lines, about 18000 characters, which take about a second and a half at 115200 baud. The bus is held for all of it, so select a refresh timer with `Model1.begin(1)` or `Model1.begin(2)`.
+A whole ROM is a long dump: ROM A in the default layout is 128 lines, about 18000 characters, which take about a second and a half at 115200 baud. The bus is held for all of it, so select a refresh timer with `Model1.begin(1)` or `Model1.begin(2)`. The second and a half is what the serial line needs. The refresh takes about 80 % of the processor while it runs, as [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active) says, so the dump can take longer; how much longer has not been measured.
 
 ## Dumping ROMs to SD Card
 

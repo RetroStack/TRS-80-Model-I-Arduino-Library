@@ -484,7 +484,7 @@ bool Model1Class::activateMemoryRefresh()
     }
 
     // The timer is set up again from zero: an analogWrite() on one of its
-    // pins or a tone() since begin() leaves it with another mode or period
+    // pins since begin() leaves it with another mode or period
     if (_timer == 1)
     {
         _setupMemoryRefreshTimer1();

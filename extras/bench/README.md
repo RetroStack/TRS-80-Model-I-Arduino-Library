@@ -492,3 +492,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** Under 800 bytes no `cannot allocate` line appears and the sketch runs on: blocks freed afterwards can be allocated again, and the screen draws as before. The next failure that is logged is preceded by `Lines about a failed allocation skipped for want of memory: 2`. The deepest overwrite of the paint lies within 800 bytes of the top of the stack, about 670 for the logging path.
 - **Source:** `canLogAllocFailure()` in `src/utils.cpp`, called by `Screen::_logAllocFailure()`, `logNoTextMemory()` in `src/ContentScreen.cpp` and the lines about a file name that `FlashBuffer` could not copy in `Video`, `ROM` and `Model1`. `ALLOC_FAILURE_LOG_STACK` is 800: the 670 bytes of the deepest logging path, added up from the stack frames in the compiled code and not measured, and a margin.
 - **Result:**
+
+### Printed dumps while the refresh runs
+
+- **Commit:** `docs: Model1 page: refresh CPU share, undriven-bus note, tone() comment`
+- **Set-up:** A running Model I with Level II ROMs. A sketch with `Model1.begin(2)` and its interrupt function, Serial Monitor at 115200 baud. With the bus taken, time with `micros()` a fixed loop that makes no bus cycle, `Model1.printMemoryContents(Serial, 0x3C00, 1024)` and `rom.printROMContents(Serial, 0)`; time the loop once more with TEST* released.
+- **Expected:** The loop takes about 4.7 times as long while TEST* is held, as the refresh leaves the sketch 19 of every 90 processor cycles. The dump of 1024 bytes takes at least 0.4 seconds and the dump of ROM A at least 1.5 seconds; note how much longer each takes.
+- **Source:** [DRAM Refresh While the TEST Signal Is Active](../../docs/Model1.md#dram-refresh-while-the-test-signal-is-active) and the dump times in `docs/Model1.md` and `docs/ROM.md`. The 71 cycles of the interrupt are counted in the compiled code of the examples, against `CTC_TRIGGER` = 89 in `src/Model1.cpp`; the dump times count the serial line alone.
+- **Result:**

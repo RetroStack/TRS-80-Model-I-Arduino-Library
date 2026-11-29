@@ -760,6 +760,15 @@ published version meets the changes of all three entries.
   `play()`, as `duration is 0 ms` for a note of 1 ms; it logs under the
   song function. `fillMemory()` with a pattern said `length is 0` where
   `lengthInBytes` was the zero one; it names it.
+- **Docs:** `docs/Model1.md` did not say that the refresh interrupt takes
+  most of the processor. It takes 71 of every 90 processor cycles, counted
+  in the compiled code, so a sketch that holds the bus with `begin(1)` or
+  `begin(2)` runs at about a fifth of its speed; the page says so, and the
+  dump times of `docs/Model1.md` and `docs/ROM.md` say that they count the
+  serial line alone. The page also said that `deactivateTestSignal()`
+  reports a bus a cycle left undriven; through `Model1` that does not
+  happen, and a direction changed with `Model1LowLevel` goes undetected.
+  Bench check owed.
 
 - **TextFileViewer:** auto-paging no longer freezes the viewer when the card
   is pulled, and no longer hides why it stopped. Each check opened the file
