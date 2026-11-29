@@ -434,6 +434,36 @@ static void testNotificationWithoutFooter()
     M1Shield.setScreen(new BlankScreen());
 }
 
+static void testPageThatEndsFull()
+{
+    printf("a console page that ends full\n");
+
+    startShield("A", 320, 240);
+    ConsoleScreen *console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    takeCalls();
+
+    // 21 lines fill a page of 21 in the default mode, which waits for a
+    // button or the timeout of 5 s
+    std::string lines;
+    for (unsigned line = 1; line <= 21; line++)
+    {
+        lines += "Line " + std::to_string(line) + "\n";
+    }
+    console->print(lines.c_str());
+    CHECK(!console->isWaitingForPaging() && takeTexts().find("Next") == std::string::npos, "text that ends on the last line of a page leaves it shown, without the prompt");
+    idle(6000);
+    CHECK(!console->isWaitingForPaging() && takeCalls().empty(), "and the page stays past the timeout, where it was cleared before");
+
+    const unsigned long start = millis();
+    console->print("Line 22\n");
+    const std::string texts = "|" + takeTexts() + "|";
+    CHECK(texts.find("|5s [<] Pause [>] Next|") != std::string::npos && millis() - start >= 5000 && texts.find("|L|i|n|e| |2|2|") != std::string::npos,
+          "the next line brings the prompt, waits for the timeout and goes on the new page");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 static void testPromptAndNotification()
 {
     printf("the paging prompt and a notification\n");
@@ -974,6 +1004,7 @@ void testScreenFlow()
     testBackScreen();
     testContentText();
     testNotificationWithoutFooter();
+    testPageThatEndsFull();
     testPromptAndNotification();
     testConsoleStick();
     testConsoleTextSize();

@@ -1399,6 +1399,16 @@ messages on.
   documented that the directions of the stick never turn a page. Inside a
   `write()` that waits for a page only the buttons are read, as before.
 
+- **Console:** the paging modes that wait, `PAGING_WAIT_TIMEOUT`,
+  `PAGING_WAIT_BUTTON` and the default `PAGING_WAIT_BOTH`, showed their prompt
+  as soon as a page was full, whether or not more text followed, so output
+  that ended on the last line of a page was cleared after the timeout and left
+  an empty console behind a prompt that promised a next page. 2.1.0 kept that
+  rule on purpose; it is reversed now. A full page stays in every mode until a
+  character needs room on it, and only then does a waiting mode show its
+  prompt and wait, in the `print()` that brings that character. A sketch that
+  relied on the eager prompt or on the page being cleared after the timeout
+  has to follow.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

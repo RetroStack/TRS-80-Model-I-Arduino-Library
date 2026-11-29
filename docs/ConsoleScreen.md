@@ -184,24 +184,20 @@ The paging mode says what happens to a full page. **The default is `PAGING_WAIT_
 | Mode                  | A full page                                                                                 | Turned by                                                   |
 | --------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `PAGING_AUTO_CLEAR`   | Stays until more text arrives. That text clears it and is printed at the top. Nothing waits | The next character that needs room                          |
-| `PAGING_WAIT_TIMEOUT` | Shows the prompt with a countdown and waits                                                 | The timeout, or Right. Left holds the timeout               |
-| `PAGING_WAIT_BUTTON`  | Shows the prompt and waits, without a time limit                                            | Any of the seven buttons                                    |
-| `PAGING_WAIT_BOTH`    | Shows the prompt with a countdown and waits                                                 | The timeout, or any button but Left. Left holds the timeout |
+| `PAGING_WAIT_TIMEOUT` | Stays until more text arrives. Then shows the prompt with a countdown and waits             | The timeout, or Right. Left holds the timeout               |
+| `PAGING_WAIT_BUTTON`  | Stays until more text arrives. Then shows the prompt and waits, without a time limit        | Any of the seven buttons                                    |
+| `PAGING_WAIT_BOTH`    | Stays until more text arrives. Then shows the prompt with a countdown and waits             | The timeout, or any button but Left. Left holds the timeout |
 
 - **Left holds the timeout.** In the two modes with a timeout, the first press of Left stops the countdown: the page then stays until a button turns it. A second press of Left does nothing. In `PAGING_WAIT_BUTTON` there is no timeout, and Left turns the page like every other button.
 - **Right always turns the page.**
 - **The other buttons**, Menu, Select, Up, Down and the push button of the joystick, turn the page in `PAGING_WAIT_BUTTON` and `PAGING_WAIT_BOTH`, also while the timeout is held. In `PAGING_WAIT_TIMEOUT` they do not: Menu leads back there if a back screen is set, as it does on a page that does not wait.
 - **The joystick pushed left or right** acts as Left or Right, a diagonal with the side it leans to: it holds the timeout or turns the page as that button does. Pushed up or down it does not turn a page. That holds where `M1Shield.loop()` reports the input to `actionTaken()`; inside a `write()` that waits for a page, see [How a Page Waits](#how-a-page-waits), only the buttons are read, and the joystick does nothing.
 
-A mode that waits shows its prompt as soon as the page is full, whether or not more text follows. When its time is up or a button is pressed, the page is cleared. Text that ends exactly on the last line of a page is therefore cleared after the timeout as well; use `PAGING_AUTO_CLEAR` or `PAGING_WAIT_BUTTON` for output that has to stay.
+A full page stays on the screen, in every mode, until a character needs room on it. A mode that waits shows its prompt only then, in the `print()` that brings that character, and the page is cleared when its time is up or a button is pressed. Text that ends exactly on the last line of a page therefore stays, without a prompt, until more text follows.
 
 ### How a Page Waits
 
-A page that waits is turned from one of three places:
-
-- **`ConsoleScreen::loop()`**, in every pass of `M1Shield.loop()`: it checks the timeout and counts the prompt down. This is what turns a page when nothing else is printed.
-- **`ConsoleScreen::actionTaken()`**, when `M1Shield.loop()` reports a button. A press that holds the timeout or turns the page is used up by that.
-- **`write()`**, when more text is printed while the page waits. The call does not return until the page was turned: it polls the buttons and the timeout itself, every 10 ms. Neither `M1Shield.loop()` nor the sketch runs in that time, and the joystick is not read.
+A page waits from the moment a character needs room on it, inside the `write()` that brings that character. The call does not return until the page was turned: it polls the buttons and the timeout itself, every 10 ms, and counts the prompt down. Neither `M1Shield.loop()` nor the sketch runs in that time, and the joystick is not read. `ConsoleScreen::loop()` and `ConsoleScreen::actionTaken()` take the same steps for a page that is waiting when they run: `loop()` checks the timeout and counts the prompt down, and a press that holds the timeout or turns the page is used up by `actionTaken()`.
 
 So in a mode that waits, a `print()` can take as long as the timeout, and without a timeout as long as nobody presses a button. A sketch that must not be held up checks `isWaitingForPaging()` before it prints, or uses `PAGING_AUTO_CLEAR`.
 
@@ -360,7 +356,7 @@ void _restoreOverlayContent(uint16_t top, uint16_t height) override;
 ```
 
 - The three color getters return the colors as they were set, before any conversion. `_getTextBackground()` is the color text is drawn on: the one given to `setTextColor(foreground, background)`, or the console background after `setTextColor(foreground)`. `_hasTextBackground()` tells the two apart. A subclass that prints a passage in colors of its own reads them first and sets them again afterwards, with the form of `setTextColor()` that `_hasTextBackground()` calls for.
-- `_setPagingBlocking(false)` lets a subclass print a long text without stopping in a mode that waits: a page that fills still shows its prompt, but the text that follows turns it at once instead of holding the caller. `LoggerScreen` replays its history that way. `_isPagingBlocking()` returns the setting, `true` unless a subclass changed it: read it before the passage and set it again with `_setPagingBlocking()` when done, as `LoggerScreen` does.
+- `_setPagingBlocking(false)` lets a subclass print a long text without stopping in a mode that waits: text that needs room on a full page turns it at once instead of holding the caller. `LoggerScreen` replays its history that way. `_isPagingBlocking()` returns the setting, `true` unless a subclass changed it: read it before the passage and set it again with `_setPagingBlocking()` when done, as `LoggerScreen` does.
 - `_isAtLineStart()` tells whether the cursor stands at the start of a line, so that what is written next starts in its first column. A subclass that lays its text out by columns, as `LoggerScreen` does, writes `\n` first where it does not.
 - `_drawContent()`, `_drawFooter()` and `_restoreOverlayContent()` are the console's implementations of the hooks of [ContentScreen](ContentScreen.md). `_drawContent()` fills the content area with the console background and starts a fresh page. `_drawFooter()` draws the paging prompt while a page waits and the footer otherwise. `_restoreOverlayContent()` fills the rows it is given with the console background, from the top of the line of text the first of them lies in. A subclass that overrides one of them calls the console's.
 

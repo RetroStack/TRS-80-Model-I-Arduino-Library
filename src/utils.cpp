@@ -1597,19 +1597,19 @@ ConsoleCharStep consoleCharStep(ConsoleCursor &cursor, const ConsolePage &page, 
     return CONSOLE_CHAR_DRAW;
 }
 
-// What a console does about a full page. A paging mode that listens to a
-// timeout or to the buttons shows its prompt and waits, whether or not more
-// text follows. One that listens to nothing has nobody to wait for: the page
-// stays on the screen for as long as nothing needs room on it, so that its
-// last line can be read, and is turned when a character does.
+// What a console does about a full page. The page stays on the screen for as
+// long as nothing needs room on it, so that its last line can be read. When a
+// character does, a paging mode that listens to a timeout or to the buttons
+// shows its prompt and waits; one that listens to nothing has nobody to wait
+// for and turns the page.
 PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom)
 {
-    if (usesTimeout || usesButtons)
+    if (!needsRoom)
     {
-        return PAGE_FULL_WAIT;
+        return PAGE_FULL_KEEP;
     }
 
-    return needsRoom ? PAGE_FULL_TURN : PAGE_FULL_KEEP;
+    return (usesTimeout || usesButtons) ? PAGE_FULL_WAIT : PAGE_FULL_TURN;
 }
 
 // The top of the line of console text that holds a row of pixels. The lines

@@ -2692,10 +2692,10 @@ static void testPageFullStep()
 {
     printf("pageFullStep\n");
 
-    CHECK(pageFullStep(true, false, false) == PAGE_FULL_WAIT, "timeout mode: a page that has filled shows its prompt and waits");
-    CHECK(pageFullStep(true, false, true) == PAGE_FULL_WAIT, "timeout mode: also when more text is waiting for room");
-    CHECK(pageFullStep(false, true, false) == PAGE_FULL_WAIT && pageFullStep(false, true, true) == PAGE_FULL_WAIT, "button mode: the same");
-    CHECK(pageFullStep(true, true, false) == PAGE_FULL_WAIT && pageFullStep(true, true, true) == PAGE_FULL_WAIT, "both: the same");
+    CHECK(pageFullStep(true, false, false) == PAGE_FULL_KEEP, "timeout mode: a page that has filled stays, without its prompt, while nothing needs room on it");
+    CHECK(pageFullStep(true, false, true) == PAGE_FULL_WAIT, "timeout mode: it shows its prompt and waits when a character needs room");
+    CHECK(pageFullStep(false, true, false) == PAGE_FULL_KEEP && pageFullStep(false, true, true) == PAGE_FULL_WAIT, "button mode: the same");
+    CHECK(pageFullStep(true, true, false) == PAGE_FULL_KEEP && pageFullStep(true, true, true) == PAGE_FULL_WAIT, "both: the same");
 
     CHECK(pageFullStep(false, false, false) == PAGE_FULL_KEEP, "no timeout and no buttons: a full page stays while nothing needs room on it");
     CHECK(pageFullStep(false, false, true) == PAGE_FULL_TURN, "no timeout and no buttons: it is turned when a character needs room");
@@ -2903,9 +2903,9 @@ static void testConsolePaging()
         const char *full;
         const char *next;
     } waits[] = {
-        {true, false, "timeout mode: the line that fills the page brings the prompt, with every line shown", "timeout mode: what is written next goes on a fresh page"},
-        {false, true, "button mode: the line that fills the page brings the prompt, with every line shown", "button mode: what is written next goes on a fresh page"},
-        {true, true, "both: the line that fills the page brings the prompt, with every line shown", "both: what is written next goes on a fresh page"},
+        {true, false, "timeout mode: the line that fills the page leaves every line shown, without the prompt", "timeout mode: what is written next brings the prompt, waits, and goes on a fresh page"},
+        {false, true, "button mode: the line that fills the page leaves every line shown, without the prompt", "button mode: what is written next brings the prompt, waits, and goes on a fresh page"},
+        {true, true, "both: the line that fills the page leaves every line shown, without the prompt", "both: what is written next brings the prompt, waits, and goes on a fresh page"},
     };
     for (const auto &mode : waits)
     {
@@ -2916,7 +2916,7 @@ static void testConsolePaging()
         }
         const bool quietBefore = (!console.waiting && console.prompts == 0);
         console.write(consoleLine(rows) + "\n");
-        CHECK(quietBefore && console.waiting && console.prompts == 1 && console.turns == 0 && console.lines == consoleLines(1, rows), mode.full);
+        CHECK(quietBefore && !console.waiting && console.prompts == 0 && console.turns == 0 && console.lines == consoleLines(1, rows), mode.full);
         console.write(consoleLine(rows + 1) + "\n");
         CHECK(console.turns == 1 && console.prompts == 1 && !console.waiting && console.lines == consoleLines(rows + 1, rows + 1), mode.next);
     }

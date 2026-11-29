@@ -693,9 +693,9 @@ bool ConsoleScreen::_pollPaging()
 
 // Deal with a full page as the paging mode asks
 //
-// A mode that waits shows its prompt as soon as the page is full. Without a
-// wait the page stays on the screen, so that its last line can be read, and
-// is cleared when a character needs room: needsRoom tells whether one does.
+// A full page stays on the screen, so that its last line can be read, until a
+// character needs room: needsRoom tells whether one does. Then a mode that
+// waits shows its prompt, and the others clear the page.
 void ConsoleScreen::_handlePaging(bool needsRoom)
 {
     const bool usesTimeout = (_pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH);
