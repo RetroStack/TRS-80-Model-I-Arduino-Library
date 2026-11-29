@@ -117,7 +117,7 @@ Without a logger nothing is logged; a method that returns a value still reports 
 
 No bus cycle logs while it runs: a cycle has interrupts off, and a log line would hold up the refresh interrupt for milliseconds. A cycle that finds a bus not writable leaves it undriven, and `deactivateTestSignal()` reports that afterwards as one error that names the bus, or both. This does not happen as long as the bus directions are only changed through this class.
 
-At the debug level the interface says when it changes hands, in one line each: `begin()` when it is done, with the refresh timer it selected (-1 for none); `end()` once every line is released, after a `begin()` only; `activateTestSignal()` before TEST* goes low; and `deactivateTestSignal()` once TEST* is released and the Model I has its bus back. Each is logged outside the take-over and the release, so that it holds neither the Model I nor the refresh up. Most sketches call `begin()` before `setLogger()`, and its line then goes nowhere.
+At the debug level the interface says when it changes hands, in one line each: `activateTestSignal()` before TEST* goes low, as `Model1: activateTestSignal(): taking the bus`; `deactivateTestSignal()` once TEST* is released and the Model I has its bus back; and `end()` once every line is released, after a `begin()` only. Each is logged outside the take-over and the release, so that it holds neither the Model I nor the refresh up. `begin()` logs no such line: sketches call it before `setLogger()`.
 
 The logger set here covers the whole hardware stack: a `Video`, `ROM`, `Keyboard` or `Cassette` object without a logger of its own logs to this one. A logger set on such an object with its own `setLogger()` wins for that object.
 

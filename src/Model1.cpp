@@ -184,7 +184,14 @@ void Model1Class::begin(int refreshTimer)
     }
 
     _logBeginWarnings();
-    ILogger::logDebugF(_logger, F("Model1: begin(): done; refresh timer %d"), _timer);
+}
+
+// Log a step of the interface at the debug level, as "Model1: <function>():
+// <event>", both held in flash. Not inlined: its callers would each hold the
+// arguments of the line.
+__attribute__((noinline)) void Model1Class::_logDebugStep(const __FlashStringHelper *function, const __FlashStringHelper *event) const
+{
+    ILogger::logDebugF(_logger, F("Model1: %S(): %S"), function, event);
 }
 
 // Log the warnings of begin() that no logger has heard yet
@@ -266,7 +273,7 @@ void Model1Class::end()
     // has nothing to report
     if (begun)
     {
-        ILogger::logDebugF(_logger, F("Model1: end(): every line released"));
+        _logDebugStep(F("end"), F("every line released"));
     }
 }
 
@@ -1247,7 +1254,7 @@ bool Model1Class::activateTestSignal()
 
     // Said before TEST* goes low, as the warnings above, so that the line
     // holds neither the Model 1 nor the refresh up
-    ILogger::logDebugF(_logger, F("Model1: activateTestSignal(): taking the bus"));
+    _logDebugStep(function, F("taking the bus"));
 
     // Activate the TEST* signal
     _setTestSignal(true);
@@ -1289,6 +1296,7 @@ void Model1Class::deactivateTestSignal()
 {
     // Asked before the release and told after it: the bus pins are released
     // whatever the answers are, and nothing logs before they are
+    const __FlashStringHelper *function = F("deactivateTestSignal");
     const bool begun = _hasBegun();
     const bool held = _holdsTest();
 
@@ -1314,7 +1322,7 @@ void Model1Class::deactivateTestSignal()
     // Refused only now, with every bus pin released
     if (!begun)
     {
-        _logNotBegun(F("deactivateTestSignal"));
+        _logNotBegun(function);
         return;
     }
 
@@ -1339,7 +1347,7 @@ void Model1Class::deactivateTestSignal()
         _warningFlags &= (uint16_t)~BUS_WARNINGS;
     }
 
-    ILogger::logDebugF(_logger, F("Model1: deactivateTestSignal(): bus released"));
+    _logDebugStep(function, F("bus released"));
 }
 
 // ---------- Wait Signal
