@@ -7,6 +7,7 @@
 #include "utils.h"
 #include "ILogger.h"
 #include "M1MemoryMap.h"
+#include "Screen.h"
 #include "UITheme.h"
 
 // Convert the lowest `bits` bits of a value to a binary string, the highest
@@ -2471,6 +2472,37 @@ uint16_t formatDumpRow(char *buffer, uint16_t address, const uint8_t *bytes, uin
 bool pageHasNext(uint32_t first, uint16_t perPage, uint32_t total)
 {
     return first < total && total - first > perPage;
+}
+
+// An input as a viewer takes it. UP_ANY and DOWN_ANY hold the diagonals of
+// the stick as well as LEFT_ANY and RIGHT_ANY do, and a viewer tests up and
+// down first, so a stick pushed sideways that drifts past the threshold of
+// the other axis would turn the page. The diagonal is taken for the axis its
+// offsets are further out on, as ContentScreen::_itemActionOf() does for a
+// menu, and for neither where they are as far out on both.
+uint16_t actionAlongStrongerAxis(uint16_t action, int8_t offsetX, int8_t offsetY)
+{
+    const uint16_t diagonals = JOYSTICK_UP_LEFT | JOYSTICK_UP_RIGHT | JOYSTICK_DOWN_LEFT | JOYSTICK_DOWN_RIGHT;
+    const uint16_t diagonal = action & diagonals;
+    if (diagonal == 0)
+    {
+        return action;
+    }
+
+    // Widened first: -128 has no positive twin in 8 bits
+    const int16_t across = (int16_t)((offsetX < 0) ? -(int16_t)offsetX : offsetX);
+    const int16_t along = (int16_t)((offsetY < 0) ? -(int16_t)offsetY : offsetY);
+    uint16_t straight = 0;
+    if (across > along)
+    {
+        straight = (diagonal & (JOYSTICK_UP_LEFT | JOYSTICK_DOWN_LEFT)) ? JOYSTICK_LEFT : JOYSTICK_RIGHT;
+    }
+    else if (along > across)
+    {
+        straight = (diagonal & (JOYSTICK_UP_LEFT | JOYSTICK_UP_RIGHT)) ? JOYSTICK_UP : JOYSTICK_DOWN;
+    }
+
+    return (uint16_t)((action & (uint16_t)~diagonals) | straight);
 }
 
 // Write the status line of a hex viewer and return its length. It says which

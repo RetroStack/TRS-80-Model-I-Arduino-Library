@@ -988,6 +988,7 @@ formatHexRow	KEYWORD2
 isPrintableAscii	KEYWORD2
 formatDumpRow	KEYWORD2
 pageHasNext	KEYWORD2
+actionAlongStrongerAxis	KEYWORD2
 TEXT_PAGE_INDEX_SIZE	LITERAL1
 TextPageIndex	KEYWORD1
 textPageIndexReset	KEYWORD2

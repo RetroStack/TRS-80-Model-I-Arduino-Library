@@ -18,6 +18,7 @@
  */
 
 #include "utils.h"
+#include "Screen.h"
 #include "check.h"
 #include "content_area.h"
 #include <cstdio>
@@ -4160,6 +4161,23 @@ static void testIsPrintableAscii()
     CHECK(same, "for every char, the answer of c >= 32 && c <= 126");
 }
 
+// actionAlongStrongerAxis() takes a diagonal of the stick for the straight direction of the axis it is further out on
+static void testActionAlongStrongerAxis()
+{
+    printf("actionAlongStrongerAxis\n");
+
+    CHECK(actionAlongStrongerAxis(JOYSTICK_UP_RIGHT, 127, -53) == JOYSTICK_RIGHT, "up-right, further out to the right: right");
+    CHECK(actionAlongStrongerAxis(JOYSTICK_UP_RIGHT, 53, -127) == JOYSTICK_UP, "up-right, further out upward: up");
+    CHECK(actionAlongStrongerAxis(JOYSTICK_DOWN_LEFT, -128, 100) == JOYSTICK_LEFT && actionAlongStrongerAxis(JOYSTICK_DOWN_LEFT, -100, 127) == JOYSTICK_DOWN,
+          "down-left: left or down, also with the offset of -128 that has no positive twin in 8 bits");
+    CHECK(actionAlongStrongerAxis(JOYSTICK_UP_LEFT, -90, -90) == 0 && actionAlongStrongerAxis(JOYSTICK_DOWN_RIGHT, 90, 90) == 0,
+          "as far out on both axes: neither, as a menu takes it");
+    CHECK(actionAlongStrongerAxis(JOYSTICK_UP, 10, -127) == JOYSTICK_UP && actionAlongStrongerAxis(JOYSTICK_LEFT, -127, 90) == JOYSTICK_LEFT,
+          "a straight direction stays what it is, whatever the offsets");
+    CHECK(actionAlongStrongerAxis(BUTTON_UP | BUTTON_SELECT, 0, 0) == (BUTTON_UP | BUTTON_SELECT), "buttons stay what they are");
+    CHECK(actionAlongStrongerAxis(BUTTON_SELECT | JOYSTICK_DOWN_RIGHT, 120, 40) == (BUTTON_SELECT | JOYSTICK_RIGHT), "and only the diagonal beside them changes");
+}
+
 // pageHasNext() tells whether a page follows the one at an offset, also for a file near 4 GiB
 static void testPageHasNext()
 {
@@ -4877,6 +4895,7 @@ int main()
     testDumpRow();
     testIsPrintableAscii();
     testPageHasNext();
+    testActionAlongStrongerAxis();
     testUITexts();
     testTextPageIndex();
     testTextPageIndexLineEnds();

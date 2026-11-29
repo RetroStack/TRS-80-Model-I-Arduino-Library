@@ -605,8 +605,8 @@ void TextFileViewer::_drawFooter()
 // Handle navigation input: up and down turn the page, left and right scroll, SELECT switches auto-paging
 Screen *TextFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
-    (void)offsetX; // Parameter not used
-    (void)offsetY; // Parameter not used
+    // A diagonal of the stick counts for the axis it is further out on
+    action = (ActionTaken)actionAlongStrongerAxis(action, offsetX, offsetY);
 
     // Nothing is taken while the viewer is not active, and the menu button
     // leads back

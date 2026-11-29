@@ -943,6 +943,13 @@ messages on.
   anything, and while an error showed SELECT read the file again. A file of
   one page or an empty one now shows `[M] Back` alone, and an error shows
   `[S] Retry` in place of `[S] Jump`.
+- **TextFileViewer, BinaryFileViewer:** a diagonal of the joystick counts for
+  the axis it is further out on, as in a menu. The viewers took every
+  diagonal as up or down, so a stick pushed right that drifted past the
+  threshold upward turned back a page instead of scrolling, and the hex
+  viewer paged instead of jumping to the last page. A diagonal that is as far
+  out on both axes does nothing. The new `actionAlongStrongerAxis()` of
+  `utils.h` does the sorting.
 
 ### Added
 

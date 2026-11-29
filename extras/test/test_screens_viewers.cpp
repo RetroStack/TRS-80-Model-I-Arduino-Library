@@ -284,6 +284,53 @@ static void testHexRefresh()
     loadCard();
 }
 
+// The stick of a sketch that activated it, pushed to two readings and back to
+// the center: the direction is sent as it enters it
+static void pushStick(int x, int y)
+{
+    FakeBoard &board = fakeBoard();
+    board.analogInput[FAKE_PIN_JOYSTICK_X] = x;
+    board.analogInput[FAKE_PIN_JOYSTICK_Y] = y;
+    M1Shield.loop();
+    board.analogInput[FAKE_PIN_JOYSTICK_X] = 512;
+    board.analogInput[FAKE_PIN_JOYSTICK_Y] = 512;
+    idle(100);
+}
+
+// A stick that is pushed sideways and drifts up or down on the way
+static void testStickDiagonal()
+{
+    printf("the viewers and a diagonal of the stick\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+    M1Shield.activateJoystick();
+
+    std::string text;
+    for (unsigned line = 1; line <= 30; line++)
+    {
+        text += "Line " + std::to_string(line) + " " + std::string(60, '-') + "\n";
+    }
+    fakeCard().addFile("/WIDE.TXT", text);
+    TextFileViewer *viewer = openText("/WIDE.TXT");
+    press(FAKE_PIN_DOWN);
+    pushStick(1023, 300);
+    CHECK(holds(shown(viewer), "|Page 2/2  Col 6"), "a text viewer scrolls for the stick pushed right that drifts up: it is further out to the right");
+    pushStick(700, 0);
+    CHECK(holds(shown(viewer), "|Page 1/2") && !holds(shown(viewer), "Col "), "and turns back a page, from its first column, for one pushed up that drifts right");
+
+    BinaryFileViewer *hex = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    M1Shield.setScreen(hex);
+    press(FAKE_PIN_DOWN);
+    pushStick(1023, 300);
+    CHECK(holds(shown(hex), "|Page 4/4  "), "a hex viewer goes to the last page for the stick pushed right that drifts up");
+    pushStick(0, 700);
+    CHECK(holds(shown(hex), "|Page 1/4  "), "and to the first page for one pushed left that drifts down");
+
+    M1Shield.deactivateJoystick();
+    loadCard();
+}
+
 // A logger that keeps each line it is given, as "level message" and a line feed
 class LogLines : public ILogger
 {
@@ -393,5 +440,6 @@ void testScreenViewers()
     testHexRows();
     testHexRight();
     testHexRefresh();
+    testStickDiagonal();
     testFileLogs();
 }

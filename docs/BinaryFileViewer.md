@@ -135,7 +135,7 @@ A file of one page without a back screen shows no hint. A display narrower than 
 | MENU                       | Goes to the back screen where one is set, and does nothing where none is |
 | SELECT, the joystick press | Nothing                                                                  |
 
-The directions are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`; a diagonal of the stick counts as up or down. They repeat while held; see [Input Timing](M1Shield.md#input-timing). Of several inputs at once MENU comes first, then UP, DOWN, LEFT and RIGHT. The back screen is set with [`setBackScreen()`](ContentScreen.md#back-navigation), which a `FileBrowser` does for the viewers it opens.
+The directions are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`; a diagonal of the stick counts for the axis it is further out on, as in a menu, and for neither where it is as far out on both. They repeat while held; see [Input Timing](M1Shield.md#input-timing). Of several inputs at once MENU comes first, then UP, DOWN, LEFT and RIGHT. The back screen is set with [`setBackScreen()`](ContentScreen.md#back-navigation), which a `FileBrowser` does for the viewers it opens.
 
 ## Read Errors
 

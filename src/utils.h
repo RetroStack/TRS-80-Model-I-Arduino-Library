@@ -309,6 +309,7 @@ HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const
 inline bool isPrintableAscii(uint8_t c) { return c >= 0x20 && c <= 0x7E; } // Whether a byte is a printable ASCII character: 0x20, the space, to 0x7E, the tilde
 uint16_t formatDumpRow(char *buffer, uint16_t address, const uint8_t *bytes, uint16_t count, uint16_t perLine, bool hex, bool ascii); // Write a row of a memory dump as Model1.printMemoryContents() prints it and return its length: the address in four upper-case hex digits and ": "; with hex, "HH " for each of count bytes and three spaces for each of the perLine places behind them; with hex and ascii both, " |"; with ascii, each byte itself from 0x20 to 0x7E and '.' for any other, a short row unpadded, and with both a closing '|'. The buffer takes 4 * perLine + 10 bytes at the most
 bool pageHasNext(uint32_t first, uint16_t perPage, uint32_t total); // Whether items lie behind the page of perPage items that starts at item first of total: false for a page that reaches the last item and for one that starts at or past it. Compared without the sum first + perPage, which wraps for a total near 4 GiB
+uint16_t actionAlongStrongerAxis(uint16_t action, int8_t offsetX, int8_t offsetY); // An ActionTaken as a viewer takes it: a diagonal of the stick becomes the straight direction of the axis its offsets are further out on, and nothing where they are as far out on both, as a menu takes it; buttons and straight directions stay
 
 constexpr uint8_t TEXT_PAGE_INDEX_SIZE = 32; // Page starts a TextPageIndex holds
 
