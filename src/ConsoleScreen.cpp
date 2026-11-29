@@ -13,48 +13,34 @@
 constexpr uint8_t DEFAULT_TAB_SIZE = 4;
 
 // Constructor - initialize console with default settings
-ConsoleScreen::ConsoleScreen() : ContentScreen()
+ConsoleScreen::ConsoleScreen() : ContentScreen(),
+                                 _cursor{0, 0, false},              // The cursor at the top left
+                                 _lineHeight(UI_CHAR_HEIGHT),
+                                 _charWidth(UI_CHAR_WIDTH),
+                                 _textSize(1),
+                                 _drawTextSize(1),
+                                 _textColor(UI_COLOR_TEXT_FG),      // Colours are raw RGB565, converted at draw time for each panel
+                                 _textBgColor(UI_COLOR_TEXT_BG),
+                                 _hasTextBgColor(false),            // Text is drawn on the console background
+                                 _consoleBgColor(UI_COLOR_TEXT_BG),
+                                 _tabSize(DEFAULT_TAB_SIZE),
+                                 _pageWidth(0),                     // The page is settled when text is written
+                                 _pageHeight(0),
+                                 _screenOpenTime(0),
+                                 _hasExecutedOnce(false),
+                                 _autoForwardEnabled(false),        // Auto-forward is off
+                                 _autoForwardDelayMs(5000),         // Default 5 second delay
+                                 _executeOnceCompleteTime(0),
+                                 _autoForwardTriggered(false),
+                                 _countdownBar(0),
+                                 _pagingMode(PAGING_WAIT_BOTH),     // Default to button and timeout-based paging
+                                 _pagingTimeoutMs(5000),            // Default 5 second timeout
+                                 _isWaitingForPaging(false),
+                                 _pagingWaitStartTime(0),
+                                 _pagingPaused(false),              // Paging timeout not paused initially
+                                 _pagingBlocking(true),             // A page that waits holds write() until it is turned
+                                 _pagingSeconds(0)
 {
-    // Initialize text settings
-    _textSize = 1;
-    _drawTextSize = 1;
-    _charWidth = UI_CHAR_WIDTH;
-    _lineHeight = UI_CHAR_HEIGHT;
-
-    // Colours are stored raw (RGB565) and converted at draw time, so the same
-    // console renders correctly on panels with different colour formats.
-    _textColor = UI_COLOR_TEXT_FG;
-    _textBgColor = UI_COLOR_TEXT_BG;
-    _hasTextBgColor = false; // Text is drawn on the console background
-    _consoleBgColor = UI_COLOR_TEXT_BG;
-    _tabSize = DEFAULT_TAB_SIZE;
-
-    // Initialize cursor position
-    _cursor = {0, 0, false};
-
-    // The page is settled when text is written
-    _pageWidth = 0;
-    _pageHeight = 0;
-
-    // Initialize one-time execution tracking
-    _screenOpenTime = 0;
-    _hasExecutedOnce = false;
-
-    // Initialize auto-forward functionality (disabled by default)
-    _autoForwardEnabled = false;
-    _autoForwardDelayMs = 5000; // Default 5 second delay
-    _executeOnceCompleteTime = 0;
-    _autoForwardTriggered = false;
-    _countdownBar = 0;
-
-    // Initialize paging management
-    _pagingMode = PAGING_WAIT_BOTH; // Default to button and timeout-based paging
-    _pagingTimeoutMs = 5000;        // Default 5 second timeout
-    _isWaitingForPaging = false;
-    _pagingWaitStartTime = 0;
-    _pagingPaused = false;  // Paging timeout not paused initially
-    _pagingBlocking = true; // A page that waits holds write() until it is turned
-    _pagingSeconds = 0;
 }
 
 // Initialize console when screen becomes active

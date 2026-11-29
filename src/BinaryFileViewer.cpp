@@ -12,17 +12,16 @@
 static const char DEFAULT_TITLE[] PROGMEM = "Binary File Viewer";
 
 // Constructor with filename, titled with the name of the file
-BinaryFileViewer::BinaryFileViewer(const char *filename) : ContentScreen()
+BinaryFileViewer::BinaryFileViewer(const char *filename) : ContentScreen(),
+                                                           _filename(filename),
+                                                           _currentOffset(0),
+                                                           _fileSize(0),
+                                                           _fileOpen(false),
+                                                           _pageBuffer(nullptr),
+                                                           _bufferSize(0),
+                                                           _layout(),
+                                                           _bytesInBuffer(0)
 {
-    _filename = String(filename);
-    _currentOffset = 0;
-    _fileSize = 0;
-    _fileOpen = false;
-    _pageBuffer = nullptr;
-    _bufferSize = 0;
-    _layout = HexViewLayout();
-    _bytesInBuffer = 0;
-
     _setTitleFromPath(_filename.c_str(), (const __FlashStringHelper *)DEFAULT_TITLE);
 }
 

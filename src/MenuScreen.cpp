@@ -21,18 +21,15 @@ constexpr uint16_t ROW_SMALL_HEIGHT = 10; // Small height of each menu row in pi
 static const char NO_ITEM_LIST[] PROGMEM = "MenuScreen[%s]: setMenuItems(): cannot allocate the item list; the menu has no items";
 
 // Constructor
-MenuScreen::MenuScreen() : ContentScreen()
+MenuScreen::MenuScreen() : ContentScreen(),
+                           _menuItems(nullptr),
+                           _menuItemCount(0),
+                           _isListLost(false),
+                           _selectedMenuItemIndex(0),
+                           _stepFromIndex(0),
+                           _isDrawingStep(false),
+                           _activateHint(UI_HINT_SELECT)  // The footer shows control hints unless a derived class sets button labels
 {
-    _selectedMenuItemIndex = 0;
-    _stepFromIndex = 0;
-    _isDrawingStep = false;
-
-    _menuItems = nullptr;
-    _menuItemCount = 0;
-    _isListLost = false;
-
-    // The footer shows control hints unless a derived class sets button labels
-    _activateHint = UI_HINT_SELECT;
 }
 
 // Destructor

@@ -191,26 +191,23 @@ LoggerScreen::LoggerScreen() : LoggerScreen(F("Logger"))
 }
 
 // Constructor with title
-LoggerScreen::LoggerScreen(const char *title) : ConsoleScreen(), _loggerAdapter(nullptr)
+// The display size is not known at construction time: for a global
+// LoggerScreen no target is registered yet and getScreenHeight() reads 0.
+// Without a choice of the sketch, isTimestampEnabled() works the size-based
+// default out each time a line is drawn.
+LoggerScreen::LoggerScreen(const char *title) : ConsoleScreen(),
+                                                _showTimestamps(true),
+                                                _timestampsExplicit(false), // Without a choice of the sketch, the size of the display decides
+                                                _useColorCoding(true),
+                                                _startTime(millis()),
+                                                _logBuffer(nullptr),        // No buffer until one is asked for
+                                                _bufferSize(0),
+                                                _bufferHead(0),
+                                                _bufferCount(0),
+                                                _loggerAdapter(nullptr)
 {
     // Set the screen title
     setTitle(title);
-
-    // Initialize logger settings
-    // The display size is not known at construction time - for a global
-    // LoggerScreen no target is registered yet and getScreenHeight() reads 0.
-    // Without a choice of the sketch, isTimestampEnabled() works the
-    // size-based default out each time a line is drawn.
-    _showTimestamps = true;
-    _timestampsExplicit = false;
-    _useColorCoding = true;
-    _startTime = millis();
-
-    // Initialize rotational buffer (disabled by default)
-    _logBuffer = nullptr;
-    _bufferSize = 0;
-    _bufferHead = 0;
-    _bufferCount = 0;
 
     // Set up console appearance for logging
     setTextColor(UI_COLOR_LOG_INFO_FG);

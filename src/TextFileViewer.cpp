@@ -126,38 +126,31 @@ static bool readLine(File &file, uint16_t first, char *row, uint16_t columns, ui
 static const char DEFAULT_TITLE[] PROGMEM = "Text File Viewer";
 
 // Constructor with filename, titled with the name of the file
-TextFileViewer::TextFileViewer(const char *filename) : ContentScreen()
+TextFileViewer::TextFileViewer(const char *filename) : ContentScreen(),
+                                                       _filename(filename),
+                                                       _autoPaging(false),
+                                                       _lastCheck(0),
+                                                       _lastFileSize(0),
+                                                       _problem(UI_TEXT_NO_FILE),
+                                                       _followProblem(UI_TEXT_COUNT),
+                                                       _pageBuffer(nullptr),               // Current page data only
+                                                       _pageColumns(1),
+                                                       _scrollColumns(1),
+                                                       _pageOffset(0),
+                                                       _linesOnCurrentPage(0),
+                                                       _maxLinesPerPage(0),
+                                                       _totalFileLines(0),                 // File state; the page index is reset in the body
+                                                       _currentPage(0),
+                                                       _totalPages(0),
+                                                       _horizontalOffset(0),
+                                                       _maxLineLength(0),
+                                                       _textColor(UI_COLOR_TEXT_FG),       // Default display settings
+                                                       _backgroundColor(UI_COLOR_TEXT_BG),
+                                                       _textSize(1),
+                                                       _lineHeight(UI_CHAR_HEIGHT),
+                                                       _charWidth(UI_CHAR_WIDTH)
 {
-    _filename = String(filename);
-    _autoPaging = false;
-    _lastCheck = 0;
-    _lastFileSize = 0;
-    _problem = UI_TEXT_NO_FILE;
-    _followProblem = UI_TEXT_COUNT;
-
-    // Current page data only
-    _pageBuffer = nullptr;
-    _pageColumns = 1;
-    _scrollColumns = 1;
-    _pageOffset = 0;
-    _linesOnCurrentPage = 0;
-    _maxLinesPerPage = 0;
-
-    // File state
     textPageIndexReset(_index, 0);
-    _totalFileLines = 0;
-    _currentPage = 0;
-    _totalPages = 0;
-    _horizontalOffset = 0;
-    _maxLineLength = 0;
-
-    // Default display settings
-    _textColor = UI_COLOR_TEXT_FG;
-    _backgroundColor = UI_COLOR_TEXT_BG;
-    _textSize = 1;
-    _lineHeight = UI_CHAR_HEIGHT;
-    _charWidth = UI_CHAR_WIDTH;
-
     _setTitleFromPath(_filename.c_str(), (const __FlashStringHelper *)DEFAULT_TITLE);
 }
 

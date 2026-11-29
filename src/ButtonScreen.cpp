@@ -28,10 +28,10 @@ static void drawEdgeMark(Adafruit_GFX &gfx, uint16_t tipX, bool atRightEdge, uin
 }
 
 // Constructor
-ButtonScreen::ButtonScreen() : ContentScreen()
+ButtonScreen::ButtonScreen() : ContentScreen(),
+                               _selectedButtonItemIndex(0),
+                               _viewStartIndex(0)
 {
-    _selectedButtonItemIndex = 0;
-    _viewStartIndex = 0;
 }
 
 // Open the button screen

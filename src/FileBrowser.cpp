@@ -108,24 +108,23 @@ FileBrowser::ViewState::~ViewState()
 }
 
 // Constructor - handles all usage patterns intelligently
-FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restrictToRoot) : MenuScreen()
+FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restrictToRoot) : MenuScreen(),
+                                                                                           _files(nullptr),
+                                                                                           _fileCount(0),
+                                                                                           _fileCapacity(0),
+                                                                                           _textExtensions(nullptr),
+                                                                                           _textExtensionCount(0),
+                                                                                           _textExtensionCapacity(0),
+                                                                                           _hasRootRestriction(restrictToRoot),
+                                                                                           _isRootUnsettled(false),
+                                                                                           _isListingIncomplete(false),
+                                                                                           _isLoading(false),
+                                                                                           _canRetry(false),
+                                                                                           _entryTotal(0),
+                                                                                           _browserFactory(nullptr)
 {
     String directory = directoryOrPath;
     String filename = targetFile;
-
-    // Initialize dynamic arrays
-    _files = nullptr;
-    _fileCount = 0;
-    _fileCapacity = 0;
-    _isListingIncomplete = false;
-    _isLoading = false;
-    _canRetry = false;
-    _entryTotal = 0;
-    _textExtensions = nullptr;
-    _textExtensionCount = 0;
-    _textExtensionCapacity = 0;
-    _isRootUnsettled = false;
-    _browserFactory = nullptr;
 
     // A path whose last part has a dot in it, given without a file to
     // select, may name a file to select or a folder to browse
@@ -142,7 +141,6 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
 
     // Set up directory paths
     _targetFilename = filename;
-    _hasRootRestriction = restrictToRoot;
 
     if (restrictToRoot)
     {

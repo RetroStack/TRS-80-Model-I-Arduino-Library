@@ -49,30 +49,28 @@ static void logNotOpen(ILogger *logger, const char *screen, const __FlashStringH
 }
 
 // Constructor
-ContentScreen::ContentScreen() : Screen()
+ContentScreen::ContentScreen() : Screen(),
+                                 _buttonItems(nullptr),                          // No button storage allocated initially
+                                 _buttonItemCount(0),
+                                 _hasOwnButtonItems(false),                      // The footer shows the hints of the screen until the sketch sets labels
+                                 _footerHints(0),
+                                 _progressValue(0),
+                                 _notificationText(nullptr),                     // No notification
+                                 _notificationStartTime(0),
+                                 _notificationDuration(0),
+                                 _notificationCheckTime(0),
+                                 _notificationActive(false),
+                                 _notificationBgColor(UI_COLOR_NOTIFICATION_BG),
+                                 _backScreenFactory(nullptr),                    // No back destination until one is set
+                                 _backScreenContext(nullptr),
+                                 _backScreenContextFree(nullptr),
+                                 _errorMessage(nullptr),                         // Not in an error state
+                                 _errorText(nullptr),
+                                 _shownListIndex(0),                             // No header drawn yet
+                                 _shownListCount(0),
+                                 _isHeaderInvalid(false),
+                                 _isCopyFailureLogged(false)
 {
-    _backScreenFactory = nullptr; // No back destination until one is set
-    _backScreenContext = nullptr;
-    _backScreenContextFree = nullptr;
-    _errorMessage = nullptr;      // Not in an error state
-    _errorText = nullptr;
-    _buttonItems = nullptr;       // No button storage allocated initially
-    _buttonItemCount = 0;
-    _hasOwnButtonItems = false;   // The footer shows the hints of the screen until the sketch sets labels
-    _footerHints = 0;
-    _progressValue = 0;
-    _shownListIndex = 0; // No header drawn yet
-    _shownListCount = 0;
-    _isHeaderInvalid = false;
-    _isCopyFailureLogged = false;
-
-    // Initialize notification system
-    _notificationText = nullptr;
-    _notificationStartTime = 0;
-    _notificationDuration = 0;
-    _notificationCheckTime = 0;
-    _notificationBgColor = UI_COLOR_NOTIFICATION_BG;
-    _notificationActive = false;
 }
 
 // Show a message in place of the content
