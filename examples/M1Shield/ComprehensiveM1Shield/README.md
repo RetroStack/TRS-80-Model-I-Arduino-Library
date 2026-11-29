@@ -61,7 +61,7 @@ Display Provider Analysis:
   Color Depth: 16-bit RGB565
 
 Initializing M1Shield hardware...
-Initialization completed in N ms
+M1Shield.begin() took N ms
 Performing comprehensive hardware test...
   Display driver: started
   A TFT cannot report a missing panel. Blank? See docs/Troubleshooting.md, The Display Stays Blank

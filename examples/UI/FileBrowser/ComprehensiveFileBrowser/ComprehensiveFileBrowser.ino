@@ -68,7 +68,11 @@ void setup()
     }
 
     // Create and set the main menu
-    M1Shield.setScreen(new (std::nothrow) FileBrowserMenu());
+    if (!M1Shield.setScreen(new (std::nothrow) FileBrowserMenu()))
+    {
+        Serial.println(F("Not enough memory for the screen."));
+        return;
+    }
 
     Serial.println(F("FileBrowser menu loaded and ready!"));
     Serial.println();

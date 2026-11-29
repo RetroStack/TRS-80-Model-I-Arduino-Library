@@ -33,10 +33,14 @@ The screen draws the two hints itself. A direction button that is held down repe
 
 ## The Code
 
-The screen is created with `new` in `setup()`; `M1Shield` owns it from then on.
+The screen is created with `new` in `setup()`; `M1Shield` owns it from then on. `setScreen()` refuses the null that `new (std::nothrow)` returns when memory is short, and says so with `false`:
 
 ```cpp
-M1Shield.setScreen(new (std::nothrow) SimpleScreen());
+if (!M1Shield.setScreen(new (std::nothrow) SimpleScreen()))
+{
+    Serial.println(F("Not enough memory for the screen."));
+    return;
+}
 ```
 
 `actionTaken()` returns `nullptr` to stay on the screen. Returning another screen would switch to it.

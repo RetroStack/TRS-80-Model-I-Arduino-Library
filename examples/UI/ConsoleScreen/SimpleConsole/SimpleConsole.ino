@@ -68,7 +68,11 @@ void setup()
     }
 
     // Set our console screen as active
-    M1Shield.setScreen(new (std::nothrow) SimpleConsole());
+    if (!M1Shield.setScreen(new (std::nothrow) SimpleConsole()))
+    {
+        Serial.println(F("Not enough memory for the screen."));
+        return;
+    }
 
     Serial.println(F("ConsoleScreen loaded and ready!"));
 }

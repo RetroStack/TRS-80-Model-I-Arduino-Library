@@ -69,16 +69,22 @@ void setup()
     {
         Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
+    else
+    {
+        Serial.println(F("Hardware initialized!"));
+    }
 
     // The joystick is switched off until it is activated. The menu moves and
     // selects with it as it does with the buttons.
     M1Shield.activateJoystick();
 
-    Serial.println(F("Hardware initialized!"));
-
     // Set our menu as the active screen
     Serial.println(F("Setting main menu..."));
-    M1Shield.setScreen(new (std::nothrow) SimpleMenu());
+    if (!M1Shield.setScreen(new (std::nothrow) SimpleMenu()))
+    {
+        Serial.println(F("Not enough memory for the screen."));
+        return;
+    }
 
     Serial.println(F("Menu loaded!"));
     Serial.println();

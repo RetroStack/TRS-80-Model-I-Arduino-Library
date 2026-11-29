@@ -73,7 +73,8 @@ void setup()
 
     // Initialize M1Shield hardware
     Serial.println(F("Initializing M1Shield..."));
-    if (!M1Shield.begin(displayProvider))
+    const bool displayStarted = M1Shield.begin(displayProvider);
+    if (!displayStarted)
     {
         Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
@@ -87,7 +88,10 @@ void setup()
     // Draw simple test display
     drawSimpleDisplay();
 
-    Serial.println(F("M1Shield ready!"));
+    if (displayStarted)
+    {
+        Serial.println(F("M1Shield ready!"));
+    }
     Serial.println(F("Press buttons and move joystick..."));
     Serial.println(F("====================================="));
 }

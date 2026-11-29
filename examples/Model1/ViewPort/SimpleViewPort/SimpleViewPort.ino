@@ -27,8 +27,10 @@ ISR(TIMER2_COMPA_vect)
 
 void setup()
 {
-    // Serial carries the one line below, if the Model I appears to be off
+    // Serial carries the banner and, if the Model I appears to be off, the
+    // line below
     Serial.begin(115200);
+    Serial.println(F("=== Simple ViewPort Example ==="));
 
     // Take the bus only while the Model I is switched on (docs/PinMapping.md,
     // Power Order). Pin 17 reads HIGH then, where the shield connects it to

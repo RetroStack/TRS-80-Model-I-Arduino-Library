@@ -64,8 +64,10 @@ void setup()
     {
         Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
-
-    Serial.println(F("M1Shield initialized"));
+    else
+    {
+        Serial.println(F("M1Shield initialized"));
+    }
     Serial.println(F("Features demonstrated:"));
     Serial.println(F("- Dynamic config values"));
     Serial.println(F("- Real-time updates"));
@@ -74,7 +76,11 @@ void setup()
     Serial.println(F("- Complex navigation"));
 
     // Start with main menu
-    M1Shield.setScreen(new (std::nothrow) ComprehensiveButtonScreen());
+    if (!M1Shield.setScreen(new (std::nothrow) ComprehensiveButtonScreen()))
+    {
+        Serial.println(F("Not enough memory for the screen."));
+        return;
+    }
 }
 
 void loop()

@@ -39,7 +39,7 @@ The sketch calls `M1Shield.activateJoystick()`, so the joystick pages and scroll
 TextFileViewer *viewer = new (std::nothrow) TextFileViewer(F("readme.txt"));
 if (viewer == nullptr)
 {
-    Serial.println(F("Not enough memory for the viewer."));
+    Serial.println(F("Not enough memory for the screen."));
     return;
 }
 

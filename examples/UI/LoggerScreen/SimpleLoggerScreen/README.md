@@ -31,7 +31,7 @@ None. MENU would lead back if a back screen were set; this sketch sets none.
 LoggerScreen *logger = new (std::nothrow) LoggerScreen(F("Simple Logger"));
 if (logger == nullptr)
 {
-    Serial.println(F("Not enough memory for the logger screen."));
+    Serial.println(F("Not enough memory for the screen."));
     return;
 }
 ```

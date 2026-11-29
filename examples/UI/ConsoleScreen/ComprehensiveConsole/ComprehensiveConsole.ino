@@ -72,7 +72,11 @@ void setup()
     M1Shield.activateJoystick();
 
     // Start with the intro, which moves on to the demo console by itself
-    M1Shield.setScreen(new (std::nothrow) IntroConsole());
+    if (!M1Shield.setScreen(new (std::nothrow) IntroConsole()))
+    {
+        Serial.println(F("Not enough memory for the screen."));
+        return;
+    }
 
     Serial.println(F("Comprehensive ConsoleScreen loaded and ready!"));
 }

@@ -102,7 +102,7 @@ void setup()
     Serial.begin(115200);
     delay(1000); // Allow serial to stabilize
 
-    Serial.println(F("=== Multi-Destination Logging Example ==="));
+    Serial.println(F("=== CompositeLogger Example ==="));
     Serial.println(F("Messages will appear in both Serial Monitor and on-screen display"));
     Serial.println();
 
@@ -119,9 +119,8 @@ void setup()
     screenLogger = new (std::nothrow) LoggerScreen(F("Multi-Log Demo"));
     if (!screenLogger)
     {
-        Serial.println(F("Not enough memory for the screen logger."));
-        while (1)
-            delay(100);
+        Serial.println(F("Not enough memory for the screen."));
+        return;
     }
     screenLogger->setTimestampEnabled(true);
     screenLogger->setColorCodingEnabled(true);

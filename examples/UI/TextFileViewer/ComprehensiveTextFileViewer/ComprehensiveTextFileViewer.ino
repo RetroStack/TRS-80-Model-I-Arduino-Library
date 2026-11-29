@@ -61,6 +61,7 @@ Display_ST7789_320x240 displayProvider;
 void setup()
 {
     Serial.begin(115200);
+    Serial.println(F("=== Comprehensive Text File Viewer Example ==="));
 
     // Initialize the M1Shield with display
     if (!M1Shield.begin(displayProvider))
@@ -69,7 +70,10 @@ void setup()
     }
 
     // Start with the file menu
-    M1Shield.setScreen(new (std::nothrow) FileViewerMenu());
+    if (!M1Shield.setScreen(new (std::nothrow) FileViewerMenu()))
+    {
+        Serial.println(F("Not enough memory for the screen."));
+    }
 }
 
 void loop()

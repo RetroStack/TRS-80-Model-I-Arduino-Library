@@ -63,6 +63,7 @@ SerialLogger logger;
 void setup()
 {
     Serial.begin(115200);
+    Serial.println(F("=== Simple Text File Viewer Example ==="));
 
     // From here on, the warnings of the library reach Serial
     M1Shield.setLogger(logger);
@@ -72,12 +73,14 @@ void setup()
     {
         Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
+    else
+    {
+        Serial.println(F("M1Shield initialized"));
+    }
 
     // The joystick is switched off until it is activated. The viewer pages
     // and scrolls with it as it does with the buttons.
     M1Shield.activateJoystick();
-
-    Serial.println(F("M1Shield initialized"));
 
     // Create and configure text file viewer
     // Change "readme.txt" to your desired file on SD card
@@ -90,7 +93,7 @@ void setup()
     TextFileViewer *viewer = new (std::nothrow) TextFileViewer(F("readme.txt"));
     if (viewer == nullptr)
     {
-        Serial.println(F("Not enough memory for the viewer."));
+        Serial.println(F("Not enough memory for the screen."));
         return;
     }
 

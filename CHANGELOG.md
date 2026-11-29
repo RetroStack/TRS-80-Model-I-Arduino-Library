@@ -678,6 +678,15 @@ published version meets the changes of all three entries.
   and the charts and the joystick dot over their old lines; the button bar
   of `ComprehensiveButtonScreen` is drawn again only while its Debug value
   is animated. Bench check owed.
+- **Examples:** Several sketches printed success after a failure: "M1Shield
+  initialized" or "Initialization completed" right after "Display failed
+  to initialize", and "loaded and ready!" after a `setScreen()` whose
+  `false` for a screen that `new` could not create they ignored. Success is
+  printed only after success, a screen that cannot be created is reported
+  as "Not enough memory for the screen." in every sketch, and the two
+  sketches that stopped in an endless loop then return from `setup()`.
+  Every sketch that prints starts with one banner of the form
+  "=== Simple Video Example ===".
 
 ### Added
 

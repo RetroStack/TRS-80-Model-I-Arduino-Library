@@ -83,14 +83,12 @@ void setup()
     M1Shield.activateJoystick();
 
     // Set our comprehensive screen as the active screen
-    if (M1Shield.setScreen(new (std::nothrow) ComprehensiveScreen()))
+    if (!M1Shield.setScreen(new (std::nothrow) ComprehensiveScreen()))
     {
-        Serial.println(F("Screen demo loaded successfully!"));
+        Serial.println(F("Not enough memory for the screen."));
+        return;
     }
-    else
-    {
-        Serial.println(F("ERROR: Failed to load screen demo!"));
-    }
+    Serial.println(F("Screen demo loaded successfully!"));
 
     Serial.println();
     Serial.println(F("=== SCREEN FEATURES TUTORIAL ==="));

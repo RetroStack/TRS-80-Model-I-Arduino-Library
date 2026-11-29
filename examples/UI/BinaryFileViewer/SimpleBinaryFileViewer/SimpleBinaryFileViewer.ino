@@ -63,6 +63,7 @@ SerialLogger logger;
 void setup()
 {
     Serial.begin(115200);
+    Serial.println(F("=== Simple Binary File Viewer Example ==="));
 
     // From here on, the warnings of the library reach Serial
     M1Shield.setLogger(logger);
@@ -84,7 +85,7 @@ void setup()
     BinaryFileViewer *viewer = new (std::nothrow) BinaryFileViewer(F("firmware.bin"));
     if (viewer == nullptr)
     {
-        Serial.println(F("Not enough memory for the viewer."));
+        Serial.println(F("Not enough memory for the screen."));
         return;
     }
 

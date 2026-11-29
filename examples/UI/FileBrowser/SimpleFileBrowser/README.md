@@ -39,7 +39,11 @@ The sketch does not activate the joystick. Browser and viewers show their hints 
 ## The Code
 
 ```cpp
-M1Shield.setScreen(new (std::nothrow) FileBrowser());
+if (!M1Shield.setScreen(new (std::nothrow) FileBrowser()))
+{
+    Serial.println(F("Not enough memory for the screen."));
+    return;
+}
 ```
 
 The constructor takes up to three arguments: a folder or a path to a file, a file to select, and whether the browser is confined to its folder.

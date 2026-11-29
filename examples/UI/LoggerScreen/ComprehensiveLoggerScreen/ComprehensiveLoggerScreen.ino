@@ -71,23 +71,24 @@ void setup()
 {
     // Initialize serial for debugging
     Serial.begin(115200);
-    Serial.println(F("=== LoggerScreen with Rotational Buffer Example ==="));
+    Serial.println(F("=== Comprehensive LoggerScreen Example ==="));
 
     // Initialize M1Shield
     if (!M1Shield.begin(displayProvider))
     {
         Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
-
-    Serial.println(F("M1Shield initialized"));
+    else
+    {
+        Serial.println(F("M1Shield initialized"));
+    }
 
     // Create logger screen with title
     logger = new (std::nothrow) LoggerScreen(F("Logger with Buffer"));
     if (!logger)
     {
-        Serial.println(F("Not enough memory for the logger screen."));
-        while (1)
-            delay(100);
+        Serial.println(F("Not enough memory for the screen."));
+        return;
     }
 
     // Configure rotational buffer for 15 log entries
@@ -140,8 +141,9 @@ void loop()
 
     unsigned long currentTime = millis();
 
-    // Continue logging new messages every 4 seconds after screen activation
-    if (currentTime - lastLogTime >= 4000)
+    // Continue logging new messages every 4 seconds after screen activation,
+    // where there was memory for the screen
+    if (logger != nullptr && currentTime - lastLogTime >= 4000)
     {
         lastLogTime = currentTime;
         messageCount++;

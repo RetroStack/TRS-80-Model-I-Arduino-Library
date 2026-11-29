@@ -38,9 +38,10 @@ The sketch never activates the TEST signal, so it does not take the bus, and no 
 
 ## Sample Output
 
-The first two lines appear once, the others every second. `...` stands for the rest of the state, which depends on what the bus pins read.
+The first three lines appear once, the others every second. `...` stands for the rest of the state, which depends on what the bus pins read.
 
 ```
+=== SerialLogger Example ===
 [INFO] System is set up
 [WARN] System is activated!
 [ERR ] Model1: writeMemory(): bus is not mutable; call Model1.activateTestSignal() first

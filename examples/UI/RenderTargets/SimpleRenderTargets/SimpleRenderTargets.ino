@@ -63,6 +63,7 @@ MirrorTarget serialMirror(128, 64);
 void setup()
 {
     Serial.begin(115200);
+    Serial.println(F("=== Simple RenderTargets Example ==="));
 
     // begin() registers the panel as target 0, the layout authority: every
     // size the UI computes comes from it, whatever else is registered later.
@@ -81,7 +82,10 @@ void setup()
         Serial.println(F("Serial mirror not registered"));
     }
 
-    M1Shield.setScreen(new (std::nothrow) MirrorConsole());
+    if (!M1Shield.setScreen(new (std::nothrow) MirrorConsole()))
+    {
+        Serial.println(F("Not enough memory for the screen."));
+    }
 
     Serial.print(F("Targets registered: "));
     Serial.println(M1Shield.getRenderManager().getRenderTargetCount());

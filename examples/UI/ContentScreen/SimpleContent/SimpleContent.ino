@@ -68,7 +68,11 @@ void setup()
     }
 
     // Set our content screen as active
-    M1Shield.setScreen(new (std::nothrow) SimpleContent());
+    if (!M1Shield.setScreen(new (std::nothrow) SimpleContent()))
+    {
+        Serial.println(F("Not enough memory for the screen."));
+        return;
+    }
 
     Serial.println(F("ContentScreen loaded and ready!"));
 }

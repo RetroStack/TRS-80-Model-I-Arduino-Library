@@ -78,7 +78,11 @@ void setup()
     // Create and set the file browser screen, here browsing from the root.
     // README.md lists the other forms of the constructor: a start directory,
     // a file to pre-select, a path to a file, and restricted browsing.
-    M1Shield.setScreen(new (std::nothrow) FileBrowser());
+    if (!M1Shield.setScreen(new (std::nothrow) FileBrowser()))
+    {
+        Serial.println(F("Not enough memory for the screen."));
+        return;
+    }
 
     Serial.println(F("FileBrowser loaded and ready!"));
     Serial.println();

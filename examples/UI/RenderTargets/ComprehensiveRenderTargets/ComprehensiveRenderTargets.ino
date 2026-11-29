@@ -114,7 +114,7 @@ SerialLogger logger;
 void setup()
 {
     Serial.begin(115200);
-    Serial.println(F("=== Render Targets Example ==="));
+    Serial.println(F("=== Comprehensive RenderTargets Example ==="));
 
     // Set before begin(), so that every reason reaches Serial
     M1Shield.setLogger(logger);
@@ -152,7 +152,11 @@ void setup()
     Serial.print(F("Render targets registered: "));
     Serial.println(M1Shield.getRenderManager().getRenderTargetCount());
 
-    M1Shield.setScreen(new (std::nothrow) TargetsScreen());
+    if (!M1Shield.setScreen(new (std::nothrow) TargetsScreen()))
+    {
+        Serial.println(F("Not enough memory for the screen."));
+        return;
+    }
 }
 
 void loop()

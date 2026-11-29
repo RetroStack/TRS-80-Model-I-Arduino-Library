@@ -58,6 +58,7 @@ Display_ST7789_320x240 displayProvider;
 void setup()
 {
     Serial.begin(115200);
+    Serial.println(F("=== Simple LoggerScreen Example ==="));
 
     if (!M1Shield.begin(displayProvider))
     {
@@ -69,7 +70,7 @@ void setup()
     LoggerScreen *logger = new (std::nothrow) LoggerScreen(F("Simple Logger"));
     if (logger == nullptr)
     {
-        Serial.println(F("Not enough memory for the logger screen."));
+        Serial.println(F("Not enough memory for the screen."));
         return;
     }
 

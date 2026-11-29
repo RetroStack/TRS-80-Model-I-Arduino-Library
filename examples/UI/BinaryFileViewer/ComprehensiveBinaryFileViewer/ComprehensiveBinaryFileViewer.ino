@@ -74,7 +74,7 @@ void setup()
     BinaryFileMenu *menu = new (std::nothrow) BinaryFileMenu();
     if (menu == nullptr)
     {
-        Serial.println(F("Not enough memory for the file menu."));
+        Serial.println(F("Not enough memory for the screen."));
         return;
     }
     M1Shield.setScreen(menu);

@@ -68,7 +68,11 @@ void setup()
     }
 
     // Create and set up the main menu screen
-    M1Shield.setScreen(new (std::nothrow) ComprehensiveMenuScreen());
+    if (!M1Shield.setScreen(new (std::nothrow) ComprehensiveMenuScreen()))
+    {
+        Serial.println(F("Not enough memory for the screen."));
+        return;
+    }
 
     Serial.println(F("Setup complete - menu ready!"));
 }

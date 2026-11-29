@@ -124,7 +124,7 @@ void setup()
     }
     unsigned long initTime = millis() - initStart;
 
-    Serial.print(F("Initialization completed in "));
+    Serial.print(F("M1Shield.begin() took "));
     Serial.print(initTime);
     Serial.println(F(" ms"));
 

@@ -78,7 +78,11 @@ void setup()
     Serial.println(F("On the screen of a selection: [M] Back"));
 
     // Set the button screen as the active screen
-    M1Shield.setScreen(new (std::nothrow) SimpleButtonScreen());
+    if (!M1Shield.setScreen(new (std::nothrow) SimpleButtonScreen()))
+    {
+        Serial.println(F("Not enough memory for the screen."));
+        return;
+    }
 }
 
 void loop()

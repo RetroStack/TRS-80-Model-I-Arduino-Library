@@ -36,7 +36,7 @@ The sketch keeps the TEST signal active for as long as it runs, which holds the 
 
 ## Sample Output
 
-On Serial the sketch prints only the line about a Model I that appears to be off. Its output is the Model I screen, as described above.
+On Serial the sketch prints its banner, `=== Simple Video Example ===`, and the line about a Model I that appears to be off, if it does. Its output is the Model I screen, as described above.
 
 ## See Also
 

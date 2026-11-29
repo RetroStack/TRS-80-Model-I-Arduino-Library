@@ -45,7 +45,7 @@ The sketch does not call `Model1`: nothing is read from or written to a Model I,
 On Serial, from a start whose first scan changed no device, about one start in three. `N` stands for a value that varies. The lines without a level are printed by the sketch on Serial alone.
 
 ```
-=== Multi-Destination Logging Example ===
+=== CompositeLogger Example ===
 Messages will appear in both Serial Monitor and on-screen display
 
 Setting up multi-destination logging...

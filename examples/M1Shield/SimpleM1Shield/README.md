@@ -80,7 +80,7 @@ Joystick: UP
 Joystick: CENTER
 ```
 
-Without a card the status line is `SD Card Status: no card`, and it takes about two seconds to appear. With a card that does not answer the way a card has to it is `card error`, and with one that holds no FAT16 or FAT32 volume `no FAT volume`. If the display cannot be started, `Display failed to initialize. Check the display provider and the wiring.` follows `Initializing M1Shield...`.
+Without a card the status line is `SD Card Status: no card`, and it takes about two seconds to appear. With a card that does not answer the way a card has to it is `card error`, and with one that holds no FAT16 or FAT32 volume `no FAT volume`. If the display cannot be started, `Display failed to initialize. Check the display provider and the wiring.` follows `Initializing M1Shield...`, and `M1Shield ready!` is left out.
 
 ## See Also
 
