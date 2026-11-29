@@ -192,6 +192,12 @@ published version meets the changes of all three entries.
   same bus. Without the argument the address is 0x3C as before, and a sketch
   that does not give one is unchanged; the provider object is one byte
   larger. Bench check owed.
+- **ROM:** `romChecksumIsEmpty(checksum, length)` in `utils.h` says whether
+  a checksum from `ROM.getChecksum()` is that of a slot without a ROM, which
+  reads 0xFF or 0x00 at every address: 0xF000 or 0 for ROM A, B and C,
+  0xFC00 or 0 for ROM D. SimpleROM and ComprehensiveROM carried the test as a
+  function of their own and now call this one; what they print is
+  unchanged.
 
 ### Changed
 

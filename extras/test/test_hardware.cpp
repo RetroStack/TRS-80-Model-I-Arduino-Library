@@ -692,6 +692,55 @@ static void testROMNames()
     CHECK(romName(0xAE31, 0x0000, 0x1234, 0x5678) == "ADB Diagnostic ROM", "the diagnostic ROM keeps its name");
 }
 
+// The checksum of a slot that reads one byte at every address, summed as
+// ROM::getChecksum() sums a ROM: in 32 bits, cut to 16
+static uint32_t filledSlotChecksum(uint8_t value, uint16_t length)
+{
+    uint32_t checksum = 0;
+    for (uint16_t i = 0; i < length; i++)
+    {
+        checksum += value;
+    }
+    return checksum & 0xFFFF;
+}
+
+static void testROMChecksumIsEmpty()
+{
+    printf("romChecksumIsEmpty\n");
+
+    CHECK(filledSlotChecksum(0xFF, M1_ROM_LENGTH) == 0xF000 && filledSlotChecksum(0xFF, M1_ROM_D_LENGTH) == 0xFC00, "a slot that reads 0xFF everywhere sums to 0xF000 in 4 KB and to 0xFC00 in the 1 KB of ROM D");
+    CHECK(romChecksumIsEmpty(0xF000, M1_ROM_LENGTH) && romChecksumIsEmpty(0x0000, M1_ROM_LENGTH), "ROM A, B or C is empty at 0xF000, all 0xFF, and at 0, all 0x00");
+    CHECK(romChecksumIsEmpty(0xFC00, M1_ROM_D_LENGTH) && romChecksumIsEmpty(0x0000, M1_ROM_D_LENGTH), "ROM D is empty at 0xFC00 and at 0");
+    CHECK(!romChecksumIsEmpty(0xFC00, M1_ROM_LENGTH) && !romChecksumIsEmpty(0xF000, M1_ROM_D_LENGTH), "the value of one length says nothing about the other");
+    CHECK(!romChecksumIsEmpty(0xEFFF, M1_ROM_LENGTH) && !romChecksumIsEmpty(0xF001, M1_ROM_LENGTH) && !romChecksumIsEmpty(0x0001, M1_ROM_LENGTH) && !romChecksumIsEmpty(0xFFFF, M1_ROM_LENGTH), "a checksum one off is not empty");
+    CHECK(!romChecksumIsEmpty(0xB078, M1_ROM_LENGTH) && !romChecksumIsEmpty(0xDA45, M1_ROM_LENGTH) && !romChecksumIsEmpty(0x4006, M1_ROM_LENGTH), "the ROMs of Level II BASIC 1.3 are not empty");
+    CHECK(romChecksumIsEmpty(0x0000, 0) && !romChecksumIsEmpty(0xF000, 0), "of no length, the answer of a refused getROMLength(), only 0 is empty");
+
+    // No checksum the table names, for the slot it names it for, reads as empty
+    const size_t count = sizeof(ROM_SIGNATURES) / sizeof(ROM_SIGNATURES[0]);
+    bool noneEmpty = true;
+    for (size_t i = 0; i < count; i++)
+    {
+        const ROMSignature &entry = ROM_SIGNATURES[i];
+        noneEmpty = noneEmpty && !romChecksumIsEmpty(entry.romA, M1_ROM_LENGTH);
+        noneEmpty = noneEmpty && (entry.romB == 0 || !romChecksumIsEmpty(entry.romB, M1_ROM_LENGTH));
+        noneEmpty = noneEmpty && (entry.romC == 0 || !romChecksumIsEmpty(entry.romC, M1_ROM_LENGTH));
+        noneEmpty = noneEmpty && (entry.romD == 0 || !romChecksumIsEmpty(entry.romD, M1_ROM_D_LENGTH));
+    }
+    CHECK(noneEmpty, "no checksum of the ROM table reads as an empty slot");
+
+    // Every length a slot can have, with the sum of its 0xFF bytes carried on
+    // in 32 bits: the product of length and 0xFF passes 16 bits from 258 bytes on
+    bool everyLength = true;
+    uint32_t sum = 0;
+    for (uint32_t length = 0; length <= 0xFFFF; length++)
+    {
+        everyLength = everyLength && romChecksumIsEmpty(sum & 0xFFFF, (uint16_t)length) && romChecksumIsEmpty(0, (uint16_t)length);
+        sum += 0xFF;
+    }
+    CHECK(everyLength, "for every length from 0 to 65535 a slot of 0xFF bytes and one of 0x00 bytes read as empty");
+}
+
 static void testToneTiming()
 {
     printf("tone timing\n");
@@ -1416,6 +1465,7 @@ int main()
     testVideoCharacterToLocal();
     testROMSignatures();
     testROMNames();
+    testROMChecksumIsEmpty();
     testToneTiming();
     testNoteDuration();
     testToneCycleLimits();

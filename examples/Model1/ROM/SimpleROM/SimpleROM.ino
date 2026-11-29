@@ -11,6 +11,7 @@
 #include <Arduino.h>
 #include <Model1.h>
 #include <ROM.h>
+#include <utils.h>
 
 // ROM class instance for reading TRS-80 system ROMs
 ROM rom;
@@ -105,7 +106,7 @@ void demonstrateROMVerification()
     {
         uint16_t checksum = rom.getChecksum(romSlot);
 
-        if (!isEmptySlot(romSlot, checksum))
+        if (!romChecksumIsEmpty(checksum, rom.getROMLength(romSlot)))
         {
             hasValidROMs = true;
             Serial.print(F("ROM "));
@@ -130,15 +131,6 @@ void demonstrateROMVerification()
     }
 
     Serial.println();
-}
-
-// A slot without a ROM reads the same byte at every address: 0xFF where the
-// data bus floats, 0x00 where it is pulled low. Its checksum is then the
-// length of the slot times that byte, cut to 16 bits like every checksum.
-bool isEmptySlot(uint8_t romSlot, uint16_t checksum)
-{
-    uint32_t allOnes = ((uint32_t)rom.getROMLength(romSlot) * 0xFF) & 0xFFFF;
-    return checksum == 0x0000 || checksum == allOnes;
 }
 
 // Print a 16-bit value as four hex digits

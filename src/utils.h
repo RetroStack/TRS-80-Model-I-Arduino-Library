@@ -41,6 +41,7 @@ uint32_t toneHalfPeriod(uint16_t frequency);                                    
 uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod);                  // Whole periods of a tone in a duration, at least one when there is a duration; 0 when there is nothing to play; a duration past 4294967 ms (71 minutes) counts as that
 bool isExactMicrosecondDelay(uint32_t us);                                      // Whether delayMicroseconds() waits a time exactly: up to 16383 us on a 16 MHz ATmega
 uint32_t noteDurationMs(int16_t bpm, float fraction);                           // Milliseconds of a note that is a fraction of a whole note of four beats; 0 when the tempo or the fraction is not positive
+bool romChecksumIsEmpty(uint32_t checksum, uint16_t length);                    // Whether a ROM checksum is that of a slot of length bytes that reads the same byte, 0xFF or 0x00, at every address: no ROM, or one that does not answer
 bool needsCarriageReturn(char c, bool &afterCarriageReturn);                    // Whether a carriage return has to be written in front of a character so that every line ends in CR LF; afterCarriageReturn carries the state from one character to the next
 
 constexpr uint8_t ELAPSED_TIME_SIZE = 9; // Bytes formatElapsedTime() writes, the terminating zero included

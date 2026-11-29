@@ -14,17 +14,12 @@ Names the ROM set of the Model I, prints the checksum of each ROM and says which
 
 1. **System identification**: prints the name `identifyROM()` returns for the four checksums, or `Unknown ROM combination` when the set is not in the library's table.
 2. **ROM checksums**: prints the 16-bit checksum of each ROM.
-3. **ROM verification**: reports a slot as `empty or faulty` when its checksum is that of a slot that reads the same byte, 0x00 or 0xFF, at every address, and as `valid` otherwise.
+3. **ROM verification**: reports a slot as `empty or faulty` when its checksum is that of a slot that reads the same byte, 0x00 or 0xFF, at every address, and as `valid` otherwise. A slot without a ROM reads 0xFF where the data bus floats and 0x00 where it is pulled low, so its checksum is the length of the slot times that byte, cut to 16 bits like every checksum. `romChecksumIsEmpty()` from `utils.h` makes that test:
 
 ```cpp
-// A slot without a ROM reads the same byte at every address: 0xFF where the
-// data bus floats, 0x00 where it is pulled low. Its checksum is then the
-// length of the slot times that byte, cut to 16 bits like every checksum.
-bool isEmptySlot(uint8_t romSlot, uint16_t checksum)
-{
-    uint32_t allOnes = ((uint32_t)rom.getROMLength(romSlot) * 0xFF) & 0xFFFF;
-    return checksum == 0x0000 || checksum == allOnes;
-}
+        uint16_t checksum = rom.getChecksum(romSlot);
+
+        if (!romChecksumIsEmpty(checksum, rom.getROMLength(romSlot)))
 ```
 
 The sketch only reads from the Model I.

@@ -339,6 +339,15 @@ uint32_t noteDurationMs(int16_t bpm, float fraction)
     return (uint32_t)duration;
 }
 
+// A slot without a ROM reads the same byte at every address: 0xFF where the
+// data bus floats, 0x00 where it is pulled low. Its checksum is then the
+// length of the slot times that byte, cut to 16 bits like every checksum.
+bool romChecksumIsEmpty(uint32_t checksum, uint16_t length)
+{
+    uint32_t allOnes = ((uint32_t)length * 0xFF) & 0xFFFF;
+    return checksum == 0x0000 || checksum == allOnes;
+}
+
 // Whether a carriage return has to be written in front of a character so that
 // every line ends in CR LF: true for a line feed that does not follow a
 // carriage return. `afterCarriageReturn` carries that from one character to

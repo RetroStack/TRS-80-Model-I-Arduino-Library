@@ -999,6 +999,7 @@ toneHalfPeriod	KEYWORD2
 toneCycles	KEYWORD2
 isExactMicrosecondDelay	KEYWORD2
 noteDurationMs	KEYWORD2
+romChecksumIsEmpty	KEYWORD2
 needsCarriageReturn	KEYWORD2
 ELAPSED_TIME_SIZE	LITERAL1
 formatElapsedTime	KEYWORD2

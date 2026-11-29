@@ -11,6 +11,7 @@
 #include <Arduino.h>
 #include <Model1.h>
 #include <ROM.h>
+#include <utils.h>
 #include <SerialLogger.h>
 
 // ROM class instance for reading TRS-80 system ROMs
@@ -106,7 +107,7 @@ void demonstrateComprehensiveSystemAnalysis()
         analysis[slot].startAddress = rom.getROMStartAddress(slot);
         analysis[slot].size = rom.getROMLength(slot); // 4KB for ROM A, B and C, 1KB for ROM D
         analysis[slot].endAddress = analysis[slot].startAddress + analysis[slot].size - 1;
-        analysis[slot].isPresent = !isEmptySlot(slot, analysis[slot].checksum);
+        analysis[slot].isPresent = !romChecksumIsEmpty(analysis[slot].checksum, analysis[slot].size);
 
         Serial.print(F("ROM "));
         Serial.print((char)('A' + slot));
@@ -280,7 +281,7 @@ void demonstrateROMComparison()
     {
         for (int j = i + 1; j < 4; j++)
         {
-            if (checksums[i] == checksums[j] && !isEmptySlot(i, checksums[i]))
+            if (checksums[i] == checksums[j] && !romChecksumIsEmpty(checksums[i], rom.getROMLength(i)))
             {
                 Serial.print(F("ROM "));
                 Serial.print((char)('A' + i));
@@ -292,7 +293,7 @@ void demonstrateROMComparison()
     }
 
     // Display full ROM contents for ROM A (if present)
-    if (!isEmptySlot(0, checksums[0]))
+    if (!romChecksumIsEmpty(checksums[0], rom.getROMLength(0)))
     {
         Serial.println(F("Displaying ROM A contents:"));
         rom.printROMContents(0);
@@ -301,15 +302,6 @@ void demonstrateROMComparison()
     {
         Serial.println(F("ROM A not present - skipping content display"));
     }
-}
-
-// A slot without a ROM reads the same byte at every address: 0xFF where the
-// data bus floats, 0x00 where it is pulled low. Its checksum is then the
-// length of the slot times that byte, cut to 16 bits like every checksum.
-bool isEmptySlot(uint8_t romSlot, uint16_t checksum)
-{
-    uint32_t allOnes = ((uint32_t)rom.getROMLength(romSlot) * 0xFF) & 0xFFFF;
-    return checksum == 0x0000 || checksum == allOnes;
 }
 
 // Print a 16-bit value as four hex digits

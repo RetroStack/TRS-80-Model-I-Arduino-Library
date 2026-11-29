@@ -13,7 +13,7 @@ Prints the address range, checksum and state of each ROM slot of the Model I, du
 
 `loop()` repeats five demonstrations, 4 seconds apart:
 
-1. **System analysis**: prints the name of the ROM set and, for each of ROM A to D, its address range, its checksum and `Present` or `Missing`. A slot is `Missing` when its checksum is that of a slot that reads 0x00 or 0xFF at every address.
+1. **System analysis**: prints the name of the ROM set and, for each of ROM A to D, its address range, its checksum and `Present` or `Missing`. A slot is `Missing` when its checksum is that of a slot that reads 0x00 or 0xFF at every address, which `romChecksumIsEmpty()` from `utils.h` tests.
 2. **Content analysis**: prints the first 64 bytes of ROM A, 8 to a row, as hex and text, and says whether the first byte is 0xC3 or 0xF3, the jump or the DI instruction a Z80 ROM starts with.
 3. **Memory mapping**: prints the first byte of each ROM.
 4. **Integrity check**: computes the checksum of each ROM three times and prints `STABLE` when the three agree, `UNSTABLE` with the three values otherwise.
@@ -21,7 +21,7 @@ Prints the address range, checksum and state of each ROM slot of the Model I, du
 
 ```cpp
     // Display full ROM contents for ROM A (if present)
-    if (!isEmptySlot(0, checksums[0]))
+    if (!romChecksumIsEmpty(checksums[0], rom.getROMLength(0)))
     {
         Serial.println(F("Displaying ROM A contents:"));
         rom.printROMContents(0);
