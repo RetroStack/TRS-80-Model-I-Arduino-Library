@@ -840,6 +840,10 @@ published version meets the changes of all three entries.
   input, it counted from `_executeOnce()` and went ahead at once. Switched on
   once `_executeOnce()` has run, the auto-forward now counts its delay from
   that call. Switching it on again while the delay runs does not put it back.
+- **Menus:** a `MenuScreen` whose list of items could not be allocated said
+  "No items", as if the sketch had given it none. It now says "Out of memory"
+  in place of its rows, as a `FileBrowser` does, until items are set again or
+  `clearMenuItems()` is called. An empty list still says "No items".
 
 ### Added
 

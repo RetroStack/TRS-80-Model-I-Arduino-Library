@@ -27,6 +27,7 @@ MenuScreen::MenuScreen() : ContentScreen()
 
     _menuItems = nullptr;
     _menuItemCount = 0;
+    _isListLost = false;
 
     // The footer shows control hints unless a derived class sets button labels
     _activateHint = UI_HINT_SELECT;
@@ -196,11 +197,13 @@ void MenuScreen::_drawContent()
     }
 
     // A menu without items says so in the middle of the area, where an
-    // error would stand, in place of rows that stand for nothing
+    // error would stand, in place of rows that stand for nothing; one whose
+    // list could not be allocated says that
     if (_menuItemCount == 0)
     {
-        char text[9];
-        strcpy_P(text, PSTR("No items"));
+        char text[24];
+        strncpy_P(text, _isListLost ? (const char *)uiText(UI_TEXT_NO_MEMORY) : PSTR("No items"), sizeof(text) - 1);
+        text[sizeof(text) - 1] = '\0';
         _drawContentMessage(text);
         gfx.endWrite();
         return;
@@ -353,6 +356,7 @@ void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, b
     // memory together. The menu is drawn once, when the new items are in
     // place.
     _freeMenuItems();
+    _isListLost = false;
 
     if (menuItems == nullptr || menuItemCount == 0)
     {
@@ -364,6 +368,7 @@ void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, b
     _menuItems = (char **)malloc(menuItemCount * sizeof(char *));
     if (_menuItems == nullptr)
     {
+        _isListLost = true;
         _logAllocFailure((const __FlashStringHelper *)NO_ITEM_LIST);
         refreshMenu();
         return; // Allocation failed
@@ -414,7 +419,9 @@ void MenuScreen::setMenuItems(const String *menuItems, uint8_t menuItemCount)
     const char **items = (const char **)malloc(menuItemCount * sizeof(const char *));
     if (items == nullptr)
     {
-        clearMenuItems();
+        _freeMenuItems();
+        _isListLost = true;
+        refreshMenu();
         _logAllocFailure((const __FlashStringHelper *)NO_ITEM_LIST);
         return;
     }
@@ -474,6 +481,7 @@ uint8_t MenuScreen::_getStoredMenuItemCount() const
 void MenuScreen::clearMenuItems()
 {
     _freeMenuItems();
+    _isListLost = false;
 
     // Update display if active
     refreshMenu();

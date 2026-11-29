@@ -16,6 +16,7 @@ class MenuScreen : public ContentScreen
 private:
     char **_menuItems;      // Dynamically allocated array of menu item strings; an item without text is nullptr
     uint8_t _menuItemCount; // Total number of menu items across all pages
+    bool _isListLost;       // Whether the list of the items last set could not be allocated: the area says so in place of "No items"
 
     uint8_t _selectedMenuItemIndex; // Currently selected menu item index (global, not page-relative); 0 when nothing can be selected
     UIHint _activateHint;           // Hint the footer shows for activating the selected item
