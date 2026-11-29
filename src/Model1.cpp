@@ -70,14 +70,6 @@ __attribute__((always_inline)) inline bool Model1Class::_holdsTest() const
     return Model1LowLevel::readTEST() == LOW;
 }
 
-// Check if this board does not assert TEST*, going by the level of the line.
-// It is the opposite of _holdsTest() and a function of its own, because a
-// test for high and a test for not low compile to different instructions.
-__attribute__((always_inline)) inline bool Model1Class::_hasReleasedTest() const
-{
-    return Model1LowLevel::readTEST() == HIGH;
-}
-
 // Check if this board asserts WAIT*, going by the level of the line
 __attribute__((always_inline)) inline bool Model1Class::_holdsWait() const
 {
@@ -1055,8 +1047,11 @@ void Model1Class::activateTestSignal()
     // Wait to avoid contention
     asmWait(16); // 5 us; 5T of the Z80 clock take about 3 us, the rest is margin
 
-    // Set the signals as active from external system
+    // Set the signals as active from external system. The pins of the data
+    // bus become inputs whatever the flag of the bus says: their direction
+    // may have been written through Model1LowLevel.
     _addressBus.setAsWritable();
+    Model1LowLevel::configWriteDataBus(0x00);
     _dataBus.setAsReadable();
     _activateBusControlSignals();
     _activateBusAccessSignals();
@@ -1074,11 +1069,9 @@ void Model1Class::activateTestSignal()
 // Deactivate TEST signal
 void Model1Class::deactivateTestSignal()
 {
-    if (_hasReleasedTest())
-    {
-        _warnUnchanged(F("Model1: deactivateTestSignal(): TEST* is already inactive"));
-        return;
-    }
+    // Asked before the release and told after it: the bus pins are released
+    // whatever the answer is, and nothing logs before they are
+    const bool held = _holdsTest();
 
     // Deactivate background services
     if (_timer != -1)
@@ -1089,11 +1082,21 @@ void Model1Class::deactivateTestSignal()
     // Set bus as immutable, blocking write requests from this code
     _setImmutable();
 
-    // Set the signals as inactive from external system
+    // Set the signals as inactive from external system. The pins of both
+    // buses become inputs whatever the flags of the buses say: a direction
+    // may have been written through Model1LowLevel. The flags follow.
     _deactivateBusAccessSignals();
     _deactivateBusControlSignals();
+    Model1LowLevel::configWriteDataBus(0x00);
+    Model1LowLevel::configWriteAddressBus(0x0000);
     _dataBus.setAsReadable();
     _addressBus.setAsReadable();
+
+    if (!held)
+    {
+        _warnUnchanged(F("Model1: deactivateTestSignal(): TEST* is already inactive"));
+        return;
+    }
 
     // Deactivate TEST* signal
     _setTestSignal(false);

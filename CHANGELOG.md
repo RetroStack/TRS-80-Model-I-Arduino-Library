@@ -208,6 +208,16 @@ published version meets the changes of all three entries.
   into video memory are unchanged: a sketch that needs the codes of graphics
   cells reads them raw. `utils.h` has `videoCharacterToLocal()` for the
   conversion.
+- `Model1.deactivateTestSignal()` releases the bus pins whatever TEST* reads,
+  and before it logs anything: it stops refresh, makes the bus immutable and
+  makes the seven strobes and all pins of the address and the data bus inputs
+  on every call. It used to return with a warning when TEST* already read
+  high, which left a bus driven that the class still held as mutable, and it
+  released the two buses by its own record of their direction, so that a
+  data bus a sketch had made an output through `Model1LowLevel` stayed one.
+  The warning `TEST* is already inactive` now follows the release.
+  `activateTestSignal()` makes the data bus an input in the same way before
+  the first bus cycle. Bench check owed.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

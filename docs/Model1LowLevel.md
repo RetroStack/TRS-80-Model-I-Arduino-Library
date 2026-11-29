@@ -55,7 +55,7 @@ Asserting TEST* is what makes the Model I let go of those lines. So TEST* has to
 
 1. drives TEST* low,
 2. waits 5 microseconds,
-3. makes the address bus an output (the data bus stays an input),
+3. makes the address bus an output and the data bus an input, whatever direction the data bus had,
 4. sets RAS* high, MUX low and CAS* high and makes them outputs,
 5. sets RD*, WR*, IN* and OUT* high and makes them outputs,
 6. starts memory refresh, if `begin(1)` or `begin(2)` selected a timer for it.
@@ -65,9 +65,11 @@ Asserting TEST* is what makes the Model I let go of those lines. So TEST* has to
 1. stops memory refresh, if a timer runs it,
 2. makes RD*, WR*, IN* and OUT* inputs,
 3. makes RAS*, MUX and CAS* inputs,
-4. makes the address bus an input,
+4. makes the data bus and the address bus inputs, whatever direction they had,
 5. drives TEST* high,
 6. waits 5 microseconds.
+
+Steps 1 to 4 are taken on every call, before anything is logged. A call that finds TEST* high stops after them with a warning: it has nothing to release the line from, and still leaves no bus pin driven.
 
 The 5 microseconds are counted from the instructions of the compiled library; how long a Model I takes to release its bus has not been measured.
 
@@ -83,7 +85,7 @@ Model1.deactivateTestSignal();  // Give it back
 Rules for the part in between:
 
 - Finish every cycle you start. Bring each strobe back to its idle level (RAS*, CAS*, RD*, WR*, IN* and OUT* high, MUX low) before you release the bus.
-- If you make the data bus an output with `configWriteDataBus()`, make it an input again with `configWriteDataBus(0x00)` before you call `deactivateTestSignal()`. `Model1` keeps its own record of the data bus direction and does not undo a change it did not make.
+- If you make the data bus an output with `configWriteDataBus()`, make it an input again with `configWriteDataBus(0x00)` before the next read, your own or one of `Model1`. `Model1` keeps its own record of the data bus direction, and its bus cycles do not undo a change it did not make. `deactivateTestSignal()` does: it makes every pin of both buses an input whatever that record says.
 - Do not turn a control line into an input while you hold the bus. Nothing would drive it.
 - Keep it short. With the default `Model1.begin()` nothing refreshes the Model I's dynamic RAM while TEST* is active. See [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active).
 - With `Model1.begin(1)` or `Model1.begin(2)` the refresh interrupt writes the address bus and pulses RAS* every 5.625 microseconds while TEST* is active. Switch interrupts off around a cycle of your own, as the samples below do, or the interrupt changes the address in the middle of it.

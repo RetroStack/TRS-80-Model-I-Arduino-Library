@@ -317,7 +317,9 @@ Controls whether the Arduino takes control of the bus.
 - **`bool hasActiveTestSignal() const`** - Check if the TEST* line is low, which is its active level
 - **`bool isMutable() const`** - Check if the bus was taken with `activateTestSignal()` and can be driven
 
-`activateTestSignal()` drives TEST* low, waits 5 microseconds for the Model I to let go of the bus, makes the address bus and the seven bus strobes outputs at their idle levels and marks the bus as mutable. With a refresh timer selected it then starts memory refresh. `deactivateTestSignal()` undoes this in the opposite order: refresh off, bus immutable, every bus pin an input, TEST* high, 5 microseconds. [Taking the Bus First](Model1LowLevel.md#taking-the-bus-first) lists the steps one by one. A call that finds TEST* already in the state it asks for changes nothing and is a warning in the log.
+`activateTestSignal()` drives TEST* low, waits 5 microseconds for the Model I to let go of the bus, makes the address bus and the seven bus strobes outputs at their idle levels and marks the bus as mutable. With a refresh timer selected it then starts memory refresh. `deactivateTestSignal()` undoes this in the opposite order: refresh off, bus immutable, every bus pin an input, TEST* high, 5 microseconds. [Taking the Bus First](Model1LowLevel.md#taking-the-bus-first) lists the steps one by one. An `activateTestSignal()` that finds TEST* already low changes nothing and is a warning in the log.
+
+`deactivateTestSignal()` releases the bus pins whatever TEST* reads, and before it logs anything. It stops refresh, makes the bus immutable and makes the seven strobes and every pin of both buses an input on each call, also a pin whose direction a sketch wrote through [Model1LowLevel](Model1LowLevel.md). Only then does it look at TEST*: a line that was already high gets a warning in the log and is left alone.
 
 The bus is mutable from `activateTestSignal()` to `deactivateTestSignal()` or `end()`. Every method of the library that reads or writes memory or I/O tests this first and is refused while it is `false`; `isMutable()` lets a sketch ask the same question without a refusal in the log.
 
