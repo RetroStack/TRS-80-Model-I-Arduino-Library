@@ -36,7 +36,7 @@ const InputDemoScreen::ButtonInfo InputDemoScreen::_buttons[BUTTON_COUNT] = {
     {BUTTON_MENU, (const __FlashStringHelper *)NAME_MENU, 0xF800},         // Red
     {BUTTON_SELECT, (const __FlashStringHelper *)NAME_SELECT, 0xFD20},     // Orange
     {BUTTON_LEFT, (const __FlashStringHelper *)NAME_LEFT, 0x07E0},         // Green
-    {BUTTON_RIGHT, (const __FlashStringHelper *)NAME_RIGHT, 0x001F},       // Blue
+    {BUTTON_RIGHT, (const __FlashStringHelper *)NAME_RIGHT, 0x841F},       // Light blue
     {BUTTON_UP, (const __FlashStringHelper *)NAME_UP, 0xFFE0},             // Yellow
     {BUTTON_DOWN, (const __FlashStringHelper *)NAME_DOWN, 0xF81F},         // Magenta
     {BUTTON_JOYSTICK, (const __FlashStringHelper *)NAME_JOYSTICK, 0x07FF}, // Cyan

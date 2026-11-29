@@ -6,7 +6,8 @@
  */
 
 #include "SimpleConsole.h"
-#include <utils.h> // freeMemory()
+#include <utils.h>   // freeMemory()
+#include <UITheme.h> // UI_COLOR_LOG_*_FG: the colors LoggerScreen gives its lines
 
 SimpleConsole::SimpleConsole() : ConsoleScreen()
 {
@@ -72,6 +73,14 @@ void SimpleConsole::showControls()
     println();
 }
 
+// Print a tag in its color, then switch back to white for the text behind it
+void SimpleConsole::printTag(uint16_t color, const __FlashStringHelper *tag)
+{
+    setTextColor(color);
+    print(tag);
+    setTextColor(0xFFFF); // White
+}
+
 void SimpleConsole::loop()
 {
     // Call parent ConsoleScreen::loop() to handle auto-forward and notifications
@@ -89,43 +98,36 @@ void SimpleConsole::addStatusMessage()
 {
     _messageCount++;
 
-    // Timestamp
-    setTextColor(0x8410); // Gray
+    // Timestamp, in the gray of LoggerScreen
+    setTextColor(UI_COLOR_LOG_TIMESTAMP_FG);
     print(F("["));
     print(millis() / 1000);
     print(F(" s] "));
 
-    // Message with varying colors
+    // One of four messages, its level tag in the color LoggerScreen gives
+    // that level
     switch (_messageCount % 4)
     {
     case 0:
-        setTextColor(0x07E0); // Green
-        print(F("[INFO] "));
-        setTextColor(0xFFFF); // White
+        printTag(UI_COLOR_LOG_INFO_FG, F("[INFO] "));
         println(F("Demo running"));
         break;
 
     case 1:
-        setTextColor(0xFFE0); // Yellow
-        print(F("[WARN] "));
-        setTextColor(0xFFFF); // White
+        printTag(UI_COLOR_LOG_WARN_FG, F("[WARN] "));
         print(F("Free memory: "));
         print(freeMemory()); // Measured: the SRAM between the heap and the stack
         println(F(" bytes"));
         break;
 
     case 2:
-        setTextColor(0x001F); // Blue
-        print(F("[DBUG] "));
-        setTextColor(0xFFFF); // White
+        printTag(UI_COLOR_LOG_DEBUG_FG, F("[DBUG] "));
         print(F("Message #"));
         println(_messageCount);
         break;
 
     case 3:
-        setTextColor(0xF800); // Red
-        print(F("[ERR ] "));
-        setTextColor(0xFFFF); // White
+        printTag(UI_COLOR_LOG_ERROR_FG, F("[ERR ] "));
         println(F("Simulated error condition"));
         break;
     }
@@ -173,9 +175,7 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
     if (action & BUTTON_RIGHT)
     {
         // Add a test message immediately
-        setTextColor(0xF81F); // Magenta
-        print(F("USER: "));
-        setTextColor(0xFFFF); // White
+        printTag(0xF81F, F("USER: ")); // Magenta
         println(F("Manual test message triggered"));
         return nullptr;
     }
@@ -183,9 +183,7 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
     if (action & BUTTON_UP)
     {
         // Show current status
-        setTextColor(0x07FF); // Cyan
-        print(F("STATUS: "));
-        setTextColor(0xFFFF); // White
+        printTag(0x07FF, F("STATUS: ")); // Cyan
         print(F("Messages: "));
         print(_messageCount);
         print(F(", Uptime: "));
@@ -197,9 +195,7 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
     if (action & BUTTON_DOWN)
     {
         // Show memory info
-        setTextColor(0xFFE0); // Yellow
-        print(F("MEMORY: "));
-        setTextColor(0xFFFF); // White
+        printTag(0xFFE0, F("MEMORY: ")); // Yellow
         print(freeMemory());
         println(F(" bytes free"));
         return nullptr;

@@ -23,6 +23,7 @@ private:
     void showWelcomeMessage();
     void addStatusMessage();
     void showControls();
+    void printTag(uint16_t color, const __FlashStringHelper *tag);
 
 protected:
     // One-time initialization after screen opens

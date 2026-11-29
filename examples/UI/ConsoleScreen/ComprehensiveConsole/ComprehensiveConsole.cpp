@@ -7,6 +7,7 @@
  */
 
 #include "ComprehensiveConsole.h"
+#include <UITheme.h> // UI_COLOR_LOG_*_FG: the colors LoggerScreen gives its lines
 
 ComprehensiveConsole::ComprehensiveConsole() : ConsoleScreen()
 {
@@ -162,7 +163,7 @@ void ComprehensiveConsole::switchToMode(ConsoleMode newMode)
         break;
 
     case MODE_PAGING_DEMO:
-        setTextColor(0x001F); // Blue
+        setTextColor(0x841F); // Light blue
         println(F("--- PAGING DEMO MODE ---"));
         demonstratePagingModes();
         break;
@@ -217,10 +218,7 @@ void ComprehensiveConsole::runWelcomeMode()
     _lastUpdate = millis();
     _messageCount++;
 
-    addTimestamp();
-    setTextColor(0x07E0); // Green
-    print(F("WELCOME: "));
-    setTextColor(0xFFFF); // White
+    printTag(0x07E0, F("WELCOME: ")); // Green
     print(F("Demo cycle "));
     print(_messageCount);
     print(F(" - Auto-mode: "));
@@ -259,10 +257,7 @@ void ComprehensiveConsole::runInteractiveMode()
     _lastUpdate = millis();
     _messageCount++;
 
-    addTimestamp();
-    setTextColor(0xF81F); // Magenta
-    print(F("INTERACTIVE: "));
-    setTextColor(0xFFFF); // White
+    printTag(0xF81F, F("INTERACTIVE: ")); // Magenta
     println(F("Waiting for user input..."));
 
     if (_messageCount % 3 == 0)
@@ -281,16 +276,13 @@ void ComprehensiveConsole::runPagingDemo()
         _pagingDemoActive = true;
         setPagingMode(PAGING_WAIT_BUTTON);
 
-        setTextColor(0x001F); // Blue
+        setTextColor(0x841F); // Light blue
         println(F("PAGING: Switched to WAIT_BUTTON mode"));
         println(F("A full page now waits: [Any] Next"));
         return;
     }
 
-    addTimestamp();
-    setTextColor(0x001F); // Blue
-    print(F("PAGING: "));
-    setTextColor(0xFFFF); // White
+    printTag(0x841F, F("PAGING: ")); // Light blue
     print(F("Step "));
     print(_pagingStep);
     println(F(" - Demonstrating paging control"));
@@ -316,10 +308,7 @@ void ComprehensiveConsole::runPerformanceMode()
         _averageMessageRate = (float)_totalMessages / (uptime / 1000.0);
     }
 
-    addTimestamp();
-    setTextColor(0xF800); // Red
-    print(F("PERF: "));
-    setTextColor(0xFFFF); // White
+    printTag(0xF800, F("PERF: ")); // Red
     print(F("Rate: "));
     print(_averageMessageRate, 2);
     print(F(" msg/s, Total: "));
@@ -333,13 +322,10 @@ void ComprehensiveConsole::runColorDemo()
     _messageCount++;
 
     // Cycle through different colors
-    uint16_t colors[] = {0xF800, 0x07E0, 0x001F, 0xFFE0, 0xF81F, 0x07FF, 0xFFFF};
+    uint16_t colors[] = {0xF800, 0x07E0, 0x841F, 0xFFE0, 0xF81F, 0x07FF, 0xFFFF};
     int colorIndex = _messageCount % 7;
 
-    addTimestamp();
-    setTextColor(colors[colorIndex]);
-    print(F("COLOR: "));
-    setTextColor(0xFFFF); // White
+    printTag(colors[colorIndex], F("COLOR: "));
     print(F("Demonstrating color #"));
     print(colorIndex + 1);
     print(F(" - RGB value: 0x"));
@@ -347,39 +333,39 @@ void ComprehensiveConsole::runColorDemo()
     println();
 }
 
-void ComprehensiveConsole::addTimestamp()
+// Print the seconds since start-up in the gray of LoggerScreen and a tag in
+// its color, then switch back to white for the text behind them
+void ComprehensiveConsole::printTag(uint16_t color, const __FlashStringHelper *tag)
 {
-    setTextColor(0x8410); // Gray
+    setTextColor(UI_COLOR_LOG_TIMESTAMP_FG);
     print(F("["));
     print(millis() / 1000);
     print(F(" s] "));
+
+    setTextColor(color);
+    print(tag);
+    setTextColor(0xFFFF); // White
 }
 
+// A log line, its level tag in the color LoggerScreen gives that level
 void ComprehensiveConsole::addLogMessage(int level, const __FlashStringHelper *message)
 {
-    addTimestamp();
-
     switch (level)
     {
     case 0: // Info
-        setTextColor(0x07E0); // Green
-        print(F("[INFO] "));
+        printTag(UI_COLOR_LOG_INFO_FG, F("[INFO] "));
         break;
     case 1: // Warning
-        setTextColor(0xFFE0); // Yellow
-        print(F("[WARN] "));
+        printTag(UI_COLOR_LOG_WARN_FG, F("[WARN] "));
         break;
     case 2: // Debug
-        setTextColor(0x07FF); // Cyan
-        print(F("[DBUG] "));
+        printTag(UI_COLOR_LOG_DEBUG_FG, F("[DBUG] "));
         break;
     case 3: // Error
-        setTextColor(0xF800); // Red
-        print(F("[ERR ] "));
+        printTag(UI_COLOR_LOG_ERROR_FG, F("[ERR ] "));
         break;
     }
 
-    setTextColor(0xFFFF); // White
     println(message);
 }
 
@@ -394,11 +380,7 @@ void ComprehensiveConsole::updateSensorData()
 
 void ComprehensiveConsole::addFormattedData()
 {
-    addTimestamp();
-    setTextColor(0x07E0); // Green
-    print(F("DATA: "));
-
-    setTextColor(0xFFFF); // White
+    printTag(0x07E0, F("DATA: ")); // Green
     for (int i = 0; i < 5; i++)
     {
         print(F("S"));
@@ -448,7 +430,7 @@ void ComprehensiveConsole::showColorPalette()
     ColorDemo colors[] = {
         {0xF800, F("Red")},
         {0x07E0, F("Green")},
-        {0x001F, F("Blue")},
+        {0x841F, F("Light blue")},
         {0xFFE0, F("Yellow")},
         {0xF81F, F("Magenta")},
         {0x07FF, F("Cyan")},

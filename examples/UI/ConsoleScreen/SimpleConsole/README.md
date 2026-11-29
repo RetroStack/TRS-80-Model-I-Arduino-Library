@@ -13,7 +13,7 @@ A console that prints a status line every three seconds and answers each button 
 ## What It Does
 
 - Shortly after it opens, the console clears itself and prints a welcome text with the list of controls.
-- Every three seconds it prints a timestamp and one of four lines in turn: `[INFO] Demo running`, `[WARN]` with the free memory, `[DBUG]` with the message number and `[ERR ] Simulated error condition`. A second line shows a made-up temperature, marked "(sim)", and the uptime.
+- Every three seconds it prints a timestamp and one of four lines in turn: `[INFO] Demo running`, `[WARN]` with the free memory, `[DBUG]` with the message number and `[ERR ] Simulated error condition`. The tags take the colors `LoggerScreen` gives these levels, from `UITheme.h`. A second line shows a made-up temperature, marked "(sim)", and the uptime.
 - When the page is full, a prompt takes the place of the footer: it counts five seconds down and shows the hints `[<] Pause` and `[>] Next`. After that time, or sooner on a button, the page is cleared and the output goes on at the top.
 - The welcome text promises "Automatic scrolling"; what the console does is turn the page.
 

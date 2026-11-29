@@ -367,6 +367,14 @@ published version meets the changes of all three entries.
   button and menu sketches name the back index `ITEM_INDEX_BACK` instead of
   -1. `InfoScreen` of `ComprehensiveButtonScreen` still handles the menu
   button itself, as the README shows.
+- **Examples:** `SimpleConsole` and `ComprehensiveConsole` gave the four
+  log levels three different color schemes; their tags and timestamps take
+  the colors of `LoggerScreen` from `UITheme.h`, through one `printTag()`
+  in each sketch. Pure blue text, which a monochrome display leaves unlit
+  and which is hard to read on a color one, is gone: the debug tag of
+  `SimpleConsole` is cyan, and the paging demo and color list of
+  `ComprehensiveConsole` and the RIGHT button of the input demo of
+  `ComprehensiveScreen` are light blue.
 
 ### Added
 

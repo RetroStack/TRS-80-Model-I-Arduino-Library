@@ -17,7 +17,7 @@ The console has a very dark blue background and a tab size of 8. Shortly after i
 | Mode | Every | Output |
 | --- | --- | --- |
 | Welcome | 2 s | The list of modes when entered, then a counter and whether auto-mode is on |
-| System Log | 1.5 s | Four made-up log lines in turn, as `[INFO]`, `[WARN]`, `[DBUG]` and `[ERR ]` in their colors |
+| System Log | 1.5 s | Four made-up log lines in turn, as `[INFO]`, `[WARN]`, `[DBUG]` and `[ERR ]` in the colors `LoggerScreen` gives these levels |
 | Data Stream | 0.8 s | Five simulated sensor values, separated by tabs |
 | Interactive | 3 s | A waiting line, and every third time the uptime, message count and mode number |
 | Paging Demo | 1 s | The list of paging modes when entered; then it switches to `PAGING_WAIT_BUTTON`, counts steps up to 10, switches back and starts over |

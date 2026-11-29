@@ -66,7 +66,7 @@ private:
     void showControls();
     void updateSensorData();
     void addLogMessage(int level, const __FlashStringHelper *message);
-    void addTimestamp();
+    void printTag(uint16_t color, const __FlashStringHelper *tag);
     void showSystemInfo();
     void demonstratePagingModes();
     void showColorPalette();
