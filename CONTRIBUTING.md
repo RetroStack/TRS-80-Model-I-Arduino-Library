@@ -51,7 +51,7 @@ A compiler warning in a file of this repository fails the run; warnings of the A
 
 ## Conventions
 
-The project standard is [.github/copilot-instructions.md](.github/copilot-instructions.md). It is addressed to Copilot and holds for people as well: the string forms, naming, header guards, the layout of an example, the rules for screens, and what is documented where. Read it before a first change.
+The project standard is [.github/copilot-instructions.md](.github/copilot-instructions.md). It is addressed to Copilot and holds for people as well, except its line on compiling, which is for Copilot alone: the string forms, naming, header guards, the layout of an example, the rules for screens, and what is documented where. Read it before a first change.
 
 Three things from it are easy to forget:
 

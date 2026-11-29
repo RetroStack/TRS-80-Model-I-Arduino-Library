@@ -126,6 +126,21 @@ Keep the "Code-Structure.md" file in the root directory up-to-date. When adding 
 Any class or method name change should be added to the keywords.txt in the project root.
 The `includes=` line of the library.properties file in the root lists the two entry headers, `Model1.h` and `M1Shield.h`, and no other: it is what Sketch > Include Library pastes into a sketch, and a sketch includes the header of the display provider it uses itself.
 
+### Where Things Live
+
+Each of these has one home. Use it instead of writing the value or the text again:
+
+- **Colors and metrics of the screens**: `UITheme.h`, with the palette, the character cell (`UI_CHAR_WIDTH`, `uiCharWidth()`) and the regions of the chrome
+- **What the file screens say** when a card, a folder or a file cannot be shown: `UITexts.h`
+- **Footer hints** such as `[M] Back`: `UIHints.h`
+- **Address ranges of the Model I**: `M1MemoryMap.h`
+- **Pins**: the bus in `port_config.h` (`PIN_<SIGNAL>_NUMBER` and the runs of the two buses), the SD select pin as `SDCardClass::SELECT_PIN`, the parts of the shield at the top of `M1Shield.cpp`
+- **The version**: `M1Version.h`, together with the `version=` line of `library.properties`; the native test `test_version` compares the two
+- **The text of bus values**, in hex, in binary and as pin directions: `BusText.h`, which the bus headers include instead of `utils.h`
+- **Logic that needs no hardware**: `utils.h` and `utils.cpp`, and `InputKernel.h` for the buttons and the joystick, each with its tests in `extras/test`
+- **A copy of a flash string in RAM**: `FlashBuffer`
+- **A display provider**: derives from `DisplayProviderTFT` or `DisplayProviderMono`, creates its driver with `new (std::nothrow)` and hands it to `_reset()` at the start of `create()`
+
 ### Naming Conventions
 
 - **Files**: Use descriptive names like `SimpleScreen.h` not `ExampleScreen.h`
@@ -326,6 +341,14 @@ void BadMenuScreen::loop() {
 
 People build and test as [CONTRIBUTING.md](../CONTRIBUTING.md) says: the native tests with `make -C extras/test`, plain and with `SANITIZE=1`; every example that uses the changed code compiled with `arduino-cli compile --fqbn arduino:avr:mega --library . --warnings default --clean`; and the checkers of `extras/tools`.
 
+### Host Tests
+
+New logic that needs no hardware goes into `utils.*`, or into a kernel such as `InputKernel`, and gets a test in `extras/test`. An `int` has 16 bits on the Mega and 32 on the host, so the code uses fixed-width types where the width matters, and the test checks the boundaries the 16-bit arithmetic has. Run the tests plain and with `make -C extras/test SANITIZE=1`.
+
+### Changelog
+
+A change a user can notice gets one bullet in the entry of the coming release at the top of `CHANGELOG.md`, in the form step 3 of [RELEASING.md](../RELEASING.md) gives.
+
 ### Compilation Requirements
 
-- Don't run compilation yourself. The user will do that.
+- For Copilot: don't run compilation yourself. The user will do that. This line is for Copilot alone; people compile as Build and Test above says.
