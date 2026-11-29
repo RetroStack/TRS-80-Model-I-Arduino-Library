@@ -60,8 +60,10 @@ void setup()
     // Initialize keyboard state
     keyboard.update();
 
-    // Initialize statistics
+    // Initialize statistics. Until the first press the keyboard has been idle
+    // since now.
     stats.sessionStart = millis();
+    stats.lastKeyTime = stats.sessionStart;
     keyState.lastScanTime = millis();
 
     Serial.println(F("=== Comprehensive Keyboard Example ==="));
@@ -203,9 +205,13 @@ void displayKeyPressDetails(uint8_t keyValue, unsigned long timeSinceLastKey)
     Serial.print(F(": "));
     displayKeyInfo(keyValue);
 
-    Serial.print(F(" | Time: +"));
-    Serial.print(timeSinceLastKey);
-    Serial.print(F(" ms"));
+    // The time since the press before; the first press has none
+    if (stats.totalKeyPresses > 1)
+    {
+        Serial.print(F(" | Time: +"));
+        Serial.print(timeSinceLastKey);
+        Serial.print(F(" ms"));
+    }
 
     if (keyState.keyCount > 1)
     {

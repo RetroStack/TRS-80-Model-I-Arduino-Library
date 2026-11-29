@@ -12,11 +12,11 @@ Reports every press and release on the Model I keyboard with its timing, lists t
 
 `loop()` scans the keyboard about every 10 ms with `keyboard.changes()`:
 
-- **Press**: prints the running number of the press, the key, the time since the press before it, the number of keys held if there is more than one, and `+SHIFT` if SHIFT is held. The first press shows the time since the sketch started.
+- **Press**: prints the running number of the press, the key, the time since the press before it, the number of keys held if there is more than one, and `+SHIFT` if SHIFT is held. The first press has no press before it and shows no time.
 - **Release**: prints the key with the value it was pressed with.
 - **Combination**: while more than one key is held, lists the held keys every 100 ms.
 - **Typing analysis**: when keys were pressed since the last one, at most every 5 seconds: keys per minute and per second over the whole session and the share of each kind of key.
-- **Diagnostics**: every 10 seconds: whether a key was pressed in the last 5 seconds, the time between two scans and the number of keys held.
+- **Diagnostics**: every 10 seconds: whether a key was pressed in the last 5 seconds, or how long the keyboard has been idle, counted from the start until the first press, the time between two scans and the number of keys held.
 - **Session statistics**: every 30 seconds, once a key was pressed: the counts by kind.
 
 The kinds are letters (`Alpha`), digits (`Numeric`), keys without a character such as ENTER, BREAK, CLEAR, the arrows and SHIFT (`Control`), and the other characters, the space among them (`Special`).
@@ -48,7 +48,7 @@ After pressing A, then SHIFT and B together. `N` stands for a value that varies.
 Advanced keyboard analysis and diagnostics
 Press keys on the TRS-80 keyboard for detailed analysis...
 
-Key press #1: 'a' (0x61) | Time: +N ms
+Key press #1: 'a' (0x61)
 Key released: 'a' (0x61)
 Key press #2: [SHIFT] (0x81) | Time: +N ms
 Key press #3: 'B' (0x42) | Time: +N ms | Chord: 2 keys | +SHIFT

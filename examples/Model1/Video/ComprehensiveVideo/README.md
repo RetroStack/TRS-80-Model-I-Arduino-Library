@@ -18,7 +18,7 @@ Writes to the corners of the Model I screen, converts characters, dumps video me
 2. **Character Conversion**: prints `ABCabc123!@#` as it is, converted to Model I codes and converted back. The sketch sets no lowercase modification, so all three rows show `ABCABC123!@#`.
 3. **Memory Operations**: reads the 1024 bytes of video memory into a buffer and prints them on Serial, a line per screen row.
 4. **Viewport Information**: prints width, height, start, end and size of the viewport, which is the whole screen here, and the address of column 10 in row 5.
-5. **Performance Features**: prints 25 lines with auto-scroll on, so the screen scrolls, then 20 lines with auto-scroll off, where the cursor goes back to the top row after the last one and the text overwrites what is there. Nothing is timed.
+5. **Auto-scroll**: prints 25 lines with auto-scroll on, so the screen scrolls, then 20 lines with auto-scroll off, where the cursor goes back to the top row after the last one and the text overwrites what is there.
 6. **Character Mode Switching**: prints a row of characters in 64-character mode, switches the Model I to 32 characters per row and `Video` to the 32-column layout, prints again, and switches both back.
 
 ```cpp
@@ -59,8 +59,8 @@ Row 01   | NN NN NN NN NN NN NN NN | NN NN NN NN NN NN NN NN | ... | cccccccc...
 Row 15   | NN NN NN NN NN NN NN NN | NN NN NN NN NN NN NN NN | ... | cccccccc...
 --- Viewport Information ---
 Viewport information displayed
---- Performance Features ---
-Performance test completed
+--- Auto-scroll ---
+Auto-scroll test completed
 --- Character Mode Switching ---
 Character mode switching completed
 ```

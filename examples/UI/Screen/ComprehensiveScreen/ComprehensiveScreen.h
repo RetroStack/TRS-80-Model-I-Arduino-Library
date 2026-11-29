@@ -26,9 +26,10 @@ private:
     // Track which demo we're currently showing
     int _currentDemo;
 
-    // Track screen state for lifecycle demonstration
+    // Track screen state for lifecycle demonstration. The count of openings is
+    // shared by every list: each return from a demo creates a new one.
     unsigned long _activationTime;
-    int _screenActivations;
+    static int _screenActivations;
 
 protected:
     // Core Screen method that EVERY screen must implement

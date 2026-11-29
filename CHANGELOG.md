@@ -220,6 +220,22 @@ published version meets the changes of all three entries.
 - **Examples:** `SimpleScreen` showed the color of the LED as a number from
   0 to 7, which only its README explained. It names the color, from "Off"
   to "White", from a table in flash.
+- **Examples:** demo figures measure what their labels say.
+  `ComprehensiveModel1` started the clock of the block write before it
+  allocated and filled the test pattern; it times the write alone.
+  `ComprehensiveVideo` called a section "PERFORMANCE TEST" that times
+  nothing; it is the auto-scroll test. The first press in
+  `ComprehensiveKeyboard` showed the time since the board started as the time
+  since the press before; it shows none, and the idle time of the
+  diagnostics counts from the start. The "Activations" line of
+  `ComprehensiveScreen` showed 0, drawn before the count went up, and could
+  never pass 1; it counts every opening of the list since the start, as its
+  log line does. `ComprehensiveM1Shield` reported a missing TFT panel as
+  "Display test: PASS" and "Display Health: HEALTHY". It reports what it
+  checks, "Display driver: started" or "not started", marks the repeated
+  line "(from setup)", and with a color provider says once that a TFT cannot
+  report a missing panel, with the section of the troubleshooting page to
+  read.
 
 ### Added
 

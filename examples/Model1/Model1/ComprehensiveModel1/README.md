@@ -14,7 +14,7 @@ Probes the memory regions of the Model I, requests interrupts, switches the WAIT
 
 `setup()` calls `Model1.begin(2)`, sets the logger and takes the bus. `loop()` repeats five demonstrations, 4 seconds apart:
 
-1. **Advanced Memory Operations**: prints the memory map as fixed text, reads 0x0000, and probes 0x3C00, 0x4000 and 0x7000 by writing 0x55, reading it back and restoring the byte. It then times the write and the read of a 1024-byte block at 0x4000 and compares the two. The block's own contents are saved first and written back. Three buffers of 1 KB are allocated at once, 3 KB of the Mega's 8 KB of SRAM.
+1. **Advanced Memory Operations**: prints the memory map as fixed text, reads 0x0000, and probes 0x3C00, 0x4000 and 0x7000 by writing 0x55, reading it back and restoring the byte. It then times the write and the read of a 1024-byte block at 0x4000 and compares the two: the write once its test pattern is built, the read with the allocation of the buffer that `readMemory()` returns. The block's own contents are saved first and written back. Three buffers of 1 KB are allocated at once, 3 KB of the Mega's 8 KB of SRAM.
 2. **Interrupt Operations**: see below.
 3. **Advanced Bus Control**: activates WAIT\* for a second, reads 0x3C00 and releases WAIT\*. Then it releases the bus for 100 microseconds and takes it again, five times, and reads 0x3C00 each time.
 4. **System Diagnostics**: prints whether TEST\*, WAIT\* and SYS_RES\* are active, reads 0x0000 and probes 0x3C00 and 0x4000.

@@ -131,9 +131,6 @@ void demonstrateAdvancedMemoryOperations()
         return;
     }
 
-    // Timed large block write
-    unsigned long startTime = micros();
-
     // Create test pattern
     uint8_t *testPattern = new (std::nothrow) uint8_t[blockSize];
     if (!testPattern)
@@ -147,10 +144,13 @@ void demonstrateAdvancedMemoryOperations()
         testPattern[i] = (uint8_t)((i * 13) & 0xFF); // Pseudo-random pattern
     }
 
+    // Timed large block write: the write alone, the pattern is ready
+    unsigned long startTime = micros();
     Model1.writeMemory(blockAddr, testPattern, blockSize);
     unsigned long writeTime = micros() - startTime;
 
-    // Timed large block read
+    // Timed large block read. readMemory() allocates the buffer it returns,
+    // so the time includes that.
     startTime = micros();
     uint8_t *readBack = Model1.readMemory(blockAddr, blockSize);
     unsigned long readTime = micros() - startTime;

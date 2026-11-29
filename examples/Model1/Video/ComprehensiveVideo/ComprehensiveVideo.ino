@@ -75,8 +75,8 @@ void loop()
     demonstrateViewportInformation();
     delay(3000);
 
-    // Performance and auto-scroll testing
-    demonstratePerformanceFeatures();
+    // Auto-scroll on and off
+    demonstrateAutoScroll();
     delay(3000);
 
     // Character mode switching
@@ -249,12 +249,12 @@ void demonstrateViewportInformation()
     delay(3000);
 }
 
-void demonstratePerformanceFeatures()
+void demonstrateAutoScroll()
 {
-    Serial.println(F("--- Performance Features ---"));
+    Serial.println(F("--- Auto-scroll ---"));
 
     video.cls();
-    video.println(F("PERFORMANCE TEST"));
+    video.println(F("AUTO-SCROLL TEST"));
 
     // Test auto-scroll behavior
     video.println(F("TESTING AUTO-SCROLL..."));
@@ -290,7 +290,7 @@ void demonstratePerformanceFeatures()
     // Re-enable auto-scroll for normal operation
     video.setAutoScroll(true);
 
-    Serial.println(F("Performance test completed"));
+    Serial.println(F("Auto-scroll test completed"));
     delay(2000);
 }
 

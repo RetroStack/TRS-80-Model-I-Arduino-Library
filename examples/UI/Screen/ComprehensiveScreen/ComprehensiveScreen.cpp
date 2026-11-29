@@ -17,8 +17,10 @@ static const char DEMO_NAME_ANIMATION[] PROGMEM = "Animation Demo";
 static const char *const DEMO_NAMES[] PROGMEM = {DEMO_NAME_INPUT, DEMO_NAME_ANIMATION};
 static const int DEMO_COUNT = sizeof(DEMO_NAMES) / sizeof(DEMO_NAMES[0]);
 
+int ComprehensiveScreen::_screenActivations = 0;
+
 ComprehensiveScreen::ComprehensiveScreen()
-    : Screen(), _currentDemo(0), _activationTime(0), _screenActivations(0)
+    : Screen(), _currentDemo(0), _activationTime(0)
 {
     // Set the main screen title
     setTitleF(F("Comprehensive Screen Demo"));
@@ -31,15 +33,19 @@ ComprehensiveScreen::~ComprehensiveScreen()
 
 bool ComprehensiveScreen::open()
 {
+    // The one thing done before the base class: count this opening, so that
+    // the first frame, which Screen::open() draws, shows it
+    _screenActivations++;
+
     // Call base class open() first to set _active and trigger initial draw
     bool result = Screen::open();
     if (!result)
     {
+        _screenActivations--; // Not opened after all
         return false;
     }
 
     _activationTime = millis();
-    _screenActivations++;
 
     // In the form of the library's own lines: class, title of the screen,
     // function. logInfoF() logs nothing when the screen has no logger.

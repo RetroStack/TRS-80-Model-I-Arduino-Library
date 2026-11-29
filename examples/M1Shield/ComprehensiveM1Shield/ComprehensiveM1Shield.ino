@@ -78,7 +78,7 @@ struct DisplayStatistics
 
 struct HardwareHealth
 {
-    bool displayHealthy = true;
+    bool displayStarted = false; // Whether begin() started the display driver and a frame could be pushed
     float systemLoad = 0.0;
 };
 
@@ -185,10 +185,15 @@ void performHardwareTest()
 {
     Serial.println(F("Performing comprehensive hardware test..."));
 
-    // Test display functionality
-    Serial.print(F("  Display test: "));
-    hardwareHealth.displayHealthy = testDisplay();
-    Serial.println(hardwareHealth.displayHealthy ? F("PASS") : F("FAIL"));
+    // Check the display driver. That is all the sketch can check: a color
+    // TFT takes commands whether a panel is connected or not.
+    Serial.print(F("  Display driver: "));
+    hardwareHealth.displayStarted = checkDisplayDriver();
+    Serial.println(driverText(hardwareHealth.displayStarted));
+    if (!displayProvider.isMonochrome())
+    {
+        Serial.println(F("  A TFT cannot report a missing panel. Blank? See docs/Troubleshooting.md, The Display Stays Blank"));
+    }
 
     // Show the LED colors. Nothing reads the LED back, so whether it works
     // is for the user to see.
@@ -198,12 +203,14 @@ void performHardwareTest()
     Serial.println(F("Hardware test completed"));
 }
 
-bool testDisplay()
+// Whether the display driver was started: begin() created the panel and a
+// test pattern could be pushed to it. Whether a panel shows it, the sketch
+// cannot tell.
+bool checkDisplayDriver()
 {
-    // Test basic display operations
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    // Draw test pattern and verify
+    // Draw test pattern
     gfx.fillScreen(M1Shield.convertColor(0x0000));
     gfx.fillRect(0, 0, 10, 10, M1Shield.convertColor(0xFFFF));
 
@@ -325,7 +332,7 @@ void initializeAdvancedDisplay()
     // Draw comprehensive interface
     drawAdvancedInterface();
 
-    // Push the drawing to the panel, as in testDisplay()
+    // Push the drawing to the panel, as in checkDisplayDriver()
     M1Shield.display();
 
     displayStats.frameCount++;
@@ -371,7 +378,7 @@ void drawCurrentMode()
         break;
     }
 
-    // Push the drawing to the panel, as in testDisplay()
+    // Push the drawing to the panel, as in checkDisplayDriver()
     M1Shield.display();
 
     lastPageDraw = millis();
@@ -421,9 +428,9 @@ void drawAdvancedInterface()
     gfx.setCursor(2, small ? 1 : 6);
     gfx.print(small ? F("M1Shield Analysis") : F("M1Shield Comprehensive Analysis"));
 
-    // Status indicator
+    // Status indicator: green when the display driver was started
     gfx.fillCircle(M1Shield.getScreenWidth() - (small ? 6 : 10), small ? 5 : 10, small ? 3 : 5,
-                   M1Shield.convertColor(hardwareHealth.displayHealthy ? 0x07E0 : 0xF800));
+                   M1Shield.convertColor(hardwareHealth.displayStarted ? 0x07E0 : 0xF800));
 }
 
 void drawStatisticsMode()
@@ -461,7 +468,7 @@ void drawDiagnosticsMode()
 
     beginModePage(gfx, F("DIAGNOSTICS MODE"));
 
-    drawHealthLine(gfx, 1, F("Display: "), hardwareHealth.displayHealthy);
+    drawDriverLine(gfx, 1, F("Driver: "), hardwareHealth.displayStarted);
 
     beginModeLine(gfx, 2);
     gfx.print(F("System Load: "));
@@ -527,21 +534,21 @@ void beginModeLine(Adafruit_GFX &gfx, uint8_t line)
     gfx.setCursor(5, modeLineY(line));
 }
 
-// Print a label and, in its colour, the state of one part of the hardware.
+// Print a label and, in its colour, whether the display driver was started.
 // The text colour is white again afterwards.
-void drawHealthLine(Adafruit_GFX &gfx, uint8_t line, const __FlashStringHelper *label, bool healthy)
+void drawDriverLine(Adafruit_GFX &gfx, uint8_t line, const __FlashStringHelper *label, bool started)
 {
     beginModeLine(gfx, line);
     gfx.print(label);
-    gfx.setTextColor(M1Shield.convertColor(healthy ? 0x07E0 : 0xF800));
-    gfx.print(healthText(healthy));
+    gfx.setTextColor(M1Shield.convertColor(started ? 0x07E0 : 0xF800));
+    gfx.print(driverText(started));
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
 }
 
-// The word a health state is shown as, on the display and on Serial
-const __FlashStringHelper *healthText(bool healthy)
+// What the check of the display driver found, on the display and on Serial
+const __FlashStringHelper *driverText(bool started)
 {
-    return healthy ? F("HEALTHY") : F("ERROR");
+    return started ? F("started") : F("not started");
 }
 
 // ===================================================================
@@ -662,9 +669,10 @@ void performDiagnostics()
     Serial.println();
     Serial.println(F("=== HARDWARE DIAGNOSTICS ==="));
 
-    // Check display health
-    Serial.print(F("Display Health: "));
-    Serial.println(healthText(hardwareHealth.displayHealthy));
+    // The check of the display driver, which ran once, in setup()
+    Serial.print(F("Display driver: "));
+    Serial.print(driverText(hardwareHealth.displayStarted));
+    Serial.println(F(" (from setup)"));
 
     // System performance
     Serial.print(F("System Performance: "));

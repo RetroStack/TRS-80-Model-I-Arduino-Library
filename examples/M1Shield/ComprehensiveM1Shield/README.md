@@ -13,13 +13,13 @@ Counts the inputs of the M1Shield and the time between button presses, cycles th
 
 ## What It Does
 
-`setup()` prints the name of the selected display provider, which carries the size of its panel, and its color depth, starts the shield and prints how long that took. It then draws a test pattern and reports `PASS` when `M1Shield.display()` succeeded and the display is initialized, shows red, green and blue on the LED for 50 ms each, and draws a blue gradient, a title bar and the first page below the bar. The page covers the gradient but for the rows between the two. A dot in the title bar is green when the display test passed and red when it failed.
+`setup()` prints the name of the selected display provider, which carries the size of its panel, and its color depth, starts the shield and prints how long that took. It then draws a test pattern and reports the display driver `started` when the display is initialized and `M1Shield.display()` succeeded, `not started` otherwise. That is all a sketch can check: a color TFT takes its commands whether a panel is connected or not, so with a color provider the sketch adds a line that says so and points to [The Display Stays Blank](../../../docs/Troubleshooting.md#the-display-stays-blank). It shows red, green and blue on the LED for 50 ms each, and draws a blue gradient, a title bar and the first page below the bar. The page covers the gradient but for the rows between the two. A dot in the title bar is green when the driver was started and red when it was not.
 
 `loop()` runs about every 10 ms; a pass that writes the page takes longer:
 
 - **Inputs**: prints a line for every press of a button, with the time since the press before it (`Response`), and a line with the joystick position whenever its direction changes. A press is what `was...Pressed()` reports: once for each time a button goes down, with the contact debounced by the library, so that a button that bounces as it is let go does not count again.
-- **Display**: the area below the title bar shows one of three pages, the first from `setup()` on and the next every 10 seconds: `STATISTICS MODE` (the input counts and the average time between presses), `DIAGNOSTICS MODE` (the result of the display test and the system load) and `PERFORMANCE MODE` (frames and pages drawn, uptime and free SRAM). The lines of the page that is up are written again once a second, so an input shows on the statistics page within about a second.
-- **Serial**: every 5 seconds the statistics, every 10 seconds the result of the display test from `setup()` and a rating of the system load: `EXCELLENT` below 50%, `GOOD` below 75%, `STRESSED` otherwise.
+- **Display**: the area below the title bar shows one of three pages, the first from `setup()` on and the next every 10 seconds: `STATISTICS MODE` (the input counts and the average time between presses), `DIAGNOSTICS MODE` (whether the display driver was started and the system load) and `PERFORMANCE MODE` (frames and pages drawn, uptime and free SRAM). The lines of the page that is up are written again once a second, so an input shows on the statistics page within about a second.
+- **Serial**: every 5 seconds the statistics, every 10 seconds the result of the check of the display driver, marked `(from setup)`, and a rating of the system load: `EXCELLENT` below 50%, `GOOD` below 75%, `STRESSED` otherwise.
 
 The system load is the share of a `loop()` pass that is not its 10 ms delay:
 
@@ -63,7 +63,8 @@ Display Provider Analysis:
 Initializing M1Shield hardware...
 Initialization completed in N ms
 Performing comprehensive hardware test...
-  Display test: PASS
+  Display driver: started
+  A TFT cannot report a missing panel. Blank? See docs/Troubleshooting.md, The Display Stays Blank
   LED test: watch for red, green and blue
 Hardware test completed
 
@@ -89,12 +90,12 @@ System Load: N.N%
 ============================
 
 === HARDWARE DIAGNOSTICS ===
-Display Health: HEALTHY
+Display driver: started (from setup)
 System Performance: EXCELLENT
 ============================
 ```
 
-A monochrome provider prints `Color Depth: 1-bit monochrome`. A failed display test prints `Display test: FAIL` and, later, `Display Health: ERROR`.
+A monochrome provider prints `Color Depth: 1-bit monochrome` and no line about a missing panel. A driver that was not started prints `Display driver: not started` and, later, `Display driver: not started (from setup)`.
 
 ## See Also
 
