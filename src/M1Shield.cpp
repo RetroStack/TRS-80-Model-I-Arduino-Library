@@ -423,6 +423,15 @@ bool M1ShieldClass::isJoystickActive() const
     return _activeJoystick;
 }
 
+// A button or a direction of the stick that is held now sends nothing more
+// to the screen until it has been let go, the stick until it has been at the
+// center, as after a change of screens. For a screen that changes what its
+// buttons act on without giving way to another one.
+void M1ShieldClass::dropHeldInput()
+{
+    inputDropHeld(_input);
+}
+
 // Check if display has been properly initialized
 bool M1ShieldClass::isDisplayInitialized() const
 {

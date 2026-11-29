@@ -1108,6 +1108,13 @@ messages on.
   of a file that has become shorter, where it showed "Cannot read file". The
   example `ComprehensiveBinaryFileViewer` retries with it on SELECT, which
   did nothing for its absent file.
+- **M1Shield:** `dropHeldInput()` has a button or a direction of the stick
+  that is held at that moment send nothing more to the screen until it has
+  been let go, as a change of screens does. `FileBrowser` calls it when it
+  changes folders: a button or the stick held on a folder entered it, and its
+  repeat then activated the entry for the folder above, back and forth with
+  a card read each time, so that letting go left the browser in either
+  folder.
 
 ### Changed
 

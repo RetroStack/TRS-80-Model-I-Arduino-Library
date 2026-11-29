@@ -634,6 +634,32 @@ static void testBrowserTextExtensions()
     CHECK(!opensAsText(), "and does not count: DANCING.BAS opens in the hex viewer");
 }
 
+// A button held through a change of folder
+static void testBrowserHeld()
+{
+    printf("a file browser and a button held on a folder\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    BrowserProbe *browser = openBrowser("/GAMES");
+    press(FAKE_PIN_DOWN);
+    fakeBoard().input[FAKE_PIN_RIGHT] = LOW;
+    idle(2000);
+    fakeBoard().input[FAKE_PIN_RIGHT] = HIGH;
+    idle(100);
+    checkText(where(browser), "/GAMES/ARCADE #0", "RIGHT held on a folder enters it once: the repeat does not go on to the entry for the folder above");
+    press(FAKE_PIN_RIGHT);
+    checkText(where(browser), "/GAMES #1", "pressed anew, it acts again");
+
+    fakeBoard().input[FAKE_PIN_RIGHT] = LOW;
+    idle(2000);
+    fakeBoard().input[FAKE_PIN_RIGHT] = HIGH;
+    idle(100);
+    checkText(where(browser), "/GAMES/ARCADE #0", "held on the folder again, it enters it once more and stays");
+    loadCard();
+}
+
 void testScreenLists()
 {
     testMenuSelection();
@@ -641,6 +667,7 @@ void testScreenLists()
     testBrowserRoot();
     testBrowserCard();
     testBrowserBack();
+    testBrowserHeld();
     testViewerScroll();
     testBrowserTextExtensions();
 }

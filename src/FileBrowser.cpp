@@ -5,6 +5,7 @@
  */
 
 #include "FileBrowser.h"
+#include "M1Shield.h"
 #include "SDCard.h"
 #include "utils.h"
 #include <new>
@@ -874,6 +875,11 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     {
         return false;
     }
+
+    // The input that led here acted on the folder that was left: held on,
+    // its repeat would act on an entry of this one, such as the entry for
+    // the folder above, and go back and forth with every repeat
+    M1Shield.dropHeldInput();
 
     // Back in the folder above, the row of the folder that was left is the
     // selected one. Its name is what follows the last slash of its path.

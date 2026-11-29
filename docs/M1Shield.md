@@ -365,13 +365,14 @@ bool wasJoystickPressed();
 void activateJoystick();
 void deactivateJoystick();
 bool isJoystickActive() const;
+void dropHeldInput();
 JoystickDirection getJoystickDirection() const;
 bool isJoystickCentered() const;
 uint8_t getJoystickX() const;
 uint8_t getJoystickY() const;
 ```
 
-The joystick is not active until `activateJoystick()` is called. While it is not active, `loop()` does not read the stick, does not send its push button to the screen, and passes 0 for both offsets to `actionTaken()`. Once it is active, `loop()` sends the direction of the stick as one of the `JOYSTICK_...` flags and its push button as `BUTTON_JOYSTICK`. `deactivateJoystick()` switches that off again, and `isJoystickActive()` tells which of the two holds. The four reading methods below work either way.
+The joystick is not active until `activateJoystick()` is called. While it is not active, `loop()` does not read the stick, does not send its push button to the screen, and passes 0 for both offsets to `actionTaken()`. Once it is active, `loop()` sends the direction of the stick as one of the `JOYSTICK_...` flags and its push button as `BUTTON_JOYSTICK`. `deactivateJoystick()` switches that off again, and `isJoystickActive()` tells which of the two holds. The four reading methods below work either way. `dropHeldInput()` has a button or a direction of the stick that is held at that moment send nothing more to the screen until it has been let go, the stick until it has been at the center; see [Input Timing](#input-timing).
 
 - `getJoystickX()` and `getJoystickY()` return the position on one axis from 0 to 255: the analog reading of the pin divided by 4. X grows to the right and Y grows downward.
 - `getJoystickDirection()` turns the two readings into a direction. A reading below 100 is left or up, one above 155 is right or down, and anything between counts as the center of that axis. Both axes off-center give a diagonal.
@@ -432,7 +433,7 @@ The times are constants in `src/InputKernel.cpp`:
 - **Debounce (40 ms on both edges)**: The first reading that finds a button down is its press. From then on the button counts as held until it has read up for 40 ms, so contacts that bounce as it goes down or as it comes up are one press. Taps are each reported as long as the button is let go for 40 ms between two of them.
 - **Hold-to-repeat**: Up, Down, Left and Right repeat while they are held. `M1Shield.loop()` sends the action of such a button to the screen's `actionTaken()` on its press, again after 400 ms and then every 120 ms until it is let go. Menu, Select and the joystick push button are sent once per press, however long they are held.
 - **Joystick**: A direction of the stick is sent when the stick enters it, again after 400 ms and then every 120 ms while the stick stays there. A change to another direction is sent at once and starts the delay anew.
-- **Screen changes**: A button, or a direction of the joystick, that is still held when a new screen takes over sends nothing to that screen. It acts again once it has been let go (the joystick: has been at the center) and is pressed anew.
+- **Screen changes**: A button, or a direction of the joystick, that is still held when a new screen takes over sends nothing to that screen. It acts again once it has been let go (the joystick: has been at the center) and is pressed anew. `dropHeldInput()` does the same for a screen that stays: a `FileBrowser` calls it when it changes folders, so that a button held on a folder enters it once and does not go on to act on the entries of the new folder.
 - **The clock is the sketch's loop**: The inputs are read when `M1Shield.loop()` or a `was...Pressed()` runs, and at no other time. A `loop()` pass that takes longer than these times stretches them, and `buzz()` or any other wait stops them for its length.
 
 ### Input Kernel

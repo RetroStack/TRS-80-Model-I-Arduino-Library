@@ -426,6 +426,7 @@ getJoystickY	KEYWORD2
 activateJoystick	KEYWORD2
 deactivateJoystick	KEYWORD2
 isJoystickActive	KEYWORD2
+dropHeldInput	KEYWORD2
 InputButton	KEYWORD1
 InputState	KEYWORD1
 InputEvents	KEYWORD1
