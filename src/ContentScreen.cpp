@@ -1795,7 +1795,7 @@ void ContentScreen::alert(const char *text)
     // Draw the alert dialog on every enabled target
     M1Shield.renderAll([this, text]
                        {
-                           _drawAlert(text);
+                           _drawDialog(text, nullptr, nullptr, true);
                            M1Shield.display();
                        });
 
@@ -1856,7 +1856,7 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
     // Draw the confirmation dialog on every enabled target
     M1Shield.renderAll([this, text, leftText, rightText]
                        {
-                           _drawConfirm(text, leftText, rightText);
+                           _drawDialog(text, leftText, rightText, false);
                            M1Shield.display();
                        });
 
@@ -2104,36 +2104,23 @@ void ContentScreen::_drawDialogText(const char *text, const DialogBand &band)
     }
 }
 
-// Draw alert dialog
-void ContentScreen::_drawAlert(const char *text)
+// Draw an alert or a confirmation dialog. An alert has no labels and no
+// markers, since any button acknowledges it.
+void ContentScreen::_drawDialog(const char *text, const char *leftText, const char *rightText, bool isAlert)
 {
-    // alert() calls it with a text, on an active screen
-    const DialogBand band = _getDialogBand(text, nullptr, nullptr, true);
-    if (band.height == 0)
-        return;
-
-    // Draw alert band (black on cyan)
-    _drawOverlayBand(band.top, band.height, UI_COLOR_ALERT_BG, UI_COLOR_ALERT_FG, band.textSize);
-
-    // The message, each line centered. Any button acknowledges an alert, so
-    // no marker names one.
-    _drawDialogText(text, band);
-}
-
-// Draw confirmation dialog
-void ContentScreen::_drawConfirm(const char *text, const char *leftText, const char *rightText)
-{
-    // confirm() calls it with a text, on an active screen
+    // alert() and confirm() call it with a text, on an active screen
     uint16_t screenWidth = M1Shield.getScreenWidth();
-    const DialogBand band = _getDialogBand(text, leftText, rightText, false);
+    const DialogBand band = _getDialogBand(text, leftText, rightText, isAlert);
     if (band.height == 0)
         return;
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
     uint8_t charWidth = uiCharWidth(band.textSize);
 
-    // Draw confirm band (black on magenta)
-    _drawOverlayBand(band.top, band.height, UI_COLOR_CONFIRM_BG, UI_COLOR_CONFIRM_FG, band.textSize);
+    // Draw the band: black on cyan for an alert, black on magenta for a
+    // confirmation
+    _drawOverlayBand(band.top, band.height, isAlert ? UI_COLOR_ALERT_BG : UI_COLOR_CONFIRM_BG,
+                     isAlert ? UI_COLOR_ALERT_FG : UI_COLOR_CONFIRM_FG, band.textSize);
 
     // The two button labels share the last row, each cut to its part of it
     TextFit left, right;

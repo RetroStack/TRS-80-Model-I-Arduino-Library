@@ -358,18 +358,12 @@ void MenuScreen::_drawContent()
         uint16_t dotY = top + usedHeight + 1;
         uint16_t centerX = left + (width / 2);
 
-        if (page.hasMore)
+        // Three dots of 3x3 pixels, 8 apart, drawn over in the background
+        // color on the last page
+        const uint16_t dotColor = M1Shield.convertColor(page.hasMore ? UI_COLOR_PAGE_INDICATOR_FG : UI_COLOR_SCREEN_BG);
+        for (uint8_t dot = 0; dot < 3; dot++)
         {
-            // Draw three small filled rectangles as dots (3x3 pixels each, spaced 6 pixels apart)
-            gfx.fillRect(centerX - 9, dotY, 3, 3, M1Shield.convertColor(UI_COLOR_PAGE_INDICATOR_FG)); // Left dot
-            gfx.fillRect(centerX - 1, dotY, 3, 3, M1Shield.convertColor(UI_COLOR_PAGE_INDICATOR_FG)); // Center dot
-            gfx.fillRect(centerX + 7, dotY, 3, 3, M1Shield.convertColor(UI_COLOR_PAGE_INDICATOR_FG)); // Right dot
-        }
-        else
-        {
-            gfx.fillRect(centerX - 9, dotY, 3, 3, M1Shield.convertColor(UI_COLOR_SCREEN_BG)); // Left dot
-            gfx.fillRect(centerX - 1, dotY, 3, 3, M1Shield.convertColor(UI_COLOR_SCREEN_BG)); // Center dot
-            gfx.fillRect(centerX + 7, dotY, 3, 3, M1Shield.convertColor(UI_COLOR_SCREEN_BG)); // Right dot
+            gfx.fillRect(centerX - 9 + 8 * dot, dotY, 3, 3, dotColor);
         }
     }
 
