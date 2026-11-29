@@ -46,7 +46,7 @@ KeyboardChangeIterator::KeyboardChangeIterator(const uint8_t *previous, const ui
         memset(_current, 0, ROWS);
         return; // _found is already false, no changes to iterate
     }
-    
+
     memcpy(_previous, previous, ROWS);
     memcpy(_current, current, ROWS);
 

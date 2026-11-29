@@ -105,9 +105,11 @@ void setTitleF(const __FlashStringHelper *title); // F-string version
 ### Implementation Rules
 
 1. **No mixed parameter types** - Don't create functions like `confirmF(F(), "Cancel", "OK")`
-2. **Simple pass-by-value** - Use `String title` not `const String &title`. This holds for the parameters of public methods, not for a function-pointer typedef. A private helper may take `const String &`, which saves a copy of the string on every call.
+2. **Simple pass-by-value** - Use `String title` not `const String &title`. This holds for the parameters of public methods, not for a function-pointer typedef. A private helper may take `const String &`, which saves a copy of the string on every call. A protected virtual hook keeps the signature it has, because subclasses override it: `FileBrowser::_isValidFile(const String &filename)` is asked once for every file of a folder that is listed and takes `const String &`.
 3. **Consistent naming** - F-string versions always end with `F`
 4. **Memory efficient delegation** - String versions call `.c_str()` and delegate to C-string version
+5. **Constructors overload by type** - A constructor cannot carry the `F` suffix, so it takes a FlashString through an overload: `explicit LoggerScreen(const __FlashStringHelper *title)` beside `explicit LoggerScreen(const char *title)` and `explicit LoggerScreen(String title)`.
+6. **One stated exception** - The protected `ContentScreen::_setErrorState()` takes a FlashString through an overload as well, `_setErrorState(const __FlashStringHelper *message)`, beside its `const char *` and `String` forms. There is no `_setErrorStateF()`; the file screens call the overload, and a new name would add a protected name to classes whose size is watched.
 
 ## Code Standards
 
@@ -117,7 +119,7 @@ void setTitleF(const __FlashStringHelper *title); // F-string version
 - **examples/** - Demonstration code organized by functionality
 - **docs/** - Comprehensive API documentation
 
-Every class should have its own file (header and cpp).
+Every class has a header of its own name, and its code goes into a `.cpp` of the same name. The code stays in the header for interfaces and the provider bases (`DisplayProvider`, `RenderTarget`, `DisplayProviderBase`, `DisplayProviderTFT`, `DisplayProviderMono`, `BusBase`), the `static inline` pin accessors of `Model1LowLevel`, and small structs. The `Display_*` providers are header-only on purpose: the Arduino build compiles every `.cpp` in `src/`, so a `Display_X.cpp` would be compiled, and fail, in every sketch for which the driver library of that panel is not installed. As a header, a provider is compiled only into a sketch that includes it.
 
 Keep the "Code-Structure.md" file in the root directory up-to-date. When adding new functions, classes, files, directories, always keep it up to date. This is very important. This should be used by you as well to have a cached index of all functions and definitions and what they are used for.
 
@@ -127,10 +129,11 @@ The `includes=` line of the library.properties file in the root lists the two en
 ### Naming Conventions
 
 - **Files**: Use descriptive names like `SimpleScreen.h` not `ExampleScreen.h`
-- **Classes**: Match filename (e.g., `SimpleScreen` class in `SimpleScreen.h`)
+- **Classes**: Match filename (e.g., `SimpleScreen` class in `SimpleScreen.h`). The three objects of the hardware are the exception: the class is named `<Name>Class` and its header declares the one object of it, `extern Model1Class Model1;` in `Model1.h`, `extern M1ShieldClass M1Shield;` in `M1Shield.h` and `extern SDCardClass SDCard;` in `SDCard.h`. A sketch uses that object and creates no second one.
 - **Header Guards**: Use uppercase with underscores (e.g., `#ifndef COMPREHENSIVE_SCREEN_H` for `ComprehensiveScreen.h`). Single characters should not be separated (e.g., `ILOGGER_H` not `I_LOGGER_H`). Always include matching comment: `#endif /* HEADER_NAME_H */`
 - **No special characters**: ASCII-only throughout codebase
-- **`begin()`**: A no-argument `begin()` is the standard way to initialize a class of this library. Such a method is defined even when its body is trivial, and it is never removed.
+- **`begin()`**: A no-argument `begin()` is the standard way to initialize a class of this library. Such a method is defined even when its body is trivial, and it is never removed. Today `Model1` (`begin(int refreshTimer = -1)`), `M1Shield` (`begin()` and `begin(DisplayProvider &)`), `SDCardLogger` and the buses (`BusBase`) have one; `DisplayRenderTarget::begin(cs, dc, rst)` takes the pins of its panel.
+- **Formatting**: Follow `.editorconfig`: four spaces per level in `.h`, `.cpp` and `.ino`, two in `.yml`, a tab in `keywords.txt` and in the `Makefile`; LF line ends, a final newline, no trailing whitespace (Markdown keeps it, where two spaces break a line). Braces stand on a line of their own (Allman style).
 
 ### Example Structure
 
@@ -183,6 +186,7 @@ Serial.begin(9600);  // Using 9600 for compatibility with older terminal softwar
 - **Rule**: All derived screen classes must explicitly call parent constructors in initialization lists
 - **Rule**: When overriding virtual methods (`open()`, `close()`, `loop()`), always call parent implementation first; in `close()` it comes last, after the cleanup of the class itself
 - **Reason**: Ensures proper initialization, cleanup, and functionality inheritance
+- **Exceptions**: Three overrides of the library call their parent later on purpose, and stay that way, because moving the call would change the order in which frames are drawn: `ButtonScreen::open()` settles its selection and `FileBrowser::open()` sets its loading state before the parent draws the first frame, and `ConsoleScreen::loop()` calls `ContentScreen::loop()` after its own work.
 
 ```cpp
 // CORRECT - Constructor calls
@@ -299,10 +303,9 @@ void BadMenuScreen::loop() {
 
 ### Source Code Documentation
 
-- **Header files (.h)**: One-line comments for public methods only
-- **CPP files (.cpp)**: Essential inline comments only for complex logic
+- **Header files (.h)**: Every declaration has a one-line comment on its line, saying what it is or does. Private members have one as well.
+- **CPP files (.cpp)**: A comment says why the code does what it does where the code cannot say it: an order that matters, a hardware reason, a case that looks wrong and is not. Such a comment may run to several lines. It describes the code as it is, not the change that made it.
 - **Comprehensive documentation**: Located in corresponding docs/ folder files
-- **No extensive multi-line comments** in source code files
 - **No @brief, @param, @return** tags in source code
 
 ### API Documentation
@@ -318,6 +321,10 @@ void BadMenuScreen::loop() {
 - Include "What You'll Learn" and "What It Does" sections
 
 ## Testing and Validation
+
+### Build and Test
+
+People build and test as [CONTRIBUTING.md](../CONTRIBUTING.md) says: the native tests with `make -C extras/test`, plain and with `SANITIZE=1`; every example that uses the changed code compiled with `arduino-cli compile --fqbn arduino:avr:mega --library . --warnings default --clean`; and the checkers of `extras/tools`.
 
 ### Compilation Requirements
 
