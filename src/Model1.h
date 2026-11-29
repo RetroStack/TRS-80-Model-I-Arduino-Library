@@ -120,8 +120,8 @@ public:
     bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length);                            // Write memory block; false if refused
     bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length, uint16_t offset);           // Write memory block with offset; false if refused
     bool copyMemory(uint16_t sourceAddress, uint16_t destinationAddress, uint16_t length);               // Copy memory between addresses; false if refused
-    bool fillMemory(uint8_t fillData, uint16_t address, uint16_t length);                                // Fill memory with byte value; false if refused
-    bool fillMemory(const uint8_t *fillData, uint16_t length, uint16_t address, uint16_t lengthInBytes); // Fill memory with repeating pattern; false if refused
+    bool fillMemory(uint8_t fillData, uint16_t address, uint16_t length);                                // Fill length bytes from address with a byte value; the value comes first, before the address, unlike writeMemory(); false if refused
+    bool fillMemory(const uint8_t *fillData, uint16_t length, uint16_t address, uint16_t lengthInBytes); // Fill lengthInBytes bytes from address with a pattern of length bytes, repeated; the pattern and its length come first, before the address, unlike writeMemory(); false if refused
 
     // ---------- IO
     uint8_t readIO(uint8_t address);             // Read from I/O port; 0 if the bus is not mutable

@@ -46,7 +46,9 @@ public:
     KeyboardChangeIterator(const uint8_t *previous, const uint8_t *current); // Constructor with previous and current keyboard states
 
     // The iterator starts on the first change. Once hasNext() is false there
-    // is no key: the accessors answer 0, false and an empty name.
+    // is no key: the accessors answer 0, false and an empty name, except
+    // isShiftPressed(), which reads the shift key of the current state at any
+    // position.
 
     bool hasNext() const; // Check if the iterator is on a change
     void next();          // Advance to next change

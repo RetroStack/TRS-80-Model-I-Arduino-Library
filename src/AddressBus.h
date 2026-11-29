@@ -26,7 +26,7 @@ public:
     uint8_t readIOAddress() const;        // Read 8-bit I/O port address from bus
     void writeIOAddress(uint8_t address); // Write 8-bit I/O port address to bus
 
-    char *getState() const; // Get current bus state as string for debugging
+    char *getState() const; // Get current bus state for debugging as a new string that the caller must free(); nullptr when memory is out
 };
 
 #endif /* ADDRESS_BUS_H */

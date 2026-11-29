@@ -22,7 +22,7 @@ public:
     uint8_t readData() const;     // Read 8-bit data value from bus
     void writeData(uint8_t data); // Write 8-bit data value to bus
 
-    char *getState() const; // Get current bus state as string for debugging
+    char *getState() const; // Get current bus state for debugging as a new string that the caller must free(); nullptr when memory is out
 };
 
 #endif /* DATA_BUS_H */

@@ -89,10 +89,10 @@ protected:
     void _drawFooter() override;                                         // Draw the footer, or the paging prompt in its place while a page waits to be turned
     void _restoreOverlayContent(uint16_t top, uint16_t height) override; // Blank the rows of the console an overlay band covered and keep the text around them; a waiting page gets its prompt back
 
-    uint16_t _getTextColor() const;         // Text foreground color set for output
+    uint16_t _getTextColor() const;         // Same as getTextColor()
     uint16_t _getTextBackground() const;    // Text background color output is drawn on: the one set for text, else that of the console
     bool _hasTextBackground() const;        // Whether text has a background color of its own, set with setTextColor(foreground, background)
-    uint16_t _getConsoleBackground() const; // Background color of the console area
+    uint16_t _getConsoleBackground() const; // Same as getBackgroundColor()
     void _setPagingBlocking(bool blocking); // Whether write() holds its caller while a page waits to be turned (the default), or turns that page and writes on
     bool _isPagingBlocking() const;         // Whether write() holds its caller while a page waits to be turned, as _setPagingBlocking() last set it
     bool _isAtLineStart() const;            // Whether the cursor stands at the start of a line, so that text written next starts in its first column
@@ -127,7 +127,7 @@ public:
 
     // Console Control Methods
     void cls();     // Clear screen and reset cursor to top-left; a page that waits to be turned is turned
-    void clearScreen(); // Clear the console and reset the cursor to top-left
+    void clearScreen(); // Same as cls()
 
     // Console Configuration Methods. Colors are raw RGB565 and converted for each display when it is drawn
     void setTextColor(uint16_t foreground);                      // Set text color for subsequent output, drawn on the console background

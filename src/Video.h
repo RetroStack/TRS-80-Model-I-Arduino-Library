@@ -89,7 +89,7 @@ public:
     bool scroll();             // Scroll screen up by one row; false if refused
     bool scroll(uint8_t rows); // Scroll screen up by specified number of rows; false if refused
 
-    char *read(uint8_t x, uint8_t y, uint16_t length, bool raw); // Read characters from screen at specified position and length; nullptr if refused
+    char *read(uint8_t x, uint8_t y, uint16_t length, bool raw); // Read characters from screen at specified position and length into a new string that the caller must free(): raw=true gives the codes as they are in video memory, false converts them to the local character set; nullptr when refused or out of memory
 
     size_t write(uint8_t ch) override;                         // Write single character (Print interface); 0 if refused
     size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters (Print interface); 0 if refused
@@ -102,7 +102,7 @@ public:
     size_t write(unsigned int n) { return write((uint8_t)n); }  // Write the low byte of an unsigned int as one character; 0 if refused
     size_t write(int n) { return write((uint8_t)n); }           // Write the low byte of an int, or a character, as one character; 0 if refused
 
-    bool print(const char character, bool raw);                         // Print character with raw option; false if refused
+    bool print(const char character, bool raw);                         // Print character: raw=true writes it as a code as it is, false converts it from the local character set and lets control characters move the cursor; false if refused
     bool print(uint8_t x, uint8_t y, const char *str);                  // Print string at specified position; false if refused
     bool print(uint8_t x, uint8_t y, String str);                       // Print Arduino String object at specified position; false if refused
     bool printF(uint8_t x, uint8_t y, const __FlashStringHelper *str);  // Print FlashString (F() macro) at specified position, read from flash as it is written; false if refused
@@ -117,9 +117,9 @@ public:
     void set32CharacterLayout(bool enabled); // Lay text out for the 32-character mode, in 32 columns on every other cell, or for 64 columns; a change puts the viewport back to the whole screen. The mode itself is switched with Cassette::set32CharacterMode()
     bool is32CharacterLayout() const;        // Check if text is laid out for the 32-character mode
 
-    bool captureToSD(const char *filename, bool useLocalCharacterSet = true);                 // Capture current viewport to SD card file
-    bool captureToSD(String filename, bool useLocalCharacterSet = true);                      // Capture current viewport to SD card file named by an Arduino String object
-    bool captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet = true); // Capture current viewport to SD card file named by a FlashString (F() macro)
+    bool captureToSD(const char *filename, bool useLocalCharacterSet = true);                 // Capture current viewport to SD card file, appended after an empty line to a file that exists; useLocalCharacterSet=false writes the codes as read(..., true) returns them
+    bool captureToSD(String filename, bool useLocalCharacterSet = true);                      // Capture current viewport to SD card file named by an Arduino String object, as captureToSD() above
+    bool captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet = true); // Capture current viewport to SD card file named by a FlashString (F() macro), as captureToSD() above
 
     char convertModel1CharacterToLocal(char character) const; // Convert TRS-80 character to local character; a graphics code becomes a space for the empty cell and '#' otherwise
     char convertLocalCharacterToModel1(char character) const; // Convert local character to TRS-80 character
