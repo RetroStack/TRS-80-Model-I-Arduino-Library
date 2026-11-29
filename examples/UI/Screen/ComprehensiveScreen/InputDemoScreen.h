@@ -47,7 +47,8 @@ private:
         bool pressed[BUTTON_COUNT]; // Whether each button is lit
         int joystickX;
         int joystickY;
-        unsigned long lastInputTime;
+        unsigned long lastInputTime; // When the last input came, or the demo opened before the first
+        unsigned long sincePrevious; // Milliseconds from the input before the last one to the last
         int totalInputs;
         String lastAction;
     } _inputState;

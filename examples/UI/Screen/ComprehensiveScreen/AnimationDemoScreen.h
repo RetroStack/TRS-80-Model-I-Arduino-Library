@@ -30,9 +30,11 @@ private:
         int bounceCount;
         bool animationPaused;
         bool needsFullRedraw;
+        bool needsTitleUpdate; // The speed on the title line changed
     } _animationState;
 
-    // Performance monitoring
+    // Performance monitoring. The three rates are 0 until the first one has
+    // been measured, 500 ms after the start.
     struct PerformanceStats
     {
         unsigned long frameCount;
@@ -48,6 +50,9 @@ private:
     int _animationSpeed;
 
     void redraw();
+    int getTitleHeight(); // Rows of the title line at the top, which shows the speed
+    void drawTitleLine();
+    void printFrameRate(Print &out, float fps); // A rate with one decimal, or "--" before the first has been measured
     void getAnimationBounds(int &startY, int &endY);
     void updateAnimation();
     void drawAnimatedBall();

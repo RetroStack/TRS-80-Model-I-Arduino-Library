@@ -54,9 +54,6 @@ InputDemoScreen::InputDemoScreen()
 
 bool InputDemoScreen::open()
 {
-    Serial.println(F("Ready to test ALL input capabilities!"));
-    Serial.println(F("Try pressing all buttons and moving the joystick!"));
-
     // CRITICAL: Call base class open() first to set _active flag and perform initialization
     bool result = Screen::open();
     if (!result)
@@ -65,7 +62,10 @@ bool InputDemoScreen::open()
         return false;
     }
 
-    // Reset input state
+    Serial.println(F("Ready to test ALL input capabilities!"));
+    Serial.println(F("Try pressing all buttons and moving the joystick!"));
+
+    // Reset input state. The first input is timed from here.
     _inputState = InputState();
     _inputState.lastInputTime = millis();
 
@@ -192,11 +192,14 @@ Screen *InputDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t 
         return new (std::nothrow) ComprehensiveScreen();
     }
 
-    // Record ALL input details for comprehensive demonstration
-    _inputState.lastInputTime = millis();
+    // Record ALL input details for comprehensive demonstration. The time
+    // since the input before is taken before the time of this one replaces it.
+    const unsigned long now = millis();
+    _inputState.sincePrevious = now - _inputState.lastInputTime;
+    _inputState.lastInputTime = now;
     _inputState.totalInputs++;
 
-    // Now offsetX and offsetY are already signed coordinates from M1Shield (-127 to +128)
+    // Now offsetX and offsetY are already signed coordinates from M1Shield (-127 to +127)
     _inputState.joystickX = offsetX;
     _inputState.joystickY = offsetY;
 
@@ -413,13 +416,21 @@ void InputDemoScreen::drawStatusArea()
         display.setTextColor(M1Shield.convertColor(0xFFFF));
         display.print(_inputState.totalInputs);
 
-        // Time since last input
-        unsigned long timeSince = millis() - _inputState.lastInputTime;
+        // Time between the last input and the one before, the first input
+        // timed from the opening of the demo. Nothing redraws this line
+        // between two inputs, so it shows no running time.
         display.setTextColor(M1Shield.convertColor(0xC618)); // Light gray
         display.setCursor(10, bottomY + 15);
-        display.print(F("Last: "));
-        display.print(timeSince);
-        display.print(F(" ms ago"));
+        display.print(F("Since previous: "));
+        if (_inputState.totalInputs > 0)
+        {
+            display.print(_inputState.sincePrevious);
+            display.print(F(" ms"));
+        }
+        else
+        {
+            display.print(F("--"));
+        }
 
         // Instructions
         display.setTextColor(M1Shield.convertColor(0x8410)); // Dark gray

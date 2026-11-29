@@ -41,10 +41,9 @@ bool ComprehensiveScreen::open()
     _activationTime = millis();
     _screenActivations++;
 
-    if (getLogger())
-    {
-        getLogger()->infoF(F("Screen activated - Count: %d"), _screenActivations);
-    }
+    // In the form of the library's own lines: class, title of the screen,
+    // function. logInfoF() logs nothing when the screen has no logger.
+    ILogger::logInfoF(getLogger(), F("ComprehensiveScreen[%s]: open(): activation %d"), _logName(), _screenActivations);
 
     // Note: Don't call switchToNextDemo() here since base open() already calls _drawScreen()
     // The screen will start with demo 0 (Input Demo) as initialized
@@ -56,10 +55,7 @@ void ComprehensiveScreen::close()
 {
     unsigned long duration = millis() - _activationTime;
 
-    if (getLogger())
-    {
-        getLogger()->infoF(F("Screen deactivated after %lu ms"), duration);
-    }
+    ILogger::logInfoF(getLogger(), F("ComprehensiveScreen[%s]: close(): open for %lu ms"), _logName(), duration);
 
     // Call base class close() to set _active = false
     Screen::close();
@@ -152,20 +148,17 @@ Screen *ComprehensiveScreen::actionTaken(ActionTaken action, int8_t offsetX, int
     }
 
     // Log other input for demonstration
-    if (getLogger())
+    if (action & BUTTON_LEFT)
     {
-        if (action & BUTTON_LEFT)
-        {
-            getLogger()->infoF(F("LEFT button pressed on menu"));
-        }
-        if (action & BUTTON_RIGHT)
-        {
-            getLogger()->infoF(F("RIGHT button pressed on menu"));
-        }
-        if (action & BUTTON_JOYSTICK)
-        {
-            getLogger()->infoF(F("Joystick pressed at: %d,%d"), offsetX, offsetY);
-        }
+        ILogger::logInfoF(getLogger(), F("ComprehensiveScreen[%s]: actionTaken(): LEFT pressed"), _logName());
+    }
+    if (action & BUTTON_RIGHT)
+    {
+        ILogger::logInfoF(getLogger(), F("ComprehensiveScreen[%s]: actionTaken(): RIGHT pressed"), _logName());
+    }
+    if (action & BUTTON_JOYSTICK)
+    {
+        ILogger::logInfoF(getLogger(), F("ComprehensiveScreen[%s]: actionTaken(): joystick pressed at %d,%d"), _logName(), offsetX, offsetY);
     }
 
     return nullptr; // Stay on this screen
@@ -174,10 +167,7 @@ Screen *ComprehensiveScreen::actionTaken(ActionTaken action, int8_t offsetX, int
 Screen *ComprehensiveScreen::launchSelectedDemo()
 {
     // %S (capital S) prints a string held in flash
-    if (getLogger())
-    {
-        getLogger()->infoF(F("Launching demo %d: %S"), _currentDemo, getDemoName(_currentDemo));
-    }
+    ILogger::logInfoF(getLogger(), F("ComprehensiveScreen[%s]: launchSelectedDemo(): demo %d, %S"), _logName(), _currentDemo, getDemoName(_currentDemo));
 
     // Create and return new screen instance based on selected demo
     switch (_currentDemo)

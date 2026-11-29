@@ -26,17 +26,14 @@ AnimationDemoScreen::AnimationDemoScreen()
     _animationState.bounceCount = 0;
     _animationState.animationPaused = false;
     _animationState.needsFullRedraw = true;
+    _animationState.needsTitleUpdate = false;
 
-    // Initialize performance stats
+    // Initialize performance stats: nothing measured yet
     memset(&_performanceStats, 0, sizeof(_performanceStats));
-    _performanceStats.minFPS = 999.0;
-    _performanceStats.needsStatsUpdate = false;
 }
 
 bool AnimationDemoScreen::open()
 {
-    Serial.println(F("Starting animation and performance monitoring!"));
-
     // CRITICAL: Call base class open() first to set _active flag and perform initialization
     bool result = Screen::open();
     if (!result)
@@ -44,6 +41,8 @@ bool AnimationDemoScreen::open()
         Serial.println(F("ERROR: Base Screen::open() failed!"));
         return false;
     }
+
+    Serial.println(F("Starting animation and performance monitoring!"));
 
     resetAnimation();
     _performanceStats.frameCount = 0;
@@ -57,11 +56,11 @@ void AnimationDemoScreen::close()
 {
     Serial.print(F("Final performance stats:"));
     Serial.print(F(" FPS: "));
-    Serial.print(_performanceStats.currentFPS);
+    printFrameRate(Serial, _performanceStats.currentFPS);
     Serial.print(F(" Max: "));
-    Serial.print(_performanceStats.maxFPS);
+    printFrameRate(Serial, _performanceStats.maxFPS);
     Serial.print(F(" Min: "));
-    Serial.print(_performanceStats.minFPS);
+    printFrameRate(Serial, _performanceStats.minFPS);
     Serial.print(F(" Bounces: "));
     Serial.println(_animationState.bounceCount);
 
@@ -83,6 +82,9 @@ void AnimationDemoScreen::_drawScreen()
         // Clear the entire screen
         display.fillScreen(M1Shield.convertColor(0x0000)); // Black background
 
+        // Draw the title and the speed
+        drawTitleLine();
+
         // Draw performance stats
         if (_showPerformanceStats)
         {
@@ -94,7 +96,11 @@ void AnimationDemoScreen::_drawScreen()
     }
     else
     {
-        // Just update performance stats area if needed
+        // Just update the title line and the performance stats area if needed
+        if (_animationState.needsTitleUpdate)
+        {
+            drawTitleLine();
+        }
         if (_showPerformanceStats && _performanceStats.needsStatsUpdate)
         {
             updatePerformanceStatsArea();
@@ -118,13 +124,58 @@ void AnimationDemoScreen::redraw()
     refresh();
 
     _animationState.needsFullRedraw = false;
+    _animationState.needsTitleUpdate = false;
     _performanceStats.needsStatsUpdate = false;
 }
 
-// Rows the ball moves between: below the top margin, above the text at the bottom
+int AnimationDemoScreen::getTitleHeight()
+{
+    return isSmallDisplay() ? 9 : 16;
+}
+
+// The line at the top: the title and the speed, or on a small display the
+// speed alone. It is cleared first, so that it can be drawn again on its own
+// when the speed changes; the ball never enters it.
+void AnimationDemoScreen::drawTitleLine()
+{
+    Adafruit_GFX &display = M1Shield.getGFX();
+    const bool small = isSmallDisplay();
+
+    display.fillRect(0, 0, display.width(), getTitleHeight(), M1Shield.convertColor(0x0000));
+    display.setTextSize(1);
+    display.setTextColor(M1Shield.convertColor(0xFFFF));
+
+    if (!small)
+    {
+        display.setCursor(10, 4);
+        display.print(F("Animation Demo"));
+    }
+
+    // "Speed n/5" is 9 characters: at the right end of the line
+    display.setCursor(small ? 0 : display.width() - 64, small ? 0 : 4);
+    display.print(F("Speed "));
+    display.print(_animationSpeed);
+    display.print(F("/5"));
+}
+
+// A frame rate as the stats show it. Before the first measurement, in the
+// first 500 ms, there is none, and the rate is 0: it shows as "--".
+void AnimationDemoScreen::printFrameRate(Print &out, float fps)
+{
+    if (fps > 0)
+    {
+        out.print(fps, 1);
+    }
+    else
+    {
+        out.print(F("--"));
+    }
+}
+
+// Rows the ball moves between: below the title line, above the text at the bottom
 void AnimationDemoScreen::getAnimationBounds(int &startY, int &endY)
 {
-    startY = isSmallDisplay() ? 25 : 80;
+    startY = getTitleHeight() + 1;
     endY = M1Shield.getScreenHeight() - (isSmallDisplay() ? 22 : 40);
 
     // A display too low for a top margin does without one
@@ -293,18 +344,18 @@ void AnimationDemoScreen::drawPerformanceStats()
     // Current FPS
     display.setCursor(10, y);
     display.print(F("FPS: "));
-    display.print(_performanceStats.currentFPS, 1);
+    printFrameRate(display, _performanceStats.currentFPS);
 
     if (!isSmallDisplay())
     {
         // Max/Min FPS
         display.setCursor(80, y);
         display.print(F("Max: "));
-        display.print(_performanceStats.maxFPS, 1);
+        printFrameRate(display, _performanceStats.maxFPS);
 
         display.setCursor(150, y);
         display.print(F("Min: "));
-        display.print(_performanceStats.minFPS, 1);
+        printFrameRate(display, _performanceStats.minFPS);
 
         // Bounce count, where the display is wide enough for a fourth value
         if (display.width() >= 300)
@@ -367,14 +418,15 @@ void AnimationDemoScreen::updatePerformanceMonitoring()
         _performanceStats.currentFPS = _performanceStats.frameCount * 1000.0 /
                                       (currentTime - _performanceStats.lastFPSUpdate);
 
-        // Update min/max
+        // Update min/max. The first rate measured is both; until then they
+        // are 0, which no measured rate is.
+        if (_performanceStats.minFPS == 0 || _performanceStats.currentFPS < _performanceStats.minFPS)
+        {
+            _performanceStats.minFPS = _performanceStats.currentFPS;
+        }
         if (_performanceStats.currentFPS > _performanceStats.maxFPS)
         {
             _performanceStats.maxFPS = _performanceStats.currentFPS;
-        }
-        if (_performanceStats.currentFPS < _performanceStats.minFPS && _performanceStats.currentFPS > 0)
-        {
-            _performanceStats.minFPS = _performanceStats.currentFPS;
         }
 
         _performanceStats.frameCount = 0;
@@ -408,10 +460,11 @@ void AnimationDemoScreen::resetAnimation()
     _animationState.animationPaused = false;
     _animationState.needsFullRedraw = true; // Force full redraw on reset
 
-    // Reset performance stats
+    // Reset performance stats: nothing measured yet
     _performanceStats.frameCount = 0;
+    _performanceStats.currentFPS = 0;
     _performanceStats.maxFPS = 0;
-    _performanceStats.minFPS = 999.0;
+    _performanceStats.minFPS = 0;
     _performanceStats.lastFPSUpdate = millis();
     _performanceStats.needsStatsUpdate = false;
 
@@ -445,6 +498,7 @@ void AnimationDemoScreen::adjustAnimationSpeed(bool increase)
     float speedMultiplier = _animationSpeed / 1.0;
     _animationState.ballVelX = (_animationState.ballVelX > 0 ? 2.0 : -2.0) * speedMultiplier;
     _animationState.ballVelY = (_animationState.ballVelY > 0 ? 1.5 : -1.5) * speedMultiplier;
+    _animationState.needsTitleUpdate = true; // The title line shows the speed
 
     Serial.print(F("Animation speed: "));
     Serial.println(_animationSpeed);

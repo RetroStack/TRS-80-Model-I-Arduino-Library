@@ -203,6 +203,20 @@ published version meets the changes of all three entries.
   "[v] Confirm" was left out and "[^] Notify" ran into the footer. The six
   lines below the title share the rows the content area has, 15 apart as
   before where they fit and 11 apart on that panel.
+- **Examples:** the demos of `ComprehensiveScreen` showed figures that
+  measured nothing. The animation demo gave "Min: 999.0", its starting
+  value, until the first frame rate had been measured, and printed it on
+  Serial when it was left that early; the three rates show `--` until then.
+  It kept the top 80 rows of a large display empty and named its speed on
+  Serial only; the title and `Speed n/5` stand on its top line, drawn again
+  when UP or DOWN changes the speed, and the ball uses the rows below. The
+  input demo showed "Last: 0 ms ago" after every input, the time from the
+  input to its own drawing, and the uptime before the first. It shows
+  "Since previous: N ms", the time between the last two inputs. The list
+  logs in the form of the library's lines, such as
+  `ComprehensiveScreen[Comprehensive Screen Demo]: open(): activation 1`,
+  through `ILogger::logInfoF()`, and both demos call `Screen::open()` before
+  they print anything.
 
 ### Added
 

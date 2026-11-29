@@ -6,15 +6,16 @@ Three screens derived from `Screen`: a list of demos, a demo that shows every in
 
 - How one screen leads to another: `actionTaken()` returns the next screen, created with `new`
 - What `actionTaken()` is given: the bits of `ActionTaken` and the joystick offsets
-- How to override `open()` and `close()` and call the base class from them
+- How to override `open()` and `close()` and call the base class from them, first in `open()`
+- How to log in the form of the library's own lines with `ILogger::logInfoF()`
 - How to redraw a part of the display on every render target with `M1Shield.renderAll()`
 - How to lay a screen out differently with `isSmallDisplay()`
 
 ## What It Does
 
-- **List of demos** (`ComprehensiveScreen`): shows "Input Demo" and "Animation Demo" with the selected one between `>>` and `<<`. `open()` and `close()` log the activation and how long the screen was open to the `SerialLogger` the sketch gives to `M1Shield`. The "Activations" line shows the counter `open()` keeps; every return from a demo creates a new list, so it does not count visits.
-- **Input demo** (`InputDemoScreen`): draws the six buttons and the joystick. A pressed button lights up in its color and stays lit until a second has passed without an input, the dot in the joystick circle follows the stick, and the status lines show the number of inputs and the time since the last one. Every input is also printed to Serial with its action bits and offsets. A small display shows the name of the last input, the first letters of the lit buttons and the joystick offsets as text.
-- **Animation demo** (`AnimationDemoScreen`): moves a ball that bounces off the edges and changes color with every bounce, and shows the frames per second, measured every 500 ms. `close()` prints the final numbers to Serial.
+- **List of demos** (`ComprehensiveScreen`): shows "Input Demo" and "Animation Demo" with the selected one between `>>` and `<<`. `open()` and `close()` log the activation and how long the screen was open to the `SerialLogger` the sketch gives to `M1Shield`, and the list logs the demo it launches and a press of LEFT, RIGHT or the stick. The lines have the form of the library's own, the class, the title of the screen and the function, for example `[INFO] ComprehensiveScreen[Comprehensive Screen Demo]: open(): activation 1`. The "Activations" line shows the counter `open()` keeps; every return from a demo creates a new list, so it does not count visits.
+- **Input demo** (`InputDemoScreen`): draws the six buttons and the joystick. A pressed button lights up in its color and stays lit until a second has passed without an input, the dot in the joystick circle follows the stick, and the status lines show the number of inputs and the time between the last two, as "Since previous: N ms", the first input timed from the opening of the demo and `--` before it. Every input is also printed to Serial with its action bits and offsets. A small display shows the name of the last input, the first letters of the lit buttons and the joystick offsets as text.
+- **Animation demo** (`AnimationDemoScreen`): shows the title and the speed, `Speed 1/5` to `Speed 5/5`, on its top line, a small display the speed alone. Below it a ball bounces off the edges and changes color with every bounce. The line of statistics shows the frames per second, measured every 500 ms, and the highest and the lowest rate so far; each shows `--` until the first measurement. `close()` prints the final numbers to Serial.
 
 ## Controls
 
