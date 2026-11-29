@@ -298,6 +298,29 @@ static void testScreenSwitchLines()
     log.mute();
 }
 
+// A push that fails inside a render pass is logged once in the life of the
+// sketch; outside a pass each failure is
+static void testFailedPushLines()
+{
+    printf("a push that fails\n");
+
+    static KeptLines &log = *new KeptLines;
+    FakeDisplay &panel = startShield("A", 320, 240);
+    M1Shield.setLogger(log);
+    panel.displays = false;
+
+    M1Shield.renderAll([] { M1Shield.display(); });
+    CHECK(log.errors() == "3 M1Shield: display(): cannot update render target 'A' in a render pass; further failures in a render pass are not logged\n",
+          "a push that fails inside renderAll() logs one error that names the target");
+    log.lines.clear();
+    M1Shield.renderAll([] { M1Shield.display(); });
+    M1Shield.renderAll([] { M1Shield.display(); });
+    CHECK(log.errors().empty(), "and the ones after it log nothing, so that a logger that draws cannot fill the log");
+    CHECK(!M1Shield.display() && log.errors() == "3 M1Shield: display(): cannot update a render target\n", "outside a pass a failure is logged as before");
+    panel.displays = true;
+    log.mute();
+}
+
 // addDisplay() takes the pins of the Serial port and of the I2C bus only while they are switched off
 static void testAddDisplayBusPins()
 {
@@ -456,6 +479,7 @@ int main(int argc, char **argv)
     testMissingDriver();
     testNullTextsOnScreens();
     testScreenSwitchLines();
+    testFailedPushLines();
     testScreenFlow();
     testScreenLists();
     testScreenViewers();

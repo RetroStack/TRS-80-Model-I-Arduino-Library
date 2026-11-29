@@ -540,7 +540,20 @@ bool M1ShieldClass::display()
     RenderTarget *pass = _renderManager.getPassTarget();
     if (pass)
     {
-        return pass->display();
+        if (pass->display())
+        {
+            return true;
+        }
+
+        // Said once: the screens push in every pass. The flag is set before
+        // the line is written, as a logger that draws comes back here.
+        static bool reported = false;
+        if (!reported && _logger != nullptr)
+        {
+            reported = true;
+            _logger->errF(F("M1Shield: display(): cannot update render target '%s' in a render pass; further failures in a render pass are not logged"), pass->getName());
+        }
+        return false;
     }
 
     if (_renderManager.getRenderTargetCount() > 0)

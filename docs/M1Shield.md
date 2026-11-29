@@ -164,7 +164,7 @@ bool display();
 
 Pushes what was drawn to the panel. A color TFT shows every drawing call at once, and `display()` only reports that the panel has a driver. An SSD1306 or SH1106 draws into a framebuffer in RAM and shows nothing until `display()` has transferred it (see [Monochrome Panels](DisplayProvider.md#monochrome-panels)).
 
-Inside `renderAll()` it pushes only the target being drawn. Outside it pushes every enabled render target and returns `true` when none of them failed. It returns `false`, and logs an error, when a target failed or when no render target is registered.
+Inside `renderAll()` it pushes only the target being drawn. Outside it pushes every enabled render target and returns `true` when none of them failed. It returns `false`, and logs an error, when a target failed or when no render target is registered. A target that fails inside `renderAll()`, where the screens push on every pass, is logged once in the life of the sketch: `M1Shield: display(): cannot update render target 'ST7789 320x240' in a render pass; further failures in a render pass are not logged`.
 
 `Screen::open()` and `Screen::refresh()` draw the screen to every enabled target and push each one. Code that draws through `getGFX()` on its own has to call `display()` when it is done:
 

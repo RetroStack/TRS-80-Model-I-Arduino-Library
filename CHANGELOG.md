@@ -1033,6 +1033,13 @@ messages on.
   returned or that a screen asked for, is logged as `M1Shield: loop():
   opening screen '...'`; it was logged as `setScreen()`. A screen without a
   title is `'Unknown'` in these lines, as in its own.
+- **Shield:** a render target whose push failed inside `renderAll()`, where
+  the screens push on every pass, went unlogged: only a `display()` the
+  sketch called itself, outside a pass, logged its error. The first failure
+  in a pass now logs one error that names the target, `M1Shield:
+  display(): cannot update render target '...' in a render pass; further
+  failures in a render pass are not logged`, and later ones in a pass log
+  nothing, so that a logger that draws cannot fill the log.
 
 ### Added
 
