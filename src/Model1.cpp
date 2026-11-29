@@ -39,6 +39,12 @@ constexpr uint8_t BUS_WARNING_ADDRESS_UNDRIVEN = 0x10; // The address bus was no
 constexpr uint8_t BUS_WARNING_DATA_UNDRIVEN = 0x20;    // The data bus was not writable and was left undriven
 constexpr uint8_t BUS_WARNINGS = BUS_WARNING_ADDRESS_UNDRIVEN | BUS_WARNING_DATA_UNDRIVEN;
 
+// Polls of INT_ACK* for the end of an acknowledge while triggerInterrupt()
+// drives the data bus. They bound the time the bus is driven: in the compiled
+// code D0-D7 are inputs again at most 23 processor cycles, 1.44 us, after the
+// start of the poll that saw the acknowledge.
+constexpr uint8_t INT_ACK_END_POLLS = 3;
+
 // Define global instance
 Model1Class Model1;
 
@@ -964,8 +970,9 @@ void Model1Class::_warnZeroLength(const __FlashStringHelper *function)
 
 // ---------- Interrupt Request Signal
 
-// Set the INT* signal
-void Model1Class::_setInterruptRequestSignal(bool value)
+// Set the INT* signal. Always inlined: triggerInterrupt() releases INT* in a
+// stretch with interrupts off that is timed in processor cycles.
+__attribute__((always_inline)) inline void Model1Class::_setInterruptRequestSignal(bool value)
 {
     Model1LowLevel::writeINT(value ? LOW : HIGH);
 }
@@ -985,28 +992,49 @@ bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls)
 
     activateInterruptRequestSignal();
 
-    for (uint16_t i = 0; i < timeoutPolls; i++)
+    // Each poll reads INT_ACK* with interrupts off, and the poll that sees the
+    // acknowledge leaves them off until the data bus is released: no
+    // interrupt handler may run between that poll and the drive, and nothing
+    // from there to the release may log. Between two polls they are on.
+    // INT_ACK* is read through pinRead(), which is expanded in place, where
+    // Model1LowLevel::readINT_ACK() can become a call.
+    uint8_t oldSREG = SREG;
+    uint16_t polls = 0;
+    for (; polls < timeoutPolls; polls++)
     {
-        if (Model1LowLevel::readINT_ACK() == LOW)
-        {
-            _dataBus.setAsWritable();
-            _dataBus.writeData(interrupt);
-
-            asmWait(3);
-            deactivateInterruptRequestSignal();
-            asmWait(3);
-
-            _dataBus.setAsReadable();
-
-            return true;
-        }
-        asmNoop();
+        oldSREG = SREG;
+        noInterrupts();
+        if (pinRead(INT_ACK) == LOW)
+            break;
+        SREG = oldSREG;
     }
 
-    deactivateInterruptRequestSignal();
+    if (polls == timeoutPolls)
+    {
+        deactivateInterruptRequestSignal();
 
-    ILogger::logErrF(_logger, F("Model1: triggerInterrupt(): no INT_ACK* within %u polls"), timeoutPolls);
-    return false; // CPU did not respond within timeout
+        ILogger::logErrF(_logger, F("Model1: triggerInterrupt(): no INT_ACK* within %u polls"), timeoutPolls);
+        return false; // CPU did not respond within timeout
+    }
+
+    // The byte goes into the port before the pins become outputs
+    Model1LowLevel::writeDataBus(interrupt);
+    Model1LowLevel::configWriteDataBus(0xFF);
+    _setInterruptRequestSignal(false);
+
+    // The CPU reads the byte at the end of its acknowledge and writes to the
+    // stack soon after: the bus is driven until INT_ACK* is high again, for
+    // INT_ACK_END_POLLS polls at the most
+    for (uint8_t poll = 0; poll < INT_ACK_END_POLLS && pinRead(INT_ACK) == LOW; poll++)
+    {
+    }
+
+    // Inputs first, then the latches, which switches the pull-ups off
+    Model1LowLevel::configWriteDataBus(0x00);
+    Model1LowLevel::writeDataBus(0x00);
+
+    SREG = oldSREG;
+    return true;
 }
 
 // Check if INT* signal is active

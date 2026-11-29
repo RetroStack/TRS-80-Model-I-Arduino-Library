@@ -285,6 +285,23 @@ published version meets the changes of all three entries.
   before. The constructor of `Model1Class` sets the refresh state itself,
   refresh off and the next row 0, which so far only held for the global
   `Model1`.
+- `Model1.triggerInterrupt()` answers an acknowledge with interrupts off and
+  lets go of the data bus when the acknowledge ends. It used to keep D0-D7
+  driven for a fixed 3.5 microseconds after it had seen INT_ACK* low, with
+  interrupts on: long enough to reach the cycle in which the CPU writes its
+  return address to the stack, so that two drivers met on the data bus at
+  every acknowledged interrupt, and longer still when an interrupt of the
+  Arduino fell into that time. Each poll of INT_ACK* now runs with interrupts
+  off. The poll that sees the acknowledge keeps them off while it writes the
+  byte to the port, makes the pins outputs, releases INT* and polls INT_ACK*
+  once more: the pins are inputs again 1.19 microseconds after the start of
+  that poll, or 1.44 microseconds when INT_ACK* still reads low, and only then
+  do interrupts come back. A poll takes 11 processor cycles in the build of
+  `ComprehensiveModel1`, about 0.69 microseconds where 2.1.0 gave about 0.75,
+  so the default of 1000 polls waits for about 0.7 ms; `timeoutPolls` still
+  counts polls. Level II BASIC runs the CPU in interrupt mode 1, which ignores
+  the byte: there the change is about leaving the bus in time. Bench check
+  owed.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

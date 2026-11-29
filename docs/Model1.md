@@ -296,9 +296,10 @@ if (!Model1.isPowered()) {
 
 `activateInterruptRequestSignal()` and `deactivateInterruptRequestSignal()` drive INT* low and high and nothing else. A call that finds the line in the state it asks for changes nothing and is a warning in the log. A sketch that uses them has to watch INT_ACK* and answer with a byte on the data bus by itself, with [Model1LowLevel](Model1LowLevel.md). `triggerInterrupt()` does all of it.
 
-`triggerInterrupt()` asserts INT*, waits for the CPU to acknowledge on INT_ACK*, puts `interrupt` on the data bus and releases INT* again. It returns `true` if the CPU acknowledged within the timeout. Without an acknowledge it releases INT*, logs one error and returns `false`.
+`triggerInterrupt()` asserts INT*, waits for the CPU to acknowledge on INT_ACK* and answers: it puts `interrupt` on the data bus, releases INT* and makes the data bus pins inputs again as soon as INT_ACK* reads high, which is when the CPU has read the byte. It returns `true` if the CPU acknowledged within the timeout. Without an acknowledge it releases INT*, logs one error and returns `false`.
 
-- **The timeout is a number of polls, not a time.** `timeoutPolls` is how often INT_ACK* is read before the call gives up. One poll takes about 0.75 microseconds on the 16 MHz Mega (12 processor cycles, counted in the build of the ComprehensiveModel1 example), so the default of 1000 waits for about 0.75 ms. An interrupt of the Arduino that falls into the wait makes it longer; the count stays the same.
+- **The timeout is a number of polls, not a time.** `timeoutPolls` is how often INT_ACK* is read before the call gives up. One poll takes about 0.69 microseconds on the 16 MHz Mega (11 processor cycles, counted in the build of the ComprehensiveModel1 example, which passes a constant; a timeout that is computed while the sketch runs costs a few cycles more per poll), so the default of 1000 waits for about 0.7 ms. Interrupts are off for 5 of the 11 cycles and on between two polls, so `millis()` and the serial port keep running. An interrupt of the Arduino that falls into the wait makes it longer; the count stays the same.
+- **The answer runs with interrupts off and leaves the bus in time.** The poll that sees the acknowledge leaves interrupts off until the data bus is released, so no interrupt of the Arduino can stretch the answer. Counted from the start of that poll in the compiled code: after 8 processor cycles (0.5 microseconds) the byte is in the port and the pins are outputs, after 13 INT* is released, and one more poll of INT_ACK* follows. If INT_ACK* reads high there, the pins are inputs again after 19 cycles (1.19 microseconds), otherwise after 23 (1.44 microseconds), the most. The CPU writes its return address to the stack soon after the acknowledge, and the data bus has to be free by then. Level II BASIC runs the CPU in interrupt mode 1, where the byte is not used: there the answer is only about leaving the bus in time.
 - **The TEST* signal must not be active.** TEST* holds the CPU off the bus, where it cannot acknowledge anything. With TEST* active the call is refused: it logs one error and returns `false` without asserting INT*.
 - **The CPU must have interrupts enabled.** The Z80 acknowledges a request only after an `EI` instruction, and only between two instructions.
 - **What `interrupt` means depends on the interrupt mode of the CPU.** In mode 0 the CPU executes the byte as an instruction (`0xFF` is `RST 38H`). In mode 1 it ignores the byte and calls 0x0038. In mode 2 the byte is the low half of the address of an entry in the vector table.
@@ -309,8 +310,8 @@ if (!Model1.isPowered()) {
 `triggerInterrupt()` has not yet been seen to be acknowledged on a real Model I. The ComprehensiveModel1 example requests six interrupts with the TEST* signal released and prints for each whether it was acknowledged or timed out; what it prints on a real machine is not known. Only a Model I can show:
 
 - Whether its CPU has interrupts enabled at the time of the request, and which interrupt mode it is in. That depends on what the Model I is running.
-- Whether a poll sees the acknowledge at all. By the Z80 timing diagram INT_ACK* is low for about one and a half clock periods, which is about 0.85 microseconds at the Model I's 1.77 MHz, against 0.75 microseconds from one poll to the next.
-- Whether the byte is on the data bus in time. The data bus is made an output and written only after a poll has seen the acknowledge. The byte then stays for 1.75 microseconds before INT* is released and for another 1.75 microseconds after.
+- Whether a poll sees the acknowledge at all. By the Z80 timing diagram INT_ACK* is low for about one and a half clock periods, which is about 0.85 microseconds at the Model I's 1.77 MHz, against about 0.69 microseconds from one poll to the next.
+- Whether the byte is on the data bus in time, and gone in time. The data bus is written and made an output only after a poll has seen the acknowledge, 0.5 microseconds after the start of that poll, and is released 1.19 or 1.44 microseconds after it. An acknowledge that begins just after a poll is seen one poll later, and then the byte can come after the CPU has read the bus; in interrupt mode 1 that does not matter.
 
 ## TEST Signal Control
 
@@ -489,7 +490,7 @@ Every memory and I/O cycle runs with interrupts off and restores them when it is
 | Memory write and I/O write: strobes low with the data on the bus         | 1.25 us      |
 | I/O read: from the strobes low to the sample of the data bus             | none         |
 | `activateTestSignal()` and `deactivateTestSignal()`: after TEST* changes | 5 us         |
-| `triggerInterrupt()`: before and after INT* is released                  | 1.75 us each |
+| `triggerInterrupt()`: from the poll that sees INT_ACK* to D0-D7 inputs   | 1.19-1.44 us |
 
 The numbers are counted from the instructions of the compiled code. Nothing here has been measured on a Model I with an oscilloscope, and the instructions that set and clear the strobes add a few processor cycles to each wait. Whether every device on a Model I answers an I/O read that samples at once is not known.
 
