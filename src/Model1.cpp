@@ -111,6 +111,12 @@ void Model1Class::begin(int refreshTimer)
     _deactivateBusControlSignals();
     _deactivateBusAccessSignals();
 
+    // The idle levels go into the latches while the pins are inputs: RAS*,
+    // CAS*, RD*, WR*, IN* and OUT* get their pull-ups, so that they rest high
+    // and do not float while TEST* goes low and the Model 1 lets go of them
+    _resetBusControlSignals();
+    _resetBusAccessSignals();
+
     _timer = refreshTimer;
 
     // What there is to warn of. It is said at the end, to the logger there
@@ -175,6 +181,9 @@ void Model1Class::end()
         _deactivateBusControlSignals();
     }
 
+    // The strobes are inputs by now, and the buses become inputs below; all
+    // of their latches go low, which leaves no pull-up on, as before begin()
+    _clearBusSignalLatches();
     _addressBus.end();
     _dataBus.end();
 
@@ -920,6 +929,20 @@ void Model1Class::_resetBusAccessSignals()
     Model1LowLevel::writeWR(HIGH);
     Model1LowLevel::writeIN(HIGH);
     Model1LowLevel::writeOUT(HIGH);
+}
+
+// Clear the latches of the bus control and access signals, which switches
+// their pull-ups off. Only for pins that are inputs: on an output, low
+// asserts the strobe.
+void Model1Class::_clearBusSignalLatches()
+{
+    Model1LowLevel::writeRAS(LOW);
+    Model1LowLevel::writeMUX(LOW);
+    Model1LowLevel::writeCAS(LOW);
+    Model1LowLevel::writeRD(LOW);
+    Model1LowLevel::writeWR(LOW);
+    Model1LowLevel::writeIN(LOW);
+    Model1LowLevel::writeOUT(LOW);
 }
 
 // ----------------------------------------

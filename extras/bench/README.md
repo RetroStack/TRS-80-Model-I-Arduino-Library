@@ -370,3 +370,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** On this commit both prints show the same bytes, and the checksum of the empty slot is one of the two values `romChecksumIsEmpty()` knows. On the commit before, the second print may show the bits of 0xA5 where the first showed the level the Model I leaves. Note the bytes of both prints on both commits.
 - **Source:** `DataBus::_configurePort()` in `src/DataBus.cpp`, and the empty slot in [ROM](../../docs/ROM.md). That a latch bit of 1 on an input pin switches the pull-up on is the ATmega2560 data sheet; what a Model I returns where nothing answers was not measured.
 - **Result:**
+
+### The strobes rest high from `begin()` on, and no pull-up stays on after `end()`
+
+- **Commit:** `fix: strobe and bus-port latches idle before take-over, clear on end()`
+- **Set-up:** Two parts. First, the shield without a Model I on its edge connector: a 100 kOhm resistor from J1 pin 2 (RAS*) to ground and a voltmeter across it, and a sketch that calls `Model1.begin()`, waits ten seconds, calls `Model1.end()` and waits again. Second, a running Model I with the TEST modification: a sketch that calls `Model1.begin()` and then `Model1.activateTestSignal()` and `Model1.deactivateTestSignal()` a thousand times with a pause of 10 ms. A scope on TEST* (edge pin 23), RAS* (edge pin 1) and RD* (edge pin 15), triggered on TEST* going low.
+- **Expected:** First part: about 3.5 V after `begin()`, the pull-up of the Mega against the resistor, and 0 V after `end()`. Second part: RAS* and RD* stay high through the 5 us after TEST* goes low and until the Arduino drives them, without a dip or a slow edge, and the Model I runs on after each release.
+- **Source:** `Model1Class::begin()`, `Model1Class::end()` and `Model1Class::_clearBusSignalLatches()` in `src/Model1.cpp`, and `BusBase::_release()` in `src/BusBase.h`. That the strobes floated in those 5 us is reasoned from the circuit of the TEST modification, which switches the buffers of the Model I off; it was not seen on a scope.
+- **Result:**

@@ -49,7 +49,7 @@ The `begin()` method initializes hardware pins and optional memory refresh:
   - `2`: Timer 2 refresh.
   - Any other value counts as `-1` and is a warning in the log.
 
-After `begin()` the address bus, the data bus and RAS*, CAS*, MUX, RD*, WR*, IN* and OUT* are inputs, SYS_RES* and INT_ACK* are inputs, and INT*, TEST* and WAIT* are outputs at high, which is their inactive level. Nothing on the bus is driven until `activateTestSignal()`.
+After `begin()` the address bus, the data bus and RAS*, CAS*, MUX, RD*, WR*, IN* and OUT* are inputs, SYS_RES* and INT_ACK* are inputs, and INT*, TEST* and WAIT* are outputs at high, which is their inactive level. RAS*, CAS*, RD*, WR*, IN* and OUT* have their pull-ups on: they rest high, which is their idle level, and do not float while `activateTestSignal()` waits for the Model I to let go of them. Nothing on the bus is driven until `activateTestSignal()`.
 
 If you setup a refresh timer here, make sure to provide the timer interrupt function:
 
@@ -68,7 +68,7 @@ Without that function the timer interrupt has no handler. As soon as refresh sta
 
 You most likely never will need `end()`.
 
-`end()` leaves nothing asserted and nothing driven. It releases the bus if the TEST* signal is active, deasserts WAIT* and INT*, and makes TEST*, WAIT* and INT* inputs again, as they were before `begin()`. If `begin(1)` or `begin(2)` selected a refresh timer, its interrupt is switched off and the timer is put back into the configuration the Arduino core gives it (8-bit phase-correct PWM at a prescaler of 64), so `analogWrite()` works on its pins again. After `end()`, every call that asserts TEST*, WAIT* or INT* is refused until `begin()` has been called again.
+`end()` leaves nothing asserted and nothing driven. It releases the bus if the TEST* signal is active, deasserts WAIT* and INT*, and makes TEST*, WAIT* and INT* inputs again, as they were before `begin()`. It clears the latches of the strobes and of both buses as well, so that every bus pin is an input without pull-up. If `begin(1)` or `begin(2)` selected a refresh timer, its interrupt is switched off and the timer is put back into the configuration the Arduino core gives it (8-bit phase-correct PWM at a prescaler of 64), so `analogWrite()` works on its pins again. After `end()`, every call that asserts TEST*, WAIT* or INT* is refused until `begin()` has been called again.
 
 `begin()` can be called again at any time, for example to select another refresh timer. It does what `end()` does first: a bus that is still taken is released in the right order, and the earlier timer selection does not survive.
 

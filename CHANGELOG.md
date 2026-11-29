@@ -301,6 +301,16 @@ published version meets the changes of all three entries.
   is released; clearing them before would drive 0x00 for an instruction. A
   write cycle is one processor cycle longer, after its strobes have ended.
   Bench check owed.
+- **Model1:** the strobes floated while `activateTestSignal()` waited for the
+  Model I to let go of the bus. `begin()` made RAS*, CAS*, MUX, RD*, WR*, IN*
+  and OUT* inputs and left their latches low, and their idle levels were
+  written only when `activateTestSignal()` made them outputs, 5 microseconds
+  after TEST* went low: in between nothing held them. `begin()` now writes
+  the idle levels while the pins are inputs, so RAS*, CAS*, RD*, WR*, IN* and
+  OUT* rest high on their pull-ups from `begin()` on. `end()` clears the
+  latches of the strobes and of the address and data bus once the pins are
+  inputs; they kept the idle levels, the last address and the last byte, and
+  with them pull-ups on lines that the Model I drives. Bench check owed.
 
 ### Added
 

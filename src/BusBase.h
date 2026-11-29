@@ -32,10 +32,12 @@ protected:
     }
 
     // Make the pins inputs whatever the flag says: the direction register may have been written without it.
+    // Then clear the latches, which leaves no pull-up on.
     // The flag is left to setAsReadable(): set here, avr-gcc expands that into every write cycle, which then ends 10 processor cycles sooner.
     void _release()
     {
         static_cast<TDerived *>(this)->_configurePort((TWidth)0);
+        static_cast<TDerived *>(this)->_writePort((TWidth)0);
         setAsReadable();
     }
 

@@ -129,13 +129,13 @@ The data bus pins are inputs. The library makes them outputs only for the length
 | 21               | 22            | INT*     | 48               | PL1      | Output, HIGH from `Model1.begin()` on. LOW requests an interrupt                    |
 | 2                | 1             | SYS_RES* | 45               | PL4      | Input only (`readSystemResetSignal()`)                                              |
 | 14               | 13            | INT_ACK* | 44               | PL5      | Input only (`readInterruptAcknowledgeSignal()`)                                     |
-| 1                | 2             | RAS*     | 2                | PE4      | Input. Output (idle HIGH) only while TEST* is active                                |
-| 3                | 4             | CAS*     | 3                | PE5      | Input. Output (idle HIGH) only while TEST* is active                                |
+| 1                | 2             | RAS*     | 2                | PE4      | Input with pull-up from `begin()` on. Output (idle HIGH) while TEST* is active      |
+| 3                | 4             | CAS*     | 3                | PE5      | Input with pull-up from `begin()` on. Output (idle HIGH) while TEST* is active      |
 | 16               | 15            | MUX      | 16               | PH1      | Input. Output (idle LOW) only while TEST* is active                                 |
-| 15               | 16            | RD*      | 19               | PD2      | Input. Output (idle HIGH) only while TEST* is active                                |
-| 13               | 14            | WR*      | 15               | PJ0      | Input. Output (idle HIGH) only while TEST* is active                                |
-| 19               | 20            | IN*      | 18               | PD3      | Input. Output (idle HIGH) only while TEST* is active                                |
-| 12               | 11            | OUT*     | 14               | PJ1      | Input. Output (idle HIGH) only while TEST* is active                                |
+| 15               | 16            | RD*      | 19               | PD2      | Input with pull-up from `begin()` on. Output (idle HIGH) while TEST* is active      |
+| 13               | 14            | WR*      | 15               | PJ0      | Input with pull-up from `begin()` on. Output (idle HIGH) while TEST* is active      |
+| 19               | 20            | IN*      | 18               | PD3      | Input with pull-up from `begin()` on. Output (idle HIGH) while TEST* is active      |
+| 12               | 11            | OUT*     | 14               | PJ1      | Input with pull-up from `begin()` on. Output (idle HIGH) while TEST* is active      |
 
 These twelve are all the control signals the library has. SYS_RES* and INT_ACK* are called SYSRES* and INTAK* on the Model I and in the shield schematic.
 

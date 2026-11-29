@@ -77,6 +77,7 @@ private:
     void _activateBusAccessSignals();   // Enable bus access signals
     void _deactivateBusAccessSignals(); // Disable bus access signals
     void _resetBusAccessSignals();      // Reset bus access signals to default state
+    void _clearBusSignalLatches();      // Write the latches of the bus control and access signals low, so that no pull-up stays on; their pins have to be inputs
 
     void _setInterruptRequestSignal(bool value); // Set interrupt request signal state
     void _setTestSignal(bool value);             // Set test signal state
