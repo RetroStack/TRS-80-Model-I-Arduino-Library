@@ -125,6 +125,19 @@ void asmWait(uint16_t wait)
 #endif
 }
 
+// Kept for sketches written for 1.3.2, whose nested loop took about 4 cycles
+// for each pass of the inner count. This calls asmWait(innerLoopCount) once
+// for each pass of the outer count, so the call and the loop around it come
+// on top of every outer pass and the time is approximate. A count of 0 waits
+// nothing, where the loop of 1.3.2 counted it as 65536.
+void asmWait(uint16_t outerLoopCount, uint16_t innerLoopCount)
+{
+    for (uint16_t pass = 0; pass < outerLoopCount; pass++)
+    {
+        asmWait(innerLoopCount);
+    }
+}
+
 
 // Length of the chunk starting at `offset` within a `total`-byte range.
 // Returns 0 once the range is exhausted. `offset` is 32-bit so that a caller

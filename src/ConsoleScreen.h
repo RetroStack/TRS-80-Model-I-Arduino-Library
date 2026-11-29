@@ -138,6 +138,7 @@ public:
     ConsolePagingMode getPagingMode() const;                         // Get current paging mode
     uint16_t getPagingTimeout() const;                               // Get current paging timeout
     bool isWaitingForPaging() const;                                 // Check if console is currently waiting for paging action
+    bool isPagingWaiting() const { return isWaitingForPaging(); }    // Same as isWaitingForPaging(); kept for sketches written for 1.3.2
     void setAutoForward(bool enabled, unsigned long delayMs = 5000); // Enable or disable auto-forward functionality
     bool isAutoForwardEnabled() const;                               // Check if auto-forward is currently enabled
     unsigned long getAutoForwardDelay() const;                       // Get current auto-forward delay

@@ -434,6 +434,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `ConsolePagingMode getPagingMode() const` // Get current paging mode
 - `uint16_t getPagingTimeout() const` // Get current paging timeout
 - `bool isWaitingForPaging() const` // Check if console is waiting for paging action
+- `bool isPagingWaiting() const` // Same as isWaitingForPaging(); kept for sketches written for 1.3.2
 - `void setAutoForward(bool enabled, unsigned long delayMs = 5000)` // Enable/disable auto-forward functionality
 - `bool isAutoForwardEnabled() const` // Check if auto-forward is enabled
 - `unsigned long getAutoForwardDelay() const` // Get current auto-forward delay
@@ -1120,6 +1121,7 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `char pinStatus(bool value)` // Convert boolean to pin status character
 - `char busStatus(uint8_t value)` // Convert bus value to status character
 - `void asmWait(uint16_t wait)` // Wait 4 * wait + 16 CPU cycles of 62.5 ns (16 MHz ATmega), the call with a constant included; wait is 1 to 65535, and 0 returns at once
+- `void asmWait(uint16_t outerLoopCount, uint16_t innerLoopCount)` // Kept for sketches written for 1.3.2: asmWait(innerLoopCount) once for each outer pass, so about outerLoopCount * innerLoopCount * 4 cycles, approximate; 0 in either count waits nothing
 - `uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize)` // Length of the chunk at an offset, 0 when the range is exhausted
 - `bool copyOverlapsAhead(uint16_t source, uint16_t destination, uint16_t length)` // Whether a copy's destination starts inside its source range past the first byte, so that the copy has to run downwards; addresses wrap at 64 KB
 - `uint16_t textPartLength(const char* text, uint16_t maxLength)` // Length of the leading part of a text that fits maxLength, ending before a ", " where one is in reach; 0 when there is nothing to take

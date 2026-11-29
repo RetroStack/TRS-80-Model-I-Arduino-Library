@@ -227,13 +227,14 @@ void setPagingTimeout(uint16_t timeoutMs);
 ConsolePagingMode getPagingMode() const;
 uint16_t getPagingTimeout() const;
 bool isWaitingForPaging() const;
+bool isPagingWaiting() const;
 void continuePaging();
 ```
 
 - `setPagingMode()` sets the mode. A page that is waiting at that moment is turned at once for `PAGING_AUTO_CLEAR`, and otherwise waits on with a fresh timeout and the prompt of the new mode.
 - `setPagingTimeout()` sets the timeout in milliseconds. It is a `uint16_t`: the longest timeout is 65535 ms, about 65 seconds.
 - `getPagingMode()` and `getPagingTimeout()` return what is set.
-- `isWaitingForPaging()` is `true` while a full page waits to be turned.
+- `isWaitingForPaging()` is `true` while a full page waits to be turned. `isPagingWaiting()` is the same and is kept for sketches written for 1.3.2, where it had that name.
 - `continuePaging()` turns a waiting page now: it clears the console and ends the wait. Without a waiting page it does nothing.
 
 ```cpp

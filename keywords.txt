@@ -569,6 +569,7 @@ setPagingTimeout	KEYWORD2
 getPagingMode	KEYWORD2
 getPagingTimeout	KEYWORD2
 isWaitingForPaging	KEYWORD2
+isPagingWaiting	KEYWORD2
 continuePaging	KEYWORD2
 setAutoForward	KEYWORD2
 isAutoForwardEnabled	KEYWORD2

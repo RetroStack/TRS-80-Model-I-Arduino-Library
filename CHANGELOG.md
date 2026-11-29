@@ -282,6 +282,15 @@ published version meets the changes of all three entries.
   and `is64CharacterMode()` answers a refusal with the mode it read last, so
   a sketch could not tell a refusal from a reading. The forms without an
   argument are unchanged.
+- **Upgrading from 1.3.2:** `ConsoleScreen::isPagingWaiting()` and the
+  two-argument `asmWait(outerLoopCount, innerLoopCount)` of `utils.h` are
+  back, so a sketch written for 1.3.2, the last published release, compiles
+  with them again. `isPagingWaiting()` is the same as `isWaitingForPaging()`.
+  `asmWait(outer, inner)` calls `asmWait(inner)` once for each outer pass:
+  about 4 cycles for each inner pass as before, with some cycles more for
+  each outer pass, so the wait is approximate, and a count of 0 waits
+  nothing where 1.3.2 counted it as 65536. Both are kept for such sketches;
+  new code uses `isWaitingForPaging()` and the one-argument `asmWait()`.
 
 ### Changed
 

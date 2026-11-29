@@ -27,6 +27,7 @@ char pinStatus(bool value);    // Get pin status character ('o' for output, 'i' 
 char busStatus(uint8_t value); // Get bus status character ('o' for output, 'i' for input, '?' for unknown)
 
 void asmWait(uint16_t wait);                                    // Wait 4 * wait + 16 CPU cycles of 62.5 ns (16 MHz ATmega), the call with a constant included; wait is 1 to 65535, and 0 returns at once
+void asmWait(uint16_t outerLoopCount, uint16_t innerLoopCount); // Kept for sketches written for 1.3.2: asmWait(innerLoopCount) once for each outer pass, so about outerLoopCount * innerLoopCount * 4 cycles, approximate; 0 in either count waits nothing
 
 uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize); // Length of the chunk at an offset, 0 when the range is exhausted
 bool copyOverlapsAhead(uint16_t source, uint16_t destination, uint16_t length); // Whether a copy's destination starts inside its source range past the first byte, so that copying upwards would overwrite bytes it has not read; addresses wrap at 64 KB
