@@ -1,6 +1,6 @@
 # M1Shield Examples
 
-Two sketches that exercise the hardware of the M1Shield itself with the `M1Shield` object: display, buttons, joystick and RGB LED.
+Two sketches that exercise the hardware of the M1Shield itself with the `M1Shield` object: display, buttons, joystick and RGB LED. A third, SupportReport, prints what a bug report asks for.
 
 ## What You'll Learn
 
@@ -8,6 +8,7 @@ Two sketches that exercise the hardware of the M1Shield itself with the `M1Shiel
 - How to read the six buttons, the joystick button and the joystick direction
 - How to set the color of the RGB LED
 - How to draw on the display through `M1Shield.getGFX()` and push the drawing with `M1Shield.display()`
+- How to collect the facts a bug report asks for: versions, chip, memory, display, SD card and Model I
 
 ## What It Does
 
@@ -15,8 +16,9 @@ Two sketches that exercise the hardware of the M1Shield itself with the `M1Shiel
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | [SimpleM1Shield](SimpleM1Shield/README.md)               | Reports every press, release and joystick direction on Serial and on the display, and shows a color on the LED for each input.            |
 | [ComprehensiveM1Shield](ComprehensiveM1Shield/README.md) | Counts inputs and the time between presses, cycles through three pages on the display and prints statistics and a status at intervals.    |
+| [SupportReport](SupportReport/README.md)                 | Prints the library version, compiler, chip signature, free memory, display, SD card and Model I state on Serial, again on SELECT.         |
 
-Both sketches start with a block that lists the ten display providers of the library, with one of them active:
+All three sketches start with a block that lists the ten display providers of the library, with one of them active:
 
 ```cpp
 // For ST7789 240x320 displays (most common, landscape becomes 320x240)
@@ -26,18 +28,18 @@ Display_ST7789_320x240 displayProvider;
 
 Uncomment the two lines of the provider for your panel and comment out the rest: exactly one `displayProvider` may be declared.
 
-What is on the shield, and which of the two sketches use it:
+What is on the shield, and which of the sketches use it:
 
-| Part                                     | Mega pins          | Used by                                 |
-| ---------------------------------------- | ------------------ | --------------------------------------- |
-| Display: chip select, data/command, reset | 9, 8, 38           | Both                                    |
-| MENU and SELECT buttons                  | 41, 40             | Both                                    |
-| UP, DOWN, LEFT and RIGHT buttons         | A11, A10, A8, A9   | Both                                    |
-| Joystick: button, X, Y                   | 39, A12, A13       | Both                                    |
-| RGB LED: red, green, blue                | 12, 11, 10         | Both                                    |
-| SD card slot: chip select                | 49                 | SimpleM1Shield, which looks for a card  |
-| Buzzer                                   | 4                  | Neither                                 |
-| Cassette interface: CR1, CR2, in, out    | 43, 42, A14, A15   | Neither                                 |
+| Part                                      | Mega pins        | Used by                                                              |
+| ----------------------------------------- | ---------------- | -------------------------------------------------------------------- |
+| Display: chip select, data/command, reset | 9, 8, 38         | All three                                                            |
+| MENU and SELECT buttons                   | 41, 40           | SimpleM1Shield and ComprehensiveM1Shield; SupportReport reads SELECT |
+| UP, DOWN, LEFT and RIGHT buttons          | A11, A10, A8, A9 | SimpleM1Shield and ComprehensiveM1Shield                             |
+| Joystick: button, X, Y                    | 39, A12, A13     | SimpleM1Shield and ComprehensiveM1Shield                             |
+| RGB LED: red, green, blue                 | 12, 11, 10       | SimpleM1Shield and ComprehensiveM1Shield                             |
+| SD card slot: chip select                 | 49               | SimpleM1Shield and SupportReport, which look for a card              |
+| Buzzer                                    | 4                | None                                                                 |
+| Cassette interface: CR1, CR2, in, out     | 43, 42, A14, A15 | None                                                                 |
 
 ## Hardware Requirements
 
@@ -45,7 +47,7 @@ What is on the shield, and which of the two sketches use it:
 - M1Shield with a display that one of the ten providers supports.
 - Serial Monitor at 115200 baud.
 
-Neither sketch calls `Model1`: nothing is read from or written to a Model I, and none has to be connected.
+SimpleM1Shield and ComprehensiveM1Shield do not call `Model1`: nothing is read from or written to a Model I, and none has to be connected. SupportReport calls `Model1.begin()`, `isPowered()` and `logState()`, which read the lines of the bus and drive none of them; a Model I may be connected or not.
 
 ## See Also
 

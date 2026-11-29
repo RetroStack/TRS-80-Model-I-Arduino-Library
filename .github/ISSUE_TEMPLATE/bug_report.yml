@@ -7,6 +7,8 @@ body:
         A defect that can damage a Model 1 or the shield, or that corrupts memory, is not reported here: see `SECURITY.md` in the repository.
 
         Fill in what applies and write `none` or `unknown` where it does not. The automatic checks run on no hardware, so what you run it on is part of the report.
+
+        The example `examples/M1Shield/SupportReport` prints several of the facts this form asks for: the library version, the compiler, the chip, free memory, the display, the SD card and whether the Model 1 is on. Run it on your setup and paste its output into the Serial log field.
   - type: input
     id: library-version
     attributes:

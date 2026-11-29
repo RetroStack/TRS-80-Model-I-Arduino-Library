@@ -225,7 +225,7 @@ Every sketch needs the first two and SD, whether it has a display or not; beyond
 
 ## Asking for Help
 
-Open an issue at <https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues>. The bug report form asks for what is needed. Have this ready:
+Open an issue at <https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues>. The bug report form asks for what is needed. The [SupportReport](../examples/M1Shield/SupportReport/README.md) example prints part of it on the serial monitor: the library version, the compiler, the chip, free memory, the display provider and what `begin()` returned, the SD card, whether the Model I is on, and the state of the bus lines. Have this ready:
 
 - **The library version**: `M1_VERSION` in `src/M1Version.h`, or the `version=` line of `library.properties`, and the commit if you did not install a release.
 - **The tools**: the version of the "Arduino AVR Boards" core and of the Arduino IDE or `arduino-cli`.

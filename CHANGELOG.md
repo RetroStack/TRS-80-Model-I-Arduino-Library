@@ -820,6 +820,14 @@ published version meets the changes of all three entries.
   forms; all of them now use this one, and a logger a sketch writes can call
   it from its own level methods. Nine of the example sketches are 48 to 214
   bytes of flash smaller, the others unchanged.
+- **Examples:** `SupportReport` (in `examples/M1Shield/`) prints on Serial
+  what a bug report asks for: the library version, `ARDUINO`, the compiler
+  version, the three signature bytes of the chip, free memory, the display
+  provider and what `M1Shield.begin()` returned, the SD card status by name,
+  `Model1.isPowered()` and `Model1.logState()`. It prints once at start and
+  again on SELECT, and drives no line of the bus. Reporters collected these
+  facts by hand from five pages; the bug form and Troubleshooting now point
+  to the sketch. Bench check owed.
 
 ### Changed
 

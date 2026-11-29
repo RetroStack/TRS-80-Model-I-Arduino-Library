@@ -1,0 +1,79 @@
+# SupportReport Example
+
+Prints the facts a bug report asks for on the Serial Monitor: the library version, the compiler, the chip, free memory, the display, the SD card and the Model I. It prints them once at start and again whenever SELECT is pressed.
+
+## What You'll Learn
+
+- How to attach a `SerialLogger` to `M1Shield` and `Model1` before their `begin()` calls, so that what they report is logged
+- How to read the library version from `M1Version.h`, and the `ARDUINO` and `__VERSION__` macros the build defines
+- How to read the signature bytes of the chip with `boot_signature_byte_get()`
+- How to ask for free memory with `freeMemory()` from `utils.h`
+- How to name the SD card status with `SDCard.getStatusText()`
+- How to ask whether a Model I is switched on with `Model1.isPowered()`, and how to log every bus line with `Model1.logState()`
+
+## What It Does
+
+`setup()` gives one `SerialLogger` to `M1Shield` and to `Model1`, starts the shield with the selected display provider and calls `Model1.begin()`. That call leaves every line of the bus an input and drives nothing; it switches the pull-ups of TEST*, WAIT* and INT* on and logs a warning that names each one that still reads low. When `M1Shield.begin()` returned true, the sketch writes `Support report on Serial` at the top left of the panel. Then it prints the report.
+
+Each line of the report, and the field of the [bug report form](../../../.github/ISSUE_TEMPLATE/bug_report.yml) it belongs to:
+
+| Line              | What it is                                                                                                                                       | Field of the form           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| `Library version` | `M1_VERSION_MAJOR.MINOR.REVISION` from `src/M1Version.h`                                                                                        | Library version             |
+| `ARDUINO`         | The number the IDE or `arduino-cli` hands to the compiler; `arduino-cli` 1.4.1 hands `10607`. It does not name the core: add that version by hand | Arduino core and IDE or CLI |
+| `Compiler`        | The version of avr-gcc that compiled the sketch, from `__VERSION__`                                                                              | Arduino core and IDE or CLI |
+| `MCU signature`   | The three signature bytes of the chip. An ATmega2560 has `1E 98 01`                                                                              | Board                       |
+| `Free memory`     | Bytes of SRAM between the heap and the stack at that moment                                                                                      | Serial log                  |
+| `Display`         | The name of the provider, which carries the size of its panel, and what `M1Shield.begin()` returned                                              | Display provider and panel  |
+| `SD card`         | `card mounted`, `no card`, `card error` or `no FAT volume`                                                                                      | Serial log                  |
+| `Model I powered` | `yes` when pin 17 reads high, that is when a Model I supplies +5V on edge pin 39                                                                | Serial log                  |
+| `Model1: State`   | Logged lines with the direction and level of every bus line                                                                                      | Serial log                  |
+
+Paste the whole output, the warnings of the `begin()` calls included, into the Serial log field of the form. What the sketch cannot read, type in: the version of the AVR core and of the IDE or `arduino-cli`, whether the board is an original or a clone, the shield revision, the panel and the Model I revision.
+
+- **`begin() returned true` and a blank panel** is a different fault from `false`: a color TFT provider cannot notice a missing or wrong panel, so `true` only says that its driver was created. [The Display Stays Blank](../../../docs/Troubleshooting.md#the-display-stays-blank) goes through both.
+- **`Model I powered: no`** with a Model I that is on means the machine has no +5V on edge pin 39, or the cable is not connected. Which board revisions supply +5V there is in [Power Detection](../../../docs/Model1.md#power-detection).
+- **The SD card** counts as mounted from the first mount until the next reset, also when the card is pulled in between. A card put in after a report that found none is found by the next report.
+
+## Controls
+
+| Control      | Action                   |
+| ------------ | ------------------------ |
+| `[S]` SELECT | Prints the report again  |
+
+## Hardware Requirements
+
+- Arduino Mega 2560. The report says whether the chip is an ATmega2560.
+- M1Shield with a display. Select its provider at the top of the sketch: uncomment exactly one and comment out the rest.
+- Serial Monitor at 115200 baud.
+- An SD card and a Model I are optional: the report says what it finds.
+
+Connect a Model I only while both machines are off, and switch them on in the [Power Order](../../../docs/PinMapping.md#power-order): the Arduino first, the Model I right after it. The sketch reads the bus and never takes it.
+
+## The Code
+
+The loggers are set before the `begin()` calls, so that their warnings reach Serial:
+
+```cpp
+    // Before the begin() calls, so that what they report is logged
+    M1Shield.setLogger(logger);
+    Model1.setLogger(logger);
+```
+
+The signature bytes stand at the addresses 0, 2 and 4 of the signature row:
+
+```cpp
+    for (uint8_t address = 0; address <= 4; address += 2)
+    {
+        Serial.print(' ');
+        Serial.print(uint8ToHex(boot_signature_byte_get(address), hex));
+    }
+```
+
+## See Also
+
+- [Troubleshooting](../../../docs/Troubleshooting.md#asking-for-help): what to check first, and what to send
+- [SimpleM1Shield](../SimpleM1Shield/README.md): buttons, joystick, LED and display of the shield
+- [SerialLogger](../../Logger/SerialLogger/README.md): the logger, and what the library logs
+- [Model1](../../../docs/Model1.md#state-reporting): `getState()` and `logState()`
+- [M1Shield examples](../README.md)

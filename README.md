@@ -125,14 +125,14 @@ The library is not in the index of the Arduino Library Manager, and the versions
 
 **[Complete Examples Guide](examples/)** - Comprehensive examples with progressive learning paths
 
-The examples folder contains 39 examples organized by functionality:
+The examples folder contains 40 examples organized by functionality:
 
 - **[M1Shield Examples](examples/M1Shield/)** - Hardware platform and display examples
 - **[Model1 Examples](examples/Model1/)** - TRS-80 hardware interface (ROM, RAM, Video, Keyboard, etc.)
 - **[UI Examples](examples/UI/)** - User interface framework and screen management
 - **[Logger Examples](examples/Logger/)** - Debugging and monitoring system
 
-Most examples come as a Simple and a Comprehensive sketch for progressive learning; the three logger examples are one sketch each. Every sketch has a README of its own.
+Most examples come as a Simple and a Comprehensive sketch for progressive learning; the three logger examples and SupportReport are one sketch each. Every sketch has a README of its own.
 
 ## Connection Options
 

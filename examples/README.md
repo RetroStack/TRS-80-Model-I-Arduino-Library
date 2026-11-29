@@ -1,6 +1,6 @@
 # Examples
 
-39 sketches for the TRS-80 Model I Arduino Library, in four folders. Most classes have a Simple sketch for the first steps and a Comprehensive one that goes through what the class offers. Every sketch folder has a README that says what the sketch does, what it needs and how it is controlled.
+40 sketches for the TRS-80 Model I Arduino Library, in four folders. Most classes have a Simple sketch for the first steps and a Comprehensive one that goes through what the class offers. Every sketch folder has a README that says what the sketch does, what it needs and how it is controlled.
 
 ## What You'll Learn
 
@@ -13,12 +13,13 @@
 
 ### [M1Shield](M1Shield/README.md)
 
-The shield itself, without a Model I and without a screen class.
+The shield itself, without a screen class. Only SupportReport asks for the Model I, and it drives none of its lines.
 
 | Sketch | What it does |
 | --- | --- |
 | [SimpleM1Shield](M1Shield/SimpleM1Shield/README.md) | Reports every button and joystick input on Serial, sets the LED and draws on the display. |
 | [ComprehensiveM1Shield](M1Shield/ComprehensiveM1Shield/README.md) | Keeps input statistics, shows three display pages and prints diagnostics on Serial at intervals. |
+| [SupportReport](M1Shield/SupportReport/README.md) | Prints what a bug report asks for: versions, chip signature, free memory, display, SD card and Model I state. |
 
 ### [Model1](Model1/README.md)
 
@@ -82,7 +83,7 @@ The loggers of the library.
 
 - With the shield alone: [SimpleM1Shield](M1Shield/SimpleM1Shield/README.md), then [SimpleScreen](UI/Screen/SimpleScreen/README.md) and [SimpleMenu](UI/MenuScreen/SimpleMenu/README.md).
 - With a Model I connected: [SimpleModel1](Model1/Model1/SimpleModel1/README.md), then [SimpleROM](Model1/ROM/SimpleROM/README.md) and [SimpleVideo](Model1/Video/SimpleVideo/README.md).
-- When something does not work: [SerialLogger](Logger/SerialLogger/README.md) shows how the library says why it refused a call.
+- When something does not work: [SerialLogger](Logger/SerialLogger/README.md) shows how the library says why it refused a call, and [SupportReport](M1Shield/SupportReport/README.md) prints what a bug report asks for.
 
 ## Hardware Requirements
 
