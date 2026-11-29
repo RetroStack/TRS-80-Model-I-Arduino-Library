@@ -37,7 +37,7 @@ The notes and durations of the theme are `PROGMEM` arrays in `CassetteSongData.c
 
 The sketch takes the bus as it starts, so switch the Model I on first, or press reset once it runs ([Power Order](../../../../docs/PinMapping.md#power-order)). When pin 17 reads LOW at the start, the sketch prints `Pin 17 reads LOW: the Model I appears to be off, ...` and takes the bus all the same: a Model I without +5V on edge pin 39, or a pin 17 that is not wired to it, reads LOW as well.
 
-The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus. It calls `Model1.begin()` without a refresh timer, because the refresh interrupt would stretch the tones. With the default `begin()` the Model I's dynamic RAM is not refreshed while the TEST signal is active, so its contents can no longer be relied on: reset the Model I afterwards.
+The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus. It calls `Model1.begin()` without a refresh timer, because the refresh interrupt would stretch the tones. With the default `begin()` the Model I's dynamic RAM is not refreshed while the TEST signal is active, so its contents can no longer be relied on: reset the Model I afterwards. The sketch says so on Serial after its banner.
 
 ## Sample Output
 
@@ -46,6 +46,7 @@ The first pass of `loop()`. `N` stands for a time that varies; the other numbers
 ```
 === Comprehensive Cassette Example ===
 Advanced cassette control, sound generation, and analysis
+The Model I's RAM is not refreshed while this runs: reset the Model I afterwards.
 
 --- Advanced Character Mode Analysis ---
 Analyzing character mode switching:

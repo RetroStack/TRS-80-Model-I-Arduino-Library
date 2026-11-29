@@ -38,7 +38,7 @@ The frequencies are in Hz, the durations in fractions of a whole note.
 
 The sketch takes the bus as it starts, so switch the Model I on first, or press reset once it runs ([Power Order](../../../../docs/PinMapping.md#power-order)). When pin 17 reads LOW at the start, the sketch prints `Pin 17 reads LOW: the Model I appears to be off, ...` and takes the bus all the same: a Model I without +5V on edge pin 39, or a pin 17 that is not wired to it, reads LOW as well.
 
-The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus. It calls `Model1.begin()` without a refresh timer, because the refresh interrupt would stretch the tones. With the default `begin()` the Model I's dynamic RAM is not refreshed while the TEST signal is active, so its contents can no longer be relied on: reset the Model I afterwards.
+The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus. It calls `Model1.begin()` without a refresh timer, because the refresh interrupt would stretch the tones. With the default `begin()` the Model I's dynamic RAM is not refreshed while the TEST signal is active, so its contents can no longer be relied on: reset the Model I afterwards. The sketch says so on Serial after its banner.
 
 ## Sample Output
 
@@ -47,6 +47,7 @@ The first `Current mode` line shows the mode the Model I was in.
 ```
 === Simple Cassette Example ===
 Basic cassette and video control operations
+The Model I's RAM is not refreshed while this runs: reset the Model I afterwards.
 
 --- Character Mode Control ---
 Current mode: 64 characters

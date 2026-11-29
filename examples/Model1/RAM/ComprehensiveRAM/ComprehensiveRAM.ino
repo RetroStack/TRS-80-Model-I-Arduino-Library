@@ -41,9 +41,12 @@ MemoryRegion memoryRegions[] = {
 
 // The tests below write to video memory and to the Model 1's RAM from 0x4000,
 // where the Model 1 keeps data of its own. While the TEST signal is active its
-// CPU is halted and does not see that. Each test keeps a copy of the range it
-// overwrites and writes it back before it releases the bus, so the Model 1
-// carries on unharmed.
+// CPU is held off the bus and does not see that. Each test keeps a copy of the
+// range it overwrites and writes it back before it releases the bus, so the
+// RAM is as it was. That does not make taking the bus safe for a running
+// Model 1: without the TEST modification (docs/TESTMod.md) it can catch the
+// CPU in the middle of an access and crash or reset the machine, and this
+// sketch takes the bus five times in each pass of loop().
 
 // Critical DRAM refresh interrupt
 ISR(TIMER2_COMPA_vect)

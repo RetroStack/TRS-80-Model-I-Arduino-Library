@@ -13,8 +13,12 @@
 
 // The tests below write to the start of the Model 1's RAM at 0x4000, where the
 // Model 1 keeps data of its own. While the TEST signal is active its CPU is
-// halted and does not see that. Each test keeps what it overwrites and puts
-// it back before it releases the bus, so the Model 1 carries on unharmed.
+// held off the bus and does not see that. Each test keeps what it overwrites
+// and puts it back before it releases the bus, so the RAM is as it was. That
+// does not make taking the bus safe for a running Model 1: without the TEST
+// modification (docs/TESTMod.md) it can catch the CPU in the middle of an
+// access and crash or reset the machine, and this sketch takes the bus three
+// times in each pass of loop().
 
 // Timer interrupt for DRAM refresh
 ISR(TIMER2_COMPA_vect)

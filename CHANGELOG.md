@@ -252,6 +252,15 @@ published version meets the changes of all three entries.
   says that WAIT* has no effect while TEST* holds the CPU off the bus,
   reads the line back with `hasActiveWaitSignal()`, and calls the read a
   read with TEST* active.
+- **Examples:** the RAM sketches said that the Model I "carries on
+  unharmed" because every test writes back what it overwrote. That keeps the
+  RAM as it was; without the TEST modification each take of the bus can
+  crash or reset a running Model I, and `SimpleRAM` takes it three times a
+  pass, `ComprehensiveRAM` five. Their comments and READMEs say so and point
+  to the page on the modification. The two Cassette sketches hold the bus
+  without refresh and wiped the Model I's RAM with no word on Serial; they
+  print after their banner that the RAM is not refreshed and that the
+  Model I wants a reset afterwards.
 
 ### Added
 

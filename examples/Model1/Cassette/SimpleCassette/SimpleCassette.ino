@@ -50,6 +50,7 @@ void setup()
 
     Serial.println(F("=== Simple Cassette Example ==="));
     Serial.println(F("Basic cassette and video control operations"));
+    Serial.println(F("The Model I's RAM is not refreshed while this runs: reset the Model I afterwards."));
     Serial.println();
 }
 

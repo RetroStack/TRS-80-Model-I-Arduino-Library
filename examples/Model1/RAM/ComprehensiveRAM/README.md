@@ -50,7 +50,7 @@ uint16_t fillAndVerify(uint16_t address, uint16_t length, uint8_t pattern)
 - A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
 - Serial Monitor at 115200 baud.
 
-While the TEST signal is active the Model I's CPU is held off the bus; the longest stretch is the 30-second stability test. The sketch calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the library refreshes the Model I's dynamic RAM in that time.
+While the TEST signal is active the Model I's CPU is held off the bus; the longest stretch is the 30-second stability test. The sketch calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the library refreshes the Model I's dynamic RAM in that time. Every test writes back the range it overwrote. That keeps the RAM as it was, not the Model I running: without the [TEST modification](../../../../docs/TESTMod.md) each take of the bus can catch the CPU in the middle of an access and crash or reset the machine, and the sketch takes the bus five times in each pass.
 
 ## Sample Output
 

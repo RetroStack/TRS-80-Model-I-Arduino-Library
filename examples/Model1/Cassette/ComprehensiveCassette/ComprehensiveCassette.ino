@@ -73,6 +73,7 @@ void setup()
 
     Serial.println(F("=== Comprehensive Cassette Example ==="));
     Serial.println(F("Advanced cassette control, sound generation, and analysis"));
+    Serial.println(F("The Model I's RAM is not refreshed while this runs: reset the Model I afterwards."));
     Serial.println();
 }
 
