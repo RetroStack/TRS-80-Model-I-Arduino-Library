@@ -2,7 +2,7 @@
 
 **NOTE**: This library is under active development and breaking changes still happen from one release to the next. See the [changelog](CHANGELOG.md) for what each release changed; its Breaking sections say what a sketch has to change.
 
-TRS-80 Model1 is an Arduino library for interfacing with TRS-80 Model I hardware via the 40-pin edge connector. Control memory, video, keyboard, and bus signals to create ROM dumpers, RAM testers, and custom peripherals.
+TRS-80 Model1 is an Arduino library for interfacing with TRS-80 Model I hardware via the 40-pin edge connector. Control memory, video, keyboard, and bus signals to create ROM dumpers ([ROMDumper](examples/Model1/ROM/ROMDumper/README.md) writes the ROMs to an SD card), RAM testers, and custom peripherals.
 
 **Hardware Required:** An Arduino Mega 2560. The library builds for no other board.
 
@@ -125,14 +125,14 @@ The library is not in the index of the Arduino Library Manager, and the versions
 
 **[Complete Examples Guide](examples/)** - Comprehensive examples with progressive learning paths
 
-The examples folder contains 40 examples organized by functionality:
+The examples folder contains 41 examples organized by functionality:
 
 - **[M1Shield Examples](examples/M1Shield/)** - Hardware platform and display examples
 - **[Model1 Examples](examples/Model1/)** - TRS-80 hardware interface (ROM, RAM, Video, Keyboard, etc.)
 - **[UI Examples](examples/UI/)** - User interface framework and screen management
 - **[Logger Examples](examples/Logger/)** - Debugging and monitoring system
 
-Most examples come as a Simple and a Comprehensive sketch for progressive learning; the three logger examples and SupportReport are one sketch each. Every sketch has a README of its own.
+Most examples come as a Simple and a Comprehensive sketch for progressive learning; the three logger examples, SupportReport and ROMDumper are one sketch each. Every sketch has a README of its own.
 
 ## Connection Options
 

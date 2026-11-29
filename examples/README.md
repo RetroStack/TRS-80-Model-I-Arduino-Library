@@ -1,6 +1,6 @@
 # Examples
 
-40 sketches for the TRS-80 Model I Arduino Library, in four folders. Most classes have a Simple sketch for the first steps and a Comprehensive one that goes through what the class offers. Every sketch folder has a README that says what the sketch does, what it needs and how it is controlled.
+41 sketches for the TRS-80 Model I Arduino Library, in four folders. Most classes have a Simple sketch for the first steps and a Comprehensive one that goes through what the class offers. Every sketch folder has a README that says what the sketch does, what it needs and how it is controlled.
 
 ## What You'll Learn
 
@@ -33,6 +33,7 @@ The Model I through its 40-pin edge connector. These sketches need a Model I tha
 | | [ComprehensiveRAM](Model1/RAM/ComprehensiveRAM/README.md) | Runs pattern tests, dumps regions, times access and runs a stability test of the RAM. |
 | [ROM](Model1/ROM/README.md) | [SimpleROM](Model1/ROM/SimpleROM/README.md) | Identifies the ROM set and prints its checksums. |
 | | [ComprehensiveROM](Model1/ROM/ComprehensiveROM/README.md) | Prints the checksums, a dump of the content and the addresses of the ROMs, and checks that the checksums stay the same. |
+| | [ROMDumper](Model1/ROM/ROMDumper/README.md) | Writes the ROMs to the SD card, all four in one file and each in a file of its own. |
 | [Keyboard](Model1/Keyboard/README.md) | [SimpleKeyboard](Model1/Keyboard/SimpleKeyboard/README.md) | Reads key presses in two ways and reports them on Serial. |
 | | [ComprehensiveKeyboard](Model1/Keyboard/ComprehensiveKeyboard/README.md) | Reports key press statistics, key combinations and a typing analysis on Serial. |
 | [Video](Model1/Video/README.md) | [SimpleVideo](Model1/Video/SimpleVideo/README.md) | Clears the Model I screen, prints text, positions the cursor and scrolls. |
@@ -90,7 +91,7 @@ The loggers of the library.
 - Arduino Mega 2560. The library compiles for no other board.
 - The M1Shield with one of the supported displays, for the M1Shield and UI sketches and for those that log to the display.
 - A TRS-80 Model I that is switched on, for the Model1 sketches, connected through the M1Shield or wired as in the [Pin Mapping](../docs/PinMapping.md).
-- An SD card (FAT16 or FAT32) for the file viewer, file browser and SDCardLogger sketches.
+- An SD card (FAT16 or FAT32) for the file viewer, file browser, SDCardLogger and ROMDumper sketches.
 - Serial Monitor at 115200 baud. Every sketch that prints uses this rate.
 
 ## See Also

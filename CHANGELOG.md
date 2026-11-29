@@ -828,6 +828,14 @@ published version meets the changes of all three entries.
   again on SELECT, and drives no line of the bus. Reporters collected these
   facts by hand from five pages; the bug form and Troubleshooting now point
   to the sketch. Bench check owed.
+- **Examples:** `ROMDumper` (in `examples/Model1/ROM/`) writes the ROMs to
+  the SD card of the shield: all four to `ROMS.BIN` with
+  `dumpAllROMsToSDF()`, and each to `ROMA.BIN` to `ROMD.BIN` with
+  `dumpROMToSD()`, and prints each outcome on Serial. It takes the bus only
+  while `Model1.isPowered()` reads true; `CHECK_POWER` turns that off for a
+  Model I without +5V on edge pin 39. The README named ROM dumpers as a use
+  of the library, but no example called the dump functions. Bench check
+  owed.
 
 ### Changed
 

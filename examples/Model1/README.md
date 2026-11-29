@@ -1,6 +1,6 @@
 # Model1 Interface Examples
 
-Fourteen sketches that drive a TRS-80 Model I from an Arduino Mega 2560 through its 40-pin expansion edge connector. There are seven folders, each with a Simple and a Comprehensive sketch.
+Fifteen sketches that drive a TRS-80 Model I from an Arduino Mega 2560 through its 40-pin expansion edge connector. There are seven folders, each with a Simple and a Comprehensive sketch; the ROM folder also has ROMDumper, which writes the ROMs to the SD card.
 
 ## What You'll Learn
 
@@ -10,17 +10,17 @@ Fourteen sketches that drive a TRS-80 Model I from an Arduino Mega 2560 through 
 
 ## What It Does
 
-| Folder                         | Class      | What its two sketches do                                                                   |
+| Folder                         | Class      | What its sketches do                                                                       |
 | ------------------------------ | ---------- | ------------------------------------------------------------------------------------------ |
 | [Model1](Model1/README.md)     | `Model1`   | Read, write, fill and copy memory; request interrupts, switch WAIT\* and TEST\*, time access |
 | [RAM](RAM/README.md)           | `Model1`   | Test RAM with patterns while a timer interrupt refreshes it                                |
-| [ROM](ROM/README.md)           | `ROM`      | Identify the ROM set, print checksums and dump ROM A                                       |
+| [ROM](ROM/README.md)           | `ROM`      | Identify the ROM set, print checksums, dump ROM A and write the ROMs to an SD card         |
 | [Keyboard](Keyboard/README.md) | `Keyboard` | Report key presses and releases of the Model I keyboard on Serial                          |
 | [Video](Video/README.md)       | `Video`    | Write text to the whole Model I screen                                                     |
 | [ViewPort](ViewPort/README.md) | `Video`    | Write text inside a rectangle of the screen                                                |
 | [Cassette](Cassette/README.md) | `Cassette` | Switch between 64 and 32 characters per row, play tones, switch the cassette remote        |
 
-Every sketch calls `Model1.activateTestSignal()`, which holds the Model I's CPU off the bus. Twelve of them call `Model1.begin(2)` and define `ISR(TIMER2_COMPA_vect)`, so that the library refreshes the Model I's dynamic RAM while the TEST signal is active:
+Every sketch calls `Model1.activateTestSignal()`, which holds the Model I's CPU off the bus. Thirteen of them call `Model1.begin(2)` and define `ISR(TIMER2_COMPA_vect)`, so that the library refreshes the Model I's dynamic RAM while the TEST signal is active:
 
 ```cpp
 // Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
