@@ -506,3 +506,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** A module of the variant in the table under [Fitting a Panel](../../docs/Compatibility.md#fitting-a-panel) shows the screen upright with the right colors; write each one that ran into the column "Run on the shield". `Model I powered: yes` on revisions A, D and E, `no` on revision G, and on a revision G the warning of `activateTestSignal()` that the Model I appears to be off.
 - **Source:** The `create()` of each provider in `src/Display_*.h`; the J4 and J5 nets of `Shield/TRS80_Model_I_Arduino_Mega_Shield.kicad_pcb`; edge pin 39 from RetroStack's board files as [Power and Ground](../../docs/PinMapping.md#power-and-ground) quotes them. Nothing of it was run for this entry.
 - **Result:**
+
+### The hex viewer's first frame
+
+- **Commit:** `fix: BinaryFileViewer shows Loading... before its first page`
+- **Set-up:** `examples/UI/BinaryFileViewer/SimpleBinaryFileViewer` with `firmware.bin` on the card, once on a TFT of 320 x 240 and once on a 128 x 64 OLED (SSD1306 or SH1106). Reset the Mega a few times and watch the content area while the screen opens.
+- **Expected:** "Loading..." shows in the middle of the content area before the first page of the dump replaces it, on both panels. On the OLED the screen is pushed once more than before; note whether that shows as a flicker, which decides whether reading the page before the first frame (UI-74) is worth a later change.
+- **Source:** `BinaryFileViewer::_drawContent()` in `src/BinaryFileViewer.cpp`. Checked in the host test and the draw-call trace, where the first frame of each hex scenario now has the note; nothing was looked at on a panel.
+- **Result:**

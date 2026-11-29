@@ -933,6 +933,10 @@ messages on.
   begin() succeeds`: the logger drops every line from then on, and the line
   did not say so. `begin()` says that the file name is missing or longer
   than 31 characters, where it said "too long" without the limit.
+- **BinaryFileViewer:** the first frame says "Loading..." while the first page
+  is read, as `TextFileViewer` and `FileBrowser` do. It showed an empty
+  content area, which on a slow card looked like a file without bytes.
+  Bench check owed.
 
 ### Added
 

@@ -208,15 +208,17 @@ void BinaryFileViewer::_drawFooter()
 
 // Display methods
 
-// Draw the hex dump content, or a note in its place for a file without bytes
+// Draw the hex dump content, or a note in its place while the file is read
+// or for a file without bytes
 void BinaryFileViewer::_drawContent()
 {
-    // A file without bytes has no page: that is said in place of one, where
-    // an error would stand
-    if (_pageBuffer != nullptr && _fileSize == 0)
+    // Before a page is read, which is when open() draws the first frame, the
+    // card is being read; a file without bytes has no page. Either is said in
+    // place of the page, where an error would stand, as the text viewer does.
+    if (_pageBuffer == nullptr || _fileSize == 0)
     {
         char text[UI_TEXT_SIZE];
-        strcpy_P(text, (const char *)uiText(UI_TEXT_FILE_EMPTY));
+        strcpy_P(text, (const char *)uiText((_pageBuffer == nullptr) ? UI_TEXT_LOADING : UI_TEXT_FILE_EMPTY));
         _drawContentMessage(text);
         return;
     }
@@ -232,7 +234,7 @@ void BinaryFileViewer::_drawContent()
 // Display the hex dump and, where the layout has a row for it, the status line
 void BinaryFileViewer::_displayBinaryContent()
 {
-    // The screen is drawn once before open() has loaded a page
+    // Without a page there is nothing to draw
     if (!_pageBuffer)
     {
         return;

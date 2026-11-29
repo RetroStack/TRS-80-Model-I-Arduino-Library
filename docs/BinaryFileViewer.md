@@ -66,7 +66,7 @@ The size of the file and the layout are known once the first page was read, whic
 
 ## What the Screen Shows
 
-The header shows the title. Each row of the content area shows the offset of its first byte, a colon, the bytes as two hex digits each and, where it fits, the characters of the bytes:
+The header shows the title. While the screen opens and reads the first page, the content area says "Loading...", as the text viewer's does. Each row of the content area shows the offset of its first byte, a colon, the bytes as two hex digits each and, where it fits, the characters of the bytes:
 
 ```
 00000000: 48 65 6C 6C 6F 2C 20 4D  Hello, M
@@ -162,7 +162,7 @@ Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override
 ```
 
 - **`open()`** opens the screen, lays the page out for the file and the display as they are now, and reads the page at the current offset, which is 0 on a new viewer. It returns `true` also when the page cannot be read.
-- **`_drawContent()`** fills the content area and draws the rows and the status line.
+- **`_drawContent()`** fills the content area and draws the rows and the status line. Before the first page is read it shows "Loading..." in their place, and for an empty file a note that it is empty.
 - **`_drawFooter()`** draws the [footer hints](#footer-hints).
 - **`actionTaken()`** acts on the [input](#input). A subclass that gives SELECT a meaning handles it first and passes everything else on.
 

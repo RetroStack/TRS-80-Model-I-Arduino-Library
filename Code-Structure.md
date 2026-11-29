@@ -510,7 +510,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool goToLastPage()` // Go to last page
 - `bool refreshFile()` // Read the file again, its size and the layout with it, and show the page at the current offset, or the last page of a file that has become shorter
 - `bool open() override` // Protected: initialize file and screen
-- `void _drawContent() override` // Protected: draw the hex dump content, or a note in its place for a file without bytes
+- `void _drawContent() override` // Protected: draw the hex dump content, or a note in its place while the file is read or for a file without bytes
 - `void _drawFooter() override` // Protected: draw the footer with the hints for the file and the offset as they are now
 - `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override` // Protected: handle navigation input
 

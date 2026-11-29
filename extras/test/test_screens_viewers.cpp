@@ -203,7 +203,11 @@ static void testHexRows()
     loadCard();
 
     BinaryFileViewer *viewer = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    takeCalls();
     M1Shield.setScreen(viewer);
+    const std::string opening = takeTexts();
+    CHECK(holds(opening, "|Loading...|"), "the first frame says that the file is being read, as the text viewer's does");
+    checkText(opening.substr(opening.rfind("|00000000: ")).substr(0, 11), "|00000000: ", "and the first page follows it");
     const std::string page = shown(viewer);
     CHECK(holds(page, "|00000008: |08 09 0A 0B 0C 0D 0E 0F | ........|"), "a row shows its address, its bytes in upper-case hex and their characters, a dot for a control byte");
     CHECK(holds(page, "|00000078: |78 79 7A 7B 7C 7D 7E 7F | xyz{|}~.|"), "the characters run from 0x20 to 0x7E, and DEL is a dot");
