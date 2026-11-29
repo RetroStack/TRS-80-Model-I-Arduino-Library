@@ -253,6 +253,7 @@ struct TextFit
 };
 
 TextFit textFit(uint16_t textLength, uint16_t availableWidth, uint8_t charWidth); // What is shown of a text of textLength characters in a width, at charWidth pixels a character: all of it when it fits, else as many characters as leave room for "..." behind them, the dots alone where only three characters fit, and nothing where fewer do
+uint16_t rowValueWidth(uint16_t room, uint16_t labelWidth, uint16_t valueWidth); // Width a value at the right of a row takes in the room it shares with a label at the left: all it needs where both fit, else what leaves the label its own width up to half the room
 
 // A line of a text that is wrapped to a number of columns
 struct WrappedLine

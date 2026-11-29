@@ -986,6 +986,14 @@ messages on.
   display shows now draws only the row it leaves and the row it selects there,
   with the position in the header. A step onto another page, `refreshMenu()`
   and the selection setter draw the whole page as before. Bench check owed.
+- **Menus:** the config value of a `MenuScreen` row was drawn in the color of
+  its label, so the two ran together, and drawn whole, so a long value cut the
+  label away or ran past the edge of the row. The value of a row that is
+  neither selected nor disabled is now light gray, as on a button, and where
+  label and value do not fit side by side the label keeps its width up to half
+  the row and the value is cut with `...`. The rows of a page after the last
+  item are now the background of the content area instead of empty gray bars.
+  `utils.h` has `rowValueWidth()` for the split.
 
 ### Added
 

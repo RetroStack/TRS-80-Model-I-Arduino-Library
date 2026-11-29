@@ -279,8 +279,13 @@ void MenuScreen::_drawContent()
         bool isSelected = hasItem && isEnabled && itemIndex == _selectedMenuItemIndex;
 
         // Disabled rows are grayed out, the selected row is highlighted and
-        // the others alternate between two backgrounds
+        // the others alternate between two backgrounds. A row without an item
+        // is the background of the area.
         UIColorPair rowColors = uiMenuRowColors(isMono, i % 2 != 0, isSelected, isEnabled);
+        if (!hasItem)
+        {
+            rowColors.background = UI_COLOR_SCREEN_BG;
+        }
 
         // A row is filled down to the end of the area at most: an area lower
         // than one row still shows one
@@ -302,27 +307,29 @@ void MenuScreen::_drawContent()
             const bool configInFlash = (configValueF != nullptr);
             const char *configValue = configInFlash ? (const char *)configValueF : _getMenuItemConfigValue(itemIndex);
 
+            // The label and the value share the row behind the selector,
+            // less a gap: the label keeps its width up to half of that room,
+            // and a value that does not fit beside it is cut with "..."
+            uint16_t menuTextStartX = left + leftPadding;
+            uint16_t selectorWidth = (isSmall ? 1 : 2) * textSizeWidth; // "> " or "  "
+            uint16_t menuTextX = menuTextStartX + selectorWidth;
+            uint16_t room = saturatingSubtract(width, (uint16_t)((menuTextX - left) + configGap));
+
+            uint16_t configAllowed = 0;
             uint16_t configWidth = 0;
             uint16_t configX = 0;
 
             if (configValue != nullptr)
             {
                 uint16_t configLen = configInFlash ? strlen_P(configValue) : strlen(configValue);
-                configWidth = configLen * textSizeWidth;
-                // Clamp: a long config value would underflow this to ~65530
-                // and push the value off-screen.
-                uint16_t configInset = configWidth + rightPadding;
-                configX = (configInset < width) ? (left + width - configInset) : left;
+                uint16_t labelWidth = (uint16_t)(strlen(_menuItems[itemIndex]) * textSizeWidth);
+                configAllowed = rowValueWidth(room, labelWidth, (uint16_t)(configLen * textSizeWidth));
+                TextFit configFit = textFit(configLen, configAllowed, textSizeWidth);
+                configWidth = (uint16_t)((configFit.length + configFit.dots) * textSizeWidth);
+                configX = left + width - configWidth - rightPadding;
             }
 
-            // Calculate available space for menu text
-            uint16_t menuTextStartX = left + leftPadding;
-            uint16_t selectorWidth = (isSmall ? 1 : 2) * textSizeWidth; // "> " or "  "
-            uint16_t menuTextX = menuTextStartX + selectorWidth;
-            // Clamp: without this the subtraction underflows on narrow panels
-            // and the truncation below never fires.
-            uint16_t usedWidth = (menuTextX - left) + configWidth + configGap;
-            uint16_t availableWidth = (usedWidth < width) ? (width - usedWidth) : 0; // gap between text and config
+            uint16_t availableWidth = saturatingSubtract(room, configWidth); // gap between text and config
 
             // Draw selection indicator
             gfx.setCursor(menuTextStartX, y + textSizeHalfHeight);
@@ -337,17 +344,19 @@ void MenuScreen::_drawContent()
             // whether or not a config value is present.
             _drawTruncatedText(_menuItems[itemIndex], menuTextX, y + textSizeHalfHeight, availableWidth, textSizeWidth, false);
 
-            // Draw configuration value if available (right-aligned)
+            // Draw configuration value if available (right-aligned), in the
+            // colors of the label on a selected or a disabled row and dimmed
+            // on the others, as on a button
             if (configValue != nullptr)
             {
-                gfx.setCursor(configX, y + textSizeHalfHeight);
+                gfx.setTextColor(M1Shield.convertColor((isSelected || !isEnabled) ? rowColors.foreground : UI_COLOR_BUTTON_CONFIG_FG));
                 if (configInFlash)
                 {
-                    gfx.print(configValueF);
+                    _drawTruncatedTextF(configValueF, configX, y + textSizeHalfHeight, configAllowed, textSizeWidth, false);
                 }
                 else
                 {
-                    gfx.print(configValue);
+                    _drawTruncatedText(configValue, configX, y + textSizeHalfHeight, configAllowed, textSizeWidth, false);
                 }
             }
 

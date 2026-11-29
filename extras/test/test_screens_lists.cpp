@@ -223,6 +223,46 @@ static void testMenuStepRows()
     M1Shield.getRenderManager().removeRenderTarget(&second);
 }
 
+static void testMenuValues()
+{
+    printf("the values and the empty rows of a menu\n");
+
+    static const char *const ITEMS[] = {"Zero", "Network", "Two"};
+    startShield("A", 320, 240);
+    MenuProbe *menu = new MenuProbe("Values");
+    menu->showValues = true;
+    menu->setMenuItems(ITEMS, 3);
+    M1Shield.setScreen(menu);
+    takeCalls();
+    menu->refreshMenu();
+    std::string calls = takeCalls();
+    CHECK(calls.find("A setTextColor FFFF\nA setCursor 6 68\nA print \"  \"\nA setCursor 30 68\nA print \"Network\"\nA setTextColor C618\nA setCursor 290 68\nA print \"On\"") != std::string::npos,
+          "the value of a row that is neither selected nor disabled is light gray beside a white label, as a value is on a button");
+    CHECK(calls.find("A setTextColor C618\nA setCursor 266 94\nA print \"Auto\"") != std::string::npos, "a value from flash as well");
+    CHECK(calls.find("A fillRect 1 114 318 26 0000\n") != std::string::npos && calls.find("A fillRect 1 140 318 26 0000\n") != std::string::npos && calls.find("A fillRect 1 166 318 26 0000\n") != std::string::npos,
+          "the three rows after the last item have the background of the area, not that of a row");
+
+    menu->select(1);
+    calls = takeCalls();
+    CHECK(calls.find("A print \"Network\"\nA setTextColor 0000\nA setCursor 290 68\nA print \"On\"") != std::string::npos, "the value of the selected row is black on yellow, as its label");
+    menu->select(0);
+    menu->disabled = 1u << 1;
+    menu->refreshMenu();
+    CHECK(takeCalls().find("A print \"Network\"\nA setTextColor 7BEF\nA setCursor 290 68\nA print \"On\"") != std::string::npos, "and that of a disabled row gray, as its label");
+
+    startShield("A", 240, 240);
+    MenuProbe *narrow = new MenuProbe("Narrow");
+    narrow->showValues = true;
+    narrow->value = "192.168.100.200";
+    narrow->setMenuItems(ITEMS, 3);
+    M1Shield.setScreen(narrow);
+    takeCalls();
+    narrow->refreshMenu();
+    calls = takeCalls();
+    CHECK(calls.find("A setCursor 30 68\nA print \"Network\"\nA setTextColor C618\nA setCursor 126 68\nA print \"192.16...\"") != std::string::npos,
+          "on 240x240 a value of 15 characters is cut so that the label beside it stays whole, as it takes less than half the row");
+}
+
 static void testButtonSelection()
 {
     printf("the selection in a row of buttons\n");
@@ -755,6 +795,7 @@ void testScreenLists()
 {
     testMenuSelection();
     testMenuStepRows();
+    testMenuValues();
     testButtonSelection();
     testBrowserRoot();
     testBrowserCard();

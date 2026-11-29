@@ -1766,6 +1766,22 @@ TextFit textFit(uint16_t textLength, uint16_t availableWidth, uint8_t charWidth)
     return {(uint16_t)(maxChars - 3), 3};
 }
 
+// Width a value at the right of a row takes in the room it shares with a
+// label at the left. Where the two do not fit side by side, the label keeps
+// its own width up to half the room, so that a long value cannot push it out,
+// and the value takes the rest up to its own width.
+uint16_t rowValueWidth(uint16_t room, uint16_t labelWidth, uint16_t valueWidth)
+{
+    if ((uint32_t)labelWidth + valueWidth <= room)
+    {
+        return valueWidth;
+    }
+
+    const uint16_t half = (uint16_t)(room / 2);
+    const uint16_t rest = (uint16_t)(room - ((labelWidth < half) ? labelWidth : half));
+    return (valueWidth < rest) ? valueWidth : rest;
+}
+
 // Whether a text has a line end of CR LF at an index: the display draws no
 // column for the carriage return, which belongs to the line feed
 static bool isCrLf(const char *text, uint16_t index)

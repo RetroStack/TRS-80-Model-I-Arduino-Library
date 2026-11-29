@@ -964,6 +964,7 @@ copyStringAt	KEYWORD2
 copyText	KEYWORD2
 TextFit	KEYWORD1
 textFit	KEYWORD2
+rowValueWidth	KEYWORD2
 WrappedLine	KEYWORD1
 wrappedLineCount	KEYWORD2
 wrappedLine	KEYWORD2

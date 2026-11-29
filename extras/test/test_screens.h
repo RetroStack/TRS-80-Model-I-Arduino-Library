@@ -227,14 +227,15 @@ protected:
     }
 
     bool _isMenuItemEnabled(uint8_t index) const override { return (disabled & (1u << index)) == 0; }
-    const char *_getMenuItemConfigValue(uint8_t index) override { return (showValues && index == 1) ? "On" : nullptr; }
+    const char *_getMenuItemConfigValue(uint8_t index) override { return (showValues && index == 1) ? value : nullptr; }
     const __FlashStringHelper *_getMenuItemConfigValueF(uint8_t index) override { return (showValues && index == 2) ? F("Auto") : nullptr; }
 
 public:
     uint16_t disabled;
     bool showValues;
+    const char *value; // The value of item 1 while showValues holds
 
-    explicit MenuProbe(const char *title) : disabled(0), showValues(false) { setTitle(title); }
+    explicit MenuProbe(const char *title) : disabled(0), showValues(false), value("On") { setTitle(title); }
     uint8_t selected() const { return _getSelectedMenuItemIndex(); }
     void select(uint8_t index) { _setSelectedMenuItemIndex(index); }
 };

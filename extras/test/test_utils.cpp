@@ -3395,6 +3395,36 @@ static void testTextFit()
     CHECK(dotsWhereverCut, "and a text that is cut either ends in the dots or is not shown");
 }
 
+// The width a value takes at the right of a menu row beside its label
+static void testRowValueWidth()
+{
+    printf("rowValueWidth\n");
+
+    CHECK(rowValueWidth(203, 84, 24) == 24 && rowValueWidth(108, 60, 48) == 48, "a value that fits beside the label takes what it needs, also to the last pixel");
+    CHECK(rowValueWidth(203, 84, 180) == 119, "a value too wide for it takes what the label leaves: here the label keeps its 84 pixels, less than half of 203");
+    CHECK(rowValueWidth(200, 160, 180) == 100 && rowValueWidth(201, 200, 200) == 101, "a long label keeps half the room, rounded down, and the value takes the rest");
+    CHECK(rowValueWidth(200, 160, 60) == 60, "a value narrower than its half is shown whole, and the label is cut instead");
+    CHECK(rowValueWidth(200, 0, 300) == 200, "beside an empty label the value takes the room");
+    CHECK(rowValueWidth(0, 30, 30) == 0 && rowValueWidth(1, 30, 30) == 1, "a room of 0 leaves the value nothing");
+    CHECK(rowValueWidth(65535, 65535, 65535) == 32768, "widths near 16 bits do not wrap");
+
+    bool asRule = true;
+    for (uint16_t room = 0; room <= 64; room++)
+    {
+        for (uint16_t label = 0; label <= 80; label++)
+        {
+            for (uint16_t value = 0; value <= 80; value++)
+            {
+                const uint16_t width = rowValueWidth(room, label, value);
+                const uint16_t keeps = (label < room / 2) ? label : (uint16_t)(room / 2);
+                const bool both = label + value <= room;
+                asRule = asRule && width <= value && (both ? width == value : (width + keeps <= room && (width == value || width + keeps == room)));
+            }
+        }
+    }
+    CHECK(asRule, "for every room up to 64 and widths up to 80 the value never takes more than it needs, all of it where both fit, and otherwise leaves the label its width up to half the room and takes all that is left up to its own width");
+}
+
 // The lines a text is wrapped to, each with the dots it ends in
 static std::vector<std::string> wrapOf(const char *text, uint16_t columns, uint8_t maxLines)
 {
@@ -4891,6 +4921,7 @@ int main()
     testCopyText();
     testFormatFileSize();
     testTextFit();
+    testRowValueWidth();
     testWrappedLine();
     testLabelPairFit();
     testHints();

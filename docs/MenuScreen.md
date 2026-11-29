@@ -158,7 +158,8 @@ A config value is a short text at the right end of the row of an item, such as t
 - The menu asks each time it draws a row that has a text. It asks the `F` form first, and the C-string form only when the `F` form returned `nullptr`.
 - A C-string has to stay valid after the hook has returned: a literal or a buffer that is a member, not a local array.
 - An `F()` value is measured and drawn where it lies in flash. Nothing is copied to the heap.
-- The value is drawn whole. The label of the item gets what is left of the row and is cut with `...` where that is not enough.
+- The value is drawn whole where it fits beside the label. Where the two do not fit, the label keeps its own width up to half of the row behind the selector, the value is cut with `...` to what is left, and the label is cut with `...` where even that half is not enough. A value can therefore never push the label out of its row.
+- The value of a row that is neither selected nor disabled is light gray beside the white label, as the value of a [button](ButtonScreen.md) is. On the selected row and on a disabled one it has the color of the label.
 
 After a value has changed, call [`refreshMenu()`](#void-refreshmenu).
 
@@ -293,7 +294,7 @@ void _drawFooter() override;
 
 ## Notes
 
-- **Colors.** A selected row is black on yellow and starts with `>`. The other rows are white on two shades of dark gray that alternate, and disabled rows gray on two darker shades. A 1-bit panel shows white on black and inverts the selected row. The colors are those of `src/UITheme.h` and cannot be set per menu.
+- **Colors.** A selected row is black on yellow and starts with `>`. The other rows are white on two shades of dark gray that alternate, and disabled rows gray on two darker shades. The rows of a page after its last item have the black of the content area. A 1-bit panel shows white on black and inverts the selected row. The colors are those of `src/UITheme.h` and cannot be set per menu.
 - **Memory of the items.** Each item with a text takes the length of the text plus 1 byte on the heap, and the 2 bytes the allocator of the AVR C library adds to a block. The list takes 2 bytes per entry. The `String` form also takes 2 bytes per entry for the length of the call. Counted from the allocations in `src/MenuScreen.cpp`.
 - **Memory of the object.** A `MenuScreen` is 50 bytes, as the compiler counts them for the Mega 2560; the members of the subclass come on top. The screen lives on the heap for as long as it is the current one.
 - **Drawing takes no heap**, also for an `F()` config value.
