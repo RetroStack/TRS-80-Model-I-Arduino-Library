@@ -266,19 +266,26 @@ void demonstrateAdvancedBusControl()
 {
     Serial.println(F("--- Advanced Bus Control ---"));
 
-    // Test wait signal functionality
+    // Test wait signal functionality. WAIT* holds a running CPU in the
+    // machine cycle it is in. Here the TEST signal is active: the CPU is off
+    // the bus, runs no machine cycles and does not look at WAIT*. So the line
+    // is asserted and read back, and it does nothing to the CPU; the memory
+    // read works because the bus is taken. WAIT* is released again before the
+    // bus is next taken, which the library refuses while WAIT* is held.
     Serial.println(F("Testing WAIT signal control:"));
 
-    Serial.println(F("Activating WAIT signal (freezing Z80)..."));
+    Serial.println(F("Activating WAIT signal (no effect while TEST* holds the CPU off the bus)..."));
     Model1.activateWaitSignal();
     delay(1000);
 
-    Serial.println(F("Z80 should be frozen - testing memory access..."));
+    Serial.print(F("WAIT* read back: "));
+    Serial.println(Model1.hasActiveWaitSignal() ? F("ACTIVE") : F("INACTIVE"));
+
     uint8_t testValue = Model1.readMemory(M1_VIDEO_START);
-    Serial.print(F("Memory read successful: 0x"));
+    Serial.print(F("Memory read with TEST* active: 0x"));
     Serial.println(testValue, HEX);
 
-    Serial.println(F("Deactivating WAIT signal (releasing Z80)..."));
+    Serial.println(F("Deactivating WAIT signal..."));
     Model1.deactivateWaitSignal();
 
     // Test rapid bus control switching

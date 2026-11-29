@@ -245,6 +245,13 @@ published version meets the changes of all three entries.
   taken anyway, and to switch the Model I on and press reset. `SimpleVideo`
   and `SimpleViewPort` start `Serial` for that line. The READMEs point to
   the power order of the pin mapping page.
+- **Examples:** the WAIT demo of `ComprehensiveModel1` printed "freezing
+  Z80", "Z80 should be frozen" and "Memory read successful" while the TEST
+  signal held the CPU off the bus, where it runs no machine cycles and does
+  not look at WAIT*; the read worked because the bus was taken. The demo
+  says that WAIT* has no effect while TEST* holds the CPU off the bus,
+  reads the line back with `hasActiveWaitSignal()`, and calls the read a
+  read with TEST* active.
 
 ### Added
 
