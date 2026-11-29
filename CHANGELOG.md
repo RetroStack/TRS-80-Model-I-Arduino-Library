@@ -687,6 +687,13 @@ published version meets the changes of all three entries.
   sketches that stopped in an endless loop then return from `setup()`.
   Every sketch that prints starts with one banner of the form
   "=== Simple Video Example ===".
+- **Examples:** The display list at the top of 24 sketches called the
+  ST7735 "128x160" without saying that the library turns it to 160x128,
+  called the ILI9325 a parallel panel though its provider hands the driver
+  the same three pins as the SPI panels, and gave no reason why the HX8357
+  is the only TFT that stays upright. The three lines now say "landscape
+  becomes 160x128", "pins as the SPI panels" and "portrait: the provider
+  keeps rotation 0". Bench check owed.
 
 ### Added
 

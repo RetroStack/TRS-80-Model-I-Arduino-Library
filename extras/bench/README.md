@@ -440,3 +440,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** No black flash of the screen, the content area, the button bar or the joystick band. Only what changes is drawn: the values, the chart lines, the dot of the joystick and the Debug value; the bar of Advanced Settings is not drawn at all while Debug is off. The memory gauge of the status panel of `ComprehensiveContent` (System Info, on a display 240 rows high) is cleared inside at every refresh and may blink; note whether it does. On the SSD1306 the same screens leave no marks behind: no stale digit, old dot or old chart line.
 - **Source:** `SimpleScreen::_drawValues()`; `ComprehensiveContent::loop()` with `_drawOverOld`, `drawChart()` and `drawSparkline()`; `SettingsButtonScreen::loop()`; `TargetsScreen::actionTaken()`; `InputDemoScreen::updateJoystickVisual()` and `drawStatusArea()`. The flicker of the clears was reasoned from the code (a `fillScreen()` of 320x240 takes about 150 ms at 8 MHz SPI, longer than the key repeat of 120 ms), and so was its absence after the change: neither was seen on a panel.
 - **Result:**
+
+### The ILI9325 bus and the HX8357 mounting
+
+- **Commit:** `docs(examples): the 24 panel-selection blocks describe ST7735, ILI9325 and HX8357 correctly`
+- **Set-up:** `examples/UI/Screen/SimpleScreen` with `Display_ILI9325` selected and an ILI9325 panel on the display header of the shield (chip select 9, data/command 8, reset 38, and MOSI 51 and SCK 52); then the same sketch with `Display_HX8357` and an HX8357D panel. Note how each panel is wired and how it sits in its mounting.
+- **Expected:** The ILI9325 panel shows the screen at 320x240 when it is wired to those pins alone; if it needs a parallel bus instead, it stays blank, and the comment "pins as the SPI panels" holds for the provider but not for the panel. The HX8357 panel shows the screen upright at 320x480; note whether the mounting the panel is meant for is portrait, which is the reason the comment should give.
+- **Source:** `src/Display_ILI9325.h` creates `Adafruit_ILI9325(cs, dc, rst)`, the three-pin form of the SPI drivers; the driver header `Adafruit_ILI9325.h` is not published and was not read, so the bus is not settled by the code. `src/Display_HX8357.h` sets rotation 0 and reports 320x480; no file says why.
+- **Result:**

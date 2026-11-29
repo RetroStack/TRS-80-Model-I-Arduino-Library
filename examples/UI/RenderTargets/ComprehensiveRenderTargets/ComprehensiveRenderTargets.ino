@@ -37,7 +37,7 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_ST7789_320x170.h>
 // Display_ST7789_320x170 displayProvider;
 
-// For smaller ST7735 128x160 displays
+// For smaller ST7735 128x160 displays (landscape becomes 160x128)
 // #include <Display_ST7735.h>
 // Display_ST7735 displayProvider;
 
@@ -45,7 +45,7 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_ST7796.h>
 // Display_ST7796 displayProvider;
 
-// For parallel ILI9325 240x320 displays (landscape becomes 320x240)
+// For ILI9325 240x320 displays (pins as the SPI panels, landscape becomes 320x240)
 // #include <Display_ILI9325.h>
 // Display_ILI9325 displayProvider;
 
@@ -53,7 +53,7 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_ILI9341.h>
 // Display_ILI9341 displayProvider;
 
-// For large HX8357 320x480 displays
+// For large HX8357 320x480 displays (portrait: the provider keeps rotation 0)
 // #include <Display_HX8357.h>
 // Display_HX8357 displayProvider;
 
