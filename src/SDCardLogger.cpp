@@ -132,6 +132,17 @@ bool SDCardLogger::begin()
     return !_failed;
 }
 
+// Check whether the logger has stopped
+//
+// True from a begin() that failed, from the first file that did not open or
+// write that came back short, and from the start for a name that is missing
+// or too long. A begin() that succeeds ends it. Before the first begin()
+// nothing has failed yet.
+bool SDCardLogger::isFailed() const
+{
+    return _failed;
+}
+
 // Format a message and log it at a level, unless muted or below the minimum level
 void SDCardLogger::_log(Level level, const char *fmt, va_list arguments)
 {

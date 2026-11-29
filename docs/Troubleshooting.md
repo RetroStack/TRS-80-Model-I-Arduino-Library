@@ -93,7 +93,7 @@ If the sketch's own lines arrive and the library's do not, go on with the next s
    - A screen takes the logger of `M1Shield` when it is constructed and when it is passed to `setScreen()`; the screen that is active takes it when `M1Shield.setLogger()` is called. A screen that has a logger keeps it.
 3. **Check that the logger is not muted.** `mute()` drops every line, and `setMinimumLevel()` drops the lines below a level. A new logger is not muted and passes every level. See [ILogger](ILogger.md#muting-and-minimum-level).
 4. **A `SerialLogger` needs `Serial.begin(115200)`**, see above.
-5. **An `SDCardLogger` needs a `begin()` that returned `true`.** After one that returned `false` it accepts every call and drops every line. It says why on `Serial` if `Serial.begin()` came before it, for example `SDCardLogger: begin(): cannot mount the SD card (no card)`. The path of its file has at most 31 characters and 8.3 names. See [SDCardLogger](SDCardLogger.md).
+5. **An `SDCardLogger` needs a `begin()` that returned `true`.** After one that returned `false` it accepts every call and drops every line. It says why on `Serial` if `Serial.begin()` came before it, for example `SDCardLogger: begin(): cannot mount the SD card (no card)`. `isFailed()` tells at any time whether it has stopped, also after a card that was pulled later. The path of its file has at most 31 characters and 8.3 names. See [SDCardLogger](SDCardLogger.md).
 
 ## SD Card Problems
 

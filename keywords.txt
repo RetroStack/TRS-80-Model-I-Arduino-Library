@@ -165,6 +165,7 @@ isMuted	KEYWORD2
 setMinimumLevel	KEYWORD2
 getMinimumLevel	KEYWORD2
 flush	KEYWORD2
+isFailed	KEYWORD2
 _logFormatted	KEYWORD2
 _accepts	KEYWORD2
 _forwardFormatted	KEYWORD2

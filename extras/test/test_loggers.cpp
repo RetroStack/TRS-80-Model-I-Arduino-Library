@@ -772,6 +772,63 @@ static void testSDFailures()
     CHECK(Serial.out == "[ERR ] SDCardLogger: write to log.txt failed\r\n" && card.opens == opens && card.openPath.empty(), "a write the card refuses is reported once, the file is closed and the card is left alone");
 }
 
+// isFailed(): how a sketch learns that its log has stopped
+static void testSDIsFailed()
+{
+    printf("SDCardLogger::isFailed()\n");
+    freshCard();
+    SDCardLogger logger;
+    const SDCardLogger &asked = logger;
+    CHECK(!asked.isFailed(), "a logger whose begin() was never called has not failed");
+    CHECK(logger.begin() && !asked.isFailed(), "nor has one whose begin() succeeded");
+    logger.info("kept");
+    CHECK(!asked.isFailed() && card.files["log.txt"] == "[INFO] kept\r\n", "nor one that writes its lines");
+
+    card.full = true;
+    logger.info("lost");
+    CHECK(asked.isFailed(), "it has failed once the card refuses a write");
+    card.full = false;
+    logger.info("lost");
+    logger.println("lost");
+    CHECK(asked.isFailed() && card.files["log.txt"] == "[INFO] kept\r\n", "and stays failed while it drops its lines, also when the card would take them again");
+    CHECK(logger.begin() && !asked.isFailed(), "a begin() that succeeds ends that");
+    logger.info("again");
+    CHECK(!asked.isFailed() && card.files["log.txt"] == "[INFO] kept\r\n[INFO] again\r\n", "and the logger writes again");
+
+    card.inserted = card.initialised = false;
+    logger.print("text\n");
+    CHECK(asked.isFailed(), "printed text whose file cannot be opened makes it failed as well");
+    CHECK(!logger.begin() && asked.isFailed(), "a begin() that fails leaves it failed");
+    card.inserted = true;
+    CHECK(logger.begin() && !asked.isFailed(), "until one succeeds on the card that is back");
+
+    card.full = true;
+    logger.mute();
+    logger.info("muted");
+    logger.println("muted");
+    CHECK(!asked.isFailed(), "a muted logger leaves the card alone and so does not fail on it");
+    logger.unmute();
+    card.full = false;
+
+    SDCardLogger noName(""), tooLong("/LOGS/2024/NOVEMBER/SESSIONS.TXT"), unopenable("system_log.txt");
+    CHECK(noName.isFailed() && tooLong.isFailed(), "a logger without a name it can keep has failed from the start");
+    CHECK(!unopenable.isFailed() && !unopenable.begin() && unopenable.isFailed(), "one whose name the card does not open fails with its begin()");
+
+    // Where nothing is reported, isFailed() is all a sketch has
+    Serial.end();
+    freshCard();
+    card.inserted = false;
+    SDCardLogger silent;
+    CHECK(!silent.begin() && silent.isFailed() && Serial.kept.empty() && !Serial.blocked, "in a sketch that has not started Serial a failed begin() is not reported, and isFailed() tells");
+    card.inserted = true;
+    const bool begun = silent.begin();
+    card.full = true;
+    silent.info("lost");
+    CHECK(begun && silent.isFailed() && Serial.kept.empty() && !Serial.blocked, "and so it does for a write that fails later");
+    Serial.begin(115200);
+    Serial.out.clear();
+}
+
 // The failure report in a sketch that has not started Serial, where the port keeps 64 bytes and sends none
 static void testSDWithoutSerial()
 {
@@ -1226,6 +1283,7 @@ int main()
     testSDLines();
     testLineEndsInMessages();
     testSDFailures();
+    testSDIsFailed();
     testSDWithoutSerial();
     testSDStatus();
     testLogLineHelpers();

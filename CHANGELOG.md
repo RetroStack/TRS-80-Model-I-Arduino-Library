@@ -90,6 +90,12 @@ published version meets the changes of all three entries.
 - `extras/bench/README.md` lists what only a Model I on the bench can settle:
   one entry for each open hardware check, with its set-up and the expected
   reading.
+- **Loggers:** `SDCardLogger::isFailed()` tells whether the logger has
+  stopped: after a `begin()` that returned `false`, and from the first line
+  whose file did not open or whose write came back short, until a `begin()`
+  succeeds. It reads one flag and does not touch the card. A sketch could not
+  ask before: it had to watch `Serial` for the one error line, which a sketch
+  that never started `Serial` does not get.
 
 ### Changed
 
