@@ -57,7 +57,9 @@ all: $(TESTS)
 test_RenderManager: test_RenderManager.cpp ../../src/RenderManager.cpp
 	$(call build,$(filter %.cpp,$^))
 
-test_utils: test_utils.cpp ../../src/utils.cpp
+# utils.cpp reports skipped allocation lines through a logger, whose
+# formatter is in ILogger.cpp; every suite that builds utils.cpp links it.
+test_utils: test_utils.cpp ../../src/utils.cpp ../../src/ILogger.cpp
 	$(call build,$(filter %.cpp,$^))
 
 # library.properties is a prerequisite so that a version bump there reruns the
@@ -71,7 +73,7 @@ test_SDCard: test_SDCard.cpp ../../src/SDCard.cpp ../../src/FlashBuffer.cpp
 	$(call build,$(filter %.cpp,$^))
 
 # utils.cpp supplies the luminance the palette is judged by.
-test_UITheme: test_UITheme.cpp ../../src/utils.cpp
+test_UITheme: test_UITheme.cpp ../../src/utils.cpp ../../src/ILogger.cpp
 	$(call build,$(filter %.cpp,$^))
 
 # The helpers of the hardware classes live in utils.cpp as well. The test
@@ -79,7 +81,7 @@ test_UITheme: test_UITheme.cpp ../../src/utils.cpp
 # then lists and which cannot be compiled by itself here: the sources are one
 # list, for the prerequisites and for the compiler, instead of being filtered
 # from the prerequisites.
-HARDWARE_SRC := ../../src/utils.cpp test_hardware.cpp
+HARDWARE_SRC := ../../src/utils.cpp ../../src/ILogger.cpp test_hardware.cpp
 test_hardware: $(HARDWARE_SRC)
 	$(call build,$(HARDWARE_SRC))
 
@@ -97,7 +99,7 @@ test_loggers: $(LOGGERS_SRC)
 
 # The helpers that write or carry text are in utils.cpp like the others;
 # FlashBuffer has a file of its own.
-test_text: test_text.cpp ../../src/utils.cpp ../../src/FlashBuffer.cpp
+test_text: test_text.cpp ../../src/utils.cpp ../../src/ILogger.cpp ../../src/FlashBuffer.cpp
 	$(call build,$(filter %.cpp,$^))
 
 # M1Shield and the screens run on the board of stub/FakeShield.cpp, which

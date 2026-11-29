@@ -15,14 +15,14 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 | Binary | Built from `src/` | What it covers |
 | --- | --- | --- |
 | `test_RenderManager` | `RenderManager.cpp`, `RenderTarget.h` | The registry of render targets, the render pass, and what a target answers by default |
-| `test_utils` | `utils.cpp` | The arithmetic and layout the screens share, and the paths of `FileBrowser` |
+| `test_utils` | `utils.cpp`, `ILogger.cpp` | The arithmetic and layout the screens share, and the paths of `FileBrowser` |
 | `test_version` | `M1Version.h` | The version in the source against the one in `library.properties` |
 | `test_SDCard` | `SDCard.cpp`, `FlashBuffer.cpp` | The mount helper, with a card the test supplies |
-| `test_UITheme` | `UITheme.h`, `utils.cpp` | The palette: readable on a 1-bit panel, pinned on a color panel; the chrome of each display |
-| `test_hardware` | `utils.cpp`, `KeyboardChangeIterator.cpp`, `ROMSignatures.h`, `M1MemoryMap.h` | What the hardware classes compute before they touch a register |
+| `test_UITheme` | `UITheme.h`, `utils.cpp`, `ILogger.cpp` | The palette: readable on a 1-bit panel, pinned on a color panel; the chrome of each display |
+| `test_hardware` | `utils.cpp`, `ILogger.cpp`, `KeyboardChangeIterator.cpp`, `ROMSignatures.h`, `M1MemoryMap.h` | What the hardware classes compute before they touch a register |
 | `test_input` | `InputKernel.cpp` | The buttons and the stick as a state machine on plain values |
 | `test_loggers` | `SerialLogger.cpp`, `SDCardLogger.cpp`, `CompositeLogger.cpp`, `ILogger.cpp`, `SDCard.cpp`, `FlashBuffer.cpp`, `utils.cpp` | The three loggers, with a serial port and a card the test supplies |
-| `test_text` | `utils.cpp` | Binary strings, status characters, line ends, `FlashBuffer` and the smallest path buffers |
+| `test_text` | `utils.cpp`, `ILogger.cpp` | Binary strings, status characters, line ends, `FlashBuffer` and the smallest path buffers |
 | `test_screens` | `M1Shield.cpp`, `Screen.cpp`, `ContentScreen.cpp`, `MenuScreen.cpp`, `ButtonScreen.cpp`, `ConsoleScreen.cpp`, `LoggerScreen.cpp`, `FileBrowser.cpp`, `TextFileViewer.cpp`, `BinaryFileViewer.cpp`, `InputKernel.cpp`, `RenderManager.cpp`, `DisplayRenderTarget.cpp`, `SDCard.cpp`, `ILogger.cpp`, `FlashBuffer.cpp`, `NullGFX.cpp`, `utils.cpp` | The screen layer on a board the test plays: what the displays record, what `M1Shield` does with its pins, how one screen follows another, the dialogs that block, the selection in a menu and in a row of buttons, and a file browser that is confined to a folder; with `--trace` the draw-call trace instead |
 
 These sources run on the host because of what they depend on:
