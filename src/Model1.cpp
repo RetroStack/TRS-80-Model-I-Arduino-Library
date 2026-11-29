@@ -52,6 +52,44 @@ Model1Class::Model1Class() : _logger(nullptr),
     deactivateMemoryRefresh();
 }
 
+// Every decision of this class on whether begin() has run, and on whether
+// this board asserts TEST*, WAIT* or INT*, is taken through the functions
+// below. They are always inlined, so that each decision compiles to the test
+// it stands for. The public has...Signal() queries read the lines themselves.
+
+// Check if begin() has run and end() has not since. Only begin() makes TEST*
+// an output.
+__attribute__((always_inline)) inline bool Model1Class::_hasBegun() const
+{
+    return Model1LowLevel::configReadTEST() == OUTPUT;
+}
+
+// Check if this board asserts TEST*, going by the level of the line
+__attribute__((always_inline)) inline bool Model1Class::_holdsTest() const
+{
+    return Model1LowLevel::readTEST() == LOW;
+}
+
+// Check if this board does not assert TEST*, going by the level of the line.
+// It is the opposite of _holdsTest() and a function of its own, because a
+// test for high and a test for not low compile to different instructions.
+__attribute__((always_inline)) inline bool Model1Class::_hasReleasedTest() const
+{
+    return Model1LowLevel::readTEST() == HIGH;
+}
+
+// Check if this board asserts WAIT*, going by the level of the line
+__attribute__((always_inline)) inline bool Model1Class::_holdsWait() const
+{
+    return Model1LowLevel::readWAIT() == LOW;
+}
+
+// Check if this board asserts INT*, going by the level of the line
+__attribute__((always_inline)) inline bool Model1Class::_holdsInt() const
+{
+    return Model1LowLevel::readINT() == LOW;
+}
+
 // Initialize the Model1 interface with memory refresh timer
 void Model1Class::begin(int refreshTimer)
 {
@@ -125,7 +163,7 @@ void Model1Class::end()
     // Refresh stops and the bus becomes immutable before the bus pins are
     // released, so that neither the refresh interrupt nor a bus cycle drives
     // pins that are inputs. deactivateTestSignal() keeps that order.
-    if (Model1LowLevel::readTEST() == LOW)
+    if (_holdsTest())
     {
         deactivateTestSignal();
     }
@@ -943,7 +981,7 @@ bool Model1Class::hasActiveInterruptRequestSignal() const
 // Activate the INT* signal
 void Model1Class::activateInterruptRequestSignal()
 {
-    if (hasActiveInterruptRequestSignal())
+    if (_holdsInt())
     {
         _warnUnchanged(F("Model1: activateInterruptRequestSignal(): INT* is already active"));
         return;
@@ -955,7 +993,7 @@ void Model1Class::activateInterruptRequestSignal()
 // Deactivate the INT* signal
 void Model1Class::deactivateInterruptRequestSignal()
 {
-    if (!hasActiveInterruptRequestSignal())
+    if (!_holdsInt())
     {
         _warnUnchanged(F("Model1: deactivateInterruptRequestSignal(): INT* is already inactive"));
         return;
@@ -983,13 +1021,13 @@ void Model1Class::activateTestSignal()
 {
     // Only begin() makes TEST* an output. Before that a write to it asserts
     // nothing, and the Model 1 still drives every line this would drive.
-    if (Model1LowLevel::configReadTEST() != OUTPUT)
+    if (!_hasBegun())
     {
         ILogger::logErrF(_logger, F("Model1: activateTestSignal(): TEST* is not an output; call begin() first"));
         return;
     }
 
-    if (Model1LowLevel::readTEST() == LOW)
+    if (_holdsTest())
     {
         _warnUnchanged(F("Model1: activateTestSignal(): TEST* is already active"));
         return;
@@ -1036,7 +1074,7 @@ void Model1Class::activateTestSignal()
 // Deactivate TEST signal
 void Model1Class::deactivateTestSignal()
 {
-    if (Model1LowLevel::readTEST() == HIGH)
+    if (_hasReleasedTest())
     {
         _warnUnchanged(F("Model1: deactivateTestSignal(): TEST* is already inactive"));
         return;
@@ -1090,7 +1128,7 @@ bool Model1Class::hasActiveWaitSignal() const
 // Activate WAIT signal
 void Model1Class::activateWaitSignal()
 {
-    if (hasActiveWaitSignal())
+    if (_holdsWait())
     {
         _warnUnchanged(F("Model1: activateWaitSignal(): WAIT* is already active"));
         return;
@@ -1102,7 +1140,7 @@ void Model1Class::activateWaitSignal()
 // Deactivate WAIT signal
 void Model1Class::deactivateWaitSignal()
 {
-    if (!hasActiveWaitSignal())
+    if (!_holdsWait())
     {
         _warnUnchanged(F("Model1: deactivateWaitSignal(): WAIT* is already inactive"));
         return;

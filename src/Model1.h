@@ -45,6 +45,12 @@ private:
     void _setMutability(bool value); // Set bus modification state
     bool _isMutable() const;         // Check if bus modification is enabled
 
+    bool _hasBegun() const;        // Check if begin() has run and end() has not since
+    bool _holdsTest() const;       // Check if this board asserts TEST*
+    bool _hasReleasedTest() const; // Check if this board does not assert TEST*, as deactivateTestSignal() asks it
+    bool _holdsWait() const;       // Check if this board asserts WAIT*
+    bool _holdsInt() const;        // Check if this board asserts INT*
+
     bool _checkMutability(const __FlashStringHelper *function) const;                                                       // Check that bus modification is enabled, logging an error for the function named in flash when it is not
     static void _logBusRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function); // Log that a function of a class, both named in flash, was refused because the bus is not mutable
 
