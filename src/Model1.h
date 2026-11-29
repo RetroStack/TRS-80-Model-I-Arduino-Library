@@ -41,11 +41,6 @@ private:
     uint16_t _warningFlags;        // One bit each: warnings of activateTestSignal() that were logged since begin(), warnings of begin() that no logger has heard, and a bus that a bus cycle left undriven
     bool _begun;                   // begin() has run and end() has not since
 
-    void _setMutable();              // Enable bus modification
-    void _setImmutable();            // Disable bus modification
-    void _setMutability(bool value); // Set bus modification state
-    bool _isMutable() const;         // Check if bus modification is enabled
-
     bool _hasBegun() const;  // Check if begin() has run and end() has not since
     bool _holdsTest() const; // Check if this board asserts TEST*
     bool _holdsWait() const; // Check if this board asserts WAIT*
@@ -56,8 +51,6 @@ private:
     bool _checkMutability(const __FlashStringHelper *function) const;                                                                                       // Check that bus modification is enabled, logging an error for the function named in flash when it is not
     static void _logBusRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function);                                 // Log that a function of a class, both named in flash, was refused because the bus is not mutable
     static void _logRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function, const __FlashStringHelper *reason); // Log that a function of a class was refused for a reason, which ends in what to call first; all three are held in flash
-
-    void _refreshNextMemoryRow(); // Refresh next memory row in sequence
 
     void _noteUndrivenBus(uint8_t bus);         // Note that a bus cycle found a bus, given by its bit of _warningFlags, not writable and left it undriven, for deactivateTestSignal() to report
     void _driveMemoryAddress(uint16_t address); // Put the address of a memory cycle on the address bus; a bus that is not writable is left undriven and, with a logger set, noted

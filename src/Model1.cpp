@@ -239,7 +239,7 @@ void Model1Class::end()
     else
     {
         deactivateMemoryRefresh();
-        _setImmutable();
+        _mutability = false;
         _deactivateBusAccessSignals();
         _deactivateBusControlSignals();
     }
@@ -334,30 +334,6 @@ bool Model1Class::isHigherMemoryAddress(uint16_t address) const
 // ---------- Mutability
 // ----------------------------------------
 
-// Set mutable
-void Model1Class::_setMutable()
-{
-    _setMutability(true);
-}
-
-// Set immutability
-void Model1Class::_setImmutable()
-{
-    _setMutability(false);
-}
-
-// Set mutability
-void Model1Class::_setMutability(bool value)
-{
-    _mutability = value;
-}
-
-// Get mutability
-bool Model1Class::_isMutable() const
-{
-    return _mutability;
-}
-
 // Check that begin() has run and end() has not since, logging an error when
 // that is not so. Until begin() this board has not taken INT*, TEST* and WAIT*
 // over, and the bus pins have no idle levels.
@@ -381,7 +357,7 @@ __attribute__((noinline)) void Model1Class::_logNotBegun(const __FlashStringHelp
 // Check mutability, logging an error when the bus is not mutable
 bool Model1Class::_checkMutability(const __FlashStringHelper *function) const
 {
-    bool mutability = _isMutable();
+    bool mutability = isMutable();
     if (!mutability)
     {
         _logBusRefusal(_logger, F("Model1"), function);
@@ -485,7 +461,7 @@ bool Model1Class::activateMemoryRefresh()
     // call of _checkMutability() from here makes avr-gcc stop expanding that
     // check into the read and write cycles of some sketches, which then take
     // one instruction more.
-    if (!_isMutable())
+    if (!isMutable())
     {
         _logBusRefusal(_logger, F("Model1"), F("activateMemoryRefresh"));
         return false;
@@ -542,12 +518,6 @@ bool Model1Class::isMemoryRefreshActive() const
 
 // Refresh the next memory row
 void Model1Class::nextUpdate()
-{
-    _refreshNextMemoryRow();
-}
-
-// Refresh the next memory row
-void Model1Class::_refreshNextMemoryRow()
 {
     // This function expects mutability as well as that the refresh is activated
     uint8_t currentRefreshRow = _nextMemoryRefreshRow;
@@ -1237,7 +1207,7 @@ bool Model1Class::activateTestSignal()
     if (_holdsTest())
     {
         _warnUnchanged(F("Model1: activateTestSignal(): TEST* is already active"));
-        return _isMutable();
+        return isMutable();
     }
 
     // A CPU that is held in a wait state does not end its machine cycle and
@@ -1291,7 +1261,7 @@ bool Model1Class::activateTestSignal()
     _activateBusAccessSignals();
 
     // Mark bus as mutable, enabling write requests from this code
-    _setMutable();
+    _mutability = true;
 
     // Activate background services
     if (_timer != -1)
@@ -1316,7 +1286,7 @@ void Model1Class::deactivateTestSignal()
     }
 
     // Set bus as immutable, blocking write requests from this code
-    _setImmutable();
+    _mutability = false;
 
     // Set the signals as inactive from external system. The pins of both
     // buses become inputs whatever the flags of the buses say: a direction
