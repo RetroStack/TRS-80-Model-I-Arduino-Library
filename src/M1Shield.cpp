@@ -321,7 +321,9 @@ bool M1ShieldClass::begin()
 // The result is true only when the panel was created and registered. A panel
 // that an earlier call registered is given up first, whatever becomes of the
 // new one: creating a panel resets the one on these pins, and a provider that
-// is created again frees the driver the old target draws through.
+// is created again frees the driver the old target draws through. Another
+// provider than before leaves the earlier one its driver: that provider is
+// an object of the sketch, and its destroy() frees the driver.
 bool M1ShieldClass::begin(DisplayProvider &provider)
 {
     // Shared, display-independent initialization

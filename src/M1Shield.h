@@ -110,7 +110,8 @@ public:
     bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1);
 
     // Run a drawing operation once per enabled render target, primary last and with text wrap off; inside it M1Shield's display accessors
-    // resolve to the target being drawn, and it ends with M1Shield.display(). A nested call draws once, on the target of the outer pass.
+    // resolve to the target being drawn. The callable ends with M1Shield.display(), which inside a pass pushes only the target being
+    // drawn. A nested call draws once, on the target of the outer pass.
     // IMPORTANT: never capture by reference, and resolve getGFX() inside the callable: a reference taken outside draws every target into the primary.
     template <typename DrawFn>
     void renderAll(DrawFn draw)

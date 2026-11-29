@@ -1,6 +1,6 @@
 # M1Shield
 
-`M1Shield` is the object for the hardware on the shield: the display, the buttons and the joystick, the RGB LED and the activity LED, the buzzer, the cassette lines and the SD card slot. It also holds the current [screen](Screen.md) and the [render targets](RenderTarget.md) the UI is drawn to. A sketch does not create one: `M1Shield.h` declares the global object `M1Shield`. Call `M1Shield.begin(displayProvider)` in `setup()` before any other method, and `M1Shield.loop()` in every pass of `loop()`.
+`M1Shield` is the object for the hardware on the shield: the display, the buttons and the joystick, the RGB LED and the activity LED, the buzzer, the cassette lines and the SD card slot. It also holds the current [screen](Screen.md) and the [render targets](RenderTarget.md) the UI is drawn to. A sketch does not create one: `M1Shield.h` declares the global object `M1Shield`. In `setup()`, call `M1Shield.setLogger()` first if you want to read what `begin()` reports, which is optional, then `M1Shield.begin(displayProvider)`, before the other methods. Call `M1Shield.loop()` in every pass of `loop()`.
 
 > **Warning:** CR1 and CR2, the cassette remote lines, can be connected to each other inside the Model I. Two outputs on them can damage the Arduino. Read [Cassette Interface](#cassette-interface) before you call `setCR1Mode()` or `setCR2Mode()`.
 
@@ -105,7 +105,7 @@ The drivers of the color TFT panels cannot tell whether a panel is connected: wi
 
 After a `false` the shield has no display. Buttons, joystick, LEDs and buzzer work as after `begin()`. `isDisplayInitialized()` is `false`, and `getGFX()` and `getDisplayProvider()` hand out stand-ins that draw nothing (see [Display Access](#display-access)).
 
-Calling `begin(provider)` again replaces the primary panel. The panel that was registered before is given up first, also when the new one then fails: creating a panel resets the one on the display pins. The new panel becomes target 0 again, in front of the targets that were registered in the meantime.
+Calling `begin(provider)` again replaces the primary panel. The panel that was registered before is given up first, also when the new one then fails: creating a panel resets the one on the display pins. The new panel becomes target 0 again, in front of the targets that were registered in the meantime. Given another provider than before, the call does not free the driver of the earlier one: that provider is an object of the sketch and keeps its driver, for an OLED with its framebuffer of 1024 bytes, until the sketch calls its `destroy()`. The same provider given again frees and creates its own driver.
 
 ## Logging
 
@@ -224,7 +224,7 @@ That leaves pins 5, 6, 7 and 53, and 0, 1, 20 and 21 in a sketch that uses neith
 template <typename DrawFn> void renderAll(DrawFn draw);
 ```
 
-Runs `draw`, a lambda or another callable without arguments, once for every enabled render target. For the length of each call the display accessors of `M1Shield` answer for that target. The targets are visited in reverse order of registration, the primary last. A target that is not enabled is skipped: it is neither drawn nor pushed.
+Runs `draw`, a lambda or another callable without arguments, once for every enabled render target. For the length of each call the display accessors of `M1Shield` answer for that target. The targets are visited from the highest index down to target 0, the primary, which comes last. A target that is not enabled is skipped: it is neither drawn nor pushed.
 
 - The callable pushes what it drew: end it with `M1Shield.display()`, which inside the pass pushes only the target being drawn.
 - Resolve `getGFX()`, the size and the colors inside the callable. A reference or a value taken outside belongs to the primary target, and the code compiles all the same; do not capture by reference.

@@ -53,7 +53,7 @@ The manager does not own the targets and never deletes one. `M1Shield` owns the 
 bool displayAll();
 ```
 
-Calls `display()` on every enabled target, in the order of registration, and returns `true` when none of them failed. With no enabled target there is nothing to push, which is not a failure. `M1Shield.display()` calls it outside a render pass.
+Calls `display()` on every enabled target, in index order from target 0 up, and returns `true` when none of them failed. With no enabled target there is nothing to push, which is not a failure. `M1Shield.display()` calls it outside a render pass.
 
 ## The Render Pass
 
@@ -67,7 +67,7 @@ void endRenderPass();
 
 A render pass is the time during which one target is nominated as the one being drawn. While it lasts, `M1Shield.getGFX()`, `getScreenWidth()`, `getScreenHeight()`, `convertColor()`, `isMonochrome()`, `getDisplayProvider()` and `isDisplayInitialized()` answer for that target, which is how drawing code that knows nothing about render targets reaches each of them.
 
-[`M1Shield.renderAll(draw)`](M1Shield.md#void-renderalldrawfn-draw) runs the passes. For every registered target, from the one registered last down to target 0, it:
+[`M1Shield.renderAll(draw)`](M1Shield.md#void-renderalldrawfn-draw) runs the passes. For every registered target, from the highest index down to target 0, the primary, it:
 
 1. skips the target when it is not enabled, so that it is neither drawn nor pushed
 2. nominates it with `beginRenderPass()`
