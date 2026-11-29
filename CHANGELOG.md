@@ -276,6 +276,12 @@ published version meets the changes of all three entries.
   ComprehensiveKeyboard print their padded hex through them in place of the
   `printHex2()` and `printHex4()` each carried; what they print is
   unchanged.
+- **Cassette:** `readRaw(level)` and `is64CharacterMode(is64)` put what they
+  read into their argument and return `false` when the bus is not mutable.
+  `readRaw()` returns `false` for a clear input bit and for a refusal alike,
+  and `is64CharacterMode()` answers a refusal with the mode it read last, so
+  a sketch could not tell a refusal from a reading. The forms without an
+  argument are unchanged.
 
 ### Changed
 

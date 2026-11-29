@@ -12,6 +12,7 @@ The `Cassette` class provides control over the TRS-80 Model I cassette interface
   - [update](#bool-update)
   - [writeRaw](#bool-writerawbool-value1-bool-value2)
   - [readRaw](#bool-readraw)
+  - [readRaw (level)](#bool-readrawbool-level)
   - [play](#bool-playuint16_t-frequency-uint32_t-durationms)
   - [playSong](#bool-playsongconst-int-melody-const-float-durations-size_t-numnotes-int-bpm)
   - [playSongPGM](#bool-playsongpgmconst-int-melody-const-float-durations-size_t-numnotes-int-bpm)
@@ -23,6 +24,7 @@ The `Cassette` class provides control over the TRS-80 Model I cassette interface
   - [setCharGenB](#bool-setchargenb)
   - [isCharGenB](#bool-ischargenb-const)
   - [is64CharacterMode](#bool-is64charactermode)
+  - [is64CharacterMode (is64)](#bool-is64charactermodebool-is64)
   - [set32CharacterMode](#bool-set32charactermode)
   - [set64CharacterMode](#bool-set64charactermode)
 - [Note Constants](#note-constants)
@@ -57,7 +59,7 @@ Returns the logger in use: the one set with `setLogger()`, else the one of `Mode
 
 ## Methods
 
-Every method here and under [Video Methods](#video-methods) that returns `bool`, apart from `readRaw()`, `is64CharacterMode()` and the two queries `isRemoteActive()` and `isCharGenB()`, returns `false` when it was refused: the bus is not mutable, or an argument is invalid. A bus that is not mutable is logged as one error per call, nothing is written to the port, and a tone or a song returns at once. The error names the method that made the check, as in `Cassette: update(): bus is not mutable; call Model1.activateTestSignal() first`. That is `update()` wherever a method reads the port through it first: for `play()`, for the six methods that switch the remote, the character generator or the video mode, for `is64CharacterMode()` and for a `writeRaw()` before the state was read.
+Every method here and under [Video Methods](#video-methods) that returns `bool`, apart from `readRaw()` and `is64CharacterMode()` without an argument and the two queries `isRemoteActive()` and `isCharGenB()`, returns `false` when it was refused: the bus is not mutable, or an argument is invalid. A bus that is not mutable is logged as one error per call, nothing is written to the port, and a tone or a song returns at once. The error names the method that made the check, as in `Cassette: update(): bus is not mutable; call Model1.activateTestSignal() first`. That is `update()` wherever a method reads the port through it first: for `play()`, for the six methods that switch the remote, the character generator or the video mode, for `is64CharacterMode()` and for a `writeRaw()` before the state was read.
 
 The port has one meaning when it is written and another when it is read:
 
@@ -100,6 +102,19 @@ Reads a raw bit from the cassette input port: bit 7 of the port. After the read 
 **Returns:** `true` if the input bit is set, `false` if it is clear or, after one error in the log, when the bus is not mutable.
 
 _This method allows direct reading of the cassette input signal for custom tape decoding routines. A call is two or three I/O cycles; how fast a signal it can follow has not been measured._
+
+### `bool readRaw(bool &level)`
+
+Reads the input bit as `readRaw()` does and puts it into `level`: `true` if it is set, `false` if it is clear. The flip-flop is reset in the same way.
+
+**Returns:** `true` when the port was read; `false`, after one error in the log, when the bus is not mutable. `level` is then left as it was. Use this form where a refusal must not be taken for a clear input bit.
+
+```cpp
+bool level;
+if (!cassette.readRaw(level)) {
+    // Refused: the bus is not mutable
+}
+```
 
 ### `bool play(uint16_t frequency, uint32_t durationMs)`
 
@@ -172,6 +187,12 @@ Returns `true` if Character Generator B was last selected with `setCharGenB()`, 
 ### `bool is64CharacterMode()`
 
 Reads the port and returns `true` if the video is in 64-character mode. When the bus is not mutable, one error is logged and the answer is the mode that was last read; for an object that never read the port that is `true`.
+
+### `bool is64CharacterMode(bool &is64)`
+
+Reads the port as `is64CharacterMode()` does and puts the mode into `is64`: `true` for 64 characters, `false` for 32.
+
+**Returns:** `true` when the port was read; `false`, after one error in the log, when the bus is not mutable. `is64` is then left as it was, where the form without an argument answers with the mode last read.
 
 ### `bool set32CharacterMode()`
 

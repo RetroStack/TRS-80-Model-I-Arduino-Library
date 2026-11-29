@@ -130,6 +130,7 @@ public:
 
     bool writeRaw(bool value1, bool value2); // Write raw boolean values to cassette output; false if refused
     bool readRaw();                          // Read raw boolean value from cassette input and reset its flip-flop; false as well if refused
+    bool readRaw(bool &level);               // Read the cassette input into level and reset its flip-flop; false if refused, with level left as it was
 
     bool play(uint16_t frequency, uint32_t durationMs);                                    // Play tone with specified frequency and duration; false if refused
     bool playSong(const int *melody, const float *durations, size_t numNotes, int bpm);    // Play melody from arrays in RAM; false if refused
@@ -144,6 +145,7 @@ public:
     bool isCharGenB() const; // Check if the character generator was last set to the B variant; the port is not read
 
     bool is64CharacterMode(); // Check if display is in 64-character mode; not const, as it refreshes the cached state from the port
+    bool is64CharacterMode(bool &is64); // Read whether the display is in 64-character mode into is64; false if refused, with is64 left as it was
     bool set32CharacterMode(); // Set display to 32-character mode; false if refused
     bool set64CharacterMode(); // Set display to 64-character mode; false if refused
 };

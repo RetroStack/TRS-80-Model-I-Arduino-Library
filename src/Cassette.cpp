@@ -149,6 +149,18 @@ bool Cassette::readRaw()
     }
 }
 
+// Read the cassette input bit into `level` and reset its flip-flop
+bool Cassette::readRaw(bool &level)
+{
+    // Checked before the read as well, so that a refusal is told apart from
+    // a clear input bit; readRaw() then finds the bus mutable and reads
+    if (!_checkMutability(F("readRaw")))
+        return false;
+
+    level = readRaw();
+    return true;
+}
+
 // Wait a number of microseconds by the clock, for times that are longer than
 // delayMicroseconds() waits exactly
 static void waitMicroseconds(uint32_t us)
@@ -350,6 +362,16 @@ bool Cassette::is64CharacterMode()
 {
     update();
     return !bitRead(_state, CASSETTE_BIT_MODESEL_INV);
+}
+
+// Read whether the display is in 64-character mode into `is64`
+bool Cassette::is64CharacterMode(bool &is64)
+{
+    if (!update())
+        return false;
+
+    is64 = !bitRead(_state, CASSETTE_BIT_MODESEL_INV);
+    return true;
 }
 
 // Set display to 32-character mode

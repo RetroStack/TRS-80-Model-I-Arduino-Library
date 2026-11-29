@@ -670,6 +670,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
 - `bool writeRaw(bool value1, bool value2)` // Write raw values to cassette interface; false if refused
 - `bool readRaw()` // Read raw value from cassette interface
+- `bool readRaw(bool &level)` // Read the cassette input into level and reset its flip-flop; false if refused, with level left as it was
 - `bool play(uint16_t frequency, uint32_t durationMs)` // Play tone at specific frequency and duration; false if refused
 - `bool playSong(const int* melody, const float* durations, size_t numNotes, int bpm)` // Play song from RAM arrays; false if refused
 - `bool playSongPGM(const int* melody, const float* durations, size_t numNotes, int bpm)` // Play song from PROGMEM arrays; false if refused
@@ -680,6 +681,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool setCharGenB()` // Set character generator to set B; false if refused
 - `bool isCharGenB() const` // Check if the character generator was last set to set B; the port is not read
 - `bool is64CharacterMode()` // Check if in 64-character display mode
+- `bool is64CharacterMode(bool &is64)` // Read whether the display is in 64-character mode into is64; false if refused, with is64 left as it was
 - `bool set32CharacterMode()` // Set 32-character display mode; false if refused
 - `bool set64CharacterMode()` // Set 64-character display mode; false if refused
 
