@@ -64,8 +64,8 @@ void setup()
         Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
 
-    // Screens are created with new, never as globals: a global constructor
-    // runs before begin(), so there would be no display to measure yet.
+    // Screens are created with new, never as globals: M1Shield owns the
+    // screen it is given and deletes it when the next one takes over.
     LoggerScreen *logger = new (std::nothrow) LoggerScreen(F("Simple Logger"));
     if (logger == nullptr)
     {

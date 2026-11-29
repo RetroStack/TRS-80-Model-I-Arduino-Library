@@ -94,22 +94,24 @@ void setup()
     logger->setLogBufferSize(15);
     Serial.println(F("Rotational buffer configured for 15 entries"));
 
-    // Configure logger options
+    // Configure logger options. Timestamps keep their default: shown, except
+    // on a small display, where they would leave a message 8 of 21 columns.
     logger->setColorCodingEnabled(true); // Use color coding
-    logger->setTimestampEnabled(true);   // Show timestamps
     logger->setTextSize(1);              // Small text for more lines
 
     // Pre-fill buffer with some log entries BEFORE activating screen
-    // This demonstrates the buffer's ability to capture logs when screen is inactive
+    // This demonstrates the buffer's ability to capture logs when screen is
+    // inactive. The sketch has no configuration and no network: the lines
+    // about them are made up and say "(demo)".
     Serial.println(F("Pre-filling buffer with historical logs..."));
     logger->infoF(F("System initialization started"));
-    logger->debugF(F("Loading configuration..."));
-    logger->infoF(F("Configuration loaded successfully"));
+    logger->debugF(F("Loading configuration (demo)"));
+    logger->infoF(F("Configuration loaded (demo)"));
     logger->warnF(F("Free memory: %d bytes"), freeMemory()); // Measured, not made up
-    logger->infoF(F("Network module initialized"));
-    logger->errF(F("Failed to connect to WiFi network"));
-    logger->warnF(F("Retrying network connection..."));
-    logger->infoF(F("Connected to network successfully"));
+    logger->infoF(F("Network module ready (demo)"));
+    logger->errF(F("WiFi connection failed (demo)"));
+    logger->warnF(F("Retrying network (demo)"));
+    logger->infoF(F("Network connected (demo)"));
     logger->debugF(F("System startup complete"));
     logger->infoF(F("Ready for user interaction"));
 
@@ -144,7 +146,8 @@ void loop()
         lastLogTime = currentTime;
         messageCount++;
 
-        // Demonstrate different log levels with realistic messages
+        // Demonstrate different log levels. The sketch has no sensor: the
+        // warning and the error are made up and say "(demo)".
         switch (messageCount % 6)
         {
         case 1:
@@ -154,13 +157,13 @@ void loop()
             logger->debugF(F("Processing cycle %d complete"), messageCount);
             break;
         case 3:
-            logger->warnF(F("Message #%d: Temperature above normal range"), messageCount);
+            logger->warnF(F("Message #%d: Temperature high (demo)"), messageCount);
             break;
         case 4:
-            logger->infoF(F("User action: Button press detected"));
+            logger->infoF(F("Message #%d: %d bytes free"), messageCount, freeMemory()); // Measured
             break;
         case 5:
-            logger->errF(F("Message #%d: Sensor timeout occurred"), messageCount);
+            logger->errF(F("Message #%d: Sensor timeout (demo)"), messageCount);
             break;
         case 0:
             logger->infoF(F("Status: uptime %lu s"), millis() / 1000);

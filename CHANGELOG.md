@@ -631,6 +631,14 @@ published version meets the changes of all three entries.
 - **Model1:** `getVersion()` allocated 255 bytes for a string of at most 11
   characters, `255.255.255`; it allocates 12. The caller still frees the
   string, and `nullptr` still comes back when there is no memory for it.
+- **Examples:** `ComprehensiveLoggerScreen` logged made-up events as if they
+  had happened, "User action: Button press detected" whatever was pressed
+  among them; the lines about a configuration, a network, a temperature and
+  a sensor end in "(demo)", and the button line gives the measured free
+  memory. It no longer switches timestamps on, so a small display keeps its
+  default and the messages their room. `SimpleLoggerScreen` gives the right
+  reason why screens are created with `new`: `M1Shield` owns the screen and
+  deletes it when the next one takes over.
 
 ### Added
 

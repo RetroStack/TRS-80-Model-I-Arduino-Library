@@ -6,17 +6,17 @@ A `LoggerScreen` with a buffer: lines that were logged before the screen was sho
 
 - How to give a logger screen a buffer with `setLogBufferSize()`
 - That a buffered line keeps the time at which it was logged
-- How to switch timestamps and color coding with `setTimestampEnabled()` and `setColorCodingEnabled()`
+- How to switch color coding with `setColorCodingEnabled()`, and what the default of `setTimestampEnabled()` is
 - How to log formatted values with the `F()` forms
 
 ## What It Does
 
-1. Creates the logger screen "Logger with Buffer" with a buffer of 15 lines, color coding, timestamps and text size 1.
-2. Logs ten lines before the screen is shown. One of them is a warning with the measured free memory; the others are made-up start-up messages.
+1. Creates the logger screen "Logger with Buffer" with a buffer of 15 lines, color coding and text size 1. Timestamps keep their default: shown, except on a small display, where they would leave too little room for the message.
+2. Logs ten lines before the screen is shown. One of them is a warning with the measured free memory. The lines about a configuration and a network describe things the sketch does not have and end in "(demo)".
 3. Waits two seconds and makes the logger the screen. The ten lines are printed with the times at which they were logged.
-4. Logs a new line every four seconds, in a cycle of six messages over the four levels. After 30 lines it logs "Session complete - restarting message cycle" and counts from the start again.
+4. Logs a new line every four seconds, in a cycle of six messages over the four levels: among them the free memory and the uptime, measured, and a temperature warning and a sensor error, made up and marked "(demo)". After 30 lines it logs "Session complete - restarting message cycle" and counts from the start again.
 
-The buffer always holds the 15 newest lines; Serial shows how many it holds after every new line. The buffer is printed only when the screen opens, and this sketch opens it once.
+The buffer always holds the 15 newest lines; Serial shows how many it holds after every new line. The buffer is printed only when the screen opens, and this sketch opens it once. A full page is cleared as the next line arrives, so on a small display only the newest page of the replayed lines stays in view.
 
 ## Controls
 
@@ -37,9 +37,9 @@ The buffer and the options are set before anything is logged:
 logger->setLogBufferSize(15);
 Serial.println(F("Rotational buffer configured for 15 entries"));
 
-// Configure logger options
+// Configure logger options. Timestamps keep their default: shown, except
+// on a small display, where they would leave a message 8 of 21 columns.
 logger->setColorCodingEnabled(true); // Use color coding
-logger->setTimestampEnabled(true);   // Show timestamps
 logger->setTextSize(1);              // Small text for more lines
 ```
 
