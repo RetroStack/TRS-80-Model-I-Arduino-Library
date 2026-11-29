@@ -174,20 +174,27 @@ static void waitMicroseconds(uint32_t us)
 // Play audio at specified frequency and duration
 bool Cassette::play(uint16_t frequency, uint32_t durationMs)
 {
+    return _play(frequency, durationMs, F("play"));
+}
+
+// Play a tone. `function` is the name, held in flash, of the function the
+// sketch called: play(), or the song function a note belongs to.
+bool Cassette::_play(uint16_t frequency, uint32_t durationMs, const __FlashStringHelper *function)
+{
     if (frequency == 0)
     {
-        ILogger::logErrF(getLogger(), F("Cassette: play(): frequency is 0 Hz; nothing played"));
+        ILogger::logErrF(getLogger(), F("Cassette: %S(): frequency is 0 Hz; nothing played"), function);
         return false;
     }
 
     if (frequency > 10000)
     {
-        ILogger::logWarnF(getLogger(), F("Cassette: play(): %u Hz is above 10000 Hz and may not suit cassette playback"), frequency);
+        ILogger::logWarnF(getLogger(), F("Cassette: %S(): %u Hz is above 10000 Hz and may not suit cassette playback"), function, frequency);
     }
 
     if (durationMs == 0)
     {
-        ILogger::logWarnF(getLogger(), F("Cassette: play(): duration is 0 ms; nothing played"));
+        ILogger::logWarnF(getLogger(), F("Cassette: %S(): duration is 0 ms; nothing played"), function);
         return true; // Nothing to play; no action taken
     }
 
@@ -214,7 +221,6 @@ bool Cassette::play(uint16_t frequency, uint32_t durationMs)
         return true;
     }
 
-    const __FlashStringHelper *function = F("play");
     for (uint32_t i = 0; i < cycles; i++)
     {
         if (!_writeOutputs(true, true, function))
@@ -260,7 +266,8 @@ bool Cassette::_checkSong(const void *melody, const void *durations, size_t numN
 // for the rest of it, or silence throughout for a REST. The note is taken as
 // the uint16_t that play() takes: converted here instead, the compiler drops
 // the check of play() for 0 and lays its tone loops out with other branches.
-bool Cassette::_playNote(uint16_t note, float duration, int bpm)
+// `function` names the song function, for the lines of the tone.
+bool Cassette::_playNote(uint16_t note, float duration, int bpm, const __FlashStringHelper *function)
 {
     uint32_t durationMs = noteDurationMs(bpm, duration);
 
@@ -274,7 +281,7 @@ bool Cassette::_playNote(uint16_t note, float duration, int bpm)
     }
     else
     {
-        if (!play(note, durationMs * 0.9))
+        if (!_play(note, durationMs * 0.9, function))
             return false;
         delay(durationMs * 0.1);
     }
@@ -284,12 +291,13 @@ bool Cassette::_playNote(uint16_t note, float duration, int bpm)
 // Play a song using the specified melody and durations
 bool Cassette::playSong(const int *melody, const float *durations, size_t numNotes, int bpm)
 {
-    if (!_checkSong(melody, durations, numNotes, bpm, F("playSong")))
+    const __FlashStringHelper *function = F("playSong");
+    if (!_checkSong(melody, durations, numNotes, bpm, function))
         return false;
 
     for (size_t i = 0; i < numNotes; i++)
     {
-        if (!_playNote(melody[i], durations[i], bpm))
+        if (!_playNote(melody[i], durations[i], bpm, function))
             return false;
     }
     return true;
@@ -298,14 +306,15 @@ bool Cassette::playSong(const int *melody, const float *durations, size_t numNot
 // Play a song using a melody and durations held in program memory
 bool Cassette::playSongPGM(const int *melody, const float *durations, size_t numNotes, int bpm)
 {
-    if (!_checkSong(melody, durations, numNotes, bpm, F("playSongPGM")))
+    const __FlashStringHelper *function = F("playSongPGM");
+    if (!_checkSong(melody, durations, numNotes, bpm, function))
         return false;
 
     for (size_t i = 0; i < numNotes; i++)
     {
         int note = pgm_read_word(&melody[i]);
         float duration = pgm_read_float(&durations[i]);
-        if (!_playNote(note, duration, bpm))
+        if (!_playNote(note, duration, bpm, function))
             return false;
     }
     return true;

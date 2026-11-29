@@ -132,9 +132,16 @@ uint8_t Video::getX() const
 // Set cursor X position with bounds checking
 void Video::setX(uint8_t x)
 {
+    _setX(x, F("setX"));
+}
+
+// Set the cursor column. A column outside the viewport is clamped, and logged
+// under the name of the function the sketch called.
+void Video::_setX(uint8_t x, const __FlashStringHelper *function)
+{
     if (x >= _viewPort.width)
     {
-        _cursorPositionX = nearestInRange(getLogger(), F("setX"), F("x"), x, 0, _viewPort.width - 1);
+        _cursorPositionX = nearestInRange(getLogger(), function, F("x"), x, 0, _viewPort.width - 1);
     }
     else
     {
@@ -151,12 +158,19 @@ uint8_t Video::getY() const
 // Set cursor Y position with bounds checking
 void Video::setY(uint8_t y)
 {
+    _setY(y, F("setY"));
+}
+
+// Set the cursor row. A row outside the viewport is clamped, and logged under
+// the name of the function the sketch called.
+void Video::_setY(uint8_t y, const __FlashStringHelper *function)
+{
     // The cursor is put on a row: no scroll is owed for it
     _scrollPending = false;
 
     if (y >= _viewPort.height)
     {
-        _cursorPositionY = nearestInRange(getLogger(), F("setY"), F("y"), y, 0, _viewPort.height - 1);
+        _cursorPositionY = nearestInRange(getLogger(), function, F("y"), y, 0, _viewPort.height - 1);
     }
     else
     {
@@ -167,8 +181,9 @@ void Video::setY(uint8_t y)
 // Set cursor X and Y positions
 void Video::setXY(uint8_t x, uint8_t y)
 {
-    setX(x);
-    setY(y);
+    const __FlashStringHelper *function = F("setXY");
+    _setX(x, function);
+    _setY(y, function);
 }
 
 // Get viewport start X coordinate
@@ -622,7 +637,8 @@ bool Video::print(uint8_t x, uint8_t y, const char *str)
     if (!_checkMutability(function))
         return false;
 
-    setXY(x, y);
+    _setX(x, function);
+    _setY(y, function);
     return write((const uint8_t *)str, length) == length;
 }
 
@@ -647,7 +663,8 @@ bool Video::printF(uint8_t x, uint8_t y, const __FlashStringHelper *str)
     if (!_checkMutability(function))
         return false;
 
-    setXY(x, y);
+    _setX(x, function);
+    _setY(y, function);
     const char *source = (const char *)str;
     for (char character = pgm_read_byte(source); character != '\0'; character = pgm_read_byte(++source))
     {
@@ -677,7 +694,8 @@ bool Video::print(uint8_t x, uint8_t y, const char *str, uint16_t length)
     if (!_checkMutability(function))
         return false;
 
-    setXY(x, y);
+    _setX(x, function);
+    _setY(y, function);
     return write((const uint8_t *)str, length) == length;
 }
 
@@ -701,7 +719,8 @@ bool Video::writeRaw(uint8_t x, uint8_t y, const uint8_t *data, uint16_t length)
     if (!_checkMutability(function))
         return false;
 
-    setXY(x, y);
+    _setX(x, function);
+    _setY(y, function);
     for (uint16_t i = 0; i < length; i++)
     {
         if (!_print(data[i], true, function))

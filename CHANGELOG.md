@@ -753,6 +753,13 @@ published version meets the changes of all three entries.
   low and after it is released, outside every timing window; `end()` logs
   only after a `begin()`, not for the one `begin()` starts with. `begin()`
   logs no such line: sketches call it before `setLogger()`.
+- **Video, Cassette and Model1:** log lines name the function the sketch
+  called. A positioned `print()`, `printF()` or `writeRaw()` that clamped
+  the cursor logged it as `setX()` or `setY()`, and so did `setXY()`; each
+  now names itself. A note of `playSong()` or `playSongPGM()` logged under
+  `play()`, as `duration is 0 ms` for a note of 1 ms; it logs under the
+  song function. `fillMemory()` with a pattern said `length is 0` where
+  `lengthInBytes` was the zero one; it names it.
 
 - **TextFileViewer:** auto-paging no longer freezes the viewer when the card
   is pulled, and no longer hides why it stopped. Each check opened the file

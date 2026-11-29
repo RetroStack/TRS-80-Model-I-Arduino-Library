@@ -290,7 +290,7 @@ Sets the cursor row position. A row past the bottom of the viewport is set to it
 
 ### `void setXY(uint8_t x, uint8_t y)`
 
-Sets both cursor coordinates simultaneously.
+Sets both cursor coordinates simultaneously. A coordinate past the viewport is set to its last column or row, with a warning in the log that names `setXY()`.
 
 **Parameters:**
 
@@ -420,7 +420,7 @@ The control characters of text that is not raw:
 
 ### `bool print(uint8_t x, uint8_t y, const char* str)`
 
-Prints a string at the specified coordinates. The cursor is moved there first, as `setXY(x, y)` does it, and ends behind the last character, so a `print()` without coordinates carries on where this one stopped.
+Prints a string at the specified coordinates. The cursor is moved there first, as `setXY(x, y)` does it, a warning naming `print()` included, and ends behind the last character, so a `print()` without coordinates carries on where this one stopped.
 
 **Parameters:**
 

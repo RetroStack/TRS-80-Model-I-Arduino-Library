@@ -790,9 +790,14 @@ bool Model1Class::fillMemory(const uint8_t *fillData, uint16_t length, uint16_t 
         ILogger::logErrF(_logger, F("Model1: fillMemory(): fillData is null"));
         return false;
     }
-    if (length == 0 || lengthInBytes == 0)
+    if (length == 0)
     {
         _warnZeroLength(F("fillMemory"));
+        return true; // Nothing to do; the requested state already holds
+    }
+    if (lengthInBytes == 0)
+    {
+        ILogger::logWarnF(_logger, F("Model1: fillMemory(): lengthInBytes is 0; nothing to do"));
         return true; // Nothing to do; the requested state already holds
     }
     for (uint16_t i = 0; i < lengthInBytes; i += length)

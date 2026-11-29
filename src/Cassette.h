@@ -117,7 +117,8 @@ private:
     bool _writeOutputs(bool value1, bool value2, const __FlashStringHelper *function); // Set the two output bits of the state and write it, for the function named in flash; false if refused
 
     bool _checkSong(const void *melody, const void *durations, size_t numNotes, int bpm, const __FlashStringHelper *function) const; // Check that a song has a melody, durations and a positive tempo and that the bus can be driven, logging for the function named when it cannot be played or has no notes; one of no notes passes without the bus
-    bool _playNote(uint16_t note, float duration, int bpm);                                                                          // Play one note of a song, its frequency or REST for a fraction of a whole note at a tempo; false if refused
+    bool _play(uint16_t frequency, uint32_t durationMs, const __FlashStringHelper *function);                                        // Play a tone, logging for the function named in flash; false if refused
+    bool _playNote(uint16_t note, float duration, int bpm, const __FlashStringHelper *function);                                     // Play one note of a song, its frequency or REST for a fraction of a whole note at a tempo, logging for the function named in flash; false if refused
     bool _writeStateBit(uint8_t bit, bool value);                                                                                    // Read the state from the port, set or clear one bit of it and write it back; false if refused
 
 public:

@@ -41,6 +41,8 @@ private:
     bool _cls(const char *characters, uint16_t length, bool fromFlash); // Clear screen with a character array, read from flash if asked; false if refused
     bool _fillRows(uint8_t firstRow, uint8_t code);                     // Write a character code, as it is, to each cell from a row of the viewport to its end; false if refused
     void _homeCursor();                                                 // Put the cursor on the first cell of the viewport, with no scroll owed
+    void _setX(uint8_t x, const __FlashStringHelper *function);         // Set the cursor column, a column outside the viewport clamped and logged for the function named in flash
+    void _setY(uint8_t y, const __FlashStringHelper *function);         // Set the cursor row, a row outside the viewport clamped and logged for the function named in flash
 
 public:
     Video(); // Constructor
