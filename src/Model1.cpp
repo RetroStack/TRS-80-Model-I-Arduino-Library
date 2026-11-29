@@ -215,7 +215,7 @@ void Model1Class::_logBeginWarnings()
     // TEST*, WAIT* and INT* that read low, named in one line
     if (_warningFlags & (BEGIN_WARNING_TEST_LOW | BEGIN_WARNING_WAIT_LOW | BEGIN_WARNING_INT_LOW))
     {
-        _logger->warnF(F("Model1: begin():%S%S%S read low on the pull-up: another device holds it low, or the Model 1 is off"),
+        _logger->warnF(F("Model1: begin():%S%S%S read low on the pull-up: another device holds it low, or the Model I is off"),
                        (_warningFlags & BEGIN_WARNING_TEST_LOW) ? PSTR(" TEST*") : PSTR(""),
                        (_warningFlags & BEGIN_WARNING_WAIT_LOW) ? PSTR(" WAIT*") : PSTR(""),
                        (_warningFlags & BEGIN_WARNING_INT_LOW) ? PSTR(" INT*") : PSTR(""));
@@ -1233,7 +1233,7 @@ bool Model1Class::activateTestSignal()
     if (_logger && !(_warningFlags & TEST_WARNING_UNPOWERED) && !isPowered())
     {
         _warningFlags |= TEST_WARNING_UNPOWERED;
-        _logger->warnF(F("Model1: activateTestSignal(): DETECT_5V (pin 17) reads low, so the Model 1 appears to be off, unless pin 17 is not wired to edge pin 39 or this Model 1 has no +5V there; TEST* is activated anyway"));
+        _logger->warnF(F("Model1: activateTestSignal(): DETECT_5V (pin 17) reads low, so the Model I appears to be off, unless pin 17 is not wired to edge pin 39 or this Model I has no +5V there; TEST* is activated anyway"));
     }
 
     // Activate the TEST* signal

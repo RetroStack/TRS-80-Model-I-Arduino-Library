@@ -720,6 +720,11 @@ published version meets the changes of all three entries.
   for 64 KB, and checked the bus again for each, so that a heap without 64
   bytes to spare stopped a dump halfway with an error. The ROM dumps go
   through it as well.
+- **Model1 and M1Shield:** the messages say "Model I", as the documentation
+  and the build error for another board do: the warnings of `begin()` about
+  a line held low and of `activateTestSignal()` about DETECT_5V, and the
+  four pin uses `addDisplay()` names when it refuses a pin. They said
+  "Model 1".
 
 ### Added
 

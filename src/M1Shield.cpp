@@ -97,10 +97,10 @@ static ActionTaken actionOf(const InputEvents &events)
 }
 
 // What the pins with a fixed use are used for, as the log words it after "pin N is"
-static const char USE_CONTROL[] PROGMEM = "a Model 1 control signal";
-static const char USE_ADDRESS[] PROGMEM = "on the Model 1 address bus";
-static const char USE_DATA[] PROGMEM = "on the Model 1 data bus";
-static const char USE_EDGE_39[] PROGMEM = "wired to edge pin 39 of the Model 1";
+static const char USE_CONTROL[] PROGMEM = "a Model I control signal";
+static const char USE_ADDRESS[] PROGMEM = "on the Model I address bus";
+static const char USE_DATA[] PROGMEM = "on the Model I data bus";
+static const char USE_EDGE_39[] PROGMEM = "wired to edge pin 39 of the Model I";
 static const char USE_BUZZER[] PROGMEM = "the buzzer";
 static const char USE_DISPLAY[] PROGMEM = "used by the primary display";
 static const char USE_LED[] PROGMEM = "an LED";

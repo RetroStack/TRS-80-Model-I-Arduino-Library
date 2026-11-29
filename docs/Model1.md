@@ -66,7 +66,7 @@ Without that function the timer interrupt would have no handler: at the first re
 
 With the function there, `begin(1)` and `begin(2)` log one warning that names it, says that it has to call `Model1.nextUpdate()`, and names the M1Shield LED channels that lose PWM to the timer. See [Refresh Timers, PWM and the RGB LED](#refresh-timers-pwm-and-the-rgb-led). The warnings of `begin()` go to the logger that is set. When none is set yet, they are kept and `setLogger()` logs them, so the two calls can come in either order.
 
-`begin()` switches the pull-ups of INT*, TEST* and WAIT* on, waits 50 microseconds and reads the three lines. A line that still reads low is held low by another device, or the Model I is off, and `begin()` names it in one warning: `Model1: begin(): TEST* WAIT* read low on the pull-up: another device holds it low, or the Model 1 is off`. The line stays low as long as that device holds it. A sketch that starts before the Model I is switched on, as in the [Power Order](PinMapping.md#power-order), gets the warning for all three lines.
+`begin()` switches the pull-ups of INT*, TEST* and WAIT* on, waits 50 microseconds and reads the three lines. A line that still reads low is held low by another device, or the Model I is off, and `begin()` names it in one warning: `Model1: begin(): TEST* WAIT* read low on the pull-up: another device holds it low, or the Model I is off`. The line stays low as long as that device holds it. A sketch that starts before the Model I is switched on, as in the [Power Order](PinMapping.md#power-order), gets the warning for all three lines.
 
 You most likely never will need `end()`.
 
