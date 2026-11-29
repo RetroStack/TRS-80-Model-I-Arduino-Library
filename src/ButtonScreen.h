@@ -26,6 +26,23 @@ private:
     ListWindow _getButtonWindow(uint8_t maxVisible) const; // The buttons a bar of that many cells shows, with those at the end that cannot be selected where the selection never takes it there
     void _showSelection();                             // Draw the buttons once after the selection moved, in place of a notification that covered them
 
+    // How the bar of buttons sits on the display being drawn
+    struct BarLayout
+    {
+        uint16_t footerY;      // Top of the footer the bar fills
+        uint16_t footerHeight; // Height of the footer
+        uint16_t itemWidth;    // Width of a button
+        uint8_t maxVisible;    // Buttons the bar has room for
+        uint8_t textSize;      // Size of the text of a label
+        uint8_t textHeight;    // Height of the text of a label; the second row begins below it
+        uint8_t markSize;      // Size of the mark at an end of the bar beyond which buttons lie
+        bool isSmall;          // Whether the display is a small one, which draws no border between buttons
+        bool isMono;           // Whether the display is a 1-bit panel
+    };
+
+    void _drawButtonItem(const BarLayout &bar, const ListWindow &window, uint8_t slot); // Draw the button in a cell of the bar: its background, the mark at an end of the bar, its label, its second row and the border after it
+    void _drawButtonValue(const BarLayout &bar, uint8_t itemIndex, uint16_t textX, uint16_t textWidth, bool isSelected, bool isEnabled); // Draw the second row of a button: its config value, or on a bar with room for one button its position as "n/N" where it has none and that fits
+
 protected:
     void _drawContent() override = 0;           // Pure virtual method for content area rendering
     void _drawFooter() override;                // Draw horizontal button display in expanded footer area

@@ -203,129 +203,145 @@ void ButtonScreen::_drawFooter()
     _validateSelection();
 
     uint16_t screenWidth = M1Shield.getScreenWidth();
-    uint16_t footerHeight = _getFooterHeight();
-    uint16_t footerY = _getFooterTop();
+    BarLayout bar;
+    bar.footerHeight = _getFooterHeight();
+    bar.footerY = _getFooterTop();
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
     // Clear footer background
-    gfx.fillRect(0, footerY, screenWidth, footerHeight, M1Shield.convertColor(UI_COLOR_BUTTON_BG));
+    gfx.fillRect(0, bar.footerY, screenWidth, bar.footerHeight, M1Shield.convertColor(UI_COLOR_BUTTON_BG));
 
     // The buttons this target has room for, from a window that holds the
     // selected one. A target that fits as many as the primary shows the
     // window the primary has.
-    uint8_t maxVisible = _getMaxVisibleItems();
-    ListWindow window = _getButtonWindow(maxVisible);
+    bar.maxVisible = _getMaxVisibleItems();
+    ListWindow window = _getButtonWindow(bar.maxVisible);
     uint8_t itemsToShow = window.itemCount;
 
     if (itemsToShow == 0)
         return;
 
     // Calculate item width (equal distribution)
-    uint16_t itemWidth = screenWidth / maxVisible;
+    bar.itemWidth = screenWidth / bar.maxVisible;
 
-    bool isSmall = isSmallDisplay();
-    uint8_t textSize = isSmall ? 1 : 2;
-    uint8_t textHeight = uiCharHeight(textSize);
-    uint8_t markSize = isSmall ? EDGE_MARK_SMALL_SIZE : EDGE_MARK_SIZE;
+    bar.isSmall = isSmallDisplay();
+    bar.textSize = bar.isSmall ? 1 : 2;
+    bar.textHeight = uiCharHeight(bar.textSize);
+    bar.markSize = bar.isSmall ? EDGE_MARK_SMALL_SIZE : EDGE_MARK_SIZE;
 
     // Buttons are light text on dark, inverted for the selection, on a 1-bit
     // panel, where the disabled gray would light the pixel as its text does
-    bool isMono = M1Shield.isMonochrome();
+    bar.isMono = M1Shield.isMonochrome();
 
-    gfx.setTextSize(textSize);
+    gfx.setTextSize(bar.textSize);
 
     // Draw each visible button item
     for (uint8_t i = 0; i < itemsToShow; i++)
     {
-        uint8_t itemIndex = window.firstIndex + i;
-        uint16_t itemX = i * itemWidth;
-        bool isSelected = (itemIndex == _selectedButtonItemIndex);
-        bool isEnabled = _isButtonItemEnabled(itemIndex);
+        _drawButtonItem(bar, window, i);
+    }
+}
 
-        // Choose colors based on state
-        UIColorPair buttonColors = uiButtonColors(isMono, isSelected, isEnabled);
+// Draw the button in a cell of the bar
+void ButtonScreen::_drawButtonItem(const BarLayout &bar, const ListWindow &window, uint8_t slot)
+{
+    Adafruit_GFX &gfx = M1Shield.getGFX();
 
-        // Draw item background
-        gfx.fillRect(itemX, footerY, itemWidth, footerHeight, M1Shield.convertColor(buttonColors.background));
+    uint8_t itemIndex = window.firstIndex + slot;
+    uint16_t itemX = slot * bar.itemWidth;
+    bool isSelected = (itemIndex == _selectedButtonItemIndex);
+    bool isEnabled = _isButtonItemEnabled(itemIndex);
 
-        // The text of an item keeps 2 pixels clear of either edge. Where
-        // buttons lie beyond the window, the item at that end of the bar
-        // carries a mark at its outer edge, in the color of its text, and its
-        // text keeps clear of the mark as well.
-        uint16_t textX = itemX + 2;
-        uint16_t textWidth = itemWidth - 4;
-        if (i == 0 && window.hasBefore)
+    // Choose colors based on state
+    UIColorPair buttonColors = uiButtonColors(bar.isMono, isSelected, isEnabled);
+
+    // Draw item background
+    gfx.fillRect(itemX, bar.footerY, bar.itemWidth, bar.footerHeight, M1Shield.convertColor(buttonColors.background));
+
+    // The text of an item keeps 2 pixels clear of either edge. Where
+    // buttons lie beyond the window, the item at that end of the bar
+    // carries a mark at its outer edge, in the color of its text, and its
+    // text keeps clear of the mark as well.
+    uint16_t textX = itemX + 2;
+    uint16_t textWidth = bar.itemWidth - 4;
+    if (slot == 0 && window.hasBefore)
+    {
+        drawEdgeMark(gfx, itemX, false, bar.footerY + bar.footerHeight / 2, bar.markSize, M1Shield.convertColor(buttonColors.foreground));
+        textX += bar.markSize;
+        textWidth = saturatingSubtract(textWidth, bar.markSize);
+    }
+    if (slot == window.itemCount - 1 && window.hasAfter)
+    {
+        drawEdgeMark(gfx, itemX + bar.itemWidth - 1, true, bar.footerY + bar.footerHeight / 2, bar.markSize, M1Shield.convertColor(buttonColors.foreground));
+        textWidth = saturatingSubtract(textWidth, bar.markSize);
+    }
+
+    // Draw button item text (first row)
+    const char *buttonItemText = _getButtonItem(itemIndex);
+    if (buttonItemText != nullptr)
+    {
+        gfx.setTextColor(M1Shield.convertColor(buttonColors.foreground));
+
+        // Centered in that width and truncated to it, with a minimal
+        // margin from the top
+        _drawCenteredText(buttonItemText, textX, bar.footerY + 1, textWidth, uiCharWidth(bar.textSize));
+    }
+
+    _drawButtonValue(bar, itemIndex, textX, textWidth, isSelected, isEnabled);
+
+    // Draw border between items (except last one)
+    if (slot < window.itemCount - 1 && !bar.isSmall)
+    {
+        uint16_t borderX = itemX + bar.itemWidth - 1;
+        gfx.drawFastVLine(borderX, bar.footerY, bar.footerHeight, M1Shield.convertColor(UI_COLOR_BUTTON_DIVIDER));
+    }
+}
+
+// Draw the second row of a button, below its label
+void ButtonScreen::_drawButtonValue(const BarLayout &bar, uint8_t itemIndex, uint16_t textX, uint16_t textWidth, bool isSelected, bool isEnabled)
+{
+    // Draw config value (second row): one in flash is measured and drawn
+    // where it lies
+    const __FlashStringHelper *configValueF = _getButtonItemConfigValueF(itemIndex);
+    const bool configInFlash = (configValueF != nullptr);
+    const char *configValue = configInFlash ? (const char *)configValueF : _getButtonItemConfigValue(itemIndex);
+
+    // A bar with room for one button shows which of the buttons it is,
+    // as "n/N", in the second row of a button that has no config value
+    // and where that fits whole
+    char position[LIST_POSITION_SIZE];
+    if (configValue == nullptr && bar.maxVisible == 1)
+    {
+        uint8_t length = formatListPosition(itemIndex, _getButtonItemCount(), bar.maxVisible, position);
+        if (length > 0 && (uint16_t)(length * UI_CHAR_WIDTH) <= textWidth)
         {
-            drawEdgeMark(gfx, itemX, false, footerY + footerHeight / 2, markSize, M1Shield.convertColor(buttonColors.foreground));
-            textX += markSize;
-            textWidth = saturatingSubtract(textWidth, markSize);
-        }
-        if (i == itemsToShow - 1 && window.hasAfter)
-        {
-            drawEdgeMark(gfx, itemX + itemWidth - 1, true, footerY + footerHeight / 2, markSize, M1Shield.convertColor(buttonColors.foreground));
-            textWidth = saturatingSubtract(textWidth, markSize);
-        }
-
-        // Draw button item text (first row)
-        const char *buttonItemText = _getButtonItem(itemIndex);
-        if (buttonItemText != nullptr)
-        {
-            gfx.setTextColor(M1Shield.convertColor(buttonColors.foreground));
-
-            // Centered in that width and truncated to it, with a minimal
-            // margin from the top
-            _drawCenteredText(buttonItemText, textX, footerY + 1, textWidth, uiCharWidth(textSize));
-        }
-
-        // Draw config value (second row): one in flash is measured and drawn
-        // where it lies
-        const __FlashStringHelper *configValueF = _getButtonItemConfigValueF(itemIndex);
-        const bool configInFlash = (configValueF != nullptr);
-        const char *configValue = configInFlash ? (const char *)configValueF : _getButtonItemConfigValue(itemIndex);
-
-        // A bar with room for one button shows which of the buttons it is,
-        // as "n/N", in the second row of a button that has no config value
-        // and where that fits whole
-        char position[LIST_POSITION_SIZE];
-        if (configValue == nullptr && maxVisible == 1)
-        {
-            uint8_t length = formatListPosition(itemIndex, _getButtonItemCount(), maxVisible, position);
-            if (length > 0 && (uint16_t)(length * UI_CHAR_WIDTH) <= textWidth)
-            {
-                configValue = position;
-            }
-        }
-
-        if (configValue != nullptr)
-        {
-            // Set text size to 1 for config values (second row)
-            gfx.setTextSize(1);
-            gfx.setTextColor(M1Shield.convertColor(uiButtonValueColor(isMono, isSelected, isEnabled)));
-
-            // Centered and truncated as the label is, at the width of
-            // size-1 text and with a minimal gap between the rows
-            if (configInFlash)
-            {
-                _drawTruncatedTextF(configValueF, textX, footerY + textHeight + 1, textWidth, UI_CHAR_WIDTH, true);
-            }
-            else
-            {
-                _drawCenteredText(configValue, textX, footerY + textHeight + 1, textWidth, UI_CHAR_WIDTH);
-            }
-
-            // Reset text size back to original for next iteration
-            gfx.setTextSize(textSize);
-        }
-
-
-        // Draw border between items (except last one)
-        if (i < itemsToShow - 1 && !isSmall)
-        {
-            uint16_t borderX = itemX + itemWidth - 1;
-            gfx.drawFastVLine(borderX, footerY, footerHeight, M1Shield.convertColor(UI_COLOR_BUTTON_DIVIDER));
+            configValue = position;
         }
     }
+
+    if (configValue == nullptr)
+        return;
+
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+
+    // Set text size to 1 for config values (second row)
+    gfx.setTextSize(1);
+    gfx.setTextColor(M1Shield.convertColor(uiButtonValueColor(bar.isMono, isSelected, isEnabled)));
+
+    // Centered and truncated as the label is, at the width of
+    // size-1 text and with a minimal gap between the rows
+    if (configInFlash)
+    {
+        _drawTruncatedTextF(configValueF, textX, bar.footerY + bar.textHeight + 1, textWidth, UI_CHAR_WIDTH, true);
+    }
+    else
+    {
+        _drawCenteredText(configValue, textX, bar.footerY + bar.textHeight + 1, textWidth, UI_CHAR_WIDTH);
+    }
+
+    // Reset text size back to original for next iteration
+    gfx.setTextSize(bar.textSize);
 }
 
 // Draw the buttons once after the selection moved. A notification covers

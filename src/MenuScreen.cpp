@@ -179,10 +179,11 @@ void MenuScreen::_drawContent()
     if (!isActive())
         return;
 
-    uint16_t top = _getContentTop();
-    uint16_t left = _getContentLeft();
-    uint16_t width = _getContentWidth();
-    uint16_t height = _getContentHeight();
+    RowLayout layout;
+    layout.top = _getContentTop();
+    layout.left = _getContentLeft();
+    layout.width = _getContentWidth();
+    layout.height = _getContentHeight();
     uint8_t itemsPerPage = _getItemsPerPage();
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
@@ -197,33 +198,26 @@ void MenuScreen::_drawContent()
     // the item it left and the item it selected; the rest of the page stands
     const bool isStepOnPage = _isDrawingStep && listPageOf(_stepFromIndex, _menuItemCount, itemsPerPage).firstIndex == page.firstIndex;
 
-    bool isSmall = isSmallDisplay();
-    uint16_t rowHeight;
-    uint16_t textSizeWidth;
-    uint16_t textSizeHalfHeight;
-    uint16_t leftPadding;
-    uint16_t configGap;
-    uint16_t rightPadding;
-
-    if (isSmall)
+    layout.isSmall = isSmallDisplay();
+    if (layout.isSmall)
     {
         gfx.setTextSize(1);
-        rowHeight = ROW_SMALL_HEIGHT;
-        textSizeWidth = uiCharWidth(1);
-        textSizeHalfHeight = 1;
-        leftPadding = 0;
-        configGap = 2;
-        rightPadding = 1;
+        layout.rowHeight = ROW_SMALL_HEIGHT;
+        layout.textSizeWidth = uiCharWidth(1);
+        layout.textSizeHalfHeight = 1;
+        layout.leftPadding = 0;
+        layout.configGap = 2;
+        layout.rightPadding = 1;
     }
     else
     {
         gfx.setTextSize(2);
-        rowHeight = ROW_HEIGHT;
-        textSizeWidth = uiCharWidth(2);
-        textSizeHalfHeight = TEXT_SIZE_2_HALF_HEIGHT;
-        leftPadding = 5;
-        configGap = 6;
-        rightPadding = 5;
+        layout.rowHeight = ROW_HEIGHT;
+        layout.textSizeWidth = uiCharWidth(2);
+        layout.textSizeHalfHeight = TEXT_SIZE_2_HALF_HEIGHT;
+        layout.leftPadding = 5;
+        layout.configGap = 6;
+        layout.rightPadding = 5;
     }
 
     // A menu without items says so in the middle of the area, where an
@@ -241,13 +235,11 @@ void MenuScreen::_drawContent()
 
     // Rows are light text on dark, inverted for the selection, on a 1-bit
     // panel, where the row grays would light the pixel as the text does
-    bool isMono = M1Shield.isMonochrome();
+    layout.isMono = M1Shield.isMonochrome();
 
     // Render up to itemsPerPage items for current page
     for (uint8_t i = 0; i < itemsPerPage; i++)
     {
-        int y = top + (i * rowHeight);
-
         // The rows after the last item are plain rows that stand for no item,
         // so itemIndex means something only while hasItem holds
         bool hasItem = i < page.itemCount;
@@ -256,107 +248,22 @@ void MenuScreen::_drawContent()
         {
             continue;
         }
-        bool isEnabled = !hasItem || _isItemEnabled(itemIndex);
-        bool isSelected = hasItem && isEnabled && itemIndex == _selectedMenuItemIndex;
-
-        // Disabled rows are grayed out, the selected row is highlighted and
-        // the others alternate between two backgrounds. A row without an item
-        // is the background of the area.
-        UIColorPair rowColors = uiMenuRowColors(isMono, i % 2 != 0, isSelected, isEnabled);
-        if (!hasItem)
-        {
-            rowColors.background = UI_COLOR_SCREEN_BG;
-        }
-
-        // A row is filled down to the end of the area at most: an area lower
-        // than one row still shows one
-        uint16_t fillHeight = saturatingSubtract(height, (uint16_t)(i * rowHeight));
-        if (fillHeight > rowHeight)
-        {
-            fillHeight = rowHeight;
-        }
-        gfx.fillRect(left, y, width, fillHeight, M1Shield.convertColor(rowColors.background));
-        gfx.setTextColor(M1Shield.convertColor(rowColors.foreground));
-
-        // An item without text leaves its row empty
-        if (hasItem && _menuItems[itemIndex] != nullptr)
-        {
-            // Calculate available space for menu text and config value
-            // Check FlashString version first, then fall back to regular
-            // string. A value in flash is measured and drawn where it lies.
-            const __FlashStringHelper *configValueF = _getMenuItemConfigValueF(itemIndex);
-            const bool configInFlash = (configValueF != nullptr);
-            const char *configValue = configInFlash ? (const char *)configValueF : _getMenuItemConfigValue(itemIndex);
-
-            // The label and the value share the row behind the selector,
-            // less a gap: the label keeps its width up to half of that room,
-            // and a value that does not fit beside it is cut with "..."
-            uint16_t menuTextStartX = left + leftPadding;
-            uint16_t selectorWidth = (isSmall ? 1 : 2) * textSizeWidth; // "> " or "  "
-            uint16_t menuTextX = menuTextStartX + selectorWidth;
-            uint16_t room = saturatingSubtract(width, (uint16_t)((menuTextX - left) + configGap));
-
-            uint16_t configAllowed = 0;
-            uint16_t configWidth = 0;
-            uint16_t configX = 0;
-
-            if (configValue != nullptr)
-            {
-                uint16_t configLen = configInFlash ? strlen_P(configValue) : strlen(configValue);
-                uint16_t labelWidth = (uint16_t)(strlen(_menuItems[itemIndex]) * textSizeWidth);
-                configAllowed = rowValueWidth(room, labelWidth, (uint16_t)(configLen * textSizeWidth));
-                TextFit configFit = textFit(configLen, configAllowed, textSizeWidth);
-                configWidth = (uint16_t)((configFit.length + configFit.dots) * textSizeWidth);
-                configX = left + width - configWidth - rightPadding;
-            }
-
-            uint16_t availableWidth = saturatingSubtract(room, configWidth); // gap between text and config
-
-            // Draw selection indicator
-            gfx.setCursor(menuTextStartX, y + textSizeHalfHeight);
-            gfx.print(uiMenuSelector(isMono, isSelected, isEnabled));
-            if (!isSmall)
-            {
-                gfx.print(' ');
-            }
-
-            // Draw the menu item text behind it, truncated if it would
-            // collide with the config value or run past the row. That is so
-            // whether or not a config value is present.
-            _drawTruncatedText(_menuItems[itemIndex], menuTextX, y + textSizeHalfHeight, availableWidth, textSizeWidth, false);
-
-            // Draw configuration value if available (right-aligned), in the
-            // colors of the label on a selected or a disabled row and dimmed
-            // on the others, as on a button
-            if (configValue != nullptr)
-            {
-                gfx.setTextColor(M1Shield.convertColor((isSelected || !isEnabled) ? rowColors.foreground : UI_COLOR_BUTTON_CONFIG_FG));
-                if (configInFlash)
-                {
-                    _drawTruncatedTextF(configValueF, configX, y + textSizeHalfHeight, configAllowed, textSizeWidth, false);
-                }
-                else
-                {
-                    _drawTruncatedText(configValue, configX, y + textSizeHalfHeight, configAllowed, textSizeWidth, false);
-                }
-            }
-
-        }
+        _drawMenuRow(layout, i, itemIndex, hasItem);
     }
 
     // Check if we should show a simple "..." indicator for more pages. The
     // rows can take more than the area has, where it is lower than a row.
     // The indicator is drawn only where every row of the page was drawn.
-    uint16_t usedHeight = itemsPerPage * rowHeight;
-    uint16_t remainingHeight = saturatingSubtract(height, usedHeight);
+    uint16_t usedHeight = itemsPerPage * layout.rowHeight;
+    uint16_t remainingHeight = saturatingSubtract(layout.height, usedHeight);
 
     // Show simple three-dot indicator if there are more pages and we have
     // minimal space; a step on the page leaves it as it stands
     if (!isStepOnPage && remainingHeight >= 5)
     {
         // Position dots below the last menu item with small gap
-        uint16_t dotY = top + usedHeight + 1;
-        uint16_t centerX = left + (width / 2);
+        uint16_t dotY = layout.top + usedHeight + 1;
+        uint16_t centerX = layout.left + (layout.width / 2);
 
         // Three dots of 3x3 pixels, 8 apart, drawn over in the background
         // color on the last page
@@ -369,6 +276,108 @@ void MenuScreen::_drawContent()
 
     // End bulk drawing transaction
     gfx.endWrite();
+}
+
+// Draw a row of the page: its background, and the text of the item it
+// stands for
+void MenuScreen::_drawMenuRow(const RowLayout &layout, uint8_t row, uint8_t itemIndex, bool hasItem)
+{
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+    int y = layout.top + (row * layout.rowHeight);
+
+    bool isEnabled = !hasItem || _isItemEnabled(itemIndex);
+    bool isSelected = hasItem && isEnabled && itemIndex == _selectedMenuItemIndex;
+
+    // Disabled rows are grayed out, the selected row is highlighted and
+    // the others alternate between two backgrounds. A row without an item
+    // is the background of the area.
+    UIColorPair rowColors = uiMenuRowColors(layout.isMono, row % 2 != 0, isSelected, isEnabled);
+    if (!hasItem)
+    {
+        rowColors.background = UI_COLOR_SCREEN_BG;
+    }
+
+    // A row is filled down to the end of the area at most: an area lower
+    // than one row still shows one
+    uint16_t fillHeight = saturatingSubtract(layout.height, (uint16_t)(row * layout.rowHeight));
+    if (fillHeight > layout.rowHeight)
+    {
+        fillHeight = layout.rowHeight;
+    }
+    gfx.fillRect(layout.left, y, layout.width, fillHeight, M1Shield.convertColor(rowColors.background));
+    gfx.setTextColor(M1Shield.convertColor(rowColors.foreground));
+
+    // An item without text leaves its row empty
+    if (hasItem && _menuItems[itemIndex] != nullptr)
+    {
+        _drawMenuRowText(layout, itemIndex, y, isSelected, isEnabled, rowColors.foreground);
+    }
+}
+
+// Draw the selector, the label and the config value of an item into its row
+void MenuScreen::_drawMenuRowText(const RowLayout &layout, uint8_t itemIndex, int y, bool isSelected, bool isEnabled, uint16_t foreground)
+{
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+
+    // Calculate available space for menu text and config value
+    // Check FlashString version first, then fall back to regular
+    // string. A value in flash is measured and drawn where it lies.
+    const __FlashStringHelper *configValueF = _getMenuItemConfigValueF(itemIndex);
+    const bool configInFlash = (configValueF != nullptr);
+    const char *configValue = configInFlash ? (const char *)configValueF : _getMenuItemConfigValue(itemIndex);
+
+    // The label and the value share the row behind the selector,
+    // less a gap: the label keeps its width up to half of that room,
+    // and a value that does not fit beside it is cut with "..."
+    uint16_t menuTextStartX = layout.left + layout.leftPadding;
+    uint16_t selectorWidth = (layout.isSmall ? 1 : 2) * layout.textSizeWidth; // "> " or "  "
+    uint16_t menuTextX = menuTextStartX + selectorWidth;
+    uint16_t room = saturatingSubtract(layout.width, (uint16_t)((menuTextX - layout.left) + layout.configGap));
+
+    uint16_t configAllowed = 0;
+    uint16_t configWidth = 0;
+    uint16_t configX = 0;
+
+    if (configValue != nullptr)
+    {
+        uint16_t configLen = configInFlash ? strlen_P(configValue) : strlen(configValue);
+        uint16_t labelWidth = (uint16_t)(strlen(_menuItems[itemIndex]) * layout.textSizeWidth);
+        configAllowed = rowValueWidth(room, labelWidth, (uint16_t)(configLen * layout.textSizeWidth));
+        TextFit configFit = textFit(configLen, configAllowed, layout.textSizeWidth);
+        configWidth = (uint16_t)((configFit.length + configFit.dots) * layout.textSizeWidth);
+        configX = layout.left + layout.width - configWidth - layout.rightPadding;
+    }
+
+    uint16_t availableWidth = saturatingSubtract(room, configWidth); // gap between text and config
+
+    // Draw selection indicator
+    gfx.setCursor(menuTextStartX, y + layout.textSizeHalfHeight);
+    gfx.print(uiMenuSelector(layout.isMono, isSelected, isEnabled));
+    if (!layout.isSmall)
+    {
+        gfx.print(' ');
+    }
+
+    // Draw the menu item text behind it, truncated if it would
+    // collide with the config value or run past the row. That is so
+    // whether or not a config value is present.
+    _drawTruncatedText(_menuItems[itemIndex], menuTextX, y + layout.textSizeHalfHeight, availableWidth, layout.textSizeWidth, false);
+
+    // Draw configuration value if available (right-aligned), in the
+    // colors of the label on a selected or a disabled row and dimmed
+    // on the others, as on a button
+    if (configValue != nullptr)
+    {
+        gfx.setTextColor(M1Shield.convertColor((isSelected || !isEnabled) ? foreground : UI_COLOR_BUTTON_CONFIG_FG));
+        if (configInFlash)
+        {
+            _drawTruncatedTextF(configValueF, configX, y + layout.textSizeHalfHeight, configAllowed, layout.textSizeWidth, false);
+        }
+        else
+        {
+            _drawTruncatedText(configValue, configX, y + layout.textSizeHalfHeight, configAllowed, layout.textSizeWidth, false);
+        }
+    }
 }
 
 // Menu Configuration and State Management

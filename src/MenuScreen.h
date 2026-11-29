@@ -31,6 +31,26 @@ private:
 
     void _storeMenuItems(const void *menuItems, uint8_t menuItemCount, bool inFlash, uint8_t selected = 0); // Replace the menu items with copies of the strings of an array of const char *, or of const __FlashStringHelper * when inFlash is set, select the item asked for or the next enabled one, and redraw the menu
 
+    // How the rows of the menu sit on the display being drawn
+    struct RowLayout
+    {
+        uint16_t top;                // Top of the content area
+        uint16_t left;               // Left edge of the content area
+        uint16_t width;              // Width of the content area
+        uint16_t height;             // Height of the content area
+        uint16_t rowHeight;          // Height of a row
+        uint16_t textSizeWidth;      // Width of a character of the text of a row
+        uint16_t textSizeHalfHeight; // Distance from the top of a row to its text
+        uint16_t leftPadding;        // Space before the selector
+        uint16_t configGap;          // Least space between the label and the config value of a row
+        uint16_t rightPadding;       // Space after the config value of a row
+        bool isSmall;                // Whether the display is a small one, whose selector has no space after it
+        bool isMono;                 // Whether the display is a 1-bit panel
+    };
+
+    void _drawMenuRow(const RowLayout &layout, uint8_t row, uint8_t itemIndex, bool hasItem); // Draw a row of the page: its background in the colors of the item it stands for, and the text of an item that has text; a row without hasItem stands for no item
+    void _drawMenuRowText(const RowLayout &layout, uint8_t itemIndex, int y, bool isSelected, bool isEnabled, uint16_t foreground); // Draw the selector, the label and the config value of an item into its row at y; the value takes the row's foreground on a selected or a disabled row
+
 protected:
     void _drawContent() override; // Draw the menu content area with paginated item list, or a note in its place for a menu without items
     void _drawFooter() override;  // Draw the footer with the hints for the items as they are now
