@@ -33,8 +33,9 @@ private:
     bool _scrollPending;      // The last cell was written: the viewport scrolls before the next character
     bool _hasLowerCaseMod;    // True if lowercase modification is available
     bool _wideCharacters;     // True if text is laid out for the 32-character mode: 32 columns, on every other cell
+    bool _refused;            // The last call that needed the bus was refused, and said so
 
-    bool _checkMutability(const __FlashStringHelper *function) const;                 // Check that the bus can be driven, logging once for the function named in flash when it cannot
+    bool _checkMutability(const __FlashStringHelper *function);                       // Check that the bus can be driven, logging once for the function named in flash when it cannot
     bool _print(const char character, bool raw, const __FlashStringHelper *function); // Internal character printing with raw mode option, for the function named in flash; false if refused
     bool _settlePendingScroll();                                                      // Scroll the row owed since the last cell was written; false if refused
     bool _leaveLastRow(bool scrollNow);                                               // Scroll, now or with the next character, or wrap to the top; false if refused

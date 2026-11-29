@@ -910,6 +910,14 @@ messages on.
   is stored with a warning in the log. An extension the list has no room
   for, or whose copy failed, is left out with a warning; it was left out
   without a word.
+- **Video:** a `println()` with nothing to print, or one after a call that
+  went through, on a bus that is not mutable was refused without a line in
+  the log: a line ending on its own was always taken for the end of a text
+  that had been refused and reported. A `Video` now remembers whether its
+  last call that needed the bus was refused, one byte more per object (17
+  bytes of SRAM), and drops the error only then. `read()` at a position
+  outside the viewport logs a warning, `Video: read(): x 70, y 2 is outside
+  the viewport; nothing read`, and still returns an empty string.
 
 ### Added
 

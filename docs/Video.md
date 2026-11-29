@@ -73,7 +73,7 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
 Video();
 ```
 
-Creates a Video instance using the full 64x16 screen viewport. The cursor starts at position (0,0), auto-scroll is enabled, and lowercase modification and the 32-character layout are disabled by default. The constructor touches no hardware, so a `Video` can be a global object: `Video video;`, which is the object the samples on this page use. An object takes 16 bytes of SRAM, and several can be used side by side, each with a viewport and a cursor of its own.
+Creates a Video instance using the full 64x16 screen viewport. The cursor starts at position (0,0), auto-scroll is enabled, and lowercase modification and the 32-character layout are disabled by default. The constructor touches no hardware, so a `Video` can be a global object: `Video video;`, which is the object the samples on this page use. An object takes 17 bytes of SRAM, and several can be used side by side, each with a viewport and a cursor of its own.
 
 Everything that reads or writes the screen needs the bus: call `Model1.begin()` and `Model1.activateTestSignal()` first. While the bus is not mutable such a method is refused: it logs one error, leaves the screen and the cursor as they are and returns `false`, 0 or `nullptr`, as described with each method. The error names the method that was refused, as in `Video: cls(): bus is not mutable; call Model1.activateTestSignal() first`; the inherited `print()` and `println()` are refused as `write()`.
 
@@ -495,7 +495,7 @@ size_t write(int n);
 
 Implements the Print interface for standard Arduino print functionality. The first two are what `Video` implements; the others are the forms `write()` has on `Serial`: `video.write("text")` writes the text at the cursor, `video.write(buffer, size)` takes a buffer of `char` as well, and `video.write('A')`, `video.write(65)` or `video.write(0)` writes one character, the low byte of a wider number. A number is written as digits by `print()`, never by `write()`.
 
-All of them return the number of characters written, which is 0, after one error in the log, when the bus is not mutable. The inherited `print()` and `println()` methods report the same count. A `println()` that is refused logs one error and not a second one for its line ending.
+All of them return the number of characters written, which is 0, after one error in the log, when the bus is not mutable. The inherited `print()` and `println()` methods report the same count. A `println()` that is refused logs one error and not a second one for its line ending. A `println()` with nothing to print, or one that follows a call that went through, logs an error for its line ending.
 
 ## Reading Methods
 
@@ -512,7 +512,7 @@ Reads characters from video RAM starting at the specified position, row after ro
 
 **Returns:** Pointer to a buffer allocated with `malloc()` that ends in a zero, or `nullptr`, after one error in the log, when the bus is not mutable or the buffer cannot be allocated
 
-The caller has to `free()` the buffer. The read stops at the last cell of the viewport: a `length` that reaches past it is cut, and a position outside the viewport gives an empty string. A `length` of 0 is a warning and gives an empty string as well, even while the bus is not mutable; both have to be freed. In a raw read a cell that holds the code 0 looks like the end of the string, so go by the number of cells and not by `strlen()`.
+The caller has to `free()` the buffer. The read stops at the last cell of the viewport: a `length` that reaches past it is cut, and a position outside the viewport gives an empty string and a warning, `Video: read(): x 70, y 2 is outside the viewport; nothing read`. A `length` of 0 is a warning and gives an empty string as well, even while the bus is not mutable; both have to be freed. In a raw read a cell that holds the code 0 looks like the end of the string, so go by the number of cells and not by `strlen()`.
 
 ```cpp
 char *line = video.read(0, 0, video.getWidth(), false); // The top row of the viewport

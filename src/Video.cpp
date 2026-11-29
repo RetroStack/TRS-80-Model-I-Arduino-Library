@@ -39,7 +39,8 @@ Video::Video() : _logger(nullptr),
                  _autoScroll(true),
                  _scrollPending(false),
                  _hasLowerCaseMod(false),
-                 _wideCharacters(false)
+                 _wideCharacters(false),
+                 _refused(false)
 {
     _viewPort.x = 0;
     _viewPort.y = 0;
@@ -61,9 +62,10 @@ ILogger *Video::getLogger() const
 
 // Check that the bus can be driven. `function` is the name, held in flash, of
 // the function that is refused when it cannot.
-bool Video::_checkMutability(const __FlashStringHelper *function) const
+bool Video::_checkMutability(const __FlashStringHelper *function)
 {
-    if (Model1.isMutable())
+    _refused = !Model1.isMutable();
+    if (!_refused)
         return true;
 
     Model1Class::_logBusRefusal(getLogger(), F("Video"), function);
@@ -473,6 +475,10 @@ char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
     {
         available = (uint16_t)(_viewPort.height - y) * _viewPort.width - x;
     }
+    if (length > 0 && available == 0)
+    {
+        ILogger::logWarnF(getLogger(), F("Video: read(): x %u, y %u is outside the viewport; nothing read"), x, y);
+    }
     if (length > available)
     {
         length = available;
@@ -539,9 +545,10 @@ size_t Video::write(const uint8_t *buffer, size_t size)
     }
 
     // A line ending by itself is how println() ends what it has just printed.
-    // On a bus that cannot be driven that text was refused and has said so, and
-    // the line ending is refused without saying it a second time.
-    if (size == 2 && buffer[0] == '\r' && buffer[1] == '\n' && !Model1.isMutable())
+    // When that text was refused, and said so, the line ending is refused
+    // without saying it a second time. A println() on its own, or one after a
+    // call that went through, is refused with an error of its own.
+    if (size == 2 && buffer[0] == '\r' && buffer[1] == '\n' && _refused && !Model1.isMutable())
         return 0;
 
     // Verification of access, once for the whole buffer
