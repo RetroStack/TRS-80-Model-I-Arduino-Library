@@ -162,9 +162,9 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 
 ### Buttons: debounce and repeat
 
-- **Set-up:** `examples/M1Shield/SimpleM1Shield` for single presses and `examples/UI/MenuScreen/ComprehensiveMenu` for held ones. Tap a button fast, press it once, hold LEFT or RIGHT on a menu item, and hold a button while an `alert()` or a `confirm()` closes.
-- **Expected:** Taps of about 60 ms all register. One press is never reported twice. A held LEFT or RIGHT activates the item again after 400 ms and then every 120 ms, at a rate that can be followed. A button that is held through a dialog does nothing on the screen behind it until it is let go.
-- **Source:** `DEBOUNCE_PRESS_TIME`, `DEBOUNCE_RELEASE_TIME`, `REPEAT_DELAY` and `REPEAT_RATE` in `src/InputKernel.cpp`. The values were tuned on the host; the 40 ms after a release were not measured on a switch.
+- **Set-up:** `examples/M1Shield/ComprehensiveM1Shield` with the serial monitor open for single presses, and `examples/UI/MenuScreen/ComprehensiveMenu` for held ones. In the first, tap a button fast and press it once. In the second, hold LEFT or RIGHT on a menu item, and hold a button while an `alert()` or a `confirm()` closes.
+- **Expected:** A tap, also one of about 60 ms, gives one `INPUT: ... pressed` line and one more in `Button Presses` on the statistics page, and letting go gives none: one press is never reported twice. A tap that falls wholly into the pass in which the sketch writes its page, once a second, is lost by the sketch and says nothing about the debounce. A held LEFT or RIGHT activates the item again after 400 ms and then every 120 ms, at a rate that can be followed. A button that is held through a dialog does nothing on the screen behind it until it is let go.
+- **Source:** `DEBOUNCE_PRESS_TIME`, `DEBOUNCE_RELEASE_TIME`, `REPEAT_DELAY` and `REPEAT_RATE` in `src/InputKernel.cpp`. The first sketch reaches the debounce through `was...Pressed()`, about every 10 ms; the second reaches the debounce and the repeat through `M1Shield.loop()`. `examples/M1Shield/SimpleM1Shield` shows neither: it samples the level of the pins every 100 ms. The values were tuned on the host; the 40 ms after a release were not measured on a switch.
 - **Result:**
 
 ### Joystick near its thresholds
@@ -285,7 +285,7 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 
 - **Commit:** `fix: SDCardLogger::begin() goes on when the card is mounted`
 - **Set-up:** `examples/Logger/SDCardLogger` with the serial monitor open and the card in the slot before the board gets power. Power the board up from cold several times with each card at hand, an SD card of 2 GB or less and an SDHC card among them. Add a line that prints how long `sdLogger.begin()` takes, measured with `millis()`.
-- **Expected:** `SD log ready: lines go to DEMO.LOG` on every start, and the lines of the run in the file. The line `SDCardLogger: begin(): cannot mount the SD card (card mounted)` never appears. Note whether a card needs the second mount, which shows as a `begin()` that takes clearly longer than on the other starts, and how long it takes then.
+- **Expected:** `SD log ready: lines go to DEMO.LOG.` on every start, and the lines of the run in the file. The line `SDCardLogger: begin(): cannot mount the SD card (card mounted)` never appears. Note whether a card needs the second mount, which shows as a `begin()` that takes clearly longer than on the other starts, and how long it takes then.
 - **Source:** `SDCardLogger::begin()` in `src/SDCardLogger.cpp` and `SDCardClass::getStatus()` in `src/SDCard.cpp`. A mount that fails and then works was produced with a stand-in for the card only. Whether a real card behaves so, for instance one that is not ready at the first attempt after power-up, is not known.
 - **Result:**
 
@@ -303,6 +303,8 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** `examples/Model1/ROM/SimpleROM` on a Model I with Level I BASIC v1.0, on one with the ADB diagnostic ROM in the place of ROM A, and on a Level II machine.
 - **Expected:** `LI v1.0` and `ADB Diagnostic ROM`, whatever the checksum of 0x1000 to 0x1FFF is, and no warning `no known ROM set has the checksums`. The Level II machine is named as before. Note the four checksums of each, and whether a Level I machine of another version is named `LI v1.0` as well.
 - **Source:** `findROMName()` in `src/ROMSignatures.h`, which takes a ROM B of 0 in the table as any checksum, as it does for ROM C and D. The rule is tested on the host against the values of the table. Whether ROM A of these machines reads the 0xF6CE and 0xAE31 of the table was not seen on a machine: see [ROM checksums of a Level I machine and of the diagnostic ROM](#rom-checksums-of-a-level-i-machine-and-of-the-diagnostic-rom).
+- **Result:**
+
 ### Presses counted and inputs shown by the M1Shield sketches
 
 - **Commit:** `fix(examples): M1Shield demos count debounced presses and show inputs`
