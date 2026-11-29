@@ -50,10 +50,10 @@ Screen *HexDumpViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
         else
         {
             // A quarter of the file ahead, and from the last quarter back to
-            // the first page. getCurrentPage() counts from 1, goToPage()
-            // from 0.
+            // the first page. getCurrentPageIndex() counts from 0, as
+            // goToPage() does.
             const uint32_t pages = getTotalPages();
-            const uint32_t target = (getCurrentPage() - 1) + (pages + 3) / 4;
+            const uint32_t target = getCurrentPageIndex() + (pages + 3) / 4;
             goToPage((target < pages) ? target : 0);
         }
     }

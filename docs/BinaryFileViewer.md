@@ -41,6 +41,7 @@ bool goToLastPage();
 uint32_t getCurrentOffset() const;
 uint32_t getFileSize() const;
 uint32_t getCurrentPage() const;
+uint32_t getCurrentPageIndex() const;
 uint32_t getTotalPages() const;
 bool isFileOpen() const;
 ```
@@ -55,6 +56,7 @@ A page holds the rows the display has room for, and a turn moves by exactly the 
 - **`getCurrentOffset()`** returns the offset of the first byte shown.
 - **`getFileSize()`** returns the size of the file in bytes, as it was when the first page was read.
 - **`getCurrentPage()`** returns the number of the page the first byte shown lies on, counted from 1. `goToPage()` counts from 0.
+- **`getCurrentPageIndex()`** returns the same page counted from 0, as `goToPage()` counts: `goToPage(getCurrentPageIndex() + 1)` shows the next page.
 - **`getTotalPages()`** returns the number of pages, and 0 for an empty file.
 - **`isFileOpen()`** tells whether the file could be opened the last time a page was read. The viewer holds no file open: it opens the file for every page and closes it again.
 

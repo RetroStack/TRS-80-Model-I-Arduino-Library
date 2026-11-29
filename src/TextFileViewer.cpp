@@ -369,6 +369,12 @@ uint32_t TextFileViewer::getCurrentPage() const
     return _currentPage + 1; // Return 1-based page number for display
 }
 
+// Get current page index (0-based)
+uint32_t TextFileViewer::getCurrentPageIndex() const
+{
+    return _currentPage;
+}
+
 // Get total number of pages
 uint32_t TextFileViewer::getTotalPages() const
 {

@@ -51,7 +51,7 @@ The viewer takes SELECT for itself and leaves every other input to the library:
 
 ```cpp
 const uint32_t pages = getTotalPages();
-const uint32_t target = (getCurrentPage() - 1) + (pages + 3) / 4;
+const uint32_t target = getCurrentPageIndex() + (pages + 3) / 4;
 goToPage((target < pages) ? target : 0);
 ```
 

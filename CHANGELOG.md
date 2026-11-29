@@ -310,6 +310,11 @@ published version meets the changes of all three entries.
   `setTextColor(foreground, background)` sets: the color text is drawn on,
   and whether text has a background of its own. The other setters had
   getters; this one could be read only from a subclass.
+- **Viewers:** `getCurrentPageIndex()` on `TextFileViewer` and
+  `BinaryFileViewer` returns the page shown counted from 0, as `goToPage()`
+  counts. `getCurrentPage()` counts from 1, for display, so code that went
+  to a page relative to the one shown had to subtract 1. The examples that
+  did now use the new getter; `getCurrentPage()` is unchanged.
 
 ### Changed
 

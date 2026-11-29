@@ -99,6 +99,7 @@ public:
 
     // Status
     uint32_t getCurrentPage() const;  // Get current page number (1-based for display)
+    uint32_t getCurrentPageIndex() const; // Get current page index (0-based), the number goToPage() takes
     uint32_t getTotalPages() const;   // Get total number of pages
     bool isAutoPagingEnabled() const; // Check if auto-paging is enabled
     bool isFileLoaded() const;        // Check if file data is available

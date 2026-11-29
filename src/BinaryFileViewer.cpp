@@ -362,7 +362,13 @@ bool BinaryFileViewer::isFileOpen() const
 // Get current page number (1-based)
 uint32_t BinaryFileViewer::getCurrentPage() const
 {
-    return pageOfIndex(_currentOffset, _bufferSize) + 1;
+    return getCurrentPageIndex() + 1;
+}
+
+// Get current page index (0-based)
+uint32_t BinaryFileViewer::getCurrentPageIndex() const
+{
+    return pageOfIndex(_currentOffset, _bufferSize);
 }
 
 // Get total number of pages

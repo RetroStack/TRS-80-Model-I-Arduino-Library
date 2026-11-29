@@ -595,6 +595,7 @@ scrollLeft	KEYWORD2
 scrollRight	KEYWORD2
 resetHorizontalScroll	KEYWORD2
 getCurrentPage	KEYWORD2
+getCurrentPageIndex	KEYWORD2
 getTotalPages	KEYWORD2
 isAutoPagingEnabled	KEYWORD2
 isFileLoaded	KEYWORD2

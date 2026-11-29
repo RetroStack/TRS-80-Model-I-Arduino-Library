@@ -68,6 +68,7 @@ bool previousPage();
 bool goToPage(uint32_t page);
 bool goToLastPage();
 uint32_t getCurrentPage() const;
+uint32_t getCurrentPageIndex() const;
 uint32_t getTotalPages() const;
 bool isFileLoaded() const;
 ```
@@ -90,6 +91,7 @@ The numbers are computed from the layout constants in `src/UITheme.h` and `src/T
 - **`goToPage()`** shows a page by its number, counted from 0. It returns `false` for a number the file has no page for.
 - **`goToLastPage()`** shows the last page. It returns `false` for a file without lines.
 - **`getCurrentPage()`** returns the number of the page shown, counted from 1. `goToPage()` counts from 0, so `goToPage(getCurrentPage())` is the page after the one shown.
+- **`getCurrentPageIndex()`** returns the page shown counted from 0, as `goToPage()` counts: `goToPage(getCurrentPageIndex())` shows it again.
 - **`getTotalPages()`** returns the number of pages, and 0 before the file was counted.
 - **`isFileLoaded()`** tells whether the file was counted and has a line. It is `false` before the screen is open, after it was closed, for an empty file, and for a file that could not be read when the viewer opened.
 

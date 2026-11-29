@@ -475,6 +475,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void scrollRight()` // Scroll right horizontally
 - `void resetHorizontalScroll()` // Reset horizontal scroll to beginning
 - `uint32_t getCurrentPage() const` // Get current page number (1-based for display)
+- `uint32_t getCurrentPageIndex() const` // Get current page index (0-based), the number goToPage() takes
 - `uint32_t getTotalPages() const` // Get total number of pages
 - `bool isAutoPagingEnabled() const` // Check if auto-paging is enabled
 - `bool isFileLoaded() const` // Check if file is loaded
@@ -496,6 +497,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `uint32_t getFileSize() const` // Get total file size
 - `bool isFileOpen() const` // Check if the file could be opened the last time a page was read
 - `uint32_t getCurrentPage() const` // Get current page number (1-based)
+- `uint32_t getCurrentPageIndex() const` // Get current page index (0-based), the number goToPage() takes
 - `uint32_t getTotalPages() const` // Get total number of pages
 - `bool nextPage()` // Go to next page
 - `bool previousPage()` // Go to previous page

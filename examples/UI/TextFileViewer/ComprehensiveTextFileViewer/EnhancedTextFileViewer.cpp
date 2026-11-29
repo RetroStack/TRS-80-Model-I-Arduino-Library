@@ -66,7 +66,7 @@ void EnhancedTextFileViewer::drawStatusInfo()
     uint16_t markerOffset = 0;
     if (pages > 1)
     {
-        markerOffset = (uint16_t)((uint32_t)(BAR_WIDTH - markerWidth) * (getCurrentPage() - 1) / (pages - 1));
+        markerOffset = (uint16_t)((uint32_t)(BAR_WIDTH - markerWidth) * getCurrentPageIndex() / (pages - 1));
     }
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
