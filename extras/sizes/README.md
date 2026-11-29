@@ -4,7 +4,7 @@ The flash and SRAM each example sketch takes, and the size of the larger objects
 
 ## How They Were Measured
 
-On 29 November 2026, at commit `a105259` of `main` (version 2.1.0 in `library.properties`), on the maintainer's machine:
+On 29 November 2026, at the release commit of 2.2.0 (version 2.2.0 in `library.properties`), on the maintainer's machine:
 
 - `arduino-cli` 1.4.1, the one the Arduino IDE brings, with `arduino:avr` 1.8.7 and its avr-gcc 7.3.0
 - each sketch compiled as the warning gate compiles it: `arduino-cli compile --fqbn arduino:avr:mega --library . --warnings default --clean`
@@ -20,48 +20,48 @@ CI keeps its own numbers. The example job compares every sketch with the parent 
 
 | Sketch                                                     | Flash (bytes) | SRAM (bytes) |
 | ---------------------------------------------------------- | ------------: | -----------: |
-| examples/Logger/CompositeLogger                            |        45,284 |        1,644 |
-| examples/Logger/SDCardLogger                               |        32,202 |        1,529 |
-| examples/Logger/SerialLogger                               |        15,910 |        1,043 |
-| examples/M1Shield/ComprehensiveM1Shield                    |        30,822 |        1,367 |
-| examples/M1Shield/SimpleM1Shield                           |        25,418 |        1,288 |
-| examples/M1Shield/SupportReport                            |        32,232 |        1,321 |
-| examples/Model1/Cassette/ComprehensiveCassette             |        23,114 |        1,160 |
-| examples/Model1/Cassette/SimpleCassette                    |        17,604 |        1,042 |
-| examples/Model1/Keyboard/ComprehensiveKeyboard             |        19,974 |        1,130 |
-| examples/Model1/Keyboard/SimpleKeyboard                    |        15,878 |        1,010 |
-| examples/Model1/Model1/ComprehensiveModel1                 |        23,082 |        1,059 |
-| examples/Model1/Model1/SimpleModel1                        |        16,258 |        1,004 |
-| examples/Model1/RAM/ComprehensiveRAM                       |        22,066 |        1,071 |
-| examples/Model1/RAM/SimpleRAM                              |        18,612 |        1,018 |
-| examples/Model1/ROM/ComprehensiveROM                       |        20,448 |        1,035 |
-| examples/Model1/ROM/ROMDumper                              |        35,696 |        1,343 |
-| examples/Model1/ROM/SimpleROM                              |        16,028 |          992 |
-| examples/Model1/Video/ComprehensiveVideo                   |        22,034 |        1,077 |
-| examples/Model1/Video/SimpleVideo                          |        17,464 |        1,022 |
-| examples/Model1/ViewPort/ComprehensiveViewPort             |        22,486 |        1,101 |
-| examples/Model1/ViewPort/SimpleViewPort                    |        18,108 |        1,026 |
-| examples/UI/BinaryFileViewer/ComprehensiveBinaryFileViewer |        49,456 |        1,561 |
-| examples/UI/BinaryFileViewer/SimpleBinaryFileViewer        |        44,638 |        1,446 |
-| examples/UI/ButtonScreen/ComprehensiveButtonScreen         |        46,218 |        1,756 |
-| examples/UI/ButtonScreen/SimpleButtonScreen                |        42,068 |        1,586 |
-| examples/UI/ConsoleScreen/ComprehensiveConsole             |        47,156 |        1,562 |
-| examples/UI/ConsoleScreen/SimpleConsole                    |        41,564 |        1,482 |
-| examples/UI/ContentScreen/ComprehensiveContent             |        52,882 |        1,406 |
-| examples/UI/ContentScreen/SimpleContent                    |        38,858 |        1,434 |
-| examples/UI/FileBrowser/ComprehensiveFileBrowser           |        68,242 |        1,629 |
-| examples/UI/FileBrowser/SimpleFileBrowser                  |        67,460 |        1,601 |
-| examples/UI/LoggerScreen/ComprehensiveLoggerScreen         |        42,230 |        1,486 |
-| examples/UI/LoggerScreen/SimpleLoggerScreen                |        40,252 |        1,478 |
-| examples/UI/MenuScreen/ComprehensiveMenu                   |        47,502 |        1,510 |
-| examples/UI/MenuScreen/SimpleMenu                          |        38,582 |        1,466 |
-| examples/UI/RenderTargets/ComprehensiveRenderTargets       |        40,022 |        1,676 |
-| examples/UI/RenderTargets/SimpleRenderTargets              |        40,656 |        1,590 |
-| examples/UI/Screen/ComprehensiveScreen                     |        43,186 |        1,449 |
-| examples/UI/Screen/SimpleScreen                            |        26,050 |        1,320 |
-| examples/UI/TextFileViewer/ComprehensiveTextFileViewer     |        52,652 |        1,561 |
-| examples/UI/TextFileViewer/SimpleTextFileViewer            |        48,906 |        1,446 |
-| All 41 sketches                                            |     1,409,300 |       54,727 |
+| examples/Logger/CompositeLogger                            |        47,812 |        1,618 |
+| examples/Logger/SDCardLogger                               |        32,448 |        1,501 |
+| examples/Logger/SerialLogger                               |        15,786 |        1,040 |
+| examples/M1Shield/ComprehensiveM1Shield                    |        30,908 |        1,339 |
+| examples/M1Shield/SimpleM1Shield                           |        25,528 |        1,260 |
+| examples/M1Shield/SupportReport                            |        32,506 |        1,293 |
+| examples/Model1/Cassette/ComprehensiveCassette             |        22,818 |        1,157 |
+| examples/Model1/Cassette/SimpleCassette                    |        17,388 |        1,039 |
+| examples/Model1/Keyboard/ComprehensiveKeyboard             |        19,748 |        1,127 |
+| examples/Model1/Keyboard/SimpleKeyboard                    |        15,704 |        1,007 |
+| examples/Model1/Model1/ComprehensiveModel1                 |        22,892 |        1,056 |
+| examples/Model1/Model1/SimpleModel1                        |        16,058 |        1,001 |
+| examples/Model1/RAM/ComprehensiveRAM                       |        21,714 |        1,068 |
+| examples/Model1/RAM/SimpleRAM                              |        18,356 |        1,015 |
+| examples/Model1/ROM/ComprehensiveROM                       |        20,166 |        1,032 |
+| examples/Model1/ROM/ROMDumper                              |        35,688 |        1,316 |
+| examples/Model1/ROM/SimpleROM                              |        15,834 |          989 |
+| examples/Model1/Video/ComprehensiveVideo                   |        21,888 |        1,075 |
+| examples/Model1/Video/SimpleVideo                          |        17,356 |        1,020 |
+| examples/Model1/ViewPort/ComprehensiveViewPort             |        22,464 |        1,099 |
+| examples/Model1/ViewPort/SimpleViewPort                    |        17,980 |        1,024 |
+| examples/UI/BinaryFileViewer/ComprehensiveBinaryFileViewer |        52,502 |        1,535 |
+| examples/UI/BinaryFileViewer/SimpleBinaryFileViewer        |        46,284 |        1,420 |
+| examples/UI/ButtonScreen/ComprehensiveButtonScreen         |        48,148 |        1,730 |
+| examples/UI/ButtonScreen/SimpleButtonScreen                |        44,082 |        1,560 |
+| examples/UI/ConsoleScreen/ComprehensiveConsole             |        49,028 |        1,536 |
+| examples/UI/ConsoleScreen/SimpleConsole                    |        43,330 |        1,456 |
+| examples/UI/ContentScreen/ComprehensiveContent             |        54,410 |        1,380 |
+| examples/UI/ContentScreen/SimpleContent                    |        40,266 |        1,408 |
+| examples/UI/FileBrowser/ComprehensiveFileBrowser           |        72,424 |        1,603 |
+| examples/UI/FileBrowser/SimpleFileBrowser                  |        71,210 |        1,575 |
+| examples/UI/LoggerScreen/ComprehensiveLoggerScreen         |        44,656 |        1,460 |
+| examples/UI/LoggerScreen/SimpleLoggerScreen                |        42,766 |        1,452 |
+| examples/UI/MenuScreen/ComprehensiveMenu                   |        49,792 |        1,484 |
+| examples/UI/MenuScreen/SimpleMenu                          |        41,176 |        1,440 |
+| examples/UI/RenderTargets/ComprehensiveRenderTargets       |        41,508 |        1,624 |
+| examples/UI/RenderTargets/SimpleRenderTargets              |        42,262 |        1,564 |
+| examples/UI/Screen/ComprehensiveScreen                     |        43,868 |        1,423 |
+| examples/UI/Screen/SimpleScreen                            |        26,686 |        1,294 |
+| examples/UI/TextFileViewer/ComprehensiveTextFileViewer     |        55,768 |        1,535 |
+| examples/UI/TextFileViewer/SimpleTextFileViewer            |        51,438 |        1,420 |
+| All 41 sketches                                            |     1,452,646 |       53,975 |
 
 ## Objects
 
@@ -71,14 +71,14 @@ CI keeps its own numbers. The example job compares every sketch with the parent 
 | ------------------------ | ----: |
 | `Screen`                 |     7 |
 | `ContentScreen`          |    45 |
-| `MenuScreen`             |    50 |
+| `MenuScreen`             |    53 |
 | `ButtonScreen`           |    47 |
 | `ConsoleScreen`          |   100 |
 | `LoggerScreen`           |   117 |
-| `FileBrowser`            |    91 |
-| `TextFileViewer`         |   244 |
+| `FileBrowser`            |    94 |
+| `TextFileViewer`         |   246 |
 | `BinaryFileViewer`       |    72 |
-| `M1ShieldClass`          |    64 |
+| `M1ShieldClass`          |    61 |
 | `RenderManager`          |    19 |
 | `DisplayRenderTarget`    |     5 |
 | `Display_ST7789_320x240` |     4 |

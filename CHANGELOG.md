@@ -1,6 +1,6 @@
 # TRS-80 Model1 - Changelog
 
-## 2.2.0 - 25 November 2026 - Third Sweep: Bus Safety, Card Recovery, Consistency
+## 2.2.0 - 29 November 2026 - Third Sweep: Bus Safety, Card Recovery, Consistency
 
 A third whole-codebase review, after the ones that produced 2.0.0 and 2.1.0.
 Neither of those was tagged or published: a sketch that moves here from a
@@ -15,6 +15,12 @@ links again (under Changed). A bullet that ends with "Bench check owed."
 describes a change only a Model I on the bench can confirm;
 extras/bench/README.md lists each one with its set-up and the reading to
 expect.
+
+The 39 example sketches that 2.1.0 had take 1,384,452 bytes of flash and
+51,366 of SRAM together, where they took 1,301,740 and 52,874; the two new
+ones, SupportReport and ROMDumper, add 68,194 and 2,609.
+ComprehensiveFileBrowser, the largest, takes 72,424 and 1,603, where it took
+67,464 and 1,627. extras/sizes/README.md has the figures per sketch.
 
 ### Breaking
 
