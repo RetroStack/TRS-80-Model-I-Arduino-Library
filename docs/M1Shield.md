@@ -433,6 +433,7 @@ The times are constants in `src/InputKernel.cpp`:
 - **Debounce (40 ms on both edges)**: The first reading that finds a button down is its press. From then on the button counts as held until it has read up for 40 ms, so contacts that bounce as it goes down or as it comes up are one press. Taps are each reported as long as the button is let go for 40 ms between two of them.
 - **Hold-to-repeat**: Up, Down, Left and Right repeat while they are held. `M1Shield.loop()` sends the action of such a button to the screen's `actionTaken()` on its press, again after 400 ms and then every 120 ms until it is let go. Menu, Select and the joystick push button are sent once per press, however long they are held.
 - **Joystick**: A direction of the stick is sent when the stick enters it, again after 400 ms and then every 120 ms while the stick stays there. A change to another direction is sent at once and starts the delay anew.
+- **Joystick hysteresis**: A direction is entered below 100 or above 155, as `getJoystickDirection()` says, but left only once the reading is back between 110 and 145, so that a stick resting at the edge of the center sends nothing new. For 50 ms after the stick has left a direction, a direction on the other side of the center counts as the center: the spring of the stick carries it past the center as it is let go. A direction that is still held after that is sent then. A turn straight to the other side between two readings counts as a return to the center.
 - **Screen changes**: A button, or a direction of the joystick, that is still held when a new screen takes over sends nothing to that screen. It acts again once it has been let go (the joystick: has been at the center) and is pressed anew. `dropHeldInput()` does the same for a screen that stays: a `FileBrowser` calls it when it changes folders, so that a button held on a folder enters it once and does not go on to act on the entries of the new folder.
 - **The clock is the sketch's loop**: The inputs are read when `M1Shield.loop()` or a `was...Pressed()` runs, and at no other time. A `loop()` pass that takes longer than these times stretches them, and `buzz()` or any other wait stops them for its length.
 
@@ -450,24 +451,26 @@ InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActiv
 - `inputJoystickDirection()` is the rule behind `getJoystickDirection()`.
 - `inputButtonStep()` advances one button by one reading and returns `true` on the reading that is its press. It is what `was...Pressed()` calls.
 - `inputDropHeld()` makes everything that is held at that moment send nothing more until it has been let go. `M1Shield` calls it when a screen takes over.
-- `inputPoll()` advances every button and the stick by one pass and returns what the pass amounts to. It is what `loop()` calls.
+- `inputPoll()` advances every button and the stick by one pass and returns what the pass amounts to, with the hysteresis of the stick. It is what `loop()` calls.
 
 `now` is `millis()` cut to 16 bits.
 
 `InputButton` numbers the buttons in the order they are polled: `INPUT_BUTTON_JOYSTICK`, `INPUT_BUTTON_MENU`, `INPUT_BUTTON_SELECT`, `INPUT_BUTTON_LEFT`, `INPUT_BUTTON_RIGHT`, `INPUT_BUTTON_UP`, `INPUT_BUTTON_DOWN`, and `INPUT_BUTTON_COUNT` for their number. `buttonsDown` and the bit fields below have bit `1 << button` for each of them.
 
-`InputState` is what the kernel remembers between two passes, 29 bytes. An `InputState` of all zeros is a shield that nobody touches.
+`InputState` is what the kernel remembers between two passes, 32 bytes. An `InputState` of all zeros is a shield that nobody touches.
 
 | Field of `InputState` | Meaning                                                                        |
 | --------------------- | ------------------------------------------------------------------------------ |
 | `holdUntil`           | Per button, the time up to which it counts as pressed whatever it reads        |
 | `repeatSent`          | Per direction button, Left first, when it was last sent                        |
 | `directionSent`       | When the direction the stick is held in was last sent                          |
+| `centeredAt`          | When the stick last left a direction                                           |
 | `pressed`             | Bit per button that counts as pressed                                          |
 | `repeatArmed`         | Bit per button that is sent again while it stays down                          |
 | `repeatRunning`       | Bit per button among those that has been sent again before                     |
 | `direction`           | The `JoystickDirection` the stick is held in                                   |
 | `repeat`              | How far the repeat of that direction has come: sent once, repeating or dropped |
+| `reboundFrom`         | The direction the stick last left, for 50 ms after that; `CENTER` otherwise    |
 
 `InputEvents` is what one pass amounts to.
 

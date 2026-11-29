@@ -213,7 +213,7 @@ static void testButtonPress()
     printf("a press is reported once\n");
 
     CHECK(INPUT_BUTTON_COUNT == 7, "there are seven buttons");
-    CHECK(sizeof(InputState) <= 30, "their state and that of the stick take 29 bytes, which a host pads to 30");
+    CHECK(sizeof(InputState) == 32, "their state and that of the stick take 32 bytes, without padding on a host either");
 
     bool alone = true;
     bool once = true;
@@ -439,11 +439,41 @@ static void testDirectionRepeat()
 
     CHECK(plays("on >right 450 >center 1 >right 450", "0:right 400:right 451:right 851:right"), "one pass at the center makes the direction a new one, with the long wait first");
     CHECK(plays("on >right 200 >up-right 600", "0:right 200:up-right 600:up-right 720:up-right"), "turning to another direction without the center sends that at once and waits 400 ms again");
-    CHECK(plays("on >left 500 >right 100", "0:left 400:left 500:right"), "so does going from one side straight to the other");
+    CHECK(plays("on >left 500 >right 100", "0:left 400:left 550:right"), "going from one side straight to the other sends that 50 ms later, as after a return to the center");
 
     Rig idle;
     idle.play("on 3000");
     CHECK(idle.dispatched == 0, "a stick at the center sends nothing");
+}
+
+static void testStickHysteresis()
+{
+    printf("a stick near the edge of the center\n");
+
+    CHECK(plays("on >left 100 >105,127 400", "0:left 400:left"), "a held left lasts while the reading stays below 110, though 105 is the center for a stick that comes from there");
+    CHECK(plays("on >right 100 >150,127 400", "0:right 400:right"), "a held right lasts while it stays above 145");
+    CHECK(plays("on >up 100 >127,109 400", "0:up 400:up") && plays("on >down 100 >127,146 400", "0:down 400:down"), "and so do up and down on the other axis");
+    CHECK(plays("on >left 100 >110,127 100 >left 100", "0:left 200:left") && plays("on >right 100 >145,127 100 >right 100", "0:right 200:right"), "a reading of 110 or of 145 is the center for a held direction");
+    CHECK(plays("on >up-left 100 >105,105 400", "0:up-left 400:up-left"), "a diagonal holds both of its axes so");
+    CHECK(plays("on >left 100 >105,90 300", "0:left 100:up-left"), "an axis the stick is not held on still needs a reading below 100 or above 155");
+    CHECK(plays("on >105,127 500", ""), "from the center, 105 stays the center");
+
+    Rig wavering;
+    wavering.play("on");
+    for (int i = 0; i < 15; i++)
+    {
+        wavering.play(">98,127 10 >104,127 10");
+    }
+    CHECK(wavering.log == "0:left", "a reading that wavers between 98 and 104 for 300 ms sends left once");
+
+    CHECK(plays("on >left 100 >center 5 >right 20 >center 500", "0:left"), "the stick springing past the center to the right for 20 ms after left is let go sends nothing");
+    CHECK(plays("on >left 100 >center 20 >right 100", "0:left 150:right"), "a right that stays is sent once 50 ms have passed since the stick came back to the center");
+    CHECK(plays("on >left 100 >center 50 >right 100", "0:left 150:right"), "and at once after that");
+    CHECK(plays("on >left 100 >center 5 >up 100", "0:left 105:up"), "a direction that is not on the other side is sent at once");
+    CHECK(plays("on >left 100 >center 5 >left 450", "0:left 105:left 505:left"), "and so is the same direction again");
+    CHECK(plays("on >up-left 100 >center 5 >down 10 >right 10 >down-left 10 >center 500", "0:up-left"), "after a diagonal every direction on the other side of either of its axes is held back");
+    CHECK(plays("on >left 100 >right 20 >center 500", "0:left"), "a turn straight from left to right between two passes is a return to the center: the right is held back as well");
+    CHECK(plays("on >left 100 >center 5 >right 20 >center 65511 >right 100", "0:left 100:right"), "a right exactly 65536 ms after the return to the center, where the 16-bit clock reads the same, is sent at once");
 }
 
 static void testOffCenterDispatch()
@@ -608,6 +638,7 @@ int main()
     testUntouchedShield();
     testStickOffsets();
     testDirectionRepeat();
+    testStickHysteresis();
     testOffCenterDispatch();
     testDroppedStick();
     testHeldButton();

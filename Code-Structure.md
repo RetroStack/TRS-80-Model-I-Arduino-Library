@@ -1344,7 +1344,7 @@ What the buttons and the stick of the shield amount to, as a state machine on pl
 
 - `enum JoystickDirection` // Where the stick points: CENTER, LEFT, RIGHT, UP, DOWN, UP_LEFT, UP_RIGHT, DOWN_LEFT, DOWN_RIGHT
 - `enum InputButton : uint8_t` // The buttons in the order they are polled: INPUT_BUTTON_JOYSTICK, INPUT_BUTTON_MENU, INPUT_BUTTON_SELECT, INPUT_BUTTON_LEFT, INPUT_BUTTON_RIGHT, INPUT_BUTTON_UP, INPUT_BUTTON_DOWN; INPUT_BUTTON_COUNT is their number
-- `struct InputState` // What the kernel remembers between two passes, 29 bytes: `holdUntil`, `repeatSent`, `directionSent`, `pressed`, `repeatArmed`, `repeatRunning`, `direction`, `repeat`
+- `struct InputState` // What the kernel remembers between two passes, 32 bytes: `holdUntil`, `repeatSent`, `directionSent`, `centeredAt`, `pressed`, `repeatArmed`, `repeatRunning`, `direction`, `repeat`, `reboundFrom`
 - `struct InputEvents` // What one pass over the inputs amounts to: `pressed`, `repeated`, `direction`, `offsetX`, `offsetY`, `dispatch`
 - `JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y)` // Direction two stick readings (0-255) amount to
 - `bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now)` // Advance one button by one reading; true on the reading that is its press

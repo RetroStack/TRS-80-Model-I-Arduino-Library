@@ -14,6 +14,8 @@ constexpr uint16_t DEBOUNCE_LONGEST_TIME = (DEBOUNCE_PRESS_TIME > DEBOUNCE_RELEA
 constexpr uint16_t REPEAT_DELAY = 400; // Hold time before a direction of the stick or a direction button is sent again
 constexpr uint16_t REPEAT_RATE = 120;  // Interval between repeats after that
 
+constexpr uint16_t JOYSTICK_REBOUND_TIME = 50; // After the stick leaves a direction, how long the other side counts as the center
+
 // How far the repeat of a held direction of the stick has come
 constexpr uint8_t REPEAT_WAITING = 0; // Sent once; the first repeat is REPEAT_DELAY away
 constexpr uint8_t REPEAT_RUNNING = 1; // Repeating every REPEAT_RATE
@@ -30,6 +32,8 @@ static_assert(INPUT_BUTTON_RIGHT > REPEAT_FIRST_BUTTON && INPUT_BUTTON_UP > REPE
 constexpr uint8_t JOYSTICK_CENTER = 127;     // Reading the offsets are relative to
 constexpr uint8_t JOYSTICK_CENTER_MIN = 100; // Readings below this are off-center
 constexpr uint8_t JOYSTICK_CENTER_MAX = 155; // Readings above this are off-center
+constexpr uint8_t JOYSTICK_HELD_MIN = 110;   // A side below the center that the stick is held on lasts while readings stay below this
+constexpr uint8_t JOYSTICK_HELD_MAX = 145;   // A side above the center that the stick is held on lasts while readings stay above this
 
 // Time left until the moment a button is held to, 0 once it has come. That
 // moment is never further ahead than the longest debounce time, so on a 16-bit
@@ -78,6 +82,53 @@ JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y)
         return DOWN;
 
     return CENTER;
+}
+
+// The sides of the center each JoystickDirection lies on, a bit per side
+constexpr uint8_t SIDE_LEFT = 0x01;
+constexpr uint8_t SIDE_RIGHT = 0x02;
+constexpr uint8_t SIDE_UP = 0x04;
+constexpr uint8_t SIDE_DOWN = 0x08;
+static const uint8_t DIRECTION_SIDES[9] PROGMEM = {0, SIDE_LEFT, SIDE_RIGHT, SIDE_UP, SIDE_DOWN,
+                                                   SIDE_UP | SIDE_LEFT, SIDE_UP | SIDE_RIGHT, SIDE_DOWN | SIDE_LEFT, SIDE_DOWN | SIDE_RIGHT};
+
+static uint8_t sidesOf(uint8_t direction)
+{
+    return (direction <= DOWN_RIGHT) ? pgm_read_byte(&DIRECTION_SIDES[direction]) : 0;
+}
+
+// Whether two directions lie on opposite sides of the center along an axis
+static bool isOpposite(uint8_t first, uint8_t second)
+{
+    const uint8_t both = (uint8_t)(sidesOf(first) | sidesOf(second));
+    return (both & (SIDE_LEFT | SIDE_RIGHT)) == (SIDE_LEFT | SIDE_RIGHT) || (both & (SIDE_UP | SIDE_DOWN)) == (SIDE_UP | SIDE_DOWN);
+}
+
+// The side of the center one reading is on, as the bit of the low or the
+// high side, or 0. A side the stick is held on lasts until the reading is back
+// inside the narrower band from JOYSTICK_HELD_MIN to JOYSTICK_HELD_MAX, so
+// that a reading that wavers at the edge of the center sends nothing new.
+static uint8_t joystickSide(uint8_t reading, uint8_t heldSides, uint8_t low, uint8_t high)
+{
+    if (reading < ((heldSides & low) ? JOYSTICK_HELD_MIN : JOYSTICK_CENTER_MIN))
+        return low;
+    if (reading > ((heldSides & high) ? JOYSTICK_HELD_MAX : JOYSTICK_CENTER_MAX))
+        return high;
+    return 0;
+}
+
+// Direction two stick readings amount to for a stick held in a direction
+static JoystickDirection joystickDirectionHeld(uint8_t x, uint8_t y, uint8_t held)
+{
+    const uint8_t heldSides = sidesOf(held);
+    const uint8_t sides = (uint8_t)(joystickSide(x, heldSides, SIDE_LEFT, SIDE_RIGHT) | joystickSide(y, heldSides, SIDE_UP, SIDE_DOWN));
+
+    uint8_t direction = CENTER;
+    while (direction < DOWN_RIGHT && sidesOf(direction) != sides)
+    {
+        direction++;
+    }
+    return (JoystickDirection)direction;
 }
 
 // Advance one button by one reading
@@ -134,7 +185,12 @@ void inputDropHeld(InputState &state)
 // Advance every button and the stick by one pass
 //
 // A direction of the stick is sent on the pass that finds it, again after
-// REPEAT_DELAY and then every REPEAT_RATE for as long as it is held. A
+// REPEAT_DELAY and then every REPEAT_RATE for as long as it is held. A held
+// direction is left only inside the narrower band of joystickSide(). For
+// JOYSTICK_REBOUND_TIME after the stick has left a direction, the other side
+// of the center counts as the center: the spring of the stick carries it past
+// the center as it is let go. A turn straight to the other side between two
+// passes leaves the direction as a return to the center does. A
 // direction button is sent on the pass that reports its press and then again
 // in the same rhythm, on passes that find it down. The other buttons are sent
 // once per press. A pass is for the screen only when it has a press, a repeat
@@ -145,10 +201,31 @@ InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActiv
 
     if (joystickActive)
     {
-        const JoystickDirection direction = inputJoystickDirection(joystickX, joystickY);
+        JoystickDirection direction = joystickDirectionHeld(joystickX, joystickY, state.direction);
 
         events.offsetX = joystickOffset(joystickX);
         events.offsetY = joystickOffset(joystickY);
+
+        // A dropped direction is left only at the center
+        const bool turned = direction != CENTER && state.repeat != REPEAT_DROPPED && isOpposite(direction, state.direction);
+        if (state.direction != CENTER && (direction == CENTER || turned))
+        {
+            state.reboundFrom = state.direction;
+            state.centeredAt = now;
+            state.direction = CENTER;
+        }
+
+        if (state.reboundFrom != CENTER)
+        {
+            if ((uint16_t)(now - state.centeredAt) >= JOYSTICK_REBOUND_TIME)
+            {
+                state.reboundFrom = CENTER;
+            }
+            else if (isOpposite(direction, state.reboundFrom))
+            {
+                direction = CENTER;
+            }
+        }
 
         if (direction == CENTER)
         {

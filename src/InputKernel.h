@@ -49,11 +49,13 @@ struct InputState
     uint16_t holdUntil[INPUT_BUTTON_COUNT];                      // Per button, the time up to which it counts as pressed whatever it reads
     uint16_t repeatSent[INPUT_BUTTON_COUNT - INPUT_BUTTON_LEFT]; // Per direction button, LEFT first, when it was last sent
     uint16_t directionSent;                                      // When the direction the stick is held in was last sent
+    uint16_t centeredAt;                                         // When the stick last left a direction
     uint8_t pressed;                                             // Bit per InputButton that counts as pressed
     uint8_t repeatArmed;                                         // Bit per InputButton that is sent again while it stays down
     uint8_t repeatRunning;                                       // Bit per InputButton among those that has been sent again before
     uint8_t direction;                                           // JoystickDirection the stick is held in
     uint8_t repeat;                                              // How far the repeat of that direction has come: sent once, repeating or dropped
+    uint8_t reboundFrom;                                         // JoystickDirection the stick last left, while the other side of the center still counts as the center; CENTER after that
 };
 
 // What one pass over the inputs amounts to

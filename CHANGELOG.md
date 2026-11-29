@@ -971,6 +971,15 @@ messages on.
   panel holds, and showed cut. `UITexts.h` now states the limit that binds:
   the band holds 19 characters at 240 pixels and 20 at 128 pixels, where it
   promised 21, and the count of a cut listing reaches 20 from 10000 entries.
+- **Input:** the joystick sent a fresh direction whenever a reading crossed
+  100 or 155, so a stick resting at the edge of the center stepped a menu
+  again and again, and the spring that carries a stick past the center as it
+  is let go sent the opposite direction: releasing LEFT in a menu could
+  activate the selected item. A held direction now lasts until the reading is
+  back between 110 and 145, and for 50 ms after the stick leaves a direction
+  the other side of the center counts as the center; a direction still held
+  after that is sent then. `InputState` has two fields for it, `centeredAt`
+  and `reboundFrom`, and takes 32 bytes. Bench check owed.
 
 ### Added
 
