@@ -4,7 +4,7 @@
  *
  * Usage:
  * - SPI mode: Display_SH1106(true) - specify SPI in constructor
- * - I2C mode: Display_SH1106(false) or Display_SH1106() - default is I2C
+ * - I2C mode: Display_SH1106(false) or Display_SH1106() - default is I2C; Display_SH1106(false, 0x3D) for another address
  *
  * Authors: Marcel Erz (RetroStack)
  * Released under the MIT License.
@@ -22,8 +22,9 @@
 class Display_SH1106 : public DisplayProviderMono<Adafruit_SH1106G, SH110X_WHITE, SH110X_BLACK>
 {
 private:
-    bool _useSPI;   // True for SPI mode, false for I2C mode
-    char _name[18]; // Name of the display with the bus in use, copied from flash
+    bool _useSPI;        // True for SPI mode, false for I2C mode
+    uint8_t _i2cAddress; // I2C address for the display (typically 0x3C)
+    char _name[18];      // Name of the display with the bus in use, copied from flash
 
     // Write the name for the bus in use
     void _setName()
@@ -32,13 +33,13 @@ private:
     }
 
 public:
-    // Constructor with SPI/I2C mode selection
-    explicit Display_SH1106(bool useSPI = false) : _useSPI(useSPI)
+    // Constructor with SPI/I2C mode selection and the address used in I2C mode
+    explicit Display_SH1106(bool useSPI = false, uint8_t i2cAddress = 0x3C) : _useSPI(useSPI), _i2cAddress(i2cAddress)
     {
         _setName();
     }
 
-    // Create SH1106 display instance with specified pins
+    // Create SH1106 display instance on the selected bus (I2C mode ignores cs and dc)
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
         destroy();
@@ -66,7 +67,7 @@ public:
             // Give display a *long* power-on delay
             delay(500);
 
-            Wire.beginTransmission(0x3C);
+            Wire.beginTransmission(_i2cAddress);
             Wire.write(0x00); // Control byte
             Wire.write(0xAE); // Display OFF
             Wire.endTransmission();
@@ -81,8 +82,17 @@ public:
             return _started(_display->begin());
         }
 
-        // I2C initialization with default address
-        return _started(_display->begin(0x3C, true));
+        // I2C initialization at the address given
+        return _started(_display->begin(_i2cAddress, true));
+    }
+
+    // Select I2C mode at the given address and create the display instance
+    bool createI2C(uint8_t i2cAddress = 0x3C, int8_t rst = -1)
+    {
+        _useSPI = false;
+        _i2cAddress = i2cAddress;
+        _setName();
+        return create(-1, -1, rst);
     }
 
     // Get display provider name

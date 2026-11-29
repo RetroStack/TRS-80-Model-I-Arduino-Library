@@ -185,6 +185,13 @@ published version meets the changes of all three entries.
   and open the file exactly as the C-string form does. A `String` that could
   not be allocated and a flash path that cannot be copied into RAM open
   nothing and leave the card alone, as a null path does.
+- **Displays:** `Display_SH1106` takes the I2C address as a second
+  constructor argument, `Display_SH1106 displayProvider(false, 0x3D);`, and
+  has `createI2C()` as `Display_SSD1306` does. The address was fixed at 0x3C,
+  so a panel strapped to 0x3D could not be used, nor a second SH1106 on the
+  same bus. Without the argument the address is 0x3C as before, and a sketch
+  that does not give one is unchanged; the provider object is one byte
+  larger. Bench check owed.
 
 ### Changed
 

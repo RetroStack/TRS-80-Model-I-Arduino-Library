@@ -47,7 +47,7 @@ Each class is declared in a header of its own name, `Display_ILI9341.h` for `Dis
 
 - **Size as oriented** is width by height as `getScreenWidth()` and `getScreenHeight()` return them, which is the size of the drawing area after the provider has set the rotation in the next column. `Display_HX8357` is the only panel taller than wide.
 - The UI switches to its small layout when either side is 128 pixels or less (see [RenderTarget](RenderTarget.md#small-displays)): that is `Display_ST7735`, `Display_SSD1306` and `Display_SH1106`.
-- The two monochrome providers take the bus as a constructor argument: see [Display_SSD1306](#display_ssd1306) and [Display_SH1106](#display_sh1106).
+- The two monochrome providers take the bus, and the address it has on I2C, as constructor arguments: see [Display_SSD1306](#display_ssd1306) and [Display_SH1106](#display_sh1106).
 - **Driver header** is the Adafruit header the provider includes. The `depends` line of `library.properties` names the libraries these headers come from, next to the Adafruit GFX Library: Adafruit ST7735 and ST7789 Library (which has the ST7796S driver as well), Adafruit HX8357 Library, Adafruit ILI9341, Adafruit SSD1306 and Adafruit SH110X. `Adafruit_ILI9325.h` is not in one of those; a sketch that includes `Display_ILI9325.h` needs its driver installed as well.
 
 ## Using a Provider
@@ -177,10 +177,11 @@ void loop() {
 ### Display_SH1106
 
 ```cpp
-explicit Display_SH1106(bool useSPI = false);
+explicit Display_SH1106(bool useSPI = false, uint8_t i2cAddress = 0x3C);
+bool createI2C(uint8_t i2cAddress = 0x3C, int8_t rst = -1);
 ```
 
-A 128 x 64 SH1106 panel on I2C or on SPI. The default is the other way round than for the SSD1306: I2C without an argument, SPI with `true`. On I2C the address is 0x3C and cannot be changed. `getName()` returns `"SH1106 128x64 I2C"` or `"SH1106 128x64 SPI"`.
+A 128 x 64 SH1106 panel on I2C or on SPI. The default is the other way round than for the SSD1306: I2C without an argument, SPI with `true`. The second argument is the I2C address, 0x3C unless another is given, which the provider only uses in I2C mode: `Display_SH1106 displayProvider(false, 0x3D);` for a panel strapped to 0x3D. Two SH1106 panels on I2C need two addresses. `getName()` returns `"SH1106 128x64 I2C"` or `"SH1106 128x64 SPI"`. `createI2C()` works as it does for the [SSD1306](#display_ssd1306).
 
 ```cpp
 #include <Display_SH1106.h>
@@ -381,7 +382,7 @@ A provider that is to become part of the library goes into `src/` as `Display_<N
 
 ## Notes
 
-- **Memory**: A color provider object is 4 bytes, `Display_SH1106` 23 and `Display_SSD1306` 25, as the compiler counts them. `create()` allocates the driver on the heap, and for a monochrome panel the driver allocates its framebuffer there too (1024 bytes for 128 x 64, by the allocation in the driver's source).
+- **Memory**: A color provider object is 4 bytes, `Display_SH1106` 24 and `Display_SSD1306` 25, as the compiler counts them. `create()` allocates the driver on the heap, and for a monochrome panel the driver allocates its framebuffer there too (1024 bytes for 128 x 64, by the allocation in the driver's source).
 - **Creating a TFT again**: `create()` of the color providers allocates the new driver before it frees the one from an earlier `create()`, so for a moment the heap holds both. The monochrome providers free the old one first.
 - **Time**: `create()` of `Display_SH1106` waits 1 s on SPI and 1.55 s on I2C (counted from the `delay()` calls in its header).
 - **No detection on a TFT**: the color providers cannot tell a missing panel from a working one.

@@ -324,3 +324,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** First part: the first `activateTestSignal()` logs `Model1: activateTestSignal(): WAIT* is active and the CPU cannot give up the bus; call deactivateWaitSignal() first`, TEST* stays high, `isMutable()` is `false` and the Arduino drives no address line; the second one takes the bus. Second part: BUSACK stays high for as long as WAIT* is low, and the Model I goes on driving the address line. A BUSACK that goes low there means that the reason does not hold and the refusal is not needed.
 - **Source:** `Model1Class::activateTestSignal()` in `src/Model1.cpp`, and [The WAIT Signal Has to Be Released First](../../docs/TESTMod.md#the-wait-signal-has-to-be-released-first). That a waiting CPU does not grant the bus is read from the timing diagrams of the Z80; it was not seen on a Model I.
 - **Result:**
+
+### An SH1106 at another I2C address
+
+- **Commit:** `feat: Display_SH1106 takes an I2C address`
+- **Set-up:** An SH1106 panel of 128 x 64 on I2C, on J5 of the shield (SCL 21, SDA 20; the lines carry 5 V, see [Shield Headers](../../docs/PinMapping.md#shield-headers)). `examples/UI/Screen/SimpleScreen` with its SH1106 lines in place of the ST7789 ones. First the panel at its address 0x3C and the sketch with `Display_SH1106 displayProvider;`, then the panel strapped to 0x3D and the sketch with `Display_SH1106 displayProvider(false, 0x3D);`. With a second SH1106 at hand, one panel at each address: the second in a `DisplayRenderTarget` added with `M1Shield.addDisplay(target, -1, -1)`.
+- **Expected:** The screen appears on the panel in both runs, as it did at 0x3C before this change, and `begin()` returns `true`. With the address of the sketch and the strap not matching, `begin()` returns `false`. With two panels, both show the screen.
+- **Source:** `Display_SH1106::create()` in `src/Display_SH1106.h`, which sends the display-off command and the driver's `begin()` to the address given. Compiled only; no SH1106 at 0x3D was at hand.
+- **Result:**

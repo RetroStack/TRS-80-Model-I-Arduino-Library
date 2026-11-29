@@ -1056,8 +1056,9 @@ One class for each panel, in the header of its name; a sketch includes the heade
 
 **Display_SH1106 (Display_SH1106.h):**
 
-- `explicit Display_SH1106(bool useSPI = false)` // Constructor with SPI/I2C mode selection
-- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create SH1106 display instance with specified pins
+- `explicit Display_SH1106(bool useSPI = false, uint8_t i2cAddress = 0x3C)` // Constructor with SPI/I2C mode selection and the address used in I2C mode
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create SH1106 display instance on the selected bus (I2C mode ignores cs and dc)
+- `bool createI2C(uint8_t i2cAddress = 0x3C, int8_t rst = -1)` // Select I2C mode at the given address and create the display instance
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
