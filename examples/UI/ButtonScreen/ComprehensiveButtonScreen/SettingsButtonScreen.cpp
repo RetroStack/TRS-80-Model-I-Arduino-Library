@@ -29,28 +29,33 @@ void SettingsButtonScreen::_drawContent()
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(1);
 
-    // Draw animated title and instructions. A small display can have as few
-    // as 32 rows of content, which hold the three lines 10 rows apart.
+    // Draw the title and the selection at the top and the controls at the
+    // bottom. A small display can have as few as 32 rows of content, which
+    // hold four lines 8 rows apart.
     const bool small = isSmallDisplay();
-    const uint8_t rowHeight = small ? 10 : 15;
-    int16_t y = contentY + (small ? 1 : 8);
+    const uint8_t rowHeight = small ? 8 : 15;
+    int16_t y = contentY + (small ? 0 : 8);
 
-    // Add some animation to show the advanced features: the controls of this
-    // screen, one after the other
-    const __FlashStringHelper *tips[] = {
-        F("[<>] Move"),
-        F("[S] Select"),
-        F("[M] Back")};
-
-    uint8_t tipIndex = _animationFrame / 60; // Change tip every 60 frames
+    // The controls of the bar on the last line of the content area, right
+    // above the bar; on a small display, which is too narrow for that line,
+    // on the last two
+    const int16_t hintX = small ? _getContentLeft() : 10;
+    const int16_t bottom = contentY + _getContentHeight();
+    if (small)
+    {
+        gfx.setCursor(hintX, bottom - 16);
+        gfx.print(F("[<>] Move [S] Select"));
+        gfx.setCursor(hintX, bottom - 8);
+        gfx.print(F("[M] Back"));
+    }
+    else
+    {
+        gfx.setCursor(hintX, bottom - 10);
+        gfx.print(F("[<>] Move [S] Select [M] Back"));
+    }
 
     gfx.setCursor(10, y);
     gfx.print(F("Configuration Panel"));
-    y += rowHeight;
-
-    gfx.setCursor(10, y);
-    gfx.print(F("Tip: "));
-    gfx.print(tips[tipIndex]);
     y += rowHeight;
 
     // Show current selection info
@@ -198,17 +203,10 @@ void SettingsButtonScreen::loop()
     {
         _lastUpdate = now;
 
-        // Three tips of 60 frames each, then from the start again
-        const uint8_t tipBefore = _animationFrame / 60;
-        _animationFrame = (_animationFrame + 1) % 180;
+        // The four frames of the Debug value, then from the start again
+        _animationFrame = (_animationFrame + 1) % 4;
 
         // Redraw the buttons to update animated config values
         refreshButtons();
-
-        // The content shows the tip, so it is drawn again when the tip changes
-        if (_animationFrame / 60 != tipBefore)
-        {
-            _refreshContent();
-        }
     }
 }

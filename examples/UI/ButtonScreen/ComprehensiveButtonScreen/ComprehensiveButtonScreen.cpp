@@ -44,11 +44,18 @@ void ComprehensiveButtonScreen::_drawContent()
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(1);
 
-    // Show current system status in content area. A small display can have
-    // as few as 32 rows of content: it gets the four values only, one line of
-    // text right below the other.
+    // The controls of the bar on the last line of the content area, right
+    // above the bar. The menu button leads nowhere from this first screen,
+    // so there are two.
     const bool small = isSmallDisplay();
     const uint8_t rowHeight = small ? 8 : 10;
+    const int16_t hintY = contentY + _getContentHeight() - rowHeight;
+    gfx.setCursor(small ? _getContentLeft() : 10, hintY);
+    gfx.print(F("[<>] Move [S] Select"));
+
+    // Show current system status above them. A small display can have as
+    // few as 32 rows of content: it gets the values only, one line of text
+    // right below the other.
     int16_t y = contentY + (small ? 0 : 8);
 
     if (!small)
@@ -73,10 +80,15 @@ void ComprehensiveButtonScreen::_drawContent()
     gfx.print(onOffText(buttonDemoSettings.debugMode));
     y += rowHeight;
 
-    gfx.setCursor(15, y);
-    gfx.print(F("Volume: "));
-    gfx.print(buttonDemoSettings.volume);
-    gfx.print(F("%"));
+    // 32 rows hold three values and the controls. The volume is left out
+    // there; the Audio button shows it as its value while audio is on.
+    if (y + rowHeight <= hintY)
+    {
+        gfx.setCursor(15, y);
+        gfx.print(F("Volume: "));
+        gfx.print(buttonDemoSettings.volume);
+        gfx.print(F("%"));
+    }
 }
 
 Screen *ComprehensiveButtonScreen::_getSelectedButtonItemScreen(int index)
@@ -98,7 +110,7 @@ Screen *ComprehensiveButtonScreen::_getSelectedButtonItemScreen(int index)
         }
         return aboutScreen;
     }
-    case 4: // Audio - disabled while audio is off
+    case 4: // Audio - its screen switches audio on and off
         return openSetting(SETTING_AUDIO);
     case 5: // Debug
         return openSetting(SETTING_DEBUG);
@@ -146,15 +158,14 @@ const char *ComprehensiveButtonScreen::_getButtonItemConfigValue(uint8_t index)
     return nullptr;
 }
 
-// Demonstrate dynamic enable/disable functionality
+// Demonstrate the disabled state. The Audio button stays enabled while audio
+// is off: its screen is where audio is switched on again.
 bool ComprehensiveButtonScreen::_isButtonItemEnabled(uint8_t index) const
 {
     switch (index)
     {
     case 3: // Test item - always disabled for demo
         return false;
-    case 4: // Audio item - only enabled if audio is on
-        return buttonDemoSettings.audioEnabled;
     default:
         return true;
     }

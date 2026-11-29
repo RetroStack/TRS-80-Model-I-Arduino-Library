@@ -350,6 +350,14 @@ published version meets the changes of all three entries.
   the notification comes where nothing follows it, on the path that skips
   the longer example. Settings that are on or off show as ON and OFF, as in
   the other sketches.
+- **Examples:** The main screen of `ComprehensiveButtonScreen` showed no
+  controls, and its second bar showed one of three in turn, so "[M] Back"
+  first appeared after a minute. Both bars show every control they have on
+  a fixed line at the bottom of the content area, "[<>] Move [S] Select"
+  and "[M] Back" where the menu button leads back, on two lines on a small
+  display. The Audio button of the main screen was disabled while audio was
+  off, though its screen is where audio is switched on; it stays enabled
+  and shows OFF.
 
 ### Added
 
