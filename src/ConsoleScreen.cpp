@@ -392,6 +392,56 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
     return size;
 }
 
+// Print a text held in flash
+size_t ConsoleScreen::print(const __FlashStringHelper *text)
+{
+    return _printFlash(text, false);
+}
+
+// Print a text held in flash and a line end
+size_t ConsoleScreen::println(const __FlashStringHelper *text)
+{
+    return _printFlash(text, true);
+}
+
+// Write a text held in flash, and CR LF after it if asked. Print writes a
+// flash text one character at a time, and every write() draws on every
+// display and pushes it; copied in parts, a line of up to 32 characters is
+// one write(). The layout goes character by character either way.
+size_t ConsoleScreen::_printFlash(const __FlashStringHelper *text, bool lineEnd)
+{
+    const char *source = reinterpret_cast<const char *>(text);
+    size_t remaining = (source != nullptr) ? strlen_P(source) : 0;
+    bool lineEndOwed = lineEnd;
+
+    uint8_t part[32];
+    size_t printed = 0;
+    while (remaining > 0 || lineEndOwed)
+    {
+        size_t length = (remaining < sizeof(part)) ? remaining : sizeof(part);
+        memcpy_P(part, source, length);
+        source += length;
+        remaining -= length;
+
+        // The line end goes with the last part of the text where it fits
+        if (remaining == 0 && lineEndOwed && length + 2 <= sizeof(part))
+        {
+            part[length++] = '\r';
+            part[length++] = '\n';
+            lineEndOwed = false;
+        }
+
+        size_t written = write(part, length);
+        printed += written;
+        if (written < length)
+        {
+            break; // The console is not active: nothing is shown
+        }
+    }
+
+    return printed;
+}
+
 // Console Control Methods
 
 // Clear screen and reset cursor to top-left

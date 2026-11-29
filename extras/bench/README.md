@@ -356,3 +356,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** While Enable Sound is on, every move of a list selection and every activation gives one short sound of the buzzer, also the press that switches the sound on, and the press that switches it off is the last that sounds. With it off the buzzer is silent. The list keeps up with a held button. The dot is lit for one refresh period and dark for the next: it changes every 250, 500 and 1000 ms, also at 1000 ms, where it used to stand still. Note what the 20 ms of `buzz(20)` sound like on the buzzer fitted.
 - **Source:** `playClick()`, `executeCurrentOption()` and `loop()` in `examples/UI/ContentScreen/ComprehensiveContent/ComprehensiveContent.cpp`, and `M1ShieldClass::buzz()` in `src/M1Shield.cpp`. Compiled only. No example drove the buzzer before; the repository does not say which buzzer the shield carries, and that a high pin for 20 ms makes a sound that can be heard was not tried.
 - **Result:**
+
+### A line from flash on the console of an OLED
+
+- **Commit:** `feat: console print(F()) and println(F()) write in chunks`
+- **Set-up:** `examples/UI/ConsoleScreen/SimpleConsole` on an SSD1306 or SH1106 and, for comparison, on a TFT. Add a line that times one `println(F("..."))` of 30 characters with `micros()` and prints the time on `Serial`. Run it once built from the commit before this one and once from this one.
+- **Expected:** Before, the line takes 31 pushes of the whole 1 KB framebuffer, one for each character and one for the line end; after, one push. The time on the OLED drops to about a thirtieth, and the text appears as a whole line instead of character by character. What the console shows is the same in both builds. Note both times and the panel.
+- **Source:** `ConsoleScreen::_printFlash()` in `src/ConsoleScreen.cpp`. The draw calls were compared on the host: the screen-layer trace with a console scenario printing from flash gives every display the same calls before and after, with 31 pushes for such a line before and 1 after. How long a push takes on a panel was not measured.
+- **Result:**

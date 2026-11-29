@@ -67,6 +67,7 @@ private:
     void _updateLayout(); // Settle the text size and the page that text is laid out in
 
     size_t _layoutText(const uint8_t *text, size_t size, bool draw); // Move the cursor through text until the text ends or a character finds the page full, drawing on the active target if asked; returns the characters taken
+    size_t _printFlash(const __FlashStringHelper *text, bool lineEnd); // Write a text held in flash, and CR LF after it if asked, copied into RAM 32 bytes at a time with one write() for each; returns the characters written
 
     void _resetPage(); // Start a fresh page: cursor at the top left and no page waiting
 
@@ -111,6 +112,12 @@ public:
     size_t write(long n) { return write((uint8_t)n); }          // Write the low byte of a long as one character
     size_t write(unsigned int n) { return write((uint8_t)n); }  // Write the low byte of an unsigned int as one character
     size_t write(int n) { return write((uint8_t)n); }           // Write the low byte of an int, or a character, as one character
+
+    // Keep print() and println() of Print beside the two forms for a text held in flash, which hide them
+    using Print::print;
+    using Print::println;
+    size_t print(const __FlashStringHelper *text);   // Print a text held in flash (F() macro) in parts of up to 32 characters, each one write(), where Print writes one character at a time
+    size_t println(const __FlashStringHelper *text); // Print a text held in flash (F() macro) and a line end the same way, the line end in the last part where it fits
 
     // Screen Interface Implementation
     void loop() override;                                                             // Main loop processing for console screen updates

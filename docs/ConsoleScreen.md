@@ -65,6 +65,10 @@ size_t write(unsigned long n);
 size_t write(long n);
 size_t write(unsigned int n);
 size_t write(int n);
+using Print::print;
+using Print::println;
+size_t print(const __FlashStringHelper *text);
+size_t println(const __FlashStringHelper *text);
 ```
 
 The first two are what `ConsoleScreen` implements of Arduino's `Print`. Every `print()` and `println()` of `Print` ends up in them, so a console takes a C-string, an Arduino `String`, a text from flash, a character, and numbers with a base or a number of decimals:
@@ -94,7 +98,7 @@ How text is laid out:
 What to know about `write()`:
 
 - It returns 0 and shows nothing while the screen is not active. Otherwise it returns `size`.
-- Each call draws its text on every enabled display and pushes each one. Print a line in one call where you can: one `print()` of a C-string, of a `String` or of a whole number is one call. A text from flash, `print(F("..."))`, reaches the console one character at a time, each as a call of its own; that is how the Arduino core for the Mega prints it. On a buffered OLED that is slow.
+- Each call draws its text on every enabled display and pushes each one. Print a line in one call where you can: one `print()` of a C-string, of a `String` or of a whole number is one call. `print(F("..."))` and `println(F("..."))` copy a text from flash into RAM in parts of up to 32 characters, each part one call, and `println()` puts its line end into the last part where it fits: a line of up to 30 characters is one call. The Arduino core for the Mega would write a text from flash one character at a time, each as a call of its own, which on a buffered OLED is slow; it still does where the console is handed on as a `Print &`, as to `Model1.printMemoryContents()`. The characters are laid out one by one either way, so what the console shows is the same.
 - It can wait: with a paging mode that waits, a call that needs a new page does not return before the page was turned; see [How a Page Waits](#how-a-page-waits).
 - The console keeps no copy of its text. Whatever draws the content area again clears it: `refresh()`, and `_refreshContent()` of `ContentScreen`.
 

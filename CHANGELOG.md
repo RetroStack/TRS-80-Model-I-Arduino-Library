@@ -291,6 +291,14 @@ published version meets the changes of all three entries.
   each outer pass, so the wait is approximate, and a count of 0 waits
   nothing where 1.3.2 counted it as 65536. Both are kept for such sketches;
   new code uses `isWaitingForPaging()` and the one-argument `asmWait()`.
+- **Console:** `print(F("..."))` and `println(F("..."))` on a `ConsoleScreen`
+  or a `LoggerScreen` copy the text in parts of up to 32 characters and draw
+  and push each part at once. The Arduino core writes a text from flash one
+  character at a time, and every write drew on every display and pushed it:
+  a line of 30 characters from flash was 31 pushes of the whole framebuffer
+  on an OLED, and every example console prints that way. It is now one.
+  What the console shows is unchanged; a console handed on as a `Print &`
+  still gets one character at a time. Bench check owed.
 
 ### Changed
 

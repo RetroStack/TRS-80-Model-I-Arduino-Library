@@ -415,6 +415,9 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `size_t write(const uint8_t* buffer, size_t size)` // Write buffer of characters for bulk operations
 - `using Print::write` // Keep write(const char*) and write(const char*, size_t) of Print beside the two above, which hide them
 - `size_t write(unsigned long n)`, `size_t write(long n)`, `size_t write(unsigned int n)`, `size_t write(int n)` // Write the low byte of a number, or a character, as one character, as Serial does; with them write(0) is a byte
+- `using Print::print`, `using Print::println` // Keep print() and println() of Print beside the two forms for a text held in flash, which hide them
+- `size_t print(const __FlashStringHelper* text)` // Print a text held in flash (F() macro) in parts of up to 32 characters, each one write(), where Print writes one character at a time
+- `size_t println(const __FlashStringHelper* text)` // Print a text held in flash (F() macro) and a line end the same way, the line end in the last part where it fits
 - `void loop()` // Main loop processing for console screen updates
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input actions with standard navigation
 - `void cls()` // Clear screen and reset cursor to top-left
