@@ -112,6 +112,9 @@ private:
     // Utility methods
     const __FlashStringHelper *getModeTitle(ContentMode mode);
 
+    // Optimized content refresh (content area only)
+    void refreshContent();
+
     // Secondary content area methods (status panel below main content)
     void drawSecondaryStatus();
     void drawSecondarySystemInfo();
@@ -130,9 +133,6 @@ public:
     bool open() override;
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
     void loop() override;
-
-    // Optimized content refresh (content area only)
-    void refreshContent();
 };
 
 #endif /* COMPREHENSIVE_CONTENT_H */

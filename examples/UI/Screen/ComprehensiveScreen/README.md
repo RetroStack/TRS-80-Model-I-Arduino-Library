@@ -52,8 +52,7 @@ case 0:
     return new (std::nothrow) InputDemoScreen();
 case 1:
     return new (std::nothrow) AnimationDemoScreen();
-default:
-    Serial.println(F("Unknown demo number - staying on current screen"));
+default: // _currentDemo stays below DEMO_COUNT
     return nullptr;
 }
 ```

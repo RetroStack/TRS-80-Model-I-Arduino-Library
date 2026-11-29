@@ -22,17 +22,13 @@
 class EnhancedTextFileViewer : public TextFileViewer
 {
 private:
-    bool _showStatus; // Whether the position bar is drawn
-
     void drawStatusInfo(); // Draw the position bar over the status row
 
 protected:
     void _drawContent() override; // Draw the page as TextFileViewer does, then the position bar
 
 public:
-    EnhancedTextFileViewer(const __FlashStringHelper *filename); // Constructor with filename from FlashString (F() macro); the position bar is on
-
-    void setShowStatus(bool show); // Switch the position bar on or off
+    explicit EnhancedTextFileViewer(const __FlashStringHelper *filename); // Constructor with filename from FlashString (F() macro)
 };
 
 #endif /* ENHANCED_TEXT_FILE_VIEWER_H */

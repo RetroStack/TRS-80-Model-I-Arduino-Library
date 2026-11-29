@@ -37,7 +37,7 @@ private:
     unsigned long _dumpIntervalMs;
 
 public:
-    MirrorTarget(uint16_t width = 128, uint16_t height = 64, unsigned long dumpIntervalMs = 5000); // Constructor with the size of the canvas in pixels and the shortest time between two prints
+    explicit MirrorTarget(uint16_t width = 128, uint16_t height = 64, unsigned long dumpIntervalMs = 5000); // Constructor with the size of the canvas in pixels and the shortest time between two prints
 
     bool isValid() const; // Whether the canvas was allocated; check it after construction
     void flush();         // Print the canvas to Serial if it holds a frame not printed yet and the interval has passed; call it from loop()

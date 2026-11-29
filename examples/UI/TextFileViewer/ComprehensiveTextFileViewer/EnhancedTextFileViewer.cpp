@@ -17,16 +17,6 @@ static const uint16_t MIN_MARKER_WIDTH = 4;
 
 EnhancedTextFileViewer::EnhancedTextFileViewer(const __FlashStringHelper *filename) : TextFileViewer(filename)
 {
-    _showStatus = true;
-}
-
-void EnhancedTextFileViewer::setShowStatus(bool show)
-{
-    if (show != _showStatus)
-    {
-        _showStatus = show;
-        _refreshContent();
-    }
 }
 
 void EnhancedTextFileViewer::_drawContent()
@@ -34,11 +24,8 @@ void EnhancedTextFileViewer::_drawContent()
     // Draw the file content
     TextFileViewer::_drawContent();
 
-    // Add the position bar if enabled
-    if (_showStatus)
-    {
-        drawStatusInfo();
-    }
+    // Add the position bar
+    drawStatusInfo();
 }
 
 void EnhancedTextFileViewer::drawStatusInfo()

@@ -14,7 +14,6 @@
 
 #include <Arduino.h>
 #include <Screen.h>
-#include <M1Shield.h>
 
 class AnimationDemoScreen : public Screen
 {

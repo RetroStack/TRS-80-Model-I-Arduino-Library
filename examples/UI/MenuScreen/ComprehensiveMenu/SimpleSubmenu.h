@@ -20,7 +20,6 @@ protected:
 
 public:
     SimpleSubmenu();
-    virtual ~SimpleSubmenu() = default;
 };
 
 #endif /* SIMPLE_SUBMENU_H */

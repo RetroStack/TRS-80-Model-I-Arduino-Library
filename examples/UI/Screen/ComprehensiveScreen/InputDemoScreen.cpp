@@ -6,6 +6,7 @@
 
 #include "InputDemoScreen.h"
 #include "ComprehensiveScreen.h"
+#include <M1Shield.h>
 #include <math.h>
 #include <new>
 

@@ -42,14 +42,6 @@ void SimpleContent::_drawContent()
     drawTextF(x, small ? 38 : 75, F("[M] Screen 2"), 0x07FF, 1);
 }
 
-void SimpleContent::loop()
-{
-    // Call base class loop to handle notification timeouts
-    ContentScreen::loop();
-
-    // Add any additional loop logic here if needed
-    // For simple screens, the base class handling is usually sufficient
-}
 
 Screen *SimpleContent::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {

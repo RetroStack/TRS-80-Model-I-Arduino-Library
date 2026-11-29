@@ -6,6 +6,7 @@
 
 #include "AnimationDemoScreen.h"
 #include "ComprehensiveScreen.h"
+#include <M1Shield.h>
 #include <new>
 
 AnimationDemoScreen::AnimationDemoScreen()

@@ -19,7 +19,7 @@ protected:
     void _executeOnce() override;
 
 public:
-    SettingsScreen(SettingType type);
+    explicit SettingsScreen(SettingType type);
 
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 };

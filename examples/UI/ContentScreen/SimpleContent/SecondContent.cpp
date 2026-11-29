@@ -55,14 +55,6 @@ void SecondContent::_drawContent()
     drawTextF(x, controlsY + 2 * pitch, F("[v] Confirm"), 0x07FF, 1);
 }
 
-void SecondContent::loop()
-{
-    // Call base class loop to handle notification timeouts
-    ContentScreen::loop();
-
-    // Add any additional loop logic here if needed
-    // For simple screens, the base class handling is usually sufficient
-}
 
 Screen *SecondContent::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {

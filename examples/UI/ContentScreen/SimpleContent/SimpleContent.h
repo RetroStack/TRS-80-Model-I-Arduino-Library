@@ -24,7 +24,6 @@ protected:
 public:
     SimpleContent();
 
-    void loop() override;
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 };
 

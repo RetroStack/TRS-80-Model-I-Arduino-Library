@@ -157,10 +157,7 @@ Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
     Serial.print(F("Menu item selected: "));
     Serial.print(index);
     Serial.print(F(" - "));
-    if (index < MENU_ITEM_COUNT)
-    {
-        Serial.print(menuItem(index));
-    }
+    Serial.print(menuItem(index));
 
     switch (index)
     {
@@ -253,11 +250,6 @@ Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
         {
             Serial.println(F("Exit cancelled by user"));
         }
-        break;
-
-    default:
-        Serial.println(F("Unknown menu item!"));
-        alertF(F("Unknown menu selection!"));
         break;
     }
 

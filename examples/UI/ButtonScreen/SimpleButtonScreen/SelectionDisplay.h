@@ -12,7 +12,7 @@ protected:
     void _executeOnce() override;
 
 public:
-    SelectionDisplay(int option);
+    explicit SelectionDisplay(int option);
 };
 
 #endif /* SELECTION_DISPLAY_H */

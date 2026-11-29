@@ -46,9 +46,6 @@ public:
     // Constructor - sets up the menu with all items
     ComprehensiveMenuScreen();
 
-    // Destructor - default is fine since we don't allocate anything special
-    virtual ~ComprehensiveMenuScreen() = default;
-
     // Optional MenuScreen virtual method - custom loop processing
     void loop() override;
 };

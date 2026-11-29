@@ -10,7 +10,6 @@
 
 #include <Arduino.h>
 #include <MenuScreen.h>
-#include <M1Shield.h>
 
 /*
  * SimpleMenu - A basic menu example for LED color selection

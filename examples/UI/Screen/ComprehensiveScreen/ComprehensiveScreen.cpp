@@ -7,6 +7,7 @@
 
 #include "ComprehensiveScreen.h"
 #include "InputDemoScreen.h"
+#include <M1Shield.h>
 #include "AnimationDemoScreen.h"
 #include <new>
 
@@ -24,11 +25,6 @@ ComprehensiveScreen::ComprehensiveScreen()
 {
     // Set the main screen title
     setTitleF(F("Comprehensive Screen Demo"));
-}
-
-ComprehensiveScreen::~ComprehensiveScreen()
-{
-    // Clean screen management demonstration
 }
 
 bool ComprehensiveScreen::open()
@@ -51,8 +47,8 @@ bool ComprehensiveScreen::open()
     // function. logInfoF() logs nothing when the screen has no logger.
     ILogger::logInfoF(getLogger(), F("ComprehensiveScreen[%s]: open(): activation %d"), _logName(), _screenActivations);
 
-    // Note: Don't call switchToNextDemo() here since base open() already calls _drawScreen()
-    // The screen will start with demo 0 (Input Demo) as initialized
+    // Screen::open() has drawn the screen already, with demo 0 (Input Demo)
+    // selected as the constructor set it
 
     return true;
 }
@@ -182,8 +178,7 @@ Screen *ComprehensiveScreen::launchSelectedDemo()
         return new (std::nothrow) InputDemoScreen();
     case 1:
         return new (std::nothrow) AnimationDemoScreen();
-    default:
-        Serial.println(F("Unknown demo number - staying on current screen"));
+    default: // _currentDemo stays below DEMO_COUNT
         return nullptr;
     }
 }

@@ -11,7 +11,6 @@
 #include <new>
 #include <M1Shield.h>
 #include <SerialLogger.h>
-#include <Model1.h>
 #include "ComprehensiveScreen.h" // Our comprehensive screen examples
 
 // First, tell the system which display you have.
@@ -57,7 +56,7 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
-// Serial logger for debugging M1Shield and Model1 issues
+// Serial logger for debugging M1Shield issues
 SerialLogger logger;
 
 void setup()
@@ -69,9 +68,8 @@ void setup()
     Serial.println(F("=== Comprehensive Screen Example ==="));
     Serial.println(F("Demonstrating ALL Screen class capabilities"));
 
-    // Set up logging for M1Shield and Model1 to capture any errors
+    // Set up logging for M1Shield to capture any errors
     M1Shield.setLogger(logger); // <-- Sets logger onto all attached screen automatically
-    Model1.setLogger(logger);
 
     // Initialize the M1Shield hardware
     if (!M1Shield.begin(displayProvider))

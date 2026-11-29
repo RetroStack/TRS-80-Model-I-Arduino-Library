@@ -65,11 +65,8 @@ void EnhancedTextFileViewer::_drawContent()
     // Draw the file content
     TextFileViewer::_drawContent();
 
-    // Add the position bar if enabled
-    if (_showStatus)
-    {
-        drawStatusInfo();
-    }
+    // Add the position bar
+    drawStatusInfo();
 }
 ```
 

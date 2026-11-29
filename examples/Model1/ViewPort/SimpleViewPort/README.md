@@ -11,17 +11,13 @@ Confines the output of the `Video` class to a rectangle of 44 by 10 characters i
 
 ## What It Does
 
-`setup()` takes the bus and sets a viewport that starts at column 10 of row 3:
+`setup()` takes the bus and sets a viewport that starts at column 10 of row 3. The sketch keeps it in one global, which the demonstrations set again:
 
 ```cpp
-    ViewPort viewPort;
-    viewPort.x = 10;      // Start 10 characters from left edge
-    viewPort.y = 3;       // Start 3 rows from top
-    viewPort.width = 44;  // 44 characters wide
-    viewPort.height = 10; // 10 rows tall
-
-    // Apply the viewport to video operations
-    video.setViewPort(viewPort);
+// The viewport the demonstrations work in - a rectangular area that
+// constrains all video operations: 10 characters from the left edge, 3 rows
+// from the top, 44 characters wide and 10 rows tall
+ViewPort workingViewPort = {10, 3, 44, 10};
 ```
 
 `loop()` repeats four demonstrations, 3 seconds apart:

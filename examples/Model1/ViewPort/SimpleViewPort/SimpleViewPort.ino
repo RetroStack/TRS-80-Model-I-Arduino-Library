@@ -19,6 +19,11 @@ Video video;
 // Cassette class needed for 32/64 character mode selection
 Cassette cassette;
 
+// The viewport the demonstrations work in - a rectangular area that
+// constrains all video operations: 10 characters from the left edge, 3 rows
+// from the top, 44 characters wide and 10 rows tall
+ViewPort workingViewPort = {10, 3, 44, 10};
+
 // Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
 ISR(TIMER2_COMPA_vect)
 {
@@ -53,15 +58,8 @@ void setup()
     // Configure video system
     video.setLowerCaseMod(false);
 
-    // Define a viewport - a rectangular area that constrains all video operations
-    ViewPort viewPort;
-    viewPort.x = 10;      // Start 10 characters from left edge
-    viewPort.y = 3;       // Start 3 rows from top
-    viewPort.width = 44;  // 44 characters wide
-    viewPort.height = 10; // 10 rows tall
-
     // Apply the viewport to video operations
-    video.setViewPort(viewPort);
+    video.setViewPort(workingViewPort);
 }
 
 void loop()
@@ -95,11 +93,6 @@ void demonstrateViewportBoundaries()
     video.cls('.');
 
     // Reset to our working viewport
-    ViewPort workingViewPort;
-    workingViewPort.x = 10;
-    workingViewPort.y = 3;
-    workingViewPort.width = 44;
-    workingViewPort.height = 10;
     video.setViewPort(workingViewPort);
 
     // Clear viewport with different character to show boundaries

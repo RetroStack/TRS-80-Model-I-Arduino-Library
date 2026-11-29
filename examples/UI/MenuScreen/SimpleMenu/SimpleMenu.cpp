@@ -5,6 +5,7 @@
  */
 
 #include "SimpleMenu.h"
+#include <M1Shield.h>
 
 // The LED colors by index, in the order "Cycle LED" steps through them
 static const LEDColor ledColors[] = {
@@ -85,8 +86,7 @@ Screen *SimpleMenu::_getSelectedMenuItemScreen(int index)
         _currentLedColor = 7; // Off
         break;
 
-    default:
-        Serial.println(F("Unknown item"));
+    default: // No other index arrives: the menu has five items
         return nullptr;
     }
 

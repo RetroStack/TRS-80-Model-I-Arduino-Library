@@ -65,6 +65,13 @@ SimpleSubmenu::SimpleSubmenu()
 
 Screen *SimpleSubmenu::_getSelectedMenuItemScreen(int index)
 {
+    // The menu button would arrive as ITEM_INDEX_BACK (-1), but the main menu
+    // gives this one a back screen, which the menu button goes to
+    if (index < 0)
+    {
+        return nullptr;
+    }
+
     // Flash LED white to show selection happened
     M1Shield.setLEDColor(LEDColor::COLOR_WHITE);
     delay(100);
@@ -73,10 +80,7 @@ Screen *SimpleSubmenu::_getSelectedMenuItemScreen(int index)
     Serial.print(F("Submenu item selected: "));
     Serial.print(index);
     Serial.print(F(" - "));
-    if (index >= 0 && index < MENU_ITEM_COUNT)
-    {
-        Serial.println(menuItem(index));
-    }
+    Serial.println(menuItem(index));
 
     switch (index)
     {
@@ -114,11 +118,6 @@ Screen *SimpleSubmenu::_getSelectedMenuItemScreen(int index)
             Serial.println(F("User cancelled return to main menu"));
             notifyF(F("Staying in submenu"), 2000);
         }
-        break;
-
-    default:
-        Serial.println(F("Unknown submenu item!"));
-        alertF(F("Unknown submenu selection!"));
         break;
     }
 

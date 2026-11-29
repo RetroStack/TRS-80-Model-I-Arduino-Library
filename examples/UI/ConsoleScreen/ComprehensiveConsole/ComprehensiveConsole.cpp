@@ -524,18 +524,9 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
 
     if (action & BUTTON_MENU)
     {
-        // Manual continue for paging mode
-        if (isWaitingForPaging())
-        {
-            continuePaging();
-            setTextColor(0x07E0); // Green
-            println(F("Paging continued manually"));
-        }
-        else
-        {
-            // Show current status
-            showSystemInfo();
-        }
+        // Show current status. A page that waits never gets here: the parent
+        // has turned it with this press.
+        showSystemInfo();
         return nullptr;
     }
 

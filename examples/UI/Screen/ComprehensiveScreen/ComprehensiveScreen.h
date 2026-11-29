@@ -11,7 +11,6 @@
 
 #include <Arduino.h>
 #include <Screen.h>
-#include <M1Shield.h>
 
 /*
  * ComprehensiveScreen
@@ -31,13 +30,16 @@ private:
     unsigned long _activationTime;
     static int _screenActivations;
 
+    // Utility methods for demo functionality
+    Screen *launchSelectedDemo();
+    const __FlashStringHelper *getDemoName(int demo); // Name of a demo, held in flash
+
 protected:
     // Core Screen method that EVERY screen must implement
     void _drawScreen() override;
 
 public:
     ComprehensiveScreen();
-    ~ComprehensiveScreen();
 
     // Core Screen methods that EVERY screen must implement
     void loop() override;
@@ -46,10 +48,6 @@ public:
     // Lifecycle methods that screens can override for advanced behavior
     bool open() override;
     void close() override;
-
-    // Utility methods for demo functionality
-    Screen *launchSelectedDemo();
-    const __FlashStringHelper *getDemoName(int demo); // Name of a demo, held in flash
 };
 
 #endif /* COMPREHENSIVE_SCREEN_H */

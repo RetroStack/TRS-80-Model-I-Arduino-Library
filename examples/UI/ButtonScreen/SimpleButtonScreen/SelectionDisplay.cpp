@@ -14,6 +14,7 @@ void SelectionDisplay::_executeOnce()
     println(F("You selected:"));
     println();
 
+    // Only an enabled button opens this screen: Reset (5) is disabled
     switch (_selectedOption)
     {
     case 0:
@@ -30,9 +31,6 @@ void SelectionDisplay::_executeOnce()
         break;
     case 4:
         println(F("Network Config"));
-        break;
-    default: // Reset (5) is disabled and is never activated
-        println(F("Unknown Option"));
         break;
     }
 
