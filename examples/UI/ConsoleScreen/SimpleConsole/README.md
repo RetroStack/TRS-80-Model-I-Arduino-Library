@@ -47,7 +47,7 @@ setTabSize(4);
 
 // It's the proper place for initial display operations
 cls();
-showWelcomeMessage();
+_showWelcomeMessage();
 ```
 
 The colors are raw RGB565 values. The console converts them for the display when it draws, so they are not passed through `M1Shield.convertColor()`.

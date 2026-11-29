@@ -19,7 +19,7 @@ SimpleConsole::SimpleConsole() : ConsoleScreen()
 
     // A console names the menu button in its footer where a back screen is
     // set. This one gives the buttons jobs of its own, so it sets the labels;
-    // showControls() spells them out.
+    // _showControls() spells them out.
     const __FlashStringHelper *buttons[] = {F("[M] Clear"), F("[^v] Info"), F("[<] Help"), F("[>] Test")};
     setButtonItemsF(buttons, 4);
 
@@ -37,10 +37,10 @@ void SimpleConsole::_executeOnce()
 
     // It's the proper place for initial display operations
     cls();
-    showWelcomeMessage();
+    _showWelcomeMessage();
 }
 
-void SimpleConsole::showWelcomeMessage()
+void SimpleConsole::_showWelcomeMessage()
 {
     // Welcome header
     setTextColor(0x07E0); // Green
@@ -54,14 +54,14 @@ void SimpleConsole::showWelcomeMessage()
     println(F("- Real-time status updates"));
     println();
 
-    showControls();
+    _showControls();
 
     setTextColor(0xFFE0); // Yellow
     println(F("Status messages will appear below:"));
     println();
 }
 
-void SimpleConsole::showControls()
+void SimpleConsole::_showControls()
 {
     setTextColor(0x07FF); // Cyan
     println(F("Controls:"));
@@ -75,7 +75,7 @@ void SimpleConsole::showControls()
 }
 
 // Print a tag in its color, then switch back to white for the text behind it
-void SimpleConsole::printTag(uint16_t color, const __FlashStringHelper *tag)
+void SimpleConsole::_printTag(uint16_t color, const __FlashStringHelper *tag)
 {
     setTextColor(color);
     print(tag);
@@ -91,11 +91,11 @@ void SimpleConsole::loop()
     if (millis() - _lastUpdate >= 3000)
     {
         _lastUpdate = millis();
-        addStatusMessage();
+        _addStatusMessage();
     }
 }
 
-void SimpleConsole::addStatusMessage()
+void SimpleConsole::_addStatusMessage()
 {
     _messageCount++;
 
@@ -110,25 +110,25 @@ void SimpleConsole::addStatusMessage()
     switch (_messageCount % 4)
     {
     case 0:
-        printTag(UI_COLOR_LOG_INFO_FG, F("[INFO] "));
+        _printTag(UI_COLOR_LOG_INFO_FG, F("[INFO] "));
         println(F("Demo running"));
         break;
 
     case 1:
-        printTag(UI_COLOR_LOG_WARN_FG, F("[WARN] "));
+        _printTag(UI_COLOR_LOG_WARN_FG, F("[WARN] "));
         print(F("Free memory: "));
         print(freeMemory()); // Measured: the SRAM between the heap and the stack
         println(F(" bytes"));
         break;
 
     case 2:
-        printTag(UI_COLOR_LOG_DEBUG_FG, F("[DBUG] "));
+        _printTag(UI_COLOR_LOG_DEBUG_FG, F("[DBUG] "));
         print(F("Message #"));
         println(_messageCount);
         break;
 
     case 3:
-        printTag(UI_COLOR_LOG_ERROR_FG, F("[ERR ] "));
+        _printTag(UI_COLOR_LOG_ERROR_FG, F("[ERR ] "));
         println(F("Simulated error condition"));
         break;
     }
@@ -158,7 +158,7 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
     {
         // Clear screen and show welcome message
         cls();
-        showWelcomeMessage();
+        _showWelcomeMessage();
         _messageCount = 0;
         return nullptr;
     }
@@ -169,14 +169,14 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
         setTextColor(0x07FF); // Cyan
         println();
         println(F("--- Welcome Message ---"));
-        showWelcomeMessage();
+        _showWelcomeMessage();
         return nullptr;
     }
 
     if (action & BUTTON_RIGHT)
     {
         // Add a test message immediately
-        printTag(0xF81F, F("USER: ")); // Magenta
+        _printTag(0xF81F, F("USER: ")); // Magenta
         println(F("Manual test message triggered"));
         return nullptr;
     }
@@ -184,7 +184,7 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
     if (action & BUTTON_UP)
     {
         // Show current status
-        printTag(0x07FF, F("STATUS: ")); // Cyan
+        _printTag(0x07FF, F("STATUS: ")); // Cyan
         print(F("Messages: "));
         print(_messageCount);
         print(F(", Uptime: "));
@@ -196,7 +196,7 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
     if (action & BUTTON_DOWN)
     {
         // Show memory info
-        printTag(0xFFE0, F("MEMORY: ")); // Yellow
+        _printTag(0xFFE0, F("MEMORY: ")); // Yellow
         print(freeMemory());
         println(F(" bytes free"));
         return nullptr;

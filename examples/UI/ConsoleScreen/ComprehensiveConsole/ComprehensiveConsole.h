@@ -52,26 +52,26 @@ private:
     int _pagingStep;
 
     // Mode-specific methods
-    void switchToMode(ConsoleMode newMode);
-    void runWelcomeMode();
-    void runSystemLogMode();
-    void runDataStreamMode();
-    void runInteractiveMode();
-    void runPagingDemo();
-    void runPerformanceMode();
-    void runColorDemo();
+    void _switchToMode(ConsoleMode newMode);
+    void _runWelcomeMode();
+    void _runSystemLogMode();
+    void _runDataStreamMode();
+    void _runInteractiveMode();
+    void _runPagingDemo();
+    void _runPerformanceMode();
+    void _runColorDemo();
 
     // Helper methods
-    void showModeMenu();
-    void showControls();
-    void updateSensorData();
-    void addLogMessage(int level, const __FlashStringHelper *message);
-    void printTag(uint16_t color, const __FlashStringHelper *tag);
-    void showSystemInfo();
-    void demonstratePagingModes();
-    void showColorPalette();
-    void addFormattedData();
-    void showPerformanceStats();
+    void _showModeMenu();
+    void _showControls();
+    void _updateSensorData();
+    void _addLogMessage(int level, const __FlashStringHelper *message);
+    void _printTag(uint16_t color, const __FlashStringHelper *tag);
+    void _showSystemInfo();
+    void _demonstratePagingModes();
+    void _showColorPalette();
+    void _addFormattedData();
+    void _showPerformanceStats();
 
 protected:
     // Override one-time execution

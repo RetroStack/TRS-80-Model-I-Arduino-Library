@@ -70,12 +70,12 @@ private:
     bool _drawOverOld;
 
     // Mode-specific drawing methods
-    void drawMainMenu();
-    void drawDataDisplay();
-    void drawChartView();
-    void drawSystemInfo();
-    void drawInteractiveDemo();
-    void drawSettings();
+    void _drawMainMenu();
+    void _drawDataDisplay();
+    void _drawChartView();
+    void _drawSystemInfo();
+    void _drawInteractiveDemo();
+    void _drawSettings();
 
     // Where things go in the primary content area of the display being drawn
     struct ContentLayout
@@ -89,36 +89,36 @@ private:
     };
 
     // Helper methods
-    void updateData();
-    void updateSystemMetrics();
-    void executeCurrentOption();
-    void playClick(); // A short sound of the buzzer while Enable Sound is on
-    void switchToMode(ContentMode newMode);
-    void updateModeProgress();
-    ContentLayout getLayout();                                                // Layout of the content area on the display being drawn
-    int getGraphicsHeight(const ContentLayout &layout);                       // Rows from the body down to the legend, for a chart or a frame
-    void drawHeading(const ContentLayout &layout, const __FlashStringHelper *text); // Heading on the first line of the content area
-    void beginMetricRow(const ContentLayout &layout, int y, const __FlashStringHelper *label, int valueX); // Label of a row, then cursor and color for its value
-    uint16_t levelColor(float value, float warn, float critical);             // Green up to warn, yellow up to critical, red above; converted for the display
-    bool layoutOptions(const ContentLayout &layout, int count, int &firstY, int &rowPitch);
-    void beginOptionRow(const ContentLayout &layout, bool selected, int y, int rowPitch, bool framed);
-    void drawChart(int x, int y, int width, int height);
-    void drawChartLines(int x, int y, int width, int height, const float *data, uint16_t lineColor, uint16_t pointColor); // The lines and points of a chart of ten values
-    void drawSparkline(int x, int y, int width, int height, const float *data, uint16_t lineColor, uint16_t pointColor);  // The small chart of the status panel, scaled to the range of the values
-    void drawProgressIndicator(int x, int y, int width, int value, int maxValue);
-    void handleMainMenuSelection();
-    void handleSettingsSelection();
+    void _updateData();
+    void _updateSystemMetrics();
+    void _executeCurrentOption();
+    void _playClick(); // A short sound of the buzzer while Enable Sound is on
+    void _switchToMode(ContentMode newMode);
+    void _updateModeProgress();
+    ContentLayout _getLayout();                                                // Layout of the content area on the display being drawn
+    int _getGraphicsHeight(const ContentLayout &layout);                       // Rows from the body down to the legend, for a chart or a frame
+    void _drawHeading(const ContentLayout &layout, const __FlashStringHelper *text); // Heading on the first line of the content area
+    void _beginMetricRow(const ContentLayout &layout, int y, const __FlashStringHelper *label, int valueX); // Label of a row, then cursor and color for its value
+    uint16_t _levelColor(float value, float warn, float critical);             // Green up to warn, yellow up to critical, red above; converted for the display
+    bool _layoutOptions(const ContentLayout &layout, int count, int &firstY, int &rowPitch);
+    void _beginOptionRow(const ContentLayout &layout, bool selected, int y, int rowPitch, bool framed);
+    void _drawChart(int x, int y, int width, int height);
+    void _drawChartLines(int x, int y, int width, int height, const float *data, uint16_t lineColor, uint16_t pointColor); // The lines and points of a chart of ten values
+    void _drawSparkline(int x, int y, int width, int height, const float *data, uint16_t lineColor, uint16_t pointColor);  // The small chart of the status panel, scaled to the range of the values
+    void _drawProgressIndicator(int x, int y, int width, int value, int maxValue);
+    void _handleMainMenuSelection();
+    void _handleSettingsSelection();
 
     // Utility methods
-    const __FlashStringHelper *getModeTitle(ContentMode mode);
+    const __FlashStringHelper *_getModeTitle(ContentMode mode);
 
     // Optimized content refresh (content area only)
-    void refreshContent();
+    void _refreshContentAreas();
 
     // Secondary content area methods (status panel below main content)
-    void drawSecondaryStatus();
-    void drawSecondarySystemInfo();
-    void drawSecondaryDataSummary();
+    void _drawSecondaryStatus();
+    void _drawSecondarySystemInfo();
+    void _drawSecondaryDataSummary();
 
 protected:
     // Override ContentScreen drawing hooks

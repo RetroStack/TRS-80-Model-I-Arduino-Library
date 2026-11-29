@@ -20,10 +20,10 @@ private:
     uint32_t _messageCount; // Status messages since the start or the last clear
 
     // Helper methods
-    void showWelcomeMessage();
-    void addStatusMessage();
-    void showControls();
-    void printTag(uint16_t color, const __FlashStringHelper *tag);
+    void _showWelcomeMessage();
+    void _addStatusMessage();
+    void _showControls();
+    void _printTag(uint16_t color, const __FlashStringHelper *tag);
 
 protected:
     // One-time initialization after screen opens

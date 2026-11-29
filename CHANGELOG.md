@@ -415,7 +415,7 @@ messages on.
   button itself, as the README shows.
 - **Examples:** `SimpleConsole` and `ComprehensiveConsole` gave the four
   log levels three different color schemes; their tags and timestamps take
-  the colors of `LoggerScreen` from `UITheme.h`, through one `printTag()`
+  the colors of `LoggerScreen` from `UITheme.h`, through one `_printTag()`
   in each sketch. Pure blue text, which a monochrome display leaves unlit
   and which is hard to read on a color one, is gone: the debug tag of
   `SimpleConsole` is cyan, and the paging demo and color list of

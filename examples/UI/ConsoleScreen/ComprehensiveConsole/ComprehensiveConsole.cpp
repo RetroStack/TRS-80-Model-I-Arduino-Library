@@ -36,7 +36,7 @@ ComprehensiveConsole::ComprehensiveConsole() : ConsoleScreen()
     setTabSize(8);
 
     // The paging mode stays the default, PAGING_WAIT_BOTH, for the text the
-    // console writes first: see switchToMode()
+    // console writes first: see _switchToMode()
 
     // A console names the menu button in its footer where a back screen is
     // set. This one gives the buttons jobs of its own, so it sets the labels.
@@ -58,7 +58,7 @@ void ComprehensiveConsole::_executeOnce()
     println(F("Starting comprehensive demo..."));
     println();
 
-    switchToMode(MODE_WELCOME);
+    _switchToMode(MODE_WELCOME);
 }
 
 void ComprehensiveConsole::loop()
@@ -81,37 +81,37 @@ void ComprehensiveConsole::loop()
     {
     case MODE_WELCOME:
         if (now - _lastUpdate >= 2000)
-            runWelcomeMode();
+            _runWelcomeMode();
         break;
 
     case MODE_SYSTEM_LOG:
         if (now - _lastUpdate >= 1500)
-            runSystemLogMode();
+            _runSystemLogMode();
         break;
 
     case MODE_DATA_STREAM:
         if (now - _lastUpdate >= 800)
-            runDataStreamMode();
+            _runDataStreamMode();
         break;
 
     case MODE_INTERACTIVE:
         if (now - _lastUpdate >= 3000)
-            runInteractiveMode();
+            _runInteractiveMode();
         break;
 
     case MODE_PAGING_DEMO:
         if (now - _lastUpdate >= 1000)
-            runPagingDemo();
+            _runPagingDemo();
         break;
 
     case MODE_PERFORMANCE:
         if (now - _lastUpdate >= 2000)
-            runPerformanceMode();
+            _runPerformanceMode();
         break;
 
     case MODE_COLOR_DEMO:
         if (now - _lastUpdate >= 1200)
-            runColorDemo();
+            _runColorDemo();
         break;
     }
 
@@ -119,11 +119,11 @@ void ComprehensiveConsole::loop()
     if (_autoMode && now - _modeStartTime >= 15000) // 15 seconds per mode
     {
         ConsoleMode nextMode = (ConsoleMode)((_currentMode + 1) % MODE_COUNT);
-        switchToMode(nextMode);
+        _switchToMode(nextMode);
     }
 }
 
-void ComprehensiveConsole::switchToMode(ConsoleMode newMode)
+void ComprehensiveConsole::_switchToMode(ConsoleMode newMode)
 {
     // A new mode starts on a fresh page, which also turns a page that waits.
     // The first mode follows the text of _executeOnce() instead.
@@ -149,7 +149,7 @@ void ComprehensiveConsole::switchToMode(ConsoleMode newMode)
     case MODE_WELCOME:
         setTextColor(0x07FF); // Cyan
         println(F("--- WELCOME MODE ---"));
-        showModeMenu();
+        _showModeMenu();
         break;
 
     case MODE_SYSTEM_LOG:
@@ -167,25 +167,25 @@ void ComprehensiveConsole::switchToMode(ConsoleMode newMode)
     case MODE_INTERACTIVE:
         setTextColor(0xF81F); // Magenta
         println(F("--- INTERACTIVE MODE ---"));
-        showControls();
+        _showControls();
         break;
 
     case MODE_PAGING_DEMO:
         setTextColor(0x841F); // Light blue
         println(F("--- PAGING DEMO MODE ---"));
-        demonstratePagingModes();
+        _demonstratePagingModes();
         break;
 
     case MODE_PERFORMANCE:
         setTextColor(0xF800); // Red
         println(F("--- PERFORMANCE MODE ---"));
-        showPerformanceStats();
+        _showPerformanceStats();
         break;
 
     case MODE_COLOR_DEMO:
         setTextColor(0xFFFF); // White
         println(F("--- COLOR DEMO MODE ---"));
-        showColorPalette();
+        _showColorPalette();
         break;
     }
 
@@ -196,7 +196,7 @@ void ComprehensiveConsole::switchToMode(ConsoleMode newMode)
     _lastUpdate = millis();
 }
 
-void ComprehensiveConsole::showModeMenu()
+void ComprehensiveConsole::_showModeMenu()
 {
     setTextColor(0xBDF7); // Light gray
     println(F("Available demonstration modes:"));
@@ -214,7 +214,7 @@ void ComprehensiveConsole::showModeMenu()
     println();
 }
 
-void ComprehensiveConsole::showControls()
+void ComprehensiveConsole::_showControls()
 {
     setTextColor(0x8410); // Gray
     println(F("Interactive Controls:"));
@@ -225,19 +225,19 @@ void ComprehensiveConsole::showControls()
     println();
 }
 
-void ComprehensiveConsole::runWelcomeMode()
+void ComprehensiveConsole::_runWelcomeMode()
 {
     _lastUpdate = millis();
     _messageCount++;
 
-    printTag(0x07E0, F("WELCOME: ")); // Green
+    _printTag(0x07E0, F("WELCOME: ")); // Green
     print(F("Demo cycle "));
     print(_messageCount);
     print(F(" - Auto-mode: "));
     println(_autoMode ? F("ON") : F("OFF"));
 }
 
-void ComprehensiveConsole::runSystemLogMode()
+void ComprehensiveConsole::_runSystemLogMode()
 {
     _lastUpdate = millis();
     _messageCount++;
@@ -252,33 +252,33 @@ void ComprehensiveConsole::runSystemLogMode()
         F("Network connection established"),
         F("Failed to write to log file")};
 
-    addLogMessage(level, messages[level]);
+    _addLogMessage(level, messages[level]);
 }
 
-void ComprehensiveConsole::runDataStreamMode()
+void ComprehensiveConsole::_runDataStreamMode()
 {
     _lastUpdate = millis();
     _totalMessages++;
 
-    updateSensorData();
-    addFormattedData();
+    _updateSensorData();
+    _addFormattedData();
 }
 
-void ComprehensiveConsole::runInteractiveMode()
+void ComprehensiveConsole::_runInteractiveMode()
 {
     _lastUpdate = millis();
     _messageCount++;
 
-    printTag(0xF81F, F("INTERACTIVE: ")); // Magenta
+    _printTag(0xF81F, F("INTERACTIVE: ")); // Magenta
     println(F("Waiting for user input..."));
 
     if (_messageCount % 3 == 0)
     {
-        showSystemInfo();
+        _showSystemInfo();
     }
 }
 
-void ComprehensiveConsole::runPagingDemo()
+void ComprehensiveConsole::_runPagingDemo()
 {
     _lastUpdate = millis();
     _pagingStep++;
@@ -294,7 +294,7 @@ void ComprehensiveConsole::runPagingDemo()
         return;
     }
 
-    printTag(0x841F, F("PAGING: ")); // Light blue
+    _printTag(0x841F, F("PAGING: ")); // Light blue
     print(F("Step "));
     print(_pagingStep);
     println(F(" - Demonstrating paging control"));
@@ -307,7 +307,7 @@ void ComprehensiveConsole::runPagingDemo()
     }
 }
 
-void ComprehensiveConsole::runPerformanceMode()
+void ComprehensiveConsole::_runPerformanceMode()
 {
     _lastUpdate = millis();
     _messageCount++;
@@ -320,7 +320,7 @@ void ComprehensiveConsole::runPerformanceMode()
         _averageMessageRate = (float)_totalMessages / (uptime / 1000.0);
     }
 
-    printTag(0xF800, F("PERF: ")); // Red
+    _printTag(0xF800, F("PERF: ")); // Red
     print(F("Rate: "));
     print(_averageMessageRate, 2);
     print(F(" msg/s, Total: "));
@@ -328,7 +328,7 @@ void ComprehensiveConsole::runPerformanceMode()
     println(F(" messages"));
 }
 
-void ComprehensiveConsole::runColorDemo()
+void ComprehensiveConsole::_runColorDemo()
 {
     _lastUpdate = millis();
     _messageCount++;
@@ -337,7 +337,7 @@ void ComprehensiveConsole::runColorDemo()
     uint16_t colors[] = {0xF800, 0x07E0, 0x841F, 0xFFE0, 0xF81F, 0x07FF, 0xFFFF};
     uint8_t colorIndex = _messageCount % 7;
 
-    printTag(colors[colorIndex], F("COLOR: "));
+    _printTag(colors[colorIndex], F("COLOR: "));
     print(F("Demonstrating color #"));
     print(colorIndex + 1);
     print(F(" - RGB value: 0x"));
@@ -347,7 +347,7 @@ void ComprehensiveConsole::runColorDemo()
 
 // Print the seconds since start-up in the gray of LoggerScreen and a tag in
 // its color, then switch back to white for the text behind them
-void ComprehensiveConsole::printTag(uint16_t color, const __FlashStringHelper *tag)
+void ComprehensiveConsole::_printTag(uint16_t color, const __FlashStringHelper *tag)
 {
     setTextColor(UI_COLOR_LOG_TIMESTAMP_FG);
     print(F("["));
@@ -360,28 +360,28 @@ void ComprehensiveConsole::printTag(uint16_t color, const __FlashStringHelper *t
 }
 
 // A log line, its level tag in the color LoggerScreen gives that level
-void ComprehensiveConsole::addLogMessage(int level, const __FlashStringHelper *message)
+void ComprehensiveConsole::_addLogMessage(int level, const __FlashStringHelper *message)
 {
     switch (level)
     {
     case 0: // Info
-        printTag(UI_COLOR_LOG_INFO_FG, F("[INFO] "));
+        _printTag(UI_COLOR_LOG_INFO_FG, F("[INFO] "));
         break;
     case 1: // Warning
-        printTag(UI_COLOR_LOG_WARN_FG, F("[WARN] "));
+        _printTag(UI_COLOR_LOG_WARN_FG, F("[WARN] "));
         break;
     case 2: // Debug
-        printTag(UI_COLOR_LOG_DEBUG_FG, F("[DBUG] "));
+        _printTag(UI_COLOR_LOG_DEBUG_FG, F("[DBUG] "));
         break;
     case 3: // Error
-        printTag(UI_COLOR_LOG_ERROR_FG, F("[ERR ] "));
+        _printTag(UI_COLOR_LOG_ERROR_FG, F("[ERR ] "));
         break;
     }
 
     println(message);
 }
 
-void ComprehensiveConsole::updateSensorData()
+void ComprehensiveConsole::_updateSensorData()
 {
     for (int i = 0; i < 5; i++)
     {
@@ -390,9 +390,9 @@ void ComprehensiveConsole::updateSensorData()
     }
 }
 
-void ComprehensiveConsole::addFormattedData()
+void ComprehensiveConsole::_addFormattedData()
 {
-    printTag(0x07E0, F("DATA: ")); // Green
+    _printTag(0x07E0, F("DATA: ")); // Green
     for (int i = 0; i < 5; i++)
     {
         print(F("S"));
@@ -405,7 +405,7 @@ void ComprehensiveConsole::addFormattedData()
     println();
 }
 
-void ComprehensiveConsole::showSystemInfo()
+void ComprehensiveConsole::_showSystemInfo()
 {
     setTextColor(0x8410); // Gray
     print(F("SYS: Uptime "));
@@ -417,7 +417,7 @@ void ComprehensiveConsole::showSystemInfo()
     println();
 }
 
-void ComprehensiveConsole::demonstratePagingModes()
+void ComprehensiveConsole::_demonstratePagingModes()
 {
     setTextColor(0xBDF7); // Light gray
     println(F("Paging Modes Available:"));
@@ -428,7 +428,7 @@ void ComprehensiveConsole::demonstratePagingModes()
     println();
 }
 
-void ComprehensiveConsole::showColorPalette()
+void ComprehensiveConsole::_showColorPalette()
 {
     setTextColor(0xFFFF); // White
     println(F("Color Palette Demonstration:"));
@@ -458,7 +458,7 @@ void ComprehensiveConsole::showColorPalette()
     println();
 }
 
-void ComprehensiveConsole::showPerformanceStats()
+void ComprehensiveConsole::_showPerformanceStats()
 {
     setTextColor(0xBDF7); // Light gray
     println(F("Performance Statistics:"));
@@ -490,7 +490,7 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
     {
         // Previous mode
         ConsoleMode prevMode = (ConsoleMode)((_currentMode - 1 + MODE_COUNT) % MODE_COUNT);
-        switchToMode(prevMode);
+        _switchToMode(prevMode);
         return nullptr;
     }
 
@@ -498,7 +498,7 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
     {
         // Next mode
         ConsoleMode nextMode = (ConsoleMode)((_currentMode + 1) % MODE_COUNT);
-        switchToMode(nextMode);
+        _switchToMode(nextMode);
         return nullptr;
     }
 
@@ -526,7 +526,7 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
     {
         // Show current status. A page that waits never gets here: the parent
         // has turned it with this press.
-        showSystemInfo();
+        _showSystemInfo();
         return nullptr;
     }
 
