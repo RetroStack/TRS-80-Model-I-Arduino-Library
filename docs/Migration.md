@@ -78,6 +78,7 @@ Without a message, among the changes the 2.1.0 entry lists under Breaking:
 | `use of deleted function 'bool ROM::printROMContents(Print&)'` | Without the ROM number the call took the `Print` for a number | `rom.printROMContents(Serial, 0)` |
 | `use of deleted function 'bool Model1Class::printMemoryContents(Print&, uint16_t)'` | Without the length the call took the `Print` for a number | `Model1.printMemoryContents(Serial, 0x3C00, 1024)` |
 | `'freeMemory' was not declared in this scope` | `Model1.h` and the headers that include it no longer bring in `utils.h` | `#include <utils.h>` |
+| `invalid initialization of reference of type 'DisplayProviderTFT<Adafruit_ST7789>&' from expression of type 'Display_ST7789_320x240'` | The seven color providers other than `Display_ILI9325` derive from `DisplayProviderTFTCore` | `DisplayProviderTFTCore<Adafruit_ST7789> &` |
 
 Without a message:
 
