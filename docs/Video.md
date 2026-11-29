@@ -566,7 +566,7 @@ the file. The raw form holds the codes themselves.
 
 The card is mounted through [`SDCard`](SDCard.md) when that is needed. With no
 card in the slot that takes about two seconds, and as long again when a logger
-is set, because the error line names the reason. The SD library opens 8.3 file
+is set that is not muted, because the error line names the reason. The SD library opens 8.3 file
 names only.
 
 The file name is taken as a C-string, as an Arduino `String` or, with

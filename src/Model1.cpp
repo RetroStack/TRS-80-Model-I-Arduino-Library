@@ -1456,7 +1456,8 @@ uint64_t Model1Class::getStateConfigData() const
 // Log current state to logger
 void Model1Class::logState()
 {
-    if (!_logger)
+    // The state is read only for a logger that takes info lines
+    if (!_logger || _logger->isMuted() || _logger->getMinimumLevel() > ILogger::LOGGER_LEVEL_INFO)
         return;
 
     char *state = getState();
@@ -1699,7 +1700,7 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
     {
         // The card is asked why only for a logger: with an empty slot that
         // takes as long again as the mount that failed
-        if (_logger)
+        if (_logger && !_logger->isMuted())
             _logger->errF(F("Model1: dumpMemoryToSD(): cannot mount the SD card (%S)"), SDCard.getStatusText(SDCard.getStatus()));
         return false;
     }
@@ -1750,8 +1751,7 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
 
         bytesWritten += written;
 
-        // Optional progress logging for large dumps
-        if (length > 1024 && (offset % 256 == 0))
+        if (dumpProgressDue(bytesWritten, length))
         {
             ILogger::logDebugF(_logger, F("Model1: dumpMemoryToSD(): %lu of %lu bytes written"), bytesWritten, length);
         }

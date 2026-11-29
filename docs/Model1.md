@@ -369,7 +369,7 @@ Mut<T>, RfshEn<F>, RfshRow<  0>, RD<o>(1), WR<o>(1), IN<o>(1), OUT<o>(1), ADDR<o
 
 `Mut` is [`isMutable()`](#test-signal-control), `RfshEn` is [`isMemoryRefreshActive()`](#memory-refresh), `RfshRow` is the row the next refresh cycle takes and `PWR` is the level of DETECT_5V, 1 when [`isPowered()`](#system-signals) is `true`. The levels shown are an example, not a recording.
 
-`logState()` logs that string at the info level, cut between two fields into lines of up to 100 characters that each start with `Model1: State: `. Without a logger it does nothing.
+`logState()` logs that string at the info level, cut between two fields into lines of up to 100 characters that each start with `Model1: State: `. Without a logger, with a muted one or with one whose minimum level is above info it does nothing, and does not read the pins either.
 
 ```cpp
 char *state = Model1.getState();
@@ -435,9 +435,10 @@ the old file, and what it wrote up to then stays on the card.
 The card is mounted again for every dump, through
 [`SDCard.remount()`](SDCard.md), so a card that was swapped is no problem. With
 no card in the slot that takes about two seconds, and as long again when a
-logger is set, because the error line names the reason. The SD library opens
-8.3 file names only (`video.bin`, not `screen_dump.bin`). A dump logs its
-progress at the debug level and one info line when it is done.
+logger is set that is not muted, because the error line names the reason. The
+SD library opens 8.3 file names only (`video.bin`, not `screen_dump.bin`). A
+dump of more than 4096 bytes logs its progress at the debug level after every
+4096 bytes, and every dump logs one info line when it is done.
 
 The file name is taken as a C-string, as an Arduino `String` or, with
 `dumpMemoryToSDF()`, as a FlashString:

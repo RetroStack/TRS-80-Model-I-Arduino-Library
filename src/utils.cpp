@@ -154,6 +154,18 @@ uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize)
     return (remaining < chunkSize) ? (uint16_t)remaining : chunkSize;
 }
 
+// Whether a dump logs its progress once `written` of its `length` bytes are
+// on the card. Every line costs a logger a write, a file or a redraw while
+// TEST* holds the Model I, so a dump says it every 4096 bytes, and only a
+// dump longer than that: 15 lines for 64 KB, none for a ROM. The end is told
+// by the line of the finished dump.
+constexpr uint32_t DUMP_PROGRESS_STEP = 4096;
+
+bool dumpProgressDue(uint32_t written, uint32_t length)
+{
+    return length > DUMP_PROGRESS_STEP && written > 0 && written < length && written % DUMP_PROGRESS_STEP == 0;
+}
+
 // Whether the destination of a copy starts inside its source range, past the
 // first byte. A copy that runs upwards then overwrites source bytes before it
 // has read them and has to run downwards instead. The distance is taken in 16

@@ -725,6 +725,15 @@ published version meets the changes of all three entries.
   a line held low and of `activateTestSignal()` about DETECT_5V, and the
   four pin uses `addDisplay()` names when it refuses a pin. They said
   "Model 1".
+- **Model1 and Video:** an SD dump logs its progress every 4096 bytes, and
+  only a dump of more than 4096 bytes: 15 debug lines for 64 KB and none
+  for a ROM. It logged every 256 bytes of a dump over 1024, 256 lines for
+  64 KB at uneven counts, each a write, a file or a redraw for its logger
+  while TEST* held the Model I. Work done only for a log line is skipped
+  for a logger that would drop it: `dumpMemoryToSD()` and `captureToSD()`
+  ask an empty slot why it failed, up to two seconds, only for a logger
+  that is not muted, and `logState()` reads the state only for a logger
+  that takes info lines.
 
 ### Added
 

@@ -86,6 +86,39 @@ static void testChunkLength()
     CHECK(chunks == 1023, "exact multiple takes the expected iteration count");
 }
 
+// The bytes after which a dump of `length` bytes in chunks of 64 logs its
+// progress, as "4096 8192 "
+static std::string progressPoints(uint32_t length)
+{
+    std::string points;
+    for (uint32_t offset = 0;; offset += 64)
+    {
+        uint16_t chunk = chunkLength(offset, length, 64);
+        if (chunk == 0)
+            break;
+        if (dumpProgressDue(offset + chunk, length))
+            points += std::to_string(offset + chunk) + " ";
+    }
+    return points;
+}
+
+static void testDumpProgress()
+{
+    printf("dumpProgressDue\n");
+
+    std::string all;
+    for (uint32_t written = 4096; written < 65536; written += 4096)
+        all += std::to_string(written) + " ";
+    CHECK(progressPoints(65536) == all, "a dump of 64 KB logs its progress after every 4096 bytes, 15 times, and not at its end");
+    CHECK(progressPoints(13312) == "4096 8192 12288 ", "a dump of the four ROMs, 13312 bytes, logs it three times");
+    CHECK(progressPoints(4096).empty(), "a dump of one ROM, 4096 bytes, logs none");
+    CHECK(progressPoints(1024).empty(), "nor does a dump of 1024 bytes");
+    CHECK(progressPoints(65535).size() == all.size(), "a dump of 65535 bytes, whose last chunk is short, logs as one of 64 KB");
+    CHECK(dumpProgressDue(4096, 4097), "a dump of 4097 bytes logs after 4096");
+    CHECK(!dumpProgressDue(0, 65536), "nothing before the first byte");
+    CHECK(!dumpProgressDue(8192, 8192), "nothing at the end of a dump");
+}
+
 static void testChunkLengthFullAddressSpace()
 {
     printf("chunkLength over the whole address space\n");
@@ -1535,6 +1568,7 @@ int main()
 {
     testChunkLength();
     testChunkLengthFullAddressSpace();
+    testDumpProgress();
     testCopyOverlap();
     testTextPartLength();
     testClampIndex();

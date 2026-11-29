@@ -1003,6 +1003,7 @@ pinStatus	KEYWORD2
 busStatus	KEYWORD2
 asmWait	KEYWORD2
 chunkLength	KEYWORD2
+dumpProgressDue	KEYWORD2
 copyOverlapsAhead	KEYWORD2
 textPartLength	KEYWORD2
 clampIndex	KEYWORD2
