@@ -325,6 +325,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool _hasErrorState() const` // Whether an error is being shown
 - `void _drawContentMessage(const char* message)` // Clear the primary content area and draw a text in its middle, as an error is shown: for _drawContent() of a screen that has no content to show
 - `void _setTitleFromPath(const char* path, const __FlashStringHelper* fallback)` // Protected: title the screen with the name of the file a path names, without the folders that lead to it, or with the fallback for a path that names none
+- `void _fillContentArea(uint16_t rawColor)` // Fill the primary content area of the display being drawn with a raw RGB565 color, converted for it; draws nothing else and pushes nothing
 - `void _drawHeader()` // Draw the header region with the title, at the largest text size at which it fits, and, for a list that does not fit one page, the position in it
 - `virtual const char* _getHeaderText(char* buffer, uint8_t size) const` // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 and a terminator
 - `virtual void _drawFooter()` // Draw the footer region with button labels (virtual for customization)

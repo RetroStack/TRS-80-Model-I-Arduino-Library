@@ -502,8 +502,7 @@ void TextFileViewer::_drawContent()
 
     // The background also wipes what the area showed before, so a redraw
     // does not need the screen cleared first.
-    M1Shield.getGFX().fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(),
-                               M1Shield.convertColor(_backgroundColor));
+    _fillContentArea(_backgroundColor);
 
     // Last row belongs to the status line
     uint16_t textHeight = (_getContentHeight() > _lineHeight) ? (_getContentHeight() - _lineHeight) : 0;

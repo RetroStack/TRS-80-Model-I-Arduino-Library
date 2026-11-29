@@ -211,8 +211,7 @@ void BinaryFileViewer::_drawContent()
 
     // The background also wipes the page shown before, so a redraw does not
     // need the screen cleared first.
-    M1Shield.getGFX().fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(),
-                               M1Shield.convertColor(UI_COLOR_TEXT_BG));
+    _fillContentArea(UI_COLOR_TEXT_BG);
 
     _displayBinaryContent();
 }
@@ -233,6 +232,7 @@ void BinaryFileViewer::_displayBinaryContent()
     // drawText() adds the content origin itself
     uint16_t startX = _layout.margin;
     uint16_t startY = _layout.margin;
+    const uint16_t contentHeight = _getContentHeight();
 
     // Display hex dump
     for (uint16_t line = 0; line < _layout.rowsPerPage; line++)
@@ -243,7 +243,7 @@ void BinaryFileViewer::_displayBinaryContent()
 
         // Stop at the end of the data. Every row of the page fits the primary
         // target; a target that is lower stops at the last row it shows whole.
-        if (lineStartInBuffer >= _bytesInBuffer || currentY + lineHeight > _getContentHeight())
+        if (lineStartInBuffer >= _bytesInBuffer || currentY + lineHeight > contentHeight)
             break;
 
         // The three parts of the row, put together on the stack: the
@@ -271,7 +271,7 @@ void BinaryFileViewer::_displayBinaryContent()
     // page, on a display that is high enough to show that row: as much of it
     // as the display has columns for, built on the stack
     uint16_t statusY = startY + (_layout.rowsPerPage * lineHeight);
-    if (_layout.statusRow && statusY + lineHeight <= _getContentHeight())
+    if (_layout.statusRow && statusY + lineHeight <= contentHeight)
     {
         char status[VIEWER_STATUS_SIZE];
         formatHexViewerStatus(status, viewerStatusSize(_getContentWidth(), startX, sizeof(status)), getCurrentPage(), getTotalPages(),

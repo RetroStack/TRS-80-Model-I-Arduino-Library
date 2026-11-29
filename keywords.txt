@@ -539,6 +539,7 @@ _setErrorState	KEYWORD2
 _clearErrorState	KEYWORD2
 _hasErrorState	KEYWORD2
 _drawContentMessage	KEYWORD2
+_fillContentArea	KEYWORD2
 _drawHeader	KEYWORD2
 _getHeaderText	KEYWORD2
 _drawFooter	KEYWORD2

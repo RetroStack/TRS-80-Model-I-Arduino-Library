@@ -197,10 +197,8 @@ Screen *ConsoleScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
 // Draw the console content area
 void ConsoleScreen::_drawContent()
 {
-    Adafruit_GFX &gfx = M1Shield.getGFX();
-
     // Fill console background
-    gfx.fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(), M1Shield.convertColor(_consoleBgColor));
+    _fillContentArea(_consoleBgColor);
 
     // The text is gone, so what is written next starts a fresh page
     _resetPage();
@@ -453,9 +451,7 @@ void ConsoleScreen::cls()
     M1Shield.renderAll([this, wasWaiting]
                        {
                            // Dimensions and colour are per-target
-                           Adafruit_GFX &gfx = M1Shield.getGFX();
-                           gfx.fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(),
-                                        M1Shield.convertColor(_consoleBgColor));
+                           _fillContentArea(_consoleBgColor);
 
                            // The overlay band is put back over the cleared
                            // page: the footer where the prompt of a page that

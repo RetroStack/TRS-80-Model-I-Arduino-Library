@@ -472,6 +472,13 @@ void ContentScreen::_drawErrorHints(UIHintSet hints, bool clear)
     _drawCenteredText(text, left, y, width, UI_CHAR_WIDTH);
 }
 
+// Fill the primary content area of the display being drawn with a color,
+// given as raw RGB565 and converted for that display
+void ContentScreen::_fillContentArea(uint16_t rawColor)
+{
+    M1Shield.getGFX().fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(), M1Shield.convertColor(rawColor));
+}
+
 void ContentScreen::_drawContentMessage(const char *message)
 {
     _drawMessage(message, false);
@@ -505,8 +512,7 @@ void ContentScreen::_drawMessage(const char *message, bool inFlash)
     uint8_t textSize = isSmallDisplay() ? 1 : 2;
     uint8_t charWidth = uiCharWidth(textSize);
 
-    gfx.fillRect(primaryLeft, primaryTop, primaryWidth, primaryHeight,
-                 M1Shield.convertColor(UI_COLOR_SCREEN_BG));
+    _fillContentArea(UI_COLOR_SCREEN_BG);
     gfx.setTextColor(M1Shield.convertColor(UI_COLOR_SCREEN_FG));
     gfx.setTextSize(textSize);
 
@@ -750,8 +756,8 @@ void ContentScreen::_invalidateHeader()
 // Get the top position of the content area
 uint16_t ContentScreen::_getContentTop() const
 {
-    uint8_t padding = _getPadding();
-    return _getHeaderHeight() + padding;
+    const UIChrome chrome = _getChrome();
+    return chrome.headerHeight + chrome.padding;
 }
 
 // Get the left position of the content area
@@ -763,9 +769,12 @@ uint16_t ContentScreen::_getContentLeft() const
 // Get the height of the content area
 uint16_t ContentScreen::_getContentHeight() const
 {
-    uint8_t padding = _getPadding();
+    // The chrome is read once; the footer and the secondary area are asked
+    // for, as a subclass can give them another height
+    const UIChrome chrome = _getChrome();
+    const uint8_t padding = chrome.padding;
     uint16_t secondaryContentHeight = _getSecondaryContentHeight();
-    return M1Shield.getScreenHeight() - _getHeaderHeight() - padding - _getFooterHeight() - padding - _getProgressBarHeight() - padding - (secondaryContentHeight > 0 ? secondaryContentHeight + padding : 0);
+    return M1Shield.getScreenHeight() - chrome.headerHeight - padding - _getFooterHeight() - padding - chrome.progressBarHeight - padding - (secondaryContentHeight > 0 ? secondaryContentHeight + padding : 0);
 }
 
 // Get the width of the content area
@@ -1201,15 +1210,11 @@ void ContentScreen::clearContentArea()
 
     _drawOnEveryTarget([this]
                        {
-                           // Geometry differs per target, so resolve it inside the pass
-                           uint16_t x = _getContentLeft();
-                           uint16_t y = _getContentTop();
-                           uint16_t width = _getContentWidth();
-                           uint16_t height = _getContentHeight();
-
+                           // Geometry differs per target, so the area is
+                           // resolved inside the pass
                            Adafruit_GFX &gfx = M1Shield.getGFX();
                            gfx.startWrite();
-                           gfx.fillRect(x, y, width, height, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
+                           _fillContentArea(UI_COLOR_SCREEN_BG);
                            if (_notificationActive && _getFooterHeight() == 0)
                            {
                                _drawNotification();

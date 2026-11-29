@@ -1230,6 +1230,12 @@ messages on.
   viewers did with a copy of their own. `viewerStatusSize()` of `utils.h`
   gives the size of a viewer's status line for its width. Nothing a viewer
   shows changes.
+- **Screens:** `ContentScreen` has the protected `_fillContentArea()`, which
+  fills the primary content area of the display being drawn with a color given
+  as raw RGB565. `clearContentArea()`, the message of an error state, the
+  console and both viewers paint their background with it, and the layout
+  getters read the chrome of the display once per call. What is drawn does not
+  change.
 
 ### Changed
 
