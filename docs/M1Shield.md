@@ -151,7 +151,7 @@ uint16_t getScreenHeight() const;
 
 - `isDisplayInitialized()` is `true` when the active target reports a width and a height above 0, as it does after a `begin(provider)` that returned `true`. It is `false` before `begin(provider)` and after one that returned `false`, as long as no other render target was registered either.
 - `getGFX()` returns the `Adafruit_GFX` to draw with.
-- `getDisplayProvider()` returns the provider of the active target. When that target is not a display panel, it returns the provider given to `begin(provider)`, or the stand-in below when there is none.
+- `getDisplayProvider()` returns the provider of the active target. When that target is not a display panel, it returns the provider of the primary panel of `begin(provider)`, which is the one given there unless the panel was given another with `setDisplayProvider()`, or the stand-in below when there is none.
 - `getScreenWidth()` and `getScreenHeight()` return the size of the active target in pixels, as the panel is oriented. Without a display both are 0.
 
 `getGFX()` and `getDisplayProvider()` are safe to call without a display, that is, before `begin(provider)` and after one that returned `false`. `getGFX()` then returns a graphics context of 0 by 0 pixels: everything drawn to it is clipped away, and its `width()` and `height()` are 0. `getDisplayProvider()` returns a provider named `"None"` that reports 0 by 0 pixels, whose `create()` and `display()` return `false` and whose `getGFX()` is that same empty context. The first such call with a logger attached logs one error; later ones are silent.

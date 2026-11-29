@@ -254,12 +254,9 @@ M1ShieldClass M1Shield;
 // Constructor - Initialize M1Shield with default values
 M1ShieldClass::M1ShieldClass() : _screen(nullptr),
                                  _pendingScreen(nullptr),
-                                 _displayProvider(nullptr),
                                  _logger(nullptr),
                                  _displayTarget(nullptr),
                                  _input(),
-                                 _screenWidth(0),
-                                 _screenHeight(0),
                                  _activeJoystick(false),
                                  _screenCallDepth(0)
 {
@@ -275,12 +272,14 @@ M1ShieldClass::~M1ShieldClass()
     delete _pendingScreen;
     _pendingScreen = nullptr;
 
+    // The provider is read from the display target before the target goes
+    DisplayProvider *provider = _primaryProvider();
     _releaseDisplayTarget();
 
     // Clean up display instance if it exists through the provider
-    if (_displayProvider)
+    if (provider)
     {
-        _displayProvider->destroy();
+        provider->destroy();
     }
 }
 
@@ -330,9 +329,6 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
     begin();
 
     _releaseDisplayTarget();
-    _displayProvider = nullptr;
-    _screenWidth = 0;
-    _screenHeight = 0;
 
     DisplayRenderTarget *target = new (std::nothrow) DisplayRenderTarget(provider);
     if (!target)
@@ -351,11 +347,8 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
     }
 
     _displayTarget = target;
-    _displayProvider = &provider;
-    _screenWidth = provider.getScreenWidth();
-    _screenHeight = provider.getScreenHeight();
 
-    ILogger::logInfoF(_logger, F("M1Shield: begin(): display '%s' initialized (%ux%u)"), provider.getName(), _screenWidth, _screenHeight);
+    ILogger::logInfoF(_logger, F("M1Shield: begin(): display '%s' initialized (%ux%u)"), provider.getName(), provider.getScreenWidth(), provider.getScreenHeight());
 
     return true;
 }
@@ -370,6 +363,12 @@ void M1ShieldClass::_releaseDisplayTarget()
         delete _displayTarget;
         _displayTarget = nullptr;
     }
+}
+
+// The provider of the primary display target; nullptr without one
+DisplayProvider *M1ShieldClass::_primaryProvider() const
+{
+    return (_displayTarget != nullptr) ? &_displayTarget->getDisplayProvider() : nullptr;
 }
 
 // Register a target at an index of the registry and bring up its panel on the
@@ -435,7 +434,7 @@ bool M1ShieldClass::isDisplayInitialized() const
         return active->getScreenWidth() > 0 && active->getScreenHeight() > 0;
     }
 
-    return (_displayProvider != nullptr && _screenWidth > 0 && _screenHeight > 0);
+    return (_displayTarget != nullptr && _displayTarget->getScreenWidth() > 0 && _displayTarget->getScreenHeight() > 0);
 }
 
 // Get reference to the Adafruit_GFX display object.
@@ -450,9 +449,10 @@ Adafruit_GFX &M1ShieldClass::getGFX()
         return target->getGFX();
     }
 
-    if (_displayProvider)
+    DisplayProvider *provider = _primaryProvider();
+    if (provider)
     {
-        return _displayProvider->getGFX();
+        return provider->getGFX();
     }
 
     reportNoDisplay(_logger, F("getGFX"));
@@ -463,14 +463,14 @@ Adafruit_GFX &M1ShieldClass::getGFX()
 uint16_t M1ShieldClass::getScreenWidth() const
 {
     RenderTarget *target = _renderManager.getActiveTarget();
-    return target ? target->getScreenWidth() : _screenWidth;
+    return target ? target->getScreenWidth() : (_displayTarget ? _displayTarget->getScreenWidth() : 0);
 }
 
 // Get display screen height in pixels
 uint16_t M1ShieldClass::getScreenHeight() const
 {
     RenderTarget *target = _renderManager.getActiveTarget();
-    return target ? target->getScreenHeight() : _screenHeight;
+    return target ? target->getScreenHeight() : (_displayTarget ? _displayTarget->getScreenHeight() : 0);
 }
 
 // Get reference to the display provider
@@ -489,9 +489,10 @@ DisplayProvider &M1ShieldClass::getDisplayProvider() const
         }
     }
 
-    if (_displayProvider)
+    DisplayProvider *provider = _primaryProvider();
+    if (provider)
     {
-        return *_displayProvider;
+        return *provider;
     }
 
     // No display, or a primary target that is not a panel
@@ -555,9 +556,10 @@ uint16_t M1ShieldClass::convertColor(uint16_t color)
     {
         return target->convertColor(color);
     }
-    if (_displayProvider)
+    DisplayProvider *provider = _primaryProvider();
+    if (provider)
     {
-        return _displayProvider->convertColor(color);
+        return provider->convertColor(color);
     }
     return color; // Return original color if no display provider
 }
@@ -570,9 +572,10 @@ bool M1ShieldClass::isMonochrome() const
     {
         return target->isMonochrome();
     }
-    if (_displayProvider)
+    DisplayProvider *provider = _primaryProvider();
+    if (provider)
     {
-        return _displayProvider->isMonochrome();
+        return provider->isMonochrome();
     }
     return false; // No display, so nothing to adapt to
 }

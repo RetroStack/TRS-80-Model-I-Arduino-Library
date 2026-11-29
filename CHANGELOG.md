@@ -1251,6 +1251,13 @@ messages on.
   virtual destructor, so deleting a logger through an `ILogger *` runs the
   destructor of its own class, which 2.0.0 skipped. Both are unchanged
   since.
+- **Shield:** `M1Shield` no longer keeps its own copy of the provider and
+  the panel size of `begin(provider)`; it asks the primary panel it
+  created. `getDisplayProvider()`, `getGFX()`, `convertColor()`,
+  `isMonochrome()`, the screen size and `isDisplayInitialized()` answer as
+  before while that panel is out of the registry, and follow it when it is
+  given another provider with `setDisplayProvider()`, as the destructor
+  then destroys that one. The shield takes 6 bytes less SRAM.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

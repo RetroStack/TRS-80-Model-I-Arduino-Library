@@ -38,16 +38,11 @@ class M1ShieldClass
 private:
     Screen *_screen;                   // Currently active screen
     Screen *_pendingScreen;            // Screen asked for that has not taken over yet, nullptr when none
-    DisplayProvider *_displayProvider; // Display provider instance
     ILogger *_logger;                  // Logger instance for debugging output
     RenderManager _renderManager;      // Manages multiple render targets
     DisplayRenderTarget *_displayTarget; // Display render target (automatically created)
 
     InputState _input; // Debouncing state of the buttons and repeat state of the direction buttons and the joystick
-
-    // Display properties
-    uint16_t _screenWidth;  // Display width in pixels
-    uint16_t _screenHeight; // Display height in pixels
 
     bool _activeJoystick; // True if joystick is currently active
 
@@ -60,6 +55,8 @@ private:
     void _releaseScreen();      // Close and delete the current screen, if there is one
 
     void _releaseDisplayTarget(); // Take the primary display target out of the registry and delete it, if there is one
+
+    DisplayProvider *_primaryProvider() const; // The provider of the primary display target, that of begin(provider); nullptr without one
 
     bool _initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst, uint8_t index, const __FlashStringHelper *function); // Register a target at an index and bring up its panel; logs why, for the function named in flash, when it cannot
 
