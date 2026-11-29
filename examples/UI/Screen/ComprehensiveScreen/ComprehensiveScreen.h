@@ -1,9 +1,11 @@
 /*
- * ComprehensiveScreen.h
+ * ComprehensiveScreen.h - Complete demonstration of Screen base class capabilities
  *
- * Complete demonstration of Screen base class capabilities.
  * This shows all the features available in the Screen class and acts as a menu
  * to switch to individual demo screens.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #ifndef COMPREHENSIVE_SCREEN_H

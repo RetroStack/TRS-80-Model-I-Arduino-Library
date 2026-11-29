@@ -1,7 +1,8 @@
 /*
- * InputDemoScreen.cpp
+ * InputDemoScreen.cpp - Implementation of complete input handling demonstration for the Screen class
  *
- * Implementation of complete input handling demonstration for the Screen class.
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #include "InputDemoScreen.h"

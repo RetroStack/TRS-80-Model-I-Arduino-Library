@@ -1,7 +1,8 @@
 /*
- * SimpleMenu.cpp
+ * SimpleMenu.cpp - Implementation of a simple MenuScreen demonstration
  *
- * Implementation of a simple MenuScreen demonstration.
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #include "SimpleMenu.h"

@@ -1,8 +1,10 @@
 /*
- * ComprehensiveScreen.cpp
+ * ComprehensiveScreen.cpp - Complete demonstration of Screen base class capabilities
  *
- * Complete demonstration of Screen base class capabilities.
  * This shows all the features available in the Screen class.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #include "ComprehensiveScreen.h"

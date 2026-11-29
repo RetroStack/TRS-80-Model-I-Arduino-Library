@@ -1,7 +1,8 @@
 /*
  * HexDumpViewer.h - BinaryFileViewer that reports its place in the file and jumps through it
+ *
  * Authors: Marcel Erz (RetroStack)
- * Released under the MIT License.
+ * License: MIT
  */
 
 #ifndef HEX_DUMP_VIEWER_H

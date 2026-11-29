@@ -1,7 +1,8 @@
 /*
  * FileBrowserMenu.cpp - Screens for the ComprehensiveFileBrowser example
+ *
  * Authors: Marcel Erz (RetroStack)
- * Released under the MIT License.
+ * License: MIT
  */
 
 #include "FileBrowserMenu.h"

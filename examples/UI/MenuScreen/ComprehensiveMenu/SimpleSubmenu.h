@@ -1,10 +1,11 @@
-/**
- * ===================================================================
- * Simple Submenu Example
- * ===================================================================
+/*
+ * SimpleSubmenu.h - The submenu the ComprehensiveMenu example navigates to
  *
  * This demonstrates MenuScreen navigation capabilities by providing
  * a simple submenu that can be navigated to from the main menu.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #ifndef SIMPLE_SUBMENU_H

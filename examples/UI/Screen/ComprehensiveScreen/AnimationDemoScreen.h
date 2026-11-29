@@ -1,5 +1,5 @@
 /*
- * AnimationDemoScreen.h
+ * AnimationDemoScreen.h - The animation demo of the ComprehensiveScreen example
  *
  * Demonstrates real-time updates and performance optimization:
  * - Continuous screen updates in loop()
@@ -7,6 +7,9 @@
  * - Smooth animations and transitions
  * - Performance best practices
  * - Visual feedback systems
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #ifndef ANIMATION_DEMO_SCREEN_H

@@ -1,8 +1,11 @@
-/**
- * Simple Example Screen - Beginner Tutorial
+/*
+ * SimpleScreen.h - Simple Example Screen, a beginner tutorial
  *
  * This shows the absolute minimum needed to create a working screen.
  * Perfect for learning the basics!
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #ifndef SIMPLE_SCREEN_H

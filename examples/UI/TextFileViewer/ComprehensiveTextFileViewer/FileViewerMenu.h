@@ -1,7 +1,8 @@
 /*
  * FileViewerMenu.h - The file menu of the ComprehensiveTextFileViewer example
+ *
  * Authors: Marcel Erz (RetroStack)
- * Released under the MIT License.
+ * License: MIT
  */
 
 #ifndef FILE_VIEWER_MENU_H

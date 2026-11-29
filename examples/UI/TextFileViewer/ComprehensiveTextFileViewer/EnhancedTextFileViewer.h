@@ -1,7 +1,8 @@
 /*
  * EnhancedTextFileViewer.h - A TextFileViewer with a position bar
+ *
  * Authors: Marcel Erz (RetroStack)
- * Released under the MIT License.
+ * License: MIT
  */
 
 #ifndef ENHANCED_TEXT_FILE_VIEWER_H

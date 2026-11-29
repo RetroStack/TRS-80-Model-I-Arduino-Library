@@ -1,7 +1,8 @@
 /*
- * AnimationDemoScreen.cpp
+ * AnimationDemoScreen.cpp - Implementation of real-time animation and performance demonstration
  *
- * Implementation of real-time animation and performance demonstration.
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #include "AnimationDemoScreen.h"

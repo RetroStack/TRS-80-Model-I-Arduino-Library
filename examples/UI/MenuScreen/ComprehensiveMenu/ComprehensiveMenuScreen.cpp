@@ -1,7 +1,5 @@
-/**
- * ===================================================================
- * Comprehensive MenuScreen Implementation
- * ===================================================================
+/*
+ * ComprehensiveMenuScreen.cpp - Settings menu with config values, disabled items and a submenu
  *
  * This file shows you exactly how to implement ALL MenuScreen features.
  * Every line is explained so you can understand what's happening!
@@ -15,6 +13,9 @@
  * 5. Helper methods: Implement the actual setting changes
  * 6. User feedback: Demonstrate alerts, confirmations, and notifications
  * 7. Screen navigation: Show how to navigate to submenus and back
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #include "ComprehensiveMenuScreen.h"

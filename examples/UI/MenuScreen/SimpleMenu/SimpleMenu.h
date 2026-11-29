@@ -1,8 +1,10 @@
 /*
- * SimpleMenu.h
+ * SimpleMenu.h - A simple MenuScreen demonstration showing basic menu functionality
  *
- * A simple MenuScreen demonstration showing basic menu functionality.
  * Perfect for learning the basics!
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #ifndef SIMPLE_MENU_H

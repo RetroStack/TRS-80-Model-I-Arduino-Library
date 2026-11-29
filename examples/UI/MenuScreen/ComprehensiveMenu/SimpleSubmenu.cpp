@@ -1,10 +1,11 @@
-/**
- * ===================================================================
- * Simple Submenu Implementation
- * ===================================================================
+/*
+ * SimpleSubmenu.cpp - The submenu the ComprehensiveMenu example navigates to
  *
  * This demonstrates how MenuScreen can navigate to other screens,
  * showcasing the full navigation capabilities of the MenuScreen framework.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #include "SimpleSubmenu.h"

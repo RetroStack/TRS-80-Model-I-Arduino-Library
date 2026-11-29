@@ -1,8 +1,11 @@
-/**
- * Simple Example Screen - Implementation
+/*
+ * SimpleScreen.cpp - Simple Example Screen, its implementation
  *
  * This shows how to create a basic interactive screen with the M1Shield.
  * Great starting point for beginners!
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #include "SimpleScreen.h"

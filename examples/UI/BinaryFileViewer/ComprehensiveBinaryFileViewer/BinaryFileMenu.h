@@ -1,7 +1,8 @@
 /*
  * BinaryFileMenu.h - Menu of the files the ComprehensiveBinaryFileViewer example offers
+ *
  * Authors: Marcel Erz (RetroStack)
- * Released under the MIT License.
+ * License: MIT
  */
 
 #ifndef BINARY_FILE_MENU_H
