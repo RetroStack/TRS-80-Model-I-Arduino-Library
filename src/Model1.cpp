@@ -1628,56 +1628,8 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
         }
 
         // Build the line string
-        char *p = lineBuffer;
-
-        // Address
         uint16_t addr = relative ? (uint16_t)offset : (uint16_t)(start + offset);
-        p += sprintf_P(p, PSTR("%04X: "), addr);
-
-        // Hex bytes
-        if (style == BOTH || style == HEXADECIMAL)
-        {
-            for (uint16_t i = 0; i < bytesPerLine; ++i)
-            {
-                if (i < lineLengthActual)
-                {
-                    p += sprintf_P(p, PSTR("%02X "), buffer[i]);
-                }
-                else
-                {
-                    p += sprintf_P(p, PSTR("   ")); // Padding for short lines
-                }
-            }
-        }
-
-        if (style == BOTH)
-        {
-            p += sprintf_P(p, PSTR(" |"));
-        }
-
-        // ASCII representation
-        if (style == BOTH || style == ASCII)
-        {
-            for (uint16_t i = 0; i < lineLengthActual; ++i)
-            {
-                uint8_t b = buffer[i];
-                if (b >= 32 && b <= 126)
-                {
-                    *p++ = b; // Printable ASCII
-                }
-                else
-                {
-                    *p++ = '.'; // Non-printable
-                }
-            }
-        }
-
-        if (style == BOTH)
-        {
-            *p++ = '|';
-        }
-
-        *p = '\0'; // Null-terminate
+        formatDumpRow(lineBuffer, addr, buffer, lineLengthActual, bytesPerLine, style == BOTH || style == HEXADECIMAL, style == BOTH || style == ASCII);
 
         // Print the entire line
         output.println(lineBuffer);

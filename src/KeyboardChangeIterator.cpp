@@ -5,6 +5,7 @@
  */
 
 #include "KeyboardChangeIterator.h"
+#include "utils.h"
 #include <string.h>
 
 // Unused keys, but make them distinguishable in lookup table
@@ -156,7 +157,7 @@ String KeyboardChangeIterator::keyName() const
     }
 
     // For regular ASCII characters
-    if (keyVal >= 32 && keyVal <= 126)
+    if (isPrintableAscii(keyVal))
     {
         return String((char)keyVal);
     }

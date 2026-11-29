@@ -513,7 +513,7 @@ uint16_t logRowLength(const char *text, uint16_t room)
     while (text[length] != '\0')
     {
         const char c = text[length];
-        if (c >= 32 && c <= 126) // Printable ASCII characters
+        if (isPrintableAscii((uint8_t)c))
         {
             if (used >= room && used > 0)
             {
@@ -1508,7 +1508,7 @@ static void consoleNewLine(ConsoleCursor &cursor, const ConsolePage &page)
 // it fills the page as well. On a fresh page every character is taken.
 ConsoleCharStep consoleCharStep(ConsoleCursor &cursor, const ConsolePage &page, char c, uint16_t &x, uint16_t &y)
 {
-    const bool printable = (c >= 32 && c <= 126);
+    const bool printable = isPrintableAscii((uint8_t)c);
 
     if (!printable && c != '\n' && c != '\t')
     {
@@ -2408,6 +2408,56 @@ HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const
     *out = '\0';
 
     return lengths;
+}
+
+// Write a row of a memory dump as Model1.printMemoryContents() prints it, one
+// text with its terminator: "3C00: " with the address in four upper-case hex
+// digits; with hex, "HH " for each of the count bytes and three spaces for each
+// of the perLine places behind them, so that the bars of a short last row stand
+// where the rows above have them; with hex and ascii both, " |"; with ascii, a
+// character for each byte, the byte itself from 0x20 to 0x7E and '.' for any
+// other, a short row unpadded; and with both a closing '|'.
+uint16_t formatDumpRow(char *buffer, uint16_t address, const uint8_t *bytes, uint16_t count, uint16_t perLine, bool hex, bool ascii)
+{
+    // A digit computed, not looked up: a table of the 16 would lie in RAM
+    auto hexDigit = [](uint8_t nibble) -> char
+    { return (char)((nibble < 10) ? ('0' + nibble) : ('A' + nibble - 10)); };
+
+    char *out = buffer;
+    for (int8_t shift = 12; shift >= 0; shift -= 4)
+    {
+        *out++ = hexDigit((uint8_t)((address >> shift) & 0x0Fu));
+    }
+    *out++ = ':';
+    *out++ = ' ';
+
+    if (hex)
+    {
+        for (uint16_t place = 0; place < perLine; place++)
+        {
+            *out++ = (place < count) ? hexDigit(bytes[place] >> 4) : ' ';
+            *out++ = (place < count) ? hexDigit(bytes[place] & 0x0Fu) : ' ';
+            *out++ = ' ';
+        }
+    }
+    if (hex && ascii)
+    {
+        *out++ = ' ';
+        *out++ = '|';
+    }
+    if (ascii)
+    {
+        for (uint16_t place = 0; place < count; place++)
+        {
+            *out++ = isPrintableAscii(bytes[place]) ? (char)bytes[place] : '.';
+        }
+        if (hex)
+        {
+            *out++ = '|';
+        }
+    }
+    *out = '\0';
+    return (uint16_t)(out - buffer);
 }
 
 // Whether a page follows the page of perPage items that starts at item first.

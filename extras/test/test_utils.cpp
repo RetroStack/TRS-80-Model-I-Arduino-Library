@@ -4091,6 +4091,66 @@ static void testHexRow()
     CHECK(everyByte, "on every width up to 1200 pixels a row of the layout shows each of its bytes and their characters");
 }
 
+// A row of a memory dump as formatDumpRow() writes it, or a note when the length
+// it returns is not that of the text or the text ran past its terminator
+static std::string dumpRowOf(uint16_t address, const uint8_t *bytes, uint16_t count, uint16_t perLine, bool hex, bool ascii)
+{
+    char buffer[300];
+    memset(buffer, '#', sizeof(buffer));
+    const uint16_t length = formatDumpRow(buffer, address, bytes, count, perLine, hex, ascii);
+    if (strlen(buffer) != length || buffer[length + 1] != '#')
+    {
+        return "(length or bounds)";
+    }
+    return buffer;
+}
+
+// formatDumpRow() writes a row as Model1.printMemoryContents() prints it. The
+// expected texts are what printMemoryContents() printed before it called
+// formatDumpRow(): its sprintf_P() loop, run on the host with these bytes.
+static void testDumpRow()
+{
+    printf("formatDumpRow\n");
+
+    const uint8_t text[] = {'H', 'e', 'l', 'l', 'o', ',', ' ', 'M'};
+    CHECK(dumpRowOf(0x3C00, text, 8, 8, true, true) == "3C00: 48 65 6C 6C 6F 2C 20 4D  |Hello, M|", "both: the address, the bytes in upper-case hex, \" |\", the characters and \"|\"");
+    CHECK(dumpRowOf(0x3C08, text, 3, 8, true, true) == "3C08: 48 65 6C                 |Hel|", "both, the last short row: three spaces for each missing byte, the characters not padded");
+    CHECK(dumpRowOf(0x3C00, text, 8, 8, true, false) == "3C00: 48 65 6C 6C 6F 2C 20 4D ", "hex alone: each byte with a space behind it, no bars");
+    CHECK(dumpRowOf(0x3C08, text, 3, 8, true, false) == "3C08: 48 65 6C                ", "hex alone, the last short row: padded to the width of a full row");
+    CHECK(dumpRowOf(0x3C00, text, 8, 8, false, true) == "3C00: Hello, M", "ASCII alone: the address and the characters");
+    CHECK(dumpRowOf(0x3C08, text, 3, 8, false, true) == "3C08: Hel", "ASCII alone, the last short row: not padded");
+
+    const uint8_t edges[] = {0x00, 0x1F, 0x20, 0x7E, 0x7F, 0x80, 0xAB, 0xFF};
+    CHECK(dumpRowOf(0x0000, edges, 8, 8, true, true) == "0000: 00 1F 20 7E 7F 80 AB FF  |.. ~....|", "0x20 to 0x7E are their characters; control bytes, DEL and bytes above it are dots");
+    CHECK(dumpRowOf(0xFFFF, text, 1, 1, true, true) == "FFFF: 48  |H|", "one byte per row, at the last address");
+
+    uint8_t wide[60];
+    for (uint8_t i = 0; i < 60; i++)
+    {
+        wide[i] = (uint8_t)(0x20 + i);
+    }
+    const std::string widest = dumpRowOf(0x1234, wide, 60, 60, true, true);
+    CHECK(widest.size() == 249 && widest.substr(0, 9) == "1234: 20 " && widest.substr(widest.size() - 66) == "5B  | !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[|", "60 bytes per row, the most printMemoryContents() takes: 249 characters");
+    CHECK(dumpRowOf(0x1234, wide, 1, 60, true, true).size() == 190, "a short row of the widest layout keeps the width of its bytes");
+}
+
+// isPrintableAscii() is true from 0x20 to 0x7E, and for a char it answers what
+// the tests of 32 to 126 it replaces answered
+static void testIsPrintableAscii()
+{
+    printf("isPrintableAscii\n");
+
+    CHECK(!isPrintableAscii(0x1F) && isPrintableAscii(0x20) && isPrintableAscii(0x7E) && !isPrintableAscii(0x7F), "0x20, the space, to 0x7E, the tilde");
+    CHECK(!isPrintableAscii(0x00) && !isPrintableAscii(0x80) && !isPrintableAscii(0xFF), "neither a control byte nor a byte above DEL");
+    bool same = true;
+    for (int value = -128; value < 128; value++)
+    {
+        const char c = (char)value;
+        same = same && (isPrintableAscii((uint8_t)c) == (c >= 32 && c <= 126));
+    }
+    CHECK(same, "for every char, the answer of c >= 32 && c <= 126");
+}
+
 // pageHasNext() tells whether a page follows the one at an offset, also for a file near 4 GiB
 static void testPageHasNext()
 {
@@ -4805,6 +4865,8 @@ int main()
     testTextWholeColumns();
     testViewerStatus();
     testHexRow();
+    testDumpRow();
+    testIsPrintableAscii();
     testPageHasNext();
     testUITexts();
     testTextPageIndex();
