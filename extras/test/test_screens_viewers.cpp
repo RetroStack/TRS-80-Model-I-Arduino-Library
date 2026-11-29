@@ -179,6 +179,10 @@ static void testTextColumns()
     checkText(hints(viewer), "[<>] Scroll|[S] Auto", "and the footer offers to scroll");
     press(FAKE_PIN_RIGHT);
     CHECK(holds(shown(viewer), "aaaaZ|<|"), "RIGHT brings its last character into view");
+
+    viewer->setTextSize(2);
+    viewer->setTextSize(0);
+    checkText(std::to_string(viewer->getTextSize()), "1", "a text size of 0 is taken as 1, as a console takes it");
     loadCard();
 }
 

@@ -53,7 +53,7 @@ uint16_t getTextColor() const;
 uint16_t getBackgroundColor() const;
 ```
 
-- **`setTextSize()`** sets the size of the text: a character is 6 pixels wide and 8 high at size 1, and a whole multiple of that at every other size. A size of 0 is ignored. On an open viewer the pages are laid out again and the page with the number the viewer was on is shown, or the last one; it holds other lines than before. The [status line](#status-line) keeps size 1.
+- **`setTextSize()`** sets the size of the text: a character is 6 pixels wide and 8 high at size 1, and a whole multiple of that at every other size. A size of 0 is taken as 1, as on a [ConsoleScreen](ConsoleScreen.md), without a log line. On an open viewer the pages are laid out again and the page with the number the viewer was on is shown, or the last one; it holds other lines than before. The [status line](#status-line) keeps size 1.
 - **`setTextColor()`** sets the color of the text. The default is `0xFFFF`.
 - **`setBackgroundColor()`** sets the color the content area is filled with. The default is `0x0000`.
 - **`getTextSize()`**, **`getTextColor()`** and **`getBackgroundColor()`** return what is set; the colors are the raw RGB565 values.

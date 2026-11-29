@@ -956,6 +956,9 @@ messages on.
   of a long log was reachable only by holding DOWN. `setAutoPagingEnabled()`
   keeps its documented behaviour and does not turn the page, and a file that
   never loaded is still left to UP and DOWN.
+- **TextFileViewer:** `setTextSize(0)` sets size 1, as `ConsoleScreen` does.
+  It left the size as it was, so the two screens took the same call in two
+  ways. No line is logged for it.
 
 ### Added
 
