@@ -50,7 +50,6 @@ private:
 
     // Dynamic array management
     bool _ensureTextExtensionCapacity(uint8_t minCapacity); // Ensure _textExtensions array has minimum capacity; false if it could not grow
-    void _cleanupArrays();                                  // Free allocated arrays
 
     // Going back from a file viewer
     void _moveToViewState(ViewState &state, String &selectedFilename);   // Hand this browser's configuration and place over to a viewer

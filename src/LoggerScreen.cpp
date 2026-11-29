@@ -356,12 +356,11 @@ void LoggerScreen::setLogBufferSize(uint16_t size)
         else
         {
             _bufferSize = size;
-            // Initialize all message pointers to nullptr
+            // Initialize all message pointers to nullptr; the rest of a slot
+            // is written with its message
             for (uint16_t i = 0; i < size; i++)
             {
                 _logBuffer[i].message = nullptr;
-                _logBuffer[i].elapsed = 0;
-                _logBuffer[i].level = ILogger::LOGGER_LEVEL_INFO;
             }
         }
     }

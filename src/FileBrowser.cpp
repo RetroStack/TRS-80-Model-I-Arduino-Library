@@ -246,27 +246,8 @@ void FileBrowser::_freeViewState(void *context)
 // Destructor
 FileBrowser::~FileBrowser()
 {
-    _cleanupArrays();
-}
-
-// Clean up allocated arrays
-void FileBrowser::_cleanupArrays()
-{
-    if (_files)
-    {
-        delete[] _files;
-        _files = nullptr;
-    }
-    _fileCount = 0;
-    _fileCapacity = 0;
-
-    if (_textExtensions)
-    {
-        delete[] _textExtensions;
-        _textExtensions = nullptr;
-    }
-    _textExtensionCount = 0;
-    _textExtensionCapacity = 0;
+    delete[] _files;
+    delete[] _textExtensions;
 }
 
 // Ensure _textExtensions array has minimum capacity

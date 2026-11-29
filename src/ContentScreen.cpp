@@ -1661,8 +1661,6 @@ void ContentScreen::_clearNotification()
     }
 
     _notificationActive = false;
-    _notificationStartTime = 0;
-    _notificationDuration = 0;
 }
 
 // =====================================================================================

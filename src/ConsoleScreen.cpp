@@ -183,10 +183,7 @@ Screen *ConsoleScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
     else
     {
         // If this is a user-initiated action, cancel pending auto-forward
-        if (_executeOnceCompleteTime > 0)
-        {
-            _executeOnceCompleteTime = 0; // Cancel pending auto-forward
-        }
+        _executeOnceCompleteTime = 0;
 
         // M1Shield.loop() has taken the press before loop() could poll for it.
         // One that pauses or turns a page that waits to be turned goes no further.
