@@ -69,6 +69,17 @@ published version meets the changes of all three entries.
   compile after `Model1.h`. A sketch that uses another helper of `utils.h`,
   such as `freeMemory()`, includes `<utils.h>` itself; none of the examples
   had to.
+- **Screens:** `confirm()` takes the push of the joystick as Select and Menu
+  as the safe answer. The push, which is Select in every menu and in
+  `alert()`, did not answer a confirmation, so the dialog seemed frozen to
+  someone who uses it as OK; it now gives the right choice, `CONFIRM_RIGHT`,
+  also while the joystick is not active. Menu, the back key, gives the left
+  choice, `CONFIRM_LEFT`, also together with another button, as Left does. A
+  Menu press during a confirmation was left for the screen and reached
+  `actionTaken()` after the dialog while the button was still down; it is the
+  answer now and goes no further. A sketch that relied on either has to
+  follow. `ContentScreen` has the protected `_confirmAnswerOf()`, the mapping
+  `confirm()` reads its buttons with.
 
 ### Fixed
 

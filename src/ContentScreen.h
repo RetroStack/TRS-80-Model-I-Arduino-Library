@@ -140,6 +140,7 @@ protected:
         ITEM_ACTION_NEXT      // Select the item after the selected one
     };
     static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical); // What an input asks of a list whose items follow each other from top to bottom (vertical) or from left to right
+    static bool _confirmAnswerOf(uint16_t pressed, ConfirmResult &result);                              // What the buttons pressed in a poll, by their bits of ActionTaken, answer a confirmation: LEFT or MENU the left choice, else RIGHT, SELECT or the push of the stick the right one; false when none of them answers
     const char *_flashTextOrLog(const char *copy, const __FlashStringHelper *failureFormat) const;      // The copy made of a flash string as it is given; when it is nullptr, for want of memory, the line given is logged, which takes the title of the screen: once for a screen, as a draw path comes back with every frame
     bool _beginAction(ActionTaken action, Screen *&result);                                             // Begin to handle an input on a screen whose menu button only leads back; false, with what actionTaken() has to return in result, when the screen is not active or the back screen was built
 
@@ -255,7 +256,7 @@ public:
     void alertF(const __FlashStringHelper *text); // Show alert from FlashString (F() macro)
 
     // Confirmation system methods
-    // Blocking confirmation dialog with magenta background; LEFT answers the left choice, RIGHT and SELECT the right one
+    // Blocking confirmation dialog with magenta background; LEFT and MENU answer the left choice, RIGHT, SELECT and the push of the stick the right one
     ConfirmResult confirm(const char *text, const char *leftText = "Cancel", const char *rightText = "OK");                             // Show character string with left/right button messages
     ConfirmResult confirm(String text, String leftText = "Cancel", String rightText = "OK");                                            // Show confirmation from Arduino String objects
     ConfirmResult confirmF(const __FlashStringHelper *text);                                                                            // Show confirmation from FlashString (F() macro) with the buttons "Cancel" and "OK"

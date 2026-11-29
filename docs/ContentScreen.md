@@ -590,12 +590,14 @@ ConfirmResult confirmF(const __FlashStringHelper *text, const __FlashStringHelpe
 
 Show a question in black on magenta with two answers, `<leftText` at the left edge and `rightText>` at the right one, and wait for one of them.
 
-| Button                             | Result                 |
-| ---------------------------------- | ---------------------- |
-| Left                               | `CONFIRM_LEFT`         |
-| Right, Select                      | `CONFIRM_RIGHT`        |
-| Left together with Right or Select | `CONFIRM_LEFT`         |
-| Menu, Up, Down, the joystick       | None: the dialog stays |
+| Button                                                    | Result                 |
+| --------------------------------------------------------- | ---------------------- |
+| Left, Menu                                                | `CONFIRM_LEFT`         |
+| Right, Select, the push of the joystick                   | `CONFIRM_RIGHT`        |
+| Left or Menu together with Right, Select or the push      | `CONFIRM_LEFT`         |
+| Up, Down, the directions of the joystick                  | None: the dialog stays |
+
+Menu, the back key, gives the safe answer, and the push of the joystick counts as Select, as it does in a menu and in an alert. The push answers also while the joystick is not active.
 
 `confirmF()` with the message alone has the answers "Cancel" and "OK", like the other two forms. With answers of its own all three arguments are texts from flash.
 
@@ -630,7 +632,7 @@ public:
 
 - **They block.** The call returns when the dialog is answered. Until then nothing else runs: not `M1Shield.loop()`, not the `loop()` of the screen, no notification ends and no console page is turned. The buttons are polled every 10 ms.
 - **They need an open screen.** On a screen that is not active, and for a `nullptr` text, `alert()` returns at once without showing anything and `confirm()` returns `CONFIRM_LEFT`. So does `confirmF()` for a `nullptr` text, and when there is no memory for the copies of its texts. A label that is `nullptr` is no label, in `confirmF()` as in `confirm()`: the dialog shows nothing at that end. Do not call them from a constructor.
-- **A held button does not answer.** A press counts once: the button that opened the dialog answers it only after it was let go and pressed again. A button that a confirmation does not listen to is not polled either; if it is still held when the dialog is answered, the screen gets it in `actionTaken()` afterwards.
+- **A held button does not answer.** A press counts once: the button that opened the dialog answers it only after it was let go and pressed again. A button that a confirmation does not listen to, Up or Down, is not polled either; if it is still held when the dialog is answered, the screen gets it in `actionTaken()` afterwards. A Menu press during a confirmation is its answer and does not reach `actionTaken()` afterwards.
 - **Long messages are wrapped.** The dialog takes the place of the footer. A message breaks at spaces and at `\n`, also at the `\r\n` of a text from a file, and a word longer than a line is split. Every further line makes the dialog higher by a line of text, upward over the content, at most up to the top of the content area. A message that needs more lines than that is drawn in size 1 where the dialog has size 2, and ends in `...` on its last line when it still does not fit. The message of a confirmation stands between the two answers when it fits there on one line; otherwise it has rows of its own above them. Answers that are together wider than the display are cut and end in `...`.
 - **What they covered comes back.** A notification that is showing is ended first. When the dialog is answered, the footer is drawn again, and so are the rows of the content area it rose over, by [`_restoreOverlayContent()`](#overlay-band).
 - **Size and memory.** The text has size 2, and size 1 on a small display, where the dialog starts at the bottom of the content area. The C-string forms allocate nothing. The `String` and flash forms hold copies of their texts on the heap while the dialog is shown.
@@ -938,6 +940,7 @@ enum ItemAction : uint8_t
     ITEM_ACTION_NEXT
 };
 static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical);
+static bool _confirmAnswerOf(uint16_t pressed, ConfirmResult &result);
 
 const char *_flashTextOrLog(const char *copy, const __FlashStringHelper *failureFormat) const;
 ```
@@ -954,6 +957,7 @@ Protected. `MenuScreen` and `ButtonScreen` keep their selection with these, and 
   - `ITEM_ACTION_BACK` for Menu, and `ITEM_ACTION_NONE` for nothing.
   - Of inputs that arrive together, activating comes first, then leaving, then the item before.
   - A diagonal of the joystick counts for the axis the stick is further out on, by `offsetX` and `offsetY`, and for neither when it is as far out on both.
+- `_confirmAnswerOf()` says what the buttons pressed in one poll, by their bits of `ActionTaken`, answer a confirmation, as `confirm()` reads them: `CONFIRM_LEFT` for Left or Menu, also with another button; else `CONFIRM_RIGHT` for Right, Select or the push of the joystick. It returns `false`, with `result` untouched, when none of them is among the bits.
 - `_flashTextOrLog()` returns `copy`, the copy that was made of a text from flash. When there was no memory for it and `copy` is `nullptr`, it logs `failureFormat` as an error; that format has one `%s`, for the title of the screen. A screen logs the first such failure and no later one, because a draw path comes back with every frame.
 
 ## Notes

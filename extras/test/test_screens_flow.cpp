@@ -588,6 +588,14 @@ static void testAutoForwardStart()
     takeEvents();
 }
 
+// A probe that hands out the mapping of the buttons of a confirmation
+class DialogProbe : public ProbeScreen
+{
+public:
+    explicit DialogProbe(const char *probeName) : ProbeScreen(probeName) {}
+    using ContentScreen::_confirmAnswerOf;
+};
+
 // How long a call took on the clock of the board, as " after 50 ms"
 static std::string after(unsigned long start)
 {
@@ -817,13 +825,28 @@ static void testConfirm()
         const ConfirmResult result = probe->confirm("Delete file?");
         answers += std::string(answers.empty() ? "" : "; ") + BUTTON_NAMES[button] + ((result == CONFIRM_LEFT) ? " left" : " right") + after(start);
     }
-    checkText(answers, "MENU left after 400 ms; SELECT right after 50 ms; LEFT left after 50 ms; RIGHT right after 50 ms; UP left after 400 ms; DOWN left after 400 ms; JOYSTICK left after 400 ms",
-              "LEFT answers the left choice, RIGHT and SELECT the right one; MENU, UP, DOWN and the button of the stick do not answer, and the dialog waits on, here for a LEFT at 400 ms");
+    checkText(answers, "MENU left after 50 ms; SELECT right after 50 ms; LEFT left after 50 ms; RIGHT right after 50 ms; UP left after 400 ms; DOWN left after 400 ms; JOYSTICK right after 50 ms",
+              "LEFT and MENU answer the left choice; RIGHT, SELECT and the button of the stick, also while the joystick is not active, the right one; UP and DOWN do not answer, and the dialog waits on, here for a LEFT at 400 ms");
 
     settle();
     fakeTape(50, FAKE_PIN_RIGHT, LOW);
     fakeTape(50, FAKE_PIN_LEFT, LOW);
     CHECK(probe->confirm("Delete file?") == CONFIRM_LEFT, "LEFT and RIGHT in the same poll are the left choice");
+    settle();
+    fakeTape(50, FAKE_PIN_SELECT, LOW);
+    fakeTape(50, FAKE_PIN_MENU, LOW);
+    CHECK(probe->confirm("Delete file?") == CONFIRM_LEFT, "and so are MENU and SELECT: the safe answer wins");
+
+    bool mapped = true;
+    for (uint32_t pressed = 0; pressed <= 0xFFFFu; pressed++)
+    {
+        ConfirmResult result = CONFIRM_RIGHT;
+        const bool answered = DialogProbe::_confirmAnswerOf((uint16_t)pressed, result);
+        const bool left = (pressed & (BUTTON_LEFT | BUTTON_MENU)) != 0;
+        const bool right = (pressed & (BUTTON_RIGHT | BUTTON_SELECT | BUTTON_JOYSTICK)) != 0;
+        mapped = mapped && answered == (left || right) && (!answered || result == (left ? CONFIRM_LEFT : CONFIRM_RIGHT));
+    }
+    CHECK(mapped, "_confirmAnswerOf() maps every set of pressed buttons: LEFT or MENU the left choice, else RIGHT, SELECT or the push of the stick the right one, and nothing else answers");
 
     settle();
     takeCalls();
@@ -833,7 +856,7 @@ static void testConfirm()
     probe->confirm("Delete file?");
     std::string calls = takeCalls();
     M1Shield.loop();
-    checkText(takeEvents(), "Probe MENU", "a MENU press the dialog did not take is sent to the screen once the dialog is gone, if the button is still down; the LEFT that answered is not");
+    checkText(takeEvents(), "", "a MENU press answers the dialog with the left choice and is not sent to the screen afterwards, though the button is still down");
 
     checkText(cutPass(calls), "A setTextWrap 0\nA fillRect 0 208 320 20 F81F\nA setTextColor 0000\nA setTextSize 2\nA setCursor 2 210\nA print \"<Cancel\"\n"
                               "A setCursor 112 210\nA print \"Delete file?\"\nA setCursor 282 210\nA print \"OK>\"\nA display\n",

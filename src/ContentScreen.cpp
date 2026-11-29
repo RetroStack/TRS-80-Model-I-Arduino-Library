@@ -1791,33 +1791,51 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
                            M1Shield.display();
                        });
 
-    // Block execution until LEFT, RIGHT or SELECT is pressed. The other
-    // buttons are not polled: they do not answer.
+    // Block execution until a button that answers is pressed. UP and DOWN
+    // are not polled: they do not answer.
     while (true)
     {
-        const uint16_t pressed = _pollButtons(BUTTON_LEFT | BUTTON_RIGHT | BUTTON_SELECT);
+        const uint16_t pressed = _pollButtons(BUTTON_LEFT | BUTTON_MENU | BUTTON_RIGHT | BUTTON_SELECT | BUTTON_JOYSTICK);
 
-        // LEFT is the left choice, also when another button comes with it.
-        // RIGHT and SELECT are the right one.
-        if (pressed & BUTTON_LEFT)
+        ConfirmResult result;
+        if (_confirmAnswerOf(pressed, result))
         {
             // Put back what the dialog covered, log as alert() does and
-            // return left choice
+            // return the choice
             _restoreDialogBand(text, leftText, rightText, false);
-            ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' answered with the left choice '%s'"), _logName(), text, textOrEmpty(leftText));
-            return CONFIRM_LEFT;
-        }
-        else if (pressed != 0)
-        {
-            // Put back what the dialog covered, log as alert() does and
-            // return right choice
-            _restoreDialogBand(text, leftText, rightText, false);
-            ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' answered with the right choice '%s'"), _logName(), text, textOrEmpty(rightText));
-            return CONFIRM_RIGHT;
+            if (result == CONFIRM_LEFT)
+            {
+                ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' answered with the left choice '%s'"), _logName(), text, textOrEmpty(leftText));
+            }
+            else
+            {
+                ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' answered with the right choice '%s'"), _logName(), text, textOrEmpty(rightText));
+            }
+            return result;
         }
 
         delay(10); // Small delay to prevent excessive CPU usage
     }
+}
+
+// What the buttons pressed in one poll answer a confirmation
+//
+// LEFT and MENU, the back key, give the left choice, the safe one, also when
+// another button comes with them. RIGHT, SELECT and the push of the stick,
+// SELECT's twin everywhere else, give the right one. No other button answers.
+bool ContentScreen::_confirmAnswerOf(uint16_t pressed, ConfirmResult &result)
+{
+    if (pressed & (BUTTON_LEFT | BUTTON_MENU))
+    {
+        result = CONFIRM_LEFT;
+        return true;
+    }
+    if (pressed & (BUTTON_RIGHT | BUTTON_SELECT | BUTTON_JOYSTICK))
+    {
+        result = CONFIRM_RIGHT;
+        return true;
+    }
+    return false;
 }
 
 // Show a confirmation dialog with Strings
