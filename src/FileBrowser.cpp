@@ -269,43 +269,6 @@ void FileBrowser::_cleanupArrays()
     _textExtensionCapacity = 0;
 }
 
-// Ensure _files array has minimum capacity
-bool FileBrowser::_ensureFileCapacity(uint8_t minCapacity)
-{
-    if (_fileCapacity >= minCapacity)
-        return true;
-
-    // Calculate new capacity (grow by 50% or minimum needed)
-    uint8_t newCapacity = _fileCapacity + (_fileCapacity >> 1);
-    if (newCapacity < minCapacity)
-        newCapacity = minCapacity;
-
-    // Plain new would run the constructors without looking at what the
-    // allocation returned
-    FileEntry *newFiles = new (std::nothrow) FileEntry[newCapacity];
-    if (!newFiles)
-    {
-        // Out of memory - keep the existing array rather than losing it
-        return false;
-    }
-
-    // Copy existing data
-    for (uint8_t i = 0; i < _fileCount; i++)
-    {
-        newFiles[i] = _files[i];
-    }
-
-    // Clean up old array
-    if (_files)
-    {
-        delete[] _files;
-    }
-
-    _files = newFiles;
-    _fileCapacity = newCapacity;
-    return true;
-}
-
 // Ensure _textExtensions array has minimum capacity
 bool FileBrowser::_ensureTextExtensionCapacity(uint8_t minCapacity)
 {
@@ -554,26 +517,7 @@ uint16_t FileBrowser::_scanDirectory(File &dir, bool keep)
 
         if (keep)
         {
-            if (_fileCount < _fileCapacity)
-            {
-                _files[_fileCount].name = "..";
-                _files[_fileCount].isDirectory = true;
-                _files[_fileCount].size = 0;
-
-                // Kept only with its name, as every entry below is
-                if (_files[_fileCount].name.length() > 0)
-                {
-                    _fileCount++;
-                }
-                else
-                {
-                    _isListingIncomplete = true;
-                }
-            }
-            else
-            {
-                _isListingIncomplete = true;
-            }
+            _keepEntry("..", true, 0);
         }
     }
 
@@ -600,28 +544,13 @@ uint16_t FileBrowser::_scanDirectory(File &dir, bool keep)
             {
                 _entryTotal = 0;
             }
-            else if (keep)
+            else if (keep && !_keepEntry(name, isDirectory, isDirectory ? 0 : entry.size()))
             {
-                if (_fileCount >= _fileCapacity)
-                {
-                    _isListingIncomplete = true;
-                    entry.close();
-                    break;
-                }
-
-                _files[_fileCount].name = entryName;
-                _files[_fileCount].isDirectory = isDirectory;
-                _files[_fileCount].size = isDirectory ? 0 : entry.size();
-
-                // A name that could not be copied ends the listing: an entry
-                // without one cannot be shown, sorted or opened
-                if (_files[_fileCount].name.length() == 0)
-                {
-                    _isListingIncomplete = true;
-                    entry.close();
-                    break;
-                }
-                _fileCount++;
+                // An entry that finds no room ends the listing, and so does a
+                // name that could not be copied: an entry without one cannot
+                // be shown, sorted or opened
+                entry.close();
+                break;
             }
         }
 
@@ -630,6 +559,32 @@ uint16_t FileBrowser::_scanDirectory(File &dir, bool keep)
     }
 
     return entryCount;
+}
+
+// Add an entry to the listing. One that finds no room in the array, or no
+// memory for the copy of its name, is not kept, and the listing is then
+// incomplete: an entry is kept only with its name.
+bool FileBrowser::_keepEntry(const char *name, bool isDirectory, uint32_t size)
+{
+    if (_fileCount >= _fileCapacity)
+    {
+        _isListingIncomplete = true;
+        return false;
+    }
+
+    FileEntry &entry = _files[_fileCount];
+    entry.name = name;
+    entry.isDirectory = isDirectory;
+    entry.size = size;
+
+    if (entry.name.length() == 0)
+    {
+        _isListingIncomplete = true;
+        return false;
+    }
+
+    _fileCount++;
+    return true;
 }
 
 // Load files and directories into _files array. The listing is cut short,
@@ -690,7 +645,10 @@ bool FileBrowser::_loadDirectoryContents()
         }
         capacity--;
     }
-    _ensureFileCapacity(capacity); // Without the array, no entry below finds room
+
+    // Without the array, no entry below finds room
+    _files = (capacity > 0) ? new (std::nothrow) FileEntry[capacity] : nullptr;
+    _fileCapacity = (_files != nullptr) ? capacity : 0;
 
     // Reset directory position for second pass. A File that did not open
     // must not be read: the SD library does not check it.

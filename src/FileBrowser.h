@@ -49,7 +49,6 @@ private:
     BrowserFactory _browserFactory; // Creates the browser a file viewer leads back to; nullptr for a plain FileBrowser
 
     // Dynamic array management
-    bool _ensureFileCapacity(uint8_t minCapacity);          // Ensure _files array has minimum capacity; false if it could not grow
     bool _ensureTextExtensionCapacity(uint8_t minCapacity); // Ensure _textExtensions array has minimum capacity; false if it could not grow
     void _cleanupArrays();                                  // Free allocated arrays
 
@@ -63,6 +62,7 @@ private:
     bool _showDirectory(bool remount, String *previousDirectory = nullptr);                 // List the current directory, or show why it cannot be listed; a caller that moved there passes the directory it came from, which becomes the current one again when the new one cannot be listed
     bool _settleRoot();                                                                     // Let the card decide whether the root names the folder to stay in or a file in it; false, root untouched, when it cannot
     uint16_t _scanDirectory(File &dir, bool keep);                                          // Go once through the listing of the current directory, whose folder on the card is open: count the entries it has a place for and, if asked to, keep them in _files
+    bool _keepEntry(const char *name, bool isDirectory, uint32_t size);                     // Add an entry to _files; false, and the listing incomplete, when there is no room for it or no memory for its name
     bool _loadDirectoryContents();                                                          // Load files and directories into _files array
     bool _navigateToDirectory(const String &dir);                                           // Go to a directory and list it; stays where it was if that fails
     static void _appendToPath(String &path, const String &name);                            // Extend the path of a folder to that of an entry in it
