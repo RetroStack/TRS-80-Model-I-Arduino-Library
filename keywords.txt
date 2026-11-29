@@ -585,6 +585,7 @@ _hasTextBackground	KEYWORD2
 _getConsoleBackground	KEYWORD2
 _setPagingBlocking	KEYWORD2
 _isPagingBlocking	KEYWORD2
+_isAtLineStart	KEYWORD2
 clearScreen	KEYWORD2
 setAutoPaging	KEYWORD2
 setAutoPagingEnabled	KEYWORD2

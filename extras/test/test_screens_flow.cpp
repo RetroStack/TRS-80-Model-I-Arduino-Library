@@ -12,6 +12,7 @@
 
 #include "test_screens.h"
 #include "ConsoleScreen.h"
+#include "LoggerScreen.h"
 #include "DisplayRenderTarget.h"
 
 // The current screen, which these tests know to be a probe
@@ -507,6 +508,29 @@ static void testConsoleOverlayRestore()
     M1Shield.setScreen(new BlankScreen());
 }
 
+static void testLoggerLineStart()
+{
+    printf("a log line after other text\n");
+
+    // Rows of 8 pixels from row 36, 53 columns of 6 pixels from column 1
+    startShield("A", 320, 240);
+    LoggerScreen *logger = new LoggerScreen("Log");
+    M1Shield.setScreen(logger);
+    logger->print("abc");
+    takeCalls();
+    logger->info("Ready");
+    const std::string calls = takeCalls();
+    const size_t cursor = calls.find("A setCursor ");
+    CHECK(cursor != std::string::npos && calls.compare(cursor, 21, "A setCursor 1 44\nA pr") == 0,
+          "a log line that follows text printed on the screen starts in the first column of the next row, not behind that text");
+
+    logger->info("Again");
+    const std::string next = takeCalls();
+    CHECK(next.find("A setCursor 1 52\n") != std::string::npos && next.find("A setCursor 1 60\n") == std::string::npos, "a log line that follows another starts on the row below it, with no row left empty");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 // How long a call took on the clock of the board, as " after 50 ms"
 static std::string after(unsigned long start)
 {
@@ -717,6 +741,7 @@ void testScreenFlow()
     testPromptAndNotification();
     testConsoleTextSize();
     testConsoleOverlayRestore();
+    testLoggerLineStart();
     testAlert();
     testConfirm();
     testRefreshInsidePass();

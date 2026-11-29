@@ -563,6 +563,13 @@ published version meets the changes of all three entries.
   and on 128x64 the band of a notification cut the sixth line. The console now
   blanks a line that the band cut as a whole, from its top. `utils.h` has
   `consoleLineTop()` for the arithmetic.
+- **Logger screen:** a log line that followed text printed on a `LoggerScreen`
+  without a line feed at its end, with `print()` on the screen or through the
+  `Print` side of its logger adapter, started behind that text, while it was
+  laid out from the first column. The console then wrapped its first row by
+  itself, without the indent, and the row behind it came out short. A log line
+  now starts on the next row in that case. `ConsoleScreen` has the protected
+  `_isAtLineStart()`.
 
 ### Added
 

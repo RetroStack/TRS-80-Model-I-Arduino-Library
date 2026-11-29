@@ -613,6 +613,12 @@ uint16_t ConsoleScreen::_getConsoleBackground() const
     return _consoleBgColor;
 }
 
+// Whether the cursor stands at the start of a line
+bool ConsoleScreen::_isAtLineStart() const
+{
+    return _cursor.x == 0;
+}
+
 // Set whether write() holds its caller while a page waits to be turned
 //
 // Without blocking, a page that fills still waits as its paging mode asks,

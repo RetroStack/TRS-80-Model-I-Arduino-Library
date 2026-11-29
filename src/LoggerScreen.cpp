@@ -578,6 +578,13 @@ void LoggerScreen::_printLine(ILogger::Level level, unsigned long elapsed, const
     LineWriter writer(*this);
     uint8_t prefixLength = 0;
 
+    // The line starts in the first column of a row, which its layout counts
+    // from: behind text the console was given otherwise, on the next row
+    if (!_isAtLineStart())
+    {
+        writer.put('\n');
+    }
+
     if (isTimestampEnabled())
     {
         setTextColor(_useColorCoding ? UI_COLOR_LOG_TIMESTAMP_FG : foreground, lineBackground);

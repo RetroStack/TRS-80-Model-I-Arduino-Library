@@ -280,7 +280,7 @@ A message that is longer than its row continues in the rows below. Those rows st
                  the test started
 ```
 
-Where that would leave the message less than half of a row, as on a small display with timestamps or with a large text size, the rows are indented by 2 columns instead. A line feed in a message continues in the same way. A message that holds a tab is wrapped by the console, from the left edge.
+Where that would leave the message less than half of a row, as on a small display with timestamps or with a large text size, the rows are indented by 2 columns instead. A line feed in a message continues in the same way. A message that holds a tab is wrapped by the console, from the left edge. A line always starts in the first column: after text printed on the screen with `print()` that did not end in a line feed, it starts on the next row.
 
 ### Colors
 

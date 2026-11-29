@@ -207,6 +207,7 @@ The helpers in `utils` that write or carry text: the state texts of the bus clas
 - The paging prompt and a notification: a page that fills while a notification shows waits without its prompt, the notification ends on time inside the `print()` that waits, and the prompt takes its place with the seconds then left and counts down from there; the notification is not drawn again after the turn.
 - A console whose text grows: text of size 2 that has no room on the last line of size 1 turns the page and is drawn at its top.
 - A console under a dialog of two lines: when the dialog goes, the line of text its band cut is blanked whole, from its top.
+- A log line after other text: a `LoggerScreen` line that follows text printed without a line feed starts in the first column of the next row, and the next line on the row below it.
 - `alert()`: every button acknowledges it at its press, the button of the stick included. The button that is held when the alert comes up does not, until it was let go and pressed again. The band it draws and what is put back when it goes are pinned call by call, for one line, for several lines and on a panel without a footer.
 - `confirm()`: LEFT is the left choice, RIGHT and SELECT the right one, LEFT wins when both come together, and MENU, UP, DOWN and the button of the stick do not answer. A MENU press the dialog did not take reaches the screen afterwards if the button is still down. A screen that is not open, no text and `confirmF()` with a label that is null answer the left choice at once.
 
