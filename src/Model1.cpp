@@ -1721,8 +1721,10 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
 
     ILogger::logDebugF(_logger, F("Model1: dumpMemoryToSD(): %lu bytes from 0x%04X to %s"), length, address, filename);
 
-    // Read and write memory in chunks to manage memory usage
-    const uint16_t CHUNK_SIZE = 64; // Read in 64-byte chunks
+    // Read and write memory in chunks of 64 bytes, each on the stack. The bus
+    // was found mutable above, and nothing in the loop releases it.
+    const uint16_t CHUNK_SIZE = 64;
+    uint8_t chunk[CHUNK_SIZE];
     uint32_t bytesWritten = 0;
 
     for (uint32_t offset = 0;; offset += CHUNK_SIZE)
@@ -1732,14 +1734,9 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
             break;
 
         uint16_t currentAddress = (uint16_t)(address + offset);
-
-        // Read chunk from memory; readMemory() has logged why it could not
-        uint8_t *chunk = readMemory(currentAddress, chunkSize);
-        if (!chunk)
+        for (uint16_t i = 0; i < chunkSize; i++)
         {
-            ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): stopped at 0x%04X; %s holds %lu of %lu bytes"), currentAddress, filename, bytesWritten, length);
-            memoryFile.close();
-            return false;
+            chunk[i] = readMemory((uint16_t)(currentAddress + i));
         }
 
         // Write chunk to file
@@ -1747,13 +1744,11 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
         if (written != chunkSize)
         {
             ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): write to %s failed after %lu of %lu bytes"), filename, bytesWritten + written, length);
-            free(chunk);
             memoryFile.close();
             return false;
         }
 
         bytesWritten += written;
-        free(chunk); // Free the allocated buffer
 
         // Optional progress logging for large dumps
         if (length > 1024 && (offset % 256 == 0))

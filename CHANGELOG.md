@@ -704,6 +704,11 @@ published version meets the changes of all three entries.
   `String` is logged as a line with an empty message. `write(nullptr, n)`
   on a `ConsoleScreen` or a `LoggerScreen` returns 0 and draws nothing, as
   it did on the loggers.
+- **Model1:** `dumpMemoryToSD()` reads each chunk of 64 bytes into a buffer
+  on the stack. It took a block from the heap for every chunk, 1024 times
+  for 64 KB, and checked the bus again for each, so that a heap without 64
+  bytes to spare stopped a dump halfway with an error. The ROM dumps go
+  through it as well.
 
 ### Added
 
