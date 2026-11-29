@@ -343,6 +343,13 @@ published version meets the changes of all three entries.
   run; it goes from 60 s back to 5 s. A disabled item shows why in place of
   its value ("No sound", "Short timeout", "Auto Save on"), and the alerts
   for activating a disabled item, which the menu never delivers, are gone.
+- **Examples:** `ComprehensiveMenu` stopped twice for an alert that only
+  said what came next, "Navigating to submenu..." and "Simulating file
+  save..."; both are gone. Its feedback demo showed the "Gone in 4 seconds"
+  notification right before a confirmation, which took its place at once;
+  the notification comes where nothing follows it, on the path that skips
+  the longer example. Settings that are on or off show as ON and OFF, as in
+  the other sketches.
 
 ### Added
 

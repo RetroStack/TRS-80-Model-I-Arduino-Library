@@ -16,15 +16,15 @@ The menu "Settings Menu" holds made-up settings. Nothing but the LED is changed 
 
 | Item | Value | When it is activated |
 | --- | --- | --- |
-| Sound Effects | On / Off | Toggles. While it is off, Game Difficulty is disabled |
+| Sound Effects | ON / OFF | Toggles. While it is off, Game Difficulty is disabled |
 | Game Difficulty | Easy / Normal / Hard | Next level. Changing to Easy switches Auto Save off |
 | Screen Timeout | 15 s at the start | 5 s more; after 60 s back to 5 s, which also lowers Brightness to 50% if it was higher |
 | Brightness | 80% at the start | 10% more, up to 100%. Disabled while the timeout is below 10 s |
-| Auto Save | On / Off | Toggles. While it is on, Language is English and disabled |
+| Auto Save | ON / OFF | Toggles. While it is on, Language is English and disabled |
 | Language | English / Spanish / French | Next language |
-| Go to Submenu | | An alert, then the submenu |
+| Go to Submenu | | Opens the submenu |
 | Reset to Demo | | Asks, then sets Sound off, Timeout 5 s and Auto Save on, which disables three items |
-| User Feedback Demo | | A chain of alerts, confirmations and notifications |
+| User Feedback Demo | | A chain of alerts and confirmations that ends with a notification |
 | Exit (Demo) | | Asks, then says that there is no screen to exit to |
 
 - A disabled item is drawn in gray, the selection skips it, and in place of its value it says why: `No sound`, `Short timeout` or `Auto Save on`. A monochrome display cannot draw it gray: there the reason and the skipping are the signs.
@@ -51,7 +51,7 @@ Dialogs take the place of the footer and wait for a button:
 | Confirmation | LEFT | The left label |
 | Confirmation | RIGHT, SELECT | The right label |
 
-A notification does not wait: it leaves after its time.
+A notification does not wait: it leaves after its time. A dialog or another notification takes its place at once, so the feedback demo shows one only at the end.
 
 ## Hardware Requirements
 

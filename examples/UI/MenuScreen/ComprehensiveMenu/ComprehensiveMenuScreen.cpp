@@ -78,7 +78,7 @@ static const __FlashStringHelper *languageName(uint8_t language)
 // The word a setting that is on or off is shown as, in the menu and on Serial
 static const __FlashStringHelper *onOff(bool on)
 {
-    return on ? F("On") : F("Off");
+    return on ? F("ON") : F("OFF");
 }
 
 // The six settings, with the values they start with. They live outside the
@@ -210,7 +210,6 @@ Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
         Serial.println(F(" - NAVIGATION DEMO!"));
         // This is where MenuScreen's navigation power really shows!
         // We can return a new screen to navigate to
-        alertF(F("Navigating to submenu..."));
         SimpleSubmenu *submenu = new (std::nothrow) SimpleSubmenu();
         if (submenu != nullptr)
         {
@@ -494,18 +493,17 @@ void ComprehensiveMenuScreen::_showUserFeedbackDemo()
         Serial.println(F("User said Yes to liking the menu"));
     }
 
-    // Demo 3: Notification (non-blocking)
-    notifyF(F("Gone in 4 seconds"), 4000);
-    Serial.println(F("Notification demo started (will auto-dismiss)"));
-
-    // Demo 4: Chained confirmations for complex workflows
+    // Demo 3: Chained confirmations for complex workflows
+    //
+    // Every path ends with a notification (non-blocking): it stays after the
+    // demo has returned, for its time. Nothing follows it, because a dialog
+    // takes the place of a notification at once.
     if (confirmF(F("See a longer example?"), F("Skip"), F("Show")) == CONFIRM_RIGHT)
     {
         alertF(F("Dialogs can follow each other"));
 
         if (confirmF(F("Simulate a file save?"), F("Cancel"), F("Continue")) == CONFIRM_RIGHT)
         {
-            alertF(F("Simulating file save..."));
             notifyF(F("Simulated save done"), 3000);
             Serial.println(F("Complex demo: simulated file operation"));
         }
@@ -517,7 +515,9 @@ void ComprehensiveMenuScreen::_showUserFeedbackDemo()
     }
     else
     {
-        Serial.println(F("User skipped complex demo"));
+        // Demo 4: Notification (non-blocking)
+        notifyF(F("Gone in 4 seconds"), 4000);
+        Serial.println(F("User skipped complex demo; notification shown (will auto-dismiss)"));
     }
 
     Serial.println(F("=== USER FEEDBACK DEMO COMPLETED ==="));
