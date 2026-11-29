@@ -128,7 +128,7 @@ Mounts the card again and lists the current folder again. The entry that was sel
 A folder is listed in this order: the `..` entry, the folders, the files. Folders and files are each sorted by name, without regard to case.
 
 - **`..`** leads to the folder above. It is there wherever the browser may go up: not at the top of the card, and not at the root of a restricted browser.
-- **Hidden entries.** A file or folder whose name starts with a dot is not listed.
+- **Metadata entries.** The SD library leaves out `.` and `..` and lists every other entry by its 8.3 short name. The short name of a long name that starts with a dot has no dot in front, so such an entry is listed. On a card a Mac has written, `.fseventsd` shows as `FSEVEN~1`, `.Trashes` as `TRASHE~1`, and the `._` twin the Mac writes beside a file or folder, `._notes.txt` beside `notes.txt`, under a short name such as `_NOTE~2.TXT`. A card Windows has used lists `System Volume Information` as `SYSTEM~1`. A twin holds no text, opens as unreadable bytes in a viewer and takes a place in the listing. [Troubleshooting](Troubleshooting.md#sd-card-problems) says how to remove them, and [`_isValidFile()`](#virtual-bool-_isvalidfileconst-string-filename) can leave the twins out; the folders are always listed.
 - **Filtered files.** A subclass can leave files out; see [`_isValidFile()`](#virtual-bool-_isvalidfileconst-string-filename).
 - **Sizes.** The right end of a row shows the size of the file in whole bytes, kilobytes or megabytes, rounded down, with `B`, `K` or `M` behind the number. A folder and the `..` entry carry a mark of their own there.
 - **An empty folder** shows one gray row that says so, below the `..` entry where there is one. That row cannot be selected.
@@ -188,7 +188,7 @@ Whether a file is listed. The default returns `true` for every file; a subclass 
 
 - It is asked once for each file of a folder, every time the folder is listed.
 - `filename` is the name of the file without its path, as the card reports it. `getCurrentDirectory()` is the folder that is being listed.
-- It is not asked about folders or `..`, which are always listed, so that every folder stays in reach. It is not asked about hidden files either.
+- It is not asked about folders or `..`, which are always listed, so that every folder stays in reach. It is asked about every file the SD library reports, the twins a Mac writes among them.
 - In a folder with more entries than fit, the files behind the last one that found room are not asked about.
 
 ```cpp
@@ -218,6 +218,31 @@ public:
 ```
 
 `create()` and the call of `_setBrowserFactory()` are what bring the filter back from a [file viewer](#opening-a-file); see below.
+
+The twins a Mac writes beside files and folders of your own have short names that start with an underscore and hold a `~`. A filter that leaves those out keeps the listing of such a card to the files that were put there; a file of your own whose short name has both is left out as well:
+
+```cpp
+#include <new>
+#include <FileBrowser.h>
+
+// Lists every file but the twins a Mac writes, such as _NOTE~2.TXT
+class CardBrowser : public FileBrowser {
+private:
+    static FileBrowser *create() {
+        return new (std::nothrow) CardBrowser();
+    }
+
+protected:
+    bool _isValidFile(const String &filename) override {
+        return !(filename.charAt(0) == '_' && filename.indexOf('~') >= 0);
+    }
+
+public:
+    CardBrowser() {
+        _setBrowserFactory(create);
+    }
+};
+```
 
 ### `void _setBrowserFactory(BrowserFactory factory)`
 
@@ -252,7 +277,7 @@ const char *_getMenuItemConfigValue(uint8_t index) override;
 - **`_drawFooter()`** draws the hints of the [state](#states-and-input) the browser is in.
 - **`_getHeaderText()`** returns the title at the root and the fitted path below it.
 - **`_isMenuItemEnabled()`** returns `false` for the row of an empty folder.
-- **`_getSelectedMenuItemScreen()`** enters a folder and returns `nullptr`, or returns the viewer of a file. It returns `nullptr` for -1: MENU does nothing on a browser without a back screen.
+- **`_getSelectedMenuItemScreen()`** enters a folder and returns `nullptr`, or returns the viewer of a file. For -1, MENU on a browser without a back screen, it goes to the folder above where there is one and returns `nullptr`.
 - **`_getMenuItemConfigValue()`** returns the size text of a file, or the mark of a folder.
 
 The rows are the menu items of the browser, and a row has the index of its entry. Do not call `setMenuItems()` or `clearMenuItems()` on a browser.
@@ -264,7 +289,7 @@ The rows are the menu items of the browser, and a row has the index of its entry
 - **Every `File` is closed,** also one that did not open: the SD library allocates a block for the top folder even when it cannot open it, as on a FAT32 card that no longer answers.
 - **Time.** A folder is read twice, once to count its entries and once to keep them, and then sorted with a bubble sort, whose time grows with the square of the number of entries. No button is read meanwhile. Not measured on a card.
 - **Memory.** A `FileBrowser` is 91 bytes, as the compiler counts them for the Mega 2560. Each listed entry takes 11 bytes, two copies of its name on the heap and 2 bytes in the list of rows. All of that is freed before the next folder is read, and when the browser is deleted.
-- **Logging.** The browser logs through the methods of `MenuScreen`: every entry that is activated and every MENU press write an info line. A folder that cannot be listed writes a warning with the message and a debug line with the folder. When SELECT reads the card again and it still cannot be listed, a debug line says what the card is: `card mounted`, `no card`, `card error` or `no FAT volume`, which the message "No SD card" does not tell apart. Asking the card costs the two seconds of an empty slot once more, so that is done only on SELECT and only for a logger that keeps debug lines: one that is set, not muted, and whose minimum level is `LOGGER_LEVEL_DEBUG`.
+- **Logging.** An entry that is activated writes a debug line of `MenuScreen`, such as `MenuScreen[File Browser]: actionTaken(): item 2 'BOOT.LOG' activated`; MENU writes none. A notification writes an info line, such as `ContentScreen[File Browser]: notify(): 'Showing 120 of 300' for 3000 ms`. A folder that cannot be listed writes a warning with the message and a debug line with its path: `ContentScreen[File Browser]: _setErrorState(): 'Cannot open folder' is shown in place of the content` and `FileBrowser[File Browser]: _showDirectory(): '/GAMES' is not listed`. When SELECT reads the card again and it still cannot be listed, a debug line says what the card is, such as `FileBrowser[File Browser]: actionTaken(): the card: no card`: `card mounted`, `no card`, `card error` or `no FAT volume`, which the message "No SD card" does not tell apart. Asking the card costs the two seconds of an empty slot once more, so that is done only on SELECT and only for a logger that keeps debug lines: one that is set, not muted, and whose minimum level is `LOGGER_LEVEL_DEBUG`.
 
 ## Example
 

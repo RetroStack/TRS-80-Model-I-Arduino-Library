@@ -2992,7 +2992,9 @@ static void testIsListedEntryName()
     CHECK(isListedEntryName("NOTES", false) && isListedEntryName("A.B.C", false), "and with none or with several dots in it");
     CHECK(isListedEntryName("LOGS", true), "a folder is listed");
 
-    // A name with a leading dot is hidden, for files and folders alike
+    // A name with a leading dot is hidden, for files and folders alike. The
+    // SD library reports no such name: it leaves out . and .., and a long
+    // name such as .Trashes comes as its 8.3 short name, TRASHE~1.
     CHECK(!isListedEntryName(".HIDDEN", false), "a file whose name starts with a dot is not listed");
     CHECK(!isListedEntryName(".TRASH", true), "nor is a folder whose name starts with one");
     CHECK(!isListedEntryName(".", true) && !isListedEntryName(".", false), "the folder itself is not an entry of its own listing");

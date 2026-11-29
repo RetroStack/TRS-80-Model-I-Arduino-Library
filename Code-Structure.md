@@ -519,7 +519,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## FileBrowser (FileBrowser.h)
 
-- `explicit FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false)` // Unified constructor with intelligent parameter handling (supports file path parsing)
+- `explicit FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false)` // Start in directoryOrPath with the entry targetFile selected. Without a targetFile, a path whose last part has a dot is taken for a file, by a restricted browser only once the card says so: the browser starts in its folder and selects it. restrictToRoot confines the browser to that folder; a root path it refuses, or one with a dot that the card has nothing for, shows "Invalid root folder"
 - `~FileBrowser() override` // Destructor
 - `void addTextExtension(String extension)` // Add file extension to open with TextFileViewer
 - `void clearTextExtensions()` // Empty the list of text extensions: every file then opens with BinaryFileViewer
@@ -542,7 +542,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## LoggerScreen (LoggerScreen.h)
 
-- `enum LogLevel` // Levels of a log line: LEVEL_INFO, LEVEL_WARN, LEVEL_ERROR, LEVEL_DEBUG
+- `enum LogLevel` // Kept for compatibility and unused: no method takes one, and its numbers differ from those of ILogger::Level. LEVEL_INFO, LEVEL_WARN, LEVEL_ERROR, LEVEL_DEBUG
 - `LoggerScreen()` // Constructor with the title "Logger"
 - `explicit LoggerScreen(const char* title)` // Constructor with title
 - `explicit LoggerScreen(String title)` // Constructor with title from String object
@@ -1244,7 +1244,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom)` // What happens to a full page, from what its paging mode listens to and whether a character is waiting for room on it
 - `uint16_t consoleLineTop(uint16_t pageTop, uint16_t lineHeight, uint16_t row)` // Top row of the console line that holds a row of pixels, on a page whose lines of lineHeight start at pageTop: the top of the page for a row above it, and the row itself for lines of no height
 - `bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, uint16_t areaHeight, uint16_t &x, uint16_t &y)` // Turn a position relative to an area of a panel into the position on the panel; false, position untouched, when it lies outside the area, as every position does in an area without a size
-- `bool isListedEntryName(const char* name, bool isDirectory)` // Whether a directory listing has a place for an entry: not for one whose name starts with a dot, ".." aside, and not for a file without a name
+- `bool isListedEntryName(const char* name, bool isDirectory)` // Whether a directory listing has a place for an entry: not for one whose name starts with a dot, ".." aside, and not for a file without a name. The SD library reports no name with a dot in front: it leaves out . and .., and a long name such as .Trashes comes as its 8.3 short name, TRASHE~1
 - `void fitPathTail(const char* path, char* buffer, size_t size)` // Fit a path into a buffer of that size, the terminator included: the path itself when it is short enough, else "..." and the end of the path, from the first folder boundary that fits where there is one
 - `bool copyStringAt(const void* strings, uint8_t index, bool inFlash, bool keepEmpty, char*& copy)` // Copy the string at an index of an array into a block of its own, which the caller frees; the array holds const char*, or const __FlashStringHelper* when inFlash is set. An entry without text, null or (unless keepEmpty is set) empty, gives a null copy; false, with a null copy, when there is no memory for the block
 - `bool copyText(const char* text, bool inFlash, bool keepEmpty, char*& copy)` // Copy a text in RAM, or in flash when inFlash is set, into a block of its own, which the caller frees. No text, and (unless keepEmpty is set) an empty one, gives a null copy; false, with a null copy, when there is no memory for the block

@@ -88,7 +88,12 @@ protected:
     void _setBrowserFactory(BrowserFactory factory);   // Set what creates the browser a file viewer leads back to. A subclass gives a function that creates an object of its own class, in its constructor: without one the browser that comes back is a plain FileBrowser, which has none of its overrides
 
 public:
-    // Constructor - supports all usage patterns with default parameters
+    // Starts in directoryOrPath with the entry targetFile selected. Without a
+    // targetFile, a path whose last part has a dot is taken for a file, by a
+    // restricted browser only once the card says so: the browser starts in its
+    // folder and selects it. restrictToRoot confines the browser to that
+    // folder; a root path it refuses, or one with a dot that the card has
+    // nothing for, shows "Invalid root folder".
     explicit FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false);
 
     ~FileBrowser() override; // Destructor
