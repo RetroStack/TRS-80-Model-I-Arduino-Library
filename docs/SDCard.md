@@ -133,7 +133,7 @@ What this costs: a file that is missing or empty proves nothing, so opening one 
 
 What it does not cover:
 
-- **Folders.** The root folder of a FAT16 card opens without a read from the card. Call `remount()` before listing a folder; `FileBrowser` does.
+- **Folders.** The root folder of a FAT16 card opens without a read from the card, and its first block can be the one the SD library holds, so the byte `open()` reads proves nothing for it. A listing that comes back empty on a remembered mount may come from a card that does not answer: call `remount()` and list again, as `FileBrowser` does, or call `remount()` before listing.
 - **`mount()` and `isMounted()`.** Both report what is remembered. Call `remount()` before using `SD.exists()`, `SD.remove()` or `SD.mkdir()` directly when the card may have been swapped.
 - **A card pulled while a file is open.** Reads and writes on that file fail as the SD library reports them.
 
@@ -145,8 +145,8 @@ What it does not cover:
 | `BinaryFileViewer` (every page)                                                                       | `open()`                         | Same                                                                         |
 | `Model1.dumpMemoryToSD()`, `ROM.dumpROMToSD()`, `ROM.dumpAllROMsToSD()`                               | `remount()`                      | Removes the old file with `SD.remove()` before writing, see above            |
 | `Video.captureToSD()`                                                                                 | `open()`                         | Opens one file per operation; also learns whether the file is already there  |
-| `FileBrowser` (when the screen opens and on `reloadDirectory()`)                                      | `remount()`                      | Lists folders, see above                                                     |
-| `FileBrowser` (when a folder is entered)                                                              | `mount()`                        | The mount is reused                                                          |
+| `FileBrowser` (when the screen opens and on `reloadDirectory()`)                                      | `remount()`, then `open()`       | Lists folders, see above                                                     |
+| `FileBrowser` (when a folder is entered)                                                              | `open()`                         | The mount is reused once the folder answers; an empty listing remounts once  |
 | `M1Shield.isSDCardInserted()`                                                                         | `remount()`                      | Its answer has to be about the card now                                      |
 | `M1Shield.getSDCardStatus()`                                                                          | `getStatus()`                    | Returns it as it is                                                          |
 | `SDCardLogger::begin()`                                                                               | `remount()`                      | An explicit request to initialise the card                                   |

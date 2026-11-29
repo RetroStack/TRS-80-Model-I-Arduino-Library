@@ -110,7 +110,7 @@ Goes to a folder and lists it, on an open browser. `..` is the folder above the 
 
 - the browser has no root it can use
 - the folder lies outside the root of a restricted browser; a notification says so
-- the card has no folder by that name, or cannot be mounted; a notification says so
+- the card has no folder by that name, or cannot be mounted; a notification says which of the two. The folder is opened through [`SDCard.open()`](SDCard.md#card-swaps), so a card that was pulled and put back since it was mounted is mounted again and the folder entered
 - the folder cannot be listed; the reason takes the place of the listing (see [States and Input](#states-and-input))
 
 A path of more than 127 characters stands for `/`: an unrestricted browser goes to the top of the card, and a restricted one refuses it unless its root is `/`.
@@ -259,7 +259,8 @@ The rows are the menu items of the browser, and a row has the index of its entry
 ## Notes
 
 - **8.3 names.** Names appear in the listing as the SD library reports them, in their short form. A name a sketch passes, a folder, a `targetFile` or an extension, has to fit that form.
-- **The card is mounted again** each time the browser opens and on every `reloadDirectory()`, because a card that was swapped could otherwise go unnoticed; see [Card Swaps](SDCard.md#card-swaps). Entering a folder reuses the mount.
+- **The card is mounted again** each time the browser opens and on every `reloadDirectory()`, because a card that was swapped could otherwise go unnoticed; see [Card Swaps](SDCard.md#card-swaps). Entering a folder reuses the mount once the card has answered: the folder is opened through `SDCard.open()`, which reads one byte of it and mounts the card again when that fails. That byte can come from the block the SD library still holds, so a folder that lists nothing on a reused mount is read once more on a fresh one. An empty folder therefore costs a mount each time it is entered.
+- **Every `File` is closed,** also one that did not open: the SD library allocates a block for the top folder even when it cannot open it, as on a FAT32 card that no longer answers.
 - **Time.** A folder is read twice, once to count its entries and once to keep them, and then sorted with a bubble sort, whose time grows with the square of the number of entries. No button is read meanwhile. Not measured on a card.
 - **Memory.** A `FileBrowser` is 91 bytes, as the compiler counts them for the Mega 2560. Each listed entry takes 11 bytes, two copies of its name on the heap and 2 bytes in the list of rows. All of that is freed before the next folder is read, and when the browser is deleted.
 - **Logging.** The browser logs through the methods of `MenuScreen`: every entry that is activated and every MENU press write an info line.

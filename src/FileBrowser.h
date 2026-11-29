@@ -62,7 +62,8 @@ private:
     bool _settleRoot();                                                                     // Let the card decide whether the root names the folder to stay in or a file in it; false, root untouched, when it cannot
     uint16_t _scanDirectory(File &dir, bool keep);                                          // Go once through the listing of the current directory, whose folder on the card is open: count the entries it has a place for and, if asked to, keep them in _files
     bool _keepEntry(const char *name, bool isDirectory, uint32_t size);                     // Add an entry to _files; false, and the listing incomplete, when there is no room for it or no memory for its name
-    bool _loadDirectoryContents();                                                          // Load files and directories into _files array
+    bool _hasEntryAbove() const;                                                            // Whether the listing of the current directory starts with the entry for the folder above
+    bool _loadDirectoryContents(bool freshMount);                                           // Load files and directories into _files array; a listing on a mount that was not just made is read once more on a fresh one when it comes back empty
     bool _navigateToDirectory(const String &dir);                                           // Go to a directory and list it; stays where it was if that fails
     static void _appendToPath(String &path, const String &name);                            // Extend the path of a folder to that of an entry in it
     String _normalizePath(const String &path) const;                                        // Normalize directory path

@@ -342,9 +342,18 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory)
     const __FlashStringHelper *problem = nullptr;
     bool isCardProblem = false;
 
+    // A mount made here has just reached the card, which a remembered one
+    // may not have done
+    const bool freshMount = remount || !SDCard.isMounted();
+
     if (_rootDirectory.length() == 0)
     {
         problem = uiText(UI_TEXT_NO_ROOT);
+    }
+    else if (_currentDirectory.length() == 0)
+    {
+        // The copy of the folder to list failed
+        problem = uiText(UI_TEXT_NO_MEMORY);
     }
     else if (!(remount ? SDCard.remount() : SDCard.mount()))
     {
@@ -355,7 +364,7 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory)
     {
         problem = uiText(UI_TEXT_NO_ROOT);
     }
-    else if (!_loadDirectoryContents())
+    else if (!_loadDirectoryContents(freshMount))
     {
         problem = uiText(UI_TEXT_NO_FOLDER);
         isCardProblem = true;
@@ -438,6 +447,7 @@ bool FileBrowser::_settleRoot()
     File entry = SD.open(_rootDirectory.c_str());
     if (!entry)
     {
+        entry.close(); // What the SD library allocated is freed also for a File that did not open
         return false;
     }
 
@@ -491,7 +501,7 @@ uint16_t FileBrowser::_scanDirectory(File &dir, bool keep)
     uint16_t entryCount = 0;
 
     // ".." entry if not at root or if root restriction allows it
-    if (_currentDirectory != "/" && (!_hasRootRestriction || _currentDirectory != _rootDirectory))
+    if (_hasEntryAbove())
     {
         entryCount++;
 
@@ -541,6 +551,14 @@ uint16_t FileBrowser::_scanDirectory(File &dir, bool keep)
     return entryCount;
 }
 
+// Whether the listing of the current directory starts with the entry for the
+// folder above: not at the top of the card, and not at the root of a browser
+// that is confined to it
+bool FileBrowser::_hasEntryAbove() const
+{
+    return _currentDirectory != "/" && (!_hasRootRestriction || _currentDirectory != _rootDirectory);
+}
+
 // Add an entry to the listing. One that finds no room in the array, or no
 // memory for the copy of its name, is not kept, and the listing is then
 // incomplete: an entry is kept only with its name.
@@ -570,20 +588,24 @@ bool FileBrowser::_keepEntry(const char *name, bool isDirectory, uint32_t size)
 // Load files and directories into _files array. The listing is cut short,
 // and marked as incomplete, at what the heap has room for; the entries that
 // were read stay usable.
-bool FileBrowser::_loadDirectoryContents()
+//
+// The folder is opened through SDCard, which mounts the card afresh when a
+// remembered mount does not answer, and opens nothing for a path that could
+// not be copied. Its probe reads one byte, which can come from the block the
+// SD library still holds: on FAT16 the top folder opens and is peeked at
+// without the card, and then lists nothing. So a listing that comes back
+// empty on a mount that was not just made is read once more on a fresh one.
+// Every File the SD library returns is closed, also one that did not open:
+// the library allocated a block for it.
+bool FileBrowser::_loadDirectoryContents(bool freshMount)
 {
     // Clear existing files
     _fileCount = 0;
     _isListingIncomplete = false;
     _entryTotal = 0;
 
-    File dir = SD.open(_currentDirectory.c_str());
-    if (!dir)
-    {
-        return false;
-    }
-
-    if (!dir.isDirectory())
+    File dir = SDCard.open(_currentDirectory.c_str());
+    if (!dir || !dir.isDirectory())
     {
         dir.close();
         return false;
@@ -599,6 +621,17 @@ bool FileBrowser::_loadDirectoryContents()
     // First pass: count entries to determine required capacity. The count is
     // clamped to the uint8_t capacity below.
     uint16_t entryCount = _scanDirectory(dir, false);
+    if (!freshMount && entryCount == (_hasEntryAbove() ? 1u : 0u))
+    {
+        dir.close();
+        dir = SDCard.remount() ? SD.open(_currentDirectory.c_str()) : File();
+        if (!dir)
+        {
+            dir.close();
+            return false;
+        }
+        entryCount = _scanDirectory(dir, false);
+    }
 
     setProgressValue(PROGRESS_COUNTED);
 
@@ -629,6 +662,7 @@ bool FileBrowser::_loadDirectoryContents()
     dir = SD.open(_currentDirectory.c_str());
     if (!dir)
     {
+        dir.close();
         setProgressValue(0); // Nothing is in progress any more
         return false;
     }
@@ -715,8 +749,14 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     }
     else
     {
-        // Relative path
+        // Relative path. A copy of the current directory that failed would
+        // lead to a folder of that name at the top of the card.
         newPath = _currentDirectory;
+        if (newPath.length() == 0)
+        {
+            notifyF(uiText(UI_TEXT_NO_MEMORY));
+            return false;
+        }
         _appendToPath(newPath, dir);
         newPath = _normalizePath(newPath);
     }
@@ -729,18 +769,20 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
         return false;
     }
 
-    // Verify directory exists. A card that was not mounted, because there was
-    // none when the browser opened, gets its chance here. The notification
-    // says which of the two stands in the way, the card or the folder.
-    File testDir = SDCard.mount() ? SD.open(newPath.c_str()) : File();
-    if (!testDir || !testDir.isDirectory())
+    // Verify directory exists, through SDCard: a card that was not mounted,
+    // because there was none when the browser opened, gets its chance here,
+    // and so does one that was pulled and put back since its mount; a path
+    // that could not be copied opens nothing. The notification says which of
+    // the two stands in the way, the card or the folder. What the SD library
+    // allocated is freed also for a File that did not open.
+    File testDir = SDCard.open(newPath.c_str());
+    const bool isFolder = testDir && testDir.isDirectory();
+    testDir.close();
+    if (!isFolder)
     {
-        if (testDir)
-            testDir.close();
         notifyF(uiText(SDCard.isMounted() ? UI_TEXT_NO_FOLDER : UI_TEXT_NO_CARD));
         return false;
     }
-    testDir.close();
 
     // The folder becomes the current one only if it can be listed, so that a
     // failure leaves the browser at a folder reloadDirectory() can read. The
@@ -1102,8 +1144,14 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
     }
     else
     {
-        // Open file with appropriate viewer
+        // Open file with appropriate viewer. A copy of the current directory
+        // that failed would open a file of that name at the top of the card.
         String fullPath = _currentDirectory;
+        if (fullPath.length() == 0)
+        {
+            notifyF(uiText(UI_TEXT_NO_MEMORY));
+            return nullptr;
+        }
         _appendToPath(fullPath, selected.name);
 
         // The viewer is given the way back to this browser as it is now. A

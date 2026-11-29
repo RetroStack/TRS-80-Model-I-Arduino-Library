@@ -68,15 +68,30 @@ struct FakeCardEntry
 
 // The card in the slot. A folder lists its entries in the order they were
 // added. The top folder is always there, as the first entry.
+//
+// The card answers while it is inserted and has not been pulled since
+// SD.begin() last found it. One that does not answer is read as the SD
+// library reads it: nothing is found and nothing can be read, but the top
+// folder still opens from what was mounted. On FAT16 it opens without a read,
+// and its first block is the one the library still holds, so it can be
+// peeked at; on FAT32 the File it returns is not open. Either holds a handle.
 struct FakeCard
 {
-    bool inserted;                      // Whether SD.begin() finds a card, and SD.open() anything on it
+    bool inserted;                      // Whether SD.begin() finds a card
     unsigned begins;                    // Calls of SD.begin() so far
     std::vector<FakeCardEntry> entries; // Everything on the card
+    unsigned swaps;                     // Times the card was pulled and put back
+    unsigned mountedAt;                 // What swaps was when SD.begin() last found the card
+    bool fat32;                         // Whether the volume is FAT32, whose top folder does not open while the card does not answer
+    std::vector<bool> handles;          // One for each File the SD library allocated a block for: true until close() frees it
 
     void erase() { entries.assign(1, FakeCardEntry{"/", true, ""}); }                               // Take everything off the card but its top folder
     void addFolder(const char *path) { entries.push_back(FakeCardEntry{path, true, ""}); }          // Add a folder by its full path
     void addFile(const char *path, const std::string &bytes) { entries.push_back(FakeCardEntry{path, false, bytes}); } // Add a file by its full path
+    void swap() { swaps++; }                                                                        // Pull the card and put it back: it does not answer until SD.begin() again
+    bool answers() const { return inserted && mountedAt == swaps; }                                 // Whether the card answers what the SD library asks
+    int handle() { handles.push_back(true); return (int)handles.size() - 1; }                       // Allocate a handle for a File
+    size_t handlesHeld() const { size_t held = 0; for (bool open : handles) held += open ? 1 : 0; return held; } // Handles no close() has freed
 };
 
 FakeCard &fakeCard(); // The card; one with the top folder alone until a test adds to it

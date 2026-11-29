@@ -408,3 +408,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** With each viewer open, `freeMemory()` stays at 512 bytes or more after the page was read, and no page shows stray characters after a few turns. Where the heap cannot spare that, the viewer shows "Out of memory" in place of the page instead.
 - **Source:** `heapHasRoom()` in `src/utils.cpp`, called by `TextFileViewer::_loadCurrentPage()` and `BinaryFileViewer::_loadCurrentPage()` before they allocate the page, and by `FileBrowser::_loadDirectoryContents()` for its listing. That 512 bytes cover the deepest drawing and logging path is reasoned from the buffers in the code, not measured; the largest text page is 2430 bytes on this panel.
 - **Result:**
+
+### The file browser after a card swap
+
+- **Commit:** `fix: FileBrowser opens folders through SDCard.open(), checks path copies and closes what it opened`
+- **Set-up:** `examples/UI/FileBrowser/SimpleFileBrowser` with a logger on Serial and a line in `loop()` that prints `freeMemory()` every few seconds. A FAT16 card with folders two levels deep and an empty folder, and a FAT32 card. In a subfolder: pull the card, put it back, then enter a folder; again, then go up with `..` to the top folder. Pull the card and enter a folder. With the FAT32 card pulled, go up to the top folder ten times.
+- **Expected:** After a swap the folder is entered, and the top folder lists all its entries with the folder that was left selected. With the card pulled the notification says "No SD card", and after it is put back the next move works. `freeMemory()` is the same after the ten attempts on the pulled FAT32 card as before them. Entering the empty folder shows "Folder is empty", a little later than another folder.
+- **Source:** `FileBrowser::_navigateToDirectory()` and `FileBrowser::_loadDirectoryContents()` in `src/FileBrowser.cpp`, and `SDCardClass::open()` in `src/SDCard.cpp`. That the top folder of a FAT16 card answers from the cached block, and that the SD library allocates a block for a top folder it cannot open, is read from the SD library 1.3.0 and modelled in the host test; no swap was made on a board.
+- **Result:**

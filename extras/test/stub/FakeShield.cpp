@@ -167,7 +167,7 @@ volatile uint8_t PINA = 0, PINC = 0, PIND = 0, PINE = 0, PINF = 0, PINH = 0, PIN
 
 FakeCard &fakeCard()
 {
-    static FakeCard &card = *new FakeCard{true, 0, {FakeCardEntry{"/", true, ""}}};
+    static FakeCard &card = *new FakeCard{true, 0, {FakeCardEntry{"/", true, ""}}, 0, 0, false, {}};
     return card;
 }
 
@@ -176,29 +176,50 @@ SDClass SD;
 bool SDClass::begin(uint8_t csPin)
 {
     (void)csPin;
-    fakeCard().begins++;
-    return fakeCard().inserted;
+    FakeCard &card = fakeCard();
+    card.begins++;
+    if (card.inserted)
+    {
+        card.mountedAt = card.swaps;
+    }
+    return card.inserted;
 }
 
-// Names are found whatever their case, as on a FAT volume
+// Names are found whatever their case, as on a FAT volume. The SD library
+// allocates a block for every File it returns open, and for the top folder
+// also when it is not open.
 File SDClass::open(const char *filepath, uint8_t mode)
 {
     (void)mode;
 
-    const FakeCard &card = fakeCard();
-    for (size_t i = 0; card.inserted && i < card.entries.size(); i++)
+    FakeCard &card = fakeCard();
+    if (!card.answers())
+    {
+        return (strcmp(filepath, "/") == 0) ? File(!card.fat32, 0, card.handle()) : File();
+    }
+    for (size_t i = 0; i < card.entries.size(); i++)
     {
         if (strcasecmp(card.entries[i].path.c_str(), filepath) == 0)
         {
-            return File(true, (int)i);
+            return File(true, (int)i, card.handle());
         }
     }
     return File();
 }
 
 // A file that is not open answers as the SD library does: no name to rely
-// on, no size, nothing to read, and 0 from peek()
-void File::close() { _isOpen = false; }
+// on, no size, nothing to read, and 0 from peek(). A card that does not
+// answer has nothing to read either.
+void File::close()
+{
+    if (_handle >= 0)
+    {
+        fakeCard().handles[(size_t)_handle] = false;
+        _handle = -1;
+    }
+    _isOpen = false;
+}
+
 bool File::isDirectory() { return _isOpen && entryAt(_entry).isDirectory; }
 uint32_t File::size() { return _isOpen ? (uint32_t)entryAt(_entry).bytes.size() : 0; }
 int File::available() { return _isOpen ? (int)(size() - _position) : 0; }
@@ -210,9 +231,20 @@ const char *File::name()
     return path.c_str() + path.rfind('/') + 1;
 }
 
+// A folder always has a block to read, its first entry or zeros: 0 here. Of
+// a card that does not answer, only the top folder can be peeked at, in the
+// block the library holds.
 int File::peek()
 {
     if (!_isOpen)
+    {
+        return 0;
+    }
+    if (!fakeCard().answers())
+    {
+        return (_entry == 0) ? 0 : -1;
+    }
+    if (entryAt(_entry).isDirectory)
     {
         return 0;
     }
@@ -221,7 +253,7 @@ int File::peek()
 
 int File::read()
 {
-    if (!_isOpen || _position >= size())
+    if (!_isOpen || !fakeCard().answers() || _position >= size())
     {
         return -1;
     }
@@ -233,6 +265,10 @@ int File::read(void *buffer, uint16_t length)
     if (!_isOpen)
     {
         return 0;
+    }
+    if (!fakeCard().answers())
+    {
+        return -1;
     }
 
     const uint32_t left = size() - _position;
@@ -255,7 +291,7 @@ bool File::seek(uint32_t position)
 // The entries of a folder are those whose path is its own, a slash and a name
 File File::openNextFile()
 {
-    if (!isDirectory())
+    if (!isDirectory() || !fakeCard().answers())
     {
         return File();
     }
@@ -268,7 +304,7 @@ File File::openNextFile()
         const std::string &path = entries[_position++].path;
         if (path.size() > prefix.size() && path.compare(0, prefix.size(), prefix) == 0 && path.find('/', prefix.size()) == std::string::npos)
         {
-            return File(true, (int)(_position - 1));
+            return File(true, (int)(_position - 1), fakeCard().handle());
         }
     }
     return File();

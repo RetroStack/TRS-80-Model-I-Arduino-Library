@@ -56,16 +56,18 @@ public:
 };
 
 // A file that knows whether it is open; reading and writing go to the test's card.
-// A card with more than one file tells them apart by the entry, and reads on from the position.
+// A card with more than one file tells them apart by the entry, and reads on from the position,
+// and one that counts what the SD library allocates gives the file a handle that close() frees.
 class File
 {
 private:
     bool _isOpen;
     int _entry;         // Which entry of the test's card this is
     uint32_t _position; // Where the next read starts; in a folder, the entry openNextFile() looks at next
+    int _handle;        // Which handle of the test's card this holds until close(); -1 for none
 
 public:
-    explicit File(bool isOpen = false, int entry = 0) : _isOpen(isOpen), _entry(entry), _position(0) {}
+    explicit File(bool isOpen = false, int entry = 0, int handle = -1) : _isOpen(isOpen), _entry(entry), _position(0), _handle(handle) {}
     operator bool() { return _isOpen; }
 
     int peek();   // Next byte without consuming it, -1 if there is none or the read fails

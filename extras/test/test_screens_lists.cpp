@@ -402,9 +402,57 @@ static void testBrowserRoot()
     CHECK(dynamic_cast<TextFileViewer *>(M1Shield.getScreen()) != nullptr, "a file with a text extension opens in the text viewer");
 }
 
+// A browser on a card that is pulled, or pulled and put back, while the
+// browser remembers its mount
+static void testBrowserCard()
+{
+    printf("a file browser and a card that is pulled\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    BrowserProbe *browser = openBrowser("/GAMES", false);
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_DOWN);
+    fakeCard().swap();
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/GAMES/ARCADE #0", "after the card was pulled and put back, SELECT on a folder enters it: the card is mounted again");
+
+    browser = openBrowser("/GAMES", false);
+    fakeCard().swap();
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/ #1", "going up to the top folder after a swap lists it, with the folder that was left selected: the top folder opens and peeks without the card, and a listing that comes back empty on a remembered mount reads the card again");
+    checkText(shown(browser), "File Browser|  |DOCS|DIR|> |GAMES|DIR|  |GAMES.OLD|DIR|  |GAMESAVE|DIR|  |README.TXT|15B", "and shows all of it");
+
+    browser = openBrowser("/GAMES", false);
+    const unsigned begins = fakeCard().begins;
+    browser->navigateToDirectory("ADVENT");
+    checkText(shown(browser), "/GAMES/ADVENT|> |..|UP|  |Folder is empty", "an empty folder on a remembered mount is listed as empty");
+    checkText(std::to_string(fakeCard().begins - begins), "1", "once the card was mounted again and the folder read once more");
+
+    browser = openBrowser("/GAMES", false);
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_DOWN);
+    fakeCard().inserted = false;
+    press(FAKE_PIN_SELECT);
+    checkText(hints(browser), "No SD card", "with the card pulled, SELECT on a folder says that there is no card");
+    checkText(where(browser), "/GAMES #2", "and the browser stays where it was");
+    fakeCard().inserted = true;
+
+    fakeCard().fat32 = true;
+    browser = openBrowser("/GAMES", false);
+    fakeCard().inserted = false;
+    const size_t held = fakeCard().handlesHeld();
+    press(FAKE_PIN_SELECT);
+    checkText(std::to_string(fakeCard().handlesHeld() - held), "0", "going up to the top folder of a FAT32 card that was pulled frees what the SD library allocated for it, which does not open");
+    fakeCard().inserted = true;
+    fakeCard().fat32 = false;
+}
+
 void testScreenLists()
 {
     testMenuSelection();
     testButtonSelection();
     testBrowserRoot();
+    testBrowserCard();
 }

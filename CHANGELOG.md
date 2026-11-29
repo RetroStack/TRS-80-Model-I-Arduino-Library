@@ -404,6 +404,20 @@ published version meets the changes of all three entries.
   Without that room the viewer shows "Out of memory" in place of the page.
   `FileBrowser` asked the heap the same way before it read a folder; all three
   now ask through the new `heapHasRoom()` of `utils.h`. Bench check owed.
+- **FileBrowser:** a card that was pulled and put back no longer strands the
+  browser. Entering a folder trusted the mount remembered from before, so it
+  said "Cannot open folder", and going up listed the top folder as empty with
+  no way back but a reset. Folders are now opened through `SDCard.open()`,
+  which mounts the card again when it does not answer, and a listing that
+  comes back empty on a reused mount is read once more on a fresh one, since
+  the top folder of a FAT16 card opens and answers from the block the SD
+  library still holds. A card that is gone now says "No SD card". Every
+  `File` the SD library returns is closed, also one that did not open: on a
+  FAT32 card that no longer answered, each attempt to list the top folder
+  lost about 30 bytes of heap for good. A path the browser could not copy
+  fails with "Out of memory" instead of opening a folder or a file at the top
+  of the card. Entering an empty folder costs one mount more. Bench check
+  owed.
 
 ### Added
 
