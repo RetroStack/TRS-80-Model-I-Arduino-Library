@@ -59,12 +59,21 @@ bool Screen::open()
 }
 
 // Draw the screen to every enabled render target and push each one
+//
+// Called inside a render pass, it draws on the target of that pass and
+// pushes nothing: the frame is whole only when the pass that is running has
+// drawn the rest of it, and that pass pushes it then.
 void Screen::_redrawAll()
 {
-    M1Shield.renderAll([this]
+    const bool ownPass = !M1Shield.getRenderManager().inRenderPass();
+
+    M1Shield.renderAll([this, ownPass]
                        {
                            _drawScreen();
-                           M1Shield.display();
+                           if (ownPass)
+                           {
+                               M1Shield.display();
+                           }
                        });
 }
 

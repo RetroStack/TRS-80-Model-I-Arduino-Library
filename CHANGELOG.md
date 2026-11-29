@@ -493,6 +493,13 @@ published version meets the changes of all three entries.
   `Display_ILI9325` still allocates first. The destructor of `M1Shield`
   deletes a screen that was asked for and had not taken over, also one the
   current screen asks for as it closes, which it left on the heap.
+- **Screens:** `refresh()` called inside a render pass, from the function
+  given to `M1Shield.renderAll()`, pushed the display of that pass in the
+  middle of it, so a buffered display showed the screen without what the
+  pass drew over it, and the pass pushed it a second time. It now draws on
+  the target of the pass alone and leaves the push to the pass, as the
+  other drawing methods of the screens do. Outside a pass it draws and
+  pushes every display as before.
 
 ### Added
 

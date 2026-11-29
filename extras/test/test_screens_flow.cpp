@@ -479,6 +479,38 @@ static void testConfirm()
     M1Shield.getRenderManager().removeRenderTarget(&second);
 }
 
+// refresh() called inside a render pass draws on the target of the pass and
+// leaves the push to it, as the other drawing helpers of the screens do
+static void testRefreshInsidePass()
+{
+    printf("refresh() inside a render pass\n");
+
+    startShield("A", 320, 240);
+    FakeDisplay small("B", 128, 64, true);
+    DisplayRenderTarget second(small);
+    M1Shield.addDisplay(second, 5, 6, -1);
+    ProbeScreen *probe = openProbe("Probe");
+
+    // A pass that draws the screen and something of its own over it, and
+    // pushes its frame when it is whole
+    M1Shield.renderAll([probe]
+                       {
+                           probe->refresh();
+                           M1Shield.getGFX().fillRect(0, 0, 4, 4, 0xF800);
+                           M1Shield.display(); });
+    const std::string calls = takeCalls();
+    CHECK(countLines(calls, "A display") == 1 && countLines(calls, "B display") == 1,
+          "each display is pushed once, by the pass, and not a second time from inside it");
+    CHECK(calls.find("B fillRect 0 0 4 4 F800\nB display\n") != std::string::npos && calls.rfind("A fillRect 0 0 4 4 F800\nA display\n") == calls.size() - 34,
+          "and each push comes when the frame of its display is whole, after what the pass drew over the screen");
+
+    probe->refresh();
+    const std::string own = takeCalls();
+    CHECK(countLines(own, "A display") == 1 && countLines(own, "B display") == 1, "outside a pass refresh() pushes each display itself, once");
+
+    M1Shield.getRenderManager().removeRenderTarget(&second);
+}
+
 void testScreenFlow()
 {
     testScreenOnShield();
@@ -487,4 +519,5 @@ void testScreenFlow()
     testBackScreen();
     testAlert();
     testConfirm();
+    testRefreshInsidePass();
 }

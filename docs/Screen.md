@@ -161,6 +161,8 @@ During each call `M1Shield.getGFX()`, `getScreenWidth()`, `getScreenHeight()`, `
 
 Draws the whole screen again: `_drawScreen()` for every enabled render target, each of which is pushed. It does nothing while the screen is not active. Call it after a change that affects all of the screen.
 
+Called inside a render pass, from the function given to `M1Shield.renderAll()`, it draws on the target of that pass alone and pushes nothing: the pass that is running pushes the frame when it has drawn the rest of it, as with `M1Shield.display()` at its end.
+
 ### Drawing a Part of the Screen
 
 To change a part of the screen from `loop()` or `actionTaken()`, run the drawing in [`M1Shield.renderAll()`](M1Shield.md#void-renderalldrawfn-draw) and end it with `M1Shield.display()`. The drawing then reaches every display, and a buffered display such as an OLED shows it.
