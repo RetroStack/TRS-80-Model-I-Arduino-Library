@@ -513,10 +513,11 @@ __attribute__((noinline)) void Model1Class::_noteUndrivenBus(uint8_t bus)
 
 // Put the address of a memory cycle on the address bus
 //
-// The compiler expands this into a bus cycle or calls it, going by its size,
-// and a call makes the cycle ten processor cycles longer: a change here can
-// move the timing of every memory cycle. The same holds for _driveIOAddress().
-void Model1Class::_driveMemoryAddress(uint16_t address)
+// Always inlined, as is _driveIOAddress(): both run in a bus cycle, with
+// interrupts off, before its first strobe. Left to its own choice the
+// compiler calls them in some sketches and not in others, and a call puts
+// 8 or 9 processor cycles more before that strobe.
+__attribute__((always_inline)) inline void Model1Class::_driveMemoryAddress(uint16_t address)
 {
     if (!_addressBus.tryWrite(address) && _logger)
     {
@@ -525,7 +526,7 @@ void Model1Class::_driveMemoryAddress(uint16_t address)
 }
 
 // Put the address of an I/O cycle on the address bus
-void Model1Class::_driveIOAddress(uint8_t address)
+__attribute__((always_inline)) inline void Model1Class::_driveIOAddress(uint8_t address)
 {
     if (!_addressBus.tryWrite(address) && _logger)
     {

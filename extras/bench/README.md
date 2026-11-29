@@ -76,8 +76,8 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 ### Bus cycle length from sketch to sketch
 
 - **Set-up:** A scope on RAS* for memory cycles and on IN* and OUT* for I/O cycles, in `ComprehensiveModel1`, `ComprehensiveCassette` and `ComprehensiveVideo`. Measure from one strobe to the next in a run of cycles.
-- **Expected:** The same length in the three sketches. A sketch in which the compiler calls the address helper has cycles that are ten processor cycles, 625 ns, longer than one in which it expands it: note which sketch has which.
-- **Source:** `Model1Class::_driveMemoryAddress()` and `Model1Class::_driveIOAddress()` in `src/Model1.cpp`.
+- **Expected:** The same strobe widths and the same time from one strobe to the next in the three sketches. From the start of a cycle to its first strobe the sketches differ by a processor cycle or two at the most, 125 ns.
+- **Source:** `Model1Class::_driveMemoryAddress()` and `Model1Class::_driveIOAddress()` in `src/Model1.cpp`, which are always expanded into the cycle. The code around them is laid out by the compiler for each sketch: counted in the compiled code, a memory read takes 9 to 10 processor cycles to its first strobe, or up to 14 where a loop computes the address in the cycle, an I/O read 10 to 11 and a write 27 to 29.
 - **Result:**
 
 ### ROM checksums of a Level I machine and of the diagnostic ROM

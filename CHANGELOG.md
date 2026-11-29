@@ -312,6 +312,22 @@ published version meets the changes of all three entries.
   the port once through it and takes 20 cycles more; `Cassette::readRaw()`
   reads it once, twice on a first call, and takes 20 or 40 more. Bench check
   owed.
+- The two functions that put the address of a memory or I/O cycle on the
+  address bus are always expanded into the cycle. The compiler called them in
+  some sketches and expanded them in others, so the time from the start of a
+  cycle to its first strobe depended on the sketch: the 2.1.0 entry notes it
+  for the I/O cycles of `ComprehensiveModel1`, which called the function, as
+  the cassette and video sketches did. No sketch calls them now. Where a call
+  was, a cycle reaches its first strobe 8 or 9 processor cycles sooner, about
+  half a microsecond, and runs that much shorter with interrupts off; in
+  `ComprehensiveModel1` its memory and I/O reads now take 10 cycles from the
+  start to the first strobe and its writes 27, within a cycle of the
+  cassette and video sketches. The keyboard and ROM sketches, where the
+  compiler had expanded them, are unchanged. How long a strobe is held and
+  the time from one strobe to the next stay as they were, with one
+  exception: in the memory read of `ComprehensiveVideo`, MUX now rises two
+  processor cycles sooner after RD*, as it already did in every other
+  sketch. Flash grows by up to 62 bytes.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 
