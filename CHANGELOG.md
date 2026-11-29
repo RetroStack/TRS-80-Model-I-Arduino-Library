@@ -959,6 +959,11 @@ messages on.
 - **TextFileViewer:** `setTextSize(0)` sets size 1, as `ConsoleScreen` does.
   It left the size as it was, so the two screens took the same call in two
   ways. No line is logged for it.
+- **utils:** `formatHexViewerStatus()` writes "File is empty", the words of
+  the note `BinaryFileViewer` draws for a file without bytes, where it wrote
+  "Empty file". The compact form stays "Empty". The viewer draws its note in
+  place of the status line, so the two words were never seen in the library;
+  a sketch that calls the helper itself now gets the same wording.
 
 ### Added
 

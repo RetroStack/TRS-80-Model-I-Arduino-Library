@@ -4007,6 +4007,8 @@ static void testTextWholeColumns()
     CHECK(whole, "on every width up to 500 at sizes 1 to 4 the last column counted shows its glyph whole, and one more would not");
 }
 
+static std::string uiTextOf(uint8_t value); // The text of the table that a value stands for, below
+
 static void testViewerStatus()
 {
     printf("formatTextViewerStatus, formatHexViewerStatus\n");
@@ -4042,7 +4044,9 @@ static void testViewerStatus()
     CHECK(hex(FULL, 1, 1, 0, 1, 1, 8, false) == "Page 1/1  00000000-00000000 of 00000001", "a file of one byte, with 8 digits");
     CHECK(hex(FULL, 2, 2, 0xfff0, 16, 0x10000, 4, false) == "Page 2/2  FFF0-FFFF of 10000", "a size that needs a digit more has it");
     CHECK(hex(FULL, 4294967295ul, 4294967295ul, 0xfffffff0ul, 16, 0xfffffffful, 8, false) == "Page 4294967295/4294967295  FFFFFFF0-FFFFFFFF of FFFFFFFF", "the longest hex status fits the buffer whole");
-    CHECK(hex(FULL, 1, 0, 0, 0, 0, 4, false) == "Empty file" && hex(FULL, 1, 0, 0, 0, 0, 4, true) == "Empty", "a file without bytes has no page to count");
+    CHECK(hex(FULL, 1, 0, 0, 0, 0, 4, false) == "File is empty" && hex(FULL, 1, 0, 0, 0, 0, 4, true) == "Empty",
+          "a file without bytes has no page to count: the words of the viewer's note, \"File is empty\", or \"Empty\" in the compact form");
+    CHECK(hex(FULL, 1, 0, 0, 0, 0, 4, false) == uiTextOf(UI_TEXT_FILE_EMPTY), "the full form is the text of UITexts itself");
     CHECK(hex(FULL, 3, 74, 0x150, 0, 0x3000, 4, false) == "Page 3/74", "a page whose bytes could not be read shows no range");
     CHECK(hex(21, 12, 512, 0x150, 168, 0x13000, 6, true) == "12/512 000150-0001F7", "20 columns and 6 digits: the size is left out, the range is whole");
     CHECK(hex(20, 12, 512, 0x150, 168, 0x13000, 6, true) == "12/512" && hex(6, 12, 512, 0x150, 168, 0x13000, 6, true) == "", "a range that does not fit goes whole; so does the page count");

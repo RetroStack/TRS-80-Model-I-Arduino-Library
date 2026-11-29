@@ -2198,7 +2198,6 @@ static const char STATUS_AUTO_COMPACT[] PROGMEM = " A";
 static const char STATUS_MORE_COMPACT[] PROGMEM = " >";
 static const char STATUS_GAP[] PROGMEM = "  ";
 static const char STATUS_OF[] PROGMEM = " of ";
-static const char STATUS_EMPTY[] PROGMEM = "Empty file";
 static const char STATUS_EMPTY_COMPACT[] PROGMEM = "Empty";
 
 // A status line that is put together in a buffer of `size` bytes. What does
@@ -2523,7 +2522,8 @@ uint8_t formatHexViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32_
 
     if (fileSize == 0)
     {
-        statusAddWord(text, compact ? STATUS_EMPTY_COMPACT : STATUS_EMPTY);
+        // The words of the note the viewer draws in place of the page
+        statusAddWord(text, compact ? STATUS_EMPTY_COMPACT : (const char *)uiText(UI_TEXT_FILE_EMPTY));
         return text.length;
     }
 
