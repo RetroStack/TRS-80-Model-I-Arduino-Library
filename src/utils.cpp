@@ -77,22 +77,27 @@ char pinStatus(bool value)
     return value ? 'o' : 'i';
 }
 
+// The character of a bus whose direction register reads value: 'o' when it
+// is allOutputs, every pin an output, 'i' when it is 0, every pin an input,
+// and '?' for a mix
+static char directionStatus(uint16_t value, uint16_t allOutputs)
+{
+    if (value == allOutputs)
+    {
+        return 'o';
+    }
+    if (value == 0)
+    {
+        return 'i';
+    }
+    return '?';
+}
+
 // Convert a bus status value to a character
 // 'o' for output, 'i' for input, '?' for unknown state
 char busStatus(uint8_t value)
 {
-    if (value == 0xff) // Output
-    {
-        return 'o';
-    }
-    else if (value == 0x00) // Input
-    {
-        return 'i';
-    }
-    else // Some unknown state (should not happen)
-    {
-        return '?';
-    }
+    return directionStatus(value, 0xffu);
 }
 
 // Precise nanosecond delay using inline assembly for 16MHz ATMega
@@ -311,18 +316,7 @@ char videoCharacterToLocal(uint8_t code)
 // 'o' when all 16 pins are outputs, 'i' when all are inputs, '?' for a mix
 char busStatus16(uint16_t value)
 {
-    if (value == 0xffff) // Output
-    {
-        return 'o';
-    }
-    else if (value == 0x0000) // Input
-    {
-        return 'i';
-    }
-    else // Some pins one way, some the other
-    {
-        return '?';
-    }
+    return directionStatus(value, 0xffffu);
 }
 
 // Microseconds in half a period of a tone of `frequency` Hz, rounded down.
@@ -709,10 +703,11 @@ bool heapHasRoom(size_t bytes)
 
 // Collapse "." and ".." segments and squeeze repeated separators. The result
 // always starts with "/" and never ends with one (except for root itself). A
-// ".." that would climb above root is clamped there rather than escaping.
+// ".." that would climb above root is clamped there rather than escaping;
+// with refuseParent a ".." fails the walk instead, wherever it stands.
 // Segments that do not fit are counted instead of written, because a later
 // ".." may remove them: only a result that does not fit is refused.
-bool normalizePath(const char *path, char *out, size_t outSize)
+static bool normalizeSegments(const char *path, char *out, size_t outSize, bool refuseParent)
 {
     if (!path || !out || outSize < 2)
     {
@@ -749,6 +744,10 @@ bool normalizePath(const char *path, char *out, size_t outSize)
 
         if (segmentLength == 2 && segment[0] == '.' && segment[1] == '.')
         {
+            if (refuseParent)
+            {
+                return false;
+            }
             if (unwritten > 0)
             {
                 unwritten--;
@@ -796,6 +795,12 @@ bool normalizePath(const char *path, char *out, size_t outSize)
     return true;
 }
 
+// Collapse "." and ".." segments and squeeze repeated separators
+bool normalizePath(const char *path, char *out, size_t outSize)
+{
+    return normalizeSegments(path, out, outSize, false);
+}
+
 // Normalize the folder a browser is to be confined to. Stricter than
 // normalizePath(), because the result has to be exactly the folder that was
 // asked for: a ".." segment is refused rather than resolved, since it makes
@@ -817,29 +822,9 @@ bool normalizeRootPath(const char *path, char *out, size_t outSize)
         return false;
     }
 
-    const char *p = path;
-    while (*p)
+    if (!normalizeSegments(path, out, outSize, true))
     {
-        while (*p == '/')
-        {
-            p++;
-        }
-
-        const char *segment = p;
-        while (*p && *p != '/')
-        {
-            p++;
-        }
-
-        if ((size_t)(p - segment) == 2 && segment[0] == '.' && segment[1] == '.')
-        {
-            return false;
-        }
-    }
-
-    if (!normalizePath(path, out, outSize))
-    {
-        out[0] = '\0'; // Drop the part that did fit
+        out[0] = '\0'; // Drop the part that did fit, or that stood before a ".."
         return false;
     }
 
@@ -2897,15 +2882,7 @@ bool pagePromptText(bool usesTimeout, bool usesButtons, bool paused, uint8_t sec
                 end += strlen(end);
             }
 
-            if (seconds >= 100)
-            {
-                *end++ = (char)('0' + seconds / 100);
-            }
-            if (seconds >= 10)
-            {
-                *end++ = (char)('0' + (seconds / 10) % 10);
-            }
-            *end++ = (char)('0' + seconds % 10);
+            end += writeDecimal(seconds, end);
             *end++ = 's';
 
             if (form == 0)

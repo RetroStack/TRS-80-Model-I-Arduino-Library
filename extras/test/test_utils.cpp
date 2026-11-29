@@ -153,6 +153,7 @@ static void testNormalizeRootPath()
     CHECK(!normalizeRootPath("/abcdefg", exact, sizeof(exact)), "one character more is refused");
     CHECK(exact[0] == '\0', "and leaves no path behind, least of all the top folder");
     CHECK(!normalizeRootPath("/abc/defgh", exact, sizeof(exact)) && exact[0] == '\0', "a root that overflows in its second segment leaves nothing of its first");
+    CHECK(!normalizeRootPath("/abcdefgh/..", exact, sizeof(exact)) && exact[0] == '\0', "a parent segment behind one that does not fit is refused, where normalizePath() would let it remove that one");
 
     // As the browser calls it: a 128-byte buffer
     char buffer[128];
