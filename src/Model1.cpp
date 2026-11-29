@@ -1265,7 +1265,7 @@ bool Model1Class::activateTestSignal()
     _setTestSignal(true);
 
     // Wait to avoid contention
-    asmWait(16); // 5 us; 5T of the Z80 clock take about 3 us, the rest is margin
+    asmWait(16); // 5 us; the longest machine cycle of the Z80, 6 T states, and the clock after it take about 4 us at 1.77 MHz; the rest is margin
 
     // A line that does not read low now is driven high by another device,
     // and the Model 1 has not let go of the bus: no bus pin becomes an output
@@ -1341,7 +1341,7 @@ void Model1Class::deactivateTestSignal()
     _setTestSignal(false);
 
     // Wait to avoid contention
-    asmWait(16); // 5 us; 5T of the Z80 clock take about 3 us, the rest is margin
+    asmWait(16); // 5 us; the longest machine cycle of the Z80, 6 T states, and the clock after it take about 4 us at 1.77 MHz; the rest is margin
 
     // What the bus cycles since activateTestSignal() could not log
     if (_warningFlags & BUS_WARNINGS)

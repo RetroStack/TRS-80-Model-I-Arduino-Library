@@ -53,7 +53,7 @@ The library is organized into several key areas:
 ### Hardware Integration
 
 - [**Pin Mapping**](PinMapping.md) - Complete wiring guide for direct Arduino-to-TRS-80 connections with safety procedures and testing.
-- [**TEST Signal Modification**](TESTMod.md) - Essential hardware fix for TRS-80 bus timing issues that can cause crashes during external access.
+- [**TEST Signal Modification**](TESTMod.md) - A change to the main board that keeps the Model I from crashing when a sketch takes its bus; needed where the Model I has to carry on with its program afterwards.
 - [**Compatibility**](Compatibility.md) - The board and the versions the library is built with, the display providers with their driver libraries, and which shield goes with which version of the library.
 
 ### Help
