@@ -1201,6 +1201,69 @@ static void testKeyboardMatrix()
     }
     CHECK(valuesAreApart, "no two of the 64 positions report the same value, without shift or with it");
 
+    printf("KeyboardChangeIterator from the last column of a row on\n");
+
+    {
+        // The step after column 7 is column 0 of the next row
+        uint8_t previous[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+        uint8_t current[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+        setKey(current, 2, 7, true);
+        setKey(current, 3, 0, true);
+        setKey(current, 5, 7, true);
+        setKey(current, 7, 7, true);
+        KeyboardChangeIterator it(previous, current);
+        const uint8_t expected[] = {23, 24, 47, 63};
+        CHECK(visitedBy(it) == std::vector<uint8_t>(expected, expected + 4), "a change in column 7 is followed by one in column 0 of the next row, and by one rows further on");
+        CHECK(!it.hasNext() && it.row() == 0 && it.column() == 0, "after row 7, column 7 the iteration ends");
+        it.next();
+        CHECK(!it.hasNext() && it.keyValue() == 0, "and stays ended");
+    }
+
+    // Every position, by row and column, as it is reported without and with
+    // shift. The keys are released, so shift itself is reported too: with
+    // shift held before, its going up is named as it was held.
+    static const uint8_t PLAIN[8][8] = {
+        {'@', 'a', 'b', 'c', 'd', 'e', 'f', 'g'},
+        {'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o'},
+        {'p', 'q', 'r', 's', 't', 'u', 'v', 'w'},
+        {'x', 'y', 'z', 0xC2, 0xC3, 0xC4, 0xC5, 0xC6},
+        {'0', '1', '2', '3', '4', '5', '6', '7'},
+        {'8', '9', ':', ';', ',', '-', '.', '/'},
+        {KeyboardChangeIterator::KEY_ENTER, KeyboardChangeIterator::KEY_CLEAR, KeyboardChangeIterator::KEY_BREAK, KeyboardChangeIterator::KEY_UP,
+         KeyboardChangeIterator::KEY_DOWN, KeyboardChangeIterator::KEY_LEFT, KeyboardChangeIterator::KEY_RIGHT, KeyboardChangeIterator::KEY_SPACE},
+        {KeyboardChangeIterator::KEY_SHIFT, 0xC7, 0xC8, 0xC9, 0xCA, 0xCB, 0xCC, 0xCD},
+    };
+    static const uint8_t SHIFTED[8][8] = {
+        {'@', 'A', 'B', 'C', 'D', 'E', 'F', 'G'},
+        {'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O'},
+        {'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W'},
+        {'X', 'Y', 'Z', 0xC2, 0xC3, 0xC4, 0xC5, 0xC6},
+        {'0', '!', '"', '#', '$', '%', '&', '\''},
+        {'(', ')', '*', '+', '<', '=', '>', '?'},
+        {KeyboardChangeIterator::KEY_ENTER, KeyboardChangeIterator::KEY_CLEAR, KeyboardChangeIterator::KEY_BREAK, KeyboardChangeIterator::KEY_UP,
+         KeyboardChangeIterator::KEY_DOWN, KeyboardChangeIterator::KEY_LEFT, KeyboardChangeIterator::KEY_RIGHT, KeyboardChangeIterator::KEY_SPACE},
+        {KeyboardChangeIterator::KEY_SHIFT, 0xC7, 0xC8, 0xC9, 0xCA, 0xCB, 0xCC, 0xCD},
+    };
+    uint8_t plainMatched = 0;
+    uint8_t shiftedMatched = 0;
+    for (uint8_t row = 0; row < 8; row++)
+    {
+        for (uint8_t column = 0; column < 8; column++)
+        {
+            uint8_t held[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+            uint8_t none[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+            setKey(held, row, column, true);
+            plainMatched += (valueOfChange(held, none, row, column) == PLAIN[row][column]) ? 1 : 0;
+
+            uint8_t shiftOnly[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+            setKey(held, 7, 0, true);
+            setKey(shiftOnly, 7, 0, (row != 7 || column != 0));
+            shiftedMatched += (valueOfChange(held, shiftOnly, row, column) == SHIFTED[row][column]) ? 1 : 0;
+        }
+    }
+    CHECK(plainMatched == 64, "each of the 64 positions reports the value of its key without shift");
+    CHECK(shiftedMatched == 64, "and with shift: letters in upper case, the digits 1 to 7 and row 5 as the symbols above them, the rest as it is");
+
     printf("KeyboardChangeIterator with every key changing at once\n");
 
     uint8_t noneDown[8];

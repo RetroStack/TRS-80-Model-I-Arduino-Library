@@ -35,8 +35,7 @@ private:
     uint8_t _bitMask;        // Current bit mask for change detection
     bool _found;             // True if a change has been found at current position
 
-    static const uint8_t _lookupTable[8][8] PROGMEM;      // Key values by row and column
-    static const uint8_t _lookupTableShift[8][8] PROGMEM; // Key values by row and column while shift is down
+    static const uint8_t _lookupTable[8][8] PROGMEM; // Key values by row and column without shift
 
     void _advanceToNextChange(); // Move iterator to next keyboard state change
     uint8_t _bitIndex() const;   // Get bit index within current byte
