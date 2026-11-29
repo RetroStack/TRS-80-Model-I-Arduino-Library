@@ -168,7 +168,7 @@ What the content area shows, and what the controls do, depends on the state the 
 - **Reading the card again.** SELECT, or the press of the joystick, does what `reloadDirectory()` does. The loading note shows meanwhile, so that the press is seen to do something even when it ends with the same message. LEFT and RIGHT do nothing in this state.
 - **A button held on a folder** enters it once. The button or the direction of the stick then sends nothing more until it is let go, so that its repeat does not act on the entry for the folder above and go back and forth; see [`dropHeldInput()`](M1Shield.md#joystick-input).
 - **A folder that cannot be read** leaves the browser at the folder it was in, so that the header and `reloadDirectory()` go with a folder that could be read.
-- **Hints.** `[M] Back` is shown only where a back screen is set, `[M] Up` where none is and a folder is above, and `[^v] Move` only where another entry can be selected. A display narrower than 264 pixels shows the compact form, a small display has no footer, and labels set with `setButtonItems()` take the place of the hints, as on every [MenuScreen](MenuScreen.md#footer-hints).
+- **Hints.** `[M] Back` is shown only where a back screen is set, `[M] Up` where none is and a folder is above, and `[^v] Move` only where another entry can be selected. A display narrower than 264 pixels shows the compact form, a small display has no footer and shows the hints of an error, `[S]Retry` and `[M]Back` where a back screen is set, under its message, and labels set with `setButtonItems()` take the place of the hints, as on every [MenuScreen](MenuScreen.md#footer-hints).
 
 ## Opening a File
 

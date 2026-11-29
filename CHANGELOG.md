@@ -1005,6 +1005,11 @@ messages on.
   selected first row, so the title and `> item` merged into one white block on
   every menu and file browser that opened. The header now leaves its last row
   dark there; the title does not move, and nothing changes on color panels.
+- **Screens:** a panel without a footer, such as the 128x64 OLED or the
+  160x128 ST7735, showed no hints, so an error state such as "No SD card"
+  never said that SELECT reads the card again or that MENU goes back. On such
+  a panel the hints the footer would show now stand one line under the message
+  of an error state, in their compact form, and follow when they change.
 
 ### Added
 

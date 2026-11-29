@@ -427,6 +427,7 @@ void ContentScreen::_drawPrimaryContent()
         {
             _drawMessage((const char *)_errorMessage, true);
         }
+        _drawErrorHints(_footerHints, false);
     }
     else
     {
@@ -441,6 +442,38 @@ void ContentScreen::_drawPrimaryContent()
 // An error state is shown this way, and so is what a screen draws from
 // _drawContent() while it has no content: every screen then says it in the
 // same place. Without a text the area is cleared and stays empty.
+// Draw the hints that leave an error state on a target without a footer,
+// where no footer shows them: compact, centered, one line under the message
+// of the error, where the content area has room for it
+void ContentScreen::_drawErrorHints(UIHintSet hints, bool clear)
+{
+    if (!isActive() || _errorMessage == nullptr || _getFooterHeight() != 0)
+        return;
+
+    const uint16_t left = _getContentLeft();
+    const uint16_t top = _getContentTop();
+    const uint16_t width = _getContentWidth();
+    const uint16_t height = _getContentHeight();
+    const uint8_t messageHeight = uiCharHeight(isSmallDisplay() ? 1 : 2);
+    const uint16_t y = (uint16_t)(overlayTextY(top, height, messageHeight) + messageHeight + 2);
+    if ((uint32_t)y + UI_CHAR_HEIGHT > (uint32_t)top + height)
+        return;
+
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+    if (clear)
+    {
+        gfx.fillRect(left, y, width, UI_CHAR_HEIGHT, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
+    }
+
+    char text[UI_HINT_ROW_SIZE];
+    if (hintTexts(hints, true, ' ', text, sizeof(text)) == 0)
+        return;
+
+    gfx.setTextColor(M1Shield.convertColor(UI_COLOR_SCREEN_FG));
+    gfx.setTextSize(1);
+    _drawCenteredText(text, left, y, width, UI_CHAR_WIDTH);
+}
+
 void ContentScreen::_drawContentMessage(const char *message)
 {
     _drawMessage(message, false);
@@ -783,10 +816,23 @@ void ContentScreen::_drawFooter()
 // compact on a narrower one.
 void ContentScreen::_drawFooterHints(UIHintSet hints)
 {
+    const bool isChanged = (hints != _footerHints);
     _footerHints = hints;
 
-    if (!isActive() || isSmallDisplay())
+    if (!isActive())
         return;
+
+    // Without a footer the hints stand under the message of an error state.
+    // The content draws them with the hints last given here, so they are
+    // drawn again when these are others.
+    if (isSmallDisplay())
+    {
+        if (isChanged)
+        {
+            _drawErrorHints(hints, true);
+        }
+        return;
+    }
 
     uint16_t screenWidth = M1Shield.getScreenWidth();
     uint16_t top = _getFooterTop();

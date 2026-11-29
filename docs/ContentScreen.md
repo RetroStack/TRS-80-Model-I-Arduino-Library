@@ -407,7 +407,7 @@ public:
 
 ## Footer
 
-The footer is 20 pixels high and shows text of size 1 in white on black. A small display has no footer: labels and hints are kept, but not shown there.
+The footer is 20 pixels high and shows text of size 1 in white on black. A small display has no footer: labels and hints are kept, but not shown there, except the hints of an [error state](#error-state), which stand under its message.
 
 What the footer shows is decided by the first of these that applies:
 
@@ -715,7 +715,7 @@ void _drawContentMessage(const char *message);
 
 Protected. A screen that is open and cannot show its content, because a card is missing or a file cannot be read, shows a message in place of it and stays open.
 
-- `_setErrorState()` shows `message` centered in the primary content area, across and up and down as the dialogs center their text, on one line that is cut with `...` where it is too long, in size 2 (size 1 on a small display). `_drawContent()` is not called while it stands, and the header shows no list position. An open screen is drawn again at once, and the log gets one warning with the message.
+- `_setErrorState()` shows `message` centered in the primary content area, across and up and down as the dialogs center their text, on one line that is cut with `...` where it is too long, in size 2 (size 1 on a small display). `_drawContent()` is not called while it stands, and the header shows no list position. On a display without a footer, the hints the footer would show, such as `[S] Retry` and `[M] Back`, stand one line under the message, in their compact form and in size 1, where the area has room for them; they follow when the hints change. An open screen is drawn again at once, and the log gets one warning with the message.
 - The flash form keeps the pointer it is given. The C-string and `String` forms keep a copy, so that a message built at run time can be shown; without memory for the copy a fixed message from flash says so instead.
 - `_clearErrorState()` brings the content back and frees the copy. `_hasErrorState()` tells whether a message is showing.
 - `_drawContentMessage()` clears the primary content area of the display being drawn and draws `message` the way an error is shown: same place, color and size. Call it from `_drawContent()` while the screen has nothing to show that is not an error, such as a list without entries or content that is still being read. It sets no state, and `_hasErrorState()` stays as it is. The menu, the file browser and the viewers draw their notes with it.
@@ -968,7 +968,7 @@ Protected. `MenuScreen` and `ButtonScreen` keep their selection with these, and 
 - **Memory**: A `ContentScreen` object by itself takes 45 bytes, as the compiler counts them. The title, each label, the text of a notification and the copy of an error message are on the heap, each with its length plus one byte; the labels take two bytes more each for their list. `alertF()` and `confirmF()` copy their texts to the heap for the time of the call. Drawing takes nothing from the heap: `drawTextF()`, an error message from flash and the flash forms of the menu and the buttons are read where they lie.
 - **Stack**: Drawing the header takes a buffer of 80 bytes on the stack for the text a subclass may build, and drawing the footer one of 40 for the hints. Both are read from the code, not measured.
 - **Several displays**: Every method that draws from outside a render pass draws on every enabled display. The layout is worked out for each display, so a 128x64 OLED beside a 320x240 panel shows the same screen without a footer and with a lower header.
-- **Small displays**: Without a footer there are no labels and no hints, and notifications and dialogs cover the bottom of the content.
+- **Small displays**: Without a footer there are no labels and no hints, but for the hints under the message of an error state, and notifications and dialogs cover the bottom of the content.
 
 ## Example
 

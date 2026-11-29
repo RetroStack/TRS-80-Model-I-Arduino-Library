@@ -101,6 +101,7 @@ private:
     void _drawFittedText(const char *text, bool inFlash, uint16_t x0, uint16_t y, uint16_t availableWidth,
                          uint8_t charWidth, bool centered);                            // _drawTruncatedText() of a text in RAM or, with inFlash, in flash
     void _drawMessage(const char *message, bool inFlash);                              // _drawContentMessage() of a text in RAM or, with inFlash, in flash
+    void _drawErrorHints(UIHintSet hints, bool clear);                                 // On a target without a footer, the hints that leave an error state, one line under its message, compact; with clear, over a cleared line
     ListPosition _getHeaderListPosition() const;                                       // List position the header shows on the display being drawn: that of the screen, or none while an error takes the place of the content
     void _drawHeaderParts(bool positionOnly);                                          // Draw the header, or with positionOnly the list position alone, over the room the header keeps for it
 

@@ -539,6 +539,22 @@ static void testBrowserRoot()
     browser = openBrowser("/GAMES");
     checkText(shown(browser), "File Browser|No SD card", "without a card the browser says so");
     checkText(hints(browser), "[S] Retry", "and offers SELECT to try again");
+
+    startShield("A", 128, 64, true);
+    BrowserProbe *small = openBrowser("/GAMES");
+    small->refresh();
+    std::string calls = takeCalls();
+    CHECK(calls.find("A setCursor 34 32\nA print \"No SD card\"") != std::string::npos && calls.find("A setCursor 40 42\nA print \"[S]Retry\"") != std::string::npos,
+          "on a panel without a footer the hint that leaves the error stands one line under the message, in its compact form");
+    CHECK(occurrences(calls, "[S]Retry") == 1, "and is drawn once in a frame");
+    small->setBackScreen([](void *) -> Screen * { return nullptr; });
+    checkText(printedOn(takeCalls(), 'A', 10), "[M]Back [S]Retry", "a back screen set while the error shows puts its hint on the line at once");
+    small->refreshMenu();
+    checkText(printedOn(takeCalls(), 'A', 10), "No SD card|[M]Back [S]Retry", "and content drawn again alone has the line as well");
+    startShield("A", 320, 240);
+    browser = openBrowser("/GAMES");
+    browser->refresh();
+    checkText(printedOn(takeCalls(), 'A', 36), "No SD card|[S] Retry", "where a footer shows the hints, no line stands under the message");
     CHECK(!browser->reloadDirectory(), "reloadDirectory() returns false without a card");
     fakeCard().inserted = true;
     press(FAKE_PIN_SELECT);
