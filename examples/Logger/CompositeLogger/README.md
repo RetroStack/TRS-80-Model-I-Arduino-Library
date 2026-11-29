@@ -25,7 +25,7 @@ Sends every log line to the Serial Monitor and to a `LoggerScreen` on the displa
     }
 ```
 
-Everything the sketch logs from then on goes through `multiLogger` and reaches both. The data is simulated: five named devices that the sketch switches on and off with `random()`.
+Everything the sketch logs from then on goes through `multiLogger` and reaches both. The data is simulated: five named devices that the sketch switches on and off with `random()`. Before the first scan `setup()` seeds the generator from the noise in 32 readings of an analog input, so each start simulates other events.
 
 - **Device scan**, at the start and every 8 seconds: an offline device comes online with a chance of 30%, an online one goes offline with a chance of 10%. An online device logs its signal strength as info, with a warning below 60%. An offline one logs an error. A summary follows.
 - **Status report**, every 15 seconds: uptime, the scan counters, the free SRAM measured with `freeMemory()` and a CPU usage that is a random number and says so. The counters are the polls the scans have made, one for each device in every scan, and the polls that found their device online. Their share is the success rate, with a warning below 70%. The CPU usage is a number from 15 to 94, with a warning above 80. In 15% of the reports one of four invented errors follows, marked `(simulated)`.
@@ -38,11 +38,11 @@ On the display a line is `HH:MM:SS [INFO] message`, the time counting from the c
 - M1Shield with a display. Select its provider at the top of the sketch: uncomment exactly one and comment out the rest.
 - Serial Monitor at 115200 baud.
 
-The sketch does not call `Model1`: nothing is read from or written to a Model I, and none has to be connected. It does not use the SD card.
+The sketch does not call `Model1`: nothing is read from or written to a Model I, and none has to be connected. It does not use the SD card. For the seed it reads A12, the input of the joystick's X axis; a joystick need not be plugged in.
 
 ## Sample Output
 
-On Serial, with a first scan in which no device changed its state. `N` stands for a value that varies. The lines without a level are printed by the sketch on Serial alone.
+On Serial, from a start whose first scan changed no device, about one start in three. `N` stands for a value that varies. The lines without a level are printed by the sketch on Serial alone.
 
 ```
 === Multi-Destination Logging Example ===
@@ -80,7 +80,7 @@ Watch both Serial Monitor and display for synchronized output
 
 A device that changes its state adds `Humidity Sensor (ID:2) came online` or `Temperature Sensor (ID:1) went offline`, with the name and number of the device.
 
-The warning about the success rate is in a report while fewer than 70% of the polls so far found their device online. Two of the five devices start offline, so the first reports have it. In the long run three polls out of four find their device online, and the warning becomes rare.
+The warning about the success rate is in a report while fewer than 70% of the polls so far found their device online. Two of the five devices start offline, so it is common in the first minutes: about four starts in ten have it in their first report. In the long run three polls out of four find their device online, and the warning gets rarer the longer the sketch runs.
 
 A status report can end with up to three lines more:
 

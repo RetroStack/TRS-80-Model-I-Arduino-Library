@@ -159,6 +159,15 @@ published version meets the changes of all three entries.
   again 30 seconds later. It draws its first page, the statistics, in
   `setup()` and writes the lines of the page that is up again once a second;
   the pages change every 10 seconds as before. Bench check owed.
+- **Examples:** `CompositeLogger` never seeded `random()`, so every board
+  simulated the same events after every reset: the first poll took
+  "Temperature Sensor" offline, and at least the first ten reports said "Low
+  success rate detected", where its README showed a first scan in which no
+  device changed. The sketch seeds the generator from the lowest bit of 32 readings
+  of A12, the joystick's X axis, so each start simulates other events. The
+  README says how often its sample run and the warning come: a first scan
+  that changes nothing in about one start in three, the warning in the first
+  report of about four starts in ten.
 
 ### Added
 

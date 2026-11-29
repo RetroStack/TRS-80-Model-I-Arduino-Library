@@ -150,6 +150,18 @@ void setup()
     multiLogger.infoF(F("Active destinations: Serial + Screen"));
     multiLogger.infoF(F("Scanning for %d simulated devices..."), DEVICE_COUNT);
 
+    // Without a seed, random() returns the same numbers after every reset and
+    // each start would simulate the same events. The lowest bit of an analog
+    // reading usually wobbles, so 32 readings make a seed that differs from
+    // one start to the next. The shield wires every analog pin; A12 is the
+    // joystick's X axis, and reading it needs no joystick and changes nothing.
+    unsigned long seed = 0;
+    for (int i = 0; i < 32; i++)
+    {
+        seed = (seed << 1) | (analogRead(A12) & 1);
+    }
+    randomSeed(seed);
+
     // Initial device scan
     scanDevices();
 
