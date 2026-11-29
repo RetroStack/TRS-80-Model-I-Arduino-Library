@@ -10,6 +10,16 @@
 #include "utils.h"
 #include <new>
 
+// The name of the entry for the folder above and the path of the top of the
+// card, in flash, and the tests and texts made of them
+static const char UP_NAME[] PROGMEM = "..";
+static const char TOP_PATH[] PROGMEM = "/";
+
+static bool isUpName(const String &name) { return strcmp_P(name.c_str(), UP_NAME) == 0; }
+static bool isTopPath(const String &path) { return strcmp_P(path.c_str(), TOP_PATH) == 0; }
+static const __FlashStringHelper *upName() { return reinterpret_cast<const __FlashStringHelper *>(UP_NAME); }
+static const __FlashStringHelper *topPath() { return reinterpret_cast<const __FlashStringHelper *>(TOP_PATH); }
+
 // Longest path this browser will build. SD short names are 12 characters, so
 // this allows deep nesting while keeping the working buffer off the heap.
 constexpr size_t MAX_PATH_LENGTH = 128;
@@ -164,9 +174,9 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
         // card rather than at a half-collapsed path
         if (!_normalizePath(directory, _currentDirectory))
         {
-            _currentDirectory = "/";
+            _currentDirectory = topPath();
         }
-        _rootDirectory = "/";
+        _rootDirectory = topPath();
     }
 
     // Set default text file extensions
@@ -501,7 +511,7 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
         // The entry for the folder above is neither a file that is shown nor
         // one of the files there are. Without a count of those, the notice
         // has no numbers.
-        const uint8_t above = (_fileCount > 0 && _files[0].name == "..") ? 1 : 0;
+        const uint8_t above = (_fileCount > 0 && isUpName(_files[0].name)) ? 1 : 0;
         if (_entryTotal > _fileCount)
         {
             char text[24];
@@ -590,7 +600,9 @@ uint16_t FileBrowser::_scanDirectory(File &dir, bool keep)
 
         if (keep)
         {
-            _keepEntry("..", true, 0);
+            char up[sizeof(UP_NAME)];
+            strcpy_P(up, UP_NAME);
+            _keepEntry(up, true, 0);
         }
     }
 
@@ -639,7 +651,7 @@ uint16_t FileBrowser::_scanDirectory(File &dir, bool keep)
 // that is confined to it
 bool FileBrowser::_hasEntryAbove() const
 {
-    return _currentDirectory != "/" && (!_hasRootRestriction || _currentDirectory != _rootDirectory);
+    return !isTopPath(_currentDirectory) && (!_hasRootRestriction || _currentDirectory != _rootDirectory);
 }
 
 // Add an entry to the listing. One that finds no room in the array, or no
@@ -774,11 +786,11 @@ bool FileBrowser::_loadDirectoryContents(bool freshMount)
             bool swap = false;
 
             // ".." always comes first
-            if (_files[j + 1].name == "..")
+            if (isUpName(_files[j + 1].name))
             {
                 swap = true;
             }
-            else if (_files[j].name == "..")
+            else if (isUpName(_files[j].name))
             {
                 swap = false;
             }
@@ -820,13 +832,13 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     String newPath;
 
     // The entries are replaced on the way, and dir may be the name of one
-    const bool goesUp = (dir == "..");
+    const bool goesUp = isUpName(dir);
 
     if (goesUp)
     {
         newPath = _getParentDirectory(_currentDirectory);
     }
-    else if (dir.startsWith("/"))
+    else if (dir.c_str()[0] == '/')
     {
         newPath = dir;
     }
@@ -899,8 +911,8 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
 // Extend the path of a folder to that of an entry in it
 void FileBrowser::_appendToPath(String &path, const String &name)
 {
-    if (!path.endsWith("/"))
-        path += "/";
+    if (path.length() == 0 || path.c_str()[path.length() - 1] != '/')
+        path += '/';
     path += name;
 }
 
@@ -927,12 +939,12 @@ bool FileBrowser::_normalizePath(const String &path, String &out) const
 // Get parent directory path
 String FileBrowser::_getParentDirectory(const String &path) const
 {
-    if (path == "/")
-        return "/";
+    if (isTopPath(path))
+        return topPath();
 
-    int lastSlash = path.lastIndexOf("/");
+    int lastSlash = path.lastIndexOf('/');
     if (lastSlash <= 0)
-        return "/";
+        return topPath();
 
     return path.substring(0, lastSlash);
 }
@@ -997,7 +1009,7 @@ bool FileBrowser::_isTextFile(const String &filename) const
 // failure.
 bool FileBrowser::_updateMenuItems(const char *select)
 {
-    const bool isEmpty = !_isListingIncomplete && (_fileCount == 0 || (_fileCount == 1 && _files[0].name == ".."));
+    const bool isEmpty = !_isListingIncomplete && (_fileCount == 0 || (_fileCount == 1 && isUpName(_files[0].name)));
     const uint8_t rowCount = (uint8_t)(_fileCount + (isEmpty ? 1 : 0));
 
     // Create menu item array
@@ -1262,7 +1274,7 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
     {
         if (_hasEntryAbove())
         {
-            _navigateToDirectory("..");
+            _navigateToDirectory(upName());
         }
         return nullptr;
     }
@@ -1339,7 +1351,7 @@ const char *FileBrowser::_getMenuItemConfigValue(uint8_t index)
     // The text is held in the browser: the menu draws it after this returns
     if (entry.isDirectory)
     {
-        strcpy_P(_sizeText, (entry.name == "..") ? PSTR("UP") : PSTR("DIR"));
+        strcpy_P(_sizeText, isUpName(entry.name) ? PSTR("UP") : PSTR("DIR"));
     }
     else
     {
@@ -1356,7 +1368,7 @@ void FileBrowser::_parseFilePath(const String &filePath, String &directory, Stri
     if (lastSlash == -1)
     {
         // No slash found - treat as filename in root
-        directory = "/";
+        directory = topPath();
         filename = filePath;
     }
     else
@@ -1365,7 +1377,7 @@ void FileBrowser::_parseFilePath(const String &filePath, String &directory, Stri
         directory = filePath.substring(0, lastSlash);
         if (directory.length() == 0)
         {
-            directory = "/"; // Root directory
+            directory = topPath(); // Root directory
         }
         filename = filePath.substring(lastSlash + 1);
     }
