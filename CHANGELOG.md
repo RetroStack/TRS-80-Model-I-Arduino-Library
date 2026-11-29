@@ -218,6 +218,17 @@ published version meets the changes of all three entries.
   The warning `TEST* is already inactive` now follows the release.
   `activateTestSignal()` makes the data bus an input in the same way before
   the first bus cycle. Bench check owed.
+- `Model1.triggerInterrupt()`, `activateInterruptRequestSignal()` and
+  `activateWaitSignal()` are refused before `begin()` and after `end()`, as
+  `activateTestSignal()` is: one error in the log, `Model1:
+  activateWaitSignal(): not initialized; call begin() first` with the name of
+  the method, and `triggerInterrupt()` returns `false` at once. The pins of
+  INT* and WAIT* are inputs then, so the calls asserted nothing: the two
+  activators did so without a word, and `triggerInterrupt()` polled for its
+  whole timeout and then reported that the CPU had not acknowledged.
+  `deactivateTestSignal()` is refused with the same error, after it has
+  released the bus pins. The error of `activateTestSignal()` has this wording
+  as well; it read `TEST* is not an output; call begin() first`.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

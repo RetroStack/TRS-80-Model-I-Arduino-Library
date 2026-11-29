@@ -68,7 +68,7 @@ Without that function the timer interrupt has no handler. As soon as refresh sta
 
 You most likely never will need `end()`.
 
-`end()` leaves nothing asserted and nothing driven. It releases the bus if the TEST* signal is active, deasserts WAIT* and INT*, and makes TEST*, WAIT* and INT* inputs again, as they were before `begin()`. If `begin(1)` or `begin(2)` selected a refresh timer, its interrupt is switched off and the timer is put back into the configuration the Arduino core gives it (8-bit phase-correct PWM at a prescaler of 64), so `analogWrite()` works on its pins again. After `end()`, `activateTestSignal()` is refused until `begin()` has been called again.
+`end()` leaves nothing asserted and nothing driven. It releases the bus if the TEST* signal is active, deasserts WAIT* and INT*, and makes TEST*, WAIT* and INT* inputs again, as they were before `begin()`. If `begin(1)` or `begin(2)` selected a refresh timer, its interrupt is switched off and the timer is put back into the configuration the Arduino core gives it (8-bit phase-correct PWM at a prescaler of 64), so `analogWrite()` works on its pins again. After `end()`, every call that asserts TEST*, WAIT* or INT* is refused until `begin()` has been called again.
 
 `begin()` can be called again at any time, for example to select another refresh timer. It does what `end()` does first: a bus that is still taken is released in the right order, and the earlier timer selection does not survive.
 
@@ -290,6 +290,8 @@ if (!Model1.isPowered()) {
 
 `hasActiveInterruptRequestSignal()` reads the level of the INT* line, as `hasActiveTestSignal()` does for TEST*: it is `true` between `activateInterruptRequestSignal()` and `deactivateInterruptRequestSignal()`. Before `begin()` and after `end()` the pin is an input and the query reports what the Model I holds on the line.
 
+`activateInterruptRequestSignal()` and `triggerInterrupt()` need `begin()` first. Before `begin()`, and after `end()`, the INT* pin is an input and cannot assert the signal, so the call is refused: it logs one error, `Model1: triggerInterrupt(): not initialized; call begin() first` with the name of the method, and `triggerInterrupt()` returns `false` without polling.
+
 `activateInterruptRequestSignal()` and `deactivateInterruptRequestSignal()` drive INT* low and high and nothing else. A call that finds the line in the state it asks for changes nothing and is a warning in the log. A sketch that uses them has to watch INT_ACK* and answer with a byte on the data bus by itself, with [Model1LowLevel](Model1LowLevel.md). `triggerInterrupt()` does all of it.
 
 `triggerInterrupt()` asserts INT*, waits for the CPU to acknowledge on INT_ACK*, puts `interrupt` on the data bus and releases INT* again. It returns `true` if the CPU acknowledged within the timeout. Without an acknowledge it releases INT*, logs one error and returns `false`.
@@ -323,7 +325,7 @@ Controls whether the Arduino takes control of the bus.
 
 The bus is mutable from `activateTestSignal()` to `deactivateTestSignal()` or `end()`. Every method of the library that reads or writes memory or I/O tests this first and is refused while it is `false`; `isMutable()` lets a sketch ask the same question without a refusal in the log.
 
-`activateTestSignal()` needs `begin()` first. Before `begin()`, and after `end()`, the TEST* pin is an input and cannot assert the signal, so the call is refused: it logs one error, drives no bus line and the bus stays immutable.
+`activateTestSignal()` needs `begin()` first. Before `begin()`, and after `end()`, the TEST* pin is an input and cannot assert the signal, so the call is refused: it logs one error, drives no bus line and the bus stays immutable. `deactivateTestSignal()` is refused with the same error there, after it has released the bus pins as on every call.
 
 > **Warning:** While the TEST* signal is active, the Model I's dynamic RAM is only refreshed if `begin(1)` or `begin(2)` selected a refresh timer. With the default `begin()` it is not, so release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
 
@@ -337,7 +339,7 @@ Controls whether the CPU is held in a wait state.
 - **`void deactivateWaitSignal()`** - Release CPU from wait state
 - **`bool hasActiveWaitSignal() const`** - Check if the WAIT* signal is currently active
 
-`activateWaitSignal()` drives WAIT* low and `deactivateWaitSignal()` drives it high. Neither needs the TEST* signal. A call that finds the line in the state it asks for changes nothing and is a warning in the log. By the Z80 manual a CPU that is held in a wait state runs no refresh cycles, so a long wait puts the contents of dynamic RAM at risk as a held bus does. This has not been measured on a Model I.
+`activateWaitSignal()` drives WAIT* low and `deactivateWaitSignal()` drives it high. Neither needs the TEST* signal. `activateWaitSignal()` needs `begin()` first: before `begin()`, and after `end()`, the WAIT* pin is an input and cannot hold the CPU, so the call is refused with one error in the log. A call that finds the line in the state it asks for changes nothing and is a warning in the log. By the Z80 manual a CPU that is held in a wait state runs no refresh cycles, so a long wait puts the contents of dynamic RAM at risk as a held bus does. This has not been measured on a Model I.
 
 `hasActiveWaitSignal()` reads the level of the WAIT* line: it is `true` between `activateWaitSignal()` and `deactivateWaitSignal()`. Before `begin()` and after `end()` the pin is an input and the query reports what the Model I holds on the line.
 

@@ -154,8 +154,10 @@ void Model1Class::end()
 {
     // Refresh stops and the bus becomes immutable before the bus pins are
     // released, so that neither the refresh interrupt nor a bus cycle drives
-    // pins that are inputs. deactivateTestSignal() keeps that order.
-    if (_holdsTest())
+    // pins that are inputs. deactivateTestSignal() keeps that order. Before
+    // begin() this board holds no TEST*, whatever the line reads, and that
+    // call would be refused.
+    if (_hasBegun() && _holdsTest())
     {
         deactivateTestSignal();
     }
@@ -278,6 +280,26 @@ bool Model1Class::_isMutable() const
     return _mutability;
 }
 
+// Check that begin() has run and end() has not since, logging an error when
+// that is not so. Until begin() the pins of INT*, TEST* and WAIT* are inputs,
+// and a write to one of them asserts nothing.
+bool Model1Class::_checkBegun(const __FlashStringHelper *function) const
+{
+    bool begun = _hasBegun();
+    if (!begun)
+    {
+        _logNotBegun(function);
+    }
+    return begun;
+}
+
+// Log that a function was refused because begin() has not run. Not inlined:
+// its callers would each hold the arguments of the line.
+__attribute__((noinline)) void Model1Class::_logNotBegun(const __FlashStringHelper *function) const
+{
+    _logRefusal(_logger, F("Model1"), function, F("not initialized; call begin() first"));
+}
+
 // Check mutability, logging an error when the bus is not mutable
 bool Model1Class::_checkMutability(const __FlashStringHelper *function) const
 {
@@ -291,10 +313,18 @@ bool Model1Class::_checkMutability(const __FlashStringHelper *function) const
 
 // Log that a function was refused because the bus is not mutable. Every class
 // that reaches the bus through this one logs the line from here, so that its
-// text and the call that formats it are held once.
-__attribute__((noinline)) void Model1Class::_logBusRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function)
+// text is held once.
+void Model1Class::_logBusRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function)
 {
-    ILogger::logErrF(logger, F("%S: %S(): bus is not mutable; call Model1.activateTestSignal() first"), className, function);
+    _logRefusal(logger, className, function, F("bus is not mutable; call Model1.activateTestSignal() first"));
+}
+
+// Log that a function was refused, as "<Class>: <function>(): <reason>". The
+// reason ends in what to call first. Every refusal of this kind is logged
+// from here, so that the call that formats the line is held once.
+__attribute__((noinline)) void Model1Class::_logRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function, const __FlashStringHelper *reason)
+{
+    ILogger::logErrF(logger, F("%S: %S(): %S"), className, function, reason);
 }
 
 // Check if the bus can be driven
@@ -931,6 +961,9 @@ void Model1Class::_setInterruptRequestSignal(bool value)
 // Trigger an interrupt
 bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls)
 {
+    if (!_checkBegun(F("triggerInterrupt")))
+        return false;
+
     // TEST* holds the CPU off the bus, where it acknowledges nothing
     if (Model1LowLevel::readTEST() == LOW)
     {
@@ -973,6 +1006,9 @@ bool Model1Class::hasActiveInterruptRequestSignal() const
 // Activate the INT* signal
 void Model1Class::activateInterruptRequestSignal()
 {
+    if (!_checkBegun(F("activateInterruptRequestSignal")))
+        return;
+
     if (_holdsInt())
     {
         _warnUnchanged(F("Model1: activateInterruptRequestSignal(): INT* is already active"));
@@ -1013,11 +1049,8 @@ void Model1Class::activateTestSignal()
 {
     // Only begin() makes TEST* an output. Before that a write to it asserts
     // nothing, and the Model 1 still drives every line this would drive.
-    if (!_hasBegun())
-    {
-        ILogger::logErrF(_logger, F("Model1: activateTestSignal(): TEST* is not an output; call begin() first"));
+    if (!_checkBegun(F("activateTestSignal")))
         return;
-    }
 
     if (_holdsTest())
     {
@@ -1070,7 +1103,8 @@ void Model1Class::activateTestSignal()
 void Model1Class::deactivateTestSignal()
 {
     // Asked before the release and told after it: the bus pins are released
-    // whatever the answer is, and nothing logs before they are
+    // whatever the answers are, and nothing logs before they are
+    const bool begun = _hasBegun();
     const bool held = _holdsTest();
 
     // Deactivate background services
@@ -1091,6 +1125,13 @@ void Model1Class::deactivateTestSignal()
     Model1LowLevel::configWriteAddressBus(0x0000);
     _dataBus.setAsReadable();
     _addressBus.setAsReadable();
+
+    // Refused only now, with every bus pin released
+    if (!begun)
+    {
+        _logNotBegun(F("deactivateTestSignal"));
+        return;
+    }
 
     if (!held)
     {
@@ -1131,6 +1172,9 @@ bool Model1Class::hasActiveWaitSignal() const
 // Activate WAIT signal
 void Model1Class::activateWaitSignal()
 {
+    if (!_checkBegun(F("activateWaitSignal")))
+        return;
+
     if (_holdsWait())
     {
         _warnUnchanged(F("Model1: activateWaitSignal(): WAIT* is already active"));

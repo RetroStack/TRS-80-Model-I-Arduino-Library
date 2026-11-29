@@ -69,7 +69,7 @@ Asserting TEST* is what makes the Model I let go of those lines. So TEST* has to
 5. drives TEST* high,
 6. waits 5 microseconds.
 
-Steps 1 to 4 are taken on every call, before anything is logged. A call that finds TEST* high stops after them with a warning: it has nothing to release the line from, and still leaves no bus pin driven.
+Steps 1 to 4 are taken on every call, before anything is logged. A call that finds TEST* high stops after them with a warning, and a call before `Model1.begin()` with an error: neither has a line to release, and both still leave no bus pin driven.
 
 The 5 microseconds are counted from the instructions of the compiled library; how long a Model I takes to release its bus has not been measured.
 

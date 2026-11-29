@@ -50,8 +50,11 @@ private:
     bool _holdsWait() const; // Check if this board asserts WAIT*
     bool _holdsInt() const;  // Check if this board asserts INT*
 
-    bool _checkMutability(const __FlashStringHelper *function) const;                                                       // Check that bus modification is enabled, logging an error for the function named in flash when it is not
-    static void _logBusRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function); // Log that a function of a class, both named in flash, was refused because the bus is not mutable
+    bool _checkBegun(const __FlashStringHelper *function) const;                                                                                            // Check that begin() has run and end() has not since, logging an error for the function named in flash when that is not so
+    void _logNotBegun(const __FlashStringHelper *function) const;                                                                                           // Log that the function named in flash was refused because begin() has not run
+    bool _checkMutability(const __FlashStringHelper *function) const;                                                                                       // Check that bus modification is enabled, logging an error for the function named in flash when it is not
+    static void _logBusRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function);                                 // Log that a function of a class, both named in flash, was refused because the bus is not mutable
+    static void _logRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function, const __FlashStringHelper *reason); // Log that a function of a class was refused for a reason, which ends in what to call first; all three are held in flash
 
     void _refreshNextMemoryRow(); // Refresh next memory row in sequence
 
@@ -130,8 +133,8 @@ public:
     bool isPowered() const;                      // Check if the DETECT_5V line (pin 17, edge pin 39 on the shield) reads high: a Model 1 that supplies +5V there is switched on
 
     // ---------- Interrupt Request Signal
-    bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000); // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged or TEST* is active
-    void activateInterruptRequestSignal();                                  // Activate interrupt request signal
+    bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000); // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged, TEST* is active or begin() has not run
+    void activateInterruptRequestSignal();                                  // Activate interrupt request signal; begin() has to have run
     void deactivateInterruptRequestSignal();                                // Deactivate interrupt request signal
     bool hasActiveInterruptRequestSignal() const;                           // Check if interrupt request signal is active
 
@@ -139,10 +142,10 @@ public:
     bool hasActiveTestSignal() const;  // Check if test signal is active
     bool isMutable() const;            // Check if the bus was taken with activateTestSignal() and can be driven
     void activateTestSignal();   // Activate test signal and take the bus; begin() has to have run
-    void deactivateTestSignal(); // Release the bus, whatever TEST* reads, and deactivate test signal
+    void deactivateTestSignal(); // Release the bus pins, whatever TEST* reads, then deactivate test signal; refused after the release if begin() has not run
 
     // ---------- Wait Signal
-    void activateWaitSignal();   // Activate wait signal
+    void activateWaitSignal();   // Activate wait signal; begin() has to have run
     void deactivateWaitSignal(); // Deactivate wait signal
     bool hasActiveWaitSignal() const; // Check if wait signal is active
 
