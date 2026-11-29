@@ -118,7 +118,7 @@ Text printed to the composite with `print()` and `println()` goes to every regis
 
 A [SerialLogger](SerialLogger.md#print-interface) and an [SDCardLogger](SDCardLogger.md#print-interface) count differently when they are called directly: they return what they wrote, the added carriage returns included.
 
-`flush()` calls `flush()` on every registered logger. An [SDCardLogger](SDCardLogger.md#print-interface) holds text from `print()` back until its line ends; `flush()` on the composite makes it write what it holds. It is forwarded whether or not anything is muted: what a logger holds back was accepted before.
+`flush()` calls `flush()` on every registered logger. An [SDCardLogger](SDCardLogger.md#print-interface) holds text from `print()` back until its line ends; `flush()` on the composite makes it write what it holds. A [SerialLogger](SerialLogger.md#print-interface) waits until `Serial` has sent what was written to it, which takes up to about 6 ms at 115200 baud, and returns at once while `Serial` does not transmit. `flush()` is forwarded whether or not anything is muted: what a logger holds back was accepted before.
 
 ## Muting and Minimum Level
 

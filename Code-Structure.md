@@ -879,6 +879,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `using ILogger::debug`, `using ILogger::err`, `using ILogger::info`, `using ILogger::warn` // Keep the String overloads of ILogger beside the overrides above
 - `size_t write(uint8_t ch)` // Write single character to Serial
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to Serial
+- `void flush()` // Wait until Serial has sent what was written to it; returns at once while Serial does not transmit
 - `using ILogger::write` // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number
 - `void setTimestampEnabled(bool enabled)` // Start each log line with the time since power-on as HH:MM:SS (off by default); the Print path is written as it is
 - `bool isTimestampEnabled() const` // Check if log lines start with a timestamp

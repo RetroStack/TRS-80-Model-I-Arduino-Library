@@ -77,6 +77,19 @@ size_t SerialLogger::write(const uint8_t *buffer, size_t size)
     return result;
 }
 
+// Wait until Serial has sent what was written to it
+//
+// Serial is flushed only while the transmitter of USART0 is on, as it is from
+// Serial.begin() to Serial.end(). While it is off the core keeps what was
+// written and its flush() waits for those bytes to be sent, without end.
+void SerialLogger::flush()
+{
+    if (UCSR0B & _BV(TXEN0))
+    {
+        Serial.flush();
+    }
+}
+
 // Log info message with format string
 void SerialLogger::info(const char *fmt, ...)
 {

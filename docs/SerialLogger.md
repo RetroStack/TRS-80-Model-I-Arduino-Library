@@ -76,6 +76,7 @@ logger.unmute();
 ```cpp
 size_t write(uint8_t ch) override;
 size_t write(const uint8_t *buffer, size_t size) override;
+void flush() override;
 using ILogger::write;
 ```
 
@@ -84,6 +85,10 @@ A `SerialLogger` is a `Print`: `logger.print()` and `logger.println()` write the
 `write()` has the forms it has on `Serial`: `logger.write("text")` writes the text, `logger.write(buffer, size)` takes a buffer of `char` as well, and `logger.write(65)` or `logger.write(0)` writes one byte. [ILogger](ILogger.md#print-interface) lists them.
 
 A line feed that does not follow a carriage return is written as CR LF, so text that ends its lines with `\n` alone shows correctly on a terminal that needs both. Both methods return the number of characters written, which counts the added carriage returns, and 0 while the logger is muted. The minimum level does not apply to printed text.
+
+`flush()` waits until `Serial` has sent everything that was written to it, as `Serial.flush()` does. When a log call returns, its line is in the transmit buffer of the Arduino core and not yet on the wire: at 115200 baud the 64 bytes of a full buffer take about 6 ms to leave. Call `flush()` before the board is reset, or before a step that may not return, so that the last lines reach the monitor. [`CompositeLogger::flush()`](CompositeLogger.md#print-interface) calls it for a registered `SerialLogger`. Muting changes nothing about it: what the port holds was written before.
+
+While `Serial` does not transmit, before `Serial.begin()` and after `Serial.end()`, `flush()` returns at once and leaves the port alone. `Serial.flush()` returns at once only on a port that was never written to; once bytes wait in a port that is off, it waits for them to be sent, without end. That is read from the code of the core, version 1.8.7, and was not tried on a board.
 
 ## Output Format
 

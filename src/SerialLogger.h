@@ -35,6 +35,7 @@ public:
 
     size_t write(uint8_t ch) override;                         // Write single character to serial output, a line feed as CR LF; 0 when muted
     size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to serial output; 0 when muted
+    void flush() override;                                     // Wait until Serial has sent what was written to it; returns at once while Serial does not transmit
 
     // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number
     using ILogger::write;

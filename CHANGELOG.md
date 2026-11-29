@@ -96,6 +96,13 @@ published version meets the changes of all three entries.
   succeeds. It reads one flag and does not touch the card. A sketch could not
   ask before: it had to watch `Serial` for the one error line, which a sketch
   that never started `Serial` does not get.
+- **Loggers:** `SerialLogger::flush()` waits until `Serial` has sent what was
+  written to it, as `Serial.flush()` does. A `SerialLogger` had no `flush()`
+  of its own, so `CompositeLogger::flush()` wrote out what an `SDCardLogger`
+  held and left the port alone. It now reaches both, and a sketch that calls
+  it waits for the port as well, up to about 6 ms at 115200 baud. While
+  `Serial` does not transmit, before `Serial.begin()` and after
+  `Serial.end()`, the call returns at once.
 
 ### Changed
 

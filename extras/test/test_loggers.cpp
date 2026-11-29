@@ -40,17 +40,25 @@ static uint8_t UCSR0B = 0;
 // The serial port as the AVR core runs it. While the transmitter is on, every
 // byte is sent. While it is off, nothing is: the core keeps 64 bytes, one in
 // the data register and 63 in its ring, and the write that brings one more
-// waits for room that never comes. That write returns here, and is noted.
+// waits for room that never comes. That write returns here, and is noted. So
+// is a flush() while bytes are kept: the core waits for them to be sent.
 struct SerialPort : public Print
 {
     static const size_t KEPT_SIZE = 64; // Bytes the core keeps for a transmitter that is off
 
     std::string out;      // Everything sent since the last clear
     std::string kept;     // Bytes written while the transmitter was off, which nothing sends
-    bool blocked = false; // A byte came for a full buffer while the transmitter was off: on the board that write never returns
+    bool blocked = false; // A byte came for a full buffer, or a flush() for kept bytes, while the transmitter was off: on the board that call never returns
+    int flushes = 0;      // Calls to flush()
 
     void begin(unsigned long) { UCSR0B |= _BV(TXEN0); }
     void end() { UCSR0B &= static_cast<uint8_t>(~_BV(TXEN0)); }
+
+    void flush() override
+    {
+        flushes++;
+        blocked = blocked || (!(UCSR0B & _BV(TXEN0)) && !kept.empty());
+    }
 
     size_t write(uint8_t c) override
     {
@@ -1221,6 +1229,50 @@ static void testFlushForwarding()
     CHECK(file == "partial", "flushed twice, the text is written once");
 }
 
+// flush() on a SerialLogger: Serial sends what it holds before the call returns, unless its transmitter is off
+static void testSerialFlush()
+{
+    printf("SerialLogger::flush()\n");
+    Serial.out.clear();
+    Serial.flushes = 0;
+    SerialLogger serial;
+    CompositeLogger composite, outer;
+    composite.addLogger(&serial);
+    outer.addLogger(&composite);
+
+    serial.info("line");
+    serial.flush();
+    CHECK(Serial.flushes == 1, "flush() on a SerialLogger flushes Serial");
+    composite.flush();
+    CHECK(Serial.flushes == 2, "flush() on a CompositeLogger reaches Serial through its SerialLogger");
+    outer.flush();
+    CHECK(Serial.flushes == 3, "also through a second composite that holds the first");
+    ILogger &asLogger = serial;
+    Print &asPrint = serial;
+    asLogger.flush();
+    asPrint.flush();
+    CHECK(Serial.flushes == 5, "it is the flush() of Print: code that holds the logger as an ILogger or as a Print reaches Serial too");
+    serial.mute();
+    serial.flush();
+    composite.flush();
+    CHECK(Serial.flushes == 7, "a muted logger flushes as well: what Serial holds was written before");
+    serial.unmute();
+    CHECK(Serial.out == "[INFO] line\r\n", "and flush() itself writes nothing");
+
+    Serial.end();
+    serial.flush();
+    CHECK(Serial.flushes == 7 && !Serial.blocked, "while Serial does not transmit, flush() leaves it alone");
+    serial.print("kept");
+    serial.flush();
+    composite.flush();
+    CHECK(Serial.flushes == 7 && !Serial.blocked && Serial.kept == "kept", "also when bytes wait in a port that is off, where the core would wait without end for them to be sent");
+    Serial.kept.clear();
+    Serial.begin(115200);
+    serial.flush();
+    CHECK(Serial.flushes == 8, "after Serial.begin() it flushes Serial again");
+    Serial.out.clear();
+}
+
 // formatElapsedTime() of a time span, with bytes behind the buffer it may use to show what it leaves alone
 static std::string elapsed(uint32_t milliseconds)
 {
@@ -1292,5 +1344,6 @@ int main()
     testMute();
     testTimestamps();
     testFlushForwarding();
+    testSerialFlush();
     return checkSummary();
 }
