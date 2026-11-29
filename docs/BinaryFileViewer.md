@@ -12,7 +12,7 @@
   - [Footer Hints](#footer-hints)
 - [Input](#input)
 - [Read Errors](#read-errors)
-- [Protected Members](#protected-members)
+- [Overrides of the Viewer](#overrides-of-the-viewer)
 - [Notes](#notes)
 - [Example](#example)
 - [See Also](#see-also)
@@ -150,21 +150,21 @@ Each time a message takes the place of the dump, the viewer writes a warning wit
 
 While the message shows, the direction buttons read the card again: each turns the page as always, and where it has no page to turn to, at the first page for UP and LEFT, at the last for DOWN and RIGHT, or before the file ever opened, it reads the page the viewer is on. The first read that succeeds brings the dump back.
 
-## Protected Members
+## Overrides of the Viewer
 
-`BinaryFileViewer` implements these methods of its base classes as protected members. `M1Shield` calls them through [Screen](Screen.md); a subclass that overrides one calls the `BinaryFileViewer` method as well.
+`BinaryFileViewer` implements these methods of its base classes. `open()` and `actionTaken()` are public, as [Screen](Screen.md) declares them, and `M1Shield` calls them; `_drawContent()` and `_drawFooter()` are protected. A subclass that overrides one calls the `BinaryFileViewer` method as well.
 
 ```cpp
 bool open() override;
+Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 void _drawContent() override;
 void _drawFooter() override;
-Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 ```
 
-- **`open()`** opens the screen, lays the page out for the file and the display as they are now, and reads the page at the current offset, which is 0 on a new viewer. It returns `true` also when the page cannot be read.
+- **`open()`** (public) opens the screen, lays the page out for the file and the display as they are now, and reads the page at the current offset, which is 0 on a new viewer. It returns `true` also when the page cannot be read.
+- **`actionTaken()`** (public) acts on the [input](#input). A subclass that gives SELECT a meaning handles it first and passes everything else on.
 - **`_drawContent()`** fills the content area and draws the rows and the status line. Before the first page is read it shows "Loading..." in their place, and for an empty file a note that it is empty.
 - **`_drawFooter()`** draws the [footer hints](#footer-hints).
-- **`actionTaken()`** acts on the [input](#input). A subclass that gives SELECT a meaning handles it first and passes everything else on.
 
 ## Notes
 

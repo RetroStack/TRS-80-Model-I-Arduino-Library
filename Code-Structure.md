@@ -487,12 +487,12 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool isAutoPagingEnabled() const` // Check if auto-paging is enabled
 - `bool isFileLoaded() const` // Check if file is loaded
 - `bool refreshFile()` // Refresh file information and current page
-- `bool open() override` // Protected: initialize and load file
-- `void close() override` // Protected: cleanup resources
-- `void loop() override` // Protected: handle auto-paging and updates
+- `bool open() override` // Initialize and load file
+- `void close() override` // Cleanup resources
+- `void loop() override` // Handle auto-paging and updates
 - `void _drawContent() override` // Protected: draw file content, or a note in its place while there is no page: the card is being read, or the file no longer has the page
 - `void _drawFooter() override` // Protected: draw the footer with the hints for the file and the page as they are now
-- `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override` // Protected: handle navigation input
+- `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override` // Handle navigation input
 
 ## BinaryFileViewer (BinaryFileViewer.h)
 
@@ -512,10 +512,10 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool goToOffset(uint32_t offset)` // Go to specific file offset
 - `bool goToLastPage()` // Go to last page
 - `bool refreshFile()` // Read the file again, its size and the layout with it, and show the page at the current offset, or the last page of a file that has become shorter
-- `bool open() override` // Protected: initialize file and screen
+- `bool open() override` // Initialize file and screen
 - `void _drawContent() override` // Protected: draw the hex dump content, or a note in its place while the file is read or for a file without bytes
 - `void _drawFooter() override` // Protected: draw the footer with the hints for the file and the offset as they are now
-- `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override` // Protected: handle navigation input
+- `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override` // Handle navigation input
 
 ## FileBrowser (FileBrowser.h)
 
@@ -529,7 +529,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `String getCurrentDirectory() const` // Get current directory path
 - `bool reloadDirectory()` // Mount the card again and reload the current directory; the selected entry stays selected if it is still there, and with none the file the browser was given is selected once; false if the folder cannot be listed
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle input as a menu does; SELECT reads the card again while the browser shows a reason that reading again can change
-- `bool open() override` // Protected: initialize and load directory
+- `bool open() override` // Initialize and load directory
 - `void _drawContent() override` // Protected: draw the rows, or "Loading..." while the card is read with none to show
 - `void _drawFooter() override` // Protected: draw the footer with the hints for the state the browser is in: none while the card is read, back and retry while a failure of the card is shown, else those of the listing
 - `const char *_getHeaderText(char *buffer, uint8_t size) const override` // Protected: title at the root; below it the path of the current directory, its end kept when it does not fit
@@ -537,7 +537,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `Screen *_getSelectedMenuItemScreen(int index) override` // Protected: handle file/directory selection
 - `const char *_getMenuItemConfigValue(uint8_t index) override` // Protected: show file sizes
 - `virtual bool _isValidFile(const String& filename)` // Protected: whether a file is listed, asked once for each file of a folder that is being listed; every file by default. Folders are not asked about and are always listed
-- `typedef FileBrowser *(*BrowserFactory)()` // Creates a browser of the class of a subclass, as its constructor leaves it; nullptr without the memory for one
+- `typedef FileBrowser *(*BrowserFactory)()` // Protected: creates a browser of the class of a subclass, as its constructor leaves it; nullptr without the memory for one
 - `void _setBrowserFactory(BrowserFactory factory)` // Protected: set what creates the browser a file viewer leads back to. A subclass gives a function that creates an object of its own class, in its constructor: without one the browser that comes back is a plain FileBrowser, which has none of its overrides
 
 ## LoggerScreen (LoggerScreen.h)

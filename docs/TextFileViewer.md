@@ -15,7 +15,7 @@
   - [Footer Hints](#footer-hints)
 - [Input](#input)
 - [Read Errors](#read-errors)
-- [Protected Members](#protected-members)
+- [Overrides of the Viewer](#overrides-of-the-viewer)
 - [Notes](#notes)
   - [The Page Index](#the-page-index)
   - [Memory](#memory)
@@ -182,25 +182,25 @@ The viewer never refuses to open. A file that cannot be read leaves it open with
 - **While a file is followed,** a check that cannot open the file shows why in place of the page, once: "No SD card" or "Cannot open file". The checks are made only while a mount of the card is remembered, so a card that is gone is not asked for again every second, which takes the SD library two seconds each time with an empty slot; UP and DOWN read the card again and bring the page back. A file that is missing while the card is there is looked for at every check without mounting the card again, and once it is back its last page shows.
 - **Logging.** Each time a message takes the place of the text, the viewer writes a warning with the message and a debug line with the path of the file, which its title names only by its last part. While a file is followed, a check that finds the reason that is shown already writes neither.
 
-## Protected Members
+## Overrides of the Viewer
 
-`TextFileViewer` implements these methods of its base classes as protected members. `M1Shield` calls them through [Screen](Screen.md); a subclass that overrides one calls the `TextFileViewer` method as well.
+`TextFileViewer` implements these methods of its base classes. `open()`, `close()`, `loop()` and `actionTaken()` are public, as [Screen](Screen.md) declares them, and `M1Shield` calls them; `_drawContent()` and `_drawFooter()` are protected. A subclass that overrides one calls the `TextFileViewer` method as well.
 
 ```cpp
 bool open() override;
 void close() override;
 void loop() override;
+Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 void _drawContent() override;
 void _drawFooter() override;
-Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 ```
 
-- **`open()`** opens the screen, counts the lines of the file and shows the first page. It returns `true` also when the file cannot be read.
-- **`close()`** frees the page and forgets the count; the next `open()` counts again.
-- **`loop()`** runs the loop of `ContentScreen` and, with auto-paging on and a mount of the card remembered, the check of the file a second after the last one ended.
+- **`open()`** (public) opens the screen, counts the lines of the file and shows the first page. It returns `true` also when the file cannot be read.
+- **`close()`** (public) frees the page and forgets the count; the next `open()` counts again.
+- **`loop()`** (public) runs the loop of `ContentScreen` and, with auto-paging on and a mount of the card remembered, the check of the file a second after the last one ended.
+- **`actionTaken()`** (public) acts on the [input](#input).
 - **`_drawContent()`** fills the content area with the background color and draws the page, the marks and the status line. A subclass that adds something to the page calls it first and draws on top.
 - **`_drawFooter()`** draws the [footer hints](#footer-hints).
-- **`actionTaken()`** acts on the [input](#input).
 
 ## Notes
 

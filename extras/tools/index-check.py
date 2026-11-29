@@ -42,6 +42,9 @@ Report B, Code-Structure.md
   signature    a quoted signature that no declaration of the section's headers matches
   name         a quoted name that no header of the section declares
   private      an entry that quotes a private declaration
+  access       an entry whose label disagrees with the header: an entry for a protected declaration
+               starts its comment with "Protected" or stands below a bold line that says "Protected",
+               and an entry for a public one does neither
   Signatures are compared without whitespace and without __attribute__((...)). An entry may leave out
   virtual, inline, override, "= 0", "= default" and a leading template <...>, but may not claim one of
   them that the header does not have. Everything else has to be as in the header: static, explicit,
@@ -602,6 +605,7 @@ def report_structure(tree, headers, findings, order):
         lines = f.read().split('\n')
 
     section, sub = [], None
+    protected_group = False  # whether the bold line above the entries says that they are protected
     section_line = {}    # header -> line of its first section
     entry_text = {}      # header -> text of the entries of its sections
     section_text = {}    # header -> text of the headings, bold lines and entries of its sections
@@ -615,6 +619,7 @@ def report_structure(tree, headers, findings, order):
         bold = BOLD.match(line)
         if heading or bold:
             block += 1
+            protected_group = bool(bold) and 'Protected' in line
             named = [h for h in headers_named(line)]
             if heading and len(heading.group(1)) == 2:
                 section, sub = named, None
@@ -648,7 +653,14 @@ def report_structure(tree, headers, findings, order):
                         matches.append(d)
             public = [d for d in matches if d.public]
             if public:
+                comment = line.find(' // ')
+                labelled = protected_group or (comment >= 0 and line[comment + 4:].lstrip().startswith('Protected'))
                 for d in public:
+                    if (d.access == 'protected') != labelled:
+                        findings.append(('access', '%s:%s' % (d.header, d.name),
+                                         '%s:%d: %s is %s in src/%s:%d, and the entry %s'
+                                         % (shown, number, d.name, d.access, d.header, d.line,
+                                            'says it is protected' if labelled else 'does not say so')))
                     if not bare or d.kind not in NEEDS_SIGNATURE:
                         d.listed = True
                     key = (block, d.header)
@@ -724,7 +736,7 @@ def main(args):
 
     reports = (
         ('A', 'keywords.txt', ('missing', 'undeclared', 'class', 'form', 'duplicate')),
-        ('B', 'Code-Structure.md', ('unlisted', 'signature', 'name', 'private') + (('order',) if order else ())),
+        ('B', 'Code-Structure.md', ('unlisted', 'signature', 'name', 'private', 'access') + (('order',) if order else ())),
     )
     total = 0
     allowed_seen = []
