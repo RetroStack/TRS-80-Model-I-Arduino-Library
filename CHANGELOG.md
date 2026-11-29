@@ -117,6 +117,20 @@ published version meets the changes of all three entries.
   now drops the scroll and moves the cursor to the top row, where it is when
   the last cell is written with auto-scroll off, so the character goes into
   the top left cell and nothing scrolls.
+- **Examples:** the status report of `CompositeLogger` printed a success rate
+  that measured nothing. "Successful connections" counted the times a device
+  came back online and "Connection attempts" every poll of every device, so
+  the rate sat at about 7% and "Low success rate detected" followed every
+  report. Both counters and the percentage were `int`, which has 16 bits on
+  the Mega: at 328 successes, after about two hours, the rate turned
+  negative. A poll that finds its device online now counts as a success, the
+  counters are `uint32_t` logged with `%lu`, and the rate is worked out in 32
+  bits. The simulated CPU usage ran from 15 to 44 under a warning that needs
+  more than 80; it runs from 15 to 94, and the warning shows in about one
+  report out of six. The four invented errors, "Power fluctuation detected"
+  among them, end in `(simulated)`. The comment at the end of the sketch that
+  showed its output had the screen lines in a form `LoggerScreen` does not
+  write; it is gone, and the sample output is in the README of the sketch.
 
 ### Added
 

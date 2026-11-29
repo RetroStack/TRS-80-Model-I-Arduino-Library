@@ -63,9 +63,10 @@ SerialLogger serialLogger;
 LoggerScreen *screenLogger;
 CompositeLogger multiLogger;
 
-// Application state
-int connectionAttempts = 0;
-int successfulConnections = 0;
+// Application state. The two counters are 32 bits wide: an int has 16 bits
+// on this board, and the polls of one day do not fit into it.
+uint32_t connectionAttempts = 0;    // Polls of a device, one for each device in every scan
+uint32_t successfulConnections = 0; // Polls that found their device online
 unsigned long lastScanTime = 0;
 unsigned long lastStatusTime = 0;
 
@@ -202,7 +203,6 @@ void scanDevices()
             device.online = true;
             device.signalStrength = random(70, 95);
             multiLogger.infoF(F("%S (ID:%d) came online"), device.name, device.id);
-            successfulConnections++;
         }
         else if (device.online && random(100) < 10)
         {
@@ -227,6 +227,7 @@ void scanDevices()
             }
 
             onlineCount++;
+            successfulConnections++;
         }
         else
         {
@@ -250,11 +251,14 @@ void logSystemStatus()
 {
     multiLogger.infoF(F("System Status Report"));
     multiLogger.infoF(F("Uptime: %lu seconds"), millis() / 1000);
-    multiLogger.infoF(F("Connection attempts: %d"), connectionAttempts);
-    multiLogger.infoF(F("Successful connections: %d"), successfulConnections);
+    multiLogger.infoF(F("Connection attempts: %lu"), connectionAttempts);
+    multiLogger.infoF(F("Successful connections: %lu"), successfulConnections);
 
-    int successRate = (connectionAttempts > 0) ? (successfulConnections * 100 / connectionAttempts) : 0;
-    multiLogger.infoF(F("Success rate: %d%%"), successRate);
+    // The share of the polls that found their device online, in percent.
+    // The counters have 32 bits, so the multiplication by 100 is done in 32
+    // bits too. In an int, 328 successes times 100 no longer fit.
+    uint32_t successRate = (connectionAttempts > 0) ? (successfulConnections * 100 / connectionAttempts) : 0;
+    multiLogger.infoF(F("Success rate: %lu%%"), successRate);
 
     if (successRate < 70)
     {
@@ -262,9 +266,10 @@ void logSystemStatus()
     }
 
     // The free memory is measured: the SRAM between the heap and the stack
-    // at this moment. The CPU usage is simulated, and the log line says so.
+    // at this moment. The CPU usage is simulated, and the log line says so:
+    // a number from 15 to 94, above 80 in about one report out of six.
     int freeBytes = freeMemory();
-    int cpuUsage = random(15, 45);
+    int cpuUsage = random(15, 95);
 
     multiLogger.infoF(F("Free memory: %d bytes"), freeBytes);
     multiLogger.infoF(F("CPU usage (simulated): %d%%"), cpuUsage);
@@ -279,7 +284,8 @@ void logSystemStatus()
         multiLogger.warnF(F("High CPU usage (simulated): %d%%"), cpuUsage);
     }
 
-    // Simulate occasional errors
+    // Now and then one of four errors that nothing has detected. The line
+    // says that it is simulated, as the CPU lines do.
     if (random(100) < 15)
     {
         const __FlashStringHelper *errors[] = {
@@ -287,48 +293,6 @@ void logSystemStatus()
             F("Sensor calibration drift"),
             F("Power fluctuation detected"),
             F("Communication checksum error")};
-        multiLogger.errF(F("%S"), errors[random(4)]);
+        multiLogger.errF(F("%S (simulated)"), errors[random(4)]);
     }
 }
-
-/*
- * EXAMPLE OUTPUT (appears in BOTH Serial Monitor and on-screen):
- *
- * === Serial Monitor Output ===
- * [INFO] Multi-destination logging system started
- * [INFO] Active destinations: Serial + Screen
- * [INFO] Scanning for 5 simulated devices...
- * [INFO] Device scan initiated
- * [INFO] Temperature Sensor: Signal 85%
- * [ERR ] Humidity Sensor: No response
- * [INFO] Motion Detector: Signal 92%
- * [INFO] Light Sensor: Signal 78%
- * [ERR ] Door Sensor: No response
- * [INFO] Scan complete: 3 online, 2 offline
- * [WARN] 2 devices need attention
- * [INFO] System initialization complete
- * ...
- *
- * === Screen Display ===
- * Multi-Log Demo
- * ===============
- * [00:01] [INFO] Multi-destination logging system started
- * [00:01] [INFO] Active destinations: Serial + Screen
- * [00:01] [INFO] Scanning for 5 simulated devices...
- * [00:01] [INFO] Device scan initiated
- * [00:01] [INFO] Temperature Sensor: Signal 85%
- * [00:01] [ERR ] Humidity Sensor: No response
- * [00:01] [INFO] Motion Detector: Signal 92%
- * [00:01] [INFO] Light Sensor: Signal 78%
- * [00:01] [ERR ] Door Sensor: No response
- * [00:01] [INFO] Scan complete: 3 online, 2 offline
- * [00:01] [WARN] 2 devices need attention
- * [00:01] [INFO] System initialization complete
- * ...
- *
- * Benefits of Multi-Destination Logging:
- * - Serial: Detailed logging, copy/paste capability, permanent record
- * - Screen: Real-time visual feedback, color coding, standalone operation
- * - Synchronized: Identical messages in both destinations
- * - Flexible: Can disable either destination independently
- */

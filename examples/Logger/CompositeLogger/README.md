@@ -28,7 +28,7 @@ Sends every log line to the Serial Monitor and to a `LoggerScreen` on the displa
 Everything the sketch logs from then on goes through `multiLogger` and reaches both. The data is simulated: five named devices that the sketch switches on and off with `random()`.
 
 - **Device scan**, at the start and every 8 seconds: an offline device comes online with a chance of 30%, an online one goes offline with a chance of 10%. An online device logs its signal strength as info, with a warning below 60%. An offline one logs an error. A summary follows.
-- **Status report**, every 15 seconds: uptime, the scan counters with a warning when the success rate is below 70%, the free SRAM measured with `freeMemory()`, a CPU usage that is a random number and says so, and in 15% of the reports one of four error texts.
+- **Status report**, every 15 seconds: uptime, the scan counters, the free SRAM measured with `freeMemory()` and a CPU usage that is a random number and says so. The counters are the polls the scans have made, one for each device in every scan, and the polls that found their device online. Their share is the success rate, with a warning below 70%. The CPU usage is a number from 15 to 94, with a warning above 80. In 15% of the reports one of four invented errors follows, marked `(simulated)`.
 
 On the display a line is `HH:MM:SS [INFO] message`, the time counting from the creation of the screen. The time is gray and the rest of the line has the color of its level. A display of 128 pixels or less shows the first letter of the level only. When more text arrives for a full page, the page is cleared and the log carries on at the top. The buttons do nothing in this sketch.
 
@@ -79,6 +79,14 @@ Watch both Serial Monitor and display for synchronized output
 ```
 
 A device that changes its state adds `Humidity Sensor (ID:2) came online` or `Temperature Sensor (ID:1) went offline`, with the name and number of the device.
+
+The warning about the success rate is in a report while fewer than 70% of the polls so far found their device online. Two of the five devices start offline, so the first reports have it. In the long run three polls out of four find their device online, and the warning becomes rare.
+
+A status report can end with up to three lines more:
+
+- `[WARN] Low memory: N bytes`, when fewer than 500 bytes are free.
+- `[WARN] High CPU usage (simulated): N%`, in about one report out of six.
+- `[ERR ] Power fluctuation detected (simulated)`, or another of the four invented errors.
 
 ## See Also
 
