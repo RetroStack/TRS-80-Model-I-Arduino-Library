@@ -1,6 +1,6 @@
 # TRS-80 Model1 - Changelog
 
-## 2.2.0 - 25 November 2026 - Third Sweep: Bus Safety, Card Recovery and Consistency
+## 2.2.0 - 25 November 2026 - Third Sweep: Bus Safety, Card Recovery, Consistency
 
 A third whole-codebase review, after the ones that produced 2.0.0 and 2.1.0.
 Neither of those was tagged or published: a sketch that moves here from a
@@ -9,6 +9,12 @@ for the tag 1.3.2 also meets the 1.4.0 entry, which moved pins of the bus
 and of the shield: see docs/Compatibility.md, Checking a Board, before the
 board is used. docs/Migration.md goes through all of it, from the compiler
 messages on.
+
+One break that 2.1.0 announced is lifted: a sketch's own `freeMemory()`
+links again (under Changed). A bullet that ends with "Bench check owed."
+describes a change only a Model I on the bench can confirm;
+extras/bench/README.md lists each one with its set-up and the reading to
+expect.
 
 ### Breaking
 
@@ -33,25 +39,27 @@ messages on.
   against any other device that pulled one low and into a Model I that was
   still switched off. Released, the pins are now inputs with the Mega's
   pull-up on. Asserting writes the latch low, on every assert, and then makes
-  the pin an output; releasing makes it an input and then switches the
-  pull-up on. `activateTestSignal()` reads TEST* back after its 5
-  microseconds and, where the line does not read low, releases it and logs
-  `Model1: activateTestSignal(): TEST* does not read low after 5 us, so
-  another device drives it high; TEST* released, bus not taken` before any
-  bus pin becomes an output. `hasActiveTestSignal()`, `hasActiveWaitSignal()`
-  and `hasActiveInterruptRequestSignal()` still read the lines, and are `true`
-  as well while another device pulls one low; the warnings about a signal
-  that is already active or inactive go by what this board does. `end()`
-  still leaves the three pins plain inputs, and the warning of `begin()`
-  about a line that reads low no longer says that `begin()` drives it high.
-  A sketch that asserts TEST* itself with `Model1LowLevel::writeTEST(LOW)`
-  after `begin()` no longer asserts it: the write only switches the pull-up
-  off. Follow it with `Model1LowLevel::configWriteTEST(OUTPUT)`, and release
-  with `configWriteTEST(INPUT)` before `writeTEST(HIGH)`; the same holds for
-  WAIT* and INT*. The release of INT* in `triggerInterrupt()` takes two
-  register writes now, so the data bus is let go 1.5 microseconds after the
-  poll that saw the acknowledge, or 1.75 when INT_ACK* still reads low; it
-  was 1.19 or 1.44. Bench check owed.
+  the pin an output; releasing makes it an input and then switches the pull-up
+  on. `activateTestSignal()` reads TEST* back after its 5 microseconds and,
+  where the line does not read low, releases it and logs `Model1:
+  activateTestSignal(): TEST* does not read low after 5 us, so another device
+  drives it high; TEST* released, bus not taken` before any bus pin becomes an
+  output. `hasActiveTestSignal()`, `hasActiveWaitSignal()` and
+  `hasActiveInterruptRequestSignal()` still read the lines, and are `true` as
+  well while another device pulls one low; the warnings about a signal that is
+  already active or inactive go by what this board does. `end()` still leaves
+  the three pins plain inputs, and the warning of `begin()` about a line that
+  reads low no longer says that `begin()` drives it high. A sketch that
+  asserts TEST* itself with `Model1LowLevel::writeTEST(LOW)` after `begin()`
+  no longer asserts it: the write only switches the pull-up off. Follow it
+  with `Model1LowLevel::configWriteTEST(OUTPUT)`, and release with
+  `configWriteTEST(INPUT)` before `writeTEST(HIGH)`; the same holds for WAIT*
+  and INT*. Inside the answer of `triggerInterrupt()` INT* is released by its
+  direction alone, and its pull-up is switched on once D0-D7 are inputs again,
+  before interrupts come back: the data bus is let go 1.19 microseconds after
+  the poll that saw the acknowledge, or 1.44 when INT_ACK* still reads low, as
+  in 2.1.0, and INT* is without its pull-up for 0.75 to 1 microsecond, while
+  the CPU ignores it. Bench check owed.
 - **Model1 and ROM:** `rom.printROMContents(Serial)` and
   `Model1.printMemoryContents(Serial, start)` no longer compile. With the ROM
   number or the length left out, the compiler took them for the logger
@@ -783,7 +791,6 @@ messages on.
   reports a bus a cycle left undriven; through `Model1` that does not
   happen, and a direction changed with `Model1LowLevel` goes undetected.
   Bench check owed.
-
 - **TextFileViewer:** auto-paging no longer freezes the viewer when the card
   is pulled, and no longer hides why it stopped. Each check opened the file
   through `SDCard.open()`, which mounts the card again when the file does not
@@ -913,13 +920,12 @@ messages on.
   the notation of the hints they name those two buttons, while any of the
   seven buttons acknowledges an alert. The alert now shows its message alone,
   centered as before.
-- **File browser:** `addTextExtension()` and `setTextExtensions()` take one
+- **FileBrowser:** `addTextExtension()` and `setTextExtensions()` take one
   leading dot off an extension: `.bas` was stored with its dot and never
-  matched a file, since the extension of a name is what follows its last
-  dot. An extension of more than 3 characters, which no 8.3 name ends in,
-  is stored with a warning in the log. An extension the list has no room
-  for, or whose copy failed, is left out with a warning; it was left out
-  without a word.
+  matched a file, since the extension of a name is what follows its last dot.
+  An extension of more than 3 characters, which no 8.3 name ends in, is stored
+  with a warning in the log. An extension the list has no room for, or whose
+  copy failed, is left out with a warning; it was left out without a word.
 - **Video:** a `println()` with nothing to print, or one after a call that
   went through, on a bus that is not mutable was refused without a line in
   the log: a line ending on its own was always taken for the end of a text
@@ -1018,13 +1024,13 @@ messages on.
   towards the end as far as the selected button stays in it, so those buttons
   show, and a bar of one cell, which cannot slide, leaves out the mark.
   `utils.h` has `buttonWindowOf()` for the rule.
-- **Logger:** a `LoggerScreen` opened with lines in its buffer replayed every
-  one of them: a buffer of 50 lines flashed through several pages, slowly on
-  an OLED, and ended on the few lines after the last page turn, though the
-  buffer held a full page of recent history. It now replays only the newest
-  lines that fit one page, counting the rows each one wraps onto, and the page
-  shows them all. `ConsoleScreen` has the protected `_getPageLines()` and
-  `utils.h` has `logLineRows()` for the count.
+- **Logger screen:** a `LoggerScreen` opened with lines in its buffer replayed
+  every one of them: a buffer of 50 lines flashed through several pages,
+  slowly on an OLED, and ended on the few lines after the last page turn,
+  though the buffer held a full page of recent history. It now replays only
+  the newest lines that fit one page, counting the rows each one wraps onto,
+  and the page shows them all. `ConsoleScreen` has the protected
+  `_getPageLines()` and `utils.h` has `logLineRows()` for the count.
 - **Shield:** the log lines of `M1Shield` use the wording of the rest of
   the library: `display '...' not added; cannot allocate the render target`
   where it said `out of memory`, `cannot create the panel`, `cannot update a
@@ -1053,10 +1059,11 @@ messages on.
   the message that is actually shown, and reports a failed copy as an error.
 - **Logging:** the debug line of a `ButtonScreen` activation named the button
   by its index alone, where a `MenuScreen` names its item by index and label;
-  it now has the label as well, empty for a button without one. docs/ButtonScreen.md
-  no longer promises a line for every change of the selection: moves by LEFT
-  and RIGHT or by `_setSelectedButtonItemIndex()` are logged, the selection
-  that `open()` settles or that follows new buttons is not.
+  it now has the label as well, empty for a button without one.
+  docs/ButtonScreen.md no longer promises a line for every change of the
+  selection: moves by LEFT and RIGHT or by `_setSelectedButtonItemIndex()` are
+  logged, the selection that `open()` settles or that follows new buttons is
+  not.
 - **Logging:** an error state was logged as a warning when it was shown and
   not at all when it went, so a log could not tell a card that came back from
   one that stayed away. The viewers now write an info line with the path when
@@ -1065,9 +1072,9 @@ messages on.
 
 ### Added
 
-- `extras/bench/README.md` lists what only a Model I on the bench can settle:
-  one entry for each open hardware check, with its set-up and the expected
-  reading.
+- **Bench:** `extras/bench/README.md` lists what only a Model I on the bench
+  can settle: one entry for each open hardware check, with its set-up and the
+  expected reading.
 - **Loggers:** `SDCardLogger::isFailed()` tells whether the logger has
   stopped: after a `begin()` that returned `false`, and from the first line
   whose file did not open or whose write came back short, until a `begin()`
@@ -1227,25 +1234,24 @@ messages on.
   of a file that has become shorter, where it showed "Cannot read file". The
   example `ComprehensiveBinaryFileViewer` retries with it on SELECT, which
   did nothing for its absent file.
-- **M1Shield:** `dropHeldInput()` has a button or a direction of the stick
-  that is held at that moment send nothing more to the screen until it has
-  been let go, as a change of screens does. `FileBrowser` calls it when it
-  changes folders: a button or the stick held on a folder entered it, and its
-  repeat then activated the entry for the folder above, back and forth with
-  a card read each time, so that letting go left the browser in either
-  folder.
+- **Shield:** `dropHeldInput()` has a button or a direction of the stick that
+  is held at that moment send nothing more to the screen until it has been let
+  go, as a change of screens does. `FileBrowser` calls it when it changes
+  folders: a button or the stick held on a folder entered it, and its repeat
+  then activated the entry for the folder above, back and forth with a card
+  read each time, so that letting go left the browser in either folder.
 - **Shield:** the line `M1Shield.begin(provider)` logs for a panel that
   came up names the version of the library, as `M1Shield: begin(): display
   'ST7789 320x240' initialized (320x240), library 2.2.0`, so that a log
   that is passed on tells which copy of the library wrote it. The version
   is written into the text in flash by the compiler, from `M1Version.h`.
-- **MenuScreen:** the protected `_setMenuItems(items, count, selected)` sets
-  the items with an item selected and draws the menu once. `FileBrowser`
-  uses it: it set its rows with `setMenuItems()`, which selects the first
-  entry and draws, and then selected the entry it wanted, which drew every
-  row again: on opening with a file to select, on going up with `..`, on
-  coming back from a viewer and on `reloadDirectory()`. `setMenuItems()`
-  keeps its documented reset to the first item that can be selected.
+- **Menus:** the protected `_setMenuItems(items, count, selected)` sets the
+  items with an item selected and draws the menu once. `FileBrowser` uses it:
+  it set its rows with `setMenuItems()`, which selects the first entry and
+  draws, and then selected the entry it wanted, which drew every row again: on
+  opening with a file to select, on going up with `..`, on coming back from a
+  viewer and on `reloadDirectory()`. `setMenuItems()` keeps its documented
+  reset to the first item that can be selected.
 - **ContentScreen, utils:** the two file viewers share the code they had
   twice. The protected `ContentScreen::_setTitleFromPath()` titles a screen
   with the name of the file a path names, or with a fallback title, as both
@@ -1266,21 +1272,136 @@ messages on.
 
 ### Changed
 
-- The error a bus access logs while the bus is not mutable names the method:
-  `Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal()
-  first`, where it was `Model1: bus is not mutable; call activateTestSignal()
-  first`. `Video`, `ROM`, `Cassette` and `Keyboard` log the same line under
-  their own name and with the method that made the check, which is the one a
-  method reaches the bus through: `Cassette::update()` for the setters of
-  `Cassette`, `Model1.writeMemory()` for `fillMemory()`. The error of
-  `Model1.deactivateTestSignal()` about a bus that a bus cycle left undriven
-  starts with `Model1: deactivateTestSignal():` and names both buses when
-  both were. In `M1Shield`, the lines `display '...' not added; ...` and `no
-  display; ...` carry `begin():`, `addDisplay():`, `getGFX():` or
-  `getDisplayProvider():` behind the class name, and a screen without a title
-  is `Unknown` in the lines of `setScreen()`, as it is in the lines of the
-  screen itself. A sketch or a tool that matches these lines by their text
-  has to follow.
+- **Model1:** `Model1.deactivateTestSignal()` releases the bus pins whatever
+  TEST* reads, and before it logs anything: it stops refresh, makes the bus
+  immutable and makes the seven strobes and all pins of the address and the
+  data bus inputs on every call. It used to return with a warning when TEST*
+  already read high, which left a bus driven that the class still held as
+  mutable, and it released the two buses by its own record of their direction,
+  so that a data bus a sketch had made an output through `Model1LowLevel`
+  stayed one. The warning `TEST* is already inactive` now follows the release.
+  `activateTestSignal()` makes the data bus an input in the same way before
+  the first bus cycle. Bench check owed.
+- **Model1:** `Model1.triggerInterrupt()`, `activateInterruptRequestSignal()`
+  and `activateWaitSignal()` are refused before `begin()` and after `end()`,
+  as `activateTestSignal()` is: one error in the log, `Model1:
+  activateWaitSignal(): not initialized; call begin() first` with the name of
+  the method, and `triggerInterrupt()` returns `false` at once. The pins of
+  INT* and WAIT* are inputs then, so the calls asserted nothing: the two
+  activators did so without a word, and `triggerInterrupt()` polled for its
+  whole timeout and then reported that the CPU had not acknowledged.
+  `deactivateTestSignal()` is refused with the same error, after it has
+  released the bus pins. The error of `activateTestSignal()` has this wording
+  as well; it read `TEST* is not an output; call begin() first`.
+- **Model1:** `Model1.activateTestSignal()` is refused while this board holds
+  WAIT* active: one error in the log, `Model1: activateTestSignal(): WAIT* is
+  active and the CPU cannot give up the bus; call deactivateWaitSignal()
+  first`, TEST* stays high and no bus line is driven. A CPU that is held in a
+  wait state does not grant the bus, and a Model I with the TEST modification
+  keeps its buffers switched on until it does: the Arduino would have driven
+  the address and control lines against the Model I. `docs/Model1.md` and
+  `docs/TESTMod.md` give the order, which is `deactivateWaitSignal()` before
+  `activateTestSignal()`. Bench check owed.
+- **Model1:** `Model1.activateMemoryRefresh()` is refused while the bus is not
+  mutable: one error in the log, `Model1: activateMemoryRefresh(): bus is not
+  mutable; call Model1.activateTestSignal() first`, and
+  `isMemoryRefreshActive()` stays `false`. Called before
+  `activateTestSignal()`, it used to switch the refresh interrupt on: the
+  interrupt then ran every 5.6 microseconds on pins that are inputs, refreshed
+  nothing and took most of the processor time, while the state reported
+  refresh as running. `activateTestSignal()` starts refresh as before. The
+  constructor of `Model1Class` sets the refresh state itself, refresh off and
+  the next row 0, which so far only held for the global `Model1`.
+- **Model1:** `Model1.triggerInterrupt()` answers an acknowledge with
+  interrupts off and lets go of the data bus when the acknowledge ends. It
+  used to keep D0-D7 driven for a fixed 3.5 microseconds after it had seen
+  INT_ACK* low, with interrupts on: long enough to reach the cycle in which
+  the CPU writes its return address to the stack, so that two drivers met on
+  the data bus at every acknowledged interrupt, and longer still when an
+  interrupt of the Arduino fell into that time. Each poll of INT_ACK* now runs
+  with interrupts off. The poll that sees the acknowledge keeps them off while
+  it writes the byte to the port, makes the pins outputs, releases INT* and
+  polls INT_ACK* once more: the pins are inputs again 1.19 microseconds after
+  the start of that poll, or 1.44 microseconds when INT_ACK* still reads low,
+  and only then do interrupts come back. A poll takes 11 processor cycles in
+  the build of `ComprehensiveModel1`, about 0.69 microseconds where 2.1.0 gave
+  about 0.75, so the default of 1000 polls waits for about 0.7 ms;
+  `timeoutPolls` still counts polls. Level II BASIC runs the CPU in interrupt
+  mode 1, which ignores the byte: there the change is about leaving the bus in
+  time. Bench check owed.
+- **Model1:** `Model1.readIO()` waits 1.25 microseconds between CAS* going low
+  and the sample of the data bus, as long as `writeIO()` holds its strobes. It
+  read the bus less than half a microsecond after IN* went low, sooner than
+  any other bus cycle, so a slow device or the buffers of the Model I could
+  hand back a value that had not settled, without an error. Each I/O read is
+  20 processor cycles longer: IN* and CAS* stay low for 20 cycles more, with
+  interrupts off as for the rest of the cycle. `Cassette::update()` reads the
+  port once through it and takes 20 cycles more; `Cassette::readRaw()` reads
+  it once, twice on a first call, and takes 20 or 40 more. Bench check owed.
+- **Model1:** the two functions that put the address of a memory or I/O cycle
+  on the address bus are always expanded into the cycle. The compiler called
+  them in some sketches and expanded them in others, so the time from the
+  start of a cycle to its first strobe depended on the sketch: the 2.1.0 entry
+  notes it for the I/O cycles of `ComprehensiveModel1`, which called the
+  function, as the cassette and video sketches did. No sketch calls them now.
+  Where a call was, a cycle reaches its first strobe 8 or 9 processor cycles
+  sooner, about half a microsecond, and runs that much shorter with interrupts
+  off; in `ComprehensiveModel1` its memory and I/O reads now take 10 cycles
+  from the start to the first strobe and its writes 27, within a cycle of the
+  cassette and video sketches. The keyboard and ROM sketches, where the
+  compiler had expanded them, are unchanged. How long a strobe is held and the
+  time from one strobe to the next stay as they were, with one exception: in
+  the memory read of `ComprehensiveVideo`, MUX now rises two processor cycles
+  sooner after RD*, as it already did in every other sketch. Flash grows by up
+  to 62 bytes.
+- **Model1:** `Model1.begin()` warns of a TEST*, WAIT* or INT* line that
+  another device holds low. It switches their pull-ups on, waits 50
+  microseconds and reads them, and names each line that still reads low in one
+  warning: `Model1: begin(): TEST* read low on the pull-up: another device
+  holds it low, or the Model I is off`. Like the other warnings of `begin()`
+  it is kept until a logger is set. A Model I that is still switched off reads
+  low on all three. `begin()` takes 50 microseconds longer. `end()`, and with
+  it the first `begin()`, took a TEST* line that read low for one this board
+  asserts, also while its pin was still an input, and went to release the bus;
+  it now does so only between `begin()` and `end()`. Bench check owed.
+- **Model1:** `Model1.begin(1)` and `begin(2)` select no refresh timer when
+  the sketch has no interrupt function for it. Such a sketch hung at its first
+  `activateTestSignal()`: the first refresh interrupt jumped back to the start
+  of the program with the interrupt still on, and TEST* stayed active until
+  the board was reset. `begin()` now reads the entry of the timer's interrupt
+  in the vector table, and where it leads to the default handler it logs one
+  error, `Model1: begin(): timer 2 has no ISR(TIMER2_COMPA_vect); define one
+  that calls Model1.nextUpdate(); memory refresh is disabled`, and goes on as
+  `begin()` without a timer: `getRefreshTimer()` returns -1, and the RAM of
+  the Model I is not refreshed while the bus is held. The warning of
+  `begin(1)` and `begin(2)` says that the function has to call
+  `Model1.nextUpdate()`; it said only that the sketch has to define it. Bench
+  check owed.
+- **Log lines:** the error a bus access logs while the bus is not mutable
+  names the method: `Model1: readMemory(): bus is not mutable; call
+  Model1.activateTestSignal() first`, where it was `Model1: bus is not
+  mutable; call activateTestSignal() first`. `Video`, `ROM`, `Cassette` and
+  `Keyboard` log the same line under their own name and with the method that
+  made the check, which is the one a method reaches the bus through:
+  `Cassette::update()` for the setters of `Cassette`, `Model1.writeMemory()`
+  for `fillMemory()`. The error of `Model1.deactivateTestSignal()` about a bus
+  that a bus cycle left undriven starts with `Model1: deactivateTestSignal():`
+  and names both buses when both were. In `M1Shield`, the lines `display '...'
+  not added; ...` and `no display; ...` carry `begin():`, `addDisplay():`,
+  `getGFX():` or `getDisplayProvider():` behind the class name, and a screen
+  without a title is `Unknown` in the lines of `setScreen()`, as it is in the
+  lines of the screen itself. A sketch or a tool that matches these lines by
+  their text has to follow.
+- **Return values:** six methods that can refuse return `bool`, as their
+  siblings do: `Model1.activateMemoryRefresh()` and `activateTestSignal()`,
+  `Keyboard::update()`, `TextFileViewer::scrollLeft()` and `scrollRight()`,
+  and `FileBrowser::reloadDirectory()` returned nothing. Each returns `true`
+  when it did its work and `false` when it did not: a bus that is not mutable,
+  no refresh timer, a call before `begin()`, a WAIT* this board holds, a TEST*
+  that does not read low, the first or the last column, a page or a folder
+  that cannot be read. An `activateTestSignal()` that finds TEST* already
+  asserted returns whether the bus is taken. A sketch that ignores the result
+  compiles and runs as before.
 - **Video:** a readable capture shows graphics cells as placeholders.
   `convertModel1CharacterToLocal()` cleared bit 7 of a code, so
   `captureToSD()` with the local character set and a `read()` that is not raw
@@ -1293,120 +1414,33 @@ messages on.
   into video memory are unchanged: a sketch that needs the codes of graphics
   cells reads them raw. `utils.h` has `videoCharacterToLocal()` for the
   conversion.
-- `Model1.deactivateTestSignal()` releases the bus pins whatever TEST* reads,
-  and before it logs anything: it stops refresh, makes the bus immutable and
-  makes the seven strobes and all pins of the address and the data bus inputs
-  on every call. It used to return with a warning when TEST* already read
-  high, which left a bus driven that the class still held as mutable, and it
-  released the two buses by its own record of their direction, so that a
-  data bus a sketch had made an output through `Model1LowLevel` stayed one.
-  The warning `TEST* is already inactive` now follows the release.
-  `activateTestSignal()` makes the data bus an input in the same way before
-  the first bus cycle. Bench check owed.
-- `Model1.triggerInterrupt()`, `activateInterruptRequestSignal()` and
-  `activateWaitSignal()` are refused before `begin()` and after `end()`, as
-  `activateTestSignal()` is: one error in the log, `Model1:
-  activateWaitSignal(): not initialized; call begin() first` with the name of
-  the method, and `triggerInterrupt()` returns `false` at once. The pins of
-  INT* and WAIT* are inputs then, so the calls asserted nothing: the two
-  activators did so without a word, and `triggerInterrupt()` polled for its
-  whole timeout and then reported that the CPU had not acknowledged.
-  `deactivateTestSignal()` is refused with the same error, after it has
-  released the bus pins. The error of `activateTestSignal()` has this wording
-  as well; it read `TEST* is not an output; call begin() first`.
-- `Model1.activateTestSignal()` is refused while this board holds WAIT* active:
-  one error in the log, `Model1: activateTestSignal(): WAIT* is active and the
-  CPU cannot give up the bus; call deactivateWaitSignal() first`, TEST* stays
-  high and no bus line is driven. A CPU that is held in a wait state does not
-  grant the bus, and a Model I with the TEST modification keeps its buffers
-  switched on until it does: the Arduino would have driven the address and
-  control lines against the Model I. `docs/Model1.md` and `docs/TESTMod.md`
-  give the order, which is `deactivateWaitSignal()` before
-  `activateTestSignal()`. Bench check owed.
-- `Model1.activateMemoryRefresh()` is refused while the bus is not mutable:
-  one error in the log, `Model1: activateMemoryRefresh(): bus is not mutable;
-  call Model1.activateTestSignal() first`, and `isMemoryRefreshActive()` stays
-  `false`. Called before `activateTestSignal()`, it used to switch the refresh
-  interrupt on: the interrupt then ran every 5.6 microseconds on pins that are
-  inputs, refreshed nothing and took most of the processor time, while the
-  state reported refresh as running. `activateTestSignal()` starts refresh as
-  before. The constructor of `Model1Class` sets the refresh state itself,
-  refresh off and the next row 0, which so far only held for the global
-  `Model1`.
-- `Model1.triggerInterrupt()` answers an acknowledge with interrupts off and
-  lets go of the data bus when the acknowledge ends. It used to keep D0-D7
-  driven for a fixed 3.5 microseconds after it had seen INT_ACK* low, with
-  interrupts on: long enough to reach the cycle in which the CPU writes its
-  return address to the stack, so that two drivers met on the data bus at
-  every acknowledged interrupt, and longer still when an interrupt of the
-  Arduino fell into that time. Each poll of INT_ACK* now runs with interrupts
-  off. The poll that sees the acknowledge keeps them off while it writes the
-  byte to the port, makes the pins outputs, releases INT* and polls INT_ACK*
-  once more: the pins are inputs again 1.19 microseconds after the start of
-  that poll, or 1.44 microseconds when INT_ACK* still reads low, and only then
-  do interrupts come back. A poll takes 11 processor cycles in the build of
-  `ComprehensiveModel1`, about 0.69 microseconds where 2.1.0 gave about 0.75,
-  so the default of 1000 polls waits for about 0.7 ms; `timeoutPolls` still
-  counts polls. Level II BASIC runs the CPU in interrupt mode 1, which ignores
-  the byte: there the change is about leaving the bus in time. Bench check
-  owed.
-- `Model1.readIO()` waits 1.25 microseconds between CAS* going low and the
-  sample of the data bus, as long as `writeIO()` holds its strobes. It read
-  the bus less than half a microsecond after IN* went low, sooner than any
-  other bus cycle, so a slow device or the buffers of the Model I could hand
-  back a value that had not settled, without an error. Each I/O read is 20
-  processor cycles longer: IN* and CAS* stay low for 20 cycles more, with
-  interrupts off as for the rest of the cycle. `Cassette::update()` reads
-  the port once through it and takes 20 cycles more; `Cassette::readRaw()`
-  reads it once, twice on a first call, and takes 20 or 40 more. Bench check
-  owed.
-- The two functions that put the address of a memory or I/O cycle on the
-  address bus are always expanded into the cycle. The compiler called them in
-  some sketches and expanded them in others, so the time from the start of a
-  cycle to its first strobe depended on the sketch: the 2.1.0 entry notes it
-  for the I/O cycles of `ComprehensiveModel1`, which called the function, as
-  the cassette and video sketches did. No sketch calls them now. Where a call
-  was, a cycle reaches its first strobe 8 or 9 processor cycles sooner, about
-  half a microsecond, and runs that much shorter with interrupts off; in
-  `ComprehensiveModel1` its memory and I/O reads now take 10 cycles from the
-  start to the first strobe and its writes 27, within a cycle of the
-  cassette and video sketches. The keyboard and ROM sketches, where the
-  compiler had expanded them, are unchanged. How long a strobe is held and
-  the time from one strobe to the next stay as they were, with one
-  exception: in the memory read of `ComprehensiveVideo`, MUX now rises two
-  processor cycles sooner after RD*, as it already did in every other
-  sketch. Flash grows by up to 62 bytes.
-- `Model1.begin()` warns of a TEST*, WAIT* or INT* line that another device
-  holds low. Before it drives the three lines, it switches their pull-ups on,
-  waits 50 microseconds and reads them, and names each line that still reads
-  low in one warning: `Model1: begin(): TEST* read low on the pull-up before
-  this board drove it high: another device holds it low, or the Model 1 is
-  off`. Like the other warnings of `begin()` it is kept until a logger is
-  set. `begin()` drives such a line high all the same, against the device
-  that holds it, and a Model I that is still switched off reads low on all
-  three. `begin()` takes 50 microseconds longer. `end()`, and with it the
-  first `begin()`, took a TEST* line that read low for one this board
-  asserts, also while its pin was still an input, and went to release the
-  bus; it now does so only between `begin()` and `end()`. Bench check owed.
-- `Model1.begin(1)` and `begin(2)` select no refresh timer when the sketch
-  has no interrupt function for it. Such a sketch hung at its first
-  `activateTestSignal()`: the first refresh interrupt jumped back to the
-  start of the program with the interrupt still on, and TEST* stayed active
-  until the board was reset. `begin()` now reads the entry of the timer's
-  interrupt in the vector table, and where it leads to the default handler
-  it logs one error, `Model1: begin(): timer 2 has no ISR(TIMER2_COMPA_vect);
-  define one that calls Model1.nextUpdate(); memory refresh is disabled`, and
-  goes on as `begin()` without a timer: `getRefreshTimer()` returns -1, and
-  the RAM of the Model I is not refreshed while the bus is held. The warning
-  of `begin(1)` and `begin(2)` says that the function has to call
-  `Model1.nextUpdate()`; it said only that the sketch has to define it.
-  Bench check owed.
-- **Diagnostics:** `freeMemory()` of `utils.h` is a weak symbol. A sketch
-  that defines an `int freeMemory()` of its own, as many sketches and the
-  MemoryFree library do, links again, and its own definition is the one
-  that runs. The link break that 2.1.0 announced under Breaking no longer
-  applies to `freeMemory()`; it still applies to the other helpers of
-  `utils.h`. Nothing in the library calls `freeMemory()`.
+- **Shield:** `M1Shield` no longer keeps its own copy of the provider and
+  the panel size of `begin(provider)`; it asks the primary panel it
+  created. `getDisplayProvider()`, `getGFX()`, `convertColor()`,
+  `isMonochrome()`, the screen size and `isDisplayInitialized()` answer as
+  before while that panel is out of the registry, and follow it when it is
+  given another provider with `setDisplayProvider()`, as the destructor
+  then destroys that one. The shield takes 6 bytes less SRAM.
+- **Input:** the press of the joystick works beside SELECT where SELECT reads
+  the card again in a `FileBrowser` and where it switches auto-paging in a
+  `TextFileViewer`; it did nothing in both, though it stands for SELECT in
+  every menu. On a `ConsoleScreen` page that waits, the stick pushed left or
+  right now holds the timeout or turns the page as Left and Right do; 2.1.0
+  documented that the directions of the stick never turn a page. That holds
+  inside the `print()` that waits for a page as well, where only the buttons
+  were read: a direction the stick newly enters counts there, and a stick held
+  over from before the wait does nothing until it has been at the center.
+  `M1Shield` has `wasJoystickMoved()` for it, which takes such a direction as
+  `wasLeftPressed()` takes a press, and `InputKernel.h` has
+  `inputStickStep()`.
+- **FileBrowser:** MENU goes to the folder above in a browser without a back
+  screen, as the `..` entry does, and selects the folder it left. It did
+  nothing there, so the only way up was to move to `..` and press SELECT.
+  It stops at the top of the card and at the root of a browser that is
+  confined to it. The footer names it with the new hint `[M] Up`
+  (`UI_HINT_UP`, from `fileBrowserHints()`, which takes whether a folder is
+  above as a new last argument that defaults to `false`). With a back screen
+  set, MENU leads back as before.
 - **Console:** a page uses a last line that ends exactly at its bottom edge.
   `ConsoleScreen` and `LoggerScreen` took a line only when its bottom edge lay
   above that of the page, so a page of 32 pixels held 3 lines of 8 pixels
@@ -1418,64 +1452,6 @@ messages on.
   near the bottom of a page was counted as written and not drawn. A character
   that is higher than its line, and would reach below the page, now fills the
   page and is drawn at the top of the next one.
-- `Model1.triggerInterrupt()` lets go of the data bus 1.19 microseconds after
-  the poll that saw the acknowledge, or 1.44 when INT_ACK* still reads low,
-  as it did before INT* was pulled up instead of driven high (under
-  Breaking), which had made it 1.5 or 1.75. Inside the answer INT* is
-  released by its direction alone, the one write that stops asserting it,
-  and its pull-up is switched on once D0-D7 are inputs again, before
-  interrupts come back: INT* is without the pull-up for 0.75 to 1
-  microsecond, while the CPU ignores it. Bench check owed.
-- **Loggers:** `CompositeLogger::write(ch)` hands a single character on as
-  a buffer of one byte, to the `write(buffer, size)` of each logger; it
-  called each logger's `write(ch)`. The loggers of the library write both
-  forms alike, so their output is unchanged. A logger of a sketch whose two
-  forms of `write()` differ now sees the buffer form for a character, and
-  for everything printed one character at a time, as `print('x')` is. What
-  the composite returns is unchanged.
-- Six methods that can refuse return `bool`, as their siblings do:
-  `Model1.activateMemoryRefresh()` and `activateTestSignal()`,
-  `Keyboard::update()`, `TextFileViewer::scrollLeft()` and `scrollRight()`,
-  and `FileBrowser::reloadDirectory()` returned nothing. Each returns `true`
-  when it did its work and `false` when it did not: a bus that is not
-  mutable, no refresh timer, a call before `begin()`, a WAIT* this board
-  holds, a TEST* that does not read low, the first or the last column, a
-  page or a folder that cannot be read. An `activateTestSignal()` that finds
-  TEST* already asserted returns whether the bus is taken. A sketch that
-  ignores the result compiles and runs as before.
-- Two changes of 2.1.0 that its entry did not list. `isFileOpen()` of
-  `BinaryFileViewer` says whether the file could be opened the last time a
-  page was read; in 2.0.0 it said whether a file was open. `ILogger` has a
-  virtual destructor, so deleting a logger through an `ILogger *` runs the
-  destructor of its own class, which 2.0.0 skipped. Both are unchanged
-  since.
-- **Shield:** `M1Shield` no longer keeps its own copy of the provider and
-  the panel size of `begin(provider)`; it asks the primary panel it
-  created. `getDisplayProvider()`, `getGFX()`, `convertColor()`,
-  `isMonochrome()`, the screen size and `isDisplayInitialized()` answer as
-  before while that panel is out of the registry, and follow it when it is
-  given another provider with `setDisplayProvider()`, as the destructor
-  then destroys that one. The shield takes 6 bytes less SRAM.
-- **FileBrowser:** MENU goes to the folder above in a browser without a back
-  screen, as the `..` entry does, and selects the folder it left. It did
-  nothing there, so the only way up was to move to `..` and press SELECT.
-  It stops at the top of the card and at the root of a browser that is
-  confined to it. The footer names it with the new hint `[M] Up`
-  (`UI_HINT_UP`, from `fileBrowserHints()`, which takes whether a folder is
-  above as a new last argument that defaults to `false`). With a back screen
-  set, MENU leads back as before.
-- **The joystick:** its press works beside SELECT where SELECT reads the card
-  again in a `FileBrowser` and where it switches auto-paging in a
-  `TextFileViewer`; it did nothing in both, though it stands for SELECT in
-  every menu. On a `ConsoleScreen` page that waits, the stick pushed left or
-  right now holds the timeout or turns the page as Left and Right do; 2.1.0
-  documented that the directions of the stick never turn a page. That holds
-  inside the `print()` that waits for a page as well, where only the buttons
-  were read: a direction the stick newly enters counts there, and a stick held
-  over from before the wait does nothing until it has been at the center.
-  `M1Shield` has `wasJoystickMoved()` for it, which takes such a direction as
-  `wasLeftPressed()` takes a press, and `InputKernel.h` has `inputStickStep()`.
-
 - **Console:** the paging modes that wait, `PAGING_WAIT_TIMEOUT`,
   `PAGING_WAIT_BUTTON` and the default `PAGING_WAIT_BOTH`, showed their prompt
   as soon as a page was full, whether or not more text followed, so output
@@ -1486,6 +1462,25 @@ messages on.
   prompt and wait, in the `print()` that brings that character. A sketch that
   relied on the eager prompt or on the page being cleared after the timeout
   has to follow.
+- **Loggers:** `CompositeLogger::write(ch)` hands a single character on as
+  a buffer of one byte, to the `write(buffer, size)` of each logger; it
+  called each logger's `write(ch)`. The loggers of the library write both
+  forms alike, so their output is unchanged. A logger of a sketch whose two
+  forms of `write()` differ now sees the buffer form for a character, and
+  for everything printed one character at a time, as `print('x')` is. What
+  the composite returns is unchanged.
+- **Diagnostics:** `freeMemory()` of `utils.h` is a weak symbol. A sketch
+  that defines an `int freeMemory()` of its own, as many sketches and the
+  MemoryFree library do, links again, and its own definition is the one
+  that runs. The link break that 2.1.0 announced under Breaking no longer
+  applies to `freeMemory()`; it still applies to the other helpers of
+  `utils.h`. Nothing in the library calls `freeMemory()`.
+- **Not in the 2.1.0 entry:** two changes of 2.1.0 that its entry did not
+  list. `isFileOpen()` of `BinaryFileViewer` says whether the file could be
+  opened the last time a page was read; in 2.0.0 it said whether a file was
+  open. `ILogger` has a virtual destructor, so deleting a logger through an
+  `ILogger *` runs the destructor of its own class, which 2.0.0 skipped. Both
+  are unchanged since.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 
