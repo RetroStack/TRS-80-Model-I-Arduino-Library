@@ -31,8 +31,8 @@ private:
     static int _screenActivations;
 
     // Utility methods for demo functionality
-    Screen *launchSelectedDemo();
-    const __FlashStringHelper *getDemoName(int demo); // Name of a demo, held in flash
+    Screen *_launchSelectedDemo();
+    const __FlashStringHelper *_getDemoName(int demo); // Name of a demo, held in flash
 
 protected:
     // Core Screen method that EVERY screen must implement

@@ -22,7 +22,7 @@
 class EnhancedTextFileViewer : public TextFileViewer
 {
 private:
-    void drawStatusInfo(); // Draw the position bar over the status row
+    void _drawStatusInfo(); // Draw the position bar over the status row
 
 protected:
     void _drawContent() override; // Draw the page as TextFileViewer does, then the position bar

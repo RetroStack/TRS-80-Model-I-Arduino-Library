@@ -12,11 +12,12 @@
 // Main menu for selecting different browser configurations
 class FileBrowserMenu : public MenuScreen
 {
+private:
+    static Screen *_backToMenu(void *context); // Where the menu button leads from a browser: a fresh menu
+
 protected:
     Screen *_getSelectedMenuItemScreen(int index) override;
     const __FlashStringHelper *_getMenuItemConfigValueF(uint8_t index) override;
-
-    static Screen *backToMenu(void *context); // Where the menu button leads from a browser: a fresh menu
 
 public:
     FileBrowserMenu();

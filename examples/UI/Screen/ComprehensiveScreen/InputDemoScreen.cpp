@@ -86,9 +86,9 @@ void InputDemoScreen::_drawScreen()
     gfx.fillScreen(M1Shield.convertColor(0x0000)); // Black background
 
     // Draw all components - each handles its own small/large display logic
-    drawControllerLayout();
-    drawJoystickArea();
-    drawStatusArea();
+    _drawControllerLayout();
+    _drawJoystickArea();
+    _drawStatusArea();
 
     // The dot stands for the offsets of now on every display this draws
     _dotJoystickX = _inputState.joystickX;
@@ -100,18 +100,18 @@ void InputDemoScreen::loop()
     // Handle color reset timer for button feedback
     if (_colorResetTime > 0 && millis() - _colorResetTime > 1000)
     {
-        resetButtonColors();
+        _resetButtonColors();
         _colorResetTime = 0;
 
         // Update button visuals - function handles small/large display logic
         M1Shield.renderAll([this]
                            {
-                               updateButtonVisuals();
+                               _updateButtonVisuals();
                                M1Shield.display();
                            });
     }
 
-    pollJoystick();
+    _pollJoystick();
 }
 
 // Follow the stick between two inputs
@@ -119,7 +119,7 @@ void InputDemoScreen::loop()
 // actionTaken() hears of the stick only while it is held in a direction, and
 // then at the rate a direction repeats. Read here as well, the picture follows
 // the stick all the way and returns to the center with it.
-void InputDemoScreen::pollJoystick()
+void InputDemoScreen::_pollJoystick()
 {
     if (millis() - _lastJoystickPoll < 50)
         return;
@@ -138,7 +138,7 @@ void InputDemoScreen::pollJoystick()
 
     M1Shield.renderAll([this]
                        {
-                           updateJoystickVisual();
+                           _updateJoystickVisual();
                            M1Shield.display();
                        });
 
@@ -149,7 +149,7 @@ void InputDemoScreen::pollJoystick()
 }
 
 // Where the parts of the large layout go on the display being drawn
-void InputDemoScreen::getLayout(Layout &layout)
+void InputDemoScreen::_getLayout(Layout &layout)
 {
     Adafruit_GFX &display = M1Shield.getGFX();
 
@@ -168,7 +168,7 @@ void InputDemoScreen::getLayout(Layout &layout)
 
 // Where the dot of the large layout stands for these stick offsets: scaled to
 // the circle, and kept inside it
-void InputDemoScreen::getDotCenter(const Layout &layout, int joystickX, int joystickY, int &x, int &y)
+void InputDemoScreen::_getDotCenter(const Layout &layout, int joystickX, int joystickY, int &x, int &y)
 {
     const int outerRadius = layout.radius;
     const int centerX = layout.joystickLeft + JOYSTICK_WIDTH / 2;
@@ -191,7 +191,7 @@ void InputDemoScreen::getDotCenter(const Layout &layout, int joystickX, int joys
 }
 
 // Selective updates - each function handles its own small/large display logic
-void InputDemoScreen::updateAfterInput(ActionTaken action)
+void InputDemoScreen::_updateAfterInput(ActionTaken action)
 {
     if (!isActive())
         return;
@@ -204,17 +204,17 @@ void InputDemoScreen::updateAfterInput(ActionTaken action)
                            // Update buttons if any button was pressed
                            if (action & BUTTON_ANY)
                            {
-                               updateButtonVisuals();
+                               _updateButtonVisuals();
                            }
 
                            // Update joystick if joystick moved or was pressed
                            if (joystickChanged)
                            {
-                               updateJoystickVisual();
+                               _updateJoystickVisual();
                            }
 
                            // Always update status for input counts and timing
-                           updateStatusVisual();
+                           _updateStatusVisual();
 
                            // Push changes to display
                            M1Shield.display();
@@ -277,12 +277,12 @@ Screen *InputDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t 
     Serial.println(offsetY);
 
     // Force selective updates to show input feedback immediately
-    updateAfterInput(action);
+    _updateAfterInput(action);
 
     return nullptr; // Stay on this screen
 }
 
-void InputDemoScreen::drawControllerLayout()
+void InputDemoScreen::_drawControllerLayout()
 {
     Adafruit_GFX &display = M1Shield.getGFX();
 
@@ -316,7 +316,7 @@ void InputDemoScreen::drawControllerLayout()
     {
         // Full controller layout for large displays
         Layout layout;
-        getLayout(layout);
+        _getLayout(layout);
 
         int buttonSize = layout.button;
         int spacing = buttonSize + BUTTON_GAP;
@@ -325,26 +325,26 @@ void InputDemoScreen::drawControllerLayout()
 
         // D-Pad layout (LEFT, UP, RIGHT, DOWN in cross formation)
         // UP button (top center)
-        drawButton(centerX, topY, buttonSize, buttonSize, F("UP"), INDEX_UP);
+        _drawButton(centerX, topY, buttonSize, buttonSize, F("UP"), INDEX_UP);
 
         // LEFT button (left side)
-        drawButton(centerX - spacing, topY + spacing, buttonSize, buttonSize, F("L"), INDEX_LEFT);
+        _drawButton(centerX - spacing, topY + spacing, buttonSize, buttonSize, F("L"), INDEX_LEFT);
 
         // RIGHT button (right side)
-        drawButton(centerX + spacing, topY + spacing, buttonSize, buttonSize, F("R"), INDEX_RIGHT);
+        _drawButton(centerX + spacing, topY + spacing, buttonSize, buttonSize, F("R"), INDEX_RIGHT);
 
         // DOWN button (bottom center)
-        drawButton(centerX, topY + spacing * 2, buttonSize, buttonSize, F("DN"), INDEX_DOWN);
+        _drawButton(centerX, topY + spacing * 2, buttonSize, buttonSize, F("DN"), INDEX_DOWN);
 
         // MENU button (top left, above the LEFT button)
-        drawButton(4, topY, 40, 25, F("MENU"), INDEX_MENU);
+        _drawButton(4, topY, 40, 25, F("MENU"), INDEX_MENU);
 
         // SELECT button (top right, above the RIGHT button)
-        drawButton(centerX + spacing, topY, 40, 25, F("SELECT"), INDEX_SELECT);
+        _drawButton(centerX + spacing, topY, 40, 25, F("SELECT"), INDEX_SELECT);
     }
 }
 
-void InputDemoScreen::drawJoystickArea()
+void InputDemoScreen::_drawJoystickArea()
 {
     Adafruit_GFX &display = M1Shield.getGFX();
 
@@ -375,7 +375,7 @@ void InputDemoScreen::drawJoystickArea()
     {
         // Large joystick visualization on the right side
         Layout layout;
-        getLayout(layout);
+        _getLayout(layout);
 
         int outerRadius = layout.radius;
         int innerRadius = JOYSTICK_DOT_RADIUS;
@@ -392,7 +392,7 @@ void InputDemoScreen::drawJoystickArea()
 
         // Calculate joystick position (scale to radius)
         int joyX, joyY;
-        getDotCenter(layout, _inputState.joystickX, _inputState.joystickY, joyX, joyY);
+        _getDotCenter(layout, _inputState.joystickX, _inputState.joystickY, joyX, joyY);
 
         // Draw joystick position
         uint16_t joyColor = _inputState.pressed[INDEX_JOYSTICK] ? M1Shield.convertColor(0xF800) : // Red when pressed
@@ -402,7 +402,7 @@ void InputDemoScreen::drawJoystickArea()
         display.drawCircle(joyX, joyY, innerRadius, M1Shield.convertColor(0xFFFF)); // White border
 
         // Joystick button indicator
-        drawButton(centerX - 25, centerY + outerRadius + 6, 50, 20, F("JOY BTN"), INDEX_JOYSTICK);
+        _drawButton(centerX - 25, centerY + outerRadius + 6, 50, 20, F("JOY BTN"), INDEX_JOYSTICK);
 
         // Label
         display.setTextSize(1);
@@ -424,7 +424,7 @@ void InputDemoScreen::drawJoystickArea()
     }
 }
 
-void InputDemoScreen::drawStatusArea()
+void InputDemoScreen::_drawStatusArea()
 {
     Adafruit_GFX &display = M1Shield.getGFX();
 
@@ -494,7 +494,7 @@ void InputDemoScreen::drawStatusArea()
 }
 
 // Helper method to draw a button with proper styling
-void InputDemoScreen::drawButton(int x, int y, int w, int h, const __FlashStringHelper *label, ButtonIndex button)
+void InputDemoScreen::_drawButton(int x, int y, int w, int h, const __FlashStringHelper *label, ButtonIndex button)
 {
     Adafruit_GFX &display = M1Shield.getGFX();
     const bool pressed = _inputState.pressed[button];
@@ -525,7 +525,7 @@ void InputDemoScreen::drawButton(int x, int y, int w, int h, const __FlashString
 }
 
 // A button that is not lit is drawn in its resting color
-void InputDemoScreen::resetButtonColors()
+void InputDemoScreen::_resetButtonColors()
 {
     for (uint8_t i = 0; i < BUTTON_COUNT; i++)
     {
@@ -537,7 +537,7 @@ void InputDemoScreen::resetButtonColors()
 // Selective Update Methods for Performance Optimization
 // ===================================================================
 
-void InputDemoScreen::updateButtonVisuals()
+void InputDemoScreen::_updateButtonVisuals()
 {
     Adafruit_GFX &display = M1Shield.getGFX();
 
@@ -552,17 +552,17 @@ void InputDemoScreen::updateButtonVisuals()
     {
         // Clear the band of the buttons: left of the joystick, above the status
         Layout layout;
-        getLayout(layout);
+        _getLayout(layout);
         display.fillRect(0, 0, layout.joystickLeft, layout.statusTop, M1Shield.convertColor(0x0000));
     }
 
     // Redraw controller layout (handles both small and large internally)
-    drawControllerLayout();
+    _drawControllerLayout();
 
     display.endWrite();
 }
 
-void InputDemoScreen::updateJoystickVisual()
+void InputDemoScreen::_updateJoystickVisual()
 {
     Adafruit_GFX &display = M1Shield.getGFX();
 
@@ -570,24 +570,24 @@ void InputDemoScreen::updateJoystickVisual()
 
     // Nothing is cleared, so the band does not flicker while the stick moves.
     // On a large display the dot where it was is drawn over in black;
-    // drawJoystickArea() then draws the circle and the cross, which the old
+    // _drawJoystickArea() then draws the circle and the cross, which the old
     // dot may have covered, the dot where the stick is now and the offsets.
     if (!isSmallDisplay())
     {
         Layout layout;
-        getLayout(layout);
+        _getLayout(layout);
         int oldX, oldY;
-        getDotCenter(layout, _dotJoystickX, _dotJoystickY, oldX, oldY);
+        _getDotCenter(layout, _dotJoystickX, _dotJoystickY, oldX, oldY);
         display.fillCircle(oldX, oldY, JOYSTICK_DOT_RADIUS, M1Shield.convertColor(0x0000));
     }
 
     // Redraw joystick area (handles both small and large internally)
-    drawJoystickArea();
+    _drawJoystickArea();
 
     display.endWrite();
 }
 
-void InputDemoScreen::updateStatusVisual()
+void InputDemoScreen::_updateStatusVisual()
 {
     Adafruit_GFX &display = M1Shield.getGFX();
 
@@ -595,7 +595,7 @@ void InputDemoScreen::updateStatusVisual()
 
     // Redraw status area (handles both small and large internally). Its
     // values are drawn over the old ones, so the band is not cleared first.
-    drawStatusArea();
+    _drawStatusArea();
 
     display.endWrite();
 }

@@ -30,7 +30,7 @@ SimpleMenu::SimpleMenu()
     // where a back screen is set, and this menu has none.
 
     // Set initial LED color
-    setLedColor(_currentLedColor);
+    _setLedColor(_currentLedColor);
 }
 
 Screen *SimpleMenu::_getSelectedMenuItemScreen(int index)
@@ -70,13 +70,13 @@ Screen *SimpleMenu::_getSelectedMenuItemScreen(int index)
         return nullptr;
     }
 
-    setLedColor(_currentLedColor);
-    showSelectionFeedback(_getMenuItem((uint8_t)index));
+    _setLedColor(_currentLedColor);
+    _showSelectionFeedback(_getMenuItem((uint8_t)index));
 
     return nullptr; // Stay on this menu
 }
 
-void SimpleMenu::setLedColor(int colorIndex)
+void SimpleMenu::_setLedColor(int colorIndex)
 {
     // Color names for the Serial output, in the order of ledColors
     const __FlashStringHelper *colorNames[] = {
@@ -89,7 +89,7 @@ void SimpleMenu::setLedColor(int colorIndex)
     Serial.println(colorNames[colorIndex]);
 }
 
-void SimpleMenu::showSelectionFeedback(const char *itemName)
+void SimpleMenu::_showSelectionFeedback(const char *itemName)
 {
     // Show a quick notification to the user
     // This uses ContentScreen's notification system

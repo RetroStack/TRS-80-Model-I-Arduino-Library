@@ -145,6 +145,7 @@ Each of these has one home. Use it instead of writing the value or the text agai
 
 - **Files**: Use descriptive names like `SimpleScreen.h` not `ExampleScreen.h`
 - **Classes**: Match filename (e.g., `SimpleScreen` class in `SimpleScreen.h`). The three objects of the hardware are the exception: the class is named `<Name>Class` and its header declares the one object of it, `extern Model1Class Model1;` in `Model1.h`, `extern M1ShieldClass M1Shield;` in `M1Shield.h` and `extern SDCardClass SDCard;` in `SDCard.h`. A sketch uses that object and creates no second one.
+- **Private and protected methods**: Start with an underscore, in the examples as in `src` (e.g., `_drawContent()`, `_backToMenu()`). An override keeps the name of the method it overrides, and a constructor the name of its class.
 - **Header Guards**: Use uppercase with underscores (e.g., `#ifndef COMPREHENSIVE_SCREEN_H` for `ComprehensiveScreen.h`). Single characters should not be separated (e.g., `ILOGGER_H` not `I_LOGGER_H`). Always include matching comment: `#endif /* HEADER_NAME_H */`
 - **No special characters**: ASCII-only throughout codebase
 - **`begin()`**: A no-argument `begin()` is the standard way to initialize a class of this library. Such a method is defined even when its body is trivial, and it is never removed. Today `Model1` (`begin(int refreshTimer = -1)`), `M1Shield` (`begin()` and `begin(DisplayProvider &)`), `SDCardLogger` and the buses (`BusBase`) have one; `DisplayRenderTarget::begin(cs, dc, rst)` takes the pins of its panel.

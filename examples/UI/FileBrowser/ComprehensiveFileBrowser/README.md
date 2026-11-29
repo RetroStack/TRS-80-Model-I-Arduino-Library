@@ -71,7 +71,7 @@ The way back is the same for all five:
 ```cpp
 if (browser != nullptr)
 {
-    browser->setBackScreen(backToMenu);
+    browser->setBackScreen(_backToMenu);
 }
 return browser;
 ```

@@ -70,22 +70,22 @@ private:
     };
 
     // New organized layout methods
-    void drawControllerLayout();    // Button layout like a real controller
-    void drawJoystickArea();        // Prominent joystick visualization
-    void drawStatusArea();          // Status and information area
-    void getLayout(Layout &layout); // Work the large layout out from the size of the display
-    void getDotCenter(const Layout &layout, int joystickX, int joystickY, int &x, int &y); // Where the dot of the large layout stands for these stick offsets
+    void _drawControllerLayout();    // Button layout like a real controller
+    void _drawJoystickArea();        // Prominent joystick visualization
+    void _drawStatusArea();          // Status and information area
+    void _getLayout(Layout &layout); // Work the large layout out from the size of the display
+    void _getDotCenter(const Layout &layout, int joystickX, int joystickY, int &x, int &y); // Where the dot of the large layout stands for these stick offsets
 
     // Selective update methods for performance optimization
-    void updateAfterInput(ActionTaken action);
-    void updateButtonVisuals();  // Update only button area
-    void updateJoystickVisual(); // Update only joystick area
-    void updateStatusVisual();   // Update only status area
-    void pollJoystick();         // Follow the stick between two inputs
+    void _updateAfterInput(ActionTaken action);
+    void _updateButtonVisuals();  // Update only button area
+    void _updateJoystickVisual(); // Update only joystick area
+    void _updateStatusVisual();   // Update only status area
+    void _pollJoystick();         // Follow the stick between two inputs
 
     // Utility methods
-    void drawButton(int x, int y, int w, int h, const __FlashStringHelper *label, ButtonIndex button);
-    void resetButtonColors();
+    void _drawButton(int x, int y, int w, int h, const __FlashStringHelper *label, ButtonIndex button);
+    void _resetButtonColors();
 
 protected:
     void _drawScreen() override;

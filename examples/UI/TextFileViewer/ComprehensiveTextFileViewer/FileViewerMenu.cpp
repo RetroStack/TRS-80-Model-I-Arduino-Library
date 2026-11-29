@@ -33,23 +33,23 @@ Screen *FileViewerMenu::_getSelectedMenuItemScreen(int index)
     switch (index)
     {
     case 0:
-        return createFileViewer(F("readme.txt"), F("README File"), false);
+        return _createFileViewer(F("readme.txt"), F("README File"), false);
     case 1:
-        return createFileViewer(F("config.txt"), F("Configuration"), false);
+        return _createFileViewer(F("config.txt"), F("Configuration"), false);
     case 2:
-        return createFileViewer(F("debug.log"), F("Debug Log"), true); // Auto-paging and a position bar for logs
+        return _createFileViewer(F("debug.log"), F("Debug Log"), true); // Auto-paging and a position bar for logs
     case 3:
-        return createFileViewer(F("system.ini"), F("System Settings"), false);
+        return _createFileViewer(F("system.ini"), F("System Settings"), false);
     }
     return nullptr;
 }
 
-Screen *FileViewerMenu::backToMenu(void *)
+Screen *FileViewerMenu::_backToMenu(void *)
 {
     return new (std::nothrow) FileViewerMenu();
 }
 
-TextFileViewer *FileViewerMenu::createFileViewer(const __FlashStringHelper *filename, const __FlashStringHelper *title, bool autoPaging)
+TextFileViewer *FileViewerMenu::_createFileViewer(const __FlashStringHelper *filename, const __FlashStringHelper *title, bool autoPaging)
 {
     // A log gets the viewer of this sketch, which adds a position bar;
     // the other files get the viewer of the library as it is
@@ -68,7 +68,7 @@ TextFileViewer *FileViewerMenu::createFileViewer(const __FlashStringHelper *file
     }
 
     // The menu button in the viewer comes back to this menu
-    viewer->setBackScreen(backToMenu);
+    viewer->setBackScreen(_backToMenu);
 
     // Configure the viewer
     viewer->setTitleF(title);

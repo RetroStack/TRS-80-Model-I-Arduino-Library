@@ -50,7 +50,7 @@ Every viewer gets its way back from the menu that creates it:
 
 ```cpp
 // The menu button in the viewer comes back to this menu
-viewer->setBackScreen(backToMenu);
+viewer->setBackScreen(_backToMenu);
 
 // Configure the viewer
 viewer->setTitleF(title);
@@ -66,7 +66,7 @@ void EnhancedTextFileViewer::_drawContent()
     TextFileViewer::_drawContent();
 
     // Add the position bar
-    drawStatusInfo();
+    _drawStatusInfo();
 }
 ```
 

@@ -48,21 +48,21 @@ private:
     bool _showPerformanceStats;
     int _animationSpeed;
 
-    void redraw();
-    int getTitleHeight(); // Rows of the title line at the top, which shows the speed
-    void drawTitleLine();
-    void printFrameRate(Print &out, float fps); // A rate with one decimal, or "--" before the first has been measured
-    void getAnimationBounds(int &startY, int &endY);
-    void updateAnimation();
-    void drawAnimatedBall();
-    int getStatsTop(); // Row of the line of performance stats
-    void drawPerformanceStats();
-    void updatePerformanceStatsArea();
-    void drawControls();
-    void updatePerformanceMonitoring();
-    void resetAnimation();
-    void pauseToggleAnimation();
-    void adjustAnimationSpeed(bool increase);
+    void _redraw();
+    int _getTitleHeight(); // Rows of the title line at the top, which shows the speed
+    void _drawTitleLine();
+    void _printFrameRate(Print &out, float fps); // A rate with one decimal, or "--" before the first has been measured
+    void _getAnimationBounds(int &startY, int &endY);
+    void _updateAnimation();
+    void _drawAnimatedBall();
+    int _getStatsTop(); // Row of the line of performance stats
+    void _drawPerformanceStats();
+    void _updatePerformanceStatsArea();
+    void _drawControls();
+    void _updatePerformanceMonitoring();
+    void _resetAnimation();
+    void _pauseToggleAnimation();
+    void _adjustAnimationSpeed(bool increase);
 
 protected:
     void _drawScreen() override;

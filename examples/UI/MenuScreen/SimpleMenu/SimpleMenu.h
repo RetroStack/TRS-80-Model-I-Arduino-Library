@@ -32,8 +32,8 @@ class SimpleMenu : public MenuScreen
 private:
     int _currentLedColor; // Current LED color index (0-7)
 
-    void setLedColor(int colorIndex);
-    void showSelectionFeedback(const char *itemName);
+    void _setLedColor(int colorIndex);
+    void _showSelectionFeedback(const char *itemName);
 
 protected:
     // MenuScreen overrides

@@ -11,7 +11,7 @@
 #include "AnimationDemoScreen.h"
 #include <new>
 
-// The demos, in the order the list shows them and launchSelectedDemo() creates
+// The demos, in the order the list shows them and _launchSelectedDemo() creates
 // them. The names and the table of them are held in flash.
 static const char DEMO_NAME_INPUT[] PROGMEM = "Input Demo";
 static const char DEMO_NAME_ANIMATION[] PROGMEM = "Animation Demo";
@@ -95,13 +95,13 @@ void ComprehensiveScreen::_drawScreen()
         if (i == _currentDemo)
         {
             display.print(F(">> "));
-            display.print(getDemoName(i));
+            display.print(_getDemoName(i));
             display.print(F(" <<"));
         }
         else
         {
             display.print(F("   "));
-            display.print(getDemoName(i));
+            display.print(_getDemoName(i));
         }
     }
 
@@ -146,7 +146,7 @@ Screen *ComprehensiveScreen::actionTaken(ActionTaken action, int8_t offsetX, int
     // Launch selected demo: SELECT, as in the library's menus, or MENU
     if (action & (BUTTON_SELECT | BUTTON_MENU))
     {
-        return launchSelectedDemo();
+        return _launchSelectedDemo();
     }
 
     // Log other input for demonstration
@@ -166,10 +166,10 @@ Screen *ComprehensiveScreen::actionTaken(ActionTaken action, int8_t offsetX, int
     return nullptr; // Stay on this screen
 }
 
-Screen *ComprehensiveScreen::launchSelectedDemo()
+Screen *ComprehensiveScreen::_launchSelectedDemo()
 {
     // %S (capital S) prints a string held in flash
-    ILogger::logInfoF(getLogger(), F("ComprehensiveScreen[%s]: launchSelectedDemo(): demo %d, %S"), _logName(), _currentDemo, getDemoName(_currentDemo));
+    ILogger::logInfoF(getLogger(), F("ComprehensiveScreen[%s]: _launchSelectedDemo(): demo %d, %S"), _logName(), _currentDemo, _getDemoName(_currentDemo));
 
     // Create and return new screen instance based on selected demo
     switch (_currentDemo)
@@ -183,7 +183,7 @@ Screen *ComprehensiveScreen::launchSelectedDemo()
     }
 }
 
-const __FlashStringHelper *ComprehensiveScreen::getDemoName(int demo)
+const __FlashStringHelper *ComprehensiveScreen::_getDemoName(int demo)
 {
     return (const __FlashStringHelper *)pgm_read_ptr(&DEMO_NAMES[demo]);
 }

@@ -250,7 +250,7 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 
 - **Set-up:** `examples/UI/TextFileViewer/ComprehensiveTextFileViewer`, the entry for `debug.log`, on a panel whose content area is at least 300 pixels wide, with a log that grows while auto-paging is on.
 - **Expected:** The marker of the bar is at the left end on the first page and at the right end on the last, and follows as the file grows.
-- **Source:** `EnhancedTextFileViewer::drawStatusInfo()` in `examples/UI/TextFileViewer/ComprehensiveTextFileViewer/EnhancedTextFileViewer.cpp`. Never seen on a panel.
+- **Source:** `EnhancedTextFileViewer::_drawStatusInfo()` in `examples/UI/TextFileViewer/ComprehensiveTextFileViewer/EnhancedTextFileViewer.cpp`. Never seen on a panel.
 - **Result:**
 
 ## Memory
@@ -438,7 +438,7 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Commit:** `fix(examples): demo screens redraw only what changed`
 - **Set-up:** An SPI TFT of 320x240 (ST7789 or ILI9341), and an SSD1306 for the last part. Five sketches in turn: `SimpleScreen` with UP held down; `ComprehensiveContent` in Data Display, Chart View and System Info at a refresh rate of 250 ms; the Advanced Settings bar of `ComprehensiveButtonScreen` with Debug off and then on; `ComprehensiveRenderTargets` with UP and DOWN pressed in turn; the input demo of `ComprehensiveScreen` with the joystick moved in circles.
 - **Expected:** No black flash of the screen, the content area, the button bar or the joystick band. Only what changes is drawn: the values, the chart lines, the dot of the joystick and the Debug value; the bar of Advanced Settings is not drawn at all while Debug is off. The memory gauge of the status panel of `ComprehensiveContent` (System Info, on a display 240 rows high) is cleared inside at every refresh and may blink; note whether it does. On the SSD1306 the same screens leave no marks behind: no stale digit, old dot or old chart line.
-- **Source:** `SimpleScreen::_drawValues()`; `ComprehensiveContent::loop()` with `_drawOverOld`, `_drawChart()` and `_drawSparkline()`; `SettingsButtonScreen::loop()`; `TargetsScreen::actionTaken()`; `InputDemoScreen::updateJoystickVisual()` and `drawStatusArea()`. The flicker of the clears was reasoned from the code (a `fillScreen()` of 320x240 takes about 150 ms at 8 MHz SPI, longer than the key repeat of 120 ms), and so was its absence after the change: neither was seen on a panel.
+- **Source:** `SimpleScreen::_drawValues()`; `ComprehensiveContent::loop()` with `_drawOverOld`, `_drawChart()` and `_drawSparkline()`; `SettingsButtonScreen::loop()`; `TargetsScreen::actionTaken()`; `InputDemoScreen::_updateJoystickVisual()` and `_drawStatusArea()`. The flicker of the clears was reasoned from the code (a `fillScreen()` of 320x240 takes about 150 ms at 8 MHz SPI, longer than the key repeat of 120 ms), and so was its absence after the change: neither was seen on a panel.
 - **Result:**
 
 ### The ILI9325 bus and the HX8357 mounting

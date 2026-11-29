@@ -82,12 +82,12 @@ Screen *FileBrowserMenu::_getSelectedMenuItemScreen(int index)
     // button on this menu arrives here as index -1 and opens nothing.
     if (browser != nullptr)
     {
-        browser->setBackScreen(backToMenu);
+        browser->setBackScreen(_backToMenu);
     }
     return browser;
 }
 
-Screen *FileBrowserMenu::backToMenu(void *)
+Screen *FileBrowserMenu::_backToMenu(void *)
 {
     return new (std::nothrow) FileBrowserMenu();
 }

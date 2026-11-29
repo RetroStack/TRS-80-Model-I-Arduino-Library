@@ -25,10 +25,10 @@ void EnhancedTextFileViewer::_drawContent()
     TextFileViewer::_drawContent();
 
     // Add the position bar
-    drawStatusInfo();
+    _drawStatusInfo();
 }
 
-void EnhancedTextFileViewer::drawStatusInfo()
+void EnhancedTextFileViewer::_drawStatusInfo()
 {
     const uint32_t pages = getTotalPages();
     if (pages == 0 || _getContentWidth() < MIN_CONTENT_WIDTH)
