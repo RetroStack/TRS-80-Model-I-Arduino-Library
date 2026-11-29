@@ -141,6 +141,14 @@ protected:
         ITEM_ACTION_NEXT      // Select the item after the selected one
     };
     static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical); // What an input asks of a list whose items follow each other from top to bottom (vertical) or from left to right
+
+    // What an input does to a list of items, and the item it does it to
+    struct ItemStep
+    {
+        ItemAction action; // ITEM_ACTION_ACTIVATE, ITEM_ACTION_BACK, ITEM_ACTION_PREVIOUS or ITEM_ACTION_NEXT for a move, or ITEM_ACTION_NONE
+        uint8_t index;     // The item to activate, or the one a move selects; the selected item otherwise
+    };
+    ItemStep _itemStepOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical, uint8_t selected, uint8_t itemCount) const; // _itemActionOf() for a list with that selection: ACTIVATE only for an item that can be selected, a move with the item it steps to, NONE where there is none
     static bool _confirmAnswerOf(uint16_t pressed, ConfirmResult &result);                              // What the buttons pressed in a poll, by their bits of ActionTaken, answer a confirmation: LEFT or MENU the left choice, else RIGHT, SELECT or the push of the stick the right one; false when none of them answers
     const char *_flashTextOrLog(const char *copy, const __FlashStringHelper *failureFormat) const;      // The copy made of a flash string as it is given; when it is nullptr, for want of memory, the line given is logged, which takes the title of the screen: once for a screen, as a draw path comes back with every frame
     bool _beginAction(ActionTaken action, Screen *&result);                                             // Begin to handle an input on a screen whose menu button only leads back; false, with what actionTaken() has to return in result, when the screen is not active or the back screen was built

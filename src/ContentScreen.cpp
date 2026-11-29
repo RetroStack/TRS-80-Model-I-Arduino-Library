@@ -1887,6 +1887,30 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
     }
 }
 
+// What an input does to a list of items with a selection
+//
+// The action is that of _itemActionOf(), checked against the list: an item is
+// activated only where it can be selected, and a move carries the item it
+// steps to, the next one that can be selected and wrapping at either end. An
+// activation or a move that has no item to go to is ITEM_ACTION_NONE. Leaving
+// needs no item.
+ContentScreen::ItemStep ContentScreen::_itemStepOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical, uint8_t selected, uint8_t itemCount) const
+{
+    ItemStep step = {_itemActionOf(action, offsetX, offsetY, vertical), selected};
+
+    if (step.action == ITEM_ACTION_ACTIVATE && !_isItemEnabled(selected))
+    {
+        step.action = ITEM_ACTION_NONE;
+    }
+    else if ((step.action == ITEM_ACTION_PREVIOUS || step.action == ITEM_ACTION_NEXT) &&
+             !_stepEnabledItem(step.index, step.action == ITEM_ACTION_NEXT, itemCount))
+    {
+        step.action = ITEM_ACTION_NONE;
+    }
+
+    return step;
+}
+
 // What the buttons pressed in one poll answer a confirmation
 //
 // LEFT and MENU, the back key, give the left choice, the safe one, also when

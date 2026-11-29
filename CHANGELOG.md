@@ -1236,6 +1236,11 @@ messages on.
   console and both viewers paint their background with it, and the layout
   getters read the chrome of the display once per call. What is drawn does not
   change.
+- **Screens:** `ContentScreen` has the protected `_itemStepOf()` and its
+  result `ItemStep`: what an input does to a list of items with a selection,
+  an activation only for an item that can be selected and a move with the item
+  it steps to. `actionTaken()` of `MenuScreen` and of `ButtonScreen` is a
+  switch over it; both behave as before.
 
 ### Changed
 

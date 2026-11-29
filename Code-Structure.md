@@ -315,6 +315,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool _findEnabledItem(uint8_t& index, bool forward, uint8_t itemCount) const` // Settle on the item at index or, if it cannot be selected, the next one that can; false, index untouched, when there is none
 - `bool _stepEnabledItem(uint8_t& index, bool forward, uint8_t itemCount) const` // Move to the next item that can be selected, wrapping at either end; false, index untouched, when there is none
 - `static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical)` // What an input asks of a list whose items follow each other from top to bottom (vertical) or from left to right
+- `ItemStep _itemStepOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical, uint8_t selected, uint8_t itemCount) const` // _itemActionOf() for a list with that selection: ACTIVATE only for an item that can be selected, a move with the item it steps to, NONE where there is none
 - `static bool _confirmAnswerOf(uint16_t pressed, ConfirmResult &result)` // What the buttons pressed in a poll, by their bits of ActionTaken, answer a confirmation: LEFT or MENU the left choice, else RIGHT, SELECT or the push of the stick the right one; false when none of them answers
 - `const char* _flashTextOrLog(const char* copy, const __FlashStringHelper* failureFormat) const` // The copy made of a flash string as it is given; when it is nullptr, for want of memory, the line given is logged, which takes the title of the screen: once for a screen, as a draw path comes back with every frame
 - `bool _beginAction(ActionTaken action, Screen*& result)` // Begin to handle an input on a screen whose menu button only leads back; false, with what actionTaken() has to return in result, when the screen is not active or the back screen was built
@@ -360,6 +361,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 **Structs:**
 
 - `struct ListPosition` // Where the selection stands in a list a screen shows a page at a time, as `_getListPosition()` answers: `index`, `count`, `perPage`
+- `struct ItemStep` // Protected: what an input does to a list of items and the item it does it to: `action`, `index`
 
 ## MenuScreen (MenuScreen.h)
 

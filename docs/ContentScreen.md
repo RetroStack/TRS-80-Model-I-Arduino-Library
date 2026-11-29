@@ -955,6 +955,14 @@ enum ItemAction : uint8_t
     ITEM_ACTION_NEXT
 };
 static ItemAction _itemActionOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical);
+
+struct ItemStep
+{
+    ItemAction action;
+    uint8_t index;
+};
+ItemStep _itemStepOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical, uint8_t selected, uint8_t itemCount) const;
+
 static bool _confirmAnswerOf(uint16_t pressed, ConfirmResult &result);
 
 const char *_flashTextOrLog(const char *copy, const __FlashStringHelper *failureFormat) const;
@@ -972,6 +980,7 @@ Protected. `MenuScreen` and `ButtonScreen` keep their selection with these, and 
   - `ITEM_ACTION_BACK` for Menu, and `ITEM_ACTION_NONE` for nothing.
   - Of inputs that arrive together, activating comes first, then leaving, then the item before.
   - A diagonal of the joystick counts for the axis the stick is further out on, by `offsetX` and `offsetY`, and for neither when it is as far out on both.
+- `_itemStepOf()` is `_itemActionOf()` checked against a list of `itemCount` items whose selected item is `selected`, and says which item the input concerns. `ITEM_ACTION_ACTIVATE` comes only for a selected item that can be selected, with its index. `ITEM_ACTION_PREVIOUS` and `ITEM_ACTION_NEXT` carry the item the selection steps to, as `_stepEnabledItem()` finds it. An activation or a move that has no item to go to is `ITEM_ACTION_NONE`, and `ITEM_ACTION_BACK` comes as it is, with the selected index. `actionTaken()` of `MenuScreen` and of `ButtonScreen` is a switch over it.
 - `_confirmAnswerOf()` says what the buttons pressed in one poll, by their bits of `ActionTaken`, answer a confirmation, as `confirm()` reads them: `CONFIRM_LEFT` for Left or Menu, also with another button; else `CONFIRM_RIGHT` for Right, Select or the push of the joystick. It returns `false`, with `result` untouched, when none of them is among the bits.
 - `_flashTextOrLog()` returns `copy`, the copy that was made of a text from flash. When there was no memory for it and `copy` is `nullptr`, it logs `failureFormat` as an error; that format has one `%s`, for the title of the screen. A screen logs the first such failure and no later one, because a draw path comes back with every frame.
 

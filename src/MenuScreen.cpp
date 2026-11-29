@@ -133,53 +133,38 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
     }
 
     // The rows follow each other from top to bottom: up and down move the
-    // selection, left and right activate it
-    const ItemAction itemAction = _itemActionOf(action, offsetX, offsetY, true);
+    // selection, left and right activate it. A disabled item is not
+    // activated, and an empty menu has none to activate or to move to.
+    const ItemStep step = _itemStepOf(action, offsetX, offsetY, true, _selectedMenuItemIndex, _menuItemCount);
 
-    // Menu selection - activate the selected item (only if enabled)
-    if (itemAction == ITEM_ACTION_ACTIVATE)
+    switch (step.action)
     {
-        uint8_t selectedIndex = _getSelectedMenuItemIndex();
-        if (_isItemEnabled(selectedIndex))
+    case ITEM_ACTION_ACTIVATE:
+        ILogger::logDebugF(getLogger(), F("MenuScreen[%s]: actionTaken(): item %d '%s' activated"), _logName(), step.index, _menuItems[step.index]);
+        return _getSelectedMenuItemScreen(step.index);
+
+    case ITEM_ACTION_BACK:
+        // To the back screen when one is set, otherwise the subclass decides,
+        // with ITEM_INDEX_BACK standing for "back"
+        return hasBackScreen() ? _handleBackAction(action) : _getSelectedMenuItemScreen(ITEM_INDEX_BACK);
+
+    case ITEM_ACTION_PREVIOUS:
+    case ITEM_ACTION_NEXT:
+        // A notification that would hide the new selection goes first
+        if (_hidesSelection(step.index))
         {
-            ILogger::logDebugF(getLogger(), F("MenuScreen[%s]: actionTaken(): item %d '%s' activated"), _logName(), selectedIndex, _menuItems[selectedIndex]);
-            return _getSelectedMenuItemScreen(selectedIndex);
+            dismissNotification();
         }
-        // A disabled item is not activated, and an empty menu has none to activate
-        return nullptr;
-    }
 
-    // Exit menu - to the back screen when one is set, otherwise the subclass
-    // decides, with ITEM_INDEX_BACK standing for "back"
-    if (itemAction == ITEM_ACTION_BACK)
-    {
-        if (hasBackScreen())
-        {
-            return _handleBackAction(action);
-        }
-        return _getSelectedMenuItemScreen(ITEM_INDEX_BACK);
-    }
+        // Drawn as a step: the rows of the two items where they share a page
+        _stepFromIndex = _selectedMenuItemIndex;
+        _isDrawingStep = true;
+        _setSelectedMenuItemIndex(step.index);
+        _isDrawingStep = false;
+        break;
 
-    // Navigate menu items - move up to the previous enabled item, wrapping to
-    // the end, or down to the next one, wrapping to the beginning
-    if (itemAction != ITEM_ACTION_NONE)
-    {
-        uint8_t currentSelection = _getSelectedMenuItemIndex();
-
-        if (_stepEnabledItem(currentSelection, itemAction == ITEM_ACTION_NEXT, _menuItemCount))
-        {
-            // A notification that would hide the new selection goes first
-            if (_hidesSelection(currentSelection))
-            {
-                dismissNotification();
-            }
-
-            // Drawn as a step: the rows of the two items where they share a page
-            _stepFromIndex = _selectedMenuItemIndex;
-            _isDrawingStep = true;
-            _setSelectedMenuItemIndex(currentSelection);
-            _isDrawingStep = false;
-        }
+    case ITEM_ACTION_NONE:
+        break;
     }
 
     // No new screen - stay on current screen

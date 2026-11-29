@@ -163,44 +163,28 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
     _validateSelection();
 
     // The buttons follow each other from left to right: left and right move
-    // the selection, up and down activate it
-    const ItemAction itemAction = _itemActionOf(action, offsetX, offsetY, false);
+    // the selection, up and down activate it. A disabled button is not
+    // activated, and without buttons there is none to activate or to move to.
+    const ItemStep step = _itemStepOf(action, offsetX, offsetY, false, _selectedButtonItemIndex, _getButtonItemCount());
 
-    // Menu selection - activate the selected item (only if enabled)
-    if (itemAction == ITEM_ACTION_ACTIVATE)
+    switch (step.action)
     {
-        uint8_t selectedIndex = _getSelectedButtonItemIndex();
-        if (_isItemEnabled(selectedIndex))
-        {
-            ILogger::logDebugF(getLogger(), F("ButtonScreen[%s]: actionTaken(): item %d activated"), _logName(), selectedIndex);
-            return _getSelectedButtonItemScreen(selectedIndex);
-        }
-        // A disabled item is not activated, and without buttons there is none to activate
-        return nullptr;
-    }
+    case ITEM_ACTION_ACTIVATE:
+        ILogger::logDebugF(getLogger(), F("ButtonScreen[%s]: actionTaken(): item %d activated"), _logName(), step.index);
+        return _getSelectedButtonItemScreen(step.index);
 
-    // Exit menu - to the back screen when one is set, otherwise the subclass
-    // decides, with ITEM_INDEX_BACK standing for "back"
-    if (itemAction == ITEM_ACTION_BACK)
-    {
-        if (hasBackScreen())
-        {
-            return _handleBackAction(action);
-        }
-        return _getSelectedButtonItemScreen(ITEM_INDEX_BACK);
-    }
+    case ITEM_ACTION_BACK:
+        // To the back screen when one is set, otherwise the subclass decides,
+        // with ITEM_INDEX_BACK standing for "back"
+        return hasBackScreen() ? _handleBackAction(action) : _getSelectedButtonItemScreen(ITEM_INDEX_BACK);
 
-    // Navigate button items horizontally - move left to the previous enabled
-    // item, wrapping to the end, or right to the next one, wrapping to the
-    // beginning
-    if (itemAction != ITEM_ACTION_NONE)
-    {
-        uint8_t currentSelection = _getSelectedButtonItemIndex();
+    case ITEM_ACTION_PREVIOUS:
+    case ITEM_ACTION_NEXT:
+        _setSelectedButtonItemIndex(step.index);
+        break;
 
-        if (_stepEnabledItem(currentSelection, itemAction == ITEM_ACTION_NEXT, _getButtonItemCount()))
-        {
-            _setSelectedButtonItemIndex(currentSelection);
-        }
+    case ITEM_ACTION_NONE:
+        break;
     }
 
     // No new screen - stay on current screen
