@@ -339,8 +339,10 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory)
         _clearErrorState();
     }
 
+    // Every reason but a root that cannot be used, or the loss of the folder
+    // to list, may be gone when the card is read again
     const __FlashStringHelper *problem = nullptr;
-    bool isCardProblem = false;
+    bool canRetry = true;
 
     // A mount made here has just reached the card, which a remembered one
     // may not have done
@@ -349,25 +351,27 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory)
     if (_rootDirectory.length() == 0)
     {
         problem = uiText(UI_TEXT_NO_ROOT);
+        canRetry = false;
     }
     else if (_currentDirectory.length() == 0)
     {
         // The copy of the folder to list failed
         problem = uiText(UI_TEXT_NO_MEMORY);
+        canRetry = false;
     }
     else if (!(remount ? SDCard.remount() : SDCard.mount()))
     {
         problem = uiText(UI_TEXT_NO_CARD);
-        isCardProblem = true;
     }
     else if (_isRootUnsettled && !_settleRoot())
     {
+        // The card has nothing by the name of the root, or could not say;
+        // it is asked again
         problem = uiText(UI_TEXT_NO_ROOT);
     }
     else if (!_loadDirectoryContents(freshMount))
     {
         problem = uiText(UI_TEXT_NO_FOLDER);
-        isCardProblem = true;
     }
     else if (_fileCount == 0 && _isListingIncomplete)
     {
@@ -408,7 +412,7 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory)
         _fileCount = 0;
         _freeMenuItems();
         _isLoading = false;
-        _canRetry = isCardProblem;
+        _canRetry = canRetry;
         _setErrorState(problem);
         return false;
     }
@@ -1069,8 +1073,9 @@ void FileBrowser::reloadDirectory()
     }
 }
 
-// Handle an input as a menu does. While the browser shows that the card or a
-// folder could not be read, the select button reads it again.
+// Handle an input as a menu does. While the browser shows why it lists
+// nothing, the select button reads the card again, unless the reason is one
+// that reading cannot change.
 Screen *FileBrowser::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
     if (isActive() && _canRetry && (action & BUTTON_SELECT))

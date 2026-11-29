@@ -24,7 +24,7 @@ The sketch does not activate the joystick. Browser and viewers show their hints 
 | --- | --- | --- | --- |
 | Browser | `[^v] Move` | UP, DOWN | Select the previous or next entry |
 | Browser | `[S] Open` | SELECT, LEFT, RIGHT | Enter the folder or open the file |
-| Browser | `[S] Retry` | SELECT | Read the card again after a card error |
+| Browser | `[S] Retry` | SELECT | Read the card again after a card error, a missing folder or a shortage of memory |
 | Text viewer | `[^v] Page`, `[<>] Scroll`, `[S] Auto` | UP, DOWN, LEFT, RIGHT, SELECT | Page, move the view sideways, switch auto-paging |
 | Hex viewer | `[^v] Page`, `[<>] Ends` | UP, DOWN, LEFT, RIGHT | Page, go to the first or last page |
 | Either viewer | `[M] Back` | MENU | Back to the browser |

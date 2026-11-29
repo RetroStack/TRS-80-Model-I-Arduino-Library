@@ -520,7 +520,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool navigateToDirectory(String directory)` // Public method to navigate to directory
 - `String getCurrentDirectory() const` // Get current directory path
 - `void reloadDirectory()` // Mount the card again and reload the current directory; the selected entry stays selected if it is still there
-- `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle input as a menu does; SELECT reads the card again while the browser shows that it could not
+- `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle input as a menu does; SELECT reads the card again while the browser shows a reason that reading again can change
 - `bool open() override` // Protected: initialize and load directory
 - `void _drawContent() override` // Protected: draw the rows, or "Loading..." while the card is read with none to show
 - `void _drawFooter() override` // Protected: draw the footer with the hints for the state the browser is in: none while the card is read, back and retry while a failure of the card is shown, else those of the listing

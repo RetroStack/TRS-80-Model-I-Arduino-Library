@@ -418,6 +418,14 @@ published version meets the changes of all three entries.
   fails with "Out of memory" instead of opening a folder or a file at the top
   of the card. Entering an empty folder costs one mount more. Bench check
   owed.
+- **FileBrowser:** SELECT tries again after "Out of memory" and after
+  "Invalid root folder" for a root that the card does not have. Both left the
+  browser with no way on: a listing that ran out of memory could only be read
+  again by `reloadDirectory()`, and a restricted root with a dot in its name,
+  which the card has to tell apart as a folder or a file, stayed invalid when
+  the card did not have it, where a root without a dot offered `[S] Retry`.
+  Both now show `[S] Retry`. A root that cannot be used at all, empty, too long
+  or with a `..` in it, still offers nothing.
 
 ### Added
 

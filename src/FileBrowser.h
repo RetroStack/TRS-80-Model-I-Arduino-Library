@@ -43,7 +43,7 @@ private:
     bool _isRootUnsettled;          // Whether the root still holds the path as it was given, which the card has to tell apart as a folder or a file
     bool _isListingIncomplete;      // Whether the current directory has entries that _files does not hold
     bool _isLoading;                // Whether the card is being read with no rows to show meanwhile, which "Loading..." stands in for
-    bool _canRetry;                 // Whether the message shown says that the card or a folder could not be read, which SELECT tries again
+    bool _canRetry;                 // Whether the message shown is one that SELECT tries again: every one but a root that cannot be used and a folder path that could not be copied
     uint16_t _entryTotal;           // Entries the counting pass found in the current directory, the one for the folder above included; 0 once a filter left a file out, when it is no longer the number there is to list
     String _sizeText;               // What the row of an entry shows at its right end, the size of a file or the mark of a folder, held while the menu draws that row
     BrowserFactory _browserFactory; // Creates the browser a file viewer leads back to; nullptr for a plain FileBrowser
@@ -79,7 +79,7 @@ private:
 
 protected:
     void _drawContent() override;                                          // Draw the rows, or "Loading..." while the card is read with none to show
-    void _drawFooter() override;                                           // Draw the footer with the hints for the state the browser is in: none while the card is read, back and retry while a failure of the card is shown, else those of the listing
+    void _drawFooter() override;                                           // Draw the footer with the hints for the state the browser is in: none while the card is read, back and retry while a reason SELECT tries again is shown, else those of the listing
     const char *_getHeaderText(char *buffer, uint8_t size) const override; // Title at the root; below it the path of the current directory, its end kept when it does not fit
     bool _isMenuItemEnabled(uint8_t index) const override;                 // The empty-folder placeholder is not selectable
     Screen *_getSelectedMenuItemScreen(int index) override;                // Handle file/directory selection
@@ -107,7 +107,7 @@ public:
     String getCurrentDirectory() const;                // Get current directory path
     void reloadDirectory();                            // Mount the card again and reload the current directory; the selected entry stays selected if it is still there
 
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle input as a menu does; SELECT reads the card again while the browser shows that it could not
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle input as a menu does; SELECT reads the card again while the browser shows a reason that reading again can change
 };
 
 #endif /* FILE_BROWSER_H */

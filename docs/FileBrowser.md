@@ -60,7 +60,7 @@ With `restrictToRoot` the folder given is the root of the browser. The root has 
 Without `restrictToRoot` the root is `/`, the top of the card.
 
 - **A root that cannot be used.** An empty path, a path with a `..` segment and a path of more than 127 characters are refused. The browser then opens, shows a message in place of the listing and lists nothing; it never falls back to the whole card. Nothing can be selected, and MENU leads to the back screen.
-- **A path that may name a file.** Here the card decides, when the browser first lists a folder. If the path is a folder, it is the root. If it is a file, the folder it is in is the root and the file is selected. If the card has nothing by that name, the root cannot be used; the card is asked again on the next `reloadDirectory()`.
+- **A path that may name a file.** Here the card decides, when the browser first lists a folder. If the path is a folder, it is the root. If it is a file, the folder it is in is the root and the file is selected. If the card has nothing by that name, the browser says that the root is invalid, and the card is asked again on SELECT and on the next `reloadDirectory()`.
 
 ## Text Extensions
 
@@ -156,13 +156,13 @@ The browser takes the input of a [MenuScreen](MenuScreen.md#selection-and-input)
 
 What the content area shows, and what the controls do, depends on the state the browser is in:
 
-| State                                                              | Content area                         | SELECT                    | MENU        | Footer hints                        |
-| ------------------------------------------------------------------ | ------------------------------------ | ------------------------- | ----------- | ----------------------------------- |
-| The card is being read and there are no rows to show               | A note that the browser is loading   | Not read                  | Not read    | None                                |
-| A folder is listed                                                 | The rows                             | Opens the selected entry  | Back screen | `[M] Back`, `[^v] Move`, `[S] Open` |
-| The folder is empty                                                | `..`, and the row that says so       | Opens `..` where it is    | Back screen | `[M] Back`, `[S] Open` with `..`    |
-| No card answers, or the folder cannot be read                      | A message                            | Reads the card again      | Back screen | `[M] Back`, `[S] Retry`             |
-| The root cannot be used, or there is no memory for the listing     | A message                            | Nothing                   | Back screen | `[M] Back`                          |
+| State                                                                                         | Content area                       | SELECT                   | MENU        | Footer hints                        |
+| --------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------ | ----------- | ----------------------------------- |
+| The card is being read and there are no rows to show                                          | A note that the browser is loading | Not read                 | Not read    | None                                |
+| A folder is listed                                                                            | The rows                           | Opens the selected entry | Back screen | `[M] Back`, `[^v] Move`, `[S] Open` |
+| The folder is empty                                                                           | `..`, and the row that says so     | Opens `..` where it is   | Back screen | `[M] Back`, `[S] Open` with `..`    |
+| No card answers, the card lacks the folder or the root, or there is no memory for the listing | A message                          | Reads the card again     | Back screen | `[M] Back`, `[S] Retry`             |
+| The root cannot be used                                                                       | A message                          | Nothing                  | Back screen | `[M] Back`                          |
 
 - **Loading.** The note shows before the first listing, and when the card is read again from one of the messages. On a change of folder and on `reloadDirectory()` the rows that are shown stay until the new ones take their place.
 - **Reading the card again.** SELECT does what `reloadDirectory()` does. The loading note shows meanwhile, so that the press is seen to do something even when it ends with the same message. LEFT, RIGHT and the joystick press do nothing in this state.

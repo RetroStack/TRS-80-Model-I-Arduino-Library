@@ -348,10 +348,11 @@ static void testBrowserRoot()
 
     browser = openBrowser("/NOPE.DIR");
     checkText(shown(browser), "File Browser|Invalid root folder", "a missing root with a dot in its name is an invalid root");
-    checkText(hints(browser), "", "and its footer offers nothing to try again");
+    checkText(hints(browser), "[S] Retry", "its footer offers SELECT to try again, as for a missing root without a dot");
     fakeCard().addFolder("/NOPE.DIR");
+    fakeCard().addFile("/NOPE.DIR/FOUND.TXT", "found");
     press(FAKE_PIN_SELECT);
-    checkText(shown(browser), "File Browser|Invalid root folder", "SELECT does not try again, also once the card has the folder");
+    checkText(shown(browser), "File Browser|> |FOUND.TXT|5B", "once the card has the folder, SELECT lists it as the root");
     loadCard();
 
     browser = openBrowser("/GAMES/..");
