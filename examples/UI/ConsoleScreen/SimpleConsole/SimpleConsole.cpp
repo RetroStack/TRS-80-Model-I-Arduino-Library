@@ -3,6 +3,9 @@
  *
  * This example demonstrates basic ConsoleScreen functionality including
  * text output, colors, page turning, and simple user interaction.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #include "SimpleConsole.h"

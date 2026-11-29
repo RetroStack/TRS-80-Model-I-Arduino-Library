@@ -1,3 +1,10 @@
+/*
+ * AboutScreen.cpp - The About screen of the ComprehensiveButtonScreen example
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include "AboutScreen.h"
 
 AboutScreen::AboutScreen() : ConsoleScreen()

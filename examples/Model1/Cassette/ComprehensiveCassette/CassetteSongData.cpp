@@ -1,3 +1,10 @@
+/*
+ * CassetteSongData.cpp - The Pac-Man theme that the ComprehensiveCassette example plays from flash
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include "CassetteSongData.h"
 #include <Arduino.h>
 

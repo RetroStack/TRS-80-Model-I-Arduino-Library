@@ -10,6 +10,9 @@
  * - Performance monitoring
  * - Data logging simulation
  * - Color coding systems
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #ifndef COMPREHENSIVE_CONSOLE_H

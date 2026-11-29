@@ -1,3 +1,10 @@
+/*
+ * CassetteSongData.h - The Pac-Man theme that the ComprehensiveCassette example plays from flash
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #ifndef CASSETTE_SONG_DATA_H
 #define CASSETTE_SONG_DATA_H
 

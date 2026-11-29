@@ -1,3 +1,10 @@
+/*
+ * ComprehensiveButtonScreen.h - The main button bar of the ComprehensiveButtonScreen example
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #ifndef COMPREHENSIVE_BUTTON_SCREEN_H
 #define COMPREHENSIVE_BUTTON_SCREEN_H
 

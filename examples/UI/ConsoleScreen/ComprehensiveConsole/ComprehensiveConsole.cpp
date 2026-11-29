@@ -4,6 +4,9 @@
  * This example demonstrates ALL ConsoleScreen features including
  * paging modes, auto-forward, one-time execution, complex formatting,
  * and interactive controls.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #include "ComprehensiveConsole.h"

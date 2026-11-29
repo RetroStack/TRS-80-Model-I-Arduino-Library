@@ -1,3 +1,10 @@
+/*
+ * AboutScreen.h - The About screen of the ComprehensiveButtonScreen example
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #ifndef ABOUT_SCREEN_H
 #define ABOUT_SCREEN_H
 

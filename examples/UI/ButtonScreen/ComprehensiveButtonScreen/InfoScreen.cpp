@@ -1,3 +1,10 @@
+/*
+ * InfoScreen.cpp - The System Information screen of the ComprehensiveButtonScreen example
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include "InfoScreen.h"
 #include "ComprehensiveButtonScreen.h"
 #include "GlobalSettings.h"

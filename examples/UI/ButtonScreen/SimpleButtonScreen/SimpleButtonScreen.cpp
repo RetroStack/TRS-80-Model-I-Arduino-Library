@@ -1,3 +1,10 @@
+/*
+ * SimpleButtonScreen.cpp - The bar of six buttons of the SimpleButtonScreen example
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include "SimpleButtonScreen.h"
 #include "SelectionDisplay.h"
 #include <M1Shield.h>

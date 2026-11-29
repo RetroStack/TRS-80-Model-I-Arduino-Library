@@ -1,3 +1,10 @@
+/*
+ * SelectionDisplay.h - The screen of the SimpleButtonScreen example that names the button that was activated
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #ifndef SELECTION_DISPLAY_H
 #define SELECTION_DISPLAY_H
 

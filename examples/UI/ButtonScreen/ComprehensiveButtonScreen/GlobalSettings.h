@@ -1,3 +1,10 @@
+/*
+ * GlobalSettings.h - The made-up settings the screens of the ComprehensiveButtonScreen example share
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #ifndef GLOBAL_SETTINGS_H
 #define GLOBAL_SETTINGS_H
 

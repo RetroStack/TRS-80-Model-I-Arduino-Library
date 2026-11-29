@@ -6,6 +6,9 @@
  * - Page turning
  * - Basic user interaction
  * - Simple status updates
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
  */
 
 #ifndef SIMPLE_CONSOLE_H

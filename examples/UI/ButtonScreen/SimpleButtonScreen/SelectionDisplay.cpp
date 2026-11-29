@@ -1,3 +1,10 @@
+/*
+ * SelectionDisplay.cpp - The screen of the SimpleButtonScreen example that names the button that was activated
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include "SelectionDisplay.h"
 
 SelectionDisplay::SelectionDisplay(int option) : ConsoleScreen(), _selectedOption(option)

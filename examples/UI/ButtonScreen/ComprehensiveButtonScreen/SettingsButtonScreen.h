@@ -1,3 +1,10 @@
+/*
+ * SettingsButtonScreen.h - The Advanced Settings button bar of the ComprehensiveButtonScreen example
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #ifndef SETTINGS_BUTTON_SCREEN_H
 #define SETTINGS_BUTTON_SCREEN_H
 

@@ -1,3 +1,10 @@
+/*
+ * SettingsScreen.h - The console that shows and toggles one setting of the ComprehensiveButtonScreen example
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #ifndef SETTINGS_SCREEN_H
 #define SETTINGS_SCREEN_H
 

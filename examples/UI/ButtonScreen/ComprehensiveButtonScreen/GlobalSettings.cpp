@@ -1,3 +1,10 @@
+/*
+ * GlobalSettings.cpp - The made-up settings the screens of the ComprehensiveButtonScreen example share
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include "GlobalSettings.h"
 
 // Global settings that button items can modify

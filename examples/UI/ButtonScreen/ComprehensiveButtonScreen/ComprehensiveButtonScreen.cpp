@@ -1,3 +1,10 @@
+/*
+ * ComprehensiveButtonScreen.cpp - The main button bar of the ComprehensiveButtonScreen example
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include "ComprehensiveButtonScreen.h"
 #include "GlobalSettings.h"
 #include "SettingsScreen.h"

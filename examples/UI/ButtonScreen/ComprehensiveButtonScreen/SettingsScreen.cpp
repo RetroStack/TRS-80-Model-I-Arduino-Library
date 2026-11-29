@@ -1,3 +1,10 @@
+/*
+ * SettingsScreen.cpp - The console that shows and toggles one setting of the ComprehensiveButtonScreen example
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #include "SettingsScreen.h"
 #include "GlobalSettings.h"
 

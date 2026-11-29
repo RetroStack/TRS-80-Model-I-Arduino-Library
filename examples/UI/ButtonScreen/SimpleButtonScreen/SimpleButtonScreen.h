@@ -1,3 +1,10 @@
+/*
+ * SimpleButtonScreen.h - The bar of six buttons of the SimpleButtonScreen example
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
 #ifndef SIMPLE_BUTTON_SCREEN_H
 #define SIMPLE_BUTTON_SCREEN_H
 
