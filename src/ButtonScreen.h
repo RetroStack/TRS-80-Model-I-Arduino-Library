@@ -28,7 +28,7 @@ protected:
     void _drawFooter() override;                // Draw horizontal button display in expanded footer area
     uint16_t _getFooterHeight() const override; // Override to provide expanded footer height for horizontal buttons
 
-    void _setSelectedButtonItemIndex(uint8_t index); // Set the currently selected button item by index
+    void _setSelectedButtonItemIndex(uint8_t index); // Set the currently selected button item by index: past the end the last one, a disabled one the next that can be selected; drawn once on an open screen
     uint8_t _getSelectedButtonItemIndex() const;     // Get the index of the currently selected button item
 
     // Abstract method to get the screen for a selected button item; ITEM_INDEX_BACK asks where the menu button leads when no back screen is set

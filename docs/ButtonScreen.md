@@ -204,7 +204,7 @@ void _drawFooter() override;
 uint16_t _getFooterHeight() const override;
 ```
 
-- **`_setSelectedButtonItemIndex()`** selects the button at an index and moves the window to it. An index the screen has no button for is ignored. It does not ask whether the button is enabled, and it does not draw: call `refreshButtons()` after it on an open screen. Called in the constructor, after the buttons are set, it chooses the button the screen opens with.
+- **`_setSelectedButtonItemIndex()`** selects the button at an index and moves the window to it, as `_setSelectedMenuItemIndex()` does in a menu. An index past the end stands for the last button, and a button that cannot be selected for the next one that can, searched towards the end and on from the first button. Nothing changes when no button can be selected. On an open screen it draws the buttons once; a notification that covers them is dismissed instead, which brings them back. Called in the constructor, after the buttons are set, it chooses the button the screen opens with.
 - **`_getSelectedButtonItemIndex()`** returns the index of the selected button. While there are no buttons it is the position that was selected last.
 - **`_drawFooter()`** draws the bar on the display being drawn.
 - **`_getFooterHeight()`** returns the [height of the bar](#footer-height) on the display being drawn.

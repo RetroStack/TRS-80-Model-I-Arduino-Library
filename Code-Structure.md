@@ -387,7 +387,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void _drawContent() override = 0` // Protected: pure virtual method for content area rendering
 - `void _drawFooter() override` // Protected: draw horizontal button display in expanded footer area
 - `uint16_t _getFooterHeight() const override` // Protected: override to provide expanded footer height for horizontal buttons
-- `void _setSelectedButtonItemIndex(uint8_t index)` // Protected: set the currently selected button item by index
+- `void _setSelectedButtonItemIndex(uint8_t index)` // Protected: set the currently selected button item by index: past the end the last one, a disabled one the next that can be selected; drawn once on an open screen
 - `uint8_t _getSelectedButtonItemIndex() const` // Protected: get the index of the currently selected button item
 - `virtual Screen* _getSelectedButtonItemScreen(int index) = 0` // Protected: pure virtual: get screen for selected button item
 - `virtual const char* _getButtonItemConfigValue(uint8_t index)` // Protected: optional: get configuration value string for button item

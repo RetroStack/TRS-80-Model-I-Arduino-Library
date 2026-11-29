@@ -156,12 +156,14 @@ static void testButtonSelection()
 
     takeCalls();
     buttons->select(3);
-    checkText(std::to_string(buttons->selected()), "3", "the selection setter takes a disabled button as it is");
-    CHECK(takeCalls().empty(), "and draws nothing");
+    checkText(std::to_string(buttons->selected()), "4", "the selection setter takes a disabled button for the next one that can be selected, as the setter of the menu does");
+    const std::string drawn = takeCalls();
+    CHECK(drawn.find("A display\n") != std::string::npos && drawn.find("A display\n") == drawn.rfind("A display\n"), "and draws the bar once on an open screen");
     press(FAKE_PIN_SELECT);
-    checkText(takeEvents(), "", "that button is not activated");
+    checkText(takeEvents(), "button 4", "SELECT activates that button");
+    buttons->select(1);
     buttons->select(9);
-    checkText(std::to_string(buttons->selected()), "3", "an index past the end is ignored");
+    checkText(std::to_string(buttons->selected()), "4", "an index past the end stands for the last button");
 
     buttons->clearButtonItems();
     takeCalls();

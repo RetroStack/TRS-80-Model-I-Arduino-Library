@@ -844,6 +844,14 @@ published version meets the changes of all three entries.
   "No items", as if the sketch had given it none. It now says "Out of memory"
   in place of its rows, as a `FileBrowser` does, until items are set again or
   `clearMenuItems()` is called. An empty list still says "No items".
+- **Buttons:** `ButtonScreen::_setSelectedButtonItemIndex()` took a disabled
+  button as it was, so that the selection stood on a button that SELECT then
+  would not activate, ignored an index past the end and drew nothing, where
+  `MenuScreen::_setSelectedMenuItemIndex()` settles on an item that can be
+  selected and redraws. It now does the same: an index past the end stands for
+  the last button, a disabled button for the next one that can be selected,
+  and on an open screen the buttons are drawn once. A step with LEFT or RIGHT
+  draws them once as before.
 
 ### Added
 

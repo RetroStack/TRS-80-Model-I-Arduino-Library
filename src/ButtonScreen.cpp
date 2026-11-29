@@ -100,15 +100,25 @@ void ButtonScreen::_adjustViewWindow()
 }
 
 // Set the currently selected button item by index
+//
+// As in MenuScreen, an index past the end stands for the last button and a
+// disabled button for the next enabled one. With no button that can be
+// selected nothing changes. On an open screen the buttons are drawn once.
 void ButtonScreen::_setSelectedButtonItemIndex(uint8_t index)
 {
-    uint8_t buttonItemCount = _getButtonItemCount();
-    if (index < buttonItemCount)
+    if (!_findEnabledItem(index, true, _getButtonItemCount()))
     {
-        _selectedButtonItemIndex = index;
-        _adjustViewWindow();
+        return;
+    }
 
-        ILogger::logDebugF(getLogger(), F("ButtonScreen[%s]: _setSelectedButtonItemIndex(): item %d selected; the view starts at item %d"), _logName(), _selectedButtonItemIndex, _viewStartIndex);
+    _selectedButtonItemIndex = index;
+    _adjustViewWindow();
+
+    ILogger::logDebugF(getLogger(), F("ButtonScreen[%s]: _setSelectedButtonItemIndex(): item %d selected; the view starts at item %d"), _logName(), _selectedButtonItemIndex, _viewStartIndex);
+
+    if (isActive())
+    {
+        _showSelection();
     }
 }
 
@@ -179,7 +189,6 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
         if (_stepEnabledItem(currentSelection, itemAction == ITEM_ACTION_NEXT, _getButtonItemCount()))
         {
             _setSelectedButtonItemIndex(currentSelection);
-            _showSelection();
         }
     }
 
