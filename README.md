@@ -94,7 +94,7 @@ void loop() {
 
 ## Key Features
 
-- **TRS-80 Bus Control** - Read and write memory and I/O ports, take the bus with TEST*, hold the CPU with WAIT*, request interrupts
+- **TRS-80 Bus Control** - Read and write memory and I/O ports, take the bus with TEST*, hold the CPU with WAIT*, request interrupts (an interrupt has not yet been seen to be acknowledged on a real Model I, see [docs/Model1.md](docs/Model1.md#known-limitation-of-triggerinterrupt))
 - **High-Level Classes** - Model1, Video, Keyboard, ROM, Cassette for easy access
 - **Low-Level Access** - Model1LowLevel for advanced users requiring precise control
 - **M1Shield Support** - Hardware abstraction for the Arduino shield: display, buttons, joystick, LEDs, buzzer and SD card
@@ -102,22 +102,23 @@ void loop() {
 - **Several Panels at Once** - A screen can be drawn to more than one display at the same time
 - **SD Card Tools** - File browser, text and hex viewers, a logger that writes to a file, and memory dumps, ROM dumps and screen captures to a file
 - **Flexible String Support** - Titles, drawn text, notifications, dialogs, menu and button labels and log lines take C-strings, Arduino Strings, and F-strings
-- **Multiple Display Support** - ST7789, ST7735, ST7796, ILI9341, HX8357, SSD1306 and SH1106
+- **Multiple Display Support** - ST7789, ST7735, ST7796, ILI9341, HX8357, SSD1306, SH1106 and ILI9325, whose driver is not in the Library Manager; [Compatibility](docs/Compatibility.md#display-providers) lists the providers
 - **Arduino Compatible** - The console and the loggers are `Print` objects, with familiar patterns
 
 ## Installation
 
 The library is not in the index of the Arduino Library Manager, and the versions after 1.3.2 have no release tag. Install it from this repository:
 
-1. **Get the library**, in one of two ways:
+1. **Remove an older copy.** If the `libraries` folder of your sketchbook already holds this library, as `TRS-80-Model-I-Arduino-Library` from a clone or `TRS-80-Model-I-Arduino-Library-main` from a ZIP, delete that folder or replace it with the new copy. With two copies in the folder the build picks one of them, and a clone into a folder that exists fails.
+2. **Get the library**, in one of two ways:
    - Download the repository as a ZIP file (Code > Download ZIP on its GitHub page) and add it in the Arduino IDE with Sketch > Include Library > Add .ZIP Library.
    - Or clone it into the `libraries` folder of your sketchbook: `git clone https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library.git`
-2. **Install what it depends on** with the Library Manager. A ZIP or a clone does not bring these along:
+3. **Install what it depends on** with the Library Manager. A ZIP or a clone does not bring these along:
    - **Adafruit GFX Library**, **Adafruit BusIO** and **SD**. Every sketch needs them, also one without a display.
    - The driver of your display. **Adafruit ST7735 and ST7789 Library** has the ST7789, ST7735 and ST7796 drivers, and every example with a display uses it. The other panels need **Adafruit ILI9341**, **Adafruit HX8357 Library**, **Adafruit SSD1306** or **Adafruit SH110X**.
-3. **Select the board** Arduino Mega or Mega 2560. The library builds for no other board.
-4. **Connect** the Arduino Mega 2560 to the Model I while both are switched off, with the M1Shield or by direct wiring. See [Connection Options](#connection-options).
-5. **Try an example**: `examples/M1Shield/SimpleM1Shield` or `examples/Model1/Model1/SimpleModel1`. The Arduino IDE lists the library, and its examples, as **TRS-80 Model1**.
+4. **Select the board** Arduino Mega or Mega 2560. The library builds for no other board.
+5. **Connect** the Arduino Mega 2560 to the Model I while both are switched off, with the M1Shield or by direct wiring. See [Connection Options](#connection-options).
+6. **Try an example**: `examples/M1Shield/SimpleM1Shield` or `examples/Model1/Model1/SimpleModel1`. The Arduino IDE lists the library, and its examples, as **TRS-80 Model1**. With verbose output of the compiler switched on, the line `Using library TRS-80 Model1 at version ... in folder: ...` names the copy that was built; when it is not the new one, see [The Sketch Builds Another Copy of the Library](docs/Troubleshooting.md#the-sketch-builds-another-copy-of-the-library).
 
 [Compatibility](docs/Compatibility.md) has the versions the library is built with and says which shield goes with which version. [Troubleshooting](docs/Troubleshooting.md) says what to check when something does not work.
 
@@ -150,8 +151,10 @@ Most examples come as a Simple and a Comprehensive sketch for progressive learni
 - **[Troubleshooting](docs/Troubleshooting.md)** - What to check when a display stays blank, nothing is logged, or the SD card or the Model I does not answer, and how to ask for help
 - **[Compatibility](docs/Compatibility.md)** - The board, the versions the library is built with, the display providers with their driver libraries, and the shield revisions
 - **[Releasing](RELEASING.md)** - The release checklist, and the steps to register with the Arduino Library Manager
+- **[Contributing](CONTRIBUTING.md)** - How to build, test and check a change, and what a pull request needs
+- **[Security](SECURITY.md)** - How to report a defect that can damage a Model I or the shield, or that corrupts memory
 
-Questions and bug reports go to the [issue tracker](https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues).
+Questions and bug reports go to the [issue tracker](https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues). A defect that can damage hardware or corrupt memory goes through [SECURITY.md](SECURITY.md) instead.
 
 ## Main TRS-80 Model 1 Repository
 

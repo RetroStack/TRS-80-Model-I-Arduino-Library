@@ -43,4 +43,5 @@ None of the sketches takes the bus of a Model I, and none has to be connected.
 - [ILogger](../../docs/ILogger.md): the interface all loggers share
 - [SerialLogger](../../docs/SerialLogger.md), [SDCardLogger](../../docs/SDCardLogger.md), [CompositeLogger](../../docs/CompositeLogger.md) and [LoggerScreen](../../docs/LoggerScreen.md): reference of the classes
 - [LoggerScreen examples](../UI/LoggerScreen/README.md)
+- [Troubleshooting](../../docs/Troubleshooting.md): what to check when something does not work
 - [All examples](../README.md)

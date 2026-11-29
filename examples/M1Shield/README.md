@@ -44,7 +44,7 @@ What is on the shield, and which of the sketches use it:
 ## Hardware Requirements
 
 - Arduino Mega 2560. The library compiles for no other board.
-- M1Shield with a display that one of the ten providers supports.
+- M1Shield with a display that one of the ten [providers](../../docs/Compatibility.md#display-providers) supports.
 - Serial Monitor at 115200 baud.
 
 SimpleM1Shield and ComprehensiveM1Shield do not call `Model1`: nothing is read from or written to a Model I, and none has to be connected. SupportReport calls `Model1.begin()`, `isPowered()` and `logState()`, which read the lines of the bus and drive none of them; a Model I may be connected or not.
@@ -55,4 +55,5 @@ SimpleM1Shield and ComprehensiveM1Shield do not call `Model1`: nothing is read f
 - [DisplayProvider](../../docs/DisplayProvider.md): the providers and their panels
 - [Pin Mapping](../../docs/PinMapping.md): all pins of the shield
 - [UI examples](../UI/README.md): screens, menus and consoles on the shield
+- [Troubleshooting](../../docs/Troubleshooting.md): what to check when something does not work
 - [All examples](../README.md)

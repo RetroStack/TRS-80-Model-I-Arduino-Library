@@ -431,7 +431,7 @@ void loop() {
 ### Advantages of M1Shield:
 
 - **Pre-verified connections** - No wiring errors
-- **Integrated display** - ST7789, ST7735, ST7796, ILI9341, ILI9325, HX8357, SSD1306, SH1106 support
+- **Integrated display** - ST7789, ST7735, ST7796, ILI9341, HX8357, SSD1306, SH1106 and ILI9325, whose driver is not in the Library Manager ([Compatibility](Compatibility.md#display-providers))
 - **User interface** - Buttons, joystick, LED
 - **Professional reliability** - PCB quality connections
 - **Easier debugging** - Known-good hardware

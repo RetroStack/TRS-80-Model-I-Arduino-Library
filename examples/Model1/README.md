@@ -47,4 +47,5 @@ None of these sketches uses the display, the buttons or the SD card of the M1Shi
 - [Model1](../../docs/Model1.md): the class all of these sketches use, and what happens to dynamic RAM while the TEST signal is active
 - [TEST Signal Fix](../../docs/TESTMod.md): what taking the bus can do to a running Model I
 - [M1Shield examples](../M1Shield/README.md) and [Logger examples](../Logger/README.md)
+- [Troubleshooting](../../docs/Troubleshooting.md): what to check when something does not work
 - [All examples](../README.md)

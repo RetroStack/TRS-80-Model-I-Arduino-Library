@@ -84,12 +84,12 @@ The loggers of the library.
 
 - With the shield alone: [SimpleM1Shield](M1Shield/SimpleM1Shield/README.md), then [SimpleScreen](UI/Screen/SimpleScreen/README.md) and [SimpleMenu](UI/MenuScreen/SimpleMenu/README.md).
 - With a Model I connected: [SimpleModel1](Model1/Model1/SimpleModel1/README.md), then [SimpleROM](Model1/ROM/SimpleROM/README.md) and [SimpleVideo](Model1/Video/SimpleVideo/README.md).
-- When something does not work: [SerialLogger](Logger/SerialLogger/README.md) shows how the library says why it refused a call, and [SupportReport](M1Shield/SupportReport/README.md) prints what a bug report asks for.
+- When something does not work: [Troubleshooting](../docs/Troubleshooting.md) goes through the usual causes, [SerialLogger](Logger/SerialLogger/README.md) shows how the library says why it refused a call, and [SupportReport](M1Shield/SupportReport/README.md) prints what a bug report asks for.
 
 ## Hardware Requirements
 
 - Arduino Mega 2560. The library compiles for no other board.
-- The M1Shield with one of the supported displays, for the M1Shield and UI sketches and for those that log to the display.
+- The M1Shield with one of the [supported displays](../docs/Compatibility.md#display-providers), for the M1Shield and UI sketches and for those that log to the display.
 - A TRS-80 Model I that is switched on, for the Model1 sketches, connected through the M1Shield or wired as in the [Pin Mapping](../docs/PinMapping.md).
 - An SD card (FAT16 or FAT32) for the file viewer, file browser, SDCardLogger and ROMDumper sketches.
 - Serial Monitor at 115200 baud. Every sketch that prints uses this rate.
@@ -98,4 +98,6 @@ The loggers of the library.
 
 - [Library documentation](../docs/README.md): one page for each class
 - [Pin Mapping](../docs/PinMapping.md): how the Mega is wired to the Model I and what the shield uses
+- [Troubleshooting](../docs/Troubleshooting.md): what to check when something does not work
+- [Compatibility](../docs/Compatibility.md): the versions the library is built with, and the supported displays
 - [Main README](../README.md)

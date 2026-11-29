@@ -117,4 +117,5 @@ None of these sketches reads or writes the Model I bus, and none needs a Model I
 - [M1Shield](../../docs/M1Shield.md) and [DisplayProvider](../../docs/DisplayProvider.md): the shield and the panels it supports
 - [M1Shield examples](../M1Shield/README.md): the buttons, the LED and the display without a screen class
 - [Logger examples](../Logger/README.md): logging to Serial and to the SD card
+- [Troubleshooting](../../docs/Troubleshooting.md): what to check when something does not work
 - [All examples](../README.md)

@@ -78,7 +78,7 @@ The M1Shield provides a safe, reliable connection method with integrated display
 - [**RenderTarget**](RenderTarget.md) - The interface for a destination that screens can be drawn to.
 - [**RenderManager**](RenderManager.md) - The registry of render targets and the render pass that drives them.
 - [**DisplayRenderTarget**](DisplayRenderTarget.md) - The built-in render target backed by a display panel.
-- [**DisplayProvider**](DisplayProvider.md) - Adaptive display system supporting multiple controller types (TFT: ST7789, ST7735, ILI9341, ST7796, HX8357, ILI9325; OLED: SSD1306, SH1106).
+- [**DisplayProvider**](DisplayProvider.md) - Adaptive display system supporting multiple controller types: ST7789, ST7735, ST7796, ILI9341, HX8357, SSD1306, SH1106 and ILI9325, whose driver is not in the Library Manager ([Compatibility](Compatibility.md#display-providers)).
 - [**SDCard**](SDCard.md) - The SD card slot: mounts the card once, notices a swapped card, and opens files for the rest of the library.
 
 ### User Interface Framework
