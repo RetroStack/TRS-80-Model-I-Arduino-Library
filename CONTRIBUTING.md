@@ -34,9 +34,10 @@ python3 extras/tools/sig-check.py
 python3 extras/tools/doc-check.py
 python3 extras/tools/readme-check.py
 python3 extras/tools/deps-check.py
+python3 extras/tools/panels-check.py
 ```
 
-Run them from the root of your working copy; they need python3 and nothing else. `index-check.py` compares `keywords.txt` and `Code-Structure.md` with the public names of `src/`, `sig-check.py` the signatures quoted in `docs/` with the headers, `doc-check.py` the links and the shape of the docs pages, `readme-check.py` the links, sections and code excerpts of the example READMEs, and `deps-check.py` the library versions of the workflow, `library.properties`, `platformio.ini` and `docs/Compatibility.md`. Each prints one line per finding and exits 1 when there is one; the top of each script says what it checks. `extras/tools/index-add.py` writes the index lines for a new name from its declaration and comment.
+Run them from the root of your working copy; they need python3 and nothing else. `index-check.py` compares `keywords.txt` and `Code-Structure.md` with the public names of `src/`, `sig-check.py` the signatures quoted in `docs/` with the headers, `doc-check.py` the links and the shape of the docs pages, `readme-check.py` the links, sections and code excerpts of the example READMEs, `deps-check.py` the library versions of the workflow, `library.properties`, `platformio.ini` and `docs/Compatibility.md`, and `panels-check.py` that the block listing the display providers is the same in every example sketch. Each prints one line per finding and exits 1 when there is one; the top of each script says what it checks. `extras/tools/index-add.py` writes the index lines for a new name from its declaration and comment.
 
 ### PlatformIO
 

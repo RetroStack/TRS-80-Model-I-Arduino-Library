@@ -114,6 +114,9 @@ jobs:
       - name: Dependency versions in the workflow, library.properties, platformio.ini and docs
         if: ${{ !cancelled() }}
         run: python3 extras/tools/deps-check.py
+      - name: The panel-selection blocks of the example sketches are alike
+        if: ${{ !cancelled() }}
+        run: python3 extras/tools/panels-check.py
 
   compile-examples:
     name: Compile examples
