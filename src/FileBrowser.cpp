@@ -1042,10 +1042,29 @@ bool FileBrowser::_updateMenuItems()
     return true;
 }
 
+// Lower-case a text extension and take one leading dot off it
+//
+// _isTextFile() compares what follows the last dot of a name, which an 8.3
+// name has 3 characters of at most: a longer extension never matches, and
+// one given with its dot would not either.
+void FileBrowser::_normalizeTextExtension(String &extension, const __FlashStringHelper *function) const
+{
+    extension.toLowerCase();
+    const char *text = extension.c_str();
+    if (text != nullptr && text[0] == '.')
+    {
+        extension.remove(0, 1);
+    }
+    if (extension.length() > 3)
+    {
+        ILogger::logWarnF(getLogger(), F("FileBrowser[%s]: %S(): '%s' has more than 3 characters; no 8.3 name ends in it"), _logName(), function, extension.c_str());
+    }
+}
+
 // Add file extension to open with TextFileViewer
 void FileBrowser::addTextExtension(String extension)
 {
-    extension.toLowerCase();
+    _normalizeTextExtension(extension, F("addTextExtension"));
 
     // Check if already exists
     for (uint8_t i = 0; i < _textExtensionCount; i++)
@@ -1055,14 +1074,15 @@ void FileBrowser::addTextExtension(String extension)
     }
 
     // A uint8_t count saturates at 255, where +1 truncates to 0 and skips the
-    // grow entirely, leaving the write below past the end of the array.
-    if (_textExtensionCount == 255)
+    // grow entirely, leaving the write below past the end of the array. A
+    // copy that failed, of the argument or into the list, has no text.
+    if (_textExtensionCount == 255 || !_ensureTextExtensionCapacity((uint8_t)(_textExtensionCount + 1)) ||
+        (_textExtensions[_textExtensionCount] = extension).c_str() == nullptr)
+    {
+        const char *text = extension.c_str();
+        ILogger::logWarnF(getLogger(), F("FileBrowser[%s]: addTextExtension(): '%s' cannot be stored; not added"), _logName(), (text != nullptr) ? text : "");
         return;
-
-    if (!_ensureTextExtensionCapacity((uint8_t)(_textExtensionCount + 1)))
-        return;
-
-    _textExtensions[_textExtensionCount] = extension;
+    }
     _textExtensionCount++;
 }
 
@@ -1092,17 +1112,26 @@ void FileBrowser::setTextExtensions(const String *extensions, uint8_t count)
         return;
 
     // A failed grow leaves the old, smaller array in place. Store what fits
-    // rather than assigning the requested count and writing past the end.
+    // rather than assigning the requested count and writing past the end,
+    // and leave out an entry whose copy failed.
     _ensureTextExtensionCapacity(count);
-    if (count > _textExtensionCapacity)
-        count = _textExtensionCapacity;
+    const uint8_t fits = (count > _textExtensionCapacity) ? _textExtensionCapacity : count;
 
-    _textExtensionCount = count;
-
-    for (uint8_t i = 0; i < _textExtensionCount; i++)
+    uint8_t stored = 0;
+    for (uint8_t i = 0; i < fits; i++)
     {
-        _textExtensions[i] = extensions[i];
-        _textExtensions[i].toLowerCase();
+        _textExtensions[stored] = extensions[i];
+        if (_textExtensions[stored].c_str() != nullptr)
+        {
+            _normalizeTextExtension(_textExtensions[stored], F("setTextExtensions"));
+            stored++;
+        }
+    }
+    _textExtensionCount = stored;
+
+    if (stored < count)
+    {
+        ILogger::logWarnF(getLogger(), F("FileBrowser[%s]: setTextExtensions(): %u of %u extensions cannot be stored"), _logName(), (unsigned)(count - stored), (unsigned)count);
     }
 }
 

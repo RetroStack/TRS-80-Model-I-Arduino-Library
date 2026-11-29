@@ -70,6 +70,7 @@ private:
     String _getParentDirectory(const String &path) const;                                   // Get parent directory path
     void _parseFilePath(const String &filePath, String &directory, String &filename) const; // Parse file path into directory and filename components
     bool _isTextFile(const String &filename) const;                                         // Check if file should open with TextFileViewer
+    void _normalizeTextExtension(String &extension, const __FlashStringHelper *function) const; // Lower-case a text extension and take one leading dot off it; warn, for the function named in flash, of one that no 8.3 name ends in
     void _findAndSelectFile(const char *name);                                              // Find an entry of the current directory by its name and select it
 
     // Menu generation

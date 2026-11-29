@@ -903,6 +903,13 @@ messages on.
   the notation of the hints they name those two buttons, while any of the
   seven buttons acknowledges an alert. The alert now shows its message alone,
   centered as before.
+- **File browser:** `addTextExtension()` and `setTextExtensions()` take one
+  leading dot off an extension: `.bas` was stored with its dot and never
+  matched a file, since the extension of a name is what follows its last
+  dot. An extension of more than 3 characters, which no 8.3 name ends in,
+  is stored with a warning in the log. An extension the list has no room
+  for, or whose copy failed, is left out with a warning; it was left out
+  without a word.
 
 ### Added
 

@@ -73,12 +73,12 @@ void setTextExtensions(const String *extensions, uint8_t count);
 
 The list of text extensions decides which viewer a file opens in. It does not filter the listing. A file is a text file when what follows the last dot of its name is in the list; upper and lower case do not matter. A file without a dot is never one. The built-in list is `log` and `txt`.
 
-An extension is given without the dot. With 8.3 names it has 3 characters at most: a longer one, such as `json`, never matches a file.
+An extension is given without the dot; one leading dot is taken off, so `.bas` is stored as `bas`. With 8.3 names it has 3 characters at most: a longer one, such as `json`, never matches a file. It is stored all the same, and the browser logs a warning that no 8.3 name ends in it.
 
-- **`addTextExtension()`** adds an extension to the list, in lower case, unless the list has it already. The list holds 255 extensions at most. Without the memory for it the extension is not added, and nothing reports that.
+- **`addTextExtension()`** adds an extension to the list, in lower case, unless the list has it already. The list holds 255 extensions at most. An extension that the list has no room or no memory for, or whose copy failed, is not added, and the browser logs a warning that it cannot be stored.
 - **`clearTextExtensions()`** empties the list. Every file then opens in a `BinaryFileViewer`, until extensions are added again; the built-in ones do not come back by themselves.
 - **`resetTextExtensions()`** puts `log` and `txt` in place of whatever the list holds. Without the memory for two entries the list stays as it is.
-- **`setTextExtensions()`** replaces the list with lower-case copies of `count` strings. A null array changes nothing, and a count of 0 empties the list. When memory is short, the list takes as many of them as it had room for before the call. Entries that are given twice are stored twice.
+- **`setTextExtensions()`** replaces the list with lower-case copies of `count` strings, each without one leading dot, and warns of each entry of more than 3 characters. A null array changes nothing, and a count of 0 empties the list. When memory is short, the list takes as many of them as it had room for before the call; an entry whose copy failed is left out. The browser then logs a warning with the number of entries it could not store. Entries that are given twice are stored twice.
 
 A change holds from the next file that is opened. The list goes with the browser through a file viewer and back.
 

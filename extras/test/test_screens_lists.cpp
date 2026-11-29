@@ -543,6 +543,88 @@ static void testViewerScroll()
     CHECK(viewer->scrollLeft(), "and true once the card is back");
 }
 
+// A logger that keeps its warnings, one to a line
+class WarnLines : public QuietLogger
+{
+public:
+    std::string lines;
+
+    bool has(const char *text) const { return lines.find(text) != std::string::npos; }
+
+protected:
+    void _logFormatted(Level level, const char *message) override
+    {
+        if (level == LOGGER_LEVEL_WARN)
+        {
+            lines += std::string(message) + "\n";
+        }
+    }
+};
+
+// Open the third entry of /GAMES, DANCING.BAS, and say whether the text viewer took it
+static bool opensAsText()
+{
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_SELECT);
+    return dynamic_cast<TextFileViewer *>(M1Shield.getScreen()) != nullptr;
+}
+
+// A browser of /GAMES, as the current screen, that logs its warnings
+static BrowserProbe *openWarningBrowser(WarnLines &logger)
+{
+    BrowserProbe *browser = openBrowser("/GAMES");
+    browser->setLogger(logger);
+    logger.lines.clear();
+    return browser;
+}
+
+// The text extensions of a browser: given with a dot, too long to match, or not stored
+static void testBrowserTextExtensions()
+{
+    printf("the text extensions of a file browser\n");
+
+    static WarnLines logger;
+    startShield("A", 320, 240);
+    loadCard();
+
+    BrowserProbe *browser = openWarningBrowser(logger);
+    browser->addTextExtension(".BAS");
+    CHECK(logger.lines.empty(), "an extension given with its dot is added without a word");
+    CHECK(opensAsText(), "and DANCING.BAS opens in the text viewer: one leading dot is not part of the extension");
+
+    browser = openWarningBrowser(logger);
+    browser->addTextExtension("json");
+    CHECK(logger.has("addTextExtension(): 'json' has more than 3 characters; no 8.3 name ends in it"), "an extension of more than 3 characters is added with a warning that no file name can end in it");
+    browser->addTextExtension("cmd");
+    CHECK(!logger.has("'cmd'"), "one of 3 characters without one");
+
+    browser = openWarningBrowser(logger);
+    const String extensions[] = {String(".bas"), String("TXT"), String(".conf")};
+    browser->setTextExtensions(extensions, 3);
+    CHECK(logger.lines == "FileBrowser[File Browser]: setTextExtensions(): 'conf' has more than 3 characters; no 8.3 name ends in it\n", "setTextExtensions() takes the dot off as well, and warns of the one entry that is too long");
+    CHECK(opensAsText(), "the .bas it was given opens DANCING.BAS in the text viewer");
+
+    browser = openWarningBrowser(logger);
+    browser->addTextExtension(String::invalid());
+    CHECK(logger.has("addTextExtension(): '' cannot be stored; not added"), "an extension whose copy failed is not added, with a warning");
+    const String broken[] = {String("bas"), String::invalid()};
+    browser->setTextExtensions(broken, 2);
+    CHECK(logger.has("setTextExtensions(): 1 of 2 extensions cannot be stored"), "setTextExtensions() warns of the entries it could not store");
+    CHECK(opensAsText(), "and keeps those it could: bas");
+
+    browser = openWarningBrowser(logger);
+    browser->clearTextExtensions();
+    for (unsigned int i = 0; i < 255; i++)
+    {
+        browser->addTextExtension(String(i));
+    }
+    CHECK(logger.lines.empty(), "255 extensions are taken");
+    browser->addTextExtension("bas");
+    CHECK(logger.has("addTextExtension(): 'bas' cannot be stored; not added"), "a 256th is refused with a warning");
+    CHECK(!opensAsText(), "and does not count: DANCING.BAS opens in the hex viewer");
+}
+
 void testScreenLists()
 {
     testMenuSelection();
@@ -551,4 +633,5 @@ void testScreenLists()
     testBrowserCard();
     testBrowserBack();
     testViewerScroll();
+    testBrowserTextExtensions();
 }

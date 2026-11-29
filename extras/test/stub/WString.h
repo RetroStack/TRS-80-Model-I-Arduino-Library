@@ -113,6 +113,15 @@ public:
         }
     }
 
+    // Take a number of characters out from an index
+    void remove(unsigned int index, unsigned int count)
+    {
+        if (index < _text.size())
+        {
+            _text.erase(index, count);
+        }
+    }
+
     void toLowerCase()
     {
         for (char &character : _text)
