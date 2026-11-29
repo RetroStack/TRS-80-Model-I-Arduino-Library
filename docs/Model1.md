@@ -425,8 +425,8 @@ Writes `length` bytes starting at `address` to a file as raw binary, reading in
 be 1 to 65536 (`0x10000`), the whole address space; a range that runs past
 0xFFFF carries on at 0x0000. A file that already exists is replaced, so the
 file always holds exactly the dumped region. Returns `false`, after one error
-in the log, if the file name is null, `length` is 0 or more than 65536, the bus
-is not mutable, the card cannot be mounted, the old file cannot be removed, the
+in the log, if the file name is null or empty, `length` is 0 or more than
+65536, the bus is not mutable, the card cannot be mounted, the old file cannot be removed, the
 new file cannot be opened, a read fails, or a write is short. The bus is
 checked before the card: a dump that is refused because the bus is not mutable
 leaves an existing file as it is. A dump that fails later has already removed
@@ -443,7 +443,8 @@ The file name is taken as a C-string, as an Arduino `String` or, with
 `dumpMemoryToSDF()`, as a FlashString:
 `Model1.dumpMemoryToSDF(0x3C00, 1024, F("video.bin"))`. The SD library needs
 the name in RAM, so the FlashString form copies it to the heap for the length
-of the call.
+of the call; without the heap for it the call returns `false` after an error
+that says so.
 
 ```cpp
 Model1.activateTestSignal();

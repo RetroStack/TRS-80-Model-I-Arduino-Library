@@ -601,6 +601,14 @@ published version meets the changes of all three entries.
   line of its own and the dialog one line higher. A CR LF now ends a line as a
   line feed alone does. A carriage return without a line feed is left as it
   was.
+- **Model1, Video and ROM:** `Model1.dumpMemoryToSD()`, `captureToSD()` and
+  the ROM dumps refused a null file name but took an empty one. The SD
+  library takes "" for the root directory, so a dump failed later with an
+  error that the file could not be replaced, and a capture logged that the
+  card could not be mounted. An empty name is now refused up front, with
+  one error that says it is empty and before the bus or the card is
+  touched. The FlashString forms log that they cannot copy the file name
+  when there is no heap for the copy, where they said the name was null.
 
 ### Added
 

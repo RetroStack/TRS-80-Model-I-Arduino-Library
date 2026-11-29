@@ -1689,6 +1689,14 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
         return false;
     }
 
+    // The SD library takes "" for the root directory, which cannot be
+    // replaced or written: the dump would fail later with a misleading error
+    if (filename[0] == '\0')
+    {
+        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): filename is empty"));
+        return false;
+    }
+
     if (length == 0)
     {
         ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): length is 0; no file written"));
@@ -1791,8 +1799,13 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, String filen
 // Dump memory to an SD card file named by a FlashString
 bool Model1Class::dumpMemoryToSDF(uint16_t address, uint32_t length, const __FlashStringHelper *filename)
 {
-    // The SD library takes the name from RAM. A name that cannot be copied is
-    // refused like a null one.
+    // The SD library takes the name from RAM. A null name is refused by the
+    // C-string form; one that cannot be copied, for want of heap, here.
     FlashBuffer name(filename);
+    if (filename && !name.valid())
+    {
+        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSDF(): cannot copy the file name"));
+        return false;
+    }
     return dumpMemoryToSD(address, length, name.c_str());
 }

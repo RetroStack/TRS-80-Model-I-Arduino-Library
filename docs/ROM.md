@@ -178,7 +178,7 @@ bool dumpAllROMsToSDF(const __FlashStringHelper *filename);          // ... name
 
 Both require the TEST* signal to be active. A file that already exists is
 replaced, so the file always holds exactly one image. Both return `false` if
-the file name is null, the ROM index is above 3, the bus is not mutable, the
+the file name is null or empty, the ROM index is above 3, the bus is not mutable, the
 card cannot be mounted, the file cannot be replaced or opened, or a write is
 short. The bus is checked first: a dump that is refused because the bus is not
 mutable logs one error and leaves an existing file as it is. The dump is the
@@ -190,7 +190,8 @@ line that names the ROM, its address, its size and the file, or an error.
 The file name is taken as a C-string, as an Arduino `String` or, with the
 `...F()` forms, as a FlashString: `rom.dumpROMToSDF(0, F("rom0.bin"))`. The SD
 library needs the name in RAM, so the FlashString forms copy it to the heap for
-the length of the call.
+the length of the call; without the heap for it they return `false` after an
+error that says so.
 
 ```cpp
 Model1.activateTestSignal();

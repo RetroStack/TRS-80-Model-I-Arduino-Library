@@ -775,6 +775,14 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
         return false;
     }
 
+    // SDCard opens no file for "" and mounts no card, which would be logged
+    // as a card that cannot be mounted
+    if (filename[0] == '\0')
+    {
+        ILogger::logErrF(logger, F("Video: captureToSD(): filename is empty"));
+        return false;
+    }
+
     // Verification of access, before anything on the card is touched
     if (!_checkMutability(function))
         return false;
@@ -857,9 +865,14 @@ bool Video::captureToSD(String filename, bool useLocalCharacterSet)
 // Capture current viewport to SD card file named by a FlashString
 bool Video::captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet)
 {
-    // The SD library takes the name from RAM. A name that cannot be copied is
-    // refused like a null one.
+    // The SD library takes the name from RAM. A null name is refused by the
+    // C-string form; one that cannot be copied, for want of heap, here.
     FlashBuffer name(filename);
+    if (filename && !name.valid())
+    {
+        ILogger::logErrF(getLogger(), F("Video: captureToSDF(): cannot copy the file name"));
+        return false;
+    }
     return captureToSD(name.c_str(), useLocalCharacterSet);
 }
 

@@ -555,8 +555,8 @@ of video memory as they were read. Both end every row with a line break (CR
 LF); for an image of video memory and nothing else use
 `Model1.dumpMemoryToSD(0x3C00, 1024, filename)`. A file that already exists
 is kept: the capture is appended to it after an empty line. Returns `false`,
-after one error in the log, if the file name is null, the bus is not mutable,
-the card cannot be mounted, the file cannot be opened or a write fails. The
+after one error in the log, if the file name is null or empty, the bus is not
+mutable, the card cannot be mounted, the file cannot be opened or a write fails. The
 bus is checked first, so a capture that is refused because the bus is not
 mutable does not touch the card. A capture logs one info line when it is done.
 
@@ -572,7 +572,8 @@ names only.
 The file name is taken as a C-string, as an Arduino `String` or, with
 `captureToSDF()`, as a FlashString: `video.captureToSDF(F("screen.txt"))`. The
 SD library needs the name in RAM, so the FlashString form copies it to the heap
-for the length of the call.
+for the length of the call; without the heap for it the call returns `false`
+after an error that says so.
 
 ```cpp
 Model1.activateTestSignal();
