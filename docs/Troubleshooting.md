@@ -6,11 +6,14 @@ What to check when something does not work, sorted by what you see. Each section
 
 - [Attach a Logger First](#attach-a-logger-first)
 - [The Display Stays Blank](#the-display-stays-blank)
+- [The Buttons or the Joystick Do Nothing](#the-buttons-or-the-joystick-do-nothing)
 - [Nothing on the Serial Monitor](#nothing-on-the-serial-monitor)
 - [No Log Lines](#no-log-lines)
 - [SD Card Problems](#sd-card-problems)
+- [A Screen Shows a Message](#a-screen-shows-a-message)
 - [The Model I Does Not Answer or Crashes](#the-model-i-does-not-answer-or-crashes)
 - [The Sketch Builds Another Copy of the Library](#the-sketch-builds-another-copy-of-the-library)
+- ['Keyboard' Does Not Name a Type](#keyboard-does-not-name-a-type)
 - [Low Memory](#low-memory)
 - [A Display Driver Is Missing](#a-display-driver-is-missing)
 - [Asking for Help](#asking-for-help)
@@ -69,6 +72,18 @@ Open the serial monitor at 115200 baud and reset the board.
 
 [DisplayProvider](DisplayProvider.md) describes the providers, and [M1Shield](M1Shield.md) the display methods.
 
+## The Buttons or the Joystick Do Nothing
+
+The buttons and the stick reach a screen through `M1Shield.loop()`, which reads them and hands what they amount to to the screen's `actionTaken()`. Go through these in order:
+
+1. **`M1Shield.loop()` runs in every pass of the sketch's `loop()`.** The inputs are read only while it runs. A `delay()` or another wait in `loop()` stops them for its length, see [Input Timing](M1Shield.md#input-timing).
+2. **A screen is set.** Without one, `M1Shield.loop()` returns before it reads a button or the stick. A screen that `new (std::nothrow)` could not create is refused: `M1Shield.setScreen()` returns `false` and logs `M1Shield: setScreen(): screen is null; the current screen stays`.
+3. **The joystick is active.** The stick and its push button reach the screen only after `M1Shield.activateJoystick()`. Until then the screen gets neither, and the offsets that `actionTaken()` receives are 0.
+4. **The button was let go after the screen changed.** A button, or a direction of the stick, that is still held when a new screen takes over sends nothing to that screen. It acts once it has been let go (the stick: has been at the center) and is pressed again. A `FileBrowser` does the same when it changes folders.
+5. **MENU has somewhere to lead.** On the screens of the library MENU leads back only where a back screen has been set with [`setBackScreen()`](ContentScreen.md#back-navigation). A screen without one gives MENU another job or none: a [FileBrowser](FileBrowser.md#states-and-input) goes to the folder above, and does nothing at its top.
+6. **The stick acts by itself, or never.** Print `M1Shield.getJoystickX()` and `M1Shield.getJoystickY()`: each reads from 0 to 255, and 100 to 155 is the center. The axis pins have no pull-up, so on a shield without a stick fitted they float. Leave the joystick inactive there.
+7. **A sketch without a screen reads the buttons itself**, with `is...Pressed()` for the level of a button and `was...Pressed()` for one report per press, see [Button Input](M1Shield.md#button-input). A press that `M1Shield.loop()` has sent to a screen is not reported by `was...Pressed()`, and the other way round: for one button, use the one or the other.
+
 ## Nothing on the Serial Monitor
 
 - **The sketch has to start the port.** The library never calls `Serial.begin()`. Call `Serial.begin(115200)` in `setup()`, before the first line is printed or logged.
@@ -124,9 +139,51 @@ void loop() {
 - **The chip select pin is 49.** It is `SDCardClass::SELECT_PIN` in `src/SDCard.h`, and `SDCard.getSelectPin()` and `M1Shield.getSDCardSelectPin()` return it. The card shares the SPI pins of the Mega (50, 51, 52) with the display.
 - **An empty slot takes time.** The SD library waits two seconds for a card, and `getStatus()` asks the card only when nothing is mounted. Call it when you are about to tell the user what is wrong, not in a loop.
 - **A card that was swapped** is mounted again by the next `SDCard.open()`. Before listing a folder, or before using the SD library directly, call `SDCard.remount()`.
-- **What the screens show:** `No SD card`, `Cannot open folder` and `Invalid root folder` in a `FileBrowser`; `No SD card`, `Cannot open file` or `Cannot read file` in a `TextFileViewer` and in a `BinaryFileViewer`.
+- **What the screens show:** [A Screen Shows a Message](#a-screen-shows-a-message) has every text and its cause.
 
 [SDCard](SDCard.md#card-status) has the details and what each call costs.
+
+## A Screen Shows a Message
+
+The screens of the library say what stands in their way with the texts of `src/UITexts.h`. A message takes the place of the content and stays until the screen has something to show; a notification shows for a moment and goes by itself. Each time a message takes the place of the content, the screen writes a warning with the text to its logger: `ContentScreen[...]: _setErrorState(): '...' is shown in place of the content`.
+
+A `FileBrowser`:
+
+| Text                  | Shown as                               | Cause                                                                                                                                                                                                                                                                                             |
+| --------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Loading...`          | In place of the rows                   | The card is read for the folder: before the first listing, and after a message, while SELECT reads the card again                                                                                                                                                                                 |
+| `No SD card`          | A message, or a notification on a move | No card answers, or the card holds no volume the SD library can use, see [SD Card Problems](#sd-card-problems)                                                                                                                                                                                    |
+| `Cannot open folder`  | A message, or a notification on a move | The card has no folder of that name, the name is that of a file, the path is too long, or the folder could not be listed                                                                                                                                                                          |
+| `Invalid root folder` | A message                              | The root of a restricted browser cannot be used: an empty path, a path with a `..` segment or one of more than 127 characters, or a path with a dot in its last part that the card has nothing for, see [Restricting the Browser to a Folder](FileBrowser.md#restricting-the-browser-to-a-folder) |
+| `Outside root folder` | A notification                         | `navigateToDirectory()` named a folder outside the root of a restricted browser; the browser stays where it is                                                                                                                                                                                    |
+| `Folder is empty`     | A gray row                             | The folder has no entry to list, or it has no folder and `_isValidFile()` left out all of its files                                                                                                                                                                                               |
+| `Out of memory`       | A message, or a notification           | No memory for the path of the folder, for a single entry of it or for the rows; as a notification, no memory for the path of the entry to open or for its viewer                                                                                                                                  |
+| `Showing 120 of 300`  | A notification                         | Memory had room for 120 of the 300 entries of the folder, `..` not counted; the rows that are shown work as always, see [How Many Entries Fit](FileBrowser.md#how-many-entries-fit)                                                                                                               |
+| `Not all files shown` | A notification                         | The same where the number that is missing is not known: a filter left files out as well, or memory ran out while the rows were made                                                                                                                                                               |
+
+A `TextFileViewer` or a `BinaryFileViewer`:
+
+| Text               | Shown as             | Cause                                                                                                                                              |
+| ------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Loading...`       | In place of the page | The file is read and there is nothing to show yet                                                                                                  |
+| `No SD card`       | A message            | A file is named and no card could be mounted                                                                                                       |
+| `Cannot open file` | A message            | The card is mounted and has no file of that name, or no file is named                                                                              |
+| `Cannot read file` | A message            | The file was opened and a read failed, for example because the card was pulled                                                                     |
+| `Out of memory`    | A message            | No memory for a page: the heap has no room for it with 512 bytes to spare, or, in a `TextFileViewer`, the page has more than 4096 bytes            |
+| `File is empty`    | A message            | The file has no bytes, or, in a `TextFileViewer`, no lines                                                                                         |
+| `Page is empty`    | In place of the page | `TextFileViewer` only: the page has no line, because the file is shorter than it was when its lines were counted                                   |
+| `Auto-paging on`   | A notification       | `TextFileViewer` only: SELECT or the press of the stick switched on following the file, see [Following a File](TextFileViewer.md#following-a-file) |
+| `Auto-paging off`  | A notification       | `TextFileViewer` only: SELECT or the press of the stick switched it off                                                                            |
+
+Any screen:
+
+| Text            | Shown as                                | Cause                                                                                              |
+| --------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `Out of memory` | In place of the items of a `MenuScreen` | No memory for the list of its items                                                                |
+| `Out of memory` | A message                               | A message the screen was to copy could not be copied, and this text stands in for it               |
+| `Out of memory` | A notification after MENU               | A back screen factory that was given a context built nothing; the screen stays, without a way back |
+
+The [Read Errors](TextFileViewer.md#read-errors) of the text viewer and those of the [binary viewer](BinaryFileViewer.md#read-errors) say which buttons read the card again.
 
 ## The Model I Does Not Answer or Crashes
 
@@ -183,6 +240,41 @@ The symptom is a sketch that fails on names this documentation describes, or a c
 - **Fix:** replace or remove the copy in the `libraries` folder; the Arduino IDE builds what is there. With `arduino-cli`, `--library <folder>` names the copy to build, as [CONTRIBUTING.md](../CONTRIBUTING.md) shows.
 
 Once the new copy is the one that is built, a sketch written for an earlier version may stop compiling. [Migration](Migration.md) maps each compiler message to the change behind it.
+
+## 'Keyboard' Does Not Name a Type
+
+The Arduino IDE 2 installs a library of its own named Keyboard, for boards that act as a USB keyboard, and its header is `Keyboard.h` too. A sketch whose first include is `<Keyboard.h>` gets that library:
+
+```cpp
+#include <Keyboard.h>
+#include <Model1.h>
+
+Keyboard keyboard;
+
+void setup() {
+    Model1.begin();
+}
+
+void loop() {
+}
+```
+
+Built for the Mega 2560 by the arduino-cli 1.4.1 that comes with the IDE, next to its Keyboard library 1.0.6, the sketch above stops with this, the folders shortened:
+
+```text
+In file included from .../KeyboardFirst/KeyboardFirst.ino:1:0:
+.../Arduino15/libraries/Keyboard/src/Keyboard.h:29:2: warning: #warning "Using legacy HID core (non pluggable)" [-Wcpp]
+ #warning "Using legacy HID core (non pluggable)"
+  ^~~~~~~
+.../KeyboardFirst/KeyboardFirst.ino:4:1: error: 'Keyboard' does not name a type
+ Keyboard keyboard;
+ ^~~~~~~~
+Multiple libraries were found for "Keyboard.h"
+  Used: .../Arduino15/libraries/Keyboard
+  Not used: .../libraries/TRS-80_Model1
+```
+
+**Fix:** include `Model1.h` before `Keyboard.h`. Once `Model1.h` has brought this library into the build, `Keyboard.h` is found in it, and the other library is not looked for. The examples and [Keyboard](Keyboard.md#example) include them in that order.
 
 ## Low Memory
 

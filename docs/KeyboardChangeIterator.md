@@ -184,6 +184,8 @@ separately.
 ## Example
 
 ```cpp
+// Model1.h comes before Keyboard.h: Arduino's own Keyboard library has a
+// Keyboard.h too, and a sketch that includes Keyboard.h first gets that one
 #include <Model1.h>
 #include <Keyboard.h>
 
