@@ -67,7 +67,7 @@ Three things from it are easy to forget:
 | `KEYWORD2` | Functions and methods, a name a `using` declaration brings into a class, such as `print`, and macros with parameters |
 | `LITERAL1` | Constants, enumerators and macros without parameters                                                                 |
 
-Constructors, destructors and data members have no line, and a name has one line however many headers declare it. `index-check.py` reports a public name without a line, a line whose token is not the one of its kind, a second line for a name and a line that is not a name, one tab and a token.
+Constructors, destructors and data members have no line, and a name has one line however many headers declare it. The lines stand under a heading that names their header, such as `# Video (Video.h)`; a name that several headers declare stands under one of them or under `# Names that several headers declare`. `index-check.py` reports a public name without a line, a line whose token is not the one of its kind, a second line for a name and a line that is not a name, one tab and a token.
 
 ## Commits
 
