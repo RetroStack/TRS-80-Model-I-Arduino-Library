@@ -81,6 +81,7 @@ void demonstrateChecksumCalculation()
     Serial.println(F("--- ROM Checksums ---"));
 
     // Calculate and display checksums for each ROM slot
+    char hex[5]; // Four hex digits and the terminating zero
     for (int romSlot = 0; romSlot < 4; romSlot++)
     {
         uint16_t checksum = rom.getChecksum(romSlot);
@@ -88,7 +89,7 @@ void demonstrateChecksumCalculation()
         Serial.print(F("ROM "));
         Serial.print((char)('A' + romSlot));
         Serial.print(F(" checksum: 0x"));
-        printHex4(checksum);
+        Serial.print(uint16ToHex(checksum, hex));
         Serial.println();
     }
 
@@ -131,16 +132,4 @@ void demonstrateROMVerification()
     }
 
     Serial.println();
-}
-
-// Print a 16-bit value as four hex digits
-void printHex4(uint16_t value)
-{
-    if (value < 0x1000)
-        Serial.print('0');
-    if (value < 0x100)
-        Serial.print('0');
-    if (value < 0x10)
-        Serial.print('0');
-    Serial.print(value, HEX);
 }

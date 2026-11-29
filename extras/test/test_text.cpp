@@ -99,6 +99,78 @@ static void testBinaryStrings()
     CHECK(bytesInOrder, "and is the string of its high byte followed by that of its low byte");
 }
 
+// The string of a value in 2 or 4 hex digits, written into a buffer with
+// marked bytes behind the digits and the terminating zero it may use
+static std::string hexOf(uint16_t value, uint8_t digits, bool &keptToItsBytes)
+{
+    char buffer[12];
+    memset(buffer, '#', sizeof(buffer));
+
+    char *result = (digits == 2) ? uint8ToHex((uint8_t)value, buffer) : uint16ToHex(value, buffer);
+    keptToItsBytes = result == buffer && buffer[digits] == '\0' && buffer[digits + 1] == '#' && buffer[digits + 2] == '#';
+    buffer[sizeof(buffer) - 1] = '\0';
+    return std::string(buffer);
+}
+
+static std::string hex8(uint8_t value, bool &keptToItsBytes) { return hexOf(value, 2, keptToItsBytes); }
+static std::string hex16(uint16_t value, bool &keptToItsBytes) { return hexOf(value, 4, keptToItsBytes); }
+
+// The upper-case digits Serial.print(value, HEX) writes, with zeros in front up to `digits`
+static std::string paddedHex(uint32_t value, int digits)
+{
+    char text[12];
+    snprintf(text, sizeof(text), "%0*X", digits, (unsigned)value);
+    return std::string(text);
+}
+
+static void testHexStrings()
+{
+    bool kept = false;
+
+    printf("uint8ToHex\n");
+
+    CHECK(hex8(0x00, kept) == "00" && kept, "0 is two zeros");
+    CHECK(hex8(0xFF, kept) == "FF" && kept, "255 is FF, in upper case as Serial.print(value, HEX) writes it");
+    CHECK(hex8(0x0A, kept) == "0A" && hex8(0x01, kept) == "01", "a value below 0x10 has a leading zero");
+    CHECK(hex8(0xB0, kept) == "B0" && hex8(0x5C, kept) == "5C", "the high nibble is the first digit");
+    CHECK(uint8ToHex(0xA5, nullptr) == nullptr, "without a buffer there is no string");
+
+    bool allRead = true;
+    bool allKept = true;
+    for (uint16_t value = 0; value <= 0xFF; value++)
+    {
+        allRead = allRead && hex8((uint8_t)value, kept) == paddedHex(value, 2);
+        allKept = allKept && kept;
+    }
+    CHECK(allRead, "each of the 256 values is two upper-case hex digits that read as the value");
+    CHECK(allKept, "the buffer is returned, ends after the second digit and is not written behind its 3 bytes");
+
+    printf("uint16ToHex\n");
+
+    CHECK(hex16(0x0000, kept) == "0000" && kept, "0 is four zeros");
+    CHECK(hex16(0xFFFF, kept) == "FFFF" && kept, "65535 is FFFF");
+    CHECK(hex16(0x000F, kept) == "000F" && hex16(0x00F0, kept) == "00F0" && hex16(0x0F00, kept) == "0F00" && hex16(0xF000, kept) == "F000", "each nibble is a digit of its own, the highest first");
+    CHECK(hex16(0x3C00, kept) == "3C00", "0x3C00, the first address of video memory, reads as it is written in hex");
+    CHECK(hex16(0xB078, kept) == "B078", "the checksum of ROM A of Level II BASIC 1.3 reads as the ROM sketches print it");
+    CHECK(uint16ToHex(0x3C00, nullptr) == nullptr, "without a buffer there is no string");
+
+    allRead = true;
+    allKept = true;
+    bool bytesInOrder = true;
+    for (uint32_t value = 0; value <= 0xFFFF; value++)
+    {
+        bool unused = false;
+        std::string text = hex16((uint16_t)value, kept);
+
+        allRead = allRead && text == paddedHex(value, 4);
+        allKept = allKept && kept;
+        bytesInOrder = bytesInOrder && text == hex8((uint8_t)(value >> 8), unused) + hex8((uint8_t)(value & 0xFF), unused);
+    }
+    CHECK(allRead, "each of the 65536 values is four upper-case hex digits that read as the value");
+    CHECK(allKept, "the buffer is returned, ends after the fourth digit and is not written behind its 5 bytes");
+    CHECK(bytesInOrder, "and is the string of its high byte followed by that of its low byte");
+}
+
 static void testStatusCharacters()
 {
     printf("pinStatus and busStatus\n");
@@ -505,6 +577,7 @@ static void testPathsThatShrink()
 int main()
 {
     testBinaryStrings();
+    testHexStrings();
     testStatusCharacters();
     testBusStatus16();
     testNeedsCarriageReturn();

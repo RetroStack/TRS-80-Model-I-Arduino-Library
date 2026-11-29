@@ -37,6 +37,37 @@ char *uint16ToBinary(uint16_t value, char *buffer)
     return toBinary(value, 16, buffer);
 }
 
+// Convert the lowest `digits` hex digits of a value to a string in upper
+// case, as Serial.print(value, HEX) writes them, the highest of them first
+static char *toHex(uint16_t value, uint8_t digits, char *buffer)
+{
+    if (!buffer)
+    {
+        return nullptr; // Cannot convert to null buffer
+    }
+
+    buffer[digits] = '\0'; // Null-terminate the string
+    for (uint8_t i = digits; i > 0; i--)
+    {
+        uint8_t nibble = (uint8_t)(value & 0x0F);
+        buffer[i - 1] = (char)((nibble < 10) ? ('0' + nibble) : ('A' + nibble - 10));
+        value >>= 4;
+    }
+    return buffer;
+}
+
+// Convert an 8-bit unsigned integer to two hex digits
+char *uint8ToHex(uint8_t value, char *buffer)
+{
+    return toHex(value, 2, buffer);
+}
+
+// Convert a 16-bit unsigned integer to four hex digits
+char *uint16ToHex(uint16_t value, char *buffer)
+{
+    return toHex(value, 4, buffer);
+}
+
 // Convert a boolean value to a pin status character
 char pinStatus(bool value)
 {

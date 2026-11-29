@@ -107,8 +107,9 @@ void reportKey(const __FlashStringHelper *method, uint8_t keyValue)
     }
 
     // Always show the hex value
+    char hex[3]; // Two hex digits and the terminating zero
     Serial.print(F("(0x"));
-    printHex2(keyValue);
+    Serial.print(uint8ToHex(keyValue, hex));
     Serial.println(F(")"));
 
     // Provide helpful information for special keys
@@ -153,12 +154,4 @@ void interpretSpecialKey(uint8_t keyCode)
         Serial.print(keyCode);
         Serial.println(F(")"));
     }
-}
-
-// Print a byte as two hex digits
-void printHex2(uint8_t value)
-{
-    if (value < 0x10)
-        Serial.print('0');
-    Serial.print(value, HEX);
 }

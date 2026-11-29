@@ -1113,6 +1113,8 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `asmNoop()` // Wait exactly 2 CPU cycles (125ns @ 16MHz)
 - `char* uint8ToBinary(uint8_t value, char* buffer)` // Convert 8-bit value to binary string
 - `char* uint16ToBinary(uint16_t value, char* buffer)` // Convert 16-bit value to binary string
+- `char* uint8ToHex(uint8_t value, char* buffer)` // Convert 8-bit value to two upper-case hex digits, zero-padded, into a buffer of 3 bytes; nullptr without a buffer
+- `char* uint16ToHex(uint16_t value, char* buffer)` // Convert 16-bit value to four upper-case hex digits, zero-padded, into a buffer of 5 bytes; nullptr without a buffer
 - `char pinStatus(bool value)` // Convert boolean to pin status character
 - `char busStatus(uint8_t value)` // Convert bus value to status character
 - `void asmWait(uint16_t wait)` // Wait 4 * wait + 16 CPU cycles of 62.5 ns (16 MHz ATmega), the call with a constant included; wait is 1 to 65535, and 0 returns at once

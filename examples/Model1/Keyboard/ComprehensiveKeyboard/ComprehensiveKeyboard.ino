@@ -241,17 +241,10 @@ void displayKeyInfo(uint8_t keyValue)
         Serial.print(F("]"));
     }
 
+    char hex[3]; // Two hex digits and the terminating zero
     Serial.print(F(" (0x"));
-    printHex2(keyValue);
+    Serial.print(uint8ToHex(keyValue, hex));
     Serial.print(F(")"));
-}
-
-// Print a byte as two hex digits
-void printHex2(uint8_t value)
-{
-    if (value < 0x10)
-        Serial.print('0');
-    Serial.print(value, HEX);
 }
 
 void demonstrateKeyCombinations()

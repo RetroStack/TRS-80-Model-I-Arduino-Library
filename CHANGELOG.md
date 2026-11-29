@@ -206,6 +206,15 @@ published version meets the changes of all three entries.
   `String`. `keyName()` takes its names from it and returns what it
   returned. SimpleKeyboard and ComprehensiveKeyboard use it in place of
   their own copies of the nine names; what they print is unchanged.
+- **Text:** `uint8ToHex(value, buffer)` and `uint16ToHex(value, buffer)` in
+  `utils.h`, beside `uint8ToBinary()` and `uint16ToBinary()`, write a value
+  as two or four hex digits, in upper case as `Serial.print(value, HEX)`
+  writes them and with leading zeros, into a buffer of 3 or 5 bytes, and
+  return it; without a buffer they return `nullptr`. `Model1.h` brings them
+  along. SimpleROM, ComprehensiveROM, ComprehensiveRAM, SimpleKeyboard and
+  ComprehensiveKeyboard print their padded hex through them in place of the
+  `printHex2()` and `printHex4()` each carried; what they print is
+  unchanged.
 
 ### Changed
 

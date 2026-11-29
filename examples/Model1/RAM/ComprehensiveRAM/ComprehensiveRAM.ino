@@ -205,17 +205,18 @@ void demonstrateMemoryRegionAnalysis()
         Serial.println(F("Addr   | 00 01 02 03 04 05 06 07 | ASCII"));
         Serial.println(F("-------|-------------------------|--------"));
 
+        char hex[5]; // Four hex digits and the terminating zero
         for (int row = 0; row < 4; row++)
         {
             uint16_t addr = region.start + (row * 8);
             Serial.print(F("0x"));
-            printHex4(addr);
+            Serial.print(uint16ToHex(addr, hex));
             Serial.print(F(" | "));
 
             // Print hex bytes
             for (int col = 0; col < 8; col++)
             {
-                printHex2(Model1.readMemory(addr + col));
+                Serial.print(uint8ToHex(Model1.readMemory(addr + col), hex));
                 Serial.print(' ');
             }
 
@@ -449,26 +450,6 @@ void printPassFail(uint16_t errors)
         Serial.print(errors);
         Serial.println(F(" errors"));
     }
-}
-
-// Print a 16-bit value as four hex digits
-void printHex4(uint16_t value)
-{
-    if (value < 0x1000)
-        Serial.print('0');
-    if (value < 0x100)
-        Serial.print('0');
-    if (value < 0x10)
-        Serial.print('0');
-    Serial.print(value, HEX);
-}
-
-// Print a byte as two hex digits
-void printHex2(uint8_t value)
-{
-    if (value < 0x10)
-        Serial.print('0');
-    Serial.print(value, HEX);
 }
 
 // Helper function for quick memory test

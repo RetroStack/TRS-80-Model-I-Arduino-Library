@@ -100,6 +100,7 @@ void demonstrateComprehensiveSystemAnalysis()
 
     // Analyze each ROM slot in detail
     ROMAnalysis analysis[4];
+    char hex[5]; // Four hex digits and the terminating zero
 
     for (int slot = 0; slot < 4; slot++)
     {
@@ -117,7 +118,7 @@ void demonstrateComprehensiveSystemAnalysis()
         Serial.print(F("-0x"));
         Serial.print(analysis[slot].endAddress, HEX);
         Serial.print(F(" | Checksum: 0x"));
-        printHex4(analysis[slot].checksum);
+        Serial.print(uint16ToHex(analysis[slot].checksum, hex));
         Serial.print(F(" | Status: "));
         Serial.println(analysis[slot].isPresent ? F("Present") : F("Missing"));
     }
@@ -160,17 +161,18 @@ void demonstrateROMContentAnalysis()
     Serial.println(F("Addr   | 00 01 02 03 04 05 06 07 | ASCII"));
     Serial.println(F("-------|-------------------------|--------"));
 
+    char hex[5]; // Four hex digits and the terminating zero
     for (int row = 0; row < 8; row++)
     {
         uint16_t address = M1_ROM_START + (row * 8);
         Serial.print(F("0x"));
-        printHex4(address);
+        Serial.print(uint16ToHex(address, hex));
         Serial.print(F(" | "));
 
         // Print hex bytes
         for (int col = 0; col < 8; col++)
         {
-            printHex2(Model1.readMemory(address + col));
+            Serial.print(uint8ToHex(Model1.readMemory(address + col), hex));
             Serial.print(' ');
         }
 
@@ -211,6 +213,7 @@ void demonstrateROMMemoryMapping()
     // Verify memory mapping by reading from different ROM areas
     Serial.println(F("Memory mapping verification:"));
 
+    char hex[3]; // Two hex digits and the terminating zero
     for (int slot = 0; slot < 4; slot++)
     {
         uint16_t testAddress = rom.getROMStartAddress(slot);
@@ -221,7 +224,7 @@ void demonstrateROMMemoryMapping()
         Serial.print(F(" @ 0x"));
         Serial.print(testAddress, HEX);
         Serial.print(F(": 0x"));
-        printHex2(testByte);
+        Serial.print(uint8ToHex(testByte, hex));
         Serial.println();
     }
 }
@@ -233,6 +236,7 @@ void demonstrateROMIntegrityCheck()
     // Perform multiple checksum calculations to verify consistency
     Serial.println(F("Multiple checksum verification:"));
 
+    char hex[5]; // Four hex digits and the terminating zero
     for (int i = 0; i < 4; i++)
     {
         Serial.print(F("ROM "));
@@ -248,7 +252,7 @@ void demonstrateROMIntegrityCheck()
         if (checksum1 == checksum2 && checksum2 == checksum3)
         {
             Serial.print(F("STABLE (0x"));
-            printHex4(checksum1);
+            Serial.print(uint16ToHex(checksum1, hex));
             Serial.println(F(")"));
         }
         else
@@ -302,24 +306,4 @@ void demonstrateROMComparison()
     {
         Serial.println(F("ROM A not present - skipping content display"));
     }
-}
-
-// Print a 16-bit value as four hex digits
-void printHex4(uint16_t value)
-{
-    if (value < 0x1000)
-        Serial.print('0');
-    if (value < 0x100)
-        Serial.print('0');
-    if (value < 0x10)
-        Serial.print('0');
-    Serial.print(value, HEX);
-}
-
-// Print a byte as two hex digits
-void printHex2(uint8_t value)
-{
-    if (value < 0x10)
-        Serial.print('0');
-    Serial.print(value, HEX);
 }

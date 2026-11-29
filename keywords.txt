@@ -982,6 +982,8 @@ asmShortNoop	KEYWORD2
 asmNoop	KEYWORD2
 uint8ToBinary	KEYWORD2
 uint16ToBinary	KEYWORD2
+uint8ToHex	KEYWORD2
+uint16ToHex	KEYWORD2
 pinStatus	KEYWORD2
 busStatus	KEYWORD2
 asmWait	KEYWORD2

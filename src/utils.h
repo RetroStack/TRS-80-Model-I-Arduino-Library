@@ -20,6 +20,8 @@
 
 char *uint8ToBinary(uint8_t value, char *buffer);   // Convert 8-bit value to binary string representation
 char *uint16ToBinary(uint16_t value, char *buffer); // Convert 16-bit value to binary string representation
+char *uint8ToHex(uint8_t value, char *buffer);      // Convert 8-bit value to two upper-case hex digits, zero-padded, into a buffer of 3 bytes; nullptr without a buffer
+char *uint16ToHex(uint16_t value, char *buffer);    // Convert 16-bit value to four upper-case hex digits, zero-padded, into a buffer of 5 bytes; nullptr without a buffer
 
 char pinStatus(bool value);    // Get pin status character ('o' for output, 'i' for input)
 char busStatus(uint8_t value); // Get bus status character ('o' for output, 'i' for input, '?' for unknown)
