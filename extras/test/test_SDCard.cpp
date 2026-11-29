@@ -449,6 +449,79 @@ static void testNoPath()
     }
 }
 
+// The path as an Arduino String and as a flash string, beside the C-string
+static void testPathForms()
+{
+    printf("path as a String\n");
+    freshCard();
+    SDCardClass sd;
+
+    File first = sd.open(String("FILE.TXT"), FILE_READ);
+    CHECK(first, "a path given as a String mounts the card and opens the file");
+    CHECK(card.begins == 1 && card.opens == 1 && sd.isMounted(), "with one mount, which is remembered, and one open");
+    CHECK(card.lastMode == FILE_READ, "for reading, as asked");
+
+    File second = sd.open(String("FILE.TXT"));
+    CHECK(second && card.begins == 1 && card.lastMode == FILE_READ, "without a mode it reads, on the remembered mount");
+
+    File written = sd.open(String("FILE.TXT"), FILE_WRITE);
+    CHECK(written && card.lastMode == FILE_WRITE, "FILE_WRITE reaches the SD library unchanged");
+    CHECK(card.openFiles == 3, "every file handed out is open, and no other");
+
+    File missing = sd.open(String("NONE.TXT"), FILE_READ);
+    CHECK(!missing && sd.isMounted(), "a file that is not there does not open, and the card stays mounted");
+
+    pullAndReinsert();
+    File afterSwap = sd.open(String("FILE.TXT"), FILE_READ);
+    CHECK(afterSwap && card.initialised, "a card pulled and put back is mounted again for a String path as well");
+
+    printf("path as a flash string\n");
+    freshCard();
+    SDCardClass flash;
+
+    File fromFlash = flash.openF(F("FILE.TXT"), FILE_READ);
+    CHECK(fromFlash, "a path given as a flash string mounts the card and opens the file");
+    CHECK(card.begins == 1 && card.opens == 1 && flash.isMounted(), "with one mount, which is remembered, and one open");
+
+    File again = flash.openF(F("FILE.TXT"));
+    CHECK(again && card.begins == 1 && card.lastMode == FILE_READ, "without a mode it reads, on the remembered mount");
+
+    File appended = flash.openF(F("FILE.TXT"), FILE_WRITE);
+    CHECK(appended && card.lastMode == FILE_WRITE, "FILE_WRITE reaches the SD library unchanged");
+    CHECK(card.openFiles == 3, "every file handed out is open, and no other");
+
+    File none = flash.openF(F("NONE.TXT"));
+    CHECK(!none && flash.isMounted(), "a file that is not there does not open, and the card stays mounted");
+
+    pull();
+    File gone = flash.openF(F("FILE.TXT"));
+    CHECK(!gone && !flash.isMounted(), "without a card the open fails and the mount is forgotten");
+
+    printf("no path as a String or a flash string\n");
+    static const uint8_t modes[] = {FILE_READ, FILE_WRITE};
+    for (uint8_t mode : modes)
+    {
+        const bool reading = (mode == FILE_READ);
+
+        freshCard();
+        SDCardClass fresh;
+        File emptyString = fresh.open(String(""), mode);
+        File emptyFlash = fresh.openF(F(""), mode);
+        File nullFlash = fresh.openF(nullptr, mode);
+        CHECK(!emptyString && !emptyFlash && !nullFlash, reading ? "an empty String, an empty flash string and a null one open nothing for reading" : "nor for writing");
+        CHECK(card.begins == 0 && card.opens == 0 && card.nullPaths == 0, "and the card is not touched for them");
+        CHECK(!fresh.isMounted() && card.openFiles == 0, "nothing is mounted and nothing left open");
+
+        freshCard();
+        SDCardClass mounted;
+        mounted.mount();
+        File noString = mounted.open(String(""), mode);
+        File noFlash = mounted.openF(nullptr, mode);
+        CHECK(!noString && !noFlash && card.begins == 1 && card.opens == 0 && card.nullPaths == 0, "the same on a remembered mount, where the card is not touched either");
+        CHECK(mounted.isMounted(), "and the mount stays remembered");
+    }
+}
+
 static void testStatusWhileMounted()
 {
     printf("status while a mount is remembered\n");
@@ -559,6 +632,7 @@ int main()
     testRemountProbesEveryTime();
     testWriteMode();
     testNoPath();
+    testPathForms();
     testStatusWhileMounted();
     testStatusAfterFailedMount();
     testStatusMountsGoodCard();

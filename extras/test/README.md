@@ -17,11 +17,11 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 | `test_RenderManager` | `RenderManager.cpp`, `RenderTarget.h` | The registry of render targets, the render pass, and what a target answers by default |
 | `test_utils` | `utils.cpp` | The arithmetic and layout the screens share, and the paths of `FileBrowser` |
 | `test_version` | `M1Version.h` | The version in the source against the one in `library.properties` |
-| `test_SDCard` | `SDCard.cpp` | The mount helper, with a card the test supplies |
+| `test_SDCard` | `SDCard.cpp`, `FlashBuffer.cpp` | The mount helper, with a card the test supplies |
 | `test_UITheme` | `UITheme.h`, `utils.cpp` | The palette: readable on a 1-bit panel, pinned on a color panel; the chrome of each display |
 | `test_hardware` | `utils.cpp`, `KeyboardChangeIterator.cpp`, `ROMSignatures.h`, `M1MemoryMap.h` | What the hardware classes compute before they touch a register |
 | `test_input` | `InputKernel.cpp` | The buttons and the stick as a state machine on plain values |
-| `test_loggers` | `SerialLogger.cpp`, `SDCardLogger.cpp`, `CompositeLogger.cpp`, `ILogger.cpp`, `SDCard.cpp`, `utils.cpp` | The three loggers, with a serial port and a card the test supplies |
+| `test_loggers` | `SerialLogger.cpp`, `SDCardLogger.cpp`, `CompositeLogger.cpp`, `ILogger.cpp`, `SDCard.cpp`, `FlashBuffer.cpp`, `utils.cpp` | The three loggers, with a serial port and a card the test supplies |
 | `test_text` | `utils.cpp` | Binary strings, status characters, line ends, `FlashBuffer` and the smallest path buffers |
 
 These sources run on the host because of what they depend on:
@@ -97,6 +97,7 @@ The same file tests the fixed-width arithmetic the UI shares. An `int` is 16 bit
 - A card swapped for one without the file does not open the file from memory.
 - A null or empty path, which is what a `String` that could not be allocated hands over, opens nothing and leaves the card and the remembered mount alone. The SD library would read through the null pointer and open the top folder for the empty path.
 - A missing file, an empty file and a missing card each cost one fresh mount and no more, and leave no file open.
+- `open()` with a `String` and `openF()` with a flash string behave as `open()` with a C string: they mount once and reuse the mount, pass the mode on, mount again after a swap and forget the mount without a card. An empty `String`, an empty flash string and a null one open nothing and leave the card and the remembered mount alone.
 
 ## What Is Covered - `test_loggers.cpp`
 

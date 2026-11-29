@@ -60,7 +60,8 @@ test_version: test_version.cpp ../../library.properties
 	$(call build,$(filter %.cpp,$^))
 
 # SDCard.cpp is built against stub/SD.h; the test supplies the card behind it.
-test_SDCard: test_SDCard.cpp ../../src/SDCard.cpp
+# FlashBuffer copies the path of openF().
+test_SDCard: test_SDCard.cpp ../../src/SDCard.cpp ../../src/FlashBuffer.cpp
 	$(call build,$(filter %.cpp,$^))
 
 # utils.cpp supplies the luminance the palette is judged by.
@@ -84,7 +85,7 @@ test_input: test_input.cpp ../../src/InputKernel.cpp
 # the serial port and the card, and includes SerialLogger.cpp and
 # SDCardLogger.cpp itself, below that port, so its sources are one list as
 # above.
-LOGGERS_SRC := ../../src/CompositeLogger.cpp ../../src/ILogger.cpp ../../src/SDCard.cpp ../../src/utils.cpp test_loggers.cpp
+LOGGERS_SRC := ../../src/CompositeLogger.cpp ../../src/ILogger.cpp ../../src/SDCard.cpp ../../src/FlashBuffer.cpp ../../src/utils.cpp test_loggers.cpp
 test_loggers: $(LOGGERS_SRC)
 	$(call build,$(LOGGERS_SRC))
 

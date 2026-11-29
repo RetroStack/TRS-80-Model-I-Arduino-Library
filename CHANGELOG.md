@@ -178,6 +178,13 @@ published version meets the changes of all three entries.
   it waits for the port as well, up to about 6 ms at 115200 baud. While
   `Serial` does not transmit, before `Serial.begin()` and after
   `Serial.end()`, the call returns at once.
+- **SD card:** `SDCard.open()` takes the path as an Arduino `String` as well,
+  and `SDCard.openF()` takes it as a string in flash, `F("notes.txt")`. Only
+  a C string was accepted, so a path built in a `String` needed `c_str()` and
+  one held in flash had to be copied by the sketch. Both forms mount the card
+  and open the file exactly as the C-string form does. A `String` that could
+  not be allocated and a flash path that cannot be copied into RAM open
+  nothing and leave the card alone, as a null path does.
 
 ### Changed
 

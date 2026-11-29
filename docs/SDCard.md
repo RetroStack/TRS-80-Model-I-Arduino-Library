@@ -32,6 +32,8 @@ SDCardStatus getStatus();  // why there is no mount, or SD_CARD_STATUS_OK
 const __FlashStringHelper *getStatusText(SDCardStatus status) const;  // a status as text held in flash
 
 File open(const char *path, uint8_t mode = FILE_READ);
+File open(String path, uint8_t mode = FILE_READ);
+File openF(const __FlashStringHelper *path, uint8_t mode = FILE_READ);
 ```
 
 `mount()` and `remount()` return `true` when the card is mounted afterwards.
@@ -44,6 +46,12 @@ returns a `File` exactly as `SD.open()` does: test it, use it, `close()` it.
 and appends to one that is there. A null or an empty path gives a closed
 `File` without a look at the card. The SD library opens 8.3 names only
 (`notes.txt`, not `my_notes.text`).
+
+The path can be a C string, an Arduino `String` or, with `openF()`, a string
+held in flash: `SDCard.openF(F("notes.txt"))`. The SD library reads the path
+from RAM, so `openF()` copies it there for the call. A `String` that could not
+be allocated and a flash path that cannot be copied count as no path: the
+`File` is closed and the card is not touched.
 
 ```cpp
 File file = SDCard.open("notes.txt", FILE_READ);

@@ -829,6 +829,8 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `SDCardStatus getStatus()` // Get what the card amounts to: ok while a mount is remembered, without touching the card; otherwise the card is asked, and mounted if it can be
 - `const __FlashStringHelper* getStatusText(SDCardStatus status) const` // Get a status as text held in flash, for a log line or a display: "card mounted", "no card", "card error" or "no FAT volume"
 - `File open(const char *path, uint8_t mode = FILE_READ)` // Open a file, mounting the card first if needed or if it does not answer
+- `File open(String path, uint8_t mode = FILE_READ)` // Open a file named by an Arduino String object; a String that could not be allocated opens nothing
+- `File openF(const __FlashStringHelper *path, uint8_t mode = FILE_READ)` // Open a file named by a FlashString (F() macro); a path that cannot be copied into RAM opens nothing
 - `extern SDCardClass SDCard` // Global instance for the shield's SD card slot
 
 ## ILogger (ILogger.h)
@@ -1290,7 +1292,7 @@ reaches AVR registers or the Arduino core and can only be compile-checked.
 
 - `test_RenderManager.cpp` - the render-target registry and render-pass state
 - `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance, pin use, the control hints of every screen and state and their fit in a footer
-- `test_SDCard.cpp` - the SD mount helper: remembered mounts, a card pulled, swapped or put back between two operations, and the status of an empty slot, a faulty card and a card without a FAT volume
+- `test_SDCard.cpp` - the SD mount helper: remembered mounts, a card pulled, swapped or put back between two operations, the path as a C string, a String and a flash string, and the status of an empty slot, a faulty card and a card without a FAT volume
 - `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the columns of the 64- and 32-character layouts, the ROM signature search, the direction of a 16-bit bus, tone and note timing, `KeyboardChangeIterator` itself, which LED channels give up PWM to a refresh timer, and the memory map by name against the numbers it replaced, for all 65536 addresses
 - `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
 - `test_input.cpp` - the input kernel: stick regions, one report per press, the 40 ms after a press, contact bounce on release, tap rhythms, repeat timing of a held direction and of a held direction button, a stick or a button held while a screen opens, a button asked for on its own, what a screen is sent on each pass

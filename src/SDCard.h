@@ -9,6 +9,7 @@
 
 #include <Arduino.h>
 #include <SD.h>
+#include <WString.h> // String, which the stub Arduino.h of the host tests does not bring along
 
 // What the card in the shield's slot amounts to
 enum SDCardStatus : uint8_t
@@ -37,7 +38,9 @@ public:
 
     const __FlashStringHelper *getStatusText(SDCardStatus status) const; // Get a status as text held in flash, for a log line or a display: "card mounted", "no card", "card error" or "no FAT volume"
 
-    File open(const char *path, uint8_t mode = FILE_READ); // Open a file, mounting the card first if needed or if it does not answer; a closed file, card untouched, for a null or empty path
+    File open(const char *path, uint8_t mode = FILE_READ);                 // Open a file, mounting the card first if needed or if it does not answer; a closed file, card untouched, for a null or empty path
+    File open(String path, uint8_t mode = FILE_READ);                      // Open a file named by an Arduino String object; a String that could not be allocated opens nothing
+    File openF(const __FlashStringHelper *path, uint8_t mode = FILE_READ); // Open a file named by a FlashString (F() macro); a path that cannot be copied into RAM opens nothing
 };
 
 extern SDCardClass SDCard; // Global instance for the shield's SD card slot

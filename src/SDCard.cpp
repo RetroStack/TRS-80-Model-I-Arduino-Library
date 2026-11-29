@@ -5,6 +5,7 @@
  */
 
 #include "SDCard.h"
+#include "FlashBuffer.h"
 
 constexpr uint8_t PIN_SD_SELECT = 49; // SD card chip select pin
 
@@ -122,4 +123,19 @@ File SDCardClass::open(const char *path, uint8_t mode)
     }
 
     return SD.open(path, mode);
+}
+
+// Open a file named by an Arduino String object
+File SDCardClass::open(String path, uint8_t mode)
+{
+    return open(path.c_str(), mode);
+}
+
+// Open a file named by a FlashString
+File SDCardClass::openF(const __FlashStringHelper *path, uint8_t mode)
+{
+    // The SD library takes the path from RAM. A path that cannot be copied is
+    // refused like a null one.
+    FlashBuffer copy(path);
+    return open(copy.c_str(), mode);
 }
