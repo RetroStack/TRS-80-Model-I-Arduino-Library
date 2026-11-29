@@ -279,6 +279,31 @@ static void testMonoColors()
     CHECK(buttonsMatch, "and so is a footer button");
 }
 
+// What tells a disabled item from an enabled one where the colors do not
+static void testDisabledCues()
+{
+    printf("disabled items\n");
+
+    CHECK(uiMenuSelector(false, true, true) == '>' && uiMenuSelector(true, true, true) == '>', "the selected row has > in its selector column on any panel");
+    CHECK(uiMenuSelector(false, false, true) == ' ' && uiMenuSelector(true, false, true) == ' ', "a row that can be selected has a blank there");
+    CHECK(uiMenuSelector(true, false, false) == '-' && uiMenuSelector(true, true, false) == '-', "on a 1-bit panel a disabled row has -, also where the selection stands on it");
+    CHECK(uiMenuSelector(false, false, false) == ' ' && uiMenuSelector(false, true, false) == ' ', "on a color panel, where it is grayed out, a blank");
+
+    CHECK(uiButtonValueColor(false, false, true) == UI_COLOR_BUTTON_CONFIG_FG, "the value of a button that is neither selected nor disabled is light gray");
+    CHECK(uiButtonValueColor(false, true, true) == UI_COLOR_SELECTED_FG, "that of the selected button has the color of its label");
+    CHECK(uiButtonValueColor(false, false, false) == UI_COLOR_DISABLED_FG && uiButtonValueColor(false, true, false) == UI_COLOR_DISABLED_FG,
+          "that of a disabled button the gray of its label, not the brighter gray of a value");
+    bool monoAsLabel = true;
+    for (int state = 0; state < 4; state++)
+    {
+        const bool selected = (state & 1) != 0;
+        const bool enabled = (state & 2) != 0;
+        const uint16_t value = uiButtonValueColor(true, selected, enabled);
+        monoAsLabel = monoAsLabel && ((selected && enabled) ? value == uiButtonColors(true, selected, enabled).foreground : rgb565IsMonoForeground(value));
+    }
+    CHECK(monoAsLabel, "on a 1-bit panel a value is lit where its label is lit and dark on the selected button");
+}
+
 static void testNotificationText()
 {
     printf("notification text\n");
@@ -445,6 +470,7 @@ int main()
     testMonoFixedPairs();
     testMonoRowsAndButtons();
     testMonoColors();
+    testDisabledCues();
     testNotificationText();
 
     return checkSummary();

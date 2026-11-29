@@ -263,6 +263,48 @@ static void testMenuValues()
           "on 240x240 a value of 15 characters is cut so that the label beside it stays whole, as it takes less than half the row");
 }
 
+// The color the last setTextColor before a text gave it, in a string of calls
+static std::string colorOf(const std::string &calls, const std::string &text)
+{
+    const size_t printed = calls.find("print \"" + text + "\"");
+    const size_t set = (printed == std::string::npos) ? std::string::npos : calls.rfind("setTextColor ", printed);
+    return (set == std::string::npos) ? "" : calls.substr(set + 13, 4);
+}
+
+static void testDisabledLook()
+{
+    printf("what tells a disabled item apart\n");
+
+    static const char *const ITEMS[] = {"Zero", "One", "Two"};
+    startShield("A", 128, 64, true);
+    MenuProbe *mono = new MenuProbe("Mono");
+    mono->disabled = 1u << 1;
+    mono->setMenuItems(ITEMS, 3);
+    M1Shield.setScreen(mono);
+    takeCalls();
+    mono->refreshMenu();
+    checkText(printedOn(takeCalls(), 'A', 10), ">|Zero|-|One| |Two", "on a 1-bit panel a disabled row has - in its selector column, where an enabled one has a blank");
+
+    startShield("A", 320, 240);
+    MenuProbe *color = new MenuProbe("Color");
+    color->disabled = 1u << 1;
+    color->setMenuItems(ITEMS, 3);
+    M1Shield.setScreen(color);
+    takeCalls();
+    color->refreshMenu();
+    checkText(printedOn(takeCalls(), 'A', 36), "> |Zero|  |One|  |Two", "on a color panel, where the row is grayed out, the column stays blank");
+
+    static const char *const BUTTONS[] = {"Zero", "One", "Two"};
+    ButtonProbe *buttons = new ButtonProbe("Buttons");
+    buttons->showValues = true;
+    buttons->disabled = 1u << 1;
+    buttons->setButtonItems(BUTTONS, 3);
+    M1Shield.setScreen(buttons);
+    const std::string calls = takeCalls();
+    CHECK(colorOf(calls, "On") == "7BEF" && colorOf(calls, "One") == "7BEF", "the value of a disabled button has the gray of its label");
+    CHECK(colorOf(calls, "Auto") == "C618", "and that of a button that is neither selected nor disabled stays the lighter gray");
+}
+
 static void testButtonSelection()
 {
     printf("the selection in a row of buttons\n");
@@ -796,6 +838,7 @@ void testScreenLists()
     testMenuSelection();
     testMenuStepRows();
     testMenuValues();
+    testDisabledLook();
     testButtonSelection();
     testBrowserRoot();
     testBrowserCard();

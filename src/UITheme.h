@@ -106,8 +106,9 @@ constexpr uint16_t UI_COLOR_LOG_TIMESTAMP_FG = 0x7BEF; // Logger screen: timesta
 // or an unlit one. Most of the grays above light the pixel just as white text
 // does, so rows and buttons use a pair that stays apart: light on dark, and
 // the inverse for the selection. One bit cannot dim anything, so a disabled
-// row or button looks like an enabled one there; the selection skipping it is
-// the only cue.
+// row or button has the colors of an enabled one there. A disabled menu row
+// carries a mark in its selector column instead (uiMenuSelector()); for a
+// button the selection skipping it is the only cue.
 constexpr uint16_t UI_MONO_ROW_BG = 0x0000;      // Row or button background
 constexpr uint16_t UI_MONO_ROW_FG = 0xFFFF;      // Row or button text
 constexpr uint16_t UI_MONO_SELECTED_BG = 0xFFFF; // Selected row or button background
@@ -128,6 +129,18 @@ inline UIColorPair uiMonoColors(bool selected, bool enabled)
         return {UI_MONO_SELECTED_BG, UI_MONO_SELECTED_FG};
     }
     return {UI_MONO_ROW_BG, UI_MONO_ROW_FG};
+}
+
+// Character in the selector column of a menu row: '>' for the selected row,
+// '-' for a disabled one on a 1-bit panel, where its colors are those of an
+// enabled row, and a blank otherwise
+inline char uiMenuSelector(bool monochrome, bool selected, bool enabled)
+{
+    if (selected && enabled)
+    {
+        return '>';
+    }
+    return (monochrome && !enabled) ? '-' : ' ';
 }
 
 // Colors of a menu row. The rows of a page alternate, starting with a row that is not an alternate one.
@@ -164,6 +177,13 @@ inline UIColorPair uiButtonColors(bool monochrome, bool selected, bool enabled)
         return {UI_COLOR_SELECTED_BG, UI_COLOR_SELECTED_FG};
     }
     return {UI_COLOR_BUTTON_BG, UI_COLOR_BUTTON_FG};
+}
+
+// Color of the value under the label of a footer button: that of the label on
+// the selected button and on a disabled one, else the lighter gray of a value
+inline uint16_t uiButtonValueColor(bool monochrome, bool selected, bool enabled)
+{
+    return (selected || !enabled) ? uiButtonColors(monochrome, selected, enabled).foreground : UI_COLOR_BUTTON_CONFIG_FG;
 }
 
 #endif /* UI_THEME_H */

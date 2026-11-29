@@ -302,7 +302,7 @@ void ButtonScreen::_drawFooter()
         {
             // Set text size to 1 for config values (second row)
             gfx.setTextSize(1);
-            gfx.setTextColor(M1Shield.convertColor(isSelected ? buttonColors.foreground : UI_COLOR_BUTTON_CONFIG_FG));
+            gfx.setTextColor(M1Shield.convertColor(uiButtonValueColor(isMono, isSelected, isEnabled)));
 
             // Centered and truncated as the label is, at the width of
             // size-1 text and with a minimal gap between the rows

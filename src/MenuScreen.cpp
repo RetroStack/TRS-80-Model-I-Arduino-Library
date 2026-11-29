@@ -333,7 +333,7 @@ void MenuScreen::_drawContent()
 
             // Draw selection indicator
             gfx.setCursor(menuTextStartX, y + textSizeHalfHeight);
-            gfx.print(isSelected ? '>' : ' ');
+            gfx.print(uiMenuSelector(isMono, isSelected, isEnabled));
             if (!isSmall)
             {
                 gfx.print(' ');

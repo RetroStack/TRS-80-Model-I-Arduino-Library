@@ -294,7 +294,7 @@ void _drawFooter() override;
 
 ## Notes
 
-- **Colors.** A selected row is black on yellow and starts with `>`. The other rows are white on two shades of dark gray that alternate, and disabled rows gray on two darker shades. The rows of a page after its last item have the black of the content area. A 1-bit panel shows white on black and inverts the selected row. The colors are those of `src/UITheme.h` and cannot be set per menu.
+- **Colors.** A selected row is black on yellow and starts with `>`. The other rows are white on two shades of dark gray that alternate, and disabled rows gray on two darker shades. The rows of a page after its last item have the black of the content area. A 1-bit panel shows white on black and inverts the selected row; there a disabled row, which cannot be grayed out, carries `-` in place of the blank in its selector column. The colors are those of `src/UITheme.h` and cannot be set per menu.
 - **Memory of the items.** Each item with a text takes the length of the text plus 1 byte on the heap, and the 2 bytes the allocator of the AVR C library adds to a block. The list takes 2 bytes per entry. The `String` form also takes 2 bytes per entry for the length of the call. Counted from the allocations in `src/MenuScreen.cpp`.
 - **Memory of the object.** A `MenuScreen` is 50 bytes, as the compiler counts them for the Mega 2560; the members of the subclass come on top. The screen lives on the heap for as long as it is the current one.
 - **Drawing takes no heap**, also for an `F()` config value.

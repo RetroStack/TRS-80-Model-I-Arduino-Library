@@ -162,7 +162,7 @@ The selection does not move by itself when the hook starts to return `false` for
 
 ## The Bar
 
-A button has two rows: its label, in text of size 2 (size 1 on a [small display](RenderTarget.md#small-displays)), and below it the config value in text of size 1. The selected button is black on yellow. The others are white on black with their value in light gray, and disabled ones gray on dark gray. A 1-bit panel shows white on black and inverts the selected button. A thin line stands between two buttons, except on small displays. The colors are those of `src/UITheme.h` and cannot be set per screen.
+A button has two rows: its label, in text of size 2 (size 1 on a [small display](RenderTarget.md#small-displays)), and below it the config value in text of size 1. The selected button is black on yellow. The others are white on black with their value in light gray, and disabled ones gray on dark gray, their value as well. A 1-bit panel shows white on black and inverts the selected button. A thin line stands between two buttons, except on small displays. The colors are those of `src/UITheme.h` and cannot be set per screen.
 
 The footer holds the buttons themselves, so a `ButtonScreen` shows no control hints there.
 

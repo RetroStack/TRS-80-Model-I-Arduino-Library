@@ -994,6 +994,13 @@ messages on.
   the row and the value is cut with `...`. The rows of a page after the last
   item are now the background of the content area instead of empty gray bars.
   `utils.h` has `rowValueWidth()` for the split.
+- **Menus and buttons:** on a 1-bit panel a disabled menu row looked like an
+  enabled one, so the selection jumped over it for no visible reason; such a
+  row now carries `-` in its selector column, where an enabled row has a
+  blank. Color panels, where a disabled row is grayed out, keep the blank. The
+  config value of a disabled `ButtonScreen` button was drawn in a lighter gray
+  than its label; it now has the gray of the label. `UITheme.h` has
+  `uiMenuSelector()` and `uiButtonValueColor()` for the two rules.
 
 ### Added
 
