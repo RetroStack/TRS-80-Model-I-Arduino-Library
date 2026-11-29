@@ -1051,6 +1051,12 @@ messages on.
   in RAM logged the text before its copy as well, and said nothing when the
   copy failed and "Out of memory" was shown instead; it now copies first, logs
   the message that is actually shown, and reports a failed copy as an error.
+- **Logging:** the debug line of a `ButtonScreen` activation named the button
+  by its index alone, where a `MenuScreen` names its item by index and label;
+  it now has the label as well, empty for a button without one. docs/ButtonScreen.md
+  no longer promises a line for every change of the selection: moves by LEFT
+  and RIGHT or by `_setSelectedButtonItemIndex()` are logged, the selection
+  that `open()` settles or that follows new buttons is not.
 
 ### Added
 

@@ -215,7 +215,7 @@ uint16_t _getFooterHeight() const override;
 
 - **Memory of the buttons.** Each button with a label takes the length of the label plus 1 byte on the heap, and the 2 bytes the allocator of the AVR C library adds to a block. The list takes 2 bytes per entry. Counted from the allocations in `src/ContentScreen.cpp`.
 - **Memory of the object.** A `ButtonScreen` is 47 bytes, as the compiler counts them for the Mega 2560; the members of the subclass come on top.
-- **Logging.** With a logger set, every activation and every change of the selection writes a debug line with the title of the screen and the index of the button.
+- **Logging.** With a logger set, every activation writes a debug line with the title of the screen, the index of the button and its label, empty for a button without one, and every move of the selection, by LEFT or RIGHT or by `_setSelectedButtonItemIndex()`, a debug line with the index. The selection that `open()` settles, or that follows when the buttons change, is not logged.
 - **No position in the header.** Only a bar of one cell says which button it shows. The header is the title alone.
 
 ## Example

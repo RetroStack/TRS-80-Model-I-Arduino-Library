@@ -170,8 +170,12 @@ Screen *ButtonScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
     switch (step.action)
     {
     case ITEM_ACTION_ACTIVATE:
-        ILogger::logDebugF(getLogger(), F("ButtonScreen[%s]: actionTaken(): item %d activated"), _logName(), step.index);
+    {
+        // With its label, as a menu logs its item; empty for a button without one
+        const char *label = _getButtonItem(step.index);
+        ILogger::logDebugF(getLogger(), F("ButtonScreen[%s]: actionTaken(): item %d '%s' activated"), _logName(), step.index, (label != nullptr) ? label : "");
         return _getSelectedButtonItemScreen(step.index);
+    }
 
     case ITEM_ACTION_BACK:
         // To the back screen when one is set, otherwise the subclass decides,

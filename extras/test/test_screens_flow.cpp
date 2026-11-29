@@ -874,6 +874,24 @@ static void testAllocFailureLog()
     takeEvents();
 }
 
+static void testButtonActivationLogged()
+{
+    printf("a button activation in the log\n");
+
+    static CallLogger logger;
+    static const char *const BUTTONS[] = {"Zero", "One", "Two"};
+    startShield("A", 320, 240);
+    ButtonProbe *buttons = new ButtonProbe("Buttons");
+    buttons->setButtonItems(BUTTONS, 3);
+    buttons->setLogger(logger);
+    M1Shield.setScreen(buttons);
+    takeCalls();
+    press(FAKE_PIN_SELECT);
+    CHECK(takeCalls().find("A log ButtonScreen[Buttons]: actionTaken(): item 0 'Zero' activated\n") != std::string::npos, "the line of an activation names the button by its label, as that of a menu names its item");
+    takeEvents();
+    M1Shield.setScreen(new BlankScreen());
+}
+
 static void testConfirm()
 {
     printf("confirm()\n");
@@ -1068,4 +1086,5 @@ void testScreenFlow()
     testRefreshInsidePass();
     testDialogAnswerLogged();
     testAllocFailureLog();
+    testButtonActivationLogged();
 }
