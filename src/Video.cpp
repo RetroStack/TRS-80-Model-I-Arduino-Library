@@ -440,13 +440,16 @@ char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
 {
     const __FlashStringHelper *function = F("read");
 
-    // Verification of access, once for the whole block
-    if (!_checkMutability(function))
-        return nullptr;
-
+    // A length of 0 is not refused: it gives the empty string, which reads
+    // nothing, without the bus. Otherwise access is verified, once for the
+    // whole block.
     if (length == 0)
     {
         logZeroLength(getLogger(), function);
+    }
+    else if (!_checkMutability(function))
+    {
+        return nullptr;
     }
 
     // The read stops at the end of the viewport, so the length is cut to what

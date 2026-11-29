@@ -512,7 +512,7 @@ Reads characters from video RAM starting at the specified position, row after ro
 
 **Returns:** Pointer to a buffer allocated with `malloc()` that ends in a zero, or `nullptr`, after one error in the log, when the bus is not mutable or the buffer cannot be allocated
 
-The caller has to `free()` the buffer. The read stops at the last cell of the viewport: a `length` that reaches past it is cut, and a position outside the viewport gives an empty string. A `length` of 0 is a warning and gives an empty string as well; both have to be freed. In a raw read a cell that holds the code 0 looks like the end of the string, so go by the number of cells and not by `strlen()`.
+The caller has to `free()` the buffer. The read stops at the last cell of the viewport: a `length` that reaches past it is cut, and a position outside the viewport gives an empty string. A `length` of 0 is a warning and gives an empty string as well, even while the bus is not mutable; both have to be freed. In a raw read a cell that holds the code 0 looks like the end of the string, so go by the number of cells and not by `strlen()`.
 
 ```cpp
 char *line = video.read(0, 0, video.getWidth(), false); // The top row of the viewport

@@ -72,6 +72,8 @@ public:
     uint8_t getAbsoluteX(uint8_t x) const; // Convert relative X to absolute screen coordinate
     uint8_t getAbsoluteY(uint8_t y) const; // Convert relative Y to absolute screen coordinate
 
+    // A length of 0 is not refused by cls(), print() and writeRaw() with a length, nor by read(): each warns, does
+    // nothing and returns true, or from read() an empty string that has to be freed, before the bus is checked.
     bool cls();                                        // Clear screen with spaces; false if refused
     bool cls(char character);                          // Clear screen with specified character; false if refused
     bool cls(const char *characters);                  // Clear screen with character array; false if refused

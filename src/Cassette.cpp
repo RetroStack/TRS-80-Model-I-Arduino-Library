@@ -244,15 +244,16 @@ bool Cassette::_checkSong(const void *melody, const void *durations, size_t numN
         return false;
     }
 
-    // Verification of access, once for the whole song
-    if (!_checkMutability(function))
-        return false;
-
+    // A song of no notes is not refused, and the loop of the caller plays
+    // nothing
     if (numNotes == 0)
     {
         ILogger::logWarnF(getLogger(), F("Cassette: %S(): numNotes is 0; nothing to do"), function);
+        return true;
     }
-    return true;
+
+    // Verification of access, once for the whole song
+    return _checkMutability(function);
 }
 
 // Play one note of a song: the tone for nine tenths of the note and silence

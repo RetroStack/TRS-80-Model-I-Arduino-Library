@@ -119,6 +119,9 @@ public:
     // ---------- Memory
     uint8_t readMemory(uint16_t address);             // Read byte from memory; 0 if the bus is not mutable
     bool writeMemory(uint16_t address, uint8_t data); // Write byte to memory; false if the bus is not mutable
+    // A length of 0 is not refused by the block calls, printMemoryContents() included: each warns, does nothing and
+    // returns true, or nullptr from readMemory(), before the bus is checked. dumpMemoryToSD() is the exception: it
+    // refuses a length of 0 with an error, as a dump of nothing would replace the file with an empty one.
     uint8_t *readMemory(uint16_t address, uint16_t length);                                              // Read memory block into a new buffer that the caller must free(); nullptr if refused
     bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length);                            // Write memory block; false if refused
     bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length, uint16_t offset);           // Write memory block with offset; false if refused

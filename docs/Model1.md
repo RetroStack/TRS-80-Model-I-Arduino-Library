@@ -231,7 +231,7 @@ if (row) {
 - **`bool fillMemory(uint8_t fillData, uint16_t address, uint16_t length)`** - Fill memory with a byte
 - **`bool fillMemory(const uint8_t *fillData, uint16_t length, uint16_t address, uint16_t lengthInBytes)`** - Fill `lengthInBytes` bytes from `address` by repeating a `length`-byte pattern
 
-Each returns `true` when it did what was asked and `false` when it was refused: the bus is not mutable, or `data` or `fillData` is null. A length of 0 is not a refusal: it is a warning in the log, nothing is written and the result is `true`. None of them reads back what it wrote, so `true` does not mean that the Model I took the byte: a write to ROM returns `true` as well.
+Each returns `true` when it did what was asked and `false` when it was refused: the bus is not mutable, or `data` or `fillData` is null. A length of 0 is not a refusal: it is a warning in the log, nothing is written and the result is `true`, before the bus is checked. None of them reads back what it wrote, so `true` does not mean that the Model I took the byte: a write to ROM returns `true` as well.
 
 In the block write with `offset`, the offset counts into the source buffer and not into the address: byte `data[offset + i]` goes to `address + i`, for `i` from 0 to `length - 1`.
 
@@ -406,7 +406,7 @@ Both print `length` bytes from `start` as a hex dump, one line per `bytesPerLine
 - `relative` set to `true` starts the address column at `0000` instead of at `start`.
 - `bytesPerLine` has to be 1 to 60. Any other value is an error in the log, and nothing is printed.
 
-Both return `false` and print nothing when the bus is not mutable, when `bytesPerLine` is out of range or when there is no memory for a line; one error is logged. A `length` of 0 is a warning, prints nothing and returns `true`.
+Both return `false` and print nothing when the bus is not mutable, when `bytesPerLine` is out of range or when there is no memory for a line; one error is logged. A `length` of 0 is a warning, prints nothing and returns `true`, before the bus is checked.
 
 The first form prints through the logger and nowhere else: without a logger it prints nothing and returns `false`. To print to `Serial`, a file or a screen, use the second form, for example `Model1.printMemoryContents(Serial, 0x3C00, 1024)`. Give that form `start` and `length` both: with two arguments, as in `printMemoryContents(Serial, 0)`, the compiler picks the logger form and takes `Serial` for the number 1.
 

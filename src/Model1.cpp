@@ -1571,14 +1571,15 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
 
     const __FlashStringHelper *function = F("printMemoryContents");
 
-    // Verification of access, once for the whole block
-    if (!_checkMutability(function))
-        return false;
-
     if (length == 0)
     {
         _warnZeroLength(function);
+        return true; // Nothing to print; no action taken
     }
+
+    // Verification of access, once for the whole block
+    if (!_checkMutability(function))
+        return false;
 
     uint8_t *buffer = (uint8_t *)malloc(bytesPerLine);
     if (!buffer)

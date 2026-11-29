@@ -609,6 +609,15 @@ published version meets the changes of all three entries.
   one error that says it is empty and before the bus or the card is
   touched. The FlashString forms log that they cannot copy the file name
   when there is no heap for the copy, where they said the name was null.
+- **Model1, Video and Cassette:** a length of 0 is checked before the bus by
+  every block call. `Model1.printMemoryContents()`, `Video::read()` and
+  `playSong()` and `playSongPGM()` asked for the bus first, so a length of 0,
+  or a song of no notes, was refused with an error while the bus was not
+  mutable, where the other block calls give a warning. They now warn and
+  return `true`, or from `read()` an empty string to free, whatever the
+  bus. `Model1.h`, `Video.h` and `Cassette.h` say what a length of 0
+  returns. `dumpMemoryToSD()` still refuses it with an error, as a dump of
+  nothing would replace the file with an empty one.
 
 ### Added
 

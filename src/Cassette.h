@@ -116,7 +116,7 @@ private:
     bool _write(uint8_t data);                                                         // Write data to cassette interface; false if refused
     bool _writeOutputs(bool value1, bool value2, const __FlashStringHelper *function); // Set the two output bits of the state and write it, for the function named in flash; false if refused
 
-    bool _checkSong(const void *melody, const void *durations, size_t numNotes, int bpm, const __FlashStringHelper *function) const; // Check that a song has a melody, durations and a positive tempo and that the bus can be driven, logging for the function named when it cannot be played or has no notes
+    bool _checkSong(const void *melody, const void *durations, size_t numNotes, int bpm, const __FlashStringHelper *function) const; // Check that a song has a melody, durations and a positive tempo and that the bus can be driven, logging for the function named when it cannot be played or has no notes; one of no notes passes without the bus
     bool _playNote(uint16_t note, float duration, int bpm);                                                                          // Play one note of a song, its frequency or REST for a fraction of a whole note at a tempo; false if refused
     bool _writeStateBit(uint8_t bit, bool value);                                                                                    // Read the state from the port, set or clear one bit of it and write it back; false if refused
 
@@ -132,6 +132,7 @@ public:
     bool readRaw();                          // Read raw boolean value from cassette input and reset its flip-flop; false as well if refused
     bool readRaw(bool &level);               // Read the cassette input into level and reset its flip-flop; false if refused, with level left as it was
 
+    // A tone of 0 ms or a song of 0 notes is not refused: it warns, plays nothing and returns true, before the bus is checked
     bool play(uint16_t frequency, uint32_t durationMs);                                    // Play tone with specified frequency and duration; false if refused
     bool playSong(const int *melody, const float *durations, size_t numNotes, int bpm);    // Play melody from arrays in RAM; false if refused
     bool playSongPGM(const int *melody, const float *durations, size_t numNotes, int bpm); // Play melody from arrays in program memory (PROGMEM); false if refused

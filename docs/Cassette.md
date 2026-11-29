@@ -137,7 +137,7 @@ Plays a melody sequence given note frequencies and note durations. The call retu
 
 A whole note lasts 240000 / `bpm` milliseconds: at 120 beats per minute a quarter note takes 500 ms. Each note sounds for nine tenths of its time and is silent for the last tenth.
 
-`playSong()` and `playSongPGM()` refuse a tempo of 0 or less, and a null array, with an error in the log and return `false`. A note whose duration is 0 or less is left out. A song of 0 notes is a warning and returns `true`.
+`playSong()` and `playSongPGM()` refuse a tempo of 0 or less, and a null array, with an error in the log and return `false`. A note whose duration is 0 or less is left out. A song of 0 notes is a warning and returns `true`, even while the bus is not mutable.
 
 ### `bool playSongPGM(const int* melody, const float* durations, size_t numNotes, int bpm)`
 
