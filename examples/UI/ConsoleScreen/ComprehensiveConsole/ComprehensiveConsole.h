@@ -3,7 +3,7 @@
  *
  * Demonstrates ALL ConsoleScreen features:
  * - Multiple paging modes
- * - Auto-forward functionality
+ * - Auto-forward functionality, in the intro before it (IntroConsole)
  * - One-time execution
  * - Complex formatting
  * - Interactive controls
@@ -36,12 +36,12 @@ private:
     ConsoleMode _currentMode;
     unsigned long _lastUpdate;
     unsigned long _modeStartTime;
-    int _messageCount;
+    uint32_t _messageCount; // Lines of the current mode
     bool _autoMode;
 
     // Performance tracking
     unsigned long _startTime;
-    int _totalMessages;
+    uint32_t _totalMessages; // Lines of the log, data and performance modes
     float _averageMessageRate;
 
     // Data simulation

@@ -384,6 +384,18 @@ published version meets the changes of all three entries.
   `ConsoleScreen` and the docs index describe the console as one that turns
   pages, and the comments of both console sketches say that
   `_executeOnce()` runs once the console has been open for 100 ms, not 1 s.
+- **Examples:** `ComprehensiveConsole` wrote its introduction and list of
+  modes under `PAGING_AUTO_CLEAR`, so on three of the six displays the first
+  page was cleared before it could be read. The intro and the first text of
+  every mode are written under `PAGING_WAIT_BOTH`, where a full page waits
+  to be read, and every mode starts on a fresh page. Its auto-forward ran
+  out on a console without a back screen and only printed a status line; a
+  new intro console forwards to the demo after five seconds. The sketch
+  turned the joystick on but ignored it, while a nudge still stopped the
+  auto-forward; the joystick now changes the mode, clears and switches
+  auto-mode like the buttons. Its message counters, the one of
+  `SimpleConsole` and the bounce count of `ComprehensiveScreen` were 16-bit
+  and went negative after hours; they are 32-bit.
 
 ### Added
 

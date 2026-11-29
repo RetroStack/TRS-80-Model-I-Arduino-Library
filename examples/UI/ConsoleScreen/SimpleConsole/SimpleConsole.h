@@ -17,7 +17,7 @@ class SimpleConsole : public ConsoleScreen
 {
 private:
     unsigned long _lastUpdate;
-    int _messageCount;
+    uint32_t _messageCount; // Status messages since the start or the last clear
 
     // Helper methods
     void showWelcomeMessage();

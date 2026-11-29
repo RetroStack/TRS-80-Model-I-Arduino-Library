@@ -27,7 +27,7 @@ private:
         float ballVelX, ballVelY;
         float ballRadius;
         uint16_t ballColor; // RGB565, converted when drawn
-        int bounceCount;
+        uint32_t bounceCount;
         bool animationPaused;
         bool needsFullRedraw;
         bool needsTitleUpdate; // The speed on the title line changed

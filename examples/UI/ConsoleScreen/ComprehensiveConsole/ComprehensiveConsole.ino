@@ -10,7 +10,7 @@
 
 #include <new>
 #include <M1Shield.h>
-#include "ComprehensiveConsole.h"
+#include "IntroConsole.h"
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -68,11 +68,11 @@ void setup()
     }
 
     // Optional: hand the movements of the joystick to the screen as well.
-    // This console acts on the buttons only.
+    // The demo console treats them like UP, DOWN, LEFT and RIGHT.
     M1Shield.activateJoystick();
 
-    // Set our console screen as active
-    M1Shield.setScreen(new (std::nothrow) ComprehensiveConsole());
+    // Start with the intro, which moves on to the demo console by itself
+    M1Shield.setScreen(new (std::nothrow) IntroConsole());
 
     Serial.println(F("Comprehensive ConsoleScreen loaded and ready!"));
 }

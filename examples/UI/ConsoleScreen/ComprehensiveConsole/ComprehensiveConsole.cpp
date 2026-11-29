@@ -35,11 +35,8 @@ ComprehensiveConsole::ComprehensiveConsole() : ConsoleScreen()
     setTextSize(1);
     setTabSize(8);
 
-    // Start with PAGING_AUTO_CLEAR mode
-    setPagingMode(PAGING_AUTO_CLEAR);
-
-    // Enable auto-forward with 5 second delay
-    setAutoForward(true, 5000);
+    // The paging mode stays the default, PAGING_WAIT_BOTH, for the text the
+    // console writes first: see switchToMode()
 
     // A console names the menu button in its footer where a back screen is
     // set. This one gives the buttons jobs of its own, so it sets the labels.
@@ -58,7 +55,6 @@ void ComprehensiveConsole::_executeOnce()
 
     setTextColor(0xFFFF); // White
     println(F("System initialization complete."));
-    println(F("Auto-forward enabled (5 s delay)."));
     println(F("Starting comprehensive demo..."));
     println();
 
@@ -67,8 +63,16 @@ void ComprehensiveConsole::_executeOnce()
 
 void ComprehensiveConsole::loop()
 {
-    // Call parent ConsoleScreen::loop() to handle auto-forward and notifications
+    // Call parent ConsoleScreen::loop() to handle paging and notifications
     ConsoleScreen::loop();
+
+    // Once no page of a mode's entry text waits any more, the lines that
+    // follow are written under PAGING_AUTO_CLEAR, which never holds them up.
+    // The paging demo keeps the mode it sets.
+    if (_currentMode != MODE_PAGING_DEMO && !isWaitingForPaging())
+    {
+        setPagingMode(PAGING_AUTO_CLEAR);
+    }
 
     unsigned long now = millis();
 
@@ -121,19 +125,23 @@ void ComprehensiveConsole::loop()
 
 void ComprehensiveConsole::switchToMode(ConsoleMode newMode)
 {
+    // A new mode starts on a fresh page, which also turns a page that waits.
+    // The first mode follows the text of _executeOnce() instead.
+    if (newMode != _currentMode)
+    {
+        cls();
+    }
+
     _currentMode = newMode;
-    _modeStartTime = millis();
-    _lastUpdate = millis();
     _messageCount = 0;
 
-    // Only the paging demo waits for a button when a page is full. Left on,
-    // that would hold up every other mode at each full page.
-    if (newMode != MODE_PAGING_DEMO)
-    {
-        setPagingMode(PAGING_AUTO_CLEAR);
-        _pagingDemoActive = false;
-        _pagingStep = 0;
-    }
+    // Every mode writes its heading and entry text under PAGING_WAIT_BOTH:
+    // a page they fill waits five seconds or for a button, so that it can be
+    // read on a small display too. loop() then switches to PAGING_AUTO_CLEAR
+    // for the lines that follow, except in the paging demo.
+    setPagingMode(PAGING_WAIT_BOTH);
+    _pagingDemoActive = false;
+    _pagingStep = 0;
 
     // Mode-specific setup
     switch (newMode)
@@ -182,6 +190,10 @@ void ComprehensiveConsole::switchToMode(ConsoleMode newMode)
     }
 
     println();
+
+    // The time of the mode starts once its entry text is written
+    _modeStartTime = millis();
+    _lastUpdate = millis();
 }
 
 void ComprehensiveConsole::showModeMenu()
@@ -232,7 +244,7 @@ void ComprehensiveConsole::runSystemLogMode()
     _totalMessages++;
 
     // Simulate different log levels
-    int level = _messageCount % 4;
+    uint8_t level = _messageCount % 4;
 
     const __FlashStringHelper *messages[] = {
         F("System boot sequence completed"),
@@ -323,7 +335,7 @@ void ComprehensiveConsole::runColorDemo()
 
     // Cycle through different colors
     uint16_t colors[] = {0xF800, 0x07E0, 0x841F, 0xFFE0, 0xF81F, 0x07FF, 0xFFFF};
-    int colorIndex = _messageCount % 7;
+    uint8_t colorIndex = _messageCount % 7;
 
     printTag(colors[colorIndex], F("COLOR: "));
     print(F("Demonstrating color #"));
@@ -463,8 +475,8 @@ void ComprehensiveConsole::showPerformanceStats()
 
 Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
-    // The parent first: it cancels a pending auto-forward and lets a page that
-    // waits to be turned have the press. Such a press is spent on the page.
+    // The parent first: it lets a page that waits to be turned have the
+    // press. Such a press is spent on the page.
     const bool pageWaited = isWaitingForPaging();
     Screen *backScreen = ConsoleScreen::actionTaken(action, offsetX, offsetY);
     if (backScreen != nullptr || pageWaited)
@@ -472,7 +484,9 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
         return backScreen;
     }
 
-    if (action & BUTTON_UP)
+    // The joystick works like the buttons: UP_ANY stands for the UP button
+    // and the stick pushed up, and so on
+    if (action & UP_ANY)
     {
         // Previous mode
         ConsoleMode prevMode = (ConsoleMode)((_currentMode - 1 + MODE_COUNT) % MODE_COUNT);
@@ -480,7 +494,7 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
         return nullptr;
     }
 
-    if (action & BUTTON_DOWN)
+    if (action & DOWN_ANY)
     {
         // Next mode
         ConsoleMode nextMode = (ConsoleMode)((_currentMode + 1) % MODE_COUNT);
@@ -488,7 +502,7 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
         return nullptr;
     }
 
-    if (action & BUTTON_LEFT)
+    if (action & LEFT_ANY)
     {
         // Clear screen
         cls();
@@ -498,7 +512,7 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
         return nullptr;
     }
 
-    if (action & BUTTON_RIGHT)
+    if (action & RIGHT_ANY)
     {
         // Toggle auto-mode
         _autoMode = !_autoMode;
