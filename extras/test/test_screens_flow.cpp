@@ -426,6 +426,36 @@ static void testNotificationWithoutFooter()
     M1Shield.setScreen(new BlankScreen());
 }
 
+static void testPromptAndNotification()
+{
+    printf("the paging prompt and a notification\n");
+
+    startShield("A", 320, 240);
+    ConsoleScreen *console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    console->notify("Saved", 1000);
+    takeCalls();
+
+    // 25 lines on a page of 21: the print waits for the timeout of 5 s
+    std::string lines;
+    for (unsigned line = 1; line <= 25; line++)
+    {
+        lines += "Line " + std::to_string(line) + "\n";
+    }
+    const unsigned long start = millis();
+    console->print(lines.c_str());
+    const std::string texts = "|" + takeTexts() + "|";
+
+    const size_t firstPrompt = texts.find("s [<] Pause [>] Next|");
+    CHECK(firstPrompt != std::string::npos && texts.compare(firstPrompt - 2, 2, "|4") == 0,
+          "a page that fills while a notification shows waits without its prompt; the prompt comes when the notification has ended, inside the print that waits, with the 4 seconds then left");
+    CHECK(texts.find("|3s [<] Pause [>] Next|") != std::string::npos && texts.find("|1s [<] Pause [>] Next|") != std::string::npos, "and counts down from there");
+    CHECK(texts.find("|Saved|", firstPrompt) == std::string::npos && !console->isNotificationActive(), "the notification is not drawn again after it ended in the wait");
+    CHECK(millis() - start >= 5000 && texts.find("|L|i|n|e| |2|5|") != std::string::npos, "the page turns at the timeout and the print goes on");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 // How long a call took on the clock of the board, as " after 50 ms"
 static std::string after(unsigned long start)
 {
@@ -633,6 +663,7 @@ void testScreenFlow()
     testBackScreen();
     testContentText();
     testNotificationWithoutFooter();
+    testPromptAndNotification();
     testAlert();
     testConfirm();
     testRefreshInsidePass();

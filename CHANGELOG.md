@@ -546,6 +546,16 @@ published version meets the changes of all three entries.
   the area, as `_refreshContent()` and `cls()` do, and a console draws it
   again over the text after each call that prints, until the notification
   ends.
+- **Console:** a page that filled while a notification was showing drew its
+  paging prompt over the notification. `print()` waits for a page in a loop of
+  its own, where no notification ever ended, so the prompt then kept the count
+  it had: a listing in `_executeOnce()` after a `notify()` showed a frozen
+  "Next in 5s" on every page while the pages turned, and the notification came
+  back after each turn. The prompt now waits while a notification shows, as
+  `docs/ConsoleScreen.md` says, and a notification ends on time also while
+  `print()` waits; the prompt takes its place then, with the seconds that are
+  left. `ContentScreen` has `_expireNotification()`, the check `loop()` makes,
+  for a screen that waits in a loop of its own.
 
 ### Added
 

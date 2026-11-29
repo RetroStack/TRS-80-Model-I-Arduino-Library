@@ -223,7 +223,7 @@ On a display that is not small the prompt has text of size 2. Where not even the
 | The timeout is held  | `Paused - [>] Next` |
 | `PAGING_WAIT_BUTTON` | `[Any] Next`        |
 
-A held prompt shows no count and is not drawn again until the page is turned. A notification takes the place of the prompt while it shows; the prompt follows it with the count of that moment.
+A held prompt shows no count and is not drawn again until the page is turned. A notification takes the place of the prompt while it shows, also when the page fills while it shows: the prompt is not drawn over it, and follows it with the count of that moment. A notification ends on time also while `print()` waits for a page to be turned, and the prompt comes back then.
 
 ### Paging Methods
 

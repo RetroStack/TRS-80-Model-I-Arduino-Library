@@ -199,6 +199,7 @@ protected:
     void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor,
                           uint16_t textColor, uint8_t textSize); // Fill a full-width band and select the color and size of its text
     void _restoreOverlayBand();                                  // Put back what the band covered on every enabled render target: the footer, or the content where there is none
+    void _expireNotification();                                  // End a notification whose time is up, looking at most every 200 ms, and put back what it covered: loop() calls it, and a screen that waits in a loop of its own
     virtual void _restoreOverlayContent(uint16_t top, uint16_t height); // Draw again what a band covered of the primary content area, after the rows it took above the footer, from top down, were cleared (virtual for screens that cannot redraw their content)
     uint16_t _pollButtons(uint16_t buttons);                     // Poll the buttons named by their bits of ActionTaken, once each, and return the bits of those that were pressed
 

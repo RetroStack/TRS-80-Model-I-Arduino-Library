@@ -483,6 +483,7 @@ _getOverlayHeight	KEYWORD2
 _getOverlayTextSize	KEYWORD2
 _drawOverlayBand	KEYWORD2
 _restoreOverlayBand	KEYWORD2
+_expireNotification	KEYWORD2
 _restoreOverlayContent	KEYWORD2
 _pollButtons	KEYWORD2
 _getButtonItemCount	KEYWORD2

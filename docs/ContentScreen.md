@@ -550,7 +550,7 @@ A notification is a line of text that takes the place of the footer for a while.
 How it behaves:
 
 - A new notification replaces the one that is showing. `isNotificationActive()` tells whether one is.
-- It ends when `ContentScreen::loop()` finds its time up, which it checks about every 200 ms. **A class that overrides `loop()` has to call `ContentScreen::loop()`**, or its notifications stay forever. `dismissNotification()` ends it at once, and so does an alert or a confirmation.
+- It ends when `ContentScreen::loop()` finds its time up, which it checks about every 200 ms through [`_expireNotification()`](#overlay-band). **A class that overrides `loop()` has to call `ContentScreen::loop()`**, or its notifications stay forever. `dismissNotification()` ends it at once, and so does an alert or a confirmation.
 - When it ends, the footer is drawn again.
 - The text has size 2. On a small display it has size 1 and takes the bottom 10 rows of the content area, because there is no footer; when it ends, those rows are drawn again by [`_restoreOverlayContent()`](#overlay-band).
 - Every notification is logged with its text. Without memory for the copy the new text is not shown, and an error is logged; a notification that is showing stays, with the time it has left. `notifyF()` reads its text from flash straight into the copy that is kept.
@@ -644,6 +644,7 @@ uint16_t _getOverlayHeight() const;
 uint8_t _getOverlayTextSize() const;
 void _drawOverlayBand(uint16_t top, uint16_t height, uint16_t backgroundColor, uint16_t textColor, uint8_t textSize);
 void _restoreOverlayBand();
+void _expireNotification();
 virtual void _restoreOverlayContent(uint16_t top, uint16_t height);
 uint16_t _pollButtons(uint16_t buttons);
 ```
@@ -654,6 +655,7 @@ Protected. Notifications and dialogs draw into the overlay band, and a derived c
 - `_getOverlayTextSize()` is the text size the band carries: 2, and 1 on a small display.
 - `_drawOverlayBand()` fills a band across the full width of the display that is being drawn and sets the color and the size of the text that follows. The colors are raw RGB565 and are converted here. The rectangle is an argument, so a band can be higher than the overlay band. Nothing is pushed.
 - `_restoreOverlayBand()` puts back what the overlay band covered, on every enabled display, and pushes each one: the footer, or on a display without one the rows of the content area, which are cleared and then drawn by `_restoreOverlayContent()`. A notification that is showing keeps the band and is drawn again in it. It does nothing while the screen is not active.
+- `_expireNotification()` ends a notification whose time is up and puts back what it covered, with `_restoreOverlayBand()`. It looks at most every 200 ms. `loop()` calls it; a screen that waits in a loop of its own calls it there, so that a notification ends on time while it waits. `ConsoleScreen` does so while `print()` waits for a page to be turned.
 - `_restoreOverlayContent()` draws again what a band covered of the primary content area. `ContentScreen` calls it inside a render pass after it has cleared those rows, `height` of them from `top` down, across the display. The default draws the primary content, or the error state in its place; the secondary content and the borders follow by themselves. Override it in a screen that cannot draw its content a second time. `ConsoleScreen` does: it keeps no copy of its text, so it only fills the rows it is given.
 - `_pollButtons()` polls the buttons named by their `ActionTaken` bits once each and returns the bits of those that were pressed; `BUTTON_ANY` names all seven. A press counts once however long the button is held. A press that is polled here is taken: `M1Shield.loop()` does not send it to `actionTaken()` as well.
 

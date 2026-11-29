@@ -504,7 +504,16 @@ void ContentScreen::loop()
 {
     // Base ContentScreen loop handles notification timeout management
     // Derived classes can override this but should call ContentScreen::loop() first
+    _expireNotification();
+}
 
+// End a notification whose time is up and put back what it covered
+//
+// It looks at most every 200 ms. loop() calls it, and so does a screen that
+// waits in a loop of its own, as a console does while a page waits to be
+// turned, so that a notification also ends on time there.
+void ContentScreen::_expireNotification()
+{
     if (_notificationActive)
     {
         // Check notification timeout more frequently when active

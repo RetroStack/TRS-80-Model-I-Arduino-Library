@@ -635,10 +635,14 @@ void ConsoleScreen::_waitForPagingIfNeeded()
         return;
     }
 
-    // Block execution until paging wait is resolved
+    // Block execution until paging wait is resolved. A notification ends on
+    // time meanwhile, and the prompt takes its place then, with the count the
+    // poll has just brought up to date.
     while (_isWaitingForPaging)
     {
-        if (!_pollPaging())
+        const bool stepped = _pollPaging();
+        _expireNotification();
+        if (!stepped)
         {
             // Small delay to prevent excessive CPU usage
             delay(10);
@@ -783,10 +787,18 @@ bool ConsoleScreen::_updatePagingSeconds()
 }
 
 // Show the paging prompt on every enabled render target
+//
+// A notification that is showing keeps its place: the prompt is not drawn over
+// it, and follows it when it goes, as the footer or the content is put back.
 void ConsoleScreen::_showPagingMessage()
 {
     // Every target shows the count of this moment
     _updatePagingSeconds();
+
+    if (isNotificationActive())
+    {
+        return;
+    }
 
     M1Shield.renderAll([this]
                        {
