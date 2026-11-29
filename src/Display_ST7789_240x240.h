@@ -10,7 +10,7 @@
 #include <Adafruit_ST7789.h>
 #include "DisplayProviderTFT.h"
 
-class Display_ST7789_240x240 : public DisplayProviderTFT<Adafruit_ST7789>
+class Display_ST7789_240x240 : public DisplayProviderTFTCore<Adafruit_ST7789>
 {
 public:
     // Create the driver with the given pins and initialize the panel; false when memory is out
@@ -44,6 +44,12 @@ public:
     uint16_t getScreenHeight() const override
     {
         return 240;
+    }
+
+    // Releases the driver: the core base leaves that to the provider (DisplayProviderTFT.h)
+    ~Display_ST7789_240x240() override
+    {
+        destroy();
     }
 };
 

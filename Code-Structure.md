@@ -967,13 +967,19 @@ from its own.
 
 ## DisplayProviderTFT (DisplayProviderTFT.h)
 
-`DisplayProviderTFT<TDisplay>` - shared base for the eight SPI TFT providers,
-on top of `DisplayProviderBase`. Implements `display()`, `convertColor()` and
-the destructor that releases the driver; each provider supplies `create()`,
-`getName()`, `getScreenWidth()` and `getScreenHeight()`.
+`DisplayProviderTFTCore<TDisplay>` - shared base for seven SPI TFT providers,
+on top of `DisplayProviderBase`. Implements `display()` and `convertColor()`;
+each provider supplies `create()`, `getName()`, `getScreenWidth()`,
+`getScreenHeight()` and a destructor that calls `destroy()`, so that the
+template keeps no vtable of its own in RAM.
 
 - `bool display() override` // Check that there is a driver; a TFT has nothing to push out
 - `uint16_t convertColor(uint16_t color) override` // Return the RGB565 color as it is
+
+`DisplayProviderTFT<TDisplay>` - `DisplayProviderTFTCore` with the destructor
+that releases the driver, for a provider that declares none: `Display_ILI9325`
+and providers written for a sketch.
+
 - `~DisplayProviderTFT() override` // Releases the driver on behalf of the providers, which declare no destructor
 
 ## DisplayProviderMono (DisplayProviderMono.h)
@@ -1013,6 +1019,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
+- `~Display_ST7789_240x240() override` // Releases the driver: the core base leaves that to the provider (DisplayProviderTFT.h)
 
 **Display_ST7789_320x170 (Display_ST7789_320x170.h):**
 
@@ -1020,6 +1027,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
+- `~Display_ST7789_320x170() override` // Releases the driver: the core base leaves that to the provider (DisplayProviderTFT.h)
 
 **Display_ST7789_320x240 (Display_ST7789_320x240.h):**
 
@@ -1027,6 +1035,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
+- `~Display_ST7789_320x240() override` // Releases the driver: the core base leaves that to the provider (DisplayProviderTFT.h)
 
 **Display_ST7796 (Display_ST7796.h):**
 
@@ -1034,6 +1043,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
+- `~Display_ST7796() override` // Releases the driver: the core base leaves that to the provider (DisplayProviderTFT.h)
 
 **Display_ST7735 (Display_ST7735.h):**
 
@@ -1041,6 +1051,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
+- `~Display_ST7735() override` // Releases the driver: the core base leaves that to the provider (DisplayProviderTFT.h)
 
 **Display_ILI9341 (Display_ILI9341.h):**
 
@@ -1048,6 +1059,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
+- `~Display_ILI9341() override` // Releases the driver: the core base leaves that to the provider (DisplayProviderTFT.h)
 
 **Display_ILI9325 (Display_ILI9325.h):**
 
@@ -1062,6 +1074,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
+- `~Display_HX8357() override` // Releases the driver: the core base leaves that to the provider (DisplayProviderTFT.h)
 
 **Display_SSD1306 (Display_SSD1306.h):**
 

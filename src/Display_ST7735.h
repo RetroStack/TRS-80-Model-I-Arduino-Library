@@ -10,7 +10,7 @@
 #include <Adafruit_ST7735.h>
 #include "DisplayProviderTFT.h"
 
-class Display_ST7735 : public DisplayProviderTFT<Adafruit_ST7735>
+class Display_ST7735 : public DisplayProviderTFTCore<Adafruit_ST7735>
 {
 public:
     // Create the driver with the given pins and initialize the panel; false when memory is out
@@ -44,6 +44,12 @@ public:
     uint16_t getScreenHeight() const override
     {
         return 128;
+    }
+
+    // Releases the driver: the core base leaves that to the provider (DisplayProviderTFT.h)
+    ~Display_ST7735() override
+    {
+        destroy();
     }
 };
 

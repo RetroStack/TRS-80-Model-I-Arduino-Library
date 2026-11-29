@@ -9,10 +9,13 @@
 
 #include "DisplayProviderBase.h"
 
-// Base of the SPI TFT providers, which answer display() and convertColor() alike.
-// The driver type, its initialisation and the geometry stay in the provider.
+// What the SPI TFT providers have in common: display() and convertColor().
+// The driver type, its initialisation and the geometry stay in the provider,
+// and so does a destructor that calls destroy(): one here would keep the
+// vtable of this template, 26 bytes of RAM, in every sketch with such a
+// panel. Seven of the providers of the library derive from this one.
 template <typename TDisplay>
-class DisplayProviderTFT : public DisplayProviderBase<TDisplay>
+class DisplayProviderTFTCore : public DisplayProviderBase<TDisplay>
 {
 public:
     // Check that there is a driver; a TFT has nothing to push out
@@ -28,7 +31,15 @@ public:
         // These panels take 16-bit RGB565 directly
         return color;
     }
+};
 
+// Base of an SPI TFT provider that declares no destructor, as Display_ILI9325
+// and the example in docs/DisplayProvider.md: this one releases the driver
+// for it, at the cost of 26 bytes of RAM for its vtable.
+template <typename TDisplay>
+class DisplayProviderTFT : public DisplayProviderTFTCore<TDisplay>
+{
+public:
     // Releases the driver on behalf of the providers, which declare no destructor
     ~DisplayProviderTFT() override
     {

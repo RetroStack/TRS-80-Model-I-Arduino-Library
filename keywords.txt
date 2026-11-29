@@ -744,6 +744,7 @@ _reset	KEYWORD2
 
 # DisplayProviderTFT (DisplayProviderTFT.h)
 DisplayProviderTFT	KEYWORD1
+DisplayProviderTFTCore	KEYWORD1
 
 # DisplayProviderMono (DisplayProviderMono.h)
 DisplayProviderMono	KEYWORD1

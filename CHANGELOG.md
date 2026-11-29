@@ -1065,6 +1065,16 @@ messages on.
   PROGMEM table of their own, written next to a loop that copied it into the
   array for `setMenuItemsF()`; SimpleMenu, ComprehensiveMenu and its
   submenu now pass an array of `F()` strings and read the name back.
+- **Displays:** `DisplayProviderTFTCore<TDisplay>`, in
+  `DisplayProviderTFT.h`, is the color base without a destructor.
+  `Display_ST7735`, `Display_ILI9341`, `Display_HX8357`, `Display_ST7796`
+  and the three `Display_ST7789` providers derive from it and release their
+  driver in a destructor of their own, so a sketch with one of them keeps
+  no vtable of the base template: 26 bytes less SRAM. `DisplayProviderTFT`
+  derives from the core and keeps its destructor, so `Display_ILI9325` and
+  a provider written the way DisplayProvider.md shows work as before. A
+  sketch that took one of the seven as a `DisplayProviderTFT<...>` names
+  `DisplayProviderTFTCore<...>` instead.
 
 ### Changed
 

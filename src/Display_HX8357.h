@@ -10,7 +10,7 @@
 #include <Adafruit_HX8357.h>
 #include "DisplayProviderTFT.h"
 
-class Display_HX8357 : public DisplayProviderTFT<Adafruit_HX8357>
+class Display_HX8357 : public DisplayProviderTFTCore<Adafruit_HX8357>
 {
 public:
     // Create the driver with the given pins and initialize the panel; false when memory is out
@@ -45,6 +45,12 @@ public:
     uint16_t getScreenHeight() const override
     {
         return 480;
+    }
+
+    // Releases the driver: the core base leaves that to the provider (DisplayProviderTFT.h)
+    ~Display_HX8357() override
+    {
+        destroy();
     }
 };
 

@@ -15,6 +15,7 @@
   - [Display_SH1106](#display_sh1106)
 - [Base Classes](#base-classes)
   - [DisplayProviderBase](#displayproviderbase)
+  - [DisplayProviderTFTCore](#displayprovidertftcore)
   - [DisplayProviderTFT](#displayprovidertft)
   - [DisplayProviderMono](#displayprovidermono)
 - [Adding a Display](#adding-a-display)
@@ -210,7 +211,7 @@ A provider cannot be copied, so `Display_SH1106 displayProvider = Display_SH1106
 
 ## Base Classes
 
-Three class templates hold what the providers of the library have in common. A provider derives from `DisplayProviderTFT` or from `DisplayProviderMono` and adds what is its own.
+Four class templates hold what the providers of the library have in common. A provider derives from `DisplayProviderTFT`, `DisplayProviderTFTCore` or `DisplayProviderMono` and adds what is its own.
 
 ### DisplayProviderBase
 
@@ -222,15 +223,23 @@ Three class templates hold what the providers of the library have in common. A p
 - The copy constructor and the copy assignment are deleted: a driver has one owner.
 - There is no destructor. The class that derives from it has to call `destroy()` from its own.
 
-### DisplayProviderTFT
+### DisplayProviderTFTCore
 
-`DisplayProviderTFT<TDisplay>`, in `DisplayProviderTFT.h`, derives from `DisplayProviderBase<TDisplay>` and is the base of the eight color providers.
+`DisplayProviderTFTCore<TDisplay>`, in `DisplayProviderTFT.h`, derives from `DisplayProviderBase<TDisplay>` and is the base of seven of the eight color providers, all but `Display_ILI9325`.
 
 - `display()` returns whether there is a driver.
 - `convertColor()` returns the color unchanged: these panels take RGB565 as it is.
-- Its destructor calls `destroy()`, so a provider that derives from it needs none.
+- It has no destructor, for the reason `DisplayProviderBase` has none: a destructor in a template keeps the vtable of that template, 26 bytes of RAM, in the sketch.
 
-That leaves `create()`, `getName()`, `getScreenWidth()` and `getScreenHeight()` to the provider.
+That leaves `create()`, `getName()`, `getScreenWidth()`, `getScreenHeight()` and a destructor that calls `destroy()` to the provider.
+
+### DisplayProviderTFT
+
+`DisplayProviderTFT<TDisplay>`, in `DisplayProviderTFT.h`, derives from `DisplayProviderTFTCore<TDisplay>` and is the base of `Display_ILI9325`.
+
+- Its destructor calls `destroy()`, so a provider that derives from it needs none. That costs the 26 bytes of RAM above.
+
+That leaves `create()`, `getName()`, `getScreenWidth()` and `getScreenHeight()` to the provider. A provider of your own can derive from it, as in [A Color TFT](#a-color-tft), or from `DisplayProviderTFTCore` with a destructor of its own that calls `destroy()`, which saves the 26 bytes.
 
 ### DisplayProviderMono
 
