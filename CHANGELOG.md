@@ -198,6 +198,14 @@ published version meets the changes of all three entries.
   0xFC00 or 0 for ROM D. SimpleROM and ComprehensiveROM carried the test as a
   function of their own and now call this one; what they print is
   unchanged.
+- **Keyboard:** `KeyboardChangeIterator::specialKeyName(value)` returns the
+  name of a key without a character, `ENTER`, `CLEAR`, `BREAK`, `UP`,
+  `DOWN`, `LEFT`, `RIGHT`, `SPACE` or `SHIFT`, held in flash, and `nullptr`
+  for any other value. It is static and names a value a sketch has stored,
+  where `keyName()` names only the key an iterator stands on and makes a
+  `String`. `keyName()` takes its names from it and returns what it
+  returned. SimpleKeyboard and ComprehensiveKeyboard use it in place of
+  their own copies of the nine names; what they print is unchanged.
 
 ### Changed
 

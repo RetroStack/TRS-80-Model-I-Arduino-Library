@@ -1062,6 +1062,22 @@ static void testKeyboardChangeIterator()
     }
     CHECK(constantsMatch, "each of the nine keys without a character reports its constant and its name, with and without shift");
 
+    // The same names by value alone, without an iterator
+    bool namesMatch = true;
+    for (size_t i = 0; i < sizeof(specialKeys) / sizeof(specialKeys[0]); i++)
+    {
+        const __FlashStringHelper *name = KeyboardChangeIterator::specialKeyName(specialKeys[i].value);
+        namesMatch = namesMatch && name != nullptr && strcmp(reinterpret_cast<const char *>(name), specialKeys[i].name) == 0;
+    }
+    CHECK(namesMatch, "specialKeyName() gives each of the nine keys the name keyName() gives it");
+
+    uint16_t named = 0;
+    for (uint16_t keyValue = 0; keyValue <= 0xFF; keyValue++)
+    {
+        named += (KeyboardChangeIterator::specialKeyName((uint8_t)keyValue) != nullptr) ? 1 : 0;
+    }
+    CHECK(named == 9, "and no other of the 256 values a name: characters, the values of positions without a key and 0 give nullptr");
+
     // The constants are constant expressions
     uint8_t value = valueOfChange(previous, current, 7, 0);
     bool isShift = false;

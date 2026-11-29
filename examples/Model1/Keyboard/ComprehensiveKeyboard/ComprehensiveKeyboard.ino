@@ -233,8 +233,11 @@ void displayKeyInfo(uint8_t keyValue)
     }
     else
     {
+        // The keys without a character of their own have a name
+        const __FlashStringHelper *name = KeyboardChangeIterator::specialKeyName(keyValue);
+
         Serial.print(F("["));
-        Serial.print(getKeyName(keyValue));
+        Serial.print(name != nullptr ? name : F("UNKNOWN"));
         Serial.print(F("]"));
     }
 
@@ -249,33 +252,6 @@ void printHex2(uint8_t value)
     if (value < 0x10)
         Serial.print('0');
     Serial.print(value, HEX);
-}
-
-const __FlashStringHelper *getKeyName(uint8_t keyValue)
-{
-    switch (keyValue)
-    {
-    case KeyboardChangeIterator::KEY_ENTER:
-        return F("ENTER");
-    case KeyboardChangeIterator::KEY_SPACE:
-        return F("SPACE");
-    case KeyboardChangeIterator::KEY_BREAK:
-        return F("BREAK");
-    case KeyboardChangeIterator::KEY_CLEAR:
-        return F("CLEAR");
-    case KeyboardChangeIterator::KEY_UP:
-        return F("UP");
-    case KeyboardChangeIterator::KEY_DOWN:
-        return F("DOWN");
-    case KeyboardChangeIterator::KEY_RIGHT:
-        return F("RIGHT");
-    case KeyboardChangeIterator::KEY_LEFT:
-        return F("LEFT");
-    case KeyboardChangeIterator::KEY_SHIFT:
-        return F("SHIFT");
-    default:
-        return F("UNKNOWN");
-    }
 }
 
 void demonstrateKeyCombinations()

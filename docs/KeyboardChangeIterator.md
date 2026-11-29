@@ -114,6 +114,17 @@ while (it.hasNext()) {
 
 They are constant expressions and can be used as `case` labels.
 
+```cpp
+static const __FlashStringHelper *specialKeyName(uint8_t keyValue);
+```
+
+`specialKeyName()` gives the name `keyName()` gives one of these keys, `ENTER`, `CLEAR`, `BREAK`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `SPACE` or `SHIFT`, held in flash and for a value alone: it needs no iterator, so it names a value a sketch has stored. For any other value it returns `nullptr`. `Serial.print()` takes the name as it is, and no `String` is made:
+
+```cpp
+const __FlashStringHelper *name = KeyboardChangeIterator::specialKeyName(value);
+Serial.print(name != nullptr ? name : F("UNKNOWN"));
+```
+
 ## Key Map
 
 What `keyValue()` returns for each position of the matrix, without shift:

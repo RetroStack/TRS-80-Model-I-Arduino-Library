@@ -69,23 +69,7 @@ void demonstrateSimpleKeyDetection()
 
     if (pressedKey != 0)
     {
-        Serial.print(F("Key pressed (simple): "));
-
-        // Display the character if it's printable
-        if (pressedKey >= 32 && pressedKey <= 126)
-        {
-            Serial.print(F("'"));
-            Serial.print((char)pressedKey);
-            Serial.print(F("' "));
-        }
-
-        // Always show the hex value
-        Serial.print(F("(0x"));
-        printHex2(pressedKey);
-        Serial.println(F(")"));
-
-        // Provide helpful information for special keys
-        interpretSpecialKey(pressedKey);
+        reportKey(F("simple"), pressedKey);
     }
 }
 
@@ -99,25 +83,7 @@ void demonstrateChangeIterator()
     {
         if (it.wasJustPressed())
         {
-            uint8_t keyValue = it.keyValue();
-
-            Serial.print(F("Key pressed (iterator): "));
-
-            // Display the character if it's printable
-            if (keyValue >= 32 && keyValue <= 126)
-            {
-                Serial.print(F("'"));
-                Serial.print((char)keyValue);
-                Serial.print(F("' "));
-            }
-
-            // Always show the hex value
-            Serial.print(F("(0x"));
-            printHex2(keyValue);
-            Serial.println(F(")"));
-
-            // Provide helpful information for special keys
-            interpretSpecialKey(keyValue);
+            reportKey(F("iterator"), it.keyValue());
         }
 
         // Move to the next change
@@ -125,64 +91,67 @@ void demonstrateChangeIterator()
     }
 }
 
+// Report a key that went down, read by the method named
+void reportKey(const __FlashStringHelper *method, uint8_t keyValue)
+{
+    Serial.print(F("Key pressed ("));
+    Serial.print(method);
+    Serial.print(F("): "));
+
+    // Display the character if it's printable
+    if (keyValue >= 32 && keyValue <= 126)
+    {
+        Serial.print(F("'"));
+        Serial.print((char)keyValue);
+        Serial.print(F("' "));
+    }
+
+    // Always show the hex value
+    Serial.print(F("(0x"));
+    printHex2(keyValue);
+    Serial.println(F(")"));
+
+    // Provide helpful information for special keys
+    interpretSpecialKey(keyValue);
+}
+
 void interpretSpecialKey(uint8_t keyCode)
 {
     // Provide helpful interpretation of special TRS-80 keys. The keys without
-    // a character of their own are reported with the KEY_* values.
-    switch (keyCode)
+    // a character of their own are reported with the KEY_* values, and the
+    // library has a name for each of them.
+    const __FlashStringHelper *name = KeyboardChangeIterator::specialKeyName(keyCode);
+    if (name != nullptr)
     {
-    case KeyboardChangeIterator::KEY_ENTER:
-        Serial.println(F("  -> ENTER key"));
-        break;
-    case KeyboardChangeIterator::KEY_SPACE:
-        Serial.println(F("  -> SPACE key"));
-        break;
-    case KeyboardChangeIterator::KEY_BREAK:
-        Serial.println(F("  -> BREAK key"));
-        break;
-    case KeyboardChangeIterator::KEY_CLEAR:
-        Serial.println(F("  -> CLEAR key"));
-        break;
-    case KeyboardChangeIterator::KEY_SHIFT:
-        Serial.println(F("  -> SHIFT key"));
-        break;
-    case KeyboardChangeIterator::KEY_UP:
-        Serial.println(F("  -> UP ARROW"));
-        break;
-    case KeyboardChangeIterator::KEY_DOWN:
-        Serial.println(F("  -> DOWN ARROW"));
-        break;
-    case KeyboardChangeIterator::KEY_RIGHT:
-        Serial.println(F("  -> RIGHT ARROW"));
-        break;
-    case KeyboardChangeIterator::KEY_LEFT:
-        Serial.println(F("  -> LEFT ARROW"));
-        break;
-    default:
-        // Check for digits and letters
-        if (keyCode >= '0' && keyCode <= '9')
-        {
-            Serial.println(F("  -> Number"));
-        }
-        else if (keyCode >= 'A' && keyCode <= 'Z')
-        {
-            Serial.println(F("  -> Letter (uppercase)"));
-        }
-        else if (keyCode >= 'a' && keyCode <= 'z')
-        {
-            Serial.println(F("  -> Letter (lowercase)"));
-        }
-        else if (keyCode >= 32 && keyCode <= 126)
-        {
-            Serial.println(F("  -> Printable character"));
-        }
-        else
-        {
-            Serial.print(F("  -> Special/Control key ("));
-            Serial.print(keyCode);
-            Serial.println(F(")"));
-        }
-        break;
+        bool isArrow = keyCode == KeyboardChangeIterator::KEY_UP || keyCode == KeyboardChangeIterator::KEY_DOWN ||
+                       keyCode == KeyboardChangeIterator::KEY_RIGHT || keyCode == KeyboardChangeIterator::KEY_LEFT;
+
+        Serial.print(F("  -> "));
+        Serial.print(name);
+        Serial.println(isArrow ? F(" ARROW") : F(" key"));
+    }
+    // Check for digits and letters
+    else if (keyCode >= '0' && keyCode <= '9')
+    {
+        Serial.println(F("  -> Number"));
+    }
+    else if (keyCode >= 'A' && keyCode <= 'Z')
+    {
+        Serial.println(F("  -> Letter (uppercase)"));
+    }
+    else if (keyCode >= 'a' && keyCode <= 'z')
+    {
+        Serial.println(F("  -> Letter (lowercase)"));
+    }
+    else if (keyCode >= 32 && keyCode <= 126)
+    {
+        Serial.println(F("  -> Printable character"));
+    }
+    else
+    {
+        Serial.print(F("  -> Special/Control key ("));
+        Serial.print(keyCode);
+        Serial.println(F(")"));
     }
 }
 

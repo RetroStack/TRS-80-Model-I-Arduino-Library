@@ -160,7 +160,28 @@ String KeyboardChangeIterator::keyName() const
     uint8_t keyVal = keyValue();
 
     // Handle special keys
-    switch (keyVal)
+    const __FlashStringHelper *special = specialKeyName(keyVal);
+    if (special != nullptr)
+    {
+        return String(special);
+    }
+
+    // For regular ASCII characters
+    if (keyVal >= 32 && keyVal <= 126)
+    {
+        return String((char)keyVal);
+    }
+
+    // For unknown/special keys, show hex value
+    String hex = F("0x");
+    hex += String(keyVal, HEX);
+    return hex;
+}
+
+// Get the name of a key that has no character of its own
+const __FlashStringHelper *KeyboardChangeIterator::specialKeyName(uint8_t keyValue)
+{
+    switch (keyValue)
     {
     case KEY_ENTER:
         return F("ENTER");
@@ -180,20 +201,8 @@ String KeyboardChangeIterator::keyName() const
         return F("SPACE");
     case KEY_SHIFT:
         return F("SHIFT");
-
     default:
-        // For regular ASCII characters
-        if (keyVal >= 32 && keyVal <= 126)
-        {
-            return String((char)keyVal);
-        }
-        else
-        {
-            // For unknown/special keys, show hex value
-            String hex = F("0x");
-            hex += String(keyVal, HEX);
-            return hex;
-        }
+        return nullptr;
     }
 }
 

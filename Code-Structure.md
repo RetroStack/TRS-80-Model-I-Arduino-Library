@@ -590,6 +590,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool wasReleased() const` // Check if key was just released (transition from pressed to released)
 - `uint8_t keyValue() const` // Get the character of the current key or its KEY_* value; a released key with the shift state it was held in
 - `String keyName() const` // Get human-readable name for current key
+- `static const __FlashStringHelper* specialKeyName(uint8_t keyValue)` // Get the name of a key without a character of its own, held in flash: ENTER, CLEAR, BREAK, UP, DOWN, LEFT, RIGHT, SPACE or SHIFT; nullptr for any other value
 - `bool isShiftPressed() const` // Check if shift key is currently pressed
 
 ## Video (Video.h)

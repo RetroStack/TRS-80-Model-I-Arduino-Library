@@ -62,6 +62,8 @@ public:
     uint8_t keyValue() const; // Get the character of the key or its KEY_* value, with the shift state of the snapshot it is down in
     String keyName() const;   // Get human-readable key name
 
+    static const __FlashStringHelper *specialKeyName(uint8_t keyValue); // Get the name of a key without a character of its own, held in flash: ENTER, CLEAR, BREAK, UP, DOWN, LEFT, RIGHT, SPACE or SHIFT; nullptr for any other value
+
     bool isShiftPressed() const; // Check if shift key is currently pressed
 };
 
