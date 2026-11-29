@@ -3698,6 +3698,7 @@ static void testHints()
 
     // The vocabulary: one text for each hint, "[key] Verb"
     CHECK(hintsOf(uiHintBit(UI_HINT_BACK)) == "[M] Back", "the menu button leads back: [M] Back");
+    CHECK(hintsOf(uiHintBit(UI_HINT_UP)) == "[M] Up", "the menu button goes to the folder above: [M] Up");
     CHECK(hintsOf(uiHintBit(UI_HINT_MOVE)) == "[^v] Move", "up and down move the selection: [^v] Move");
     CHECK(hintsOf(uiHintBit(UI_HINT_PAGE)) == "[^v] Page", "up and down turn the page: [^v] Page");
     CHECK(hintsOf(uiHintBit(UI_HINT_SCROLL)) == "[<>] Scroll", "left and right scroll sideways: [<>] Scroll");
@@ -3709,7 +3710,7 @@ static void testHints()
     CHECK(hintsOf(uiHintBit(UI_HINT_PAUSE)) == "[<] Pause", "left holds the timeout of a console page: [<] Pause");
     CHECK(hintsOf(uiHintBit(UI_HINT_NEXT)) == "[>] Next", "right turns a console page: [>] Next");
     CHECK(hintsOf(uiHintBit(UI_HINT_ANY)) == "[Any] Next", "any button turns a console page: [Any] Next");
-    CHECK(UI_HINT_COUNT == 12 && sizeof(UIHintSet) * 8 >= UI_HINT_COUNT, "twelve hints, and a set has a bit for each");
+    CHECK(UI_HINT_COUNT == 13 && sizeof(UIHintSet) * 8 >= UI_HINT_COUNT, "thirteen hints, and a set has a bit for each");
 
     bool shaped = true, compacted = true;
     for (uint8_t hint = 0; hint < UI_HINT_COUNT; hint++)
@@ -3746,7 +3747,7 @@ static void testHints()
     CHECK(hintTexts(backAndMove, true, ' ', buffer, sizeof(buffer)) == 2 && strcmp(buffer, "[M]Back [^v]Move") == 0,
           "compact, both lose the space behind the key and keep the one between them");
     CHECK(hintTexts(0, false, ' ', buffer, sizeof(buffer)) == 0 && buffer[0] == '\0', "no hint gives an empty text");
-    CHECK(hintTexts(0xFFFF, false, '|', buffer, sizeof(buffer)) == 3 && strcmp(buffer, "[M] Back|[^v] Move|[^v] Page") == 0,
+    CHECK(hintTexts(0xFFFF, false, '|', buffer, sizeof(buffer)) == 3 && strcmp(buffer, "[M] Back|[M] Up|[^v] Move") == 0,
           "hints the buffer has no room for are left out, whole");
 
     // Room: 8 and 9 characters, one between them and a terminator
@@ -3765,7 +3766,7 @@ static void testHints()
     memset(buffer, 'x', sizeof(buffer));
     CHECK(hintTexts(backAndMove, false, ' ', buffer, 0) == 0 && buffer[0] == 'x' && hintTexts(backAndMove, false, ' ', nullptr, 32) == 0,
           "a buffer without a size is not written to, and none is no buffer");
-    CHECK(hintsOf(0xFFFF).size() == sizeof(UI_HINT_TEXTS) - 1, "a set with every bit holds the twelve hints and nothing else");
+    CHECK(hintsOf(0xFFFF).size() == sizeof(UI_HINT_TEXTS) - 1, "a set with every bit holds the thirteen hints and nothing else");
 
     // The menu button: back only where it leads back
     CHECK(hintsOf(backHint(true)) == "[M] Back", "a back screen is set: [M] Back");
@@ -3794,6 +3795,12 @@ static void testHints()
           "browser, invalid root or out of memory, or an empty folder at the root: back alone");
     CHECK(fileBrowserHints(false, false, false, menuHints(false, false, false, UI_HINT_OPEN)) == 0,
           "the same without a back screen: no hint");
+    CHECK(hintsOf(fileBrowserHints(false, false, false, listingAlone, true)) == "[M] Up|[^v] Move|[S] Open",
+          "browser without a back screen in a folder with one above: up, move and open");
+    CHECK(hintsOf(fileBrowserHints(false, true, false, 0, true)) == "[M] Up|[S] Retry", "and while the card could not be read: up and retry");
+    CHECK(hintsOf(fileBrowserHints(false, false, true, listing, true)) == "[M] Back|[^v] Move|[S] Open",
+          "with a back screen the menu button leads back, also where a folder is above");
+    CHECK(fileBrowserHints(true, false, false, listingAlone, true) == 0, "while the card is read: no hint");
 
     // The text viewer
     CHECK(hintsOf(textViewerHints(true, true, true)) == "[M] Back|[^v] Page|[<>] Scroll|[S] Auto", "text viewer, pages and long lines: back, page, scroll, auto");
@@ -3827,6 +3834,8 @@ static void testHints()
         rows.push_back(menuHints(back, first, second, UI_HINT_SELECT));
         rows.push_back(fileBrowserHints(false, false, back, browserListing));
         rows.push_back(fileBrowserHints(false, true, back, browserListing));
+        rows.push_back(fileBrowserHints(false, false, back, browserListing, true));
+        rows.push_back(fileBrowserHints(false, true, back, browserListing, true));
         rows.push_back(fileBrowserHints(true, false, back, browserListing));
         rows.push_back(textViewerHints(back, first, second));
         rows.push_back(binaryViewerHints(back, first));

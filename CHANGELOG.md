@@ -1301,6 +1301,14 @@ messages on.
   before while that panel is out of the registry, and follow it when it is
   given another provider with `setDisplayProvider()`, as the destructor
   then destroys that one. The shield takes 6 bytes less SRAM.
+- **FileBrowser:** MENU goes to the folder above in a browser without a back
+  screen, as the `..` entry does, and selects the folder it left. It did
+  nothing there, so the only way up was to move to `..` and press SELECT.
+  It stops at the top of the card and at the root of a browser that is
+  confined to it. The footer names it with the new hint `[M] Up`
+  (`UI_HINT_UP`, from `fileBrowserHints()`, which takes whether a folder is
+  above as a new last argument that defaults to `false`). With a back screen
+  set, MENU leads back as before.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

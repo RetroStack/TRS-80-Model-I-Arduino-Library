@@ -460,6 +460,7 @@ Protected. A hint names a control and what it does on the screen that shows it, 
 | `UIHint`         | Text          | Meaning                                             |
 | ---------------- | ------------- | --------------------------------------------------- |
 | `UI_HINT_BACK`   | `[M] Back`    | Menu leads back to the screen before this one       |
+| `UI_HINT_UP`     | `[M] Up`      | Menu goes to the folder above                       |
 | `UI_HINT_MOVE`   | `[^v] Move`   | Up and Down move the selection                      |
 | `UI_HINT_PAGE`   | `[^v] Page`   | Up and Down turn the page                           |
 | `UI_HINT_SCROLL` | `[<>] Scroll` | Left and Right scroll the text sideways             |

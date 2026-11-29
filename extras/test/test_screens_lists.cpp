@@ -258,22 +258,24 @@ static void testBrowserRoot()
     checkText(where(browser), "/GAMES/ARCADE #0", "SELECT on a folder enters it, with the first entry selected");
     checkText(shown(browser), "/GAMES/ARCADE|> |..|UP|  |INVADERS.CMD|600B|  |README.TXT|15B",
               "a folder below the root is named by its path in the header and starts with the entry for the folder above");
-    checkText(hints(browser), "[^v] Move|[S] Open", "without a back screen its footer has no hint for MENU");
+    checkText(hints(browser), "[M] Up|[^v] Move|[S] Open", "without a back screen its footer names MENU, which goes to the folder above");
 
     press(FAKE_PIN_MENU);
-    checkText(where(browser), "/GAMES/ARCADE #0", "MENU without a back screen does nothing in a folder below the root");
+    checkText(where(browser), "/GAMES #1", "MENU without a back screen goes to the folder above, and the folder that was left is the selected entry");
     CHECK(M1Shield.getScreen() == browser, "and the browser stays the current screen");
+    checkText(hints(browser), "[^v] Move|[S] Open", "at the root its footer has no hint for MENU");
+    press(FAKE_PIN_MENU);
+    checkText(where(browser), "/GAMES #1", "MENU without a back screen stops at the root");
 
     press(FAKE_PIN_SELECT);
+    press(FAKE_PIN_SELECT);
     checkText(where(browser), "/GAMES #1", "SELECT on the entry for the folder above goes there, and the folder that was left is the selected entry");
-    press(FAKE_PIN_MENU);
-    checkText(where(browser), "/GAMES #1", "MENU without a back screen does nothing at the root either");
 
     press(FAKE_PIN_UP);
     press(FAKE_PIN_SELECT);
     checkText(where(browser), "/GAMES/ADVENT #0", "an empty folder is entered like any other");
     checkText(shown(browser), "/GAMES/ADVENT|> |..|UP|  |Folder is empty", "it has the entry for the folder above and a row that says it is empty");
-    checkText(hints(browser), "[S] Open", "with nothing to move to, its footer names only SELECT");
+    checkText(hints(browser), "[M] Up|[S] Open", "with nothing to move to, its footer names MENU, which goes up, and SELECT");
     press(FAKE_PIN_DOWN);
     checkText(where(browser), "/GAMES/ADVENT #0", "the row that says the folder is empty cannot be selected");
     press(FAKE_PIN_SELECT);
@@ -383,6 +385,13 @@ static void testBrowserRoot()
     press(FAKE_PIN_SELECT);
     checkText(where(browser), "/ #1", "it goes up to the top folder and selects the folder it left");
     checkText(shown(browser), "File Browser|  |DOCS|DIR|> |GAMES|DIR|  |GAMES.OLD|DIR|  |GAMESAVE|DIR|  |README.TXT|15B", "the top folder has no entry for a folder above it");
+
+    browser = openBrowser("/GAMES", false);
+    press(FAKE_PIN_MENU);
+    checkText(where(browser), "/ #1", "MENU in a browser that is not confined goes up to the top folder too, onto the folder it left");
+    checkText(hints(browser), "[^v] Move|[S] Open", "where no folder is above, its footer has no hint for MENU");
+    press(FAKE_PIN_MENU);
+    checkText(where(browser), "/ #1", "and MENU stops there");
 
     browser = openBrowser("/GAMES/..", false);
     checkText(where(browser), "/ #0", "a browser that is not confined takes a .. at the end of its path for the folder above: it lists the top folder, not /GAMES with the entry for the folder above selected");

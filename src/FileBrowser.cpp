@@ -1244,7 +1244,7 @@ void FileBrowser::_drawContent()
 // SELECT reads the card again, and otherwise those of the listing
 void FileBrowser::_drawFooter()
 {
-    _drawFooterHints(fileBrowserHints(_isLoading, _canRetry, hasBackScreen(), _getMenuHints()));
+    _drawFooterHints(fileBrowserHints(_isLoading, _canRetry, hasBackScreen(), _getMenuHints(), _hasEntryAbove()));
 }
 
 // The row that says a folder is empty is a message, not a file
@@ -1256,6 +1256,18 @@ bool FileBrowser::_isMenuItemEnabled(uint8_t index) const
 // Handle file/directory selection
 Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
 {
+    // MENU without a back screen goes to the folder above, as the entry for
+    // it does, and stops where the listing has no such entry: at the top of
+    // the card and at the root of a browser that is confined to it
+    if (index == ITEM_INDEX_BACK)
+    {
+        if (_hasEntryAbove())
+        {
+            _navigateToDirectory("..");
+        }
+        return nullptr;
+    }
+
     if (index < 0 || index >= (int)_fileCount)
     {
         return nullptr;

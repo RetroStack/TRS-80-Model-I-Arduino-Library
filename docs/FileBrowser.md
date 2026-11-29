@@ -152,22 +152,22 @@ A folder with more rows than a page holds shows the [position](MenuScreen.md#pos
 
 ## States and Input
 
-The browser takes the input of a [MenuScreen](MenuScreen.md#selection-and-input): UP and DOWN move the selection, and SELECT, the joystick press, LEFT and RIGHT activate the selected entry. No input leads to the folder above by itself; that is what the `..` entry is for. MENU leads to the back screen where one is set with [`setBackScreen()`](ContentScreen.md#back-navigation), and does nothing where none is.
+The browser takes the input of a [MenuScreen](MenuScreen.md#selection-and-input): UP and DOWN move the selection, and SELECT, the joystick press, LEFT and RIGHT activate the selected entry. MENU leads to the back screen where one is set with [`setBackScreen()`](ContentScreen.md#back-navigation). Where none is, MENU goes to the folder above, as the `..` entry does, and selects the folder it left; it does nothing at the top of the card and at the root of a browser that is confined to it.
 
 What the content area shows, and what the controls do, depends on the state the browser is in:
 
-| State                                                                                         | Content area                       | SELECT                   | MENU        | Footer hints                        |
-| --------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------ | ----------- | ----------------------------------- |
-| The card is being read and there are no rows to show                                          | A note that the browser is loading | Not read                 | Not read    | None                                |
-| A folder is listed                                                                            | The rows                           | Opens the selected entry | Back screen | `[M] Back`, `[^v] Move`, `[S] Open` |
-| The folder is empty                                                                           | `..`, and the row that says so     | Opens `..` where it is   | Back screen | `[M] Back`, `[S] Open` with `..`    |
-| No card answers, the card lacks the folder or the root, or there is no memory for the listing | A message                          | Reads the card again     | Back screen | `[M] Back`, `[S] Retry`             |
-| The root cannot be used                                                                       | A message                          | Nothing                  | Back screen | `[M] Back`                          |
+| State                                                                                         | Content area                       | SELECT                   | MENU                             | Footer hints                                    |
+| --------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------ | -------------------------------- | ----------------------------------------------- |
+| The card is being read and there are no rows to show                                          | A note that the browser is loading | Not read                 | Not read                         | None                                            |
+| A folder is listed                                                                            | The rows                           | Opens the selected entry | Back screen, or the folder above | `[M] Back` or `[M] Up`, `[^v] Move`, `[S] Open` |
+| The folder is empty                                                                           | `..`, and the row that says so     | Opens `..` where it is   | Back screen, or the folder above | `[M] Back` or `[M] Up`, `[S] Open` with `..`    |
+| No card answers, the card lacks the folder or the root, or there is no memory for the listing | A message                          | Reads the card again     | Back screen, or the folder above | `[M] Back` or `[M] Up`, `[S] Retry`             |
+| The root cannot be used                                                                       | A message                          | Nothing                  | Back screen                      | `[M] Back`                                      |
 
 - **Loading.** The note shows before the first listing, and when the card is read again from one of the messages. On a change of folder and on `reloadDirectory()` the rows that are shown stay until the new ones take their place.
 - **Reading the card again.** SELECT does what `reloadDirectory()` does. The loading note shows meanwhile, so that the press is seen to do something even when it ends with the same message. LEFT, RIGHT and the joystick press do nothing in this state.
 - **A folder that cannot be read** leaves the browser at the folder it was in, so that the header and `reloadDirectory()` go with a folder that could be read.
-- **Hints.** `[M] Back` is shown only where a back screen is set, and `[^v] Move` only where another entry can be selected. A display narrower than 264 pixels shows the compact form, a small display has no footer, and labels set with `setButtonItems()` take the place of the hints, as on every [MenuScreen](MenuScreen.md#footer-hints).
+- **Hints.** `[M] Back` is shown only where a back screen is set, `[M] Up` where none is and a folder is above, and `[^v] Move` only where another entry can be selected. A display narrower than 264 pixels shows the compact form, a small display has no footer, and labels set with `setButtonItems()` take the place of the hints, as on every [MenuScreen](MenuScreen.md#footer-hints).
 
 ## Opening a File
 

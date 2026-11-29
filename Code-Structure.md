@@ -1253,7 +1253,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `uint8_t hintTexts(UIHintSet hints, bool compact, char separator, char* buffer, uint8_t size)` // Write the texts of a set of hints into a buffer in the order of UIHint, with the separator between two of them; compact leaves out the space behind the key. Returns how many were written: a hint whose full text the buffer has no room for is left out, and so is every hint after it
 - `UIHintSet backHint(bool hasBack)` // What every screen shows for the menu button: UI_HINT_BACK where it leads back, nothing where it does not
 - `UIHintSet menuHints(bool hasBack, bool canMove, bool canActivate, UIHint activate)` // Hints of a list of items: back, UI_HINT_MOVE where another item can be selected, and the activate hint where the selected one can be activated
-- `UIHintSet fileBrowserHints(bool isLoading, bool canRetry, bool hasBack, UIHintSet listing)` // Hints of a file browser: none while the card is read, back and UI_HINT_RETRY while it shows that the card could not be read, and otherwise those of its listing
+- `UIHintSet fileBrowserHints(bool isLoading, bool canRetry, bool hasBack, UIHintSet listing, bool canGoUp = false)` // Hints of a file browser: none while the card is read, back and UI_HINT_RETRY while it shows that the card could not be read, and otherwise those of its listing; UI_HINT_UP besides where no back screen is set and a folder above can be gone to
 - `UIHintSet textViewerHints(bool hasBack, bool canPage, bool canScroll)` // Hints of a text viewer: back, UI_HINT_PAGE, UI_HINT_SCROLL and UI_HINT_AUTO, each where its buttons do something
 - `UIHintSet binaryViewerHints(bool hasBack, bool canPage)` // Hints of a hex viewer: back and, where the buttons have a page to turn to or to read again, UI_HINT_PAGE and UI_HINT_ENDS
 - `UIHintSet pagingHints(bool usesTimeout, bool usesButtons, bool paused)` // Hints of a console page that waits to be turned: UI_HINT_PAUSE and UI_HINT_NEXT while a timeout runs, UI_HINT_NEXT while it is held, UI_HINT_ANY where only the buttons turn it
@@ -1295,7 +1295,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 
 The control hints of the UI screens in one vocabulary, `[key] Verb`, held once in flash. A screen shows a hint only in a state in which its control does something. Constants only, so it also compiles on the host; the helpers that choose and write hints are in `utils.h`.
 
-- `enum UIHint : uint8_t` // UI_HINT_BACK "[M] Back", UI_HINT_MOVE "[^v] Move", UI_HINT_PAGE "[^v] Page", UI_HINT_SCROLL "[<>] Scroll", UI_HINT_ENDS "[<>] Ends", UI_HINT_SELECT "[S] Select", UI_HINT_OPEN "[S] Open", UI_HINT_RETRY "[S] Retry", UI_HINT_AUTO "[S] Auto", UI_HINT_PAUSE "[<] Pause", UI_HINT_NEXT "[>] Next", UI_HINT_ANY "[Any] Next"; UI_HINT_COUNT is their number
+- `enum UIHint : uint8_t` // UI_HINT_BACK "[M] Back", UI_HINT_UP "[M] Up", UI_HINT_MOVE "[^v] Move", UI_HINT_PAGE "[^v] Page", UI_HINT_SCROLL "[<>] Scroll", UI_HINT_ENDS "[<>] Ends", UI_HINT_SELECT "[S] Select", UI_HINT_OPEN "[S] Open", UI_HINT_RETRY "[S] Retry", UI_HINT_AUTO "[S] Auto", UI_HINT_PAUSE "[<] Pause", UI_HINT_NEXT "[>] Next", UI_HINT_ANY "[Any] Next"; UI_HINT_COUNT is their number
 - `UI_HINT_TEXTS` // The text of every hint in flash, one after the other in the order of UIHint, each with its terminator
 - `typedef uint16_t UIHintSet` // A set of hints, one bit for each; they are shown in the order of UIHint
 - `constexpr UIHintSet uiHintBit(UIHint hint)` // The set that holds one hint

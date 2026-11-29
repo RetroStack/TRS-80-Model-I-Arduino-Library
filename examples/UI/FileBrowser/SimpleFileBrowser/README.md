@@ -14,7 +14,7 @@ A `FileBrowser` on the root folder of the SD card: one line of code for the whol
 - Opens a `.txt` or `.log` file in the text viewer and every other file as a hex dump.
 - MENU in a viewer comes back to the browser, in the folder it was in and with that file selected.
 - Without a card the browser shows "No SD card"; SELECT reads the card again.
-- The browser is the first screen, so MENU does nothing in it.
+- The browser is the first screen and has no back screen, so MENU in it goes to the folder above, up to the top of the card.
 - The sketch gives `M1Shield` a `SerialLogger`, so the warnings of the library, about the card or the file, appear on Serial at 115200 baud.
 
 ## Controls
@@ -26,6 +26,7 @@ The sketch does not activate the joystick. Browser and viewers show their hints 
 | Browser | `[^v] Move` | UP, DOWN | Select the previous or next entry |
 | Browser | `[S] Open` | SELECT, LEFT, RIGHT | Enter the folder or open the file |
 | Browser | `[S] Retry` | SELECT | Read the card again after a card error, a missing folder or a shortage of memory |
+| Browser | `[M] Up` | MENU | Go to the folder above, with the folder that was left selected |
 | Text viewer | `[^v] Page`, `[<>] Scroll`, `[S] Auto` | UP, DOWN, LEFT, RIGHT, SELECT | Page, move the view sideways, switch auto-paging |
 | Hex viewer | `[^v] Page`, `[<>] Ends` | UP, DOWN, LEFT, RIGHT | Page, go to the first or last page |
 | Either viewer | `[M] Back` | MENU | Back to the browser |

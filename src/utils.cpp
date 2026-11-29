@@ -2047,19 +2047,22 @@ UIHintSet menuHints(bool hasBack, bool canMove, bool canActivate, UIHint activat
 // The hints of a file browser. While the card is read no button is polled.
 // While the browser shows that the card or a folder could not be read, the
 // select button reads it again and nothing is listed. Otherwise the hints
-// are those of the listing, which holds the back hint already.
-UIHintSet fileBrowserHints(bool isLoading, bool canRetry, bool hasBack, UIHintSet listing)
+// are those of the listing, which holds the back hint already. Without a back
+// screen the menu button goes to the folder above, where there is one.
+UIHintSet fileBrowserHints(bool isLoading, bool canRetry, bool hasBack, UIHintSet listing, bool canGoUp)
 {
     if (isLoading)
     {
         return 0;
     }
+
+    const UIHintSet up = (!hasBack && canGoUp) ? uiHintBit(UI_HINT_UP) : 0;
     if (canRetry)
     {
-        return (UIHintSet)(backHint(hasBack) | uiHintBit(UI_HINT_RETRY));
+        return (UIHintSet)(backHint(hasBack) | up | uiHintBit(UI_HINT_RETRY));
     }
 
-    return listing;
+    return (UIHintSet)(listing | up);
 }
 
 // The hints of a text viewer. The select button switches auto-paging in every

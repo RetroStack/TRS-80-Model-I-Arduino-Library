@@ -18,6 +18,7 @@
 enum UIHint : uint8_t
 {
     UI_HINT_BACK,   // The menu button leads back to the screen before this one
+    UI_HINT_UP,     // The menu button goes to the folder above
     UI_HINT_MOVE,   // Up and down move the selection
     UI_HINT_PAGE,   // Up and down turn the page
     UI_HINT_SCROLL, // Left and right scroll the text sideways
@@ -36,6 +37,7 @@ enum UIHint : uint8_t
 // UIHint, each with its terminator
 const char UI_HINT_TEXTS[] PROGMEM =
     "[M] Back\0"
+    "[M] Up\0"
     "[^v] Move\0"
     "[^v] Page\0"
     "[<>] Scroll\0"
