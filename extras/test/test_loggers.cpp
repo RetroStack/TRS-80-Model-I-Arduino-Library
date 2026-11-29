@@ -31,10 +31,10 @@
 #include <Print.h>
 #include "check.h"
 
-// Control register B of USART0 and its transmitter bit, as the board has
-// them. The port below sets the bit, and SDCardLogger.cpp reads it.
-static uint8_t UCSR0B = 0;
-#define TXEN0 3
+// Control register B of USART0, which stub/Arduino.h declares with its
+// transmitter bit, as the board has it. The port below sets the bit, and
+// SDCardLogger.cpp reads it.
+volatile uint8_t UCSR0B = 0;
 #define _BV(bit) (1 << (bit))
 
 // The serial port as the AVR core runs it. While the transmitter is on, every

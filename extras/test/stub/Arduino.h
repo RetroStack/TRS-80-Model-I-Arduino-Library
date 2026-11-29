@@ -131,4 +131,11 @@ extern volatile uint8_t DDRA, DDRC, DDRD, DDRE, DDRF, DDRH, DDRJ, DDRL;
 extern volatile uint8_t PORTA, PORTC, PORTD, PORTE, PORTF, PORTH, PORTJ, PORTL;
 extern volatile uint8_t PINA, PINC, PIND, PINE, PINF, PINH, PINJ, PINL;
 
+// The registers that tell whether the Serial port (USART0) and the I2C bus
+// (TWI) are switched on, with the numbers of the bits that do it
+extern volatile uint8_t UCSR0B, TWCR;
+#define TXEN0 3
+#define RXEN0 4
+#define TWEN 2
+
 #endif /* TEST_STUB_ARDUINO_H */

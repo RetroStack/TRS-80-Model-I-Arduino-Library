@@ -473,6 +473,13 @@ published version meets the changes of all three entries.
   the data direction register of its port shows. Making a pin an input is
   never refused. A sketch that made both pins outputs keeps the first one
   and finds the second an input.
+- **Shield:** `addDisplay()` let a second panel have pins 0 and 1, the
+  Serial port to the computer, and 20 and 21, the I2C bus. Creating the
+  panel made them outputs and drove them under the port. It now refuses
+  pins 0 and 1 while the Serial port is switched on, from `Serial.begin()`
+  on, and 20 and 21 while the I2C bus is, with one error such as `pin 0 is
+  used by the Serial port`. A sketch that uses neither can still give them
+  to a panel.
 
 ### Added
 

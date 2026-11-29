@@ -105,7 +105,8 @@ public:
     RenderManager &getRenderManager(); // Get reference to render manager
 
     // Initialize an additional display panel and register it as a render target, which the caller keeps owning; false, with nothing registered,
-    // when the panel cannot be created or a pin belongs to the Model 1 bus or to the shield. Pass -1 for a pin the panel does not have.
+    // when the panel cannot be created or a pin belongs to the Model 1 bus, to the shield, or to the Serial port or the I2C bus while
+    // that is switched on. Pass -1 for a pin the panel does not have.
     bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1);
 
     // Run a drawing operation once per enabled render target, primary last and with text wrap off; inside it M1Shield's display accessors

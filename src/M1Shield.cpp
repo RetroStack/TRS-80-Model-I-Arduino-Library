@@ -110,12 +110,16 @@ static const char USE_CASSETTE[] PROGMEM = "a cassette line";
 static const char USE_SD[] PROGMEM = "the SD card select";
 static const char USE_SPI[] PROGMEM = "on the SPI bus";
 static const char USE_NO_PIN[] PROGMEM = "not a pin of the board";
+static const char USE_SERIAL[] PROGMEM = "used by the Serial port";
+static const char USE_I2C[] PROGMEM = "on the I2C bus";
 
 // The pins a panel added with addDisplay() cannot have, kept in flash: the
 // Model 1 bus as port_config.h assigns it, what the shield itself has on a
 // pin, and the numbers past the last pin of the board, which the core would
 // look up beyond the end of its pin tables. Pin 53, the SPI select of the
-// Mega, is free.
+// Mega, is not refused, though every SD mount makes it an output driven HIGH.
+// The pins of the Serial port and of the I2C bus are refused only while
+// those are switched on: see busPinUse().
 static const PinUse FIXED_PINS[] PROGMEM = {
     {2, 3, USE_CONTROL}, // RAS*, CAS*
     {PIN_BUZZER, PIN_BUZZER, USE_BUZZER},
@@ -171,6 +175,22 @@ static const char *fixedPinUse(int8_t pin)
         }
     }
 
+    return nullptr;
+}
+
+// What the Serial port or the I2C bus uses a pin for while it is switched on:
+// pins 0 and 1 while USART0 transmits or receives, pins 20 and 21 (SDA, SCL)
+// while the TWI is enabled; nullptr for every other pin and while they are off
+static const char *busPinUse(int8_t pin)
+{
+    if ((pin == 0 || pin == 1) && (UCSR0B & ((1 << TXEN0) | (1 << RXEN0))) != 0)
+    {
+        return USE_SERIAL;
+    }
+    if ((pin == 20 || pin == 21) && (TWCR & (1 << TWEN)) != 0)
+    {
+        return USE_I2C;
+    }
     return nullptr;
 }
 
@@ -676,6 +696,10 @@ bool M1ShieldClass::addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc
     for (uint8_t i = 0; i < sizeof(pins); i++)
     {
         const char *use = fixedPinUse(pins[i]);
+        if (use == nullptr)
+        {
+            use = busPinUse(pins[i]);
+        }
         if (use != nullptr)
         {
             ILogger::logErrF(_logger, F("M1Shield: addDisplay(): display '%s' not added; pin %d is %S"), target.getName(), pins[i], use);

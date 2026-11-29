@@ -219,14 +219,14 @@ Besides J1, the shield has five pin headers. The table says what revision 1.5 co
 
 ### Pins Free for Additional Panels
 
-`M1Shield.addDisplay()` gives a second panel pins of its own. It refuses every pin of the tables above, the SPI pins 50 to 52 and every number from 70 up, before anything is driven. What it does not refuse:
+`M1Shield.addDisplay()` gives a second panel pins of its own. It refuses every pin of the tables above, the SPI pins 50 to 52 and every number from 70 up, before anything is driven, and the pins of the Serial port and of the I2C bus while those are switched on. What it does not refuse:
 
 | Arduino Mega Pin | Note                                                             |
 | ---------------- | ---------------------------------------------------------------- |
 | 5, 6, 7          | Free                                                             |
 | 53               | Not free: the SPI select pin, output HIGH after every SD mount   |
-| 20, 21           | The I2C bus (SDA, SCL). Free unless an I2C panel is connected    |
-| 0, 1             | The serial port to the computer. Not free while `Serial` is used |
+| 20, 21           | The I2C bus (SDA, SCL). Refused while the I2C bus is switched on |
+| 0, 1             | The serial port. Refused while `Serial` is switched on           |
 
 On revision 1.5 of the shield only 20 and 21 reach a header, J5. The board routes 0, 1, 5, 6, 7 and 53 nowhere: they end at the pads of the Mega connector. That is the board file and the Gerber files; the schematic file differs for 5 and 6, which it joins to J1 pins 30 and 38. All of them carry 5 V, and none passes a divider as the lines of the display header do, so a 3.3 V panel must not be wired to them directly (see [Shield Headers](#shield-headers)). See [addDisplay()](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1).
 

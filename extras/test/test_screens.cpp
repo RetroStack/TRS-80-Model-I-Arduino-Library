@@ -201,6 +201,24 @@ protected:
     {
         lines += std::to_string((int)level) + " " + message + "\n";
     }
+
+public:
+    // The lines of level LOGGER_LEVEL_ERROR
+    std::string errors() const
+    {
+        std::string kept;
+        size_t start = 0;
+        while (start < lines.size())
+        {
+            size_t end = lines.find('\n', start) + 1;
+            if (lines.compare(start, 2, "3 ") == 0)
+            {
+                kept += lines.substr(start, end - start);
+            }
+            start = end;
+        }
+        return kept;
+    }
 };
 
 // CR1 and CR2 are joined through the relay of the Model I: never both outputs
@@ -248,6 +266,50 @@ static void testRelayPins()
     log.mute();
 }
 
+// addDisplay() takes the pins of the Serial port and of the I2C bus only while they are switched off
+static void testAddDisplayBusPins()
+{
+    printf("addDisplay() on the pins of Serial and I2C\n");
+
+    static KeptLines &log = *new KeptLines;
+    startShield("A", 320, 240);
+    M1Shield.setLogger(log);
+    RenderManager &targets = M1Shield.getRenderManager();
+    FakeDisplay panel("B", 128, 64, true);
+    DisplayRenderTarget second(panel);
+
+    UCSR0B = 0;
+    TWCR = 0;
+    CHECK(M1Shield.addDisplay(second, 0, 1, -1) && targets.getRenderTargetCount() == 2 && log.errors().empty(), "pins 0 and 1 take a panel while the Serial port is off");
+    targets.removeRenderTarget(&second);
+    CHECK(M1Shield.addDisplay(second, 20, 21, -1) && targets.getRenderTargetCount() == 2 && log.errors().empty(), "and pins 20 and 21 while the I2C bus is off");
+    targets.removeRenderTarget(&second);
+    takeCalls();
+
+    UCSR0B = (1 << TXEN0);
+    CHECK(!M1Shield.addDisplay(second, 0, 6, -1) && targets.getRenderTargetCount() == 1 && takeCalls().empty(), "pin 0 is refused while the Serial port transmits, before the panel is touched");
+    CHECK(log.errors() == "3 M1Shield: addDisplay(): display 'B' not added; pin 0 is used by the Serial port\n", "with one error that names the pin and the port");
+    log.lines.clear();
+    UCSR0B = (1 << RXEN0);
+    CHECK(!M1Shield.addDisplay(second, 5, 1, -1) && targets.getRenderTargetCount() == 1, "pin 1 is refused while it receives");
+    CHECK(log.errors() == "3 M1Shield: addDisplay(): display 'B' not added; pin 1 is used by the Serial port\n", "as data/command pin as well");
+    log.lines.clear();
+    UCSR0B = 0;
+
+    TWCR = (1 << TWEN);
+    CHECK(!M1Shield.addDisplay(second, 20, 6, -1) && targets.getRenderTargetCount() == 1, "pin 20 is refused while the I2C bus is on");
+    CHECK(log.errors() == "3 M1Shield: addDisplay(): display 'B' not added; pin 20 is on the I2C bus\n", "with one error that names it");
+    log.lines.clear();
+    CHECK(!M1Shield.addDisplay(second, -1, -1, 21) && targets.getRenderTargetCount() == 1, "and pin 21 as the reset pin");
+    CHECK(log.errors() == "3 M1Shield: addDisplay(): display 'B' not added; pin 21 is on the I2C bus\n", "with its error");
+    log.lines.clear();
+    CHECK(M1Shield.addDisplay(second, 5, 6, -1) && targets.getRenderTargetCount() == 2 && log.errors().empty(), "pins that neither uses are taken as before");
+    targets.removeRenderTarget(&second);
+
+    TWCR = 0;
+    log.mute();
+}
+
 // With --trace the draw-call trace of test_screens_trace.cpp, in place of the checks
 int main(int argc, char **argv)
 {
@@ -260,6 +322,7 @@ int main(int argc, char **argv)
     testBoard();
     testShield();
     testRelayPins();
+    testAddDisplayBusPins();
     testScreenFlow();
     testScreenLists();
 

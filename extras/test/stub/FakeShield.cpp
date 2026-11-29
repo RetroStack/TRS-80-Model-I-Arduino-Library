@@ -163,6 +163,7 @@ volatile uint8_t SREG = 0;
 volatile uint8_t DDRA = 0, DDRC = 0, DDRD = 0, DDRE = 0, DDRF = 0, DDRH = 0, DDRJ = 0, DDRL = 0;
 volatile uint8_t PORTA = 0, PORTC = 0, PORTD = 0, PORTE = 0, PORTF = 0, PORTH = 0, PORTJ = 0, PORTL = 0;
 volatile uint8_t PINA = 0, PINC = 0, PIND = 0, PINE = 0, PINF = 0, PINH = 0, PINJ = 0, PINL = 0;
+volatile uint8_t UCSR0B = 0, TWCR = 0; // Serial and I2C off, as before Serial.begin() and Wire.begin()
 
 // ---------- SD library
 
