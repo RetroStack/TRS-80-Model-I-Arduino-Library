@@ -395,12 +395,15 @@ uint16_t LoggerScreen::getLogBufferCount() const
     return _bufferCount;
 }
 
+// The format the String forms log their text with, held in flash once
+static const char STRING_FORMAT[] PROGMEM = "%s";
+
 // Log a String as an info message
 void LoggerScreen::info(String message)
 {
     // A String that could not be allocated has no text: an empty message
     const char *text = message.c_str();
-    infoF(F("%s"), (text != nullptr) ? text : "");
+    infoF((const __FlashStringHelper *)STRING_FORMAT, (text != nullptr) ? text : "");
 }
 
 // Log a flash-held format string as an info message
@@ -420,7 +423,7 @@ void LoggerScreen::warn(String message)
 {
     // A String that could not be allocated has no text: an empty message
     const char *text = message.c_str();
-    warnF(F("%s"), (text != nullptr) ? text : "");
+    warnF((const __FlashStringHelper *)STRING_FORMAT, (text != nullptr) ? text : "");
 }
 
 // Log a flash-held format string as a warn message
@@ -440,7 +443,7 @@ void LoggerScreen::err(String message)
 {
     // A String that could not be allocated has no text: an empty message
     const char *text = message.c_str();
-    errF(F("%s"), (text != nullptr) ? text : "");
+    errF((const __FlashStringHelper *)STRING_FORMAT, (text != nullptr) ? text : "");
 }
 
 // Log a flash-held format string as an err message
@@ -460,7 +463,7 @@ void LoggerScreen::debug(String message)
 {
     // A String that could not be allocated has no text: an empty message
     const char *text = message.c_str();
-    debugF(F("%s"), (text != nullptr) ? text : "");
+    debugF((const __FlashStringHelper *)STRING_FORMAT, (text != nullptr) ? text : "");
 }
 
 // Log a flash-held format string as a debug message

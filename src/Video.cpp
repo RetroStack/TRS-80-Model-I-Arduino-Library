@@ -565,10 +565,13 @@ size_t Video::write(const uint8_t *buffer, size_t size)
     return result;
 }
 
+// The name of the print() forms in their log lines, held in flash once
+static const char PRINT_NAME[] PROGMEM = "print";
+
 // Print a single character to the screen
 bool Video::print(const char character, bool raw)
 {
-    return _print(character, raw, F("print"));
+    return _print(character, raw, (const __FlashStringHelper *)PRINT_NAME);
 }
 
 // Print a single character at the cursor: as it is if raw, else with the
@@ -631,7 +634,7 @@ bool Video::_print(const char character, bool raw, const __FlashStringHelper *fu
 // Print a string to the screen at a position
 bool Video::print(uint8_t x, uint8_t y, const char *str)
 {
-    const __FlashStringHelper *function = F("print");
+    const __FlashStringHelper *function = (const __FlashStringHelper *)PRINT_NAME;
 
     if (!str)
     {
@@ -684,7 +687,7 @@ bool Video::printF(uint8_t x, uint8_t y, const __FlashStringHelper *str)
 // Print a block of characters to the screen
 bool Video::print(uint8_t x, uint8_t y, const char *str, uint16_t length)
 {
-    const __FlashStringHelper *function = F("print");
+    const __FlashStringHelper *function = (const __FlashStringHelper *)PRINT_NAME;
 
     if (!str)
     {

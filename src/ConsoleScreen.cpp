@@ -528,6 +528,9 @@ void ConsoleScreen::setConsoleBackground(uint16_t color)
     setBackgroundColor(color);
 }
 
+// The warning of setTextSize() and setTabSize() for a size of 0, held in flash once
+static const char SIZE_IS_ZERO[] PROGMEM = "ConsoleScreen[%s]: %S(): size is 0; set to 1";
+
 // Set text size
 //
 // The size is kept as asked for. Which size a display shows is settled when
@@ -536,7 +539,7 @@ void ConsoleScreen::setTextSize(uint8_t size)
 {
     if (size < 1)
     {
-        ILogger::logWarnF(getLogger(), F("ConsoleScreen[%s]: %S(): size is 0; set to 1"), _logName(), F("setTextSize"));
+        ILogger::logWarnF(getLogger(), (const __FlashStringHelper *)SIZE_IS_ZERO, _logName(), F("setTextSize"));
         size = 1;
     }
 
@@ -548,7 +551,7 @@ void ConsoleScreen::setTabSize(uint8_t size)
 {
     if (size < 1)
     {
-        ILogger::logWarnF(getLogger(), F("ConsoleScreen[%s]: %S(): size is 0; set to 1"), _logName(), F("setTabSize"));
+        ILogger::logWarnF(getLogger(), (const __FlashStringHelper *)SIZE_IS_ZERO, _logName(), F("setTabSize"));
         size = 1;
     }
     _tabSize = size;

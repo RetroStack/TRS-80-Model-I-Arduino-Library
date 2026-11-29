@@ -766,12 +766,15 @@ bool Model1Class::copyMemory(uint16_t sourceAddress, uint16_t destinationAddress
     return true;
 }
 
+// The name of both forms of fillMemory() in their warnings, held in flash once
+static const char FILL_MEMORY[] PROGMEM = "fillMemory";
+
 // Fill memory with a single value
 bool Model1Class::fillMemory(uint8_t fillData, uint16_t address, uint16_t length)
 {
     if (length == 0)
     {
-        _warnZeroLength(F("fillMemory"));
+        _warnZeroLength((const __FlashStringHelper *)FILL_MEMORY);
         return true; // Nothing to do; the requested state already holds
     }
     for (uint16_t i = 0; i < length; i++)
@@ -792,7 +795,7 @@ bool Model1Class::fillMemory(const uint8_t *fillData, uint16_t length, uint16_t 
     }
     if (length == 0)
     {
-        _warnZeroLength(F("fillMemory"));
+        _warnZeroLength((const __FlashStringHelper *)FILL_MEMORY);
         return true; // Nothing to do; the requested state already holds
     }
     if (lengthInBytes == 0)
@@ -1588,10 +1591,12 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
     if (!_checkMutability(function))
         return false;
 
+    // Both buffers are reported in one line, held in flash once
+    const __FlashStringHelper *noMemory = F("Model1: printMemoryContents(): cannot allocate %u bytes");
     uint8_t *buffer = (uint8_t *)malloc(bytesPerLine);
     if (!buffer)
     {
-        ILogger::logErrF(_logger, F("Model1: printMemoryContents(): cannot allocate %u bytes"), bytesPerLine);
+        ILogger::logErrF(_logger, noMemory, bytesPerLine);
         return false;
     }
 
@@ -1607,7 +1612,7 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
     char *lineBuffer = (char *)malloc(lineLength);
     if (!lineBuffer)
     {
-        ILogger::logErrF(_logger, F("Model1: printMemoryContents(): cannot allocate %u bytes"), lineLength);
+        ILogger::logErrF(_logger, noMemory, lineLength);
         free(buffer);
         return false;
     }
