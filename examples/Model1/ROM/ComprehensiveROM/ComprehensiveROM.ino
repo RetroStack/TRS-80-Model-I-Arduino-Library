@@ -156,40 +156,12 @@ void demonstrateROMContentAnalysis()
     // Analyze ROM A content in detail (most critical ROM)
     Serial.println(F("Analyzing ROM A content:"));
 
-    // Print first 64 bytes of ROM A as hex dump
+    // Print first 64 bytes of ROM A with the library's dump, 8 bytes to a
+    // line with the address, the bytes in hex and the bytes as text. All six
+    // arguments are given: with Serial and fewer, the compiler could pick the
+    // form that prints to the logger.
     Serial.println(F("First 64 bytes (hex dump):"));
-    Serial.println(F("Addr   | 00 01 02 03 04 05 06 07 | ASCII"));
-    Serial.println(F("-------|-------------------------|--------"));
-
-    char hex[5]; // Four hex digits and the terminating zero
-    for (int row = 0; row < 8; row++)
-    {
-        uint16_t address = M1_ROM_START + (row * 8);
-        Serial.print(F("0x"));
-        Serial.print(uint16ToHex(address, hex));
-        Serial.print(F(" | "));
-
-        // Print hex bytes
-        for (int col = 0; col < 8; col++)
-        {
-            Serial.print(uint8ToHex(Model1.readMemory(address + col), hex));
-            Serial.print(' ');
-        }
-
-        Serial.print(F("| "));
-
-        // Print ASCII representation
-        for (int col = 0; col < 8; col++)
-        {
-            uint8_t byte = Model1.readMemory(address + col);
-            if (byte >= 32 && byte <= 126)
-                Serial.print((char)byte);
-            else
-                Serial.print('.');
-        }
-
-        Serial.println();
-    }
+    Model1.printMemoryContents(Serial, M1_ROM_START, 64, BOTH, false, 8);
 
     // Look for common ROM signatures
     Serial.println(F("Looking for ROM signatures:"));

@@ -261,6 +261,13 @@ published version meets the changes of all three entries.
   without refresh and wiped the Model I's RAM with no word on Serial; they
   print after their banner that the RAM is not refreshed and that the
   Model I wants a reset afterwards.
+- **Examples:** `ComprehensiveRAM` and `ComprehensiveROM` printed their
+  memory samples with a dump of their own that read every byte twice, once
+  for the hex and once for the text. They call
+  `Model1.printMemoryContents(Serial, start, length, BOTH, false, 8)`, which
+  reads each byte once, so the sample lines have the library's form,
+  `3C00: NN NN NN NN NN NN NN NN  |cccccccc|`, and the table heading above
+  them is gone. Their READMEs show the new lines.
 
 ### Added
 

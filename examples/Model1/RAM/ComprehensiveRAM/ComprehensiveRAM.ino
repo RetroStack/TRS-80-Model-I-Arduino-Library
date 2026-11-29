@@ -203,40 +203,12 @@ void demonstrateMemoryRegionAnalysis()
         Serial.print(region.name);
         Serial.println(F(":"));
 
-        // Sample memory content
+        // Sample memory content: the library's dump, 8 bytes to a line with
+        // the address, the bytes in hex and the bytes as text. All six
+        // arguments are given: with Serial and fewer, the compiler could pick
+        // the form that prints to the logger.
         Serial.println(F("Memory sample (first 32 bytes):"));
-        Serial.println(F("Addr   | 00 01 02 03 04 05 06 07 | ASCII"));
-        Serial.println(F("-------|-------------------------|--------"));
-
-        char hex[5]; // Four hex digits and the terminating zero
-        for (int row = 0; row < 4; row++)
-        {
-            uint16_t addr = region.start + (row * 8);
-            Serial.print(F("0x"));
-            Serial.print(uint16ToHex(addr, hex));
-            Serial.print(F(" | "));
-
-            // Print hex bytes
-            for (int col = 0; col < 8; col++)
-            {
-                Serial.print(uint8ToHex(Model1.readMemory(addr + col), hex));
-                Serial.print(' ');
-            }
-
-            Serial.print(F("| "));
-
-            // Print ASCII representation
-            for (int col = 0; col < 8; col++)
-            {
-                uint8_t byte = Model1.readMemory(addr + col);
-                if (byte >= 32 && byte <= 126)
-                    Serial.print((char)byte);
-                else
-                    Serial.print('.');
-            }
-
-            Serial.println();
-        }
+        Model1.printMemoryContents(Serial, region.start, 32, BOTH, false, 8);
 
         // Quick integrity test
         uint16_t quickLength = min(region.length, (uint16_t)256);

@@ -16,7 +16,7 @@ Tests video memory and RAM of the Model I with fill patterns, a walking bit, a h
 
 1. **Memory map**: probes the first byte of three regions (video memory at 0x3C00, RAM at 0x4000 and RAM at 0x7000) by writing 0x55 and reading it back. The ROM line below the table is fixed text; the ROM is not read.
 2. **Pattern tests**: fills 1024 bytes at 0x4000 with each of eight bytes (0x00, 0xFF, 0x55, 0xAA, 0x33, 0xCC, 0x0F, 0xF0) and verifies them, then does the same on 64 bytes with a single bit set, for each of the 8 bits.
-3. **Region analysis**: for each region prints its first 32 bytes as hex and text, then writes alternating 0x55 and 0xAA to its first 256 bytes and verifies them. On errors it prints how many fell on each data bit.
+3. **Region analysis**: for each region prints its first 32 bytes with `Model1.printMemoryContents()`, 8 to a line, as hex and text, then writes alternating 0x55 and 0xAA to its first 256 bytes and verifies them. On errors it prints how many fell on each data bit.
 4. **Performance**: times 1024 single-byte writes and reads at 0x4000.
 5. **Stability**: writes a pattern to 512 bytes at 0x4000 and verifies it once a second for 30 seconds, with the bus held and the refresh interrupt running. It reports every 5 seconds and stops at the first error.
 
@@ -54,7 +54,7 @@ While the TEST signal is active the Model I's CPU is held off the bus; the longe
 
 ## Sample Output
 
-`N` and `NN` stand for values that depend on the machine, `cccccccc` for the eight bytes of a row as text. The other lines are those of a run without errors.
+`N` and `NN` stand for values that depend on the machine, `cccccccc` for the eight bytes of a dump line as text, a byte outside 32 to 126 as a dot. The other lines are those of a run without errors.
 
 ```
 === Comprehensive RAM Example ===
@@ -86,12 +86,10 @@ Walking bit 7 (0x80): PASS
 --- Memory Region Analysis ---
 Analyzing Video RAM:
 Memory sample (first 32 bytes):
-Addr   | 00 01 02 03 04 05 06 07 | ASCII
--------|-------------------------|--------
-0x3C00 | NN NN NN NN NN NN NN NN | cccccccc
-0x3C08 | NN NN NN NN NN NN NN NN | cccccccc
-0x3C10 | NN NN NN NN NN NN NN NN | cccccccc
-0x3C18 | NN NN NN NN NN NN NN NN | cccccccc
+3C00: NN NN NN NN NN NN NN NN  |cccccccc|
+3C08: NN NN NN NN NN NN NN NN  |cccccccc|
+3C10: NN NN NN NN NN NN NN NN  |cccccccc|
+3C18: NN NN NN NN NN NN NN NN  |cccccccc|
 Quick test (256 bytes): PASS
 Analyzing User RAM:
 ...

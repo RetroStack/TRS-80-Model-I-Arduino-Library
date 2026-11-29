@@ -5,7 +5,7 @@ Prints the address range, checksum and state of each ROM slot of the Model I, du
 ## What You'll Learn
 
 - How to get the start address and length of a ROM with `getROMStartAddress()` and `getROMLength()`
-- How to read ROM bytes with `Model1.readMemory()` and print them as hex and text
+- How to print the start of a ROM as hex and text with `Model1.printMemoryContents()`
 - How to check that a ROM reads the same every time
 - How to print a whole ROM with `printROMContents()`
 
@@ -14,7 +14,7 @@ Prints the address range, checksum and state of each ROM slot of the Model I, du
 `loop()` repeats five demonstrations, 4 seconds apart:
 
 1. **System analysis**: prints the name of the ROM set and, for each of ROM A to D, its address range, its checksum and `Present` or `Missing`. A slot is `Missing` when its checksum is that of a slot that reads 0x00 or 0xFF at every address, which `romChecksumIsEmpty()` from `utils.h` tests.
-2. **Content analysis**: prints the first 64 bytes of ROM A, 8 to a row, as hex and text, and says whether the first byte is 0xC3 or 0xF3, the jump or the DI instruction a Z80 ROM starts with.
+2. **Content analysis**: prints the first 64 bytes of ROM A with `Model1.printMemoryContents()` to `Serial`, 8 to a line, as hex and text, and says whether the first byte is 0xC3 or 0xF3, the jump or the DI instruction a Z80 ROM starts with.
 3. **Memory mapping**: prints the first byte of each ROM.
 4. **Integrity check**: computes the checksum of each ROM three times and prints `STABLE` when the three agree, `UNSTABLE` with the three values otherwise.
 5. **Comparison**: names two ROMs that have the same checksum, if there are any, and prints ROM A in full through the logger: 128 lines of 32 bytes.
@@ -57,11 +57,9 @@ System appears complete for operation
 --- ROM Content Analysis ---
 Analyzing ROM A content:
 First 64 bytes (hex dump):
-Addr   | 00 01 02 03 04 05 06 07 | ASCII
--------|-------------------------|--------
-0x0000 | NN NN NN NN NN NN NN NN | cccccccc
+0000: NN NN NN NN NN NN NN NN  |cccccccc|
 ...
-0x0038 | NN NN NN NN NN NN NN NN | cccccccc
+0038: NN NN NN NN NN NN NN NN  |cccccccc|
 Looking for ROM signatures:
 ROM appears to start with valid Z80 instructions
 --- ROM Memory Mapping ---
@@ -90,5 +88,5 @@ A ROM set that is not in the table prints `System identification: Unknown/Custom
 
 - [SimpleROM](../SimpleROM/README.md): identification and checksums only
 - [ROM](../../../../docs/ROM.md): reference of the class
-- [Model1](../../../../docs/Model1.md): `printMemoryContents()`, which formats the ROM print
+- [Model1](../../../../docs/Model1.md): `printMemoryContents()`, which prints the start of ROM A and formats the ROM print
 - [ROM examples](../README.md)
