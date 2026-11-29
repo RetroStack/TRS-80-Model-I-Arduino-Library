@@ -43,13 +43,14 @@ ILogger *Cassette::getLogger() const
     return loggerInUse(_logger, Model1.getLogger());
 }
 
-// Check that the bus can be driven
-bool Cassette::_checkMutability() const
+// Check that the bus can be driven. `function` is the name, held in flash, of
+// the function that is refused when it cannot.
+bool Cassette::_checkMutability(const __FlashStringHelper *function) const
 {
     if (Model1.isMutable())
         return true;
 
-    ILogger::logErrF(getLogger(), F("Cassette: bus is not mutable; call Model1.activateTestSignal() first"));
+    Model1Class::_logBusRefusal(getLogger(), F("Cassette"), function);
     return false;
 }
 
@@ -82,7 +83,7 @@ bool Cassette::update()
 {
     // Verification of access; a refused read would come back as all zeros and
     // be taken for the state of the port
-    if (!_checkMutability())
+    if (!_checkMutability(F("update")))
         return false;
 
     uint8_t data = _read();
@@ -104,16 +105,16 @@ bool Cassette::writeRaw(bool value1, bool value2)
     if (!_stateRead && !update())
         return false;
 
-    return _writeOutputs(value1, value2);
+    return _writeOutputs(value1, value2, F("writeRaw"));
 }
 
 // Set the two output bits of the state and write it to the port. Inlined into
 // the tone loop of play(), where a call and a return would add to every half
-// period.
-__attribute__((always_inline)) inline bool Cassette::_writeOutputs(bool value1, bool value2)
+// period. `function` is the name, held in flash, of the function that writes.
+__attribute__((always_inline)) inline bool Cassette::_writeOutputs(bool value1, bool value2, const __FlashStringHelper *function)
 {
     // Verification of access, before the cached state changes
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     bitWrite(_state, CASSETTE_BIT_CASSOUT1, value1);
@@ -126,7 +127,7 @@ __attribute__((always_inline)) inline bool Cassette::_writeOutputs(bool value1, 
 bool Cassette::readRaw()
 {
     // Verification of access, once for the read and the write that follows it
-    if (!_checkMutability())
+    if (!_checkMutability(F("readRaw")))
         return false;
 
     // The write below takes the state, which has to have been read once
@@ -201,12 +202,13 @@ bool Cassette::play(uint16_t frequency, uint32_t durationMs)
         return true;
     }
 
+    const __FlashStringHelper *function = F("play");
     for (uint32_t i = 0; i < cycles; i++)
     {
-        if (!_writeOutputs(true, true))
+        if (!_writeOutputs(true, true, function))
             return false;
         delayMicroseconds(halfPeriod);
-        if (!_writeOutputs(true, false))
+        if (!_writeOutputs(true, false, function))
             return false;
         delayMicroseconds(halfPeriod);
     }
@@ -231,7 +233,7 @@ bool Cassette::_checkSong(const void *melody, const void *durations, size_t numN
     }
 
     // Verification of access, once for the whole song
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     if (numNotes == 0)

@@ -209,15 +209,15 @@ namespace
         uint16_t getScreenHeight() const override { return 0; }          // No height
     };
 
-    // The title of a screen as a log line takes it: an empty one for a screen without
+    // The name of a screen in a log line: its title, or "Unknown" without one
     const char *titleOf(const Screen &screen)
     {
         const char *title = screen.getTitle();
-        return (title != nullptr) ? title : "";
+        return (title != nullptr) ? title : "Unknown";
     }
 
-    // Say, once, that a display was asked for where there is none
-    void reportNoDisplay(ILogger *logger)
+    // Say, once, that a function, named in flash, was asked for a display where there is none
+    void reportNoDisplay(ILogger *logger, const __FlashStringHelper *function)
     {
         static bool reported = false;
 
@@ -228,7 +228,7 @@ namespace
 
         // Set before the line is written: a logger that draws comes back here
         reported = true;
-        logger->errF(F("M1Shield: no display; a stand-in that draws nothing is used until begin(provider) has succeeded"));
+        logger->errF(F("M1Shield: %S(): no display; a stand-in that draws nothing is used until begin(provider) has succeeded"), function);
     }
 }
 
@@ -315,7 +315,7 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
     // Index 0, not the tail: target 0 is the layout authority, and behind
     // targets that were registered before this call the whole UI would be
     // laid out for one of them.
-    if (!_initPanel(*target, PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST, 0))
+    if (!_initPanel(*target, PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST, 0, F("begin")))
     {
         delete target;
         return false;
@@ -349,8 +349,9 @@ void M1ShieldClass::_releaseDisplayTarget()
 // The target is registered first, so that one the registry refuses is not
 // reset and created; it is taken out again when its panel cannot be created.
 // Whenever the result is false, one line in the log names the panel and says
-// why.
-bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst, uint8_t index)
+// why. `function` is the name, held in flash, of the function the line is
+// logged for.
+bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst, uint8_t index, const __FlashStringHelper *function)
 {
     const __FlashStringHelper *reason = nullptr;
 
@@ -372,7 +373,7 @@ bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc
         return true;
     }
 
-    ILogger::logErrF(_logger, F("M1Shield: display '%s' not added; %S"), target.getName(), reason);
+    ILogger::logErrF(_logger, F("M1Shield: %S(): display '%s' not added; %S"), function, target.getName(), reason);
     return false;
 }
 
@@ -425,7 +426,7 @@ Adafruit_GFX &M1ShieldClass::getGFX()
         return _displayProvider->getGFX();
     }
 
-    reportNoDisplay(_logger);
+    reportNoDisplay(_logger, F("getGFX"));
     return nullGFX();
 }
 
@@ -466,7 +467,7 @@ DisplayProvider &M1ShieldClass::getDisplayProvider() const
 
     // No display, or a primary target that is not a panel
     static NullDisplayProvider none;
-    reportNoDisplay(_logger);
+    reportNoDisplay(_logger, F("getDisplayProvider"));
     return none;
 }
 
@@ -675,7 +676,7 @@ bool M1ShieldClass::addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc
     }
 
     // At the tail of the registry
-    if (!_initPanel(target, cs, dc, rst, RenderManager::MAX_RENDER_TARGETS))
+    if (!_initPanel(target, cs, dc, rst, RenderManager::MAX_RENDER_TARGETS, F("addDisplay")))
     {
         return false;
     }

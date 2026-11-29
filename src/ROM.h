@@ -19,7 +19,7 @@ private:
     ILogger *_logger; // Logger instance for debugging output
 
     bool _checkROMNumber(uint8_t rom, const __FlashStringHelper *function) const; // Validate ROM number is within valid range (0-3), logging for the function named when it is not
-    bool _checkMutability() const;                                                // Check that the bus can be driven, logging once when it cannot
+    bool _checkMutability(const __FlashStringHelper *function) const;             // Check that the bus can be driven, logging once for the function named in flash when it cannot
 
     bool _dumpToSD(int rom, const char *filename); // Dump one ROM, or all ROMs as one image, as binary to an SD card file, replacing the file
 

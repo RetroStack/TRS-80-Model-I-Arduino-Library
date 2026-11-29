@@ -26,13 +26,14 @@ ILogger *Keyboard::getLogger() const
     return loggerInUse(_logger, Model1.getLogger());
 }
 
-// Check that the bus can be driven
-bool Keyboard::_checkMutability() const
+// Check that the bus can be driven. `function` is the name, held in flash, of
+// the function that is refused when it cannot.
+bool Keyboard::_checkMutability(const __FlashStringHelper *function) const
 {
     if (Model1.isMutable())
         return true;
 
-    ILogger::logErrF(getLogger(), F("Keyboard: bus is not mutable; call Model1.activateTestSignal() first"));
+    Model1Class::_logBusRefusal(getLogger(), F("Keyboard"), function);
     return false;
 }
 
@@ -52,7 +53,7 @@ __attribute__((always_inline)) inline void Keyboard::_readMatrix(uint8_t (&state
 bool Keyboard::isKeyPressed() const
 {
     // Verification of access
-    if (!_checkMutability())
+    if (!_checkMutability(F("isKeyPressed")))
         return false;
 
     return Model1.readMemory(M1_KEYBOARD_ALL_ROWS) > 0;
@@ -68,7 +69,7 @@ uint8_t Keyboard::readRow(uint8_t row) const
     }
 
     // Verification of access
-    if (!_checkMutability())
+    if (!_checkMutability(F("readRow")))
         return 0;
 
     return Model1.readMemory(M1_KEYBOARD_START + (1 << row));
@@ -97,7 +98,7 @@ void Keyboard::update()
 {
     // Verification of access, once for the whole matrix. A refused read would
     // come back as zeros and be taken for a keyboard with every key up.
-    if (!_checkMutability())
+    if (!_checkMutability(F("update")))
         return;
 
     _readMatrix(_previousState);
@@ -108,7 +109,7 @@ KeyboardChangeIterator Keyboard::changes()
 {
     // Verification of access, once for the whole matrix. A keyboard that cannot
     // be read has not changed.
-    if (!_checkMutability())
+    if (!_checkMutability(F("changes")))
         return KeyboardChangeIterator(_previousState, _previousState);
 
     uint8_t keyboardState[KeyboardChangeIterator::ROWS];

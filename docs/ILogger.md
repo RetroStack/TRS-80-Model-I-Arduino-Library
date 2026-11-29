@@ -396,7 +396,7 @@ On the Serial Monitor:
 
 ```
 [INFO] Up for 0 ms
-[ERR ] Model1: bus is not mutable; call activateTestSignal() first
+[ERR ] Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal() first
 Done
 ```
 

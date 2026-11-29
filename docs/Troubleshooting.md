@@ -52,9 +52,9 @@ Open the serial monitor at 115200 baud and reset the board.
 
 1. **Check the result of `M1Shield.begin(displayProvider)`.** `false` means that the panel was not created or not registered. A logger that was attached before the call gets one error line with the name of the provider and the reason:
    - `M1Shield: begin(): display '...' not added; out of memory`
-   - `M1Shield: display '...' not added; the panel could not be created`
-   - `M1Shield: display '...' not added; it is registered already`
-   - `M1Shield: display '...' not added; no room for another render target`
+   - `M1Shield: begin(): display '...' not added; the panel could not be created`
+   - `M1Shield: begin(): display '...' not added; it is registered already`
+   - `M1Shield: begin(): display '...' not added; no room for another render target`
 
    After a `true` the line is `M1Shield: begin(): display '...' initialized (320x240)`, with the size of the panel.
 2. **Check the provider against the panel.** The providers of the color TFTs cannot notice a panel that is missing or of another kind: their `create()` fails only when there is no memory for the driver, so `begin()` returns `true` all the same. Use the class for the controller and the size of your panel; [Compatibility](Compatibility.md#display-providers) lists them.
@@ -64,7 +64,7 @@ Open the serial monitor at 115200 baud and reset the board.
    - The bus is chosen in the constructor. `Display_SSD1306` is on SPI unless it is constructed with `false`, which selects I2C at address 0x3C; a second argument gives another address. `Display_SH1106` is on I2C at address 0x3C unless it is constructed with `true`.
    - A color with a luminance below 32 of 255 is an unlit pixel there. Pure blue (`0x001F`, luminance 18) is one.
    - A color must be converted once. The screen classes take raw RGB565 colors and convert them when they draw. `setTextColor(M1Shield.convertColor(0xFFFF))` on a `ConsoleScreen` converts white twice, and it comes out as an unlit pixel.
-5. **Check that the display exists before it is drawn to.** Before `begin(provider)`, and after one that returned `false`, `M1Shield.getGFX()` hands out a stand-in of 0 by 0 pixels that draws nothing, and the log has, once: `M1Shield: no display; a stand-in that draws nothing is used until begin(provider) has succeeded`
+5. **Check that the display exists before it is drawn to.** Before `begin(provider)`, and after one that returned `false`, `M1Shield.getGFX()` hands out a stand-in of 0 by 0 pixels that draws nothing, and the log has, once: `M1Shield: getGFX(): no display; a stand-in that draws nothing is used until begin(provider) has succeeded`
 
 [DisplayProvider](DisplayProvider.md) describes the providers, and [M1Shield](M1Shield.md) the display methods.
 
@@ -130,7 +130,7 @@ void loop() {
 ## The Model I Does Not Answer or Crashes
 
 1. **Power order.** Connect the cable only while both machines are off. Switch the Arduino on first and the Model I right after it, and switch the Model I off first ([Power Order](PinMapping.md#power-order)). A Model I that is on feeds a Mega that has no power through the lines of the bus. One of them is a supply: the shield wires edge pin 39 straight to Mega pin 17, without a resistor, so a Model I with +5V on that pin feeds the Mega through it. That follows from the schematic of the shield and was not measured. A sketch that took the bus before the Model I was on has read nothing valid: reset the Arduino once the Model I runs.
-2. **Reads return 0 and the log says `Model1: bus is not mutable; call activateTestSignal() first`.** The bus is locked until the sketch takes it. Every read and write is refused while it is: one error in the log, no bus cycle, and `0`, `false` or `nullptr` as the result. Call `Model1.begin()` and then `Model1.activateTestSignal()`, and `Model1.deactivateTestSignal()` when the accesses are done. `Model1.isMutable()` asks without a line in the log.
+2. **Reads return 0 and the log says `Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal() first`.** The line names the class and the method that was refused. The bus is locked until the sketch takes it. Every read and write is refused while it is: one error in the log, no bus cycle, and `0`, `false` or `nullptr` as the result. Call `Model1.begin()` and then `Model1.activateTestSignal()`, and `Model1.deactivateTestSignal()` when the accesses are done. `Model1.isMutable()` asks without a line in the log.
 3. **`Model1: activateTestSignal(): TEST* is not an output; call begin() first`.** `activateTestSignal()` is refused before `Model1.begin()` and after `Model1.end()`.
 4. **The Model I crashes or resets when the sketch takes the bus.** A Model I does not wait for its CPU to finish an instruction when TEST* is asserted. [TEST Signal Modification](TESTMod.md) describes the fault and the change to the main board that removes it.
 5. **The Model I has lost its RAM contents after the sketch held the bus.** With the default `Model1.begin()` the library runs no memory refresh while TEST* is active, and the log says so once: `Model1: activateTestSignal(): no memory refresh, so dynamic RAM loses its contents while TEST* is held; begin(1) or begin(2) selects a refresh timer`. Release the bus quickly, or select a refresh timer and define its interrupt function:

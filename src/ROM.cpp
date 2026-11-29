@@ -66,11 +66,13 @@ uint16_t ROM::getROMLength(uint8_t rom) const
 // Calculate checksum for specified ROM
 uint32_t ROM::getChecksum(uint8_t rom)
 {
-    if (!_checkROMNumber(rom, F("getChecksum")))
+    const __FlashStringHelper *function = F("getChecksum");
+
+    if (!_checkROMNumber(rom, function))
         return 0;
 
     // Verification of access, once for the whole ROM
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return 0;
 
     uint16_t addr = romStart(rom);
@@ -92,7 +94,7 @@ uint32_t ROM::getChecksum(uint8_t rom)
 const __FlashStringHelper *ROM::identifyROM()
 {
     // Verification of access, once for all four checksums
-    if (!_checkMutability())
+    if (!_checkMutability(F("identifyROM")))
         return nullptr;
 
     uint16_t a = getChecksum(0);
@@ -129,7 +131,7 @@ bool ROM::_dumpToSD(int rom, const char *filename)
         return false;
 
     // Verification of access, before anything on the card is touched
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     // From the start of the first ROM over the length of every ROM up to the last
@@ -214,11 +216,13 @@ bool ROM::printROMContents(uint8_t rom, PRINT_STYLE style, bool relative, uint16
 // Print ROM contents to a Print target with specified formatting options
 bool ROM::printROMContents(Print &output, uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
 {
-    if (!_checkROMNumber(rom, F("printROMContents")))
+    const __FlashStringHelper *function = F("printROMContents");
+
+    if (!_checkROMNumber(rom, function))
         return false;
 
     // Verification of access, once for the whole ROM
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     uint16_t addr = romStart(rom);
@@ -238,12 +242,13 @@ bool ROM::_checkROMNumber(uint8_t rom, const __FlashStringHelper *function) cons
     return true;
 }
 
-// Check that the bus can be driven
-bool ROM::_checkMutability() const
+// Check that the bus can be driven. `function` is the name, held in flash, of
+// the function that is refused when it cannot.
+bool ROM::_checkMutability(const __FlashStringHelper *function) const
 {
     if (Model1.isMutable())
         return true;
 
-    ILogger::logErrF(getLogger(), F("ROM: bus is not mutable; call Model1.activateTestSignal() first"));
+    Model1Class::_logBusRefusal(getLogger(), F("ROM"), function);
     return false;
 }

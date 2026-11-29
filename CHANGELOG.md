@@ -77,6 +77,22 @@ published version meets the changes of all three entries.
 
 ### Changed
 
+- The error a bus access logs while the bus is not mutable names the method:
+  `Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal()
+  first`, where it was `Model1: bus is not mutable; call activateTestSignal()
+  first`. `Video`, `ROM`, `Cassette` and `Keyboard` log the same line under
+  their own name and with the method that made the check, which is the one a
+  method reaches the bus through: `Cassette::update()` for the setters of
+  `Cassette`, `Model1.writeMemory()` for `fillMemory()`. The error of
+  `Model1.deactivateTestSignal()` about a bus that a bus cycle left undriven
+  starts with `Model1: deactivateTestSignal():` and names both buses when
+  both were. In `M1Shield`, the lines `display '...' not added; ...` and `no
+  display; ...` carry `begin():`, `addDisplay():`, `getGFX():` or
+  `getDisplayProvider():` behind the class name, and a screen without a title
+  is `Unknown` in the lines of `setScreen()`, as it is in the lines of the
+  screen itself. A sketch or a tool that matches these lines by their text
+  has to follow.
+
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 
 A second whole-codebase review, following the one that produced 2.0.0. It

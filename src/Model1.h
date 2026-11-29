@@ -25,6 +25,11 @@ enum PRINT_STYLE
 class Model1Class
 {
 private:
+    friend class Video;    // Calls _logBusRefusal()
+    friend class ROM;      // Calls _logBusRefusal()
+    friend class Cassette; // Calls _logBusRefusal()
+    friend class Keyboard; // Calls _logBusRefusal()
+
     ILogger *_logger;       // Logger instance for debugging output
     AddressBus _addressBus; // Address bus controller
     DataBus _dataBus;       // Data bus controller
@@ -39,7 +44,9 @@ private:
     void _setImmutable();            // Disable bus modification
     void _setMutability(bool value); // Set bus modification state
     bool _isMutable() const;         // Check if bus modification is enabled
-    bool _checkMutability() const;   // Check that bus modification is enabled, logging an error when it is not
+
+    bool _checkMutability(const __FlashStringHelper *function) const;                                                       // Check that bus modification is enabled, logging an error for the function named in flash when it is not
+    static void _logBusRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function); // Log that a function of a class, both named in flash, was refused because the bus is not mutable
 
     void _refreshNextMemoryRow(); // Refresh next memory row in sequence
 

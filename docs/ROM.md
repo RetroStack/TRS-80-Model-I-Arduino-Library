@@ -30,7 +30,7 @@ ROM();
 
 Creates a new ROM instance. The constructor touches no hardware, so a `ROM` can be a global object: `ROM rom;`, which is the object the samples on this page use. An object takes 2 bytes of SRAM.
 
-Reading a ROM needs the bus: call `Model1.begin()` and `Model1.activateTestSignal()` first. While the bus is not mutable a method that reads is refused: it logs one error and returns 0, `nullptr` or `false`, as described with each method. A ROM index above 3 is refused in the same way.
+Reading a ROM needs the bus: call `Model1.begin()` and `Model1.activateTestSignal()` first. While the bus is not mutable a method that reads is refused: it logs one error that names the method, as in `ROM: getChecksum(): bus is not mutable; call Model1.activateTestSignal() first`, and returns 0, `nullptr` or `false`, as described with each method. A ROM index above 3 is refused in the same way.
 
 ## Configuration Methods
 

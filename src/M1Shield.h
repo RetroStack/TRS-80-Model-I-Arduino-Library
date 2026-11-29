@@ -61,7 +61,7 @@ private:
 
     void _releaseDisplayTarget(); // Take the primary display target out of the registry and delete it, if there is one
 
-    bool _initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst, uint8_t index); // Register a target at an index and bring up its panel; logs why when it cannot
+    bool _initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst, uint8_t index, const __FlashStringHelper *function); // Register a target at an index and bring up its panel; logs why, for the function named in flash, when it cannot
 
     void _active() const;   // Set shield to active state (internal)
     void _inactive() const; // Set shield to inactive state (internal)

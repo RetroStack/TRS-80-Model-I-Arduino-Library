@@ -57,7 +57,7 @@ Returns the logger in use: the one set with `setLogger()`, else the one of `Mode
 
 `update()`, `changes()` and `getFirstJustPressedKey()` each scan the keyboard and keep that scan as the state the next call compares with. A change is therefore reported once, to whichever of them is called first: call `update()` once in `setup()`, and one of the other two per pass of `loop()`. Calling `update()` in every pass leaves the call after it nothing to report, and `getFirstJustPressedKey()` followed by `changes()` leaves the iterator empty.
 
-When the bus is not mutable, the keyboard cannot be read. Each of the four methods then checks once, logs one error through the logger in use, reads nothing and reports nothing: `isKeyPressed()` returns false, `changes()` has no changes, `getFirstJustPressedKey()` returns 0, and the saved state stays as it was.
+When the bus is not mutable, the keyboard cannot be read. Each of the four methods then checks once, logs one error through the logger in use, reads nothing and reports nothing: `isKeyPressed()` returns false, `changes()` has no changes, `getFirstJustPressedKey()` returns 0, and the saved state stays as it was. The error names the method that made the check, as in `Keyboard: changes(): bus is not mutable; call Model1.activateTestSignal() first`; that is `changes()` for `getFirstJustPressedKey()` as well.
 
 ### `bool isKeyPressed() const`
 
@@ -91,7 +91,7 @@ Use this to detect both presses and releases of all keys that have changed.
 
 These three read the matrix as it is at the moment of the call. They do not touch the state that `update()`, `changes()` and `getFirstJustPressedKey()` compare with, so they can be called as often as needed, between those calls as well, and no change is lost to them. They also see what the change methods cannot: a key that was already down at the first `update()` never shows up in `changes()`, and is reported here.
 
-Each call checks the bus once and reads one row. When the bus is not mutable it logs one error and reports the key as not pressed. A row or column above 7 is logged as one error and reported as not pressed, without a bus access.
+Each call checks the bus once and reads one row. When the bus is not mutable it logs one error, under the name of `readRow()` for all three, and reports the key as not pressed. A row or column above 7 is logged as one error and reported as not pressed, without a bus access.
 
 ### `bool isKeyPressed(uint8_t row, uint8_t column) const`
 

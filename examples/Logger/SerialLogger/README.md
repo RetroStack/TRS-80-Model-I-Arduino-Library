@@ -43,7 +43,7 @@ The first two lines appear once, the others every second. `...` stands for the r
 ```
 [INFO] System is set up
 [WARN] System is activated!
-[ERR ] Model1: bus is not mutable; call activateTestSignal() first
+[ERR ] Model1: writeMemory(): bus is not mutable; call Model1.activateTestSignal() first
 [INFO] I am back!
 [INFO] Model1: State: Mut<F>, RfshEn<F>, ...
 [INFO] Model1: State: ...

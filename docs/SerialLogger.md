@@ -90,7 +90,7 @@ Each log line starts with the prefix of its level, which is seven characters wid
 [DBUG] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 to video.bin
 [INFO] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 written to video.bin
 [WARN] Model1: activateTestSignal(): TEST* is already active
-[ERR ] Model1: bus is not mutable; call activateTestSignal() first
+[ERR ] Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal() first
 ```
 
 With `setTimestampEnabled(true)`:
@@ -99,7 +99,7 @@ With `setTimestampEnabled(true)`:
 00:00:02 [DBUG] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 to video.bin
 00:00:02 [INFO] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 written to video.bin
 00:01:17 [WARN] Model1: activateTestSignal(): TEST* is already active
-00:01:17 [ERR ] Model1: bus is not mutable; call activateTestSignal() first
+00:01:17 [ERR ] Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal() first
 ```
 
 The messages are lines the library logs. It starts each of its messages with the name of the class that logs it.

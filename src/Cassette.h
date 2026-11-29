@@ -111,10 +111,10 @@ private:
     uint8_t _state;   // Current cassette interface state
     bool _stateRead;  // The state has been read from the port, which has to happen before it is first written back
 
-    bool _checkMutability() const;                // Check that the bus can be driven, logging once when it cannot
-    uint8_t _read();                              // Read the mode select bit from the port, at its place in the state
-    bool _write(uint8_t data);                    // Write data to cassette interface; false if refused
-    bool _writeOutputs(bool value1, bool value2); // Set the two output bits of the state and write it; false if refused
+    bool _checkMutability(const __FlashStringHelper *function) const;                  // Check that the bus can be driven, logging once for the function named in flash when it cannot
+    uint8_t _read();                                                                   // Read the mode select bit from the port, at its place in the state
+    bool _write(uint8_t data);                                                         // Write data to cassette interface; false if refused
+    bool _writeOutputs(bool value1, bool value2, const __FlashStringHelper *function); // Set the two output bits of the state and write it, for the function named in flash; false if refused
 
     bool _checkSong(const void *melody, const void *durations, size_t numNotes, int bpm, const __FlashStringHelper *function) const; // Check that a song has a melody, durations and a positive tempo and that the bus can be driven, logging for the function named when it cannot be played or has no notes
     bool _playNote(uint16_t note, float duration, int bpm);                                                                          // Play one note of a song, its frequency or REST for a fraction of a whole note at a tempo; false if refused

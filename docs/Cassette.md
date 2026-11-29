@@ -57,7 +57,7 @@ Returns the logger in use: the one set with `setLogger()`, else the one of `Mode
 
 ## Methods
 
-Every method here and under [Video Methods](#video-methods) that returns `bool`, apart from `readRaw()`, `is64CharacterMode()` and the two queries `isRemoteActive()` and `isCharGenB()`, returns `false` when it was refused: the bus is not mutable, or an argument is invalid. A bus that is not mutable is logged as one error per call, nothing is written to the port, and a tone or a song returns at once.
+Every method here and under [Video Methods](#video-methods) that returns `bool`, apart from `readRaw()`, `is64CharacterMode()` and the two queries `isRemoteActive()` and `isCharGenB()`, returns `false` when it was refused: the bus is not mutable, or an argument is invalid. A bus that is not mutable is logged as one error per call, nothing is written to the port, and a tone or a song returns at once. The error names the method that made the check, as in `Cassette: update(): bus is not mutable; call Model1.activateTestSignal() first`. That is `update()` wherever a method reads the port through it first: for `play()`, for the six methods that switch the remote, the character generator or the video mode, for `is64CharacterMode()` and for a `writeRaw()` before the state was read.
 
 The port has one meaning when it is written and another when it is read:
 

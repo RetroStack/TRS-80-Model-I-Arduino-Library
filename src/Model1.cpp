@@ -249,14 +249,22 @@ bool Model1Class::_isMutable() const
 }
 
 // Check mutability, logging an error when the bus is not mutable
-bool Model1Class::_checkMutability() const
+bool Model1Class::_checkMutability(const __FlashStringHelper *function) const
 {
     bool mutability = _isMutable();
     if (!mutability)
     {
-        ILogger::logErrF(_logger, F("Model1: bus is not mutable; call activateTestSignal() first"));
+        _logBusRefusal(_logger, F("Model1"), function);
     }
     return mutability;
+}
+
+// Log that a function was refused because the bus is not mutable. Every class
+// that reaches the bus through this one logs the line from here, so that its
+// text and the call that formats it are held once.
+__attribute__((noinline)) void Model1Class::_logBusRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function)
+{
+    ILogger::logErrF(logger, F("%S: %S(): bus is not mutable; call Model1.activateTestSignal() first"), className, function);
 }
 
 // Check if the bus can be driven
@@ -451,7 +459,7 @@ void Model1Class::_driveIOAddress(uint8_t address)
 uint8_t Model1Class::readMemory(uint16_t address)
 {
     // Verification of access
-    if (!_checkMutability())
+    if (!_checkMutability(F("readMemory")))
         return 0;
 
     uint8_t oldSREG = SREG;
@@ -485,7 +493,7 @@ uint8_t Model1Class::readMemory(uint16_t address)
 bool Model1Class::writeMemory(uint16_t address, uint8_t data)
 {
     // Verification of access
-    if (!_checkMutability())
+    if (!_checkMutability(F("writeMemory")))
         return false;
 
     uint8_t oldSREG = SREG;
@@ -525,14 +533,16 @@ bool Model1Class::writeMemory(uint16_t address, uint8_t data)
 // Read memory with length
 uint8_t *Model1Class::readMemory(uint16_t address, uint16_t length)
 {
+    const __FlashStringHelper *function = F("readMemory");
+
     if (length == 0)
     {
-        _warnZeroLength(F("readMemory"));
+        _warnZeroLength(function);
         return nullptr;
     }
 
     // Verification of access, once for the whole block
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return nullptr;
 
     uint8_t *buffer = (uint8_t *)malloc(length * sizeof(uint8_t));
@@ -580,9 +590,11 @@ bool Model1Class::writeMemory(uint16_t address, const uint8_t *data, uint16_t le
 // Copy memory from one location to another
 bool Model1Class::copyMemory(uint16_t sourceAddress, uint16_t destinationAddress, uint16_t length)
 {
+    const __FlashStringHelper *function = F("copyMemory");
+
     if (length == 0)
     {
-        _warnZeroLength(F("copyMemory"));
+        _warnZeroLength(function);
         return true; // Nothing to do; the requested state already holds
     }
     if (destinationAddress == sourceAddress)
@@ -603,7 +615,7 @@ bool Model1Class::copyMemory(uint16_t sourceAddress, uint16_t destinationAddress
     }
 
     // Verification of access, once for the whole block
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     for (uint16_t i = 0; i < length; i++)
@@ -668,7 +680,7 @@ bool Model1Class::fillMemory(const uint8_t *fillData, uint16_t length, uint16_t 
 uint8_t Model1Class::readIO(uint8_t address)
 {
     // Verification of access
-    if (!_checkMutability())
+    if (!_checkMutability(F("readIO")))
         return 0;
 
     uint8_t oldSREG = SREG;
@@ -699,7 +711,7 @@ uint8_t Model1Class::readIO(uint8_t address)
 bool Model1Class::writeIO(uint8_t address, uint8_t data)
 {
     // Verification of access
-    if (!_checkMutability())
+    if (!_checkMutability(F("writeIO")))
         return false;
 
     uint8_t oldSREG = SREG;
@@ -1054,8 +1066,9 @@ void Model1Class::deactivateTestSignal()
     // What the bus cycles since activateTestSignal() could not log
     if (_warningFlags & BUS_WARNINGS)
     {
-        ILogger::logErrF(_logger, F("Model1: the %S bus was not writable in a bus cycle and was left undriven; what was read or written since activateTestSignal() is not valid"),
-                         (_warningFlags & BUS_WARNING_ADDRESS_UNDRIVEN) ? PSTR("address") : PSTR("data"));
+        const uint8_t undriven = _warningFlags & BUS_WARNINGS;
+        ILogger::logErrF(_logger, F("Model1: deactivateTestSignal(): %S bus not writable in a bus cycle and left undriven; what was read or written since activateTestSignal() is not valid"),
+                         (undriven == BUS_WARNINGS) ? PSTR("address and data") : (undriven == BUS_WARNING_ADDRESS_UNDRIVEN) ? PSTR("address") : PSTR("data"));
         _warningFlags &= (uint8_t)~BUS_WARNINGS;
     }
 }
@@ -1264,13 +1277,15 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
         return false;
     }
 
+    const __FlashStringHelper *function = F("printMemoryContents");
+
     // Verification of access, once for the whole block
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     if (length == 0)
     {
-        _warnZeroLength(F("printMemoryContents"));
+        _warnZeroLength(function);
     }
 
     uint8_t *buffer = (uint8_t *)malloc(bytesPerLine);
@@ -1395,7 +1410,7 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
     }
 
     // Verification of access, before anything on the card is touched
-    if (!_checkMutability())
+    if (!_checkMutability(F("dumpMemoryToSD")))
         return false;
 
     // An existing file is replaced. The card is mounted again first: a remove

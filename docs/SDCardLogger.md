@@ -153,7 +153,7 @@ Lines are appended one per call, with the prefixes [SerialLogger](SerialLogger.m
 ```
 [INFO] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 written to video.bin
 [WARN] Model1: activateTestSignal(): TEST* is already active
-[ERR ] Model1: bus is not mutable; call activateTestSignal() first
+[ERR ] Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal() first
 ```
 
 With `setTimestampEnabled(true)`, two runs in one file:
@@ -163,7 +163,7 @@ With `setTimestampEnabled(true)`, two runs in one file:
 00:00:02 [INFO] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 written to video.bin
 00:14:51 [WARN] Model1: activateTestSignal(): TEST* is already active
 00:00:01 [----] Logging started
-00:00:01 [ERR ] Model1: bus is not mutable; call activateTestSignal() first
+00:00:01 [ERR ] Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal() first
 ```
 
 The file is plain text with CR LF line endings. Nothing limits its size, and the logger never empties or rotates it.

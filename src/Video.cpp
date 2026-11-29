@@ -59,13 +59,14 @@ ILogger *Video::getLogger() const
     return loggerInUse(_logger, Model1.getLogger());
 }
 
-// Check that the bus can be driven
-bool Video::_checkMutability() const
+// Check that the bus can be driven. `function` is the name, held in flash, of
+// the function that is refused when it cannot.
+bool Video::_checkMutability(const __FlashStringHelper *function) const
 {
     if (Model1.isMutable())
         return true;
 
-    ILogger::logErrF(getLogger(), F("Video: bus is not mutable; call Model1.activateTestSignal() first"));
+    Model1Class::_logBusRefusal(getLogger(), F("Video"), function);
     return false;
 }
 
@@ -267,19 +268,21 @@ bool Video::cls(const char *characters, uint16_t length)
 // Clear screen with a character array that is read from RAM or, if asked, from flash
 bool Video::_cls(const char *characters, uint16_t length, bool fromFlash)
 {
+    const __FlashStringHelper *function = fromFlash ? F("clsF") : F("cls");
+
     if (!characters)
     {
-        logNullArgument(getLogger(), fromFlash ? F("clsF") : F("cls"), F("characters"));
+        logNullArgument(getLogger(), function, F("characters"));
         return false;
     }
     if (length == 0)
     {
-        logZeroLength(getLogger(), fromFlash ? F("clsF") : F("cls"));
+        logZeroLength(getLogger(), function);
         return true; // Nothing to fill with; no action taken
     }
 
     // Verification of access, once for the whole viewport
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     int i = 0;
@@ -305,7 +308,7 @@ bool Video::_cls(const char *characters, uint16_t length, bool fromFlash)
 bool Video::clsRaw(uint8_t code)
 {
     // Verification of access, once for the whole viewport
-    if (!_checkMutability())
+    if (!_checkMutability(F("clsRaw")))
         return false;
 
     for (uint8_t y = 0; y < _viewPort.height; y++)
@@ -345,8 +348,10 @@ bool Video::scroll(uint8_t rows)
         return true;
     }
 
+    const __FlashStringHelper *function = F("scroll");
+
     // Verification of access, once for the whole viewport
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     // The row owed since the last cell was written comes first
@@ -356,7 +361,7 @@ bool Video::scroll(uint8_t rows)
     // If there are more rows than available, just cap it at the maximum number of rows
     if (rows > _viewPort.height)
     {
-        rows = nearestInRange(getLogger(), F("scroll"), F("rows"), rows, 1, _viewPort.height);
+        rows = nearestInRange(getLogger(), function, F("rows"), rows, 1, _viewPort.height);
     }
 
     // Only copy if not the whole memory gets replaced with spaces anyways
@@ -433,13 +438,15 @@ bool Video::_leaveLastRow(bool scrollNow)
 // Read a block of characters from the screen
 char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
 {
+    const __FlashStringHelper *function = F("read");
+
     // Verification of access, once for the whole block
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return nullptr;
 
     if (length == 0)
     {
-        logZeroLength(getLogger(), F("read"));
+        logZeroLength(getLogger(), function);
     }
 
     // The read stops at the end of the viewport, so the length is cut to what
@@ -499,15 +506,17 @@ char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
 // Write a single character to the screen
 size_t Video::write(uint8_t ch)
 {
-    return _print((char)ch, false) ? 1 : 0;
+    return _print((char)ch, false, F("write")) ? 1 : 0;
 }
 
 // Write a block of characters to the screen
 size_t Video::write(const uint8_t *buffer, size_t size)
 {
+    const __FlashStringHelper *function = F("write");
+
     if (!buffer)
     {
-        logNullArgument(getLogger(), F("write"), F("buffer"));
+        logNullArgument(getLogger(), function, F("buffer"));
         return 0;
     }
     if (size == 0)
@@ -522,7 +531,7 @@ size_t Video::write(const uint8_t *buffer, size_t size)
         return 0;
 
     // Verification of access, once for the whole buffer
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return 0;
 
     size_t result = 0;
@@ -538,14 +547,16 @@ size_t Video::write(const uint8_t *buffer, size_t size)
 // Print a single character to the screen
 bool Video::print(const char character, bool raw)
 {
-    return _print(character, raw);
+    return _print(character, raw, F("print"));
 }
 
-// Print a single character at the cursor: as it is if raw, else with the control characters acting on the cursor
-bool Video::_print(const char character, bool raw)
+// Print a single character at the cursor: as it is if raw, else with the
+// control characters acting on the cursor. `function` is the name, held in
+// flash, of the function that prints it.
+bool Video::_print(const char character, bool raw, const __FlashStringHelper *function)
 {
     // Verification of access, before the cursor moves
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     // Raw output puts every byte into video memory. Otherwise the control
@@ -599,15 +610,17 @@ bool Video::_print(const char character, bool raw)
 // Print a string to the screen at a position
 bool Video::print(uint8_t x, uint8_t y, const char *str)
 {
+    const __FlashStringHelper *function = F("print");
+
     if (!str)
     {
-        logNullArgument(getLogger(), F("print"), F("str"));
+        logNullArgument(getLogger(), function, F("str"));
         return false;
     }
     uint16_t length = strlen(str);
 
     // Verification of access, before the cursor moves
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     setXY(x, y);
@@ -623,21 +636,23 @@ bool Video::print(uint8_t x, uint8_t y, String str)
 // Print a FlashString to the screen, read from flash as it is written
 bool Video::printF(uint8_t x, uint8_t y, const __FlashStringHelper *str)
 {
+    const __FlashStringHelper *function = F("printF");
+
     if (!str)
     {
-        logNullArgument(getLogger(), F("printF"), F("str"));
+        logNullArgument(getLogger(), function, F("str"));
         return false;
     }
 
     // Verification of access, before the cursor moves
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     setXY(x, y);
     const char *source = (const char *)str;
     for (char character = pgm_read_byte(source); character != '\0'; character = pgm_read_byte(++source))
     {
-        if (!_print(character, false))
+        if (!_print(character, false, function))
             return false;
     }
     return true;
@@ -646,19 +661,21 @@ bool Video::printF(uint8_t x, uint8_t y, const __FlashStringHelper *str)
 // Print a block of characters to the screen
 bool Video::print(uint8_t x, uint8_t y, const char *str, uint16_t length)
 {
+    const __FlashStringHelper *function = F("print");
+
     if (!str)
     {
-        logNullArgument(getLogger(), F("print"), F("str"));
+        logNullArgument(getLogger(), function, F("str"));
         return false;
     }
     if (length == 0)
     {
-        logZeroLength(getLogger(), F("print"));
+        logZeroLength(getLogger(), function);
         return true; // Nothing to print; no action taken
     }
 
     // Verification of access, before the cursor moves
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     setXY(x, y);
@@ -668,25 +685,27 @@ bool Video::print(uint8_t x, uint8_t y, const char *str, uint16_t length)
 // Write a block of character codes to the screen as they are
 bool Video::writeRaw(uint8_t x, uint8_t y, const uint8_t *data, uint16_t length)
 {
+    const __FlashStringHelper *function = F("writeRaw");
+
     if (!data)
     {
-        logNullArgument(getLogger(), F("writeRaw"), F("data"));
+        logNullArgument(getLogger(), function, F("data"));
         return false;
     }
     if (length == 0)
     {
-        logZeroLength(getLogger(), F("writeRaw"));
+        logZeroLength(getLogger(), function);
         return true; // Nothing to write; no action taken
     }
 
     // Verification of access, before the cursor moves
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     setXY(x, y);
     for (uint16_t i = 0; i < length; i++)
     {
-        if (!_print(data[i], true))
+        if (!_print(data[i], true, function))
             return false;
     }
     return true;
@@ -740,15 +759,16 @@ bool Video::is32CharacterLayout() const
 bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
 {
     ILogger *logger = getLogger();
+    const __FlashStringHelper *function = F("captureToSD");
 
     if (!filename)
     {
-        logNullArgument(logger, F("captureToSD"), F("filename"));
+        logNullArgument(logger, function, F("filename"));
         return false;
     }
 
     // Verification of access, before anything on the card is touched
-    if (!_checkMutability())
+    if (!_checkMutability(function))
         return false;
 
     // Check if file already exists, before opening it for writing creates it.

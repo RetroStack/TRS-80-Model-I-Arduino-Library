@@ -111,9 +111,9 @@ A refresh timer counts up to the value in its compare register, OCR1A for Timer 
 - **`void setLogger(ILogger &logger)`** - Sets the logger used for errors, warnings and the state
 - **`ILogger *getLogger() const`** - Get the logger that was set, `nullptr` when there is none
 
-Without a logger nothing is logged; a method that returns a value still reports a refusal through it. With a logger, each refusal says why: a bus that is not mutable, for example, is one error line, `Model1: bus is not mutable; call activateTestSignal() first`. `setLogger()` also logs the warnings an earlier `begin()` could not log.
+Without a logger nothing is logged; a method that returns a value still reports a refusal through it. With a logger, each refusal says why: a bus that is not mutable, for example, is one error line that names the method that met it, `Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal() first`. A method that leaves the access to another one is refused under the name of that one: `fillMemory()` as `writeMemory()`. `setLogger()` also logs the warnings an earlier `begin()` could not log.
 
-No bus cycle logs while it runs: a cycle has interrupts off, and a log line would hold up the refresh interrupt for milliseconds. A cycle that finds a bus not writable leaves it undriven, and `deactivateTestSignal()` reports that afterwards as one error. This does not happen as long as the bus directions are only changed through this class.
+No bus cycle logs while it runs: a cycle has interrupts off, and a log line would hold up the refresh interrupt for milliseconds. A cycle that finds a bus not writable leaves it undriven, and `deactivateTestSignal()` reports that afterwards as one error that names the bus, or both. This does not happen as long as the bus directions are only changed through this class.
 
 The logger set here covers the whole hardware stack: a `Video`, `ROM`, `Keyboard` or `Cassette` object without a logger of its own logs to this one. A logger set on such an object with its own `setLogger()` wins for that object.
 
