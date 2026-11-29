@@ -1051,6 +1051,13 @@ messages on.
   provider, the variant of its controller that `create()` sets up, and a
   column for the modules that ran on the shield, still empty.
   `docs/README.md` no longer says "any revision". Bench check owed.
+- **Menus:** `MenuScreen::_getMenuItem(index)`, protected, returns the text
+  of a menu item from the copy the menu made, as `_getButtonItem()` does for
+  the labels of a `ContentScreen`; `nullptr` past the last item and for an
+  item without a text. The menu examples named the selected item from a
+  PROGMEM table of their own, written next to a loop that copied it into the
+  array for `setMenuItemsF()`; SimpleMenu, ComprehensiveMenu and its
+  submenu now pass an array of `F()` strings and read the name back.
 
 ### Changed
 

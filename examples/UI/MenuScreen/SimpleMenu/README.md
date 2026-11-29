@@ -34,15 +34,11 @@ The sketch calls `M1Shield.activateJoystick()`, so the joystick works like the b
 
 ## The Code
 
-`setMenuItemsF()` copies the text, so the array of flash strings only has to live until the call returns:
+`setMenuItemsF()` copies the text, so the array of flash strings only has to live until the call returns, and `_getMenuItem()` reads the name of an item back for the notification:
 
 ```cpp
-const __FlashStringHelper *menuItems[MENU_ITEM_COUNT];
-for (uint8_t i = 0; i < MENU_ITEM_COUNT; i++)
-{
-    menuItems[i] = menuItem(i);
-}
-setMenuItemsF(menuItems, MENU_ITEM_COUNT);
+const __FlashStringHelper *menuItems[] = {F("Red LED"), F("Green LED"), F("Blue LED"), F("Cycle LED"), F("LED Off")};
+setMenuItemsF(menuItems, sizeof(menuItems) / sizeof(menuItems[0]));
 ```
 
 The footer needs no code: a menu shows the hints for its controls there.

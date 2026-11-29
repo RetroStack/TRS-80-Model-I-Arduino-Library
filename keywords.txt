@@ -551,6 +551,7 @@ _freeMenuItems	KEYWORD2
 _setSelectedMenuItemIndex	KEYWORD2
 _getSelectedMenuItemIndex	KEYWORD2
 _getStoredMenuItemCount	KEYWORD2
+_getMenuItem	KEYWORD2
 _getMenuItemConfigValueF	KEYWORD2
 _getSelectedMenuItemScreen	KEYWORD2
 _getMenuItemConfigValue	KEYWORD2

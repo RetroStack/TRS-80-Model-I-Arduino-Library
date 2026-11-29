@@ -21,31 +21,14 @@ enum SubmenuItems
     SUBMENU_BACK = 3
 };
 
-// The submenu items, in the order of SubmenuItems: held in flash and written
-// here once, for the menu and for the Serial output
-static const char ITEM_OPTION_A[] PROGMEM = "Submenu Option A";
-static const char ITEM_OPTION_B[] PROGMEM = "Submenu Option B";
-static const char ITEM_OPTION_C[] PROGMEM = "Submenu Option C";
-static const char ITEM_BACK[] PROGMEM = "Back to Main Menu";
-static const char *const MENU_ITEMS[] PROGMEM = {ITEM_OPTION_A, ITEM_OPTION_B, ITEM_OPTION_C, ITEM_BACK};
-static const uint8_t MENU_ITEM_COUNT = sizeof(MENU_ITEMS) / sizeof(MENU_ITEMS[0]);
-
-// The text of a submenu item as a flash string
-static const __FlashStringHelper *menuItem(uint8_t index)
-{
-    return (const __FlashStringHelper *)pgm_read_ptr(&MENU_ITEMS[index]);
-}
-
 SimpleSubmenu::SimpleSubmenu()
     : MenuScreen()
 {
-    // Tell MenuScreen about our menu items
-    const __FlashStringHelper *menuItems[MENU_ITEM_COUNT];
-    for (uint8_t i = 0; i < MENU_ITEM_COUNT; i++)
-    {
-        menuItems[i] = menuItem(i);
-    }
-    setMenuItemsF(menuItems, MENU_ITEM_COUNT);
+    // Tell MenuScreen about our menu items, in the order of SubmenuItems.
+    // setMenuItemsF() copies the text; the Serial output reads it back with
+    // _getMenuItem().
+    const __FlashStringHelper *menuItems[] = {F("Submenu Option A"), F("Submenu Option B"), F("Submenu Option C"), F("Back to Main Menu")};
+    setMenuItemsF(menuItems, sizeof(menuItems) / sizeof(menuItems[0]));
 
     // Set the title for this submenu
     setTitleF(F("Example Submenu"));
@@ -80,7 +63,7 @@ Screen *SimpleSubmenu::_getSelectedMenuItemScreen(int index)
     Serial.print(F("Submenu item selected: "));
     Serial.print(index);
     Serial.print(F(" - "));
-    Serial.println(menuItem(index));
+    Serial.println(_getMenuItem((uint8_t)index));
 
     switch (index)
     {

@@ -269,6 +269,7 @@ For subclasses, next to the [hooks](#hooks):
 void _setSelectedMenuItemIndex(uint8_t index);
 uint8_t _getSelectedMenuItemIndex() const;
 uint8_t _getStoredMenuItemCount() const;
+const char *_getMenuItem(uint8_t index) const;
 void _freeMenuItems();
 UIHintSet _getMenuHints() const;
 void _setActivateHint(UIHint hint);
@@ -280,6 +281,7 @@ void _drawFooter() override;
 - **`_setSelectedMenuItemIndex()`** selects the item at an index and redraws. An index past the end stands for the last item, and an item that cannot be selected for the next one that can, searched towards the end and on from the first item. Nothing changes when no item can be selected.
 - **`_getSelectedMenuItemIndex()`** returns the index of the selected item. It is 0 when nothing can be selected, so 0 alone does not say that the first item is selected.
 - **`_getStoredMenuItemCount()`** returns the number of items that hold a text. A subclass that set every item with a text compares it with the number it set, to find out whether memory ran out while they were copied.
+- **`_getMenuItem()`** returns the text of the item at an index, from the copy that `setMenuItems()` or `setMenuItemsF()` made, so a sketch that names the selected item needs no list of its own. It is `nullptr` past the last item, for an item set without a text and for one that could not be copied. The menu owns the text: it is freed when the items are set again or cleared.
 - **`_freeMenuItems()`** frees the items and resets the selection without redrawing, for a subclass that needs the memory before it sets new items. `clearMenuItems()` is the same with a redraw.
 - **`_getMenuHints()`** returns the hints of the [table above](#footer-hints) as a set. A subclass that draws a footer of its own for some state uses it for the others.
 - **`_setActivateHint()`** sets the hint that the footer shows for activating the selected item. It is `UI_HINT_SELECT` unless set; [FileBrowser](FileBrowser.md) sets `UI_HINT_OPEN`. It draws nothing, so set it in the constructor.

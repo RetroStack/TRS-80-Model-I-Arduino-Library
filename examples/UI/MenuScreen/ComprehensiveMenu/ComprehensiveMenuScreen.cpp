@@ -37,30 +37,6 @@ enum MenuItems
     MENU_EXIT = 9
 };
 
-// The menu items, in the order of MenuItems. The strings and the table of them
-// are held in flash (PROGMEM) and are written here once: the menu shows them
-// and the Serial output names the one that was selected.
-static const char ITEM_SOUND[] PROGMEM = "Sound Effects";
-static const char ITEM_DIFFICULTY[] PROGMEM = "Difficulty";
-static const char ITEM_TIMEOUT[] PROGMEM = "Timeout";
-static const char ITEM_BRIGHTNESS[] PROGMEM = "Brightness";
-static const char ITEM_AUTOSAVE[] PROGMEM = "Auto Save";
-static const char ITEM_LANGUAGE[] PROGMEM = "Language";
-static const char ITEM_SUBMENU[] PROGMEM = "Go to Submenu";
-static const char ITEM_RESET[] PROGMEM = "Reset to Demo";
-static const char ITEM_FEEDBACK_DEMO[] PROGMEM = "Feedback demo";
-static const char ITEM_EXIT[] PROGMEM = "Exit (Demo)";
-static const char *const MENU_ITEMS[] PROGMEM = {
-    ITEM_SOUND, ITEM_DIFFICULTY, ITEM_TIMEOUT, ITEM_BRIGHTNESS, ITEM_AUTOSAVE,
-    ITEM_LANGUAGE, ITEM_SUBMENU, ITEM_RESET, ITEM_FEEDBACK_DEMO, ITEM_EXIT};
-static const uint8_t MENU_ITEM_COUNT = sizeof(MENU_ITEMS) / sizeof(MENU_ITEMS[0]);
-
-// The text of a menu item as a flash string
-static const __FlashStringHelper *menuItem(uint8_t index)
-{
-    return (const __FlashStringHelper *)pgm_read_ptr(&MENU_ITEMS[index]);
-}
-
 // Difficulty level names for display
 static const __FlashStringHelper *difficultyName(uint8_t difficulty)
 {
@@ -110,14 +86,14 @@ static Screen *backToSettingsMenu(void *)
 ComprehensiveMenuScreen::ComprehensiveMenuScreen()
     : MenuScreen()
 {
-    // Tell MenuScreen about our menu items. setMenuItemsF() takes an array of
-    // flash strings and copies the text, so the array can go when this ends.
-    const __FlashStringHelper *menuItems[MENU_ITEM_COUNT];
-    for (uint8_t i = 0; i < MENU_ITEM_COUNT; i++)
-    {
-        menuItems[i] = menuItem(i);
-    }
-    setMenuItemsF(menuItems, MENU_ITEM_COUNT);
+    // Tell MenuScreen about our menu items, in the order of MenuItems.
+    // setMenuItemsF() takes an array of flash strings and copies the text, so
+    // the array can go when this ends; the Serial output reads the name of the
+    // item that was selected back with _getMenuItem().
+    const __FlashStringHelper *menuItems[] = {
+        F("Sound Effects"), F("Difficulty"), F("Timeout"), F("Brightness"), F("Auto Save"),
+        F("Language"), F("Go to Submenu"), F("Reset to Demo"), F("Feedback demo"), F("Exit (Demo)")};
+    setMenuItemsF(menuItems, sizeof(menuItems) / sizeof(menuItems[0]));
 
     // Set the title that appears in the header
     setTitleF(F("Settings Menu"));
@@ -157,7 +133,7 @@ Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
     Serial.print(F("Menu item selected: "));
     Serial.print(index);
     Serial.print(F(" - "));
-    Serial.print(menuItem(index));
+    Serial.print(_getMenuItem((uint8_t)index));
 
     switch (index)
     {

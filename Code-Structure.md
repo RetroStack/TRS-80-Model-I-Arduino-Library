@@ -369,6 +369,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void _setSelectedMenuItemIndex(uint8_t index)` // Protected: set the currently selected menu item by index
 - `uint8_t _getSelectedMenuItemIndex() const` // Protected: get the index of the currently selected menu item
 - `uint8_t _getStoredMenuItemCount() const` // Protected: get the number of menu items that hold text: fewer than were set with text when memory ran out while they were copied
+- `const char* _getMenuItem(uint8_t index) const` // Protected: get the text of a menu item by index, the copy the menu made; nullptr past the count and for an item without text
 - `virtual Screen* _getSelectedMenuItemScreen(int index) = 0` // Protected: pure virtual: get screen for selected menu item
 - `virtual const char* _getMenuItemConfigValue(uint8_t index)` // Protected: optional: get configuration value string for menu item
 - `virtual const __FlashStringHelper* _getMenuItemConfigValueF(uint8_t index)` // Protected: optional: get configuration FlashString for menu item

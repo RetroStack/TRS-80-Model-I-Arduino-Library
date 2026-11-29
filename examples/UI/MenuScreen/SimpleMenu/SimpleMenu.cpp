@@ -11,36 +11,16 @@
 static const LEDColor ledColors[] = {
     COLOR_RED, COLOR_GREEN, COLOR_BLUE, COLOR_YELLOW, COLOR_MAGENTA, COLOR_CYAN, COLOR_WHITE, COLOR_OFF};
 
-// The menu items. The strings and the table of them are held in flash
-// (PROGMEM) and are written here once: the menu shows them and the
-// notification names the one that was selected. A notification is one line
-// of 19 characters on a display 240 pixels wide, so "Selected: " leaves a
-// name 9 of them.
-static const char ITEM_RED[] PROGMEM = "Red LED";
-static const char ITEM_GREEN[] PROGMEM = "Green LED";
-static const char ITEM_BLUE[] PROGMEM = "Blue LED";
-static const char ITEM_CYCLE[] PROGMEM = "Cycle LED";
-static const char ITEM_OFF[] PROGMEM = "LED Off";
-static const char *const MENU_ITEMS[] PROGMEM = {ITEM_RED, ITEM_GREEN, ITEM_BLUE, ITEM_CYCLE, ITEM_OFF};
-static const uint8_t MENU_ITEM_COUNT = sizeof(MENU_ITEMS) / sizeof(MENU_ITEMS[0]);
-
-// The text of a menu item as a flash string
-static const __FlashStringHelper *menuItem(uint8_t index)
-{
-    return (const __FlashStringHelper *)pgm_read_ptr(&MENU_ITEMS[index]);
-}
-
 SimpleMenu::SimpleMenu()
     : MenuScreen(), _currentLedColor(0) // Start with red LED
 {
     // Tell MenuScreen about our menu items. setMenuItemsF() takes an array of
-    // flash strings and copies the text, so the array can go when this ends.
-    const __FlashStringHelper *menuItems[MENU_ITEM_COUNT];
-    for (uint8_t i = 0; i < MENU_ITEM_COUNT; i++)
-    {
-        menuItems[i] = menuItem(i);
-    }
-    setMenuItemsF(menuItems, MENU_ITEM_COUNT);
+    // flash strings and copies the text, so the array can go when this ends,
+    // and the notification reads the name of an item back with
+    // _getMenuItem(). A notification is one line of 19 characters on a
+    // display 240 pixels wide, so "Selected: " leaves a name 9 of them.
+    const __FlashStringHelper *menuItems[] = {F("Red LED"), F("Green LED"), F("Blue LED"), F("Cycle LED"), F("LED Off")};
+    setMenuItemsF(menuItems, sizeof(menuItems) / sizeof(menuItems[0]));
 
     // Set menu title
     setTitleF(F("Simple Menu"));
@@ -91,7 +71,7 @@ Screen *SimpleMenu::_getSelectedMenuItemScreen(int index)
     }
 
     setLedColor(_currentLedColor);
-    showSelectionFeedback(menuItem(index));
+    showSelectionFeedback(_getMenuItem((uint8_t)index));
 
     return nullptr; // Stay on this menu
 }
@@ -109,7 +89,7 @@ void SimpleMenu::setLedColor(int colorIndex)
     Serial.println(colorNames[colorIndex]);
 }
 
-void SimpleMenu::showSelectionFeedback(const __FlashStringHelper *itemName)
+void SimpleMenu::showSelectionFeedback(const char *itemName)
 {
     // Show a quick notification to the user
     // This uses ContentScreen's notification system
