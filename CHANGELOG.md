@@ -191,6 +191,13 @@ published version meets the changes of all three entries.
   the first DOWN moved it up, and most of a tall frame was out of its reach.
   The ten dots of the data summary sit below "Samples: 10" instead of over
   it.
+- **Examples:** the setting "Enable Sound" of `ComprehensiveContent` was
+  stored, shown and announced, and drove nothing. While it is on, the buzzer
+  of the shield sounds for 20 ms through `M1Shield.buzz()` when the selection
+  of a list moves and when an option is activated. The activity dot of the
+  status panel took its phase from `millis() / 500` but was drawn only at
+  each refresh, so at a refresh rate of 1000 ms it never changed. It goes on
+  and off at every refresh now, at each of the three rates. Bench check owed.
 
 ### Added
 

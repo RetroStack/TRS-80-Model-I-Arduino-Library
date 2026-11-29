@@ -26,10 +26,10 @@ The screen opens on the main menu with the notification "ContentScreen demo". Th
 
 - The data is made up: ten values that drift a little at every refresh.
 - **About** shows an alert and prints a description to Serial.
-- **Show Timestamp** switches the "Last update" line of the data display. **Refresh Rate** steps through 500, 1000 and 250 ms. **Enable Sound** is stored and shown and drives nothing. Each change is confirmed by a notification on a green, red or cyan background.
+- **Show Timestamp** switches the "Last update" line of the data display. **Refresh Rate** steps through 500, 1000 and 250 ms. **Enable Sound**, off at the start, makes the buzzer of the shield sound for 20 ms with `M1Shield.buzz()` when the selection of a list moves and when an option is activated; `buzz()` waits for those 20 ms, and nothing else runs meanwhile. Each change is confirmed by a notification on a green, red or cyan background.
 - The progress bar shows how far down a list the selection is, and stands at the middle in the other modes.
 - Every position is taken from the content area. A value column follows the longest label, and the bars, gauges, chart and frame reach to the right edge of the area, so they are wider on a wider display. On the 128x64 OLED the lines are closer together: the data display shows three of the five sensors and no bars, the system information leaves out the CPU load, and the chart and the frame are 21 rows high, with a circle of radius 3.
-- On a display at least 240 pixels high, a second content area of 50 pixels below the first shows a status panel: the mode and uptime, a summary of the data, or system figures.
+- On a display at least 240 pixels high, a second content area of 50 pixels below the first shows a status panel: the mode, the uptime and a dot that goes on and off with every refresh, a summary of the data, or system figures.
 - The footer names the controls of the mode, set with `setButtonItemsF()` at every change of mode. A display of 128 pixels or less in either direction has no footer. The interactive demo names its controls in the content area as well.
 
 ## Controls

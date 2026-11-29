@@ -62,6 +62,7 @@ private:
     unsigned long _lastPerformanceUpdate;
     int _memoryUsage;
     int _cpuLoad;
+    bool _activityOn; // Whether the activity dot of the status panel is lit; it changes at every refresh
 
     // Mode-specific drawing methods
     void drawMainMenu();
@@ -86,6 +87,7 @@ private:
     void updateData();
     void updateSystemMetrics();
     void executeCurrentOption();
+    void playClick(); // A short sound of the buzzer while Enable Sound is on
     void switchToMode(ContentMode newMode);
     void updateModeProgress();
     ContentLayout getLayout();                                                // Layout of the content area on the display being drawn

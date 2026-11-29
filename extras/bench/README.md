@@ -348,3 +348,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** No result differs from the first. CAS* stays low for about 1.44 us and IN* for about 2 us, 1.25 us of each the wait, and D6 is at its final level well before CAS* rises again. The cassette sketch reads the mode and the input as before.
 - **Source:** `Model1Class::readIO()` in `src/Model1.cpp`. The wait, `asmWait(1)`, is 20 processor cycles in the compiled code, the same as `writeIO()` holds its strobes. That 1.25 us is enough for every device on the bus, and that the read was too early without it, was not measured; the reads of `Cassette::update()` and `Cassette::readRaw()` go through this cycle.
 - **Result:**
+
+### The sound setting and the activity dot of ComprehensiveContent
+
+- **Commit:** `fix(examples): ComprehensiveContent's sound setting clicks, dot blinks`
+- **Set-up:** `examples/UI/ContentScreen/ComprehensiveContent` on a TFT at least 240 pixels high, which has the status panel. Open Settings and switch Enable Sound on and off a few times. With it on, move through both lists with UP and DOWN, held and tapped, and open a mode with SELECT. Then set Refresh Rate to each of 250, 500 and 1000 ms, go back to the main menu, and watch the dot at the right of the status panel for some seconds at each rate.
+- **Expected:** While Enable Sound is on, every move of a list selection and every activation gives one short sound of the buzzer, also the press that switches the sound on, and the press that switches it off is the last that sounds. With it off the buzzer is silent. The list keeps up with a held button. The dot is lit for one refresh period and dark for the next: it changes every 250, 500 and 1000 ms, also at 1000 ms, where it used to stand still. Note what the 20 ms of `buzz(20)` sound like on the buzzer fitted.
+- **Source:** `playClick()`, `executeCurrentOption()` and `loop()` in `examples/UI/ContentScreen/ComprehensiveContent/ComprehensiveContent.cpp`, and `M1ShieldClass::buzz()` in `src/M1Shield.cpp`. Compiled only. No example drove the buzzer before; the repository does not say which buzzer the shield carries, and that a high pin for 20 ms makes a sound that can be heard was not tried.
+- **Result:**

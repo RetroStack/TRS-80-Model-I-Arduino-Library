@@ -60,6 +60,7 @@ ComprehensiveContent::ComprehensiveContent() : ContentScreen()
     _lastPerformanceUpdate = 0;
     _memoryUsage = 0;
     _cpuLoad = 0;
+    _activityOn = false;
 
     // Initialize sensor data with random values
     for (int i = 0; i < 10; i++)
@@ -594,9 +595,14 @@ Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, in
     }
     else
     {
-        // Handle menu navigation
+        // Handle menu navigation. In a list the selection moves, and the
+        // buzzer clicks first, so that the sound comes with the press.
         if (action & BUTTON_UP)
         {
+            if (_maxOptions > 1)
+            {
+                playClick();
+            }
             _currentOption = (_currentOption - 1 + _maxOptions) % _maxOptions;
             updateModeProgress();
             refreshContent();
@@ -605,6 +611,10 @@ Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, in
 
         if (action & BUTTON_DOWN)
         {
+            if (_maxOptions > 1)
+            {
+                playClick();
+            }
             _currentOption = (_currentOption + 1) % _maxOptions;
             updateModeProgress();
             refreshContent();
@@ -637,11 +647,23 @@ void ComprehensiveContent::executeCurrentOption()
     // Only the two lists have options; the other modes have none to activate
     if (_currentMode == MODE_MAIN_MENU)
     {
+        playClick();
         handleMainMenuSelection();
     }
     else if (_currentMode == MODE_SETTINGS)
     {
+        playClick();
         handleSettingsSelection();
+    }
+}
+
+// Click the buzzer while Enable Sound is on. buzz() switches it on, waits the
+// 20 ms and switches it off again: nothing else runs in that time.
+void ComprehensiveContent::playClick()
+{
+    if (_enableSound)
+    {
+        M1Shield.buzz(20);
     }
 }
 
@@ -684,6 +706,7 @@ void ComprehensiveContent::handleSettingsSelection()
         break;
     case 1:
         _enableSound = !_enableSound;
+        playClick(); // Switching the sound on is heard at once; the press before was silent
         // Demonstrate custom notification colors: green for enabled, red for disabled
         notifyF(_enableSound ? F("Sound enabled") : F("Sound disabled"), 3000, _enableSound ? 0x07E0 : 0xF800);
         refreshContent();
@@ -852,6 +875,7 @@ void ComprehensiveContent::loop()
         _lastDataUpdate = now;
         updateData();
         updateSystemMetrics();
+        _activityOn = !_activityOn; // The dot of the status panel blinks with the refresh
 
         // Refresh display if showing real-time content
         // Use optimized content-only refresh instead of full screen refresh
@@ -927,8 +951,9 @@ void ComprehensiveContent::drawSecondaryStatus()
         display.drawRect(x + 150, y + 18, 40, 6, M1Shield.convertColor(0x8410));
     }
 
-    // Activity indicator (blinking dot)
-    uint16_t dotColor = ((millis() / 500) % 2) ? M1Shield.convertColor(0x07E0) : M1Shield.convertColor(0x0000);
+    // Activity indicator: a dot that loop() switches on and off at every
+    // refresh, so that it blinks at the refresh rate
+    uint16_t dotColor = _activityOn ? M1Shield.convertColor(0x07E0) : M1Shield.convertColor(0x0000);
     display.fillCircle(x + 220, y + 8, 3, dotColor);
 }
 
