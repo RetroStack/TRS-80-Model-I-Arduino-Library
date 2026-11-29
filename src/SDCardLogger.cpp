@@ -201,7 +201,9 @@ size_t SDCardLogger::write(uint8_t ch)
 // The characters are held back and go to the card when their line ends, when
 // LINE_SIZE of them have come together, with the next log line or on flush().
 // A line feed that does not follow a carriage return is written as CR LF.
-// Returns the number of characters taken, 0 when muted or after a failure.
+// Returns the number of characters that go to the file, which counts the
+// added carriage returns as SerialLogger does; 0 when muted or after a
+// failure.
 size_t SDCardLogger::write(const uint8_t *buffer, size_t size)
 {
     if (isMuted() || _failed || buffer == nullptr)

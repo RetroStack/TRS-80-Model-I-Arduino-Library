@@ -113,7 +113,9 @@ void flush() override;
 
 Text printed to the composite with `print()` and `println()` goes to every registered logger that is not muted, as it is.
 
-`write()` returns the sum of what the loggers report: with two loggers that each take the text, a buffer of 3 characters gives 6, and more when a logger adds carriage returns. It returns 0 without a logger and while the composite is muted.
+`write()` returns what it took from the caller, which is what `Print` expects of it: the size of the buffer, or 1 for a single character, when at least one logger took any of it. The number of loggers does not count, and neither do the carriage returns a logger adds: a buffer of 3 characters gives 3 with one logger and with eight. `print()` and `println()` on a composite therefore return the length of their text. `write()` returns 0 when no logger took anything: without a logger, when every logger is muted or has failed, and while the composite is muted.
+
+A [SerialLogger](SerialLogger.md#print-interface) and an [SDCardLogger](SDCardLogger.md#print-interface) count differently when they are called directly: they return what they wrote, the added carriage returns included.
 
 `flush()` calls `flush()` on every registered logger. An [SDCardLogger](SDCardLogger.md#print-interface) holds text from `print()` back until its line ends; `flush()` on the composite makes it write what it holds. It is forwarded whether or not anything is muted: what a logger holds back was accepted before.
 

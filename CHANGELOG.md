@@ -41,6 +41,13 @@ published version meets the changes of all three entries.
   The level methods now write a line feed that does not follow a carriage
   return as CR LF, as the Print path does, so a file from the card has one
   kind of line end. An `SDCardLogger` still opens its file once for the line.
+- **Loggers:** `CompositeLogger::write()` returned the sum of what its loggers
+  reported, so `print("ab")` on a composite with a `SerialLogger` and an
+  `SDCardLogger` returned 4, and `println("ab")` returned 8. It now returns
+  what it took from the caller, as `Print` expects: the size of the buffer, or
+  1 for a single character, when at least one logger took any of it, and 0
+  when none did. `SerialLogger::write()` and `SDCardLogger::write()` keep
+  their results, which count the carriage returns they add.
 
 ### Added
 

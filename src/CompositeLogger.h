@@ -50,8 +50,8 @@ public:
     using ILogger::info;
     using ILogger::warn;
 
-    size_t write(uint8_t ch) override;                         // Write single character to all registered loggers that are not muted; 0 when muted
-    size_t write(const uint8_t *buffer, size_t size) override; // Write buffer to all registered loggers that are not muted; 0 when muted
+    size_t write(uint8_t ch) override;                         // Write single character to all registered loggers that are not muted; 1 when a logger took it, 0 when none did or when muted
+    size_t write(const uint8_t *buffer, size_t size) override; // Write buffer to all registered loggers that are not muted; size when a logger took any of it, 0 when none did or when muted
     void flush() override;                                     // Flush all registered loggers, so that one that holds text back writes it
 };
 

@@ -189,6 +189,10 @@ void CompositeLogger::debug(const char *fmt, ...)
 }
 
 // Write single character to all registered loggers that are not muted
+//
+// Returns what was taken from the caller, as Print expects of write(): 1 when
+// at least one logger took the character and 0 when none did. It is not the
+// sum of what the loggers wrote.
 size_t CompositeLogger::write(uint8_t ch)
 {
     // Data that comes back while it is being forwarded is dropped, and so
@@ -198,23 +202,27 @@ size_t CompositeLogger::write(uint8_t ch)
         return 0;
     }
 
-    size_t totalWritten = 0;
+    bool taken = false;
 
     // Forward to each registered logger that is not muted
     _forwarding = true;
     for (uint8_t i = 0; i < _loggerCount; i++)
     {
-        if (_loggers[i] != nullptr && !_loggers[i]->isMuted())
+        if (_loggers[i] != nullptr && !_loggers[i]->isMuted() && _loggers[i]->write(ch) > 0)
         {
-            totalWritten += _loggers[i]->write(ch);
+            taken = true;
         }
     }
     _forwarding = false;
 
-    return totalWritten;
+    return taken ? 1 : 0;
 }
 
 // Write buffer to all registered loggers that are not muted
+//
+// Returns what was taken from the caller: `size` when at least one logger
+// took characters of the buffer and 0 when none did, whatever the number of
+// loggers and whatever one of them added in carriage returns.
 size_t CompositeLogger::write(const uint8_t *buffer, size_t size)
 {
     // Can't log an error in a logger about null buffer, just return 0. Data
@@ -225,20 +233,20 @@ size_t CompositeLogger::write(const uint8_t *buffer, size_t size)
         return 0;
     }
 
-    size_t totalWritten = 0;
+    bool taken = false;
 
     // Forward to each registered logger that is not muted
     _forwarding = true;
     for (uint8_t i = 0; i < _loggerCount; i++)
     {
-        if (_loggers[i] != nullptr && !_loggers[i]->isMuted())
+        if (_loggers[i] != nullptr && !_loggers[i]->isMuted() && _loggers[i]->write(buffer, size) > 0)
         {
-            totalWritten += _loggers[i]->write(buffer, size);
+            taken = true;
         }
     }
     _forwarding = false;
 
-    return totalWritten;
+    return taken ? size : 0;
 }
 
 // Flush each registered logger

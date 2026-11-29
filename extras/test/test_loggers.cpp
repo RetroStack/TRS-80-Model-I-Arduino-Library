@@ -352,6 +352,48 @@ static void testMissingBuffer()
     Serial.out.clear();
 }
 
+// What write() reports to its caller, on the three loggers of the library
+static void testWriteResults()
+{
+    printf("What write() returns\n");
+    freshCard();
+    SerialLogger serial;
+    SDCardLogger sd;
+    sd.begin();
+    SketchLogger sketch;
+    CompositeLogger composite;
+    const uint8_t *const text = reinterpret_cast<const uint8_t *>("a\nb");
+    const uint8_t lineFeed = '\n';
+
+    CHECK(serial.write(text, 3) == 4 && serial.write(lineFeed) == 2, "SerialLogger counts what it sent: a line feed that got its carriage return is 2");
+    CHECK(sd.write(text, 3) == 4 && sd.write(lineFeed) == 2, "SDCardLogger counts the same way: the carriage returns it adds are in its result");
+
+    composite.addLogger(&serial);
+    CHECK(composite.write(text, 3) == 3, "a CompositeLogger reports what it took from its caller: 3 bytes of a buffer of 3, whatever its logger added");
+    CHECK(composite.write(lineFeed) == 1, "and 1 for a single character");
+    composite.addLogger(&sd);
+    composite.addLogger(&sketch);
+    CHECK(composite.write(text, 3) == 3 && composite.write(lineFeed) == 1, "with three loggers that is still 3 and 1, not the sum of what they wrote");
+    CHECK(composite.print("ab") == 2 && composite.println("ab") == 4 && composite.print(F("abc")) == 3, "so print() and println() on it return the length of their text");
+
+    CompositeLogger outer;
+    outer.addLogger(&composite);
+    outer.addLogger(&sketch);
+    CHECK(outer.write(text, 3) == 3 && outer.write(lineFeed) == 1, "a composite that holds another one reports the same");
+
+    serial.mute();
+    sd.mute();
+    CHECK(composite.write(text, 3) == 3 && composite.write(lineFeed) == 1, "one logger that takes the text is enough");
+    sketch.mute();
+    CHECK(composite.write(text, 3) == 0 && composite.write(lineFeed) == 0, "and nothing is taken when every logger is muted");
+
+    sd.unmute();
+    card.inserted = card.initialised = false;
+    sd.info("lost");
+    CHECK(composite.write(text, 3) == 0 && composite.write(lineFeed) == 0, "nor when the one logger that is not muted has lost its card");
+    Serial.out.clear();
+}
+
 // write() with a buffer of more bytes than 16 bits count, which a host can hand over
 static void testSerialLongBuffer()
 {
@@ -980,6 +1022,7 @@ int main()
     testCompositeByReference();
     testCompositeRegistry();
     testMissingBuffer();
+    testWriteResults();
     testSerialLongBuffer();
     testLoggerInUse();
     testNullSafeLogging();
