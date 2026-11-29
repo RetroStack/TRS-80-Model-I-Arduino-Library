@@ -12,11 +12,6 @@ DisplayRenderTarget::DisplayRenderTarget(DisplayProvider &provider)
 {
 }
 
-// Destructor - the DisplayProvider is owned by the caller, not by this target
-DisplayRenderTarget::~DisplayRenderTarget()
-{
-}
-
 // Reset and create the panel this target draws to
 bool DisplayRenderTarget::begin(int8_t cs, int8_t dc, int8_t rst)
 {

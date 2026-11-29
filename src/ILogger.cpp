@@ -40,6 +40,6 @@ void ILogger::_format(Level level, const char *fmt, va_list args, bool inFlash)
     {
         vsnprintf(formatted, sizeof(formatted), fmt, args);
     }
-    formatted[sizeof(formatted) - 1] = '\0';
+    // Both end what they write with a zero, also a message they cut off
     _logFormatted(level, formatted);
 }

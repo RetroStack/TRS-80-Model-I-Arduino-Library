@@ -21,7 +21,6 @@ private:
 
 public:
     explicit DisplayRenderTarget(DisplayProvider &provider); // Constructor - the provider is required and is not owned
-    virtual ~DisplayRenderTarget();                          // Destructor - the provider stays as it is
 
     // Reset and create the panel on the given pins, and switch its text wrap
     // off. Pass rst = -1 when the panel has no reset line of its own - sharing

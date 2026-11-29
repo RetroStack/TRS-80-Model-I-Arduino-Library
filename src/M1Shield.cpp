@@ -652,10 +652,7 @@ bool M1ShieldClass::_applyPendingScreen()
 
     while (_screenCallDepth == 0 && _pendingScreen != nullptr)
     {
-        if (_screen)
-        {
-            _releaseScreen();
-        }
+        _releaseScreen();
 
         _screen = _pendingScreen;
         _pendingScreen = nullptr;
