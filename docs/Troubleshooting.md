@@ -51,8 +51,8 @@ Open the serial monitor at 115200 baud and reset the board.
 ## The Display Stays Blank
 
 1. **Check the result of `M1Shield.begin(displayProvider)`.** `false` means that the panel was not created or not registered. A logger that was attached before the call gets one error line with the name of the provider and the reason:
-   - `M1Shield: begin(): display '...' not added; out of memory`
-   - `M1Shield: begin(): display '...' not added; the panel could not be created`
+   - `M1Shield: begin(): display '...' not added; cannot allocate the render target`
+   - `M1Shield: begin(): display '...' not added; cannot create the panel`
    - `M1Shield: begin(): display '...' not added; it is registered already`
    - `M1Shield: begin(): display '...' not added; no room for another render target`
 
@@ -202,7 +202,7 @@ void loop() {
 ```
 
 - **Read it where memory is tight**, for example after a screen was opened. The answer is smaller when the call comes from deep inside nested functions, and memory that was freed inside the heap is not counted. 0 or less means that the stack has reached the heap.
-- **What the library does when memory runs out:** a screen shows `Out of memory`; a display is `not added; out of memory`; `Model1` logs `cannot allocate ... bytes` and returns `nullptr`; `M1Shield.setScreen()` refuses a screen that `new (std::nothrow)` could not create, with `M1Shield: setScreen(): screen is null; the current screen stays` in the log.
+- **What the library does when memory runs out:** a screen shows `Out of memory`; a display is `not added; cannot allocate the render target`; `Model1` logs `cannot allocate ... bytes` and returns `nullptr`; `M1Shield.setScreen()` refuses a screen that `new (std::nothrow)` could not create, with `M1Shield: setScreen(): screen is null; the current screen stays` in the log.
 - **Keep text in flash.** Use the `F()` forms (`setTitleF()`, `drawTextF()`, `infoF()`); a plain string literal takes SRAM for the whole run.
 - **Free what you were given.** The block form of `Model1.readMemory()`, `Model1.getState()` and `Model1.getVersion()` return memory from `malloc()` that the sketch has to `free()`.
 

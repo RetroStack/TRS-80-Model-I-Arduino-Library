@@ -51,7 +51,7 @@ private:
     bool _isButtonDown(InputButton button) const; // Current level of a button, shared by every is*Pressed()
     bool _wasPressed(InputButton button);         // Edge detection shared by every was*Pressed()
 
-    bool _applyPendingScreen(); // Switch to the screen asked for, unless a call into the current one is still running
+    bool _applyPendingScreen(const __FlashStringHelper *function); // Switch to the screen asked for, unless a call into the current one is still running; the log lines name the function, held in flash, that makes the switch
     void _releaseScreen();      // Close and delete the current screen, if there is one
 
     void _releaseDisplayTarget(); // Take the primary display target out of the registry and delete it, if there is one

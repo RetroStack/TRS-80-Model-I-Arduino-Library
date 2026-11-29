@@ -1025,6 +1025,14 @@ messages on.
   lines that fit one page, counting the rows each one wraps onto, and the page
   shows them all. `ConsoleScreen` has the protected `_getPageLines()` and
   `utils.h` has `logLineRows()` for the count.
+- **Shield:** the log lines of `M1Shield` use the wording of the rest of
+  the library: `display '...' not added; cannot allocate the render target`
+  where it said `out of memory`, `cannot create the panel`, `cannot update a
+  render target` and `cannot mount a card` where it said "could not". A
+  change of screens that `loop()` makes, for a screen that `actionTaken()`
+  returned or that a screen asked for, is logged as `M1Shield: loop():
+  opening screen '...'`; it was logged as `setScreen()`. A screen without a
+  title is `'Unknown'` in these lines, as in its own.
 
 ### Added
 

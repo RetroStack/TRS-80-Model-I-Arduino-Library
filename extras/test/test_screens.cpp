@@ -269,6 +269,35 @@ static void testRelayPins()
     log.mute();
 }
 
+// The lines of a change of screens name the function that made it, and a
+// screen without a title as "Unknown"
+static void testScreenSwitchLines()
+{
+    printf("the log lines of a change of screens\n");
+
+    static KeptLines &log = *new KeptLines;
+    startShield("A", 320, 240);
+    M1Shield.setLogger(log);
+
+    ProbeScreen *first = new ProbeScreen("First");
+    M1Shield.setScreen(first);
+    CHECK(log.lines == "1 M1Shield: setScreen(): opening screen 'First'\n", "a screen given to setScreen() is opened in a line of setScreen()");
+
+    log.lines.clear();
+    ProbeScreen *second = new ProbeScreen("Second");
+    second->opens = false;
+    first->onAction = [second](ActionTaken) -> Screen * { return second; };
+    press(FAKE_PIN_SELECT);
+    CHECK(log.lines == "1 M1Shield: loop(): opening screen 'Second'\n"
+                       "3 M1Shield: loop(): open() of screen 'Second' returned false; it stays the current screen, drawn as it is\n",
+          "one that actionTaken() returns is opened, and refused, in lines of loop(), which makes the switch");
+
+    log.lines.clear();
+    M1Shield.setScreen(new BlankScreen());
+    CHECK(log.lines == "1 M1Shield: setScreen(): opening screen 'Unknown'\n", "a screen without a title is 'Unknown', as in its own lines");
+    log.mute();
+}
+
 // addDisplay() takes the pins of the Serial port and of the I2C bus only while they are switched off
 static void testAddDisplayBusPins()
 {
@@ -426,6 +455,7 @@ int main(int argc, char **argv)
     testShieldDeletesScreens();
     testMissingDriver();
     testNullTextsOnScreens();
+    testScreenSwitchLines();
     testScreenFlow();
     testScreenLists();
     testScreenViewers();

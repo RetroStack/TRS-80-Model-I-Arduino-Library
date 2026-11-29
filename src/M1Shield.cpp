@@ -333,7 +333,7 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
     DisplayRenderTarget *target = new (std::nothrow) DisplayRenderTarget(provider);
     if (!target)
     {
-        ILogger::logErrF(_logger, F("M1Shield: begin(): display '%s' not added; out of memory"), provider.getName());
+        ILogger::logErrF(_logger, F("M1Shield: begin(): display '%s' not added; cannot allocate the render target"), provider.getName());
         return false;
     }
 
@@ -393,7 +393,7 @@ bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc
     else if (!target.begin(cs, dc, rst))
     {
         _renderManager.removeRenderTarget(&target);
-        reason = F("the panel could not be created");
+        reason = F("cannot create the panel");
     }
 
     if (reason == nullptr)
@@ -548,7 +548,7 @@ bool M1ShieldClass::display()
         bool result = _renderManager.displayAll();
         if (!result)
         {
-            ILogger::logErrF(_logger, F("M1Shield: display(): a render target could not be updated"));
+            ILogger::logErrF(_logger, F("M1Shield: display(): cannot update a render target"));
         }
         return result;
     }
@@ -625,7 +625,7 @@ bool M1ShieldClass::setScreen(Screen *screen)
         return true;
     }
 
-    return _applyPendingScreen();
+    return _applyPendingScreen(F("setScreen"));
 }
 
 // Get the active screen, which stays owned by M1Shield
@@ -657,8 +657,9 @@ void M1ShieldClass::_releaseScreen()
 // current screen is closed and deleted before the new one opens, so that the
 // two never hold their memory together. A screen may ask for a further one
 // while it closes or opens, hence the loop. Returns whether the screen that
-// took over opened.
-bool M1ShieldClass::_applyPendingScreen()
+// took over opened. `function` is the name, held in flash, of the function
+// that makes the switch, setScreen() or loop(), for the log lines.
+bool M1ShieldClass::_applyPendingScreen(const __FlashStringHelper *function)
 {
     bool opened = true;
 
@@ -674,7 +675,7 @@ bool M1ShieldClass::_applyPendingScreen()
 
         // A change of screens has one line in the log, and a second one when
         // the new screen does not open
-        ILogger::logInfoF(_logger, F("M1Shield: setScreen(): opening screen '%s'"), titleOf(*_screen));
+        ILogger::logInfoF(_logger, F("M1Shield: %S(): opening screen '%s'"), function, titleOf(*_screen));
 
         _screenCallDepth++;
         opened = _screen->open();
@@ -688,7 +689,7 @@ bool M1ShieldClass::_applyPendingScreen()
 
         if (!opened)
         {
-            ILogger::logErrF(_logger, F("M1Shield: setScreen(): open() of screen '%s' returned false; it stays the current screen, drawn as it is"), titleOf(*_screen));
+            ILogger::logErrF(_logger, F("M1Shield: %S(): open() of screen '%s' returned false; it stays the current screen, drawn as it is"), function, titleOf(*_screen));
         }
     }
 
@@ -1079,7 +1080,7 @@ bool M1ShieldClass::isSDCardInserted() const
     }
     else
     {
-        ILogger::logDebugF(_logger, F("M1Shield: isSDCardInserted(): no card could be mounted"));
+        ILogger::logDebugF(_logger, F("M1Shield: isSDCardInserted(): cannot mount a card"));
     }
 
     return cardDetected;
@@ -1166,7 +1167,7 @@ void M1ShieldClass::loop()
         }
         _screenCallDepth--;
 
-        _applyPendingScreen();
+        _applyPendingScreen(F("loop"));
     }
 
     // Execute a loop within the screen in case it needs it
@@ -1174,5 +1175,5 @@ void M1ShieldClass::loop()
     _screen->loop();
     _screenCallDepth--;
 
-    _applyPendingScreen();
+    _applyPendingScreen(F("loop"));
 }
