@@ -56,7 +56,7 @@ Open the serial monitor at 115200 baud and reset the board.
    - `M1Shield: begin(): display '...' not added; it is registered already`
    - `M1Shield: begin(): display '...' not added; no room for another render target`
 
-   After a `true` the line is `M1Shield: begin(): display '...' initialized (320x240)`, with the size of the panel.
+   After a `true` the line is `M1Shield: begin(): display '...' initialized (320x240), library 2.2.0`, with the size of the panel and the version of the library.
 2. **Check the provider against the panel.** The providers of the color TFTs cannot notice a panel that is missing or of another kind: their `create()` fails only when there is no memory for the driver, so `begin()` returns `true` all the same. Use the class for the controller and the size of your panel; [Compatibility](Compatibility.md#display-providers) lists them.
 3. **Check the pins.** `begin(provider)` creates the panel on chip select 9, data/command 8 and reset 38, on the SPI pins of the Mega. [Pin Mapping](PinMapping.md#m1shield-pins) has every pin of the shield, and [Compatibility](Compatibility.md#shield-revisions) says how to tell a shield that was made for other pins.
 4. **On a monochrome panel (`Display_SSD1306`, `Display_SH1106`):**

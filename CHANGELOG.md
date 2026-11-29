@@ -1212,6 +1212,11 @@ messages on.
   repeat then activated the entry for the folder above, back and forth with
   a card read each time, so that letting go left the browser in either
   folder.
+- **Shield:** the line `M1Shield.begin(provider)` logs for a panel that
+  came up names the version of the library, as `M1Shield: begin(): display
+  'ST7789 320x240' initialized (320x240), library 2.2.0`, so that a log
+  that is passed on tells which copy of the library wrote it. The version
+  is written into the text in flash by the compiler, from `M1Version.h`.
 
 ### Changed
 

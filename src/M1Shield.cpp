@@ -248,6 +248,11 @@ static void reportNoDisplay(ILogger *logger, const __FlashStringHelper *function
     logger->errF(F("M1Shield: %S(): no display; a stand-in that draws nothing is used until begin(provider) has succeeded"), function);
 }
 
+// The version of the library as text, "2.1.0", from the numbers of M1Version.h
+#define M1_VERSION_DIGITS(number) #number
+#define M1_VERSION_NUMBER(number) M1_VERSION_DIGITS(number)
+#define M1_VERSION_TEXT M1_VERSION_NUMBER(M1_VERSION_MAJOR) "." M1_VERSION_NUMBER(M1_VERSION_MINOR) "." M1_VERSION_NUMBER(M1_VERSION_REVISION)
+
 // Define global instance
 M1ShieldClass M1Shield;
 
@@ -348,7 +353,8 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
 
     _displayTarget = target;
 
-    ILogger::logInfoF(_logger, F("M1Shield: begin(): display '%s' initialized (%ux%u)"), provider.getName(), provider.getScreenWidth(), provider.getScreenHeight());
+    // The version is part of the text in flash, written there by the compiler
+    ILogger::logInfoF(_logger, F("M1Shield: begin(): display '%s' initialized (%ux%u), library " M1_VERSION_TEXT), provider.getName(), provider.getScreenWidth(), provider.getScreenHeight());
 
     return true;
 }

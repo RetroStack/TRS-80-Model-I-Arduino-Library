@@ -321,6 +321,21 @@ static void testFailedPushLines()
     log.mute();
 }
 
+// The line of a display that came up names the library version, so that a
+// pasted log tells which copy of the library wrote it
+static void testInitializedLine()
+{
+    printf("the line of a display that came up\n");
+
+    static KeptLines &log = *new KeptLines;
+    M1Shield.setLogger(log);
+    startShield("A", 320, 240);
+    const std::string version = std::to_string(M1_VERSION_MAJOR) + "." + std::to_string(M1_VERSION_MINOR) + "." + std::to_string(M1_VERSION_REVISION);
+    CHECK(log.lines.find("1 M1Shield: begin(): display 'A' initialized (320x240), library " + version + "\n") != std::string::npos,
+          "begin(provider) logs the name and size of the panel and the version of the library");
+    log.mute();
+}
+
 // addDisplay() takes the pins of the Serial port and of the I2C bus only while they are switched off
 static void testAddDisplayBusPins()
 {
@@ -480,6 +495,7 @@ int main(int argc, char **argv)
     testNullTextsOnScreens();
     testScreenSwitchLines();
     testFailedPushLines();
+    testInitializedLine();
     testScreenFlow();
     testScreenLists();
     testScreenViewers();
