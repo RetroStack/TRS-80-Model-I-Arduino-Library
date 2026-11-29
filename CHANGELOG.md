@@ -480,6 +480,19 @@ published version meets the changes of all three entries.
   on, and 20 and 21 while the I2C bus is, with one error such as `pin 0 is
   used by the Serial port`. A sketch that uses neither can still give them
   to a panel.
+- **Displays:** a provider without a driver handed out a reference to
+  nothing. `getGFX()` of every provider of the library dereferenced its
+  driver without a check, and a render pass draws on every registered
+  target, so a target whose `create()` had failed, as after a failed
+  `createI2C()` or one registered with `addRenderTarget()`, made the sketch
+  write through a null pointer. Without a driver, `getGFX()` now hands out
+  the surface of 0 by 0 pixels that `M1Shield.getGFX()` hands out without a
+  display, and such a target draws nothing. The color TFT providers free
+  the driver of an earlier `create()` before they allocate the new one, as
+  the monochrome ones did, so the heap no longer holds two for a moment;
+  `Display_ILI9325` still allocates first. The destructor of `M1Shield`
+  deletes a screen that was asked for and had not taken over, also one the
+  current screen asks for as it closes, which it left on the heap.
 
 ### Added
 

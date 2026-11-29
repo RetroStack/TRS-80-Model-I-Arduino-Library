@@ -953,9 +953,9 @@ copied. It has no destructor: the class that derives from it calls `destroy()`
 from its own.
 
 - `TDisplay* _display` // Protected: the driver, null before create() and after destroy()
-- `bool _reset(TDisplay* created)` // Protected: replace the driver with one allocated by new (std::nothrow); false when that is null
+- `bool _reset(TDisplay* created)` // Protected: replace the driver with one allocated by new (std::nothrow); false when that is null. Called after destroy(), which frees the old driver before the new one is allocated
 - `DisplayProviderBase()` // Constructor: no driver yet
-- `Adafruit_GFX &getGFX() override` // Get the driver as Adafruit_GFX; valid only while there is a driver, after create() succeeded
+- `Adafruit_GFX &getGFX() override` // Get the driver as Adafruit_GFX; without one, before create() succeeded or after destroy(), a surface of 0 by 0 pixels that draws nothing
 - `void destroy() override` // Delete the driver object, if there is one
 
 ## DisplayProviderTFT (DisplayProviderTFT.h)

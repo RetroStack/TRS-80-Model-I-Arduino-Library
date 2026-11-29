@@ -194,26 +194,13 @@ static const char *busPinUse(int8_t pin)
     return nullptr;
 }
 
+// What getGFX() hands out while there is no display: a surface of 0 by 0
+// pixels, the one of NullGFX.cpp, which a provider without a driver hands out
+// as well
+Adafruit_GFX &m1NullGFX();
+
 namespace
 {
-    // What getGFX() hands out while there is no display: 0 by 0 pixels, so
-    // that text and shapes are clipped away and a pixel that is drawn all the
-    // same goes nowhere
-    class NullGFX : public Adafruit_GFX
-    {
-    public:
-        NullGFX() : Adafruit_GFX(0, 0) {}                      // A surface of 0 by 0 pixels
-        void drawPixel(int16_t, int16_t, uint16_t) override {} // Draw nothing
-    };
-
-    // Built when it is first asked for, so that only a sketch that can reach
-    // getGFX() holds it
-    Adafruit_GFX &nullGFX()
-    {
-        static NullGFX gfx;
-        return gfx;
-    }
-
     // What getDisplayProvider() hands out while there is no display: a
     // provider of 0 by 0 pixels that creates and updates nothing
     class NullDisplayProvider : public DisplayProvider
@@ -221,7 +208,7 @@ namespace
     public:
         bool create(int8_t, int8_t, int8_t) override { return false; }   // Create no panel
         void destroy() override {}                                       // Nothing to destroy
-        Adafruit_GFX &getGFX() override { return nullGFX(); }            // The GFX of 0 by 0 pixels
+        Adafruit_GFX &getGFX() override { return m1NullGFX(); }          // The GFX of 0 by 0 pixels
         bool display() override { return false; }                        // Nothing to update
         uint16_t convertColor(uint16_t color) override { return color; } // The color as it is given
         const char *getName() const override { return "None"; }          // Name it goes by in the log
@@ -273,6 +260,12 @@ M1ShieldClass::M1ShieldClass() : _screen(nullptr),
 M1ShieldClass::~M1ShieldClass()
 {
     _releaseScreen();
+
+    // A screen that was asked for and has not taken over is deleted unopened,
+    // also one that the current screen asked for while it closed just now
+    delete _pendingScreen;
+    _pendingScreen = nullptr;
+
     _releaseDisplayTarget();
 
     // Clean up display instance if it exists through the provider
@@ -455,7 +448,7 @@ Adafruit_GFX &M1ShieldClass::getGFX()
     }
 
     reportNoDisplay(_logger, F("getGFX"));
-    return nullGFX();
+    return m1NullGFX();
 }
 
 // Get display screen width in pixels

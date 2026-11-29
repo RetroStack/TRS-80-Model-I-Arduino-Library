@@ -14,6 +14,8 @@
  */
 
 #include "test_screens.h"
+#include "DisplayProviderTFT.h"
+#include "DisplayRenderTarget.h"
 #include "Model1.h"
 #include "Model1LowLevel.h"
 #include <cstring>
@@ -310,6 +312,71 @@ static void testAddDisplayBusPins()
     log.mute();
 }
 
+// A shield that goes away deletes the screen that was asked for last, also
+// one that its current screen asks for while it closes
+static void testShieldDeletesScreens()
+{
+    printf("a shield that goes away\n");
+
+    M1ShieldClass *shield = new M1ShieldClass();
+    ProbeScreen *first = new ProbeScreen("First");
+    first->onClose = [shield]
+    { shield->setScreen(new ProbeScreen("Asked")); };
+    shield->setScreen(first);
+    takeEvents();
+
+    delete shield;
+    checkText(takeEvents(), "First close; First deleted; Asked deleted", "it closes and deletes its screen, and deletes the one the screen asked for as it closed, unopened");
+    takeCalls();
+}
+
+// The driver of a color TFT, as the providers of the library allocate one
+class FakeDriver : public Adafruit_GFX
+{
+public:
+    FakeDriver() : Adafruit_GFX(160, 128, "T") {}
+    void drawPixel(int16_t, int16_t, uint16_t) override {}
+};
+
+// A color TFT provider on the base of the library's, whose create() can fail
+class FakeTFT : public DisplayProviderTFT<FakeDriver>
+{
+public:
+    bool creates = true;
+
+    bool create(int8_t, int8_t, int8_t) override { return _reset(creates ? new (std::nothrow) FakeDriver() : nullptr); }
+    const char *getName() const override { return "Fake TFT"; }
+    uint16_t getScreenWidth() const override { return 160; }
+    uint16_t getScreenHeight() const override { return 128; }
+};
+
+// A provider without a driver hands out a surface that draws nothing
+static void testMissingDriver()
+{
+    printf("a provider without a driver\n");
+
+    FakeTFT tft;
+    Adafruit_GFX *before = &tft.getGFX();
+    CHECK(before != nullptr && before->width() == 0 && before->height() == 0, "before create() it hands out a surface of 0 by 0 pixels, not the driver it does not have");
+
+    CHECK(tft.create(-1, -1, -1) && tft.getGFX().width() == 160, "after a create() that succeeds it hands out the driver");
+    tft.creates = false;
+    CHECK(!tft.create(-1, -1, -1), "a create() that fails leaves it without a driver");
+    Adafruit_GFX *after = &tft.getGFX();
+    CHECK(after != nullptr && after->width() == 0 && after == before, "and it hands out the same surface of 0 by 0 pixels again");
+
+    // A target whose panel could not be created, registered all the same
+    startShield("A", 320, 240);
+    DisplayRenderTarget target(tft);
+    M1Shield.getRenderManager().addRenderTarget(&target);
+    takeCalls();
+    M1Shield.renderAll([]
+                       { M1Shield.getGFX().fillScreen(0x07E0); });
+    const std::string calls = takeCalls();
+    CHECK(calls.find("A fillScreen 07E0") != std::string::npos, "a render pass draws on the panel that works and on nothing behind the one that has no driver");
+    M1Shield.getRenderManager().removeRenderTarget(&target);
+}
+
 // With --trace the draw-call trace of test_screens_trace.cpp, in place of the checks
 int main(int argc, char **argv)
 {
@@ -323,6 +390,8 @@ int main(int argc, char **argv)
     testShield();
     testRelayPins();
     testAddDisplayBusPins();
+    testShieldDeletesScreens();
+    testMissingDriver();
     testScreenFlow();
     testScreenLists();
 

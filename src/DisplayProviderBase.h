@@ -18,8 +18,9 @@ class DisplayProviderBase : public DisplayProvider
 protected:
     TDisplay *_display; // The driver object; nullptr while there is none
 
-    // Replace any existing driver with a new one; false when that is null. Call this first in create(), with an object
-    // from new (std::nothrow): plain new on AVR runs the constructor on a null pointer when memory is out.
+    // Replace any existing driver with a new one; false when that is null. Call this at the start of create(), after destroy(), with an
+    // object from new (std::nothrow): plain new on AVR runs the constructor on a null pointer when memory is out. The object is allocated
+    // before this runs, so without destroy() first the old driver and the new one are on the heap together for a moment.
     bool _reset(TDisplay *created)
     {
         destroy();
@@ -34,9 +35,14 @@ public:
     DisplayProviderBase(const DisplayProviderBase &) = delete;
     DisplayProviderBase &operator=(const DisplayProviderBase &) = delete;
 
-    // Get the driver as Adafruit_GFX; valid only while there is a driver, after create() succeeded
+    // Get the driver as Adafruit_GFX; without one, before create() succeeded or after destroy(), a surface of 0 by 0 pixels that draws nothing
     Adafruit_GFX &getGFX() override
     {
+        Adafruit_GFX &m1NullGFX(); // The stand-in of NullGFX.cpp, declared here so that it is no name of the library's interface
+        if (_display == nullptr)
+        {
+            return m1NullGFX();
+        }
         return *_display;
     }
 

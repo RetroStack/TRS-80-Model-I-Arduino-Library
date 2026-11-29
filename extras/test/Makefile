@@ -107,7 +107,7 @@ test_text: test_text.cpp ../../src/utils.cpp ../../src/FlashBuffer.cpp
 SCREENS_SRC := test_screens.cpp test_screens_flow.cpp test_screens_lists.cpp test_screens_trace.cpp stub/FakeShield.cpp stub/Model1Stub.cpp \
 	$(addprefix ../../src/,M1Shield.cpp Screen.cpp ContentScreen.cpp MenuScreen.cpp ButtonScreen.cpp ConsoleScreen.cpp LoggerScreen.cpp \
 	FileBrowser.cpp TextFileViewer.cpp BinaryFileViewer.cpp InputKernel.cpp RenderManager.cpp DisplayRenderTarget.cpp SDCard.cpp ILogger.cpp \
-	FlashBuffer.cpp utils.cpp)
+	FlashBuffer.cpp NullGFX.cpp utils.cpp)
 test_screens: $(SCREENS_SRC)
 	$(call build,$(SCREENS_SRC))
 

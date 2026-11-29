@@ -16,6 +16,8 @@ public:
     // Create the driver with the given pins and initialize the panel; false when memory is out
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
+        // The driver of an earlier create() goes first, so that the heap never holds two
+        destroy();
         if (!_reset(new (std::nothrow) Adafruit_ILI9341(cs, dc, rst)))
         {
             return false;

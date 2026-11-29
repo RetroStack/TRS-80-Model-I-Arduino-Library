@@ -35,7 +35,7 @@ Resets the panel, creates it and switches its text wrap off:
 
 `M1Shield.begin(provider)` and `M1Shield.addDisplay()` call it. A sketch does not have to: `addDisplay()` checks the pins first and registers the target as well. Pass `-1` for `rst` when the panel has no reset line of its own.
 
-Do not register a target whose `begin()` has not succeeded, as `RenderManager::addRenderTarget()` would let you. Its provider has no driver, and the providers of the library hand their driver out without a check.
+Do not register a target whose `begin()` has not succeeded, as `RenderManager::addRenderTarget()` would let you. Its provider has no driver: with the providers of the library it draws nothing and its `display()` fails, so `M1Shield.display()` logs an error at every push; a provider of your own may not check.
 
 ## Provider Access
 
