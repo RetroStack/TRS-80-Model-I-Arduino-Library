@@ -84,7 +84,7 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 
 - **Set-up:** `examples/Model1/ROM/SimpleROM` on a Model I with Level I BASIC, and on one with the ADB diagnostic ROM.
 - **Expected:** The ROM set is named. Note the four checksums it prints, above all the one of 0x1000 to 0x1FFF, where these machines have no ROM.
-- **Source:** `ROM_SIGNATURES` and `findROMName()` in `src/ROMSignatures.h`. An entry with 0 for ROM B matches only a checksum of exactly 0, and the Level I values of the table may be those of a 2 KB chip, not of a 4 KB slot.
+- **Source:** `ROM_SIGNATURES` and `findROMName()` in `src/ROMSignatures.h`. An entry with 0 for ROM B is found by ROM A alone, and the Level I values of the table may be those of a 2 KB chip, not of a 4 KB slot: 0x5D0C and 0x99C2 of "LI v1.2" add up to 0xF6CE, the ROM A of "LI v1.0". The Level I entries are keyed anew only from these readings.
 - **Result:**
 
 ## Timers and Refresh
@@ -295,4 +295,12 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** A Mega with an empty SD slot, or without the shield, and three sketches. Each switches the LED on pin 13 on with `pinMode()` and `digitalWrite()` as the last statement of `setup()`. The first never calls `Serial.begin()` and prints 80 characters with `Serial.print()` before that statement. The second never calls it either: it creates an `SDCardLogger` and calls its `begin()` there. The third is the second with `Serial.begin(115200)` as its first statement and the serial monitor open.
 - **Expected:** First sketch: the LED stays off, because the print never returns. Any other reading means that the core does not stop there: the change then guards against nothing, and only keeps the line from a sketch that starts `Serial` after the logger. Second sketch: the LED comes on after the about four seconds `begin()` takes for an empty slot. Third sketch: the same, and the monitor shows `[ERR ] SDCardLogger: begin(): cannot mount the SD card (no card)`.
 - **Source:** `serialTransmits()` and `SDCardLogger::_reportFailure()` in `src/SDCardLogger.cpp`, and the notes on a port that was not started in [SDCardLogger](../../docs/SDCardLogger.md#initialization) and [Troubleshooting](../../docs/Troubleshooting.md#nothing-on-the-serial-monitor). That a write to a full buffer does not return while the transmitter is off is read from `HardwareSerial::write()` of the AVR core 1.8.7 and from the data sheet of the ATmega2560. It was not seen on a board.
+- **Result:**
+
+### `identifyROM()` where the table leaves ROM B open
+
+- **Commit:** `fix: identifyROM() takes a table ROM B of 0 as any`
+- **Set-up:** `examples/Model1/ROM/SimpleROM` on a Model I with Level I BASIC v1.0, on one with the ADB diagnostic ROM in the place of ROM A, and on a Level II machine.
+- **Expected:** `LI v1.0` and `ADB Diagnostic ROM`, whatever the checksum of 0x1000 to 0x1FFF is, and no warning `no known ROM set has the checksums`. The Level II machine is named as before. Note the four checksums of each, and whether a Level I machine of another version is named `LI v1.0` as well.
+- **Source:** `findROMName()` in `src/ROMSignatures.h`, which takes a ROM B of 0 in the table as any checksum, as it does for ROM C and D. The rule is tested on the host against the values of the table. Whether ROM A of these machines reads the 0xF6CE and 0xAE31 of the table was not seen on a machine: see [ROM checksums of a Level I machine and of the diagnostic ROM](#rom-checksums-of-a-level-i-machine-and-of-the-diagnostic-rom).
 - **Result:**

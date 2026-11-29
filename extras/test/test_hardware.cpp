@@ -541,10 +541,12 @@ static void testROMSignatures()
     CHECK(romName(0xB078, 0xDA46, 0x4006, 0x0000) == "", "a B that differs is no match");
     CHECK(romName(0xAE60, 0xDA45, 0x1234, 0x0000) == "", "a C that differs from every named C is no match");
 
-    // Only C and D can be left open. A and B are compared as they are
+    // B, C and D can be left open. A is compared as it is
     CHECK(romName(0x5D0C, 0x99C2, 0x1234, 0x5678) == "LI v1.2", "a C and D of 0 in the table stand for any checksum");
     CHECK(romName(0xF6CE, 0x0000, 0x1234, 0x5678) == "LI v1.0", "LI v1.0 is found when B reads 0");
-    CHECK(romName(0xF6CE, 0xF000, 0x1234, 0x5678) == "", "a B of 0 in the table is not left open");
+    CHECK(romName(0xF6CE, 0xF000, 0x1234, 0x5678) == "LI v1.0", "a B of 0 in the table stands for any checksum as well: LI v1.0 is found whatever B reads");
+    CHECK(romName(0xAE31, 0xDA45, 0x40BA, 0x1234) == "ADB Diagnostic ROM", "the diagnostic ROM is found by its A, beside the B and C of a Level II set");
+    CHECK(romName(0xF6CF, 0xF000, 0x1234, 0x5678) == "" && romName(0xAE30, 0x0000, 0x0000, 0x0000) == "", "an A that differs is no match, whatever the entry leaves open");
 
     // No entry hides another: each is found by its own checksums, with a value
     // no entry names where it leaves one open. The two that cannot be told
@@ -556,7 +558,7 @@ static void testROMSignatures()
     {
         const ROMSignature &entry = ROM_SIGNATURES[i];
         const char *exact = findROMName(entry.romA, entry.romB, entry.romC, entry.romD);
-        const char *open = findROMName(entry.romA, entry.romB, entry.romC ? entry.romC : 0x0001, entry.romD ? entry.romD : 0x0001);
+        const char *open = findROMName(entry.romA, entry.romB ? entry.romB : 0x0001, entry.romC ? entry.romC : 0x0001, entry.romD ? entry.romD : 0x0001);
 
         if (entry.name == SYS80_ROM1)
         {

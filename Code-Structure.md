@@ -707,8 +707,8 @@ The table `ROM::identifyROM()` searches. `ROM.cpp` alone includes it; it is a he
 
 - `struct ROMSignature` // A ROM set: `name` and the checksums `romA`, `romB`, `romC`, `romD`
 - `DIAG_ROM`, `SYS80_ROM5`, `SYS80_ROM4`, `SYS80_ROM3`, `SYS80_ROM2`, `SYS80_ROM1`, `LNW80_ROM2`, `LNW80_ROM1`, `HT1080Z`, `L2V1_3_TEC_KANA`, `L2V1_3_TEC`, `L2V1_3_HD_PATCH`, `L2V1_3_LC_PATCH`, `L2V1_3`, `L2V1_2_DELAY_PATCH`, `L2V1_2`, `L2V1_1B`, `L2V1_1A`, `L2V1_0`, `L1V1_2`, `L1V1_1`, `L1V1_0` // List of system ROM names. A name has 21 characters at most, a line of the smallest display. LI and LII are Level I and Level II BASIC; "Black" and "Blue" are the label of a System-80 ROM, "LC" is lower case.
-- `ROM_SIGNATURES` // The known ROM sets, in flash; a romC or romD of 0 stands for any checksum
-- `static inline const char *findROMName(uint16_t a, uint16_t b, uint16_t c, uint16_t d)` // Name of the ROM set with these checksums, the entry that names more of C and D first; nullptr when unknown
+- `ROM_SIGNATURES` // The known ROM sets, in flash; a romB, romC or romD of 0 stands for any checksum
+- `static inline const char *findROMName(uint16_t a, uint16_t b, uint16_t c, uint16_t d)` // Name of the ROM set with these checksums, the entry that names more of B, C and D first; nullptr when unknown
 
 ## AddressBus (AddressBus.h)
 

@@ -17,7 +17,7 @@ struct ROMSignature
 {
     const char *name; // Name of the ROM set, held in flash
     uint16_t romA;    // Checksum of ROM A
-    uint16_t romB;    // Checksum of ROM B
+    uint16_t romB;    // Checksum of ROM B; 0 stands for any
     uint16_t romC;    // Checksum of ROM C; 0 stands for any
     uint16_t romD;    // Checksum of ROM D; 0 stands for any
 };
@@ -75,13 +75,13 @@ const ROMSignature ROM_SIGNATURES[] PROGMEM = {
     {DIAG_ROM, 0xAE31, 0x0000, 0x0000, 0x0000},
 };
 
-// Name of the ROM set with these four checksums, nullptr when it is not in the table. A and B are compared as they are;
-// a C or D of 0 in the table stands for any checksum, and of the entries that match the one that names more of C and D
-// is taken. System-80 ROM-1 and ROM-2 carry the same four values: the answer is ROM-2, the first of them.
+// Name of the ROM set with these four checksums, nullptr when it is not in the table. A is compared as it is; a B, C or
+// D of 0 in the table stands for any checksum, and of the entries that match the one that names more of B, C and D is
+// taken. System-80 ROM-1 and ROM-2 carry the same four values: the answer is ROM-2, the first of them.
 static inline const char *findROMName(uint16_t a, uint16_t b, uint16_t c, uint16_t d)
 {
     const char *name = nullptr;
-    uint8_t bestNamed = 0; // Checksums C and D the best match names, plus one
+    uint8_t bestNamed = 0; // Checksums B, C and D the best match names, plus one
 
     size_t signatureCount = sizeof(ROM_SIGNATURES) / sizeof(ROM_SIGNATURES[0]);
     for (size_t i = 0; i < signatureCount; ++i)
@@ -89,13 +89,13 @@ static inline const char *findROMName(uint16_t a, uint16_t b, uint16_t c, uint16
         ROMSignature s;
         memcpy_P(&s, &ROM_SIGNATURES[i], sizeof(ROMSignature));
 
-        if (s.romA != a || s.romB != b)
+        if (s.romA != a)
             continue;
 
-        if ((s.romC != 0 && s.romC != c) || (s.romD != 0 && s.romD != d))
+        if ((s.romB != 0 && s.romB != b) || (s.romC != 0 && s.romC != c) || (s.romD != 0 && s.romD != d))
             continue;
 
-        uint8_t named = 1 + (s.romC != 0 ? 1 : 0) + (s.romD != 0 ? 1 : 0);
+        uint8_t named = 1 + (s.romB != 0 ? 1 : 0) + (s.romC != 0 ? 1 : 0) + (s.romD != 0 ? 1 : 0);
         if (named > bestNamed)
         {
             bestNamed = named;

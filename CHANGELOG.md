@@ -84,6 +84,18 @@ published version meets the changes of all three entries.
   needs nothing but `Serial`; it now says that the port has to be started for
   the line to appear, and `docs/Troubleshooting.md` says that a sketch which
   prints or logs to a `Serial` it never started can hang. Bench check owed.
+- **ROM:** `identifyROM()` could not name a machine with Level I BASIC v1.0
+  or with the ADB diagnostic ROM. The table holds 0 for ROM B of these two
+  sets. A 0 for ROM C or D stood for any checksum, but the 0 for ROM B was
+  compared as it is: the entry matched only if the 4 KB from 0x1000 to
+  0x1FFF added up to exactly 0, and otherwise `identifyROM()` returned
+  `nullptr` after the warning `no known ROM set has the checksums`. A 0 for
+  ROM B now stands for any checksum as well, so "LI v1.0" and "ADB
+  Diagnostic ROM" are found by ROM A alone. Of the entries that match, the
+  one that names more of ROM B, C and D is reported, so every other set is
+  named as before. The checksums of the Level I entries are unchanged and
+  not confirmed: `docs/ROM.md` says what that means for a Level I machine.
+  Bench check owed.
 
 ### Added
 

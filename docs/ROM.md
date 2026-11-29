@@ -101,11 +101,13 @@ Tries to identify the ROM set of the machine: it calculates the checksums of ROM
 
 The table has the Level I and Level II BASIC ROMs of the Model I in their versions, patched and TEC variants among them, the ROMs of the System-80, the LNW-80 and the HT-1080Z, and a diagnostic ROM. A name is at most 21 characters long, for example `LII v1.3`.
 
-The checksums of ROM A and B have to match an entry of the table. For ROM C and D an entry may leave the checksum open, and of the entries that match, the one that names more of them is reported: System-80 ROM-4 and ROM-5 differ in ROM D alone, which only the ROM-4 entry names.
+The checksum of ROM A has to match an entry of the table. For ROM B, C and D an entry may leave the checksum open, and of the entries that match, the one that names more of them is reported: System-80 ROM-4 and ROM-5 differ in ROM D alone, which only the ROM-4 entry names.
 
 System-80 ROM-1 and ROM-2 carry the same four checksums in the table and cannot be told apart. Both are reported as "System-80-ROM-2 Black".
 
-Two entries have 0 for ROM B: "LI v1.0" and "ADB Diagnostic ROM". ROM A and B are compared as they are, so such an entry only matches when the bytes read from 0x1000 to 0x1FFF add up to 0. What a Model I returns where no ROM answers has not been measured, so these two may never be reported.
+Two entries name ROM A alone and leave ROM B open as well: "LI v1.0" and "ADB Diagnostic ROM". They are reported for the checksum of ROM A, whatever is read from 0x1000 on. What a Model I returns where no ROM answers has not been measured, and for these two it does not count.
+
+The Level I entries have not been checked against a machine. "LI v1.1" and "LI v1.2" name a checksum for ROM A and one for ROM B, and the two values may be those of the two 2 KB chips of a Level I ROM, which both lie in the 4 KB of ROM A. The two values of "LI v1.2" add up to the ROM A of "LI v1.0", so a v1.2 machine may be reported as "LI v1.0", and a v1.1 machine may not be named at all. The check is on the list of [open hardware checks](../extras/bench/README.md#rom-checksums-of-a-level-i-machine-and-of-the-diagnostic-rom).
 
 **Returns:**
 
