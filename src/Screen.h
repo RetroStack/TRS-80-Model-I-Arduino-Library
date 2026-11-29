@@ -55,7 +55,8 @@ private:
     ILogger *_logger; // Logger instance for debugging output
     char *_title;     // Dynamic title buffer (allocated as needed)
 
-    void _redrawAll(); // Draw the screen to every enabled render target and push each
+    void _redrawAll();                              // Draw the screen to every enabled render target and push each
+    void _setTitle(const char *title, bool inFlash); // Set the title from a text in RAM or, with inFlash, in flash; without memory for the copy it stays as it was
 
 protected:
     virtual void _drawScreen() = 0; // Pure virtual method for initial screen rendering

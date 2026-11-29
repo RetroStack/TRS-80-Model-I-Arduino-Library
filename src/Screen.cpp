@@ -108,30 +108,7 @@ bool Screen::isSmallDisplay() const
 // Set screen title/name
 void Screen::setTitle(const char *title)
 {
-    if (title == _title)
-    {
-        return; // The title as it is, or none where there is none
-    }
-
-    // The new title is copied before the current one is freed: it may point
-    // into it, as getTitle() + 2 does
-    char *copy = nullptr;
-    if (title != nullptr && title[0] != '\0')
-    {
-        size_t titleLen = strlen(title);
-        copy = (char *)malloc(titleLen + 1); // +1 for null terminator
-        if (copy != nullptr)
-        {
-            strcpy(copy, title); // Safe because we allocated exact size needed
-        }
-        else
-        {
-            _logAllocFailure(F("Screen[%s]: setTitle(): cannot allocate the title; the screen has none"));
-        }
-    }
-
-    clearTitle();
-    _title = copy;
+    _setTitle(title, false);
 }
 
 // Set screen title from Arduino String object
@@ -143,21 +120,32 @@ void Screen::setTitle(String title)
 // Set screen title from FlashString (F() macro)
 void Screen::setTitleF(const __FlashStringHelper *title)
 {
-    if (title == nullptr)
+    _setTitle((const char *)title, true);
+}
+
+// Set the title from a text in RAM or, with inFlash, in flash
+//
+// The new title is copied, from flash straight into its block, before the
+// current one is freed: it may point into it, as getTitle() + 2 does. Without
+// the memory for the copy the title stays as it was. No text and an empty
+// one clear it.
+void Screen::_setTitle(const char *title, bool inFlash)
+{
+    if (!inFlash && title == _title)
     {
-        clearTitle();
+        return; // The title as it is, or none where there is none
+    }
+
+    char *copy;
+    if (!copyText(title, inFlash, false, copy))
+    {
+        _logAllocFailure(inFlash ? F("Screen[%s]: setTitleF(): cannot allocate the title; the title stays as it was")
+                                 : F("Screen[%s]: setTitle(): cannot allocate the title; the title stays as it was"));
         return;
     }
 
-    FlashBuffer copy(title);
-    if (!copy.valid())
-    {
-        _logAllocFailure(F("Screen[%s]: setTitleF(): cannot allocate the title; the screen has none"));
-        clearTitle();
-        return;
-    }
-
-    setTitle(copy.c_str());
+    clearTitle();
+    _title = copy;
 }
 
 // Clear the current title

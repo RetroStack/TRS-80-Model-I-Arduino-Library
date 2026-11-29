@@ -383,11 +383,11 @@ const char *getTitle() const;
 A screen can have a title. `Screen` only stores it; [ContentScreen](ContentScreen.md#header) shows it in its header, and the log lines of `M1Shield` and of the screens name a screen by it.
 
 - `setTitle()` keeps a copy of the text on the heap. `nullptr` and an empty text clear the title. The `String` form takes the text of an Arduino `String`, so that a title can be built at run time.
-- `setTitleF()` takes a text from flash: `setTitleF(F("Settings"))`. The copy it keeps is in RAM as well; the gain is that the sketch holds no second copy there.
+- `setTitleF()` takes a text from flash: `setTitleF(F("Settings"))`. It is read from flash straight into the copy that is kept. That copy is in RAM as well; the gain is that the sketch holds no second copy there.
 - `clearTitle()` frees the title.
 - `getTitle()` returns the stored text, or `nullptr` when there is none. The pointer is valid until the title is set or cleared again.
 
-Setting a title does not draw anything. Call `refresh()` when the screen is open and shows its title. Without memory for the copy the screen is left without a title and an error is logged.
+Setting a title does not draw anything. Call `refresh()` when the screen is open and shows its title. Without memory for the copy the screen keeps the title it had, and an error is logged.
 
 ```cpp
 void nameScreen(Screen &screen, uint8_t drive) {

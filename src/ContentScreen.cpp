@@ -1253,24 +1253,33 @@ bool ContentScreen::_beginText(bool secondary, uint16_t x, uint16_t y, uint16_t 
 // Display a temporary notification message
 void ContentScreen::notify(const char *text, unsigned long durationMs, uint16_t backgroundColor)
 {
+    _notify(text, false, durationMs, backgroundColor);
+}
+
+// Show a notification of a text in RAM or, with inFlash, in flash
+//
+// The text is copied, from flash straight into its block, before the
+// notification that is showing goes: without the memory for the copy that
+// one stays, with its text and its time.
+void ContentScreen::_notify(const char *text, bool inFlash, unsigned long durationMs, uint16_t backgroundColor)
+{
     if (text == nullptr)
         return;
 
-    ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: notify(): '%s' for %lu ms"), _logName(), text, durationMs);
+    ILogger::logInfoF(getLogger(), inFlash ? F("ContentScreen[%s]: notify(): '%S' for %lu ms") : F("ContentScreen[%s]: notify(): '%s' for %lu ms"),
+                      _logName(), text, durationMs);
+
+    char *copy;
+    if (!copyText(text, inFlash, true, copy))
+    {
+        _logAllocFailure(inFlash ? F("ContentScreen[%s]: notifyF(): cannot allocate the text; it is not shown")
+                                 : F("ContentScreen[%s]: notify(): cannot allocate the text; it is not shown"));
+        return;
+    }
 
     // Clear any existing notification
     _clearNotification();
-
-    // Allocate and copy notification text
-    size_t len = strlen(text);
-    _notificationText = (char *)malloc(len + 1);
-    if (_notificationText == nullptr)
-    {
-        _logAllocFailure(F("ContentScreen[%s]: notify(): cannot allocate the text; nothing shown"));
-        return; // Failed allocation
-    }
-
-    strcpy(_notificationText, text);
+    _notificationText = copy;
 
     // Set notification timing and background color
     _notificationStartTime = millis();
@@ -1297,17 +1306,7 @@ void ContentScreen::notify(String text, unsigned long durationMs, uint16_t backg
 // Show a notification with FlashStrings
 void ContentScreen::notifyF(const __FlashStringHelper *text, unsigned long durationMs, uint16_t backgroundColor)
 {
-    if (text == nullptr)
-        return;
-
-    FlashBuffer copy(text);
-    if (!copy.valid())
-    {
-        _logAllocFailure(F("ContentScreen[%s]: notifyF(): cannot allocate the text; nothing shown"));
-        return;
-    }
-
-    notify(copy.c_str(), durationMs, backgroundColor);
+    _notify((const char *)text, true, durationMs, backgroundColor);
 }
 
 // Check if notification is currently active

@@ -1589,6 +1589,19 @@ bool copyStringAt(const void *strings, uint8_t index, bool inFlash, bool keepEmp
 {
     const char *text = inFlash ? (const char *)((const __FlashStringHelper *const *)strings)[index]
                                : ((const char *const *)strings)[index];
+
+    return copyText(text, inFlash, keepEmpty, copy);
+}
+
+// A copy of a text, for an owner that keeps it: the title of a screen, the
+// text of a notification, an entry of an array through copyStringAt(). The
+// text is read where it lies, in RAM or in flash, straight into a block of its
+// own size from malloc(), which the owner frees. No text takes no block and
+// gives a null copy, and so does an empty text unless keepEmpty is set. The
+// result is false, with a null copy, only when there is text to copy and no
+// memory for it: the owner can then keep what it had.
+bool copyText(const char *text, bool inFlash, bool keepEmpty, char *&copy)
+{
     copy = nullptr;
 
     if (text == nullptr)

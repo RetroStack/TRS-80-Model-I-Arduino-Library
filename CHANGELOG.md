@@ -526,6 +526,17 @@ published version meets the changes of all three entries.
   `_drawTruncatedTextF()`, which draws a text from flash as
   `_drawTruncatedText()` draws one from RAM, and `utils.h` has
   `formatFileSize()`.
+- **Screens:** a `notify()` for whose text there was no memory took the
+  notification that was showing away first. Its band stayed on the display,
+  over the footer or over the bottom rows of the content on a small panel,
+  until something else drew there, while `isNotificationActive()` said `false`
+  and nothing ended it. The new text is now copied first, and without the
+  memory for it the notification that is showing stays, with the time it has
+  left. `setTitle()` keeps the title it had in the same case, where it left
+  the screen without one. `notifyF()` and `setTitleF()` read their text from
+  flash straight into the copy they keep. They made a second copy on the heap
+  first, which took the memory twice for a moment and left a gap below the
+  copy that was kept. `utils.h` has `copyText()`, which all four use.
 
 ### Added
 

@@ -243,6 +243,7 @@ bool isListedEntryName(const char *name, bool isDirectory); // Whether a directo
 
 void fitPathTail(const char *path, char *buffer, size_t size); // Fit a path into a buffer of that size, the terminator included: the path itself when it is short enough, else "..." and the end of the path, from the first folder boundary that fits where there is one
 bool copyStringAt(const void *strings, uint8_t index, bool inFlash, bool keepEmpty, char *&copy); // Copy the string at an index of an array into a block of its own, which the caller frees; the array holds const char *, or const __FlashStringHelper * when inFlash is set. An entry without text, null or (unless keepEmpty is set) empty, gives a null copy. False, with a null copy, when there is no memory for the block
+bool copyText(const char *text, bool inFlash, bool keepEmpty, char *&copy);                       // Copy a text in RAM, or in flash when inFlash is set, into a block of its own, which the caller frees. No text, and (unless keepEmpty is set) an empty one, gives a null copy. False, with a null copy, when there is no memory for the block
 
 // The part of a text that is shown where it has to fit a width
 struct TextFit

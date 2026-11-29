@@ -69,6 +69,7 @@ private:
     uint8_t _getPadding() const;                                                       // Gets the padding between areas
     void _drawNotification();                                                          // Draw notification overlay in place of footer
     void _clearNotification();                                                         // Clear notification text and free memory
+    void _notify(const char *text, bool inFlash, unsigned long durationMs, uint16_t backgroundColor); // Show a notification of a text in RAM or, with inFlash, in flash; without memory for its copy the one showing stays
     void _drawAlert(const char *text);                                                 // Draw alert dialog overlay in place of footer
     void _drawConfirm(const char *text, const char *leftText, const char *rightText);  // Draw confirm dialog overlay in place of footer
 

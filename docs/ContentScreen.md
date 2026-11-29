@@ -553,7 +553,7 @@ How it behaves:
 - It ends when `ContentScreen::loop()` finds its time up, which it checks about every 200 ms. **A class that overrides `loop()` has to call `ContentScreen::loop()`**, or its notifications stay forever. `dismissNotification()` ends it at once, and so does an alert or a confirmation.
 - When it ends, the footer is drawn again.
 - The text has size 2. On a small display it has size 1 and takes the bottom 10 rows of the content area, because there is no footer; when it ends, those rows are drawn again by [`_restoreOverlayContent()`](#overlay-band).
-- Every notification is logged with its text. Without memory for the copy nothing is shown.
+- Every notification is logged with its text. Without memory for the copy the new text is not shown, and an error is logged; a notification that is showing stays, with the time it has left. `notifyF()` reads its text from flash straight into the copy that is kept.
 
 ```cpp
 void reportSaved(ContentScreen &screen, bool saved) {
@@ -958,7 +958,7 @@ Protected. `MenuScreen` and `ButtonScreen` keep their selection with these, and 
 
 - **Colors**: The drawing methods of this class take raw RGB565 and convert it themselves. Only code that draws through `M1Shield.getGFX()` directly calls `M1Shield.convertColor()`.
 - **Blocking**: `alert()` and `confirm()` hold the sketch until a button is pressed. Only interrupts run in between.
-- **Memory**: A `ContentScreen` object by itself takes 45 bytes, as the compiler counts them. The title, each label, the text of a notification and the copy of an error message are on the heap, each with its length plus one byte; the labels take two bytes more each for their list. `notifyF()`, `alertF()` and `confirmF()` copy their texts to the heap for the time of the call. Drawing takes nothing from the heap: `drawTextF()`, an error message from flash and the flash forms of the menu and the buttons are read where they lie.
+- **Memory**: A `ContentScreen` object by itself takes 45 bytes, as the compiler counts them. The title, each label, the text of a notification and the copy of an error message are on the heap, each with its length plus one byte; the labels take two bytes more each for their list. `alertF()` and `confirmF()` copy their texts to the heap for the time of the call. Drawing takes nothing from the heap: `drawTextF()`, an error message from flash and the flash forms of the menu and the buttons are read where they lie.
 - **Stack**: Drawing the header takes a buffer of 80 bytes on the stack for the text a subclass may build, and drawing the footer one of 40 for the hints. Both are read from the code, not measured.
 - **Several displays**: Every method that draws from outside a render pass draws on every enabled display. The layout is worked out for each display, so a 128x64 OLED beside a 320x240 panel shows the same screen without a footer and with a lower header.
 - **Small displays**: Without a footer there are no labels and no hints, and notifications and dialogs cover the bottom of the content.

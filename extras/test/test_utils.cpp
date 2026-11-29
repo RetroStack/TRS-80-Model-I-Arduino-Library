@@ -3102,6 +3102,48 @@ static void testCopyStringAt()
     CHECK(copyStringAt(flash, 2, true, false, copy) && copy == nullptr, "and gives a null copy where they are not");
 }
 
+// The copy a screen keeps of its title and of the text of a notification: a
+// text in RAM or in flash, read where it lies into one block of its own
+static void testCopyText()
+{
+    printf("copyText\n");
+
+    char text[] = "Saved";
+    char *stale = text; // What a copy points to before a call; never a result
+    char *copy = stale;
+
+    CHECK(copyText(text, false, false, copy) && copy != nullptr && copy != text && strcmp(copy, "Saved") == 0, "a text in RAM is copied into a block of its own");
+    text[0] = 'X';
+    CHECK(strcmp(copy, "Saved") == 0, "and a later change of the text does not reach the copy");
+    text[0] = 'S';
+
+    char *part = stale;
+    CHECK(copyText(copy + 2, false, false, part) && part != nullptr && strcmp(part, "ved") == 0, "a part of an earlier copy is copied like any text");
+    free(copy);
+    CHECK(strcmp(part, "ved") == 0, "and outlives the copy it was taken from, which a title set from getTitle() + 2 needs");
+    free(part);
+
+    const char *flash = (const char *)F("File saved");
+    copy = stale;
+    CHECK(copyText(flash, true, false, copy) && copy != nullptr && copy != flash && strcmp(copy, "File saved") == 0, "a text in flash is copied straight into its block, with the flash functions");
+    free(copy);
+
+    copy = stale;
+    CHECK(copyText(nullptr, false, true, copy) && copy == nullptr, "no text gives a null copy and is not a failure");
+    copy = stale;
+    CHECK(copyText(nullptr, true, false, copy) && copy == nullptr, "nor in flash");
+    copy = stale;
+    CHECK(copyText("", false, true, copy) && copy != nullptr && copy[0] == '\0', "an empty text is copied where empty texts are kept, as a notification keeps one");
+    free(copy);
+    copy = stale;
+    CHECK(copyText("", false, false, copy) && copy == nullptr, "and gives a null copy where they are not, as a title does");
+    copy = stale;
+    CHECK(copyText((const char *)F(""), true, true, copy) && copy != nullptr && copy[0] == '\0', "the same holds for an empty text in flash");
+    free(copy);
+    copy = stale;
+    CHECK(copyText((const char *)F(""), true, false, copy) && copy == nullptr, "where empty texts are kept and where they are not");
+}
+
 // The size the row of a file shows in a file browser: whole bytes below 1 KB,
 // then whole kilobytes and whole megabytes, each rounded down and marked B, K
 // or M, written into a buffer of the browser rather than into a String
@@ -4439,6 +4481,7 @@ int main()
     testIsListedEntryName();
     testFitPathTail();
     testCopyStringAt();
+    testCopyText();
     testFormatFileSize();
     testTextFit();
     testWrappedLine();

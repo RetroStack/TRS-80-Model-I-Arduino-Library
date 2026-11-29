@@ -372,6 +372,20 @@ static void testContentText()
     CHECK(same, "_drawTruncatedTextF() draws a text from flash exactly as _drawTruncatedText() draws it from RAM: whole, cut or clipped, from the left edge and centered, in every width up to 120");
     probe->_drawTruncatedTextF(nullptr, 10, 20, 100, 6, true);
     CHECK(takeCalls().empty(), "and no text as nothing");
+
+    probe->notify("Saved");
+    const std::string notified = takeCalls();
+    probe->notifyF(F("Saved"));
+    CHECK(!notified.empty() && takeCalls() == notified && probe->isNotificationActive(), "notifyF() shows its text from flash as notify() shows it from RAM, in place of the notification that is showing");
+    probe->dismissNotification();
+    takeCalls();
+
+    probe->setTitleF(F("Flash title"));
+    probe->setTitle(probe->getTitle() + 6);
+    CHECK(probe->getTitle() != nullptr && strcmp(probe->getTitle(), "title") == 0, "setTitleF() keeps a copy of a title from flash, and setTitle() takes a part of the title it replaces");
+    probe->setTitleF(F(""));
+    CHECK(probe->getTitle() == nullptr, "an empty title from flash clears the title");
+    probe->setTitle("Probe");
 }
 
 // How long a call took on the clock of the board, as " after 50 ms"
