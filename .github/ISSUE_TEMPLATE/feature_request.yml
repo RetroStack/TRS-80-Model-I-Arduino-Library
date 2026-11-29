@@ -1,11 +1,12 @@
 name: Feature request
 description: Something the library, the examples or the documentation should do and does not
+labels: ["enhancement"]
 body:
   - type: input
     id: library-version
     attributes:
       label: Library version
-      description: The version you looked at. The `version=` line of `library.properties`, or `M1_VERSION` in `src/M1Version.h`.
+      description: The version you looked at. The `version=` line of `library.properties`, or the version the SupportReport example prints.
       placeholder: "2.1.0"
     validations:
       required: true

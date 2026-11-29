@@ -1,5 +1,6 @@
 name: Bug report
 description: The library, an example or the documentation does not do what it says
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
@@ -13,7 +14,7 @@ body:
     id: library-version
     attributes:
       label: Library version
-      description: The `version=` line of `library.properties`, or `M1_VERSION` in `src/M1Version.h`. Add the commit if you did not install a release.
+      description: 'The version that was built. A verbose compile prints it as `Using library TRS-80 Model1 at version ... in folder: ...` (`arduino-cli compile -v`; in the Arduino IDE, "Show verbose output during compilation" in the preferences), and the SupportReport example prints it at run time. If you cloned the repository, add the commit.'
       placeholder: "2.1.0"
     validations:
       required: true
@@ -21,7 +22,7 @@ body:
     id: tool-versions
     attributes:
       label: Arduino core and IDE or CLI version
-      description: The version of the "Arduino AVR Boards" core (`arduino:avr`) and of the Arduino IDE or `arduino-cli` you build with.
+      description: The version of the "Arduino AVR Boards" core (`arduino:avr`) and of the Arduino IDE or `arduino-cli` you build with. The verbose compile names the folder of the core, which ends in its version.
       placeholder: "arduino:avr 1.8.7, arduino-cli 1.4.1"
     validations:
       required: true
@@ -66,10 +67,16 @@ body:
       description: The whole sketch, cut down until nothing more can go without the problem going too.
       render: cpp
   - type: textarea
+    id: compiler-output
+    attributes:
+      label: Compiler output
+      description: The `Using board ...`, `Using core ...` and `Using library ...` lines of the verbose compile, and every error and warning. They say which copy of the library and which driver versions were built.
+      render: text
+  - type: textarea
     id: serial-log
     attributes:
       label: Serial log
-      description: The Serial Monitor at 115200 baud with a logger attached. Create a `SerialLogger` and hand it to `setLogger()` of the objects involved (`Model1`, `M1Shield`, the screen). Paste everything from reset on.
+      description: The Serial Monitor at 115200 baud with a logger attached before the `begin()` calls, as [Attach a Logger First](https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/blob/main/docs/Troubleshooting.md#attach-a-logger-first) shows. Create a `SerialLogger` and hand it to `setLogger()` of the objects involved (`Model1`, `M1Shield`, the screen). Paste everything from reset on.
       render: text
   - type: dropdown
     id: nearest-example

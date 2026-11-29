@@ -227,7 +227,7 @@ Every sketch needs the first two and SD, whether it has a display or not; beyond
 
 Open an issue at <https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues>. The bug report form asks for what is needed. The [SupportReport](../examples/M1Shield/SupportReport/README.md) example prints part of it on the serial monitor: the library version, the compiler, the chip, free memory, the display provider and what `begin()` returned, the SD card, whether the Model I is on, and the state of the bus lines. Have this ready:
 
-- **The library version**: `M1_VERSION` in `src/M1Version.h`, or the `version=` line of `library.properties`, and the commit if you did not install a release.
+- **The library version**: the `Using library TRS-80 Model1 at version ... in folder: ...` line of a verbose compile, or the version SupportReport prints, and the commit if you cloned the repository.
 - **The tools**: the version of the "Arduino AVR Boards" core and of the Arduino IDE or `arduino-cli`.
 - **The board**: the library supports the Arduino Mega 2560 only. Say whether yours is an original or a clone.
 - **The shield revision**, or `direct wiring`. See [Compatibility](Compatibility.md#shield-revisions).
