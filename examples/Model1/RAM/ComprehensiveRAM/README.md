@@ -71,16 +71,16 @@ ROM Regions (Read-Only):
 0x0000-0x2FFF |   12 KB | System ROM | R/O
 --- Advanced Memory Tests ---
 Testing memory patterns:
-Pattern All 0s (0x0): PASS
+Pattern All 0s (0x00): PASS
 Pattern All 1s (0xFF): PASS
-Pattern 0101 Pattern (0x55): PASS
-Pattern 1010 Pattern (0xAA): PASS
-Pattern 0011 Pattern (0x33): PASS
-Pattern 1100 Pattern (0xCC): PASS
-Pattern 0000/1111 (0xF): PASS
+Pattern 0101 (0x55): PASS
+Pattern 1010 (0xAA): PASS
+Pattern 0011 (0x33): PASS
+Pattern 1100 (0xCC): PASS
+Pattern 0000/1111 (0x0F): PASS
 Pattern 1111/0000 (0xF0): PASS
 Walking bit test:
-Walking bit 0 (0x1): PASS
+Walking bit 0 (0x01): PASS
 ...
 Walking bit 7 (0x80): PASS
 --- Memory Region Analysis ---

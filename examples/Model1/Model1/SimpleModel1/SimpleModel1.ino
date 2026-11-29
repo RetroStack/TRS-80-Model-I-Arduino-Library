@@ -61,24 +61,26 @@ void demonstrateBasicMemoryOperations()
     // Single byte read/write operations
     uint16_t testAddress = M1_VIDEO_START; // Video RAM start
 
-    // Read current value
+    // Read current value. uint16ToHex() and uint8ToHex() write a value as
+    // four or two hex digits, padded with zeros.
+    char hex[5]; // Up to four hex digits and the terminating zero
     uint8_t originalValue = Model1.readMemory(testAddress);
     Serial.print(F("Original value at 0x"));
-    Serial.print(testAddress, HEX);
+    Serial.print(uint16ToHex(testAddress, hex));
     Serial.print(F(": 0x"));
-    Serial.println(originalValue, HEX);
+    Serial.println(uint8ToHex(originalValue, hex));
 
     // Write a test value (space character)
     uint8_t testValue = 0x20; // Space character
     Model1.writeMemory(testAddress, testValue);
     Serial.print(F("Wrote 0x"));
-    Serial.print(testValue, HEX);
+    Serial.print(uint8ToHex(testValue, hex));
     Serial.println(F(" (space character)"));
 
     // Read back to verify
     uint8_t readBack = Model1.readMemory(testAddress);
     Serial.print(F("Read back: 0x"));
-    Serial.println(readBack, HEX);
+    Serial.println(uint8ToHex(readBack, hex));
 
     if (readBack == testValue)
     {

@@ -268,6 +268,13 @@ published version meets the changes of all three entries.
   reads each byte once, so the sample lines have the library's form,
   `3C00: NN NN NN NN NN NN NN NN  |cccccccc|`, and the table heading above
   them is gone. Their READMEs show the new lines.
+- **Examples:** the Model1 sketches printed hex padded and unpadded, often
+  in one output: "ROM A: 0x0-0xFFF | Checksum: 0xB078", "Testing ROM at 0x0"
+  and then "ROM @ 0x0000", "Expected 0x0", "Walking bit 0 (0x1)", and
+  `SimpleKeyboard` gave a key without a name in decimal under its hex
+  value. Every address, byte and checksum they print on Serial goes through
+  `uint16ToHex()` or `uint8ToHex()` now, with four or two digits, the key
+  code too. "Pattern 0101 Pattern (0x55)" lost its second "Pattern".
 
 ### Added
 

@@ -106,14 +106,15 @@ void demonstrateMemoryMapping()
     Serial.println(F("--------------|---------|------------|--------"));
 
     // Analyze each defined memory region
+    char hex[5]; // Four hex digits and the terminating zero
     for (int i = 0; i < 3; i++)
     {
         MemoryRegion &region = memoryRegions[i];
 
         Serial.print(F("0x"));
-        Serial.print(region.start, HEX);
+        Serial.print(uint16ToHex(region.start, hex));
         Serial.print(F("-0x"));
-        Serial.print(region.start + region.length - 1, HEX);
+        Serial.print(uint16ToHex(region.start + region.length - 1, hex));
         Serial.print(F(" | "));
         if (region.length < 10000)
             Serial.print(' ');
@@ -154,8 +155,8 @@ void demonstrateAdvancedMemoryTests()
 
     // Test different patterns
     uint8_t testPatterns[] = {0x00, 0xFF, 0x55, 0xAA, 0x33, 0xCC, 0x0F, 0xF0};
-    const __FlashStringHelper *patternNames[] = {F("All 0s"), F("All 1s"), F("0101 Pattern"), F("1010 Pattern"),
-                                                 F("0011 Pattern"), F("1100 Pattern"), F("0000/1111"), F("1111/0000")};
+    const __FlashStringHelper *patternNames[] = {F("All 0s"), F("All 1s"), F("0101"), F("1010"),
+                                                 F("0011"), F("1100"), F("0000/1111"), F("1111/0000")};
 
     uint16_t testAddr = M1_RAM_START;
     uint16_t testSize = 1024;
@@ -169,12 +170,13 @@ void demonstrateAdvancedMemoryTests()
 
     Serial.println(F("Testing memory patterns:"));
 
+    char hex[3]; // Two hex digits and the terminating zero
     for (int p = 0; p < 8; p++)
     {
         Serial.print(F("Pattern "));
         Serial.print(patternNames[p]);
         Serial.print(F(" (0x"));
-        Serial.print(testPatterns[p], HEX);
+        Serial.print(uint8ToHex(testPatterns[p], hex));
         Serial.print(F("): "));
 
         printPassFail(fillAndVerify(testAddr, testSize, testPatterns[p]));
@@ -379,13 +381,14 @@ void restoreMemory(uint16_t address, uint8_t *saved, uint16_t length)
 // Helper function for walking bit test
 void performWalkingBitTest(uint16_t address, uint16_t length)
 {
+    char hex[3]; // Two hex digits and the terminating zero
     for (int bit = 0; bit < 8; bit++)
     {
         uint8_t pattern = (1 << bit);
         Serial.print(F("Walking bit "));
         Serial.print(bit);
         Serial.print(F(" (0x"));
-        Serial.print(pattern, HEX);
+        Serial.print(uint8ToHex(pattern, hex));
         Serial.print(F("): "));
 
         printPassFail(fillAndVerify(address, length, pattern));

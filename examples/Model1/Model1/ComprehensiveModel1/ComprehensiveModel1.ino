@@ -89,19 +89,22 @@ void demonstrateAdvancedMemoryOperations()
     uint16_t testAddresses[] = {M1_ROM_START, M1_VIDEO_START, M1_RAM_START, 0x7000};
     const __FlashStringHelper *regionNames[] = {F("ROM"), F("Video RAM"), F("User RAM Low"), F("User RAM High")};
 
+    // uint16ToHex() and uint8ToHex() write a value as four or two hex
+    // digits, padded with zeros
+    char hex[5]; // Up to four hex digits and the terminating zero
     for (int i = 0; i < 4; i++)
     {
         Serial.print(F("Testing "));
         Serial.print(regionNames[i]);
         Serial.print(F(" at 0x"));
-        Serial.print(testAddresses[i], HEX);
+        Serial.print(uint16ToHex(testAddresses[i], hex));
         Serial.print(F(": "));
 
         if (i == 0) // ROM region - read-only
         {
             uint8_t romValue = Model1.readMemory(testAddresses[i]);
             Serial.print(F("Read 0x"));
-            Serial.print(romValue, HEX);
+            Serial.print(uint8ToHex(romValue, hex));
             Serial.println(F(" (ROM - read only)"));
         }
         else if (probeWritable(testAddresses[i], 0x55)) // RAM regions - read/write
@@ -201,10 +204,11 @@ void reportInterrupt(uint8_t interrupt)
     unsigned long responseTime = micros() - startTime;
 
     // The address a restart instruction calls is in bits 3 to 5 of its opcode
+    char hex[3]; // Two hex digits and the terminating zero
     Serial.print(F("RST "));
-    Serial.print(interrupt & 0x38, HEX);
+    Serial.print(uint8ToHex(interrupt & 0x38, hex));
     Serial.print(F("H (0x"));
-    Serial.print(interrupt, HEX);
+    Serial.print(uint8ToHex(interrupt, hex));
     Serial.print(F("): "));
 
     if (acknowledged)
@@ -282,8 +286,9 @@ void demonstrateAdvancedBusControl()
     Serial.println(Model1.hasActiveWaitSignal() ? F("ACTIVE") : F("INACTIVE"));
 
     uint8_t testValue = Model1.readMemory(M1_VIDEO_START);
+    char hex[3]; // Two hex digits and the terminating zero
     Serial.print(F("Memory read with TEST* active: 0x"));
-    Serial.println(testValue, HEX);
+    Serial.println(uint8ToHex(testValue, hex));
 
     Serial.println(F("Deactivating WAIT signal..."));
     Model1.deactivateWaitSignal();
@@ -307,7 +312,7 @@ void demonstrateAdvancedBusControl()
         // Quick memory test to verify control
         uint8_t quickTest = Model1.readMemory(M1_VIDEO_START);
         Serial.print(F("Read 0x"));
-        Serial.println(quickTest, HEX);
+        Serial.println(uint8ToHex(quickTest, hex));
 
         delay(200);
     }
@@ -334,8 +339,9 @@ void demonstrateSystemDiagnostics()
 
     // Test ROM area (should be readable but not writable)
     uint8_t romTest = Model1.readMemory(M1_ROM_START);
+    char hex[3]; // Two hex digits and the terminating zero
     Serial.print(F("ROM @ 0x0000: 0x"));
-    Serial.print(romTest, HEX);
+    Serial.print(uint8ToHex(romTest, hex));
     Serial.println(F(" (should be readable)"));
 
     // Test video RAM (should be readable and writable)

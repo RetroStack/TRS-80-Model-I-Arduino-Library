@@ -114,9 +114,9 @@ void demonstrateComprehensiveSystemAnalysis()
         Serial.print((char)('A' + slot));
         Serial.print(F(": "));
         Serial.print(F("0x"));
-        Serial.print(analysis[slot].startAddress, HEX);
+        Serial.print(uint16ToHex(analysis[slot].startAddress, hex));
         Serial.print(F("-0x"));
-        Serial.print(analysis[slot].endAddress, HEX);
+        Serial.print(uint16ToHex(analysis[slot].endAddress, hex));
         Serial.print(F(" | Checksum: 0x"));
         Serial.print(uint16ToHex(analysis[slot].checksum, hex));
         Serial.print(F(" | Status: "));
@@ -185,7 +185,7 @@ void demonstrateROMMemoryMapping()
     // Verify memory mapping by reading from different ROM areas
     Serial.println(F("Memory mapping verification:"));
 
-    char hex[3]; // Two hex digits and the terminating zero
+    char hex[5]; // Up to four hex digits and the terminating zero
     for (int slot = 0; slot < 4; slot++)
     {
         uint16_t testAddress = rom.getROMStartAddress(slot);
@@ -194,7 +194,7 @@ void demonstrateROMMemoryMapping()
         Serial.print(F("ROM "));
         Serial.print((char)('A' + slot));
         Serial.print(F(" @ 0x"));
-        Serial.print(testAddress, HEX);
+        Serial.print(uint16ToHex(testAddress, hex));
         Serial.print(F(": 0x"));
         Serial.print(uint8ToHex(testByte, hex));
         Serial.println();
@@ -230,11 +230,11 @@ void demonstrateROMIntegrityCheck()
         else
         {
             Serial.print(F("UNSTABLE - checksums vary: 0x"));
-            Serial.print(checksum1, HEX);
+            Serial.print(uint16ToHex(checksum1, hex));
             Serial.print(F(", 0x"));
-            Serial.print(checksum2, HEX);
+            Serial.print(uint16ToHex(checksum2, hex));
             Serial.print(F(", 0x"));
-            Serial.println(checksum3, HEX);
+            Serial.println(uint16ToHex(checksum3, hex));
         }
     }
 }

@@ -48,7 +48,7 @@ Advanced ROM analysis and diagnostics
 
 --- Comprehensive System Analysis ---
 System identification: LII v1.3
-ROM A: 0x0-0xFFF | Checksum: 0xB078 | Status: Present
+ROM A: 0x0000-0x0FFF | Checksum: 0xB078 | Status: Present
 ROM B: 0x1000-0x1FFF | Checksum: 0xDA45 | Status: Present
 ROM C: 0x2000-0x2FFF | Checksum: 0x4006 | Status: Present
 ROM D: 0x3000-0x33FF | Checksum: 0xNNNN | Status: Missing
@@ -64,7 +64,7 @@ Looking for ROM signatures:
 ROM appears to start with valid Z80 instructions
 --- ROM Memory Mapping ---
 Memory mapping verification:
-ROM A @ 0x0: 0xNN
+ROM A @ 0x0000: 0xNN
 ROM B @ 0x1000: 0xNN
 ROM C @ 0x2000: 0xNN
 ROM D @ 0x3000: 0xNN

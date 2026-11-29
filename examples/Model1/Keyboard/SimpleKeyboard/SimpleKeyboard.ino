@@ -158,8 +158,9 @@ void interpretSpecialKey(uint8_t keyCode)
     }
     else
     {
-        Serial.print(F("  -> Special/Control key ("));
-        Serial.print(keyCode);
+        char hex[3]; // Two hex digits and the terminating zero
+        Serial.print(F("  -> Special/Control key (0x"));
+        Serial.print(uint8ToHex(keyCode, hex));
         Serial.println(F(")"));
     }
 }

@@ -83,10 +83,13 @@ void demonstrateBasicMemoryOperations()
     // Keep the byte the Model 1 has at this address
     uint8_t originalValue = Model1.readMemory(testAddress);
 
+    // uint8ToHex() and uint16ToHex() write a value as two or four hex
+    // digits, padded with zeros
+    char hex[5]; // Up to four hex digits and the terminating zero
     Serial.print(F("Writing 0x"));
-    Serial.print(testValue, HEX);
+    Serial.print(uint8ToHex(testValue, hex));
     Serial.print(F(" to address 0x"));
-    Serial.println(testAddress, HEX);
+    Serial.println(uint16ToHex(testAddress, hex));
 
     // Write test value
     Model1.writeMemory(testAddress, testValue);
@@ -95,7 +98,7 @@ void demonstrateBasicMemoryOperations()
     uint8_t readValue = Model1.readMemory(testAddress);
 
     Serial.print(F("Read back: 0x"));
-    Serial.println(readValue, HEX);
+    Serial.println(uint8ToHex(readValue, hex));
 
     if (readValue == testValue)
     {
@@ -152,12 +155,13 @@ void demonstrateDRAMRefresh()
     for (int i = 0; i < 6; i++)
     {
         uint8_t readValue = Model1.readMemory(startAddr + i);
+        char hex[5]; // Up to four hex digits and the terminating zero
         Serial.print(F("Address 0x"));
-        Serial.print(startAddr + i, HEX);
+        Serial.print(uint16ToHex(startAddr + i, hex));
         Serial.print(F(": Expected 0x"));
-        Serial.print(testPattern[i], HEX);
+        Serial.print(uint8ToHex(testPattern[i], hex));
         Serial.print(F(", Read 0x"));
-        Serial.print(readValue, HEX);
+        Serial.print(uint8ToHex(readValue, hex));
 
         if (readValue == testPattern[i])
         {
@@ -199,7 +203,8 @@ void demonstrateSimpleMemoryTest()
     Serial.print(F("Testing "));
     Serial.print(testLength);
     Serial.print(F(" bytes starting at 0x"));
-    Serial.println(testStart, HEX);
+    char hex[5]; // Up to four hex digits and the terminating zero
+    Serial.println(uint16ToHex(testStart, hex));
 
     // Keep a copy of what the Model 1 has in this range. The copy is a buffer
     // the library allocates; there is none when memory is short.
@@ -235,11 +240,11 @@ void demonstrateSimpleMemoryTest()
             if (errors <= 10) // Only show first 10 errors
             {
                 Serial.print(F("Error at 0x"));
-                Serial.print(testStart + i, HEX);
+                Serial.print(uint16ToHex(testStart + i, hex));
                 Serial.print(F(": expected 0x"));
-                Serial.print(expected, HEX);
+                Serial.print(uint8ToHex(expected, hex));
                 Serial.print(F(", got 0x"));
-                Serial.println(actual, HEX);
+                Serial.println(uint8ToHex(actual, hex));
             }
         }
     }

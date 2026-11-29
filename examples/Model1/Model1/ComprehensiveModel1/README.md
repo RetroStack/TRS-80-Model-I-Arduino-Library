@@ -64,7 +64,7 @@ TRS-80 Model I Memory Map Analysis:
 0x3C00-0x3FFF: Video RAM (1 KB)
 0x4000-0x7FFF: User RAM (16 KB)
 
-Testing ROM at 0x0: Read 0xNN (ROM - read only)
+Testing ROM at 0x0000: Read 0xNN (ROM - read only)
 Testing Video RAM at 0x3C00: R/W accessible
 Testing User RAM Low at 0x4000: R/W accessible
 Testing User RAM High at 0x7000: R/W accessible
