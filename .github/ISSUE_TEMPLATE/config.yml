@@ -4,7 +4,7 @@ blank_issues_enabled: true
 contact_links:
   - name: Report a security problem
     url: https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/blob/main/SECURITY.md
-    about: A defect that can damage a Model 1 or the shield, or that corrupts memory, is reported as SECURITY.md says, not in a public issue.
+    about: A defect that can damage a Model I or the shield, or that corrupts memory, is reported as SECURITY.md says, not in a public issue.
   - name: Troubleshooting
     url: https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/blob/main/docs/Troubleshooting.md
-    about: What to check when the display stays blank, nothing is logged, or the SD card or the Model 1 does not answer.
+    about: What to check when the display stays blank, nothing is logged, or the SD card or the Model I does not answer.

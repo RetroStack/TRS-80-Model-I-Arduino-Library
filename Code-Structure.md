@@ -1,6 +1,6 @@
 # Code Structure Reference
 
-This document provides a comprehensive reference of all classes and functions available in the M1Shield Arduino Library.
+This document provides a comprehensive reference of all classes and functions available in the TRS-80 Model1 library.
 
 ## M1ShieldClass (M1Shield.h)
 
@@ -201,7 +201,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 
 **Memory map constants (M1MemoryMap.h):**
 
-The Model 1 address space range by range, as `constexpr` values. `Model1.h` includes the file; `Model1`, `Video`, `Keyboard` and `ROM` take their addresses from it. It has no other dependency, so it also compiles on the host.
+The Model I address space range by range, as `constexpr` values. `Model1.h` includes the file; `Model1`, `Video`, `Keyboard` and `ROM` take their addresses from it. It has no other dependency, so it also compiles on the host.
 
 - `M1_ROM_START`, `M1_ROM_END` // ROM A to C, 0x0000-0x2FFF; what isROMAddress() tests
 - `M1_ROM_LENGTH` // Length of each of ROM A, B and C (0x1000), and the distance from the start of one ROM to the next
@@ -1085,7 +1085,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 
 ## Port Configuration (port_config.h)
 
-Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections to Arduino Mega 2560 pins.
+Hardware pin mappings and port bit masks for TRS-80 Model I signal connections to Arduino Mega 2560 pins.
 
 - `BUS_ADDR_LOW_PORT`, `BUS_ADDR_HIGH_PORT` // Low- and high-byte port for Address Bus
 - `BUS_DATA_PORT` // Byte port for Data Bus

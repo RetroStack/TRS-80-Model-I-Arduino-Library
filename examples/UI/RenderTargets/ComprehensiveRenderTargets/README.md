@@ -39,9 +39,9 @@ The sketch does not activate the joystick. The screen sets its two hints as foot
 
 Set `SECOND_PANEL_PRESENT` to `true` and wire the panel to the SPI bus of the Mega (MOSI 51, SCK 52) and to the three pins named in the sketch: chip select 5, data/command 6 and reset 7.
 
-- `addDisplay()` refuses a pin that the Model 1 bus or the shield uses. The sketch gives `M1Shield` a `SerialLogger` before `begin()`, so the reason, with the pin and what takes it, reaches Serial, followed by "Second panel not added (reason above)". Pass -1 for a line the panel does not have.
+- `addDisplay()` refuses a pin that the Model I bus or the shield uses. The sketch gives `M1Shield` a `SerialLogger` before `begin()`, so the reason, with the pin and what takes it, reaches Serial, followed by "Second panel not added (reason above)". Pass -1 for a line the panel does not have.
 - Pins 5, 6 and 7 have no other use. Whether they are within reach on your board is yours to check before you wire anything.
-- Pin 17 is not free: the shield wires it to edge pin 39 of the Model 1. Pins 20 and 21 are the I2C pins that the shield brings out on a header. Pin 53, the SS pin of the SPI bus, is not free either: `addDisplay()` accepts it, but every mount of the SD card makes it an output and drives it high.
+- Pin 17 is not free: the shield wires it to edge pin 39 of the Model I. Pins 20 and 21 are the I2C pins that the shield brings out on a header. Pin 53, the SS pin of the SPI bus, is not free either: `addDisplay()` accepts it, but every mount of the SD card makes it an output and drives it high.
 - The second panel needs a reset line of its own, or none (-1). On the reset pin of the first panel, creating the second one would reset the first, and nothing sets that one up again; `addDisplay()` refuses that pin as well.
 
 The switch is a `constexpr bool` and not an `#ifdef`, so that the code for the second panel is compiled and checked even while it is off.

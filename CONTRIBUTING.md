@@ -77,9 +77,9 @@ A change a user can notice, a fix, an addition or a change of behaviour, adds on
 
 ## Hardware
 
-Nothing in CI runs on a Model 1, on a shield or on a panel. CI shows that the code compiles and that the logic the native tests reach is right. It cannot show that a bus cycle, a pin or a drawing is.
+Nothing in CI runs on a Model I, on a shield or on a panel. CI shows that the code compiles and that the logic the native tests reach is right. It cannot show that a bus cycle, a pin or a drawing is.
 
-- Say in the pull request what you tested on: board, shield revision, display provider and panel, Model 1 revision, with or without the TEST modification. Say as plainly what you could not test.
-- A change to bus access, timing or pin use cannot be judged from CI. If you could not run it on a Model 1, say so.
+- Say in the pull request what you tested on: board, shield revision, display provider and panel, Model I revision, with or without the TEST modification. Say as plainly what you could not test.
+- A change to bus access, timing or pin use cannot be judged from CI. If you could not run it on a Model I, say so.
 - The Arduino shares the bus with a running Z80. Read [docs/TESTMod.md](docs/TESTMod.md) and [docs/PinMapping.md](docs/PinMapping.md) before you connect anything.
-- What nobody has measured yet is listed in [extras/bench/README.md](extras/bench/README.md): one entry for each check, with its set-up and the expected reading. If you have a Model 1 on the bench, run one and fill in its result.
+- What nobody has measured yet is listed in [extras/bench/README.md](extras/bench/README.md): one entry for each check, with its set-up and the expected reading. If you have a Model I on the bench, run one and fill in its result.

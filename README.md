@@ -156,9 +156,9 @@ Most examples come as a Simple and a Comprehensive sketch for progressive learni
 
 Questions and bug reports go to the [issue tracker](https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues). A defect that can damage hardware or corrupt memory goes through [SECURITY.md](SECURITY.md) instead.
 
-## Main TRS-80 Model 1 Repository
+## Main TRS-80 Model I Repository
 
-For additional resources related to the TRS-80 Model 1, be sure to check out the [central page for the TRS-80 Model 1](https://www.github.com/RetroStack/TRS-80-Model-I) on [RetroStack](https://www.github.com/RetroStack).
+For additional resources related to the TRS-80 Model I, be sure to check out the [central page for the TRS-80 Model I](https://www.github.com/RetroStack/TRS-80-Model-I) on [RetroStack](https://www.github.com/RetroStack).
 
 ## Support this Project
 

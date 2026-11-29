@@ -14,7 +14,7 @@ body:
     id: goal
     attributes:
       label: What you want to do
-      description: The task on the Model 1 or the shield that is not possible today, or is awkward.
+      description: The task on the Model I or the shield that is not possible today, or is awkward.
     validations:
       required: true
   - type: textarea
@@ -28,7 +28,7 @@ body:
     id: hardware
     attributes:
       label: Hardware it concerns
-      description: Shield revision, display provider and panel, Model 1 revision, as far as they matter.
+      description: Shield revision, display provider and panel, Model I revision, as far as they matter.
   - type: textarea
     id: today
     attributes:

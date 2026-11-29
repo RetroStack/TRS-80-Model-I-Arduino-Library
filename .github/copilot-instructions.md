@@ -12,8 +12,8 @@ This Arduino library provides hardware interface capabilities for the TRS-80 Mod
 
 - **Model1** - High-level TRS-80 interface, which should be the main interface for most uses
 - **Model1LowLevel** - Advanced low-level bus control which can be risky to use when the user doesn't understand the hardware
-- **M1Shield** - Hardware abstraction layer for Arduino shield, giving basic access to buttons, LEDs, and other pins not specific to the Model 1. It also provides the access point for the UI framework, enabling adding screens to it one at a time, and relaying keypresses.
-- **Video, Keyboard, ROM, Cassette** - Specialized hardware interfaces, all of which use the Model1 class to access the Model 1. These are just high-level abstractions.
+- **M1Shield** - Hardware abstraction layer for Arduino shield, giving basic access to buttons, LEDs, and other pins not specific to the Model I. It also provides the access point for the UI framework, enabling adding screens to it one at a time, and relaying keypresses.
+- **Video, Keyboard, ROM, Cassette** - Specialized hardware interfaces, all of which use the Model1 class to access the Model I. These are just high-level abstractions.
 - **KeyboardChangeIterator** - Walks the keys that changed between two scans of the keyboard, one at a time. `Keyboard::changes()` returns one.
 - **SDCard** - The SD card slot of the shield. It mounts the card once and opens files for the rest of the library.
 

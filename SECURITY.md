@@ -6,7 +6,7 @@ This library drives the bus of a TRS-80 Model I from an Arduino and reads and wr
 
 Report it as described below, and not in a public issue, when the library used as documented can
 
-- damage a Model 1 or the shield, for example by driving a line the other side drives as well
+- damage a Model I or the shield, for example by driving a line the other side drives as well
 - drive the bus when the sketch did not ask for it
 - let a `FileBrowser` that is restricted to a folder list or open something outside that folder
 - corrupt memory on the Arduino: a read or write past a buffer, a format string taken from data, an object used after it was freed

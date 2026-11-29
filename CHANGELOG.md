@@ -1,4 +1,4 @@
-# TRS-80 Model 1 - Arduino Library - Changelog
+# TRS-80 Model1 - Changelog
 
 ## 2.2.0 - 25 November 2026 - Third Sweep: Bus Safety, Card Recovery and Consistency
 

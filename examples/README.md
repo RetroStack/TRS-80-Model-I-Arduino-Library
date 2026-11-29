@@ -1,6 +1,6 @@
 # Examples
 
-41 sketches for the TRS-80 Model I Arduino Library, in four folders. Most classes have a Simple sketch for the first steps and a Comprehensive one that goes through what the class offers. Every sketch folder has a README that says what the sketch does, what it needs and how it is controlled.
+41 sketches for the TRS-80 Model1 library, in four folders. Most classes have a Simple sketch for the first steps and a Comprehensive one that goes through what the class offers. Every sketch folder has a README that says what the sketch does, what it needs and how it is controlled.
 
 ## What You'll Learn
 
