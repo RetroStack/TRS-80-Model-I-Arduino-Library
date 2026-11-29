@@ -480,6 +480,33 @@ static void testConsoleTextSize()
     M1Shield.setScreen(new BlankScreen());
 }
 
+static void testConsoleOverlayRestore()
+{
+    printf("a console under a dialog\n");
+
+    // 20 lines of size 1 on 320x240: line 20 lies on rows 188 to 195
+    startShield("A", 320, 240);
+    ConsoleScreen *console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    for (unsigned line = 1; line <= 20; line++)
+    {
+        console->print("Line\n");
+    }
+    console->print("Line");
+    settle();
+    takeCalls();
+
+    // A message of two lines raises the band by a line of 16, to row 192
+    tapePress(50, FAKE_PIN_SELECT);
+    console->alert("Disk full: nothing more can be saved");
+    std::string calls = takeCalls();
+    cutPass(calls);
+    CHECK(calls.find("A fillRect 0 192 320 16 0000\n") != std::string::npos && calls.find("A fillRect 1 188 318 18 0000\n") != std::string::npos,
+          "when the dialog goes, the console blanks the whole line of text its band cut, from row 188, not only the rows from 192 down");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 // How long a call took on the clock of the board, as " after 50 ms"
 static std::string after(unsigned long start)
 {
@@ -689,6 +716,7 @@ void testScreenFlow()
     testNotificationWithoutFooter();
     testPromptAndNotification();
     testConsoleTextSize();
+    testConsoleOverlayRestore();
     testAlert();
     testConfirm();
     testRefreshInsidePass();

@@ -236,6 +236,7 @@ enum PageFullStep : uint8_t
 };
 
 PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom); // What happens to a full page, from what its paging mode listens to and whether a character is waiting for room on it
+uint16_t consoleLineTop(uint16_t pageTop, uint16_t lineHeight, uint16_t row);   // Top row of the console line that holds a row of pixels, on a page whose lines of lineHeight start at pageTop: the top of the page for a row above it, and the row itself for lines of no height
 
 bool areaTextPosition(uint16_t areaLeft, uint16_t areaTop, uint16_t areaWidth, uint16_t areaHeight, uint16_t &x, uint16_t &y); // Turn a position relative to an area of a panel into the position on the panel; false, position untouched, when it lies outside the area, as every position does in an area without a size
 

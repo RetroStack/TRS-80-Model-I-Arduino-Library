@@ -556,6 +556,13 @@ published version meets the changes of all three entries.
   `print()` waits; the prompt takes its place then, with the seconds that are
   left. `ContentScreen` has `_expireNotification()`, the check `loop()` makes,
   for a screen that waits in a loop of its own.
+- **Console:** when a dialog, a notification or the paging prompt went, a
+  `ConsoleScreen` or `LoggerScreen` blanked the rows its band had covered and
+  no more. A line of text that the band cut kept its top rows above the band:
+  on 320x240 a message of two lines left the top half of the twentieth line,
+  and on 128x64 the band of a notification cut the sixth line. The console now
+  blanks a line that the band cut as a whole, from its top. `utils.h` has
+  `consoleLineTop()` for the arithmetic.
 
 ### Added
 

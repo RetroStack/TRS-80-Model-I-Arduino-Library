@@ -1511,6 +1511,25 @@ PageFullStep pageFullStep(bool usesTimeout, bool usesButtons, bool needsRoom)
     return needsRoom ? PAGE_FULL_TURN : PAGE_FULL_KEEP;
 }
 
+// The top of the line of console text that holds a row of pixels. The lines
+// follow each other from the top of the page, lineHeight rows each, so the
+// row is rounded down to that grid. The difference is formed only for a row
+// below the top of the page, so it does not wrap.
+uint16_t consoleLineTop(uint16_t pageTop, uint16_t lineHeight, uint16_t row)
+{
+    if (row <= pageTop)
+    {
+        return pageTop;
+    }
+    if (lineHeight == 0)
+    {
+        return row;
+    }
+
+    const uint16_t offset = (uint16_t)(row - pageTop);
+    return (uint16_t)(pageTop + (uint16_t)(offset - offset % lineHeight));
+}
+
 // Where a position relative to an area lies on the panel. The position is
 // compared with the size of the area before the corner of the area is added:
 // a sum that does not fit 16 bits would wrap around and pass for a position

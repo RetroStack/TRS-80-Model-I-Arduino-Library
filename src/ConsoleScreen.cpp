@@ -232,16 +232,19 @@ void ConsoleScreen::_resetPage()
 // The console keeps no copy of its text, so drawing its content again would
 // empty it. This way only the text in those rows is lost: the overlay band
 // where there is no footer, and every row that a dialog with a message of
-// several lines rose over. On a target without a footer, a page that waits
-// to be turned had its prompt in the overlay band, and gets it back.
+// several lines rose over. A line of text that the band cut is blanked whole,
+// so that no half of it is left above the band. On a target without a footer,
+// a page that waits to be turned had its prompt in the overlay band, and gets
+// it back.
 void ConsoleScreen::_restoreOverlayContent(uint16_t top, uint16_t height)
 {
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    // Of the rows that were cleared, those of the console
+    // Of the rows that were cleared, those of the console, from the top of
+    // the line of text the first of them lies in
     const uint16_t contentTop = _getContentTop();
     const uint16_t contentEnd = (uint16_t)(contentTop + _getContentHeight());
-    const uint16_t first = (top > contentTop) ? top : contentTop;
+    const uint16_t first = consoleLineTop(contentTop, _lineHeight, top);
     const uint16_t end = ((uint16_t)(top + height) < contentEnd) ? (uint16_t)(top + height) : contentEnd;
 
     gfx.fillRect(_getContentLeft(), first, _getContentWidth(), saturatingSubtract(end, first), M1Shield.convertColor(_consoleBgColor));

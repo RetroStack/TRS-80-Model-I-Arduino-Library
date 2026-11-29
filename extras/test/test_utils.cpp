@@ -2619,6 +2619,34 @@ static void testConsoleCharStep()
     CHECK(cursorAt(cursor, 0, 8, false), "a tab stop at pixel 66000 is not taken for one at pixel 464");
 }
 
+// The top of the line of console text that holds a row of pixels, which an
+// overlay that cut the line puts back from
+static void testConsoleLineTop()
+{
+    printf("consoleLineTop\n");
+
+    CHECK(consoleLineTop(36, 8, 192) == 188, "a row inside a line of 8 pixels from row 36 is rounded down to the top of that line, 188 for row 192");
+    CHECK(consoleLineTop(36, 8, 188) == 188 && consoleLineTop(36, 8, 195) == 188 && consoleLineTop(36, 8, 196) == 196, "the top of a line is its own top, its last row has it as well, and the row below starts the next line");
+    CHECK(consoleLineTop(36, 8, 36) == 36 && consoleLineTop(36, 8, 20) == 36, "the top of the page is the top of the first line, and so is a row above the page");
+    CHECK(consoleLineTop(36, 0, 100) == 100, "lines of no height leave the row as it is");
+    CHECK(consoleLineTop(65000, 16, 65535) == 65528, "the last row of 16 bits is in the line from 65528");
+
+    bool grid = true;
+    for (uint16_t pageTop = 0; pageTop <= 40; pageTop++)
+    {
+        for (uint16_t lineHeight = 1; lineHeight <= 24; lineHeight++)
+        {
+            for (uint16_t row = 0; row <= 300; row++)
+            {
+                const uint16_t top = consoleLineTop(pageTop, lineHeight, row);
+                const uint16_t from = (row > pageTop) ? row : pageTop;
+                grid = grid && top >= pageTop && top <= from && from - top < lineHeight && (top - pageTop) % lineHeight == 0;
+            }
+        }
+    }
+    CHECK(grid, "for every page top up to 40, line height up to 24 and row up to 300 it is on the grid of the lines, at or above the row and less than a line above it");
+}
+
 static void testPageFullStep()
 {
     printf("pageFullStep\n");
@@ -4498,6 +4526,7 @@ int main()
     testPinUseOf();
     testFooterLabelSlot();
     testConsoleCharStep();
+    testConsoleLineTop();
     testPageFullStep();
     testConsolePaging();
     testAreaTextPosition();
