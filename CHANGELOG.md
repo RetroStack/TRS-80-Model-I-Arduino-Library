@@ -291,6 +291,16 @@ published version meets the changes of all three entries.
   over the notes, as `playSongPGM()` times them. `ComprehensiveContent` and
   the settings screen of `ComprehensiveButtonScreen` clear their content
   area with `clearContentArea()` instead of a rectangle of their own.
+- **Model1:** after a memory or I/O write the data bus kept the byte it had
+  written in its port latch when its pins became inputs again. On an input
+  pin a latch bit of 1 switches the pull-up on, so every later read had its
+  lines pulled up where that byte had a 1: an address where nothing answers,
+  an empty ROM slot among them, read back as the last byte written instead
+  of what the Model I leaves on the bus. The data bus now clears its latches
+  right after its pins become inputs, at the end of every write and when it
+  is released; clearing them before would drive 0x00 for an instruction. A
+  write cycle is one processor cycle longer, after its strobes have ended.
+  Bench check owed.
 
 ### Added
 

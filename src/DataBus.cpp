@@ -8,10 +8,18 @@
 #include "utils.h"
 #include "Model1LowLevel.h"
 
-// Configure data bus port direction
+// Configure data bus port direction. Pins that become inputs have their
+// latches cleared after the direction, which switches their pull-ups off: a
+// latch that kept the last byte written would pull up the lines of every read
+// that follows. Cleared before the direction, it would drive 0x00 for an
+// instruction.
 void DataBus::_configurePort(uint8_t config)
 {
     Model1LowLevel::configWriteDataBus(config);
+    if (config == 0)
+    {
+        Model1LowLevel::writeDataBus(0);
+    }
 }
 
 // Put a value on the data lines

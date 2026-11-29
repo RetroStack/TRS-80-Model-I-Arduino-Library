@@ -15,7 +15,7 @@ class DataBus : public BusBase<DataBus, uint8_t>
     friend class BusBase<DataBus, uint8_t>; // Calls _configurePort() and _writePort()
 
 private:
-    void _configurePort(uint8_t config); // Set port configuration for direction control
+    void _configurePort(uint8_t config); // Set port configuration for direction control; pins made inputs get their latches cleared, so no pull-up stays on
     void _writePort(uint8_t value);      // Put a value on the data lines
 
 public:
