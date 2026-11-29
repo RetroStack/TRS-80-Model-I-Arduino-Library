@@ -1,5 +1,6 @@
 # Native (host) tests. Run with: make -C extras/test
 # Under the sanitizers:          make -C extras/test SANITIZE=1
+# The draw-call trace:           make -C extras/test trace
 #
 # These compile the hardware-independent parts of the library with a normal
 # host compiler and actually execute them, which the AVR build cannot do.
@@ -47,7 +48,7 @@ endef
 # Every test is run, also behind one that failed: a run shows all that is
 # wrong, not the first of it. The tests that failed are named at the end, and
 # make fails when there is one.
-.PHONY: all clean FORCE
+.PHONY: all clean trace FORCE
 all: $(TESTS)
 	@failed=""; \
 	for t in $(TESTS); do echo "--- $$t"; ./$$t || failed="$$failed $$t"; done; \
@@ -103,12 +104,21 @@ test_text: test_text.cpp ../../src/utils.cpp ../../src/FlashBuffer.cpp
 # defines the pins, the clock and the SD library that the stubs declare.
 # Model1.cpp stays off the host: stub/Model1Stub.cpp answers what M1Shield
 # asks of it.
-SCREENS_SRC := test_screens.cpp test_screens_flow.cpp test_screens_lists.cpp stub/FakeShield.cpp stub/Model1Stub.cpp \
+SCREENS_SRC := test_screens.cpp test_screens_flow.cpp test_screens_lists.cpp test_screens_trace.cpp stub/FakeShield.cpp stub/Model1Stub.cpp \
 	$(addprefix ../../src/,M1Shield.cpp Screen.cpp ContentScreen.cpp MenuScreen.cpp ButtonScreen.cpp ConsoleScreen.cpp LoggerScreen.cpp \
 	FileBrowser.cpp TextFileViewer.cpp BinaryFileViewer.cpp InputKernel.cpp RenderManager.cpp DisplayRenderTarget.cpp SDCard.cpp ILogger.cpp \
 	FlashBuffer.cpp utils.cpp)
 test_screens: $(SCREENS_SRC)
 	$(call build,$(SCREENS_SRC))
+
+# The draw-call trace of the screen layer: every call the displays record in
+# the fixed scenarios of test_screens_trace.cpp. A commit that is to change
+# no behaviour leaves it as it was; README.md says how to compare two. A run
+# that fails leaves no trace behind, by .DELETE_ON_ERROR.
+trace: screens.trace
+
+screens.trace: test_screens
+	./test_screens --trace > $@
 
 # make does not see the flags a binary was built with. build.flags holds the
 # compiler and its flags and is written again only when they differ, so that
@@ -125,5 +135,5 @@ $(TESTS): build.flags
 
 # clang on macOS leaves a .dSYM folder beside a binary it built with -g
 clean:
-	rm -f $(TESTS) $(TESTS:=.d) build.flags
+	rm -f $(TESTS) $(TESTS:=.d) build.flags screens.trace
 	rm -rf $(TESTS:=.dSYM)

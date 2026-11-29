@@ -42,3 +42,5 @@ extras/test/test_*
 extras/test/*.d
 extras/test/*.dSYM/
 extras/test/build.flags
+# Draw-call traces of the screen layer, screens.trace and any kept beside it
+extras/test/*.trace

@@ -319,5 +319,6 @@ inline void loadCard()
 
 void testScreenFlow();  // test_screens_flow.cpp: setScreen(), the back screen, alert() and confirm()
 void testScreenLists(); // test_screens_lists.cpp: the selection in a menu and in a row of buttons, a confined file browser
+int traceScreens();     // test_screens_trace.cpp: the draw-call trace of the screen layer, written to stdout; the exit code for main()
 
 #endif /* TEST_SCREENS_H */

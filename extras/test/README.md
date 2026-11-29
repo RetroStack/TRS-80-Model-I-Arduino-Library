@@ -23,7 +23,7 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 | `test_input` | `InputKernel.cpp` | The buttons and the stick as a state machine on plain values |
 | `test_loggers` | `SerialLogger.cpp`, `SDCardLogger.cpp`, `CompositeLogger.cpp`, `ILogger.cpp`, `SDCard.cpp`, `FlashBuffer.cpp`, `utils.cpp` | The three loggers, with a serial port and a card the test supplies |
 | `test_text` | `utils.cpp` | Binary strings, status characters, line ends, `FlashBuffer` and the smallest path buffers |
-| `test_screens` | `M1Shield.cpp`, `Screen.cpp`, `ContentScreen.cpp`, `MenuScreen.cpp`, `ButtonScreen.cpp`, `ConsoleScreen.cpp`, `LoggerScreen.cpp`, `FileBrowser.cpp`, `TextFileViewer.cpp`, `BinaryFileViewer.cpp`, `InputKernel.cpp`, `RenderManager.cpp`, `DisplayRenderTarget.cpp`, `SDCard.cpp`, `ILogger.cpp`, `FlashBuffer.cpp`, `utils.cpp` | The screen layer on a board the test plays: what the displays record, what `M1Shield` does with its pins, how one screen follows another, the dialogs that block, the selection in a menu and in a row of buttons, and a file browser that is confined to a folder |
+| `test_screens` | `M1Shield.cpp`, `Screen.cpp`, `ContentScreen.cpp`, `MenuScreen.cpp`, `ButtonScreen.cpp`, `ConsoleScreen.cpp`, `LoggerScreen.cpp`, `FileBrowser.cpp`, `TextFileViewer.cpp`, `BinaryFileViewer.cpp`, `InputKernel.cpp`, `RenderManager.cpp`, `DisplayRenderTarget.cpp`, `SDCard.cpp`, `ILogger.cpp`, `FlashBuffer.cpp`, `utils.cpp` | The screen layer on a board the test plays: what the displays record, what `M1Shield` does with its pins, how one screen follows another, the dialogs that block, the selection in a menu and in a row of buttons, and a file browser that is confined to a folder; with `--trace` the draw-call trace instead |
 
 These sources run on the host because of what they depend on:
 
@@ -205,6 +205,32 @@ The helpers in `utils` that write or carry text: the state texts of the bus clas
 - `MenuScreen`: the selection starts on the first item that can be selected. UP and DOWN step over a disabled item and one without text, take an item whose text is empty, wrap at both ends and turn the page, which the header follows as `7/8`. SELECT, LEFT and RIGHT activate, and MENU asks the subclass with `ITEM_INDEX_BACK` unless a back screen is set. The selection setter takes an index past the end for the last item and an item that cannot be selected for the next one. The page dots below the rows are drawn while a page follows and drawn over in the background color on the last page. With nothing to select the selection rests on item 0 without a marker and SELECT activates nothing, and an empty menu says `No items`; neither has a hint in its footer. A value from RAM and one from flash are drawn behind the labels of their rows.
 - `ButtonScreen`: `open()` settles the selection on a button that can be selected, LEFT and RIGHT step over a disabled one and wrap, and the bar shows the buttons around the selected one. The selection setter takes a disabled button as it is and draws nothing, which is where it differs from the menu today. The values of the buttons are drawn below their labels.
 - `FileBrowser` with a restricted root: the listing, folders first and without hidden files; entering a folder, the entry for the folder above and the folder that was left selected again; an empty folder. `navigateToDirectory()` is asked for thirteen paths and enters only what lies within the root and is a folder: not the folder above, one beside the root, one whose name only starts like the root, a path that climbs out or a path in another case. Each of the thirteen is a check of its own. A root with a dot in its name is that folder when the card has it and the folder of the file when it names a file; a missing root, a root with `..` in it and a missing card each leave the browser open with the reason in place of the rows. SELECT tries a missing root and a missing card again, but not a missing root with a dot in its name, which is an invalid root. MENU without a back screen does nothing, below the root and at it, and the footer has no hint for it. A browser that is not confined takes a `..` at the end of its path for a file name. A file opens in a viewer, and MENU there leads back to a browser that is confined as before, with the file selected.
+
+`test_screens_trace.cpp` is part of the binary too and runs only with `--trace`, in place of the checks: see the next section.
+
+## The Draw-Call Trace
+
+```sh
+make -C extras/test trace
+```
+
+writes `extras/test/screens.trace`, the output of `test_screens --trace`: every call the displays recorded in the scenarios of `test_screens_trace.cpp`. A scenario opens one screen class, steps it through a fixed sequence of inputs and closes it. The classes are `Screen`, through a subclass that draws on the display itself; `ContentScreen`, through the probe of `test_screens.h`, with a progress value, a notification that runs out, an alert, a confirmation and button labels; `MenuScreen` and `ButtonScreen`, through their probes, with disabled items and values; `FileBrowser`, down into a folder, a file viewed and back, up again and through an empty folder; `ConsoleScreen`, with 40 lines, so that pages wait and turn; `LoggerScreen`, with lines replayed from its buffer and 30 more; `TextFileViewer` and `BinaryFileViewer`. Each runs on every supported geometry, 128x64 monochrome, 160x128, 240x240, 320x170, 320x240 and 480x320, and once more on 320x240 with a 128x64 monochrome panel as a second render target: 63 scenarios and about 52,000 lines.
+
+- `== 320x240 MenuScreen` starts a scenario.
+- `-- DOWN` starts a step: a press, time that passes, a call of the screen, `open` or `close`.
+- Below it are the calls of that step as the checks see them, `A fillRect 0 208 320 20 07FF`, `A print "File Browser"`, `A display`, where `A` is the panel and `B` the second one. What the probe screens noted in the step follows, as `note menu item 6`.
+
+Nothing in it depends on an address or on real time. Time is the clock of the board of the test, and each scenario starts on a whole 1000 seconds of it, so that its lines do not depend on the scenarios before it. Two runs of one build write the same file, and so do the plain build, the sanitized one and one by GCC. The trace is not a test: it judges nothing, and `make` does not run it.
+
+A commit that is to change no behaviour, such as a refactor or the removal of duplication, proves that with the trace. On the commit before it and again with the change:
+
+```sh
+make -C extras/test trace && cp extras/test/screens.trace extras/test/before.trace
+# ... make the change ...
+make -C extras/test trace && diff extras/test/before.trace extras/test/screens.trace
+```
+
+The diff must be empty. A line that differs stands below the scenario and the step that drew it. A commit that is meant to change what is drawn shows that change in the diff and nothing else. Any file in `extras/test/` whose name ends in `.trace` stays out of `git status`, and `make clean` removes `screens.trace` alone.
 
 ## Stubs
 

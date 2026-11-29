@@ -16,6 +16,7 @@
 #include "test_screens.h"
 #include "Model1.h"
 #include "Model1LowLevel.h"
+#include <cstring>
 
 static void testDrawLog()
 {
@@ -175,8 +176,14 @@ static void testShield()
     panel.creates = true;
 }
 
-int main()
+// With --trace the draw-call trace of test_screens_trace.cpp, in place of the checks
+int main(int argc, char **argv)
 {
+    if (argc > 1 && strcmp(argv[1], "--trace") == 0)
+    {
+        return traceScreens();
+    }
+
     testDrawLog();
     testBoard();
     testShield();
