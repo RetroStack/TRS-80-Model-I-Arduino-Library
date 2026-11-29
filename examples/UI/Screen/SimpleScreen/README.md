@@ -11,7 +11,7 @@ The smallest screen there is: a class derived from `Screen` that draws its own t
 
 ## What It Does
 
-- Shows the title "Simple Screen Demo", the number of button presses and the index of the LED color: 0 to 7 for off, red, green, blue, yellow, magenta, cyan and white.
+- Shows the title "Simple Screen Demo", the number of button presses and the name of the LED color: Off, Red, Green, Blue, Yellow, Magenta, Cyan or White.
 - Counts every input: each button and, because the sketch calls `M1Shield.activateJoystick()`, each joystick direction.
 - Draws the whole screen again after every input.
 - On a small display (128 pixels or less in either dimension) all six lines are drawn in text size 1 from the left edge.
@@ -20,7 +20,7 @@ The smallest screen there is: a class derived from `Screen` that draws its own t
 
 | Hint | Input | Action |
 | --- | --- | --- |
-| `[^v] Change LED` | UP, DOWN, joystick up or down | Next or previous LED color, wrapping between 7 and 0 |
+| `[^v] Change LED` | UP, DOWN, joystick up or down | Next or previous LED color, wrapping between White and Off |
 | `[M] Reset counter` | MENU | Sets the count back to 0 |
 | | any other input | Counted only |
 

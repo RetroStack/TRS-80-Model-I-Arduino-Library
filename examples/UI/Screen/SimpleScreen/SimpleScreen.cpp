@@ -8,6 +8,27 @@
 #include "SimpleScreen.h"
 #include <M1Shield.h>
 
+// The names of the LED colors, in the order of LEDColor in M1Shield.h:
+// COLOR_OFF is 0 and COLOR_WHITE 7. The names and the table of them are held
+// in flash (PROGMEM), where they take no SRAM.
+static const char COLOR_NAME_OFF[] PROGMEM = "Off";
+static const char COLOR_NAME_RED[] PROGMEM = "Red";
+static const char COLOR_NAME_GREEN[] PROGMEM = "Green";
+static const char COLOR_NAME_BLUE[] PROGMEM = "Blue";
+static const char COLOR_NAME_YELLOW[] PROGMEM = "Yellow";
+static const char COLOR_NAME_MAGENTA[] PROGMEM = "Magenta";
+static const char COLOR_NAME_CYAN[] PROGMEM = "Cyan";
+static const char COLOR_NAME_WHITE[] PROGMEM = "White";
+static const char *const COLOR_NAMES[] PROGMEM = {
+    COLOR_NAME_OFF, COLOR_NAME_RED, COLOR_NAME_GREEN, COLOR_NAME_BLUE,
+    COLOR_NAME_YELLOW, COLOR_NAME_MAGENTA, COLOR_NAME_CYAN, COLOR_NAME_WHITE};
+
+// The name of an LED color, as a flash string print() takes
+static const __FlashStringHelper *ledColorName(int color)
+{
+    return (const __FlashStringHelper *)pgm_read_ptr(&COLOR_NAMES[color]);
+}
+
 // Constructor - runs once when screen is created
 SimpleScreen::SimpleScreen()
     : Screen()
@@ -64,10 +85,10 @@ void SimpleScreen::_drawScreen()
     display.print(F("Button presses: "));
     display.print(_buttonPressCount);
 
-    // Show current LED color
+    // Show current LED color by its name
     display.setCursor(x, small ? 32 : 80);
     display.print(F("LED Color: "));
-    display.print(_ledColor);
+    display.print(ledColorName(_ledColor));
 
     // Add some helpful text: the controls, the key in brackets
     display.setCursor(x, small ? 42 : 100);

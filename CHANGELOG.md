@@ -217,6 +217,9 @@ published version meets the changes of all three entries.
   `ComprehensiveScreen[Comprehensive Screen Demo]: open(): activation 1`,
   through `ILogger::logInfoF()`, and both demos call `Screen::open()` before
   they print anything.
+- **Examples:** `SimpleScreen` showed the color of the LED as a number from
+  0 to 7, which only its README explained. It names the color, from "Off"
+  to "White", from a table in flash.
 
 ### Added
 
