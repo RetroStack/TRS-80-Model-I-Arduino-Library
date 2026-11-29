@@ -1,6 +1,6 @@
 # Compatibility
 
-What the library is built with and what it fits: the board, the Arduino core, the libraries it depends on, the display providers and the shield. The versions on this page are the ones the build of this repository installs (`.github/workflows/build.yml`). They are what was compiled, not the only versions that work.
+What the library is built with and what it fits: the board, the Arduino core, the libraries it depends on, the display providers and the shield. The versions on this page are the ones the build of this repository installs (`.github/workflows/build.yml`). They are what was compiled, not the only versions that work. For a release, the first green CI run after its push confirms that they compile; [RELEASING.md](../RELEASING.md) waits for that run before the tag.
 
 Nothing in that build runs on hardware. It shows that the code compiles; it cannot show that a panel, a shield or a Model I behaves.
 
@@ -45,9 +45,10 @@ The libraries a sketch is compiled with, as the Library Manager names them.
 
 - **Every sketch** means every sketch that includes a header of this library, also one that only uses `Model1`: the Arduino build compiles all of `src/`, and `M1Shield.cpp` and `SDCard.cpp` are part of it. The display providers are headers only, so a driver is compiled only into a sketch that includes its provider.
 - **Adafruit BusIO** is not in `depends=` of `library.properties`. The Adafruit GFX Library includes its headers, and the workflow installs it by name.
-- **The example job** of the workflow installs the first four packages, Adafruit ILI9341 and Adafruit SH110X, and compiles every sketch under `examples/`. **The provider job** installs all eight and compiles one generated sketch per provider.
-- **Newer versions are not compiled by CI.** `library.properties` sets a lowest version and no highest, so the Library Manager installs the newest one. CI installs exactly the versions in the table.
-- **`platformio.ini`** pins the first four packages of the table to the same versions. The other drivers come from its `lib_extra_dirs`, at whatever version is installed there.
+- **Both compile jobs** of the workflow install all eight packages from one list, `LIBRARIES`, whose order keeps every pin: an install also fetches what a package depends on at its newest release and replaces the copy installed before. **The example job** compiles every sketch under `examples/`, **the provider job** one generated sketch per provider.
+- **Newer versions are not compiled by CI.** `library.properties` sets a lowest version and no highest, so the Library Manager installs the newest one. CI installs exactly the versions in the table, and the warning gate fails when one of them is not installed at its version.
+- **`platformio.ini`** pins all eight packages to the same versions. Its `lib_extra_dirs` stays for the driver of `Display_ILI9325`; a copy of a pinned package found there is used instead of the pin, as the comment in the file says.
+- **`extras/tools/deps-check.py`** compares the versions of the workflow, `library.properties`, `platformio.ini` and this table. The docs job of the workflow runs it.
 - The Library Manager also installs what the Adafruit drivers themselves depend on. No sketch of this repository includes those libraries.
 
 ## Display Providers

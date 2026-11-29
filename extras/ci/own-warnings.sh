@@ -4,7 +4,9 @@
 # Adafruit drivers and of the Arduino core do not count.
 #
 # Both compile jobs of .github/workflows/build.yml run it, after
-# arduino/compile-sketches has installed the core and the libraries. It reads:
+# arduino/compile-sketches has installed the core and the libraries; there it
+# first fails when a library is not at the version that LIBRARIES in the
+# workflow pins. It reads:
 #   SKETCH_ROOT          the folder searched for sketches, relative to the tree
 #   OWN_WARNINGS_LEVEL   the --warnings level; "default" when it is not set
 #   ARDUINO_CLI_VERSION  the arduino-cli release to download (CI only)
@@ -51,6 +53,14 @@ if [ "$GITHUB_ACTIONS" = "true" ]; then
   # returns to this one. A compile of anything else proves nothing.
   if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
     echo "::error::The checkout is not at $GITHUB_SHA"
+    exit 1
+  fi
+
+  # A package installed later can have replaced a pinned one with its
+  # newest release; compile-sketches does not say so.
+  "$cli" lib list --json > "$temp/libraries.json"
+  if ! python3 extras/tools/deps-check.py --installed "$temp/libraries.json"; then
+    echo "::error::A library is not installed at the version LIBRARIES pins"
     exit 1
   fi
 else

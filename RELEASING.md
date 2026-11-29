@@ -27,7 +27,7 @@ The steps that turn the state of `main` into a release of the library. A step ma
    - `Code-Structure.md` lists every file, class and public name.
    - `keywords.txt` has every public name, with one tab between the name and `KEYWORD1`, `KEYWORD2` or `LITERAL1`.
    - The page of each changed class in `docs/`.
-   - `depends=` in `library.properties`, the library lists in `.github/workflows/build.yml`, `lib_deps` in `platformio.ini` and the tables in [docs/Compatibility.md](docs/Compatibility.md), when the version of a dependency changed.
+   - `depends=` in `library.properties`, `LIBRARIES` in `.github/workflows/build.yml`, `lib_deps` in `platformio.ini` and the tables in [docs/Compatibility.md](docs/Compatibility.md), when the version of a dependency changed. `python3 extras/tools/deps-check.py` compares them.
 5. **Run the native tests**, plain and under the sanitizers:
 
    ```sh
