@@ -30,9 +30,17 @@ constexpr uint8_t TEST_WARNING_UNREFRESHED = 0x01; // TEST* without memory refre
 constexpr uint8_t TEST_WARNING_UNPOWERED = 0x02;   // TEST* while the DETECT_5V line reads low
 
 // What begin() has to warn of and no logger has heard yet:
-constexpr uint8_t BEGIN_WARNING_INVALID_TIMER = 0x04; // A refresh timer that is none
-constexpr uint8_t BEGIN_WARNING_REFRESH_TIMER = 0x08; // What follows from a refresh timer
-constexpr uint8_t BEGIN_WARNINGS = BEGIN_WARNING_INVALID_TIMER | BEGIN_WARNING_REFRESH_TIMER;
+constexpr uint16_t BEGIN_WARNING_INVALID_TIMER = 0x0004; // A refresh timer that is none
+constexpr uint16_t BEGIN_WARNING_REFRESH_TIMER = 0x0008; // What follows from a refresh timer
+constexpr uint16_t BEGIN_WARNING_TEST_LOW = 0x0100;      // TEST* read low before this board drove it
+constexpr uint16_t BEGIN_WARNING_WAIT_LOW = 0x0200;      // WAIT* read low before this board drove it
+constexpr uint16_t BEGIN_WARNING_INT_LOW = 0x0400;       // INT* read low before this board drove it
+constexpr uint16_t BEGIN_WARNINGS = BEGIN_WARNING_INVALID_TIMER | BEGIN_WARNING_REFRESH_TIMER | BEGIN_WARNING_TEST_LOW | BEGIN_WARNING_WAIT_LOW | BEGIN_WARNING_INT_LOW;
+
+// How long the pull-up of a pin is given to lift a line that nobody holds low
+// before begin() reads it, in microseconds: ten times the time constant of
+// the weakest pull-up of the Mega, 50 kOhm, on 100 pF of cable and inputs
+constexpr uint8_t PULL_UP_SETTLE_US = 50;
 
 // What a bus cycle cannot log:
 constexpr uint8_t BUS_WARNING_ADDRESS_UNDRIVEN = 0x10; // The address bus was not writable and was left undriven
@@ -106,6 +114,7 @@ void Model1Class::begin(int refreshTimer)
     _dataBus.begin();
 
     _initSystemControlSignals();
+    const uint16_t heldLow = _findControlLinesHeldLow();
     _initExternalControlSignals();
 
     _deactivateBusControlSignals();
@@ -121,7 +130,7 @@ void Model1Class::begin(int refreshTimer)
 
     // What there is to warn of. It is said at the end, to the logger there
     // is, or by setLogger() to one that is set only after begin().
-    _warningFlags = (invalidTimer ? BEGIN_WARNING_INVALID_TIMER : 0) | ((refreshTimer != -1) ? BEGIN_WARNING_REFRESH_TIMER : 0);
+    _warningFlags = (invalidTimer ? BEGIN_WARNING_INVALID_TIMER : 0) | ((refreshTimer != -1) ? BEGIN_WARNING_REFRESH_TIMER : 0) | heldLow;
 
     if (refreshTimer == 1)
     {
@@ -158,7 +167,16 @@ void Model1Class::_logBeginWarnings()
                        _timer, _timer, (_timer == 1) ? PSTR("green and red") : PSTR("blue"));
     }
 
-    _warningFlags &= (uint8_t)~BEGIN_WARNINGS;
+    // TEST*, WAIT* and INT* that read low, named in one line
+    if (_warningFlags & (BEGIN_WARNING_TEST_LOW | BEGIN_WARNING_WAIT_LOW | BEGIN_WARNING_INT_LOW))
+    {
+        _logger->warnF(F("Model1: begin():%S%S%S read low on the pull-up before this board drove it high: another device holds it low, or the Model 1 is off"),
+                       (_warningFlags & BEGIN_WARNING_TEST_LOW) ? PSTR(" TEST*") : PSTR(""),
+                       (_warningFlags & BEGIN_WARNING_WAIT_LOW) ? PSTR(" WAIT*") : PSTR(""),
+                       (_warningFlags & BEGIN_WARNING_INT_LOW) ? PSTR(" INT*") : PSTR(""));
+    }
+
+    _warningFlags &= (uint16_t)~BEGIN_WARNINGS;
 }
 
 // Shutdown the Model1 interface
@@ -195,7 +213,7 @@ void Model1Class::end()
     _releaseMemoryRefreshTimer();
 
     // The warnings of begin() do not hold for an interface that is shut down
-    _warningFlags &= (uint8_t)~BEGIN_WARNINGS;
+    _warningFlags &= (uint16_t)~BEGIN_WARNINGS;
 }
 
 // Set the logger for debugging output
@@ -949,6 +967,29 @@ void Model1Class::_clearBusSignalLatches()
 // ---------- External Control Signals
 // ----------------------------------------
 
+// Find the external control signals that another device holds low. Their
+// latches go high while the pins are still inputs, which switches the
+// pull-ups on; a line that still reads low once they have had the time to
+// lift it is held low by someone else. Returns the BEGIN_WARNING bits of
+// those lines.
+uint16_t Model1Class::_findControlLinesHeldLow()
+{
+    Model1LowLevel::writeINT(HIGH);
+    Model1LowLevel::writeTEST(HIGH);
+    Model1LowLevel::writeWAIT(HIGH);
+
+    delayMicroseconds(PULL_UP_SETTLE_US);
+
+    uint16_t heldLow = 0;
+    if (Model1LowLevel::readTEST() == LOW)
+        heldLow |= BEGIN_WARNING_TEST_LOW;
+    if (Model1LowLevel::readWAIT() == LOW)
+        heldLow |= BEGIN_WARNING_WAIT_LOW;
+    if (Model1LowLevel::readINT() == LOW)
+        heldLow |= BEGIN_WARNING_INT_LOW;
+    return heldLow;
+}
+
 // Initialize external control signals
 void Model1Class::_initExternalControlSignals()
 {
@@ -1228,7 +1269,7 @@ void Model1Class::deactivateTestSignal()
         const uint8_t undriven = _warningFlags & BUS_WARNINGS;
         ILogger::logErrF(_logger, F("Model1: deactivateTestSignal(): %S bus not writable in a bus cycle and left undriven; what was read or written since activateTestSignal() is not valid"),
                          (undriven == BUS_WARNINGS) ? PSTR("address and data") : (undriven == BUS_WARNING_ADDRESS_UNDRIVEN) ? PSTR("address") : PSTR("data"));
-        _warningFlags &= (uint8_t)~BUS_WARNINGS;
+        _warningFlags &= (uint16_t)~BUS_WARNINGS;
     }
 }
 

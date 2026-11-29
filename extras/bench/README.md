@@ -378,3 +378,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** First part: about 3.5 V after `begin()`, the pull-up of the Mega against the resistor, and 0 V after `end()`. Second part: RAS* and RD* stay high through the 5 us after TEST* goes low and until the Arduino drives them, without a dip or a slow edge, and the Model I runs on after each release.
 - **Source:** `Model1Class::begin()`, `Model1Class::end()` and `Model1Class::_clearBusSignalLatches()` in `src/Model1.cpp`, and `BusBase::_release()` in `src/BusBase.h`. That the strobes floated in those 5 us is reasoned from the circuit of the TEST modification, which switches the buffers of the Model I off; it was not seen on a scope.
 - **Result:**
+
+### `begin()` and a control line that another device holds low
+
+- **Commit:** `fix: end() goes by TEST* direction, begin() warns of lines held low`
+- **Set-up:** A sketch with a `SerialLogger` that calls `Model1.begin()` and prints `Model1.hasActiveTestSignal()`, `hasActiveWaitSignal()` and `hasActiveInterruptRequestSignal()`. Three runs: the shield on a running Model I; the shield on a Model I that is switched off; the shield without a Model I, with a 1 kOhm resistor from J1 pin 34 (WAIT*) to ground. A voltmeter on WAIT* in the third run.
+- **Expected:** First run: no warning of lines read low. Second run: one warning that names TEST*, WAIT* and INT*; note any line that the switched-off Model I lets the pull-up lift. Third run: one warning that names WAIT* alone, and WAIT* at about 4.7 V after `begin()`, where the Mega drives it high against the resistor. Note the voltage.
+- **Source:** `Model1Class::_findControlLinesHeldLow()` and `Model1Class::_logBeginWarnings()` in `src/Model1.cpp`. The 50 us that the pull-ups are given is ten times the time constant of 50 kOhm on 100 pF, an estimate for the cable and the inputs of the Model I that was not measured.
+- **Result:**

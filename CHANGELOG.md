@@ -519,6 +519,18 @@ published version meets the changes of all three entries.
   exception: in the memory read of `ComprehensiveVideo`, MUX now rises two
   processor cycles sooner after RD*, as it already did in every other
   sketch. Flash grows by up to 62 bytes.
+- `Model1.begin()` warns of a TEST*, WAIT* or INT* line that another device
+  holds low. Before it drives the three lines, it switches their pull-ups on,
+  waits 50 microseconds and reads them, and names each line that still reads
+  low in one warning: `Model1: begin(): TEST* read low on the pull-up before
+  this board drove it high: another device holds it low, or the Model 1 is
+  off`. Like the other warnings of `begin()` it is kept until a logger is
+  set. `begin()` drives such a line high all the same, against the device
+  that holds it, and a Model I that is still switched off reads low on all
+  three. `begin()` takes 50 microseconds longer. `end()`, and with it the
+  first `begin()`, took a TEST* line that read low for one this board
+  asserts, also while its pin was still an input, and went to release the
+  bus; it now does so only between `begin()` and `end()`. Bench check owed.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

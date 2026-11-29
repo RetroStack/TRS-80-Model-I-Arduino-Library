@@ -38,7 +38,7 @@ private:
     uint8_t _nextMemoryRefreshRow; // Next memory row to refresh
     volatile bool _activeRefresh;  // Flag indicating if memory refresh is active
     int _timer;                    // Timer selection for memory refresh
-    uint8_t _warningFlags;         // One bit each: warnings of activateTestSignal() that were logged since begin(), warnings of begin() that no logger has heard, and a bus that a bus cycle left undriven
+    uint16_t _warningFlags;        // One bit each: warnings of activateTestSignal() that were logged since begin(), warnings of begin() that no logger has heard, and a bus that a bus cycle left undriven
 
     void _setMutable();              // Enable bus modification
     void _setImmutable();            // Disable bus modification
@@ -63,6 +63,7 @@ private:
     void _driveIOAddress(uint8_t address);      // Put the address of an I/O cycle on the address bus; a bus that is not writable is left undriven and, with a logger set, noted
 
     void _initSystemControlSignals();      // Initialize system control signal pins
+    uint16_t _findControlLinesHeldLow();   // Read TEST*, WAIT* and INT* on their pull-ups before this board drives them; the warning bits of those another device holds low
     void _initExternalControlSignals();    // Initialize external control signal pins
     void _releaseExternalControlSignals(); // Deassert external control signals and make their pins inputs
 
