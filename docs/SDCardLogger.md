@@ -48,6 +48,8 @@ Mounts the card and opens the log file for writing once, which creates it when i
 
 `begin()` mounts the card again on every call, through [`SDCard.remount()`](SDCard.md), whatever was mounted before. It can be called again at any time, and it is the way to start logging again after the card was pulled. With no card in the slot it takes about four seconds: two for the mount, which is the time-out of the SD library, and two more to find the reason for the error line. The four seconds follow from that time-out and were not timed on a board.
 
+Finding the reason mounts a card that answers once more. When that second mount works, as it can for a card that is not ready at the first attempt after power-up, the card is mounted and there is nothing to report: `begin()` goes on to the name and the file, and returns `true` when the file can be written.
+
 `begin()` needs nothing but `Serial` for its error line: neither `M1Shield.begin()` nor `Model1.begin()` has to come first. A logger whose `begin()` was never called writes only if something else has mounted the card; otherwise its first line fails as described under [When the Card Fails](#when-the-card-fails).
 
 ## Logging Methods

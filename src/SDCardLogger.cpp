@@ -81,12 +81,18 @@ bool SDCardLogger::begin()
     if (!SDCard.remount())
     {
         // The card is asked why. With an empty slot that takes as long again
-        // as the mount that failed.
-        Serial.print(_levelPrefix(LOGGER_LEVEL_ERROR));
-        Serial.print(F("SDCardLogger: begin(): cannot mount the SD card ("));
-        Serial.print(SDCard.getStatusText(SDCard.getStatus()));
-        Serial.println(F(")"));
-        return false;
+        // as the mount that failed. A card that answers is mounted once more
+        // by that question: when that works there is nothing to report, and
+        // the file checks follow.
+        const SDCardStatus status = SDCard.getStatus();
+        if (status != SD_CARD_STATUS_OK)
+        {
+            Serial.print(_levelPrefix(LOGGER_LEVEL_ERROR));
+            Serial.print(F("SDCardLogger: begin(): cannot mount the SD card ("));
+            Serial.print(SDCard.getStatusText(status));
+            Serial.println(F(")"));
+            return false;
+        }
     }
     if (_filename[0] == '\0')
     {

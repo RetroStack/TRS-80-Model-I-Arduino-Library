@@ -48,6 +48,14 @@ published version meets the changes of all three entries.
   1 for a single character, when at least one logger took any of it, and 0
   when none did. `SerialLogger::write()` and `SDCardLogger::write()` keep
   their results, which count the carriage returns they add.
+- **Loggers:** `SDCardLogger::begin()` could fail with the line
+  `SDCardLogger: begin(): cannot mount the SD card (card mounted)`. When its
+  mount fails, it asks the card for the reason, and that question mounts a
+  card that answers once more. Where the second mount worked, `begin()` still
+  returned `false` and the logger dropped every line while the card was
+  mounted. `begin()` now goes on to the name and the file in that case and
+  returns `true` when the file can be written. A card that cannot be mounted
+  is reported with its reason as before. Bench check owed.
 
 ### Added
 

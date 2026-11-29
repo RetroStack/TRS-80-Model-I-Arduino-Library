@@ -280,3 +280,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** First: current flows from edge pin 39 into Mega pin 17, and the 5V net of the Mega rises. Second: a small current out of each of the three pins, and a supply of the Model I that stays far below 5 V. Note all values.
 - **Source:** [Power Order](../../docs/PinMapping.md#power-order). The net `DETECT_5V` in `Shield/TRS80_Model_I_Arduino_Mega_Shield.kicad_pcb` has no resistor, and `Model1Class::_initExternalControlSignals()` in `src/Model1.cpp` drives the three lines HIGH. The order is reasoned from these two; nothing was measured.
 - **Result:**
+
+### `SDCardLogger::begin()` on a card that is mounted at the second attempt
+
+- **Commit:** `fix: SDCardLogger::begin() goes on when the card is mounted`
+- **Set-up:** `examples/Logger/SDCardLogger` with the serial monitor open and the card in the slot before the board gets power. Power the board up from cold several times with each card at hand, an SD card of 2 GB or less and an SDHC card among them. Add a line that prints how long `sdLogger.begin()` takes, measured with `millis()`.
+- **Expected:** `SD log ready: lines go to DEMO.LOG` on every start, and the lines of the run in the file. The line `SDCardLogger: begin(): cannot mount the SD card (card mounted)` never appears. Note whether a card needs the second mount, which shows as a `begin()` that takes clearly longer than on the other starts, and how long it takes then.
+- **Source:** `SDCardLogger::begin()` in `src/SDCardLogger.cpp` and `SDCardClass::getStatus()` in `src/SDCard.cpp`. A mount that fails and then works was produced with a stand-in for the card only. Whether a real card behaves so, for instance one that is not ready at the first attempt after power-up, is not known.
+- **Result:**

@@ -6,7 +6,7 @@
  * byte it is sent, and the clock stands where the test puts it. The card
  * answers nothing until begin() has initialised it, opens only 8.3 names,
  * creates a file opened for writing and opens the root directory for an empty
- * path, as the SD library does.
+ * path, as the SD library does. A test can make it refuse a number of mounts.
  *
  * Run with: make -C extras/test
  *
@@ -62,6 +62,7 @@ struct FakeCard
     bool inserted;                            // A card is in the slot
     bool initialised;                         // begin() has run since the card went in
     bool full;                                // The card takes no more data
+    int refusedMounts;                        // Calls to SD.begin() that fail before the card in the slot is mounted
     std::map<std::string, std::string> files; // Content of the files on the card, by path
     std::string openPath;                     // Path of the file that is open, empty when none is
     int begins;                               // Calls to SD.begin()
@@ -92,7 +93,11 @@ SDClass SD;
 bool SDClass::begin(uint8_t)
 {
     card.begins++;
-    card.initialised = card.inserted;
+    card.initialised = card.inserted && card.refusedMounts == 0;
+    if (card.refusedMounts > 0)
+    {
+        card.refusedMounts--;
+    }
     return card.initialised;
 }
 
@@ -695,6 +700,30 @@ static void testSDStatus()
     cardProbes = 0;
     sd2CardAnswer() = workingCard;
     CHECK(!logger.begin() && Serial.out == "[ERR ] SDCardLogger: begin(): cannot mount the SD card (no FAT volume)\r\n" && cardProbes == 1, "on a card that answers and holds no volume it says no FAT volume");
+
+    // A card that is mounted at the second attempt, which is the one the question for the status makes
+    freshCard();
+    card.refusedMounts = 1;
+    cardProbes = 0;
+    CHECK(logger.begin(), "begin() succeeds on a card that the question why the first mount failed has mounted");
+    CHECK(Serial.out.empty() && card.begins == 2 && cardProbes == 1 && card.files.count("log.txt") == 1, "it says nothing, has asked the card once and has opened the file after the second mount");
+    logger.info("kept");
+    CHECK(card.files["log.txt"] == "[INFO] kept\r\n", "and the logger writes to it");
+    freshCard();
+    card.refusedMounts = 1;
+    SDCardLogger unopenable("system_log.txt"), unnamed("");
+    const bool unopenableRefused = !unopenable.begin();
+    card.refusedMounts = 1;
+    CHECK(unopenableRefused && !unnamed.begin() && card.begins == 4 && card.files.empty(), "the file checks follow such a mount: a name the card does not open and a missing name are refused");
+    CHECK(Serial.out == "[ERR ] SDCardLogger: begin(): cannot open system_log.txt for writing\r\n"
+                        "[ERR ] SDCardLogger: begin(): the file name is missing or too long\r\n",
+          "each with the line of its own check, and none says that the card cannot be mounted");
+    freshCard();
+    card.refusedMounts = 2;
+    cardProbes = 0;
+    CHECK(!logger.begin() && Serial.out == "[ERR ] SDCardLogger: begin(): cannot mount the SD card (no FAT volume)\r\n" && card.begins == 2 && cardProbes == 1, "a card that is not mounted at the second attempt either fails begin() as before, with the reason");
+    logger.info("dropped");
+    CHECK(card.files.empty() && card.begins == 2, "and the logger drops its lines without trying the card again");
 
     freshCard();
     cardProbes = 0;
