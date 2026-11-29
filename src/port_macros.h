@@ -12,6 +12,13 @@
 #define PORT_EXPAND(a, b) PORT_CONCAT(a, b)
 
 // Macros for pin mode and pin operations
+//
+// A write reads the port or direction register, changes one bit and writes
+// the register back. On the ports the compiler reaches with sbi and cbi, A to
+// G, that is one instruction. On H to L it is three, with interrupts on: an
+// interrupt handler that writes the same register in between has its write
+// undone. Port L carries TEST*, WAIT* and INT*, the SD card select and CR1 and
+// CR2, so no interrupt handler may write PORTL or DDRL.
 #define PIN_CONFIG_OUTPUT(_port, _pin) PORT_CONCAT(DDR, _port) = PORT_CONCAT(DDR, _port) | PIN_##_pin##_ON
 #define PIN_CONFIG_INPUT(_port, _pin) PORT_CONCAT(DDR, _port) = PORT_CONCAT(DDR, _port) & PIN_##_pin##_OFF
 #define PIN_CONFIG_READ(_port, _pin) ((PORT_CONCAT(DDR, _port) & PIN_##_pin##_ON) > 0)

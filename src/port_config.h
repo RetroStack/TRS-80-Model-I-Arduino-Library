@@ -25,6 +25,11 @@
 // Pins 14-19 below are also the Serial1-3 pins and 2, 3, 44-46 are PWM pins,
 // so those peripherals cannot be used with this library (see docs/PinMapping.md).
 
+// Port L carries SYS_RES*, INT_ACK*, INT*, TEST* and WAIT* below, and the SD
+// card select and CR1 and CR2 of the shield. Its pins are written with the
+// read-modify-write macros of port_macros.h, which are not atomic: no
+// interrupt handler may write PORTL or DDRL.
+
 // Port L, Bit(0) 4, Pin 45
 const uint8_t PIN_SYS_RES_ON = 0b00000001 << 4;
 const uint8_t PIN_SYS_RES_OFF = ~PIN_SYS_RES_ON;
