@@ -866,14 +866,7 @@ bool Video::captureToSDF(const __FlashStringHelper *filename, bool useLocalChara
 // Convert a character from Model 1 to local representation
 char Video::convertModel1CharacterToLocal(char character) const
 {
-    character &= 0x7F; // Clear the high bit - No graphics support
-
-    if (character < 32)
-    {
-        character += 64; // Shift to real upper-case
-    }
-
-    return character;
+    return videoCharacterToLocal((uint8_t)character);
 }
 
 // Convert a character from local representation to Model 1

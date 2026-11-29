@@ -115,7 +115,7 @@ public:
     bool captureToSD(String filename, bool useLocalCharacterSet = true);                      // Capture current viewport to SD card file named by an Arduino String object
     bool captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet = true); // Capture current viewport to SD card file named by a FlashString (F() macro)
 
-    char convertModel1CharacterToLocal(char character) const; // Convert TRS-80 character to local character
+    char convertModel1CharacterToLocal(char character) const; // Convert TRS-80 character to local character; a graphics code becomes a space for the empty cell and '#' otherwise
     char convertLocalCharacterToModel1(char character) const; // Convert local character to TRS-80 character
 
     // Keep the print() and println() overloads of Print beside the ones declared here

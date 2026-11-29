@@ -154,6 +154,18 @@ published version meets the changes of all three entries.
   is `Unknown` in the lines of `setScreen()`, as it is in the lines of the
   screen itself. A sketch or a tool that matches these lines by their text
   has to follow.
+- **Video:** a readable capture shows graphics cells as placeholders.
+  `convertModel1CharacterToLocal()` cleared bit 7 of a code, so
+  `captureToSD()` with the local character set and a `read()` that is not raw
+  turned a graphics cell into a letter, a digit or a sign: the empty cell
+  0x80 into `@`, 0x81 into `A`, the full block 0xBF into `?` and 0xA0 into a
+  space. A screen with a drawing came out as rows of text. A code from 0x80
+  on now becomes a space when it is the empty cell, 0x80, and `#` otherwise,
+  so a drawing keeps its outline. The codes below 0x80 are converted as
+  before. A raw capture, a raw `read()` and what `print()` and `write()` put
+  into video memory are unchanged: a sketch that needs the codes of graphics
+  cells reads them raw. `utils.h` has `videoCharacterToLocal()` for the
+  conversion.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

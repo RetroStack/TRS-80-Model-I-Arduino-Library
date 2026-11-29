@@ -229,6 +229,25 @@ uint16_t videoColumnOffset(uint16_t column, bool wideCharacters)
     return wideCharacters ? (uint16_t)(column * 2u) : column;
 }
 
+// ASCII character that stands for a code of Model 1 video memory in text for
+// people to read. The codes below 0x20 are the second copy of '@' to '_' and
+// come out as those. A code from 0x80 on is a graphics cell, which ASCII
+// cannot draw: the empty cell, 0x80, is a space and every other one is '#',
+// so that a drawing reads as a shape and not as letters.
+char videoCharacterToLocal(uint8_t code)
+{
+    if (code >= 0x80)
+    {
+        return (code == 0x80) ? ' ' : '#';
+    }
+    if (code < 0x20)
+    {
+        return (char)(code + 0x40);
+    }
+
+    return (char)code;
+}
+
 // Convert the direction of a 16-bit bus to a character
 // 'o' when all 16 pins are outputs, 'i' when all are inputs, '?' for a mix
 char busStatus16(uint16_t value)

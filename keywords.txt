@@ -992,6 +992,7 @@ advanceCursor	KEYWORD2
 tabSpaces	KEYWORD2
 videoColumns	KEYWORD2
 videoColumnOffset	KEYWORD2
+videoCharacterToLocal	KEYWORD2
 busStatus16	KEYWORD2
 toneHalfPeriod	KEYWORD2
 toneCycles	KEYWORD2

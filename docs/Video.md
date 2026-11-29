@@ -508,7 +508,7 @@ Reads characters from video RAM starting at the specified position, row after ro
 - `x`: Starting column (0-based, relative to viewport)
 - `y`: Starting row (0-based, relative to viewport)
 - `length`: Number of characters to read
-- `raw`: If true, returns the codes as video memory holds them; if false, applies [`convertModel1CharacterToLocal()`](#char-convertmodel1charactertolocalchar-character-const)
+- `raw`: If true, returns the codes as video memory holds them; if false, applies [`convertModel1CharacterToLocal()`](#char-convertmodel1charactertolocalchar-character-const), which gives a space or `#` for a graphics cell
 
 **Returns:** Pointer to a buffer allocated with `malloc()` that ends in a zero, or `nullptr`, after one error in the log, when the bus is not mutable or the buffer cannot be allocated
 
@@ -560,6 +560,10 @@ the card cannot be mounted, the file cannot be opened or a write fails. The
 bus is checked first, so a capture that is refused because the bus is not
 mutable does not touch the card. A capture logs one info line when it is done.
 
+In the readable form a graphics cell is written as a space when it is empty,
+the code 0x80, and as `#` otherwise, so that a drawing keeps its outline in
+the file. The raw form holds the codes themselves.
+
 The card is mounted through [`SDCard`](SDCard.md) when that is needed. With no
 card in the slot that takes about two seconds, and as long again when a logger
 is set, because the error line names the reason. The SD library opens 8.3 file
@@ -572,14 +576,14 @@ for the length of the call.
 
 ```cpp
 Model1.activateTestSignal();
-video.captureToSD("screen.txt");        // Readable text
+video.captureToSD("screen.txt");        // Readable text, # for a graphics cell that is not empty
 video.captureToSD("screen.bin", false); // Raw Model I bytes, a line break after each row
 Model1.deactivateTestSignal();
 ```
 
 ## Character Conversion
 
-Both work on the 7-bit character codes and clear bit 7, so the graphics codes 0x80 to 0xBF do not pass through them. Use `writeRaw()`, `clsRaw()` or a raw `print()` and `read()` for those.
+Neither passes a graphics code on. `convertLocalCharacterToModel1()` works on the 7-bit character codes and clears bit 7, and `convertModel1CharacterToLocal()` gives a placeholder for a code from 0x80 on. Use `writeRaw()`, `clsRaw()` or a raw `print()` and `read()` for the graphics codes 0x80 to 0xBF.
 
 ### `char convertLocalCharacterToModel1(char character) const`
 
@@ -593,7 +597,7 @@ Converts an ASCII character to the code that is written to video memory. Without
 
 ### `char convertModel1CharacterToLocal(char character) const`
 
-Converts a code read from video memory to ASCII. Codes below 32 are moved up by 64, which makes them `@`, the upper-case letters and the characters up to `_`. The lowercase setting plays no part in this direction.
+Converts a code read from video memory to ASCII, for text that people read. Codes below 32 are moved up by 64, which makes them `@`, the upper-case letters and the characters up to `_`. A code from 0x80 on is a graphics cell, which ASCII cannot draw: the empty cell, 0x80, becomes a space and every other one `#`, so a drawing shows as a shape and not as letters. The lowercase setting plays no part in this direction.
 
 **Parameters:**
 

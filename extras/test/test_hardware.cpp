@@ -484,6 +484,46 @@ static void testTabSpaces()
     CHECK(everyWidth, "and so for every width from 1 to 255");
 }
 
+static void testVideoCharacterToLocal()
+{
+    printf("videoCharacterToLocal\n");
+
+    CHECK(videoCharacterToLocal('A') == 'A' && videoCharacterToLocal('z') == 'z' && videoCharacterToLocal('0') == '0' && videoCharacterToLocal(' ') == ' ', "a letter, a digit and a space are themselves");
+    CHECK(videoCharacterToLocal(0x00) == '@' && videoCharacterToLocal(0x01) == 'A' && videoCharacterToLocal(0x1A) == 'Z' && videoCharacterToLocal(0x1F) == '_', "the codes below 0x20 are the second copy of '@' to '_'");
+
+    bool textKept = true;
+    for (uint16_t code = 0; code < 0x80; code++)
+    {
+        char expected = (char)(code < 0x20 ? code + 0x40 : code);
+        textKept = textKept && videoCharacterToLocal((uint8_t)code) == expected;
+    }
+    CHECK(textKept, "every code below 0x80 is itself, or 0x40 more below 0x20");
+
+    CHECK(videoCharacterToLocal(0x80) == ' ', "the empty graphics cell, 0x80, is a space and not '@'");
+    CHECK(videoCharacterToLocal(0x81) == '#' && videoCharacterToLocal(0x83) == '#' && videoCharacterToLocal(0x9A) == '#', "a graphics cell with blocks set is '#', not a letter: 0x81, 0x83 and 0x9A were 'A', 'C' and 'Z'");
+    CHECK(videoCharacterToLocal(0xA0) == '#' && videoCharacterToLocal(0xB0) == '#', "0xA0 and 0xB0, which were a space and '0', are '#' as well: a cell with blocks set does not read as an empty one");
+    CHECK(videoCharacterToLocal(0xBF) == '#', "the full block, 0xBF, is '#' and not '?'");
+    CHECK(videoCharacterToLocal(0xC0) == '#' && videoCharacterToLocal(0xE1) == '#' && videoCharacterToLocal(0xFF) == '#', "the codes from 0xC0 on are '#' too, where they were '@', 'a' and 0x7F");
+
+    uint16_t spaces = 0;
+    uint16_t marks = 0;
+    for (uint16_t code = 0x80; code <= 0xFF; code++)
+    {
+        char local = videoCharacterToLocal((uint8_t)code);
+        spaces += (local == ' ') ? 1 : 0;
+        marks += (local == '#') ? 1 : 0;
+    }
+    CHECK(spaces == 1 && marks == 127, "of the 128 codes from 0x80 on one is a space and 127 are '#'");
+
+    bool sevenBits = true;
+    for (uint16_t code = 0; code <= 0xFF; code++)
+    {
+        uint8_t local = (uint8_t)videoCharacterToLocal((uint8_t)code);
+        sevenBits = sevenBits && local >= 0x20 && local <= 0x7F;
+    }
+    CHECK(sevenBits, "every code gives a byte from 0x20 to 0x7F: none below a space and none with bit 7 set");
+}
+
 // The name findROMName() gives, as text; "" when it gives none
 static std::string romName(uint16_t a, uint16_t b, uint16_t c, uint16_t d)
 {
@@ -1373,6 +1413,7 @@ int main()
     testCursor();
     testTabSpaces();
     testVideoLayout();
+    testVideoCharacterToLocal();
     testROMSignatures();
     testROMNames();
     testToneTiming();

@@ -644,7 +644,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool captureToSD(const char* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file
 - `bool captureToSD(String filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a String object
 - `bool captureToSDF(const __FlashStringHelper* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a FlashString
-- `char convertModel1CharacterToLocal(char character) const` // Convert Model 1 character to local encoding
+- `char convertModel1CharacterToLocal(char character) const` // Convert Model 1 character to local encoding; a graphics code becomes a space for the empty cell and '#' otherwise
 - `char convertLocalCharacterToModel1(char character) const` // Convert local character to Model 1 encoding
 - `using Print::print`, `using Print::println` // Keep the print() and println() overloads of Print beside the ones declared here
 
@@ -1121,6 +1121,7 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `uint8_t tabSpaces(uint8_t column, uint8_t width)` // Spaces a tab writes from a column of a row of width columns: up to the next tab stop, every 4 columns, or to the end of the row where that comes first; 0 from a column past the row
 - `uint8_t videoColumns(bool wideCharacters)` // Columns of a row of the Model 1 screen: 64, or 32 when text is laid out for the 32-character mode
 - `uint16_t videoColumnOffset(uint16_t column, bool wideCharacters)` // Offset of a column into the 64 cells of its row: the column, or twice the column when text is laid out for the 32-character mode
+- `char videoCharacterToLocal(uint8_t code)` // ASCII character that stands for a code of Model 1 video memory in text for people to read: codes below 0x20 as '@' to '_', the empty graphics cell 0x80 as a space, every other graphics code as '#'
 - `char busStatus16(uint16_t value)` // Convert the direction of a 16-bit bus to a status character; '?' for a mix of inputs and outputs
 - `uint32_t toneHalfPeriod(uint16_t frequency)` // Microseconds in half a period of a tone; 0 for a frequency of 0
 - `uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod)` // Whole periods of a tone in a duration, at least one when there is a duration; 0 when there is nothing to play; a duration past 4294967 ms (71 minutes) counts as that
