@@ -285,7 +285,12 @@ static void testBackScreen()
     takeCalls();
     press(FAKE_PIN_MENU);
     CHECK(takeEvents() == "A MENU; factory(one)" && current() == a && !a->hasBackScreen(), "a factory that took its context and built nothing leaves the screen without a back screen");
-    checkText(takeCalls(), "A setTextWrap 0\nA startWrite\nA fillRect 0 208 320 20 0000\nA endWrite\nA display\n", "whose footer is drawn again");
+    checkText(takeCalls(), "A setTextWrap 0\nA startWrite\nA fillRect 0 208 320 20 0000\nA endWrite\nA display\n"
+                           "A setTextWrap 0\nA fillRect 0 208 320 20 FFE0\nA setTextColor 0000\nA setTextSize 2\nA setCursor 82 212\nA print \"Out of memory\"\nA display\n",
+              "whose footer is drawn again, and a notification then says Out of memory, as a browser does that cannot open a file");
+    CHECK(a->isNotificationActive(), "and stays for its time");
+    a->dismissNotification();
+    takeCalls();
     press(FAKE_PIN_MENU);
     checkText(takeEvents(), "A MENU", "the context changed hands once: the next press asks no factory, and nothing releases it");
     factoryBuilds = true;

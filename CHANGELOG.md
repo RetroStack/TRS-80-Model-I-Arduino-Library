@@ -811,6 +811,13 @@ published version meets the changes of all three entries.
   seconds of an empty slot once more, so it happens only there and only for
   a logger that keeps debug lines. What the display shows is unchanged.
   Bench check owed.
+- **Screens:** a back screen whose factory took its context and built nothing
+  left the screen without a way back and the display without a word. In a
+  viewer opened from a `FileBrowser`, a MENU press without the memory for the
+  browser only dropped "[M] Back" from the footer and logged an error, while
+  the other direction, a browser that cannot build a viewer, said "Out of
+  memory". `ContentScreen` now shows that notification as well when such a
+  factory returns `nullptr`.
 
 ### Added
 

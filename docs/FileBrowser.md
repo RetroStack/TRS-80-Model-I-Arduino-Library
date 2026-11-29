@@ -226,7 +226,7 @@ typedef FileBrowser *(*BrowserFactory)();
 
 Sets the function that creates the browser a [file viewer](#opening-a-file) leads back to. `M1Shield` deletes the browser when a viewer takes over, so the way back creates a new one. Without a factory that is a plain `FileBrowser`, which has none of the overrides of a subclass: it lists every file again. A subclass calls this in its constructor, with a function that creates an object of its own class.
 
-- **`factory`** takes no arguments and returns a new browser, created with `new (std::nothrow)`, or `nullptr` without the memory for one; the viewer then stays and has no way back any more (see [Back Navigation](ContentScreen.md#back-navigation)). A static member function, as above, may call a constructor that is not public. `nullptr` in place of a function asks for a plain `FileBrowser` again.
+- **`factory`** takes no arguments and returns a new browser, created with `new (std::nothrow)`, or `nullptr` without the memory for one; the viewer then stays, says "Out of memory" in a notification and has no way back any more (see [Back Navigation](ContentScreen.md#back-navigation)). A static member function, as above, may call a constructor that is not public. `nullptr` in place of a function asks for a plain `FileBrowser` again.
 - **What the new browser is given.** The browser the factory returns takes the root and its restriction, the folder, the selected file, the text extensions, the title, the button labels, the logger, the back screen and the factory of the browser that was left, in place of what its constructor set of them. The factory therefore has nothing to carry over.
 - **What it is not given.** Members that a subclass adds are as its constructor leaves them.
 

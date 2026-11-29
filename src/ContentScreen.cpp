@@ -289,10 +289,13 @@ Screen *ContentScreen::_handleBackAction(ActionTaken action)
         _logAllocFailure(F("ContentScreen[%s]: _handleBackAction(): the back screen was not created; this screen stays"));
 
         // A factory that took its context and built nothing leaves this
-        // screen without a way back, and its footer says so
+        // screen without a way back, and its footer says so. The factories
+        // of the library fail only for want of memory, and the display says
+        // that, as a file browser does that cannot build a viewer.
         if (context != nullptr)
         {
             _refreshFooter();
+            notifyF(uiText(UI_TEXT_NO_MEMORY));
         }
     }
 

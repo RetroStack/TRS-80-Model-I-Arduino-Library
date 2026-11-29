@@ -787,7 +787,7 @@ A screen can be told where the menu button leads back to. The destination is a f
 **Who owns the context:**
 
 - The screen owns it from the call on.
-- When Menu is pressed, the factory receives it and owns it from then on: it uses it up or releases it, also when it returns `nullptr`. The screen forgets a destination that had a context, so a context reaches its factory once.
+- When Menu is pressed, the factory receives it and owns it from then on: it uses it up or releases it, also when it returns `nullptr`. The screen forgets a destination that had a context, so a context reaches its factory once. When such a factory returns `nullptr`, the screen has no way back any more: its footer drops the Menu hint, and a notification says "Out of memory", since the factories of the library fail only for want of memory. The failure is logged as an error.
 - When the screen is destroyed or given another destination before that, it passes the context to `freeContext`.
 - A destination without a context stays set, and its factory runs again on every press.
 
