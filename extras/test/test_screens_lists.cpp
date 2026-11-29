@@ -140,6 +140,89 @@ static void testMenuSelection()
     CHECK(calls.find(" 3 3 ") == std::string::npos, "and no page dots are drawn below the area, where the room left below the row was taken as 65534 pixels");
 }
 
+// The texts one display printed in a string of calls after its cursor was set
+// on a row from fromY down, joined by |
+static std::string printedOn(const std::string &calls, char display, int fromY)
+{
+    std::string texts;
+    int x = 0, y = -1;
+    for (size_t at = 0; at < calls.size();)
+    {
+        size_t end = calls.find('\n', at);
+        end = (end == std::string::npos) ? calls.size() : end;
+        const std::string line = calls.substr(at, end - at);
+        at = end + 1;
+
+        const size_t quote = line.find(" print \"");
+        if (line.empty() || line[0] != display || sscanf(line.c_str() + 1, " setCursor %d %d", &x, &y) == 2)
+        {
+            continue;
+        }
+        if (quote != std::string::npos && y >= fromY)
+        {
+            texts += (texts.empty() ? "" : "|") + line.substr(quote + 8, line.size() - quote - 9);
+        }
+    }
+    return texts;
+}
+
+// How often a word stands in a string of calls
+static size_t occurrences(const std::string &calls, const char *word)
+{
+    size_t count = 0;
+    for (size_t at = calls.find(word); at != std::string::npos; at = calls.find(word, at + 1))
+    {
+        count++;
+    }
+    return count;
+}
+
+static void testMenuStepRows()
+{
+    printf("the rows a step in a menu draws\n");
+
+    static const char *const ITEMS[] = {"Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven"};
+    startShield("A", 320, 240);
+    MenuProbe *menu = new MenuProbe("Rows");
+    menu->setMenuItems(ITEMS, 8);
+    M1Shield.setScreen(menu);
+
+    takeCalls();
+    press(FAKE_PIN_DOWN);
+    std::string step = takeCalls();
+    checkText(printedOn(step, 'A', 36), "  |Zero|> |One", "a step that stays on the page draws the row it leaves and the row it selects, and no other");
+    CHECK(occurrences(step, " 318 26 ") == 2 && step.find("A fillRect 151 193 3 3") == std::string::npos, "two rows are filled, and the dots below the page are not drawn again");
+    CHECK(step.find("A print \"2/8\"") != std::string::npos && occurrences(step, "A display") == 1, "the header shows the new position, and the panel is pushed once");
+    press(FAKE_PIN_UP);
+    checkText(printedOn(takeCalls(), 'A', 36), "> |Zero|  |One", "a step up draws the same two rows");
+
+    walk(menu, FAKE_PIN_DOWN, 5);
+    takeCalls();
+    press(FAKE_PIN_DOWN);
+    checkText(printedOn(takeCalls(), 'A', 36), "> |Six|  |Seven", "a step onto the next page draws that page whole");
+    press(FAKE_PIN_DOWN);
+    checkText(printedOn(takeCalls(), 'A', 36), "  |Six|> |Seven", "a step on it the two rows again");
+    press(FAKE_PIN_DOWN);
+    checkText(printedOn(takeCalls(), 'A', 36), "> |Zero|  |One|  |Two|  |Three|  |Four|  |Five", "and the wrap from the last item to the first the whole first page");
+
+    menu->refreshMenu();
+    checkText(printedOn(takeCalls(), 'A', 36), "> |Zero|  |One|  |Two|  |Three|  |Four|  |Five", "refreshMenu() draws every row");
+    menu->select(1);
+    checkText(printedOn(takeCalls(), 'A', 36), "  |Zero|> |One|  |Two|  |Three|  |Four|  |Five", "and so does the selection setter, after which a subclass may have changed other rows");
+
+    FakeDisplay small("B", 128, 64, true);
+    DisplayRenderTarget second(small);
+    M1Shield.addDisplay(second, 5, 6, -1);
+    menu->refresh();
+    walk(menu, FAKE_PIN_DOWN, 3);
+    takeCalls();
+    press(FAKE_PIN_DOWN);
+    step = takeCalls();
+    checkText(printedOn(step, 'A', 36), "  |Four|> |Five", "with a second display, whose page holds five rows, a step from the fifth item to the sixth draws two rows where it stays on the page");
+    checkText(printedOn(step, 'B', 10), ">|Five| |Six| |Seven", "and the whole page where it turns the page");
+    M1Shield.getRenderManager().removeRenderTarget(&second);
+}
+
 static void testButtonSelection()
 {
     printf("the selection in a row of buttons\n");
@@ -671,6 +754,7 @@ static void testBrowserHeld()
 void testScreenLists()
 {
     testMenuSelection();
+    testMenuStepRows();
     testButtonSelection();
     testBrowserRoot();
     testBrowserCard();

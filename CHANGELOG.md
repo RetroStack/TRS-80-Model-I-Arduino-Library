@@ -980,6 +980,12 @@ messages on.
   the other side of the center counts as the center; a direction still held
   after that is sent then. `InputState` has two fields for it, `centeredAt`
   and `reboundFrom`, and takes 32 bytes. Bench check owed.
+- **Menus:** every step of the selection in a `MenuScreen` drew every row of
+  the page again, which flickered on SPI panels and held a scrolling menu to
+  the speed of a full redraw. A step with UP or DOWN that stays on the page a
+  display shows now draws only the row it leaves and the row it selects there,
+  with the position in the header. A step onto another page, `refreshMenu()`
+  and the selection setter draw the whole page as before. Bench check owed.
 
 ### Added
 

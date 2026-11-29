@@ -24,6 +24,8 @@ static const char NO_ITEM_LIST[] PROGMEM = "MenuScreen[%s]: setMenuItems(): cann
 MenuScreen::MenuScreen() : ContentScreen()
 {
     _selectedMenuItemIndex = 0;
+    _stepFromIndex = 0;
+    _isDrawingStep = false;
 
     _menuItems = nullptr;
     _menuItemCount = 0;
@@ -174,7 +176,12 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
             {
                 dismissNotification();
             }
+
+            // Drawn as a step: the rows of the two items where they share a page
+            _stepFromIndex = _selectedMenuItemIndex;
+            _isDrawingStep = true;
             _setSelectedMenuItemIndex(currentSelection);
+            _isDrawingStep = false;
         }
     }
 
@@ -204,6 +211,10 @@ void MenuScreen::_drawContent()
     // The page that holds the selected item, for the rows this target has
     ListPage page = listPageOf(_selectedMenuItemIndex, _menuItemCount, itemsPerPage);
     uint8_t itemsDrawn = 0;
+
+    // A step that stays on the page this target shows draws only the rows of
+    // the item it left and the item it selected; the rest of the page stands
+    const bool isStepOnPage = _isDrawingStep && listPageOf(_stepFromIndex, _menuItemCount, itemsPerPage).firstIndex == page.firstIndex;
 
     bool isSmall = isSmallDisplay();
     uint16_t rowHeight;
@@ -260,6 +271,10 @@ void MenuScreen::_drawContent()
         // so itemIndex means something only while hasItem holds
         bool hasItem = i < page.itemCount;
         uint8_t itemIndex = (uint8_t)(page.firstIndex + i);
+        if (isStepOnPage && itemIndex != _stepFromIndex && itemIndex != _selectedMenuItemIndex)
+        {
+            continue;
+        }
         bool isEnabled = !hasItem || _isItemEnabled(itemIndex);
         bool isSelected = hasItem && isEnabled && itemIndex == _selectedMenuItemIndex;
 
@@ -346,8 +361,9 @@ void MenuScreen::_drawContent()
     uint16_t usedHeight = itemsDrawn * rowHeight;
     uint16_t remainingHeight = saturatingSubtract(height, usedHeight);
 
-    // Show simple three-dot indicator if there are more pages and we have minimal space
-    if (remainingHeight >= 5)
+    // Show simple three-dot indicator if there are more pages and we have
+    // minimal space; a step on the page leaves it as it stands
+    if (!isStepOnPage && remainingHeight >= 5)
     {
         // Position dots below the last menu item with small gap
         uint16_t dotY = top + usedHeight + 1;

@@ -520,3 +520,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** At the edge the selection moves once, then once after 400 ms and every 120 ms after that as for any held direction, never in between. Each release from DOWN moves the selection by no step back UP; no release from LEFT opens the item that RIGHT would. The printed readings pass the center and come back within 50 ms of the first reading inside 110 to 145.
 - **Source:** `inputPoll()` in `src/InputKernel.cpp`: `JOYSTICK_HELD_MIN` and `JOYSTICK_HELD_MAX`, 110 and 145, and `JOYSTICK_REBOUND_TIME`, 50 ms. The band and the time are chosen, not measured: how far a stick of the shield wavers at rest and how long its spring carries it past the center are not known.
 - **Result:**
+
+### A step in a menu draws two rows
+
+- **Commit:** `fix: MenuScreen redraws only the two rows a step changes`
+- **Set-up:** `examples/UI/MenuScreen/ComprehensiveMenu` on a 320 x 240 panel and on a 480 x 320 panel (ST7796), built from the commit before this one and from this one. Add to the sketch a line that prints `micros()` before and after `M1Shield.loop()` over Serial whenever the two are more than 1 ms apart, then press DOWN once on the first page and hold DOWN for five seconds.
+- **Expected:** With this commit a step that stays on the page takes a fraction of the time it took before, which redrew every row; a step onto the next page takes as long as before. Watched by eye, the rows that do not change no longer blank and come back on each press, and a held DOWN moves the selection at the repeat rate of 120 ms rather than at the speed of a full redraw.
+- **Source:** `MenuScreen::_drawContent()` and `MenuScreen::actionTaken()` in `src/MenuScreen.cpp`. The host trace counts the draw calls of a step on the page, 38 to 63 before and 16 to 25 after across the geometries, but not the time each one takes on an SPI panel.
+- **Result:**

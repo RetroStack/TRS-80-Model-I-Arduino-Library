@@ -19,6 +19,8 @@ private:
     bool _isListLost;       // Whether the list of the items last set could not be allocated: the area says so in place of "No items"
 
     uint8_t _selectedMenuItemIndex; // Currently selected menu item index (global, not page-relative); 0 when nothing can be selected
+    uint8_t _stepFromIndex;         // Item a step of the selection left, while _isDrawingStep holds
+    bool _isDrawingStep;            // Whether the menu is drawn for a step: a display on whose page both items lie draws only their rows
     UIHint _activateHint;           // Hint the footer shows for activating the selected item
 
     uint8_t _getItemsPerPage() const; // Calculate maximum items that can fit on one page

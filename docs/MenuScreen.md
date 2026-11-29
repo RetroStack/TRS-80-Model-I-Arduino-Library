@@ -233,6 +233,8 @@ The numbers are computed from the layout constants in `src/UITheme.h` and `src/M
 
 With more than one display attached, each one pages the menu for the rows it has, and each shows the page with the selected item.
 
+A step with UP or DOWN that stays on the page a display shows draws only the row it leaves and the row it selects there, with the position in the header. A step onto another page draws that page whole, and so do `refreshMenu()`, the selection setter and every call that sets or clears the items. With more than one display the rule holds for each: a step can draw two rows on one and the whole page on another.
+
 Three dots below the last row say that a further page follows. They are drawn where 5 pixels or more are left below the rows, which is every display of the table but the 128 x 64 ones. A content area lower than one row still shows one row, filled down to the end of the area, and no dots. Nothing marks that a page comes before the one shown; the position in the header is the cue that is always there.
 
 ### Position in the Header
@@ -278,7 +280,7 @@ void _drawContent() override;
 void _drawFooter() override;
 ```
 
-- **`_setSelectedMenuItemIndex()`** selects the item at an index and redraws. An index past the end stands for the last item, and an item that cannot be selected for the next one that can, searched towards the end and on from the first item. Nothing changes when no item can be selected.
+- **`_setSelectedMenuItemIndex()`** selects the item at an index and draws the page again, every row of it. An index past the end stands for the last item, and an item that cannot be selected for the next one that can, searched towards the end and on from the first item. Nothing changes when no item can be selected.
 - **`_getSelectedMenuItemIndex()`** returns the index of the selected item. It is 0 when nothing can be selected, so 0 alone does not say that the first item is selected.
 - **`_getStoredMenuItemCount()`** returns the number of items that hold a text. A subclass that set every item with a text compares it with the number it set, to find out whether memory ran out while they were copied.
 - **`_getMenuItem()`** returns the text of the item at an index, from the copy that `setMenuItems()` or `setMenuItemsF()` made, so a sketch that names the selected item needs no list of its own. It is `nullptr` past the last item, for an item set without a text and for one that could not be copied. The menu owns the text: it is freed when the items are set again or cleared.
