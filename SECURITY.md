@@ -15,11 +15,13 @@ A sketch that asks for something dangerous and gets it is not a defect in this s
 
 ## Reporting
 
-- If the Security tab of the repository offers "Report a vulnerability", use it. That is GitHub's private vulnerability reporting, and the report stays between you and the maintainers.
-- If it does not, open an issue that says you have a security report and asks for a private channel. Put no details in the issue.
+- Write to info@retrostack.org, the address of the maintainer in `library.properties`, with "Security" in the subject.
+- If the Security tab of the repository offers "Report a vulnerability", you can use that instead. It is GitHub's private vulnerability reporting, if it is enabled, and the report stays between you and the maintainers.
+
+Do not put the details in a public issue.
 
 Say which version you looked at, which hardware is involved and how to reproduce it. The fields of the bug report template are a good guide.
 
 ## Supported Versions
 
-Fixes go into the latest release. Earlier releases are not patched: the fix is to update. [CHANGELOG.md](CHANGELOG.md) lists what each release fixed.
+A release is a tag of the repository, as [RELEASING.md](RELEASING.md) makes it. Supported are `main` and the newest tag: a fix goes into `main` and into the next release. Earlier tags are not patched; the fix is to update. The newest tag is `1.3.2` today, from before 2.0.0, so until a 2.x version is tagged the supported line is `main`. [CHANGELOG.md](CHANGELOG.md) lists what each release fixed.

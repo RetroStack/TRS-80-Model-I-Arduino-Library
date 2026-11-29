@@ -69,6 +69,8 @@ The steps that turn the state of `main` into a release of the library. A step ma
     gh release create 2.1.0 --verify-tag --title "2.1.0" --notes-file notes.md
     ```
 
+13. **Read `SECURITY.md` again (owner).** It names `main` and the newest tag as the supported line, and the newest tag as it stands today. Change that sentence to the tag just made.
+
 ## Registering with the Arduino Library Manager
 
 This has not been done. The procedure belongs to Arduino and can change; <https://github.com/arduino/library-registry> describes it and is the reference. As it stands, all steps are the owner's:
