@@ -32,9 +32,10 @@ jobs:
   lint:
     name: Arduino Lint
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: arduino/arduino-lint-action@e9a30879471dcbf7d9fe3481b26e60b652cca297 # v1.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: arduino/arduino-lint-action@9a3603836c75e41753e531167395edeb90ba5dae # v3.0.0
         with:
           version: 1.3.0
           # "submit" until the library is in the Library Manager index;
@@ -44,8 +45,11 @@ jobs:
   native-tests:
     name: Native tests
     runs-on: ubuntu-24.04
+    # Both runs build every test from scratch, and one of them under the
+    # sanitizers; a test that loops for ever is stopped here.
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run native tests
         run: make -C extras/test
       # The same tests with AddressSanitizer and UndefinedBehaviorSanitizer,
@@ -62,8 +66,9 @@ jobs:
   docs:
     name: Docs and indexes
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: keywords.txt and Code-Structure.md against the headers
         run: python3 extras/tools/index-check.py
       - name: Signatures quoted in docs/ against the headers
@@ -79,9 +84,12 @@ jobs:
   compile-examples:
     name: Compile examples
     runs-on: ubuntu-24.04
+    # Every example is compiled three times: for this commit, for the one it
+    # is compared with and once more by the warning gate.
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: arduino/compile-sketches@d7af6619a62e765d91f0a4d65b40cf061537a15d # v1.1.3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: arduino/compile-sketches@3f3921bad94c706a153e6d7294445b49d7f76a63 # v1.1.4
         with:
           cli-version: ${{ env.ARDUINO_CLI_VERSION }}
           fqbn: arduino:avr:mega
@@ -131,6 +139,7 @@ jobs:
   compile-providers:
     name: Compile ${{ matrix.provider }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -149,7 +158,7 @@ jobs:
           - Display_SSD1306
           - Display_SH1106
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Generate a sketch for ${{ matrix.provider }}
         run: |
@@ -172,7 +181,7 @@ jobs:
           sed -i "s/PROVIDER/${{ matrix.provider }}/g" "$dir/${{ matrix.provider }}.ino"
           cat "$dir/${{ matrix.provider }}.ino"
 
-      - uses: arduino/compile-sketches@d7af6619a62e765d91f0a4d65b40cf061537a15d # v1.1.3
+      - uses: arduino/compile-sketches@3f3921bad94c706a153e6d7294445b49d7f76a63 # v1.1.4
         with:
           cli-version: ${{ env.ARDUINO_CLI_VERSION }}
           fqbn: arduino:avr:mega
