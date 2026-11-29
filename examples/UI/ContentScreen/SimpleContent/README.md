@@ -13,7 +13,7 @@ Two screens derived from `ContentScreen` that lead to each other. Between them t
 ## What It Does
 
 - **Simple Content** shows "Hello ContentScreen" and its two controls. UP opens the alert "Button pressed!", which stays until a button is pressed.
-- **Second Screen** shows "Welcome to Screen 2" and its three controls. UP shows the notification "Hello from screen 2" for three seconds. DOWN asks "Sure?" with the answers No and Yes and then shows the answer as a notification.
+- **Second Screen** shows "Welcome to Screen 2", three lines about screen switching and its three controls. The lines below the title share the rows of the content area, so they stand closer together on the 320x170 panel; a small display leaves the three lines about screen switching out. UP shows the notification "Hello from screen 2" for three seconds. DOWN asks "Sure?" with the answers No and Yes and then shows the answer as a notification.
 - MENU on either screen creates the other one.
 - Both screens name their controls twice: as text in the content area and as labels in the footer. A small display has no footer and shows the text only.
 

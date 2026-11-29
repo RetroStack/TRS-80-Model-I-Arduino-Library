@@ -35,15 +35,24 @@ void SecondContent::_drawContent()
     const uint8_t x = small ? 2 : 10;
 
     drawTextF(x, small ? 2 : 10, F("Welcome to Screen 2"), 0x07E0, small ? 1 : 2);
+
+    // Elsewhere the three lines of explanation start at row 40 and the
+    // controls follow 10 rows further down. The six lines share the rows the
+    // content area has below row 40, at most 15 apart: the 114 rows of the
+    // short 320x170 panel give 11.
+    int controlsY = 14;
+    int pitch = 10;
     if (!small)
     {
+        pitch = min(15, ((int)_getContentHeight() - 58) / 5);
         drawTextF(x, 40, F("This demonstrates screen"), 0xFFFF, 1);
-        drawTextF(x, 55, F("switching between"), 0xFFFF, 1);
-        drawTextF(x, 70, F("ContentScreen instances."), 0xFFFF, 1);
+        drawTextF(x, 40 + pitch, F("switching between"), 0xFFFF, 1);
+        drawTextF(x, 40 + 2 * pitch, F("ContentScreen instances."), 0xFFFF, 1);
+        controlsY = 50 + 3 * pitch;
     }
-    drawTextF(x, small ? 14 : 95, F("[M] Back"), 0x07FF, 1);
-    drawTextF(x, small ? 24 : 110, F("[^] Notify"), 0x07FF, 1);
-    drawTextF(x, small ? 34 : 125, F("[v] Confirm"), 0x07FF, 1);
+    drawTextF(x, controlsY, F("[M] Back"), 0x07FF, 1);
+    drawTextF(x, controlsY + pitch, F("[^] Notify"), 0x07FF, 1);
+    drawTextF(x, controlsY + 2 * pitch, F("[v] Confirm"), 0x07FF, 1);
 }
 
 void SecondContent::loop()

@@ -198,6 +198,11 @@ published version meets the changes of all three entries.
   status panel took its phase from `millis() / 500` but was drawn only at
   each refresh, so at a refresh rate of 1000 ms it never changed. It goes on
   and off at every refresh now, at each of the three rates. Bench check owed.
+- **Examples:** the second screen of `SimpleContent` drew its lines at rows
+  40 to 125 of the content area, which has 114 rows on the 320x170 panel:
+  "[v] Confirm" was left out and "[^] Notify" ran into the footer. The six
+  lines below the title share the rows the content area has, 15 apart as
+  before where they fit and 11 apart on that panel.
 
 ### Added
 
