@@ -6,7 +6,8 @@ A menu of three files. Each opens in `HexDumpViewer`, a class of the sketch that
 
 - How to open a viewer from a menu and give it the way back with `setBackScreen()`
 - How to derive a class from `BinaryFileViewer` and add a control to it
-- How to move through a file with `goToPage()` and `goToOffset()`
+- How to move through a file with `goToPage()`
+- How to read a file again with `refreshFile()`
 - How to read the place in the file with `getCurrentPage()`, `getTotalPages()`, `getCurrentOffset()` and `getFileSize()`
 - What a viewer does with a file it cannot open
 
@@ -14,7 +15,7 @@ A menu of three files. Each opens in `HexDumpViewer`, a class of the sketch that
 
 - The menu "Binary Files" lists `FIRMWARE.BIN`, `LEVEL2.ROM` and `NOFILE.BIN`. The last one is marked "absent" and is not meant to be on the card: its viewer shows "Cannot open file".
 - A file opens in a `HexDumpViewer` titled with its name.
-- SELECT in the viewer jumps a quarter of the file ahead, and from the last quarter back to the first page. While an error is shown, it asks for the same page again instead, which does nothing for a file that never opened.
+- SELECT in the viewer jumps a quarter of the file ahead, and from the last quarter back to the first page. While an error is shown, it reads the file again with `refreshFile()` instead, so a file that could not be opened shows once the card holds it.
 - The progress bar shows how far into the file the page is. Every move is also printed to Serial as page, offset and file size.
 - MENU in the viewer creates a new menu.
 
@@ -29,7 +30,7 @@ The call that activates the joystick is commented out in the sketch. The menu sh
 | Menu | | MENU | Nothing: the menu is the first screen |
 | Viewer | `[^v] Page` | UP, DOWN | Previous or next page |
 | Viewer | `[<>] Ends` | LEFT, RIGHT | First or last page |
-| Viewer | `[S] Jump` | SELECT | A quarter of the file ahead |
+| Viewer | `[S] Jump` | SELECT | A quarter of the file ahead; while an error shows, read the file again |
 | Viewer | `[M] Back` | MENU | Back to the menu |
 
 ## Hardware Requirements

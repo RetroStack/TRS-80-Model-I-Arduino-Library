@@ -1088,6 +1088,16 @@ messages on.
   PROGMEM table of their own, written next to a loop that copied it into the
   array for `setMenuItemsF()`; SimpleMenu, ComprehensiveMenu and its
   submenu now pass an array of `F()` strings and read the name back.
+- **BinaryFileViewer:** `refreshFile()` reads the file again, as
+  `TextFileViewer::refreshFile()` does: its size and the layout, then the page
+  at the current offset, or the last page when the file has become shorter.
+  A viewer that never opened its file, or a file that grew or was replaced,
+  can now be read again by a subclass that takes over a button. The size was
+  read only with the first page, so `goToOffset()` refused every offset of a
+  file that never opened. A screen that opens again also shows the last page
+  of a file that has become shorter, where it showed "Cannot read file". The
+  example `ComprehensiveBinaryFileViewer` retries with it on SELECT, which
+  did nothing for its absent file.
 
 ### Changed
 

@@ -38,6 +38,7 @@ bool previousPage();
 bool goToPage(uint32_t page);
 bool goToOffset(uint32_t offset);
 bool goToLastPage();
+bool refreshFile();
 uint32_t getCurrentOffset() const;
 uint32_t getFileSize() const;
 uint32_t getCurrentPage() const;
@@ -53,14 +54,15 @@ A page holds the rows the display has room for, and a turn moves by exactly the 
 - **`goToPage()`** shows a page by its number, counted from 0. It returns `false` for a number the file has no page for.
 - **`goToOffset()`** makes any byte of the file the first one shown; the pages that follow are counted on from there. It returns `false` for an offset at or past the end of the file.
 - **`goToLastPage()`** shows the last page as `goToPage()` counts them. It returns `false` for an empty file.
+- **`refreshFile()`** reads the file again: its size and the layout, as for the first page, and then the page at the current offset, or the last page when the file has become shorter than that offset. It returns `false` when the file cannot be read, and shows why in place of the dump. Call it on an open viewer to retry a file that never opened, or to show one that has grown or was replaced.
 - **`getCurrentOffset()`** returns the offset of the first byte shown.
-- **`getFileSize()`** returns the size of the file in bytes, as it was when the first page was read.
+- **`getFileSize()`** returns the size of the file in bytes, as it was when the first page was read, or when `refreshFile()` read it again.
 - **`getCurrentPage()`** returns the number of the page the first byte shown lies on, counted from 1. `goToPage()` counts from 0.
 - **`getCurrentPageIndex()`** returns the same page counted from 0, as `goToPage()` counts: `goToPage(getCurrentPageIndex() + 1)` shows the next page.
 - **`getTotalPages()`** returns the number of pages, and 0 for an empty file.
 - **`isFileOpen()`** tells whether the file could be opened the last time a page was read. The viewer holds no file open: it opens the file for every page and closes it again.
 
-The size of the file and the layout are known once the first page was read, which is when the screen opens. Before that the size and the number of pages are 0, and the five navigation methods return `false`. They also return `false` when the page cannot be read; see [Read Errors](#read-errors). A file that changes its length while it is shown is not followed.
+The size of the file and the layout are known once the first page was read, which is when the screen opens. Before that the size and the number of pages are 0, and the five navigation methods return `false`. They also return `false` when the page cannot be read; see [Read Errors](#read-errors). A file that changes its length while it is shown is not followed: `refreshFile()` reads its new size. A screen that opens again, after a visit to another one, reads the size again as well, and shows the last page when the file no longer reaches the offset the viewer was at.
 
 ## What the Screen Shows
 

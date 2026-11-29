@@ -94,6 +94,13 @@ bool BinaryFileViewer::_loadCurrentPage()
             file.close();
             return false;
         }
+
+        // An offset the file no longer reaches, because it has become
+        // shorter since it was read, gives way to the last page
+        if (_currentOffset >= _fileSize)
+        {
+            _currentOffset = (_fileSize == 0) ? 0 : pageFirstIndex(pageCount(_fileSize, _bufferSize) - 1u, _bufferSize);
+        }
     }
 
     // File::read() returns -1 when the card fails. Only a count of bytes that
@@ -369,6 +376,15 @@ bool BinaryFileViewer::goToOffset(uint32_t offset)
         return false;
 
     return _showPageAt(offset);
+}
+
+// Read the file again: its size and the layout as on the first page, then
+// the page at the current offset, or the last page when the file no longer
+// reaches that offset; false when it cannot be read
+bool BinaryFileViewer::refreshFile()
+{
+    _freePageBuffer();
+    return _showCurrentPage();
 }
 
 // Go to last page; false when the file has no page or it cannot be loaded

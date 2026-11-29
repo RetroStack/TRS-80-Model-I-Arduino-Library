@@ -66,6 +66,7 @@ public:
     bool goToPage(uint32_t page);     // Go to specific page (0-based)
     bool goToOffset(uint32_t offset); // Go to specific file offset
     bool goToLastPage();              // Go to last page
+    bool refreshFile();               // Read the file again, its size and the layout with it, and show the page at the current offset, or the last page of a file that has become shorter
 };
 
 #endif /* BINARY_FILE_VIEWER_H */

@@ -43,10 +43,9 @@ Screen *HexDumpViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
     {
         if (_hasErrorState())
         {
-            // Read the page again that could not be read. goToOffset() puts
-            // any byte of the file first on the page. It needs the size of
-            // the file, so it does nothing for a file that never opened.
-            goToOffset(getCurrentOffset());
+            // Read the file again: its size, which a file that never opened
+            // does not have yet, and the page that could not be read
+            refreshFile();
         }
         else
         {

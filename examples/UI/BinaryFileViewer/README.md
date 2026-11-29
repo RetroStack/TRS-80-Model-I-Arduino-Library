@@ -19,7 +19,7 @@ Two sketches for the `BinaryFileViewer` class: one viewer on one file, and a men
 
 - The header shows the name of the file, unless the sketch sets another title.
 - Where the content has eight rows or more, the last one is a status line such as `Page 3/74  0150-01F7 of 3000`: the page, the offsets of the first and last byte shown and the size of the file, in hex.
-- A file that cannot be shown does not close the viewer. It shows "No SD card", "Cannot open file", "Cannot read file" or "Out of memory" in place of the dump.
+- A file that cannot be shown does not close the viewer. It shows "No SD card", "Cannot open file", "Cannot read file" or "Out of memory" in place of the dump. The direction buttons read the card again, and a sketch can read the file again with `refreshFile()`.
 - A file name has to fit the 8.3 form of the SD library: up to eight characters, a dot and up to three more.
 
 ## Controls

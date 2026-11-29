@@ -246,6 +246,33 @@ static void testHexRight()
     loadCard();
 }
 
+// refreshFile() of a hex viewer: the file read again, its size and layout with it
+static void testHexRefresh()
+{
+    printf("a hex viewer that reads its file again\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+    const std::string bytes = fakeCard().find("/GAMES/ARCADE/INVADERS.CMD")->bytes;
+
+    fakeCard().inserted = false;
+    BinaryFileViewer *viewer = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    M1Shield.setScreen(viewer);
+    CHECK(!viewer->refreshFile() && holds(shown(viewer), "|No SD card"), "refreshFile() without a card returns false, and the reason stays");
+    fakeCard().inserted = true;
+    CHECK(viewer->refreshFile() && holds(shown(viewer), "|Page 1/4  00000000-00000097 of 00000258"), "once the card is in it reads the file that never opened, and shows its first page");
+
+    viewer->goToPage(2);
+    fakeCard().find("/GAMES/ARCADE/INVADERS.CMD")->bytes = bytes + std::string(300, 'x');
+    CHECK(viewer->refreshFile() && holds(shown(viewer), "|Page 3/6  00000130-000001C7 of 00000384"), "a file that grew is read with its new size, at the offset the viewer was at");
+
+    viewer->goToLastPage();
+    fakeCard().find("/GAMES/ARCADE/INVADERS.CMD")->bytes = bytes.substr(0, 100);
+    CHECK(viewer->refreshFile() && holds(shown(viewer), "|Page 1/1  00000000-00000063 of 00000064"), "a file that is now shorter than that offset shows its last page");
+    CHECK(viewer->getCurrentOffset() == 0 && viewer->getTotalPages() == 1, "and the offset and the pages are those of the file as it is");
+    loadCard();
+}
+
 // A logger that keeps each line it is given, as "level message" and a line feed
 class LogLines : public ILogger
 {
@@ -354,5 +381,6 @@ void testScreenViewers()
     testTextLineEnds();
     testHexRows();
     testHexRight();
+    testHexRefresh();
     testFileLogs();
 }
