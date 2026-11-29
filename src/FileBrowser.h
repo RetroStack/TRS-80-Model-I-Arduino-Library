@@ -58,7 +58,7 @@ private:
     static void _freeViewState(void *context);                           // Release a state that no browser was rebuilt from
 
     // Directory operations
-    bool _showDirectory(bool remount, String *previousDirectory = nullptr);                 // List the current directory, or show why it cannot be listed; a caller that moved there passes the directory it came from, which becomes the current one again when the new one cannot be listed
+    bool _showDirectory(bool remount, String *previousDirectory = nullptr, const char *select = nullptr, bool selectTarget = false); // List the current directory, or show why it cannot be listed; a caller that moved there passes the directory it came from, which becomes the current one again when the new one cannot be listed. The entry of the name select is selected, or else with selectTarget the file the browser was given
     bool _settleRoot();                                                                     // Let the card decide whether the root names the folder to stay in or a file in it; false, root untouched, when it cannot
     uint16_t _scanDirectory(File &dir, bool keep);                                          // Go once through the listing of the current directory, whose folder on the card is open: count the entries it has a place for and, if asked to, keep them in _files
     bool _keepEntry(const char *name, bool isDirectory, uint32_t size);                     // Add an entry to _files; false, and the listing incomplete, when there is no room for it or no memory for its name
@@ -71,10 +71,9 @@ private:
     void _parseFilePath(const String &filePath, String &directory, String &filename) const; // Parse file path into directory and filename components
     bool _isTextFile(const String &filename) const;                                         // Check if file should open with TextFileViewer
     void _normalizeTextExtension(String &extension, const __FlashStringHelper *function) const; // Lower-case a text extension and take one leading dot off it; warn, for the function named in flash, of one that no 8.3 name ends in
-    void _findAndSelectFile(const char *name);                                              // Find an entry of the current directory by its name and select it
 
     // Menu generation
-    bool _updateMenuItems();                        // Update menu items from _files array; false without the memory to hand any of them over, and the listing incomplete when only some rows could be kept
+    bool _updateMenuItems(const char *select);      // Update menu items from _files array, with the entry of that name selected, or the first; false without the memory to hand any of them over, and the listing incomplete when only some rows could be kept
 
 protected:
     void _drawContent() override;                                          // Draw the rows, or "Loading..." while the card is read with none to show

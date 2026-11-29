@@ -1217,6 +1217,13 @@ messages on.
   'ST7789 320x240' initialized (320x240), library 2.2.0`, so that a log
   that is passed on tells which copy of the library wrote it. The version
   is written into the text in flash by the compiler, from `M1Version.h`.
+- **MenuScreen:** the protected `_setMenuItems(items, count, selected)` sets
+  the items with an item selected and draws the menu once. `FileBrowser`
+  uses it: it set its rows with `setMenuItems()`, which selects the first
+  entry and draws, and then selected the entry it wanted, which drew every
+  row again: on opening with a file to select, on going up with `..`, on
+  coming back from a viewer and on `reloadDirectory()`. `setMenuItems()`
+  keeps its documented reset to the first item that can be selected.
 
 ### Changed
 

@@ -379,10 +379,10 @@ bool FileBrowser::open()
     // The card is mounted here even when a mount is remembered: the root
     // folder of a FAT16 card opens without a read from the card, so a card
     // that was swapped would go unnoticed.
-    if (_showDirectory(true) && _targetFilename.length() > 0)
+    // The file the browser was given is selected by the first listing that
+    // succeeds, once
+    if (_showDirectory(true, nullptr, nullptr, true))
     {
-        // Pre-select target file if specified, once
-        _findAndSelectFile(_targetFilename.c_str());
         _targetFilename.remove(0);
     }
 
@@ -401,7 +401,11 @@ bool FileBrowser::open()
 // came from. That one is the current directory again when the new one cannot
 // be listed, before the reason is drawn: the header and reloadDirectory()
 // then go with a folder that could be read.
-bool FileBrowser::_showDirectory(bool remount, String *previousDirectory)
+//
+// The rows are drawn once, with the entry selected that the caller names, or
+// else, with selectTarget, the file the browser was given. That file is
+// looked up here and not by the caller: settling the root can set it.
+bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const char *select, bool selectTarget)
 {
     if (_hasErrorState())
     {
@@ -461,7 +465,11 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory)
             _invalidateHeader();
         }
 
-        if (!_updateMenuItems())
+        if (select == nullptr && selectTarget && _targetFilename.length() > 0)
+        {
+            select = _targetFilename.c_str();
+        }
+        if (!_updateMenuItems(select))
         {
             // The entries could not be given to the menu
             problem = uiText(UI_TEXT_NO_MEMORY);
@@ -871,7 +879,11 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     // strings change places without being copied.
     String previousDirectory = static_cast<String &&>(_currentDirectory);
     _currentDirectory = static_cast<String &&>(newPath);
-    if (!_showDirectory(false, &previousDirectory))
+
+    // Back in the folder above, the row of the folder that was left is the
+    // selected one. Its name is what follows the last slash of its path.
+    const char *left = (goesUp && previousDirectory.length() > 0) ? previousDirectory.c_str() + previousDirectory.lastIndexOf('/') + 1 : nullptr;
+    if (!_showDirectory(false, &previousDirectory, left))
     {
         return false;
     }
@@ -880,13 +892,6 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     // its repeat would act on an entry of this one, such as the entry for
     // the folder above, and go back and forth with every repeat
     M1Shield.dropHeldInput();
-
-    // Back in the folder above, the row of the folder that was left is the
-    // selected one. Its name is what follows the last slash of its path.
-    if (goesUp && previousDirectory.length() > 0)
-    {
-        _findAndSelectFile(previousDirectory.c_str() + previousDirectory.lastIndexOf('/') + 1);
-    }
 
     return true;
 }
@@ -978,24 +983,6 @@ bool FileBrowser::_isTextFile(const String &filename) const
     return false;
 }
 
-// Find an entry of the current directory by its name and select it. The rows
-// are on the screen with one of them selected, and are drawn again only for
-// another.
-void FileBrowser::_findAndSelectFile(const char *name)
-{
-    for (uint8_t i = 0; i < _fileCount; i++)
-    {
-        if (strcasecmp(_files[i].name.c_str(), name) == 0)
-        {
-            if (i != _getSelectedMenuItemIndex())
-            {
-                _setSelectedMenuItemIndex(i);
-            }
-            return;
-        }
-    }
-}
-
 // Update menu items from _files array. Row and entry share an index.
 //
 // A folder with nothing to list says so in a row of its own, which follows
@@ -1008,7 +995,7 @@ void FileBrowser::_findAndSelectFile(const char *name)
 // listing then counts as incomplete, and by how much is not known. With no
 // row copied at all there is nothing to show, and that is reported as a
 // failure.
-bool FileBrowser::_updateMenuItems()
+bool FileBrowser::_updateMenuItems(const char *select)
 {
     const bool isEmpty = !_isListingIncomplete && (_fileCount == 0 || (_fileCount == 1 && _files[0].name == ".."));
     const uint8_t rowCount = (uint8_t)(_fileCount + (isEmpty ? 1 : 0));
@@ -1032,7 +1019,19 @@ bool FileBrowser::_updateMenuItems()
         menuItems[_fileCount] = emptyText;
     }
 
-    setMenuItems(menuItems, rowCount);
+    // The row of the entry of that name is selected as the rows are set, so
+    // that they are drawn once; without one the first entry is
+    uint8_t selected = 0;
+    for (uint8_t i = 0; select != nullptr && i < _fileCount; i++)
+    {
+        if (strcasecmp(_files[i].name.c_str(), select) == 0)
+        {
+            selected = i;
+            break;
+        }
+    }
+
+    _setMenuItems(menuItems, rowCount, selected);
     delete[] menuItems;
 
     const uint8_t stored = _getStoredMenuItemCount();
@@ -1174,17 +1173,11 @@ bool FileBrowser::reloadDirectory()
         strcpy(selected, _files[index].name.c_str());
     }
 
-    const bool listed = _showDirectory(true);
+    // The entry that was selected is selected again, or else the file the
+    // browser was given, where nothing was listed before
+    const bool listed = _showDirectory(true, nullptr, (selected[0] != '\0') ? selected : nullptr, true);
     if (listed)
     {
-        if (selected[0] != '\0')
-        {
-            _findAndSelectFile(selected);
-        }
-        else if (_targetFilename.length() > 0)
-        {
-            _findAndSelectFile(_targetFilename.c_str());
-        }
         _targetFilename.remove(0);
     }
     return listed;

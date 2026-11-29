@@ -413,7 +413,7 @@ void MenuScreen::setMenuItems(const char *const *menuItems, uint8_t menuItemCoun
 
 // Replace the menu items with copies of the strings of an array, which holds
 // const char *, or const __FlashStringHelper * when inFlash is set
-void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, bool inFlash)
+void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, bool inFlash, uint8_t selected)
 {
     // Free any existing menu items first, so that the two lists are never in
     // memory together. The menu is drawn once, when the new items are in
@@ -461,8 +461,13 @@ void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, b
     // also has clearMenuItems() reach every copy.
     _menuItemCount = menuItemCount;
 
-    // Set selection to first enabled item; it stays at 0 when there is none
-    _findEnabledItem(_selectedMenuItemIndex, true, _menuItemCount);
+    // Select the item asked for, the first one unless a subclass asks for
+    // another, or the next enabled one after it; 0 when there is none
+    _selectedMenuItemIndex = selected;
+    if (!_findEnabledItem(_selectedMenuItemIndex, true, _menuItemCount))
+    {
+        _selectedMenuItemIndex = 0;
+    }
 
     // Update display if active
     refreshMenu();
@@ -512,6 +517,14 @@ void MenuScreen::_setSelectedMenuItemIndex(uint8_t index)
     _selectedMenuItemIndex = index;
 
     refreshMenu();
+}
+
+// Set the menu items with an item selected, for a subclass that knows which
+// one is to be selected: the menu is drawn once, with that item selected,
+// where setMenuItems() followed by _setSelectedMenuItemIndex() draws it twice
+void MenuScreen::_setMenuItems(const char *const *menuItems, uint8_t menuItemCount, uint8_t selected)
+{
+    _storeMenuItems(menuItems, menuItemCount, false, selected);
 }
 
 // Get the currently selected menu item index

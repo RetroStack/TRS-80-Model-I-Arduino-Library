@@ -837,6 +837,52 @@ static void testBrowserTextExtensions()
     CHECK(!opensAsText(), "and does not count: DANCING.BAS opens in the hex viewer");
 }
 
+// How often the calls a test took print a text
+static std::string printsOf(const std::string &calls, const char *text)
+{
+    const std::string call = std::string(" print \"") + text + "\"\n";
+    unsigned count = 0;
+    for (size_t at = calls.find(call); at != std::string::npos; at = calls.find(call, at + 1))
+    {
+        count++;
+    }
+    return std::to_string(count);
+}
+
+// A listing that is drawn with the row it selects, once
+static void testBrowserDrawsOnce()
+{
+    printf("a file browser that draws a listing once\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    BrowserProbe *browser = openBrowser("/GAMES");
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_SELECT);
+    takeCalls();
+    press(FAKE_PIN_SELECT);
+    const std::string up = takeCalls();
+    checkText(where(browser), "/GAMES #1", "the entry for the folder above leads up, onto the folder that was left");
+    checkText(printsOf(up, "ZORK.TXT"), "1", "and the listing is drawn once, with that folder selected");
+
+    takeCalls();
+    browser = new BrowserProbe("/GAMES/ZORK.TXT", true);
+    M1Shield.setScreen(browser);
+    const std::string opening = takeCalls();
+    checkText(where(browser), "/GAMES #3", "a browser given a file opens on it");
+    checkText(printsOf(opening, "DANCING.BAS"), "1", "and draws its listing once, with the file selected");
+
+    press(FAKE_PIN_SELECT);
+    takeCalls();
+    press(FAKE_PIN_MENU);
+    const std::string back = takeCalls();
+    FileBrowser *again = dynamic_cast<FileBrowser *>(M1Shield.getScreen());
+    CHECK(again != nullptr && again->getCurrentDirectory() == "/GAMES", "MENU in the viewer of that file leads back to a browser of its folder");
+    checkText(printsOf(back, "DANCING.BAS"), "1", "which draws its listing once as well, with the file selected");
+    loadCard();
+}
+
 // A button held through a change of folder
 static void testBrowserHeld()
 {
@@ -882,6 +928,7 @@ void testScreenLists()
     testBrowserCard();
     testBrowserBack();
     testBrowserHeld();
+    testBrowserDrawsOnce();
     testViewerScroll();
     testBrowserTextExtensions();
 }

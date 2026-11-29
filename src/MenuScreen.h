@@ -29,7 +29,7 @@ private:
 
     bool _isItemEnabled(uint8_t index) const override; // Whether an item exists, has text and is enabled by this class's own hook
 
-    void _storeMenuItems(const void *menuItems, uint8_t menuItemCount, bool inFlash); // Replace the menu items with copies of the strings of an array of const char *, or of const __FlashStringHelper * when inFlash is set, and redraw the menu
+    void _storeMenuItems(const void *menuItems, uint8_t menuItemCount, bool inFlash, uint8_t selected = 0); // Replace the menu items with copies of the strings of an array of const char *, or of const __FlashStringHelper * when inFlash is set, select the item asked for or the next enabled one, and redraw the menu
 
 protected:
     void _drawContent() override; // Draw the menu content area with paginated item list, or a note in its place for a menu without items
@@ -43,6 +43,7 @@ protected:
     void _freeMenuItems(); // Free the menu items and reset the selection without redrawing, for a subclass that needs their memory before it sets new ones
 
     void _setSelectedMenuItemIndex(uint8_t index); // Set the currently selected menu item by index
+    void _setMenuItems(const char *const *menuItems, uint8_t menuItemCount, uint8_t selected); // Set the menu items as setMenuItems() does, with an item selected in place of the first enabled one, or the next enabled one after it, and draw the menu once
 
     uint8_t _getSelectedMenuItemIndex() const; // Get the index of the currently selected menu item
 
