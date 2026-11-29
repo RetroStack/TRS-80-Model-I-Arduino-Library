@@ -103,6 +103,8 @@ static void testMenuSelection()
     press(FAKE_PIN_MENU);
     checkText(takeEvents(), "menu item -1", "MENU still asks the subclass");
     checkText(shown(menu), "Menu|No items", "it says No items in place of its rows");
+    menu->refresh();
+    CHECK(takeCalls().find("A setCursor 112 113\nA print \"No items\"") != std::string::npos, "centered in the area of 170 rows from row 36 as overlayTextY() centers a line: from row 113");
     checkText(hints(menu), "", "and its footer has no hint");
 
     static const char *const NAMED[] = {"Zero", "One", "Two"};

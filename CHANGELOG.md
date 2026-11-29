@@ -869,6 +869,14 @@ published version meets the changes of all three entries.
   stayed hidden for the rest of its time. A step onto a row the notification
   covers now dismisses the notification first. `utils.h` has `rowsOverlap()`
   for the test.
+- **Screens:** the text of a notification and the message that takes the place
+  of the content, an error or a note such as "Loading...", were placed with
+  offsets tuned by eye, while the dialogs and the header center their text
+  with `overlayTextY()`. A notification stood two rows lower than an alert in
+  the same band, in the footer as in the bar of a `ButtonScreen`, and one row
+  lower on a small display. Both are now centered as the dialogs are: a
+  notification on the line of the text of a dialog of one line, and the
+  message one or two rows higher in the content area than before.
 
 ### Added
 

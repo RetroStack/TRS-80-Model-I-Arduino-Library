@@ -543,7 +543,7 @@ void dismissNotification();
 
 A notification is a line of text that takes the place of the footer for a while. The call returns at once and the screen goes on working.
 
-- `text`: one line, centered. It is not wrapped: a text that is wider than the display ends in `...`. `nullptr` shows nothing. The screen keeps a copy until the notification ends.
+- `text`: one line, centered, on the line where a dialog of one line has its text. It is not wrapped: a text that is wider than the display ends in `...`. `nullptr` shows nothing. The screen keeps a copy until the notification ends.
 - `durationMs`: how long it stays, 3 seconds by default.
 - `backgroundColor`: raw RGB565. The default, `UI_COLOR_NOTIFICATION_BG`, is yellow (`0xFFE0`). The text is black on a light background and white on a dark one, so any color can be passed; on a monochrome display it is whichever of the two the background is not.
 
@@ -714,7 +714,7 @@ void _drawContentMessage(const char *message);
 
 Protected. A screen that is open and cannot show its content, because a card is missing or a file cannot be read, shows a message in place of it and stays open.
 
-- `_setErrorState()` shows `message` centered in the primary content area, on one line that is cut with `...` where it is too long, in size 2 (size 1 on a small display). `_drawContent()` is not called while it stands, and the header shows no list position. An open screen is drawn again at once, and the log gets one warning with the message.
+- `_setErrorState()` shows `message` centered in the primary content area, across and up and down as the dialogs center their text, on one line that is cut with `...` where it is too long, in size 2 (size 1 on a small display). `_drawContent()` is not called while it stands, and the header shows no list position. An open screen is drawn again at once, and the log gets one warning with the message.
 - The flash form keeps the pointer it is given. The C-string and `String` forms keep a copy, so that a message built at run time can be shown; without memory for the copy a fixed message from flash says so instead.
 - `_clearErrorState()` brings the content back and frees the copy. `_hasErrorState()` tells whether a message is showing.
 - `_drawContentMessage()` clears the primary content area of the display being drawn and draws `message` the way an error is shown: same place, color and size. Call it from `_drawContent()` while the screen has nothing to show that is not an error, such as a list without entries or content that is still being read. It sets no state, and `_hasErrorState()` stays as it is. The menu, the file browser and the viewers draw their notes with it.

@@ -286,7 +286,7 @@ static void testBackScreen()
     press(FAKE_PIN_MENU);
     CHECK(takeEvents() == "A MENU; factory(one)" && current() == a && !a->hasBackScreen(), "a factory that took its context and built nothing leaves the screen without a back screen");
     checkText(takeCalls(), "A setTextWrap 0\nA startWrite\nA fillRect 0 208 320 20 0000\nA endWrite\nA display\n"
-                           "A setTextWrap 0\nA fillRect 0 208 320 20 FFE0\nA setTextColor 0000\nA setTextSize 2\nA setCursor 82 212\nA print \"Out of memory\"\nA display\n",
+                           "A setTextWrap 0\nA fillRect 0 208 320 20 FFE0\nA setTextColor 0000\nA setTextSize 2\nA setCursor 82 210\nA print \"Out of memory\"\nA display\n",
               "whose footer is drawn again, and a notification then says Out of memory, as a browser does that cannot open a file");
     CHECK(a->isNotificationActive(), "and stays for its time");
     a->dismissNotification();
@@ -381,6 +381,8 @@ static void testContentText()
 
     probe->notify("Saved");
     const std::string notified = takeCalls();
+    CHECK(notified.find("A setCursor 130 210\nA print \"Saved\"") != std::string::npos,
+          "a notification stands on the line of the text of a dialog of one line, row 210 of the 20-pixel band from row 208: centered as overlayTextY() centers the dialogs");
     probe->notifyF(F("Saved"));
     CHECK(!notified.empty() && takeCalls() == notified && probe->isNotificationActive(), "notifyF() shows its text from flash as notify() shows it from RAM, in place of the notification that is showing");
     probe->dismissNotification();

@@ -9,10 +9,10 @@
 #include "utils.h"
 #include <Adafruit_GFX.h>
 
-// Vertical text offsets for centering. Tuned by eye, not half the character
-// height; the character cell itself and every color come from UITheme.h.
-constexpr uint8_t TEXT_SIZE_1_HALF_HEIGHT = 3; // Half-height of size-1 text for centering
-constexpr uint8_t TEXT_SIZE_2_HALF_HEIGHT = 6; // Half-height of size-2 text for centering
+// Half the height of size-1 text as the overlay band of a small display is
+// sized by it; the character cell itself and every color come from UITheme.h.
+// Text is centered in a band or an area with overlayTextY().
+constexpr uint8_t TEXT_SIZE_1_HALF_HEIGHT = 3; // Half-height of size-1 text
 
 // Header region styling. The heights of the header, the footer and the
 // progress bar, and the padding between them, come from uiChrome() in UITheme.h.
@@ -457,14 +457,14 @@ void ContentScreen::_drawMessage(const char *message, bool inFlash)
     Adafruit_GFX &gfx = M1Shield.getGFX();
     uint8_t textSize = isSmallDisplay() ? 1 : 2;
     uint8_t charWidth = uiCharWidth(textSize);
-    uint8_t halfHeight = (textSize == 1) ? TEXT_SIZE_1_HALF_HEIGHT : TEXT_SIZE_2_HALF_HEIGHT;
 
     gfx.fillRect(primaryLeft, primaryTop, primaryWidth, primaryHeight,
                  M1Shield.convertColor(UI_COLOR_SCREEN_BG));
     gfx.setTextColor(M1Shield.convertColor(UI_COLOR_SCREEN_FG));
     gfx.setTextSize(textSize);
 
-    _drawFittedText(message, inFlash, primaryLeft, primaryTop + (primaryHeight / 2) - halfHeight,
+    // Centered in the area as the dialogs center their text in their band
+    _drawFittedText(message, inFlash, primaryLeft, overlayTextY(primaryTop, primaryHeight, uiCharHeight(textSize)),
                     primaryWidth, charWidth, true);
 }
 
@@ -1679,15 +1679,14 @@ void ContentScreen::_drawNotification()
 
     uint8_t textSize = _getOverlayTextSize();
     uint8_t charWidth = uiCharWidth(textSize);
-    uint8_t halfHeight = (textSize == 1) ? TEXT_SIZE_1_HALF_HEIGHT : TEXT_SIZE_2_HALF_HEIGHT;
 
     // The background is the caller's choice, so the text takes whichever of
     // black and white reads on it on the target being drawn.
     uint16_t textColor = rgb565TextColorOn(_notificationBgColor, M1Shield.isMonochrome());
     _drawOverlayBand(top, height, _notificationBgColor, textColor, textSize);
 
-    uint16_t yPos = top + (height / 2) - halfHeight;
-    _drawCenteredText(_notificationText, 2, yPos, screenWidth - 4, charWidth);
+    // On the line a dialog of one line has in the same band
+    _drawCenteredText(_notificationText, 2, overlayTextY(top, height, uiCharHeight(textSize)), screenWidth - 4, charWidth);
 }
 
 // Clear the notification
