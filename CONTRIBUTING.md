@@ -55,9 +55,19 @@ The project standard is [.github/copilot-instructions.md](.github/copilot-instru
 
 Three things from it are easy to forget:
 
-- A public name that is added, renamed or removed is updated in `Code-Structure.md`, in `keywords.txt` and on the page of its class in `docs/`. `keywords.txt` takes one tab between the name and `KEYWORD1`, `KEYWORD2` or `LITERAL1`; a line with spaces is not recognised.
+- A public name that is added, renamed or removed is updated in `Code-Structure.md`, in `keywords.txt` and on the page of its class in `docs/`. `keywords.txt` follows the rule below.
 - A function that takes text has three forms: `const char *`, `String`, and one ending in `F` for `F()` strings.
 - Most examples come as a Simple and a Comprehensive sketch; see [examples/README.md](examples/README.md).
+
+`keywords.txt` names what the Arduino IDE colors. A line is a name, one tab and the token of its kind; a line with spaces is not recognised.
+
+| Token      | Names                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| `KEYWORD1` | Classes, structs, enums and typedefs, and the three global instances `Model1`, `M1Shield` and `SDCard`               |
+| `KEYWORD2` | Functions and methods, a name a `using` declaration brings into a class, such as `print`, and macros with parameters |
+| `LITERAL1` | Constants, enumerators and macros without parameters                                                                 |
+
+Constructors, destructors and data members have no line, and a name has one line however many headers declare it. `index-check.py` reports a public name without a line, a line whose token is not the one of its kind, a second line for a name and a line that is not a name, one tab and a token.
 
 ## Commits
 
