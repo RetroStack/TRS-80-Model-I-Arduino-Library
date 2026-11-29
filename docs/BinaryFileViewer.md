@@ -48,7 +48,7 @@ bool isFileOpen() const;
 
 A page holds the rows the display has room for, and a turn moves by exactly the bytes of a page, so every byte of the file is on one page. [Layout per Display](#layout-per-display) has the numbers.
 
-- **`nextPage()`** shows the bytes behind the page shown. It returns `false` when the page shown reaches the end of the file.
+- **`nextPage()`** shows the bytes behind the page shown. It returns `false` when the page shown reaches the end of the file, also for a file within a page of the 4 GiB that FAT32 allows.
 - **`previousPage()`** goes back by one page, or to the start of the file when less than a page lies before the view. It returns `false` at offset 0.
 - **`goToPage()`** shows a page by its number, counted from 0. It returns `false` for a number the file has no page for.
 - **`goToOffset()`** makes any byte of the file the first one shown; the pages that follow are counted on from there. It returns `false` for an offset at or past the end of the file.

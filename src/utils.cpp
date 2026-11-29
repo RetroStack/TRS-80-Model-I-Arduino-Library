@@ -2347,6 +2347,16 @@ HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const
     return lengths;
 }
 
+// Whether a page follows the page of perPage items that starts at item first.
+// The items left from first on are compared with the page, not the sum of
+// first and perPage with the total: a file may be as long as 4 GiB less a
+// byte, and for a page that starts within perPage of that the sum wraps to a
+// small number, which would have a page follow the last one.
+bool pageHasNext(uint32_t first, uint16_t perPage, uint32_t total)
+{
+    return first < total && total - first > perPage;
+}
+
 // Write the status line of a hex viewer and return its length. It says which
 // page of how many is shown and which bytes of the file those are: the
 // offsets of the first and the last of the `shown` bytes and the size of the

@@ -4040,6 +4040,20 @@ static void testHexRow()
     CHECK(hexRowOf(0, 8, full, 16, 40, true).substr(0, 10) == "00000000: ", "more places than a row holds are cut to 16, inside the buffer");
 }
 
+// pageHasNext() tells whether a page follows the one at an offset, also for a file near 4 GiB
+static void testPageHasNext()
+{
+    printf("pageHasNext\n");
+
+    CHECK(pageHasNext(0, 152, 600) && pageHasNext(447, 152, 600), "a page whose last byte lies before the last of the file has one behind it");
+    CHECK(!pageHasNext(448, 152, 600) && !pageHasNext(456, 152, 600), "a page that reaches the end of the file, or passes it, has none");
+    CHECK(!pageHasNext(600, 152, 600) && !pageHasNext(700, 152, 600) && !pageHasNext(0, 152, 0), "nor does a page at or past the end, or one of an empty file");
+    CHECK(pageHasNext(0xFFFFFF00ul, 152, 0xFFFFFFFFul), "a file of 4 GiB less a byte: 255 bytes behind an offset are more than a page");
+    CHECK(!pageHasNext(0xFFFFFFA0ul, 152, 0xFFFFFFFFul), "95 bytes are less than a page, where the offset and the page size together pass 32 bits");
+    CHECK(!pageHasNext(0xFFFFFF67ul, 152, 0xFFFFFFFFul) && pageHasNext(0xFFFFFF66ul, 152, 0xFFFFFFFFul), "the page that ends on the last byte has none behind it, the one a byte before has");
+    CHECK(pageHasNext(5, 0, 6) && !pageHasNext(6, 0, 6), "a page of no bytes has bytes behind it while it lies inside the file");
+}
+
 // The text of the table that a value stands for
 static std::string uiTextOf(uint8_t value)
 {
@@ -4739,6 +4753,7 @@ int main()
     testTextWholeColumns();
     testViewerStatus();
     testHexRow();
+    testPageHasNext();
     testUITexts();
     testTextPageIndex();
     testTextPageIndexLineEnds();

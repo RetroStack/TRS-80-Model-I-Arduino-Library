@@ -325,10 +325,9 @@ uint32_t BinaryFileViewer::getTotalPages() const
 // Go to next page; false when there is none or it cannot be loaded
 bool BinaryFileViewer::nextPage()
 {
-    uint32_t pageSize = _bufferSize;
-    if (_currentOffset + pageSize < _fileSize)
+    if (pageHasNext(_currentOffset, _bufferSize, _fileSize))
     {
-        return _showPageAt(_currentOffset + pageSize);
+        return _showPageAt(_currentOffset + _bufferSize);
     }
     return false;
 }
@@ -426,7 +425,7 @@ Screen *BinaryFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t
 
     if (action & DOWN_ANY)
     {
-        if (!nextPage() && _currentOffset + _bufferSize >= _fileSize && _hasErrorState())
+        if (!nextPage() && !pageHasNext(_currentOffset, _bufferSize, _fileSize) && _hasErrorState())
         {
             _showCurrentPage();
         }

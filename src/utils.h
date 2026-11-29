@@ -300,6 +300,7 @@ struct HexRowLengths
 };
 
 HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const uint8_t *bytes, uint8_t count, uint8_t perRow, bool chars); // Write a row of a hex view into a buffer of HEX_ROW_SIZE bytes as three texts, one behind the other with a terminator each: the address in upper-case hex of at least digits digits, at most 8, and ": "; "HH " for each of count bytes and "-- " for each of the perRow places behind them, perRow at most 16; and with chars a space and a character for each place, the byte itself from 0x20 to 0x7E, '.' for any other and a space past the end
+bool pageHasNext(uint32_t first, uint16_t perPage, uint32_t total); // Whether items lie behind the page of perPage items that starts at item first of total: false for a page that reaches the last item and for one that starts at or past it. Compared without the sum first + perPage, which wraps for a total near 4 GiB
 
 constexpr uint8_t TEXT_PAGE_INDEX_SIZE = 32; // Page starts a TextPageIndex holds
 

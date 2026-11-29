@@ -1250,6 +1250,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `HEX_ROW_SIZE` // Bytes that hold the three texts of the longest row of a hex view, each with its terminator (80)
 - `struct HexRowLengths` // Lengths of the three texts formatHexRow() writes: `address`, `bytes`, `chars`
 - `HexRowLengths formatHexRow(char* buffer, uint32_t address, uint8_t digits, const uint8_t* bytes, uint8_t count, uint8_t perRow, bool chars)` // Write a row of a hex view into a buffer of HEX_ROW_SIZE bytes as three texts: the address in upper-case hex and ": ", "HH " for each byte and "-- " for each place behind them, and with chars a space and the characters, 0x20 to 0x7E as they are and '.' for any other byte
+- `bool pageHasNext(uint32_t first, uint16_t perPage, uint32_t total)` // Whether items lie behind the page of perPage items that starts at item first of total, compared without the sum first + perPage, which wraps for a total near 4 GiB
 - `TEXT_PAGE_INDEX_SIZE` // Page starts a TextPageIndex holds (32)
 - `struct TextPageIndex` // What is known of a text file that is shown a page at a time: `offsets` of the pages that are multiples of 1 << `shift`, `count` of them, `lines` counted, `lineStart`, `readEnd`, `linesPerPage`, and `afterCR` while the last byte counted is a carriage return
 - `void textPageIndexReset(TextPageIndex& index, uint16_t linesPerPage)` // Forget the file: no line is counted, and only page 0 is known to start at 0
