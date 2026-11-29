@@ -232,7 +232,7 @@ The numbers are computed from the layout constants in `src/UITheme.h` and `src/M
 
 With more than one display attached, each one pages the menu for the rows it has, and each shows the page with the selected item.
 
-Three dots below the last row say that a further page follows. They are drawn where 5 pixels or more are left below the rows, which is every display of the table but the 128 x 64 ones. Nothing marks that a page comes before the one shown; the position in the header is the cue that is always there.
+Three dots below the last row say that a further page follows. They are drawn where 5 pixels or more are left below the rows, which is every display of the table but the 128 x 64 ones. A content area lower than one row still shows one row, filled down to the end of the area, and no dots. Nothing marks that a page comes before the one shown; the position in the header is the cue that is always there.
 
 ### Position in the Header
 

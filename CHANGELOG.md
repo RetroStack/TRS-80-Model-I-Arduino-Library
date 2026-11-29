@@ -583,6 +583,17 @@ published version meets the changes of all three entries.
   `nullptr` label on and shows the dialog with nothing at that end, as
   `confirm()` does. A `nullptr` text, and a copy that finds no memory, still
   answer the left choice at once.
+- **Screens:** three sums of 16 bits could wrap on the board. The filled part
+  of the progress bar was the width of the panel times the value, which passes
+  16 bits on a panel wider than 655 pixels: on a provider of 800 pixels a full
+  bar was 144 pixels wide. It is worked out in 32 bits now, by
+  `progressBarWidth()` in `utils.h`. `MenuScreen` on a content area lower than
+  one row, which it shows all the same, took the room below the row as about
+  65,000 pixels, drew its page dots below the area and filled the row over the
+  progress bar; the row now ends with the area and no dots are drawn.
+  `textFit()`, which every screen fits its texts with, took a text whose width
+  passes 16 bits, 10,923 characters of 6 pixels, for one that fits, and drew
+  it whole; it now compares in characters and cuts it.
 
 ### Added
 

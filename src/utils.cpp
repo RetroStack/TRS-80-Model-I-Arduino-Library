@@ -1671,11 +1671,12 @@ bool copyText(const char *text, bool inFlash, bool keepEmpty, char *&copy)
 // What is shown of a text that has to fit a width. A text that fits is shown
 // whole. One that does not is cut and ends in "...", which takes three of the
 // characters the width has room for. Where it has room for exactly three, the
-// dots stand alone; where it has room for fewer, nothing is shown. The width
-// of the text is its length times the character width, in 16 bits.
+// dots stand alone; where it has room for fewer, nothing is shown. The text
+// is compared in characters with what the width holds, which is exact for
+// every length: its width in pixels can pass 16 bits.
 TextFit textFit(uint16_t textLength, uint16_t availableWidth, uint8_t charWidth)
 {
-    if ((uint16_t)(textLength * charWidth) <= availableWidth)
+    if (charWidth == 0 || textLength <= availableWidth / charWidth)
     {
         return {textLength, 0};
     }
@@ -2422,6 +2423,19 @@ uint8_t percentOf(uint32_t part, uint32_t whole)
 
     const uint32_t percent = part / (whole / 100u);
     return (uint8_t)((percent > 99) ? 99 : percent);
+}
+
+// The part of a bar that a percentage fills. The product of the width and the
+// percentage passes 16 bits on a bar wider than 655 pixels, so it is formed in
+// 32 bits; the result is never wider than the bar.
+uint16_t progressBarWidth(uint16_t width, uint8_t percent)
+{
+    if (percent >= 100)
+    {
+        return width;
+    }
+
+    return (uint16_t)((uint32_t)width * percent / 100u);
 }
 
 // The seconds left of the timeout of a console page that waits to be turned,

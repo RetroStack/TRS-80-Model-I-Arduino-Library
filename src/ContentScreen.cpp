@@ -917,8 +917,9 @@ void ContentScreen::_drawProgressBar()
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
 
-    // Calculate filled width based on progress percentage
-    uint16_t progressWidth = (screenWidth * _progressValue) / 100;
+    // Calculate filled width based on progress percentage, in 32 bits: the
+    // product passes 16 bits on a panel wider than 655 pixels
+    uint16_t progressWidth = progressBarWidth(screenWidth, _progressValue);
 
     // Draw filled (progress) portion in yellow, or in white on a small display
     uint16_t height = _getProgressBarHeight();

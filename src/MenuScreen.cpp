@@ -226,7 +226,14 @@ void MenuScreen::_drawContent()
         // the others alternate between two backgrounds
         UIColorPair rowColors = uiMenuRowColors(isMono, i % 2 != 0, isSelected, isEnabled);
 
-        gfx.fillRect(left, y, width, rowHeight, M1Shield.convertColor(rowColors.background));
+        // A row is filled down to the end of the area at most: an area lower
+        // than one row still shows one
+        uint16_t fillHeight = saturatingSubtract(height, (uint16_t)(i * rowHeight));
+        if (fillHeight > rowHeight)
+        {
+            fillHeight = rowHeight;
+        }
+        gfx.fillRect(left, y, width, fillHeight, M1Shield.convertColor(rowColors.background));
         gfx.setTextColor(M1Shield.convertColor(rowColors.foreground));
 
         // An item without text leaves its row empty
@@ -293,9 +300,10 @@ void MenuScreen::_drawContent()
         itemsDrawn++;
     }
 
-    // Check if we should show a simple "..." indicator for more pages
+    // Check if we should show a simple "..." indicator for more pages. The
+    // rows can take more than the area has, where it is lower than a row.
     uint16_t usedHeight = itemsDrawn * rowHeight;
-    uint16_t remainingHeight = height - usedHeight;
+    uint16_t remainingHeight = saturatingSubtract(height, usedHeight);
 
     // Show simple three-dot indicator if there are more pages and we have minimal space
     if (remainingHeight >= 5)

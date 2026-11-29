@@ -3313,19 +3313,38 @@ static void testTextFit()
     fit = textFit(20, 10, 0);
     CHECK(fit.length == 20 && fit.dots == 0, "a character width of 0 cuts nothing");
 
+    // Texts whose width passes 16 bits: taken as a 16-bit product it would
+    // come back small and look as if it fitted
+    fit = textFit(10923, 100, 6);
+    CHECK(fit.length == 13 && fit.dots == 3, "10923 characters of 6 pixels, 65538 pixels, do not fit 100 pixels: 16 characters do, 13 of the text");
+    fit = textFit(65535, 316, 255);
+    CHECK(fit.length == 0 && fit.dots == 0, "65535 characters of 255 pixels do not fit 316 pixels, which hold one of them");
+    fit = textFit(257, 65535, 255);
+    CHECK(fit.length == 257 && fit.dots == 0, "257 characters of 255 pixels fit 65535 pixels exactly");
+
     // What is shown always fits, and nothing is cut that would have fitted
     bool shownFits = true, cutOnlyWhenNeeded = true, dotsWhereverCut = true;
+    // Lengths up to 90, and some whose width passes 16 bits
+    std::vector<uint16_t> lengths;
+    for (uint16_t length = 0; length <= 90; length++)
+    {
+        lengths.push_back(length);
+    }
+    for (uint16_t length : {10922, 10923, 21846, 32768, 65535})
+    {
+        lengths.push_back(length);
+    }
     for (uint8_t charWidth = 6; charWidth <= 18; charWidth = (uint8_t)(charWidth + 6))
     {
         for (uint16_t width = 0; width <= 500; width++)
         {
-            for (uint16_t length = 0; length <= 90; length++)
+            for (uint16_t length : lengths)
             {
                 fit = textFit(length, width, charWidth);
                 const uint16_t shown = (uint16_t)(fit.length + fit.dots);
                 const bool whole = fit.length == length && fit.dots == 0;
-                if ((uint16_t)(shown * charWidth) > width) shownFits = false;
-                if (((uint16_t)(length * charWidth) <= width) != whole && length > 0) cutOnlyWhenNeeded = false;
+                if ((uint32_t)shown * charWidth > width) shownFits = false;
+                if (((uint32_t)length * charWidth <= width) != whole && length > 0) cutOnlyWhenNeeded = false;
                 if (!whole && fit.dots == 0 && shown != 0) dotsWhereverCut = false;
             }
         }
@@ -4155,6 +4174,29 @@ static void testPercentOf()
     CHECK(rising, "through a file of 4 GB the percentage is the exact one and never falls");
 }
 
+// The filled part of a progress bar across a panel: a product of the width
+// and the value that passes 16 bits on a panel wider than 655 pixels
+static void testProgressBarWidth()
+{
+    printf("progressBarWidth\n");
+
+    CHECK(progressBarWidth(320, 0) == 0 && progressBarWidth(320, 40) == 128 && progressBarWidth(320, 100) == 320, "none, 40 and 100 percent of 320 pixels");
+    CHECK(progressBarWidth(800, 100) == 800 && progressBarWidth(800, 82) == 656, "a panel of 800 pixels: a full bar is 800 pixels, where 800 * 100 wrapped to 14464 and gave 144");
+    CHECK(progressBarWidth(65535, 100) == 65535 && progressBarWidth(65535, 50) == 32767, "and the widest panel there can be");
+    CHECK(progressBarWidth(480, 101) == 480 && progressBarWidth(480, 255) == 480, "a value past 100 fills the bar and no more");
+    CHECK(progressBarWidth(0, 100) == 0, "a panel of no width has no bar");
+
+    bool exact = true;
+    for (uint32_t width = 0; width <= 2000; width += 7)
+    {
+        for (uint16_t value = 0; value <= 100; value++)
+        {
+            exact = exact && progressBarWidth((uint16_t)width, (uint8_t)value) == (uint16_t)(width * value / 100u);
+        }
+    }
+    CHECK(exact, "for widths up to 2000 pixels and every value the bar is the width times the value, divided by 100 and rounded down");
+}
+
 // The counts a prompt shows over the first `untilMs` of a wait, as the console
 // asks for them: when the wait starts and then every 10 ms. `redraws` takes
 // how often the prompt had to be drawn.
@@ -4545,6 +4587,7 @@ int main()
     testUITexts();
     testTextPageIndex();
     testPercentOf();
+    testProgressBarWidth();
     testPageCountdown();
     testPagePromptText();
     testCountdownBarValue();

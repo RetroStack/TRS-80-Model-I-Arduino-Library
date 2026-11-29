@@ -318,6 +318,7 @@ void textPageIndexNote(TextPageIndex &index, uint32_t page, uint32_t offset);   
 uint32_t textPageIndexFind(const TextPageIndex &index, uint32_t page, uint32_t &offset);                 // The nearest page at or before a page whose start is held, and where it starts
 
 uint8_t percentOf(uint32_t part, uint32_t whole); // Percent that a part is of a whole, 0 to 100, where part * 100 would not fit 32 bits as well: 100 for a part that is not smaller than the whole, 0 of a whole of 0
+uint16_t progressBarWidth(uint16_t width, uint8_t percent); // Pixels of a bar of a width that a percentage fills, rounded down, in 32-bit arithmetic: the whole width from 100 up
 
 uint8_t pageWaitSeconds(uint32_t elapsedMs, uint16_t timeoutMs);                                                 // Seconds left of the timeout of a waiting page, as its prompt counts them: rounded up, and 1 from the last second on, also once the time is up
 bool pageCountdownStep(bool usesTimeout, bool paused, uint32_t elapsedMs, uint16_t timeoutMs, uint8_t &seconds); // Bring the count the prompt of a waiting page shows up to date: pageWaitSeconds() while a timeout runs, 0 where there is none or it is held. True when the count changed, so that the prompt has to be drawn again

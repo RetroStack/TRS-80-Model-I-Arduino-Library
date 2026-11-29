@@ -154,6 +154,17 @@ static void testMenuSelection()
     values->setMenuItems(NAMED, 3);
     M1Shield.setScreen(values);
     checkText(shown(values), "Values|> |Zero|  |One|On|  |Two|Auto", "a value from RAM and one from flash are drawn in the rows of their items, behind the labels");
+
+    // A panel of 128x20: a content area of 8 rows from row 10, lower than a
+    // menu row of 10, which the menu shows one of all the same
+    startShield("A", 128, 20, true);
+    MenuProbe *low = new MenuProbe("Low");
+    low->setMenuItems(NAMED, 3);
+    M1Shield.setScreen(low);
+    const std::string calls = takeCalls();
+    CHECK(calls.find("A fillRect 1 10 126 8 ") != std::string::npos && calls.find("A fillRect 1 10 126 10 ") == std::string::npos,
+          "a content area lower than a row: the one row it shows is filled down to the end of the area, not over the progress bar");
+    CHECK(calls.find(" 3 3 ") == std::string::npos, "and no page dots are drawn below the area, where the room left below the row was taken as 65534 pixels");
 }
 
 static void testButtonSelection()

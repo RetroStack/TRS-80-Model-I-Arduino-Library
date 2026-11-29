@@ -523,7 +523,7 @@ void _drawProgressBar();
 
 The band at the bottom of the display is a progress bar. `setProgressValue()` sets how much of its width is filled, from 0 for nothing to 100 for all of it; a value outside of that range is taken as the nearest end. On an open screen the bar is drawn again at once, on every display. `getProgressValue()` returns the value, and `_drawProgressBar()`, protected, draws the bar on the display that is being drawn.
 
-The band is kept free at every value, 0 included, so nothing moves when a bar appears. It is yellow on black and 10 pixels high. A small display shows a white line of one pixel in a band of 2.
+The filled part is the width of the display times the value, divided by 100 and rounded down, on a display of any width. The band is kept free at every value, 0 included, so nothing moves when a bar appears. It is yellow on black and 10 pixels high. A small display shows a white line of one pixel in a band of 2.
 
 ```cpp
 void showProgress(ContentScreen &screen, uint32_t done, uint32_t total) {

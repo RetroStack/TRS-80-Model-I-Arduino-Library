@@ -980,6 +980,7 @@ textPageIndexLines	KEYWORD2
 textPageIndexNote	KEYWORD2
 textPageIndexFind	KEYWORD2
 percentOf	KEYWORD2
+progressBarWidth	KEYWORD2
 pageWaitSeconds	KEYWORD2
 pageCountdownStep	KEYWORD2
 PAGE_PROMPT_SIZE	LITERAL1
