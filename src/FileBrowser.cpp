@@ -1163,6 +1163,17 @@ Screen *FileBrowser::actionTaken(ActionTaken action, int8_t offsetX, int8_t offs
     if (isActive() && _canRetry && (action & BUTTON_SELECT))
     {
         reloadDirectory();
+
+        // "No SD card" stands for an empty slot, a card that fails and a card
+        // without a FAT volume alike; the card tells them apart. Asking it
+        // costs the timeout of an empty slot again, so it is asked only here,
+        // where the user asked for the card to be read, and only for a logger
+        // that keeps the line.
+        ILogger *logger = getLogger();
+        if (_hasErrorState() && logger != nullptr && !logger->isMuted() && logger->getMinimumLevel() == ILogger::LOGGER_LEVEL_DEBUG)
+        {
+            ILogger::logDebugF(logger, F("FileBrowser[%s]: actionTaken(): the card: %S"), _logName(), SDCard.getStatusText(SDCard.getStatus()));
+        }
         return nullptr;
     }
 

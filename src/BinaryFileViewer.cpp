@@ -130,6 +130,10 @@ bool BinaryFileViewer::_showCurrentPage()
         {
             problem = UI_TEXT_NO_MEMORY;
         }
+
+        // The warning of the error state has the reason, and the title only
+        // the name of the file: this line has its path
+        ILogger::logDebugF(getLogger(), F("BinaryFileViewer[%s]: _showCurrentPage(): '%s' is not shown"), _logName(), _filename.c_str());
         _setErrorState(uiText(problem));
         return false;
     }

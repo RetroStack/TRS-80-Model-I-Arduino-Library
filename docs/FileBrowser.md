@@ -263,7 +263,7 @@ The rows are the menu items of the browser, and a row has the index of its entry
 - **Every `File` is closed,** also one that did not open: the SD library allocates a block for the top folder even when it cannot open it, as on a FAT32 card that no longer answers.
 - **Time.** A folder is read twice, once to count its entries and once to keep them, and then sorted with a bubble sort, whose time grows with the square of the number of entries. No button is read meanwhile. Not measured on a card.
 - **Memory.** A `FileBrowser` is 91 bytes, as the compiler counts them for the Mega 2560. Each listed entry takes 11 bytes, two copies of its name on the heap and 2 bytes in the list of rows. All of that is freed before the next folder is read, and when the browser is deleted.
-- **Logging.** The browser logs through the methods of `MenuScreen`: every entry that is activated and every MENU press write an info line.
+- **Logging.** The browser logs through the methods of `MenuScreen`: every entry that is activated and every MENU press write an info line. A folder that cannot be listed writes a warning with the message and a debug line with the folder. When SELECT reads the card again and it still cannot be listed, a debug line says what the card is: `card mounted`, `no card`, `card error` or `no FAT volume`, which the message "No SD card" does not tell apart. Asking the card costs the two seconds of an empty slot once more, so that is done only on SELECT and only for a logger that keeps debug lines: one that is set, not muted, and whose minimum level is `LOGGER_LEVEL_DEBUG`.
 
 ## Example
 

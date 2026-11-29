@@ -800,6 +800,17 @@ published version meets the changes of all three entries.
   read and drew that page again, every 120 ms while held. RIGHT now does as
   LEFT does at the first page: with no page to go to it reads the page shown
   again while an error stands, and otherwise reads and draws nothing.
+- **TextFileViewer, BinaryFileViewer, FileBrowser:** a failure is logged with
+  the path, and SELECT in the browser logs what the card is. The only line was
+  the warning of the error state, tagged with the title, which for a viewer
+  is the last part of the path; "No SD card" stands for an empty slot, a
+  failing card and a card without a FAT volume alike. The viewers now write a
+  debug line with the path of the file each time a message takes the place
+  of the page, and the browser's SELECT retry that fails again writes one
+  with `SDCard.getStatusText()`. That asks the card, which costs the two
+  seconds of an empty slot once more, so it happens only there and only for
+  a logger that keeps debug lines. What the display shows is unchanged.
+  Bench check owed.
 
 ### Added
 

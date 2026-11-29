@@ -144,6 +144,8 @@ The viewer never refuses to open. A page that cannot be read leaves it open with
 - the file was opened and the page could not be read
 - there is no memory for the page: the heap has no room for it with 512 bytes to spare beside it, see [Notes](#notes)
 
+Each time a message takes the place of the dump, the viewer writes a warning with the message and a debug line with the path of the file, which its title names only by its last part.
+
 While the message shows, the direction buttons read the card again: each turns the page as always, and where it has no page to turn to, at the first page for UP and LEFT, at the last for DOWN and RIGHT, or before the file ever opened, it reads the page the viewer is on. The first read that succeeds brings the dump back.
 
 ## Protected Members

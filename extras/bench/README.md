@@ -478,3 +478,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** The footer shows `[^v] Page` beside `[S] Auto` while "No SD card" shows. The first press after the card is in shows the first page of the file, about two seconds later than a page turn when the slot is still empty at the press.
 - **Source:** `TextFileViewer::actionTaken()` and `TextFileViewer::_readAgain()` in `src/TextFileViewer.cpp`. Checked in the host test against a modelled card only.
 - **Result:**
+
+### What the file screens log of a card that fails
+
+- **Commit:** `fix: the file screens log the path and card status of a failure`
+- **Set-up:** `examples/UI/FileBrowser/ComprehensiveFileBrowser` with a `SerialLogger logger;` set by `M1Shield.setLogger(logger)` in `setup()`, and the Serial Monitor at the sketch's speed. Start without a card and press SELECT twice; put in a card without a FAT volume and press SELECT; put in a FAT card, open a text file and a binary file, and pull the card in each before pressing DOWN.
+- **Expected:** Opening without a card logs the warning "No SD card" and a debug line with the folder, and no line on what the card is. Each SELECT logs "the card: no card" about two seconds after the listing failed, and "the card: no FAT volume" for the unformatted card. Each viewer logs a debug line with the whole path of its file, `/DIR/NAME.EXT`, beside the warning. The display shows the same messages as before.
+- **Source:** `FileBrowser::actionTaken()` in `src/FileBrowser.cpp`, `TextFileViewer::_showProblem()` in `src/TextFileViewer.cpp` and `BinaryFileViewer::_showCurrentPage()` in `src/BinaryFileViewer.cpp`. Checked in the host test with a card whose slot never answers; a card that fails or lacks a volume was not tried, and what `getStatus()` reads for them comes from `SDCard.cpp`.
+- **Result:**

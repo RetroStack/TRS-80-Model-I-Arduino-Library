@@ -438,7 +438,7 @@ bool TextFileViewer::open()
     textPageIndexReset(_index, _maxLinesPerPage);
     if (!_countFileLines(true))
     {
-        _setErrorState(uiText(_problem));
+        _showProblem(_problem);
         return true;
     }
 
@@ -447,7 +447,7 @@ bool TextFileViewer::open()
 
     if (!_loadCurrentPage())
     {
-        _setErrorState(uiText(_problem));
+        _showProblem(_problem);
         return true;
     }
 
@@ -974,6 +974,15 @@ void TextFileViewer::_showFollowProblem(UIText problem)
     }
 
     _followProblem = problem;
+    _showProblem(problem);
+}
+
+// Show why the file cannot be shown in place of the page. The warning of the
+// error state has the reason, and the title only the name of the file: this
+// line has its path.
+void TextFileViewer::_showProblem(UIText problem)
+{
+    ILogger::logDebugF(getLogger(), F("TextFileViewer[%s]: _showProblem(): '%s' is not shown"), _logName(), _filename.c_str());
     _setErrorState(uiText(problem));
 }
 
@@ -997,7 +1006,7 @@ bool TextFileViewer::_reloadFile(bool follow)
         else
         {
             _followProblem = UI_TEXT_COUNT;
-            _setErrorState(uiText(_problem));
+            _showProblem(_problem);
         }
         return false;
     }
@@ -1045,7 +1054,7 @@ bool TextFileViewer::_showPage(bool loaded, bool fileWasRead)
 
     if (!loaded)
     {
-        _setErrorState(uiText(_problem));
+        _showProblem(_problem);
         return false;
     }
 

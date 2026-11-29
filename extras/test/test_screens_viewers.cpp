@@ -2,8 +2,10 @@
  * test_screens_viewers.cpp - Native tests for the two file viewers on the card of the test
  *
  * Part of test_screens. TextFileViewer and BinaryFileViewer read the card of
- * stub/FakeShield.h, which a test can pull, swap or make fail its reads. The
- * checks pin what the code does today, one expectation each.
+ * stub/FakeShield.h, which a test can pull, swap or make fail its reads; the
+ * lines the file screens log of such a failure, FileBrowser's among them,
+ * are checked here as well. The checks pin what the code does today, one
+ * expectation each.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
@@ -11,6 +13,7 @@
 
 #include "test_screens.h"
 #include "BinaryFileViewer.h"
+#include "FileBrowser.h"
 #include "TextFileViewer.h"
 
 // Make a text viewer of a file the current screen and forget what that drew
@@ -243,6 +246,106 @@ static void testHexRight()
     loadCard();
 }
 
+// A logger that keeps each line it is given, as "level message" and a line feed
+class LogLines : public ILogger
+{
+public:
+    std::string lines;
+
+    void info(const char *, ...) override {}
+    void warn(const char *, ...) override {}
+    void err(const char *, ...) override {}
+    void debug(const char *, ...) override {}
+    size_t write(uint8_t) override { return 1; }
+    size_t write(const uint8_t *, size_t size) override { return size; }
+
+protected:
+    void _logFormatted(Level level, const char *message) override
+    {
+        lines += std::to_string((int)level) + " " + message + "\n";
+    }
+};
+
+// How often a text holds another one
+static unsigned countOf(const std::string &text, const char *part)
+{
+    unsigned count = 0;
+    for (size_t at = text.find(part); at != std::string::npos; at = text.find(part, at + 1))
+    {
+        count++;
+    }
+    return count;
+}
+
+// Times the card was asked for itself, below the file system, as
+// SDCard.getStatus() does; it never answers, as an empty slot does not
+static unsigned cardProbes = 0;
+static uint8_t probeEmptySlot(uint8_t chipSelectPin)
+{
+    (void)chipSelectPin;
+    cardProbes++;
+    return SD_CARD_ERROR_CMD0;
+}
+
+// What the file screens log of a file or a folder they cannot show
+static void testFileLogs()
+{
+    printf("the file screens and the lines they log\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+    static LogLines &log = *new LogLines; // The screens keep a reference to it
+    sd2CardAnswer() = probeEmptySlot;
+    cardProbes = 0;
+
+    fakeCard().inserted = false;
+    TextFileViewer *text = new TextFileViewer("/GAMES/ZORK.TXT");
+    text->setLogger(log);
+    M1Shield.setScreen(text);
+    checkText(shown(text), "ZORK.TXT|No SD card", "a text viewer without a card shows the text it always did");
+    CHECK(holds(log.lines, "0 TextFileViewer[ZORK.TXT]: _showProblem(): '/GAMES/ZORK.TXT' is not shown\n"), "and logs the path of its file at debug");
+
+    log.lines.clear();
+    fakeCard().inserted = true;
+    text = new TextFileViewer("/GAMES/ZORK.TXT");
+    text->setLogger(log);
+    M1Shield.setScreen(text);
+    text->setAutoPagingEnabled(true);
+    idle(1500);
+    fakeCard().inserted = false;
+    idle(5000);
+    checkText(std::to_string(countOf(log.lines, "'/GAMES/ZORK.TXT' is not shown")), "1", "auto-paging that finds the card pulled logs the path once, not with every check");
+
+    log.lines.clear();
+    BinaryFileViewer *hex = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    hex->setLogger(log);
+    M1Shield.setScreen(hex);
+    CHECK(holds(shown(hex), "|No SD card"), "a hex viewer without a card shows the text it always did");
+    CHECK(holds(log.lines, "0 BinaryFileViewer[INVADERS.CMD]: _showCurrentPage(): '/GAMES/ARCADE/INVADERS.CMD' is not shown\n"), "and logs the path of its file at debug");
+    checkText(std::to_string(cardProbes), "0", "neither viewer asks the card for its status, which costs the timeout of an empty slot again");
+
+    log.lines.clear();
+    FileBrowser *browser = new FileBrowser("/GAMES", "", true);
+    browser->setLogger(log);
+    M1Shield.setScreen(browser);
+    CHECK(holds(log.lines, "'/GAMES' is not listed") && cardProbes == 0, "a browser without a card logs the folder, and asks the card nothing more on opening");
+    press(FAKE_PIN_SELECT);
+    CHECK(holds(log.lines, "0 FileBrowser[File Browser]: actionTaken(): the card: no card\n") && cardProbes == 1, "SELECT that finds no card again logs what the card says it is");
+    checkText(shown(browser), "File Browser|No SD card", "and the display says what it always did");
+
+    log.setMinimumLevel(ILogger::LOGGER_LEVEL_INFO);
+    press(FAKE_PIN_SELECT);
+    log.setMinimumLevel(ILogger::LOGGER_LEVEL_DEBUG);
+    log.mute();
+    press(FAKE_PIN_SELECT);
+    log.unmute();
+    checkText(std::to_string(cardProbes), "1", "a logger that drops debug lines, or is muted, has the card asked nothing more");
+
+    sd2CardAnswer() = nullptr;
+    log.mute();
+    loadCard();
+}
+
 void testScreenViewers()
 {
     testTextFollow();
@@ -251,4 +354,5 @@ void testScreenViewers()
     testTextLineEnds();
     testHexRows();
     testHexRight();
+    testFileLogs();
 }

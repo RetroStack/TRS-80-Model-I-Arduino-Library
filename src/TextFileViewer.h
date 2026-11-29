@@ -53,6 +53,7 @@ private:
     void _calculateLayout();                      // Calculate lines per page and layout
     bool _checkFileUpdate();                      // Whether auto-paging has to count the file again: it has another size, or a reason auto-paging found is shown; shows the reason a file that does not open has, once
     void _showFollowProblem(UIText problem);      // Show a reason auto-paging found in place of the page, unless it is shown already
+    void _showProblem(UIText problem);            // Show why the file cannot be shown in place of the page, and log its path at debug
 
     // Showing what was loaded
     bool _reloadFile(bool follow);                                          // Count the file again, then show the page it was on or, to follow, the last
