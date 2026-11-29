@@ -19,12 +19,12 @@ This document provides the complete pin mapping between the TRS-80 Model I 40-pi
   - [Power and Ground](#power-and-ground)
 - [Connection Diagram](#connection-diagram)
 - [Verification Procedure](#verification-procedure)
-  - [Visual Inspection](#1-visual-inspection)
+  - [Read-Only Test Sketch](#1-read-only-test-sketch)
   - [Continuity Testing](#2-continuity-testing)
   - [Signal Testing](#3-signal-testing)
 - [Troubleshooting](#troubleshooting)
   - [Common Issues](#common-issues)
-  - [Signal Quality Tips](#signal-quality-tips)
+  - [Wires](#wires)
 - [M1Shield Alternative](#m1shield-alternative)
 - [Notes](#notes)
   - [Pin Assignment Rationale](#pin-assignment-rationale)
@@ -232,17 +232,7 @@ On revision 1.5 of the shield only 20 and 21 reach a header, J5. The board route
 
 ### Shield Input Timing
 
-The buttons and the joystick are read by software, whenever `M1Shield.loop()` or one of the `was...Pressed()` methods runs. The times are constants in `src/InputKernel.cpp`:
-
-| What                     | Time or value | Meaning                                                                   |
-| ------------------------ | ------------- | ------------------------------------------------------------------------- |
-| Debounce after a press   | 40 ms         | The button counts as pressed for this long, whatever it reads             |
-| Debounce after a release | 40 ms         | The button has to read up for this long to count as let go                |
-| Repeat delay             | 400 ms        | Hold time before Up, Down, Left, Right or a stick direction is sent again |
-| Repeat rate              | 120 ms        | Interval between repeats after that                                       |
-| Joystick center          | 100 to 155    | Readings (0 to 255) between these count as the center of an axis          |
-
-Menu, Select and the joystick button do not repeat. [Input Timing](M1Shield.md#input-timing) describes the behavior.
+The buttons and the joystick are read by software, not by an interrupt. Their debounce, repeat and center values are in [Input Timing](M1Shield.md#input-timing).
 
 ### Pins Shared with Mega Peripherals
 
@@ -336,7 +326,7 @@ TRS-80 Model I Expansion Edge Connector (40 contacts, 20 on each side)
 
 Before connecting your TRS-80 to the Arduino, follow this verification procedure:
 
-### 1. Visual Inspection
+### 1. Read-Only Test Sketch
 
 ```arduino
 // Test sketch to verify pin assignments.
@@ -416,13 +406,9 @@ void loop() {
 - Use proper power sequencing
 - Check for short circuits
 
-### Signal Quality Tips
+### Wires
 
-1. **Use short wires** (< 6 inches) to minimize noise
-2. **Twist address/data pairs** to reduce crosstalk
-3. **Keep power and ground wires thick** for stable supply
-4. **Use bypass capacitors** near connection points
-5. **Consider level shifters** for critical signals
+Keep the wires short: they carry the bus of a running Z80, and neither the shield nor direct wiring puts anything between the edge connector and the Mega. The Model I and the Mega both use 5 V logic, so no level shifter belongs on the bus, and only the grounds of the two machines are joined (see [Power and Ground](#power-and-ground)).
 
 ## M1Shield Alternative
 
@@ -433,7 +419,6 @@ void loop() {
 - **Pre-verified connections** - No wiring errors
 - **Integrated display** - ST7789, ST7735, ST7796, ILI9341, HX8357, SSD1306, SH1106 and ILI9325, whose driver is not in the Library Manager ([Compatibility](Compatibility.md#display-providers))
 - **User interface** - Buttons, joystick, LED
-- **Professional reliability** - PCB quality connections
 - **Easier debugging** - Known-good hardware
 
 Protection is not among them. On revision 1.5 of the shield, the one in `Shield/`, the 36 bus lines and edge pin 39 run straight from J1 to the pins of the Mega: there are no series resistors, no fuses and no ESD parts on them. The only resistors of the board belong to the LEDs and to the display header. What the shield saves is the wiring and the errors that come with it; the [power order](#power-order) and the warnings at the top of this page hold with it as they do with direct wiring.
@@ -443,7 +428,6 @@ Protection is not among them. On revision 1.5 of the shield, the one in `Shield/
 - Custom applications requiring modified pin assignments
 - Educational purposes to understand the interface
 - Prototyping new shield designs
-- Budget constraints (though reliability costs more long-term)
 
 ## Notes
 
@@ -458,7 +442,6 @@ The pin assignments were chosen based on:
 1. **Port Grouping:** The address bus uses all of ports A and C and the data bus all of port F, so each byte is read or written with a single port access
 2. **Signal Grouping:** TEST*, WAIT*, INT*, SYS_RES* and INT_ACK* share port L. RAS* and CAS* share port E
 3. **Arduino Constraints:** Pins 0-1 (Serial) stay free, so `Serial` works for logging. The control signals do not avoid special-function pins: several of them sit on the Serial1, Serial2, Serial3 and PWM pins. See [Pins Shared with Mega Peripherals](#pins-shared-with-mega-peripherals)
-4. **Future Expansion:** Reserve some pins for additional features
 
 The mapping is fixed at compile time in `src/port_config.h`. It is not compatible with sketches or libraries that use Serial1, Serial2, Serial3, PWM on the pins listed above, or the analog inputs A0 to A7.
 

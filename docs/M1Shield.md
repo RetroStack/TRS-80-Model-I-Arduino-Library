@@ -38,7 +38,7 @@
   - [Pin Assignments](#pin-assignments)
   - [Cassette Remote Lines](#cassette-remote-lines)
   - [Cassette Audio Lines](#cassette-audio-lines)
-  - [Hardware Considerations](#hardware-considerations)
+  - [Connecting the Cassette Lines](#connecting-the-cassette-lines)
 - [SD Card](#sd-card)
   - [bool isSDCardInserted() const](#bool-issdcardinserted-const)
   - [SDCardStatus getSDCardStatus() const](#sdcardstatus-getsdcardstatus-const)
@@ -419,6 +419,16 @@ void loop() {
 
 ### Input Timing
 
+The times are constants in `src/InputKernel.cpp`:
+
+| What                     | Time or value | Meaning                                                                   |
+| ------------------------ | ------------- | ------------------------------------------------------------------------- |
+| Debounce after a press   | 40 ms         | The button counts as pressed for this long, whatever it reads             |
+| Debounce after a release | 40 ms         | The button has to read up for this long to count as let go                |
+| Repeat delay             | 400 ms        | Hold time before Up, Down, Left, Right or a stick direction is sent again |
+| Repeat rate              | 120 ms        | Interval between repeats after that                                       |
+| Joystick center          | 100 to 155    | Readings (0 to 255) between these count as the center of an axis          |
+
 - **Debounce (40 ms on both edges)**: The first reading that finds a button down is its press. From then on the button counts as held until it has read up for 40 ms, so contacts that bounce as it goes down or as it comes up are one press. Taps are each reported as long as the button is let go for 40 ms between two of them.
 - **Hold-to-repeat**: Up, Down, Left and Right repeat while they are held. `M1Shield.loop()` sends the action of such a button to the screen's `actionTaken()` on its press, again after 400 ms and then every 120 ms until it is let go. Menu, Select and the joystick push button are sent once per press, however long they are held.
 - **Joystick**: A direction of the stick is sent when the stick enters it, again after 400 ms and then every 120 ms while the stick stays there. A change to another direction is sent at once and starts the delay anew.
@@ -671,14 +681,9 @@ bool isCassetteOutHigh() {
 
 What the Model I makes of these levels, and what levels its cassette output delivers, was not measured.
 
-### Hardware Considerations
+### Connecting the Cassette Lines
 
-- Use appropriate pull-up/pull-down resistors for input pins
-- Consider signal conditioning for audio applications
-- Implement proper grounding between Arduino and Model I
-- Use shielded cables for audio connections to reduce noise
-- Add protection diodes if connecting to external circuits
-- Test with multimeter before connecting any external devices
+The four lines of the cassette header J2 are the Mega pins themselves: the shield puts no resistor, divider or protection on them ([Shield Headers](PinMapping.md#shield-headers)). What is connected there has to keep within the 0 to 5 V of a Mega pin, and the grounds of the two machines are joined. Measure a line before you connect it.
 
 ## SD Card
 
