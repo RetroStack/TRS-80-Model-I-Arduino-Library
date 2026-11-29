@@ -26,13 +26,24 @@ arduino-cli compile --fqbn arduino:avr:mega --library . --warnings default -v ex
 
 Compile every example that uses the code you changed. The display providers (`src/Display_*.h`) are headers only: nothing compiles one but a sketch that includes it, and most examples include `Display_ST7789_320x240.h` alone. For a provider you changed, compile a sketch of a few lines that includes it; `.github/workflows/build.yml` shows the one CI generates.
 
+### Docs and Indexes
+
+```sh
+python3 extras/tools/index-check.py
+python3 extras/tools/sig-check.py
+python3 extras/tools/doc-check.py
+python3 extras/tools/readme-check.py
+```
+
+Run them from the root of your working copy; they need python3 and nothing else. `index-check.py` compares `keywords.txt` and `Code-Structure.md` with the public names of `src/`, `sig-check.py` the signatures quoted in `docs/` with the headers, `doc-check.py` the links and the shape of the docs pages, and `readme-check.py` the links, sections and code excerpts of the example READMEs. Each prints one line per finding and exits 1 when there is one; the top of each script says what it checks. `extras/tools/index-add.py` writes the index lines for a new name from its declaration and comment.
+
 ### PlatformIO
 
 `platformio.ini` describes the library by itself and is there for code completion. `pio run` compiles `src/` and then fails to link, because a library has no `setup()` and no `loop()`. It is not a build check.
 
 ### CI
 
-`.github/workflows/build.yml` runs Arduino Lint, the native tests, every example and one generated sketch per display provider, on pull requests and on pushes to `main`. `Display_ILI9325` is left out, because the library with its driver is not published.
+`.github/workflows/build.yml` runs Arduino Lint, the native tests, the four checkers above, every example and one generated sketch per display provider, on pull requests and on pushes to `main`. `Display_ILI9325` is left out, because the library with its driver is not published.
 
 A compiler warning in a file of this repository fails the run; warnings of the Adafruit drivers and of the Arduino core do not. The check uses `--warnings default`, as the command above does, with `--clean`: a file that is not compiled again repeats no warning, so a second compile without it looks clean whatever the first one said. The log of the example job also shows, per sketch, what the change does to flash and SRAM.
 

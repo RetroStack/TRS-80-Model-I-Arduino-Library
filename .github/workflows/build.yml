@@ -52,6 +52,26 @@ jobs:
       - name: Run native tests under the sanitizers
         run: make -C extras/test SANITIZE=1
 
+  # The checkers of extras/tools, with the python3 of the runner and nothing
+  # installed. Each step runs even when one before it failed, so that a run
+  # lists every finding at once.
+  docs:
+    name: Docs and indexes
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: keywords.txt and Code-Structure.md against the headers
+        run: python3 extras/tools/index-check.py
+      - name: Signatures quoted in docs/ against the headers
+        if: ${{ !cancelled() }}
+        run: python3 extras/tools/sig-check.py
+      - name: Links and shape of the docs pages
+        if: ${{ !cancelled() }}
+        run: python3 extras/tools/doc-check.py
+      - name: Links, shape and excerpts of the example READMEs
+        if: ${{ !cancelled() }}
+        run: python3 extras/tools/readme-check.py
+
   compile-examples:
     name: Compile examples
     runs-on: ubuntu-24.04

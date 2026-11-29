@@ -37,7 +37,7 @@ The steps that turn the state of `main` into a release of the library. A step ma
 
 6. **Compile the examples against the working copy**, as [CONTRIBUTING.md](CONTRIBUTING.md) describes. `--library .` matters: without it a copy of the library in the Arduino `libraries` folder is built instead.
 7. **Commit**, with a subject such as `release: 2.1.0`.
-8. **Push `main` and wait for CI (owner).** `.github/workflows/build.yml` runs on a push to `main`: Arduino Lint, the native tests, every example and one sketch per display provider. Nothing runs before the push.
+8. **Push `main` and wait for CI (owner).** `.github/workflows/build.yml` runs on a push to `main`: Arduino Lint, the native tests, the docs checkers, every example and one sketch per display provider. Nothing runs before the push.
 9. **Tag the commit and push the tag (owner).** The tag is the bare version, as the earlier tags are (`1.3.2`):
 
    ```sh
