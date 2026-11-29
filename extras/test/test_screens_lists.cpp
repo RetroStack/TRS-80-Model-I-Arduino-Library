@@ -16,50 +16,6 @@
 #include "FileBrowser.h"
 #include "TextFileViewer.h"
 #include <algorithm>
-#include <cstdio>
-
-// The panel of these tests is 320x240, and its footer starts at this row
-static const int16_t FOOTER_TOP = 208;
-
-// The texts drawn since the calls were last taken whose cursor was set on a
-// row from one to before another, as takeTexts() gives them; every call is
-// forgotten
-static std::string takeTextsOf(int16_t fromY, int16_t toY)
-{
-    std::string text;
-    int x = 0, y = -1;
-    for (const std::string &call : gfxCalls())
-    {
-        const size_t cursor = call.find(" setCursor ");
-        const size_t quote = call.find(" print \"");
-        if (cursor != std::string::npos)
-        {
-            sscanf(call.c_str() + cursor + 11, "%d %d", &x, &y);
-        }
-        else if (quote != std::string::npos && y >= fromY && y < toY)
-        {
-            text += (text.empty() ? "" : "|") + call.substr(quote + 8, call.size() - quote - 9);
-        }
-    }
-    gfxCalls().clear();
-    return text;
-}
-
-// The texts of a screen drawn again in full: above the footer, which are its
-// header and its rows with their marks and values, or those of the footer
-static std::string shown(ContentScreen *screen)
-{
-    takeCalls();
-    screen->refresh();
-    return takeTextsOf(0, FOOTER_TOP);
-}
-
-static std::string hints(ContentScreen *screen)
-{
-    takeCalls();
-    screen->refresh();
-    return takeTextsOf(FOOTER_TOP, 240);
-}
 
 // Press a button a number of times and say where the selection stood after each press, as "3 4 6 "
 template <typename Probe>

@@ -17,9 +17,10 @@ class TextFileViewer : public ContentScreen
 private:
     String _filename;            // File to display
     bool _autoPaging;            // Auto-paging for log files
-    unsigned long _lastCheck;    // Last auto-paging check time
-    unsigned long _lastFileSize; // Last known file size for change detection
+    unsigned long _lastCheck;    // When the last auto-paging check ended
+    unsigned long _lastFileSize; // Size of the file when it was last counted to its end
     UIText _problem;             // What kept the file from being counted or a page from being loaded, the last time one of the two failed
+    UIText _followProblem;       // Reason auto-paging shows in place of the page; UI_TEXT_COUNT while it shows none
 
     // Current page content only (memory efficient)
     char *_pageBuffer;            // Current page only: per line, a row of _pageColumns characters and a terminator, and a byte that says where the line goes on
@@ -50,7 +51,8 @@ private:
     bool _countFileLines(bool showProgress);      // Count the lines of the file from where the last count ended, or from its start when it is another file; on the progress bar if asked to. False, with the reason in _problem, when it cannot be read
     uint32_t _calculateTotalPages() const;        // Calculate total pages based on lines per page
     void _calculateLayout();                      // Calculate lines per page and layout
-    bool _checkFileUpdate() const;                // Check if file has been updated (for auto-paging)
+    bool _checkFileUpdate();                      // Whether auto-paging has to count the file again: it has another size, or a reason auto-paging found is shown; shows the reason a file that does not open has, once
+    void _showFollowProblem(UIText problem);      // Show a reason auto-paging found in place of the page, unless it is shown already
 
     // Showing what was loaded
     bool _reloadFile(bool follow);                                          // Count the file again, then show the page it was on or, to follow, the last

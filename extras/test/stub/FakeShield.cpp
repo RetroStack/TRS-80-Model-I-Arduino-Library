@@ -169,7 +169,7 @@ volatile uint8_t UCSR0B = 0, TWCR = 0; // Serial and I2C off, as before Serial.b
 
 FakeCard &fakeCard()
 {
-    static FakeCard &card = *new FakeCard{true, 0, {FakeCardEntry{"/", true, ""}}, 0, 0, false, {}};
+    static FakeCard &card = *new FakeCard{true, 0, {FakeCardEntry{"/", true, ""}}, 0, 0, false, {}, false};
     return card;
 }
 
@@ -183,6 +183,10 @@ bool SDClass::begin(uint8_t csPin)
     if (card.inserted)
     {
         card.mountedAt = card.swaps;
+    }
+    else
+    {
+        advance(2000); // SD_INIT_TIMEOUT of the SD library
     }
     return card.inserted;
 }
@@ -255,7 +259,7 @@ int File::peek()
 
 int File::read()
 {
-    if (!_isOpen || !fakeCard().answers() || _position >= size())
+    if (!_isOpen || !fakeCard().answers() || fakeCard().failReads || _position >= size())
     {
         return -1;
     }
@@ -268,7 +272,7 @@ int File::read(void *buffer, uint16_t length)
     {
         return 0;
     }
-    if (!fakeCard().answers())
+    if (!fakeCard().answers() || fakeCard().failReads)
     {
         return -1;
     }

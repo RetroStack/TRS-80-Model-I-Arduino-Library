@@ -17,6 +17,7 @@
 #include "MenuScreen.h"
 #include "FakeShield.h"
 #include "check.h"
+#include <cstdio>
 #include <functional>
 #include <string>
 #include <vector>
@@ -67,6 +68,49 @@ inline std::string takeCalls(bool textsOnly = false)
 }
 
 inline std::string takeTexts() { return takeCalls(true); }
+
+// The panel of these tests is 320x240, and its footer starts at this row
+const int16_t FOOTER_TOP = 208;
+
+// The texts drawn since the calls were last taken whose cursor was set on a
+// row from one to before another, as takeTexts() gives them; every call is
+// forgotten
+inline std::string takeTextsOf(int16_t fromY, int16_t toY)
+{
+    std::string text;
+    int x = 0, y = -1;
+    for (const std::string &call : gfxCalls())
+    {
+        const size_t cursor = call.find(" setCursor ");
+        const size_t quote = call.find(" print \"");
+        if (cursor != std::string::npos)
+        {
+            sscanf(call.c_str() + cursor + 11, "%d %d", &x, &y);
+        }
+        else if (quote != std::string::npos && y >= fromY && y < toY)
+        {
+            text += (text.empty() ? "" : "|") + call.substr(quote + 8, call.size() - quote - 9);
+        }
+    }
+    gfxCalls().clear();
+    return text;
+}
+
+// The texts of a screen drawn again in full: above the footer, which are its
+// header and its rows with their marks and values, or those of the footer
+inline std::string shown(ContentScreen *screen)
+{
+    takeCalls();
+    screen->refresh();
+    return takeTextsOf(0, FOOTER_TOP);
+}
+
+inline std::string hints(ContentScreen *screen)
+{
+    takeCalls();
+    screen->refresh();
+    return takeTextsOf(FOOTER_TOP, 240);
+}
 
 // CHECK that a text is the one expected; a failure shows both
 inline void checkText(const std::string &actual, const std::string &expected, const char *message)
@@ -263,6 +307,16 @@ inline void press(uint8_t pin)
     M1Shield.loop();
 }
 
+// Time passing with nobody at the controls, with M1Shield looking every 50 ms
+inline void idle(unsigned long ms)
+{
+    for (unsigned long waited = 0; waited < ms; waited += 50)
+    {
+        fakeAdvance(50);
+        M1Shield.loop();
+    }
+}
+
 // Put a press of a button on the tape: down after a time, up again a time later
 inline void tapePress(unsigned long afterMs, uint8_t pin, unsigned long heldMs = 100)
 {
@@ -319,6 +373,7 @@ inline void loadCard()
 
 void testScreenFlow();  // test_screens_flow.cpp: setScreen(), the back screen, alert() and confirm()
 void testScreenLists(); // test_screens_lists.cpp: the selection in a menu and in a row of buttons, a confined file browser
+void testScreenViewers(); // test_screens_viewers.cpp: the two file viewers on the card of the test
 int traceScreens();     // test_screens_trace.cpp: the draw-call trace of the screen layer, written to stdout; the exit code for main()
 
 #endif /* TEST_SCREENS_H */

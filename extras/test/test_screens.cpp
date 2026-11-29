@@ -428,6 +428,7 @@ int main(int argc, char **argv)
     testNullTextsOnScreens();
     testScreenFlow();
     testScreenLists();
+    testScreenViewers();
 
     return checkSummary();
 }

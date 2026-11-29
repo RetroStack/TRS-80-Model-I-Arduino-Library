@@ -1,0 +1,86 @@
+/*
+ * test_screens_viewers.cpp - Native tests for the two file viewers on the card of the test
+ *
+ * Part of test_screens. TextFileViewer and BinaryFileViewer read the card of
+ * stub/FakeShield.h, which a test can pull, swap or make fail its reads. The
+ * checks pin what the code does today, one expectation each.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
+#include "test_screens.h"
+#include "BinaryFileViewer.h"
+#include "TextFileViewer.h"
+
+// Make a text viewer of a file the current screen and forget what that drew
+static TextFileViewer *openText(const char *path)
+{
+    TextFileViewer *viewer = new TextFileViewer(path);
+    M1Shield.setScreen(viewer);
+    takeCalls();
+    return viewer;
+}
+
+// Whether a text holds another one
+static bool holds(const std::string &text, const char *part)
+{
+    return text.find(part) != std::string::npos;
+}
+
+// A text viewer that follows its file once a second while auto-paging
+static void testTextFollow()
+{
+    printf("a text viewer that follows its file\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+    const std::string story = fakeCard().find("/GAMES/ZORK.TXT")->bytes;
+
+    TextFileViewer *viewer = openText("/GAMES/ZORK.TXT");
+    viewer->setAutoPagingEnabled(true);
+    idle(1500);
+    fakeCard().inserted = false;
+    idle(1000);
+    checkText(shown(viewer), "ZORK.TXT|No SD card", "auto-paging that finds the card pulled shows that in place of the page");
+    unsigned begins = fakeCard().begins;
+    idle(5000);
+    checkText(std::to_string(fakeCard().begins - begins), "0", "and asks for no card while none is mounted: it is not mounted again every second");
+    fakeCard().inserted = true;
+    press(FAKE_PIN_DOWN);
+    CHECK(holds(shown(viewer), "Line 21 of the story"), "DOWN reads the card again and turns the page once it is back");
+
+    loadCard();
+    viewer = openText("/GAMES/ZORK.TXT");
+    viewer->setAutoPagingEnabled(true);
+    idle(1500);
+    fakeCard().remove("/GAMES/ZORK.TXT");
+    idle(1000);
+    checkText(shown(viewer), "ZORK.TXT|Cannot open file", "auto-paging that finds the file gone shows that in place of the page");
+    begins = fakeCard().begins;
+    idle(5000);
+    checkText(std::to_string(fakeCard().begins - begins), "0", "and does not mount the card again for it every second");
+    fakeCard().addFile("/GAMES/ZORK.TXT", story);
+    idle(1000);
+    CHECK(holds(shown(viewer), "Line 60 of a story"), "once the file is back, the next check shows its last page");
+
+    loadCard();
+    viewer = openText("/GAMES/ZORK.TXT");
+    viewer->setAutoPagingEnabled(true);
+    idle(1500);
+    fakeCard().find("/GAMES/ZORK.TXT")->bytes += "Line 61, new\n";
+    fakeCard().failReads = true;
+    idle(1000);
+    checkText(shown(viewer), "ZORK.TXT|Cannot read file", "a count of the grown file that fails shows that it cannot be read");
+    takeCalls();
+    idle(3000);
+    CHECK(takeCalls().empty(), "the counts that fail after it draw nothing more");
+    fakeCard().failReads = false;
+    idle(1000);
+    CHECK(holds(shown(viewer), "Line 61, new"), "the next count that succeeds shows the last page with the new line");
+}
+
+void testScreenViewers()
+{
+    testTextFollow();
+}

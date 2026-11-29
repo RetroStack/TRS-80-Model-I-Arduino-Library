@@ -742,6 +742,19 @@ published version meets the changes of all three entries.
   timing window; `end()` logs only after a `begin()`, not for the one
   `begin()` starts with.
 
+- **TextFileViewer:** auto-paging no longer freezes the viewer when the card
+  is pulled, and no longer hides why it stopped. Each check opened the file
+  through `SDCard.open()`, which mounts the card again when the file does not
+  answer; with an empty slot that takes the SD library two seconds, the next
+  check was due by then, and buttons were read about once every two seconds
+  while the old page stayed. A missing or empty file remounted the card every
+  second. Checks now open the file as it is while a mount is remembered, and
+  are made only then; a file that does not open shows "No SD card" or "Cannot
+  open file" once, and UP and DOWN read the card again. The next check is due
+  a second after one has ended. A count of the grown file that fails, which
+  was never made again because the new size was taken as counted, is made
+  again at the next check without drawing its reason again. Bench check owed.
+
 ### Added
 
 - `extras/bench/README.md` lists what only a Model I on the bench can settle:

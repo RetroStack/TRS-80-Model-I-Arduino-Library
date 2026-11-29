@@ -116,6 +116,7 @@ TextFileViewer::TextFileViewer(const char *filename) : ContentScreen()
     _lastCheck = 0;
     _lastFileSize = 0;
     _problem = UI_TEXT_NO_FILE;
+    _followProblem = UI_TEXT_COUNT;
 
     // Current page data only
     _pageBuffer = nullptr;
@@ -419,6 +420,7 @@ bool TextFileViewer::open()
     // A file that cannot be read does not fail the open: the viewer is open
     // and says so. Whatever was known of the file is from before it was
     // closed.
+    _followProblem = UI_TEXT_COUNT;
     textPageIndexReset(_index, _maxLinesPerPage);
     if (!_countFileLines(true))
     {
@@ -463,19 +465,24 @@ void TextFileViewer::close()
 }
 
 // Handle notifications and, with auto-paging, look once a second whether the file has changed
+//
+// The checks are made while a mount is remembered. Without one, mounting the
+// card is what a check would do, which takes the SD library two seconds when
+// the slot is empty: the reason is shown instead, and UP and DOWN, which read
+// the card, bring the page back. The next check is due a second after one has
+// ended, so that a slow one does not make the next one due at once.
 void TextFileViewer::loop()
 {
     ContentScreen::loop();
 
-    // Handle auto-paging check every second
-    if (_autoPaging && millis() - _lastCheck >= 1000)
+    if (_autoPaging && SDCard.isMounted() && millis() - _lastCheck >= 1000)
     {
-        _lastCheck = millis();
         if (_checkFileUpdate())
         {
             // File was updated, go to last page
             _reloadFile(true);
         }
+        _lastCheck = millis();
     }
 }
 
@@ -795,7 +802,6 @@ bool TextFileViewer::_countFileLines(bool showProgress)
     // not the log. Any other file is read whole, which is seconds on a large
     // one and shows on the progress bar then.
     const uint32_t totalBytes = file.size();
-    _lastFileSize = totalBytes;
     if (!textPageIndexContinues(_index, totalBytes))
     {
         textPageIndexReset(_index, _maxLinesPerPage);
@@ -850,7 +856,11 @@ bool TextFileViewer::_countFileLines(bool showProgress)
         return false;
     }
 
-    _totalFileLines = textPageIndexLines(_index); // Only a count that reached the end replaces the last one
+    // Only a count that reached the end replaces the last one. Auto-paging
+    // compares the size with the one counted, so a count that failed is made
+    // again at its next check.
+    _totalFileLines = textPageIndexLines(_index);
+    _lastFileSize = totalBytes;
     return true;
 }
 
@@ -896,20 +906,59 @@ void TextFileViewer::_calculateLayout()
                        });
 }
 
-// Check if the size of the file has changed since it was counted (for auto-paging)
-bool TextFileViewer::_checkFileUpdate() const
+// Whether auto-paging has to count the file again: its size is another than
+// when it was last counted to its end, or a reason auto-paging found is shown
+// in place of the page.
+//
+// It is called while a mount is remembered, and opens the file as it is.
+// SDCard.open() reads a byte to prove the card, and mounts it again for a file
+// that is missing or empty, which a check would then do every second. A file
+// that does not open is opened once through SDCard, which tells a card that is
+// gone from a file that is not there, and that reason is shown; while it is
+// shown, the file is only opened as it is.
+bool TextFileViewer::_checkFileUpdate()
 {
-    // Check if file size has changed (simple but effective)
-    File file = SDCard.open(_filename.c_str(), FILE_READ);
-    if (!file)
+    if (_filename.length() == 0)
     {
         return false;
     }
 
-    unsigned long currentSize = file.size();
+    File file = SD.open(_filename.c_str());
+    if (!file)
+    {
+        file.close(); // What the SD library allocated is freed also for a File that did not open
+        if (_followProblem != UI_TEXT_COUNT && _hasErrorState())
+        {
+            return false;
+        }
+
+        file = SDCard.open(_filename.c_str(), FILE_READ);
+        if (!file)
+        {
+            file.close();
+            _showFollowProblem(fileOpenText(true, SDCard.isMounted()));
+            return false;
+        }
+    }
+
+    const unsigned long currentSize = file.size();
     file.close();
 
-    return currentSize != _lastFileSize;
+    return currentSize != _lastFileSize || _followProblem != UI_TEXT_COUNT;
+}
+
+// Show a reason auto-paging found in place of the page. The checks are made
+// once a second, and one that finds the reason that is shown already draws
+// and logs nothing.
+void TextFileViewer::_showFollowProblem(UIText problem)
+{
+    if (problem == _followProblem && _hasErrorState())
+    {
+        return;
+    }
+
+    _followProblem = problem;
+    _setErrorState(uiText(problem));
 }
 
 // Count the file again, then show the page it was on or, to follow, the last
@@ -925,7 +974,15 @@ bool TextFileViewer::_reloadFile(bool follow)
     }
     if (!_countFileLines(!follow))
     {
-        _setErrorState(uiText(_problem));
+        if (follow)
+        {
+            _showFollowProblem(_problem);
+        }
+        else
+        {
+            _followProblem = UI_TEXT_COUNT;
+            _setErrorState(uiText(_problem));
+        }
         return false;
     }
 
@@ -954,6 +1011,8 @@ bool TextFileViewer::_showCurrentPage(bool samePage, bool fileWasRead)
 // that was read and has no lines has no page, which is said in place of one.
 bool TextFileViewer::_showPage(bool loaded, bool fileWasRead)
 {
+    _followProblem = UI_TEXT_COUNT; // What is shown now is no reason auto-paging found
+
     if (!loaded)
     {
         _setErrorState(uiText(_problem));

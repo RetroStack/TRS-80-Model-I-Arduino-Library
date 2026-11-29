@@ -118,7 +118,7 @@ bool isAutoPagingEnabled() const;
 bool refreshFile();
 ```
 
-- **`setAutoPagingEnabled()`** switches auto-paging on or off; `setAutoPaging()` is the same call under its older name. While it is on, the viewer looks at the size of the file once a second. When the size has changed, it counts the file and shows its last page from the first column. A file that is as long as before or longer is taken for the same file with text added at its end: only what it has gained is read. A shorter one is counted from its start. Switching it on does not turn the page by itself; the first change of the file does.
+- **`setAutoPagingEnabled()`** switches auto-paging on or off; `setAutoPaging()` is the same call under its older name. While it is on, the viewer looks at the size of the file once a second. When the size has changed, it counts the file and shows its last page from the first column. A file that is as long as before or longer is taken for the same file with text added at its end: only what it has gained is read. A shorter one is counted from its start. Switching it on does not turn the page by itself; the first change of the file does. A count that fails shows why in place of the page and is made again at the next check, without drawing the reason again.
 - **`isAutoPagingEnabled()`** tells whether it is on.
 - **`refreshFile()`** counts the whole file again from its start and shows the page the viewer was on, or the last page when the file has become shorter. It returns `false` when the file cannot be read. Call it on an open viewer when a file was replaced by another one: the viewer cannot tell that from the size alone.
 
@@ -180,7 +180,7 @@ The viewer never refuses to open. A file that cannot be read leaves it open with
 - **A file that cannot be counted.** If the card cannot be mounted, the file cannot be opened, or a read fails while the lines are counted as the screen opens, the message shows and the file has no pages. No button reads it again: `refreshFile()` does, and so does leaving the viewer and opening it again.
 - **A page that cannot be read.** The message takes the place of the page, and after a turn or a scroll the viewer stays on the page and at the column it was on. UP and DOWN turn the page as always, which reads the card again; on the first page UP reads that page again, and on the last page DOWN does. The first read that succeeds brings the text back.
 - **A page that needs too much memory** is treated as one that cannot be read. That is a page of more than 4096 bytes, see [Memory](#memory), or one the heap has no room for with 512 bytes to spare beside it.
-- **While a file is followed,** a check that cannot open the file changes nothing: the page stays as it is.
+- **While a file is followed,** a check that cannot open the file shows why in place of the page, once: "No SD card" or "Cannot open file". The checks are made only while a mount of the card is remembered, so a card that is gone is not asked for again every second, which takes the SD library two seconds each time with an empty slot; UP and DOWN read the card again and bring the page back. A file that is missing while the card is there is looked for at every check without mounting the card again, and once it is back its last page shows.
 
 ## Protected Members
 
@@ -197,7 +197,7 @@ Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override
 
 - **`open()`** opens the screen, counts the lines of the file and shows the first page. It returns `true` also when the file cannot be read.
 - **`close()`** frees the page and forgets the count; the next `open()` counts again.
-- **`loop()`** runs the loop of `ContentScreen` and, with auto-paging on, the check of the file once a second.
+- **`loop()`** runs the loop of `ContentScreen` and, with auto-paging on and a mount of the card remembered, the check of the file a second after the last one ended.
 - **`_drawContent()`** fills the content area with the background color and draws the page, the marks and the status line. A subclass that adds something to the page calls it first and draws on top.
 - **`_drawFooter()`** draws the [footer hints](#footer-hints).
 - **`actionTaken()`** acts on the [input](#input).
@@ -205,7 +205,7 @@ Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override
 ## Notes
 
 - **Opening takes time.** The file is read once from start to end, 64 bytes at a time, to count its lines. Reading more than 16384 bytes in one go shows on the progress bar. No button is read meanwhile. The time was not measured on a card.
-- **The file is opened for every read** and closed again: for the count, for every page and for every check of a file that is followed. A card that was pulled or swapped is therefore noticed at the next read.
+- **The file is opened for every read** and closed again: for the count, for every page and for every check of a file that is followed. A card that was pulled or swapped is therefore noticed at the next read. A check opens the file without the one-byte proof of [`SDCard.open()`](SDCard.md#card-swaps), which would mount the card again for a missing or empty file every second; only a check that cannot open the file goes through `SDCard.open()`.
 - **One page at a time.** Nothing of the file is kept but the page shown and the [page index](#the-page-index).
 - **Several displays.** A page holds the columns of the widest display that is attached, and each display shows the rows and columns it has room for.
 
