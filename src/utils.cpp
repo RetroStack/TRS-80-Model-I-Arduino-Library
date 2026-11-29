@@ -516,7 +516,11 @@ extern char *__brkval;    // End of the heap; null until the first allocation
 // inside the heap are not counted. The stack is taken at this call, so the
 // answer is smaller when asked from deep inside nested calls. A host build has
 // no AVR heap to measure and answers 0.
-int freeMemory()
+//
+// Weak: a sketch that defines an int freeMemory() of its own, as many do and
+// the MemoryFree library does, links, and its definition is the one called.
+// Nothing in the library calls this one.
+__attribute__((weak)) int freeMemory()
 {
 #ifdef __AVR__
     char top; // The newest variable on the stack

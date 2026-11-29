@@ -733,6 +733,12 @@ published version meets the changes of all three entries.
   of `begin(1)` and `begin(2)` says that the function has to call
   `Model1.nextUpdate()`; it said only that the sketch has to define it.
   Bench check owed.
+- **Diagnostics:** `freeMemory()` of `utils.h` is a weak symbol. A sketch
+  that defines an `int freeMemory()` of its own, as many sketches and the
+  MemoryFree library do, links again, and its own definition is the one
+  that runs. The link break that 2.1.0 announced under Breaking no longer
+  applies to `freeMemory()`; it still applies to the other helpers of
+  `utils.h`. Nothing in the library calls `freeMemory()`.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

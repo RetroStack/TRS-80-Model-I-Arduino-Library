@@ -66,7 +66,7 @@ The library is organized into several key areas:
 - [**SerialLogger**](SerialLogger.md) - Serial port logging with formatted output and mute/unmute control.
 - [**SDCardLogger**](SDCardLogger.md) - Persistent logging to a file on the SD card, surviving resets and power cycles.
 - [**CompositeLogger**](CompositeLogger.md) - Multi-destination logging for simultaneous output to serial, display, and file systems.
-- **`int freeMemory()`** - Bytes of SRAM free between the heap and the stack at the moment of the call, from `utils.h`. The Mega has 8 KB of SRAM for variables, heap and stack together; a number near zero means that the stack is about to run into the heap. See [Free Memory](#free-memory).
+- **`int freeMemory()`** - Bytes of SRAM free between the heap and the stack at the moment of the call, from `utils.h`. The Mega has 8 KB of SRAM for variables, heap and stack together; a number near zero means that the stack is about to run into the heap. See [Free Memory](#free-memory). A sketch that defines an `int freeMemory()` of its own, or uses a library that does, keeps it: the one of `utils.h` is a weak symbol and gives way.
 
 ### M1Shield Support
 
