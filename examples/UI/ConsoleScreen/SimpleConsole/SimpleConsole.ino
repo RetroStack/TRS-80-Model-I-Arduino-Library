@@ -1,7 +1,7 @@
 /*
  * M1Shield Simple ConsoleScreen Example
  *
- * Basic console screen demonstrating text output, colors, and scrolling.
+ * Basic console screen demonstrating text output, colors, and page turning.
  * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)

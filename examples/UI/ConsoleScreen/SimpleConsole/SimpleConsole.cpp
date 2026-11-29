@@ -2,7 +2,7 @@
  * SimpleConsole.cpp - Basic ConsoleScreen Implementation
  *
  * This example demonstrates basic ConsoleScreen functionality including
- * text output, colors, scrolling, and simple user interaction.
+ * text output, colors, page turning, and simple user interaction.
  */
 
 #include "SimpleConsole.h"
@@ -28,7 +28,8 @@ SimpleConsole::SimpleConsole() : ConsoleScreen()
 
 void SimpleConsole::_executeOnce()
 {
-    // This method is called automatically 1 second after the screen opens
+    // This method is called by loop() once the console has been open for
+    // 100 ms
     setConsoleBackground(0x0000); // Black background
     setTextColor(0xFFFF);         // White text
     setTextSize(1);
@@ -49,7 +50,7 @@ void SimpleConsole::showWelcomeMessage()
     setTextColor(0xFFFF); // White
     println(F("This example demonstrates:"));
     println(F("- Text output with colors"));
-    println(F("- Automatic scrolling"));
+    println(F("- Paging when the page is full"));
     println(F("- Real-time status updates"));
     println();
 

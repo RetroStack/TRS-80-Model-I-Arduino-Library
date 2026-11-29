@@ -49,7 +49,7 @@ ComprehensiveConsole::ComprehensiveConsole() : ConsoleScreen()
 
 void ComprehensiveConsole::_executeOnce()
 {
-    // This is called 1 second after the console opens
+    // This is called by loop() once the console has been open for 100 ms
     _startTime = millis();
 
     setTextColor(0x07E0); // Green

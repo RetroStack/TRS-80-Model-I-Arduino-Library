@@ -88,7 +88,7 @@ A complete screen management system for building interactive applications:
 - [**Screen**](Screen.md) - Abstract base class providing lifecycle management, input handling, and navigation for all UI screens.
 - [**ContentScreen**](ContentScreen.md) - Structured layout template with header, content area, footer, and progress indicators for organized displays.
 - [**ButtonScreen**](ButtonScreen.md) - Horizontal button navigation interface with directional selection and flexible content rendering.
-- [**ConsoleScreen**](ConsoleScreen.md) - Terminal-style scrolling text interface ideal for debugging, logging, and command-line applications.
+- [**ConsoleScreen**](ConsoleScreen.md) - Terminal-style text interface that writes line by line and turns a full page, ideal for debugging, logging, and command-line applications.
 - [**LoggerScreen**](LoggerScreen.md) - Visual logging destination with color-coded messages, timestamps, and ILogger compatibility.
 - [**MenuScreen**](MenuScreen.md) - Intelligent menu system with automatic pagination, navigation, and selection handling.
 

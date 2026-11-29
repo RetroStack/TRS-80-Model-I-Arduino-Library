@@ -3,7 +3,7 @@
  *
  * Demonstrates fundamental ConsoleScreen features:
  * - Text output with colors
- * - Automatic scrolling
+ * - Page turning
  * - Basic user interaction
  * - Simple status updates
  */

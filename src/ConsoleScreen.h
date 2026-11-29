@@ -1,5 +1,5 @@
 /*
- * ConsoleScreen.h - Scrollable console/terminal screen for text output
+ * ConsoleScreen.h - Console screen that writes text line by line and turns a full page
  * Authors: Marcel Erz (RetroStack)
  * Released under the MIT License.
  */
@@ -20,7 +20,7 @@ enum ConsolePagingMode
     PAGING_WAIT_BOTH     // Wait for timeout OR button press (whichever comes first); the default
 };
 
-// Scrollable console screen for terminal-like text output
+// Console screen for terminal-like text output: it writes line by line and turns a full page
 class ConsoleScreen : public ContentScreen, public Print
 {
 private:

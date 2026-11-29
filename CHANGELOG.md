@@ -375,6 +375,15 @@ published version meets the changes of all three entries.
   `SimpleConsole` is cyan, and the paging demo and color list of
   `ComprehensiveConsole` and the RIGHT button of the input demo of
   `ComprehensiveScreen` are light blue.
+- **Examples:** `SimpleConsole` printed "- Automatic scrolling", but a
+  console turns a full page; it prints "- Paging when the page is full", and
+  its README no longer has to correct it. The console of
+  `SimpleRenderTargets` said its text was "drawn once and pushed to every
+  registered render target"; it says the text is drawn on every enabled
+  render target and pushed to each, as the library does. The header of
+  `ConsoleScreen` and the docs index describe the console as one that turns
+  pages, and the comments of both console sketches say that
+  `_executeOnce()` runs once the console has been open for 100 ms, not 1 s.
 
 ### Added
 

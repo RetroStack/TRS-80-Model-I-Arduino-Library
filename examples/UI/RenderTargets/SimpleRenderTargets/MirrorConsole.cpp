@@ -17,7 +17,7 @@ MirrorConsole::MirrorConsole() : ConsoleScreen()
 void MirrorConsole::_executeOnce()
 {
     cls();
-    println(F("This text is drawn once"));
-    println(F("and pushed to every"));
-    println(F("registered render target."));
+    println(F("This text is drawn on every"));
+    println(F("enabled render target"));
+    println(F("and pushed to each."));
 }

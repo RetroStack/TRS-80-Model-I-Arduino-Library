@@ -17,8 +17,6 @@ The display panel and a second render target that prints what the UI draws to th
 - The mirror is small, so it gets the layout of a small display: a header of one line and no footer.
 - The canvas costs 1024 bytes of SRAM. Printing one frame takes about 0.7 s at 115200 baud, and the buttons are not read meanwhile.
 
-The console says that its text is "drawn once and pushed to every registered render target". More exactly, the drawing runs once for each enabled target.
-
 ## Controls
 
 None. The console has no back screen, and the sketch gives the buttons nothing to do.
