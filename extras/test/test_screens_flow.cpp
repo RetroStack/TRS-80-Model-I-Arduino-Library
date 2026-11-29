@@ -13,6 +13,9 @@
 #include "test_screens.h"
 #include "ConsoleScreen.h"
 #include "LoggerScreen.h"
+#include "FileBrowser.h"
+#include "TextFileViewer.h"
+#include "BinaryFileViewer.h"
 #include "DisplayRenderTarget.h"
 
 // The current screen, which these tests know to be a probe
@@ -892,6 +895,47 @@ static void testButtonActivationLogged()
     M1Shield.setScreen(new BlankScreen());
 }
 
+static void testRecoveryLogged()
+{
+    printf("an error state that clears in the log\n");
+
+    static CallLogger logger;
+    startShield("A", 320, 240);
+    loadCard();
+
+    FileBrowser *browser = new FileBrowser("/GAMES", "", true);
+    browser->setLogger(logger);
+    M1Shield.setScreen(browser);
+    CHECK(takeCalls().find("is listed again") == std::string::npos, "a listing with no reason shown before it says nothing more");
+    fakeCard().inserted = false;
+    browser->reloadDirectory();
+    takeCalls();
+    fakeCard().inserted = true;
+    press(FAKE_PIN_SELECT);
+    CHECK(takeCalls().find("A log FileBrowser[File Browser]: _showDirectory(): '/GAMES' is listed again\n") != std::string::npos, "a browser that lists its folder after it showed why it could not says that it is listed again");
+
+    fakeCard().inserted = false;
+    BinaryFileViewer *hex = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    hex->setLogger(logger);
+    M1Shield.setScreen(hex);
+    takeCalls();
+    fakeCard().inserted = true;
+    press(FAKE_PIN_RIGHT);
+    CHECK(takeCalls().find("_showCurrentPage(): '/GAMES/ARCADE/INVADERS.CMD' is shown again\n") != std::string::npos, "a hex viewer that reads its page after it showed an error says that the file is shown again");
+
+    fakeCard().inserted = false;
+    TextFileViewer *text = new TextFileViewer("/GAMES/ZORK.TXT");
+    text->setLogger(logger);
+    M1Shield.setScreen(text);
+    takeCalls();
+    fakeCard().inserted = true;
+    press(FAKE_PIN_DOWN);
+    CHECK(takeCalls().find("_showPage(): '/GAMES/ZORK.TXT' is shown again\n") != std::string::npos, "and so does a text viewer that reads its file again");
+
+    loadCard();
+    M1Shield.setScreen(new BlankScreen());
+}
+
 static void testConfirm()
 {
     printf("confirm()\n");
@@ -1086,5 +1130,6 @@ void testScreenFlow()
     testRefreshInsidePass();
     testDialogAnswerLogged();
     testAllocFailureLog();
+    testRecoveryLogged();
     testButtonActivationLogged();
 }

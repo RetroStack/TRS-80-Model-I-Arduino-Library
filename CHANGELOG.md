@@ -1057,6 +1057,11 @@ messages on.
   no longer promises a line for every change of the selection: moves by LEFT
   and RIGHT or by `_setSelectedButtonItemIndex()` are logged, the selection
   that `open()` settles or that follows new buttons is not.
+- **Logging:** an error state was logged as a warning when it was shown and
+  not at all when it went, so a log could not tell a card that came back from
+  one that stayed away. The viewers now write an info line with the path when
+  a reload shows the file again, and `FileBrowser` one with the folder when a
+  listing takes the place of a reason it showed.
 
 ### Added
 

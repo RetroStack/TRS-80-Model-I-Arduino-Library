@@ -133,6 +133,7 @@ bool BinaryFileViewer::_showCurrentPage()
 
     if (_hasErrorState())
     {
+        ILogger::logInfoF(getLogger(), F("BinaryFileViewer[%s]: _showCurrentPage(): '%s' is shown again"), _logName(), _filename.c_str());
         _clearErrorState(); // Redraws the whole screen
     }
     else

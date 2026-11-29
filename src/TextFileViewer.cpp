@@ -1059,6 +1059,7 @@ bool TextFileViewer::_showPage(bool loaded, bool fileWasRead)
         // lines loads without asking it.
         if (fileWasRead || _pageBuffer != nullptr)
         {
+            ILogger::logInfoF(getLogger(), F("TextFileViewer[%s]: _showPage(): '%s' is shown again"), _logName(), _filename.c_str());
             _clearErrorState(); // Redraws the whole screen
         }
     }

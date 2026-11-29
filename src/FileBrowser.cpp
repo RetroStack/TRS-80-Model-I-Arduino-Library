@@ -415,7 +415,10 @@ bool FileBrowser::open()
 // looked up here and not by the caller: settling the root can set it.
 bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const char *select, bool selectTarget)
 {
-    if (_hasErrorState())
+    // A listing that follows a reason shown in its place says that the
+    // folder is listed again
+    const bool wasError = _hasErrorState();
+    if (wasError)
     {
         _isLoading = true;
         _canRetry = false;
@@ -502,6 +505,11 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
         _canRetry = canRetry;
         _setErrorState(problem);
         return false;
+    }
+
+    if (wasError)
+    {
+        ILogger::logInfoF(getLogger(), F("FileBrowser[%s]: _showDirectory(): '%s' is listed again"), _logName(), _currentDirectory.c_str());
     }
 
     if (_isListingIncomplete)
