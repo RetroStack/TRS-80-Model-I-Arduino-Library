@@ -456,6 +456,30 @@ static void testPromptAndNotification()
     M1Shield.setScreen(new BlankScreen());
 }
 
+static void testConsoleTextSize()
+{
+    printf("a console whose text grows\n");
+
+    // A page of 170 pixels: 21 lines of size 1, the last at row 160
+    startShield("A", 320, 240);
+    ConsoleScreen *console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    console->setPagingMode(PAGING_AUTO_CLEAR);
+    for (unsigned line = 1; line <= 20; line++)
+    {
+        console->print("Line\n");
+    }
+    takeCalls();
+
+    console->setTextSize(2);
+    console->print("Big");
+    const std::string calls = takeCalls();
+    CHECK(calls.find("A setCursor 1 36\nA print \"B\"") != std::string::npos && calls.find("A print \"g\"") != std::string::npos,
+          "text of size 2 that has no room on the last line of size 1, 16 pixels where 10 are left, turns the page and is drawn at its top, not counted and lost");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 // How long a call took on the clock of the board, as " after 50 ms"
 static std::string after(unsigned long start)
 {
@@ -664,6 +688,7 @@ void testScreenFlow()
     testContentText();
     testNotificationWithoutFooter();
     testPromptAndNotification();
+    testConsoleTextSize();
     testAlert();
     testConfirm();
     testRefreshInsidePass();

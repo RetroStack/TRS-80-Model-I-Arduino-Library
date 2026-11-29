@@ -1398,16 +1398,23 @@ LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t inde
     return slot;
 }
 
-// Move a console cursor to the start of the next line. A page has room for a
-// line whose bottom edge lies above its own, and the cursor is full when it
-// has none for this one. The test is formed without a sum and a line top past
-// 65535 stays there, so nothing depends on the width of int and no line comes
-// back to the top of the page by wrapping.
+// Whether a page has room for a line that starts at a row: its bottom edge
+// does not lie below that of the page, and a line that ends at the bottom edge
+// itself fits. The test is formed without a sum, so nothing depends on the
+// width of int.
+static bool consoleLineFits(uint16_t y, const ConsolePage &page)
+{
+    return page.lineHeight <= page.height && y <= (uint16_t)(page.height - page.lineHeight);
+}
+
+// Move a console cursor to the start of the next line. The cursor is full
+// when the page has no room for that line. A line top past 65535 stays there,
+// so no line comes back to the top of the page by wrapping.
 static void consoleNewLine(ConsoleCursor &cursor, const ConsolePage &page)
 {
     cursor.x = 0;
     cursor.y = (cursor.y > (uint16_t)(0xFFFFu - page.lineHeight)) ? 0xFFFFu : (uint16_t)(cursor.y + page.lineHeight);
-    cursor.full = !(page.lineHeight < page.height && cursor.y < (uint16_t)(page.height - page.lineHeight));
+    cursor.full = !consoleLineFits(cursor.y, page);
 }
 
 // One character of console text. A newline moves the cursor to the start of
@@ -1422,7 +1429,9 @@ static void consoleNewLine(ConsoleCursor &cursor, const ConsolePage &page)
 // would be shown there or would move the cursor is not taken: the caller turns
 // the page, which resets the cursor, and hands the character in again. That
 // also holds for the printable character whose move to the next line filled
-// the page. On a fresh page every character is taken.
+// the page, and for one that is higher than the line it stands on, which was
+// given room at the height of the lines before it, and no longer fits there:
+// it fills the page as well. On a fresh page every character is taken.
 ConsoleCharStep consoleCharStep(ConsoleCursor &cursor, const ConsolePage &page, char c, uint16_t &x, uint16_t &y)
 {
     const bool printable = (c >= 32 && c <= 126);
@@ -1472,6 +1481,13 @@ ConsoleCharStep consoleCharStep(ConsoleCursor &cursor, const ConsolePage &page, 
         {
             return CONSOLE_CHAR_TURN;
         }
+    }
+
+    // Its bottom edge would lie below that of the page, below the first line
+    if (cursor.y > 0 && !consoleLineFits(cursor.y, page))
+    {
+        cursor.full = true;
+        return CONSOLE_CHAR_TURN;
     }
 
     x = cursor.x;

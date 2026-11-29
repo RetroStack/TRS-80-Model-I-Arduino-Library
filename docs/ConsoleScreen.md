@@ -92,7 +92,8 @@ How text is laid out:
 
 - A printable ASCII character (32 to 126) is drawn at the cursor, which moves on by one character. A character that does not fit on its line any more goes to the start of the next line; lines break between characters, not between words.
 - `\n` moves the cursor to the start of the next line. `\t` moves it to the next tab stop, or to the next line when that stop is not on this one. Every other character is ignored, `\r` included, so the `\r\n` of `println()` is one line break.
-- When the cursor reaches a line the page has no room for, the page is full, and the [paging mode](#paging) decides what happens.
+- When the cursor reaches a line the page has no room for, the page is full, and the [paging mode](#paging) decides what happens. A line has room when its bottom edge does not lie below that of the page: a last line that ends exactly at the bottom is used.
+- A larger text size takes effect at the cursor. A character that is higher than the line it stands on, and so would reach below the page, fills the page as well: it is drawn at the top of the next page, not left out.
 - Nothing can be positioned: output is sequential. The cursor starts at the top left of the content area.
 
 What to know about `write()`:

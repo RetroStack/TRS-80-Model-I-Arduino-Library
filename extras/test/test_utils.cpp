@@ -2474,7 +2474,7 @@ static void testConsoleCharStep()
     printf("consoleCharStep\n");
 
     // 10 characters of 6 by 8 pixels to a line. A line has room while its
-    // bottom edge lies above that of the page: 4 lines on 36 pixels.
+    // bottom edge does not lie below that of the page: 4 lines on 36 pixels.
     const ConsolePage page = {60, 36, 6, 8, 4};
     ConsoleCursor cursor = {0, 0, false};
     uint16_t x = 999, y = 999;
@@ -2536,7 +2536,30 @@ static void testConsoleCharStep()
     const ConsolePage exact = {60, 32, 6, 8, 4};
     cursor = {0, 16, false};
     charStep(cursor, exact, '\n', x, y);
-    CHECK(cursor.full, "a line that ends at the bottom edge itself has no room");
+    CHECK(cursorAt(cursor, 0, 24, false), "a line that ends at the bottom edge itself has room: 4 lines on 32 pixels");
+    CHECK(charStep(cursor, exact, 'x', x, y) == CONSOLE_CHAR_DRAW && x == 0 && y == 24, "and takes text");
+    charStep(cursor, exact, '\n', x, y);
+    CHECK(cursorAt(cursor, 0, 32, true), "the line below it has none");
+
+    // The text grows within a page: the line the cursor stands on was given
+    // room at the height of the lines before it
+    const ConsolePage larger = {60, 36, 12, 16, 4};
+    cursor = {0, 24, false};
+    x = 999;
+    y = 999;
+    CHECK(charStep(cursor, larger, 'A', x, y) == CONSOLE_CHAR_TURN && cursorAt(cursor, 0, 24, true) && x == 999 && y == 999,
+          "a character twice as high as the line it stands on, which would end 4 pixels below the page, is not taken and leaves the cursor full");
+    cursor = {24, 24, false};
+    CHECK(charStep(cursor, larger, 'A', x, y) == CONSOLE_CHAR_TURN && cursor.full, "also in the middle of the line");
+    cursor = {0, 16, false};
+    CHECK(charStep(cursor, larger, 'A', x, y) == CONSOLE_CHAR_DRAW && x == 0 && y == 16, "one that ends at pixel 32 of 36 is shown");
+    cursor = {0, 20, false};
+    CHECK(charStep(cursor, larger, 'A', x, y) == CONSOLE_CHAR_DRAW && x == 0 && y == 20, "and one that ends at the bottom edge itself");
+    cursor = {0, 24, false};
+    CHECK(charStep(cursor, larger, '\t', x, y) == CONSOLE_CHAR_MOVE && cursorAt(cursor, 48, 24, false), "a tab is left to the line it moves along, which shows nothing");
+    const ConsolePage tallest = {60, 36, 30, 40, 4};
+    cursor = {0, 0, false};
+    CHECK(charStep(cursor, tallest, 'A', x, y) == CONSOLE_CHAR_DRAW && x == 0 && y == 0, "a fresh page still takes a character higher than itself");
 
     // Text larger than the page: every line still takes a character, so
     // that text always gets through

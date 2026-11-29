@@ -795,6 +795,17 @@ published version meets the changes of all three entries.
   that runs. The link break that 2.1.0 announced under Breaking no longer
   applies to `freeMemory()`; it still applies to the other helpers of
   `utils.h`. Nothing in the library calls `freeMemory()`.
+- **Console:** a page uses a last line that ends exactly at its bottom edge.
+  `ConsoleScreen` and `LoggerScreen` took a line only when its bottom edge lay
+  above that of the page, so a page of 32 pixels held 3 lines of 8 pixels
+  where 4 fit; 2.1.0 kept that rule on purpose. A page whose height is an
+  exact multiple of the line height now holds one line more and fills one line
+  later. With the default layout none of the panels the library supports has
+  such a page at text sizes 1 to 5; a secondary area or a display provider of
+  your own can give one. Text printed after `setTextSize()` raised the size
+  near the bottom of a page was counted as written and not drawn. A character
+  that is higher than its line, and would reach below the page, now fills the
+  page and is drawn at the top of the next one.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 
