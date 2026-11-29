@@ -28,7 +28,7 @@
 
 ```cpp
 MenuScreen();
-virtual ~MenuScreen();
+~MenuScreen() override;
 ```
 
 The constructor makes a menu without items, and the destructor frees the items. A class derived from `MenuScreen` calls the constructor in its own, sets its items and its title there, and implements `_getSelectedMenuItemScreen()`. Without that method the class is abstract and cannot be created.

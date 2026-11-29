@@ -31,7 +31,7 @@ The hooks have names of their own, `_getSelectedButtonItemScreen()`, `_getButton
 
 ```cpp
 ButtonScreen();
-virtual ~ButtonScreen();
+~ButtonScreen() override;
 ```
 
 The constructor makes a screen without buttons, with the selection on the first position. A class derived from `ButtonScreen` calls it in its own constructor, sets its buttons and its title there, and implements the two pure virtual hooks, `_drawContent()` and `_getSelectedButtonItemScreen()`. Without them the class is abstract and cannot be created.

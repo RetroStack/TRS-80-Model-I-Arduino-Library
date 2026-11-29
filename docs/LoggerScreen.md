@@ -30,7 +30,7 @@ LoggerScreen();
 explicit LoggerScreen(const char *title);
 explicit LoggerScreen(String title);
 explicit LoggerScreen(const __FlashStringHelper *title);
-virtual ~LoggerScreen();
+~LoggerScreen() override;
 ```
 
 Creates a logger screen with a title, given as a C-string, as an Arduino `String` or as a text from flash. Without an argument the title is "Logger". The screen starts with white text of size 1 on black, color coding on, no buffer, and the paging mode `PAGING_AUTO_CLEAR`. The time of its lines counts from this moment.

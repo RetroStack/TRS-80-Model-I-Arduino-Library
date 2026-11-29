@@ -40,7 +40,7 @@
 
 ```cpp
 ContentScreen();
-virtual ~ContentScreen();
+~ContentScreen() override;
 ```
 
 The constructor calls `Screen()` and starts the screen without labels, without a notification, without a back screen and with a progress value of 0. The destructor frees the labels, the text of a notification and of an error state, and hands a back context that no factory received to its free function (see [Back Navigation](#back-navigation)).
@@ -885,7 +885,7 @@ void freeSelection(void *context) {
 ## Loop and Input
 
 ```cpp
-virtual void loop() override;
+void loop() override;
 Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override = 0;
 ```
 

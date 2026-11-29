@@ -27,7 +27,7 @@
 
 ```cpp
 ConsoleScreen();
-virtual ~ConsoleScreen();
+~ConsoleScreen() override;
 ```
 
 Creates a console with white text of size 1 on a black background, tab stops every 4 characters, the paging mode `PAGING_WAIT_BOTH` with a timeout of 5 seconds, and auto-forward off. The class is not abstract: a plain `ConsoleScreen` can be created and printed to.
