@@ -7,7 +7,7 @@
 #include "SDCard.h"
 #include "FlashBuffer.h"
 
-constexpr uint8_t PIN_SD_SELECT = 49; // SD card chip select pin
+constexpr uint8_t SDCardClass::SELECT_PIN;
 
 // Define global instance
 SDCardClass SDCard;
@@ -15,7 +15,7 @@ SDCardClass SDCard;
 // Get SD card chip select pin number
 uint8_t SDCardClass::getSelectPin() const
 {
-    return PIN_SD_SELECT;
+    return SELECT_PIN;
 }
 
 // Mount the card unless a mount is remembered
@@ -27,7 +27,7 @@ bool SDCardClass::mount()
 // Mount the card again, whatever is remembered
 bool SDCardClass::remount()
 {
-    _mounted = SD.begin(PIN_SD_SELECT);
+    _mounted = SD.begin(SELECT_PIN);
     return _mounted;
 }
 
@@ -49,7 +49,7 @@ SDCardStatus SDCardClass::getStatus()
     // below the file system. Nothing answers the first command when the slot
     // is empty; a card that gives up later in its initialisation is faulty.
     Sd2Card card;
-    if (!card.init(SPI_HALF_SPEED, PIN_SD_SELECT))
+    if (!card.init(SPI_HALF_SPEED, SELECT_PIN))
     {
         return (card.errorCode() == SD_CARD_ERROR_CMD0) ? SD_CARD_STATUS_NO_CARD : SD_CARD_STATUS_CARD_ERROR;
     }

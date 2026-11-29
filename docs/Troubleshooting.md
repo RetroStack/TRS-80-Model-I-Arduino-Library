@@ -121,7 +121,7 @@ void loop() {
 | `SD_CARD_STATUS_NO_FAT_VOLUME` | `no FAT volume` | The card works, but the SD library finds no FAT16 or FAT32 volume on it | Format the card as FAT16 or FAT32. exFAT is not read                   |
 
 - **File names are 8.3.** The SD library opens names of up to 8 characters, a dot and up to 3 more, for the file and for every folder in its path: `notes.txt`, not `my_notes.text`.
-- **The chip select pin is 49.** It is a constant in `src/SDCard.cpp`, and `SDCard.getSelectPin()` and `M1Shield.getSDCardSelectPin()` return it. The card shares the SPI pins of the Mega (50, 51, 52) with the display.
+- **The chip select pin is 49.** It is `SDCardClass::SELECT_PIN` in `src/SDCard.h`, and `SDCard.getSelectPin()` and `M1Shield.getSDCardSelectPin()` return it. The card shares the SPI pins of the Mega (50, 51, 52) with the display.
 - **An empty slot takes time.** The SD library waits two seconds for a card, and `getStatus()` asks the card only when nothing is mounted. Call it when you are about to tell the user what is wrong, not in a loop.
 - **A card that was swapped** is mounted again by the next `SDCard.open()`. Before listing a folder, or before using the SD library directly, call `SDCard.remount()`.
 - **What the screens show:** `No SD card`, `Cannot open folder` and `Invalid root folder` in a `FileBrowser`; `No SD card`, `Cannot open file` or `Cannot read file` in a `TextFileViewer` and in a `BinaryFileViewer`.

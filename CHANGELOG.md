@@ -841,6 +841,16 @@ published version meets the changes of all three entries.
   Model I without +5V on edge pin 39. The README named ROM dumpers as a use
   of the library, but no example called the dump functions. Bench check
   owed.
+- **Pins and counts:** names for numbers that stood in several places.
+  `SDCardClass::SELECT_PIN` is the select pin of the SD card slot, 49, which
+  `SDCard` and the pin table of `M1Shield.addDisplay()` both use.
+  `port_config.h` gives every bus signal its Arduino pin, `PIN_..._NUMBER`,
+  beside its port and bit, and the buses `BUS_ADDR_FIRST_PIN`,
+  `BUS_ADDR_LAST_PIN`, `BUS_DATA_FIRST_PIN` and `BUS_DATA_LAST_PIN`; the pin
+  table of `addDisplay()` is built from them, so a pin changed there for
+  another wiring moves in the table as well.
+  `KeyboardChangeIterator::SHIFT_ROW` and `SHIFT_MASK` place the shift key.
+  Every value is the one it was.
 
 ### Changed
 

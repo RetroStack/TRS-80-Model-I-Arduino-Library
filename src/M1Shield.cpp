@@ -121,7 +121,7 @@ static const char USE_I2C[] PROGMEM = "on the I2C bus";
 // The pins of the Serial port and of the I2C bus are refused only while
 // those are switched on: see busPinUse().
 static const PinUse FIXED_PINS[] PROGMEM = {
-    {2, 3, USE_CONTROL}, // RAS*, CAS*
+    {PIN_RAS_NUMBER, PIN_CAS_NUMBER, USE_CONTROL}, // RAS*, CAS*
     {PIN_BUZZER, PIN_BUZZER, USE_BUZZER},
     {PIN_TFT_DC, PIN_TFT_DC, USE_DISPLAY},
     {PIN_TFT_CS, PIN_TFT_CS, USE_DISPLAY},
@@ -129,22 +129,22 @@ static const PinUse FIXED_PINS[] PROGMEM = {
     {PIN_LED_GREEN, PIN_LED_GREEN, USE_LED},
     {PIN_LED_RED, PIN_LED_RED, USE_LED},
     {PIN_ACTIVE_LED, PIN_ACTIVE_LED, USE_LED},
-    {14, 16, USE_CONTROL}, // OUT*, WR*, MUX
-    {17, 17, USE_EDGE_39},
-    {18, 19, USE_CONTROL}, // IN*, RD*
-    {22, 37, USE_ADDRESS}, // Ports A and C
+    {PIN_OUT_NUMBER, PIN_MUX_NUMBER, USE_CONTROL}, // OUT*, WR*, MUX
+    {PIN_DETECT_5V_NUMBER, PIN_DETECT_5V_NUMBER, USE_EDGE_39},
+    {PIN_IN_NUMBER, PIN_RD_NUMBER, USE_CONTROL},         // IN*, RD*
+    {BUS_ADDR_FIRST_PIN, BUS_ADDR_LAST_PIN, USE_ADDRESS}, // Ports A and C
     {PIN_TFT_RST, PIN_TFT_RST, USE_DISPLAY},
     {PIN_JOYSTICK_BUTTON, PIN_JOYSTICK_BUTTON, USE_JOYSTICK},
     {PIN_SELECT, PIN_SELECT, USE_BUTTON},
     {PIN_MENU, PIN_MENU, USE_BUTTON},
     {PIN_CR2, PIN_CR2, USE_CASSETTE},
     {PIN_CR1, PIN_CR1, USE_CASSETTE},
-    {44, 48, USE_CONTROL}, // INT_ACK*, SYS_RES*, WAIT*, TEST*, INT*
-    {49, 49, USE_SD},      // As SDCard.cpp has it
+    {PIN_INT_ACK_NUMBER, PIN_INT_NUMBER, USE_CONTROL}, // INT_ACK*, SYS_RES*, WAIT*, TEST*, INT*
+    {SDCardClass::SELECT_PIN, SDCardClass::SELECT_PIN, USE_SD},
     {MISO, MISO, USE_SPI},
     {MOSI, MOSI, USE_SPI},
     {SCK, SCK, USE_SPI},
-    {A0, A7, USE_DATA}, // Port F
+    {BUS_DATA_FIRST_PIN, BUS_DATA_LAST_PIN, USE_DATA}, // Port F
     {PIN_LEFT, PIN_LEFT, USE_BUTTON},
     {PIN_RIGHT, PIN_RIGHT, USE_BUTTON},
     {PIN_DOWN, PIN_DOWN, USE_BUTTON},
@@ -157,6 +157,15 @@ static const PinUse FIXED_PINS[] PROGMEM = {
 };
 
 constexpr uint8_t FIXED_PIN_COUNT = sizeof(FIXED_PINS) / sizeof(FIXED_PINS[0]);
+
+// The control signals take runs of the table, which hold only while their
+// pins lie next to each other as port_config.h has them
+static_assert(PIN_CAS_NUMBER == PIN_RAS_NUMBER + 1, "RAS* and CAS* are no longer one run of FIXED_PINS");
+static_assert(PIN_WR_NUMBER == PIN_OUT_NUMBER + 1 && PIN_MUX_NUMBER == PIN_OUT_NUMBER + 2, "OUT*, WR* and MUX are no longer one run of FIXED_PINS");
+static_assert(PIN_RD_NUMBER == PIN_IN_NUMBER + 1, "IN* and RD* are no longer one run of FIXED_PINS");
+static_assert(PIN_SYS_RES_NUMBER == PIN_INT_ACK_NUMBER + 1 && PIN_WAIT_NUMBER == PIN_INT_ACK_NUMBER + 2 &&
+                  PIN_TEST_NUMBER == PIN_INT_ACK_NUMBER + 3 && PIN_INT_NUMBER == PIN_INT_ACK_NUMBER + 4,
+              "INT_ACK*, SYS_RES*, WAIT*, TEST* and INT* are no longer one run of FIXED_PINS");
 
 // What the Model 1 bus or the shield itself uses a pin for; nullptr for a pin
 // that is free and for one that is not connected
@@ -286,14 +295,11 @@ bool M1ShieldClass::begin()
     pinMode(PIN_LED_BLUE, OUTPUT);
     setLEDColor(LEDColor::COLOR_OFF);
 
-    pinMode(PIN_MENU, INPUT_PULLUP);
-    pinMode(PIN_SELECT, INPUT_PULLUP);
-    pinMode(PIN_LEFT, INPUT_PULLUP);
-    pinMode(PIN_RIGHT, INPUT_PULLUP);
-    pinMode(PIN_DOWN, INPUT_PULLUP);
-    pinMode(PIN_UP, INPUT_PULLUP);
+    for (uint8_t button = 0; button < INPUT_BUTTON_COUNT; button++)
+    {
+        pinMode(pgm_read_byte(&BUTTONS[button].pin), INPUT_PULLUP);
+    }
 
-    pinMode(PIN_JOYSTICK_BUTTON, INPUT_PULLUP);
     pinMode(PIN_JOYSTICK_X, INPUT);
     pinMode(PIN_JOYSTICK_Y, INPUT);
 

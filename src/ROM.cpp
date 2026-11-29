@@ -35,10 +35,13 @@ static uint16_t romStart(uint8_t rom)
     return M1_ROM_START + (M1_ROM_LENGTH * rom);
 }
 
+constexpr uint8_t ROM_D = 3;     // The fourth ROM, of 1 KB, which not every Model I has
+constexpr uint8_t ROM_COUNT = 4; // ROM A to D
+
 // Length of a ROM. The ROM number has to be a valid one.
 static uint16_t romLength(uint8_t rom)
 {
-    if (rom == 3)
+    if (rom == ROM_D)
     {
         return M1_ROM_D_LENGTH; // Japanese ROM is 1k
     }
@@ -100,7 +103,7 @@ const __FlashStringHelper *ROM::identifyROM()
     uint16_t a = getChecksum(0);
     uint16_t b = getChecksum(1);
     uint16_t c = getChecksum(2);
-    uint16_t d = getChecksum(3);
+    uint16_t d = getChecksum(ROM_D);
 
     const char *name = findROMName(a, b, c, d);
     if (!name)
@@ -136,7 +139,7 @@ bool ROM::_dumpToSD(int rom, const char *filename)
 
     // From the start of the first ROM over the length of every ROM up to the last
     uint8_t first = all ? 0 : rom;
-    uint8_t last = all ? 3 : rom;
+    uint8_t last = all ? ROM_COUNT - 1 : rom;
     uint16_t addr = romStart(first);
     uint16_t size = 0;
     for (uint8_t i = first; i <= last; i++)
@@ -244,7 +247,7 @@ bool ROM::printROMContents(Print &output, uint8_t rom, PRINT_STYLE style, bool r
 // Check if the specified ROM number is valid
 bool ROM::_checkROMNumber(uint8_t rom, const __FlashStringHelper *function) const
 {
-    if (rom > 3)
+    if (rom >= ROM_COUNT)
     {
         ILogger::logErrF(getLogger(), F("ROM: %S(): ROM number %u is not 0 to 3 (ROM A to D)"), function, rom);
         return false;

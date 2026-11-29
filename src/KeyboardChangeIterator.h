@@ -26,7 +26,9 @@ public:
         KEY_UP = 0xDA     // Up arrow
     };
 
-    static const uint8_t ROWS = 8; // Rows of the keyboard matrix; a keyboard state is one byte for each of them
+    static const uint8_t ROWS = 8;          // Rows of the keyboard matrix; a keyboard state is one byte for each of them
+    static const uint8_t SHIFT_ROW = 7;     // Row of the shift key in the matrix, the one at 0x3880
+    static const uint8_t SHIFT_MASK = 0x01; // Bit of the shift key in its row, column 0
 
 private:
     uint8_t _previous[ROWS]; // Previous keyboard state for comparison

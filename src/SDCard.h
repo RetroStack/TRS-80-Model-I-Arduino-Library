@@ -28,6 +28,8 @@ private:
     bool _mounted = false; // True while a mount is remembered
 
 public:
+    static constexpr uint8_t SELECT_PIN = 49; // Chip select pin of the slot on the shield
+
     uint8_t getSelectPin() const; // Get SD card chip select pin number
 
     bool mount();           // Mount the card unless a mount is remembered

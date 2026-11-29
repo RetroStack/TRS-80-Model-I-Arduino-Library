@@ -22,6 +22,7 @@ the methods use.
 ## API
 
 ```cpp
+static constexpr uint8_t SELECT_PIN = 49;  // chip select pin of the slot
 uint8_t getSelectPin() const;  // chip select pin of the slot (49)
 
 bool mount();            // mount the card unless a mount is remembered
@@ -155,7 +156,7 @@ What it does not cover:
 ## Notes
 
 - `SDCard` logs nothing and holds one byte of state.
-- The chip select pin is fixed by the shield: pin 49, which `getSelectPin()` and `M1Shield.getSDCardSelectPin()` both return.
+- The chip select pin is fixed by the shield: pin 49, `SDCardClass::SELECT_PIN`, which `getSelectPin()` and `M1Shield.getSDCardSelectPin()` both return.
 - `SDCard` needs neither `M1Shield.begin()` nor `Model1.begin()` before it is used.
 
 ## Example

@@ -37,6 +37,12 @@ bool Keyboard::_checkMutability(const __FlashStringHelper *function) const
     return false;
 }
 
+// Address that reads one row of the matrix
+static inline uint16_t rowAddress(uint8_t row)
+{
+    return M1_KEYBOARD_START + (1 << row);
+}
+
 // Read the rows of the matrix as they are now, one byte for each row. Inlined
 // into update() and changes(), where the rows are read one right after the
 // other, without a call and a return around the scan.
@@ -44,8 +50,7 @@ __attribute__((always_inline)) inline void Keyboard::_readMatrix(uint8_t (&state
 {
     for (int i = 0; i < KeyboardChangeIterator::ROWS; i++)
     {
-        uint16_t keyMemAddress = M1_KEYBOARD_START + (1 << i);
-        state[i] = Model1.readMemory(keyMemAddress);
+        state[i] = Model1.readMemory(rowAddress(i));
     }
 }
 
@@ -62,7 +67,7 @@ bool Keyboard::isKeyPressed() const
 // Read the keys of one row of the matrix as they are now
 uint8_t Keyboard::readRow(uint8_t row) const
 {
-    if (row > 7)
+    if (row >= KeyboardChangeIterator::ROWS)
     {
         ILogger::logErrF(getLogger(), F("Keyboard: readRow(): row %u is not 0 to 7"), row);
         return 0;
@@ -72,13 +77,13 @@ uint8_t Keyboard::readRow(uint8_t row) const
     if (!_checkMutability(F("readRow")))
         return 0;
 
-    return Model1.readMemory(M1_KEYBOARD_START + (1 << row));
+    return Model1.readMemory(rowAddress(row));
 }
 
 // Check if the key at a row and column of the matrix is pressed now
 bool Keyboard::isKeyPressed(uint8_t row, uint8_t column) const
 {
-    if (row > 7 || column > 7)
+    if (row >= KeyboardChangeIterator::ROWS || column > 7)
     {
         ILogger::logErrF(getLogger(), F("Keyboard: isKeyPressed(): row %u and column %u are not both 0 to 7"), row, column);
         return false;
@@ -90,7 +95,7 @@ bool Keyboard::isKeyPressed(uint8_t row, uint8_t column) const
 // Check if the shift key is pressed now
 bool Keyboard::isShiftPressed() const
 {
-    return isKeyPressed(7, 0); // Column 0 of the row at 0x3880
+    return (readRow(KeyboardChangeIterator::SHIFT_ROW) & KeyboardChangeIterator::SHIFT_MASK) > 0;
 }
 
 // Update keyboard state by reading current values

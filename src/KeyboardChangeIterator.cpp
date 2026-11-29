@@ -124,7 +124,7 @@ uint8_t KeyboardChangeIterator::keyValue() const
 
     // A key that went up is named as it was held, by the shift state of the
     // previous snapshot: shift may have gone up or down in the same scan
-    bool shift = wasReleased() ? (_previous[7] & 0x01) > 0 : isShiftPressed();
+    bool shift = wasReleased() ? (_previous[SHIFT_ROW] & SHIFT_MASK) > 0 : isShiftPressed();
     uint8_t value = pgm_read_byte(&(_lookupTable[r][c]));
     if (shift)
     {
@@ -198,7 +198,7 @@ const __FlashStringHelper *KeyboardChangeIterator::specialKeyName(uint8_t keyVal
 // Check if shift key is currently pressed
 bool KeyboardChangeIterator::isShiftPressed() const
 {
-    return (_current[7] & 0x01) > 0;
+    return (_current[SHIFT_ROW] & SHIFT_MASK) > 0;
 }
 
 // Find and position at the next keyboard state change

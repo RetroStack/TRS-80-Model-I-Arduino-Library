@@ -590,6 +590,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 
 - `KEY_SPACE`, `KEY_SHIFT`, `KEY_ENTER`, `KEY_BREAK`, `KEY_CLEAR`, `KEY_RIGHT`, `KEY_LEFT`, `KEY_DOWN`, `KEY_UP` // Values of keyValue() for the keys without a character; enumerators of the class, used as `KeyboardChangeIterator::KEY_ENTER`
 - `static const uint8_t ROWS = 8` // Rows of the keyboard matrix; a keyboard state is one byte for each of them
+- `static const uint8_t SHIFT_ROW = 7`, `static const uint8_t SHIFT_MASK = 0x01` // Row of the shift key in the matrix and its bit in that row
 - `KeyboardChangeIterator(const uint8_t* previous, const uint8_t* current)` // Constructor with previous and current keyboard states
 - `bool hasNext() const` // Check if the iterator is on a change; the accessors answer 0, false and an empty name once it is not
 - `void next()` // Advance to next keyboard change
@@ -837,6 +838,7 @@ Internal: used by Model1; a sketch reaches the bus through Model1.
 The shield's SD card slot, as the global `SDCard`. Every mount in the library goes through it.
 
 - `enum SDCardStatus : uint8_t` // What the card in the slot amounts to: SD_CARD_STATUS_OK, SD_CARD_STATUS_NO_CARD, SD_CARD_STATUS_CARD_ERROR, SD_CARD_STATUS_NO_FAT_VOLUME
+- `static constexpr uint8_t SELECT_PIN = 49` // Chip select pin of the slot on the shield
 - `uint8_t getSelectPin() const` // Get SD card chip select pin number
 - `bool mount()` // Mount the card unless a mount is remembered
 - `bool remount()` // Mount the card again whatever is remembered; false if no card answered
@@ -1086,19 +1088,20 @@ Hardware pin mappings and port bit masks for TRS-80 Model 1 signal connections t
 
 - `BUS_ADDR_LOW_PORT`, `BUS_ADDR_HIGH_PORT` // Low- and high-byte port for Address Bus
 - `BUS_DATA_PORT` // Byte port for Data Bus
-- `PIN_SYS_RES_ON`, `PIN_SYS_RES_OFF`, `PIN_SYS_RES_PORT` // Port L, Bit(0) 4, Pin 45
-- `PIN_INT_ACK_ON`, `PIN_INT_ACK_OFF`, `PIN_INT_ACK_PORT` // Port L, Bit(0) 5, Pin 44
-- `PIN_RAS_ON`, `PIN_RAS_OFF`, `PIN_RAS_PORT` // Port E, Bit(0) 4, Pin 2
-- `PIN_CAS_ON`, `PIN_CAS_OFF`, `PIN_CAS_PORT` // Port E, Bit(0) 5, Pin 3
-- `PIN_MUX_ON`, `PIN_MUX_OFF`, `PIN_MUX_PORT` // Port H, Bit(0) 1, Pin 16
-- `PIN_RD_ON`, `PIN_RD_OFF`, `PIN_RD_PORT` // Port D, Bit(0) 2, Pin 19
-- `PIN_WR_ON`, `PIN_WR_OFF`, `PIN_WR_PORT` // Port J, Bit(0) 0, Pin 15
-- `PIN_IN_ON`, `PIN_IN_OFF`, `PIN_IN_PORT` // Port D, Bit(0) 3, Pin 18
-- `PIN_OUT_ON`, `PIN_OUT_OFF`, `PIN_OUT_PORT` // Port J, Bit(0) 1, Pin 14
-- `PIN_INT_ON`, `PIN_INT_OFF`, `PIN_INT_PORT` // Port L, Bit(0) 1, Pin 48
-- `PIN_TEST_ON`, `PIN_TEST_OFF`, `PIN_TEST_PORT` // Port L, Bit(0) 2, Pin 47
-- `PIN_WAIT_ON`, `PIN_WAIT_OFF`, `PIN_WAIT_PORT` // Port L, Bit(0) 3, Pin 46
-- `PIN_DETECT_5V_ON`, `PIN_DETECT_5V_OFF`, `PIN_DETECT_5V_PORT` // Pin 17 (PH0), which the shield wires to edge pin 39; read by Model1.isPowered(), never an output and without a pull-up
+- `BUS_ADDR_FIRST_PIN`, `BUS_ADDR_LAST_PIN`, `BUS_DATA_FIRST_PIN`, `BUS_DATA_LAST_PIN` // Arduino pins of the buses: 22 to 37 for the address bus, A0 to A7 for the data bus
+- `PIN_SYS_RES_ON`, `PIN_SYS_RES_OFF`, `PIN_SYS_RES_NUMBER`, `PIN_SYS_RES_PORT` // Port L, Bit(0) 4, Pin 45
+- `PIN_INT_ACK_ON`, `PIN_INT_ACK_OFF`, `PIN_INT_ACK_NUMBER`, `PIN_INT_ACK_PORT` // Port L, Bit(0) 5, Pin 44
+- `PIN_RAS_ON`, `PIN_RAS_OFF`, `PIN_RAS_NUMBER`, `PIN_RAS_PORT` // Port E, Bit(0) 4, Pin 2
+- `PIN_CAS_ON`, `PIN_CAS_OFF`, `PIN_CAS_NUMBER`, `PIN_CAS_PORT` // Port E, Bit(0) 5, Pin 3
+- `PIN_MUX_ON`, `PIN_MUX_OFF`, `PIN_MUX_NUMBER`, `PIN_MUX_PORT` // Port H, Bit(0) 1, Pin 16
+- `PIN_RD_ON`, `PIN_RD_OFF`, `PIN_RD_NUMBER`, `PIN_RD_PORT` // Port D, Bit(0) 2, Pin 19
+- `PIN_WR_ON`, `PIN_WR_OFF`, `PIN_WR_NUMBER`, `PIN_WR_PORT` // Port J, Bit(0) 0, Pin 15
+- `PIN_IN_ON`, `PIN_IN_OFF`, `PIN_IN_NUMBER`, `PIN_IN_PORT` // Port D, Bit(0) 3, Pin 18
+- `PIN_OUT_ON`, `PIN_OUT_OFF`, `PIN_OUT_NUMBER`, `PIN_OUT_PORT` // Port J, Bit(0) 1, Pin 14
+- `PIN_INT_ON`, `PIN_INT_OFF`, `PIN_INT_NUMBER`, `PIN_INT_PORT` // Port L, Bit(0) 1, Pin 48
+- `PIN_TEST_ON`, `PIN_TEST_OFF`, `PIN_TEST_NUMBER`, `PIN_TEST_PORT` // Port L, Bit(0) 2, Pin 47
+- `PIN_WAIT_ON`, `PIN_WAIT_OFF`, `PIN_WAIT_NUMBER`, `PIN_WAIT_PORT` // Port L, Bit(0) 3, Pin 46
+- `PIN_DETECT_5V_ON`, `PIN_DETECT_5V_OFF`, `PIN_DETECT_5V_NUMBER`, `PIN_DETECT_5V_PORT` // Pin 17 (PH0), which the shield wires to edge pin 39; read by Model1.isPowered(), never an output and without a pull-up
 
 ## Port Macros (port_macros.h)
 
