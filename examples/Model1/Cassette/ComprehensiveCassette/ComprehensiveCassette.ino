@@ -50,6 +50,14 @@ void setup()
     Serial.begin(115200);
     delay(1000);
 
+    // Take the bus only while the Model I is switched on (docs/PinMapping.md,
+    // Power Order). Pin 17 reads HIGH then, where the shield connects it to
+    // edge pin 39 and this Model I has +5V there.
+    if (!Model1.isPowered())
+    {
+        Serial.println(F("Pin 17 reads LOW: the Model I appears to be off, unless pin 17 is not wired to edge pin 39 or this Model I has no +5V there. The bus is taken anyway; switch the Model I on and press reset."));
+    }
+
     // Initialize the Model 1 hardware interface. No refresh timer is selected:
     // its interrupt would stretch the tones this sketch plays. The sketch holds
     // the TEST signal for as long as it runs, so the Model 1's RAM is not

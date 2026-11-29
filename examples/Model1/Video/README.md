@@ -13,7 +13,7 @@ Two sketches that write text to the whole Model I screen, 64 columns by 16 rows,
 
 | Sketch                                             | What it does                                                                                                                                 |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| [SimpleVideo](SimpleVideo/README.md)               | Clears the screen in three ways, prints text, positions the cursor and scrolls. It prints nothing on Serial.                                |
+| [SimpleVideo](SimpleVideo/README.md)               | Clears the screen in three ways, prints text, positions the cursor and scrolls. On Serial only a line when the Model I appears to be off.   |
 | [ComprehensiveVideo](ComprehensiveVideo/README.md) | Adds character conversion, a dump of video memory on Serial, the viewport getters, auto-scroll on and off and the 32-character mode.         |
 
 Both sketches create a `Cassette` object as well, because the switch between 64 and 32 characters per row is a bit of the cassette port.
@@ -22,7 +22,7 @@ Both sketches create a `Cassette` object as well, because the switch between 64 
 
 - Arduino Mega 2560. The library compiles for no other board.
 - A TRS-80 Model I that is switched on, with its screen, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../docs/PinMapping.md).
-- Serial Monitor at 115200 baud for ComprehensiveVideo.
+- Serial Monitor at 115200 baud for ComprehensiveVideo. SimpleVideo prints there only a line when the Model I appears to be off.
 
 Both sketches keep the TEST signal active for as long as they run, which holds the Model I's CPU off the bus. They call `Model1.begin(2)` and define `ISR(TIMER2_COMPA_vect)`, so the Model I's dynamic RAM is refreshed in that time. What was on the screen is overwritten.
 

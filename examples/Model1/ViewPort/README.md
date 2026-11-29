@@ -11,10 +11,10 @@ Two sketches that confine the output of the `Video` class to a rectangle of the 
 
 ## What It Does
 
-| Sketch                                                   | What it does                                                                                                                          |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| [SimpleViewPort](SimpleViewPort/README.md)               | Draws a border around one viewport of 44 by 10 characters and prints, wraps and scrolls text inside it. It prints nothing on Serial.  |
-| [ComprehensiveViewPort](ComprehensiveViewPort/README.md) | Switches between viewports from 54 by 12 characters down to a single cell, translates coordinates and reads a viewport back.          |
+| Sketch                                                   | What it does                                                                                                                                                      |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [SimpleViewPort](SimpleViewPort/README.md)               | Draws a border around one viewport of 44 by 10 characters and prints, wraps and scrolls text inside it. On Serial only a line when the Model I appears to be off. |
+| [ComprehensiveViewPort](ComprehensiveViewPort/README.md) | Switches between viewports from 54 by 12 characters down to a single cell, translates coordinates and reads a viewport back.                                      |
 
 How `Video` treats a viewport in these sketches:
 
@@ -27,7 +27,7 @@ How `Video` treats a viewport in these sketches:
 
 - Arduino Mega 2560. The library compiles for no other board.
 - A TRS-80 Model I that is switched on, with its screen, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../docs/PinMapping.md).
-- Serial Monitor at 115200 baud for ComprehensiveViewPort.
+- Serial Monitor at 115200 baud for ComprehensiveViewPort. SimpleViewPort prints there only a line when the Model I appears to be off.
 
 Both sketches keep the TEST signal active for as long as they run, which holds the Model I's CPU off the bus. They call `Model1.begin(2)` and define `ISR(TIMER2_COMPA_vect)`, so the Model I's dynamic RAM is refreshed in that time. What was on the screen is overwritten.
 

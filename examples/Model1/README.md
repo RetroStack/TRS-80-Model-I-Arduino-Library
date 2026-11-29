@@ -36,7 +36,9 @@ The two Cassette sketches call `Model1.begin()` without a refresh timer. Their R
 
 - Arduino Mega 2560. The library compiles for no other board.
 - A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../docs/PinMapping.md).
-- Serial Monitor at 115200 baud. SimpleVideo and SimpleViewPort print nothing; their output is the Model I screen.
+- Serial Monitor at 115200 baud. SimpleVideo and SimpleViewPort print only a line when the Model I appears to be off; their output is the Model I screen.
+
+Every sketch takes the bus as it starts: switch the Model I on first, or press reset once it runs ([Power Order](../../docs/PinMapping.md#power-order)). The sketches that attach no logger to `Model1` read pin 17 before `Model1.begin()` and print a line when the Model I appears to be off; the others show the library's warning.
 
 None of these sketches uses the display, the buttons or the SD card of the M1Shield.
 

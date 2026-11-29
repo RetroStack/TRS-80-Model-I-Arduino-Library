@@ -236,6 +236,15 @@ published version meets the changes of all three entries.
   line "(from setup)", and with a color provider says once that a TFT cannot
   report a missing panel, with the section of the troubleshooting page to
   read.
+- **Examples:** eleven of the fourteen bus sketches took the bus at reset
+  without a word when the Model I was switched off: they attach no logger to
+  `Model1`, so its warning about DETECT_5V never showed. They read
+  `Model1.isPowered()` before `Model1.begin()` and, when pin 17 reads LOW,
+  print one line that the Model I appears to be off, unless pin 17 is not
+  wired to edge pin 39 or the Model I has no +5V there, that the bus is
+  taken anyway, and to switch the Model I on and press reset. `SimpleVideo`
+  and `SimpleViewPort` start `Serial` for that line. The READMEs point to
+  the power order of the pin mapping page.
 
 ### Added
 
