@@ -18,12 +18,12 @@ Three screens derived from `Screen`: a list of demos, a demo that shows every in
 
 ## Controls
 
-The sketch calls `M1Shield.activateJoystick()`. The list and the animation demo act on the buttons; the stick itself is shown by the input demo. Each screen draws its hints itself.
+The sketch calls `M1Shield.activateJoystick()`. The list moves with the buttons and with the stick, which it reads through `UP_ANY` and `DOWN_ANY`, and opens a demo with SELECT, as the library's menus do, or with MENU. The animation demo acts on the buttons and the joystick press; the stick itself is shown by the input demo. Each screen draws its hints itself.
 
 | Screen | Hint | Input | Action |
 | --- | --- | --- | --- |
-| List | `[^v] Move` | UP, DOWN | Select the other demo |
-| List | `[M] Launch demo` | MENU | Open the selected demo |
+| List | `[^v] Move` | UP, DOWN, on the buttons or the stick | Select the other demo |
+| List | `[S] Launch demo` | SELECT or MENU | Open the selected demo |
 | Input demo | `[S] twice: Back` | SELECT, again while it is still lit | Back to the list |
 | Input demo | | every other input | Shown and counted |
 | Animation demo | `[^v] Speed` | UP, DOWN | Speed 1 to 5 |

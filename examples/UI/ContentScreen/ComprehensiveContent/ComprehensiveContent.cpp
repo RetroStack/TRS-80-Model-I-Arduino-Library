@@ -482,6 +482,17 @@ void ComprehensiveContent::drawSettings()
 
 Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
+    // MENU leads back, as on the library's screens: to the main menu from
+    // every other mode, and nowhere from the main menu itself
+    if (action & BUTTON_MENU)
+    {
+        if (_currentMode != MODE_MAIN_MENU)
+        {
+            switchToMode(MODE_MAIN_MENU);
+        }
+        return nullptr;
+    }
+
     if (_currentMode == MODE_INTERACTIVE_DEMO)
     {
         // Handle interactive demo movement
@@ -509,11 +520,6 @@ Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, in
             refreshContent();
             return nullptr;
         }
-        if (action & BUTTON_MENU)
-        {
-            switchToMode(MODE_MAIN_MENU);
-            return nullptr;
-        }
     }
     else
     {
@@ -534,7 +540,9 @@ Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, in
             return nullptr;
         }
 
-        if (action & BUTTON_MENU)
+        // SELECT, RIGHT and the joystick press activate the selected option,
+        // as in the library's menus
+        if (action & (BUTTON_SELECT | BUTTON_RIGHT | BUTTON_JOYSTICK))
         {
             executeCurrentOption();
             return nullptr;
@@ -555,6 +563,7 @@ Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, in
 
 void ComprehensiveContent::executeCurrentOption()
 {
+    // Only the two lists have options; the other modes have none to activate
     if (_currentMode == MODE_MAIN_MENU)
     {
         handleMainMenuSelection();
@@ -562,10 +571,6 @@ void ComprehensiveContent::executeCurrentOption()
     else if (_currentMode == MODE_SETTINGS)
     {
         handleSettingsSelection();
-    }
-    else
-    {
-        switchToMode(MODE_MAIN_MENU);
     }
 }
 
@@ -629,17 +634,32 @@ void ComprehensiveContent::switchToMode(ContentMode newMode)
     _currentMode = newMode;
     _currentOption = 0;
 
+    // The footer names the controls of the mode, in the notation of the
+    // library's own hints: the key in brackets, then what it does here. A
+    // small display has no footer.
     switch (newMode)
     {
     case MODE_MAIN_MENU:
+    {
         _maxOptions = MAIN_MENU_OPTION_COUNT;
+        const __FlashStringHelper *labels[] = {F("[^v] Move"), F("[S] Open")};
+        setButtonItemsF(labels, 2);
         break;
+    }
     case MODE_SETTINGS:
+    {
         _maxOptions = SETTINGS_OPTION_COUNT;
+        const __FlashStringHelper *labels[] = {F("[^v] Move"), F("[S] Select"), F("[M] Back")};
+        setButtonItemsF(labels, 3);
         break;
+    }
     default:
+    {
         _maxOptions = 1;
+        const __FlashStringHelper *labels[] = {F("[M] Back")};
+        setButtonItemsF(labels, 1);
         break;
+    }
     }
 
     setTitleF(getModeTitle(newMode));

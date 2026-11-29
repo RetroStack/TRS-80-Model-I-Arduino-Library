@@ -163,11 +163,20 @@ published version meets the changes of all three entries.
   simulated the same events after every reset: the first poll took
   "Temperature Sensor" offline, and at least the first ten reports said "Low
   success rate detected", where its README showed a first scan in which no
-  device changed. The sketch seeds the generator from the lowest bit of 32 readings
-  of A12, the joystick's X axis, so each start simulates other events. The
-  README says how often its sample run and the warning come: a first scan
-  that changes nothing in about one start in three, the warning in the first
-  report of about four starts in ten.
+  device changed. The sketch seeds the generator from the lowest bit of 32
+  readings of A12, the joystick's X axis, so each start simulates other
+  events. The README says how often its sample run and the warning come: a
+  first scan that changes nothing in about one start in three, the warning in
+  the first report of about four starts in ten.
+- **Examples:** `ComprehensiveContent` opened an option with MENU and went
+  back with LEFT. SELECT, which every menu of the library uses, did nothing,
+  and nothing on the panel named MENU. SELECT, RIGHT and the joystick press
+  open the selected option now, and MENU goes back to the main menu from
+  every other mode and does nothing on the main menu; LEFT still goes back
+  outside the interactive demo. The footer names the controls of each mode,
+  as `[^v] Move`, `[S] Open`, `[S] Select` and `[M] Back`. The list of
+  `ComprehensiveScreen` opens a demo with SELECT as well as with MENU, shows
+  `[S] Launch demo`, and moves with the stick as well as with UP and DOWN.
 
 ### Added
 

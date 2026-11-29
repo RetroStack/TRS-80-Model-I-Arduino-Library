@@ -8,6 +8,7 @@ One screen derived from `ContentScreen` that switches between six modes and draw
 - How to add a second content area with `_drawSecondaryContent()` and `_getSecondaryContentHeight()`
 - How to redraw the content areas without the header and footer using `_refreshContent()`
 - How to use the progress bar with `setProgressValue()`
+- How to name the controls of each mode in the footer with `setButtonItemsF()`
 - How to give a notification a background color
 
 ## What It Does
@@ -28,20 +29,20 @@ The screen opens on the main menu with the notification "ContentScreen demo". Th
 - **Show Timestamp** switches the "Last update" line of the data display. **Refresh Rate** steps through 500, 1000 and 250 ms. **Enable Sound** is stored and shown and drives nothing. Each change is confirmed by a notification on a green, red or cyan background.
 - The progress bar shows how far down a list the selection is, and stands at the middle in the other modes.
 - On a display at least 240 pixels high, a second content area of 50 pixels below the first shows a status panel: the mode and uptime, a summary of the data, or system figures.
-- The footer stays empty: the sketch sets no labels for it. Only the interactive demo names its controls on the screen.
+- The footer names the controls of the mode, set with `setButtonItemsF()` at every change of mode. A display of 128 pixels or less in either direction has no footer. The interactive demo names its controls in the content area as well.
 
 ## Controls
 
-The sketch does not activate the joystick. Its controls differ from those of the library's own menus: MENU activates and LEFT goes back.
+The controls are those of the library's own menus: SELECT or RIGHT activates the selected option and MENU goes back. LEFT goes back as well, except in the interactive demo, where it moves the circle. The sketch does not activate the joystick; with `M1Shield.activateJoystick()` in `setup()`, its press activates too.
 
 | Mode | Hint | Input | Action |
 | --- | --- | --- | --- |
-| Main Menu, Settings | | UP, DOWN | Select the previous or next option, wrapping at the ends |
-| Main Menu, Settings | | MENU | Activate the selected option |
+| Main Menu, Settings | `[^v] Move` | UP, DOWN | Select the previous or next option, wrapping at the ends |
+| Main Menu | `[S] Open` | SELECT, RIGHT | Open the selected mode, or the alert of About |
+| Settings | `[S] Select` | SELECT, RIGHT | Change the selected setting, or go back with Back to Main |
+| Every mode but the main menu | `[M] Back` | MENU | Back to the main menu |
 | Every mode but the main menu and the interactive demo | | LEFT | Back to the main menu |
-| Data Display, Chart View, System Info | | MENU | Back to the main menu |
 | Interactive Demo | `[^v] [<>] Move` | UP, DOWN, LEFT, RIGHT | Move the circle by five pixels |
-| Interactive Demo | | MENU | Back to the main menu |
 | Alert | | any button | Dismiss |
 
 ## Hardware Requirements

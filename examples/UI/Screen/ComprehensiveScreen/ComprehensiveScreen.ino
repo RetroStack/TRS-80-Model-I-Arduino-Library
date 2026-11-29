@@ -103,14 +103,14 @@ void setup()
     Serial.println(F("6. Performance optimization and real-time updates"));
     Serial.println();
     Serial.println(F("=== CONTROLS ==="));
-    Serial.println(F("List of demos:  [^v] Move  [M] Launch the selected demo"));
+    Serial.println(F("List of demos:  [^v] Move (buttons or stick)  [S] Launch the selected demo (MENU as well)"));
     Serial.println(F("Input demo:     every button and the joystick are shown; [S] twice goes back"));
     Serial.println(F("Animation demo: [^v] Speed  [<] Stats  [>] Reset  [Joy] Pause (the joystick press)  [M] Back"));
     Serial.println();
     Serial.println(F("=== DEMOS ==="));
     Serial.println(F("1. INPUT DEMO: Tests all input capabilities"));
     Serial.println(F("2. ANIMATION DEMO: Demonstrates real-time updates"));
-    Serial.println(F("Press MENU to launch the selected demo!"));
+    Serial.println(F("Press SELECT to launch the selected demo!"));
     Serial.println();
     Serial.println(F("Ready! Start exploring all Screen capabilities!"));
 }

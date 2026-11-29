@@ -109,7 +109,7 @@ void ComprehensiveScreen::_drawScreen()
 
     // Instructions
     display.setCursor(left, small ? 36 : 120);
-    display.print(F("[M] Launch demo"));
+    display.print(F("[S] Launch demo"));
     display.setCursor(left, small ? 45 : 135);
     display.print(F("[^v] Move"));
 
@@ -127,25 +127,26 @@ void ComprehensiveScreen::loop()
 
 Screen *ComprehensiveScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
-    // Handle menu navigation
-    if (action & BUTTON_UP)
+    // Handle menu navigation. UP_ANY and DOWN_ANY take the button and the
+    // stick, pushed straight or diagonally.
+    if (action & UP_ANY)
     {
-        Serial.println(F("UP button - previous demo"));
+        Serial.println(F("UP - previous demo"));
         _currentDemo = (_currentDemo + DEMO_COUNT - 1) % DEMO_COUNT; // Previous (add the count to avoid negative)
         refresh();
         return nullptr;
     }
 
-    if (action & BUTTON_DOWN)
+    if (action & DOWN_ANY)
     {
-        Serial.println(F("DOWN button - next demo"));
+        Serial.println(F("DOWN - next demo"));
         _currentDemo = (_currentDemo + 1) % DEMO_COUNT; // Next
         refresh();
         return nullptr;
     }
 
-    // Launch selected demo
-    if (action & BUTTON_MENU)
+    // Launch selected demo: SELECT, as in the library's menus, or MENU
+    if (action & (BUTTON_SELECT | BUTTON_MENU))
     {
         return launchSelectedDemo();
     }
