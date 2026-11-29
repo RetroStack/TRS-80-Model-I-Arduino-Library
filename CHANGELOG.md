@@ -108,6 +108,15 @@ published version meets the changes of all three entries.
   32-character layout, and with 16, which are one past the last column and
   row and no cells. They now give the last column and the last row: 63, or
   31, and 15. `utils.h` has `tabSpaces()`, which counts the spaces of a tab.
+- **Video:** `setAutoScroll(false)` did not stop a scroll that was already
+  owed. After the last cell of the viewport is written with auto-scroll on,
+  the viewport scrolls when the next character arrives, and it did so even
+  when auto-scroll had been switched off in between: fill the viewport, call
+  `setAutoScroll(false)` and print one character, and the viewport scrolled
+  and the character went to the start of the last row. `setAutoScroll(false)`
+  now drops the scroll and moves the cursor to the top row, where it is when
+  the last cell is written with auto-scroll off, so the character goes into
+  the top left cell and nothing scrolls.
 
 ### Added
 

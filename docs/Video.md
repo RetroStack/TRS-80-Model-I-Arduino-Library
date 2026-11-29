@@ -140,6 +140,8 @@ Selects what happens when the output runs past the last row of the viewport.
 
 _With auto-scroll off nothing is cleared: the output overwrites what the top rows hold, one cell at a time. Call `cls()` first for an empty viewport._
 
+Switching auto-scroll off takes effect at once. When the last cell of the viewport has just been written, a scroll is owed for the next character; `setAutoScroll(false)` drops it and moves the cursor to the top row, where it would be had auto-scroll been off when that cell was written.
+
 ### `void setLowerCaseMod(bool hasLowerCaseMod)`
 
 Enables or disables lowercase character support.
@@ -616,7 +618,7 @@ _All of them go through `write()`, which converts every character with `convertL
 
 - If printing moves past the right edge, the cursor wraps to the next line.
 - A newline on the last row scrolls the viewport up by a row with `autoScroll` on, and moves the cursor to the top row with it off.
-- Writing the last cell of the viewport leaves the viewport as it is, so a viewport can be filled to its last cell. With `autoScroll` on, the row is scrolled when the next character or newline is printed; until then `getX()` and `getY()` give the start of the last row, where that character will go. `setY()`, `setXY()`, a positioned `print()`, `writeRaw()`, `cls()`, `clsRaw()`, `setViewPort()` and a change of layout with `set32CharacterLayout()` drop the scroll that is owed; `setX()` moves the column and keeps it. `scroll()` makes it before its own. With `autoScroll` off, the cursor goes to the top left cell at once.
+- Writing the last cell of the viewport leaves the viewport as it is, so a viewport can be filled to its last cell. With `autoScroll` on, the row is scrolled when the next character or newline is printed; until then `getX()` and `getY()` give the start of the last row, where that character will go. `setY()`, `setXY()`, a positioned `print()`, `writeRaw()`, `cls()`, `clsRaw()`, `setViewPort()` and a change of layout with `set32CharacterLayout()` drop the scroll that is owed; so does `setAutoScroll(false)`, which moves the cursor to the top row. `setX()` moves the column and keeps it. `scroll()` makes it before its own. With `autoScroll` off, the cursor goes to the top left cell at once.
 - All writes are relative to the viewport.
 - In the 32-character layout a column is every other cell of video memory, and all of the above counts in columns.
 - Lowercase conversion affects whether letters appear as uppercase.

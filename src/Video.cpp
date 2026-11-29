@@ -715,6 +715,14 @@ bool Video::writeRaw(uint8_t x, uint8_t y, const uint8_t *data, uint16_t length)
 void Video::setAutoScroll(bool autoScroll)
 {
     _autoScroll = autoScroll;
+
+    // A scroll owed since the last cell was written is not made once scrolling
+    // is off: the cursor wraps to the top, as it does from that cell without it
+    if (!_autoScroll && _scrollPending)
+    {
+        _scrollPending = false;
+        _cursorPositionY = 0;
+    }
 }
 
 // Set lower case mode
