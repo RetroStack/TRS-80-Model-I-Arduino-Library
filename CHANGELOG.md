@@ -950,6 +950,12 @@ messages on.
   viewer paged instead of jumping to the last page. A diagonal that is as far
   out on both axes does nothing. The new `actionAlongStrongerAxis()` of
   `utils.h` does the sorting.
+- **TextFileViewer:** SELECT that switches auto-paging on goes to the last
+  page at once, with what the file has gained. It only switched the mode,
+  and the viewer went to the end at the first change of the file, so the end
+  of a long log was reachable only by holding DOWN. `setAutoPagingEnabled()`
+  keeps its documented behaviour and does not turn the page, and a file that
+  never loaded is still left to UP and DOWN.
 
 ### Added
 

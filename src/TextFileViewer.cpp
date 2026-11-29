@@ -647,8 +647,15 @@ Screen *TextFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t o
     }
     else if (action & (BUTTON_SELECT | BUTTON_JOYSTICK))
     {
-        // Toggle auto-paging; the press of the stick stands for SELECT
+        // Toggle auto-paging; the press of the stick stands for SELECT.
+        // Switched on here, it goes to the end of the file, where the file
+        // grows, with what the file gained since it was counted. A file
+        // that never loaded is left to UP and DOWN, which read it again.
         setAutoPagingEnabled(!_autoPaging);
+        if (_autoPaging && isFileLoaded())
+        {
+            _reloadFile(true);
+        }
         if (_autoPaging)
         {
             notifyF(F("Auto-paging enabled"));

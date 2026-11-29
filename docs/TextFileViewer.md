@@ -118,11 +118,11 @@ bool isAutoPagingEnabled() const;
 bool refreshFile();
 ```
 
-- **`setAutoPagingEnabled()`** switches auto-paging on or off; `setAutoPaging()` is the same call under its older name. While it is on, the viewer looks at the size of the file once a second. When the size has changed, it counts the file and shows its last page from the first column. A file that is as long as before or longer is taken for the same file with text added at its end: only what it has gained is read. A shorter one is counted from its start. Switching it on does not turn the page by itself; the first change of the file does. A count that fails shows why in place of the page and is made again at the next check, without drawing the reason again.
+- **`setAutoPagingEnabled()`** switches auto-paging on or off; `setAutoPaging()` is the same call under its older name. While it is on, the viewer looks at the size of the file once a second. When the size has changed, it counts the file and shows its last page from the first column. A file that is as long as before or longer is taken for the same file with text added at its end: only what it has gained is read. A shorter one is counted from its start. Switching it on with this method does not turn the page by itself; the first change of the file does. SELECT on the screen does, see below. A count that fails shows why in place of the page and is made again at the next check, without drawing the reason again.
 - **`isAutoPagingEnabled()`** tells whether it is on.
 - **`refreshFile()`** counts the whole file again from its start and shows the page the viewer was on, or the last page when the file has become shorter. It returns `false` when the file cannot be read. Call it on an open viewer when a file was replaced by another one: the viewer cannot tell that from the size alone.
 
-On the screen SELECT, or the press of the joystick, switches auto-paging, and a notification says which way.
+On the screen SELECT, or the press of the joystick, switches auto-paging, and a notification says which way. Switched on that way, the viewer goes to the last page at once, with what the file has gained since it was counted, so that the end of a long log is one press away. A file that never loaded is not read for it: UP and DOWN read it again.
 
 ## What the Screen Shows
 
