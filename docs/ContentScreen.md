@@ -575,7 +575,7 @@ void alert(String text);
 void alertF(const __FlashStringHelper *text);
 ```
 
-Show a message in black on cyan and wait until it is acknowledged. The message stands between a `<` at the left and a `>` at the right edge. **Any of the seven buttons acknowledges it**: Menu, Select, Left, Right, Up, Down and the push button of the joystick. The directions of the joystick do not.
+Show a message in black on cyan and wait until it is acknowledged. The message is centered in the band, with no marker beside it, since no single button is the one to press. **Any of the seven buttons acknowledges it**: Menu, Select, Left, Right, Up, Down and the push button of the joystick. The directions of the joystick do not.
 
 ### Confirmations
 

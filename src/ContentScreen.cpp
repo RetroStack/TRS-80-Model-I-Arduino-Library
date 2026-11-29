@@ -1924,10 +1924,10 @@ static void fitConfirmLabels(const char *leftText, const char *rightText, uint16
 // A message of one line has the overlay band as it is. Every further line
 // makes the band higher by a line of text: it grows upwards, at most to the
 // top of the content area, so that the header stays. An alert keeps its
-// message between its two markers, which stand on the last row. So does a
-// confirmation between its labels where the message fits there on one line;
-// otherwise the message has the width of the panel and the labels the last
-// row to themselves. A message that needs more lines than there is room for
+// message a character and 4 pixels clear of either edge. A confirmation keeps
+// it between its labels where it fits there on one line; otherwise the
+// message has the width of the panel and the labels the last row to
+// themselves. A message that needs more lines than there is room for
 // is laid out again in size 1 where the band has a larger size, and is cut on
 // its last line only when that does not fit either.
 ContentScreen::DialogBand ContentScreen::_getDialogBand(const char *text, const char *leftText, const char *rightText, bool isAlert) const
@@ -1981,7 +1981,8 @@ ContentScreen::DialogBand ContentScreen::_getDialogBand(const char *text, const 
             break;
     }
 
-    // A band without a message still has the row of its markers or labels
+    // A band without a message still has its row, which has the labels of a
+    // confirmation
     const uint16_t growth = (rows > 1) ? (uint16_t)((rows - 1u) * lineHeight) : 0;
 
     band.top = (uint16_t)(top - growth);
@@ -2015,27 +2016,16 @@ void ContentScreen::_drawAlert(const char *text)
     if (!isActive() || text == nullptr)
         return;
 
-    uint16_t screenWidth = M1Shield.getScreenWidth();
     const DialogBand band = _getDialogBand(text, nullptr, nullptr, true);
     if (band.height == 0)
         return;
 
-    Adafruit_GFX &gfx = M1Shield.getGFX();
-    uint8_t charWidth = uiCharWidth(band.textSize);
-
     // Draw alert band (black on cyan)
     _drawOverlayBand(band.top, band.height, UI_COLOR_ALERT_BG, UI_COLOR_ALERT_FG, band.textSize);
 
-    // Draw left indicator "<" (left-aligned) on the last row
-    gfx.setCursor(2, band.labelY);
-    gfx.print('<');
-
-    // The message, each line centered between the two indicators
+    // The message, each line centered. Any button acknowledges an alert, so
+    // no marker names one.
     _drawDialogText(text, band);
-
-    // Draw right indicator ">" (right-aligned) on the last row
-    gfx.setCursor(screenWidth - charWidth - 2, band.labelY);
-    gfx.print('>');
 }
 
 // Draw confirmation dialog

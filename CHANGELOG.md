@@ -877,6 +877,11 @@ published version meets the changes of all three entries.
   lower on a small display. Both are now centered as the dialogs are: a
   notification on the line of the text of a dialog of one line, and the
   message one or two rows higher in the content area than before.
+- **Screens:** `alert()` framed its message with a `<` at the left and a `>`
+  at the right edge, left from the time when Left and Right answered it. In
+  the notation of the hints they name those two buttons, while any of the
+  seven buttons acknowledges an alert. The alert now shows its message alone,
+  centered as before.
 
 ### Added
 

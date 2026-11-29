@@ -631,19 +631,19 @@ static void testAlert()
     tapePress(50, FAKE_PIN_SELECT);
     probe->alert("Disk full");
     std::string calls = takeCalls();
-    checkText(cutPass(calls), "A setTextWrap 0\nA fillRect 0 208 320 20 07FF\nA setTextColor 0000\nA setTextSize 2\nA setCursor 2 210\nA print \"<\"\n"
-                              "A setCursor 106 210\nA print \"Disk full\"\nA setCursor 306 210\nA print \">\"\nA display\n",
-              "an alert is a cyan band in place of the footer: the message in black between a < and a >, pushed once");
+    checkText(cutPass(calls), "A setTextWrap 0\nA fillRect 0 208 320 20 07FF\nA setTextColor 0000\nA setTextSize 2\n"
+                              "A setCursor 106 210\nA print \"Disk full\"\nA display\n",
+              "an alert is a cyan band in place of the footer: the message in black, centered, without markers, pushed once");
     checkText(calls, "A setTextWrap 0\nA startWrite\nA fillRect 0 208 320 20 0000\nA endWrite\nA display\n", "acknowledged, it gives way to the footer, and nothing else is drawn again");
 
     settle();
     tapePress(50, FAKE_PIN_SELECT);
     probe->alert("The card is full and nothing more can be saved to it");
     calls = takeCalls();
-    checkText(cutPass(calls), "A setTextWrap 0\nA fillRect 0 176 320 52 07FF\nA setTextColor 0000\nA setTextSize 2\nA setCursor 2 210\nA print \"<\"\n"
+    checkText(cutPass(calls), "A setTextWrap 0\nA fillRect 0 176 320 52 07FF\nA setTextColor 0000\nA setTextSize 2\n"
                               "A setCursor 40 178\nA print \"The card is full and\"\nA setCursor 46 194\nA print \"nothing more can be\"\n"
-                              "A setCursor 94 210\nA print \"saved to it\"\nA setCursor 306 210\nA print \">\"\nA display\n",
-              "a message of several lines makes the band higher, upwards over the content: each line centered, the < and the > on the last row");
+                              "A setCursor 94 210\nA print \"saved to it\"\nA display\n",
+              "a message of several lines makes the band higher, upwards over the content: each line centered, with no marker on the last row");
     checkText(calls, "A setTextWrap 0\nA fillRect 0 176 320 32 0000\nA setTextColor FFFF\nA setTextSize 1\nA setCursor 1 36\nA print \"Probe\"\n"
                      "A drawRect 0 35 320 172 FFFF\nA startWrite\nA fillRect 0 208 320 20 0000\nA endWrite\nA display\n",
               "when it goes, the rows above the footer are cleared and the content, its border and the footer are drawn again");
@@ -694,8 +694,8 @@ static void testAlert()
     tapePress(50, FAKE_PIN_SELECT);
     probe->alert("Disk full");
     calls = takeCalls();
-    checkText(cutPass(calls), "A setTextWrap 0\nA fillRect 0 52 128 10 0001\nA setTextColor 0000\nA setTextSize 1\nA setCursor 2 53\nA print \"<\"\n"
-                              "A setCursor 37 53\nA print \"Disk full\"\nA setCursor 120 53\nA print \">\"\nA display\n",
+    checkText(cutPass(calls), "A setTextWrap 0\nA fillRect 0 52 128 10 0001\nA setTextColor 0000\nA setTextSize 1\n"
+                              "A setCursor 37 53\nA print \"Disk full\"\nA display\n",
               "a panel without a footer lends the alert the bottom 10 rows of its content area, in text of size 1 and, on a 1-bit panel, dark on lit");
     checkText(calls, "A setTextWrap 0\nA fillRect 0 52 128 10 0000\nA setTextColor 0001\nA setTextSize 1\nA setCursor 1 10\nA print \"Probe\"\nA display\n",
               "and gets them back cleared, with the content drawn again");

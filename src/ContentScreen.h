@@ -81,7 +81,7 @@ private:
         uint16_t textX;     // Left edge of the region the lines of its message are centered in
         uint16_t textWidth; // Width of that region
         uint16_t textY;     // Y of the first line of its message
-        uint16_t labelY;    // Y of its last row, which has the markers of an alert and the labels of a confirmation
+        uint16_t labelY;    // Y of its last row, which has the labels of a confirmation
         uint8_t textSize;   // Size of its text
         uint8_t lines;      // Lines its message is shown on
     };
