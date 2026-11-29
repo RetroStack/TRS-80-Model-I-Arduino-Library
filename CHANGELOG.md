@@ -336,6 +336,13 @@ published version meets the changes of all three entries.
   latches of the strobes and of the address and data bus once the pins are
   inputs; they kept the idle levels, the last address and the last byte, and
   with them pull-ups on lines that the Model I drives. Bench check owed.
+- **Examples:** `ComprehensiveMenu` lost every setting on a visit to its
+  submenu, because the way back builds a new menu screen; the settings live
+  outside the screen now and keep their values. Screen Timeout stopped at
+  60 s, so the rule that lowers Brightness to 50% below 10 s could never
+  run; it goes from 60 s back to 5 s. A disabled item shows why in place of
+  its value ("No sound", "Short timeout", "Auto Save on"), and the alerts
+  for activating a disabled item, which the menu never delivers, are gone.
 
 ### Added
 

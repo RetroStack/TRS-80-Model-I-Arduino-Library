@@ -18,7 +18,7 @@ The menu "Settings Menu" holds made-up settings. Nothing but the LED is changed 
 | --- | --- | --- |
 | Sound Effects | On / Off | Toggles. While it is off, Game Difficulty is disabled |
 | Game Difficulty | Easy / Normal / Hard | Next level. Changing to Easy switches Auto Save off |
-| Screen Timeout | 15 s at the start | 5 s more, up to 60 s |
+| Screen Timeout | 15 s at the start | 5 s more; after 60 s back to 5 s, which also lowers Brightness to 50% if it was higher |
 | Brightness | 80% at the start | 10% more, up to 100%. Disabled while the timeout is below 10 s |
 | Auto Save | On / Off | Toggles. While it is on, Language is English and disabled |
 | Language | English / Spanish / French | Next language |
@@ -27,10 +27,10 @@ The menu "Settings Menu" holds made-up settings. Nothing but the LED is changed 
 | User Feedback Demo | | A chain of alerts, confirmations and notifications |
 | Exit (Demo) | | Asks, then says that there is no screen to exit to |
 
-- A disabled item is drawn in gray and the selection skips it. A monochrome display cannot dim it: there the skipping is the only sign.
+- A disabled item is drawn in gray, the selection skips it, and in place of its value it says why: `No sound`, `Short timeout` or `Auto Save on`. A monochrome display cannot draw it gray: there the reason and the skipping are the signs.
 - Ten items do not fit one page of a 320x240 display, which holds six rows, so the header shows the position as `n/10`.
 - The submenu "Example Submenu" has three options that answer with dialogs and an item "Back to Main Menu". The settings menu gives it a back screen, so its footer also shows `[M] Back`.
-- Both ways back create a new settings menu, so the settings are at their starting values again.
+- Both ways back create a new settings menu. The settings are kept in a struct outside the screen, so they are as they were left; the selection starts at the first item again.
 - The LED is blue in the settings menu and green in the submenu, and flashes white on every selection. Every selection is printed to Serial.
 
 ## Controls

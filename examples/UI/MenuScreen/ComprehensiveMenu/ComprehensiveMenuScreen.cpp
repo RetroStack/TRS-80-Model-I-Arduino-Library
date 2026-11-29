@@ -7,7 +7,7 @@
  * Every line is explained so you can understand what's happening!
  *
  * STEP-BY-STEP LEARNING:
- * 1. Constructor: Set up menu items, title, and initial settings
+ * 1. Constructor: Set up menu items and title
  * 2. _getSelectedMenuItemScreen(): Handle what happens when items are selected
  * 3. _getMenuItemConfigValueF() and _getMenuItemConfigValue(): Show current
  *    setting values on the right
@@ -81,25 +81,35 @@ static const __FlashStringHelper *onOff(bool on)
     return on ? F("On") : F("Off");
 }
 
-// Where the menu button leads from the submenu: a fresh settings menu
+// The six settings, with the values they start with. They live outside the
+// menu screen: M1Shield deletes a screen when it switches to another, so the
+// menu is deleted when the submenu opens and a new one is built on the way
+// back. Values kept in the menu object would start over each time; these
+// keep theirs.
+struct MenuSettings
+{
+    bool soundEnabled = true; // Sound effects on/off
+    uint8_t difficulty = 1;   // 0=Easy, 1=Normal, 2=Hard
+    uint16_t timeout = 15;    // Screen timeout in seconds (5-60)
+    uint8_t brightness = 80;  // Brightness percentage (10-100)
+    bool autoSave = false;    // Auto save feature on/off
+    uint8_t language = 0;     // 0=English, 1=Spanish, 2=French
+};
+static MenuSettings settings;
+
+// Where the menu button leads from the submenu: a new settings menu, which
+// shows the settings as they were left
 static Screen *backToSettingsMenu(void *)
 {
     return new (std::nothrow) ComprehensiveMenuScreen();
 }
 
 // STEP 1: CONSTRUCTOR - Setting up the menu
-// This runs ONCE when you create the menu screen
+// This runs every time a settings menu is created: at the start and on each
+// way back from the submenu
 ComprehensiveMenuScreen::ComprehensiveMenuScreen()
     : MenuScreen()
 {
-    // Initialize configuration settings with reasonable defaults
-    _soundEnabled = true; // Sound effects enabled
-    _difficulty = 1;      // Normal difficulty (0=Easy, 1=Normal, 2=Hard)
-    _timeout = 15;        // 15 second timeout
-    _brightness = 80;     // 80% brightness
-    _autoSave = false;    // Auto save disabled
-    _language = 0;        // English (0=English, 1=Spanish, 2=French)
-
     // Tell MenuScreen about our menu items. setMenuItemsF() takes an array of
     // flash strings and copies the text, so the array can go when this ends.
     const __FlashStringHelper *menuItems[MENU_ITEM_COUNT];
@@ -127,7 +137,8 @@ ComprehensiveMenuScreen::ComprehensiveMenuScreen()
 
 // STEP 2: HANDLE MENU ITEM SELECTION
 // This runs when user selects a menu item (SELECT, the joystick press, LEFT
-// or RIGHT)
+// or RIGHT). A disabled item never arrives here: the menu does not activate
+// it, and the selection skips it.
 Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
 {
     // The menu button arrives as index -1 on a menu without a back screen.
@@ -160,40 +171,24 @@ Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
         break;
 
     case MENU_DIFFICULTY:
-        if (_isMenuItemEnabled(MENU_DIFFICULTY))
-        {
-            Serial.println();
-            _cycleDifficulty();
-            refreshMenu(); // Update menu to show new value
-            notifyF(F("Difficulty changed!"), 2000);
-        }
-        else
-        {
-            Serial.println(F(" (DISABLED - Sound is OFF)"));
-            alertF(F("Difficulty needs Sound on"));
-        }
+        Serial.println();
+        _cycleDifficulty();
+        refreshMenu(); // Update menu to show new value
+        notifyF(F("Difficulty changed!"), 2000);
         break;
 
     case MENU_TIMEOUT:
         Serial.println();
-        _adjustTimeout(5); // Increase by 5 seconds, up to 60
+        _adjustTimeout(5); // Increase by 5 seconds; past 60 back to 5
         refreshMenu();     // Update menu to show new value
-        notifyF(F("+5 s up to 60 s"), 2000);
+        notifyF(F("+5 s, wraps at 60 s"), 2000);
         break;
 
     case MENU_BRIGHTNESS:
-        if (_isMenuItemEnabled(MENU_BRIGHTNESS))
-        {
-            Serial.println();
-            _adjustBrightness(10); // Increase by 10%, up to 100%
-            refreshMenu();         // Update menu to show new value
-            notifyF(F("+10% up to 100%"), 2000);
-        }
-        else
-        {
-            Serial.println(F(" (DISABLED - Timeout too low)"));
-            alertF(F("Brightness needs a longer Timeout"));
-        }
+        Serial.println();
+        _adjustBrightness(10); // Increase by 10%, up to 100%
+        refreshMenu();         // Update menu to show new value
+        notifyF(F("+10% up to 100%"), 2000);
         break;
 
     case MENU_AUTOSAVE:
@@ -204,18 +199,10 @@ Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
         break;
 
     case MENU_LANGUAGE:
-        if (_isMenuItemEnabled(MENU_LANGUAGE))
-        {
-            Serial.println();
-            _cycleLanguage();
-            refreshMenu(); // Update menu to show new value
-            notifyF(F("Language changed!"), 2000);
-        }
-        else
-        {
-            Serial.println(F(" (DISABLED - Auto Save is ON)"));
-            alertF(F("Language needs Auto Save off"));
-        }
+        Serial.println();
+        _cycleLanguage();
+        refreshMenu(); // Update menu to show new value
+        notifyF(F("Language changed!"), 2000);
         break;
 
     case MENU_SUBMENU:
@@ -284,21 +271,29 @@ Screen *ComprehensiveMenuScreen::_getSelectedMenuItemScreen(int index)
 // menu asks for a flash string first: that is the place for a value that is
 // one of a few fixed words. An item this answers nullptr for is asked again
 // below, for a string in SRAM.
+//
+// A disabled item shows why it is disabled in place of its value. That is
+// visible on every display, also on a monochrome one, which cannot draw the
+// item gray.
 const __FlashStringHelper *ComprehensiveMenuScreen::_getMenuItemConfigValueF(uint8_t index)
 {
     switch (index)
     {
     case MENU_SOUND:
-        return onOff(_soundEnabled);
+        return onOff(settings.soundEnabled);
 
     case MENU_DIFFICULTY:
-        return difficultyName(_difficulty);
+        return _isMenuItemEnabled(index) ? difficultyName(settings.difficulty) : F("No sound");
+
+    case MENU_BRIGHTNESS:
+        // The percentage is put together below
+        return _isMenuItemEnabled(index) ? nullptr : F("Short timeout");
 
     case MENU_AUTOSAVE:
-        return onOff(_autoSave);
+        return onOff(settings.autoSave);
 
     case MENU_LANGUAGE:
-        return languageName(_language);
+        return _isMenuItemEnabled(index) ? languageName(settings.language) : F("Auto Save on");
 
     default:
         return nullptr; // A number, or an item without a configuration value
@@ -311,11 +306,11 @@ const char *ComprehensiveMenuScreen::_getMenuItemConfigValue(uint8_t index)
     switch (index)
     {
     case MENU_TIMEOUT:
-        snprintf_P(_numericBuffer, sizeof(_numericBuffer), PSTR("%u s"), _timeout);
+        snprintf_P(_numericBuffer, sizeof(_numericBuffer), PSTR("%u s"), settings.timeout);
         return _numericBuffer;
 
     case MENU_BRIGHTNESS:
-        snprintf_P(_numericBuffer, sizeof(_numericBuffer), PSTR("%d%%"), _brightness);
+        snprintf_P(_numericBuffer, sizeof(_numericBuffer), PSTR("%d%%"), settings.brightness);
         return _numericBuffer;
 
     default:
@@ -340,15 +335,15 @@ bool ComprehensiveMenuScreen::_isMenuItemEnabled(uint8_t index) const
 
     case MENU_DIFFICULTY:
         // Game difficulty only available when sound is enabled
-        return _soundEnabled;
+        return settings.soundEnabled;
 
     case MENU_BRIGHTNESS:
         // Brightness only adjustable when timeout is 10s or higher
-        return _timeout >= 10;
+        return settings.timeout >= 10;
 
     case MENU_LANGUAGE:
         // Language can't be changed when auto save is enabled
-        return !_autoSave;
+        return !settings.autoSave;
 
     default:
         return true;
@@ -376,102 +371,104 @@ void ComprehensiveMenuScreen::loop()
 
 void ComprehensiveMenuScreen::_toggleSound()
 {
-    _soundEnabled = !_soundEnabled;
+    settings.soundEnabled = !settings.soundEnabled;
     Serial.print(F("Sound effects: "));
-    Serial.println(onOff(_soundEnabled));
+    Serial.println(onOff(settings.soundEnabled));
 
     // Without sound the Game Difficulty item is disabled. It is not left on
     // Easy then: Easy becomes Normal.
-    if (!_soundEnabled && _difficulty == 0)
+    if (!settings.soundEnabled && settings.difficulty == 0)
     {
-        _difficulty = 1; // Change from Easy to Normal
+        settings.difficulty = 1; // Change from Easy to Normal
         Serial.println(F("Auto-adjusted difficulty from Easy to Normal (Game Difficulty is disabled while sound is off)"));
     }
 }
 
 void ComprehensiveMenuScreen::_cycleDifficulty()
 {
-    _difficulty = (_difficulty + 1) % 3; // Cycle: 0->1->2->0
+    settings.difficulty = (settings.difficulty + 1) % 3; // Cycle: 0->1->2->0
     Serial.print(F("Difficulty: "));
-    Serial.println(difficultyName(_difficulty));
+    Serial.println(difficultyName(settings.difficulty));
 
     // Changing to Easy switches Auto Save off. It can be switched on again
     // afterwards: the Auto Save item is always enabled.
-    if (_difficulty == 0 && _autoSave)
+    if (settings.difficulty == 0 && settings.autoSave)
     {
-        _autoSave = false;
+        settings.autoSave = false;
         Serial.println(F("Auto-disabled Auto Save (changing to Easy switches it off)"));
     }
 }
 
 void ComprehensiveMenuScreen::_adjustTimeout(int delta)
 {
-    _timeout += delta;
+    settings.timeout += delta;
 
-    // Keep timeout in reasonable range (5-60 seconds)
-    if (_timeout < 5)
-        _timeout = 5;
-    if (_timeout > 60)
-        _timeout = 60;
+    // Keep timeout in reasonable range (5-60 seconds). Past 60 it starts
+    // again at 5: stepping up reaches every value, the short ones too.
+    if (settings.timeout < 5)
+        settings.timeout = 5;
+    if (settings.timeout > 60)
+        settings.timeout = 5;
 
     Serial.print(F("Timeout: "));
-    Serial.print(_timeout);
+    Serial.print(settings.timeout);
     Serial.println(F(" s"));
 
-    // If timeout is too low, adjust brightness to a safe level
-    if (_timeout < 10 && _brightness > 50)
+    // If timeout is too low, adjust brightness to a safe level. That happens
+    // on the step from 60 s back to 5 s.
+    if (settings.timeout < 10 && settings.brightness > 50)
     {
-        _brightness = 50;
+        settings.brightness = 50;
         Serial.println(F("Auto-adjusted brightness to 50% (brightness limited when timeout < 10s)"));
     }
 }
 
 void ComprehensiveMenuScreen::_adjustBrightness(int delta)
 {
-    _brightness += delta;
+    settings.brightness += delta;
 
     // Keep brightness in reasonable range (10-100%)
-    if (_brightness < 10)
-        _brightness = 10;
-    if (_brightness > 100)
-        _brightness = 100;
+    if (settings.brightness < 10)
+        settings.brightness = 10;
+    if (settings.brightness > 100)
+        settings.brightness = 100;
 
     Serial.print(F("Brightness: "));
-    Serial.print(_brightness);
+    Serial.print(settings.brightness);
     Serial.println(F("%"));
 }
 
 void ComprehensiveMenuScreen::_toggleAutoSave()
 {
-    _autoSave = !_autoSave;
+    settings.autoSave = !settings.autoSave;
     Serial.print(F("Auto Save: "));
-    Serial.println(onOff(_autoSave));
+    Serial.println(onOff(settings.autoSave));
 
     // If auto save was turned on, reset language to English
-    if (_autoSave && _language != 0)
+    if (settings.autoSave && settings.language != 0)
     {
-        _language = 0; // Reset to English
+        settings.language = 0; // Reset to English
         Serial.println(F("Auto-reset language to English (language locked when Auto Save is on)"));
     }
 }
 
 void ComprehensiveMenuScreen::_cycleLanguage()
 {
-    _language = (_language + 1) % 3; // Cycle: 0->1->2->0
+    settings.language = (settings.language + 1) % 3; // Cycle: 0->1->2->0
     Serial.print(F("Language: "));
-    Serial.println(languageName(_language));
+    Serial.println(languageName(settings.language));
 }
 
 void ComprehensiveMenuScreen::_resetToDemo()
 {
     // Not the values the menu starts with: these disable three items, to
     // show what a disabled item looks like
-    _soundEnabled = false; // OFF (disables Game Difficulty)
-    _difficulty = 1;       // Normal
-    _timeout = 5;          // 5 s (low enough to disable Brightness)
-    _brightness = 50;      // 50%
-    _autoSave = true;      // ON (disables Language)
-    _language = 0;         // English
+    settings.soundEnabled = false; // OFF (disables Game Difficulty)
+    settings.difficulty = 1;       // Normal
+    settings.timeout = 5;          // 5 s (low enough to disable Brightness)
+    settings.brightness = 50;      // 50%
+    settings.autoSave = true;      // ON (disables Language)
+    settings.language = 0;         // English
 
     Serial.println(F("Demo values set: Sound off, Timeout 5 s and Auto Save on disable three items"));
 }

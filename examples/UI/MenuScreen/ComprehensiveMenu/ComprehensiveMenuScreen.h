@@ -14,13 +14,8 @@
 class ComprehensiveMenuScreen : public MenuScreen
 {
 private:
-    // Configuration settings that will be displayed and managed
-    bool _soundEnabled;  // Sound effects on/off
-    uint8_t _difficulty; // 0=Easy, 1=Normal, 2=Hard
-    uint16_t _timeout;   // Screen timeout in seconds (5-60)
-    uint8_t _brightness; // Brightness percentage (10-100)
-    bool _autoSave;      // Auto save feature on/off
-    uint8_t _language;   // 0=English, 1=Spanish, 2=French
+    // The settings this menu shows and changes are kept outside the screen,
+    // in ComprehensiveMenuScreen.cpp, so that they survive the submenu
 
     // Buffer for numeric values (shared to save memory)
     char _numericBuffer[16];
@@ -48,7 +43,7 @@ protected:
     bool _isMenuItemEnabled(uint8_t index) const override;
 
 public:
-    // Constructor - sets up the menu with all items and initial settings
+    // Constructor - sets up the menu with all items
     ComprehensiveMenuScreen();
 
     // Destructor - default is fine since we don't allocate anything special
