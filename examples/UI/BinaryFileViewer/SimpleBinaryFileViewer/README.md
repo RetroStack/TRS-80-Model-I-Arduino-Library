@@ -14,6 +14,7 @@ One `BinaryFileViewer` on the file `firmware.bin` in the root folder of the SD c
 - Shows the offsets in yellow and the bytes in cyan, with the status line at the bottom of the content.
 - Without a card it shows "No SD card", without the file "Cannot open file".
 - The sketch has no other screen, so MENU does nothing and the footer shows no `[M] Back`.
+- The sketch gives `M1Shield` a `SerialLogger`, so the warnings of the library, about the card or the file, appear on Serial at 115200 baud.
 
 ## Controls
 

@@ -11,6 +11,7 @@
 #include <new>
 #include <M1Shield.h>
 #include <TextFileViewer.h>
+#include <SerialLogger.h>
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -55,9 +56,16 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
+// The library reports what goes wrong with the card or a file, and why, to
+// the logger of M1Shield. This one writes it to Serial.
+SerialLogger logger;
+
 void setup()
 {
     Serial.begin(115200);
+
+    // From here on, the warnings of the library reach Serial
+    M1Shield.setLogger(logger);
 
     // Initialize M1Shield
     if (!M1Shield.begin(displayProvider))
@@ -75,8 +83,10 @@ void setup()
     // Change "readme.txt" to your desired file on SD card
     //
     // TIP: For browsing files instead of viewing a specific file,
-    // consider using FileBrowser which provides directory navigation:
-    // M1Shield.setScreen(new FileBrowser("/path/to/your/file.txt"));
+    // consider using FileBrowser which provides directory navigation. With
+    // #include <FileBrowser.h> at the top, this starts it in the folder of
+    // the file, with the file selected:
+    // M1Shield.setScreen(new (std::nothrow) FileBrowser(F("/readme.txt")));
     TextFileViewer *viewer = new (std::nothrow) TextFileViewer(F("readme.txt"));
     if (viewer == nullptr)
     {

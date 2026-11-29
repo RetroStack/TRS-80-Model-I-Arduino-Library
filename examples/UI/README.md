@@ -83,6 +83,8 @@ Three rules hold for all of them:
 - **Colors are raw RGB565 values.** `drawText()`, `setTextColor()`, `setConsoleBackground()`, `notify()` and the setters of the viewers convert them for the display. Only what a sketch draws through `M1Shield.getGFX()` itself is converted with `M1Shield.convertColor()`.
 - **Layout follows the display.** A small display, 128 pixels or less in either dimension, has a header of one line and no footer.
 
+The library reports what goes wrong, a card that cannot be read or a pin that is taken, to the logger of `M1Shield`. A sketch that wants to see it on Serial adds a `SerialLogger` and calls `M1Shield.setLogger(logger)` before `M1Shield.begin()`, as the simple SD sketches do.
+
 ## Controls
 
 The screens of the library name their controls as hints in the footer: a key in brackets and what it does. `[M]` is MENU, `[S]` is SELECT, `[^v]` is UP and DOWN, `[<>]` is LEFT and RIGHT. A footer shows only the hints that do something at that moment.

@@ -15,6 +15,7 @@ A `FileBrowser` on the root folder of the SD card: one line of code for the whol
 - MENU in a viewer comes back to the browser, in the folder it was in and with that file selected.
 - Without a card the browser shows "No SD card"; SELECT reads the card again.
 - The browser is the first screen, so MENU does nothing in it.
+- The sketch gives `M1Shield` a `SerialLogger`, so the warnings of the library, about the card or the file, appear on Serial at 115200 baud.
 
 ## Controls
 

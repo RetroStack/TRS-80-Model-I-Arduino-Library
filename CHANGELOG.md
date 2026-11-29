@@ -660,6 +660,14 @@ published version meets the changes of all three entries.
   "Screen Timeout" and "User Feedback Demo" to "Difficulty", "Timeout" and
   "Feedback demo", and `ComprehensiveBinaryFileViewer` marks the file that
   is not on the card "absent".
+- **Examples:** `SimpleFileBrowser`, `SimpleTextFileViewer` and
+  `SimpleBinaryFileViewer` started Serial but gave the library no logger,
+  so its card and file warnings went nowhere; each gives `M1Shield` a
+  `SerialLogger` before `begin()`, and the UI examples README says how. The
+  tips of the two viewers showed a `FileBrowser` call that did not compile
+  and used plain `new`; they show `#include <FileBrowser.h>` and
+  `new (std::nothrow) FileBrowser(F("/readme.txt"))`, and the same for
+  `/firmware.bin`.
 
 ### Added
 

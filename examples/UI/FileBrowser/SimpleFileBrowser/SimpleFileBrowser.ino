@@ -11,6 +11,7 @@
 #include <new>
 #include <M1Shield.h>
 #include <FileBrowser.h>
+#include <SerialLogger.h>
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -55,11 +56,18 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 
+// The library reports what goes wrong with the card or a file, and why, to
+// the logger of M1Shield. This one writes it to Serial.
+SerialLogger logger;
+
 void setup()
 {
     // Initialize serial for debugging
     Serial.begin(115200);
     Serial.println(F("=== Simple FileBrowser Example ==="));
+
+    // From here on, the warnings of the library reach Serial
+    M1Shield.setLogger(logger);
 
     // Initialize M1Shield
     if (!M1Shield.begin(displayProvider))

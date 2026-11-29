@@ -15,6 +15,7 @@ One `TextFileViewer` on the file `readme.txt` in the root folder of the SD card.
 - Auto-paging is off at the start; SELECT switches it and a notification says which way.
 - Without a card the viewer shows "No SD card" in place of the text, without the file "Cannot open file".
 - The sketch has no other screen, so MENU does nothing and the footer shows no `[M] Back`.
+- The sketch gives `M1Shield` a `SerialLogger`, so the warnings of the library, about the card or the file, appear on Serial at 115200 baud.
 
 ## Controls
 
