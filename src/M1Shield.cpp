@@ -262,7 +262,7 @@ M1ShieldClass::~M1ShieldClass()
     }
 }
 
-// Initialize the shield hardware that does not depend on a display: the LEDs, the buttons, the joystick and the buzzer
+// Initialize the shield hardware that does not depend on a display: the LEDs, the buttons, the joystick and the buzzer, and deselect the SD card
 bool M1ShieldClass::begin()
 {
     pinMode(PIN_ACTIVE_LED, OUTPUT);
@@ -285,6 +285,14 @@ bool M1ShieldClass::begin()
     pinMode(PIN_JOYSTICK_Y, INPUT);
 
     pinMode(PIN_BUZZER, OUTPUT);
+
+    // The SD card shares SCK and MOSI with the display. Deselected before
+    // begin(provider) creates a panel, it takes no display traffic for
+    // commands. The level is set before the direction, so that the pin is
+    // never driven LOW on the way.
+    const uint8_t sdSelect = SDCard.getSelectPin();
+    digitalWrite(sdSelect, HIGH);
+    pinMode(sdSelect, OUTPUT);
 
     return true;
 }

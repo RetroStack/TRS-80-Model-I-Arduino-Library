@@ -193,7 +193,7 @@ These pins belong to the shield's own hardware. They are listed here because the
 | Cassette input of the Model I  | `PIN_CASS_IN`         | A14 (68)         | PK6      | Untouched until `writeCassetteIn()`, which makes it an output  |
 | Cassette output of the Model I | `PIN_CASS_OUT`        | A15 (69)         | PK7      | Analog input, read by `readCassetteOut()`                      |
 | Buzzer                         | `PIN_BUZZER`          | 4                | PG5      | Output from `M1Shield.begin()` on. HIGH while the buzzer is on |
-| SD card chip select            | `PIN_SD_SELECT`       | 49               | PL0      | Chip select of the SD library, from the first mount on         |
+| SD card chip select            | `PIN_SD_SELECT`       | 49               | PL0      | Output HIGH from `M1Shield.begin()` on; SD library chip select |
 | DETECT_5V                      | `PIN_DETECT_5V_ON`    | 17               | PH0      | Input only (see [Power and Ground](#power-and-ground))         |
 
 The display and the SD card also use the Mega's hardware SPI pins (50 MISO, 51 MOSI, 52 SCK), and the shield brings the I2C pins (20 SDA, 21 SCL) out on a header.
@@ -224,7 +224,7 @@ Besides J1, the shield has five pin headers. The table says what revision 1.5 co
 | Arduino Mega Pin | Note                                                             |
 | ---------------- | ---------------------------------------------------------------- |
 | 5, 6, 7          | Free                                                             |
-| 53               | Free. The SPI select pin of the Mega                             |
+| 53               | Not free: the SPI select pin, output HIGH after every SD mount   |
 | 20, 21           | The I2C bus (SDA, SCL). Free unless an I2C panel is connected    |
 | 0, 1             | The serial port to the computer. Not free while `Serial` is used |
 

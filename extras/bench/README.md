@@ -416,3 +416,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** After a swap the folder is entered, and the top folder lists all its entries with the folder that was left selected. With the card pulled the notification says "No SD card", and after it is put back the next move works. `freeMemory()` is the same after the ten attempts on the pulled FAT32 card as before them. Entering the empty folder shows "Folder is empty", a little later than another folder.
 - **Source:** `FileBrowser::_navigateToDirectory()` and `FileBrowser::_loadDirectoryContents()` in `src/FileBrowser.cpp`, and `SDCardClass::open()` in `src/SDCard.cpp`. That the top folder of a FAT16 card answers from the cached block, and that the SD library allocates a block for a top folder it cannot open, is read from the SD library 1.3.0 and modelled in the host test; no swap was made on a board.
 - **Result:**
+
+### The SD card deselected before the panel starts
+
+- **Commit:** `fix: M1Shield.begin() deselects the SD card before any panel traffic`
+- **Set-up:** `examples/UI/FileBrowser/ComprehensiveFileBrowser` with a card in the slot. A scope or a logic analyser on pin 49 (J3 pin 6) and on SCK (pin 52), triggered by the reset of the Mega. Press the reset button of the Mega ten times, then upload the sketch again five times, without taking the card out.
+- **Expected:** Pin 49 rises from the level of an input to HIGH before the first edge on SCK, and does not go LOW until the SD library selects the card for its first command. The browser lists the card after every reset and every upload. Before this change, a card that kept its power could fail that first listing.
+- **Source:** `M1ShieldClass::begin()` in `src/M1Shield.cpp`, and the nets of `Shield/TRS80_Model_I_Arduino_Mega_Shield.kicad_pcb`: pin 49 goes straight to J3, SCK and MOSI reach J3 directly and the display through dividers. The order was checked on the host only; whether a card took display bytes before was not seen on a board.
+- **Result:**

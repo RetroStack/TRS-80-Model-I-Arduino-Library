@@ -68,8 +68,9 @@ Sets up the hardware that does not depend on a display and returns `true`:
 - the pins of Menu, Select, Left, Right, Down, Up and the joystick button as inputs with pull-up, so that a pressed button reads LOW
 - the two axis pins of the joystick as inputs
 - the buzzer pin as an output
+- the chip select pin of the SD card, 49, as an output at HIGH, so that the card is deselected before a panel shares SCK and MOSI with it. The level is set before the direction, so the pin never drives LOW.
 
-The display, the cassette pins and the SD card are not touched.
+The display and the cassette pins are not touched, and the SD card is not mounted.
 
 This is the library's standard no-argument initialization entry point. It is always safe to call, and shared setup added here in future releases reaches existing sketches without changing their call sites. It does not initialize the display: use `begin(DisplayProvider &)` for that, which calls this first. No `USE_...` define selects a panel; the provider object does.
 
@@ -213,7 +214,7 @@ Returns `false`, registers nothing and logs one error that names the panel and t
 
 A chip-select, data/command or reset pin that already has a use is refused before anything is driven: a pin of the Model I bus (see [Pin Mapping](PinMapping.md)), pin 17, which the shield wires to edge pin 39, every pin the shield uses itself (buttons, joystick, LEDs, buzzer, cassette lines, SD card select, the SPI bus on 50 to 52, and the primary display's pins 8, 9 and 38), and every number from 70 up, which is not a pin of the board. Creating a panel makes its pins outputs, so such a pin would be driven into the Model I or into the shield's own hardware; the primary's reset pin would reset the primary panel and leave it blank.
 
-That leaves pins 0, 1, 5, 6, 7, 20, 21 and 53. Pins 0 and 1 are the serial port to the computer and pins 20 and 21 the I2C bus, which are not refused but are not free either; use 5, 6, 7 and 53. Pass `-1` for a pin the panel does not have, for example chip select and data/command of an I2C panel, or a reset line that is not connected.
+That leaves pins 0, 1, 5, 6, 7, 20, 21 and 53. Pins 0 and 1 are the serial port to the computer and pins 20 and 21 the I2C bus, which are not refused but are not free either, and pin 53 is the SPI select pin of the Mega, which every mount of the SD card makes an output driven HIGH; use 5, 6 and 7. Pass `-1` for a pin the panel does not have, for example chip select and data/command of an I2C panel, or a reset line that is not connected.
 
 > **Warning:** These pins carry 5 V. The dividers of the shield serve the primary panel on header J4 and no other pin, so a panel made for 3.3 V that is added needs a divider or a level shifter on its chip-select, data/command and reset lines, and on SCK and MOSI unless they come from pins 3 and 4 of J4. Wired straight to the Mega pins it gets 5 V on its inputs, which can damage it. See [Shield Headers](PinMapping.md#shield-headers).
 

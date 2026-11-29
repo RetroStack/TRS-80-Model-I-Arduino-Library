@@ -113,6 +113,13 @@ static void testShield()
     printf("M1Shield on the board\n");
 
     FakeBoard &board = fakeBoard();
+
+    // The SD card shares SCK and MOSI with the panel: begin() deselects it
+    // before begin(provider) creates a panel, which it does after begin()
+    fakeBoardReset();
+    M1Shield.begin();
+    CHECK(board.mode[49] == OUTPUT && board.output[49] == HIGH, "begin() deselects the SD card: its chip select pin 49 is an output at HIGH before any panel traffic");
+
     FakeDisplay &panel = startShield("A", 320, 240);
 
     const unsigned long start = millis();

@@ -119,6 +119,6 @@ These are the pins that differ between the two maps, from the source at tag `1.3
 
 Unchanged between the two: the address bus, the data bus, RAS*, CAS*, RD*, IN*, TEST*, WAIT*, INT*, SYS_RES* and INT_ACK*, the joystick (39, A12, A13), display chip select and data/command (9, 8) and the two cassette audio lines (A14, A15). [Pin Mapping](PinMapping.md#m1shield-pins) has the whole current map.
 
-> **Warning:** Do not run a library from 1.4.0 on with a board that is wired for the earlier map, or the other way round. In the earlier map Mega pins 38 and 49 are OUT* and MUX of the Model I. In the current one they are outputs of the shield itself: `M1Shield.begin(provider)` pulls pin 38 low for 50 ms and then holds it high as the display reset, and pin 49 is driven as the chip select of the SD card.
+> **Warning:** Do not run a library from 1.4.0 on with a board that is wired for the earlier map, or the other way round. In the earlier map Mega pins 38 and 49 are OUT* and MUX of the Model I. In the current one they are outputs of the shield itself: `M1Shield.begin(provider)` pulls pin 38 low for 50 ms and then holds it high as the display reset, and `M1Shield.begin()` makes pin 49 an output at HIGH, the deselected SD card, which the SD library then drives as its chip select.
 
 When you ask for help, say which revision your board is, or that you do not know: see [Asking for Help](Troubleshooting.md#asking-for-help).

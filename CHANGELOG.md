@@ -454,6 +454,16 @@ published version meets the changes of all three entries.
   one set with `setLogger()`. A title that could not be copied for lack of
   memory no longer leaves it without a title: it keeps the one of its
   constructor.
+- **Shield:** the chip select of the SD card, pin 49, floated from reset
+  until the first mount, while `M1Shield.begin(provider)` created the panel
+  and the screens drew on it through SCK and MOSI, which the card shares.
+  After a warm reset or an upload a card that kept its power could take
+  display bytes for commands or fail its first mount. `M1Shield.begin()`
+  now makes pin 49 an output at HIGH, the card deselected, before any
+  panel traffic; it sets the level before the direction, so the pin is
+  never driven LOW. `docs/PinMapping.md` and `docs/M1Shield.md` no longer
+  call pin 53 free: every mount makes it an output driven HIGH, as the SD
+  library needs. Bench check owed.
 
 ### Added
 
