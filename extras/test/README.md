@@ -10,7 +10,7 @@ make -C extras/test
 
 ## The Tests
 
-Most of `src/` reaches AVR registers or the Arduino core and can only be compile-checked. What does not is compiled here as it is and run. `make` builds nine binaries, runs them in this order and stops at the first that fails:
+Most of `src/` reaches AVR registers or the Arduino core and can only be compile-checked. What does not is compiled here as it is and run. `make` builds nine binaries and runs them in this order, every one of them whether or not one before it failed. It names the binaries that failed in a last line, `--- failed: ...`, and fails when there is one:
 
 | Binary | Built from `src/` | What it covers |
 | --- | --- | --- |
@@ -207,6 +207,6 @@ The prerequisites are the sources, and `build` compiles all of them in one run o
 
 Keep the binary named after its source and without an extension. `.gitignore` ignores every `extras/test/test_*` and takes back those with an extension (`!extras/test/test_*.*`), so a new binary stays out of `git status` with nothing more to list; the `.d` files, `build.flags` and the `.dSYM` folders of a sanitizer build are ignored as well, and `make clean` removes them all.
 
-Include `check.h` instead of defining the harness again: `CHECK(condition, "what is expected")` prints one line per expectation, and `main()` ends with `return checkSummary();`, which is non-zero on failure so `make` and CI stop. The failures are counted in one place for all sources of a binary.
+Include `check.h` instead of defining the harness again: `CHECK(condition, "what is expected")` prints one line per expectation, and `main()` ends with `return checkSummary();`, which is non-zero on failure so `make` and CI fail. The failures are kept in one place for all sources of a binary, and the summary lists them again below their count, so that a failure does not have to be searched for among the `ok` lines. Under GitHub Actions, where `GITHUB_ACTIONS` is set, each of them is an `::error::` line, which the run shows as an annotation.
 
 Run the new test with `SANITIZE=1` as well; CI does.

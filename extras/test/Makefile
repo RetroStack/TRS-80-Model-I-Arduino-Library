@@ -44,9 +44,14 @@ endef
 # A test whose .d file could not be written does not stay behind as up to date
 .DELETE_ON_ERROR:
 
+# Every test is run, also behind one that failed: a run shows all that is
+# wrong, not the first of it. The tests that failed are named at the end, and
+# make fails when there is one.
 .PHONY: all clean FORCE
 all: $(TESTS)
-	@for t in $(TESTS); do echo "--- $$t"; ./$$t || exit 1; done
+	@failed=""; \
+	for t in $(TESTS); do echo "--- $$t"; ./$$t || failed="$$failed $$t"; done; \
+	if [ -n "$$failed" ]; then echo "--- failed:$$failed"; exit 1; fi
 
 test_RenderManager: test_RenderManager.cpp ../../src/RenderManager.cpp
 	$(call build,$(filter %.cpp,$^))
