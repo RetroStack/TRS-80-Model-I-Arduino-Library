@@ -7,13 +7,9 @@
 #include "CompositeLogger.h"
 
 // Constructor initializes empty logger array
-CompositeLogger::CompositeLogger() : _loggerCount(0)
+CompositeLogger::CompositeLogger()
 {
-    // Initialize logger array to null pointers
-    for (uint8_t i = 0; i < MAX_LOGGERS; i++)
-    {
-        _loggers[i] = nullptr;
-    }
+    clearLoggers();
 }
 
 // Add a logger to the composite logger
@@ -65,10 +61,11 @@ uint8_t CompositeLogger::_indexOf(const ILogger *logger) const
 // Remove a logger from the composite logger
 bool CompositeLogger::removeLogger(ILogger *logger)
 {
+    // No logger is never registered, so it is not found either
     const uint8_t index = _indexOf(logger);
-    if (logger == nullptr || index >= _loggerCount)
+    if (index >= _loggerCount)
     {
-        return false; // No logger, or logger not found
+        return false;
     }
 
     // Shift remaining loggers down to fill the gap
@@ -145,10 +142,7 @@ void CompositeLogger::_logFormatted(Level level, const char *message)
     _forwarding = true;
     for (uint8_t i = 0; i < _loggerCount; i++)
     {
-        if (_loggers[i] != nullptr)
-        {
-            _forwardFormatted(*_loggers[i], level, message);
-        }
+        _forwardFormatted(*_loggers[i], level, message);
     }
     _forwarding = false;
 }
@@ -191,32 +185,13 @@ void CompositeLogger::debug(const char *fmt, ...)
 
 // Write single character to all registered loggers that are not muted
 //
-// Returns what was taken from the caller, as Print expects of write(): 1 when
-// at least one logger took the character and 0 when none did. It is not the
-// sum of what the loggers wrote.
+// The character is handed on as a buffer of one byte. Returns what was taken
+// from the caller, as Print expects of write(): 1 when at least one logger
+// took the character and 0 when none did. It is not the sum of what the
+// loggers wrote.
 size_t CompositeLogger::write(uint8_t ch)
 {
-    // Data that comes back while it is being forwarded is dropped, and so
-    // is all of it while this logger is muted
-    if (_forwarding || isMuted())
-    {
-        return 0;
-    }
-
-    bool taken = false;
-
-    // Forward to each registered logger that is not muted
-    _forwarding = true;
-    for (uint8_t i = 0; i < _loggerCount; i++)
-    {
-        if (_loggers[i] != nullptr && !_loggers[i]->isMuted() && _loggers[i]->write(ch) > 0)
-        {
-            taken = true;
-        }
-    }
-    _forwarding = false;
-
-    return taken ? 1 : 0;
+    return write(&ch, 1);
 }
 
 // Write buffer to all registered loggers that are not muted
@@ -240,7 +215,7 @@ size_t CompositeLogger::write(const uint8_t *buffer, size_t size)
     _forwarding = true;
     for (uint8_t i = 0; i < _loggerCount; i++)
     {
-        if (_loggers[i] != nullptr && !_loggers[i]->isMuted() && _loggers[i]->write(buffer, size) > 0)
+        if (!_loggers[i]->isMuted() && _loggers[i]->write(buffer, size) > 0)
         {
             taken = true;
         }
@@ -266,10 +241,7 @@ void CompositeLogger::flush()
     _forwarding = true;
     for (uint8_t i = 0; i < _loggerCount; i++)
     {
-        if (_loggers[i] != nullptr)
-        {
-            _loggers[i]->flush();
-        }
+        _loggers[i]->flush();
     }
     _forwarding = false;
 }

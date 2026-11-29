@@ -1282,6 +1282,49 @@ static void testFlushForwarding()
     CHECK(file == "partial", "flushed twice, the text is written once");
 }
 
+// A logger whose two forms of write() leave different marks, so that the form a caller used shows
+struct TwoFormsLogger : public SketchLogger
+{
+    size_t write(uint8_t c) override
+    {
+        out += "c(" + std::string(1, (char)c) + ")";
+        return 1;
+    }
+    size_t write(const uint8_t *buffer, size_t size) override
+    {
+        out += "b(" + std::string(reinterpret_cast<const char *>(buffer), size) + ")";
+        return size;
+    }
+};
+
+// write() of one character on a composite, which hands it on as a buffer of one
+static void testCompositeWriteForm()
+{
+    printf("CompositeLogger::write() of one character\n");
+    CompositeLogger composite;
+    TwoFormsLogger sink;
+    composite.addLogger(&sink);
+    CHECK(composite.write(static_cast<uint8_t>('x')) == 1 && sink.out == "b(x)", "one character reaches a logger through its buffer form, as a buffer of one byte");
+    sink.out.clear();
+    CHECK(composite.write(reinterpret_cast<const uint8_t *>("yz"), 2) == 2 && sink.out == "b(yz)", "a buffer reaches it through the same form, whole");
+    sink.out.clear();
+    composite.print('p');
+    CHECK(sink.out == "b(p)", "and so does a character printed with print()");
+
+    // The loggers of the library write a character and a buffer of one alike
+    freshCard();
+    Serial.out.clear();
+    SerialLogger serial;
+    SDCardLogger sd;
+    sd.begin();
+    std::string &file = card.files["log.txt"];
+    CompositeLogger both;
+    both.addLogger(&serial);
+    both.addLogger(&sd);
+    CHECK(both.write(static_cast<uint8_t>('a')) == 1 && both.write(static_cast<uint8_t>('\n')) == 1, "a composite of a SerialLogger and an SDCardLogger takes a character and a line feed");
+    CHECK(Serial.out == "a\r\n" && file == "a\r\n", "and both write them as they write a character: the line feed with its carriage return");
+}
+
 // flush() on a SerialLogger: Serial sends what it holds before the call returns, unless its transmitter is off
 static void testSerialFlush()
 {
@@ -1398,6 +1441,7 @@ int main()
     testMute();
     testTimestamps();
     testFlushForwarding();
+    testCompositeWriteForm();
     testSerialFlush();
     return checkSummary();
 }

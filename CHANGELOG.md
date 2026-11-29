@@ -967,6 +967,13 @@ published version meets the changes of all three entries.
   and its pull-up is switched on once D0-D7 are inputs again, before
   interrupts come back: INT* is without the pull-up for 0.75 to 1
   microsecond, while the CPU ignores it. Bench check owed.
+- **Loggers:** `CompositeLogger::write(ch)` hands a single character on as
+  a buffer of one byte, to the `write(buffer, size)` of each logger; it
+  called each logger's `write(ch)`. The loggers of the library write both
+  forms alike, so their output is unchanged. A logger of a sketch whose two
+  forms of `write()` differ now sees the buffer form for a character, and
+  for everything printed one character at a time, as `print('x')` is. What
+  the composite returns is unchanged.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

@@ -7,13 +7,9 @@
 #include "RenderManager.h"
 
 // Constructor - initialize empty target list
-RenderManager::RenderManager() : _targetCount(0), _current(nullptr)
+RenderManager::RenderManager()
 {
-    // Initialize target array to nullptrs
-    for (uint8_t i = 0; i < MAX_RENDER_TARGETS; i++)
-    {
-        _targets[i] = nullptr;
-    }
+    clearRenderTargets();
 }
 
 // Destructor
@@ -70,10 +66,11 @@ bool RenderManager::insertRenderTarget(RenderTarget *target, uint8_t index)
 // Remove a render target from the manager
 bool RenderManager::removeRenderTarget(RenderTarget *target)
 {
+    // No target is never registered, so it is not found either
     const uint8_t index = _indexOf(target);
-    if (target == nullptr || index >= _targetCount)
+    if (index >= _targetCount)
     {
-        return false; // No target, or target not found
+        return false;
     }
 
     // Shift remaining targets down
@@ -133,7 +130,7 @@ bool RenderManager::displayAll()
     for (uint8_t i = 0; i < _targetCount; i++)
     {
         RenderTarget *target = _targets[i];
-        if (target && target->isEnabled())
+        if (target->isEnabled())
         {
             if (!target->display())
             {

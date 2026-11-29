@@ -112,7 +112,7 @@ void flush() override;
 using ILogger::write;
 ```
 
-Text printed to the composite with `print()` and `println()` goes to every registered logger that is not muted, as it is. So does what is written with any form of `write()`: `logger.write("text")`, a buffer of `char` with its size, or a single number as the one byte it is. [ILogger](ILogger.md#print-interface) lists the forms.
+Text printed to the composite with `print()` and `println()` goes to every registered logger that is not muted, as it is. So does what is written with any form of `write()`: `logger.write("text")`, a buffer of `char` with its size, or a single number as the one byte it is. [ILogger](ILogger.md#print-interface) lists the forms. A single character reaches each logger as a buffer of one byte, through its `write(buffer, size)`.
 
 `write()` returns what it took from the caller, which is what `Print` expects of it: the size of the buffer, or 1 for a single character, when at least one logger took any of it. The number of loggers does not count, and neither do the carriage returns a logger adds: a buffer of 3 characters gives 3 with one logger and with eight. `print()` and `println()` on a composite therefore return the length of their text. `write()` returns 0 when no logger took anything: without a logger, when every logger is muted or has failed, and while the composite is muted.
 

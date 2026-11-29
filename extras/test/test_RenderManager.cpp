@@ -109,6 +109,7 @@ static void testRegistryEdges()
     manager.beginRenderPass(&b);
     CHECK(manager.removeRenderTarget(&x) && orderOf(manager) == "abc", "a target is removed from between two others");
     CHECK(manager.inRenderPass() && manager.getPassTarget() == &b && manager.getActiveTarget() == &b, "removing a target that is not the one being drawn leaves the pass as it is");
+    CHECK(!manager.removeRenderTarget(nullptr) && orderOf(manager) == "abc" && manager.getPassTarget() == &b, "removing no target during a pass fails and leaves the targets and the pass as they are");
     CHECK(manager.removeRenderTarget(&c) && orderOf(manager) == "ab" && manager.getPassTarget() == &b, "so does removing the last target");
     CHECK(manager.removeRenderTarget(&a) && orderOf(manager) == "b" && manager.getPrimaryRenderTarget() == &b && manager.getPassTarget() == &b, "removing the primary makes the next target the primary, which the pass still draws");
     manager.endRenderPass();
