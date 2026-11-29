@@ -36,10 +36,10 @@ constexpr uint8_t PROGRESS_READ = 70;    // The entries are read, and are sorted
 // back rebuilds that browser and not a default one. setScreen() deletes the
 // browser before the viewer opens, so the strings and the extension list move
 // in here instead of being copied, and the browser that is created on the way
-// back takes them out again. The state also holds what creates that browser,
-// for one of a subclass. Whatever is still inside when the state is destroyed
-// is released with it: the browser's own back context through the function
-// that came with it.
+// back takes them out again. The title and the button labels are copies. The
+// state also holds what creates that browser, for one of a subclass.
+// Whatever is still inside when the state is destroyed is released with it:
+// the browser's own back context through the function that came with it.
 struct FileBrowser::ViewState
 {
     String rootDirectory;                         // Empty for a browser without a usable root
@@ -47,13 +47,17 @@ struct FileBrowser::ViewState
     String selectedFilename;                      // The file, to select it again
     String *textExtensions;                       // The browser's extension array itself
     char *title;                                  // Copy of the title, nullptr for none
+    char *buttonItems;                            // Copy of the button labels, one behind the other with their terminators; nullptr for none
+    ILogger *logger;                              // The browser's logger; nullptr for none
     BackScreenFactory backScreenFactory;          // The browser's own back destination
     void *backScreenContext;                      // Its context, owned by the state while it is in here
     BackScreenContextFree backScreenContextFree;  // What releases that context
     BrowserFactory browserFactory;                // What creates the browser; nullptr for a plain FileBrowser
     uint8_t textExtensionCount;
     uint8_t textExtensionCapacity;
+    uint8_t buttonItemCount;                      // Labels in buttonItems
     bool hasRootRestriction;
+    bool keepsTitle;                              // Whether title is the browser's title; false when its copy failed
 
     ViewState();
     ~ViewState();
@@ -66,16 +70,20 @@ FileBrowser::ViewState::ViewState()
 {
     textExtensions = nullptr;
     title = nullptr;
+    buttonItems = nullptr;
+    logger = nullptr;
     backScreenFactory = nullptr;
     backScreenContext = nullptr;
     backScreenContextFree = nullptr;
     browserFactory = nullptr;
     textExtensionCount = 0;
     textExtensionCapacity = 0;
+    buttonItemCount = 0;
     hasRootRestriction = false;
+    keepsTitle = false;
 }
 
-// Release what is still inside: the back context through its function, the extension array and the title
+// Release what is still inside: the back context through its function, the extension array, the title and the labels
 FileBrowser::ViewState::~ViewState()
 {
     if (backScreenContext != nullptr && backScreenContextFree != nullptr)
@@ -85,6 +93,7 @@ FileBrowser::ViewState::~ViewState()
 
     delete[] textExtensions;
     free(title);
+    free(buttonItems);
 }
 
 // Constructor - handles all usage patterns intelligently
@@ -170,8 +179,9 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
 // Take the configuration and place of the browser a file viewer was opened
 // from. This browser was just created and has not been opened: what its
 // constructor set of these gives way. Everything is taken out of the state,
-// so that destroying the state afterwards releases nothing the browser now
-// uses. The hint for activating an entry stays as the constructor left it.
+// or copied from it, so that destroying the state afterwards releases nothing
+// the browser now uses. The hint for activating an entry stays as the
+// constructor left it, and so does the title when its copy had failed.
 void FileBrowser::_takeViewState(ViewState &state)
 {
     _isRootUnsettled = false; // A file was opened from it, so it had been listed
@@ -187,7 +197,32 @@ void FileBrowser::_takeViewState(ViewState &state)
     _textExtensionCapacity = state.textExtensionCapacity;
     state.textExtensions = nullptr;
 
-    setTitle(state.title);
+    if (state.keepsTitle)
+    {
+        setTitle(state.title);
+    }
+
+    // setButtonItems() copies the labels; it is handed one pointer to each
+    if (state.buttonItems != nullptr)
+    {
+        const char **labels = new (std::nothrow) const char *[state.buttonItemCount];
+        if (labels != nullptr)
+        {
+            const char *label = state.buttonItems;
+            for (uint8_t i = 0; i < state.buttonItemCount; i++)
+            {
+                labels[i] = label;
+                label += strlen(label) + 1;
+            }
+            setButtonItems(labels, state.buttonItemCount);
+            delete[] labels;
+        }
+    }
+
+    if (state.logger != nullptr)
+    {
+        setLogger(*state.logger);
+    }
 
     setBackScreen(state.backScreenFactory, state.backScreenContext, state.backScreenContextFree);
     state.backScreenContext = nullptr;
@@ -197,9 +232,11 @@ void FileBrowser::_takeViewState(ViewState &state)
 }
 
 // Hand this browser's configuration and place over to a file viewer. Strings
-// and the extension array move, and only the title is copied, so nothing here
-// can fail half way. The browser is left without a root and without entries,
-// which lets it go nowhere and open nothing until setScreen() deletes it.
+// and the extension array move. The title and the button labels are copied,
+// each in one block: a copy that fails leaves that part out, and the browser
+// that is rebuilt has what its constructor gives it instead. The browser is
+// left without a root and without entries, which lets it go nowhere and open
+// nothing until setScreen() deletes it.
 void FileBrowser::_moveToViewState(ViewState &state, String &selectedFilename)
 {
     state.rootDirectory = static_cast<String &&>(_rootDirectory);
@@ -216,6 +253,29 @@ void FileBrowser::_moveToViewState(ViewState &state, String &selectedFilename)
 
     const char *title = getTitle();
     state.title = (title != nullptr) ? strdup(title) : nullptr;
+    state.keepsTitle = (title == nullptr || state.title != nullptr);
+
+    // A label that could not be copied when it was set is an empty one here
+    const uint8_t labelCount = _getButtonItemCount();
+    size_t labelBytes = 0;
+    for (uint8_t i = 0; i < labelCount; i++)
+    {
+        const char *label = _getButtonItem(i);
+        labelBytes += ((label != nullptr) ? strlen(label) : 0) + 1;
+    }
+    state.buttonItems = (labelCount > 0) ? (char *)malloc(labelBytes) : nullptr;
+    if (state.buttonItems != nullptr)
+    {
+        char *copy = state.buttonItems;
+        for (uint8_t i = 0; i < labelCount; i++)
+        {
+            const char *label = _getButtonItem(i);
+            strcpy(copy, (label != nullptr) ? label : "");
+            copy += strlen(copy) + 1;
+        }
+        state.buttonItemCount = labelCount;
+    }
+    state.logger = getLogger();
 
     _releaseBackScreen(state.backScreenFactory, state.backScreenContext, state.backScreenContextFree);
     state.browserFactory = _browserFactory;
@@ -883,7 +943,8 @@ bool FileBrowser::_isValidFile(const String &filename)
 // creates one. For a subclass that is the function it gives here, which
 // returns a new object of its class, or nullptr without the memory for one.
 // The object is then given the root, the folder, the selected file, the text
-// extensions, the title and the back screen of the browser that was left.
+// extensions, the title, the button labels, the logger and the back screen
+// of the browser that was left.
 // What a subclass keeps in members of its own is as its constructor leaves
 // it. Without a function, which nullptr asks for again, the browser that
 // comes back is a plain FileBrowser.

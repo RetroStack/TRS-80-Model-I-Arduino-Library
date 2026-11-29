@@ -483,10 +483,52 @@ static void testBrowserCard()
     fakeCard().fat32 = false;
 }
 
+// A logger that takes every line and keeps none
+class QuietLogger : public ILogger
+{
+public:
+    void info(const char *, ...) override {}
+    void warn(const char *, ...) override {}
+    void err(const char *, ...) override {}
+    void debug(const char *, ...) override {}
+    size_t write(uint8_t) override { return 1; }
+    size_t write(const uint8_t *, size_t size) override { return size; }
+};
+
+// What a browser keeps across a file view: it is rebuilt when MENU leads back
+static void testBrowserBack()
+{
+    printf("a file browser back from a file view\n");
+
+    static const char *const LABELS[] = {"Pick", "Open"};
+    static QuietLogger logger;
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    BrowserProbe *browser = openBrowser("/GAMES");
+    browser->setTitle("Games");
+    browser->setLogger(logger);
+    browser->setButtonItems(LABELS, 2);
+    press(FAKE_PIN_UP);
+    press(FAKE_PIN_SELECT);
+    press(FAKE_PIN_MENU);
+    FileBrowser *back = dynamic_cast<FileBrowser *>(M1Shield.getScreen());
+    CHECK(back != nullptr && back != browser, "MENU in the viewer leads back to a browser built anew");
+    if (back == nullptr)
+    {
+        return;
+    }
+    checkText(shown(back).substr(0, 6), "Games|", "it has the title of the browser the file was opened from");
+    checkText(hints(back), "Pick|Open", "and its button labels");
+    CHECK(back->getLogger() == &logger, "and its logger");
+}
+
 void testScreenLists()
 {
     testMenuSelection();
     testButtonSelection();
     testBrowserRoot();
     testBrowserCard();
+    testBrowserBack();
 }

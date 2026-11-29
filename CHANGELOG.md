@@ -447,6 +447,13 @@ published version meets the changes of all three entries.
   went to the top of the card and returned `true`, and a restricted one said
   "Outside root folder". The constructor of an unrestricted browser still
   starts at the top of the card for such a path.
+- **FileBrowser:** the browser that MENU leads back to from a file viewer
+  keeps the button labels and the logger of the one the file was opened from.
+  It came back with control hints in place of labels set with
+  `setButtonItems()`, and with the logger of `M1Shield` or none in place of
+  one set with `setLogger()`. A title that could not be copied for lack of
+  memory no longer leaves it without a title: it keeps the one of its
+  constructor.
 
 ### Added
 
