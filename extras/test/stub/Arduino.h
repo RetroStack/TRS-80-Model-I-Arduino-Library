@@ -118,11 +118,12 @@ void delay(unsigned long ms);
 void noInterrupts();
 
 // The pin table of the core: the timer, the port and the bit of a pin, and
-// the output register of a port
+// the output and the data direction register of a port
 uint8_t digitalPinToTimer(uint8_t pin);
 uint8_t digitalPinToPort(uint8_t pin);
 uint8_t digitalPinToBitMask(uint8_t pin);
 volatile uint8_t *portOutputRegister(uint8_t port);
+volatile uint8_t *portModeRegister(uint8_t port);
 
 // The status register, and the registers of the ports the Model 1 bus is on
 extern volatile uint8_t SREG;

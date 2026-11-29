@@ -936,15 +936,38 @@ uint8_t M1ShieldClass::getJoystickY() const
 
 // ========== Cassette Interface Implementation ==========
 
+// Whether a pin is an output, read from the data direction register of its port
+static bool isOutputPin(uint8_t pin)
+{
+    return (*portModeRegister(digitalPinToPort(pin)) & digitalPinToBitMask(pin)) != 0;
+}
+
 // Configure CR1 pin as input or output
+//
+// CR1 and CR2 are joined whenever the relay of the Model I closes, which a
+// program can make it do at any time. Two outputs at different levels would
+// then short against each other, so CR1 becomes an output only while CR2 is
+// an input.
 void M1ShieldClass::setCR1Mode(bool isOutput) const
 {
+    if (isOutput && isOutputPin(PIN_CR2))
+    {
+        ILogger::logErrF(_logger, F("M1Shield: setCR1Mode(): CR1 not made an output; CR2 is one, and the relay of the Model I can join them"));
+        return;
+    }
+
     pinMode(PIN_CR1, isOutput ? OUTPUT : INPUT);
 }
 
-// Configure CR2 pin as input or output
+// Configure CR2 pin as input or output, as an output only while CR1 is an input
 void M1ShieldClass::setCR2Mode(bool isOutput) const
 {
+    if (isOutput && isOutputPin(PIN_CR1))
+    {
+        ILogger::logErrF(_logger, F("M1Shield: setCR2Mode(): CR2 not made an output; CR1 is one, and the relay of the Model I can join them"));
+        return;
+    }
+
     pinMode(PIN_CR2, isOutput ? OUTPUT : INPUT);
 }
 

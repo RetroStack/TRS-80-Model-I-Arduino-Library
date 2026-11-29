@@ -171,8 +171,8 @@ public:
     // WARNING: Incorrect usage can damage your Arduino!
     // CR1 and CR2 may be connected together on some systems.
 
-    void setCR1Mode(bool isOutput) const; // Configure CR1 pin as input or output
-    void setCR2Mode(bool isOutput) const; // Configure CR2 pin as input or output
+    void setCR1Mode(bool isOutput) const; // Configure CR1 pin as input or output; an output only while CR2 is an input, else refused with an error
+    void setCR2Mode(bool isOutput) const; // Configure CR2 pin as input or output; an output only while CR1 is an input, else refused with an error
 
     void writeCR1(bool value) const; // Write digital value to CR1 pin (when configured as output)
     void writeCR2(bool value) const; // Write digital value to CR2 pin (when configured as output)

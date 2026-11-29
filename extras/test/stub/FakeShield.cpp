@@ -157,6 +157,7 @@ uint8_t digitalPinToTimer(uint8_t pin)
 uint8_t digitalPinToPort(uint8_t pin) { return pin; }
 uint8_t digitalPinToBitMask(uint8_t pin) { return (pin < NUM_DIGITAL_PINS) ? 1 : 0; }
 volatile uint8_t *portOutputRegister(uint8_t port) { return &fakeBoard().output[pinIndex(port)]; }
+volatile uint8_t *portModeRegister(uint8_t port) { return &fakeBoard().mode[pinIndex(port)]; } // The bit of a pin is 1 for OUTPUT, 0 for INPUT and INPUT_PULLUP
 
 volatile uint8_t SREG = 0;
 volatile uint8_t DDRA = 0, DDRC = 0, DDRD = 0, DDRE = 0, DDRF = 0, DDRH = 0, DDRJ = 0, DDRL = 0;

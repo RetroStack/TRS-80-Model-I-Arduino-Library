@@ -464,6 +464,15 @@ published version meets the changes of all three entries.
   never driven LOW. `docs/PinMapping.md` and `docs/M1Shield.md` no longer
   call pin 53 free: every mount makes it an output driven HIGH, as the SD
   library needs. Bench check owed.
+- **Shield:** `setCR1Mode(true)` and `setCR2Mode(true)` made the pin an
+  output whatever the other relay pin was. CR1 and CR2 are the contacts of
+  the cassette relay of the Model I and are joined whenever it closes, which
+  a program can make it do at any time: two outputs at different levels
+  then short against each other and can damage the Mega. The call is now
+  refused, with one error in the log, while the other pin is an output, as
+  the data direction register of its port shows. Making a pin an input is
+  never refused. A sketch that made both pins outputs keeps the first one
+  and finds the second an input.
 
 ### Added
 

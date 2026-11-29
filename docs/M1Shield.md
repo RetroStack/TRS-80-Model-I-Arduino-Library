@@ -555,7 +555,7 @@ CR1 and CR2 are the two cassette remote lines. On the Model I they are the two c
 - This can cause permanent damage to your Arduino
 - One pin as OUTPUT and the other as INPUT is safe: an input does not drive the line
 - Both pins as INPUT is safe. This is the state the pins are in until you call `setCR1Mode(true)` or `setCR2Mode(true)`; `M1Shield.begin()` does not touch them
-- The library does not stop you: `setCR1Mode(true)` followed by `setCR2Mode(true)` makes both pins outputs
+- The library refuses it: `setCR1Mode(true)` does nothing while CR2 is an output, and `setCR2Mode(true)` nothing while CR1 is one, apart from one error in the log, `M1Shield: setCR2Mode(): CR2 not made an output; CR1 is one, and the relay of the Model I can join them`. The pin is read from the data direction register of its port, so a pin made an output with `pinMode()` counts as well. Making a pin an input is never refused
 - The connection can appear while your sketch is running, when the relay closes. Finding the pins separate once, with a multimeter or with the test below, does not make two outputs safe
 - When changing which pin drives, make the old output an INPUT first, so that there is never a moment with two outputs
 - When in doubt, leave both pins as INPUT
@@ -582,7 +582,7 @@ bool readCR1() const;
 bool readCR2() const;
 ```
 
-- `setCR1Mode()` and `setCR2Mode()` make the pin an output (`true`) or an input without pull-up (`false`).
+- `setCR1Mode()` and `setCR2Mode()` make the pin an output (`true`) or an input without pull-up (`false`). A pin becomes an output only while the other one is an input; otherwise the call logs one error and leaves both pins as they are (see [CR1 and CR2 Can Be Connected](#cr1-and-cr2-can-be-connected)).
 - `writeCR1()` and `writeCR2()` drive the pin HIGH (`true`) or LOW (`false`). Make the pin an output first.
 - `readCR1()` and `readCR2()` return `true` while the pin reads HIGH.
 

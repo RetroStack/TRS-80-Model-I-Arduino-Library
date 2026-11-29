@@ -46,8 +46,8 @@ This document provides a comprehensive reference of all classes and functions av
 - `bool isJoystickCentered() const` // Check if joystick is in center position
 - `uint8_t getJoystickX() const` // Get joystick X-axis position: the analog reading (0-1023) scaled to 0-255
 - `uint8_t getJoystickY() const` // Get joystick Y-axis position: the analog reading (0-1023) scaled to 0-255
-- `void setCR1Mode(bool isOutput) const` // Configure CR1 pin as input/output
-- `void setCR2Mode(bool isOutput) const` // Configure CR2 pin as input/output
+- `void setCR1Mode(bool isOutput) const` // Configure CR1 pin as input/output; an output only while CR2 is an input, else refused with an error
+- `void setCR2Mode(bool isOutput) const` // Configure CR2 pin as input/output; an output only while CR1 is an input, else refused with an error
 - `void writeCR1(bool value) const` // Write digital value to CR1 pin
 - `void writeCR2(bool value) const` // Write digital value to CR2 pin
 - `bool readCR1() const` // Read digital value from CR1 pin

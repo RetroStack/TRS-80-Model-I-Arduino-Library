@@ -183,6 +183,71 @@ static void testShield()
     panel.creates = true;
 }
 
+// A logger that keeps each line it is given, as "level message" and a line feed
+class KeptLines : public ILogger
+{
+public:
+    std::string lines;
+
+    void info(const char *, ...) override {}
+    void warn(const char *, ...) override {}
+    void err(const char *, ...) override {}
+    void debug(const char *, ...) override {}
+    size_t write(uint8_t) override { return 1; }
+    size_t write(const uint8_t *, size_t size) override { return size; }
+
+protected:
+    void _logFormatted(Level level, const char *message) override
+    {
+        lines += std::to_string((int)level) + " " + message + "\n";
+    }
+};
+
+// CR1 and CR2 are joined through the relay of the Model I: never both outputs
+static void testRelayPins()
+{
+    printf("the relay pins CR1 and CR2\n");
+
+    // M1Shield keeps the logger it is given, so this one lives for the run
+    // and is muted at the end of the test
+    FakeBoard &board = fakeBoard();
+    static KeptLines &log = *new KeptLines;
+    M1Shield.setLogger(log);
+    const uint8_t CR1 = 43;
+    const uint8_t CR2 = 42;
+
+    fakeBoardReset();
+    M1Shield.setCR1Mode(true);
+    CHECK(board.mode[CR1] == OUTPUT && log.lines.empty(), "CR1 becomes an output while CR2 is an input");
+
+    M1Shield.setCR2Mode(true);
+    CHECK(board.mode[CR2] == INPUT && board.mode[CR1] == OUTPUT, "CR2 does not become an output while CR1 is one, and CR1 stays as it is");
+    CHECK(log.lines == "3 M1Shield: setCR2Mode(): CR2 not made an output; CR1 is one, and the relay of the Model I can join them\n",
+          "the refusal is one error in the log that names both pins");
+
+    log.lines.clear();
+    M1Shield.setCR1Mode(false);
+    M1Shield.setCR2Mode(true);
+    CHECK(board.mode[CR1] == INPUT && board.mode[CR2] == OUTPUT && log.lines.empty(), "once CR1 is an input again, CR2 becomes an output");
+
+    M1Shield.setCR1Mode(true);
+    CHECK(board.mode[CR1] == INPUT && board.mode[CR2] == OUTPUT, "and CR1 does not become one while CR2 is");
+    CHECK(log.lines == "3 M1Shield: setCR1Mode(): CR1 not made an output; CR2 is one, and the relay of the Model I can join them\n",
+          "with one error that says so");
+
+    log.lines.clear();
+    M1Shield.setCR2Mode(true);
+    M1Shield.setCR2Mode(false);
+    M1Shield.setCR1Mode(false);
+    CHECK(board.mode[CR2] == INPUT && board.mode[CR1] == INPUT && log.lines.empty(), "a pin that is an output already may be set again, and either pin may always become an input");
+
+    fakeBoardReset();
+    M1Shield.setCR1Mode(true);
+    CHECK(board.mode[CR1] == OUTPUT && log.lines.empty(), "after a reset both are inputs, and either may become an output");
+    M1Shield.setCR1Mode(false);
+    log.mute();
+}
+
 // With --trace the draw-call trace of test_screens_trace.cpp, in place of the checks
 int main(int argc, char **argv)
 {
@@ -194,6 +259,7 @@ int main(int argc, char **argv)
     testDrawLog();
     testBoard();
     testShield();
+    testRelayPins();
     testScreenFlow();
     testScreenLists();
 
