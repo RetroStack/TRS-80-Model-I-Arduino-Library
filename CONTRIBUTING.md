@@ -73,7 +73,7 @@ A type (`fix`, `feat`, `refactor`, `docs`, `test`, `ci`, `chore`, `style`, and `
 
 ## Changelog
 
-A change a user can notice, a fix, an addition or a change of behaviour, adds one bullet to the entry at the top of `CHANGELOG.md`, under `### Breaking`, `### Fixed`, `### Added` or `### Changed`. A bullet under Breaking says what a sketch has to change. Between releases that entry is headed `## Unreleased`; the release commit gives it the version, the date and a title ([RELEASING.md](RELEASING.md), step 3). A change to the tests, to CI or to the tooling alone needs no bullet.
+A change a user can notice, a fix, an addition or a change of behaviour, adds one bullet to the entry at the top of `CHANGELOG.md`, under `### Breaking`, `### Fixed`, `### Added` or `### Changed`. A bullet under Breaking is a change that can stop a sketch from compiling or make it behave differently; where a sketch has to change, it says how. Between releases that entry is headed `## Unreleased`; the release commit gives it the version, the date and a title ([RELEASING.md](RELEASING.md), step 3). A change to the tests, to CI or to the tooling alone needs no bullet.
 
 ## Hardware
 

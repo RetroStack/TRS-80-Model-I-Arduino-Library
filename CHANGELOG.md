@@ -1225,6 +1225,12 @@ messages on.
   page or a folder that cannot be read. An `activateTestSignal()` that finds
   TEST* already asserted returns whether the bus is taken. A sketch that
   ignores the result compiles and runs as before.
+- Two changes of 2.1.0 that its entry did not list. `isFileOpen()` of
+  `BinaryFileViewer` says whether the file could be opened the last time a
+  page was read; in 2.0.0 it said whether a file was open. `ILogger` has a
+  virtual destructor, so deleting a logger through an `ILogger *` runs the
+  destructor of its own class, which 2.0.0 skipped. Both are unchanged
+  since.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

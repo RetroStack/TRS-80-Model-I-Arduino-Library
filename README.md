@@ -1,6 +1,6 @@
 # TRS-80 Model1
 
-**NOTE**: This library is under active development and breaking changes still happen from one release to the next. See the [changelog](CHANGELOG.md) for what each release changed; its Breaking sections say what a sketch has to change. [Migration](docs/Migration.md) goes through it for a sketch written for 1.3.2 or a later version.
+**NOTE**: This library is under active development and breaking changes still happen from one release to the next. See the [changelog](CHANGELOG.md) for what each release changed; its Breaking sections list the changes that can stop a sketch from compiling or make it behave differently, and say what to change where a sketch has to. [Migration](docs/Migration.md) goes through it for a sketch written for 1.3.2 or a later version.
 
 TRS-80 Model1 is an Arduino library for interfacing with TRS-80 Model I hardware via the 40-pin edge connector. Control memory, video, keyboard, and bus signals to create ROM dumpers ([ROMDumper](examples/Model1/ROM/ROMDumper/README.md) writes the ROMs to an SD card), RAM testers, and custom peripherals.
 

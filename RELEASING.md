@@ -23,7 +23,7 @@ The steps that turn the state of `main` into a release of the library. A step ma
    ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
    ```
 
-   That is the version, the date of the release as day, month and year, and a title, with ` - ` between them. Below the heading come a few sentences on what the release is, and then the sections that apply, in this order: `### Breaking`, `### Fixed`, `### Added`, `### Changed`. Each bullet under Breaking says what a sketch has to change. The bullets under Fixed and Added start with their area in bold, as in `- **Files:** ...`.
+   That is the version, the date of the release as day, month and year, and a title, with ` - ` between them. Below the heading come a few sentences on what the release is, and then the sections that apply, in this order: `### Breaking`, `### Fixed`, `### Added`, `### Changed`. A bullet under Breaking is a change that can stop a sketch from compiling or make it behave differently; where a sketch has to change, it says how. The bullets under Fixed and Added start with their area in bold, as in `- **Files:** ...`.
 4. **Bring the indexes up to date.**
    - `Code-Structure.md` lists every file, class and public name.
    - `keywords.txt` has every public name, with one tab between the name and `KEYWORD1`, `KEYWORD2` or `LITERAL1`.
