@@ -410,10 +410,16 @@ void ContentScreen::_drawPrimaryContent()
 {
     if (_errorMessage != nullptr)
     {
-        // _errorMessage is a flash pointer; copy it out before measuring.
-        // _errorText is in RAM already.
-        FlashBuffer flashCopy(_errorText == nullptr ? _errorMessage : nullptr);
-        _drawContentMessage((_errorText != nullptr) ? _errorText : flashCopy.c_str());
+        // The copy of a message from RAM, or the flash message, read where
+        // it lies
+        if (_errorText != nullptr)
+        {
+            _drawMessage(_errorText, false);
+        }
+        else
+        {
+            _drawMessage((const char *)_errorMessage, true);
+        }
     }
     else
     {
@@ -430,6 +436,12 @@ void ContentScreen::_drawPrimaryContent()
 // same place. Without a text the area is cleared and stays empty.
 void ContentScreen::_drawContentMessage(const char *message)
 {
+    _drawMessage(message, false);
+}
+
+// Draw a message in place of the primary content, from RAM or from flash
+void ContentScreen::_drawMessage(const char *message, bool inFlash)
+{
     uint16_t primaryLeft = _getContentLeft();
     uint16_t primaryTop = _getContentTop();
     uint16_t primaryWidth = _getContentWidth();
@@ -445,8 +457,8 @@ void ContentScreen::_drawContentMessage(const char *message)
     gfx.setTextColor(M1Shield.convertColor(UI_COLOR_SCREEN_FG));
     gfx.setTextSize(textSize);
 
-    _drawCenteredText(message, primaryLeft, primaryTop + (primaryHeight / 2) - halfHeight,
-                      primaryWidth, charWidth);
+    _drawFittedText(message, inFlash, primaryLeft, primaryTop + (primaryHeight / 2) - halfHeight,
+                    primaryWidth, charWidth, true);
 }
 
 // Draw the secondary content area and the borders of both content areas
@@ -1138,35 +1150,15 @@ void ContentScreen::clearSecondaryContentArea()
 // Draw text
 void ContentScreen::drawText(uint16_t x, uint16_t y, const char *text, uint16_t color, uint8_t size)
 {
-    if (!isActive())
-        return;
-
     if (text == nullptr || text[0] == '\0')
     {
         return; // Nothing to draw
     }
 
-    // Convert relative coordinates to absolute screen coordinates
-    uint16_t absoluteX = _getContentLeft() + x;
-    uint16_t absoluteY = _getContentTop() + y;
-
-    // Get the bounds of the content area
-    uint16_t contentRight = _getContentLeft() + _getContentWidth();
-    uint16_t contentBottom = _getContentTop() + _getContentHeight();
-
-    // Skip drawing if text position is outside content area
-    if (absoluteX >= contentRight || absoluteY >= contentBottom)
+    if (_beginText(false, x, y, color, size))
     {
-        return;
+        M1Shield.getGFX().print(text);
     }
-
-    Adafruit_GFX &gfx = M1Shield.getGFX();
-
-    // Set text properties and draw
-    gfx.setTextColor(M1Shield.convertColor(color));
-    gfx.setTextSize(size);
-    gfx.setCursor(absoluteX, absoluteY);
-    gfx.print(text);
 }
 
 // Draw text using String
@@ -1178,18 +1170,16 @@ void ContentScreen::drawText(uint16_t x, uint16_t y, String text, uint16_t color
 // Draw text from program memory
 void ContentScreen::drawTextF(uint16_t x, uint16_t y, const __FlashStringHelper *text, uint16_t color, uint8_t size)
 {
-    if (!isActive())
-        return;
-
-    if (text == nullptr)
+    if (text == nullptr || pgm_read_byte((const char *)text) == '\0')
     {
         return; // Nothing to draw
     }
 
-    // Convert FlashString to regular string and delegate to existing method,
-    // which draws nothing without a text
-    FlashBuffer copy(text);
-    drawText(x, y, _flashTextOrLog(copy.c_str(), F("ContentScreen[%s]: drawTextF(): cannot allocate the text; nothing drawn")), color, size);
+    // The display reads the text from flash as it draws it
+    if (_beginText(false, x, y, color, size))
+    {
+        M1Shield.getGFX().print(text);
+    }
 }
 
 // Draw text in the secondary content area
@@ -1200,7 +1190,7 @@ void ContentScreen::drawSecondaryText(uint16_t x, uint16_t y, const char *text, 
         return; // Nothing to draw
     }
 
-    if (_beginSecondaryText(x, y, color, size))
+    if (_beginText(true, x, y, color, size))
     {
         M1Shield.getGFX().print(text);
     }
@@ -1221,23 +1211,28 @@ void ContentScreen::drawSecondaryTextF(uint16_t x, uint16_t y, const __FlashStri
     }
 
     // The display reads the text from flash as it draws it
-    if (_beginSecondaryText(x, y, color, size))
+    if (_beginText(true, x, y, color, size))
     {
         M1Shield.getGFX().print(text);
     }
 }
 
-// Set the display being drawn up for text in the secondary content area
-bool ContentScreen::_beginSecondaryText(uint16_t x, uint16_t y, uint16_t color, uint8_t size)
+// Set the display being drawn up for text in the primary or the secondary
+// content area
+bool ContentScreen::_beginText(bool secondary, uint16_t x, uint16_t y, uint16_t color, uint8_t size)
 {
     if (!isActive())
         return false;
 
     // Convert relative coordinates to absolute screen coordinates. Text that
     // starts outside the area is skipped, and so is all text on a screen or a
-    // display whose secondary area has no size.
-    if (!areaTextPosition(_getSecondaryContentLeft(), _getSecondaryContentTop(),
-                          _getSecondaryContentWidth(), _getSecondaryContentHeight(), x, y))
+    // display whose area has no size. The position is compared with the size
+    // of the area before its corner is added, so that a position left of it
+    // or above it, which wraps around in 16 bits, is not taken for one inside.
+    const bool inside = secondary ? areaTextPosition(_getSecondaryContentLeft(), _getSecondaryContentTop(),
+                                                     _getSecondaryContentWidth(), _getSecondaryContentHeight(), x, y)
+                                  : areaTextPosition(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(), x, y);
+    if (!inside)
     {
         return false;
     }
@@ -1588,6 +1583,21 @@ void ContentScreen::_drawCenteredText(const char *text, uint16_t x0, uint16_t y,
 void ContentScreen::_drawTruncatedText(const char *text, uint16_t x0, uint16_t y, uint16_t availableWidth,
                                        uint8_t charWidth, bool centered)
 {
+    _drawFittedText(text, false, x0, y, availableWidth, charWidth, centered);
+}
+
+// Draw text from flash truncated to a region, as _drawTruncatedText() draws it
+// from RAM: measured and written where it lies, so it needs no copy either
+void ContentScreen::_drawTruncatedTextF(const __FlashStringHelper *text, uint16_t x0, uint16_t y, uint16_t availableWidth,
+                                        uint8_t charWidth, bool centered)
+{
+    _drawFittedText((const char *)text, true, x0, y, availableWidth, charWidth, centered);
+}
+
+// Draw a text in RAM or, with inFlash, in flash truncated to a region
+void ContentScreen::_drawFittedText(const char *text, bool inFlash, uint16_t x0, uint16_t y, uint16_t availableWidth,
+                                    uint8_t charWidth, bool centered)
+{
     if (text == nullptr || charWidth == 0)
     {
         return;
@@ -1599,7 +1609,7 @@ void ContentScreen::_drawTruncatedText(const char *text, uint16_t x0, uint16_t y
         return;
     }
 
-    uint16_t textLength = strlen(text);
+    uint16_t textLength = inFlash ? strlen_P(text) : strlen(text);
     TextFit fit = textFit(textLength, availableWidth, charWidth);
     uint16_t xPos = x0;
 
@@ -1618,7 +1628,7 @@ void ContentScreen::_drawTruncatedText(const char *text, uint16_t x0, uint16_t y
     gfx.setCursor(xPos, y);
     for (uint16_t i = 0; i < fit.length; i++)
     {
-        gfx.write(text[i]);
+        gfx.write(inFlash ? pgm_read_byte(text + i) : (uint8_t)text[i]);
     }
     for (uint8_t i = 0; i < fit.dots; i++)
     {

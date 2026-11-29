@@ -510,6 +510,7 @@ ListPosition	KEYWORD1
 _truncateText	KEYWORD2
 _drawCenteredText	KEYWORD2
 _drawTruncatedText	KEYWORD2
+_drawTruncatedTextF	KEYWORD2
 _handleBackAction	KEYWORD2
 _releaseBackScreen	KEYWORD2
 _isItemEnabled	KEYWORD2
@@ -1011,6 +1012,8 @@ romChecksumIsEmpty	KEYWORD2
 needsCarriageReturn	KEYWORD2
 ELAPSED_TIME_SIZE	LITERAL1
 formatElapsedTime	KEYWORD2
+FILE_SIZE_TEXT_SIZE	LITERAL1
+formatFileSize	KEYWORD2
 logLineIndent	KEYWORD2
 logRowLength	KEYWORD2
 LEDChannelDrive	KEYWORD1

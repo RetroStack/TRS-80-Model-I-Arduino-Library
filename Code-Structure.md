@@ -306,6 +306,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `char *_truncateText(const char *text, uint16_t availableWidth, uint8_t charWidth)` // Truncated copy with "..." if needed
 - `void _drawCenteredText(const char *text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth)` // Centered, truncated and clipped to the region
 - `void _drawTruncatedText(const char* text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth, bool centered)` // Draw text truncated with "..." to a region, from its left edge or centered in it, without allocating a copy
+- `void _drawTruncatedTextF(const __FlashStringHelper* text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth, bool centered)` // The same for a text in flash (F() macro), read where it lies
 - `Screen *_handleBackAction(ActionTaken action)` // Back screen when the menu button was pressed, else nullptr
 - `void _releaseBackScreen(BackScreenFactory& factory, void*& context, BackScreenContextFree& freeContext)` // Hand the back destination to the caller, who owns its context from then on
 - `virtual bool _isItemEnabled(uint8_t index) const` // Virtual: whether an item can be selected (default: every item); MenuScreen and ButtonScreen answer with their own hooks
@@ -1149,6 +1150,8 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `bool needsCarriageReturn(char c, bool &afterCarriageReturn)` // Whether a carriage return has to be written in front of a character so that every line ends in CR LF; afterCarriageReturn carries the state from one character to the next
 - `ELAPSED_TIME_SIZE` // Bytes formatElapsedTime() writes, the terminating zero included (9)
 - `void formatElapsedTime(uint32_t milliseconds, char* buffer)` // Write a time span as HH:MM:SS, always 8 characters and the terminating zero; the hours count past 24 and start again at 00 after 99
+- `FILE_SIZE_TEXT_SIZE` // Bytes formatFileSize() writes at most, the terminating zero included (6)
+- `void formatFileSize(uint32_t size, char* buffer)` // Write the size of a file as a file browser row shows it: "600B" below 1024 bytes, else whole kilobytes, "12K", below 1 MB and whole megabytes, "3M", each rounded down; nothing without a buffer
 - `uint8_t logLineIndent(uint16_t columns, uint8_t prefixLength)` // Columns the rows a log line wraps onto are indented by: the length of the prefix when that leaves the message half a row or more, else 2; 0 when a row has no room behind the prefix
 - `uint16_t logRowLength(const char* text, uint16_t room)` // Length of the leading part of a text that one row with room columns takes: up to and including a line feed, or up to the last character that fits; characters a console does not show take no column
 - `enum LEDChannelDrive : uint8_t` // How a channel of an LED is driven: LED_CHANNEL_PWM, LED_CHANNEL_OFF, LED_CHANNEL_ON

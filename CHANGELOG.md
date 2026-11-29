@@ -509,6 +509,23 @@ published version meets the changes of all three entries.
   providers run, which the plan has for this issue, needs a bench run with
   both panels to choose it; until then the code is unchanged and the check
   is on the bench list with what to try. Bench check owed.
+- **Screens:** `drawText()` and `drawTextF()` drew text whose position lay
+  above or left of the content area. The position was added to the corner of
+  the area in 16 bits before it was compared with the area, so a row of 65531,
+  which is what a sketch computes for 5 rows above the area, came to a row of
+  the header, and a column of 65535 to the left border. The position is now
+  compared with the size of the area first, as `drawSecondaryText()` does it,
+  and text outside the area is not drawn, as `docs/ContentScreen.md` says.
+  Drawing also no longer copies texts from flash to the heap, which the 2.1.0
+  entry said of it: `drawTextF()`, an error message given with `F()` and the
+  `F()` config values of `MenuScreen` and `ButtonScreen` are read where they
+  lie, and a `FileBrowser` writes the size its rows show into a buffer of its
+  own instead of `String` objects. Where no block of about 16 bytes was left,
+  an error such as "Out of memory" was drawn as an empty area, and a config
+  value or the text of `drawTextF()` was left out. `ContentScreen` has
+  `_drawTruncatedTextF()`, which draws a text from flash as
+  `_drawTruncatedText()` draws one from RAM, and `utils.h` has
+  `formatFileSize()`.
 
 ### Added
 

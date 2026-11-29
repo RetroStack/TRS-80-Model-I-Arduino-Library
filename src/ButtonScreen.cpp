@@ -270,13 +270,11 @@ void ButtonScreen::_drawFooter()
             _drawCenteredText(buttonItemText, textX, footerY + 1, textWidth, uiCharWidth(textSize));
         }
 
-        // Draw config value (second row)
+        // Draw config value (second row): one in flash is measured and drawn
+        // where it lies
         const __FlashStringHelper *configValueF = _getButtonItemConfigValueF(itemIndex);
-        // The copy is released when this block ends
-        FlashBuffer configCopy(configValueF);
-        const char *configValue = (configValueF != nullptr)
-                                      ? _flashTextOrLog(configCopy.c_str(), F("ButtonScreen[%s]: _drawFooter(): cannot allocate a config value; its button shows none"))
-                                      : _getButtonItemConfigValue(itemIndex);
+        const bool configInFlash = (configValueF != nullptr);
+        const char *configValue = configInFlash ? (const char *)configValueF : _getButtonItemConfigValue(itemIndex);
 
         // A bar with room for one button shows which of the buttons it is,
         // as "n/N", in the second row of a button that has no config value
@@ -299,7 +297,14 @@ void ButtonScreen::_drawFooter()
 
             // Centered and truncated as the label is, at the width of
             // size-1 text and with a minimal gap between the rows
-            _drawCenteredText(configValue, textX, footerY + textHeight + 1, textWidth, UI_CHAR_WIDTH);
+            if (configInFlash)
+            {
+                _drawTruncatedTextF(configValueF, textX, footerY + textHeight + 1, textWidth, UI_CHAR_WIDTH, true);
+            }
+            else
+            {
+                _drawCenteredText(configValue, textX, footerY + textHeight + 1, textWidth, UI_CHAR_WIDTH);
+            }
 
             // Reset text size back to original for next iteration
             gfx.setTextSize(textSize);

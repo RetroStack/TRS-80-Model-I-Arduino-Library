@@ -50,6 +50,10 @@ bool needsCarriageReturn(char c, bool &afterCarriageReturn);                    
 constexpr uint8_t ELAPSED_TIME_SIZE = 9; // Bytes formatElapsedTime() writes, the terminating zero included
 
 void formatElapsedTime(uint32_t milliseconds, char *buffer);   // Write a time span as HH:MM:SS, always 8 characters and the terminating zero; the hours count past 24 and start again at 00 after 99
+
+constexpr uint8_t FILE_SIZE_TEXT_SIZE = 6; // Bytes formatFileSize() writes at most, the terminating zero included
+
+void formatFileSize(uint32_t size, char *buffer); // Write the size of a file as a file browser row shows it: whole bytes below 1024 as "600B", else whole kilobytes as "12K" below 1 MB and whole megabytes as "3M", each rounded down; nothing without a buffer
 uint8_t logLineIndent(uint16_t columns, uint8_t prefixLength); // Columns the rows a log line wraps onto are indented by: the length of the prefix when that leaves the message half a row or more, else 2; 0 when a row has no room behind the prefix
 uint16_t logRowLength(const char *text, uint16_t room);        // Length of the leading part of a text that one row with room columns takes: up to and including a line feed, or up to the last character that fits; characters a console does not show take no column
 

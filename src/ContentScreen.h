@@ -96,7 +96,10 @@ private:
     void _freeButtonItems();                                                           // Free the button labels without redrawing
     void _storeButtonItems(const void *buttonItems, uint8_t buttonItemCount, bool inFlash); // Replace the button labels with copies of the strings of an array of const char *, or of const __FlashStringHelper * when inFlash is set, and redraw the footer
     static bool _isItemEnabledAt(uint8_t index, const void *screen);                   // _isItemEnabled() of a screen, as the index helpers in utils ask it
-    bool _beginSecondaryText(uint16_t x, uint16_t y, uint16_t color, uint8_t size);    // Set the display being drawn up for text at a position in the secondary content area; false when the screen is not active or the position lies outside that area
+    bool _beginText(bool secondary, uint16_t x, uint16_t y, uint16_t color, uint8_t size); // Set the display being drawn up for text at a position in the primary content area or, with secondary, the secondary one; false when the screen is not active or the position lies outside that area
+    void _drawFittedText(const char *text, bool inFlash, uint16_t x0, uint16_t y, uint16_t availableWidth,
+                         uint8_t charWidth, bool centered);                            // _drawTruncatedText() of a text in RAM or, with inFlash, in flash
+    void _drawMessage(const char *message, bool inFlash);                              // _drawContentMessage() of a text in RAM or, with inFlash, in flash
     ListPosition _getHeaderListPosition() const;                                       // List position the header shows on the display being drawn: that of the screen, or none while an error takes the place of the content
     void _drawHeaderParts(bool positionOnly);                                          // Draw the header, or with positionOnly the list position alone, over the room the header keeps for it
 
@@ -110,6 +113,8 @@ protected:
                            uint16_t availableWidth, uint8_t charWidth); // Centered, truncated and clipped to the region
     void _drawTruncatedText(const char *text, uint16_t x0, uint16_t y, uint16_t availableWidth,
                             uint8_t charWidth, bool centered); // Drawn from the text itself, without a copy: truncated with "..." from the left edge of the region or, centered, in its middle and clipped to it
+    void _drawTruncatedTextF(const __FlashStringHelper *text, uint16_t x0, uint16_t y, uint16_t availableWidth,
+                             uint8_t charWidth, bool centered); // The same for a text in flash (F() macro), read where it lies
 
     Screen *_handleBackAction(ActionTaken action); // Back screen when the menu button was pressed, else nullptr
     void _releaseBackScreen(BackScreenFactory &factory, void *&context,

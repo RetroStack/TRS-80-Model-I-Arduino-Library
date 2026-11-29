@@ -147,7 +147,7 @@ A config value is a second row of text in a button, below its label and in text 
 
 - The screen asks each time it draws a button. It asks the `F` form first, and the C-string form only when the `F` form returned `nullptr`.
 - A C-string has to stay valid after the hook has returned: a literal or a buffer that is a member, not a local array.
-- An `F()` value is copied to the heap while its button is drawn and freed again. Without the memory for the copy the button shows no value, and an error is logged.
+- An `F()` value is measured and drawn where it lies in flash. Nothing is copied to the heap.
 - Label and value are each centered in the button, and cut with `...` where they are wider than it.
 
 After a value has changed, call [`refreshButtons()`](#void-refreshbuttons).

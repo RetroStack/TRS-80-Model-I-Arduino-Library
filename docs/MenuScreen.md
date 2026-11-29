@@ -156,7 +156,7 @@ A config value is a short text at the right end of the row of an item, such as t
 
 - The menu asks each time it draws a row that has a text. It asks the `F` form first, and the C-string form only when the `F` form returned `nullptr`.
 - A C-string has to stay valid after the hook has returned: a literal or a buffer that is a member, not a local array.
-- An `F()` value is copied to the heap while its row is drawn and freed again. Without the memory for the copy the row shows no value, and an error is logged.
+- An `F()` value is measured and drawn where it lies in flash. Nothing is copied to the heap.
 - The value is drawn whole. The label of the item gets what is left of the row and is cut with `...` where that is not enough.
 
 After a value has changed, call [`refreshMenu()`](#void-refreshmenu).
@@ -291,7 +291,7 @@ void _drawFooter() override;
 - **Colors.** A selected row is black on yellow and starts with `>`. The other rows are white on two shades of dark gray that alternate, and disabled rows gray on two darker shades. A 1-bit panel shows white on black and inverts the selected row. The colors are those of `src/UITheme.h` and cannot be set per menu.
 - **Memory of the items.** Each item with a text takes the length of the text plus 1 byte on the heap, and the 2 bytes the allocator of the AVR C library adds to a block. The list takes 2 bytes per entry. The `String` form also takes 2 bytes per entry for the length of the call. Counted from the allocations in `src/MenuScreen.cpp`.
 - **Memory of the object.** A `MenuScreen` is 50 bytes, as the compiler counts them for the Mega 2560; the members of the subclass come on top. The screen lives on the heap for as long as it is the current one.
-- **Drawing takes no heap**, except for the copy of an `F()` config value while its row is drawn.
+- **Drawing takes no heap**, also for an `F()` config value.
 - **Logging.** With a logger set, every activation writes a debug line with the title of the menu, the index of the item and its text.
 - **One menu at a time.** `M1Shield` deletes the menu when another screen takes over. State that has to outlast it belongs in the sketch, not in the menu.
 

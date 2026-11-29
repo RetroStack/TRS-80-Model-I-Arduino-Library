@@ -207,7 +207,7 @@ What to know about them:
 - Text whose position lies outside its area is not drawn, and nothing is drawn while the screen is not active. `drawText()` cannot reach the secondary area. The `drawSecondary...` forms draw nothing on a screen, or a display, without a secondary area.
 - Only the position is tested. Text that starts inside the area and is longer than the rest of its row runs over the border and off the display. [`_drawTruncatedText()`](#text-that-has-to-fit) cuts text to a width.
 - Only the pixels of the characters are drawn. Text that replaces other text needs the area cleared first.
-- `drawTextF()` copies the text to the heap while it draws, and draws nothing without the memory for that. `drawSecondaryTextF()` has the display read the text from flash.
+- `drawTextF()` and `drawSecondaryTextF()` have the display read the text from flash. Nothing is copied to the heap.
 
 ### Clearing
 
@@ -238,6 +238,7 @@ Protected.
 
 ```cpp
 void _drawTruncatedText(const char *text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth, bool centered);
+void _drawTruncatedTextF(const __FlashStringHelper *text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth, bool centered);
 void _drawCenteredText(const char *text, uint16_t x0, uint16_t y, uint16_t availableWidth, uint8_t charWidth);
 char *_truncateText(const char *text, uint16_t availableWidth, uint8_t charWidth);
 ```
@@ -245,6 +246,7 @@ char *_truncateText(const char *text, uint16_t availableWidth, uint8_t charWidth
 Protected. The header, the footer and the overlays fit their texts with these.
 
 - `_drawTruncatedText()` draws `text` into a region that is `availableWidth` pixels wide and starts at `x0`, `y`. Unlike `drawText()`, the position is one **on the display**, not relative to the content area, and the color and the size are those set on `M1Shield.getGFX()` before the call. `charWidth` is the width of a character at that size, `uiCharWidth(size)`. Text that fits is drawn whole. Text that does not ends in `...`. With `centered` it is centered in the region, and otherwise it starts at the left edge. Where not even the dots fit, nothing is drawn from the left edge, and centered the characters that fit are drawn. Nothing is allocated.
+- `_drawTruncatedTextF()` draws a text from flash, `F("...")`, exactly as `_drawTruncatedText()` draws one from RAM. It measures and reads the text where it lies, so it allocates nothing either.
 - `_drawCenteredText()` is `_drawTruncatedText()` with `centered` set.
 - `_truncateText()` returns what `_drawTruncatedText()` draws from the left edge as a copy on the heap, which the caller releases with `free()`. It returns `nullptr` for an empty text, where nothing fits, and without memory, which is logged as an error.
 
@@ -956,7 +958,7 @@ Protected. `MenuScreen` and `ButtonScreen` keep their selection with these, and 
 
 - **Colors**: The drawing methods of this class take raw RGB565 and convert it themselves. Only code that draws through `M1Shield.getGFX()` directly calls `M1Shield.convertColor()`.
 - **Blocking**: `alert()` and `confirm()` hold the sketch until a button is pressed. Only interrupts run in between.
-- **Memory**: A `ContentScreen` object by itself takes 45 bytes, as the compiler counts them. The title, each label, the text of a notification and the copy of an error message are on the heap, each with its length plus one byte; the labels take two bytes more each for their list. `drawTextF()`, `notifyF()`, `alertF()` and `confirmF()` copy their texts to the heap for the time of the call.
+- **Memory**: A `ContentScreen` object by itself takes 45 bytes, as the compiler counts them. The title, each label, the text of a notification and the copy of an error message are on the heap, each with its length plus one byte; the labels take two bytes more each for their list. `notifyF()`, `alertF()` and `confirmF()` copy their texts to the heap for the time of the call. Drawing takes nothing from the heap: `drawTextF()`, an error message from flash and the flash forms of the menu and the buttons are read where they lie.
 - **Stack**: Drawing the header takes a buffer of 80 bytes on the stack for the text a subclass may build, and drawing the footer one of 40 for the hints. Both are read from the code, not measured.
 - **Several displays**: Every method that draws from outside a render pass draws on every enabled display. The layout is worked out for each display, so a 128x64 OLED beside a 320x240 panel shows the same screen without a footer and with a lower header.
 - **Small displays**: Without a footer there are no labels and no hints, and notifications and dialogs cover the bottom of the content.

@@ -2,9 +2,9 @@
  * test_screens_flow.cpp - Native tests for how one screen follows another, and for the dialogs that block
  *
  * Part of test_screens. M1Shield.setScreen() from the sketch and from inside
- * the current screen, the back screen of a ContentScreen, and alert() and
- * confirm() with the buttons arriving from the tape. The checks pin what the
- * code does today.
+ * the current screen, the back screen and the text of a ContentScreen, and
+ * alert() and confirm() with the buttons arriving from the tape. The checks
+ * pin what the code does today.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
@@ -312,6 +312,68 @@ static void testBackScreen()
     CHECK(countLines(takeCalls(), "print") == 0, "and no longer when it does not");
 }
 
+// A probe that hands out the protected helpers that fit a text to a width
+class TextProbe : public ProbeScreen
+{
+public:
+    explicit TextProbe(const char *probeName) : ProbeScreen(probeName) {}
+    using ContentScreen::_drawTruncatedText;
+    using ContentScreen::_drawTruncatedTextF;
+};
+
+static void testContentText()
+{
+    printf("the text of a content screen\n");
+
+    // The content area of 320x240 starts at 1,36 and is 318 by 170 pixels
+    startShield("A", 320, 240);
+    TextProbe *probe = new TextProbe("Probe");
+    M1Shield.setScreen(probe);
+    takeEvents();
+    takeCalls();
+
+    probe->drawText(4, 2, "Inside", 0xFFFF);
+    checkText(takeCalls(), "A setTextColor FFFF\nA setTextSize 1\nA setCursor 5 38\nA print \"Inside\"\n", "drawText() draws at a position relative to the corner of the content area");
+    probe->drawText(317, 169, "Edge", 0xFFFF);
+    checkText(takeTexts(), "Edge", "the last column and the last row of the area are inside it");
+    probe->drawText(318, 0, "Right", 0xFFFF);
+    probe->drawText(0, 170, "Below", 0xFFFF);
+    CHECK(takeCalls().empty(), "the column behind the area and the row below it are outside, and nothing is drawn");
+    probe->drawText(0, (uint16_t)-5, "Header", 0xFFFF);
+    CHECK(takeCalls().empty(), "a row 5 above the area, as a sketch computes it in 16 bits, is outside: nothing is drawn into the header");
+    probe->drawText((uint16_t)-1, 0, "Border", 0xFFFF);
+    CHECK(takeCalls().empty(), "nor is a column 1 left of the area drawn on the border");
+
+    probe->drawTextF(4, 2, F("Inside"), 0xFFFF);
+    checkText(takeCalls(), "A setTextColor FFFF\nA setTextSize 1\nA setCursor 5 38\nA print \"Inside\"\n", "drawTextF() draws its text from flash as drawText() does");
+    probe->drawTextF(0, (uint16_t)-5, F("Header"), 0xFFFF);
+    probe->drawTextF(318, 0, F("Right"), 0xFFFF);
+    CHECK(takeCalls().empty(), "and nothing outside the area");
+
+    // Texts that fit, that are cut and that are clipped, at two text sizes
+    static const char *const TEXTS[] = {"", "A", "Disk full", "The card is full and nothing more can be saved to it"};
+    bool same = true;
+    for (const char *text : TEXTS)
+    {
+        for (uint8_t charWidth : {6, 12})
+        {
+            for (uint16_t width = 0; width <= 120; width++)
+            {
+                for (bool centered : {false, true})
+                {
+                    probe->_drawTruncatedText(text, 10, 20, width, charWidth, centered);
+                    const std::string fromRam = takeCalls();
+                    probe->_drawTruncatedTextF(reinterpret_cast<const __FlashStringHelper *>(text), 10, 20, width, charWidth, centered);
+                    same = same && takeCalls() == fromRam;
+                }
+            }
+        }
+    }
+    CHECK(same, "_drawTruncatedTextF() draws a text from flash exactly as _drawTruncatedText() draws it from RAM: whole, cut or clipped, from the left edge and centered, in every width up to 120");
+    probe->_drawTruncatedTextF(nullptr, 10, 20, 100, 6, true);
+    CHECK(takeCalls().empty(), "and no text as nothing");
+}
+
 // How long a call took on the clock of the board, as " after 50 ms"
 static std::string after(unsigned long start)
 {
@@ -517,6 +579,7 @@ void testScreenFlow()
     testSetScreenFromSketch();
     testSetScreenFromInside();
     testBackScreen();
+    testContentText();
     testAlert();
     testConfirm();
     testRefreshInsidePass();

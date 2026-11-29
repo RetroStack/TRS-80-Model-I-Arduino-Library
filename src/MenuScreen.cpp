@@ -233,20 +233,18 @@ void MenuScreen::_drawContent()
         if (hasItem && _menuItems[itemIndex] != nullptr)
         {
             // Calculate available space for menu text and config value
-            // Check FlashString version first, then fall back to regular string
+            // Check FlashString version first, then fall back to regular
+            // string. A value in flash is measured and drawn where it lies.
             const __FlashStringHelper *configValueF = _getMenuItemConfigValueF(itemIndex);
-            // The copy is released when this block ends
-            FlashBuffer configCopy(configValueF);
-            const char *configValue = (configValueF != nullptr)
-                                          ? _flashTextOrLog(configCopy.c_str(), F("MenuScreen[%s]: _drawContent(): cannot allocate a config value; its row shows none"))
-                                          : _getMenuItemConfigValue(itemIndex); // Fall back to regular string method
+            const bool configInFlash = (configValueF != nullptr);
+            const char *configValue = configInFlash ? (const char *)configValueF : _getMenuItemConfigValue(itemIndex);
 
             uint16_t configWidth = 0;
             uint16_t configX = 0;
 
             if (configValue != nullptr)
             {
-                uint16_t configLen = strlen(configValue);
+                uint16_t configLen = configInFlash ? strlen_P(configValue) : strlen(configValue);
                 configWidth = configLen * textSizeWidth;
                 // Clamp: a long config value would underflow this to ~65530
                 // and push the value off-screen.
@@ -280,7 +278,14 @@ void MenuScreen::_drawContent()
             if (configValue != nullptr)
             {
                 gfx.setCursor(configX, y + textSizeHalfHeight);
-                gfx.print(configValue);
+                if (configInFlash)
+                {
+                    gfx.print(configValueF);
+                }
+                else
+                {
+                    gfx.print(configValue);
+                }
             }
 
         }

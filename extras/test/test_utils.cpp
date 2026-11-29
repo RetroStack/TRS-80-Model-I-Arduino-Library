@@ -3102,6 +3102,71 @@ static void testCopyStringAt()
     CHECK(copyStringAt(flash, 2, true, false, copy) && copy == nullptr, "and gives a null copy where they are not");
 }
 
+// The size the row of a file shows in a file browser: whole bytes below 1 KB,
+// then whole kilobytes and whole megabytes, each rounded down and marked B, K
+// or M, written into a buffer of the browser rather than into a String
+static void testFormatFileSize()
+{
+    printf("formatFileSize\n");
+
+    static const struct
+    {
+        uint32_t size;
+        const char *text;
+    } PINNED[] = {{0, "0B"}, {1, "1B"}, {600, "600B"}, {1023, "1023B"}, {1024, "1K"}, {2047, "1K"}, {2048, "2K"}, {1048575, "1023K"}, {1048576, "1M"}, {4294967295u, "4095M"}};
+
+    bool pinned = true;
+    for (const auto &item : PINNED)
+    {
+        char buffer[FILE_SIZE_TEXT_SIZE + 2];
+        memset(buffer, '#', sizeof(buffer));
+        formatFileSize(item.size, buffer);
+        pinned = pinned && strcmp(buffer, item.text) == 0 && buffer[FILE_SIZE_TEXT_SIZE] == '#' && buffer[FILE_SIZE_TEXT_SIZE + 1] == '#';
+    }
+    CHECK(pinned, "0B, 1023B, 1K up to 1023K, 1M up to 4095M for the largest size: rounded down, and never more than FILE_SIZE_TEXT_SIZE bytes with the terminator");
+
+    // The number the String of the browser was built from, and its mark,
+    // around every boundary of a unit and over the first 3000 sizes
+    bool asBefore = true;
+    std::vector<uint32_t> sizes;
+    for (uint32_t size = 0; size < 3000; size++)
+    {
+        sizes.push_back(size);
+    }
+    for (uint32_t unit : {1024ul, 1048576ul})
+    {
+        for (uint64_t boundary = unit; boundary <= 4294967296ull; boundary *= 2)
+        {
+            sizes.push_back((uint32_t)(boundary - 1));
+            if (boundary <= 4294967295ull)
+            {
+                sizes.push_back((uint32_t)boundary);
+            }
+        }
+    }
+    for (uint32_t size : sizes)
+    {
+        char expected[16];
+        if (size < 1024)
+        {
+            snprintf(expected, sizeof(expected), "%luB", (unsigned long)size);
+        }
+        else if (size < 1048576ul)
+        {
+            snprintf(expected, sizeof(expected), "%luK", (unsigned long)(size / 1024));
+        }
+        else
+        {
+            snprintf(expected, sizeof(expected), "%luM", (unsigned long)(size / 1048576ul));
+        }
+
+        char buffer[FILE_SIZE_TEXT_SIZE];
+        formatFileSize(size, buffer);
+        asBefore = asBefore && strcmp(buffer, expected) == 0;
+    }
+    CHECK(asBefore, "every size is the number and the mark the row showed before, around each boundary of a unit");
+}
+
 // What a row shows of a text that has to fit a width: the title in a header,
 // a label in a footer or in a button, an item in a menu row. A text that is
 // too long ends in "..." rather than being cut in the middle of a word
@@ -4374,6 +4439,7 @@ int main()
     testIsListedEntryName();
     testFitPathTail();
     testCopyStringAt();
+    testFormatFileSize();
     testTextFit();
     testWrappedLine();
     testLabelPairFit();

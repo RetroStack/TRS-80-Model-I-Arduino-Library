@@ -1042,23 +1042,6 @@ bool FileBrowser::_updateMenuItems()
     return true;
 }
 
-// Convert file size to readable string
-String FileBrowser::_getFileSizeString(uint32_t size) const
-{
-    if (size < 1024)
-    {
-        return String(size) + 'B';
-    }
-    else if (size < 1024UL * 1024UL)
-    {
-        return String(size / 1024) + 'K';
-    }
-    else
-    {
-        return String(size / (1024UL * 1024UL)) + 'M';
-    }
-}
-
 // Add file extension to open with TextFileViewer
 void FileBrowser::addTextExtension(String extension)
 {
@@ -1303,13 +1286,13 @@ const char *FileBrowser::_getMenuItemConfigValue(uint8_t index)
     // The text is held in the browser: the menu draws it after this returns
     if (entry.isDirectory)
     {
-        _sizeText = (entry.name == "..") ? F("UP") : F("DIR");
+        strcpy_P(_sizeText, (entry.name == "..") ? PSTR("UP") : PSTR("DIR"));
     }
     else
     {
-        _sizeText = _getFileSizeString(entry.size);
+        formatFileSize(entry.size, _sizeText);
     }
-    return _sizeText.c_str();
+    return _sizeText;
 }
 
 // Parse a file path into directory and filename components

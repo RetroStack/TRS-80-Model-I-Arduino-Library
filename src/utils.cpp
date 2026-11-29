@@ -427,6 +427,45 @@ void formatElapsedTime(uint32_t milliseconds, char *buffer)
     }
 }
 
+// The size of a file in the unit a row of a file browser shows it in, behind
+// the whole number of that unit: B below 1024 bytes, K below 1024 kilobytes,
+// M from there on. The number has at most four digits, 4095M for the largest
+// size, so the text fits FILE_SIZE_TEXT_SIZE bytes.
+void formatFileSize(uint32_t size, char *buffer)
+{
+    if (!buffer)
+    {
+        return;
+    }
+
+    char unit = 'B';
+    if (size >= 1048576ul)
+    {
+        size /= 1048576ul;
+        unit = 'M';
+    }
+    else if (size >= 1024ul)
+    {
+        size /= 1024ul;
+        unit = 'K';
+    }
+
+    char digits[4];
+    uint8_t count = 0;
+    do
+    {
+        digits[count++] = (char)('0' + size % 10u);
+        size /= 10u;
+    } while (size != 0);
+
+    while (count > 0)
+    {
+        *buffer++ = digits[--count];
+    }
+    *buffer++ = unit;
+    *buffer = '\0';
+}
+
 // Columns that the rows a log line wraps onto are indented by. `columns` is
 // the number of characters a row takes and `prefixLength` the length of what
 // stands in front of the message, timestamp and level. The rows start under
