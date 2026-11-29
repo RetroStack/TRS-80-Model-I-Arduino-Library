@@ -145,6 +145,20 @@ published version meets the changes of all three entries.
   error being the line of the logger that names the reason, and its line
   "SD log ready: lines go to DEMO.LOG." ends in a full stop as the other two
   do.
+- **Examples:** `ComprehensiveM1Shield` counted a press whenever
+  `is...Pressed()`, the level of the pin, read differently than 10 ms before.
+  A button that bounced as it was let go added a press and a "Response" of
+  about 10 ms to the statistics. The sketch counts with `was...Pressed()`,
+  which the library debounces, and keeps `is...Pressed()` for the colour the
+  LED has while a button is held. Neither M1Shield sketch showed an input on
+  the display. `SimpleM1Shield` drew "Status: Ready" once; it now writes each
+  input on that line as it prints it on Serial, and calls the button of the
+  stick "Joy Button" in both places, so that the line fits a panel 128 pixels
+  wide. `ComprehensiveM1Shield` showed a title bar for its first 10 seconds
+  and then pages that were drawn once and stood still until they came round
+  again 30 seconds later. It draws its first page, the statistics, in
+  `setup()` and writes the lines of the page that is up again once a second;
+  the pages change every 10 seconds as before. Bench check owed.
 
 ### Added
 

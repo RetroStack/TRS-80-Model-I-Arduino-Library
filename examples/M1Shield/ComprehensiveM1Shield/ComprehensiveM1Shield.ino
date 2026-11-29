@@ -90,6 +90,7 @@ unsigned long lastStatsUpdate = 0;
 unsigned long lastDiagnostic = 0;
 int currentDisplayMode = 0;
 unsigned long modeChangeTime = 0;
+unsigned long lastPageDraw = 0; // When the page of the current display mode was last drawn
 
 // ===================================================================
 // SETUP FUNCTION
@@ -229,69 +230,68 @@ void showLEDColors()
 // ===================================================================
 void analyzeInputs()
 {
-    static bool lastButtons[7] = {false}; // Menu, Select, Up, Down, Left, Right, Joy
     static JoystickDirection lastJoyDir = CENTER;
     static unsigned long lastPressTime = 0;
 
-    bool currentButtons[7] = {
-        M1Shield.isMenuPressed(),
-        M1Shield.isSelectPressed(),
-        M1Shield.isUpPressed(),
-        M1Shield.isDownPressed(),
-        M1Shield.isLeftPressed(),
-        M1Shield.isRightPressed(),
-        M1Shield.isJoystickPressed()};
+    // Menu, Select, Up, Down, Left, Right, Joy. was...Pressed() is true once
+    // for each press: the library debounces the button, so a contact that
+    // bounces is one press and letting go is none. is...Pressed() is the
+    // level of the pin at this moment. It tells what is held, as in
+    // updateAdvancedLED(), and counts every bounce if it is used to count.
+    const bool pressedButtons[7] = {
+        M1Shield.wasMenuPressed(),
+        M1Shield.wasSelectPressed(),
+        M1Shield.wasUpPressed(),
+        M1Shield.wasDownPressed(),
+        M1Shield.wasLeftPressed(),
+        M1Shield.wasRightPressed(),
+        M1Shield.wasJoystickPressed()};
 
     const __FlashStringHelper *buttonNames[] = {F("Menu"), F("Select"), F("Up"), F("Down"), F("Left"), F("Right"), F("JoyBtn")};
 
     // Analyze button presses with timing
     for (int i = 0; i < 7; i++)
     {
-        if (currentButtons[i] != lastButtons[i])
+        if (pressedButtons[i])
         {
-            if (currentButtons[i])
-            { // Button pressed
-                unsigned long pressTime = millis();
+            unsigned long pressTime = millis();
 
-                inputStats.buttonPresses++;
-                inputStats.totalInputs++;
+            inputStats.buttonPresses++;
+            inputStats.totalInputs++;
 
-                Serial.print(F("INPUT: "));
-                Serial.print(buttonNames[i]);
-                Serial.print(F(" pressed"));
+            Serial.print(F("INPUT: "));
+            Serial.print(buttonNames[i]);
+            Serial.print(F(" pressed"));
 
-                // The response time is the time since the press before this
-                // one. The first press has none.
-                if (lastPressTime > 0)
+            // The response time is the time since the press before this
+            // one. The first press has none.
+            if (lastPressTime > 0)
+            {
+                unsigned long responseTime = pressTime - lastPressTime;
+
+                // Update response time statistics
+                if (responseTime < inputStats.fastestResponse)
                 {
-                    unsigned long responseTime = pressTime - lastPressTime;
-
-                    // Update response time statistics
-                    if (responseTime < inputStats.fastestResponse)
-                    {
-                        inputStats.fastestResponse = responseTime;
-                    }
-                    if (responseTime > inputStats.slowestResponse)
-                    {
-                        inputStats.slowestResponse = responseTime;
-                    }
-
-                    // Update average response time
-                    inputStats.responseCount++;
-                    inputStats.totalResponseTime += responseTime;
-                    inputStats.averageResponseTime =
-                        (float)inputStats.totalResponseTime / inputStats.responseCount;
-
-                    Serial.print(F(" (Response: "));
-                    Serial.print(responseTime);
-                    Serial.print(F(" ms)"));
+                    inputStats.fastestResponse = responseTime;
                 }
-                Serial.println();
+                if (responseTime > inputStats.slowestResponse)
+                {
+                    inputStats.slowestResponse = responseTime;
+                }
 
-                lastPressTime = pressTime;
+                // Update average response time
+                inputStats.responseCount++;
+                inputStats.totalResponseTime += responseTime;
+                inputStats.averageResponseTime =
+                    (float)inputStats.totalResponseTime / inputStats.responseCount;
+
+                Serial.print(F(" (Response: "));
+                Serial.print(responseTime);
+                Serial.print(F(" ms)"));
             }
+            Serial.println();
 
-            lastButtons[i] = currentButtons[i];
+            lastPressTime = pressTime;
         }
     }
 
@@ -329,6 +329,11 @@ void initializeAdvancedDisplay()
     M1Shield.display();
 
     displayStats.frameCount++;
+
+    // Draw the first page, the statistics. Its 10 seconds start now.
+    modeChangeTime = millis();
+    clearModePage();
+    drawCurrentMode();
 }
 
 void updateAdvancedDisplay()
@@ -339,25 +344,39 @@ void updateAdvancedDisplay()
         currentDisplayMode = (currentDisplayMode + 1) % 3;
         modeChangeTime = millis();
 
-        switch (currentDisplayMode)
-        {
-        case 0:
-            drawStatisticsMode();
-            break;
-        case 1:
-            drawDiagnosticsMode();
-            break;
-        case 2:
-            drawPerformanceMode();
-            break;
-        }
-
-        // Push the drawing to the panel, as in testDisplay()
-        M1Shield.display();
-
-        displayStats.frameCount++;
-        displayStats.drawCalls++;
+        clearModePage();
+        drawCurrentMode();
     }
+    else if (millis() - lastPageDraw >= 1000)
+    {
+        // While a page is up, its lines are written again once a second, so
+        // that a press shows on the statistics page soon after it was made
+        drawCurrentMode();
+    }
+}
+
+// Write the lines of the current display mode with the values of this moment
+void drawCurrentMode()
+{
+    switch (currentDisplayMode)
+    {
+    case 0:
+        drawStatisticsMode();
+        break;
+    case 1:
+        drawDiagnosticsMode();
+        break;
+    case 2:
+        drawPerformanceMode();
+        break;
+    }
+
+    // Push the drawing to the panel, as in testDisplay()
+    M1Shield.display();
+
+    lastPageDraw = millis();
+    displayStats.frameCount++;
+    displayStats.drawCalls++;
 }
 
 void drawGradientBackground()
@@ -413,15 +432,15 @@ void drawStatisticsMode()
 
     beginModePage(gfx, F("STATISTICS MODE"));
 
-    gfx.setCursor(5, modeLineY(1));
+    beginModeLine(gfx, 1);
     gfx.print(F("Button Presses: "));
     gfx.print(inputStats.buttonPresses);
 
-    gfx.setCursor(5, modeLineY(2));
+    beginModeLine(gfx, 2);
     gfx.print(F("Joystick Moves: "));
     gfx.print(inputStats.joystickMoves);
 
-    gfx.setCursor(5, modeLineY(3));
+    beginModeLine(gfx, 3);
     gfx.print(F("Total Inputs: "));
     gfx.print(inputStats.totalInputs);
 
@@ -429,7 +448,7 @@ void drawStatisticsMode()
     // label is short where a line holds 20 characters.
     if (inputStats.responseCount > 0)
     {
-        gfx.setCursor(5, modeLineY(4));
+        beginModeLine(gfx, 4);
         gfx.print(isSmallPanel() ? F("Avg: ") : F("Avg Response: "));
         gfx.print(inputStats.averageResponseTime, 1);
         gfx.print(F(" ms"));
@@ -442,9 +461,9 @@ void drawDiagnosticsMode()
 
     beginModePage(gfx, F("DIAGNOSTICS MODE"));
 
-    drawHealthLine(gfx, modeLineY(1), F("Display: "), hardwareHealth.displayHealthy);
+    drawHealthLine(gfx, 1, F("Display: "), hardwareHealth.displayHealthy);
 
-    gfx.setCursor(5, modeLineY(2));
+    beginModeLine(gfx, 2);
     gfx.print(F("System Load: "));
     gfx.print(hardwareHealth.systemLoad, 1);
     gfx.print(F("%"));
@@ -456,48 +475,63 @@ void drawPerformanceMode()
 
     beginModePage(gfx, F("PERFORMANCE MODE"));
 
-    gfx.setCursor(5, modeLineY(1));
+    beginModeLine(gfx, 1);
     gfx.print(F("Frames: "));
     gfx.print(displayStats.frameCount);
 
-    gfx.setCursor(5, modeLineY(2));
+    beginModeLine(gfx, 2);
     gfx.print(F("Draw Calls: "));
     gfx.print(displayStats.drawCalls);
 
-    gfx.setCursor(5, modeLineY(3));
+    beginModeLine(gfx, 3);
     gfx.print(F("Uptime: "));
     gfx.print((millis() - inputStats.sessionStart) / 1000);
     gfx.print(F(" s"));
 
     // Measured: the SRAM between the heap and the stack at this moment
-    gfx.setCursor(5, modeLineY(4));
+    beginModeLine(gfx, 4);
     gfx.print(F("Free RAM: "));
     gfx.print(freeMemory());
     gfx.print(F(" bytes"));
 }
 
-// Clear the content area and print the heading of a display mode
-void beginModePage(Adafruit_GFX &gfx, const __FlashStringHelper *title)
+// Clear the content area for the page of another display mode. That takes
+// far longer than writing its lines, so it is done once per page.
+void clearModePage()
 {
     // The page starts below the title bar, which is 10 rows high on a small
     // display and 20 on the others
     const int16_t top = isSmallPanel() ? 11 : 25;
 
-    gfx.fillRect(0, top, M1Shield.getScreenWidth(), M1Shield.getScreenHeight() - top,
-                 M1Shield.convertColor(0x0000));
+    M1Shield.getGFX().fillRect(0, top, M1Shield.getScreenWidth(), M1Shield.getScreenHeight() - top,
+                               M1Shield.convertColor(0x0000));
+}
 
+// Set the text up for a display mode and print its heading
+void beginModePage(Adafruit_GFX &gfx, const __FlashStringHelper *title)
+{
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(1);
 
-    gfx.setCursor(5, modeLineY(0));
+    beginModeLine(gfx, 0);
     gfx.print(title);
+}
+
+// Start a line of a display mode: clear its row and put the cursor at its
+// start. A panel keeps what was drawn on it, so without the clearing a new
+// value would be written over the old one. A character at text size 1 is 8
+// rows high.
+void beginModeLine(Adafruit_GFX &gfx, uint8_t line)
+{
+    gfx.fillRect(0, modeLineY(line), M1Shield.getScreenWidth(), 8, M1Shield.convertColor(0x0000));
+    gfx.setCursor(5, modeLineY(line));
 }
 
 // Print a label and, in its colour, the state of one part of the hardware.
 // The text colour is white again afterwards.
-void drawHealthLine(Adafruit_GFX &gfx, int16_t y, const __FlashStringHelper *label, bool healthy)
+void drawHealthLine(Adafruit_GFX &gfx, uint8_t line, const __FlashStringHelper *label, bool healthy)
 {
-    gfx.setCursor(5, y);
+    beginModeLine(gfx, line);
     gfx.print(label);
     gfx.setTextColor(M1Shield.convertColor(healthy ? 0x07E0 : 0xF800));
     gfx.print(healthText(healthy));

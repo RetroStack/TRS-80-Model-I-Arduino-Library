@@ -1,6 +1,6 @@
 # SimpleM1Shield Example
 
-Starts the M1Shield with its display, reports every button and joystick change on Serial and shows a color on the RGB LED for each input.
+Starts the M1Shield with its display, reports every button and joystick change on Serial and on the display, and shows a color on the RGB LED for each input.
 
 ## What You'll Learn
 
@@ -8,38 +8,42 @@ Starts the M1Shield with its display, reports every button and joystick change o
 - How to read the buttons with `isMenuPressed()`, `isSelectPressed()`, `isUpPressed()`, `isDownPressed()`, `isLeftPressed()` and `isRightPressed()`
 - How to read the joystick with `isJoystickPressed()` and `getJoystickDirection()`
 - How to set the LED with `setLEDColor()`
-- How to draw text with `getGFX()` and show it with `display()`
+- How to draw text with `getGFX()` and show it with `display()`, and how to replace a line of text that is on the panel
 - How to ask for the state of the SD card with `getSDCardStatus()` and print it with `SDCard.getStatusText()`
 
 ## What It Does
 
-`setup()` prints the name of the selected display provider, which carries the size of its panel, starts the shield, prints the status of the SD card as `SDCard.getStatusText()` names what `getSDCardStatus()` returns, and draws three lines of text: `Simple M1Shield`, `Press buttons to test` and `Status: Ready`. The text does not change afterwards.
+`setup()` prints the name of the selected display provider, which carries the size of its panel, starts the shield, prints the status of the SD card as `SDCard.getStatusText()` names what `getSDCardStatus()` returns, and draws three lines of text: `Simple M1Shield`, `Press buttons to test` and `Status: Ready`. The third is the status line: it shows the last input from the first one on.
 
-`loop()` reads all inputs about every 100 ms. It prints a line when a button goes down or up and when the joystick direction changes, and sets the LED for what is held at that moment:
+`loop()` reads all inputs about every 100 ms. When a button goes down or up and when the joystick direction changes, it prints a line on Serial and writes the same text on the status line, and it sets the LED for what is held at that moment:
 
 ```cpp
-// Report a button on Serial when its state differs from the one remembered
+// Report a button when its state differs from the one remembered
 void reportButton(const __FlashStringHelper *name, bool pressed, bool &lastPressed)
 {
     if (pressed != lastPressed)
     {
-        Serial.print(name);
-        Serial.print(F(": "));
-        Serial.println(pressed ? F("PRESSED") : F("RELEASED"));
+        reportInput(name, pressed ? F("PRESSED") : F("RELEASED"));
         lastPressed = pressed;
     }
 }
 ```
 
+A panel keeps what was drawn on it, so the status line is cleared before the new text is written:
+
+```cpp
+    gfx.fillRect(0, y, M1Shield.getScreenWidth(), 8, M1Shield.convertColor(0x0000));
+```
+
 ## Controls
 
-| Control                             | Serial                                              | LED while held |
+| Control                             | Serial and status line                              | LED while held |
 | ----------------------------------- | --------------------------------------------------- | -------------- |
 | `[M]` MENU                          | `Menu: PRESSED`, `Menu: RELEASED`                   | Cyan           |
 | `[S]` SELECT                        | `Select: PRESSED`, `Select: RELEASED`               | Yellow         |
 | `[^v]` UP, DOWN                     | `Up: ...`, `Down: ...`                              | Blue           |
 | `[<>]` LEFT, RIGHT                  | `Left: ...`, `Right: ...`                           | Blue           |
-| Joystick button                     | `Joystick Button: PRESSED`, `... RELEASED`          | White          |
+| Joystick button                     | `Joy Button: PRESSED`, `Joy Button: RELEASED`       | White          |
 | Joystick moved                      | `Joystick: UP`, `DOWN`, `LEFT`, `RIGHT`, `DIAGONAL` | Green          |
 | Joystick let go                     | `Joystick: CENTER`                                  | Off            |
 

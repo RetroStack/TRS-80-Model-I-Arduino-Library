@@ -13,7 +13,7 @@ Two sketches that exercise the hardware of the M1Shield itself with the `M1Shiel
 
 | Sketch                                                   | What it does                                                                                                                              |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| [SimpleM1Shield](SimpleM1Shield/README.md)               | Reports every press, release and joystick direction on Serial, shows a color on the LED for each input and draws three lines of text.     |
+| [SimpleM1Shield](SimpleM1Shield/README.md)               | Reports every press, release and joystick direction on Serial and on the display, and shows a color on the LED for each input.            |
 | [ComprehensiveM1Shield](ComprehensiveM1Shield/README.md) | Counts inputs and the time between presses, cycles through three pages on the display and prints statistics and a status at intervals.    |
 
 Both sketches start with a block that lists the ten display providers of the library, with one of them active:

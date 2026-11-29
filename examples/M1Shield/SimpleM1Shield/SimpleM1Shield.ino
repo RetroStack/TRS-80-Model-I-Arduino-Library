@@ -1,7 +1,7 @@
 /*
  * Simple M1Shield Example
  *
- * Buttons, joystick, LED and display of the M1Shield, with every input reported on Serial.
+ * Buttons, joystick, LED and display of the M1Shield, with every input reported on Serial and on the display.
  * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
@@ -133,9 +133,32 @@ void drawSimpleDisplay()
     gfx.setCursor(x, small ? 16 : 40);
     gfx.print(F("Press buttons to test"));
 
-    // Status area
-    gfx.setCursor(x, small ? 32 : 60);
-    gfx.print(F("Status: Ready"));
+    // Status line. It reads "Status: Ready" until the first input, and
+    // shows the last input from then on.
+    drawStatus(F("Status"), F("Ready"));
+}
+
+// Write the status line of the display: a name and, behind it, a state
+void drawStatus(const __FlashStringHelper *name, const __FlashStringHelper *state)
+{
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+
+    // The third line of the display, laid out as in drawSimpleDisplay()
+    const bool small = RenderTarget::isSmallSize(M1Shield.getScreenWidth(), M1Shield.getScreenHeight());
+    const int16_t x = small ? 0 : 10;
+    const int16_t y = small ? 32 : 60;
+
+    // Clear the line first: a panel keeps what was drawn on it, and the new
+    // text would be written over the old one. A character at text size 1 is
+    // 8 rows high.
+    gfx.fillRect(0, y, M1Shield.getScreenWidth(), 8, M1Shield.convertColor(0x0000));
+
+    gfx.setTextColor(M1Shield.convertColor(0xFFFF));
+    gfx.setTextSize(1);
+    gfx.setCursor(x, y);
+    gfx.print(name);
+    gfx.print(F(": "));
+    gfx.print(state);
 
     // Push the drawing to the panel. A TFT panel shows it as it is drawn, a
     // buffered panel (the OLEDs) only now.
@@ -160,16 +183,26 @@ void checkButtons()
     reportButton(F("Right"), M1Shield.isRightPressed(), lastRight);
 }
 
-// Report a button on Serial when its state differs from the one remembered
+// Report a button when its state differs from the one remembered
 void reportButton(const __FlashStringHelper *name, bool pressed, bool &lastPressed)
 {
     if (pressed != lastPressed)
     {
-        Serial.print(name);
-        Serial.print(F(": "));
-        Serial.println(pressed ? F("PRESSED") : F("RELEASED"));
+        reportInput(name, pressed ? F("PRESSED") : F("RELEASED"));
         lastPressed = pressed;
     }
+}
+
+// Report an input on Serial and on the status line of the display. The
+// longest line, "Joy Button: RELEASED", has 20 characters: a display 128
+// pixels wide holds 21.
+void reportInput(const __FlashStringHelper *name, const __FlashStringHelper *state)
+{
+    Serial.print(name);
+    Serial.print(F(": "));
+    Serial.println(state);
+
+    drawStatus(name, state);
 }
 
 void checkJoystick()
@@ -178,32 +211,32 @@ void checkJoystick()
     static JoystickDirection lastDirection = CENTER;
 
     // Joystick button
-    reportButton(F("Joystick Button"), M1Shield.isJoystickPressed(), lastJoyButton);
+    reportButton(F("Joy Button"), M1Shield.isJoystickPressed(), lastJoyButton);
 
     // Joystick direction
     JoystickDirection direction = M1Shield.getJoystickDirection();
     if (direction != lastDirection)
     {
-        Serial.print(F("Joystick: "));
+        const __FlashStringHelper *name = F("Joystick");
         switch (direction)
         {
         case UP:
-            Serial.println(F("UP"));
+            reportInput(name, F("UP"));
             break;
         case DOWN:
-            Serial.println(F("DOWN"));
+            reportInput(name, F("DOWN"));
             break;
         case LEFT:
-            Serial.println(F("LEFT"));
+            reportInput(name, F("LEFT"));
             break;
         case RIGHT:
-            Serial.println(F("RIGHT"));
+            reportInput(name, F("RIGHT"));
             break;
         case CENTER:
-            Serial.println(F("CENTER"));
+            reportInput(name, F("CENTER"));
             break;
         default:
-            Serial.println(F("DIAGONAL"));
+            reportInput(name, F("DIAGONAL"));
             break;
         }
         lastDirection = direction;

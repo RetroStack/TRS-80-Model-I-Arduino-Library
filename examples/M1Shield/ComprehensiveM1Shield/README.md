@@ -4,20 +4,21 @@ Counts the inputs of the M1Shield and the time between button presses, cycles th
 
 ## What You'll Learn
 
-- How to detect a press as a change of `is...Pressed()` and take the time between two presses
+- How to count presses with `was...Pressed()`, which the library debounces, and take the time between two presses
+- What `is...Pressed()` is for: the button that is held at this moment
 - How to read the joystick position with `getJoystickX()` and `getJoystickY()`
-- How to lay a page out for a small display with `RenderTarget::isSmallSize()`
+- How to lay a page out for a small display with `RenderTarget::isSmallSize()`, and how to write its values again while it is shown
 - How to measure free SRAM with `freeMemory()`
 - How to work out how much of a `loop()` pass is work
 
 ## What It Does
 
-`setup()` prints the name of the selected display provider, which carries the size of its panel, and its color depth, starts the shield and prints how long that took. It then draws a test pattern and reports `PASS` when `M1Shield.display()` succeeded and the display is initialized, shows red, green and blue on the LED for 50 ms each, and draws a blue gradient with a title bar. A dot in the title bar is green when the display test passed and red when it failed.
+`setup()` prints the name of the selected display provider, which carries the size of its panel, and its color depth, starts the shield and prints how long that took. It then draws a test pattern and reports `PASS` when `M1Shield.display()` succeeded and the display is initialized, shows red, green and blue on the LED for 50 ms each, and draws a blue gradient, a title bar and the first page below the bar. The page covers the gradient but for the rows between the two. A dot in the title bar is green when the display test passed and red when it failed.
 
-`loop()` runs about every 10 ms:
+`loop()` runs about every 10 ms; a pass that writes the page takes longer:
 
-- **Inputs**: prints a line for every button that goes down, with the time since the press before it (`Response`), and a line with the joystick position whenever its direction changes.
-- **Display**: every 10 seconds the area below the title bar shows the next of three pages: `DIAGNOSTICS MODE` (the result of the display test and the system load), `PERFORMANCE MODE` (frames and pages drawn, uptime and free SRAM) and `STATISTICS MODE` (the input counts and the average time between presses).
+- **Inputs**: prints a line for every press of a button, with the time since the press before it (`Response`), and a line with the joystick position whenever its direction changes. A press is what `was...Pressed()` reports: once for each time a button goes down, with the contact debounced by the library, so that a button that bounces as it is let go does not count again.
+- **Display**: the area below the title bar shows one of three pages, the first from `setup()` on and the next every 10 seconds: `STATISTICS MODE` (the input counts and the average time between presses), `DIAGNOSTICS MODE` (the result of the display test and the system load) and `PERFORMANCE MODE` (frames and pages drawn, uptime and free SRAM). The lines of the page that is up are written again once a second, so an input shows on the statistics page within about a second.
 - **Serial**: every 5 seconds the statistics, every 10 seconds the result of the display test from `setup()` and a rating of the system load: `EXCELLENT` below 50%, `GOOD` below 75%, `STRESSED` otherwise.
 
 The system load is the share of a `loop()` pass that is not its 10 ms delay:
@@ -37,7 +38,7 @@ The system load is the share of a `loop()` pass that is not its 10 ms delay:
 | Joystick button                      | `INPUT: JoyBtn pressed`                  | White          |
 | Joystick moved or let go             | `JOYSTICK: X=N, Y=N (Direction changed)` | No color of its own |
 
-No input switches the page: the pages change by time alone. While no button is held, the LED blinks blue, about 2 seconds on and 2 seconds off, until the first input, and green, about 1 second on and 1 second off, from then on.
+No input switches the page: the pages change by time alone, and an input shows on the display while the statistics page is up. While no button is held, the LED blinks blue, about 2 seconds on and 2 seconds off, until the first input, and green, about 1 second on and 1 second off, from then on.
 
 ## Hardware Requirements
 
