@@ -13,10 +13,10 @@ A `LoggerScreen` with a buffer: lines that were logged before the screen was sho
 
 1. Creates the logger screen "Logger with Buffer" with a buffer of 15 lines, color coding and text size 1. Timestamps keep their default: shown, except on a small display, where they would leave too little room for the message.
 2. Logs ten lines before the screen is shown. One of them is a warning with the measured free memory. The lines about a configuration and a network describe things the sketch does not have and end in "(demo)".
-3. Waits two seconds and makes the logger the screen. The ten lines are printed with the times at which they were logged.
+3. Waits two seconds and makes the logger the screen. The ten lines are printed with the times at which they were logged, or as many of the newest as fit one page.
 4. Logs a new line every four seconds, in a cycle of six messages over the four levels: among them the free memory and the uptime, measured, and a temperature warning and a sensor error, made up and marked "(demo)". After 30 lines it logs "Session complete - restarting message cycle" and counts from the start again.
 
-The buffer always holds the 15 newest lines; Serial shows how many it holds after every new line. The buffer is printed only when the screen opens, and this sketch opens it once. A full page is cleared as the next line arrives, so on a small display only the newest page of the replayed lines stays in view.
+The buffer always holds the 15 newest lines; Serial shows how many it holds after every new line. The buffer is printed only when the screen opens, the newest lines that fit one page, and this sketch opens it once: the buffer belongs to the screen and goes with it when another screen takes over.
 
 ## Controls
 

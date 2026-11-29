@@ -1,6 +1,6 @@
 # LoggerScreen
 
-`LoggerScreen` is a [ConsoleScreen](ConsoleScreen.md) that shows a log on the display: each line with the time, the level and the message, colored by level. It can keep the last lines in a buffer and show them again when it is opened. It is a screen and not an [ILogger](ILogger.md): it has the logging methods of one, and `asLogger()` hands out an `ILogger` for the places that take one, such as `M1Shield.setLogger()` and a [CompositeLogger](CompositeLogger.md). A sketch creates it with `new (std::nothrow)` and hands it to `M1Shield.setScreen()`; lines logged before that are only kept if the buffer is switched on.
+`LoggerScreen` is a [ConsoleScreen](ConsoleScreen.md) that shows a log on the display: each line with the time, the level and the message, colored by level. It can keep the last lines in a buffer, also those logged before it is shown, and show the newest page of them when it opens. It is a screen and not an [ILogger](ILogger.md): it has the logging methods of one, and `asLogger()` hands out an `ILogger` for the places that take one, such as `M1Shield.setLogger()` and a [CompositeLogger](CompositeLogger.md). A sketch creates it with `new (std::nothrow)` and hands it to `M1Shield.setScreen()`; lines logged before that are only kept if the buffer is switched on.
 
 ## Table of Contents
 
@@ -145,9 +145,9 @@ void quietScreen(LoggerScreen &screen) {
 }
 ```
 
-These apply to what is logged through the adapter, directly or as one of the loggers of a `CompositeLogger`. A line the adapter drops is neither drawn nor put into the buffer. The logging methods of the screen itself, `screen.info(...)`, are not affected. Text printed through the adapter with `print()` goes to the console as it is, without time and level, unless the adapter is muted.
+These apply to what is logged through the adapter, directly or as one of the loggers of a `CompositeLogger`. A line the adapter drops is neither drawn nor put into the buffer. The logging methods of the screen itself, `screen.info(...)`, are not affected. Text printed through the adapter with `print()` goes to the console as it is, without time and level, unless the adapter is muted. It is shown only while the screen is open: it is never put into the buffer, and on a screen that is not open it is lost, as [`write()`](ConsoleScreen.md#print-interface) of the console says.
 
-`LoggerScreen` also declares `enum LogLevel` with `LEVEL_INFO`, `LEVEL_WARN`, `LEVEL_ERROR` and `LEVEL_DEBUG`. None of its methods takes or returns it; the levels the adapter works with are those of [ILogger](ILogger.md#log-levels).
+`LoggerScreen` also declares `enum LogLevel` with `LEVEL_INFO`, `LEVEL_WARN`, `LEVEL_ERROR` and `LEVEL_DEBUG`. It is kept for compatibility: none of its methods takes or returns it, and the levels the adapter works with are those of [ILogger](ILogger.md#log-levels). Its numbers differ from those of `ILogger::Level`, which counts from `LOGGER_LEVEL_DEBUG`, so do not cast one to the other.
 
 ## Configuration
 
@@ -159,7 +159,7 @@ bool isTimestampEnabled() const;
 void resetTimestamp();
 ```
 
-- Without a call to `setTimestampEnabled()` the size of the display decides: timestamps are shown, except on a small display, where they would leave the message 8 of the 21 columns. A call settles it either way, on every display.
+- Without a call to `setTimestampEnabled()` the size of the display decides: timestamps are shown, except on a [small display](#small-displays), where they would leave the message 8 of the 21 columns of a 128 x 64 display, or 13 of the 26 of a 160 x 128 one. A call settles it either way, on every display.
 - `isTimestampEnabled()` returns what a line drawn now would get. Before `M1Shield` has a display, that is the answer for a small one.
 - `resetTimestamp()` makes the time count from now. Lines that are in the buffer keep the time they were logged at.
 
@@ -208,9 +208,10 @@ The buffer keeps the last lines that were logged, so that a logger screen can sh
 
 How it works:
 
-- Every line is put into the buffer when it is logged, whether or not the screen is open. A full buffer drops its oldest line.
+- Every line is put into the buffer when it is logged, whether or not the screen is open. A full buffer drops its oldest line. Text printed with `print()` is not a line and is not kept, see [ILogger Compatibility](#ilogger-compatibility).
 - When the screen is opened, the newest lines that fit one page are replayed, from the oldest of them to the newest, so that no page is drawn only to be cleared. A line that wraps onto several rows counts with all of them; the newest line is replayed even where it alone takes more than the page. The replay does not wait at a full page, whatever the paging mode: a page that fills is cleared by the line that follows. Afterwards a page waits as it did before the replay, also in a subclass that switched waiting off with `_setPagingBlocking(false)`.
 - A replayed line shows the time it was logged at, and is drawn with the timestamp, color and text size settings of the replay.
+- **The buffer belongs to the screen.** It is replayed when the screen opens, which happens once: `M1Shield` deletes the screen, and the buffer with it, when another screen takes over. A logger screen created later starts with an empty buffer.
 - A line is kept as its message, without time and level. A line for which there is no memory is not kept. A full buffer has dropped its oldest line by then, to make room, and holds one line fewer; `getLogBufferCount()` says so.
 
 **Memory:** the buffer is on the heap, in the same 8 KB of SRAM as everything else. Setting it up takes 7 bytes for each line, used or not. Each line it holds takes the length of its message plus one byte, and the heap's own bookkeeping for the block. A buffer of 20 lines with messages of 40 characters takes about 1 KB. The 7 bytes are counted from the members of an entry in the code.
@@ -257,14 +258,14 @@ Without timestamps a line starts with the level:
 
 ### Small Displays
 
-A display that is 128 pixels wide has 21 columns. The level is cut to its first letter there, and timestamps are off unless the sketch switches them on:
+On a small display, one with a side of 128 pixels or less, the level is cut to its first letter, and timestamps are off unless the sketch switches them on. At text size 1, which a small display always shows, a 128 x 64 display has 21 columns and a 160 x 128 one 26:
 
 ```
 [I] System ready
 [W] Low memory
 ```
 
-With `setTimestampEnabled(true)`:
+With `setTimestampEnabled(true)` the time and the level take 13 columns, which leaves the message 8 on a 128 x 64 display, as here, and 13 on a 160 x 128 one:
 
 ```
 00:12:34 [I] System i
@@ -296,14 +297,14 @@ Log lines are drawn on the console background, and the text colors the sketch se
 
 ## Inherited from ConsoleScreen
 
-A `LoggerScreen` is a console. Everything on the [ConsoleScreen](ConsoleScreen.md) page holds for it, with the two differences above: the paging mode it starts in and its own `setTextSize()`.
+A `LoggerScreen` is a console. Everything on the [ConsoleScreen](ConsoleScreen.md) page holds for it, with the differences this page describes: the paging mode it starts in, and the log lines with their buffer.
 
 ```cpp
 bool open() override;
 ```
 
 - `open()` opens the console and then replays the [buffer](#log-buffer).
-- `print()`, `println()` and every form of [`write()`](ConsoleScreen.md#print-interface) write text between the log lines, without time and level, in the colors set with `setTextColor()`.
+- `print()`, `println()` and every form of [`write()`](ConsoleScreen.md#print-interface) write text between the log lines, without time and level, in the colors set with `setTextColor()`. They do so only while the screen is open; the buffer does not keep their text.
 - `cls()` clears the display. The buffer keeps its lines.
 - **Menu** goes to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation), and the footer then shows `[M] Back`. Without a back screen Menu does nothing and the footer is empty.
 - `_executeOnce()`, the auto-forward and the notifications and dialogs of `ContentScreen` work as on a console.
@@ -313,7 +314,7 @@ bool open() override;
 - **Stack**: Formatting a message takes 255 bytes of stack for the length of the call.
 - **Memory**: A `LoggerScreen` object takes 117 bytes, as the compiler counts them, on the heap like every screen. The [buffer](#log-buffer) and the adapter of `asLogger()` are separate blocks.
 - **Display updates**: A line goes to the console in pieces of up to 32 characters, and each piece is drawn and pushed to every display. With timestamps and color coding the gray time is a piece of its own.
-- **Blocking**: In `PAGING_AUTO_CLEAR` a log call takes as long as the drawing. In a paging mode that waits it can take as long as the timeout.
+- **Blocking**: In `PAGING_AUTO_CLEAR` a log call takes as long as the drawing. A call that needs room on a full page waits in the other modes: in `PAGING_WAIT_TIMEOUT` and `PAGING_WAIT_BOTH` up to the timeout, or, once Left has held it, until a button turns the page; in `PAGING_WAIT_BUTTON` until a button is pressed. Every caller that logs to the screen waits with it, `Model1` included.
 - **No history on the display**: Like a console, the screen keeps no copy of what it shows. Only the buffer brings lines back, and only when the screen is opened.
 - **Not from an interrupt**: A log call draws on the display.
 

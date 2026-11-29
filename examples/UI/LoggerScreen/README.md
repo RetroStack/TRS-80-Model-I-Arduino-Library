@@ -17,7 +17,7 @@ Two sketches for the `LoggerScreen` class: the four levels, and a buffer that ke
 
 `LoggerScreen` is a `ConsoleScreen` that formats log lines: `info()`, `warn()`, `err()` and `debug()`, each also in an `F()` form, print "HH:MM:SS [LEVEL] message" with the time since the screen was created. On a color display the time is gray and each level has its color: white, yellow, red and cyan. A small display (128 pixels or less in either dimension) shows no time unless the sketch asks for it, and one letter for the level.
 
-A full page is cleared without waiting, so a log call never blocks. With `setLogBufferSize()` the screen keeps the last lines, also those logged while it is not shown, and prints them again when it opens.
+A full page is cleared without waiting, so a log call never blocks. With `setLogBufferSize()` the screen keeps the last lines, also those logged before it is first shown, and prints the newest page of them when it opens. The buffer belongs to the screen: a logger screen created again starts empty.
 
 `LoggerScreen` is not an `ILogger`. Where the library wants one, as in `M1Shield.setLogger()` or `Model1.setLogger()`, pass the adapter that `asLogger()` returns. The adapter outlives the screen and drops what it is given after the screen is gone:
 

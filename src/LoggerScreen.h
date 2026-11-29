@@ -45,11 +45,12 @@ private:
     void _logLine(ILogger::Level level, const char *message);                                        // Buffer a formatted message and display it if the screen is active
 
     void _addToBuffer(ILogger::Level level, unsigned long elapsed, const char *message); // Add entry to circular buffer
-    void _replayBuffer();                                                                // Replay all buffered entries to console, without waiting for a page to be turned
+    void _replayBuffer();                                                                // Replay the newest buffered entries that fit one page to the console, without waiting for a page to be turned
     void _printLine(ILogger::Level level, unsigned long elapsed, const char *message);   // Print a log line on the console background: timestamp, level and message, laid out and colored as the settings are now
 
 public:
-    // Log levels in the order of the four log methods; no method of this class takes one
+    // Log levels in the order of the four log methods, kept for compatibility: no method of this class takes one, and the
+    // numbers differ from those of ILogger::Level, so one is not cast to the other
     enum LogLevel
     {
         LEVEL_INFO,  // Level of info()
