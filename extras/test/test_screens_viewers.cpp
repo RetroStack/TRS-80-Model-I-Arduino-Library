@@ -31,6 +31,17 @@ static bool holds(const std::string &text, const char *part)
     return text.find(part) != std::string::npos;
 }
 
+// How often a text holds another one
+static unsigned countOf(const std::string &text, const char *part)
+{
+    unsigned count = 0;
+    for (size_t at = text.find(part); at != std::string::npos; at = text.find(part, at + 1))
+    {
+        count++;
+    }
+    return count;
+}
+
 // A text viewer that follows its file once a second while auto-paging
 static void testTextFollow()
 {
@@ -132,7 +143,11 @@ static void testTextAutoEnd()
     startShield("A", 320, 240);
     loadCard();
 
-    TextFileViewer *viewer = openText("/GAMES/ZORK.TXT");
+    TextFileViewer *viewer = new TextFileViewer("/GAMES/ZORK.TXT");
+    takeCalls();
+    M1Shield.setScreen(viewer);
+    const std::string opening = takeCalls();
+    checkText(std::to_string(countOf(opening, " fillScreen ")), "1", "the viewer fills the screen once as it opens: the frame that says it is loading, then only the content and the footer");
     viewer->setAutoPagingEnabled(true);
     CHECK(holds(shown(viewer), "|Page 1/3  Auto"), "setAutoPagingEnabled() switches auto-paging on and stays on the page shown, as documented");
     viewer->setAutoPagingEnabled(false);
@@ -373,17 +388,6 @@ protected:
         lines += std::to_string((int)level) + " " + message + "\n";
     }
 };
-
-// How often a text holds another one
-static unsigned countOf(const std::string &text, const char *part)
-{
-    unsigned count = 0;
-    for (size_t at = text.find(part); at != std::string::npos; at = text.find(part, at + 1))
-    {
-        count++;
-    }
-    return count;
-}
 
 // Times the card was asked for itself, below the file system, as
 // SDCard.getStatus() does; it never answers, as an empty slot does not

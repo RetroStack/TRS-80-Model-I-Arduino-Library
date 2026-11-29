@@ -461,9 +461,11 @@ bool TextFileViewer::open()
     _clearErrorState();
 
     // ContentScreen::open() draws the screen before the file is counted and
-    // loaded, and that frame says that the card is being read. The screen is
-    // drawn again now that there is a page, as BinaryFileViewer::open() does.
-    refresh();
+    // loaded, and that frame says that the card is being read. Of it only
+    // the content and the footer change now that there is a page, as in
+    // BinaryFileViewer::_showCurrentPage()
+    _refreshContent();
+    _syncFooterHints(_getViewerHints());
 
     return true;
 }
