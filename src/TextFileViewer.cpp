@@ -301,24 +301,28 @@ bool TextFileViewer::goToLastPage()
     return _turnToPage(_totalPages - 1);
 }
 
-// Scroll left by 5 columns, unless the view is at the first column
-void TextFileViewer::scrollLeft()
+// Scroll left by 5 columns, unless the view is at the first column; false
+// when it is or the page cannot be loaded
+bool TextFileViewer::scrollLeft()
 {
     if (_horizontalOffset > 0)
     {
-        _scrollTo(_horizontalOffset - 5); // Scroll 5 characters at a time
+        return _scrollTo(_horizontalOffset - 5); // Scroll 5 characters at a time
     }
+    return false;
 }
 
-// Scroll right by 5 columns, while the longest line of the page has columns beyond the view
-void TextFileViewer::scrollRight()
+// Scroll right by 5 columns, while the longest line of the page has columns
+// beyond the view; false when it has none or the page cannot be loaded
+bool TextFileViewer::scrollRight()
 {
     // While the longest line of the page has columns to the right of the view
     if (_maxLineLength > _scrollColumns &&
         _horizontalOffset < (_maxLineLength - _scrollColumns))
     {
-        _scrollTo(_horizontalOffset + 5); // Scroll 5 characters at a time
+        return _scrollTo(_horizontalOffset + 5); // Scroll 5 characters at a time
     }
+    return false;
 }
 
 // Reset horizontal scroll to the first column
@@ -348,7 +352,7 @@ void TextFileViewer::_drawMark(char mark, int16_t x, int16_t y, uint8_t size) co
 // the error in its place: the next scroll then starts from there. The view
 // is back at that column before the error is drawn, so that the footer has
 // the hints of the column the view is at.
-void TextFileViewer::_scrollTo(uint16_t offset)
+bool TextFileViewer::_scrollTo(uint16_t offset)
 {
     const uint16_t previousOffset = _horizontalOffset;
 
@@ -359,6 +363,7 @@ void TextFileViewer::_scrollTo(uint16_t offset)
         _horizontalOffset = previousOffset;
     }
     _showPage(loaded);
+    return loaded;
 }
 
 // Status methods

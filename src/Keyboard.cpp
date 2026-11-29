@@ -94,14 +94,15 @@ bool Keyboard::isShiftPressed() const
 }
 
 // Update keyboard state by reading current values
-void Keyboard::update()
+bool Keyboard::update()
 {
     // Verification of access, once for the whole matrix. A refused read would
     // come back as zeros and be taken for a keyboard with every key up.
     if (!_checkMutability(F("update")))
-        return;
+        return false;
 
     _readMatrix(_previousState);
+    return true;
 }
 
 // Get iterator for keyboard state changes since last update

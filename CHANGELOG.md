@@ -1006,6 +1006,16 @@ published version meets the changes of all three entries.
   forms of `write()` differ now sees the buffer form for a character, and
   for everything printed one character at a time, as `print('x')` is. What
   the composite returns is unchanged.
+- Six methods that can refuse return `bool`, as their siblings do:
+  `Model1.activateMemoryRefresh()` and `activateTestSignal()`,
+  `Keyboard::update()`, `TextFileViewer::scrollLeft()` and `scrollRight()`,
+  and `FileBrowser::reloadDirectory()` returned nothing. Each returns `true`
+  when it did its work and `false` when it did not: a bus that is not
+  mutable, no refresh timer, a call before `begin()`, a WAIT* this board
+  holds, a TEST* that does not read low, the first or the last column, a
+  page or a folder that cannot be read. An `activateTestSignal()` that finds
+  TEST* already asserted returns whether the bus is taken. A sketch that
+  ignores the result compiles and runs as before.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

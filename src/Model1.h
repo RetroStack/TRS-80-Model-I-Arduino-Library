@@ -98,7 +98,7 @@ public:
     void setLogger(ILogger &logger); // Set logger for debugging output; it is told what begin() had to warn of before there was one
     ILogger *getLogger() const;      // Get logger instance; nullptr when none is set
 
-    void activateMemoryRefresh();   // Enable memory refresh cycles; the bus has to be taken and a refresh timer selected
+    bool activateMemoryRefresh();   // Enable memory refresh cycles; false if refused: the bus has to be taken and a refresh timer selected
     void deactivateMemoryRefresh(); // Disable memory refresh cycles
     int getRefreshTimer() const;    // Get the refresh timer selected in begin(): 1 or 2, -1 for none
     bool isMemoryRefreshActive() const; // Check if memory refresh cycles are running
@@ -147,7 +147,7 @@ public:
     // ---------- Test Signal
     bool hasActiveTestSignal() const;  // Check if test signal is active
     bool isMutable() const;            // Check if the bus was taken with activateTestSignal() and can be driven
-    void activateTestSignal();   // Activate test signal and take the bus; begin() has to have run, and this board must not hold WAIT*
+    bool activateTestSignal();   // Activate test signal and take the bus; begin() has to have run, and this board must not hold WAIT*; true if the bus is taken, also when it already was
     void deactivateTestSignal(); // Release the bus pins, whatever TEST* reads, then deactivate test signal; refused after the release if begin() has not run
 
     // ---------- Wait Signal

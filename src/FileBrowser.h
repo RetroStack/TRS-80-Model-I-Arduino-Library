@@ -103,7 +103,7 @@ public:
     // Directory navigation
     bool navigateToDirectory(String directory);        // Public method to navigate to directory
     String getCurrentDirectory() const;                // Get current directory path
-    void reloadDirectory();                            // Mount the card again and reload the current directory; the selected entry stays selected if it is still there, and with none the file the browser was given is selected once
+    bool reloadDirectory();                            // Mount the card again and reload the current directory; the selected entry stays selected if it is still there, and with none the file the browser was given is selected once; false if the folder cannot be listed
 
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle input as a menu does; SELECT reads the card again while the browser shows a reason that reading again can change
 };

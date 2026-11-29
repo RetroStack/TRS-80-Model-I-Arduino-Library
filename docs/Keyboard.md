@@ -10,7 +10,7 @@ The `Keyboard` class provides high-level access to the TRS-80 Model I keyboard. 
   - [getLogger](#ilogger-getlogger-const)
 - [Keyboard State Methods](#keyboard-state-methods)
   - [isKeyPressed](#bool-iskeypressed-const)
-  - [update](#void-update)
+  - [update](#bool-update)
   - [getFirstJustPressedKey](#uint8_t-getfirstjustpressedkey)
   - [changes](#keyboardchangeiterator-changes)
 - [Live Queries](#live-queries)
@@ -65,9 +65,11 @@ Returns `true` if any key on the keyboard is currently pressed. It reads all eig
 
 **Returns:** true if any key is currently pressed, false otherwise
 
-### `void update()`
+### `bool update()`
 
 Scans the keyboard and saves the current state internally for change detection. It reports nothing: whatever changed since the scan before is forgotten.
+
+**Returns:** true when the keyboard was scanned, false when the bus is not mutable and the saved state stayed as it was
 
 _Call this function once before starting to read state to make sure the last state is up to date._
 

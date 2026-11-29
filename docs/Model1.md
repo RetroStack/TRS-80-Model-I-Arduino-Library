@@ -121,16 +121,16 @@ The logger set here covers the whole hardware stack: a `Video`, `ROM`, `Keyboard
 
 ## Memory Refresh
 
-- **`void activateMemoryRefresh()`** - Enable DRAM memory refresh cycles
+- **`bool activateMemoryRefresh()`** - Enable DRAM memory refresh cycles; `false` when refused
 - **`void deactivateMemoryRefresh()`** - Disable DRAM memory refresh cycles
 - **`int getRefreshTimer() const`** - Get the refresh timer selected in `begin()`: `1` or `2`, `-1` for none
 - **`bool isMemoryRefreshActive() const`** - Check if memory refresh cycles are running
 
 A sketch rarely calls the first two: `activateTestSignal()` starts refresh and `deactivateTestSignal()` stops it when a timer is selected.
 
-`activateMemoryRefresh()` needs the bus. While the bus is not mutable it is refused: it logs one error, `Model1: activateMemoryRefresh(): bus is not mutable; call Model1.activateTestSignal() first`, and the state keeps reporting refresh as off. The refresh interrupt puts row addresses on the address bus and pulses RAS*; while the Model I owns the bus those pins are inputs, so the interrupt would refresh nothing and take most of the processor time. A sketch needs the call only to start refresh again after it stopped it with `deactivateMemoryRefresh()` while it holds the bus.
+`activateMemoryRefresh()` needs the bus. While the bus is not mutable it is refused: it logs one error, `Model1: activateMemoryRefresh(): bus is not mutable; call Model1.activateTestSignal() first`, returns `false`, and the state keeps reporting refresh as off. The refresh interrupt puts row addresses on the address bus and pulses RAS*; while the Model I owns the bus those pins are inputs, so the interrupt would refresh nothing and take most of the processor time. A sketch needs the call only to start refresh again after it stopped it with `deactivateMemoryRefresh()` while it holds the bus.
 
-`activateMemoryRefresh()` also needs a refresh timer selected with `begin(1)` or `begin(2)`. Without one nothing would refresh, so it logs an error and the state keeps reporting refresh as off.
+`activateMemoryRefresh()` also needs a refresh timer selected with `begin(1)` or `begin(2)`. Without one nothing would refresh, so it logs an error, returns `false`, and the state keeps reporting refresh as off.
 
 `activateMemoryRefresh()` sets the timer up again every time, mode and period included, before it switches the interrupt on. `activateTestSignal()` starts refresh through it.
 
@@ -319,12 +319,12 @@ if (!Model1.isPowered()) {
 
 Controls whether the Arduino takes control of the bus.
 
-- **`void activateTestSignal()`** - Take control of the bus and make it mutable
+- **`bool activateTestSignal()`** - Take control of the bus and make it mutable; `false` when the bus is not taken
 - **`void deactivateTestSignal()`** - Release control back to the CPU
 - **`bool hasActiveTestSignal() const`** - Check if the TEST* line is low, which is its active level
 - **`bool isMutable() const`** - Check if the bus was taken with `activateTestSignal()` and can be driven
 
-`activateTestSignal()` asserts TEST*, as `activateInterruptRequestSignal()` asserts INT*, waits 5 microseconds for the Model I to let go of the bus and reads TEST* back. Only when it reads low does it make the address bus and the seven bus strobes outputs at their idle levels and mark the bus as mutable. With a refresh timer selected it then starts memory refresh. `deactivateTestSignal()` undoes this in the opposite order: refresh off, bus immutable, every bus pin an input, TEST* released to its pull-up, 5 microseconds. [Taking the Bus First](Model1LowLevel.md#taking-the-bus-first) lists the steps one by one. An `activateTestSignal()` that finds TEST* already asserted by this board changes nothing and is a warning in the log. A TEST* that still reads high after the 5 microseconds is driven high by another device, which the Model I does not let go of the bus for: the call releases TEST* again, logs one error, `Model1: activateTestSignal(): TEST* does not read low after 5 us, so another device drives it high; TEST* released, bus not taken`, and drives no bus line.
+`activateTestSignal()` asserts TEST*, as `activateInterruptRequestSignal()` asserts INT*, waits 5 microseconds for the Model I to let go of the bus and reads TEST* back. Only when it reads low does it make the address bus and the seven bus strobes outputs at their idle levels and mark the bus as mutable. With a refresh timer selected it then starts memory refresh. `deactivateTestSignal()` undoes this in the opposite order: refresh off, bus immutable, every bus pin an input, TEST* released to its pull-up, 5 microseconds. [Taking the Bus First](Model1LowLevel.md#taking-the-bus-first) lists the steps one by one. An `activateTestSignal()` that finds TEST* already asserted by this board changes nothing and is a warning in the log. A TEST* that still reads high after the 5 microseconds is driven high by another device, which the Model I does not let go of the bus for: the call releases TEST* again, logs one error, `Model1: activateTestSignal(): TEST* does not read low after 5 us, so another device drives it high; TEST* released, bus not taken`, and drives no bus line. The call returns `true` when the bus is taken and `false` when it is not: it was refused, before `begin()` or while this board holds WAIT*, or TEST* did not read low. One that finds TEST* already asserted returns whether the bus is taken, as an earlier call takes it and TEST* asserted through `Model1LowLevel` alone does not.
 
 `deactivateTestSignal()` releases the bus pins whatever TEST* reads, and before it logs anything. It stops refresh, makes the bus immutable and makes the seven strobes and every pin of both buses an input on each call, also a pin whose direction a sketch wrote through [Model1LowLevel](Model1LowLevel.md). Only then does it look at TEST*: a TEST* that this board does not assert gets a warning in the log and is left alone.
 

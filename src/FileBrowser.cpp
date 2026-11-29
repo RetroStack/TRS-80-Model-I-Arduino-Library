@@ -1130,7 +1130,7 @@ String FileBrowser::getCurrentDirectory() const
 // root that names a file sets only once the card has said so, has not been
 // selected yet. The first listing that succeeds selects it, and only that
 // one, so that it is never selected in another folder later.
-void FileBrowser::reloadDirectory()
+bool FileBrowser::reloadDirectory()
 {
     char selected[SHORT_NAME_SIZE] = "";
     const uint8_t index = _getSelectedMenuItemIndex();
@@ -1139,7 +1139,8 @@ void FileBrowser::reloadDirectory()
         strcpy(selected, _files[index].name.c_str());
     }
 
-    if (_showDirectory(true))
+    const bool listed = _showDirectory(true);
+    if (listed)
     {
         if (selected[0] != '\0')
         {
@@ -1151,6 +1152,7 @@ void FileBrowser::reloadDirectory()
         }
         _targetFilename.remove(0);
     }
+    return listed;
 }
 
 // Handle an input as a menu does. While the browser shows why it lists

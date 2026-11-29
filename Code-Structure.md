@@ -138,7 +138,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `void end()` // Deinitialize TRS-80 interface
 - `void setLogger(ILogger &logger)` // Set logger for debugging; it is told what begin() had to warn of before there was one
 - `ILogger* getLogger() const` // Get logger instance; nullptr when none is set
-- `void activateMemoryRefresh()` // Enable memory refresh cycles
+- `bool activateMemoryRefresh()` // Enable memory refresh cycles; false if refused
 - `void deactivateMemoryRefresh()` // Disable memory refresh cycles
 - `int getRefreshTimer() const` // Get the refresh timer selected in begin(): 1 or 2, -1 for none
 - `bool isMemoryRefreshActive() const` // Check if memory refresh cycles are running
@@ -170,7 +170,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool hasActiveInterruptRequestSignal() const` // Check if interrupt request signal is active
 - `bool hasActiveTestSignal() const` // Check if test signal is active
 - `bool isMutable() const` // Check if the bus was taken with activateTestSignal() and can be driven
-- `void activateTestSignal()` // Activate test signal (enables bus access)
+- `bool activateTestSignal()` // Activate test signal (enables bus access); true if the bus is taken, also when it already was
 - `void deactivateTestSignal()` // Deactivate test signal
 - `void activateWaitSignal()` // Activate wait signal
 - `void deactivateWaitSignal()` // Deactivate wait signal
@@ -474,8 +474,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool previousPage()` // Go to previous page
 - `bool goToPage(uint32_t page)` // Go to specific page (0-based)
 - `bool goToLastPage()` // Go to last page
-- `void scrollLeft()` // Scroll left horizontally
-- `void scrollRight()` // Scroll right horizontally
+- `bool scrollLeft()` // Scroll left horizontally; false at the first column or if the page cannot be loaded
+- `bool scrollRight()` // Scroll right horizontally; false when no line of the page reaches beyond the view or if the page cannot be loaded
 - `void resetHorizontalScroll()` // Reset horizontal scroll to beginning
 - `uint32_t getCurrentPage() const` // Get current page number (1-based for display)
 - `uint32_t getCurrentPageIndex() const` // Get current page index (0-based), the number goToPage() takes
@@ -522,7 +522,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setTextExtensions(const String* extensions, uint8_t count)` // Set text extensions array
 - `bool navigateToDirectory(String directory)` // Public method to navigate to directory
 - `String getCurrentDirectory() const` // Get current directory path
-- `void reloadDirectory()` // Mount the card again and reload the current directory; the selected entry stays selected if it is still there, and with none the file the browser was given is selected once
+- `bool reloadDirectory()` // Mount the card again and reload the current directory; the selected entry stays selected if it is still there, and with none the file the browser was given is selected once; false if the folder cannot be listed
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle input as a menu does; SELECT reads the card again while the browser shows a reason that reading again can change
 - `bool open() override` // Protected: initialize and load directory
 - `void _drawContent() override` // Protected: draw the rows, or "Loading..." while the card is read with none to show
@@ -578,7 +578,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `Keyboard()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
 - `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
-- `void update()` // Update keyboard state and detect changes; the state stays as it is if refused
+- `bool update()` // Update keyboard state and detect changes; false if refused, and the state stays as it is
 - `bool isKeyPressed() const` // Check if any key is currently pressed; false if refused
 - `bool isKeyPressed(uint8_t row, uint8_t column) const` // Check if the key at a row and column (0-7 each) is pressed now, leaving changes() as it is; false if refused or out of range
 - `uint8_t readRow(uint8_t row) const` // Read the keys of a row (0-7) as they are now, bit 0 for column 0, leaving changes() as it is; 0 if refused or out of range

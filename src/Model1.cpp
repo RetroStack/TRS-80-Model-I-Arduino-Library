@@ -477,7 +477,7 @@ void Model1Class::_releaseMemoryRefreshTimer()
 }
 
 // Activate memory refresh
-void Model1Class::activateMemoryRefresh()
+bool Model1Class::activateMemoryRefresh()
 {
     // The refresh interrupt writes the address bus and pulses RAS*. While
     // the bus is not taken those pins are inputs: it would refresh nothing
@@ -488,7 +488,7 @@ void Model1Class::activateMemoryRefresh()
     if (!_isMutable())
     {
         _logBusRefusal(_logger, F("Model1"), F("activateMemoryRefresh"));
-        return;
+        return false;
     }
 
     // The timer is set up again from zero: an analogWrite() on one of its
@@ -509,7 +509,9 @@ void Model1Class::activateMemoryRefresh()
     {
         // Nothing would refresh; the state must not claim otherwise
         ILogger::logErrF(_logger, F("Model1: activateMemoryRefresh(): no refresh timer was selected in begin(); memory refresh stays off"));
+        return false;
     }
+    return true;
 }
 
 // Deactivate memory refresh
@@ -1222,18 +1224,20 @@ bool Model1Class::hasActiveTestSignal() const
 }
 
 // Activate TEST signal and take the bus
-void Model1Class::activateTestSignal()
+bool Model1Class::activateTestSignal()
 {
     const __FlashStringHelper *function = F("activateTestSignal");
 
     // begin() gives the bus pins their idle levels and TEST* its pull-up
     if (!_checkBegun(function))
-        return;
+        return false;
 
+    // The bus is taken if an earlier call took it; TEST* asserted through
+    // Model1LowLevel alone does not take it
     if (_holdsTest())
     {
         _warnUnchanged(F("Model1: activateTestSignal(): TEST* is already active"));
-        return;
+        return _isMutable();
     }
 
     // A CPU that is held in a wait state does not end its machine cycle and
@@ -1243,7 +1247,7 @@ void Model1Class::activateTestSignal()
     if (_holdsWait())
     {
         _logRefusal(_logger, F("Model1"), function, F("WAIT* is active and the CPU cannot give up the bus; call deactivateWaitSignal() first"));
-        return;
+        return false;
     }
 
     // Said before the bus is taken, so that the line does not add to the time
@@ -1274,7 +1278,7 @@ void Model1Class::activateTestSignal()
     {
         _setTestSignal(false);
         ILogger::logErrF(_logger, F("Model1: activateTestSignal(): TEST* does not read low after 5 us, so another device drives it high; TEST* released, bus not taken"));
-        return;
+        return false;
     }
 
     // Set the signals as active from external system. The pins of the data
@@ -1294,6 +1298,7 @@ void Model1Class::activateTestSignal()
     {
         activateMemoryRefresh();
     }
+    return true;
 }
 
 // Deactivate TEST signal

@@ -13,7 +13,7 @@ The SD library knows files and folders by their 8.3 names: up to 8 characters, a
 - [Folders](#folders)
   - [bool navigateToDirectory(String directory)](#bool-navigatetodirectorystring-directory)
   - [String getCurrentDirectory() const](#string-getcurrentdirectory-const)
-  - [void reloadDirectory()](#void-reloaddirectory)
+  - [bool reloadDirectory()](#bool-reloaddirectory)
 - [The Listing](#the-listing)
   - [Header](#header)
   - [How Many Entries Fit](#how-many-entries-fit)
@@ -119,9 +119,9 @@ A path of more than 127 characters, once `.` and `..` are resolved, is refused l
 
 Returns the path of the current folder from the top of the card, in capitals, without a slash at its end, and `/` for the top itself. It is empty for a browser whose root cannot be used.
 
-### `void reloadDirectory()`
+### `bool reloadDirectory()`
 
-Mounts the card again and lists the current folder again. The entry that was selected is selected again when the folder still has one of that name; otherwise the first row is. Where nothing was listed before, because the card could not be read when the browser opened, the file the browser was given to select is selected, also one that a root naming a file turned out to be. That file is selected once, by the first listing that succeeds, and never again in another folder. A folder that cannot be listed shows the reason in place of the listing. This is what SELECT does while the browser shows a reason it can try again, and what a sketch calls after it has written a file to the folder.
+Mounts the card again and lists the current folder again. The entry that was selected is selected again when the folder still has one of that name; otherwise the first row is. Where nothing was listed before, because the card could not be read when the browser opened, the file the browser was given to select is selected, also one that a root naming a file turned out to be. That file is selected once, by the first listing that succeeds, and never again in another folder. A folder that cannot be listed shows the reason in place of the listing. This is what SELECT does while the browser shows a reason it can try again, and what a sketch calls after it has written a file to the folder. It returns `true` when the folder is listed, and `false` when the reason is shown instead.
 
 ## The Listing
 

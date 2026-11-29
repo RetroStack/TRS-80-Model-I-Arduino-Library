@@ -100,12 +100,12 @@ A turn shows the new page from its first column. Each of the four turning method
 ## Scrolling Sideways
 
 ```cpp
-void scrollLeft();
-void scrollRight();
+bool scrollLeft();
+bool scrollRight();
 void resetHorizontalScroll();
 ```
 
-`scrollRight()` moves the view 5 columns to the right, as long as the longest line of the page reaches beyond it. `scrollLeft()` moves it 5 columns back, and `resetHorizontalScroll()` to the first column. At either end of the range nothing happens. The page holds only the columns in view, so every step reads the page from the card again.
+`scrollRight()` moves the view 5 columns to the right, as long as the longest line of the page reaches beyond it. `scrollLeft()` moves it 5 columns back, and `resetHorizontalScroll()` to the first column. At either end of the range nothing happens, and `scrollLeft()` and `scrollRight()` return `false`; they return `true` when the view moved. The page holds only the columns in view, so every step reads the page from the card again, and a step whose page cannot be read leaves the view where it was and returns `false`; see [Read Errors](#read-errors).
 
 A line is kept up to its 512th character. A longer line is cut there, and its last three columns show dots. Bytes of 0 are left out, and the carriage return of a line that ends in CR LF is not shown.
 

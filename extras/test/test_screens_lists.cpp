@@ -2,9 +2,10 @@
  * test_screens_lists.cpp - Native tests for the selection in a menu and in a row of buttons, and for a file browser that is confined to a folder
  *
  * Part of test_screens. MenuScreen and ButtonScreen step their selection
- * over items that cannot be selected, and FileBrowser lists the card of
- * stub/FakeShield.h and stays inside its root. The checks pin what the code
- * does today, one expectation each.
+ * over items that cannot be selected, FileBrowser lists the card of
+ * stub/FakeShield.h and stays inside its root, and TextFileViewer says
+ * whether a sideways step moved its view. The checks pin what the code does
+ * today, one expectation each.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
@@ -370,10 +371,12 @@ static void testBrowserRoot()
     checkText(hints(browser), "[S] Retry", "its footer offers SELECT to try again");
     checkText(goTo(browser, "/NOPE/SUB"), "no /NOPE", "the root stays the root, and a folder below it is not entered");
     checkText(goTo(browser, "/"), "no /NOPE", "nor is the top folder");
+    CHECK(!browser->reloadDirectory(), "reloadDirectory() returns false while the card does not have the root");
     fakeCard().addFolder("/NOPE");
     fakeCard().addFile("/NOPE/FOUND.TXT", "found");
     press(FAKE_PIN_SELECT);
     checkText(shown(browser), "File Browser|> |FOUND.TXT|5B", "once the card has the folder, SELECT lists it");
+    CHECK(browser->reloadDirectory(), "and reloadDirectory() returns true while the card has it");
     loadCard();
 
     browser = openBrowser("/NOPE.DIR");
@@ -395,6 +398,7 @@ static void testBrowserRoot()
     browser = openBrowser("/GAMES");
     checkText(shown(browser), "File Browser|No SD card", "without a card the browser says so");
     checkText(hints(browser), "[S] Retry", "and offers SELECT to try again");
+    CHECK(!browser->reloadDirectory(), "reloadDirectory() returns false without a card");
     fakeCard().inserted = true;
     press(FAKE_PIN_SELECT);
     checkText(where(browser), "/GAMES #0", "SELECT lists the root once a card is in, on the first entry");
@@ -535,6 +539,36 @@ static void testBrowserBack()
     CHECK(back->getLogger() == &logger, "and its logger");
 }
 
+// A text viewer on a page whose line 10 is wider than the panel
+static void testViewerScroll()
+{
+    printf("a text viewer that scrolls sideways\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    TextFileViewer *viewer = new TextFileViewer("/GAMES/ZORK.TXT");
+    M1Shield.setScreen(viewer);
+    takeCalls();
+
+    CHECK(!viewer->scrollLeft(), "scrollLeft() at the first column does not move the view and returns false");
+    CHECK(viewer->scrollRight(), "scrollRight() moves the view and returns true while a line of the page reaches beyond it");
+    CHECK(viewer->scrollLeft(), "scrollLeft() off the first column moves the view back and returns true");
+    CHECK(!viewer->scrollLeft(), "and returns false once that has brought it to the first column");
+
+    unsigned steps = 0;
+    while (steps < 100 && viewer->scrollRight())
+    {
+        steps++;
+    }
+    CHECK(steps > 1 && steps < 100, "scrollRight() returns false once the longest line of the page ends within the view");
+
+    fakeCard().inserted = false;
+    CHECK(!viewer->scrollLeft(), "scrollLeft() returns false when the page cannot be read from the card");
+    fakeCard().inserted = true;
+    CHECK(viewer->scrollLeft(), "and true once the card is back");
+}
+
 void testScreenLists()
 {
     testMenuSelection();
@@ -542,4 +576,5 @@ void testScreenLists()
     testBrowserRoot();
     testBrowserCard();
     testBrowserBack();
+    testViewerScroll();
 }

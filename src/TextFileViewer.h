@@ -57,7 +57,7 @@ private:
     bool _showCurrentPage(bool samePage = false, bool fileWasRead = false); // Load the current page and redraw it, or show the error
     bool _showPage(bool loaded, bool fileWasRead = false);                  // Redraw the current page as it was loaded, or show the error when it was not; returns loaded
     bool _turnToPage(uint32_t page);                                        // Make a page the current one and show it; a page that cannot be loaded leaves the viewer on the page it was on
-    void _scrollTo(uint16_t offset);                                        // Show the page from another column; a page that cannot be loaded leaves the view at the column it was at
+    bool _scrollTo(uint16_t offset);                                        // Show the page from another column; false if the page cannot be loaded, which leaves the view at the column it was at
     void _setFileTitle();                                                   // Title the viewer with the name of its file
     void _drawMark(char mark, int16_t x, int16_t y, uint8_t size) const;    // Draw a mark of one character at a place on the display, in the color of the status line
     UIHintSet _getViewerHints() const;                                      // Hints for the file and the page as they are now: back, page, scroll and auto-paging
@@ -93,8 +93,8 @@ public:
     bool previousPage();          // Go to previous page
     bool goToPage(uint32_t page); // Go to specific page (0-based)
     bool goToLastPage();          // Go to last page
-    void scrollLeft();            // Scroll left horizontally
-    void scrollRight();           // Scroll right horizontally
+    bool scrollLeft();            // Scroll left horizontally; false at the first column or if the page cannot be loaded
+    bool scrollRight();           // Scroll right horizontally; false when no line of the page reaches beyond the view or if the page cannot be loaded
     void resetHorizontalScroll(); // Reset horizontal scroll to beginning
 
     // Status
