@@ -96,7 +96,18 @@ void ButtonScreen::_validateSelection()
 // Adjust view window to ensure selected item is visible
 void ButtonScreen::_adjustViewWindow()
 {
-    _viewStartIndex = listWindowOf(_viewStartIndex, _selectedButtonItemIndex, _getButtonItemCount(), _getMaxVisibleItems()).firstIndex;
+    _viewStartIndex = _getButtonWindow(_getMaxVisibleItems()).firstIndex;
+}
+
+// The buttons a bar of that many cells shows: a window that holds the
+// selected one and, where the buttons after it cannot be selected, shows
+// them as well
+ListWindow ButtonScreen::_getButtonWindow(uint8_t maxVisible) const
+{
+    const uint8_t buttonItemCount = _getButtonItemCount();
+    uint8_t lastSelectable = (uint8_t)(buttonItemCount - 1u);
+    _findEnabledItem(lastSelectable, false, buttonItemCount);
+    return buttonWindowOf(_viewStartIndex, _selectedButtonItemIndex, buttonItemCount, maxVisible, lastSelectable);
 }
 
 // Set the currently selected button item by index
@@ -216,7 +227,7 @@ void ButtonScreen::_drawFooter()
     // selected one. A target that fits as many as the primary shows the
     // window the primary has.
     uint8_t maxVisible = _getMaxVisibleItems();
-    ListWindow window = listWindowOf(_viewStartIndex, _selectedButtonItemIndex, _getButtonItemCount(), maxVisible);
+    ListWindow window = _getButtonWindow(maxVisible);
     uint8_t itemsToShow = window.itemCount;
 
     if (itemsToShow == 0)

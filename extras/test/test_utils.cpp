@@ -3395,6 +3395,57 @@ static void testTextFit()
     CHECK(dotsWhereverCut, "and a text that is cut either ends in the dots or is not shown");
 }
 
+// The window of a row of buttons, slid to show the buttons at the end that
+// cannot be selected
+static void testButtonWindowOf()
+{
+    printf("buttonWindowOf\n");
+
+    // Six buttons, the last of them disabled, as in SimpleButtonScreen
+    ListWindow window = buttonWindowOf(2, 4, 6, 3, 4);
+    CHECK(window.firstIndex == 3 && window.itemCount == 3 && window.hasBefore && !window.hasAfter, "three cells with the last button that can be selected show the disabled one behind it");
+    window = buttonWindowOf(3, 4, 6, 2, 4);
+    CHECK(window.firstIndex == 4 && window.itemCount == 2 && window.hasBefore && !window.hasAfter, "and so do two");
+    window = buttonWindowOf(0, 4, 6, 1, 4);
+    CHECK(window.firstIndex == 4 && window.itemCount == 1 && window.hasBefore && !window.hasAfter, "one cell keeps the selected button and has no mark for a button after it that cannot be selected");
+    window = buttonWindowOf(0, 1, 6, 3, 4);
+    CHECK(window.firstIndex == 0 && window.hasAfter, "a window with a button after it that can be selected is that of listWindowOf()");
+    window = buttonWindowOf(0, 2, 6, 3, 2);
+    CHECK(window.firstIndex == 2 && window.itemCount == 3 && !window.hasAfter, "with the selected button the last that can be selected, the window slides as far as it stays in it");
+
+    bool asRule = true;
+    for (uint8_t count = 0; count <= 10; count++)
+    {
+        for (uint8_t visible = 0; visible <= 11; visible++)
+        {
+            for (uint8_t start = 0; start <= 10; start++)
+            {
+                for (uint8_t index = 0; index < 11; index++)
+                {
+                    for (uint8_t last = 0; last < 11; last++)
+                    {
+                        const ListWindow plain = listWindowOf(start, index, count, visible);
+                        const ListWindow slid = buttonWindowOf(start, index, count, visible, last);
+                        const uint8_t selected = (count == 0) ? 0 : ((index < count) ? index : (uint8_t)(count - 1u));
+                        const bool beyond = last >= plain.firstIndex + plain.itemCount && last < count;
+                        if (!plain.hasAfter || beyond)
+                        {
+                            asRule = asRule && slid.firstIndex == plain.firstIndex && slid.itemCount == plain.itemCount && slid.hasBefore == plain.hasBefore && slid.hasAfter == plain.hasAfter;
+                        }
+                        else
+                        {
+                            asRule = asRule && slid.itemCount == plain.itemCount && slid.firstIndex >= plain.firstIndex && slid.firstIndex <= selected &&
+                                     selected < slid.firstIndex + slid.itemCount && !slid.hasAfter && slid.hasBefore == (slid.firstIndex > 0) &&
+                                     (slid.firstIndex + slid.itemCount == count || slid.firstIndex == selected);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    CHECK(asRule, "for every list up to 10 buttons it is the window of listWindowOf() where a button after that can be selected, and otherwise slid towards the end as far as the selected button stays in it, without a mark for what lies beyond");
+}
+
 // The width a value takes at the right of a menu row beside its label
 static void testRowValueWidth()
 {
@@ -4922,6 +4973,7 @@ int main()
     testFormatFileSize();
     testTextFit();
     testRowValueWidth();
+    testButtonWindowOf();
     testWrappedLine();
     testLabelPairFit();
     testHints();

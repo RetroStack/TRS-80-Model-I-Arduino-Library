@@ -1211,6 +1211,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `ListPage listPageOf(uint8_t index, uint8_t count, uint8_t perPage)` // The page that holds an item of a list, at perPage rows to a page
 - `struct ListWindow` // The part of a list a row of cells shows: `firstIndex`, `itemCount`, and whether the list goes on at either end, `hasBefore`, `hasAfter`
 - `ListWindow listWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t visible)` // The window of visible cells that holds an item, moved from start only as far as that takes
+- `ListWindow buttonWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t visible, uint8_t lastSelectable)` // That of listWindowOf() for a row of buttons; where no button after it can be selected, slid towards the end as far as the item stays in it, and without a mark for what lies beyond
 - `LIST_POSITION_SIZE` // Bytes formatListPosition() writes at most, the terminating zero included (8)
 - `uint8_t formatListPosition(uint8_t index, uint8_t count, uint8_t perPage, char *buffer)` // Write where item index stands in a list of count items as "n/N", n counted from 1, and return its length; a list that fits a page of perPage items has no position to show: an empty text and 0
 - `struct HeaderSplit` // How a header line is shared by a title and the position of a list: `titleWidth` from its left end, `positionWidth` at its right end

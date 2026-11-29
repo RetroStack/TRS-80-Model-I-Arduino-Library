@@ -1118,6 +1118,32 @@ ListWindow listWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t vis
     return shown;
 }
 
+// The window of a row of buttons, whose last button that can be selected is
+// lastSelectable. Where every button after the window of listWindowOf() is
+// one that cannot be selected, the selection never takes the window there,
+// so it is slid towards the end as far as the selected button stays in it:
+// the buttons at the end show, and a window of one cell, which cannot slide,
+// leaves out the mark for buttons that the selection never reaches.
+ListWindow buttonWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t visible, uint8_t lastSelectable)
+{
+    ListWindow shown = listWindowOf(start, index, count, visible);
+    if (!shown.hasAfter || (lastSelectable < count && lastSelectable >= shown.firstIndex + shown.itemCount))
+    {
+        return shown;
+    }
+
+    const uint8_t selected = (index < count) ? index : (uint8_t)(count - 1u);
+    const uint8_t lastStart = (uint8_t)(count - shown.itemCount);
+    const uint8_t first = (selected < lastStart) ? selected : lastStart;
+    if (first > shown.firstIndex)
+    {
+        shown.firstIndex = first;
+    }
+    shown.hasBefore = shown.firstIndex > 0;
+    shown.hasAfter = false;
+    return shown;
+}
+
 // Write a number of up to three digits without its terminating zero and
 // return how many digits it has
 static uint8_t writeDecimal(uint8_t value, char *out)

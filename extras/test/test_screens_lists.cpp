@@ -362,6 +362,28 @@ static void testButtonSelection()
     checkText(std::to_string(preset->selected()), "4", "a selection made before the screen opens is kept when its button can be selected");
     checkText(takeTexts(), "Preset|Buttons|Two|Three|Four", "and the bar opens on the buttons around it");
 
+    static const char *const SIX[] = {"Audio", "Video", "System", "Debug", "Network", "Reset"};
+    ButtonProbe *trailing = new ButtonProbe("Trailing");
+    trailing->disabled = 1u << 5;
+    trailing->setButtonItems(SIX, 6);
+    M1Shield.setScreen(trailing);
+    walk(trailing, FAKE_PIN_RIGHT, 3);
+    takeCalls();
+    walk(trailing, FAKE_PIN_RIGHT, 1);
+    checkText(takeTexts(), "Debug|Network|Reset", "with the last button that can be selected, a bar of three shows the disabled one behind it");
+    startShield("A", 128, 64, true);
+    ButtonProbe *narrow = new ButtonProbe("Narrow");
+    narrow->disabled = 1u << 5;
+    narrow->setButtonItems(SIX, 6);
+    M1Shield.setScreen(narrow);
+    walk(narrow, FAKE_PIN_RIGHT, 4);
+    takeCalls();
+    narrow->refresh();
+    const std::string bar = takeCalls();
+    CHECK(bar.find("A print \"Network\"") != std::string::npos && bar.find("drawFastVLine 127 ") == std::string::npos && bar.find("drawFastVLine 0 ") != std::string::npos,
+          "a bar of one with that button has the mark for the buttons before it and none for the disabled one after it, which RIGHT never reaches");
+    startShield("A", 320, 240);
+
     ButtonProbe *values = new ButtonProbe("Values");
     values->showValues = true;
     values->setButtonItems(BUTTONS, 3);

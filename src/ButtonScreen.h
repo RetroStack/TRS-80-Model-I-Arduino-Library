@@ -10,6 +10,8 @@
 #include <Arduino.h>
 #include "ContentScreen.h"
 
+struct ListWindow; // The part of a list that a row of cells shows, from utils.h
+
 // Button screen class that displays button items horizontally in an expanded footer
 class ButtonScreen : public ContentScreen
 {
@@ -21,6 +23,7 @@ private:
     bool _isItemEnabled(uint8_t index) const override; // Whether a button exists and is enabled by this class's own hook
     void _validateSelection();                         // Bring the selection back to a button that exists after the buttons changed
     void _adjustViewWindow();                          // Adjust the view window to ensure selected item is visible
+    ListWindow _getButtonWindow(uint8_t maxVisible) const; // The buttons a bar of that many cells shows, with those at the end that cannot be selected where the selection never takes it there
     void _showSelection();                             // Draw the buttons once after the selection moved, in place of a notification that covered them
 
 protected:

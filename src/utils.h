@@ -115,6 +115,7 @@ struct ListWindow
 };
 
 ListWindow listWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t visible); // The window of visible cells that holds an item, moved from start only as far as that takes
+ListWindow buttonWindowOf(uint8_t start, uint8_t index, uint8_t count, uint8_t visible, uint8_t lastSelectable); // That of listWindowOf() for a row of buttons; where no button after it can be selected, slid towards the end as far as the item stays in it, and without a mark for what lies beyond
 
 constexpr uint8_t LIST_POSITION_SIZE = 8; // Bytes formatListPosition() writes at most, the terminating zero included
 

@@ -177,11 +177,11 @@ The bar has one cell for every 100 pixels of display width, and at least one. Th
 | 320                                        | 3     | 106             |
 | 480 (ST7796)                               | 4     | 120             |
 
-With more buttons than cells, the bar shows a window of them that always holds the selected one. The window moves only as far as it has to: a selection that passes its right end brings the next button in at the right, and one that wraps from the last button to the first brings the window back to the start. With more than one display attached, each shows the window that fits its own width, so two displays of different widths can show different parts of the bar.
+With more buttons than cells, the bar shows a window of them that always holds the selected one. The window moves only as far as it has to: a selection that passes its right end brings the next button in at the right, and one that wraps from the last button to the first brings the window back to the start. Where the buttons after the window are all disabled, so that the selection never takes the window there, the window slides towards the end as far as the selected button stays in it, so that those buttons show: in a bar of three with six buttons of which the last is disabled, the fifth button brings the sixth in at the right. With more than one display attached, each shows the window that fits its own width, so two displays of different widths can show different parts of the bar.
 
 ### Buttons Beyond the Bar
 
-When buttons lie beyond an end of the window, the button at that end carries a small filled triangle at its outer edge that points out of the bar: at the left edge while buttons come before the first one shown, at the right edge while buttons follow the last one shown.
+When buttons lie beyond an end of the window, the button at that end carries a small filled triangle at its outer edge that points out of the bar: at the left edge while buttons come before the first one shown, at the right edge while buttons follow the last one shown. A bar of one cell, which cannot slide, has no mark at the right edge where every button after it is disabled, since RIGHT never reaches them.
 
 - **Size.** 6 pixels wide and 11 high; 4 by 7 on small displays. It is centered on the height of the bar.
 - **Color.** That of the label of the button it stands in, so it shows on the selected button as on the others.

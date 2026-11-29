@@ -1010,6 +1010,14 @@ messages on.
   never said that SELECT reads the card again or that MENU goes back. On such
   a panel the hints the footer would show now stand one line under the message
   of an error state, in their compact form, and follow when they change.
+- **Buttons:** a `ButtonScreen` whose last buttons were disabled never showed
+  them: the window of the bar ends only at a button the selection can reach,
+  while the mark at its right edge still promised buttons beyond, which RIGHT
+  never reached. SimpleButtonScreen's disabled Reset was drawn on no panel.
+  Where every button after the window is disabled, the window now slides
+  towards the end as far as the selected button stays in it, so those buttons
+  show, and a bar of one cell, which cannot slide, leaves out the mark.
+  `utils.h` has `buttonWindowOf()` for the rule.
 
 ### Added
 

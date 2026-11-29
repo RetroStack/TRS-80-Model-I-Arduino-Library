@@ -927,6 +927,7 @@ ListPage	KEYWORD1
 listPageOf	KEYWORD2
 ListWindow	KEYWORD1
 listWindowOf	KEYWORD2
+buttonWindowOf	KEYWORD2
 LIST_POSITION_SIZE	LITERAL1
 formatListPosition	KEYWORD2
 HeaderSplit	KEYWORD1
