@@ -14,9 +14,9 @@ static Screen *backToMainScreen(void *)
     return new (std::nothrow) ComprehensiveButtonScreen();
 }
 
-// The detail screen of one setting, by its number in SettingsScreen. The menu
-// button on it comes back to the main screen, which then shows the new value.
-static Screen *openSetting(int type)
+// The detail screen of one setting. The menu button on it comes back to the
+// main screen, which then shows the new value.
+static Screen *openSetting(SettingType type)
 {
     SettingsScreen *settingsScreen = new (std::nothrow) SettingsScreen(type);
     if (settingsScreen != nullptr)
@@ -98,13 +98,13 @@ Screen *ComprehensiveButtonScreen::_getSelectedButtonItemScreen(int index)
         }
         return aboutScreen;
     }
-    case 3: // Test - disabled, so stay on current screen
-        return nullptr;
     case 4: // Audio - disabled while audio is off
-        return openSetting(0); // The audio setting of SettingsScreen
+        return openSetting(SETTING_AUDIO);
     case 5: // Debug
-        return openSetting(5); // Its debug setting
+        return openSetting(SETTING_DEBUG);
     default:
+        // Test (3) is always disabled and never arrives here: a disabled
+        // button is not activated
         return nullptr;
     }
 }
@@ -135,15 +135,13 @@ const __FlashStringHelper *ComprehensiveButtonScreen::_getButtonItemConfigValueF
     }
 }
 
-// A value that is put together at run time goes into a buffer
+// A value that is put together at run time goes into a buffer of this screen
 const char *ComprehensiveButtonScreen::_getButtonItemConfigValue(uint8_t index)
 {
-    static char buffer[16]; // Static buffer for dynamic values
-
     if (index == 4 && buttonDemoSettings.audioEnabled)
     {
-        formatPercent(buffer, sizeof(buffer), buttonDemoSettings.volume);
-        return buffer;
+        formatPercent(_configBuffer, sizeof(_configBuffer), buttonDemoSettings.volume);
+        return _configBuffer;
     }
     return nullptr;
 }

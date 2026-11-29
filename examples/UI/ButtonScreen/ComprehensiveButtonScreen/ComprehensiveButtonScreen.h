@@ -5,6 +5,9 @@
 
 class ComprehensiveButtonScreen : public ButtonScreen
 {
+private:
+    char _configBuffer[16]; // A button value put together at run time
+
 protected:
     void _drawContent() override;
     Screen *_getSelectedButtonItemScreen(int index) override;

@@ -3,16 +3,23 @@
 
 #include <ConsoleScreen.h>
 
+// The settings a SettingsScreen can show, one per screen
+enum SettingType : uint8_t
+{
+    SETTING_AUDIO,
+    SETTING_DEBUG
+};
+
 class SettingsScreen : public ConsoleScreen
 {
 private:
-    int _settingType;
+    SettingType _settingType;
 
 protected:
     void _executeOnce() override;
 
 public:
-    SettingsScreen(int type);
+    SettingsScreen(SettingType type);
 
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 };

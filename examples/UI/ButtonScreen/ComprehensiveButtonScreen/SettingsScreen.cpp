@@ -1,12 +1,17 @@
 #include "SettingsScreen.h"
 #include "GlobalSettings.h"
 
-SettingsScreen::SettingsScreen(int type) : ConsoleScreen(), _settingType(type)
+SettingsScreen::SettingsScreen(SettingType type) : ConsoleScreen(), _settingType(type)
 {
-    const __FlashStringHelper *titles[] = {F("Audio"), F("Brightness"), F("Volume"), F("WiFi"), F("Contrast"), F("Debug")};
-    if (type >= 0 && type < 6)
+    switch (type)
     {
-        setTitleF(titles[type]);
+    case SETTING_AUDIO:
+        setTitleF(F("Audio"));
+        break;
+
+    case SETTING_DEBUG:
+        setTitleF(F("Debug"));
+        break;
     }
 }
 
@@ -16,7 +21,7 @@ void SettingsScreen::_executeOnce()
 
     switch (_settingType)
     {
-    case 0: // Audio
+    case SETTING_AUDIO:
         println(F("Audio Settings"));
         println();
         print(F("Status: "));
@@ -25,53 +30,7 @@ void SettingsScreen::_executeOnce()
         println(F("[^v] Toggle"));
         break;
 
-    case 1: // Brightness
-        println(F("Brightness Control"));
-        println();
-        print(F("Level: "));
-        print(buttonDemoSettings.brightness);
-        println(F("%"));
-        println();
-        println(F("[<>] Adjust"));
-        break;
-
-    case 2: // Volume
-        println(F("Volume Control"));
-        println();
-        if (!buttonDemoSettings.audioEnabled)
-        {
-            println(F("Audio is disabled!"));
-        }
-        else
-        {
-            print(F("Level: "));
-            print(buttonDemoSettings.volume);
-            println(F("%"));
-            println();
-            println(F("[<>] Adjust"));
-        }
-        break;
-
-    case 3: // WiFi
-        println(F("Network Settings"));
-        println();
-        print(F("WiFi: "));
-        println(onOffText(buttonDemoSettings.wifiEnabled));
-        println();
-        println(F("[^v] Toggle"));
-        break;
-
-    case 4: // Contrast
-        println(F("Display Contrast"));
-        println();
-        print(F("Level: "));
-        print(buttonDemoSettings.contrast);
-        println(F("%"));
-        println();
-        println(F("[<>] Adjust"));
-        break;
-
-    case 5: // Debug
+    case SETTING_DEBUG:
         println(F("Debug Mode"));
         println();
         print(F("Status: "));
@@ -91,7 +50,7 @@ Screen *SettingsScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t o
 
     switch (_settingType)
     {
-    case 0: // Audio toggle
+    case SETTING_AUDIO: // Audio toggle
         if (action & (BUTTON_UP | BUTTON_DOWN))
         {
             buttonDemoSettings.audioEnabled = !buttonDemoSettings.audioEnabled;
@@ -99,30 +58,7 @@ Screen *SettingsScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t o
         }
         break;
 
-    case 1: // Brightness adjustment
-        needsRefresh = nudgePercent(buttonDemoSettings.brightness, action);
-        break;
-
-    case 2: // Volume adjustment
-        if (buttonDemoSettings.audioEnabled)
-        {
-            needsRefresh = nudgePercent(buttonDemoSettings.volume, action);
-        }
-        break;
-
-    case 3: // WiFi toggle
-        if (action & (BUTTON_UP | BUTTON_DOWN))
-        {
-            buttonDemoSettings.wifiEnabled = !buttonDemoSettings.wifiEnabled;
-            needsRefresh = true;
-        }
-        break;
-
-    case 4: // Contrast adjustment
-        needsRefresh = nudgePercent(buttonDemoSettings.contrast, action);
-        break;
-
-    case 5: // Debug toggle
+    case SETTING_DEBUG: // Debug toggle
         if (action & (BUTTON_UP | BUTTON_DOWN))
         {
             buttonDemoSettings.debugMode = !buttonDemoSettings.debugMode;

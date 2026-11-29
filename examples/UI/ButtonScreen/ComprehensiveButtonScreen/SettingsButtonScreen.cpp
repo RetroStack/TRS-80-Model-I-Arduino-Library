@@ -85,12 +85,9 @@ Screen *SettingsButtonScreen::_getSelectedButtonItemScreen(int index)
         refreshButtons();
         break;
 
-    case 2: // Volume - adjust if audio is enabled
-        if (buttonDemoSettings.audioEnabled)
-        {
-            cyclePercent(buttonDemoSettings.volume);
-            refreshButtons();
-        }
+    case 2: // Volume - enabled only while audio is on
+        cyclePercent(buttonDemoSettings.volume);
+        refreshButtons();
         break;
 
     case 3: // Network - toggle WiFi
@@ -98,12 +95,9 @@ Screen *SettingsButtonScreen::_getSelectedButtonItemScreen(int index)
         refreshButtons();
         break;
 
-    case 4: // View (Contrast) - cycle if brightness allows
-        if (buttonDemoSettings.brightness > 10)
-        {
-            cyclePercent(buttonDemoSettings.contrast);
-            refreshButtons();
-        }
+    case 4: // View (Contrast) - cycle through values
+        cyclePercent(buttonDemoSettings.contrast);
+        refreshButtons();
         break;
 
     case 5: // Debug - toggle debug mode
@@ -117,46 +111,44 @@ Screen *SettingsButtonScreen::_getSelectedButtonItemScreen(int index)
 
 const char *SettingsButtonScreen::_getButtonItemConfigValue(uint8_t index)
 {
-    static char buffer[16]; // Static buffer for return values
-
     switch (index)
     {
     case 0: // Audio
-        strcpy_P(buffer, (PGM_P)onOffText(buttonDemoSettings.audioEnabled));
+        strcpy_P(_configBuffer, (PGM_P)onOffText(buttonDemoSettings.audioEnabled));
         break;
 
     case 1: // Brightness
-        formatPercent(buffer, sizeof(buffer), buttonDemoSettings.brightness);
+        formatPercent(_configBuffer, sizeof(_configBuffer), buttonDemoSettings.brightness);
         break;
 
     case 2: // Volume
         if (buttonDemoSettings.audioEnabled)
         {
-            formatPercent(buffer, sizeof(buffer), buttonDemoSettings.volume);
+            formatPercent(_configBuffer, sizeof(_configBuffer), buttonDemoSettings.volume);
         }
         else
         {
-            strcpy_P(buffer, PSTR("N/A"));
+            strcpy_P(_configBuffer, PSTR("N/A"));
         }
         break;
 
     case 3: // Network
-        strcpy_P(buffer, (PGM_P)onOffText(buttonDemoSettings.wifiEnabled));
+        strcpy_P(_configBuffer, (PGM_P)onOffText(buttonDemoSettings.wifiEnabled));
         break;
 
     case 4: // View (Contrast)
-        formatPercent(buffer, sizeof(buffer), buttonDemoSettings.contrast);
+        formatPercent(_configBuffer, sizeof(_configBuffer), buttonDemoSettings.contrast);
         break;
 
     case 5: // Debug - animated status
         if (buttonDemoSettings.debugMode)
         {
             const __FlashStringHelper *frames[] = {F("ACT."), F("ACT-"), F("ACT\\"), F("ACT|")};
-            strcpy_P(buffer, (PGM_P)frames[_animationFrame % 4]);
+            strcpy_P(_configBuffer, (PGM_P)frames[_animationFrame % 4]);
         }
         else
         {
-            strcpy_P(buffer, (PGM_P)onOffText(false));
+            strcpy_P(_configBuffer, (PGM_P)onOffText(false));
         }
         break;
 
@@ -164,7 +156,7 @@ const char *SettingsButtonScreen::_getButtonItemConfigValue(uint8_t index)
         return nullptr;
     }
 
-    return buffer;
+    return _configBuffer;
 }
 
 // Dynamic enable/disable based on current state
@@ -174,9 +166,6 @@ bool SettingsButtonScreen::_isButtonItemEnabled(uint8_t index) const
     {
     case 2: // Volume - only enabled if audio is on
         return buttonDemoSettings.audioEnabled;
-
-    case 4: // View options - disabled if brightness too low
-        return buttonDemoSettings.brightness > 10;
 
     default:
         return true;

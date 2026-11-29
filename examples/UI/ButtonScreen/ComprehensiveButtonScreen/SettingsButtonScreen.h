@@ -8,6 +8,7 @@ class SettingsButtonScreen : public ButtonScreen
 private:
     unsigned long _lastUpdate;
     uint8_t _animationFrame;
+    char _configBuffer[16]; // A button value put together at run time
 
 protected:
     void _drawContent() override;
