@@ -776,6 +776,15 @@ published version meets the changes of all three entries.
   where CR and LF fall into two blocks of the count, and pages start behind
   the whole line end. Tab stops are every 4 columns, as on the console. A
   line of 512 characters that ends in CR LF is no longer marked as cut.
+- **BinaryFileViewer:** rows are put together on the stack, hex digits are in
+  upper case, and DEL shows as a dot. Each row was built in three `String`
+  objects that grew a character at a time, about 90 heap operations for a
+  row of 16 bytes: every page turn churned the heap, and a growth that failed
+  left a part short and moved the columns behind it. The new `formatHexRow()`
+  of `utils.h` writes the row into a buffer of 80 bytes. The rows and the
+  status line now write hex in upper case, as the memory and ROM dumps of the
+  library do, and the character column shows `0x20` to `0x7E`: DEL, which the
+  font draws as a symbol, is a dot like every other byte outside that range.
 
 ### Added
 

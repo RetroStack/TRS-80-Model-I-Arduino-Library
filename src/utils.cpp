@@ -2187,7 +2187,7 @@ static void statusAddNumber(StatusText &text, uint32_t value, uint8_t base, uint
     do
     {
         const uint8_t digit = (uint8_t)(value % base);
-        digits[count++] = (char)((digit < 10) ? ('0' + digit) : ('a' + digit - 10));
+        digits[count++] = (char)((digit < 10) ? ('0' + digit) : ('A' + digit - 10));
         value /= base;
     } while ((value != 0 || count < minDigits) && count < sizeof(digits));
 
@@ -2272,6 +2272,79 @@ uint16_t textWholeColumns(uint16_t width, uint8_t margin, uint8_t textSize)
         return 0;
     }
     return (uint16_t)((saturatingSubtract(width, margin) + textSize) / uiCharWidth(textSize));
+}
+
+// Write a row of a hex view as three texts, one behind the other in a buffer
+// of HEX_ROW_SIZE bytes, each with its terminator, so that each can be drawn
+// in its color without a String on the heap. The digits of the address are at
+// most 8 and the places of a row at most 16, which is what the buffer holds:
+// the layout of the viewer asks for no more. The characters are those of the
+// bytes from 0x20 to 0x7E; a control byte, DEL and a byte above it, which the
+// font draws as some symbol, show as '.'.
+HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const uint8_t *bytes, uint8_t count, uint8_t perRow, bool chars)
+{
+    // A digit computed, not looked up: a table of the 16 would lie in RAM
+    auto hexDigit = [](uint32_t nibble) -> char
+    { return (char)((nibble < 10) ? ('0' + nibble) : ('A' + nibble - 10)); };
+    HexRowLengths lengths = {0, 0, 0};
+
+    if (digits > 8)
+    {
+        digits = 8;
+    }
+    if (perRow > 16)
+    {
+        perRow = 16;
+    }
+    if (count > perRow)
+    {
+        count = perRow;
+    }
+
+    // The address, as wide as its value needs and at least digits wide
+    uint8_t width = 1;
+    while (width < 8 && (address >> (4u * width)) != 0)
+    {
+        width++;
+    }
+    if (width < digits)
+    {
+        width = digits;
+    }
+    char *out = buffer;
+    for (uint8_t digit = width; digit > 0; digit--)
+    {
+        *out++ = hexDigit((address >> (4u * (digit - 1u))) & 0x0Fu);
+    }
+    *out++ = ':';
+    *out++ = ' ';
+    lengths.address = (uint8_t)(out - buffer);
+    *out++ = '\0';
+
+    char *text = out;
+    for (uint8_t place = 0; place < perRow; place++)
+    {
+        *out++ = (place < count) ? hexDigit(bytes[place] >> 4) : '-';
+        *out++ = (place < count) ? hexDigit(bytes[place] & 0x0Fu) : '-';
+        *out++ = ' ';
+    }
+    lengths.bytes = (uint8_t)(out - text);
+    *out++ = '\0';
+
+    text = out;
+    if (chars)
+    {
+        *out++ = ' ';
+        for (uint8_t place = 0; place < perRow; place++)
+        {
+            const uint8_t value = (place < count) ? bytes[place] : (uint8_t)' ';
+            *out++ = (value >= 0x20 && value <= 0x7E) ? (char)value : '.';
+        }
+    }
+    lengths.chars = (uint8_t)(out - text);
+    *out = '\0';
+
+    return lengths;
 }
 
 // Write the status line of a hex viewer and return its length. It says which

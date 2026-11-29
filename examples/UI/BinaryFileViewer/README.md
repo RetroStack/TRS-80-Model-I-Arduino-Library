@@ -18,7 +18,7 @@ Two sketches for the `BinaryFileViewer` class: one viewer on one file, and a men
 `BinaryFileViewer` is a `ContentScreen` that shows any file from the SD card as a hex dump, one page at a time. A row holds the offset of its first byte, the bytes in hex and, where the display has room for it, the same bytes as characters. Only the current page is kept in memory.
 
 - The header shows the name of the file, unless the sketch sets another title.
-- Where the content has eight rows or more, the last one is a status line such as `Page 3/74  0150-01f7 of 3000`: the page, the offsets of the first and last byte shown and the size of the file, in hex.
+- Where the content has eight rows or more, the last one is a status line such as `Page 3/74  0150-01F7 of 3000`: the page, the offsets of the first and last byte shown and the size of the file, in hex.
 - A file that cannot be shown does not close the viewer. It shows "No SD card", "Cannot open file", "Cannot read file" or "Out of memory" in place of the dump.
 - A file name has to fit the 8.3 form of the SD library: up to eight characters, a dot and up to three more.
 

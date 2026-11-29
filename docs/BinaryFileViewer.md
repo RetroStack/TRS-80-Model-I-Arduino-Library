@@ -67,13 +67,13 @@ The size of the file and the layout are known once the first page was read, whic
 The header shows the title. Each row of the content area shows the offset of its first byte, a colon, the bytes as two hex digits each and, where it fits, the characters of the bytes:
 
 ```
-00000000: 48 65 6c 6c 6f 2c 20 4d  Hello, M
-00000008: 6f 64 65 6c 20 49 0d 0a  odel I..
-00000010: 00 ff -- -- -- -- -- --  ..
+00000000: 48 65 6C 6C 6F 2C 20 4D  Hello, M
+00000008: 6F 64 65 6C 20 49 0D 0A  odel I..
+00000010: 00 FF -- -- -- -- -- --  ..
 ```
 
-- **Address** in yellow, **bytes** in cyan, **characters** in white, on black. Hex digits are lower case.
-- **Characters.** The bytes `0x20` to `0x7F` are shown as their character, every other byte as a dot.
+- **Address** in yellow, **bytes** in cyan, **characters** in white, on black. Hex digits are upper case, in the rows and in the status line.
+- **Characters.** The bytes `0x20` to `0x7E` are shown as their character, every other byte as a dot: the control bytes, DEL (`0x7F`) and the bytes above it, which the font would draw as symbols.
 - **Past the end of the file** the last row shows `--` in place of a byte.
 
 ### Layout per Display
@@ -168,7 +168,7 @@ Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override
 - **Large files.** Offsets and sizes are 32 bits wide, as they are on the card.
 - **Memory of the object.** A `BinaryFileViewer` is 72 bytes, as the compiler counts them for the Mega 2560.
 - **Memory of the page.** The bytes of one page are on the heap from the first page on: the "Bytes on a page" of the [table](#layout-per-display), 152 on a 320 x 240 display and 464 on a 480 x 320 one. They are allocated only while the heap has room for them and 512 bytes more, which stay free for the stack: for drawing and for a log line.
-- **Drawing takes heap for a moment.** The three parts of a row are put together in `String` objects while the row is drawn, and each is copied once as it is drawn: about 110 bytes at the most for a row of 16 bytes and about 60 for a row of 8. Counted from the lengths of the texts, not measured. A row loses text when the heap is too short for it.
+- **Drawing takes no heap.** The three parts of a row are put together on the stack, in a buffer of 80 bytes, with `formatHexRow()` of `utils.h`, and drawn from there.
 - **Time.** A turn reads one page from the card and draws it. No button is read meanwhile. Not measured on a card.
 
 ## Example

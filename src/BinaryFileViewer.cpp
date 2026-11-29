@@ -247,81 +247,24 @@ void BinaryFileViewer::_displayBinaryContent()
         if (lineStartInBuffer >= _bytesInBuffer || currentY + lineHeight > _getContentHeight())
             break;
 
+        // The three parts of the row, put together on the stack: the
+        // address, the bytes in hex and, where the layout has room for them,
+        // their characters. Each is drawn in its color behind the one before.
+        char row[HEX_ROW_SIZE];
+        const uint16_t inRow = saturatingSubtract(_bytesInBuffer, lineStartInBuffer);
+        const HexRowLengths lengths = formatHexRow(row, lineOffset, _layout.addressDigits, _pageBuffer + lineStartInBuffer,
+                                                   (uint8_t)((inRow < bytesPerLine) ? inRow : bytesPerLine), (uint8_t)bytesPerLine, _layout.showAscii);
+        const char *bytesText = row + lengths.address + 1;
+        const char *charsText = bytesText + lengths.bytes + 1;
+
         uint16_t currentX = startX;
-
-        // Build and display address part, padded with zeros to its column
-        String addressPart = "";
-        for (uint8_t digit = _layout.addressDigits; digit > 1; digit--)
+        drawText(currentX, currentY, row, UI_COLOR_HEX_ADDRESS_FG, 1);
+        currentX += lengths.address * UI_CHAR_WIDTH;
+        drawText(currentX, currentY, bytesText, UI_COLOR_HEX_BYTES_FG, 1);
+        currentX += lengths.bytes * UI_CHAR_WIDTH;
+        if (lengths.chars > 0)
         {
-            if (lineOffset < ((uint32_t)1 << (4 * (digit - 1))))
-                addressPart += '0';
-        }
-        addressPart += String(lineOffset, HEX);
-        addressPart += ':';
-        addressPart += ' ';
-
-        // Draw address in yellow
-        drawText(currentX, currentY, addressPart, UI_COLOR_HEX_ADDRESS_FG, 1);
-        currentX += addressPart.length() * UI_CHAR_WIDTH;
-
-        // Build and display hex bytes
-        String hexPart = "";
-        for (uint16_t byte = 0; byte < bytesPerLine; byte++)
-        {
-            uint16_t bufferIndex = lineStartInBuffer + byte;
-            if (bufferIndex < _bytesInBuffer)
-            {
-                uint8_t value = _pageBuffer[bufferIndex];
-                if (value < 0x10)
-                    hexPart += '0';
-                hexPart += String(value, HEX);
-                hexPart += ' ';
-            }
-            else
-            {
-                hexPart += '-';
-                hexPart += '-';
-                hexPart += ' ';
-            }
-        }
-
-        // Draw hex bytes in cyan
-        drawText(currentX, currentY, hexPart, UI_COLOR_HEX_BYTES_FG, 1);
-        currentX += hexPart.length() * UI_CHAR_WIDTH;
-
-        // The character column, where the layout has room for it
-        if (_layout.showAscii)
-        {
-            // Build and display ASCII representation
-            String asciiPart;
-            asciiPart += ' ';
-            for (uint16_t byte = 0; byte < bytesPerLine; byte++)
-            {
-                uint16_t bufferIndex = lineStartInBuffer + byte;
-                if (bufferIndex < _bytesInBuffer)
-                {
-                    uint8_t value = _pageBuffer[bufferIndex];
-                    // Standard hex editor convention:
-                    // 0x00-0x1F: Control characters -> "."
-                    // 0x20-0x7F: Printable ASCII -> actual character
-                    // 0x80-0xFF: Extended/graphics characters -> "."
-                    if (value >= 0x20 && value <= 0x7F)
-                    {
-                        asciiPart += (char)value;
-                    }
-                    else
-                    {
-                        asciiPart += '.';
-                    }
-                }
-                else
-                {
-                    asciiPart += ' ';
-                }
-            }
-
-            // Draw ASCII in white
-            drawText(currentX, currentY, asciiPart, UI_COLOR_TEXT_FG, 1);
+            drawText(currentX, currentY, charsText, UI_COLOR_TEXT_FG, 1);
         }
     }
 

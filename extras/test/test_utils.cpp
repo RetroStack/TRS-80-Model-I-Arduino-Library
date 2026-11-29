@@ -3992,15 +3992,52 @@ static void testViewerStatus()
     CHECK(text(11, 12345, 12345, 500, true, true, true) == "" && text(1, 3, 12, 0, false, false, true) == "", "a line never ends inside the page count");
     CHECK(formatTextViewerStatus(nullptr, 20, 1, 1, 0, false, false, false) == 0 && formatTextViewerStatus(buffer, 0, 1, 1, 0, false, false, false) == 0, "no buffer, no text");
 
-    CHECK(hex(FULL, 3, 74, 0x150, 168, 0x3000, 4, false) == "Page 3/74  0150-01f7 of 3000", "hex: the page of pages, the bytes shown and the size, as the address column writes them");
-    CHECK(hex(FULL, 3, 74, 0x150, 168, 0x3000, 4, true) == "3/74 0150-01f7/3000", "the compact form of the same, 19 characters");
+    CHECK(hex(FULL, 3, 74, 0x150, 168, 0x3000, 4, false) == "Page 3/74  0150-01F7 of 3000", "hex: the page of pages, the bytes shown and the size, in upper case as the address column writes them");
+    CHECK(hex(FULL, 3, 74, 0x150, 168, 0x3000, 4, true) == "3/74 0150-01F7/3000", "the compact form of the same, 19 characters");
     CHECK(hex(FULL, 1, 1, 0, 1, 1, 8, false) == "Page 1/1  00000000-00000000 of 00000001", "a file of one byte, with 8 digits");
-    CHECK(hex(FULL, 2, 2, 0xfff0, 16, 0x10000, 4, false) == "Page 2/2  fff0-ffff of 10000", "a size that needs a digit more has it");
-    CHECK(hex(FULL, 4294967295ul, 4294967295ul, 0xfffffff0ul, 16, 0xfffffffful, 8, false) == "Page 4294967295/4294967295  fffffff0-ffffffff of ffffffff", "the longest hex status fits the buffer whole");
+    CHECK(hex(FULL, 2, 2, 0xfff0, 16, 0x10000, 4, false) == "Page 2/2  FFF0-FFFF of 10000", "a size that needs a digit more has it");
+    CHECK(hex(FULL, 4294967295ul, 4294967295ul, 0xfffffff0ul, 16, 0xfffffffful, 8, false) == "Page 4294967295/4294967295  FFFFFFF0-FFFFFFFF of FFFFFFFF", "the longest hex status fits the buffer whole");
     CHECK(hex(FULL, 1, 0, 0, 0, 0, 4, false) == "Empty file" && hex(FULL, 1, 0, 0, 0, 0, 4, true) == "Empty", "a file without bytes has no page to count");
     CHECK(hex(FULL, 3, 74, 0x150, 0, 0x3000, 4, false) == "Page 3/74", "a page whose bytes could not be read shows no range");
-    CHECK(hex(21, 12, 512, 0x150, 168, 0x13000, 6, true) == "12/512 000150-0001f7", "20 columns and 6 digits: the size is left out, the range is whole");
+    CHECK(hex(21, 12, 512, 0x150, 168, 0x13000, 6, true) == "12/512 000150-0001F7", "20 columns and 6 digits: the size is left out, the range is whole");
     CHECK(hex(20, 12, 512, 0x150, 168, 0x13000, 6, true) == "12/512" && hex(6, 12, 512, 0x150, 168, 0x13000, 6, true) == "", "a range that does not fit goes whole; so does the page count");
+}
+
+// A row of a hex view as formatHexRow() writes it: its three texts, joined by '|'
+static std::string hexRowOf(uint32_t address, uint8_t digits, const uint8_t *bytes, uint8_t count, uint8_t perRow, bool chars)
+{
+    char buffer[HEX_ROW_SIZE + 2];
+    memset(buffer, '#', sizeof(buffer));
+    const HexRowLengths lengths = formatHexRow(buffer, address, digits, bytes, count, perRow, chars);
+    const char *bytesText = buffer + lengths.address + 1;
+    const char *charsText = bytesText + lengths.bytes + 1;
+    if (buffer[HEX_ROW_SIZE] != '#' || strlen(buffer) != lengths.address || strlen(bytesText) != lengths.bytes || strlen(charsText) != lengths.chars)
+    {
+        return "(lengths or bounds)";
+    }
+    return std::string(buffer) + "|" + bytesText + "|" + charsText;
+}
+
+// formatHexRow() writes the address, the bytes and their characters of a row of the hex viewer
+static void testHexRow()
+{
+    printf("formatHexRow\n");
+
+    const uint8_t text[] = {'H', 'e', 'l', 'l', 'o', ',', ' ', 'M'};
+    CHECK(hexRowOf(0, 8, text, 8, 8, true) == "00000000: |48 65 6C 6C 6F 2C 20 4D | Hello, M", "a full row: the address and \": \", the bytes in upper-case hex, a space and their characters");
+    const uint8_t edges[] = {0x00, 0x1F, 0x20, 0x7E, 0x7F, 0x80, 0xAB, 0xFF};
+    CHECK(hexRowOf(0x10, 4, edges, 8, 8, true) == "0010: |00 1F 20 7E 7F 80 AB FF | .. ~....", "0x20 to 0x7E are their characters; control bytes, DEL and bytes above it are dots");
+    CHECK(hexRowOf(0x1F8, 6, text, 3, 4, true) == "0001F8: |48 65 6C -- | Hel ", "past the end of the file a place shows -- and no character");
+    CHECK(hexRowOf(0xABCDEF01ul, 8, text, 2, 2, false) == "ABCDEF01: |48 65 |", "without characters the third text is empty");
+    CHECK(hexRowOf(0x10000, 4, text, 1, 1, false) == "10000: |48 |", "an address that needs more digits than asked for has them");
+
+    uint8_t full[16];
+    for (uint8_t i = 0; i < 16; i++)
+    {
+        full[i] = (uint8_t)(0x30 + i);
+    }
+    CHECK(hexRowOf(0xFFFFFFF0ul, 8, full, 16, 16, true) == "FFFFFFF0: |30 31 32 33 34 35 36 37 38 39 3A 3B 3C 3D 3E 3F | 0123456789:;<=>?", "the longest row, 8 digits and 16 bytes with their characters, fits HEX_ROW_SIZE");
+    CHECK(hexRowOf(0, 8, full, 16, 40, true).substr(0, 10) == "00000000: ", "more places than a row holds are cut to 16, inside the buffer");
 }
 
 // The text of the table that a value stands for
@@ -4701,6 +4738,7 @@ int main()
     testPathBaseName();
     testTextWholeColumns();
     testViewerStatus();
+    testHexRow();
     testUITexts();
     testTextPageIndex();
     testTextPageIndexLineEnds();

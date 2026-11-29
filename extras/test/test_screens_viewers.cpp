@@ -191,10 +191,28 @@ static void testTextLineEnds()
     loadCard();
 }
 
+// The rows of a hex viewer
+static void testHexRows()
+{
+    printf("the rows of a hex viewer\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    BinaryFileViewer *viewer = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    M1Shield.setScreen(viewer);
+    const std::string page = shown(viewer);
+    CHECK(holds(page, "|00000008: |08 09 0A 0B 0C 0D 0E 0F | ........|"), "a row shows its address, its bytes in upper-case hex and their characters, a dot for a control byte");
+    CHECK(holds(page, "|00000078: |78 79 7A 7B 7C 7D 7E 7F | xyz{|}~.|"), "the characters run from 0x20 to 0x7E, and DEL is a dot");
+    press(FAKE_PIN_DOWN);
+    CHECK(holds(shown(viewer), "|Page 2/4  00000098-0000012F of 00000258"), "the status line writes its hex in upper case as well");
+}
+
 void testScreenViewers()
 {
     testTextFollow();
     testTextRetry();
     testTextColumns();
     testTextLineEnds();
+    testHexRows();
 }
