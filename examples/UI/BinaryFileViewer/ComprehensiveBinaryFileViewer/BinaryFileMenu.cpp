@@ -82,5 +82,5 @@ Screen *BinaryFileMenu::_backToMenu(void *context)
 // Note at the right of a row
 const __FlashStringHelper *BinaryFileMenu::_getMenuItemConfigValueF(uint8_t index)
 {
-    return (index == MISSING_FILE) ? F("missing") : nullptr;
+    return (index == MISSING_FILE) ? F("absent") : nullptr;
 }

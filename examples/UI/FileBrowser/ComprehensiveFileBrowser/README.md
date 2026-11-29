@@ -15,14 +15,15 @@ The menu "FileBrowser Examples" shows the kind of each browser at the right end 
 
 | Item | Value | Browser |
 | --- | --- | --- |
-| Browse Root Directory | Full Access | The root folder, with the default text extensions `txt` and `log` |
-| Browse Logs (Restricted) | Restricted | `/logs`, confined: it has no `..` that leads above `/logs` |
-| Browse Data (Pre-select) | Pre-select | `/data` with `config.txt` selected; `..` leads up to the root |
-| Browse with Custom Types | Custom Types | The root folder, with the text extensions `cfg`, `ini`, `cnf`, `log` and `txt` |
-| Browse Documents Only | Docs Only | `/docs`, confined, with the text extensions `txt`, `md` and `doc` |
+| Whole card | Full | The root folder, with the default text extensions `txt` and `log` |
+| Logs | Confined | `/logs`, confined: it has no `..` that leads above `/logs` |
+| Data | Pre-select | `/data` with `config.txt` selected; `..` leads up to the root |
+| Text types | Custom | The root folder, with the text extensions `cfg`, `ini`, `cnf`, `log` and `txt` |
+| Docs folder | Confined | `/docs`, confined, with the text extensions `txt`, `md` and `doc` |
 
 - Every browser has the menu as its back screen, so its footer also shows `[M] Back`.
-- The text extensions decide the viewer only. A browser lists every file, also "Docs Only"; a file whose extension is not in the list opens as a hex dump.
+- The text extensions decide the viewer only. A browser lists every file, also "Docs folder"; a file whose extension is not in the list opens as a hex dump.
+- The items and values are short, so that a row of text size 2 holds both on a display 320 pixels wide.
 - A folder that the card does not have shows "Cannot open folder" with `[S] Retry`.
 
 Folder and file names follow the 8.3 form the SD library works with: at most eight characters, and at most three for an extension.

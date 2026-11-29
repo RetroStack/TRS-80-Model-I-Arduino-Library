@@ -41,14 +41,14 @@ enum MenuItems
 // are held in flash (PROGMEM) and are written here once: the menu shows them
 // and the Serial output names the one that was selected.
 static const char ITEM_SOUND[] PROGMEM = "Sound Effects";
-static const char ITEM_DIFFICULTY[] PROGMEM = "Game Difficulty";
-static const char ITEM_TIMEOUT[] PROGMEM = "Screen Timeout";
+static const char ITEM_DIFFICULTY[] PROGMEM = "Difficulty";
+static const char ITEM_TIMEOUT[] PROGMEM = "Timeout";
 static const char ITEM_BRIGHTNESS[] PROGMEM = "Brightness";
 static const char ITEM_AUTOSAVE[] PROGMEM = "Auto Save";
 static const char ITEM_LANGUAGE[] PROGMEM = "Language";
 static const char ITEM_SUBMENU[] PROGMEM = "Go to Submenu";
 static const char ITEM_RESET[] PROGMEM = "Reset to Demo";
-static const char ITEM_FEEDBACK_DEMO[] PROGMEM = "User Feedback Demo";
+static const char ITEM_FEEDBACK_DEMO[] PROGMEM = "Feedback demo";
 static const char ITEM_EXIT[] PROGMEM = "Exit (Demo)";
 static const char *const MENU_ITEMS[] PROGMEM = {
     ITEM_SOUND, ITEM_DIFFICULTY, ITEM_TIMEOUT, ITEM_BRIGHTNESS, ITEM_AUTOSAVE,
@@ -375,12 +375,12 @@ void ComprehensiveMenuScreen::_toggleSound()
     Serial.print(F("Sound effects: "));
     Serial.println(onOff(settings.soundEnabled));
 
-    // Without sound the Game Difficulty item is disabled. It is not left on
+    // Without sound the Difficulty item is disabled. It is not left on
     // Easy then: Easy becomes Normal.
     if (!settings.soundEnabled && settings.difficulty == 0)
     {
         settings.difficulty = 1; // Change from Easy to Normal
-        Serial.println(F("Auto-adjusted difficulty from Easy to Normal (Game Difficulty is disabled while sound is off)"));
+        Serial.println(F("Auto-adjusted difficulty from Easy to Normal (Difficulty is disabled while sound is off)"));
     }
 }
 
@@ -463,7 +463,7 @@ void ComprehensiveMenuScreen::_resetToDemo()
 {
     // Not the values the menu starts with: these disable three items, to
     // show what a disabled item looks like
-    settings.soundEnabled = false; // OFF (disables Game Difficulty)
+    settings.soundEnabled = false; // OFF (disables Difficulty)
     settings.difficulty = 1;       // Normal
     settings.timeout = 5;          // 5 s (low enough to disable Brightness)
     settings.brightness = 50;      // 50%

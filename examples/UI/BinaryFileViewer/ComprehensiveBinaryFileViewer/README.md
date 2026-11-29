@@ -12,7 +12,7 @@ A menu of three files. Each opens in `HexDumpViewer`, a class of the sketch that
 
 ## What It Does
 
-- The menu "Binary Files" lists `FIRMWARE.BIN`, `LEVEL2.ROM` and `NOFILE.BIN`. The last one is marked "missing" and is not meant to be on the card: its viewer shows "Cannot open file".
+- The menu "Binary Files" lists `FIRMWARE.BIN`, `LEVEL2.ROM` and `NOFILE.BIN`. The last one is marked "absent" and is not meant to be on the card: its viewer shows "Cannot open file".
 - A file opens in a `HexDumpViewer` titled with its name.
 - SELECT in the viewer jumps a quarter of the file ahead, and from the last quarter back to the first page. While an error is shown, it asks for the same page again instead, which does nothing for a file that never opened.
 - The progress bar shows how far into the file the page is. Every move is also printed to Serial as page, offset and file size.

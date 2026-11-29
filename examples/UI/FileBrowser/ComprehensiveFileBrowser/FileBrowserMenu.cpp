@@ -10,13 +10,14 @@
 
 FileBrowserMenu::FileBrowserMenu() : MenuScreen()
 {
-    // Set up menu items
+    // Set up menu items. They are short, so that a row of text size 2 holds
+    // the item and its value on a display 320 pixels wide.
     const __FlashStringHelper *items[] = {
-        F("Browse Root Directory"),
-        F("Browse Logs (Restricted)"),
-        F("Browse Data (Pre-select)"),
-        F("Browse with Custom Types"),
-        F("Browse Documents Only")};
+        F("Whole card"),
+        F("Logs"),
+        F("Data"),
+        F("Text types"),
+        F("Docs folder")};
     setMenuItemsF(items, 5);
 
     setTitleF(F("FileBrowser Examples"));
@@ -63,7 +64,9 @@ Screen *FileBrowserMenu::_getSelectedMenuItemScreen(int index)
         break;
 
     case 4:
-        // Documents-only browser (restricted to the /docs folder)
+        // The docs folder, confined, with the extensions of documents as text
+        // extensions. They decide the viewer only: the browser lists every
+        // file in the folder.
         browser = new (std::nothrow) FileBrowser(F("/docs"), F(""), true);
         if (browser != nullptr)
         {
@@ -94,15 +97,15 @@ const __FlashStringHelper *FileBrowserMenu::_getMenuItemConfigValueF(uint8_t ind
     switch (index)
     {
     case 0:
-        return F("Full Access");
+        return F("Full");
     case 1:
-        return F("Restricted");
+        return F("Confined");
     case 2:
         return F("Pre-select");
     case 3:
-        return F("Custom Types");
+        return F("Custom");
     case 4:
-        return F("Docs Only");
+        return F("Confined");
     default:
         return nullptr;
     }

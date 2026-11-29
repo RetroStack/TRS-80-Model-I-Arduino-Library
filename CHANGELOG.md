@@ -651,6 +651,15 @@ published version meets the changes of all three entries.
   every mount of the SD card. The mirror target of both render target
   sketches lights a pixel by the library's 1-bit rule instead of for every
   color but black.
+- **Examples:** The menu of `ComprehensiveFileBrowser` offered "Browse
+  Documents Only", whose browser lists every file in `/docs`; the item is
+  "Docs folder", with the value "Confined". Its other items lose the
+  repeated "Browse" and the parentheses that repeated the value, so a row
+  of text size 2 is no longer cut to "Browse ...": "Whole card", "Logs",
+  "Data" and "Text types". `ComprehensiveMenu` shortens "Game Difficulty",
+  "Screen Timeout" and "User Feedback Demo" to "Difficulty", "Timeout" and
+  "Feedback demo", and `ComprehensiveBinaryFileViewer` marks the file that
+  is not on the card "absent".
 
 ### Added
 
