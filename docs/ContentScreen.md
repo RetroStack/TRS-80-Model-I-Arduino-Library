@@ -127,10 +127,11 @@ The primary content area gets what is left. It is 2 pixels narrower than the dis
 | Display | Primary content area | Its top left corner |
 | ------- | -------------------- | ------------------- |
 | 480x320 | 478 x 250            | 1, 36               |
+| 320x480 | 318 x 410            | 1, 36               |
 | 320x240 | 318 x 170            | 1, 36               |
 | 240x240 | 238 x 170            | 1, 36               |
 | 320x170 | 318 x 114            | 1, 22               |
-| 128x160 | 126 x 148            | 1, 10               |
+| 160x128 | 158 x 116            | 1, 10               |
 | 128x64  | 126 x 52             | 1, 10               |
 
 The sizes are calculated from the table above, for a screen without a secondary content area and with the footer of `ContentScreen`.
@@ -206,6 +207,7 @@ What to know about them:
 - They draw on the display that is being drawn and push nothing. Call them from `_drawContent()` and `_drawSecondaryContent()`. To change text from `loop()` or `actionTaken()`, change the data and call `_refreshContent()`.
 - Text whose position lies outside its area is not drawn, and nothing is drawn while the screen is not active. `drawText()` cannot reach the secondary area. The `drawSecondary...` forms draw nothing on a screen, or a display, without a secondary area.
 - Only the position is tested. Text that starts inside the area and is longer than the rest of its row runs over the border and off the display. [`_drawTruncatedText()`](#text-that-has-to-fit) cuts text to a width.
+- The text is one line. A line feed, `\n`, does not start the next line of the area: the driver goes on at the left edge of the panel, a line of the text size further down, over the border and, at the bottom, out of the area. `\r` is skipped. Draw text of several lines with one call per line.
 - Only the pixels of the characters are drawn. Text that replaces other text needs the area cleared first.
 - `drawTextF()` and `drawSecondaryTextF()` have the display read the text from flash. Nothing is copied to the heap.
 
@@ -323,18 +325,21 @@ void _drawHeader();
 void _invalidateHeader();
 ```
 
-The header shows the [title](Screen.md#title-management) of the screen, centered, in black on green. On a 1-bit panel, where the green is lit, the last row of the header stays dark, so that the header does not run into a lit selected row below it; the title keeps its place. `_drawHeader()`, protected, draws it on the display that is being drawn; `ContentScreen` calls it as part of the whole screen.
+The header shows the [title](Screen.md#title-management) of the screen, centered, in black on green. On a 1-bit panel, where the green is lit, the last row of the header stays dark, so that the header does not run into a lit selected row below it; the title keeps its place. `_drawHeader()`, protected, draws it on the display that is being drawn; `ContentScreen` calls it as part of the whole screen. A subclass does not call it to change what its header shows: it calls `_invalidateHeader()` and then `_refreshContent()`. A header drawn with `_drawHeader()` reaches only the display that is being drawn, and `_refreshContent()` does not know of it: it compares with what it drew last and leaves the headers of the other displays as they are.
 
 `_invalidateHeader()`, protected, has the next `_refreshContent()` draw the whole header again on every display, in the same pass and push as the content. It draws nothing itself. A screen whose [`_getHeaderText()`](#const-char-_getheadertextchar-buffer-uint8_t-size-const) gives another text calls it before it refreshes its content, so that the text and a [list position](#listposition-_getlistposition-const) beside it are laid out together.
 
-The title is drawn at the largest text size at which all of it fits the header line, from the size in the [table](#regions) down to 1. Each display decides for its own width, so one title can have size 3 on a 480 pixel wide display and size 2 on a 320 pixel wide one. Only a title that does not fit at size 1 is cut, and ends in `...`. The line is 4 pixels narrower than the display:
+The title is drawn at the largest text size at which all of it fits the header line, from the size in the [table](#regions) down to 1. Each display decides for its own width, so one title can have size 3 on a 480 pixel wide display and size 2 on a 320 pixel wide one. Only a title that does not fit at size 1 is cut, and ends in `...`. The line is 4 pixels narrower than the display. Without a [list position](#listposition-_getlistposition-const), which takes room from it, it holds:
 
-| Display width | Characters at size 3 | At size 2 | At size 1 |
-| ------------- | -------------------- | --------- | --------- |
-| 480           | 26                   | 39        | 79        |
-| 320           | 17                   | 26        | 52        |
-| 240           | 13                   | 19        | 39        |
-| 128           | size 1 only          |           | 20        |
+| Display | Characters at size 3 | At size 2   | At size 1 |
+| ------- | -------------------- | ----------- | --------- |
+| 480x320 | 26                   | 39          | 79        |
+| 320x480 | 17                   | 26          | 52        |
+| 320x240 | 17                   | 26          | 52        |
+| 240x240 | 13                   | 19          | 39        |
+| 320x170 | size 2 at most       | 26          | 52        |
+| 160x128 | size 1 only          |             | 26        |
+| 128x64  | size 1 only          |             | 20        |
 
 A new title does not appear by itself on an open screen: call `refresh()` after `setTitle()`.
 
@@ -342,7 +347,7 @@ A new title does not appear by itself on an open screen: call `refresh()` after 
 
 Protected, virtual. Returns the text the header shows. The default returns the title and does not use the buffer.
 
-Override it in a screen whose header shows something other than its title. Build the text in `buffer` and return `buffer`; `size` is the room in it, the terminator included. That room is what fits the header of the display being drawn at text size 1, and never more than 80 bytes, so that a text that is too long can be shortened where it matters least. The header then shows the text like a title: at the largest size at which all of it fits, and cut at its end where it does not fit at size 1. Return `nullptr` or an empty text for an empty header. It is called every time a header is drawn, once for each display. `FileBrowser` overrides it to show the folder it is in, and calls `_invalidateHeader()` when it has moved to another one.
+Override it in a screen whose header shows something other than its title. Build the text in `buffer` and return `buffer`; `size` is the room in it, the terminator included. That room is what fits the header of the display being drawn at text size 1 beside the [list position](#listposition-_getlistposition-const), where the header shows one, and never more than 80 bytes, so that a text that is too long can be shortened where it matters least. The header then shows the text like a title: at the largest size at which all of it fits, and cut at its end where it does not fit at size 1. Return `nullptr` or an empty text for an empty header. It is called every time a header is drawn, once for each display. `FileBrowser` overrides it to show the folder it is in, and calls `_invalidateHeader()` when it has moved to another one.
 
 ### `ListPosition _getListPosition() const`
 
@@ -553,7 +558,7 @@ How it behaves:
 - A new notification replaces the one that is showing. `isNotificationActive()` tells whether one is.
 - It ends when `ContentScreen::loop()` finds its time up, which it checks about every 200 ms through [`_expireNotification()`](#overlay-band). **A class that overrides `loop()` has to call `ContentScreen::loop()`**, or its notifications stay forever. `dismissNotification()` ends it at once, and so does an alert or a confirmation.
 - When it ends, the footer is drawn again.
-- The text has size 2. On a small display it has size 1 and takes the bottom 10 rows of the content area, because there is no footer; when it ends, those rows are drawn again by [`_restoreOverlayContent()`](#overlay-band).
+- The text has size 2, and size 1 on a small display. On a display without a footer, which is every small display except under a [`ButtonScreen`](ButtonScreen.md), it takes the bottom 10 rows of the content area; when it ends, those rows are drawn again by [`_restoreOverlayContent()`](#overlay-band).
 - Every notification is logged with its text. Without memory for the copy the new text is not shown, and an error is logged; a notification that is showing stays, with the time it has left. `notifyF()` reads its text from flash straight into the copy that is kept.
 
 ```cpp
@@ -636,7 +641,7 @@ public:
 - **A held button does not answer.** A press counts once: the button that opened the dialog answers it only after it was let go and pressed again. A button that a confirmation does not listen to, Up or Down, is not polled either; if it is still held when the dialog is answered, the screen gets it in `actionTaken()` afterwards. A Menu press during a confirmation is its answer and does not reach `actionTaken()` afterwards.
 - **Long messages are wrapped.** The dialog takes the place of the footer. A message breaks at spaces and at `\n`, also at the `\r\n` of a text from a file, and a word longer than a line is split. Every further line makes the dialog higher by a line of text, upward over the content, at most up to the top of the content area. A message that needs more lines than that is drawn in size 1 where the dialog has size 2, and ends in `...` on its last line when it still does not fit. The message of a confirmation stands between the two answers when it fits there on one line; otherwise it has rows of its own above them. Answers that are together wider than the display are cut and end in `...`.
 - **What they covered comes back.** A notification that is showing is ended first. When the dialog is answered, the footer is drawn again, and so are the rows of the content area it rose over, by [`_restoreOverlayContent()`](#overlay-band).
-- **Size and memory.** The text has size 2, and size 1 on a small display, where the dialog starts at the bottom of the content area. The C-string forms allocate nothing. The `String` and flash forms hold copies of their texts on the heap while the dialog is shown.
+- **Size and memory.** The text has size 2, and size 1 on a small display. On a display without a footer, which is every small display except under a `ButtonScreen`, the dialog starts at the bottom of the content area. The C-string forms allocate nothing. The `String` and flash forms hold copies of their texts on the heap while the dialog is shown.
 - **They are logged**, when they are shown and when they are answered. The answer is logged after what the dialog covered has come back, so that a log on the screen itself, a `LoggerScreen` through its adapter, does not print into the dialog.
 
 ## Overlay Band
@@ -967,7 +972,7 @@ Protected. `MenuScreen` and `ButtonScreen` keep their selection with these, and 
 - **Blocking**: `alert()` and `confirm()` hold the sketch until a button is pressed. Only interrupts run in between.
 - **Memory**: A `ContentScreen` object by itself takes 45 bytes, as the compiler counts them. The title, each label, the text of a notification and the copy of an error message are on the heap, each with its length plus one byte; the labels take two bytes more each for their list. `alertF()` and `confirmF()` copy their texts to the heap for the time of the call. Drawing takes nothing from the heap: `drawTextF()`, an error message from flash and the flash forms of the menu and the buttons are read where they lie.
 - **Stack**: Drawing the header takes a buffer of 80 bytes on the stack for the text a subclass may build, and drawing the footer one of 40 for the hints. Both are read from the code, not measured.
-- **Several displays**: Every method that draws from outside a render pass draws on every enabled display. The layout is worked out for each display, so a 128x64 OLED beside a 320x240 panel shows the same screen without a footer and with a lower header.
+- **Several displays**: Every method that draws from outside a render pass draws on every enabled display. The layout is worked out for each display, so a 128x64 OLED beside a 320x240 panel shows the same screen with a lower header, and without a footer, which every small display lacks except under a `ButtonScreen`.
 - **Small displays**: Without a footer there are no labels and no hints, but for the hints under the message of an error state, and notifications and dialogs cover the bottom of the content.
 
 ## Example

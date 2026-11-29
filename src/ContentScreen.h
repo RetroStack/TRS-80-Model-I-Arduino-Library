@@ -154,8 +154,8 @@ protected:
     bool _hasErrorState() const;                             // Whether an error is being shown
     void _drawContentMessage(const char *message);           // Clear the primary content area and draw a text in its middle, as an error is shown: for _drawContent() of a screen that has no content to show
 
-    void _drawHeader();         // Draw the header region with the title, at the largest text size at which it fits, and, for a list that does not fit one page, the position in it
-    virtual const char *_getHeaderText(char *buffer, uint8_t size) const; // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 and a terminator
+    void _drawHeader();         // Draw the header region with the title, at the largest text size at which it fits, and, for a list that does not fit one page, the position in it. A subclass that changes what its header shows calls _invalidateHeader() and _refreshContent() instead
+    virtual const char *_getHeaderText(char *buffer, uint8_t size) const; // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 beside the list position, where it shows one, and a terminator, 80 bytes at most
     void _invalidateHeader();   // Have the next _refreshContent() draw the whole header again: for a screen whose _getHeaderText() gives another text than the header shows
     virtual void _drawFooter(); // Draw the footer region with button labels (virtual for customization)
     void _drawFooterHints(UIHintSet hints); // Draw the footer region: the button labels where the sketch set or cleared them, else these control hints, compact on a narrow display

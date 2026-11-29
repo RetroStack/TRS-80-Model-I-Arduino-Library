@@ -113,7 +113,7 @@ void loop() override;
 
 - **Only buttons that can be selected.** LEFT and RIGHT pass over a button for which `_isButtonItemEnabled()` returns `false`, and the wrap-around does too. Where no button can be selected, they and the activating inputs do nothing.
 - **A notification gives way.** A move of the selection dismisses a notification that is showing, because it covers the bar.
-- **Directions.** LEFT, RIGHT, UP and DOWN are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`. They repeat while held; see [Input Timing](M1Shield.md#input-timing). A diagonal of the stick counts for the axis the stick is further out on, and for neither when it is equally far out on both.
+- **Directions.** LEFT, RIGHT, UP and DOWN are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`. They repeat while held; see [Input Timing](M1Shield.md#input-timing). A button that stays on its screen when it is activated is therefore activated again in that rhythm while UP or DOWN, or the stick up or down, is held, while SELECT and the joystick press activate it once per press. A diagonal of the stick counts for the axis the stick is further out on, and for neither when it is equally far out on both.
 - **Several inputs at once.** Activating comes first, then MENU, then LEFT, then RIGHT.
 - **Back screen.** `setBackScreen()` is inherited; see [Back Navigation](ContentScreen.md#back-navigation).
 

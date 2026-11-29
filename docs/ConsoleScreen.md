@@ -105,12 +105,15 @@ What to know about `write()`:
 
 A character cell is 6 by 8 pixels at text size 1. That gives these pages at size 1, worked out from the layout of [ContentScreen](ContentScreen.md#regions):
 
-| Display | Columns | Lines                               |
-| ------- | ------- | ----------------------------------- |
-| 480x320 | 79      | 31                                  |
-| 320x240 | 53      | 21                                  |
-| 320x170 | 53      | 14                                  |
-| 128x64  | 21      | 6, or 5 in a paging mode that waits |
+| Display | Columns | Lines                                 |
+| ------- | ------- | ------------------------------------- |
+| 480x320 | 79      | 31                                    |
+| 320x480 | 53      | 51                                    |
+| 320x240 | 53      | 21                                    |
+| 240x240 | 39      | 21                                    |
+| 320x170 | 53      | 14                                    |
+| 160x128 | 26      | 14, or 13 in a paging mode that waits |
+| 128x64  | 21      | 6, or 5 in a paging mode that waits   |
 
 ### `void cls()`
 
