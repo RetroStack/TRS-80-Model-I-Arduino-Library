@@ -1191,7 +1191,8 @@ static uint16_t hexViewColumns(uint8_t addressDigits, uint8_t bytesPerRow, bool 
 // so a page turn advances by exactly the bytes a page shows.
 //
 // Where it fits, a row is full size: 5 pixels of margin, an 8-digit address,
-// the character column, and 8, 16, 24 or 32 bytes. On a narrower area the
+// the character column, and 8 or HEX_ROW_BYTES (16) bytes, which is what
+// formatHexRow() writes of a row however wide the area. On a narrower area the
 // margin is 2 pixels, the address has the 4, 6 or 8 digits the file needs,
 // and a row holds the 8, 4, 2 or 1 bytes that fit, with the character column
 // if that fits beside them. A page holds the rows that fit below the margin
@@ -1212,7 +1213,7 @@ HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8
 
     if (bytes >= 8)
     {
-        layout.bytesPerRow = (uint8_t)((bytes >= 32) ? 32u : (bytes - bytes % 8u));
+        layout.bytesPerRow = (uint8_t)((bytes >= HEX_ROW_BYTES) ? HEX_ROW_BYTES : (bytes - bytes % 8u));
     }
     else
     {
@@ -2277,10 +2278,12 @@ uint16_t textWholeColumns(uint16_t width, uint8_t margin, uint8_t textSize)
 // Write a row of a hex view as three texts, one behind the other in a buffer
 // of HEX_ROW_SIZE bytes, each with its terminator, so that each can be drawn
 // in its color without a String on the heap. The digits of the address are at
-// most 8 and the places of a row at most 16, which is what the buffer holds:
-// the layout of the viewer asks for no more. The characters are those of the
-// bytes from 0x20 to 0x7E; a control byte, DEL and a byte above it, which the
-// font draws as some symbol, show as '.'.
+// most 8 and the places of a row at most HEX_ROW_BYTES, which is what the
+// buffer holds and what hexViewLayout() gives a row at the most. The
+// characters are those of the bytes from 0x20 to 0x7E; a control byte, DEL
+// and a byte above it, which the font draws as some symbol, show as '.'.
+static_assert(HEX_ROW_SIZE >= (8 + 2 + 1) + (3 * HEX_ROW_BYTES + 1) + (1 + HEX_ROW_BYTES + 1),
+              "HEX_ROW_SIZE holds the address, the bytes and the characters of a row of HEX_ROW_BYTES bytes");
 HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const uint8_t *bytes, uint8_t count, uint8_t perRow, bool chars)
 {
     // A digit computed, not looked up: a table of the 16 would lie in RAM
@@ -2292,9 +2295,9 @@ HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const
     {
         digits = 8;
     }
-    if (perRow > 16)
+    if (perRow > HEX_ROW_BYTES)
     {
-        perRow = 16;
+        perRow = HEX_ROW_BYTES;
     }
     if (count > perRow)
     {

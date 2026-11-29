@@ -2006,18 +2006,19 @@ static void testHexViewLayout()
                     addressFits = false;
                 }
 
-                if (bytes != 1 && bytes != 2 && bytes != 4 && bytes != 8 && bytes != 16 && bytes != 24 && bytes != 32)
+                if (bytes != 1 && bytes != 2 && bytes != 4 && bytes != 8 && bytes != 16)
                 {
                     bytesAligned = false;
                 }
 
                 // The full-size row needs 43 characters for 8 bytes after a
-                // margin of 5 pixels. Where that fits, the layout is the one
-                // the viewer always had: bytes in eights, 32 at most.
+                // margin of 5 pixels. Where that fits, the row has an 8-digit
+                // address, the characters and 8 bytes, or 16 where those fit:
+                // the most that a row holds.
                 if (width >= 5u + 43u * HEX_CELL_WIDTH)
                 {
                     uint16_t eights = (uint16_t)((((width - 5u) / HEX_CELL_WIDTH - 11u) / 4u) / 8u);
-                    uint8_t expected = (eights > 4) ? 32 : (uint8_t)(eights * 8u);
+                    uint8_t expected = (eights >= 2) ? HEX_ROW_BYTES : 8;
                     if (layout.addressDigits != 8 || !layout.showAscii || layout.margin != 5 || bytes != expected)
                     {
                         fullSizeWhereItFits = false;
@@ -2046,8 +2047,8 @@ static void testHexViewLayout()
     CHECK(statusWhereItFits, "every area: the last row is the status line where 8 rows fit, and a row of bytes where fewer do");
     CHECK(rowFits, "every area: a row ends inside it, down to one byte per row");
     CHECK(addressFits, "every area: the address column holds the last address of the file");
-    CHECK(bytesAligned, "every area: 1, 2, 4 or 8 bytes per row, or a multiple of 8 up to 32");
-    CHECK(fullSizeWhereItFits, "every area of 263 pixels or wider: 8-digit address, characters, bytes in eights");
+    CHECK(bytesAligned, "every area: 1, 2, 4, 8 or 16 bytes per row");
+    CHECK(fullSizeWhereItFits, "every area of 263 pixels or wider: 8-digit address, characters, 8 bytes or 16 where they fit");
     CHECK(nothingWasted, "every narrower area: as many bytes as fit, and the characters where they fit too");
 
     // Nothing to lay out still gives a page of one byte, so paging terminates
@@ -4038,6 +4039,22 @@ static void testHexRow()
     }
     CHECK(hexRowOf(0xFFFFFFF0ul, 8, full, 16, 16, true) == "FFFFFFF0: |30 31 32 33 34 35 36 37 38 39 3A 3B 3C 3D 3E 3F | 0123456789:;<=>?", "the longest row, 8 digits and 16 bytes with their characters, fits HEX_ROW_SIZE");
     CHECK(hexRowOf(0, 8, full, 16, 40, true).substr(0, 10) == "00000000: ", "more places than a row holds are cut to 16, inside the buffer");
+
+    // A row as the layout asks for it shows every byte the page advances by,
+    // however wide the area: a RenderTarget can be of any size
+    CHECK(hexViewLayout(1000, 250, 6, 8, 0x3000).bytesPerRow == 16, "an area of 1000 pixels gets rows of 16 bytes, the most a row holds");
+    bool everyByte = true;
+    for (uint16_t width = 0; width <= 1200; width++)
+    {
+        const HexViewLayout layout = hexViewLayout(width, 250, 6, 8, 0x3000);
+        char row[HEX_ROW_SIZE];
+        const HexRowLengths lengths = formatHexRow(row, 0, layout.addressDigits, full, layout.bytesPerRow, layout.bytesPerRow, layout.showAscii);
+        if (lengths.bytes != 3u * layout.bytesPerRow || lengths.chars != (layout.showAscii ? 1u + layout.bytesPerRow : 0u))
+        {
+            everyByte = false;
+        }
+    }
+    CHECK(everyByte, "on every width up to 1200 pixels a row of the layout shows each of its bytes and their characters");
 }
 
 // pageHasNext() tells whether a page follows the one at an offset, also for a file near 4 GiB

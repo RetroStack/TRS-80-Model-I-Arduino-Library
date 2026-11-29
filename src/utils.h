@@ -146,6 +146,7 @@ struct HexViewLayout
 };
 
 constexpr uint8_t HEX_STATUS_ROWS = 8; // Rows an area has to hold for a hex dump to give the last of them to its status line
+constexpr uint8_t HEX_ROW_BYTES = 16;  // Bytes a row of a hex dump holds at most, however wide the area
 
 HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8_t charWidth, uint8_t charHeight, uint32_t fileSize); // Rows and columns of a hex dump of a file that fit a content area whole, and whether its last row is the status line
 
@@ -289,7 +290,7 @@ uint8_t formatTextViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32
 uint8_t formatHexViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32_t pages, uint32_t first, uint16_t shown, uint32_t fileSize, uint8_t digits, bool compact); // Write the status line of a hex viewer, "Page 3/74  0150-01F7 of 3000" or compact "3/74 0150-01F7/3000", and return its length: the page of pages and, in upper-case hex of at least digits digits, the first and last of the shown bytes and the size of the file; "Empty file" or "Empty" for a file without bytes. A part that does not fit the size, and all behind it, is left out
 uint16_t textWholeColumns(uint16_t width, uint8_t margin, uint8_t textSize); // Columns of text of a size whose glyph shows whole in a width behind a margin: the last one needs the five pixels of its glyph, not the sixth that parts it from the next; 0 without room for one, or for size 0
 
-constexpr uint8_t HEX_ROW_SIZE = 80; // Bytes that hold the three texts of the longest row of a hex view, an address of 8 digits and 16 bytes with their characters, each text with its terminator
+constexpr uint8_t HEX_ROW_SIZE = 80; // Bytes that hold the three texts of the longest row of a hex view, an address of 8 digits and HEX_ROW_BYTES bytes with their characters, each text with its terminator
 
 // Lengths of the three texts formatHexRow() writes
 struct HexRowLengths
@@ -299,7 +300,7 @@ struct HexRowLengths
     uint8_t chars;   // A space and the characters of the bytes; 0 without them
 };
 
-HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const uint8_t *bytes, uint8_t count, uint8_t perRow, bool chars); // Write a row of a hex view into a buffer of HEX_ROW_SIZE bytes as three texts, one behind the other with a terminator each: the address in upper-case hex of at least digits digits, at most 8, and ": "; "HH " for each of count bytes and "-- " for each of the perRow places behind them, perRow at most 16; and with chars a space and a character for each place, the byte itself from 0x20 to 0x7E, '.' for any other and a space past the end
+HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const uint8_t *bytes, uint8_t count, uint8_t perRow, bool chars); // Write a row of a hex view into a buffer of HEX_ROW_SIZE bytes as three texts, one behind the other with a terminator each: the address in upper-case hex of at least digits digits, at most 8, and ": "; "HH " for each of count bytes and "-- " for each of the perRow places behind them, perRow at most HEX_ROW_BYTES; and with chars a space and a character for each place, the byte itself from 0x20 to 0x7E, '.' for any other and a space past the end
 bool pageHasNext(uint32_t first, uint16_t perPage, uint32_t total); // Whether items lie behind the page of perPage items that starts at item first of total: false for a page that reaches the last item and for one that starts at or past it. Compared without the sum first + perPage, which wraps for a total near 4 GiB
 
 constexpr uint8_t TEXT_PAGE_INDEX_SIZE = 32; // Page starts a TextPageIndex holds

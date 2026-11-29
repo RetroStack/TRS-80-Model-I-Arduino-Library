@@ -785,6 +785,8 @@ published version meets the changes of all three entries.
   status line now write hex in upper case, as the memory and ROM dumps of the
   library do, and the character column shows `0x20` to `0x7E`: DEL, which the
   font draws as a symbol, is a dot like every other byte outside that range.
+  A row holds at most 16 bytes, and the layout asks for no more on a wider
+  render target, where it gave 24 or 32 that the row did not show.
 - **BinaryFileViewer:** DOWN on the last page of a file within a page of
   4 GiB stays there. The test for a next page added the page size to the
   offset in 32 bits; for such a file the sum wrapped to a small number, and

@@ -78,7 +78,7 @@ The header shows the title. Each row of the content area shows the offset of its
 
 ### Layout per Display
 
-The layout follows from the width and height of the content area. A display with room for 8 bytes in a full row, which every display of 320 pixels or more is, shows full rows: an address of 8 digits, the characters, and 8, 16, 24 or 32 bytes. A narrower one shows an address of as many digits as the size of the file needs, the 8, 4, 2 or 1 bytes that fit, and the characters only where they fit beside the bytes. A page has the rows that fit whole.
+The layout follows from the width and height of the content area. A display with room for 8 bytes in a full row, which every display of 320 pixels or more is, shows full rows: an address of 8 digits, the characters, and 8 or 16 bytes. A row shows at most 16 bytes, however wide the display. A narrower one shows an address of as many digits as the size of the file needs, the 8, 4, 2 or 1 bytes that fit, and the characters only where they fit beside the bytes. A page has the rows that fit whole.
 
 For a file of up to 64 KB:
 
