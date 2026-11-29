@@ -5,6 +5,7 @@
  */
 
 #include "utils.h"
+#include "ILogger.h"
 #include "M1MemoryMap.h"
 #include "UITheme.h"
 
@@ -562,6 +563,21 @@ extern char __heap_start; // First byte the heap can use; set by the linker
 extern char *__brkval;    // End of the heap; null until the first allocation
 #endif
 
+// Bytes free between the end of the heap and the stack at this moment, as the
+// library itself reads them: its guard of the lines about a failed allocation
+// calls this, never freeMemory(), which a sketch may define for itself. A host
+// has no AVR heap; there the tests play the gap.
+static int heapStackGap()
+{
+#ifdef __AVR__
+    char top; // The newest variable on the stack
+    const char *heapEnd = __brkval ? __brkval : &__heap_start;
+    return (int)((uint16_t)&top - (uint16_t)heapEnd);
+#else
+    return fakeHeapStackGap();
+#endif
+}
+
 // Bytes of SRAM free between the heap and the stack at this moment. The heap
 // grows up from behind the variables and the stack down from the end of SRAM;
 // what lies between them is what either can still take. Blocks that were freed
@@ -575,12 +591,47 @@ extern char *__brkval;    // End of the heap; null until the first allocation
 __attribute__((weak)) int freeMemory()
 {
 #ifdef __AVR__
-    char top; // The newest variable on the stack
-    const char *heapEnd = __brkval ? __brkval : &__heap_start;
-    return (int)((uint16_t)&top - (uint16_t)heapEnd);
+    return heapStackGap();
 #else
     return 0;
 #endif
+}
+
+// Lines about a failed allocation that were not logged since the last one that was
+static uint16_t skippedAllocFailureLines = 0;
+
+// Whether a line about a failed allocation can be logged now
+//
+// Such a line comes when the heap has met the stack, or nearly: avr-libc
+// refuses a block only where it would end within 128 bytes of the stack
+// pointer. The frames of a log line, a buffer of 255 bytes among them, would
+// then reach down into the newest blocks of the heap and their headers. A
+// line is logged only while ALLOC_FAILURE_LOG_STACK bytes lie between the
+// two. One that is not is counted, and the next one that has room is preceded
+// by a line with the count, so that running out of memory still leaves a
+// trace. Without a logger nothing is logged and nothing is counted.
+bool canLogAllocFailure(ILogger *logger)
+{
+    if (logger == nullptr)
+    {
+        return false;
+    }
+
+    if (heapStackGap() < (int)ALLOC_FAILURE_LOG_STACK)
+    {
+        if (skippedAllocFailureLines < 0xFFFFu)
+        {
+            skippedAllocFailureLines++;
+        }
+        return false;
+    }
+
+    if (skippedAllocFailureLines != 0)
+    {
+        logger->errF(F("Lines about a failed allocation skipped for want of memory: %u"), (unsigned)skippedAllocFailureLines);
+        skippedAllocFailureLines = 0;
+    }
+    return true;
 }
 
 // What the heap keeps free beside a block that holds a page or a listing.

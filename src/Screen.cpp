@@ -173,22 +173,24 @@ const char *Screen::_logName() const
 // Log an error for an allocation that failed
 //
 // The format has a place for the name of the screen, %s. Without a logger
-// the name is not looked up and nothing is formatted.
+// the name is not looked up and nothing is formatted, and without the stack
+// for the line it is counted instead (canLogAllocFailure()).
 void Screen::_logAllocFailure(const __FlashStringHelper *format) const
 {
-    if (_logger)
+    if (canLogAllocFailure(_logger))
     {
         _logger->errF(format, _logName());
     }
 }
 
-// Log an error for an allocation that failed, of one item of several
+// Log an error for an allocation that failed, with a number
 //
-// The format has a place for the name of the screen, %s, and for the index
-// of the item behind it, %d.
+// The format has a place for the name of the screen, %s, and for a number
+// behind it, %d: the index of the item of several that found no memory, or
+// how many items did not.
 void Screen::_logAllocFailure(const __FlashStringHelper *format, int index) const
 {
-    if (_logger)
+    if (canLogAllocFailure(_logger))
     {
         _logger->errF(format, _logName(), index);
     }

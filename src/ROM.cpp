@@ -184,7 +184,10 @@ bool ROM::dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename)
     FlashBuffer name(filename);
     if (filename && !name.valid())
     {
-        ILogger::logErrF(getLogger(), F("ROM: dumpROMToSDF(): cannot copy the file name"));
+        if (canLogAllocFailure(getLogger()))
+        {
+            ILogger::logErrF(getLogger(), F("ROM: dumpROMToSDF(): cannot copy the file name"));
+        }
         return false;
     }
     return dumpROMToSD(rom, name.c_str());
@@ -210,7 +213,10 @@ bool ROM::dumpAllROMsToSDF(const __FlashStringHelper *filename)
     FlashBuffer name(filename);
     if (filename && !name.valid())
     {
-        ILogger::logErrF(getLogger(), F("ROM: dumpAllROMsToSDF(): cannot copy the file name"));
+        if (canLogAllocFailure(getLogger()))
+        {
+            ILogger::logErrF(getLogger(), F("ROM: dumpAllROMsToSDF(): cannot copy the file name"));
+        }
         return false;
     }
     return dumpAllROMsToSD(name.c_str());

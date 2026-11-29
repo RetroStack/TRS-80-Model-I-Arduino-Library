@@ -65,6 +65,10 @@ class ILogger;
 ILogger *loggerInUse(ILogger *own, ILogger *fallback); // The logger an object logs to: its own or, when it has none, the fallback; nullptr when there is neither
 
 int freeMemory(); // Bytes of SRAM free between the heap and the stack at this moment; 0 or less when they have met, and always 0 where there is no AVR to measure; weak, so that a sketch's own definition takes its place
+
+constexpr uint16_t ALLOC_FAILURE_LOG_STACK = 800; // Bytes free between the heap and the stack below which a line about a failed allocation is not logged: the deepest logging path of the library, about 670 bytes as compiled, and a margin
+
+bool canLogAllocFailure(ILogger *logger); // Whether a line about a failed allocation can go to a logger now: there is one, and ALLOC_FAILURE_LOG_STACK bytes are free for the frames of the line. A line that cannot is counted, and the first one that can is preceded by a line with that count
 bool heapHasRoom(size_t bytes); // Whether the heap has a free block of bytes and 512 more, kept for the stack and what is drawn and logged next; false for a size that cannot be represented with them
 
 bool normalizePath(const char *path, char *out, size_t outSize);     // Collapse "." and ".." segments; returns false if the result does not fit

@@ -1793,7 +1793,10 @@ bool Model1Class::dumpMemoryToSDF(uint16_t address, uint32_t length, const __Fla
     FlashBuffer name(filename);
     if (filename && !name.valid())
     {
-        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSDF(): cannot copy the file name"));
+        if (canLogAllocFailure(_logger))
+        {
+            ILogger::logErrF(_logger, F("Model1: dumpMemoryToSDF(): cannot copy the file name"));
+        }
         return false;
     }
     return dumpMemoryToSD(address, length, name.c_str());

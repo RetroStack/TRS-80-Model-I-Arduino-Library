@@ -373,13 +373,19 @@ void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, b
     // flash into the block that keeps it. An entry that is null, or whose
     // copy cannot be allocated, leaves its slot without text: an empty row
     // that cannot be selected. An empty string is copied: it is an item with
-    // an empty label.
+    // an empty label. The copies that fail are logged in one line: once
+    // memory runs out, every copy after it fails as well.
+    uint8_t failed = 0;
     for (uint8_t i = 0; i < menuItemCount; i++)
     {
         if (!copyStringAt(menuItems, i, inFlash, true, _menuItems[i]))
         {
-            _logAllocFailure(F("MenuScreen[%s]: setMenuItems(): cannot allocate item %d; its row stays empty"), i);
+            failed++;
         }
+    }
+    if (failed > 0)
+    {
+        _logAllocFailure(F("MenuScreen[%s]: setMenuItems(): cannot allocate %d items; their rows stay empty"), failed);
     }
 
     // Every item keeps the index it was given, because subclasses tell the

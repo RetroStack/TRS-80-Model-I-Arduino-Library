@@ -869,7 +869,10 @@ bool Video::captureToSDF(const __FlashStringHelper *filename, bool useLocalChara
     FlashBuffer name(filename);
     if (filename && !name.valid())
     {
-        ILogger::logErrF(getLogger(), F("Video: captureToSDF(): cannot copy the file name"));
+        if (canLogAllocFailure(getLogger()))
+        {
+            ILogger::logErrF(getLogger(), F("Video: captureToSDF(): cannot copy the file name"));
+        }
         return false;
     }
     return captureToSD(name.c_str(), useLocalCharacterSet);

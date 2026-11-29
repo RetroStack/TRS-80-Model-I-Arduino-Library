@@ -81,7 +81,7 @@ Every entry is a button and keeps the index it has in the array.
 | `nullptr`, an empty string, or a `String` without a text       | A button without a label  | Yes, unless the class disables it |
 | A text for whose copy there is no memory                       | A button without a label  | Yes, unless the class disables it |
 
-A copy that fails is logged as an error. When there is no memory for the list itself, the screen has no buttons. A button without a label still shows its [config value](#config-values).
+The copies that fail are logged as an error, in one line for the call. When there is no memory for the list itself, the screen has no buttons. A button without a label still shows its [config value](#config-values).
 
 ### The Selection When the Buttons Change
 

@@ -97,7 +97,7 @@ Every entry keeps the index it has in the array, whatever it holds, because the 
 | `nullptr`, or a `String` without a buffer (`String()`, or one out of memory) | An empty row           | No                                 |
 | A text for whose copy there is no memory                                    | An empty row           | No                                 |
 
-A copy that fails is logged as an error, and the rest of the items are still set. When there is no memory for the list itself, the menu has no items. [`_getStoredMenuItemCount()`](#protected-members) tells a subclass how many items arrived with a text.
+The copies that fail are logged as an error, in one line for the call, and the rest of the items are still set. When there is no memory for the list itself, the menu has no items. [`_getStoredMenuItemCount()`](#protected-members) tells a subclass how many items arrived with a text.
 
 ### `void clearMenuItems()`
 

@@ -648,7 +648,8 @@ private:
     {
         char text[160];
         vsnprintf(text, sizeof(text), fmt, args);
-        M1Shield.getGFX().record("log %s", text);
+        M1Shield.getGFX().record("log");
+        gfxCalls().back() += std::string(" ") + text; // record() keeps a line of 96 characters
     }
 
 public:
@@ -714,6 +715,37 @@ static void testDialogAnswerLogged()
     calls = takeCalls();
     const size_t right = calls.find("A log ContentScreen[Probe]: confirm(): 'Delete file?' answered with the right choice 'OK'\n");
     CHECK(right != std::string::npos && right > calls.rfind(footer), "and the right choice");
+}
+
+static void testAllocFailureLog()
+{
+    printf("a line about a failed allocation\n");
+
+    // A factory without a context that builds nothing logs that on each press
+    static CallLogger logger;
+    startShield("A", 320, 240);
+    ProbeScreen *probe = openProbe("Probe");
+    probe->setLogger(logger);
+    probe->setBackScreen([](void *) -> Screen * { return nullptr; });
+    takeCalls();
+    const std::string line = "A log ContentScreen[Probe]: _handleBackAction(): the back screen was not created; this screen stays\n";
+
+    press(FAKE_PIN_MENU);
+    checkText(takeCalls(), line, "with room between the heap and the stack the line is logged");
+
+    fakeHeapStackGap() = 799;
+    press(FAKE_PIN_MENU);
+    press(FAKE_PIN_MENU);
+    CHECK(takeCalls().empty(), "with less room than the deepest logging path needs and a margin, 800 bytes, it is not logged: its frames would reach into the heap");
+    fakeHeapStackGap() = 800;
+    press(FAKE_PIN_MENU);
+    checkText(takeCalls(), "A log Lines about a failed allocation skipped for want of memory: 2\n" + line, "the next one that has room is logged behind a line that counts the ones that were not");
+    press(FAKE_PIN_MENU);
+    checkText(takeCalls(), line, "and the count starts over");
+
+    fakeHeapStackGap() = 8192;
+    probe->setBackScreen(nullptr);
+    takeEvents();
 }
 
 static void testConfirm()
@@ -837,4 +869,5 @@ void testScreenFlow()
     testConfirm();
     testRefreshInsidePass();
     testDialogAnswerLogged();
+    testAllocFailureLog();
 }

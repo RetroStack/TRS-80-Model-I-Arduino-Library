@@ -818,6 +818,22 @@ published version meets the changes of all three entries.
   the other direction, a browser that cannot build a viewer, said "Out of
   memory". `ContentScreen` now shows that notification as well when such a
   factory returns `nullptr`.
+- **Memory:** a line about a failed allocation could write the stack into the
+  heap. A small block fails when the heap ends less than 130 bytes below the
+  stack, and the line that says so needs about 330 bytes of stack on a
+  `SerialLogger` and about 670 through a `LoggerScreen`: its frames overwrote
+  the newest blocks and their headers, and a later `free()` could corrupt the
+  heap. Such a line is now logged only while 800 bytes are free between the
+  heap and the stack, `ALLOC_FAILURE_LOG_STACK` in `utils.h`; the library
+  reads that itself, not through `freeMemory()`, which a sketch may replace.
+  The lines it skips are counted, and the next one that has room is preceded
+  by `Lines about a failed allocation skipped for want of memory: N`, so
+  running out of memory still leaves a trace. This holds for every screen, for
+  the dialogs and for `captureToSDF()`, `dumpROMToSDF()`, `dumpAllROMsToSDF()`
+  and `dumpMemoryToSDF()`. `setMenuItems()` and `setButtonItems()` log the
+  copies that fail in one line, `cannot allocate 5 items; their rows stay
+  empty`, where they logged one line for each. `canLogAllocFailure()` in
+  `utils.h` is the check. Bench check owed.
 
 ### Added
 

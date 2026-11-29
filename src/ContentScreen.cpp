@@ -31,10 +31,14 @@ static const char *textOrEmpty(const char *text)
 }
 
 // Log that there is no memory for the copy of a text that a dialog was to
-// show. The lines of the two functions differ in the name of the function.
+// show, while there is the stack for the line. The lines of the two functions
+// differ in the name of the function.
 static void logNoTextMemory(ILogger *logger, const char *screen, const __FlashStringHelper *function)
 {
-    ILogger::logErrF(logger, F("ContentScreen[%s]: %S(): cannot allocate the text; nothing shown"), screen, function);
+    if (canLogAllocFailure(logger))
+    {
+        logger->errF(F("ContentScreen[%s]: %S(): cannot allocate the text; nothing shown"), screen, function);
+    }
 }
 
 // Log that a dialog was asked for on a screen that is not open, where it is
@@ -1008,13 +1012,19 @@ void ContentScreen::_storeButtonItems(const void *buttonItems, uint8_t buttonIte
             // Allocate and copy each button label, a flash string straight
             // from flash into the block that keeps it. An entry that is null
             // or empty, or whose copy cannot be allocated, leaves its
-            // position without a label.
+            // position without a label. The copies that fail are logged in
+            // one line.
+            uint8_t failed = 0;
             for (uint8_t i = 0; i < buttonItemCount; i++)
             {
                 if (!copyStringAt(buttonItems, i, inFlash, false, items[i]))
                 {
-                    _logAllocFailure(F("ContentScreen[%s]: setButtonItems(): cannot allocate label %d; it stays empty"), i);
+                    failed++;
                 }
+            }
+            if (failed > 0)
+            {
+                _logAllocFailure(F("ContentScreen[%s]: setButtonItems(): cannot allocate %d labels; they stay empty"), failed);
             }
         }
         else

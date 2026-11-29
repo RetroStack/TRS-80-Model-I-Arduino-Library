@@ -107,6 +107,15 @@ enum : uint8_t { MISO = 50, MOSI, SCK, A0 = 54, A1, A2, A3, A4, A5, A6, A7, A8, 
 // The timers a pin can be a PWM output of, as the pin table of the core numbers them
 enum : uint8_t { NOT_ON_TIMER, TIMER0A, TIMER0B, TIMER1A, TIMER1B, TIMER1C, TIMER2, TIMER2A, TIMER2B };
 
+// The bytes free between the heap and the stack, as the library reads them
+// before it logs that an allocation failed. A host has no AVR heap: there is
+// room for the line until a test plays a board short of memory.
+inline int &fakeHeapStackGap()
+{
+    static int gap = 8192;
+    return gap;
+}
+
 // Pins and time. Declared only: the test that links a caller defines them.
 void pinMode(uint8_t pin, uint8_t mode);
 void digitalWrite(uint8_t pin, uint8_t value);
