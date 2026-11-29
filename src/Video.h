@@ -39,6 +39,8 @@ private:
     bool _settlePendingScroll();                                                      // Scroll the row owed since the last cell was written; false if refused
     bool _leaveLastRow(bool scrollNow);                                               // Scroll, now or with the next character, or wrap to the top; false if refused
     bool _cls(const char *characters, uint16_t length, bool fromFlash); // Clear screen with a character array, read from flash if asked; false if refused
+    bool _fillRows(uint8_t firstRow, uint8_t code);                     // Write a character code, as it is, to each cell from a row of the viewport to its end; false if refused
+    void _homeCursor();                                                 // Put the cursor on the first cell of the viewport, with no scroll owed
 
 public:
     Video(); // Constructor

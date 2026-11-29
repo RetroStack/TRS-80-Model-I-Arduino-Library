@@ -298,9 +298,7 @@ bool Video::_cls(const char *characters, uint16_t length, bool fromFlash)
             i++;
         }
     }
-    _cursorPositionX = 0;
-    _cursorPositionY = 0;
-    _scrollPending = false;
+    _homeCursor();
     return true;
 }
 
@@ -311,7 +309,16 @@ bool Video::clsRaw(uint8_t code)
     if (!_checkMutability(F("clsRaw")))
         return false;
 
-    for (uint8_t y = 0; y < _viewPort.height; y++)
+    if (!_fillRows(0, code))
+        return false;
+    _homeCursor();
+    return true;
+}
+
+// Write a character code, as it is, to each cell from a row of the viewport to its end
+bool Video::_fillRows(uint8_t firstRow, uint8_t code)
+{
+    for (uint8_t y = firstRow; y < _viewPort.height; y++)
     {
         uint16_t rowAddress = getRowAddress(y);
         for (uint8_t x = 0; x < _viewPort.width; x++)
@@ -320,10 +327,15 @@ bool Video::clsRaw(uint8_t code)
                 return false;
         }
     }
+    return true;
+}
+
+// Put the cursor on the first cell of the viewport, with no scroll owed
+void Video::_homeCursor()
+{
     _cursorPositionX = 0;
     _cursorPositionY = 0;
     _scrollPending = false;
-    return true;
 }
 
 // Scroll screen up by one row
@@ -338,13 +350,6 @@ bool Video::scroll(uint8_t rows)
     if (rows == 0)
     {
         ILogger::logWarnF(getLogger(), F("Video: scroll(): rows is 0; nothing to do"));
-        return true;
-    }
-
-    // Validate viewport height is reasonable
-    if (_viewPort.height == 0)
-    {
-        ILogger::logWarnF(getLogger(), F("Video: scroll(): viewport height is 0; nothing to do"));
         return true;
     }
 
@@ -381,15 +386,8 @@ bool Video::scroll(uint8_t rows)
     }
 
     // Fill the bottom rows with spaces
-    for (uint8_t y = _viewPort.height - rows; y < _viewPort.height; y++)
-    {
-        uint16_t rowAddress = getRowAddress(y);
-        for (uint8_t x = 0; x < _viewPort.width; x++)
-        {
-            if (!Model1.writeMemory(getColumnAddress(rowAddress, x), SPACE_CHARACTER))
-                return false;
-        }
-    }
+    if (!_fillRows(_viewPort.height - rows, SPACE_CHARACTER))
+        return false;
 
     // Move the current cursor position up by the number of scrolled rows
     if (_cursorPositionY >= rows)
@@ -491,15 +489,13 @@ char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
             buffer[i] = convertModel1CharacterToLocal(character);
         }
 
+        // The length was cut to the viewport, so the last row ends the read
+        // and y never moves past it while there is a cell left to read
         x++;
         if (x >= _viewPort.width)
         {
             x = 0;
             y++;
-            if (y >= _viewPort.height)
-            {
-                break; // Prevent reading out of bounds
-            }
         }
     }
 
