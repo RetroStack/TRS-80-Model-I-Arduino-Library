@@ -7,6 +7,14 @@
 
 #include "HexDumpViewer.h"
 
+// The states the footer labels tell apart
+enum : uint8_t
+{
+    LABELS_PAGES,     // Pages to turn and to jump through
+    LABELS_ONE_PAGE,  // A file of one page, or empty: only the way back
+    LABELS_ERROR,     // A reason in place of the dump: every button reads the card again
+};
+
 // Constructor
 HexDumpViewer::HexDumpViewer(const __FlashStringHelper *filename) : BinaryFileViewer(filename)
 {
@@ -14,11 +22,43 @@ HexDumpViewer::HexDumpViewer(const __FlashStringHelper *filename) : BinaryFileVi
     setTitleF(filename);
 
     // The footer names the buttons this screen answers to: those of the
-    // viewer, spelled as its own hints are, and the jump this class adds. A
-    // small panel, such as the 128x64 OLEDs, has no footer; the buttons work
-    // all the same.
+    // viewer, spelled as its own hints are, and the jump this class adds.
+    // These are the labels of a file of several pages, which the first frame
+    // shows while the file is read; _setLabels() fits them to what was read.
+    // A small panel, such as the 128x64 OLEDs, has no footer; the buttons
+    // work all the same.
     const __FlashStringHelper *buttons[] = {F("[M] Back"), F("[^v] Page"), F("[<>] Ends"), F("[S] Jump")};
     setButtonItemsF(buttons, 4);
+    _labels = LABELS_PAGES;
+}
+
+// Name in the footer the buttons that do something now. The labels are set
+// only when the state changes: each set copies them onto the heap.
+void HexDumpViewer::_setLabels()
+{
+    const uint8_t state = _hasErrorState() ? LABELS_ERROR : ((getTotalPages() > 1) ? LABELS_PAGES : LABELS_ONE_PAGE);
+    if (state == _labels)
+    {
+        return;
+    }
+    _labels = state;
+
+    if (state == LABELS_PAGES)
+    {
+        const __FlashStringHelper *buttons[] = {F("[M] Back"), F("[^v] Page"), F("[<>] Ends"), F("[S] Jump")};
+        setButtonItemsF(buttons, 4);
+    }
+    else if (state == LABELS_ERROR)
+    {
+        // The directions read the page again, and SELECT the whole file
+        const __FlashStringHelper *buttons[] = {F("[M] Back"), F("[^v] Page"), F("[<>] Ends"), F("[S] Retry")};
+        setButtonItemsF(buttons, 4);
+    }
+    else
+    {
+        const __FlashStringHelper *buttons[] = {F("[M] Back")};
+        setButtonItemsF(buttons, 1);
+    }
 }
 
 // Let the viewer read the first page, then report what it found
@@ -72,9 +112,11 @@ Screen *HexDumpViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
     return nullptr;
 }
 
-// Set the progress bar to the place in the file and print that place on Serial
+// Set the progress bar to the place in the file and print that place on
+// Serial, and fit the footer to what was read
 void HexDumpViewer::_reportPosition()
 {
+    _setLabels();
     Serial.print(getTitle());
 
     if (_hasErrorState())

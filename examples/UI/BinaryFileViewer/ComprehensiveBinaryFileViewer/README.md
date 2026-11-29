@@ -16,12 +16,13 @@ A menu of three files. Each opens in `HexDumpViewer`, a class of the sketch that
 - The menu "Binary Files" lists `FIRMWARE.BIN`, `LEVEL2.ROM` and `NOFILE.BIN`. The last one is marked "absent" and is not meant to be on the card: its viewer shows "Cannot open file".
 - A file opens in a `HexDumpViewer` titled with its name.
 - SELECT in the viewer jumps a quarter of the file ahead, and from the last quarter back to the first page. While an error is shown, it reads the file again with `refreshFile()` instead, so a file that could not be opened shows once the card holds it.
+- The footer names the buttons that do something: on a file of one page or an empty one only `[M] Back`, and while an error is shown `[S] Retry` in place of `[S] Jump`.
 - The progress bar shows how far into the file the page is. Every move is also printed to Serial as page, offset and file size.
 - MENU in the viewer creates a new menu.
 
 ## Controls
 
-The call that activates the joystick is commented out in the sketch. The menu shows its hints in the footer; the viewer sets them as footer labels, so a small display, which has no footer, does not show them.
+The call that activates the joystick is commented out in the sketch. The menu shows its hints in the footer; the viewer sets them as footer labels, so a small display, which has no footer, does not show them. The viewer changes its labels with its state: a file of one page or an empty one has `[M] Back` alone, and an error shows `[S] Retry` in place of `[S] Jump`.
 
 | Screen | Hint | Input | Action |
 | --- | --- | --- | --- |
@@ -30,7 +31,8 @@ The call that activates the joystick is commented out in the sketch. The menu sh
 | Menu | | MENU | Nothing: the menu is the first screen |
 | Viewer | `[^v] Page` | UP, DOWN | Previous or next page |
 | Viewer | `[<>] Ends` | LEFT, RIGHT | First or last page |
-| Viewer | `[S] Jump` | SELECT | A quarter of the file ahead; while an error shows, read the file again |
+| Viewer | `[S] Jump` | SELECT | A quarter of the file ahead |
+| Viewer | `[S] Retry` | SELECT | While an error shows: read the file again |
 | Viewer | `[M] Back` | MENU | Back to the menu |
 
 ## Hardware Requirements

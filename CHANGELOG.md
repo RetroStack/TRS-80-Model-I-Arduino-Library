@@ -937,6 +937,12 @@ messages on.
   is read, as `TextFileViewer` and `FileBrowser` do. It showed an empty
   content area, which on a slow card looked like a file without bytes.
   Bench check owed.
+- **Examples:** the footer of `ComprehensiveBinaryFileViewer`'s viewer names
+  only the buttons that do something. It always showed `[^v] Page`,
+  `[<>] Ends` and `[S] Jump`: on a file of one page none of them did
+  anything, and while an error showed SELECT read the file again. A file of
+  one page or an empty one now shows `[M] Back` alone, and an error shows
+  `[S] Retry` in place of `[S] Jump`.
 
 ### Added
 
