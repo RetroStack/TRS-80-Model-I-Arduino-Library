@@ -12,7 +12,7 @@ Counts the inputs of the M1Shield and the time between button presses, cycles th
 
 ## What It Does
 
-`setup()` prints the name, size and color depth of the selected display provider, starts the shield and prints how long that took. It then draws a test pattern and reports `PASS` when `M1Shield.display()` succeeded and the display is initialized, shows red, green and blue on the LED for 50 ms each, and draws a blue gradient with a title bar. A dot in the title bar is green when the display test passed and red when it failed.
+`setup()` prints the name of the selected display provider, which carries the size of its panel, and its color depth, starts the shield and prints how long that took. It then draws a test pattern and reports `PASS` when `M1Shield.display()` succeeded and the display is initialized, shows red, green and blue on the LED for 50 ms each, and draws a blue gradient with a title bar. A dot in the title bar is green when the display test passed and red when it failed.
 
 `loop()` runs about every 10 ms:
 
@@ -56,8 +56,7 @@ With the ST7789 320x240 provider. `N` stands for a value that varies. The three 
 Advanced hardware testing and diagnostics
 
 Display Provider Analysis:
-  Controller: ST7789 320x240
-  Resolution: 320x240
+  Provider: ST7789 320x240
   Color Depth: 16-bit RGB565
 
 Initializing M1Shield hardware...

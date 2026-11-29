@@ -59,7 +59,7 @@ On Serial:
 
 ```
 === SDCardLogger Example ===
-SD log ready: lines go to DEMO.LOG
+SD log ready: lines go to DEMO.LOG.
 [DBUG] Debug lines stay off the card
 [INFO] Sketch started
 [WARN] A warning with a number: 42
@@ -101,8 +101,10 @@ If there is no card when the sketch starts, the logger and then the sketch say s
 ```
 [ERR ] SDCardLogger: begin(): cannot mount the SD card (no card)
 SD log not available: lines go to Serial only.
-Insert a card and press MENU to try again.
+Fix the card (see the error above), then press MENU to try again.
 ```
+
+The first line is the logger's and names the reason. For a card it cannot use it ends in `(card error)` or `(no FAT volume)`, and when the card is mounted but the file cannot be created it is `[ERR ] SDCardLogger: begin(): cannot open DEMO.LOG for writing`. The two lines of the sketch are the same in every case.
 
 The logger still takes every call and drops what it is given. Serial keeps getting all lines.
 

@@ -158,15 +158,16 @@ void startSDLog()
 {
     if (sdLogger.begin())
     {
-        Serial.println(F("SD log ready: lines go to DEMO.LOG"));
+        Serial.println(F("SD log ready: lines go to DEMO.LOG."));
     }
     else
     {
-        // No card, a card that does not answer, or a file that cannot be
-        // opened. The logger takes calls all the same and drops every line
-        // until a begin() succeeds.
+        // The logger has said why on Serial, in its own error line: no card,
+        // a card that does not answer, no FAT volume, or a file that cannot
+        // be opened. It takes calls all the same and drops every line until
+        // a begin() succeeds.
         Serial.println(F("SD log not available: lines go to Serial only."));
-        Serial.println(F("Insert a card and press MENU to try again."));
+        Serial.println(F("Fix the card (see the error above), then press MENU to try again."));
     }
 }
 

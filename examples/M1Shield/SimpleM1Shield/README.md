@@ -9,10 +9,11 @@ Starts the M1Shield with its display, reports every button and joystick change o
 - How to read the joystick with `isJoystickPressed()` and `getJoystickDirection()`
 - How to set the LED with `setLEDColor()`
 - How to draw text with `getGFX()` and show it with `display()`
+- How to ask for the state of the SD card with `getSDCardStatus()` and print it with `SDCard.getStatusText()`
 
 ## What It Does
 
-`setup()` prints the name and size of the selected display provider, starts the shield, says whether an SD card was found with `isSDCardInserted()` and draws three lines of text: `Simple M1Shield`, `Press buttons to test` and `Status: Ready`. The text does not change afterwards.
+`setup()` prints the name of the selected display provider, which carries the size of its panel, starts the shield, prints the status of the SD card as `SDCard.getStatusText()` names what `getSDCardStatus()` returns, and draws three lines of text: `Simple M1Shield`, `Press buttons to test` and `Status: Ready`. The text does not change afterwards.
 
 `loop()` reads all inputs about every 100 ms. It prints a line when a button goes down or up and when the joystick direction changes, and sets the LED for what is held at that moment:
 
@@ -49,7 +50,7 @@ When several inputs are held, the LED shows the first of them in this order: joy
 - Arduino Mega 2560. The library compiles for no other board.
 - M1Shield with a display. Select its provider at the top of the sketch: uncomment exactly one and comment out the rest.
 - Serial Monitor at 115200 baud.
-- An SD card is optional. The sketch only reports whether one was found.
+- An SD card is optional. The sketch only reports its status.
 
 The sketch does not call `Model1`: nothing is read from or written to a Model I, and none has to be connected.
 
@@ -61,9 +62,9 @@ With the ST7789 320x240 provider and an SD card, after pressing MENU and UP and 
 === Simple M1Shield Example ===
 Learning M1Shield basics...
 
-Display: ST7789 320x240 (320x240)
+Display: ST7789 320x240
 Initializing M1Shield...
-SD Card Status: Detected and initialized
+SD Card Status: card mounted
 M1Shield ready!
 Press buttons and move joystick...
 =====================================
@@ -75,7 +76,7 @@ Joystick: UP
 Joystick: CENTER
 ```
 
-Without a card the status line is `SD Card Status: Not detected or initialization failed`. If the display cannot be started, `Display failed to initialize. Check the display provider and the wiring.` follows `Initializing M1Shield...`.
+Without a card the status line is `SD Card Status: no card`, and it takes about two seconds to appear. With a card that does not answer the way a card has to it is `card error`, and with one that holds no FAT16 or FAT32 volume `no FAT volume`. If the display cannot be started, `Display failed to initialize. Check the display provider and the wiring.` follows `Initializing M1Shield...`.
 
 ## See Also
 

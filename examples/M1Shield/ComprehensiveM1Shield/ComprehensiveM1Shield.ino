@@ -105,14 +105,11 @@ void setup()
     // Initialize statistics
     inputStats.sessionStart = millis();
 
-    // Display provider information
+    // Display provider information. The name of a provider carries the size
+    // of its panel, as in "ST7789 320x240".
     Serial.println(F("Display Provider Analysis:"));
-    Serial.print(F("  Controller: "));
+    Serial.print(F("  Provider: "));
     Serial.println(displayProvider.getName());
-    Serial.print(F("  Resolution: "));
-    Serial.print(displayProvider.getScreenWidth());
-    Serial.print(F("x"));
-    Serial.println(displayProvider.getScreenHeight());
     Serial.print(F("  Color Depth: "));
     Serial.println(displayProvider.isMonochrome() ? F("1-bit monochrome") : F("16-bit RGB565"));
     Serial.println();

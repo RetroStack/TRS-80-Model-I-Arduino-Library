@@ -131,6 +131,20 @@ published version meets the changes of all three entries.
   among them, end in `(simulated)`. The comment at the end of the sketch that
   showed its output had the screen lines in a form `LoggerScreen` does not
   write; it is gone, and the sample output is in the README of the sketch.
+- **Examples:** the M1Shield sketches printed the size of the panel twice,
+  `SimpleM1Shield` as `Display: ST7789 320x240 (320x240)` and
+  `ComprehensiveM1Shield` as `Controller: ST7789 320x240` above
+  `Resolution: 320x240`: since 2.1.0 the name of a display provider carries
+  the size. They print the name alone, the second sketch as `Provider:`.
+  `SimpleM1Shield` said "Not detected or initialization failed" for every
+  card it could not use. It prints the status as the library names it:
+  `card mounted`, `no card`, `card error` or `no FAT volume`. `SDCardLogger`
+  answered every failed `begin()` with "Insert a card and press MENU to try
+  again", also for a card that is in the slot and cannot be used. Its hint is
+  "Fix the card (see the error above), then press MENU to try again.", the
+  error being the line of the logger that names the reason, and its line
+  "SD log ready: lines go to DEMO.LOG." ends in a full stop as the other two
+  do.
 
 ### Added
 

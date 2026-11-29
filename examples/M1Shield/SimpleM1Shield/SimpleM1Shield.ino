@@ -9,6 +9,7 @@
  */
 
 #include <M1Shield.h>
+#include <SDCard.h> // SDCard.getStatusText()
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
@@ -65,14 +66,10 @@ void setup()
     Serial.println(F("Learning M1Shield basics..."));
     Serial.println();
 
-    // Show display information
+    // Show display information. The name of a provider carries the size of
+    // its panel, as in "ST7789 320x240".
     Serial.print(F("Display: "));
-    Serial.print(displayProvider.getName());
-    Serial.print(F(" ("));
-    Serial.print(displayProvider.getScreenWidth());
-    Serial.print(F("x"));
-    Serial.print(displayProvider.getScreenHeight());
-    Serial.println(F(")"));
+    Serial.println(displayProvider.getName());
 
     // Initialize M1Shield hardware
     Serial.println(F("Initializing M1Shield..."));
@@ -81,16 +78,11 @@ void setup()
         Serial.println(F("Display failed to initialize. Check the display provider and the wiring."));
     }
 
-    // Check for SD card
+    // Check for SD card. The status is "card mounted", "no card", "card
+    // error" or "no FAT volume". An empty slot takes about two seconds to
+    // answer.
     Serial.print(F("SD Card Status: "));
-    if (M1Shield.isSDCardInserted())
-    {
-        Serial.println(F("Detected and initialized"));
-    }
-    else
-    {
-        Serial.println(F("Not detected or initialization failed"));
-    }
+    Serial.println(SDCard.getStatusText(M1Shield.getSDCardStatus()));
 
     // Draw simple test display
     drawSimpleDisplay();
