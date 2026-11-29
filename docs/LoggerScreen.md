@@ -73,8 +73,8 @@ void debugF(const __FlashStringHelper *fmt, ...);
 
 Log one line at a level, in the three forms the loggers of the library have:
 
-- **Format string**: `fmt` is a `printf()` format, and the arguments behind it fill its conversions. The compiler checks them against the format.
-- **`String`**: the message itself, never a format. A `%` in it is shown as it is.
+- **Format string**: `fmt` is a `printf()` format, and the arguments behind it fill its conversions. The compiler checks them against the format. A `nullptr` logs nothing.
+- **`String`**: the message itself, never a format. A `%` in it is shown as it is. A `String` that could not be allocated is a line with an empty message.
 - **Format string from flash**: like the first form, with the format kept in flash: `infoF(F("Read %u bytes"), count)`. A `nullptr` logs nothing.
 
 [ILogger](ILogger.md#conversions-on-the-mega) lists the conversions that work on the Mega. A message is formatted into 255 bytes, so it has at most 254 characters; the rest is cut off.

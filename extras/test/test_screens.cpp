@@ -16,6 +16,7 @@
 #include "test_screens.h"
 #include "DisplayProviderTFT.h"
 #include "DisplayRenderTarget.h"
+#include "LoggerScreen.h"
 #include "Model1.h"
 #include "Model1LowLevel.h"
 #include <cstring>
@@ -377,6 +378,38 @@ static void testMissingDriver()
     M1Shield.getRenderManager().removeRenderTarget(&target);
 }
 
+// A console takes no buffer that is not there, and a logger screen no null
+// format; a String that could not be allocated is an empty message
+static void testNullTextsOnScreens()
+{
+    printf("a null buffer, a null format and an invalid String on the screens\n");
+    const char *noFormat = nullptr;
+
+    startShield("A", 320, 240);
+    ConsoleScreen *console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    takeCalls();
+    CHECK(console->write(static_cast<const uint8_t *>(nullptr), 5) == 0 && takeCalls().empty(), "write() of a console takes nothing from a buffer that is not there, and draws nothing");
+
+    LoggerScreen *logger = new LoggerScreen("Logger");
+    logger->setLogBufferSize(8);
+    M1Shield.setScreen(logger);
+    const uint16_t kept = logger->getLogBufferCount();
+    logger->info(noFormat, 0);
+    logger->err(noFormat, 0);
+    CHECK(logger->getLogBufferCount() == kept, "a logger screen logs nothing for a null format");
+    ILogger *adapter = logger->asLogger();
+    adapter->warn(noFormat, 0);
+    CHECK(logger->getLogBufferCount() == kept, "nor does the logger it hands out");
+
+    takeCalls();
+    logger->info(String::invalid());
+    adapter->debug(String::invalid());
+    const std::string drawn = takeTexts();
+    CHECK(logger->getLogBufferCount() == kept + 2 && drawn.find("null") == std::string::npos, "a String that could not be allocated is one line with an empty message, on the screen and through its logger");
+    M1Shield.setScreen(new BlankScreen());
+}
+
 // With --trace the draw-call trace of test_screens_trace.cpp, in place of the checks
 int main(int argc, char **argv)
 {
@@ -392,6 +425,7 @@ int main(int argc, char **argv)
     testAddDisplayBusPins();
     testShieldDeletesScreens();
     testMissingDriver();
+    testNullTextsOnScreens();
     testScreenFlow();
     testScreenLists();
 

@@ -615,6 +615,58 @@ static void testNullSafeLogging()
     CHECK(flashFormatCount() == before + 1 && sketch.out == "W:at 4\n", "one at its minimum level is");
 }
 
+// A String that could not be allocated hands out a null c_str(); the String
+// forms log it as an empty message. A null format logs nothing, as it does in
+// the F() forms. The format is passed with an argument, so that the compiler
+// takes it for a format that a variable holds, as in a sketch.
+static void testNullTexts()
+{
+    printf("a String that could not be allocated, and a null format\n");
+    const char *noFormat = nullptr;
+
+    SketchLogger sketch;
+    ILogger &plain = sketch;
+    plain.info(String::invalid());
+    plain.warn(String::invalid());
+    plain.err(String::invalid());
+    plain.debug(String::invalid());
+    CHECK(sketch.out == "I:\nW:\nE:\nD:\n", "the String forms of ILogger log a String that could not be allocated as an empty message, at its level");
+
+    Serial.out.clear();
+    SerialLogger serial;
+    serial.info(String::invalid());
+    serial.err(String::invalid());
+    CHECK(Serial.out == "[INFO] \r\n[ERR ] \r\n", "a SerialLogger writes it as a line without a message");
+
+    freshCard();
+    SDCardLogger sd;
+    sd.begin();
+    std::string &file = card.files["log.txt"];
+    sd.warn(String::invalid());
+    CHECK(file == "[WARN] \r\n", "and so does an SDCardLogger");
+
+    Serial.out.clear();
+    serial.info(noFormat, 0);
+    serial.warn(noFormat, 0);
+    serial.err(noFormat, 0);
+    serial.debug(noFormat, 0);
+    CHECK(Serial.out.empty(), "a null format logs nothing on a SerialLogger");
+
+    file.clear();
+    const int opens = card.opens;
+    sd.info(noFormat, 0);
+    sd.debug(noFormat, 0);
+    CHECK(file.empty() && card.opens == opens, "nor on an SDCardLogger, which leaves the card alone");
+
+    CompositeLogger composite;
+    composite.addLogger(&serial);
+    composite.addLogger(&sketch);
+    sketch.out.clear();
+    composite.info(noFormat, 0);
+    composite.err(noFormat, 0);
+    CHECK(Serial.out.empty() && sketch.out.empty(), "nor on a CompositeLogger, which passes nothing on");
+}
+
 static void testSDBegin()
 {
     printf("SDCardLogger begin() and file name\n");
@@ -1332,6 +1384,7 @@ int main()
     testSerialLongBuffer();
     testLoggerInUse();
     testNullSafeLogging();
+    testNullTexts();
     testSDBegin();
     testSDLines();
     testLineEndsInMessages();

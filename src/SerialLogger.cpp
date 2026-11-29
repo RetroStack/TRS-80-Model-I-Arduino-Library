@@ -10,7 +10,8 @@
 // Format a message and log it at a level, unless muted or below the minimum level
 void SerialLogger::_log(Level level, const char *fmt, va_list arguments)
 {
-    if (!_accepts(level))
+    // A null format logs nothing, as in the F() forms
+    if (fmt == nullptr || !_accepts(level))
         return;
 
     char buffer[LOG_MESSAGE_SIZE];

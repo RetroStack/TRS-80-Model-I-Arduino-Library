@@ -50,7 +50,7 @@ virtual void err(const char *fmt, ...) = 0;
 virtual void debug(const char *fmt, ...) = 0;
 ```
 
-Log one line at a level. `fmt` is a `printf()` format, and the arguments behind it fill its conversions; [Conversions on the Mega](#conversions-on-the-mega) lists the ones that work. These four are what a logger class implements.
+Log one line at a level. `fmt` is a `printf()` format, and the arguments behind it fill its conversions; [Conversions on the Mega](#conversions-on-the-mega) lists the ones that work. These four are what a logger class implements. On the loggers of the library a null format logs nothing, as it does in the `F()` forms.
 
 ```cpp
 uint16_t address = 0x3C00;
@@ -73,7 +73,7 @@ void err(String message);
 void debug(String message);
 ```
 
-Log an Arduino `String` as one line. These take the message itself, not a format string, and no further arguments: a `%` in the text is logged as a `%`. That makes them the form for text that is built at runtime.
+Log an Arduino `String` as one line. These take the message itself, not a format string, and no further arguments: a `%` in the text is logged as a `%`. That makes them the form for text that is built at runtime. A `String` that could not be allocated, as one that a concatenation found no memory for, has no text; it is logged as a line with an empty message, so that the line is not lost.
 
 ```cpp
 String name = "DUMP.BIN";

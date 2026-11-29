@@ -121,7 +121,8 @@ bool CompositeLogger::hasLogger(ILogger &logger) const
 // Format a message once and forward it at a level, unless muted or below the minimum level
 void CompositeLogger::_log(Level level, const char *fmt, va_list arguments)
 {
-    if (!_accepts(level))
+    // A null format logs nothing, as in the F() forms
+    if (fmt == nullptr || !_accepts(level))
         return;
 
     char buffer[LOG_MESSAGE_SIZE];

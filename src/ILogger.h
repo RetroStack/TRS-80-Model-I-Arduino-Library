@@ -73,7 +73,8 @@ public:
     {
         if (_accepts(LOGGER_LEVEL_INFO))
         {
-            info("%s", message.c_str());
+            const char *text = message.c_str(); // nullptr for a String that could not be allocated, logged as an empty message
+            info("%s", (text != nullptr) ? text : "");
         }
     }
 
@@ -82,7 +83,8 @@ public:
     {
         if (_accepts(LOGGER_LEVEL_WARN))
         {
-            warn("%s", message.c_str());
+            const char *text = message.c_str(); // nullptr for a String that could not be allocated, logged as an empty message
+            warn("%s", (text != nullptr) ? text : "");
         }
     }
 
@@ -91,7 +93,8 @@ public:
     {
         if (_accepts(LOGGER_LEVEL_ERROR))
         {
-            err("%s", message.c_str());
+            const char *text = message.c_str(); // nullptr for a String that could not be allocated, logged as an empty message
+            err("%s", (text != nullptr) ? text : "");
         }
     }
 
@@ -100,7 +103,8 @@ public:
     {
         if (_accepts(LOGGER_LEVEL_DEBUG))
         {
-            debug("%s", message.c_str());
+            const char *text = message.c_str(); // nullptr for a String that could not be allocated, logged as an empty message
+            debug("%s", (text != nullptr) ? text : "");
         }
     }
 

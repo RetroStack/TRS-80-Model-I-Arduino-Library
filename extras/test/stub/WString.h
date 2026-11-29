@@ -23,6 +23,7 @@
 class String
 {
     std::string _text;
+    bool _invalid = false; // A copy or a concatenation failed: the board then frees the buffer, and c_str() is nullptr
 
     // An index into the text as the board answers it: -1 for no place
     static int _indexOf(size_t found) { return (found == std::string::npos) ? -1 : (int)found; }
@@ -64,8 +65,17 @@ public:
     bool operator==(const String &other) const { return _text == other._text; }
     bool operator!=(const String &other) const { return _text != other._text; }
 
+    // A String whose buffer could not be allocated, as the board leaves one
+    // after a copy or a concatenation that failed for want of memory
+    static String invalid()
+    {
+        String text;
+        text._invalid = true;
+        return text;
+    }
+
     unsigned int length() const { return (unsigned int)_text.size(); }
-    const char *c_str() const { return _text.c_str(); }
+    const char *c_str() const { return _invalid ? nullptr : _text.c_str(); }
 
     bool startsWith(const String &prefix) const { return _text.compare(0, prefix._text.size(), prefix._text) == 0; }
     bool endsWith(const String &suffix) const

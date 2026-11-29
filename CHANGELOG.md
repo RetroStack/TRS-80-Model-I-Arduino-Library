@@ -694,6 +694,16 @@ published version meets the changes of all three entries.
   is the only TFT that stays upright. The three lines now say "landscape
   becomes 160x128", "pins as the SPI panels" and "portrait: the provider
   keeps rotation 0". Bench check owed.
+- **Loggers:** a null format and a `String` that could not be allocated
+  reached the formatter. `info(nullptr)` and the other format string forms
+  of `SerialLogger`, `SDCardLogger`, `CompositeLogger`, `LoggerScreen` and
+  its logger handed the null pointer to `vsnprintf()`, and the `String`
+  forms of every logger passed the null `c_str()` of a `String` whose
+  buffer the core had freed after a failed copy as the argument of `%s`.
+  A null format now logs nothing, as it did in the `F()` forms, and such a
+  `String` is logged as a line with an empty message. `write(nullptr, n)`
+  on a `ConsoleScreen` or a `LoggerScreen` returns 0 and draws nothing, as
+  it did on the loggers.
 
 ### Added
 

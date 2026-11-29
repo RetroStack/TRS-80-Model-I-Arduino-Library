@@ -329,7 +329,7 @@ size_t ConsoleScreen::write(uint8_t c)
 // Write buffer of characters to console (Print interface optimization)
 size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
 {
-    if (!isActive() || size == 0)
+    if (!isActive() || buffer == nullptr || size == 0)
         return 0;
 
     // A page that an earlier call left waiting: unless its time is up, the

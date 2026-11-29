@@ -95,10 +95,10 @@ class LoggerScreen::LoggerAdapter : public ILogger
 private:
     LoggerScreen *_parent; // Screen logged to, nullptr once that screen is gone
 
-    // Format a message and log it to the screen at a level
+    // Format a message and log it to the screen at a level; a null format logs nothing
     void _log(Level level, const char *fmt, va_list args)
     {
-        if (_parent != nullptr && _accepts(level))
+        if (fmt != nullptr && _parent != nullptr && _accepts(level))
         {
             _parent->_logMessage(level, fmt, args);
         }
@@ -398,7 +398,9 @@ uint16_t LoggerScreen::getLogBufferCount() const
 // Log a String as an info message
 void LoggerScreen::info(String message)
 {
-    infoF(F("%s"), message.c_str());
+    // A String that could not be allocated has no text: an empty message
+    const char *text = message.c_str();
+    infoF(F("%s"), (text != nullptr) ? text : "");
 }
 
 // Log a flash-held format string as an info message
@@ -416,7 +418,9 @@ void LoggerScreen::infoF(const __FlashStringHelper *fmt, ...)
 // Log a String as a warn message
 void LoggerScreen::warn(String message)
 {
-    warnF(F("%s"), message.c_str());
+    // A String that could not be allocated has no text: an empty message
+    const char *text = message.c_str();
+    warnF(F("%s"), (text != nullptr) ? text : "");
 }
 
 // Log a flash-held format string as a warn message
@@ -434,7 +438,9 @@ void LoggerScreen::warnF(const __FlashStringHelper *fmt, ...)
 // Log a String as an err message
 void LoggerScreen::err(String message)
 {
-    errF(F("%s"), message.c_str());
+    // A String that could not be allocated has no text: an empty message
+    const char *text = message.c_str();
+    errF(F("%s"), (text != nullptr) ? text : "");
 }
 
 // Log a flash-held format string as an err message
@@ -452,7 +458,9 @@ void LoggerScreen::errF(const __FlashStringHelper *fmt, ...)
 // Log a String as a debug message
 void LoggerScreen::debug(String message)
 {
-    debugF(F("%s"), message.c_str());
+    // A String that could not be allocated has no text: an empty message
+    const char *text = message.c_str();
+    debugF(F("%s"), (text != nullptr) ? text : "");
 }
 
 // Log a flash-held format string as a debug message
@@ -531,6 +539,10 @@ uint16_t LoggerScreen::_getColumns() const
 // held in flash.
 void LoggerScreen::_logMessage(ILogger::Level level, const char *fmt, va_list args, bool flashFormat)
 {
+    // A null format logs nothing
+    if (fmt == nullptr)
+        return;
+
     char message[ILogger::LOG_MESSAGE_SIZE];
     (flashFormat ? vsnprintf_P : vsnprintf)(message, sizeof(message), fmt, args);
 
