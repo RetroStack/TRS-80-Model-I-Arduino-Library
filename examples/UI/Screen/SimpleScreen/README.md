@@ -6,14 +6,14 @@ The smallest screen there is: a class derived from `Screen` that draws its own t
 
 - The three methods every screen implements: `_drawScreen()`, `loop()` and `actionTaken()`
 - How to tell the inputs apart by the bits of `ActionTaken`
-- How to draw with `M1Shield.getGFX()` and ask for a redraw with `refresh()`
+- How to draw with `M1Shield.getGFX()`, and how to draw again only what changed with `M1Shield.renderAll()`
 - How to hand a screen to `M1Shield.setScreen()`
 
 ## What It Does
 
 - Shows the title "Simple Screen Demo", the number of button presses and the name of the LED color: Off, Red, Green, Blue, Yellow, Magenta, Cyan or White.
 - Counts every input: each button and, because the sketch calls `M1Shield.activateJoystick()`, each joystick direction.
-- Draws the whole screen again after every input.
+- Draws the whole screen when it opens. After an input it draws only the count and the LED color again, over their old text, so nothing flickers.
 - On a small display (128 pixels or less in either dimension) all six lines are drawn in text size 1 from the left edge.
 
 ## Controls

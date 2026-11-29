@@ -197,16 +197,17 @@ void SettingsButtonScreen::loop()
 {
     ButtonScreen::loop();
 
-    // Update animation and refresh menu periodically
+    // The Debug value is animated while debug mode is on, and only then is
+    // the bar drawn again: twice a second, one frame after the other. A bar
+    // that does not change is not drawn again.
     unsigned long now = millis();
-    if (now - _lastUpdate >= 500)
+    if (buttonDemoSettings.debugMode && now - _lastUpdate >= 500)
     {
         _lastUpdate = now;
 
         // The four frames of the Debug value, then from the start again
         _animationFrame = (_animationFrame + 1) % 4;
 
-        // Redraw the buttons to update animated config values
         refreshButtons();
     }
 }

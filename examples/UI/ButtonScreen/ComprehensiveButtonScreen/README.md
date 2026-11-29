@@ -15,7 +15,7 @@ Two button bars over one set of made-up settings. Values under the buttons chang
 The settings are kept in one global struct, so every screen shows the same values and they survive a change of screen. They change nothing on the hardware.
 
 - **Main screen** "Comprehensive Demo": the content area lists Audio, WiFi, Debug and Volume, and the controls below them. A 128x64 display has room for three of the values; the Audio button shows the volume there too. The buttons are Settings (MANAGE), Info (VIEW), About (SHOW), Test (N/A, always disabled), Audio (the volume in percent, or OFF while audio is off) and Debug (ON or OFF). Audio stays enabled while audio is off: its screen is where audio is switched on again.
-- **Settings** opens a second bar, "Advanced Settings". Activating a button there changes its setting at once: Audio, Network and Debug toggle; Bright, Volume and View step through 25%, 50%, 75% and 100%. Volume shows N/A and is disabled while audio is off. While Debug is on, its value is animated twice a second. The content area names the selected button and shows the controls below it.
+- **Settings** opens a second bar, "Advanced Settings". Activating a button there changes its setting at once: Audio, Network and Debug toggle; Bright, Volume and View step through 25%, 50%, 75% and 100%. Volume shows N/A and is disabled while audio is off. While Debug is on, its value is animated twice a second; the bar is drawn again only then. The content area names the selected button and shows the controls below it.
 - **Info** opens a console that lists all six settings.
 - **About** opens a console with two lines of text.
 - **Audio** and **Debug** on the main screen open a console for that one setting.

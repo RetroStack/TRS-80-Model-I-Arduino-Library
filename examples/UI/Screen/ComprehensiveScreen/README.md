@@ -8,7 +8,7 @@ Three screens derived from `Screen`: a list of demos, a demo that shows every in
 - What `actionTaken()` is given: the bits of `ActionTaken` and the joystick offsets
 - How to override `open()` and `close()` and call the base class from them, first in `open()`
 - How to log in the form of the library's own lines with `ILogger::logInfoF()`
-- How to redraw a part of the display on every render target with `M1Shield.renderAll()`
+- How to redraw a part of the display on every render target with `M1Shield.renderAll()`, over the old picture instead of clearing it first
 - How to lay a screen out differently with `isSmallDisplay()`
 
 ## What It Does

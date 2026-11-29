@@ -668,6 +668,16 @@ published version meets the changes of all three entries.
   and used plain `new`; they show `#include <FileBrowser.h>` and
   `new (std::nothrow) FileBrowser(F("/readme.txt"))`, and the same for
   `/firmware.bin`.
+- **Examples:** Demo screens cleared and redrew whole areas on timers and
+  keys, which flashes on a color display: `SimpleScreen` cleared the panel
+  at every press, also at the key repeat, `ComprehensiveContent` its
+  content area at every refresh, `TargetsScreen` of
+  `ComprehensiveRenderTargets` the screen at every move, and the input demo
+  of `ComprehensiveScreen` the joystick band while the stick moved. They
+  draw the values that change over the old ones, with a background color,
+  and the charts and the joystick dot over their old lines; the button bar
+  of `ComprehensiveButtonScreen` is drawn again only while its Debug value
+  is animated. Bench check owed.
 
 ### Added
 

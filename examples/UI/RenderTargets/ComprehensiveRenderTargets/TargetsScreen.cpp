@@ -8,7 +8,7 @@
 #include <M1Shield.h>
 #include <RenderManager.h>
 #include <RenderTarget.h>
-#include <UITheme.h> // uiCharWidth()
+#include <UITheme.h> // uiCharWidth(), UI_COLOR_SCREEN_BG
 #include "TargetsScreen.h"
 
 // Whether a panel other than this target is switched on. A target without a
@@ -64,13 +64,15 @@ void TargetsScreen::_drawContent()
         }
 
         // "> " marks the highlighted row, "[x]" its enabled state. A row
-        // wider than the content area ends in "...".
+        // wider than the content area ends in "...". The text has the
+        // background color of the content area, so a row drawn again covers
+        // its old marks without the area being cleared first.
         String row = (i == _selected) ? F("> ") : F("  ");
         row += target->isEnabled() ? F("[x] ") : F("[ ] ");
         row += target->getName();
 
         Adafruit_GFX &gfx = M1Shield.getGFX();
-        gfx.setTextColor(M1Shield.convertColor(0xFFFF));
+        gfx.setTextColor(M1Shield.convertColor(0xFFFF), M1Shield.convertColor(UI_COLOR_SCREEN_BG));
         gfx.setTextSize(textSize);
         _drawTruncatedText(row.c_str(), _getContentLeft() + x, _getContentTop() + y,
                            _getContentWidth() - x, uiCharWidth(textSize), false);
@@ -113,15 +115,17 @@ Screen *TargetsScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
         return nullptr;
     }
 
+    // A move or a switch changes the rows only: they are drawn again over
+    // themselves, and header and footer stay as they are
     if (action & (BUTTON_UP | JOYSTICK_UP))
     {
         _selected = (_selected == 0) ? (count - 1) : (_selected - 1);
-        refresh();
+        _refreshContent();
     }
     else if (action & (BUTTON_DOWN | JOYSTICK_DOWN))
     {
         _selected = (_selected + 1) % count;
-        refresh();
+        _refreshContent();
     }
     else if (action & (BUTTON_SELECT | BUTTON_LEFT))
     {
@@ -143,7 +147,7 @@ Screen *TargetsScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
             target->setEnabled(!target->isEnabled());
 
             // Redraw so the change is visible on whatever is still enabled
-            refresh();
+            _refreshContent();
         }
     }
 

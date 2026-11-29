@@ -13,8 +13,9 @@
 // the bottom, the joystick sits above them on the right and the buttons take
 // what is left.
 static const int STATUS_HEIGHT = 50;   // Rows of the status band
-static const int JOYSTICK_WIDTH = 100; // Columns of the joystick band
-static const int BUTTON_GAP = 10;      // Space between two D-pad buttons
+static const int JOYSTICK_WIDTH = 100;    // Columns of the joystick band
+static const int BUTTON_GAP = 10;         // Space between two D-pad buttons
+static const int JOYSTICK_DOT_RADIUS = 6; // Radius of the dot that stands for the stick
 
 // Small layout: one line of text every nine rows, seven of them on a panel
 // that is 64 rows high. The first three belong to the buttons, the fourth to
@@ -50,6 +51,8 @@ InputDemoScreen::InputDemoScreen()
 
     _colorResetTime = 0;
     _lastJoystickPoll = 0;
+    _dotJoystickX = 0;
+    _dotJoystickY = 0;
 }
 
 bool InputDemoScreen::open()
@@ -85,6 +88,10 @@ void InputDemoScreen::_drawScreen()
     drawControllerLayout();
     drawJoystickArea();
     drawStatusArea();
+
+    // The dot stands for the offsets of now on every display this draws
+    _dotJoystickX = _inputState.joystickX;
+    _dotJoystickY = _inputState.joystickY;
 }
 
 void InputDemoScreen::loop()
@@ -133,6 +140,11 @@ void InputDemoScreen::pollJoystick()
                            updateJoystickVisual();
                            M1Shield.display();
                        });
+
+    // Every display has the dot where the stick is now. That is noted after
+    // the pass, so that each display draws over the dot it shows.
+    _dotJoystickX = x;
+    _dotJoystickY = y;
 }
 
 // Where the parts of the large layout go on the display being drawn
@@ -153,6 +165,30 @@ void InputDemoScreen::getLayout(Layout &layout)
     layout.dpadLeft = max(4, (layout.joystickLeft - (3 * layout.button + 2 * BUTTON_GAP)) / 2);
 }
 
+// Where the dot of the large layout stands for these stick offsets: scaled to
+// the circle, and kept inside it
+void InputDemoScreen::getDotCenter(const Layout &layout, int joystickX, int joystickY, int &x, int &y)
+{
+    const int outerRadius = layout.radius;
+    const int centerX = layout.joystickLeft + JOYSTICK_WIDTH / 2;
+    const int centerY = layout.top + 10 + outerRadius;
+
+    // joystickX and joystickY are signed values (-127 to +127)
+    x = centerX + (joystickX * (outerRadius - 10) / 127);
+    y = centerY + (joystickY * (outerRadius - 10) / 127);
+
+    // Clamp to circle bounds
+    int deltaX = x - centerX;
+    int deltaY = y - centerY;
+    int distance = sqrt(deltaX * deltaX + deltaY * deltaY);
+    if (distance > outerRadius - 10)
+    {
+        float ratio = (float)(outerRadius - 10) / distance;
+        x = centerX + deltaX * ratio;
+        y = centerY + deltaY * ratio;
+    }
+}
+
 // Selective updates - each function handles its own small/large display logic
 void InputDemoScreen::updateAfterInput(ActionTaken action)
 {
@@ -160,7 +196,9 @@ void InputDemoScreen::updateAfterInput(ActionTaken action)
         return;
 
     // Every enabled render target gets the update and is pushed
-    M1Shield.renderAll([this, action]
+    const bool joystickChanged = (action & JOYSTICK_ANY) || (action & BUTTON_JOYSTICK) ||
+                                 (abs(_inputState.joystickX) > 0) || (abs(_inputState.joystickY) > 0);
+    M1Shield.renderAll([this, action, joystickChanged]
                        {
                            // Update buttons if any button was pressed
                            if (action & BUTTON_ANY)
@@ -169,8 +207,7 @@ void InputDemoScreen::updateAfterInput(ActionTaken action)
                            }
 
                            // Update joystick if joystick moved or was pressed
-                           if ((action & JOYSTICK_ANY) || (action & BUTTON_JOYSTICK) ||
-                               (abs(_inputState.joystickX) > 0) || (abs(_inputState.joystickY) > 0))
+                           if (joystickChanged)
                            {
                                updateJoystickVisual();
                            }
@@ -181,6 +218,13 @@ void InputDemoScreen::updateAfterInput(ActionTaken action)
                            // Push changes to display
                            M1Shield.display();
                        });
+
+    // Every display has the dot where the stick is now
+    if (joystickChanged)
+    {
+        _dotJoystickX = _inputState.joystickX;
+        _dotJoystickY = _inputState.joystickY;
+    }
 }
 
 Screen *InputDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
@@ -305,22 +349,26 @@ void InputDemoScreen::drawJoystickArea()
 
     if (isSmallDisplay())
     {
-        // Compact joystick display for small screens
+        // Compact joystick display for small screens. The text has a
+        // background color and the rest of the line is cleared, so the line
+        // is drawn again over itself.
+        const uint16_t black = M1Shield.convertColor(0x0000);
         display.setTextSize(1);
-        display.setTextColor(M1Shield.convertColor(0xFFFF));
+        display.setTextColor(M1Shield.convertColor(0xFFFF), black);
         display.setCursor(0, 3 * SMALL_ROW);
         display.print(F("Joy:"));
 
-        display.setTextColor(M1Shield.convertColor(0x07FF));
+        display.setTextColor(M1Shield.convertColor(0x07FF), black);
         display.print(_inputState.joystickX);
         display.print(F(","));
         display.print(_inputState.joystickY);
 
         if (_inputState.pressed[INDEX_JOYSTICK])
         {
-            display.setTextColor(M1Shield.convertColor(0xF800));
+            display.setTextColor(M1Shield.convertColor(0xF800), black);
             display.print(F(" BTN"));
         }
+        display.fillRect(display.getCursorX(), 3 * SMALL_ROW, display.width() - display.getCursorX(), SMALL_ROW, black);
     }
     else
     {
@@ -329,7 +377,7 @@ void InputDemoScreen::drawJoystickArea()
         getLayout(layout);
 
         int outerRadius = layout.radius;
-        int innerRadius = 6;
+        int innerRadius = JOYSTICK_DOT_RADIUS;
         int centerX = layout.joystickLeft + JOYSTICK_WIDTH / 2;
         int centerY = layout.top + 10 + outerRadius;
 
@@ -342,20 +390,8 @@ void InputDemoScreen::drawJoystickArea()
         display.drawFastVLine(centerX, centerY - 15, 30, M1Shield.convertColor(0x4208));
 
         // Calculate joystick position (scale to radius)
-        // joystickX and joystickY are signed values (-127 to +127)
-        int joyX = centerX + (_inputState.joystickX * (outerRadius - 10) / 127);
-        int joyY = centerY + (_inputState.joystickY * (outerRadius - 10) / 127);
-
-        // Clamp to circle bounds
-        int deltaX = joyX - centerX;
-        int deltaY = joyY - centerY;
-        int distance = sqrt(deltaX * deltaX + deltaY * deltaY);
-        if (distance > outerRadius - 10)
-        {
-            float ratio = (float)(outerRadius - 10) / distance;
-            joyX = centerX + deltaX * ratio;
-            joyY = centerY + deltaY * ratio;
-        }
+        int joyX, joyY;
+        getDotCenter(layout, _inputState.joystickX, _inputState.joystickY, joyX, joyY);
 
         // Draw joystick position
         uint16_t joyColor = _inputState.pressed[INDEX_JOYSTICK] ? M1Shield.convertColor(0xF800) : // Red when pressed
@@ -373,13 +409,17 @@ void InputDemoScreen::drawJoystickArea()
         display.setCursor(centerX - 24, layout.top);
         display.print(F("JOYSTICK"));
 
-        // Show coordinates
+        // Show coordinates over the old ones: with a background color, and
+        // the rest of their line in the band cleared
+        const uint16_t black = M1Shield.convertColor(0x0000);
+        const int coordinatesY = centerY + outerRadius + 30;
         display.setTextSize(1);
-        display.setTextColor(M1Shield.convertColor(0xC618));
-        display.setCursor(centerX - 25, centerY + outerRadius + 30);
+        display.setTextColor(M1Shield.convertColor(0xC618), black);
+        display.setCursor(centerX - 25, coordinatesY);
         display.print(_inputState.joystickX);
         display.print(F(","));
         display.print(_inputState.joystickY);
+        display.fillRect(display.getCursorX(), coordinatesY, layout.joystickLeft + JOYSTICK_WIDTH - display.getCursorX(), 8, black);
     }
 }
 
@@ -389,13 +429,17 @@ void InputDemoScreen::drawStatusArea()
 
     if (isSmallDisplay())
     {
-        // Compact status for small displays
+        // Compact status for small displays. The count has a background
+        // color and the rest of its line is cleared, so the line is drawn
+        // again over itself.
+        const uint16_t black = M1Shield.convertColor(0x0000);
         display.setTextSize(1);
         display.setTextColor(M1Shield.convertColor(0xFFE0)); // Yellow
         display.setCursor(0, 4 * SMALL_ROW);
         display.print(F("Total: "));
-        display.setTextColor(M1Shield.convertColor(0xFFFF));
+        display.setTextColor(M1Shield.convertColor(0xFFFF), black);
         display.print(_inputState.totalInputs);
+        display.fillRect(display.getCursorX(), 4 * SMALL_ROW, display.width() - display.getCursorX(), SMALL_ROW, black);
 
         // Instructions
         display.setTextColor(M1Shield.convertColor(0x8410)); // Dark gray
@@ -406,20 +450,24 @@ void InputDemoScreen::drawStatusArea()
     }
     else
     {
-        // Full status information at the bottom for large displays
+        // Full status information at the bottom for large displays. The
+        // values have a background color and the rest of their lines is
+        // cleared, so the lines are drawn again over themselves.
         int bottomY = display.height() - STATUS_HEIGHT;
+        const uint16_t black = M1Shield.convertColor(0x0000);
 
         display.setTextSize(1);
         display.setTextColor(M1Shield.convertColor(0xFFE0)); // Yellow
         display.setCursor(10, bottomY);
         display.print(F("Total Inputs: "));
-        display.setTextColor(M1Shield.convertColor(0xFFFF));
+        display.setTextColor(M1Shield.convertColor(0xFFFF), black);
         display.print(_inputState.totalInputs);
+        display.fillRect(display.getCursorX(), bottomY, display.width() - 112 - display.getCursorX(), 8, black);
 
         // Time between the last input and the one before, the first input
         // timed from the opening of the demo. Nothing redraws this line
         // between two inputs, so it shows no running time.
-        display.setTextColor(M1Shield.convertColor(0xC618)); // Light gray
+        display.setTextColor(M1Shield.convertColor(0xC618), black); // Light gray
         display.setCursor(10, bottomY + 15);
         display.print(F("Since previous: "));
         if (_inputState.totalInputs > 0)
@@ -431,6 +479,7 @@ void InputDemoScreen::drawStatusArea()
         {
             display.print(F("--"));
         }
+        display.fillRect(display.getCursorX(), bottomY + 15, display.width() - display.getCursorX(), 8, black);
 
         // Instructions
         display.setTextColor(M1Shield.convertColor(0x8410)); // Dark gray
@@ -518,17 +567,17 @@ void InputDemoScreen::updateJoystickVisual()
 
     display.startWrite();
 
-    if (isSmallDisplay())
+    // Nothing is cleared, so the band does not flicker while the stick moves.
+    // On a large display the dot where it was is drawn over in black;
+    // drawJoystickArea() then draws the circle and the cross, which the old
+    // dot may have covered, the dot where the stick is now and the offsets.
+    if (!isSmallDisplay())
     {
-        // Clear the line of the joystick
-        display.fillRect(0, 3 * SMALL_ROW, display.width(), SMALL_ROW, M1Shield.convertColor(0x0000));
-    }
-    else
-    {
-        // Clear the band of the joystick: the right side, above the status
         Layout layout;
         getLayout(layout);
-        display.fillRect(layout.joystickLeft, 0, JOYSTICK_WIDTH, layout.statusTop, M1Shield.convertColor(0x0000));
+        int oldX, oldY;
+        getDotCenter(layout, _dotJoystickX, _dotJoystickY, oldX, oldY);
+        display.fillCircle(oldX, oldY, JOYSTICK_DOT_RADIUS, M1Shield.convertColor(0x0000));
     }
 
     // Redraw joystick area (handles both small and large internally)
@@ -543,19 +592,8 @@ void InputDemoScreen::updateStatusVisual()
 
     display.startWrite();
 
-    if (isSmallDisplay())
-    {
-        // Clear the lines of the status
-        display.fillRect(0, 4 * SMALL_ROW, display.width(), 3 * SMALL_ROW, M1Shield.convertColor(0x0000));
-    }
-    else
-    {
-        // Clear the band of the status
-        int bottomY = display.height() - STATUS_HEIGHT;
-        display.fillRect(0, bottomY, display.width(), STATUS_HEIGHT, M1Shield.convertColor(0x0000));
-    }
-
-    // Redraw status area (handles both small and large internally)
+    // Redraw status area (handles both small and large internally). Its
+    // values are drawn over the old ones, so the band is not cleared first.
     drawStatusArea();
 
     display.endWrite();

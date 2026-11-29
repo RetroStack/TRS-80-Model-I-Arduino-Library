@@ -16,6 +16,8 @@ private:
     int _buttonPressCount; // Count how many times buttons were pressed
     int _ledColor;         // Which LED color to show (0-7)
 
+    void _drawValues(); // Draws the two values that change, over their old text
+
 protected:
     void _drawScreen() override; // This draws what you see on screen
 

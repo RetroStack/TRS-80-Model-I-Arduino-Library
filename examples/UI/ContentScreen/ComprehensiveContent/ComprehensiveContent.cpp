@@ -35,6 +35,16 @@ static const __FlashStringHelper *optionText(const char *const *table, int index
     return (const __FlashStringHelper *)pgm_read_ptr(&table[index]);
 }
 
+// Spaces behind a value of a field of this many characters, which cover what
+// is left of a longer old value
+static void padField(Adafruit_GFX &display, size_t printed, size_t width)
+{
+    for (; printed < width; printed++)
+    {
+        display.print(' ');
+    }
+}
+
 // Radius of the circle of the interactive demo: 8 pixels, or 3 in a frame
 // too low for the large one
 static int circleRadius(int frameHeight)
@@ -61,11 +71,13 @@ ComprehensiveContent::ComprehensiveContent() : ContentScreen()
     _memoryUsage = 0;
     _cpuLoad = 0;
     _activityOn = false;
+    _drawOverOld = false;
 
     // Initialize sensor data with random values
     for (int i = 0; i < 10; i++)
     {
         _sensorData[i] = random(200, 800) / 10.0f;
+        _drawnData[i] = _sensorData[i];
     }
 }
 
@@ -91,9 +103,13 @@ bool ComprehensiveContent::open()
 
 void ComprehensiveContent::_drawContent()
 {
-    // Clear the primary content area first. Inside the drawing pass the
+    // Clear the primary content area first, unless loop() has the values of
+    // a real-time mode drawn over the old ones. Inside the drawing pass the
     // library clears it on the display being drawn only.
-    clearContentArea();
+    if (!_drawOverOld)
+    {
+        clearContentArea();
+    }
 
     _frameCount++;
 
@@ -124,8 +140,12 @@ void ComprehensiveContent::_drawContent()
 
 void ComprehensiveContent::_drawSecondaryContent()
 {
-    // Clear the secondary content area first
-    clearSecondaryContentArea();
+    // Clear the secondary content area first, unless loop() has its values
+    // drawn over the old ones
+    if (!_drawOverOld)
+    {
+        clearSecondaryContentArea();
+    }
 
     // Draw different secondary content based on current mode
     switch (_currentMode)
@@ -246,7 +266,7 @@ void ComprehensiveContent::beginMetricRow(const ContentLayout &layout, int y, co
     display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
     display.setCursor(layout.left, y);
     display.print(label);
-    display.setTextColor(M1Shield.convertColor(0xFFFF)); // White
+    display.setTextColor(M1Shield.convertColor(0xFFFF), M1Shield.convertColor(UI_COLOR_SCREEN_BG)); // White, over the old value
     display.setCursor(valueX, y);
 }
 
@@ -301,6 +321,8 @@ void ComprehensiveContent::drawDataDisplay()
     Adafruit_GFX &display = M1Shield.getGFX();
     ContentLayout layout = getLayout();
 
+    const uint16_t bg = M1Shield.convertColor(UI_COLOR_SCREEN_BG);
+
     // Title
     drawHeading(layout, F("Simulated data"));
 
@@ -328,27 +350,32 @@ void ComprehensiveContent::drawDataDisplay()
         display.print(i + 1);
         display.print(F(":"));
 
-        // Sensor value with color coding
+        // Sensor value with color coding, over the old one: with a
+        // background color, in a field as wide as "100.0C"
         float value = _sensorData[i];
         uint16_t color = levelColor(value, 50, 70);
 
-        display.setTextColor(color);
+        display.setTextColor(color, bg);
         display.setCursor(valueX, y);
-        display.print(value, 1);
-        display.print(F("C"));
+        size_t printed = display.print(value, 1);
+        printed += display.print(F("C"));
+        padField(display, printed, 6);
 
-        // Value bar, filled in proportion to the value out of 100
+        // Value bar, filled in proportion to the value out of 100, the rest
+        // of it in the background color, which covers a longer old bar
         if (barWidth >= 20)
         {
+            const int fill = (int)(value * (barWidth - 2) / 100.0f);
             display.drawRect(barX, y, barWidth, 8, M1Shield.convertColor(0x8410));
-            display.fillRect(barX + 1, y + 1, (int)(value * (barWidth - 2) / 100.0f), 6, color);
+            display.fillRect(barX + 1, y + 1, fill, 6, color);
+            display.fillRect(barX + 1 + fill, y + 1, barWidth - 2 - fill, 6, bg);
         }
     }
 
     // Status information
     if (_showTimestamp)
     {
-        display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
+        display.setTextColor(M1Shield.convertColor(0x8410), bg); // Gray
         display.setCursor(layout.left, layout.status);       // Last line of the content area
         display.print(F("Last update: "));
         display.print(millis() / 1000);
@@ -375,7 +402,7 @@ void ComprehensiveContent::drawChartView()
     display.setCursor(layout.left, layout.legend);
     display.print(F("Simulated data"));
 
-    display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
+    display.setTextColor(M1Shield.convertColor(0x8410), M1Shield.convertColor(UI_COLOR_SCREEN_BG)); // Gray, over the old count
     display.setCursor(layout.left, layout.status);
     display.print(F("Points: "));
     display.print(_dataIndex);
@@ -412,11 +439,11 @@ void ComprehensiveContent::drawSystemInfo()
     }
     y += rowPitch;
 
-    // FPS
+    // FPS, in a field as wide as "100.0"
     if (y <= lastRowY)
     {
         beginMetricRow(layout, y, F("FPS:"), valueX);
-        display.print(_fps, 1);
+        padField(display, display.print(_fps, 1), 5);
     }
     y += rowPitch;
 
@@ -424,8 +451,9 @@ void ComprehensiveContent::drawSystemInfo()
     if (y <= lastRowY)
     {
         beginMetricRow(layout, y, F("Memory:"), valueX);
-        display.print(_memoryUsage);
-        display.print(F("%"));
+        size_t printed = display.print(_memoryUsage);
+        printed += display.print(F("%"));
+        padField(display, printed, 4);
         if (gaugeWidth >= 20)
         {
             drawProgressIndicator(gaugeX, y, gaugeWidth, _memoryUsage, 100);
@@ -437,19 +465,20 @@ void ComprehensiveContent::drawSystemInfo()
     if (y <= lastRowY)
     {
         beginMetricRow(layout, y, F("CPU (sim):"), valueX);
-        display.print(_cpuLoad);
-        display.print(F("%"));
+        size_t printed = display.print(_cpuLoad);
+        printed += display.print(F("%"));
+        padField(display, printed, 4);
         if (gaugeWidth >= 20)
         {
             drawProgressIndicator(gaugeX, y, gaugeWidth, _cpuLoad, 100);
         }
     }
 
-    // Frame count on the last line of the content area
-    display.setTextColor(M1Shield.convertColor(0x8410)); // Gray
+    // Frame count on the last line of the content area, over the old one
+    display.setTextColor(M1Shield.convertColor(0x8410), M1Shield.convertColor(UI_COLOR_SCREEN_BG)); // Gray
     display.setCursor(layout.left, layout.status);
     display.print(F("Frames: "));
-    display.print(_frameCount);
+    padField(display, display.print(_frameCount), 5);
 }
 
 void ComprehensiveContent::drawInteractiveDemo()
@@ -827,19 +856,34 @@ void ComprehensiveContent::drawChart(int x, int y, int width, int height)
 {
     Adafruit_GFX &display = M1Shield.getGFX();
 
+    // Over the old chart, its lines are drawn again in the background color
+    // first: the chart is not cleared, and does not flicker
+    if (_drawOverOld)
+    {
+        const uint16_t bg = M1Shield.convertColor(UI_COLOR_SCREEN_BG);
+        drawChartLines(x, y, width, height, _drawnData, bg, bg);
+    }
+
     // Draw chart border
     display.drawRect(x, y, width, height, M1Shield.convertColor(0x8410));
 
     // Draw data points
+    drawChartLines(x, y, width, height, _sensorData, M1Shield.convertColor(0x07E0), M1Shield.convertColor(0xFFE0)); // Green, yellow
+}
+
+void ComprehensiveContent::drawChartLines(int x, int y, int width, int height, const float *data, uint16_t lineColor, uint16_t pointColor)
+{
+    Adafruit_GFX &display = M1Shield.getGFX();
+
     for (int i = 0; i < 9; i++)
     {
         int x1 = x + 5 + (i * (width - 10)) / 9;
-        int y1 = y + height - 5 - (int)((_sensorData[i] / 100.0f) * (height - 10));
+        int y1 = y + height - 5 - (int)((data[i] / 100.0f) * (height - 10));
         int x2 = x + 5 + ((i + 1) * (width - 10)) / 9;
-        int y2 = y + height - 5 - (int)((_sensorData[i + 1] / 100.0f) * (height - 10));
+        int y2 = y + height - 5 - (int)((data[i + 1] / 100.0f) * (height - 10));
 
-        display.drawLine(x1, y1, x2, y2, M1Shield.convertColor(0x07E0)); // Green
-        display.fillCircle(x1, y1, 2, M1Shield.convertColor(0xFFE0));    // Yellow
+        display.drawLine(x1, y1, x2, y2, lineColor);
+        display.fillCircle(x1, y1, 2, pointColor);
     }
 }
 
@@ -856,7 +900,9 @@ void ComprehensiveContent::drawProgressIndicator(int x, int y, int width, int va
     int fillWidth = (int)((long)value * (width - 2) / maxValue);
     uint16_t color = levelColor(value, 50, 75);
 
+    // The rest in the background color, which covers a longer old fill
     display.fillRect(x + 1, y + 1, fillWidth, height - 2, color);
+    display.fillRect(x + 1 + fillWidth, y + 1, width - 2 - fillWidth, height - 2, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
 }
 
 void ComprehensiveContent::loop()
@@ -874,8 +920,10 @@ void ComprehensiveContent::loop()
         updateSystemMetrics();
         _activityOn = !_activityOn; // The dot of the status panel blinks with the refresh
 
-        // Refresh display if showing real-time content
-        // Use optimized content-only refresh instead of full screen refresh
+        // Refresh display if showing real-time content. The values are
+        // drawn over their old text and the charts over their old lines, so
+        // nothing is cleared and nothing flickers.
+        _drawOverOld = true;
         if (_currentMode == MODE_DATA_DISPLAY ||
             _currentMode == MODE_CHART_VIEW ||
             _currentMode == MODE_SYSTEM_INFO)
@@ -885,8 +933,7 @@ void ComprehensiveContent::loop()
         else
         {
             // For other modes only the status panel changes. It is drawn again
-            // on every render target that has one; _drawSecondaryContent()
-            // clears the area first.
+            // on every render target that has one.
             M1Shield.renderAll([this]
                                {
                                    if (_getSecondaryContentHeight() > 0)
@@ -896,6 +943,11 @@ void ComprehensiveContent::loop()
                                    }
                                });
         }
+        _drawOverOld = false;
+
+        // The charts show this data now, on every display; and a chart drawn
+        // in full before the next refresh shows it as well
+        memcpy(_drawnData, _sensorData, sizeof(_drawnData));
     }
 }
 
@@ -913,18 +965,23 @@ void ComprehensiveContent::drawSecondaryStatus()
     drawSecondaryTextF(5, 5, F("STATUS"), 0xFFFF);
 
     // Current mode indicator with colored background, as wide as the title
-    // of the mode at text size 1
-    const __FlashStringHelper *modeTitle = getModeTitle(_currentMode);
-    display.fillRect(x + 5, y + 18, 6 + 6 * strlen_P((PGM_P)modeTitle), 12, M1Shield.convertColor(0x07E0));
-    drawSecondaryTextF(8, 20, modeTitle, 0x0000);
+    // of the mode at text size 1. It changes with the mode only, so a
+    // refresh of loop() leaves it as it is.
+    if (!_drawOverOld)
+    {
+        const __FlashStringHelper *modeTitle = getModeTitle(_currentMode);
+        display.fillRect(x + 5, y + 18, 6 + 6 * strlen_P((PGM_P)modeTitle), 12, M1Shield.convertColor(0x07E0));
+        drawSecondaryTextF(8, 20, modeTitle, 0x0000);
+    }
 
     // Runtime progress bar
     unsigned long elapsed = millis() - _startTime;
     int seconds = (elapsed / 1000) % 60;
     int minutes = (elapsed / 60000) % 60;
 
-    // Time display
-    display.setTextColor(M1Shield.convertColor(0xFFE0));
+    // Time display, over the old time
+    const uint16_t bg = M1Shield.convertColor(UI_COLOR_SCREEN_BG);
+    display.setTextColor(M1Shield.convertColor(0xFFE0), bg);
     display.setCursor(x + 75, y + 5);
     if (minutes < 10)
         display.print(F("0"));
@@ -938,13 +995,17 @@ void ComprehensiveContent::drawSecondaryStatus()
     if (_fps > 0)
     {
         drawSecondaryTextF(150, 5, F("FPS: "), 0x8410);
-        display.print(_fps, 1);
+        display.setTextColor(M1Shield.convertColor(0x8410), bg);
+        padField(display, display.print(_fps, 1), 5);
 
-        // FPS bar (target 30 FPS)
+        // FPS bar (target 30 FPS) inside its frame, the rest of the inside
+        // in the background color
         int fpsBarWidth = (_fps > 30) ? 40 : (_fps * 40 / 30);
+        int fpsFill = constrain(fpsBarWidth - 1, 0, 38);
         uint16_t fpsColor = (_fps > 25) ? M1Shield.convertColor(0x07E0) : (_fps > 15) ? M1Shield.convertColor(0xFFE0)
                                                                                     : M1Shield.convertColor(0xF800);
-        display.fillRect(x + 150, y + 18, fpsBarWidth, 6, fpsColor);
+        display.fillRect(x + 151, y + 19, fpsFill, 4, fpsColor);
+        display.fillRect(x + 151 + fpsFill, y + 19, 38 - fpsFill, 4, bg);
         display.drawRect(x + 150, y + 18, 40, 6, M1Shield.convertColor(0x8410));
     }
 
@@ -968,7 +1029,8 @@ void ComprehensiveContent::drawSecondarySystemInfo()
     int centerY = y + 30;
     int radius = 12;
 
-    // Draw memory gauge background
+    // Draw memory gauge background, its inside cleared of the old needle
+    display.fillCircle(centerX, centerY, radius - 1, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
     display.drawCircle(centerX, centerY, radius, M1Shield.convertColor(0x8410));
 
     // Fill memory gauge based on usage
@@ -1005,15 +1067,18 @@ void ComprehensiveContent::drawSecondarySystemInfo()
             ledColor = M1Shield.convertColor(0x2104); // Dark gray
         }
 
-        display.fillRect(ledX, ledY, 6, 8, ledColor);
+        // The inside only: the frame keeps its color, so it does not flicker
+        display.fillRect(ledX + 1, ledY + 1, 4, 6, ledColor);
         display.drawRect(ledX, ledY, 6, 8, M1Shield.convertColor(0x8410));
     }
 
     // Refresh rate indicator with animated bar
     drawSecondaryTextF(180, 5, F("Refresh"), 0x8410);
+    display.setTextColor(M1Shield.convertColor(0x8410), M1Shield.convertColor(UI_COLOR_SCREEN_BG));
     display.setCursor(x + 180, y + 15);
-    display.print(_refreshRate);
-    display.print(F(" ms"));
+    size_t printed = display.print(_refreshRate);
+    printed += display.print(F(" ms"));
+    padField(display, printed, 7); // As wide as "1000 ms"
 
     // Animated refresh indicator
     int refreshBarX = x + 180;
@@ -1053,41 +1118,28 @@ void ComprehensiveContent::drawSecondaryDataSummary()
     int chartW = 60;
     int chartH = 20;
 
+    // Over the old sparkline, its lines are drawn again in the background
+    // color first: the chart is not cleared, and does not flicker
+    const uint16_t bg = M1Shield.convertColor(UI_COLOR_SCREEN_BG);
+    if (_drawOverOld)
+    {
+        drawSparkline(chartX, chartY, chartW, chartH, _drawnData, bg, bg);
+    }
+
     // Chart background
     display.drawRect(chartX, chartY, chartW, chartH, M1Shield.convertColor(0x8410));
 
-    // The range the chart is scaled to. Data that is all one value has none
-    // to divide by: it is drawn as a line along the bottom.
-    float range = maxVal - minVal;
-    if (range <= 0)
-    {
-        range = 1;
-    }
+    drawSparkline(chartX, chartY, chartW, chartH, _sensorData, M1Shield.convertColor(0x07E0), M1Shield.convertColor(0xFFE0));
 
-    // Plot data points
-    for (int i = 0; i < 9; i++)
-    {
-        int x1 = chartX + (i * chartW / 9);
-        int y1 = chartY + chartH - ((_sensorData[i] - minVal) * chartH / range);
-        int x2 = chartX + ((i + 1) * chartW / 9);
-        int y2 = chartY + chartH - ((_sensorData[i + 1] - minVal) * chartH / range);
-
-        display.drawLine(x1, y1, x2, y2, M1Shield.convertColor(0x07E0));
-        display.fillCircle(x1, y1, 1, M1Shield.convertColor(0xFFE0));
-    }
-
-    // Last point
-    int lastX = chartX + chartW - 1;
-    int lastY = chartY + chartH - ((_sensorData[9] - minVal) * chartH / range);
-    display.fillCircle(lastX, lastY, 1, M1Shield.convertColor(0xFFE0));
-
-    // Statistics with visual indicators
+    // Statistics with visual indicators, over the old values
     drawSecondaryTextF(75, 18, F("Avg: "), 0x07E0);
-    display.print(avg, 1);
+    display.setTextColor(M1Shield.convertColor(0x07E0), bg);
+    padField(display, display.print(avg, 1), 5);
 
     // Min/Max range indicator
     drawSecondaryTextF(75, 28, F("Range: "), 0x8410);
-    display.print(maxVal - minVal, 1);
+    display.setTextColor(M1Shield.convertColor(0x8410), bg);
+    padField(display, display.print(maxVal - minVal, 1), 5);
 
     // Trend arrow indicator
     bool upTrend = _sensorData[9] > _sensorData[0];
@@ -1096,9 +1148,10 @@ void ComprehensiveContent::drawSecondaryDataSummary()
 
     drawSecondaryTextF(150, 18, F("Trend"), trendRgb);
 
-    // Draw trend arrow
+    // Draw trend arrow, where the old one is cleared
     int arrowX = x + 185;
     int arrowY = y + 23;
+    display.fillRect(arrowX, arrowY - 5, 11, 11, bg);
     if (upTrend)
     {
         // Up arrow
@@ -1124,4 +1177,40 @@ void ComprehensiveContent::drawSecondaryDataSummary()
         int dotY = y + 44;
         display.fillCircle(dotX, dotY, 1, M1Shield.convertColor(0xFFE0));
     }
+}
+
+// The small chart of the status panel: ten points over its width, scaled to
+// the range of the values. Values that are all one have no range to divide
+// by: they are drawn as a line along the bottom.
+void ComprehensiveContent::drawSparkline(int x, int y, int width, int height, const float *data, uint16_t lineColor, uint16_t pointColor)
+{
+    Adafruit_GFX &display = M1Shield.getGFX();
+
+    float minVal = data[0], maxVal = data[0];
+    for (int i = 1; i < 10; i++)
+    {
+        minVal = min(minVal, data[i]);
+        maxVal = max(maxVal, data[i]);
+    }
+    float range = maxVal - minVal;
+    if (range <= 0)
+    {
+        range = 1;
+    }
+
+    // Plot data points
+    for (int i = 0; i < 9; i++)
+    {
+        int x1 = x + (i * width / 9);
+        int y1 = y + height - ((data[i] - minVal) * height / range);
+        int x2 = x + ((i + 1) * width / 9);
+        int y2 = y + height - ((data[i + 1] - minVal) * height / range);
+
+        display.drawLine(x1, y1, x2, y2, lineColor);
+        display.fillCircle(x1, y1, 1, pointColor);
+    }
+
+    // Last point
+    int lastY = y + height - ((data[9] - minVal) * height / range);
+    display.fillCircle(x + width - 1, lastY, 1, pointColor);
 }

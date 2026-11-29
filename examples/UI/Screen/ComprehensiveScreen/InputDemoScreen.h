@@ -56,6 +56,8 @@ private:
     // Visual feedback
     unsigned long _colorResetTime;
     unsigned long _lastJoystickPoll; // When loop() last read the stick
+    int _dotJoystickX;               // Stick offsets the dot was last drawn at, so that it can be drawn over
+    int _dotJoystickY;
 
     // Where the parts of the large layout go
     struct Layout
@@ -73,6 +75,7 @@ private:
     void drawJoystickArea();        // Prominent joystick visualization
     void drawStatusArea();          // Status and information area
     void getLayout(Layout &layout); // Work the large layout out from the size of the display
+    void getDotCenter(const Layout &layout, int joystickX, int joystickY, int &x, int &y); // Where the dot of the large layout stands for these stick offsets
 
     // Selective update methods for performance optimization
     void updateAfterInput(ActionTaken action);

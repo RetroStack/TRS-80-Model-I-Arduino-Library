@@ -25,6 +25,7 @@ The screen opens on the main menu with the notification "ContentScreen demo". Th
 | Settings | Show Timestamp, Enable Sound, Refresh Rate and Back to Main |
 
 - The data is made up: ten values that drift a little at every refresh.
+- A refresh draws the values over their old text, with a background color, and the charts over their old lines, which it first draws again in the background color. Nothing is cleared, so the display does not flicker.
 - **About** shows an alert and prints a description to Serial.
 - **Show Timestamp** switches the "Last update" line of the data display. **Refresh Rate** steps through 500, 1000 and 250 ms. **Enable Sound**, off at the start, makes the buzzer of the shield sound for 20 ms with `M1Shield.buzz()` when the selection of a list moves and when an option is activated; `buzz()` waits for those 20 ms, and nothing else runs meanwhile. Each change is confirmed by a notification on a green, red or cyan background.
 - The progress bar shows how far down a list the selection is, and stands at the middle in the other modes.

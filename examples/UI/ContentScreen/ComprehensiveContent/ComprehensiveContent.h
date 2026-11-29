@@ -41,6 +41,7 @@ private:
 
     // Data simulation
     float _sensorData[10];
+    float _drawnData[10]; // The data the charts show, so that their lines can be drawn over
     int _dataIndex;
     unsigned long _lastDataUpdate;
 
@@ -63,6 +64,10 @@ private:
     int _memoryUsage;
     int _cpuLoad;
     bool _activityOn; // Whether the activity dot of the status panel is lit; it changes at every refresh
+
+    // Whether the drawing in progress puts new values over the old ones: a
+    // refresh of loop(), which clears nothing and so does not flicker
+    bool _drawOverOld;
 
     // Mode-specific drawing methods
     void drawMainMenu();
@@ -98,6 +103,8 @@ private:
     bool layoutOptions(const ContentLayout &layout, int count, int &firstY, int &rowPitch);
     void beginOptionRow(const ContentLayout &layout, bool selected, int y, int rowPitch, bool framed);
     void drawChart(int x, int y, int width, int height);
+    void drawChartLines(int x, int y, int width, int height, const float *data, uint16_t lineColor, uint16_t pointColor); // The lines and points of a chart of ten values
+    void drawSparkline(int x, int y, int width, int height, const float *data, uint16_t lineColor, uint16_t pointColor);  // The small chart of the status panel, scaled to the range of the values
     void drawProgressIndicator(int x, int y, int width, int value, int maxValue);
     void handleMainMenuSelection();
     void handleSettingsSelection();

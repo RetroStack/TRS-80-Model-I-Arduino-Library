@@ -41,7 +41,8 @@ SimpleScreen::SimpleScreen()
     setTitleF(F("Simple Screen Demo"));
 }
 
-// This method draws everything you see on the screen
+// This method draws everything you see on the screen. It runs when the screen
+// opens; after an input only the values are drawn again (see _drawValues()).
 void SimpleScreen::_drawScreen()
 {
     // Get access to the display
@@ -80,21 +81,44 @@ void SimpleScreen::_drawScreen()
     display.setCursor(x, small ? 12 : 40);
     display.print(F("Press any button!"));
 
-    // Show how many times buttons were pressed
-    display.setCursor(x, small ? 22 : 60);
-    display.print(F("Button presses: "));
-    display.print(_buttonPressCount);
-
-    // Show current LED color by its name
-    display.setCursor(x, small ? 32 : 80);
-    display.print(F("LED Color: "));
-    display.print(ledColorName(_ledColor));
+    // Show how many times buttons were pressed and the LED color
+    _drawValues();
 
     // Add some helpful text: the controls, the key in brackets
     display.setCursor(x, small ? 42 : 100);
     display.print(F("[^v] Change LED"));
     display.setCursor(x, small ? 52 : 110);
     display.print(F("[M] Reset counter"));
+}
+
+// Draws the button presses and the LED color. The text is drawn with a
+// background color, which covers the old text cell by cell, and spaces
+// behind a value cover what is left of a longer one. Nothing is cleared
+// first, so nothing flickers.
+void SimpleScreen::_drawValues()
+{
+    Adafruit_GFX &display = M1Shield.getGFX();
+    const bool small = isSmallDisplay();
+    const int16_t x = small ? 0 : 10;
+
+    display.setTextSize(1);
+    display.setTextColor(M1Shield.convertColor(0xFFFF), M1Shield.convertColor(0x0000));
+
+    // Show how many times buttons were pressed, in a field of five digits
+    display.setCursor(x, small ? 22 : 60);
+    display.print(F("Button presses: "));
+    for (size_t printed = display.print(_buttonPressCount); printed < 5; printed++)
+    {
+        display.print(' ');
+    }
+
+    // Show current LED color by its name, in a field as wide as "Magenta"
+    display.setCursor(x, small ? 32 : 80);
+    display.print(F("LED Color: "));
+    for (size_t printed = display.print(ledColorName(_ledColor)); printed < 7; printed++)
+    {
+        display.print(' ');
+    }
 }
 
 // This method runs continuously while the screen is active
@@ -133,8 +157,14 @@ Screen *SimpleScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t off
         _buttonPressCount = 0;
     }
 
-    // Tell the system to redraw the screen since something changed
-    refresh();
+    // Only the two values have changed: draw them again on every display
+    // and show the result. refresh() would draw the whole screen, and clear
+    // it first, which flickers on a color display at every press.
+    M1Shield.renderAll([this]
+                       {
+                           _drawValues();
+                           M1Shield.display();
+                       });
 
     // Return nullptr to stay on this screen
     // (You could return a different screen to switch to it)
