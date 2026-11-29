@@ -16,7 +16,7 @@ The steps that turn the state of `main` into a release of the library. A step ma
    - `library.properties`: the `version=` line.
 
    The native test `test_version` compares the two and fails when they differ.
-3. **Finish the entry in `CHANGELOG.md`.** One entry per release, directly below the title of the file and above the entry before it:
+3. **Finish the entry in `CHANGELOG.md`.** One entry per release, directly below the title of the file and above the entry before it. Between releases the entry is headed `## Unreleased` and collects the bullets of the changes as they land; this step gives it its heading:
 
    ```
    ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability

@@ -19,7 +19,7 @@ This builds the parts of the library that touch no hardware with the host compil
 Everything else can only be compiled. Install the `arduino:avr` core and the libraries listed under `depends=` in `library.properties`, then compile a sketch against your working copy from its root:
 
 ```sh
-arduino-cli compile --fqbn arduino:avr:mega --library . --warnings default -v examples/M1Shield/SimpleM1Shield
+arduino-cli compile --fqbn arduino:avr:mega --library . --warnings default --clean -v examples/M1Shield/SimpleM1Shield
 ```
 
 `--library .` is not optional. If a copy of this library is also installed in the Arduino libraries folder, by the Library Manager or by hand, a compile without `--library` builds that copy and says nothing. Your change is then not compiled at all, or the sketch fails on names the installed copy does not have. With `-v` the output has the line `Using library TRS-80 Model1 at version ... in folder: ...`; the folder has to be your working copy. The Arduino IDE has no such switch and builds the copy in the libraries folder.
@@ -69,7 +69,11 @@ fix(examples): colours are passed raw
 feat: mute and minimum level on every logger
 ```
 
-A type (`fix`, `feat`, `refactor`, `docs`, `test`, `ci`, `chore`, `style`), a scope in parentheses where it helps, a colon, and then what is true once the commit is in. No capital to start it unless it is a name, and no full stop. `!` after the type marks a breaking change. The body says what changed and why, wrapped at 72 columns.
+A type (`fix`, `feat`, `refactor`, `docs`, `test`, `ci`, `chore`, `style`, and `release` for the commit that sets a version, see [RELEASING.md](RELEASING.md)), a scope in parentheses where it helps, a colon, and then what is true once the commit is in. No capital to start it unless it is a name, and no full stop. `!` after the type marks a breaking change. The body says what changed and why, wrapped at 72 columns. Older commits also use `strings`, `index` and `logging`; a new commit takes one of the types above.
+
+## Changelog
+
+A change a user can notice, a fix, an addition or a change of behaviour, adds one bullet to the entry at the top of `CHANGELOG.md`, under `### Breaking`, `### Fixed`, `### Added` or `### Changed`. A bullet under Breaking says what a sketch has to change. Between releases that entry is headed `## Unreleased`; the release commit gives it the version, the date and a title ([RELEASING.md](RELEASING.md), step 3). A change to the tests, to CI or to the tooling alone needs no bullet.
 
 ## Hardware
 
