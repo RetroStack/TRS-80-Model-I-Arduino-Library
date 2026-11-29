@@ -531,6 +531,19 @@ published version meets the changes of all three entries.
   first `begin()`, took a TEST* line that read low for one this board
   asserts, also while its pin was still an input, and went to release the
   bus; it now does so only between `begin()` and `end()`. Bench check owed.
+- `Model1.begin(1)` and `begin(2)` select no refresh timer when the sketch
+  has no interrupt function for it. Such a sketch hung at its first
+  `activateTestSignal()`: the first refresh interrupt jumped back to the
+  start of the program with the interrupt still on, and TEST* stayed active
+  until the board was reset. `begin()` now reads the entry of the timer's
+  interrupt in the vector table, and where it leads to the default handler
+  it logs one error, `Model1: begin(): timer 2 has no ISR(TIMER2_COMPA_vect);
+  define one that calls Model1.nextUpdate(); memory refresh is disabled`, and
+  goes on as `begin()` without a timer: `getRefreshTimer()` returns -1, and
+  the RAM of the Model I is not refreshed while the bus is held. The warning
+  of `begin(1)` and `begin(2)` says that the function has to call
+  `Model1.nextUpdate()`; it said only that the sketch has to define it.
+  Bench check owed.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

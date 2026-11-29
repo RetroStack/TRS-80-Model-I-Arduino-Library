@@ -113,8 +113,8 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 ### `begin(1)` or `begin(2)` without the interrupt function
 
 - **Set-up:** A sketch with `Model1.begin(2)` and no `ISR(TIMER2_COMPA_vect)` that prints a line at the start of `setup()` and then calls `Model1.activateTestSignal()`. The serial monitor, and a scope on TEST*.
-- **Expected:** The sketch hangs at the first `activateTestSignal()`, with TEST* active, until the board is reset. Note whether it restarts again and again instead, which the line at the start of `setup()` shows.
-- **Source:** `Model1Class::begin()` in `src/Model1.cpp`, and [Initialization](../../docs/Model1.md#initialization), which states the hang from the start-up code of the Arduino core.
+- **Expected:** `begin(2)` logs `Model1: begin(): timer 2 has no ISR(TIMER2_COMPA_vect); define one that calls Model1.nextUpdate(); memory refresh is disabled`, and `activateTestSignal()` takes the bus without a hang: see [A refresh timer without its interrupt function](#a-refresh-timer-without-its-interrupt-function).
+- **Source:** `Model1Class::begin()` in `src/Model1.cpp`, which looks the function up in the vector table, and [Initialization](../../docs/Model1.md#initialization). Without that check the sketch would hang with TEST* active, by the start-up code of the Arduino core.
 - **Result:**
 
 ## Cassette
@@ -385,4 +385,12 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** A sketch with a `SerialLogger` that calls `Model1.begin()` and prints `Model1.hasActiveTestSignal()`, `hasActiveWaitSignal()` and `hasActiveInterruptRequestSignal()`. Three runs: the shield on a running Model I; the shield on a Model I that is switched off; the shield without a Model I, with a 1 kOhm resistor from J1 pin 34 (WAIT*) to ground. A voltmeter on WAIT* in the third run.
 - **Expected:** First run: no warning of lines read low. Second run: one warning that names TEST*, WAIT* and INT*; note any line that the switched-off Model I lets the pull-up lift. Third run: one warning that names WAIT* alone, and WAIT* at about 4.7 V after `begin()`, where the Mega drives it high against the resistor. Note the voltage.
 - **Source:** `Model1Class::_findControlLinesHeldLow()` and `Model1Class::_logBeginWarnings()` in `src/Model1.cpp`. The 50 us that the pull-ups are given is ten times the time constant of 50 kOhm on 100 pF, an estimate for the cable and the inputs of the Model I that was not measured.
+- **Result:**
+
+### A refresh timer without its interrupt function
+
+- **Commit:** `fix: begin(1|2) without a refresh ISR falls back to no refresh`
+- **Set-up:** A running Model I and two sketches with a `SerialLogger`, each calling `Model1.begin(2)`, printing `Model1.getRefreshTimer()` and then calling `Model1.activateTestSignal()`, `Model1.readMemory(0x3C00)` and `Model1.deactivateTestSignal()`: the first defines `ISR(TIMER2_COMPA_vect)` with `Model1.nextUpdate()` in it, the second defines none. A scope on RAS* (edge pin 1) while the bus is held.
+- **Expected:** First sketch: the warning `Model1: begin(): timer 2 runs memory refresh; its ISR(TIMER2_COMPA_vect) has to call Model1.nextUpdate(), ...`, `2` printed, and RAS* pulsing about every 5.6 us while the bus is held. Second sketch: the error `Model1: begin(): timer 2 has no ISR(TIMER2_COMPA_vect); define one that calls Model1.nextUpdate(); memory refresh is disabled`, `-1` printed, no refresh pulses, the read and the release done, and no restart of the sketch.
+- **Source:** `refreshInterruptDefined()` and `Model1Class::begin()` in `src/Model1.cpp`. It compares the jump target in the vector table with the word address of `__bad_interrupt`. In two sketches built for this check the table held `jmp __vector_13` with the function and `jmp __bad_interrupt` without it, and `begin()` compared against 0x0331, the word address of `__bad_interrupt` there; that was read from the compiled code and not run on a board.
 - **Result:**

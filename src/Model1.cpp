@@ -35,7 +35,9 @@ constexpr uint16_t BEGIN_WARNING_REFRESH_TIMER = 0x0008; // What follows from a 
 constexpr uint16_t BEGIN_WARNING_TEST_LOW = 0x0100;      // TEST* read low before this board drove it
 constexpr uint16_t BEGIN_WARNING_WAIT_LOW = 0x0200;      // WAIT* read low before this board drove it
 constexpr uint16_t BEGIN_WARNING_INT_LOW = 0x0400;       // INT* read low before this board drove it
-constexpr uint16_t BEGIN_WARNINGS = BEGIN_WARNING_INVALID_TIMER | BEGIN_WARNING_REFRESH_TIMER | BEGIN_WARNING_TEST_LOW | BEGIN_WARNING_WAIT_LOW | BEGIN_WARNING_INT_LOW;
+constexpr uint16_t BEGIN_ERROR_NO_ISR_TIMER1 = 0x0800;   // Timer 1 asked for, and the sketch has no interrupt function for it
+constexpr uint16_t BEGIN_ERROR_NO_ISR_TIMER2 = 0x1000;   // Timer 2 asked for, and the sketch has no interrupt function for it
+constexpr uint16_t BEGIN_WARNINGS = BEGIN_WARNING_INVALID_TIMER | BEGIN_WARNING_REFRESH_TIMER | BEGIN_WARNING_TEST_LOW | BEGIN_WARNING_WAIT_LOW | BEGIN_WARNING_INT_LOW | BEGIN_ERROR_NO_ISR_TIMER1 | BEGIN_ERROR_NO_ISR_TIMER2;
 
 // How long the pull-up of a pin is given to lift a line that nobody holds low
 // before begin() reads it, in microseconds: ten times the time constant of
@@ -53,8 +55,31 @@ constexpr uint8_t BUS_WARNINGS = BUS_WARNING_ADDRESS_UNDRIVEN | BUS_WARNING_DATA
 // start of the poll that saw the acknowledge.
 constexpr uint8_t INT_ACK_END_POLLS = 3;
 
+// Bytes of one entry of the interrupt vector table of the ATmega2560: a jmp
+constexpr uint8_t VECTOR_ENTRY_SIZE = 4;
+
 // Define global instance
 Model1Class Model1;
+
+// Check if the sketch defines the interrupt function of the compare match A
+// of a refresh timer, 1 or 2. The entry of that interrupt in the vector table
+// is a jmp, whose second word is the word address it jumps to. Without a
+// function of the sketch that is __bad_interrupt, which jumps to the start of
+// the program. Its word address is put into the ldi instructions by the
+// linker: the table and the routine are read as they are in flash, and the
+// compiler can assume nothing about either.
+static bool refreshInterruptDefined(int timer)
+{
+    const uint8_t vector = (timer == 1) ? TIMER1_COMPA_vect_num : TIMER2_COMPA_vect_num;
+    const uint16_t target = pgm_read_word(vector * VECTOR_ENTRY_SIZE + 2);
+
+    uint16_t badInterrupt;
+    __asm__("ldi %A0, pm_lo8(__bad_interrupt)\n\t"
+            "ldi %B0, pm_hi8(__bad_interrupt)"
+            : "=d"(badInterrupt));
+
+    return target != badInterrupt;
+}
 
 // Constructor
 Model1Class::Model1Class() : _logger(nullptr),
@@ -106,6 +131,16 @@ void Model1Class::begin(int refreshTimer)
         refreshTimer = -1;
     }
 
+    // Refresh starts with the first activateTestSignal(). Without the
+    // interrupt function its first interrupt would restart the program with
+    // the interrupt still on, and the sketch would hang with TEST* asserted.
+    uint16_t noInterrupt = 0;
+    if (refreshTimer != -1 && !refreshInterruptDefined(refreshTimer))
+    {
+        noInterrupt = (refreshTimer == 1) ? BEGIN_ERROR_NO_ISR_TIMER1 : BEGIN_ERROR_NO_ISR_TIMER2;
+        refreshTimer = -1;
+    }
+
     // Start from the released state. An earlier begin() may have left TEST*
     // asserted, the bus driven or a refresh timer selected.
     end();
@@ -130,7 +165,7 @@ void Model1Class::begin(int refreshTimer)
 
     // What there is to warn of. It is said at the end, to the logger there
     // is, or by setLogger() to one that is set only after begin().
-    _warningFlags = (invalidTimer ? BEGIN_WARNING_INVALID_TIMER : 0) | ((refreshTimer != -1) ? BEGIN_WARNING_REFRESH_TIMER : 0) | heldLow;
+    _warningFlags = (invalidTimer ? BEGIN_WARNING_INVALID_TIMER : 0) | ((refreshTimer != -1) ? BEGIN_WARNING_REFRESH_TIMER : 0) | noInterrupt | heldLow;
 
     if (refreshTimer == 1)
     {
@@ -159,11 +194,18 @@ void Model1Class::_logBeginWarnings()
         _logger->warnF(F("Model1: begin(): the refresh timer has to be -1 (disabled), 1 or 2; memory refresh is disabled"));
     }
 
-    // The timer is not free for PWM while it runs memory refresh, and its
-    // interrupt has no handler unless the sketch defines one
+    // A refresh timer whose interrupt has no function was not selected
+    if (_warningFlags & (BEGIN_ERROR_NO_ISR_TIMER1 | BEGIN_ERROR_NO_ISR_TIMER2))
+    {
+        const int timer = (_warningFlags & BEGIN_ERROR_NO_ISR_TIMER1) ? 1 : 2;
+        _logger->errF(F("Model1: begin(): timer %d has no ISR(TIMER%d_COMPA_vect); define one that calls Model1.nextUpdate(); memory refresh is disabled"), timer, timer);
+    }
+
+    // The timer is not free for PWM while it runs memory refresh, and an
+    // interrupt function that does not call nextUpdate() refreshes nothing
     if (_warningFlags & BEGIN_WARNING_REFRESH_TIMER)
     {
-        _logger->warnF(F("Model1: begin(): timer %d runs memory refresh; the sketch has to define ISR(TIMER%d_COMPA_vect), and the M1Shield LED switches %S on and off without PWM"),
+        _logger->warnF(F("Model1: begin(): timer %d runs memory refresh; its ISR(TIMER%d_COMPA_vect) has to call Model1.nextUpdate(), and the M1Shield LED switches %S on and off without PWM"),
                        _timer, _timer, (_timer == 1) ? PSTR("green and red") : PSTR("blue"));
     }
 
