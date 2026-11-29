@@ -44,12 +44,12 @@ Model1Class Model1;
 
 // Constructor
 Model1Class::Model1Class() : _logger(nullptr),
-                             _mutability(false), // Defines the mutability of the bus systems and signals (e.g. activate TEST signal)
-                             _timer(-1),         // Set to default off
+                             _mutability(false),       // Defines the mutability of the bus systems and signals (e.g. activate TEST signal)
+                             _nextMemoryRefreshRow(0), // Refresh starts at the first row
+                             _activeRefresh(false),    // Memory refresh is off
+                             _timer(-1),               // Set to default off
                              _warningFlags(0)
 {
-    // Initializes memory refresh to default values
-    deactivateMemoryRefresh();
 }
 
 // Every decision of this class on whether begin() has run, and on whether
@@ -401,6 +401,18 @@ void Model1Class::_releaseMemoryRefreshTimer()
 // Activate memory refresh
 void Model1Class::activateMemoryRefresh()
 {
+    // The refresh interrupt writes the address bus and pulses RAS*. While
+    // the bus is not taken those pins are inputs: it would refresh nothing
+    // and take most of the processor time. The flag is asked directly: a
+    // call of _checkMutability() from here makes avr-gcc stop expanding that
+    // check into the read and write cycles of some sketches, which then take
+    // one instruction more.
+    if (!_isMutable())
+    {
+        _logBusRefusal(_logger, F("Model1"), F("activateMemoryRefresh"));
+        return;
+    }
+
     // The timer is set up again from zero: an analogWrite() on one of its
     // pins or a tone() since begin() leaves it with another mode or period
     if (_timer == 1)

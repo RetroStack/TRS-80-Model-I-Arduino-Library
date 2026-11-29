@@ -95,7 +95,7 @@ public:
     void setLogger(ILogger &logger); // Set logger for debugging output; it is told what begin() had to warn of before there was one
     ILogger *getLogger() const;      // Get logger instance; nullptr when none is set
 
-    void activateMemoryRefresh();   // Enable memory refresh cycles
+    void activateMemoryRefresh();   // Enable memory refresh cycles; the bus has to be taken and a refresh timer selected
     void deactivateMemoryRefresh(); // Disable memory refresh cycles
     int getRefreshTimer() const;    // Get the refresh timer selected in begin(): 1 or 2, -1 for none
     bool isMemoryRefreshActive() const; // Check if memory refresh cycles are running

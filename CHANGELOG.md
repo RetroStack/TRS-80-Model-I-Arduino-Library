@@ -238,6 +238,16 @@ published version meets the changes of all three entries.
   control lines against the Model I. `docs/Model1.md` and `docs/TESTMod.md`
   give the order, which is `deactivateWaitSignal()` before
   `activateTestSignal()`. Bench check owed.
+- `Model1.activateMemoryRefresh()` is refused while the bus is not mutable:
+  one error in the log, `Model1: activateMemoryRefresh(): bus is not mutable;
+  call Model1.activateTestSignal() first`, and `isMemoryRefreshActive()` stays
+  `false`. Called before `activateTestSignal()`, it used to switch the refresh
+  interrupt on: the interrupt then ran every 5.6 microseconds on pins that are
+  inputs, refreshed nothing and took most of the processor time, while the
+  state reported refresh as running. `activateTestSignal()` starts refresh as
+  before. The constructor of `Model1Class` sets the refresh state itself,
+  refresh off and the next row 0, which so far only held for the global
+  `Model1`.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

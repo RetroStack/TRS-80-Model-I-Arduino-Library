@@ -126,13 +126,15 @@ The logger set here covers the whole hardware stack: a `Video`, `ROM`, `Keyboard
 
 A sketch rarely calls the first two: `activateTestSignal()` starts refresh and `deactivateTestSignal()` stops it when a timer is selected.
 
-`activateMemoryRefresh()` needs a refresh timer selected with `begin(1)` or `begin(2)`. Without one nothing would refresh, so it logs an error and the state keeps reporting refresh as off.
+`activateMemoryRefresh()` needs the bus. While the bus is not mutable it is refused: it logs one error, `Model1: activateMemoryRefresh(): bus is not mutable; call Model1.activateTestSignal() first`, and the state keeps reporting refresh as off. The refresh interrupt puts row addresses on the address bus and pulses RAS*; while the Model I owns the bus those pins are inputs, so the interrupt would refresh nothing and take most of the processor time. A sketch needs the call only to start refresh again after it stopped it with `deactivateMemoryRefresh()` while it holds the bus.
+
+`activateMemoryRefresh()` also needs a refresh timer selected with `begin(1)` or `begin(2)`. Without one nothing would refresh, so it logs an error and the state keeps reporting refresh as off.
 
 `activateMemoryRefresh()` sets the timer up again every time, mode and period included, before it switches the interrupt on. `activateTestSignal()` starts refresh through it.
 
 `getRefreshTimer()` reports the selection, not whether refresh is running: it is `1` or `2` from `begin(1)` or `begin(2)` until `end()` or the next `begin()`.
 
-`isMemoryRefreshActive()` reports whether refresh is running: `true` from `activateMemoryRefresh()`, which `activateTestSignal()` calls when a timer is selected, until `deactivateMemoryRefresh()`, `deactivateTestSignal()` or `end()`. Without a refresh timer it is always `false`.
+`isMemoryRefreshActive()` reports whether refresh is running: `true` from an `activateMemoryRefresh()` that was not refused, which `activateTestSignal()` calls when a timer is selected, until `deactivateMemoryRefresh()`, `deactivateTestSignal()` or `end()`. Without a refresh timer it is always `false`.
 
 ## Address Space Checks
 
