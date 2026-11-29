@@ -834,6 +834,12 @@ published version meets the changes of all three entries.
   copies that fail in one line, `cannot allocate 5 items; their rows stay
   empty`, where they logged one line for each. `canLogAllocFailure()` in
   `utils.h` is the check. Bench check owed.
+- **Console:** `setAutoForward(true)` called after an input had cancelled the
+  auto-forward was accepted and reported by `isAutoForwardEnabled()`, and the
+  console never went ahead; called long after `_executeOnce()` without an
+  input, it counted from `_executeOnce()` and went ahead at once. Switched on
+  once `_executeOnce()` has run, the auto-forward now counts its delay from
+  that call. Switching it on again while the delay runs does not put it back.
 
 ### Added
 

@@ -275,6 +275,7 @@ With auto-forward a console moves on by itself: `delayMs` after `_executeOnce()`
 - **It needs a back screen.** The console calls its own `actionTaken(BUTTON_MENU, 0, 0)` and switches to the screen that returns. With `ConsoleScreen::actionTaken()` that is the screen of [`setBackScreen()`](ContentScreen.md#back-navigation). Without one nothing happens, and the console does not try again.
 - **Any input cancels it.** A button, or a direction of the joystick, that reaches `actionTaken()` before the delay is over cancels the pending auto-forward for good.
 - **The progress bar counts the delay down.** It fills in twenty steps while the delay runs and is empty again when the auto-forward went ahead or was cancelled. A sketch that uses the bar keeps it: while the bar holds a value from `setProgressValue()`, the console leaves it as it is.
+- **Switched on later, it counts from then.** `setAutoForward(true)` after `_executeOnce()` has returned starts the delay at that call: also after an input cancelled the auto-forward, and long after `_executeOnce()`. Called again while the delay runs, it does not put it back.
 - `setAutoForward(false)` also cancels one that is pending. `isAutoForwardEnabled()` and `getAutoForwardDelay()` return what is set.
 
 ```cpp

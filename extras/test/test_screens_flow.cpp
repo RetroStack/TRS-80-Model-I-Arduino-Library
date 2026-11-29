@@ -536,6 +536,58 @@ static void testLoggerLineStart()
     M1Shield.setScreen(new BlankScreen());
 }
 
+// The time M1Shield has looked every 50 ms, with what the screens noted
+static std::string waitNoting(unsigned long ms)
+{
+    for (unsigned long waited = 0; waited < ms; waited += 50)
+    {
+        fakeAdvance(50);
+        M1Shield.loop();
+    }
+    return takeEvents();
+}
+
+static Screen *notingFactory(void *)
+{
+    note("forward");
+    return nullptr;
+}
+
+static void testAutoForwardStart()
+{
+    printf("auto-forward switched on later\n");
+
+    // _executeOnce() runs 100 ms after the console opened
+    startShield("A", 320, 240);
+    ConsoleScreen *console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    console->setBackScreen(notingFactory);
+    waitNoting(200);
+
+    press(FAKE_PIN_SELECT);
+    takeEvents();
+    console->setAutoForward(true, 1000);
+    CHECK(waitNoting(900).empty() && waitNoting(200) == "forward", "switched on after an input, it goes ahead when its delay has run from then on");
+
+    console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    console->setBackScreen(notingFactory);
+    waitNoting(3000);
+    console->setAutoForward(true, 1000);
+    CHECK(waitNoting(900).empty() && waitNoting(200) == "forward", "switched on long after _executeOnce(), it waits its delay from then on and does not go ahead at once");
+
+    console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    console->setBackScreen(notingFactory);
+    console->setAutoForward(true, 1000);
+    waitNoting(600);
+    console->setAutoForward(true, 1000);
+    CHECK(waitNoting(600) == "forward", "switched on again while it runs, it is not put back: it goes ahead 1000 ms after _executeOnce()");
+
+    M1Shield.setScreen(new BlankScreen());
+    takeEvents();
+}
+
 // How long a call took on the clock of the board, as " after 50 ms"
 static std::string after(unsigned long start)
 {
@@ -865,6 +917,7 @@ void testScreenFlow()
     testConsoleTextSize();
     testConsoleOverlayRestore();
     testLoggerLineStart();
+    testAutoForwardStart();
     testAlert();
     testConfirm();
     testRefreshInsidePass();

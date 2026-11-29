@@ -879,8 +879,13 @@ void ConsoleScreen::continuePaging()
 }
 
 // Set auto-forward behavior
+//
+// Switched on once _executeOnce() has run, it counts its delay from now: also
+// after an input cancelled it, and where _executeOnce() returned long ago. A
+// countdown that runs is not put back by switching it on again.
 void ConsoleScreen::setAutoForward(bool enabled, unsigned long delayMs)
 {
+    const bool wasEnabled = _autoForwardEnabled;
     _autoForwardEnabled = enabled;
     _autoForwardDelayMs = delayMs;
 
@@ -889,6 +894,12 @@ void ConsoleScreen::setAutoForward(bool enabled, unsigned long delayMs)
     {
         _executeOnceCompleteTime = 0;
         _autoForwardTriggered = false;
+    }
+    else if (isActive() && _hasExecutedOnce && (!wasEnabled || _executeOnceCompleteTime == 0))
+    {
+        // 0 stands for none pending
+        const unsigned long now = millis();
+        _executeOnceCompleteTime = (now != 0) ? now : 1;
     }
 }
 
