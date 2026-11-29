@@ -10,7 +10,7 @@ make -C extras/test
 
 ## The Tests
 
-Most of `src/` reaches AVR registers or the Arduino core and can only be compile-checked. What does not is compiled here as it is and run. `make` builds nine binaries and runs them in this order, every one of them whether or not one before it failed. It names the binaries that failed in a last line, `--- failed: ...`, and fails when there is one:
+Most of `src/` reaches AVR registers or the Arduino core and can only be compile-checked. What does not is compiled here as it is and run, and so are `M1Shield` and the screens, on a board that the test plays. `make` builds ten binaries and runs them in this order, every one of them whether or not one before it failed. It names the binaries that failed in a last line, `--- failed: ...`, and fails when there is one:
 
 | Binary | Built from `src/` | What it covers |
 | --- | --- | --- |
@@ -23,6 +23,7 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 | `test_input` | `InputKernel.cpp` | The buttons and the stick as a state machine on plain values |
 | `test_loggers` | `SerialLogger.cpp`, `SDCardLogger.cpp`, `CompositeLogger.cpp`, `ILogger.cpp`, `SDCard.cpp`, `FlashBuffer.cpp`, `utils.cpp` | The three loggers, with a serial port and a card the test supplies |
 | `test_text` | `utils.cpp` | Binary strings, status characters, line ends, `FlashBuffer` and the smallest path buffers |
+| `test_screens` | `M1Shield.cpp`, `Screen.cpp`, `ContentScreen.cpp`, `MenuScreen.cpp`, `ButtonScreen.cpp`, `ConsoleScreen.cpp`, `LoggerScreen.cpp`, `InputKernel.cpp`, `RenderManager.cpp`, `DisplayRenderTarget.cpp`, `SDCard.cpp`, `ILogger.cpp`, `FlashBuffer.cpp`, `utils.cpp` | The screen layer on a board the test plays: what the displays record and what `M1Shield` does with its pins |
 
 These sources run on the host because of what they depend on:
 
@@ -33,6 +34,7 @@ These sources run on the host because of what they depend on:
 - `InputKernel` is handed the level of every button, the readings of the stick and the time, and reads no pin and no clock itself.
 - The loggers depend on `Print`, `String`, the SD library and `millis()`. The stubs stand in for the first three, and the test is the clock.
 - `KeyboardChangeIterator` works on two snapshots of eight bytes each and needs a `String` for the name of a key.
+- `M1Shield` and the screens depend on pins, the clock, `Adafruit_GFX` and `Model1`. `stub/FakeShield.cpp` is the pins and the clock, the `Adafruit_GFX` of the stub records what is drawn instead of drawing it, and `stub/Model1Stub.cpp` answers the two things `M1Shield` asks of `Model1`. `Model1.cpp` itself, the bus classes, `Cassette`, `Video`, `Keyboard` and `ROM` drive the Model 1 through registers and timers and stay off the host.
 
 ## What Is Covered - `test_RenderManager.cpp`
 
@@ -180,17 +182,28 @@ The helpers in `utils` that write or carry text: the state texts of the bus clas
 - `normalizePath()` refuses a path only when what it comes to does not fit. A name that a later `..` removes takes no room: `/a/..` is the top folder in 2 bytes and `/a/bb/../c` is `/a/c` in 5, where both were refused because the name on the way did not fit. All 19530 paths of up to six segments out of three names, `.` and `..` are normalized into buffers of 2 to 14 bytes and compared with the same path worked out on a list of names. `normalizeRootPath()` takes the same paths into the same buffers: one with a `..` segment is never a root and leaves no path behind, whether its result would fit or not.
 - `normalizePath()` into the smallest buffers: the top folder fits 2 bytes and a name of one character needs 3, a buffer of no size is refused without being written to, and a dot is a segment of its own only when it is the whole segment.
 
+## What Is Covered - `test_screens.cpp`
+
+`M1Shield.cpp` and the screen classes are compiled unchanged and run on the board of `stub/FakeShield.h`. The test sets what the pins read and when, and reads back what was written to them and what the displays recorded. The checks pin what the code does today: a later change to that behavior changes the one check that states it.
+
+- A display records each call as one line, `A fillRect 0 208 320 20 07FF`: the name of the display, the call, its arguments as the `int16_t` the driver takes and a color in hex. Characters written one after the other are one line, `A print "File Browser"`, and a push is a line as well, `A display`. All displays record into one list, so the order of the calls across two panels is kept.
+- Time passes only in `delay()` and when the test advances the clock. An input the test put on the tape arrives inside the `delay()` that reaches its time, which is how a button gets to a dialog that blocks; a wait that no input ends stops the run as a failure after 120 s of that time.
+- `M1Shield.begin(provider)` resets and creates the panel on pins 9, 8 and 38, makes the seven buttons inputs with a pull-up and leaves the LEDs off. A panel that cannot be created leaves `M1Shield` without a display, and what is drawn then goes nowhere.
+- The LED is driven by PWM, and a channel on the timer memory refresh runs from is switched through its port instead. The activity LED is lit while TEST* is an output that reads low. A held button is pressed once, the stick is its two readings scaled to 0 to 255, and `isSDCardInserted()` mounts the card each time it is asked.
+
 ## Stubs
 
-The headers under `stub/` stand in for the Arduino core and the two libraries the sources above include. Every name in them is used by a source that a test builds and runs; they grow only when a test needs more.
+The files under `stub/` stand in for the Arduino core, the two libraries the sources above include, and the hardware behind them. Every name in them is used by a source that a test builds and runs; they grow only when a test needs more.
 
-- `stub/Arduino.h` has the fixed-width integer types, and flash strings as what they are on a host, ordinary pointers: `PROGMEM` is nothing, `F()` is a cast, and `strlen_P()`, `strcpy_P()`, `memcpy_P()` and `pgm_read_byte()` are their plain equivalents. `HEX` is the base 16, and `malloc()` and `free()` are there by their plain names, for `FlashBuffer`.
-- `stub/Adafruit_GFX.h` is an empty polymorphic `Adafruit_GFX`, which `RenderTarget` returns a reference to and `RenderManager` never calls through.
+- `stub/Arduino.h` has the fixed-width integer types, and flash strings as what they are on a host, ordinary pointers: `PROGMEM` is nothing, `F()` is a cast, and `strlen_P()`, `strcpy_P()`, `memcpy_P()`, `pgm_read_byte()`, `pgm_read_word()` and `snprintf_P()` are their plain equivalents. `HEX` is the base 16, and `malloc()` and `free()` are there by their plain names, for `FlashBuffer`. It defines `__AVR_ATmega2560__`, which `port_config.h` insists on, and declares what `M1Shield` uses of the board: the pin and timing functions with their constants, the pin table of the core and the registers of the ports the bus is on. They are declarations alone. The test that links a caller defines them, as with `stub/SD.h`.
+- `stub/Adafruit_GFX.h` is an `Adafruit_GFX` that draws nothing and records each call as a line of text, under the name it was given. One without a name records nothing, which is the one `RenderTarget` returns a reference to in the tests of `RenderManager`.
+- `stub/FakeShield.h` and `stub/FakeShield.cpp` are the board for `test_screens`: the definitions of those pin and timing functions and of the SD library, answering from a `FakeBoard` and a `FakeCard` that the test sets and reads, the tape of inputs, and `FakeDisplay`, a display provider that records under its name. Each pin is a port of its own there, so that a write through `portOutputRegister()` is seen on the pin. A pin the board does not have ends the run as a failure.
+- `stub/Model1Stub.cpp` defines the global `Model1` and the three members `M1Shield` and the test reach: the refresh timer `begin()` was given, and `hasActiveTestSignal()` as `Model1.cpp` reads it from the port. A source that needs more of `Model1` does not link.
 - `stub/WString.h` is the one `String` of the tests: the loggers take it, and `KeyboardChangeIterator::keyName()` builds the name of a key in it. It is made from a C string, a flash string, a character or a number in a base, grows by `+=`, and hands its text out through `c_str()`. `stub/Print.h` includes it, as `Print.h` does on the board.
-- `stub/Print.h` is the `Print` the loggers derive from. Text leaves it the way the AVR core sends it: a flash string one character per `write()`, a C string in one `write()`, a line end as CR LF. Its `vsnprintf_P()` counts the messages formatted from flash, which is how a test shows that a dropped line was never formatted.
+- `stub/Print.h` is the `Print` the loggers, the console and the `Adafruit_GFX` of the stub derive from. Text leaves it the way the AVR core sends it: a flash string one character per `write()`, a C string in one `write()`, a line end as CR LF. Its `vsnprintf_P()` counts the messages formatted from flash, which is how a test shows that a dropped line was never formatted. Like `snprintf_P()` it reads `%S`, a string in flash, as the ordinary string that is on a host, where the C library would take it for a wide one.
 - `stub/SD.h` declares the part of the SD library that `SDCard.cpp` and `SDCardLogger.cpp` call and defines none of `File` and `SDClass`. `test_SDCard.cpp` and `test_loggers.cpp` each supply the definitions, so the behavior of the card is in the test that depends on it. `Sd2Card`, the card below the file system that `SDCard.getStatus()` asks, is whole in the header and answers what the test sets.
 
-What one test alone needs is defined in that test: `test_loggers.cpp` has the `Serial` port and `millis()`.
+What one test alone needs is defined in that test: `test_loggers.cpp` has the `Serial` port and its own `millis()`.
 
 `utils.cpp` guards its inline AVR assembly behind `#ifdef __AVR__`, so the translation unit compiles on the host untouched.
 

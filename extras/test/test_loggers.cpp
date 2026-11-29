@@ -81,7 +81,8 @@ static SerialPort Serial;
 
 static uint32_t clockMs = 0; // What millis() returns
 
-static unsigned long millis()
+// Defines the millis() that stub/Arduino.h declares
+unsigned long millis()
 {
     return clockMs;
 }

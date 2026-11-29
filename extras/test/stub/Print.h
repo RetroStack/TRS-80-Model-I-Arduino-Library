@@ -27,11 +27,12 @@ inline unsigned &flashFormatCount()
     return count;
 }
 
-// On the host a format string in flash is an ordinary one
+// On the host a format string in flash is an ordinary one, and so is a string
+// in flash that it takes with %S
 inline int vsnprintf_P(char *buffer, size_t size, const char *fmt, va_list args)
 {
     flashFormatCount()++;
-    return vsnprintf(buffer, size, fmt, args);
+    return vsnprintf(buffer, size, hostFormat(fmt).c_str(), args);
 }
 
 class Print
@@ -52,6 +53,7 @@ public:
     size_t write(const char *text) { return write(reinterpret_cast<const uint8_t *>(text), strlen(text)); }
     size_t write(const char *buffer, size_t size) { return write(reinterpret_cast<const uint8_t *>(buffer), size); }
     size_t print(const char *text) { return write(text); }
+    size_t print(char character) { return write(static_cast<uint8_t>(character)); }
     size_t print(const __FlashStringHelper *text)
     {
         const char *characters = reinterpret_cast<const char *>(text);

@@ -1,0 +1,111 @@
+/*
+ * FakeShield.h - The hardware of the shield as a test sets it, for native (host) tests
+ *
+ * The clock, the pins, the SD card and the display panels behind the Arduino
+ * stubs, for a test that links M1Shield and the screens. Time passes only
+ * when the code under test calls delay() or the test advances the clock. An
+ * input is set by the test, or put on a tape that plays while time passes,
+ * which is how a button reaches a dialog that blocks.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
+#ifndef TEST_STUB_FAKE_SHIELD_H
+#define TEST_STUB_FAKE_SHIELD_H
+
+#include <Arduino.h>
+#include <Adafruit_GFX.h>
+#include "DisplayProvider.h"
+#include "utils.h"
+#include <string>
+#include <vector>
+
+// The pins of the controls of the shield, as M1Shield.cpp assigns them
+enum : uint8_t
+{
+    FAKE_PIN_JOYSTICK_BUTTON = 39,
+    FAKE_PIN_SELECT = 40,
+    FAKE_PIN_MENU = 41,
+    FAKE_PIN_LEFT = A8,
+    FAKE_PIN_RIGHT = A9,
+    FAKE_PIN_DOWN = A10,
+    FAKE_PIN_UP = A11,
+    FAKE_PIN_JOYSTICK_X = A12,
+    FAKE_PIN_JOYSTICK_Y = A13
+};
+
+// What the board is at this moment. Each pin is a port of its own with one
+// bit, so that a write to the output register of its port lands in `output`.
+struct FakeBoard
+{
+    unsigned long now;                         // What millis() answers
+    uint8_t mode[NUM_DIGITAL_PINS];            // What pinMode() last made of each pin
+    uint8_t input[NUM_DIGITAL_PINS];           // What digitalRead() answers for each pin
+    volatile uint8_t output[NUM_DIGITAL_PINS]; // What digitalWrite(), or a write to the port of the pin, last left on each pin
+    int analogInput[NUM_DIGITAL_PINS];         // What analogRead() answers for each pin, 0 to 1023
+    int analogOutput[NUM_DIGITAL_PINS];        // What analogWrite() last wrote to each pin; -1 for nothing
+};
+
+FakeBoard &fakeBoard(); // The board
+
+// Put the pins back as they are at power-up, with nobody at the controls:
+// every pin an input that reads HIGH, as with a pull-up, and LOW in its
+// latch, every analog pin at mid-scale, nothing written and the tape empty.
+// The clock runs on, as M1Shield goes on knowing when it last saw a button.
+void fakeBoardReset();
+
+void fakeAdvance(unsigned long ms);                               // Let time pass, with what the tape holds for it
+void fakeTape(unsigned long afterMs, uint8_t pin, uint8_t level); // Have a pin read a level once that much time has passed from now
+
+// The card in the slot
+struct FakeCard
+{
+    bool inserted;   // Whether SD.begin() finds a card
+    unsigned begins; // Calls of SD.begin() so far
+};
+
+FakeCard &fakeCard(); // The card; one is in the slot until a test takes it out
+
+// A display panel that records, under its name, what is drawn on it, each
+// push and how it was created. A monochrome one converts a color to 1 or 0 as
+// the 1-bit providers of the library do.
+class FakeDisplay : public DisplayProvider
+{
+private:
+    const char *_name;
+    uint16_t _width;
+    uint16_t _height;
+    bool _monochrome;
+    Adafruit_GFX _gfx;
+
+public:
+    bool creates;  // What create() answers
+    bool displays; // What display() answers
+
+    FakeDisplay(const char *name, uint16_t width, uint16_t height, bool monochrome = false)
+        : _name(name), _width(width), _height(height), _monochrome(monochrome), _gfx((int16_t)width, (int16_t)height, name), creates(true), displays(true) {}
+
+    bool create(int8_t cs, int8_t dc, int8_t rst) override
+    {
+        _gfx.record("create %d %d %d", cs, dc, rst);
+        return creates;
+    }
+
+    void destroy() override { _gfx.record("destroy"); }
+    Adafruit_GFX &getGFX() override { return _gfx; }
+
+    bool display() override
+    {
+        _gfx.record("display");
+        return displays;
+    }
+
+    uint16_t convertColor(uint16_t color) override { return _monochrome ? (rgb565IsMonoForeground(color) ? 1 : 0) : color; }
+    bool isMonochrome() const override { return _monochrome; }
+    const char *getName() const override { return _name; }
+    uint16_t getScreenWidth() const override { return _width; }
+    uint16_t getScreenHeight() const override { return _height; }
+};
+
+#endif /* TEST_STUB_FAKE_SHIELD_H */

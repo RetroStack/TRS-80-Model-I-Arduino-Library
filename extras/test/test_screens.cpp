@@ -1,0 +1,185 @@
+/*
+ * test_screens.cpp - Native tests for the screen layer: M1Shield and the screens on a board the test plays
+ *
+ * M1Shield.cpp and the screen classes are compiled as they are, against stubs
+ * that stand in for the Arduino core, Adafruit_GFX and the SD library, and
+ * run on the board of stub/FakeShield.h: a clock and pins the test sets, and
+ * displays that record every call made to them. The checks pin what the code
+ * does today, so that a change to it shows up as the one check it changes.
+ *
+ * Run with: make -C extras/test
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
+#include "test_screens.h"
+#include "Model1.h"
+#include "Model1LowLevel.h"
+
+static void testDrawLog()
+{
+    printf("what a display records\n");
+
+    gfxCalls().clear();
+    Adafruit_GFX panel(320, 240, "A"), second(128, 64, "B"), unnamed;
+
+    panel.fillScreen(0x0000);
+    panel.fillRect(1, 2, 3, 4, 0x07E0);
+    panel.drawRect(0, 35, 320, 172, 0xFFFF);
+    panel.drawPixel(5, 6, 0x001F);
+    panel.drawLine(0, 0, 9, 9, 0xF800);
+    panel.drawFastHLine(0, 229, 320, 0xFFFF);
+    panel.drawFastVLine(99, 208, 26, 0x4208);
+    checkText(takeCalls(), "A fillScreen 0000\nA fillRect 1 2 3 4 07E0\nA drawRect 0 35 320 172 FFFF\nA drawPixel 5 6 001F\nA drawLine 0 0 9 9 F800\n"
+                           "A drawFastHLine 0 229 320 FFFF\nA drawFastVLine 99 208 26 4208\n",
+              "a shape is one line: the name of the display, the call and its arguments, a color in hex");
+
+    panel.fillRect((uint16_t)65535, 0, 1, 1, 1);
+    checkText(takeCalls(), "A fillRect -1 0 1 1 0001\n", "a coordinate is recorded as the int16_t the driver takes: 65535 is -1");
+
+    panel.startWrite();
+    panel.setTextColor(0xFFFF);
+    panel.setTextColor(0x0000, 0xFFE0);
+    panel.setTextSize(2);
+    panel.setTextWrap(false);
+    panel.setCursor(10, 20);
+    panel.endWrite();
+    checkText(takeCalls(), "A startWrite\nA setTextColor FFFF\nA setTextColor 0000 FFE0\nA setTextSize 2\nA setTextWrap 0\nA setCursor 10 20\nA endWrite\n",
+              "a transaction and each setting of the text are a line each");
+
+    panel.print("File");
+    panel.write(' ');
+    panel.print(F("Browser"));
+    panel.setCursor(0, 0);
+    panel.print('>');
+    checkText(takeCalls(), "A print \"File Browser\"\nA setCursor 0 0\nA print \">\"\n", "text is one line for the characters written one after the other, and a call in between ends it");
+
+    panel.print("a\"b\\c\n");
+    checkText(takeCalls(), "A print \"a\\\"b\\\\c\\x0A\"\n", "a quote, a backslash and a character that is not printable are escaped");
+
+    panel.print("ab");
+    second.print("cd");
+    panel.print("ef");
+    unnamed.fillScreen(1);
+    unnamed.print("gh");
+    checkText(takeTexts(), "ab|cd|ef", "the displays record into one list in the order of the calls, and one without a name records nothing");
+    CHECK(panel.width() == 320 && panel.height() == 240 && second.width() == 128, "a display knows its size");
+}
+
+static void testBoard()
+{
+    printf("the clock, the tape and the pins\n");
+
+    FakeBoard &board = fakeBoard();
+    fakeBoardReset();
+
+    const unsigned long start = millis();
+    delay(25);
+    fakeAdvance(75);
+    CHECK(millis() == start + 100, "time passes in delay() and when the test advances the clock, and at no other time");
+
+    fakeTape(60, FAKE_PIN_SELECT, HIGH);
+    fakeTape(30, FAKE_PIN_SELECT, LOW);
+    CHECK(digitalRead(FAKE_PIN_SELECT) == HIGH, "a pin reads HIGH while nothing pulls it down");
+    delay(29);
+    CHECK(digitalRead(FAKE_PIN_SELECT) == HIGH, "an input on the tape is not there before its time");
+    delay(1);
+    CHECK(digitalRead(FAKE_PIN_SELECT) == LOW, "it arrives inside the delay() that reaches its time");
+    delay(30);
+    CHECK(digitalRead(FAKE_PIN_SELECT) == HIGH, "the tape plays in the order of its times, not in the order it was written");
+
+    pinMode(13, OUTPUT);
+    digitalWrite(13, HIGH);
+    analogWrite(10, 200);
+    board.analogInput[FAKE_PIN_JOYSTICK_X] = 1023;
+    CHECK(board.mode[13] == OUTPUT && board.output[13] == HIGH && board.analogOutput[10] == 200 && analogRead(FAKE_PIN_JOYSTICK_X) == 1023 && analogRead(FAKE_PIN_JOYSTICK_Y) == 512,
+          "the board keeps what was written to a pin and answers what the test set; an analog pin rests at mid-scale");
+
+    *portOutputRegister(digitalPinToPort(13)) &= (uint8_t)~digitalPinToBitMask(13);
+    CHECK(board.output[13] == LOW && digitalPinToTimer(11) == TIMER1A && digitalPinToTimer(10) == TIMER2A && digitalPinToTimer(5) == NOT_ON_TIMER,
+          "a write to the output register of a pin's port lands on that pin, and the LED pins are outputs of the timers they have on the Mega 2560");
+
+    fakeTape(10, FAKE_PIN_MENU, LOW);
+    fakeBoardReset();
+    delay(20);
+    CHECK(board.mode[13] == INPUT && board.analogOutput[10] == -1 && analogRead(FAKE_PIN_JOYSTICK_X) == 512 && digitalRead(FAKE_PIN_MENU) == HIGH && millis() == start + 180,
+          "a reset leaves pins that nobody touches and an empty tape, and the clock runs on");
+}
+
+static void testShield()
+{
+    printf("M1Shield on the board\n");
+
+    FakeBoard &board = fakeBoard();
+    FakeDisplay &panel = startShield("A", 320, 240);
+
+    const unsigned long start = millis();
+    CHECK(M1Shield.begin(panel), "begin(provider) succeeds with a panel that can be created");
+    checkText(takeCalls(), "A create 9 8 38\nA setTextWrap 0\n", "it creates the panel on pins 9, 8 and 38 and switches its text wrap off");
+    CHECK(millis() == start + 100 && board.mode[38] == OUTPUT && board.output[38] == HIGH, "the panel was reset first: its reset pin low and then high, 50 ms each");
+    CHECK(M1Shield.isDisplayInitialized() && M1Shield.getScreenWidth() == 320 && M1Shield.getScreenHeight() == 240 && &M1Shield.getGFX() == &panel.getGFX() && &M1Shield.getDisplayProvider() == &panel,
+          "the panel is what M1Shield draws on and answers for");
+    CHECK(board.mode[FAKE_PIN_MENU] == INPUT_PULLUP && board.mode[FAKE_PIN_SELECT] == INPUT_PULLUP && board.mode[FAKE_PIN_LEFT] == INPUT_PULLUP && board.mode[FAKE_PIN_RIGHT] == INPUT_PULLUP &&
+              board.mode[FAKE_PIN_UP] == INPUT_PULLUP && board.mode[FAKE_PIN_DOWN] == INPUT_PULLUP && board.mode[FAKE_PIN_JOYSTICK_BUTTON] == INPUT_PULLUP,
+          "the seven buttons are inputs with a pull-up");
+    CHECK(board.analogOutput[10] == 255 && board.analogOutput[11] == 255 && board.analogOutput[12] == 255 && board.mode[13] == OUTPUT && board.output[13] == HIGH,
+          "the LED is off, which is 255 on each of its pins, and the activity LED is off, which is HIGH");
+
+    M1Shield.setLEDColor(COLOR_RED);
+    CHECK(board.analogOutput[12] == 0 && board.analogOutput[11] == 255 && board.analogOutput[10] == 255, "without a refresh timer every channel of the LED is driven by PWM: red at full is 0 on pin 12");
+    Model1.begin(1);
+    board.output[11] = HIGH;
+    board.output[12] = HIGH;
+    M1Shield.setLEDColor(COLOR_YELLOW, 200);
+    CHECK(board.output[12] == LOW && board.output[11] == LOW && board.analogOutput[12] == 0 && board.analogOutput[11] == 255 && board.analogOutput[10] == 255,
+          "with refresh on timer 1, red and green are switched through their port, low for lit, and no PWM is written to them; blue keeps its PWM");
+    Model1.begin(-1);
+
+    Model1LowLevel::configWriteTEST(OUTPUT);
+    PINL = 0;
+    M1Shield.loop();
+    const bool litWhileActive = (board.output[13] == LOW);
+    PINL = PIN_TEST_ON;
+    M1Shield.loop();
+    const bool darkWhileHigh = (board.output[13] == HIGH);
+    Model1LowLevel::configWriteTEST(INPUT);
+    PINL = 0;
+    M1Shield.loop();
+    CHECK(litWhileActive && darkWhileHigh && board.output[13] == HIGH, "the activity LED is lit while TEST* is an output that reads low, and at no other time");
+
+    board.input[FAKE_PIN_MENU] = LOW;
+    const bool pressedOnce = M1Shield.isMenuPressed() && M1Shield.wasMenuPressed() && !M1Shield.wasMenuPressed() && M1Shield.isMenuPressed();
+    CHECK(pressedOnce && !M1Shield.isSelectPressed() && !M1Shield.wasSelectPressed(), "a button that is held down is pressed for as long as it is and was pressed once");
+    const bool centered = M1Shield.isJoystickCentered() && M1Shield.getJoystickX() == 128 && M1Shield.getJoystickY() == 128;
+    board.analogInput[FAKE_PIN_JOYSTICK_X] = 1023;
+    board.analogInput[FAKE_PIN_JOYSTICK_Y] = 300;
+    CHECK(centered && M1Shield.getJoystickX() == 255 && M1Shield.getJoystickY() == 75 && M1Shield.getJoystickDirection() == UP_RIGHT && !M1Shield.isJoystickCentered(),
+          "the stick is its two analog readings, each scaled from 0 to 1023 down to 0 to 255");
+
+    const unsigned begins = fakeCard().begins;
+    const bool found = M1Shield.isSDCardInserted();
+    fakeCard().inserted = false;
+    const bool missed = !M1Shield.isSDCardInserted();
+    fakeCard().inserted = true;
+    CHECK(found && missed && M1Shield.isSDCardInserted() && fakeCard().begins == begins + 3 && M1Shield.getSDCardSelectPin() == 49,
+          "isSDCardInserted() mounts the card anew each time it is asked, so a card that was taken out is missed at once");
+
+    panel.creates = false;
+    takeCalls();
+    CHECK(!M1Shield.begin(panel) && !M1Shield.isDisplayInitialized() && M1Shield.getScreenWidth() == 0, "begin(provider) fails with a panel that cannot be created, and M1Shield has no display then");
+    takeCalls();
+    M1Shield.getGFX().fillScreen(0xFFFF);
+    M1Shield.getGFX().print("lost");
+    CHECK(!M1Shield.display() && takeCalls().empty(), "what is drawn without a display goes nowhere, and there is nothing to push");
+    panel.creates = true;
+}
+
+int main()
+{
+    testDrawLog();
+    testBoard();
+    testShield();
+
+    return checkSummary();
+}

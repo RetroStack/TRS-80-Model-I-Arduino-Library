@@ -33,7 +33,7 @@ ifeq ($(SANITIZE),1)
 SANFLAGS := -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer
 endif
 
-TESTS := test_RenderManager test_utils test_version test_SDCard test_UITheme test_hardware test_input test_loggers test_text
+TESTS := test_RenderManager test_utils test_version test_SDCard test_UITheme test_hardware test_input test_loggers test_text test_screens
 
 # Build $@ from the sources given, then write its .d file from the same sources
 define build
@@ -98,6 +98,16 @@ test_loggers: $(LOGGERS_SRC)
 # FlashBuffer has a file of its own.
 test_text: test_text.cpp ../../src/utils.cpp ../../src/FlashBuffer.cpp
 	$(call build,$(filter %.cpp,$^))
+
+# M1Shield and the screens run on the board of stub/FakeShield.cpp, which
+# defines the pins, the clock and the SD library that the stubs declare.
+# Model1.cpp stays off the host: stub/Model1Stub.cpp answers what M1Shield
+# asks of it.
+SCREENS_SRC := test_screens.cpp stub/FakeShield.cpp stub/Model1Stub.cpp \
+	$(addprefix ../../src/,M1Shield.cpp Screen.cpp ContentScreen.cpp MenuScreen.cpp ButtonScreen.cpp ConsoleScreen.cpp LoggerScreen.cpp \
+	InputKernel.cpp RenderManager.cpp DisplayRenderTarget.cpp SDCard.cpp ILogger.cpp FlashBuffer.cpp utils.cpp)
+test_screens: $(SCREENS_SRC)
+	$(call build,$(SCREENS_SRC))
 
 # make does not see the flags a binary was built with. build.flags holds the
 # compiler and its flags and is written again only when they differ, so that
