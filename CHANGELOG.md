@@ -793,6 +793,13 @@ published version meets the changes of all three entries.
   `nextPage()` showed a page past the end of the file. The new `pageHasNext()`
   of `utils.h` compares the bytes left with the page instead, in `nextPage()`
   and in the test of DOWN for a page to load again.
+- **BinaryFileViewer:** RIGHT reads the card again for a file that never
+  opened, and does nothing on the last page. A viewer opened before the card
+  was in had no last page, so RIGHT did nothing while UP, DOWN and LEFT read
+  the card again and the footer offered `[<>] Ends`. On the last page RIGHT
+  read and drew that page again, every 120 ms while held. RIGHT now does as
+  LEFT does at the first page: with no page to go to it reads the page shown
+  again while an error stands, and otherwise reads and draws nothing.
 
 ### Added
 

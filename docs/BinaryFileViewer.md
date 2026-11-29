@@ -129,7 +129,7 @@ A file of one page without a back screen shows no hint. A display narrower than 
 | UP                         | Shows the page before the one shown                                      |
 | DOWN                       | Shows the page after the one shown                                       |
 | LEFT                       | Shows the first page, from offset 0                                      |
-| RIGHT                      | Shows the last page                                                      |
+| RIGHT                      | Shows the last page; on the last page it does nothing                    |
 | MENU                       | Goes to the back screen where one is set, and does nothing where none is |
 | SELECT, the joystick press | Nothing                                                                  |
 
@@ -144,7 +144,7 @@ The viewer never refuses to open. A page that cannot be read leaves it open with
 - the file was opened and the page could not be read
 - there is no memory for the page: the heap has no room for it with 512 bytes to spare beside it, see [Notes](#notes)
 
-While the message shows, the direction buttons read the card again: UP, DOWN and LEFT turn the page as always, and where they have no page to turn to they read the page the viewer is on. RIGHT reads the last page, once the size of the file is known. The first read that succeeds brings the dump back.
+While the message shows, the direction buttons read the card again: each turns the page as always, and where it has no page to turn to, at the first page for UP and LEFT, at the last for DOWN and RIGHT, or before the file ever opened, it reads the page the viewer is on. The first read that succeeds brings the dump back.
 
 ## Protected Members
 

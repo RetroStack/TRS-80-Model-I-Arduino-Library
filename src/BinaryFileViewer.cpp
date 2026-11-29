@@ -448,8 +448,19 @@ Screen *BinaryFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t
 
     if (action & RIGHT_ANY)
     {
-        // Go to last page
-        goToLastPage();
+        // Go to the last page. A file that never opened has no last page
+        // yet, and on the last page there is none to go to: there an error
+        // is read again, as LEFT does at the first page, and otherwise
+        // nothing is read or drawn.
+        const uint32_t pages = getTotalPages();
+        if (pages > 0 && _currentOffset != pageFirstIndex(pages - 1, _bufferSize))
+        {
+            goToLastPage();
+        }
+        else if (_hasErrorState())
+        {
+            _showCurrentPage();
+        }
         return nullptr;
     }
 

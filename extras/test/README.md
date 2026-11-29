@@ -263,6 +263,7 @@ The diff must be empty. A line that differs stands below the scenario and the st
 - `TextFileViewer` and a line of 53 characters on 318 pixels of content, whose last character falls in the column the panel shows in part: the row has the `>` mark over its last whole column, the footer offers to scroll, and RIGHT brings the character into view.
 - `TextFileViewer` and the bytes of its lines: a lone CR, CR LF and LF each end a line, files of lone CRs and of CR LF are paged with the third page starting at line 41, a tab moves the text to the next tab stop every 4 columns, another control byte and DEL show as a dot, and a line of 512 characters that ends in CR LF has no dots at its end.
 - `BinaryFileViewer` rows: the address, the bytes in upper-case hex and their characters, a dot for a control byte and for DEL, and the status line in upper case.
+- `BinaryFileViewer` and RIGHT: a viewer opened without a card is read again by RIGHT once the card is in; on the last page RIGHT opens no file and draws nothing, and where a turn failed there it reads that page again.
 
 ## Stubs
 

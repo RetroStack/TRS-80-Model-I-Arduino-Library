@@ -208,6 +208,41 @@ static void testHexRows()
     CHECK(holds(shown(viewer), "|Page 2/4  00000098-0000012F of 00000258"), "the status line writes its hex in upper case as well");
 }
 
+// RIGHT in a hex viewer: to the last page, or the page read again
+static void testHexRight()
+{
+    printf("a hex viewer and RIGHT\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    fakeCard().inserted = false;
+    BinaryFileViewer *viewer = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    M1Shield.setScreen(viewer);
+    CHECK(holds(shown(viewer), "|No SD card"), "a hex viewer opened without a card says so in place of the page");
+    fakeCard().inserted = true;
+    press(FAKE_PIN_RIGHT);
+    CHECK(holds(shown(viewer), "|Page 1/4  "), "RIGHT reads the card again once it is in, as UP, DOWN and LEFT do, and shows the first page");
+
+    viewer = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    M1Shield.setScreen(viewer);
+    press(FAKE_PIN_RIGHT);
+    CHECK(holds(shown(viewer), "|Page 4/4  "), "RIGHT goes to the last page");
+
+    takeCalls();
+    const size_t opened = fakeCard().handles.size();
+    press(FAKE_PIN_RIGHT);
+    CHECK(takeCalls().empty() && fakeCard().handles.size() == opened, "on the last page RIGHT reads nothing and draws nothing");
+
+    fakeCard().inserted = false;
+    press(FAKE_PIN_LEFT);
+    CHECK(holds(shown(viewer), "|No SD card"), "a turn that fails shows the error and stays on the last page");
+    fakeCard().inserted = true;
+    press(FAKE_PIN_RIGHT);
+    CHECK(holds(shown(viewer), "|Page 4/4  "), "where RIGHT reads that page again");
+    loadCard();
+}
+
 void testScreenViewers()
 {
     testTextFollow();
@@ -215,4 +250,5 @@ void testScreenViewers()
     testTextColumns();
     testTextLineEnds();
     testHexRows();
+    testHexRight();
 }
