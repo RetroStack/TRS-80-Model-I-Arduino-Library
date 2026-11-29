@@ -4,7 +4,11 @@
 
 A third whole-codebase review, after the ones that produced 2.0.0 and 2.1.0.
 Neither of those was tagged or published: a sketch that moves here from a
-published version meets the changes of all three entries.
+published version meets the changes of all three entries. A sketch written
+for the tag 1.3.2 also meets the 1.4.0 entry, which moved pins of the bus
+and of the shield: see docs/Compatibility.md, Checking a Board, before the
+board is used. docs/Migration.md goes through all of it, from the compiler
+messages on.
 
 ### Breaking
 

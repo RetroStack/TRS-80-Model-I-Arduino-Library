@@ -1,0 +1,94 @@
+# Migration
+
+What a sketch written for an earlier version of the library has to change. The only published version is the tag `1.3.2`. 1.4.0, 2.0.0 and 2.1.0 were never tagged, but a sketch may have been written against the source of one of them. Each section below covers one step and starts with the compiler messages that step causes, quoted as avr-gcc 7.3 prints them, followed by what changes without a message. [CHANGELOG.md](../CHANGELOG.md) has every change of every step.
+
+## Table of Contents
+
+- [Where to Start](#where-to-start)
+- [1.4.0: Wiring and Controls](#140-wiring-and-controls)
+- [2.0.0](#200)
+- [2.1.0](#210)
+- [2.2.0](#220)
+- [See Also](#see-also)
+
+## Where to Start
+
+| The sketch was written for | Read                                              |
+| -------------------------- | ------------------------------------------------- |
+| 1.3.2, the tag             | Every section from [1.4.0](#140-wiring-and-controls) on |
+| 1.4.0                      | [2.0.0](#200), [2.1.0](#210) and [2.2.0](#220)    |
+| 2.0.0                      | [2.1.0](#210) and [2.2.0](#220)                   |
+| 2.1.0                      | [2.2.0](#220)                                     |
+
+Before anything else, check that the new copy of the library is the one that is built: [The Sketch Builds Another Copy of the Library](Troubleshooting.md#the-sketch-builds-another-copy-of-the-library) says how. A copy of 1.4.0 left in the libraries folder keeps compiling and gives none of the messages below.
+
+## 1.4.0: Wiring and Controls
+
+> **Warning:** 1.4.0 moved the pins of the bus and of the shield. OUT*, WR* and MUX went from Mega pins 38, 40 and 49 to 14, 15 and 16, and in the new map pins 38 and 49 are outputs of the shield: the display reset and the SD card select. A board wired for 1.3.2 that runs 1.4.0 or later drives lines of the Model I bus. Compare the board with [Checking a Board](Compatibility.md#checking-a-board) before you run anything on it.
+
+The 1.4.0 entry removes or renames no function a 1.3.2 sketch calls, so this step gives no compiler message. What changes:
+
+- **Controls.** A `MenuScreen` activates an item with SELECT, where LEFT and RIGHT did. A `ButtonScreen` activates its button with SELECT. A `ConsoleScreen` is left with MENU only; LEFT no longer leaves it.
+- **Dependencies.** `library.properties` names the libraries the code needs. An install from a ZIP or a clone brings none of them: install them with the Library Manager, as the [README](../README.md#installation) says.
+
+## 2.0.0
+
+| Compiler message | What changed | Write instead |
+| ---------------- | ------------ | ------------- |
+| `'class Display_ST7789_320x240' has no member named 'name'`, and the same for `width` and `height` | `DisplayProvider` renamed them | `getName()`, `getScreenWidth()`, `getScreenHeight()`; a provider of your own renames its overrides |
+| `no matching function for call to 'SerialLogger::info(String, int&)'` | The `String` forms of the loggers take a message, not a format | `logger.info("x %d", n)` or `logger.infoF(F("x %d"), n)` |
+| `'M1Shield' was not declared in this scope` | `Model1.h` and `FileBrowser.h` no longer include `M1Shield.h`, and neither do `Video.h`, `ROM.h`, `Keyboard.h` and `Cassette.h` through it | `#include <M1Shield.h>` |
+| `'FileEntry' was not declared in this scope` | `FileEntry` is private to `FileBrowser` | Nothing outside the browser can use it |
+
+Without a message:
+
+- `ConsoleScreen::refresh()` and `FileBrowser::refresh()` are gone, so a call compiles to `Screen::refresh()`, which draws the screen again. Call `clearScreen()` to clear a console and `reloadDirectory()` to list a folder again.
+- The include guards of `FileBrowser.h`, `TextFileViewer.h`, `BinaryFileViewer.h` and `Model1LowLevel.h` have other names. A sketch that tests one of them with `#ifdef` has to rename.
+- `ConsoleScreen::isPagingWaiting()` and the two-argument `asmWait()` were removed in 2.0.0 and are back in 2.2.0: a call to either needs no change.
+
+## 2.1.0
+
+| Compiler message | What changed | Write instead |
+| ---------------- | ------------ | ------------- |
+| `conversion from 'const char [6]' to non-scalar type 'SDCardLogger' requested` | The constructors of `SDCardLogger`, `Display_SH1106` and `Display_SSD1306` are `explicit` | `SDCardLogger log("X.LOG");` |
+| `use of deleted function 'Display_SH1106::Display_SH1106(const Display_SH1106&)'` | A display provider cannot be copied | `Display_SH1106 p(true);` |
+| `converting to 'TextFileViewer' from initializer list would use explicit constructor 'TextFileViewer::TextFileViewer(const char*)'` | So are the constructors of `LoggerScreen`, `FileBrowser`, `TextFileViewer` and `BinaryFileViewer` | `new (std::nothrow) TextFileViewer("/BOOT.LOG")` |
+| `call of overloaded 'LoggerScreen(std::nullptr_t)' is ambiguous` | These constructors also take a `String` and an `F()` string; so does the protected `_setErrorState()` | `(const char *)nullptr` |
+| `'INFO' is not a member of 'ILogger'`, and the same for `WARN`, `ERR` and `DEBUG` (2.0.0 names) | The levels are `LOGGER_LEVEL_DEBUG`, `LOGGER_LEVEL_INFO`, `LOGGER_LEVEL_WARN` and `LOGGER_LEVEL_ERROR`, in that order | `ILogger::LOGGER_LEVEL_INFO`; check every comparison of levels, `DEBUG` was last |
+| `'class LoggerScreen' has no member named '_levelLabel'` (2.0.0) | The screen takes its labels from the table the loggers share | There is no public replacement |
+| `'M1Shield' was not declared in this scope` | `SDCardLogger.h` no longer includes `M1Shield.h` | `#include <M1Shield.h>` |
+| ``multiple definition of `saturatingSubtract(unsigned int, unsigned int)'`` from the linker | `utils.h` gained free functions with plain names, and a function of the sketch with the same name and parameters collides | Rename the function of the sketch |
+
+One change gives no error: a 2.0.0 back-screen factory that takes a `String` compiles with a warning only, `invalid conversion from 'Screen* (*)(String)' to 'ContentScreen::BackScreenFactory {aka Screen* (*)(void*)}' [-fpermissive]`, because the Arduino build passes `-fpermissive`. It then fails at run time. The factory takes a `void *` context, and `setBackScreen(factory, context, freeContext)` takes the function that releases a context no factory received.
+
+Without a message, among the changes the 2.1.0 entry lists under Breaking:
+
+- **Buttons.** A press counts for 40 ms, where it did for 250 ms. UP, DOWN, LEFT and RIGHT repeat while held, after 400 ms and then every 120 ms, through `actionTaken()`; `actionTaken()` is never called with `NONE`. A button held while a screen takes over is silent on the new screen until it is let go.
+- **Screens.** `M1Shield.setScreen()` from inside the current screen takes effect when that screen's call returns. A waiting `ConsoleScreen` page consumes the press that turns it; an overriding `actionTaken()` calls `ConsoleScreen::actionTaken()`. `LoggerScreen` starts in `PAGING_AUTO_CLEAR`. `alert()` is dismissed by any button. The footers show hints such as "[M] Back" where the control does something.
+- **Files.** `dumpMemoryToSD()`, `dumpROMToSD()` and `dumpAllROMsToSD()` replace an existing file where they appended. `SDCardLogger::begin()` fails for a name that is not 8.3 or a path over 31 characters. `isFileOpen()` of `BinaryFileViewer` says whether the file could be opened the last time a page was read, where it said whether a file was open.
+- **The bus.** `triggerInterrupt()` counts polls of INT_ACK* and refuses while TEST* is active. `activateTestSignal()` refuses before `begin()`, and `begin()` runs `end()` first.
+- **Displays.** `Display_ST7735` reports 160x128 and is named `ST7735 160x128`. The OLED providers name their size and bus, as in "SSD1306 128x64 I2C".
+- **Text.** Every log line of the library has the form `<Class>: <function>(): <what is wrong>`, most with another text and some at another level. `LoggerScreen` writes `HH:MM:SS [INFO] message`. `identifyROM()` names are 21 characters at most.
+
+## 2.2.0
+
+| Compiler message | What changed | Write instead |
+| ---------------- | ------------ | ------------- |
+| `call of overloaded 'write(float)' is ambiguous`, also for a `double` or a 64-bit number | The loggers, the console screens and `Video` keep the `write()` forms of `Print`, as `Serial` has them | `print(x)` for the number, or a cast to `uint8_t` for one byte |
+| `use of deleted function 'bool ROM::printROMContents(Print&)'` | Without the ROM number the call took the `Print` for a number | `rom.printROMContents(Serial, 0)` |
+| `use of deleted function 'bool Model1Class::printMemoryContents(Print&, uint16_t)'` | Without the length the call took the `Print` for a number | `Model1.printMemoryContents(Serial, 0x3C00, 1024)` |
+| `'freeMemory' was not declared in this scope` | `Model1.h` and the headers that include it no longer bring in `utils.h` | `#include <utils.h>` |
+
+Without a message:
+
+- **`write("text")`** on a logger, a console or `Video` writes the text. It wrote one byte, the low byte of the address of the text. A logger of your own that overrides the two `write()` methods adds `using ILogger::write;`.
+- **TEST*, WAIT* and INT*** are never driven high. `Model1LowLevel::writeTEST(LOW)` after `Model1.begin()` only switches the pull-up off and no longer asserts TEST*: follow it with `configWriteTEST(OUTPUT)`, and release with `configWriteTEST(INPUT)` before `writeTEST(HIGH)`. The same holds for WAIT* and INT*. `activateTestSignal()` releases TEST* again and takes no bus when the line does not read low after 5 microseconds.
+- **`confirm()`** takes MENU as the left choice, `CONFIRM_LEFT`, which is the safe one, and the push of the joystick as SELECT. A MENU press during a confirmation is its answer and no longer reaches `actionTaken()`.
+- **`freeMemory()`** of a sketch links again: the one in `utils.h` is weak, and the definition of the sketch is the one that runs. The link break 2.1.0 announced no longer applies to it; it still applies to the other helpers.
+
+## See Also
+
+- [CHANGELOG.md](../CHANGELOG.md) - Every change of every version
+- [Compatibility](Compatibility.md#checking-a-board) - The pins that changed with 1.4.0, and how to check a board
+- [Troubleshooting](Troubleshooting.md) - What to check when something does not work
+- [README](README.md) - All documentation pages

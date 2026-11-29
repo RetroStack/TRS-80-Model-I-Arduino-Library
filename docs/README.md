@@ -190,4 +190,5 @@ The documentation is designed to support users from beginner to expert level, wi
 - [**Examples**](../examples/README.md) - The example sketches, by topic, each with a README of its own.
 - [**Code Structure**](../Code-Structure.md) - Every file, class and public name of the library in one index.
 - [**Changelog**](../CHANGELOG.md) - What each release changed, and what a sketch has to change with it.
+- [**Migration**](Migration.md) - What a sketch written for 1.3.2 or a later version has to change, from the compiler messages on.
 - [**Shield**](../Shield/README.md) and [**Case**](../Case/README.md) - The design files of the M1Shield and the parts of its printed case.

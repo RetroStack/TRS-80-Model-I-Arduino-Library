@@ -182,6 +182,8 @@ The symptom is a sketch that fails on names this documentation describes, or a c
 - **Ask at run time.** `Model1.getVersionMajor()`, `getVersionMinor()` and `getVersionRevision()` return the version of the copy that was compiled.
 - **Fix:** replace or remove the copy in the `libraries` folder; the Arduino IDE builds what is there. With `arduino-cli`, `--library <folder>` names the copy to build, as [CONTRIBUTING.md](../CONTRIBUTING.md) shows.
 
+Once the new copy is the one that is built, a sketch written for an earlier version may stop compiling. [Migration](Migration.md) maps each compiler message to the change behind it.
+
 ## Low Memory
 
 The Mega has 8 KB of SRAM for variables, heap and stack together. `freeMemory()` from `utils.h` returns the bytes that are free between the heap and the stack at the moment of the call:
