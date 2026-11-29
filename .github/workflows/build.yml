@@ -25,6 +25,7 @@ env:
   # The --warnings level at which this repository's own sources are held to
   # no warning at all. "more" and "all" add -Wall and -Wextra, where src/
   # still has warnings of its own; raise this once those are gone.
+  # extras/ci/own-warnings.sh adds -Wreturn-type and -Wformat at any level.
   OWN_WARNINGS_LEVEL: default
   # Every library a sketch compiles, in the order of installation.
   # compile-sketches runs one "lib install" per entry, and each install also

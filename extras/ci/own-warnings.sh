@@ -9,6 +9,7 @@
 # workflow pins. It reads:
 #   SKETCH_ROOT          the folder searched for sketches, relative to the tree
 #   OWN_WARNINGS_LEVEL   the --warnings level; "default" when it is not set
+# Every compile also passes OWN_WARNINGS_FLAGS below.
 #   ARDUINO_CLI_VERSION  the arduino-cli release to download (CI only)
 #   ARDUINO_CLI_SHA256   the SHA-256 that release publishes for its
 #                        Linux_64bit archive (CI only)
@@ -20,6 +21,11 @@ set -eo pipefail
 
 : "${SKETCH_ROOT:?names the folder of the sketches}"
 OWN_WARNINGS_LEVEL="${OWN_WARNINGS_LEVEL:-default}"
+# Two warnings the default level leaves out: a function that ends without
+# returning its value, and a printf format that does not fit its arguments
+# (the loggers declare their formats). avr-gcc 7.3 has both only from -Wall
+# on, where the library is not yet free of warnings.
+OWN_WARNINGS_FLAGS="-Wreturn-type -Wformat"
 root="${GITHUB_WORKSPACE:-$(cd "$(dirname "$0")/../.." && pwd -P)}"
 cd "$root"
 if [ -n "$RUNNER_TEMP" ]; then
@@ -75,6 +81,7 @@ while IFS= read -r sketch; do
   log="$work/$count.log"
   if ! "$cli" compile --fqbn arduino:avr:mega \
       --library "$root" --warnings "$OWN_WARNINGS_LEVEL" \
+      --build-property "compiler.cpp.extra_flags=$OWN_WARNINGS_FLAGS" \
       --verbose --build-path "$work/build" --clean "$sketch" > "$log" 2>&1; then
     cat "$log"
     echo "::error::$sketch does not compile"
@@ -104,4 +111,4 @@ if [ -n "$own" ]; then
   echo "$own" | sed -n -E 's/%/%25/g; s/^([^:]+):([0-9]+):([0-9]+): warning: (.*)$/::error file=\1,line=\2,col=\3::\4/p'
   exit 1
 fi
-echo "No warning from this repository's own sources at --warnings $OWN_WARNINGS_LEVEL. Sketches compiled: $count."
+echo "No warning from this repository's own sources at --warnings $OWN_WARNINGS_LEVEL with $OWN_WARNINGS_FLAGS. Sketches compiled: $count."
