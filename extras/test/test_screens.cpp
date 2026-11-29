@@ -181,6 +181,7 @@ int main()
     testBoard();
     testShield();
     testScreenFlow();
+    testScreenLists();
 
     return checkSummary();
 }

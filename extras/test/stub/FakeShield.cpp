@@ -12,6 +12,7 @@
 #include "FakeShield.h"
 #include <SD.h>
 #include "../check.h"
+#include <strings.h>
 
 namespace
 {
@@ -49,6 +50,12 @@ namespace
             tape().erase(tape().begin());
             waited = 0;
         }
+    }
+
+    // The entry of the card a file stands for
+    FakeCardEntry &entryAt(int entry)
+    {
+        return fakeCard().entries[(size_t)entry];
     }
 
     // End the run as a failure, with a line that says why
@@ -156,11 +163,11 @@ volatile uint8_t DDRA = 0, DDRC = 0, DDRD = 0, DDRE = 0, DDRF = 0, DDRH = 0, DDR
 volatile uint8_t PORTA = 0, PORTC = 0, PORTD = 0, PORTE = 0, PORTF = 0, PORTH = 0, PORTJ = 0, PORTL = 0;
 volatile uint8_t PINA = 0, PINC = 0, PIND = 0, PINE = 0, PINF = 0, PINH = 0, PINJ = 0, PINL = 0;
 
-// ---------- SD library: a card that mounts or does not, and holds no file
+// ---------- SD library
 
 FakeCard &fakeCard()
 {
-    static FakeCard card = {true, 0};
+    static FakeCard &card = *new FakeCard{true, 0, {FakeCardEntry{"/", true, ""}}};
     return card;
 }
 
@@ -173,13 +180,96 @@ bool SDClass::begin(uint8_t csPin)
     return fakeCard().inserted;
 }
 
+// Names are found whatever their case, as on a FAT volume
 File SDClass::open(const char *filepath, uint8_t mode)
 {
-    (void)filepath;
     (void)mode;
+
+    const FakeCard &card = fakeCard();
+    for (size_t i = 0; card.inserted && i < card.entries.size(); i++)
+    {
+        if (strcasecmp(card.entries[i].path.c_str(), filepath) == 0)
+        {
+            return File(true, (int)i);
+        }
+    }
     return File();
 }
 
-// A file that is not open answers 0, as in the SD library
-int File::peek() { return 0; }
+// A file that is not open answers as the SD library does: no name to rely
+// on, no size, nothing to read, and 0 from peek()
 void File::close() { _isOpen = false; }
+bool File::isDirectory() { return _isOpen && entryAt(_entry).isDirectory; }
+uint32_t File::size() { return _isOpen ? (uint32_t)entryAt(_entry).bytes.size() : 0; }
+int File::available() { return _isOpen ? (int)(size() - _position) : 0; }
+uint32_t File::position() { return _position; }
+
+const char *File::name()
+{
+    const std::string &path = entryAt(_entry).path;
+    return path.c_str() + path.rfind('/') + 1;
+}
+
+int File::peek()
+{
+    if (!_isOpen)
+    {
+        return 0;
+    }
+    return (_position < size()) ? (uint8_t)entryAt(_entry).bytes[_position] : -1;
+}
+
+int File::read()
+{
+    if (!_isOpen || _position >= size())
+    {
+        return -1;
+    }
+    return (uint8_t)entryAt(_entry).bytes[_position++];
+}
+
+int File::read(void *buffer, uint16_t length)
+{
+    if (!_isOpen)
+    {
+        return 0;
+    }
+
+    const uint32_t left = size() - _position;
+    const uint16_t count = (left < length) ? (uint16_t)left : length;
+    memcpy(buffer, entryAt(_entry).bytes.data() + _position, count);
+    _position += count;
+    return count;
+}
+
+bool File::seek(uint32_t position)
+{
+    if (!_isOpen || position > size())
+    {
+        return false;
+    }
+    _position = position;
+    return true;
+}
+
+// The entries of a folder are those whose path is its own, a slash and a name
+File File::openNextFile()
+{
+    if (!isDirectory())
+    {
+        return File();
+    }
+
+    const std::vector<FakeCardEntry> &entries = fakeCard().entries;
+    const std::string prefix = (entryAt(_entry).path == "/") ? "/" : entryAt(_entry).path + "/";
+
+    while (_position < entries.size())
+    {
+        const std::string &path = entries[_position++].path;
+        if (path.size() > prefix.size() && path.compare(0, prefix.size(), prefix) == 0 && path.find('/', prefix.size()) == std::string::npos)
+        {
+            return File(true, (int)(_position - 1));
+        }
+    }
+    return File();
+}

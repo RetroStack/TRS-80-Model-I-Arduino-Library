@@ -1,0 +1,410 @@
+/*
+ * test_screens_lists.cpp - Native tests for the selection in a menu and in a row of buttons, and for a file browser that is confined to a folder
+ *
+ * Part of test_screens. MenuScreen and ButtonScreen step their selection
+ * over items that cannot be selected, and FileBrowser lists the card of
+ * stub/FakeShield.h and stays inside its root. The checks pin what the code
+ * does today, one expectation each.
+ *
+ * Authors: Marcel Erz (RetroStack)
+ * License: MIT
+ */
+
+#include "test_screens.h"
+#include "BinaryFileViewer.h"
+#include "FileBrowser.h"
+#include "TextFileViewer.h"
+#include <algorithm>
+#include <cstdio>
+
+// The panel of these tests is 320x240, and its footer starts at this row
+static const int16_t FOOTER_TOP = 208;
+
+// The texts drawn since the calls were last taken whose cursor was set on a
+// row from one to before another, as takeTexts() gives them; every call is
+// forgotten
+static std::string takeTextsOf(int16_t fromY, int16_t toY)
+{
+    std::string text;
+    int x = 0, y = -1;
+    for (const std::string &call : gfxCalls())
+    {
+        const size_t cursor = call.find(" setCursor ");
+        const size_t quote = call.find(" print \"");
+        if (cursor != std::string::npos)
+        {
+            sscanf(call.c_str() + cursor + 11, "%d %d", &x, &y);
+        }
+        else if (quote != std::string::npos && y >= fromY && y < toY)
+        {
+            text += (text.empty() ? "" : "|") + call.substr(quote + 8, call.size() - quote - 9);
+        }
+    }
+    gfxCalls().clear();
+    return text;
+}
+
+// The texts of a screen drawn again in full: above the footer, which are its
+// header and its rows with their marks and values, or those of the footer
+static std::string shown(ContentScreen *screen)
+{
+    takeCalls();
+    screen->refresh();
+    return takeTextsOf(0, FOOTER_TOP);
+}
+
+static std::string hints(ContentScreen *screen)
+{
+    takeCalls();
+    screen->refresh();
+    return takeTextsOf(FOOTER_TOP, 240);
+}
+
+// Press a button a number of times and say where the selection stood after each press, as "3 4 6 "
+template <typename Probe>
+static std::string walk(Probe *probe, uint8_t pin, uint8_t presses)
+{
+    std::string selections;
+    for (uint8_t i = 0; i < presses; i++)
+    {
+        press(pin);
+        selections += std::to_string(probe->selected()) + " ";
+    }
+    return selections;
+}
+
+static void testMenuSelection()
+{
+    printf("the selection in a menu\n");
+
+    static const char *const ITEMS[] = {"Zero", "One", nullptr, "Three", "", "Five", "Six", "Seven"};
+
+    startShield("A", 320, 240);
+    MenuProbe *menu = new MenuProbe("Menu");
+    menu->disabled = (1u << 0) | (1u << 5);
+    menu->setMenuItems(ITEMS, 8);
+    checkText(std::to_string(menu->selected()), "1", "setMenuItems() selects the first item that can be selected, which here is the second");
+
+    M1Shield.setScreen(menu);
+    CHECK(takeCalls().find("A fillRect 151 193 3 3 FFFF\n") != std::string::npos, "a page that is followed by another one has three dots below its rows");
+    checkText(shown(menu), "Menu|2/8|  |Zero|> |One|  |Three|  |  |Five",
+              "a page is six rows on this panel: the selected row has the marker, an item without text leaves its row empty, and the header counts the selected item among all eight");
+    checkText(hints(menu), "[^v] Move|[S] Select", "the footer names the buttons that move and that select");
+
+    checkText(walk(menu, FAKE_PIN_DOWN, 2), "3 4 ", "DOWN steps over an item without text and takes one whose text is empty");
+    takeCalls();
+    checkText(walk(menu, FAKE_PIN_DOWN, 1), "6 ", "it steps over a disabled item, here onto the next page");
+    const std::vector<std::string> &turned = gfxCalls();
+    CHECK(std::find(turned.begin(), turned.end(), "A fillRect 151 193 3 3 0000") != turned.end(), "the last page has its three dots drawn in the background color");
+    checkText(takeTexts(), "7/8|> |Six|  |Seven", "the next page is drawn with its two items and four rows that stand for none, and the position in the header follows");
+    checkText(walk(menu, FAKE_PIN_DOWN, 5), "7 1 3 4 6 ", "from the last item DOWN wraps to the first that can be selected, on the first page");
+    checkText(walk(menu, FAKE_PIN_UP, 5), "4 3 1 7 6 ", "UP does the same the other way");
+    takeEvents();
+
+    press(FAKE_PIN_SELECT);
+    press(FAKE_PIN_RIGHT);
+    press(FAKE_PIN_LEFT);
+    checkText(takeEvents(), "menu item 6; menu item 6; menu item 6", "SELECT, RIGHT and LEFT activate the selected item");
+    press(FAKE_PIN_MENU);
+    checkText(takeEvents(), "menu item -1", "MENU without a back screen asks the subclass with ITEM_INDEX_BACK");
+
+    menu->setBackScreen([](void *) -> Screen *
+                        {
+                            note("back factory");
+                            return nullptr;
+                        });
+    press(FAKE_PIN_MENU);
+    checkText(takeEvents(), "back factory", "with a back screen MENU builds that, and the subclass is not asked");
+    menu->setBackScreen(nullptr);
+
+    menu->select(200);
+    checkText(std::to_string(menu->selected()), "7", "the selection setter takes an index past the end for the last item");
+    menu->select(5);
+    checkText(std::to_string(menu->selected()), "6", "it takes a disabled item for the next item that can be selected");
+    menu->select(2);
+    checkText(std::to_string(menu->selected()), "3", "and an item without text the same");
+
+    menu->disabled = 0xFFFF;
+    menu->setMenuItems(ITEMS, 8);
+    std::string none = walk(menu, FAKE_PIN_DOWN, 2);
+    none += walk(menu, FAKE_PIN_UP, 1);
+    checkText(none, "0 0 0 ", "in a menu where nothing can be selected the selection rests on item 0 and does not move");
+    takeEvents();
+    press(FAKE_PIN_SELECT);
+    checkText(takeEvents(), "", "SELECT activates nothing there");
+    checkText(shown(menu), "Menu|1/8|  |Zero|  |One|  |Three|  |  |Five", "no row has the marker, and the header counts item 0 as the selected one");
+    checkText(hints(menu), "", "and the footer has no hint");
+
+    menu->clearMenuItems();
+    takeCalls();
+    std::string empty = walk(menu, FAKE_PIN_DOWN, 1);
+    empty += walk(menu, FAKE_PIN_UP, 1);
+    checkText(empty, "0 0 ", "in an empty menu UP and DOWN leave the selection on 0");
+    press(FAKE_PIN_SELECT);
+    checkText(takeEvents(), "", "SELECT activates nothing");
+    CHECK(takeCalls().empty(), "and none of the three draws anything");
+    press(FAKE_PIN_MENU);
+    checkText(takeEvents(), "menu item -1", "MENU still asks the subclass");
+    checkText(shown(menu), "Menu|No items", "it says No items in place of its rows");
+    checkText(hints(menu), "", "and its footer has no hint");
+
+    static const char *const NAMED[] = {"Zero", "One", "Two"};
+    MenuProbe *values = new MenuProbe("Values");
+    values->showValues = true;
+    values->setMenuItems(NAMED, 3);
+    M1Shield.setScreen(values);
+    checkText(shown(values), "Values|> |Zero|  |One|On|  |Two|Auto", "a value from RAM and one from flash are drawn in the rows of their items, behind the labels");
+}
+
+static void testButtonSelection()
+{
+    printf("the selection in a row of buttons\n");
+
+    static const char *const BUTTONS[] = {"Zero", "One", "Two", "Three", "Four"};
+
+    startShield("A", 320, 240);
+    ButtonProbe *buttons = new ButtonProbe("Buttons");
+    buttons->disabled = (1u << 0) | (1u << 3);
+    buttons->setButtonItems(BUTTONS, 5);
+    M1Shield.setScreen(buttons);
+    checkText(std::to_string(buttons->selected()), "1", "open() settles the selection on the first button that can be selected");
+    takeCalls();
+    buttons->refresh();
+    checkText(takeTexts(), "Buttons|Buttons|Zero|One|Two", "a bar of 320 pixels shows three of the five buttons");
+
+    checkText(walk(buttons, FAKE_PIN_RIGHT, 4), "2 4 1 2 ", "RIGHT steps over a disabled button and wraps from the last to the first that can be selected");
+    checkText(walk(buttons, FAKE_PIN_LEFT, 2), "1 4 ", "LEFT does the same the other way");
+    takeCalls();
+    checkText(walk(buttons, FAKE_PIN_LEFT, 1), "2 ", "a step lands on the button before");
+    checkText(takeTexts(), "Two|Three|Four", "and draws the bar again, which shows the buttons around the selected one");
+    takeEvents();
+
+    press(FAKE_PIN_SELECT);
+    press(FAKE_PIN_UP);
+    press(FAKE_PIN_DOWN);
+    checkText(takeEvents(), "button 2; button 2; button 2", "SELECT, UP and DOWN activate the selected button");
+    press(FAKE_PIN_MENU);
+    checkText(takeEvents(), "button -1", "MENU without a back screen asks the subclass with ITEM_INDEX_BACK");
+
+    takeCalls();
+    buttons->select(3);
+    checkText(std::to_string(buttons->selected()), "3", "the selection setter takes a disabled button as it is");
+    CHECK(takeCalls().empty(), "and draws nothing");
+    press(FAKE_PIN_SELECT);
+    checkText(takeEvents(), "", "that button is not activated");
+    buttons->select(9);
+    checkText(std::to_string(buttons->selected()), "3", "an index past the end is ignored");
+
+    buttons->clearButtonItems();
+    takeCalls();
+    press(FAKE_PIN_RIGHT);
+    press(FAKE_PIN_SELECT);
+    checkText(takeEvents(), "", "without buttons RIGHT and SELECT activate nothing");
+    CHECK(takeCalls().empty(), "and draw nothing");
+    press(FAKE_PIN_MENU);
+    checkText(takeEvents(), "button -1", "MENU still asks the subclass");
+
+    ButtonProbe *preset = new ButtonProbe("Preset");
+    preset->setButtonItems(BUTTONS, 5);
+    preset->select(4);
+    M1Shield.setScreen(preset);
+    checkText(std::to_string(preset->selected()), "4", "a selection made before the screen opens is kept when its button can be selected");
+    checkText(takeTexts(), "Preset|Buttons|Two|Three|Four", "and the bar opens on the buttons around it");
+
+    ButtonProbe *values = new ButtonProbe("Values");
+    values->showValues = true;
+    values->setButtonItems(BUTTONS, 3);
+    M1Shield.setScreen(values);
+    checkText(takeTexts(), "Values|Buttons|Zero|One|On|Two|Auto", "a value from RAM and one from flash are drawn on the buttons of their items, below the labels");
+}
+
+// A browser that says where its selection stands
+class BrowserProbe : public FileBrowser
+{
+public:
+    BrowserProbe(const char *path, bool restricted) : FileBrowser(path, "", restricted) {}
+    uint8_t selected() const { return _getSelectedMenuItemIndex(); }
+};
+
+// Make a browser the current screen and forget what that drew
+static BrowserProbe *openBrowser(const char *path, bool restricted = true)
+{
+    BrowserProbe *browser = new BrowserProbe(path, restricted);
+    M1Shield.setScreen(browser);
+    takeCalls();
+    return browser;
+}
+
+// The folder a browser stands in
+static std::string folderOf(FileBrowser *browser)
+{
+    return browser->getCurrentDirectory().c_str();
+}
+
+// The folder a browser stands in and the index of its selected entry, as "/GAMES #1"
+static std::string where(BrowserProbe *browser)
+{
+    return folderOf(browser) + " #" + std::to_string(browser->selected());
+}
+
+// Ask a browser for a folder and say whether it went there and where it stands then, as "yes /GAMES/ARCADE"
+static std::string goTo(FileBrowser *browser, const char *path)
+{
+    const bool entered = browser->navigateToDirectory(path);
+    return std::string(entered ? "yes " : "no ") + folderOf(browser);
+}
+
+static void testBrowserRoot()
+{
+    printf("a file browser that is confined to a folder\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    BrowserProbe *browser = openBrowser("/GAMES");
+    checkText(where(browser), "/GAMES #0", "it opens in its root, on the first entry");
+    checkText(shown(browser), "File Browser|> |ADVENT|DIR|  |ARCADE|DIR|  |DANCING.BAS|36B|  |ZORK.TXT|1K",
+              "the root lists its folders and then its files, each in the order of their names and without the hidden file, and has no entry for the folder above");
+    checkText(hints(browser), "[^v] Move|[S] Open", "its footer names the buttons that move and that open");
+
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/GAMES/ARCADE #0", "SELECT on a folder enters it, with the first entry selected");
+    checkText(shown(browser), "/GAMES/ARCADE|> |..|UP|  |INVADERS.CMD|600B|  |README.TXT|15B",
+              "a folder below the root is named by its path in the header and starts with the entry for the folder above");
+    checkText(hints(browser), "[^v] Move|[S] Open", "without a back screen its footer has no hint for MENU");
+
+    press(FAKE_PIN_MENU);
+    checkText(where(browser), "/GAMES/ARCADE #0", "MENU without a back screen does nothing in a folder below the root");
+    CHECK(M1Shield.getScreen() == browser, "and the browser stays the current screen");
+
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/GAMES #1", "SELECT on the entry for the folder above goes there, and the folder that was left is the selected entry");
+    press(FAKE_PIN_MENU);
+    checkText(where(browser), "/GAMES #1", "MENU without a back screen does nothing at the root either");
+
+    press(FAKE_PIN_UP);
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/GAMES/ADVENT #0", "an empty folder is entered like any other");
+    checkText(shown(browser), "/GAMES/ADVENT|> |..|UP|  |Folder is empty", "it has the entry for the folder above and a row that says it is empty");
+    checkText(hints(browser), "[S] Open", "with nothing to move to, its footer names only SELECT");
+    press(FAKE_PIN_DOWN);
+    checkText(where(browser), "/GAMES/ADVENT #0", "the row that says the folder is empty cannot be selected");
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/GAMES #0", "SELECT on the entry for the folder above goes back up, onto the empty folder");
+
+    // Asked one after the other: the answer says whether the browser went
+    // there, and the folder it stands in afterwards
+    struct Move
+    {
+        const char *path;
+        const char *answer;
+        const char *what;
+    };
+    static const Move MOVES[] = {
+        {"/DOCS", "no /GAMES", "a folder beside the root is not entered"},
+        {"..", "no /GAMES", "the folder above the root is not entered"},
+        {"/", "no /GAMES", "the top folder is not entered"},
+        {"/GAMESAVE", "no /GAMES", "a folder whose name only starts like the root is not entered"},
+        {"/GAMES.OLD", "no /GAMES", "nor is one whose name is the root's with an extension"},
+        {"/GAMES/../DOCS", "no /GAMES", "a path that climbs out of the root is not followed"},
+        {"ARCADE/../..", "no /GAMES", "nor is a relative path that does"},
+        {"/games/ARCADE", "no /GAMES", "a folder within the root that is named in another case is not entered"},
+        {"/GAMES/NOPE", "no /GAMES", "a folder the card does not have is not entered"},
+        {"/GAMES/ZORK.TXT", "no /GAMES", "a file is not entered"},
+        {"/GAMES/ARCADE", "yes /GAMES/ARCADE", "a folder within the root is entered"},
+        {"..", "yes /GAMES", "from there the folder above is the root, which is entered"},
+        {"ARCADE/..", "yes /GAMES", "a relative path that comes back to the root is followed"},
+    };
+    for (const Move &move : MOVES)
+    {
+        const std::string message = std::string("navigateToDirectory(\"") + move.path + "\"): " + move.what;
+        checkText(goTo(browser, move.path), move.answer, message.c_str());
+    }
+
+    browser->navigateToDirectory("/DOCS");
+    checkText(hints(browser), "Outside root folder", "a folder outside the root is refused with a notification in place of the footer");
+
+    browser = openBrowser("/GAMES.OLD");
+    checkText(shown(browser), "File Browser|> |PONG.CMD|4B",
+              "a root whose name has a dot in it is the folder of that name when the card has one: it lists that folder, without an entry for the folder above");
+    checkText(goTo(browser, ".."), "no /GAMES.OLD", "the folder above it is not entered");
+    checkText(goTo(browser, "/GAMES"), "no /GAMES.OLD", "nor is the folder its name starts with");
+
+    browser = openBrowser("/GAMES/ZORK.TXT");
+    checkText(where(browser), "/GAMES #3", "a root that names a file confines the browser to the folder of the file, with the file selected");
+    checkText(goTo(browser, ".."), "no /GAMES", "the folder above that is not entered");
+
+    browser = openBrowser("/NOPE");
+    checkText(shown(browser), "File Browser|Cannot open folder", "with a root the card does not have the browser is open and says that the folder cannot be opened");
+    checkText(hints(browser), "[S] Retry", "its footer offers SELECT to try again");
+    checkText(goTo(browser, "/NOPE/SUB"), "no /NOPE", "the root stays the root, and a folder below it is not entered");
+    checkText(goTo(browser, "/"), "no /NOPE", "nor is the top folder");
+    fakeCard().addFolder("/NOPE");
+    fakeCard().addFile("/NOPE/FOUND.TXT", "found");
+    press(FAKE_PIN_SELECT);
+    checkText(shown(browser), "File Browser|> |FOUND.TXT|5B", "once the card has the folder, SELECT lists it");
+    loadCard();
+
+    browser = openBrowser("/NOPE.DIR");
+    checkText(shown(browser), "File Browser|Invalid root folder", "a missing root with a dot in its name is an invalid root");
+    checkText(hints(browser), "", "and its footer offers nothing to try again");
+    fakeCard().addFolder("/NOPE.DIR");
+    press(FAKE_PIN_SELECT);
+    checkText(shown(browser), "File Browser|Invalid root folder", "SELECT does not try again, also once the card has the folder");
+    loadCard();
+
+    browser = openBrowser("/GAMES/..");
+    checkText(folderOf(browser), "", "a root with a .. in it is no root: the browser stands in no folder");
+    checkText(goTo(browser, "/GAMES"), "no ", "and goes to none, not to a folder of the path");
+    checkText(goTo(browser, "/"), "no ", "nor to the top folder");
+    checkText(shown(browser), "File Browser|Invalid root folder", "it says that its root is invalid");
+
+    fakeCard().inserted = false;
+    browser = openBrowser("/GAMES");
+    checkText(shown(browser), "File Browser|No SD card", "without a card the browser says so");
+    checkText(hints(browser), "[S] Retry", "and offers SELECT to try again");
+    fakeCard().inserted = true;
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/GAMES #0", "SELECT lists the root once a card is in, on the first entry");
+
+    browser = openBrowser("/GAMES", false);
+    checkText(shown(browser), "/GAMES|> |..|UP|  |ADVENT|DIR|  |ARCADE|DIR|  |DANCING.BAS|36B|  |ZORK.TXT|1K",
+              "a browser that is not confined starts in its folder, which is named by its path and has an entry for the folder above");
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/ #1", "it goes up to the top folder and selects the folder it left");
+    checkText(shown(browser), "File Browser|  |DOCS|DIR|> |GAMES|DIR|  |GAMES.OLD|DIR|  |GAMESAVE|DIR|  |README.TXT|15B", "the top folder has no entry for a folder above it");
+
+    browser = openBrowser("/GAMES/..", false);
+    checkText(where(browser), "/GAMES #0", "a browser that is not confined takes the .. at the end of its path for a file: it lists /GAMES with the entry for the folder above selected");
+
+    browser = openBrowser("/GAMES");
+    browser->navigateToDirectory("ARCADE");
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_SELECT);
+    CHECK(dynamic_cast<BinaryFileViewer *>(M1Shield.getScreen()) != nullptr, "SELECT on a file without a text extension opens it in the hex viewer");
+    press(FAKE_PIN_MENU);
+    FileBrowser *back = dynamic_cast<FileBrowser *>(M1Shield.getScreen());
+    CHECK(back != nullptr, "MENU there leads back to a file browser");
+    if (back == nullptr)
+    {
+        return;
+    }
+    checkText(folderOf(back), "/GAMES/ARCADE", "which stands in the folder of the file");
+    checkText(shown(back), "/GAMES/ARCADE|  |..|UP|> |INVADERS.CMD|600B|  |README.TXT|15B", "with the file that was viewed selected");
+    checkText(goTo(back, "/DOCS"), "no /GAMES/ARCADE", "that browser is confined as the one before it was: a folder outside the root is not entered");
+    checkText(goTo(back, "../.."), "no /GAMES/ARCADE", "nor is the folder above the root");
+    checkText(goTo(back, ".."), "yes /GAMES", "the root is");
+
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_SELECT);
+    CHECK(dynamic_cast<TextFileViewer *>(M1Shield.getScreen()) != nullptr, "a file with a text extension opens in the text viewer");
+}
+
+void testScreenLists()
+{
+    testMenuSelection();
+    testButtonSelection();
+    testBrowserRoot();
+}

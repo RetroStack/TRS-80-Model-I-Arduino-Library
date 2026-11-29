@@ -13,7 +13,8 @@
 #define TEST_SCREENS_H
 
 #include "M1Shield.h"
-#include "ContentScreen.h"
+#include "ButtonScreen.h"
+#include "MenuScreen.h"
 #include "FakeShield.h"
 #include "check.h"
 #include <functional>
@@ -170,6 +171,55 @@ public:
     }
 };
 
+// A menu that notes which item was activated. A test disables items by a bit
+// each; with showValues, item 1 has a value from RAM and item 2 one from flash.
+class MenuProbe : public MenuScreen
+{
+protected:
+    Screen *_getSelectedMenuItemScreen(int index) override
+    {
+        note("menu item " + std::to_string(index));
+        return nullptr;
+    }
+
+    bool _isMenuItemEnabled(uint8_t index) const override { return (disabled & (1u << index)) == 0; }
+    const char *_getMenuItemConfigValue(uint8_t index) override { return (showValues && index == 1) ? "On" : nullptr; }
+    const __FlashStringHelper *_getMenuItemConfigValueF(uint8_t index) override { return (showValues && index == 2) ? F("Auto") : nullptr; }
+
+public:
+    uint16_t disabled;
+    bool showValues;
+
+    explicit MenuProbe(const char *title) : disabled(0), showValues(false) { setTitle(title); }
+    uint8_t selected() const { return _getSelectedMenuItemIndex(); }
+    void select(uint8_t index) { _setSelectedMenuItemIndex(index); }
+};
+
+// The same for a row of buttons, which are the button labels of the screen
+class ButtonProbe : public ButtonScreen
+{
+protected:
+    void _drawContent() override { drawText(0, 0, "Buttons", UI_COLOR_SCREEN_FG); }
+
+    Screen *_getSelectedButtonItemScreen(int index) override
+    {
+        note("button " + std::to_string(index));
+        return nullptr;
+    }
+
+    bool _isButtonItemEnabled(uint8_t index) const override { return (disabled & (1u << index)) == 0; }
+    const char *_getButtonItemConfigValue(uint8_t index) override { return (showValues && index == 1) ? "On" : nullptr; }
+    const __FlashStringHelper *_getButtonItemConfigValueF(uint8_t index) override { return (showValues && index == 2) ? F("Auto") : nullptr; }
+
+public:
+    uint16_t disabled;
+    bool showValues;
+
+    explicit ButtonProbe(const char *title) : disabled(0), showValues(false) { setTitle(title); }
+    uint8_t selected() const { return _getSelectedButtonItemIndex(); }
+    void select(uint8_t index) { _setSelectedButtonItemIndex(index); }
+};
+
 // ---------- The shield
 
 // Nobody at the controls: every pin at rest, the tape empty, and a pass well
@@ -220,8 +270,54 @@ inline void tapePress(unsigned long afterMs, uint8_t pin, unsigned long heldMs =
     fakeTape(afterMs + heldMs, pin, HIGH);
 }
 
+// Put the card of the tests into the slot. Its entries are not in the order
+// of their names, so that a listing has to sort them:
+//
+//   /README.TXT
+//   /DOCS/MANUAL.TXT
+//   /GAMES/ADVENT/                 an empty folder
+//   /GAMES/ARCADE/INVADERS.CMD     600 bytes that count up
+//   /GAMES/ARCADE/README.TXT
+//   /GAMES/DANCING.BAS
+//   /GAMES/ZORK.TXT                60 lines, every tenth longer than a panel is wide
+//   /GAMES/.HIDDEN                 a hidden file
+//   /GAMES.OLD/PONG.CMD            a folder with a dot in its name
+//   /GAMESAVE/SLOT1.SAV            a folder whose name starts like /GAMES
+inline void loadCard()
+{
+    std::string program, story;
+    for (unsigned i = 0; i < 600; i++)
+    {
+        program += (char)i;
+    }
+    for (unsigned line = 1; line <= 60; line++)
+    {
+        story += "Line " + std::to_string(line) + ((line % 10 == 0) ? " of a story that goes on and on, well past the right edge of every panel there is to read it on" : " of the story") + "\n";
+    }
+
+    FakeCard &card = fakeCard();
+    card.erase();
+    card.inserted = true;
+    card.addFolder("/GAMESAVE");
+    card.addFile("/README.TXT", "TRS-80 Model I\n");
+    card.addFolder("/GAMES");
+    card.addFolder("/GAMES.OLD");
+    card.addFolder("/DOCS");
+    card.addFile("/DOCS/MANUAL.TXT", "Manual\n");
+    card.addFile("/GAMESAVE/SLOT1.SAV", "saved");
+    card.addFile("/GAMES.OLD/PONG.CMD", "pong");
+    card.addFile("/GAMES/ZORK.TXT", story);
+    card.addFile("/GAMES/.HIDDEN", "hidden");
+    card.addFolder("/GAMES/ARCADE");
+    card.addFile("/GAMES/DANCING.BAS", "10 PRINT \"DANCING DEMON\"\n20 GOTO 10\n");
+    card.addFolder("/GAMES/ADVENT");
+    card.addFile("/GAMES/ARCADE/README.TXT", "Shoot them all\n");
+    card.addFile("/GAMES/ARCADE/INVADERS.CMD", program);
+}
+
 // ---------- The sources of the suite
 
-void testScreenFlow(); // test_screens_flow.cpp: setScreen(), the back screen, alert() and confirm()
+void testScreenFlow();  // test_screens_flow.cpp: setScreen(), the back screen, alert() and confirm()
+void testScreenLists(); // test_screens_lists.cpp: the selection in a menu and in a row of buttons, a confined file browser
 
 #endif /* TEST_SCREENS_H */

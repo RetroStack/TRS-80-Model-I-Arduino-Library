@@ -55,14 +55,17 @@ public:
     uint8_t errorCode() const { return _errorCode; }
 };
 
-// A file that knows whether it is open; reading and writing go to the test's card
+// A file that knows whether it is open; reading and writing go to the test's card.
+// A card with more than one file tells them apart by the entry, and reads on from the position.
 class File
 {
 private:
     bool _isOpen;
+    int _entry;         // Which entry of the test's card this is
+    uint32_t _position; // Where the next read starts; in a folder, the entry openNextFile() looks at next
 
 public:
-    explicit File(bool isOpen = false) : _isOpen(isOpen) {}
+    explicit File(bool isOpen = false, int entry = 0) : _isOpen(isOpen), _entry(entry), _position(0) {}
     operator bool() { return _isOpen; }
 
     int peek();   // Next byte without consuming it, -1 if there is none or the read fails
@@ -70,6 +73,15 @@ public:
 
     size_t write(const uint8_t *buffer, size_t size); // Append bytes; the number written, 0 when the write fails
     bool isDirectory();                               // Whether the path that was opened names a directory
+
+    const char *name();     // Name of the entry, without the folders that lead to it
+    uint32_t size();        // Size of a file in bytes
+    File openNextFile();    // The next entry of a folder; a closed file behind the last one
+    int available();        // Bytes from the position to the end of the file
+    int read();             // Next byte, -1 if there is none or the read fails
+    int read(void *buffer, uint16_t size); // Up to size bytes into a buffer; the number read, -1 when the read fails
+    bool seek(uint32_t position);          // Move the position; false for one behind the end of the file
+    uint32_t position();                   // The position
 };
 
 class SDClass

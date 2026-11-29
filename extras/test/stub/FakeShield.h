@@ -58,14 +58,28 @@ void fakeBoardReset();
 void fakeAdvance(unsigned long ms);                               // Let time pass, with what the tape holds for it
 void fakeTape(unsigned long afterMs, uint8_t pin, uint8_t level); // Have a pin read a level once that much time has passed from now
 
-// The card in the slot
-struct FakeCard
+// An entry of the card: a folder, or a file with its bytes
+struct FakeCardEntry
 {
-    bool inserted;   // Whether SD.begin() finds a card
-    unsigned begins; // Calls of SD.begin() so far
+    std::string path; // Full path, from the top folder
+    bool isDirectory;
+    std::string bytes;
 };
 
-FakeCard &fakeCard(); // The card; one is in the slot until a test takes it out
+// The card in the slot. A folder lists its entries in the order they were
+// added. The top folder is always there, as the first entry.
+struct FakeCard
+{
+    bool inserted;                      // Whether SD.begin() finds a card, and SD.open() anything on it
+    unsigned begins;                    // Calls of SD.begin() so far
+    std::vector<FakeCardEntry> entries; // Everything on the card
+
+    void erase() { entries.assign(1, FakeCardEntry{"/", true, ""}); }                               // Take everything off the card but its top folder
+    void addFolder(const char *path) { entries.push_back(FakeCardEntry{path, true, ""}); }          // Add a folder by its full path
+    void addFile(const char *path, const std::string &bytes) { entries.push_back(FakeCardEntry{path, false, bytes}); } // Add a file by its full path
+};
+
+FakeCard &fakeCard(); // The card; one with the top folder alone until a test adds to it
 
 // A display panel that records, under its name, what is drawn on it, each
 // push and how it was created. A monochrome one converts a color to 1 or 0 as

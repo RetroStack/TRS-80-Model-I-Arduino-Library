@@ -1,9 +1,11 @@
 /*
  * WString.h - Stand-in for the Arduino String in native (host) tests
  *
- * The one String of the tests: text the loggers take and
- * KeyboardChangeIterator::keyName() builds, made and added to in the few ways
- * those sources use, and handed out again through c_str().
+ * The one String of the tests: text the loggers take,
+ * KeyboardChangeIterator::keyName() builds and FileBrowser keeps its paths
+ * in, made, compared, searched and cut in the ways those sources use, and
+ * handed out again through c_str(). Made from a null pointer it is empty; on
+ * the board such a String has no buffer and its c_str() is null.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
@@ -13,23 +15,33 @@
 #define TEST_STUB_WSTRING_H
 
 #include <Arduino.h>
+#include <cctype>
 #include <cstdio>
 #include <string>
+#include <utility>
 
 class String
 {
     std::string _text;
 
-public:
-    String(const char *text = "") : _text(text) {}
-    String(const __FlashStringHelper *text) : _text(reinterpret_cast<const char *>(text)) {}
-    explicit String(char character) : _text(1, character) {}
-    String(unsigned char value, unsigned char base)
+    // An index into the text as the board answers it: -1 for no place
+    static int _indexOf(size_t found) { return (found == std::string::npos) ? -1 : (int)found; }
+
+    // A number in decimal or, for the base HEX, in lower-case hexadecimal digits
+    static std::string _number(unsigned long value, unsigned char base)
     {
-        char digits[9];
-        snprintf(digits, sizeof(digits), base == HEX ? "%x" : "%u", (unsigned)value);
-        _text = digits;
+        char digits[24];
+        snprintf(digits, sizeof(digits), base == HEX ? "%lx" : "%lu", value);
+        return digits;
     }
+
+public:
+    String(const char *text = "") : _text(text != nullptr ? text : "") {}
+    String(const __FlashStringHelper *text) : _text(text != nullptr ? reinterpret_cast<const char *>(text) : "") {}
+    explicit String(char character) : _text(1, character) {}
+    explicit String(unsigned char value, unsigned char base = 10) : _text(_number(value, base)) {}
+    explicit String(unsigned int value, unsigned char base = 10) : _text(_number(value, base)) {}
+    explicit String(unsigned long value, unsigned char base = 10) : _text(_number(value, base)) {}
 
     String &operator+=(const String &other)
     {
@@ -37,7 +49,67 @@ public:
         return *this;
     }
 
+    String &operator+=(char character)
+    {
+        _text += character;
+        return *this;
+    }
+
+    friend String operator+(String text, char character)
+    {
+        text._text += character;
+        return text;
+    }
+
+    bool operator==(const String &other) const { return _text == other._text; }
+    bool operator!=(const String &other) const { return _text != other._text; }
+
+    unsigned int length() const { return (unsigned int)_text.size(); }
     const char *c_str() const { return _text.c_str(); }
+
+    bool startsWith(const String &prefix) const { return _text.compare(0, prefix._text.size(), prefix._text) == 0; }
+    bool endsWith(const String &suffix) const
+    {
+        return _text.size() >= suffix._text.size() && _text.compare(_text.size() - suffix._text.size(), suffix._text.size(), suffix._text) == 0;
+    }
+
+    int lastIndexOf(char character) const { return _indexOf(_text.rfind(character)); }
+    int lastIndexOf(const String &text) const { return _indexOf(_text.rfind(text._text)); }
+
+    // The characters from an index up to, and without, another, whichever of
+    // the two is the smaller: the rest of the text without a second one, and
+    // nothing from an index past the end
+    String substring(unsigned int from) const { return substring(from, length()); }
+    String substring(unsigned int from, unsigned int to) const
+    {
+        String part;
+        if (from > to)
+        {
+            std::swap(from, to);
+        }
+        if (from < _text.size())
+        {
+            part._text = _text.substr(from, to - from);
+        }
+        return part;
+    }
+
+    // Cut the text off at an index
+    void remove(unsigned int index)
+    {
+        if (index < _text.size())
+        {
+            _text.erase(index);
+        }
+    }
+
+    void toLowerCase()
+    {
+        for (char &character : _text)
+        {
+            character = (char)tolower((unsigned char)character);
+        }
+    }
 };
 
 #endif /* TEST_STUB_WSTRING_H */
