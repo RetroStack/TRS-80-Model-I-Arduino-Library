@@ -214,6 +214,38 @@ namespace
         steps({"MENU"});
     }
 
+    // The console scenario above with its texts held in flash: print(F())
+    // and println(F()) take them in parts, and a line of up to 30 characters
+    // is one write(). Lines of 31 and 32 characters end where the line end
+    // no longer fits the part, and an empty text prints nothing.
+    void traceConsoleScreenFlash()
+    {
+        ConsoleScreen *console = new ConsoleScreen();
+        console->setTitle("Console");
+        open(console);
+        console->print(F("Hello, Model I\n"));
+        flush("print(F())");
+        console->setTextColor(0x07E0);
+        console->println(F("A line that is longer than any panel is wide, so that the console has to wrap it"));
+        console->println(F("Tab\there"));
+        console->println(F("Thirty-one characters, exactly."));
+        console->println(F("Thirty-two characters, just so.."));
+        console->print(F(""));
+        console->println(F(""));
+        flush("setTextColor() and println(F())");
+        for (unsigned line = 1; line <= 40; line++)
+        {
+            console->print(F("Line "));
+            console->print(line);
+            console->println(F(" of forty, in flash"));
+        }
+        flush("println(F()) of 40 lines");
+        steps({"RIGHT"});
+        console->cls();
+        flush("cls()");
+        steps({"MENU"});
+    }
+
     void traceLoggerScreen()
     {
         LoggerScreen *logger = new LoggerScreen("Logger");
@@ -259,6 +291,7 @@ namespace
         {"ButtonScreen", traceButtonScreen},
         {"FileBrowser", traceFileBrowser},
         {"ConsoleScreen", traceConsoleScreen},
+        {"ConsoleScreen F()", traceConsoleScreenFlash},
         {"LoggerScreen", traceLoggerScreen},
         {"TextFileViewer", traceTextFileViewer},
         {"BinaryFileViewer", traceBinaryFileViewer},
