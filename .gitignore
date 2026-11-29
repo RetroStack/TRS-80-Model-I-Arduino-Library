@@ -1,6 +1,3 @@
-# For PCBs designed using KiCad: https://www.kicad.org/
-# Format documentation: https://kicad.org/help/file-formats/
-
 # Development
 .idea
 .vscode
@@ -10,6 +7,9 @@
 # Mac OS
 .DS_Store
 
+# For PCBs designed using KiCad: https://www.kicad.org/
+# Format documentation: https://kicad.org/help/file-formats/
+
 # Temporary files
 *.000
 *.bak
@@ -18,11 +18,9 @@
 *.kicad_sch-bak
 *-backups
 *.kicad_prl
-*.sch-bak
 *~
 _autosave-*
 *.tmp
-*-save.pro
 *-save.kicad_pcb
 fp-info-cache
 
@@ -33,6 +31,7 @@ fp-info-cache
 *.dsn
 *.ses
 
+# The sketches the provider job of the workflow generates
 ci-sketches/
 
 # Native tests: a binary is test_<Thing> without an extension, so everything
