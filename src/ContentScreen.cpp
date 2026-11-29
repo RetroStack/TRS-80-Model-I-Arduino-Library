@@ -1102,6 +1102,9 @@ uint8_t ContentScreen::getProgressValue() const
 }
 
 // Efficient function to clear main area
+//
+// On a target without a footer an active notification sits on the bottom of
+// the content area, so it is drawn again on top, as _refreshContent() does.
 void ContentScreen::clearContentArea()
 {
     if (!isActive())
@@ -1118,6 +1121,10 @@ void ContentScreen::clearContentArea()
                            Adafruit_GFX &gfx = M1Shield.getGFX();
                            gfx.startWrite();
                            gfx.fillRect(x, y, width, height, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
+                           if (_notificationActive && _getFooterHeight() == 0)
+                           {
+                               _drawNotification();
+                           }
                            gfx.endWrite();
                        });
 }

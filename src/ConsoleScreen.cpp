@@ -372,6 +372,14 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
 
                                    gfx.endWrite();
 
+                                   // A notification on a target without a
+                                   // footer stands on the bottom lines of the
+                                   // page: it is drawn again over the text
+                                   if (isNotificationActive() && _getFooterHeight() == 0)
+                                   {
+                                       _refreshFooter();
+                                   }
+
                                    // Single display update after processing the whole part
                                    M1Shield.display();
                                });

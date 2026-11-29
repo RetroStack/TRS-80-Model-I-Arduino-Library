@@ -537,6 +537,15 @@ published version meets the changes of all three entries.
   flash straight into the copy they keep. They made a second copy on the heap
   first, which took the memory twice for a moment and left a gap below the
   copy that was kept. `utils.h` has `copyText()`, which all four use.
+- **Screens:** on a panel without a footer, such as the 128x64 OLED, a
+  notification stands on the bottom rows of the content area, and drawing
+  there covered it. `clearContentArea()` erased it, and a `ConsoleScreen` or
+  `LoggerScreen` that printed onto its last lines wrote over it, so that the
+  message could not be read; the rest of it stayed until it expired.
+  `clearContentArea()` now draws the notification again after it has cleared
+  the area, as `_refreshContent()` and `cls()` do, and a console draws it
+  again over the text after each call that prints, until the notification
+  ends.
 
 ### Added
 

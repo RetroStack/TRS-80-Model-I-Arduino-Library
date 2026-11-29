@@ -388,6 +388,44 @@ static void testContentText()
     probe->setTitle("Probe");
 }
 
+// Whether a text of texts drawn ends in this one
+static bool endsWithText(const std::string &texts, const std::string &text)
+{
+    return texts.size() >= text.size() && texts.compare(texts.size() - text.size(), text.size(), text) == 0 &&
+           (texts.size() == text.size() || texts[texts.size() - text.size() - 1] == '|');
+}
+
+static void testNotificationWithoutFooter()
+{
+    printf("a notification on a panel without a footer\n");
+
+    startShield("A", 128, 64, true);
+    ProbeScreen *probe = openProbe("Probe");
+    probe->notify("Saved");
+    takeCalls();
+    probe->clearContentArea();
+    const std::string cleared = takeCalls();
+    const size_t fill = cleared.find("A fillRect 1 10 126 52 0000\n");
+    CHECK(fill != std::string::npos && cleared.find("A print \"Saved\"", fill) != std::string::npos,
+          "clearContentArea() clears the content area and draws the notification that stands on its bottom rows again");
+    probe->dismissNotification();
+
+    ConsoleScreen *console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    console->setPagingMode(PAGING_AUTO_CLEAR);
+    console->notify("Saved");
+    takeCalls();
+    console->print("Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6");
+    CHECK(endsWithText(takeTexts(), "Saved"), "text a console prints down to its last line, under the notification, is followed by the notification, drawn again on top");
+    console->print("!");
+    CHECK(endsWithText(takeTexts(), "Saved"), "and so is every print while the notification shows");
+    fakeAdvance(3200);
+    console->loop();
+    CHECK(!console->isNotificationActive() && takeTexts().find("Saved") == std::string::npos, "when it ends, the notification is not drawn again");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 // How long a call took on the clock of the board, as " after 50 ms"
 static std::string after(unsigned long start)
 {
@@ -594,6 +632,7 @@ void testScreenFlow()
     testSetScreenFromInside();
     testBackScreen();
     testContentText();
+    testNotificationWithoutFooter();
     testAlert();
     testConfirm();
     testRefreshInsidePass();

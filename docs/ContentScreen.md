@@ -216,7 +216,7 @@ void clearContentArea();
 void clearSecondaryContentArea();
 ```
 
-Fill the primary or the secondary content area with the background color, black. Inside `_drawContent()`, or any other render pass, they clear the area of the display that is being drawn and push nothing. Called from anywhere else, they clear it on every enabled display and push each one. They do nothing while the screen is not active.
+Fill the primary or the secondary content area with the background color, black. Inside `_drawContent()`, or any other render pass, they clear the area of the display that is being drawn and push nothing. Called from anywhere else, they clear it on every enabled display and push each one. On a display without a footer, a notification that is showing stands on the bottom of the primary area: `clearContentArea()` draws it again on top. They do nothing while the screen is not active.
 
 ### Refreshing
 
