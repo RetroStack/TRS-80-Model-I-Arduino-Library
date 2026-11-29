@@ -754,6 +754,13 @@ published version meets the changes of all three entries.
   a second after one has ended. A count of the grown file that fails, which
   was never made again because the new size was taken as counted, is made
   again at the next check without drawing its reason again. Bench check owed.
+- **TextFileViewer:** UP and DOWN read a file again that could not be counted,
+  and the footer names them. A viewer opened before the card was in the slot
+  stayed on "No SD card" with no hint, and only leaving it helped, where
+  `BinaryFileViewer` retried on UP, DOWN and LEFT; UP and DOWN read only a
+  page, of which such a file has none. They now count the file again, as
+  `refreshFile()` does, also a file that was empty. SELECT still switches
+  auto-paging. Bench check owed.
 
 ### Added
 

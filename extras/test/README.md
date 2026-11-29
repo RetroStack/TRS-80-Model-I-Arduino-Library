@@ -255,6 +255,7 @@ The diff must be empty. A line that differs stands below the scenario and the st
 `test_screens_viewers.cpp` is part of the binary as well. Its viewers read the card of `loadCard()`, which a check pulls, takes a file off or makes fail its reads.
 
 - `TextFileViewer` following its file: a card that is pulled shows `No SD card` once and is not asked for again while it is not mounted, and DOWN brings the page back; a file that is gone shows `Cannot open file` without the card being mounted again every second, and its last page shows once it is back; a count of the grown file that fails shows `Cannot read file`, is made again at each check without drawing anything, and the first one that succeeds shows the new line.
+- `TextFileViewer` that could not count its file: opened without a card it says so with `[^v] Page` in its footer, SELECT switches auto-paging and leaves the message, and DOWN or UP count the file once the card is in; an empty file is counted again the same way.
 
 ## Stubs
 

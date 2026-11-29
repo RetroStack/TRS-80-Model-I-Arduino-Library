@@ -470,3 +470,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** Within about three seconds of pulling the card the viewer shows "No SD card" in place of the page, and from then on every press is taken at once. After the card is back DOWN shows the page again. With the file deleted the viewer shows "Cannot open file" and takes every press at once; once the file is written again its last page shows within a second or two.
 - **Source:** `TextFileViewer::loop()` and `TextFileViewer::_checkFileUpdate()` in `src/TextFileViewer.cpp`. That the SD library waits two seconds for an empty slot is read from its `SD_INIT_TIMEOUT` and modelled in the host test; nothing was timed on a board.
 - **Result:**
+
+### A text viewer opened before the card
+
+- **Commit:** `fix: UP and DOWN retry a text file that never loaded`
+- **Set-up:** `examples/UI/TextFileViewer/SimpleTextFileViewer` started without a card in the slot. Once "No SD card" shows, put the card in and press DOWN; start again and press UP instead.
+- **Expected:** The footer shows `[^v] Page` beside `[S] Auto` while "No SD card" shows. The first press after the card is in shows the first page of the file, about two seconds later than a page turn when the slot is still empty at the press.
+- **Source:** `TextFileViewer::actionTaken()` and `TextFileViewer::_readAgain()` in `src/TextFileViewer.cpp`. Checked in the host test against a modelled card only.
+- **Result:**

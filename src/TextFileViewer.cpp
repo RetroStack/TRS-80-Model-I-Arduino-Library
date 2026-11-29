@@ -572,14 +572,14 @@ void TextFileViewer::_drawContent()
 // The hints for the file and the page as they are now
 //
 // Up and down have a page to turn to in a file of several pages and, with an
-// error shown in place of a page, that page to read again. A file that could
-// not be counted has no page for them. Left and right scroll where a line of
-// the page is longer than the view, or the view has been scrolled. The view
-// is the one scrollRight() counts with, whichever display is being drawn: the
+// error shown in place of a page, that page to read again, or the file to
+// count again when it has no page. Left and right scroll where a line of the
+// page is longer than the view, or the view has been scrolled. The view is
+// the one scrollRight() counts with, whichever display is being drawn: the
 // hints say what the buttons do, and are the same on every display.
 UIHintSet TextFileViewer::_getViewerHints() const
 {
-    return textViewerHints(hasBackScreen(), _totalPages > 1 || (_totalPages > 0 && _hasErrorState()),
+    return textViewerHints(hasBackScreen(), _totalPages > 1 || _hasErrorState(),
                            _horizontalOffset > 0 || _maxLineLength > _scrollColumns);
 }
 
@@ -606,20 +606,22 @@ Screen *TextFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t o
     // Handle navigation actions. A failed turn leaves the viewer on its
     // page with the error in place of the text. UP on the first page and
     // DOWN on the last have no page to turn to: there they show the page the
-    // viewer is on again, so that either button brings the text back once
-    // the card answers.
+    // viewer is on again or, for a file that has no page because it could
+    // not be counted or had no lines, count the file again. Either button
+    // brings the text back once the card answers. SELECT stays the switch of
+    // auto-paging.
     if (action & UP_ANY)
     {
         if (!previousPage() && _currentPage == 0 && _hasErrorState())
         {
-            _showCurrentPage();
+            _readAgain();
         }
     }
     else if (action & DOWN_ANY)
     {
         if (!nextPage() && _currentPage + 1 >= _totalPages && _hasErrorState())
         {
-            _showCurrentPage();
+            _readAgain();
         }
     }
     else if (action & LEFT_ANY)
@@ -996,6 +998,20 @@ bool TextFileViewer::_reloadFile(bool follow)
     }
 
     return _showCurrentPage(false, true);
+}
+
+// Read the card again for the error shown in place of the page: the page,
+// or the whole file when it has no page to read
+void TextFileViewer::_readAgain()
+{
+    if (isFileLoaded())
+    {
+        _showCurrentPage();
+    }
+    else
+    {
+        _reloadFile(false);
+    }
 }
 
 // Load the current page and redraw it, or show the error

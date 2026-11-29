@@ -80,7 +80,42 @@ static void testTextFollow()
     CHECK(holds(shown(viewer), "Line 61, new"), "the next count that succeeds shows the last page with the new line");
 }
 
+// A text viewer opened before the card is in the slot
+static void testTextRetry()
+{
+    printf("a text viewer that could not count its file\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    fakeCard().inserted = false;
+    TextFileViewer *viewer = openText("/GAMES/ZORK.TXT");
+    checkText(shown(viewer), "ZORK.TXT|No SD card", "a viewer opened without a card says so in place of the page");
+    checkText(hints(viewer), "[^v] Page|[S] Auto", "its footer names UP and DOWN, which read the card again");
+    fakeCard().inserted = true;
+    press(FAKE_PIN_SELECT);
+    checkText(shown(viewer), "ZORK.TXT|No SD card", "SELECT switches auto-paging and does not read the card");
+    press(FAKE_PIN_SELECT);
+    press(FAKE_PIN_DOWN);
+    CHECK(holds(shown(viewer), "Line 1 of the story"), "DOWN counts the file once the card is in, and shows its first page");
+
+    fakeCard().inserted = false;
+    viewer = openText("/GAMES/ZORK.TXT");
+    fakeCard().inserted = true;
+    press(FAKE_PIN_UP);
+    CHECK(holds(shown(viewer), "Page 1/3"), "so does UP");
+
+    fakeCard().addFile("/EMPTY.TXT", "");
+    viewer = openText("/EMPTY.TXT");
+    checkText(shown(viewer), "EMPTY.TXT|File is empty", "a file without lines says that it is empty");
+    fakeCard().find("/EMPTY.TXT")->bytes = "Now it has a line\n";
+    press(FAKE_PIN_DOWN);
+    CHECK(holds(shown(viewer), "Now it has a line"), "and DOWN counts it again");
+    loadCard();
+}
+
 void testScreenViewers()
 {
     testTextFollow();
+    testTextRetry();
 }
