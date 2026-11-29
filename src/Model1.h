@@ -168,6 +168,7 @@ public:
 
     bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32);                // Print memory contents to the logger; false without a logger or if refused
     bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32); // Print memory contents to output; false if refused
+    bool printMemoryContents(Print &output, uint16_t start) = delete; // Does not compile: without a length the logger form would take the Print, through its operator bool, for the start 1 or 0
 
     // ---------- SD Card Export
     bool dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename);                 // Dump up to 65536 bytes of memory to an SD card file as binary, replacing the file

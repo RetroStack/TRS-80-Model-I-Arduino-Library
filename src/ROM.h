@@ -46,6 +46,8 @@ public:
     bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32);
     // Print ROM contents to output with specified formatting options; false if refused
     bool printROMContents(Print &output, uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32);
+    // A Print without a ROM number does not compile: the logger form would take the Print, through its operator bool, for ROM 1 or 0
+    bool printROMContents(Print &output) = delete;
 };
 
 #endif /* ROM_H */

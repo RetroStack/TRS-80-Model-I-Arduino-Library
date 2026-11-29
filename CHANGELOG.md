@@ -48,6 +48,16 @@ published version meets the changes of all three entries.
   register writes now, so the data bus is let go 1.5 microseconds after the
   poll that saw the acknowledge, or 1.75 when INT_ACK* still reads low; it
   was 1.19 or 1.44. Bench check owed.
+- **Model1 and ROM:** `rom.printROMContents(Serial)` and
+  `Model1.printMemoryContents(Serial, start)` no longer compile. With the ROM
+  number or the length left out, the compiler took them for the logger
+  forms and the `Print` for a number, through the `operator bool` of
+  `Serial` or of an SD card `File`: ROM B went to the logger, or nowhere
+  without one, and a closed file gave ROM A; the memory dump printed from
+  address 1 with `start` as its length. Give the ROM number, or the start
+  and the length: `rom.printROMContents(Serial, 0)`,
+  `Model1.printMemoryContents(Serial, 0x3C00, 1024)`. Every other call
+  compiles as before.
 
 ### Fixed
 

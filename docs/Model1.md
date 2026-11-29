@@ -408,7 +408,7 @@ Both print `length` bytes from `start` as a hex dump, one line per `bytesPerLine
 
 Both return `false` and print nothing when the bus is not mutable, when `bytesPerLine` is out of range or when there is no memory for a line; one error is logged. A `length` of 0 is a warning, prints nothing and returns `true`, before the bus is checked.
 
-The first form prints through the logger and nowhere else: without a logger it prints nothing and returns `false`. To print to `Serial`, a file or a screen, use the second form, for example `Model1.printMemoryContents(Serial, 0x3C00, 1024)`. Give that form `start` and `length` both: with two arguments, as in `printMemoryContents(Serial, 0)`, the compiler picks the logger form and takes `Serial` for the number 1.
+The first form prints through the logger and nowhere else: without a logger it prints nothing and returns `false`. To print to `Serial`, a file or a screen, use the second form, for example `Model1.printMemoryContents(Serial, 0x3C00, 1024)`. Give that form `start` and `length` both: `printMemoryContents(Serial, 0)` does not compile. Before 2.2.0 the compiler took it for the logger form, with `Serial` as the start address 1 and the second number as the length.
 
 A dump prints while the bus is held, and printing is slow: 1024 bytes in the default layout are about 4400 characters, which take about 0.4 seconds at 115200 baud. Use `begin(1)` or `begin(2)` for a dump of RAM.
 
