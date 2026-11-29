@@ -1045,6 +1045,12 @@ messages on.
   which draw: a screen deleted while it was open drew "No items" and an empty
   footer as it went, through methods of a class half torn down. They now free
   them without drawing.
+- **Logging:** `notify()` logged its text before it copied it, so a
+  notification that found no memory was logged as shown and then as not shown.
+  It now logs the text once the copy is there. `_setErrorState()` with a text
+  in RAM logged the text before its copy as well, and said nothing when the
+  copy failed and "Out of memory" was shown instead; it now copies first, logs
+  the message that is actually shown, and reports a failed copy as an error.
 
 ### Added
 

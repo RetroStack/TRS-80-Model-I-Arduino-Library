@@ -90,14 +90,26 @@ void ContentScreen::_setErrorState(const __FlashStringHelper *message)
 // Show a copy of a message in place of the content
 void ContentScreen::_setErrorState(const char *message)
 {
-    if (message != nullptr)
+    if (message == nullptr)
     {
-        ILogger::logWarnF(getLogger(), F("ContentScreen[%s]: _setErrorState(): '%s' is shown in place of the content"), _logName(), message);
+        _setError(nullptr, nullptr);
+        return;
     }
 
-    // The flash message stands in for the copy when there is no memory for it
-    _setError(message != nullptr ? uiText(UI_TEXT_NO_MEMORY) : nullptr,
-              message != nullptr ? strdup(message) : nullptr);
+    // The flash message stands in for the copy when there is no memory for
+    // it. The line says the text that is shown.
+    char *copy = strdup(message);
+    if (copy != nullptr)
+    {
+        ILogger::logWarnF(getLogger(), F("ContentScreen[%s]: _setErrorState(): '%s' is shown in place of the content"), _logName(), copy);
+    }
+    else
+    {
+        _logAllocFailure(F("ContentScreen[%s]: _setErrorState(): cannot allocate the message; 'Out of memory' is shown in its place"));
+        ILogger::logWarnF(getLogger(), F("ContentScreen[%s]: _setErrorState(): '%S' is shown in place of the content"), _logName(), uiText(UI_TEXT_NO_MEMORY));
+    }
+
+    _setError(uiText(UI_TEXT_NO_MEMORY), copy);
 }
 
 // Show a copy of an Arduino String object in place of the content
@@ -1367,9 +1379,6 @@ void ContentScreen::_notify(const char *text, bool inFlash, unsigned long durati
     if (text == nullptr)
         return;
 
-    ILogger::logInfoF(getLogger(), inFlash ? F("ContentScreen[%s]: notify(): '%S' for %lu ms") : F("ContentScreen[%s]: notify(): '%s' for %lu ms"),
-                      _logName(), text, durationMs);
-
     char *copy;
     if (!copyText(text, inFlash, true, copy))
     {
@@ -1377,6 +1386,9 @@ void ContentScreen::_notify(const char *text, bool inFlash, unsigned long durati
                                  : F("ContentScreen[%s]: notify(): cannot allocate the text; it is not shown"));
         return;
     }
+
+    // Logged once the text is there to be shown
+    ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: notify(): '%s' for %lu ms"), _logName(), copy, durationMs);
 
     // Clear any existing notification
     _clearNotification();
