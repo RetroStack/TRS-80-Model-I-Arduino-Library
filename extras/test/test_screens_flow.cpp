@@ -634,6 +634,83 @@ static void testAlert()
               "and gets them back cleared, with the content drawn again");
 }
 
+// A logger that records each line among the calls of the primary display,
+// so that a check sees where in the drawing a line was logged
+class CallLogger : public ILogger
+{
+private:
+    void _line(const char *fmt, va_list args)
+    {
+        char text[160];
+        vsnprintf(text, sizeof(text), fmt, args);
+        M1Shield.getGFX().record("log %s", text);
+    }
+
+public:
+    void info(const char *fmt, ...) override
+    {
+        va_list args;
+        va_start(args, fmt);
+        _line(fmt, args);
+        va_end(args);
+    }
+    void warn(const char *fmt, ...) override
+    {
+        va_list args;
+        va_start(args, fmt);
+        _line(fmt, args);
+        va_end(args);
+    }
+    void err(const char *fmt, ...) override
+    {
+        va_list args;
+        va_start(args, fmt);
+        _line(fmt, args);
+        va_end(args);
+    }
+    void debug(const char *fmt, ...) override
+    {
+        va_list args;
+        va_start(args, fmt);
+        _line(fmt, args);
+        va_end(args);
+    }
+    size_t write(uint8_t) override { return 1; }
+    size_t write(const uint8_t *, size_t size) override { return size; }
+};
+
+static void testDialogAnswerLogged()
+{
+    printf("the answer of a dialog in the log\n");
+
+    static CallLogger logger;
+    startShield("A", 320, 240);
+    ProbeScreen *probe = openProbe("Probe");
+    probe->setLogger(logger);
+    const std::string footer = "A fillRect 0 208 320 20 0000\n";
+
+    settle();
+    tapePress(50, FAKE_PIN_SELECT);
+    probe->alert("Disk full");
+    std::string calls = takeCalls();
+    const size_t acknowledged = calls.find("A log ContentScreen[Probe]: alert(): acknowledged\n");
+    CHECK(acknowledged != std::string::npos && acknowledged > calls.rfind(footer), "alert() logs that it was acknowledged once the band it covered is put back, so that a log on the screen itself does not print into the band");
+
+    settle();
+    tapePress(50, FAKE_PIN_LEFT);
+    probe->confirm("Delete file?");
+    calls = takeCalls();
+    const size_t left = calls.find("A log ContentScreen[Probe]: confirm(): 'Delete file?' answered with the left choice 'Cancel'\n");
+    CHECK(left != std::string::npos && left > calls.rfind(footer), "confirm() logs the left choice once the band is put back");
+
+    settle();
+    tapePress(50, FAKE_PIN_RIGHT);
+    probe->confirm("Delete file?");
+    calls = takeCalls();
+    const size_t right = calls.find("A log ContentScreen[Probe]: confirm(): 'Delete file?' answered with the right choice 'OK'\n");
+    CHECK(right != std::string::npos && right > calls.rfind(footer), "and the right choice");
+}
+
 static void testConfirm()
 {
     printf("confirm()\n");
@@ -745,4 +822,5 @@ void testScreenFlow()
     testAlert();
     testConfirm();
     testRefreshInsidePass();
+    testDialogAnswerLogged();
 }

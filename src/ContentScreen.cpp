@@ -1722,10 +1722,11 @@ void ContentScreen::alert(const char *text)
         delay(10); // Small delay to prevent excessive CPU usage
     }
 
-    ILogger::logDebugF(getLogger(), F("ContentScreen[%s]: alert(): acknowledged"), _logName());
-
-    // Put back what the dialog covered (no need for full screen refresh)
+    // Put back what the dialog covered (no need for full screen refresh),
+    // then log: a log on this screen itself would print into the band
     _restoreDialogBand(text, nullptr, nullptr, true);
+
+    ILogger::logDebugF(getLogger(), F("ContentScreen[%s]: alert(): acknowledged"), _logName());
 }
 
 // Show an alert dialog with Strings
@@ -1786,18 +1787,18 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
         // RIGHT and SELECT are the right one.
         if (pressed & BUTTON_LEFT)
         {
-            ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' answered with the left choice '%s'"), _logName(), text, textOrEmpty(leftText));
-
-            // Put back what the dialog covered and return left choice
+            // Put back what the dialog covered, log as alert() does and
+            // return left choice
             _restoreDialogBand(text, leftText, rightText, false);
+            ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' answered with the left choice '%s'"), _logName(), text, textOrEmpty(leftText));
             return CONFIRM_LEFT;
         }
         else if (pressed != 0)
         {
-            ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' answered with the right choice '%s'"), _logName(), text, textOrEmpty(rightText));
-
-            // Put back what the dialog covered and return right choice
+            // Put back what the dialog covered, log as alert() does and
+            // return right choice
             _restoreDialogBand(text, leftText, rightText, false);
+            ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' answered with the right choice '%s'"), _logName(), text, textOrEmpty(rightText));
             return CONFIRM_RIGHT;
         }
 

@@ -570,6 +570,12 @@ published version meets the changes of all three entries.
   itself, without the indent, and the row behind it came out short. A log line
   now starts on the next row in that case. `ConsoleScreen` has the protected
   `_isAtLineStart()`.
+- **Screens:** `alert()` and `confirm()` logged their answer while the dialog
+  was still on the display. A screen whose logger is its own `LoggerScreen`,
+  through its adapter, printed the line into the rows of the dialog, and the
+  band then erased it as it was put back; in `PAGING_AUTO_CLEAR` the line
+  could also clear the page under the dialog. The answer is now logged after
+  what the dialog covered has come back.
 
 ### Added
 
