@@ -44,6 +44,7 @@ This document provides a comprehensive reference of all classes and functions av
 - `bool isJoystickPressed() const` // Check joystick button current state
 - `bool wasJoystickPressed()` // Check and consume joystick button press event
 - `JoystickDirection getJoystickDirection() const` // Get 8-directional joystick state
+- `JoystickDirection wasJoystickMoved()` // Check and consume a direction the stick has newly entered, with the hysteresis of loop(); CENTER when none, or while the joystick is not active
 - `bool isJoystickCentered() const` // Check if joystick is in center position
 - `uint8_t getJoystickX() const` // Get joystick X-axis position: the analog reading (0-1023) scaled to 0-255
 - `uint8_t getJoystickY() const` // Get joystick Y-axis position: the analog reading (0-1023) scaled to 0-255
@@ -1353,6 +1354,7 @@ What the buttons and the stick of the shield amount to, as a state machine on pl
 - `JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y)` // Direction two stick readings (0-255) amount to
 - `bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now)` // Advance one button by one reading; true on the reading that is its press
 - `void inputDropHeld(InputState &state)` // What is held at this moment sends nothing more until it has been let go; M1Shield calls it when a screen takes over
+- `JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16_t now, bool repeats)` // Advance the stick by one reading, as a pass does; the direction it sends, CENTER when none. Without repeats a direction sent is taken: nothing more until the stick has been at the center
 - `InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActive, uint8_t joystickX, uint8_t joystickY, uint16_t now)` // Advance every button and the stick by one pass; times are millis() cut to 16 bits
 
 ## Native Tests (extras/test/)

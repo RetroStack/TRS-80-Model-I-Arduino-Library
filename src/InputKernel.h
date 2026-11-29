@@ -75,6 +75,8 @@ bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t 
 
 void inputDropHeld(InputState &state); // What is held at this moment sends nothing more until it has been let go
 
+JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16_t now, bool repeats); // Advance the stick by one reading, as a pass does; the direction it sends, CENTER when none. Without repeats a direction sent is taken: nothing more until the stick has been at the center
+
 InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActive, uint8_t joystickX, uint8_t joystickY, uint16_t now); // Advance every button and the stick by one pass; buttonsDown has a bit per InputButton that reads as held down
 
 #endif /* INPUT_KERNEL_H */

@@ -163,6 +163,7 @@ public:
     bool wasJoystickPressed();      // Check and consume joystick button press event
 
     JoystickDirection getJoystickDirection() const; // Get current joystick directional state
+    JoystickDirection wasJoystickMoved();           // Check and consume a direction the stick has newly entered, with the hysteresis of loop(); CENTER when none, or while the joystick is not active
     bool isJoystickCentered() const;                // Check if joystick is in center (rest) position
     uint8_t getJoystickX() const;                   // Get joystick X-axis position: the analog reading (0-1023) scaled to 0-255
     uint8_t getJoystickY() const;                   // Get joystick Y-axis position: the analog reading (0-1023) scaled to 0-255

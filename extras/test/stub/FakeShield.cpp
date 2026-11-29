@@ -16,12 +16,15 @@
 
 namespace
 {
-    // A level a pin reads from a moment on
+    // A level a pin reads from a moment on, or the value analogRead()
+    // answers for it where analog is set
     struct TapeEvent
     {
         unsigned long at;
         uint8_t pin;
         uint8_t level;
+        bool analog;
+        int value;
     };
 
     // The tape, in the order of its moments. Never destroyed, as the lists
@@ -46,7 +49,14 @@ namespace
 
         while (!tape().empty() && tape().front().at <= board.now)
         {
-            board.input[tape().front().pin] = tape().front().level;
+            if (tape().front().analog)
+            {
+                board.analogInput[tape().front().pin] = tape().front().value;
+            }
+            else
+            {
+                board.input[tape().front().pin] = tape().front().level;
+            }
             tape().erase(tape().begin());
             waited = 0;
         }
@@ -104,16 +114,25 @@ void fakeAdvance(unsigned long ms)
     advance(ms);
 }
 
-void fakeTape(unsigned long afterMs, uint8_t pin, uint8_t level)
+// Put an event on the tape behind those of the same moment
+static void putOnTape(const TapeEvent &event)
 {
-    const TapeEvent event = {fakeBoard().now + afterMs, pin, level};
-
     std::vector<TapeEvent>::iterator place = tape().begin();
     while (place != tape().end() && place->at <= event.at)
     {
         ++place;
     }
     tape().insert(place, event);
+}
+
+void fakeTape(unsigned long afterMs, uint8_t pin, uint8_t level)
+{
+    putOnTape({fakeBoard().now + afterMs, pin, level, false, 0});
+}
+
+void fakeTapeAnalog(unsigned long afterMs, uint8_t pin, int value)
+{
+    putOnTape({fakeBoard().now + afterMs, pin, HIGH, true, value});
 }
 
 // ---------- Arduino core

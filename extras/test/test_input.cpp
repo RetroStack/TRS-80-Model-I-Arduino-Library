@@ -476,6 +476,41 @@ static void testStickHysteresis()
     CHECK(plays("on >left 100 >center 5 >right 20 >center 65511 >right 100", "0:left 100:right"), "a right exactly 65536 ms after the return to the center, where the 16-bit clock reads the same, is sent at once");
 }
 
+// The stick advanced on its own, as M1Shield.wasJoystickMoved() does
+static void testStickStep()
+{
+    printf("the stick taken on its own\n");
+
+    InputState state = {};
+    CHECK(inputStickStep(state, 255, 127, 1000, false) == RIGHT, "a direction the stick enters is taken");
+    bool quiet = true;
+    for (uint16_t now = 1001; now < 2000; now++)
+    {
+        quiet = quiet && inputStickStep(state, 255, 127, now, false) == CENTER;
+    }
+    CHECK(quiet, "and not taken again while it is held, nor repeated");
+    CHECK(inputPoll(state, 0, true, 255, 127, 2000).direction == CENTER, "a pass does not send a direction that was taken either");
+    inputStickStep(state, 127, 127, 2001, false);
+    CHECK(inputStickStep(state, 0, 127, 2100, false) == LEFT, "after the center the stick is taken again");
+    CHECK(inputStickStep(state, 105, 127, 2150, false) == CENTER && inputStickStep(state, 98, 127, 2151, false) == CENTER, "with the hysteresis of a pass: 105 does not let go of a held left, so 98 after it is no new direction");
+    CHECK(inputStickStep(state, 112, 127, 2200, false) == CENTER && inputStickStep(state, 98, 127, 2201, false) == LEFT, "112 does, and 98 after it is taken");
+
+    InputState held = {};
+    inputPoll(held, 0, true, 255, 127, 1000);
+    CHECK(inputStickStep(held, 255, 127, 1500, false) == CENTER, "a direction a pass has sent is not taken while the stick stays in it, though its repeat is due");
+
+    InputState stepped = {};
+    InputState polled = {};
+    bool same = true;
+    static const uint8_t READINGS[] = {127, 255, 255, 127, 0, 0, 105, 127, 255};
+    for (uint16_t now = 0; now < 3600; now++)
+    {
+        const uint8_t x = READINGS[now / 400];
+        same = same && inputStickStep(stepped, x, 127, now, true) == inputPoll(polled, 0, true, x, 127, now).direction;
+    }
+    CHECK(same, "with repeats it sends what a pass sends, entries and repeats alike");
+}
+
 static void testOffCenterDispatch()
 {
     printf("what the screen is told while the stick is off center\n");
@@ -639,6 +674,7 @@ int main()
     testStickOffsets();
     testDirectionRepeat();
     testStickHysteresis();
+    testStickStep();
     testOffCenterDispatch();
     testDroppedStick();
     testHeldButton();

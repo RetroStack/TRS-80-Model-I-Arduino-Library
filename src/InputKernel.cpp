@@ -182,72 +182,85 @@ void inputDropHeld(InputState &state)
     state.repeatArmed = 0;
 }
 
-// Advance every button and the stick by one pass
+// Advance the stick by one reading
 //
-// A direction of the stick is sent on the pass that finds it, again after
+// A direction of the stick is sent on the reading that finds it, again after
 // REPEAT_DELAY and then every REPEAT_RATE for as long as it is held. A held
 // direction is left only inside the narrower band of joystickSide(). For
 // JOYSTICK_REBOUND_TIME after the stick has left a direction, the other side
 // of the center counts as the center: the spring of the stick carries it past
 // the center as it is let go. A turn straight to the other side between two
-// passes leaves the direction as a return to the center does. A
+// readings leaves the direction as a return to the center does. Without
+// repeats, as for a caller that takes a direction once, nothing is sent again
+// and the direction sent counts as taken: it is dropped, so that neither this
+// nor a pass sends anything until the stick has been at the center.
+JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16_t now, bool repeats)
+{
+    JoystickDirection sent = CENTER;
+    JoystickDirection direction = joystickDirectionHeld(x, y, state.direction);
+
+    // A dropped direction is left only at the center
+    const bool turned = direction != CENTER && state.repeat != REPEAT_DROPPED && isOpposite(direction, state.direction);
+    if (state.direction != CENTER && (direction == CENTER || turned))
+    {
+        state.reboundFrom = state.direction;
+        state.centeredAt = now;
+        state.direction = CENTER;
+    }
+
+    if (state.reboundFrom != CENTER)
+    {
+        if ((uint16_t)(now - state.centeredAt) >= JOYSTICK_REBOUND_TIME)
+        {
+            state.reboundFrom = CENTER;
+        }
+        else if (isOpposite(direction, state.reboundFrom))
+        {
+            direction = CENTER;
+        }
+    }
+
+    if (direction == CENTER)
+    {
+        state.direction = CENTER;
+    }
+    else if (state.direction == CENTER || state.repeat != REPEAT_DROPPED)
+    {
+        // A dropped direction stays silent whichever way the stick turns
+        if (direction != state.direction)
+        {
+            state.direction = (uint8_t)direction;
+            state.directionSent = now;
+            state.repeat = repeats ? REPEAT_WAITING : REPEAT_DROPPED;
+            sent = direction;
+        }
+        else if (repeats && repeatDue(state.directionSent, state.repeat == REPEAT_RUNNING, now))
+        {
+            state.directionSent = now;
+            state.repeat = REPEAT_RUNNING;
+            sent = direction;
+        }
+    }
+
+    return sent;
+}
+
+// Advance every button and the stick by one pass
+//
+// The stick takes its step as inputStickStep() says, with repeats. A
 // direction button is sent on the pass that reports its press and then again
-// in the same rhythm, on passes that find it down. The other buttons are sent
-// once per press. A pass is for the screen only when it has a press, a repeat
-// or a direction.
+// in the rhythm of a held direction of the stick, on passes that find it
+// down. The other buttons are sent once per press. A pass is for the screen
+// only when it has a press, a repeat or a direction.
 InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActive, uint8_t joystickX, uint8_t joystickY, uint16_t now)
 {
     InputEvents events = {0, 0, CENTER, 0, 0, false};
 
     if (joystickActive)
     {
-        JoystickDirection direction = joystickDirectionHeld(joystickX, joystickY, state.direction);
-
         events.offsetX = joystickOffset(joystickX);
         events.offsetY = joystickOffset(joystickY);
-
-        // A dropped direction is left only at the center
-        const bool turned = direction != CENTER && state.repeat != REPEAT_DROPPED && isOpposite(direction, state.direction);
-        if (state.direction != CENTER && (direction == CENTER || turned))
-        {
-            state.reboundFrom = state.direction;
-            state.centeredAt = now;
-            state.direction = CENTER;
-        }
-
-        if (state.reboundFrom != CENTER)
-        {
-            if ((uint16_t)(now - state.centeredAt) >= JOYSTICK_REBOUND_TIME)
-            {
-                state.reboundFrom = CENTER;
-            }
-            else if (isOpposite(direction, state.reboundFrom))
-            {
-                direction = CENTER;
-            }
-        }
-
-        if (direction == CENTER)
-        {
-            state.direction = CENTER;
-        }
-        else if (state.direction == CENTER || state.repeat != REPEAT_DROPPED)
-        {
-            // A dropped direction stays silent whichever way the stick turns
-            if (direction != state.direction)
-            {
-                state.direction = (uint8_t)direction;
-                state.directionSent = now;
-                state.repeat = REPEAT_WAITING;
-                events.direction = direction;
-            }
-            else if (repeatDue(state.directionSent, state.repeat == REPEAT_RUNNING, now))
-            {
-                state.directionSent = now;
-                state.repeat = REPEAT_RUNNING;
-                events.direction = direction;
-            }
-        }
+        events.direction = inputStickStep(state, joystickX, joystickY, now, true);
     }
 
     for (uint8_t button = 0; button < INPUT_BUTTON_COUNT; button++)

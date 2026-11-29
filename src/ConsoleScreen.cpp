@@ -666,13 +666,20 @@ void ConsoleScreen::_waitForPagingIfNeeded()
 // Only the buttons the paging mode listens to are polled: LEFT and RIGHT in
 // every mode, and every button, as for a dialog, where the mode listens to
 // the buttons. A press of another one stays for M1Shield.loop() to report.
-// Returns false when the page stays as it is.
+// Where the joystick is active, a direction the stick newly enters on the
+// left acts as LEFT and one on the right as RIGHT, a diagonal by the side it
+// leans to; up and down do nothing here. Returns false when the page stays as
+// it is.
 bool ConsoleScreen::_pollPaging()
 {
     const bool usesButtons = (_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH);
     const uint16_t pressed = _pollButtons(usesButtons ? BUTTON_ANY : (BUTTON_LEFT | BUTTON_RIGHT));
 
-    if (_servicePaging((pressed & BUTTON_LEFT) != 0, (pressed & BUTTON_RIGHT) != 0,
+    const JoystickDirection moved = M1Shield.wasJoystickMoved();
+    const bool stickLeft = (moved == LEFT || moved == UP_LEFT || moved == DOWN_LEFT);
+    const bool stickRight = (moved == RIGHT || moved == UP_RIGHT || moved == DOWN_RIGHT);
+
+    if (_servicePaging((pressed & BUTTON_LEFT) != 0 || stickLeft, (pressed & BUTTON_RIGHT) != 0 || stickRight,
                        (pressed & (BUTTON_MENU | BUTTON_SELECT | BUTTON_UP | BUTTON_DOWN | BUTTON_JOYSTICK)) != 0))
     {
         return true;

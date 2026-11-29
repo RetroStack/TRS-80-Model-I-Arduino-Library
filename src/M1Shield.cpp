@@ -950,6 +950,24 @@ JoystickDirection M1ShieldClass::getJoystickDirection() const
     return inputJoystickDirection(x, y);
 }
 
+// Check and consume a direction the stick has newly entered
+//
+// The stick takes the step that loop() would take, with its hysteresis, but
+// a direction taken here is not repeated and is not sent to the screen: it
+// counts as taken until the stick has been at the center. A direction that
+// loop() has sent already is not taken while the stick stays in it. While the
+// joystick is not active the stick is not read. CENTER, which is 0, stands
+// for no direction.
+JoystickDirection M1ShieldClass::wasJoystickMoved()
+{
+    if (!_activeJoystick)
+    {
+        return CENTER;
+    }
+
+    return inputStickStep(_input, getJoystickX(), getJoystickY(), (uint16_t)millis(), false);
+}
+
 // Check if joystick is in center position
 bool M1ShieldClass::isJoystickCentered() const
 {

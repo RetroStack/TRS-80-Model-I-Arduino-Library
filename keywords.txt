@@ -420,6 +420,7 @@ wasDownPressed	KEYWORD2
 isJoystickPressed	KEYWORD2
 wasJoystickPressed	KEYWORD2
 getJoystickDirection	KEYWORD2
+wasJoystickMoved	KEYWORD2
 isJoystickCentered	KEYWORD2
 getJoystickX	KEYWORD2
 getJoystickY	KEYWORD2
@@ -434,6 +435,7 @@ inputJoystickDirection	KEYWORD2
 inputButtonStep	KEYWORD2
 inputPoll	KEYWORD2
 inputDropHeld	KEYWORD2
+inputStickStep	KEYWORD2
 INPUT_BUTTON_JOYSTICK	LITERAL1
 INPUT_BUTTON_MENU	LITERAL1
 INPUT_BUTTON_SELECT	LITERAL1

@@ -966,31 +966,48 @@ static void testConsoleStick()
     printf("the stick on a console page that waits\n");
 
     startShield("A", 320, 240);
-    FakeBoard &board = fakeBoard();
     ConsoleScreen *console = new ConsoleScreen();
     M1Shield.setScreen(console);
     M1Shield.activateJoystick();
 
-    // 21 lines, each with its line end, fill a page of 21, which then waits
+    // 21 lines, each with its line end, fill a page of 21. The line after
+    // them waits in print() for the page to be turned, 5 s at most.
     std::string page;
     for (unsigned line = 1; line <= 21; line++)
     {
         page += "Line " + std::to_string(line) + "\n";
     }
+    const std::string rest = page.substr(page.find('\n') + 1);
     console->print(page.c_str());
-    CHECK(console->isWaitingForPaging(), "a full page waits to be turned");
-    board.analogInput[FAKE_PIN_JOYSTICK_X] = 1023;
-    M1Shield.loop();
-    board.analogInput[FAKE_PIN_JOYSTICK_X] = 512;
-    idle(100);
-    CHECK(!console->isWaitingForPaging(), "the stick pushed right turns it, as RIGHT does");
+    fakeTapeAnalog(1000, FAKE_PIN_JOYSTICK_X, 1023);
+    fakeTapeAnalog(1100, FAKE_PIN_JOYSTICK_X, 512);
+    unsigned long start = millis();
+    console->print("Next\n");
+    unsigned long waited = millis() - start;
+    CHECK(waited >= 1000 && waited < 1100 && !console->isWaitingForPaging(), "the stick pushed right 1 s into the wait turns the page, as RIGHT does, well before the timeout");
 
-    console->print(page.c_str());
-    board.analogInput[FAKE_PIN_JOYSTICK_X] = 0;
+    // The page now holds the line that waited; 20 more fill it
+    console->print(rest.c_str());
+    fakeTapeAnalog(1000, FAKE_PIN_JOYSTICK_X, 0);
+    fakeTapeAnalog(1100, FAKE_PIN_JOYSTICK_X, 512);
+    tapePress(8000, FAKE_PIN_RIGHT);
+    start = millis();
+    console->print("Next\n");
+    waited = millis() - start;
+    CHECK(waited >= 8000 && waited < 8100, "the stick pushed left holds the timeout, as LEFT does: the page waits past the 5 s until RIGHT turns it at 8 s");
+
+    // A stick held right from before the wait does not turn the page; let go
+    // and pushed again it does
+    fakeBoard().analogInput[FAKE_PIN_JOYSTICK_X] = 1023;
     M1Shield.loop();
-    board.analogInput[FAKE_PIN_JOYSTICK_X] = 512;
-    idle(6000);
-    CHECK(console->isWaitingForPaging(), "the stick pushed left holds the timeout, as LEFT does: the page still waits after it");
+    console->print(rest.c_str());
+    fakeTapeAnalog(1000, FAKE_PIN_JOYSTICK_X, 512);
+    fakeTapeAnalog(2000, FAKE_PIN_JOYSTICK_X, 1023);
+    fakeTapeAnalog(2100, FAKE_PIN_JOYSTICK_X, 512);
+    start = millis();
+    console->print("Next\n");
+    waited = millis() - start;
+    CHECK(waited >= 2000 && waited < 2100, "a stick held right since before the wait leaves the page; at the center at 1 s and pushed right again at 2 s it turns it");
 
     M1Shield.deactivateJoystick();
     M1Shield.setScreen(new BlankScreen());

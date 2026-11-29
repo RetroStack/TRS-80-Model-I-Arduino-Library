@@ -1396,8 +1396,12 @@ messages on.
   `TextFileViewer`; it did nothing in both, though it stands for SELECT in
   every menu. On a `ConsoleScreen` page that waits, the stick pushed left or
   right now holds the timeout or turns the page as Left and Right do; 2.1.0
-  documented that the directions of the stick never turn a page. Inside a
-  `write()` that waits for a page only the buttons are read, as before.
+  documented that the directions of the stick never turn a page. That holds
+  inside the `print()` that waits for a page as well, where only the buttons
+  were read: a direction the stick newly enters counts there, and a stick held
+  over from before the wait does nothing until it has been at the center.
+  `M1Shield` has `wasJoystickMoved()` for it, which takes such a direction as
+  `wasLeftPressed()` takes a press, and `InputKernel.h` has `inputStickStep()`.
 
 - **Console:** the paging modes that wait, `PAGING_WAIT_TIMEOUT`,
   `PAGING_WAIT_BUTTON` and the default `PAGING_WAIT_BOTH`, showed their prompt

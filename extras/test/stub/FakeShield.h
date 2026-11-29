@@ -57,6 +57,7 @@ void fakeBoardReset();
 
 void fakeAdvance(unsigned long ms);                               // Let time pass, with what the tape holds for it
 void fakeTape(unsigned long afterMs, uint8_t pin, uint8_t level); // Have a pin read a level once that much time has passed from now
+void fakeTapeAnalog(unsigned long afterMs, uint8_t pin, int value); // Have analogRead() answer a value for a pin once that much time has passed from now
 
 // An entry of the card: a folder, or a file with its bytes
 struct FakeCardEntry
