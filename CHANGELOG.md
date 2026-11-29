@@ -918,6 +918,11 @@ messages on.
   bytes of SRAM), and drops the error only then. `read()` at a position
   outside the viewport logs a warning, `Video: read(): x 70, y 2 is outside
   the viewport; nothing read`, and still returns an empty string.
+- **Loggers:** the two lines an `SDCardLogger` writes on `Serial` when the
+  card fails while it logs end in `; no more lines are written until
+  begin() succeeds`: the logger drops every line from then on, and the line
+  did not say so. `begin()` says that the file name is missing or longer
+  than 31 characters, where it said "too long" without the limit.
 
 ### Added
 

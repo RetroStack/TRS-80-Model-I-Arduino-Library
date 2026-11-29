@@ -137,8 +137,8 @@ bool isFailed() const;
 The first time the file cannot be opened or a write comes back short, the logger says so once on `Serial`:
 
 ```
-[ERR ] SDCardLogger: cannot open session.log for writing
-[ERR ] SDCardLogger: write to session.log failed
+[ERR ] SDCardLogger: cannot open session.log for writing; no more lines are written until begin() succeeds
+[ERR ] SDCardLogger: write to session.log failed; no more lines are written until begin() succeeds
 ```
 
 From then on it drops every line and all printed text without touching the card. A card that is gone would otherwise hold up every line for as long as the SD library waits for it. The logger does not look for the card again by itself.

@@ -682,8 +682,8 @@ static void testSDBegin()
     CHECK(!longName.begin() && Serial.out == "[ERR ] SDCardLogger: begin(): cannot open system_log.txt for writing\r\n", "begin() fails for a name the SD library cannot open, and names it");
     Serial.out.clear();
     CHECK(!noName.begin() && !nullName.begin() && !root.begin(), "and for an empty or missing name and for a directory, which the SD library does open");
-    CHECK(Serial.out == "[ERR ] SDCardLogger: begin(): the file name is missing or too long\r\n"
-                        "[ERR ] SDCardLogger: begin(): the file name is missing or too long\r\n"
+    CHECK(Serial.out == "[ERR ] SDCardLogger: begin(): the file name is missing or longer than 31 characters\r\n"
+                        "[ERR ] SDCardLogger: begin(): the file name is missing or longer than 31 characters\r\n"
                         "[ERR ] SDCardLogger: begin(): cannot open / for writing\r\n",
           "each of them says why, once");
     Serial.out.clear();
@@ -691,7 +691,7 @@ static void testSDBegin()
     CHECK(card.files.empty() && Serial.out.empty(), "nothing is created, and a line that is dropped afterwards says nothing more");
     SDCardLogger inFolders("/LOGS/2024/NOVEMBER/SESSION.TXT"), tooLong("/LOGS/2024/NOVEMBER/SESSIONS.TXT");
     CHECK(inFolders.begin() && card.files.count("/LOGS/2024/NOVEMBER/SESSION.TXT") == 1, "a path of 31 characters is opened");
-    CHECK(!tooLong.begin() && card.files.size() == 1 && Serial.out == "[ERR ] SDCardLogger: begin(): the file name is missing or too long\r\n", "one of 32 characters is more than the logger keeps: begin() fails, creates nothing and says that the name is too long");
+    CHECK(!tooLong.begin() && card.files.size() == 1 && Serial.out == "[ERR ] SDCardLogger: begin(): the file name is missing or longer than 31 characters\r\n", "one of 32 characters is more than the logger keeps: begin() fails, creates nothing and says that the name is too long");
     freshCard();
     char name[13] = "first.txt";
     SDCardLogger owner(name);
@@ -811,14 +811,14 @@ static void testSDFailures()
     card.inserted = card.initialised = false;
     int opens = card.opens;
     logger.info("lost");
-    CHECK(card.opens == opens + 1 && Serial.out == "[ERR ] SDCardLogger: cannot open log.txt for writing\r\n", "the first line after the card went tries the card and reports the failure");
+    CHECK(card.opens == opens + 1 && Serial.out == "[ERR ] SDCardLogger: cannot open log.txt for writing; no more lines are written until begin() succeeds\r\n", "the first line after the card went tries the card and reports the failure");
     for (int i = 0; i < 5; i++)
     {
         logger.info("lost %d", i);
         logger.print(F("lost\n"));
     }
     CHECK(logger.println("lost") == 0, "from then on the print path reports nothing written");
-    CHECK(card.opens == opens + 1 && card.begins == 1 && Serial.out == "[ERR ] SDCardLogger: cannot open log.txt for writing\r\n", "later lines do not touch the card and say nothing more");
+    CHECK(card.opens == opens + 1 && card.begins == 1 && Serial.out == "[ERR ] SDCardLogger: cannot open log.txt for writing; no more lines are written until begin() succeeds\r\n", "later lines do not touch the card and say nothing more");
     card.inserted = true;
     logger.info("still lost");
     CHECK(card.opens == opens + 1, "the card being back changes nothing by itself");
@@ -830,7 +830,7 @@ static void testSDFailures()
     logger.info("lost");
     opens = card.opens;
     logger.info("lost");
-    CHECK(Serial.out == "[ERR ] SDCardLogger: write to log.txt failed\r\n" && card.opens == opens && card.openPath.empty(), "a write the card refuses is reported once, the file is closed and the card is left alone");
+    CHECK(Serial.out == "[ERR ] SDCardLogger: write to log.txt failed; no more lines are written until begin() succeeds\r\n" && card.opens == opens && card.openPath.empty(), "a write the card refuses is reported once, the file is closed and the card is left alone");
 }
 
 // isFailed(): how a sketch learns that its log has stopped
@@ -941,11 +941,11 @@ static void testSDWithoutSerial()
     logger.begin();
     card.full = true;
     logger.info("lost");
-    CHECK(Serial.out == "[ERR ] SDCardLogger: write to log.txt failed\r\n" && Serial.kept.empty(), "and so does a write that fails");
+    CHECK(Serial.out == "[ERR ] SDCardLogger: write to log.txt failed; no more lines are written until begin() succeeds\r\n" && Serial.kept.empty(), "and so does a write that fails");
     Serial.end();
     logger.begin();
     logger.info("lost");
-    CHECK(Serial.out == "[ERR ] SDCardLogger: write to log.txt failed\r\n" && Serial.kept.empty() && !Serial.blocked, "after Serial.end() the port is left alone again");
+    CHECK(Serial.out == "[ERR ] SDCardLogger: write to log.txt failed; no more lines are written until begin() succeeds\r\n" && Serial.kept.empty() && !Serial.blocked, "after Serial.end() the port is left alone again");
     Serial.begin(115200);
     Serial.out.clear();
 }
@@ -999,7 +999,7 @@ static void testSDStatus()
     card.refusedMounts = 1;
     CHECK(unopenableRefused && !unnamed.begin() && card.begins == 4 && card.files.empty(), "the file checks follow such a mount: a name the card does not open and a missing name are refused");
     CHECK(Serial.out == "[ERR ] SDCardLogger: begin(): cannot open system_log.txt for writing\r\n"
-                        "[ERR ] SDCardLogger: begin(): the file name is missing or too long\r\n",
+                        "[ERR ] SDCardLogger: begin(): the file name is missing or longer than 31 characters\r\n",
           "each with the line of its own check, and none says that the card cannot be mounted");
     freshCard();
     card.refusedMounts = 2;
@@ -1015,13 +1015,13 @@ static void testSDStatus()
     logger.info("lost");
     logger.println("lost");
     logger.info("lost");
-    CHECK(cardProbes == 0 && Serial.out == "[ERR ] SDCardLogger: cannot open log.txt for writing\r\n", "a line that fails is reported without asking the card, which could hold every line up");
+    CHECK(cardProbes == 0 && Serial.out == "[ERR ] SDCardLogger: cannot open log.txt for writing; no more lines are written until begin() succeeds\r\n", "a line that fails is reported without asking the card, which could hold every line up");
     card.full = true;
     card.inserted = true;
     logger.begin();
     Serial.out.clear();
     logger.info("lost");
-    CHECK(cardProbes == 0 && Serial.out == "[ERR ] SDCardLogger: write to log.txt failed\r\n", "and so is a write the card refuses");
+    CHECK(cardProbes == 0 && Serial.out == "[ERR ] SDCardLogger: write to log.txt failed; no more lines are written until begin() succeeds\r\n", "and so is a write the card refuses");
     sd2CardAnswer() = nullptr;
 }
 

@@ -70,8 +70,9 @@ static bool serialTransmits()
 // Serial is the one output a logger that cannot write has. In a sketch that
 // has not started it nothing is said, as the call would not return once the
 // port is full. The line is an error line as the loggers write them, with the
-// path of the file between the two texts.
-void SDCardLogger::_reportFailure(const __FlashStringHelper *before, const __FlashStringHelper *after) const
+// path of the file between the two texts. A logger that was writing says as
+// well that it stopped: it drops every line until begin() succeeds.
+void SDCardLogger::_reportFailure(const __FlashStringHelper *before, const __FlashStringHelper *after, bool stopped) const
 {
     if (!serialTransmits())
     {
@@ -82,7 +83,12 @@ void SDCardLogger::_reportFailure(const __FlashStringHelper *before, const __Fla
     Serial.print(F("SDCardLogger: "));
     Serial.print(before);
     Serial.print(_filename);
-    Serial.println(after);
+    Serial.print(after);
+    if (stopped)
+    {
+        Serial.print(F("; no more lines are written until begin() succeeds"));
+    }
+    Serial.println();
 }
 
 // Initialize SD card and prepare log file
@@ -92,6 +98,9 @@ void SDCardLogger::_reportFailure(const __FlashStringHelper *before, const __Fla
 // fails is said on Serial while that transmits.
 bool SDCardLogger::begin()
 {
+    // The error line below names the longest path the logger keeps
+    static_assert(FILENAME_SIZE == 32, "begin() says that a name has 31 characters at most");
+
     // Initialize SD card on every call, whatever mount is remembered
     _failed = true;
     if (!SDCard.remount())
@@ -115,7 +124,7 @@ bool SDCardLogger::begin()
     }
     if (_filename[0] == '\0')
     {
-        _reportFailure(F("begin(): the file name is missing or too long"), F(""));
+        _reportFailure(F("begin(): the file name is missing or longer than 31 characters"), F(""), false);
         return false;
     }
 
@@ -124,7 +133,7 @@ bool SDCardLogger::begin()
     logFile.close();
     if (_failed)
     {
-        _reportFailure(F("begin(): cannot open "), F(" for writing"));
+        _reportFailure(F("begin(): cannot open "), F(" for writing"), false);
     }
 
     _sessionPending = !_failed;
@@ -205,11 +214,11 @@ void SDCardLogger::_append(const __FlashStringHelper *prefix, const char *messag
         _failed = true;
         if (opened)
         {
-            _reportFailure(F("write to "), F(" failed"));
+            _reportFailure(F("write to "), F(" failed"), true);
         }
         else
         {
-            _reportFailure(F("cannot open "), F(" for writing"));
+            _reportFailure(F("cannot open "), F(" for writing"), true);
         }
     }
 }
