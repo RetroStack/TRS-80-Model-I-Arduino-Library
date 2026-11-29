@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Compiles every sketch under SKETCH_ROOT against this working tree and fails
+# on a compiler warning reported in a file of the tree. Warnings of the
+# Adafruit drivers and of the Arduino core do not count.
+#
+# Both compile jobs of .github/workflows/build.yml run it, after
+# arduino/compile-sketches has installed the core and the libraries. It reads:
+#   SKETCH_ROOT          the folder searched for sketches, relative to the tree
+#   OWN_WARNINGS_LEVEL   the --warnings level; "default" when it is not set
+#   ARDUINO_CLI_VERSION  the arduino-cli release to download (CI only)
+#   ARDUINO_CLI_SHA256   the SHA-256 that release publishes for its
+#                        Linux_64bit archive (CI only)
+#
+# Outside of CI it uses the arduino-cli on the PATH, or the one ARDUINO_CLI
+# names, with the core and the libraries installed for it:
+#   SKETCH_ROOT=examples bash extras/ci/own-warnings.sh
+set -eo pipefail
+
+: "${SKETCH_ROOT:?names the folder of the sketches}"
+OWN_WARNINGS_LEVEL="${OWN_WARNINGS_LEVEL:-default}"
+root="${GITHUB_WORKSPACE:-$(cd "$(dirname "$0")/../.." && pwd -P)}"
+cd "$root"
+if [ -n "$RUNNER_TEMP" ]; then
+  temp="$RUNNER_TEMP"
+else
+  temp="$(mktemp -d)"
+  trap 'rm -rf "$temp"' EXIT
+fi
+
+if [ "$GITHUB_ACTIONS" = "true" ]; then
+  # compile-sketches links its arduino-cli from a temporary folder and
+  # removes the link when it ends. The core and the libraries it installed
+  # stay where they are, so only the same release of the program is fetched
+  # again. It is unpacked only when it has the published checksum.
+  : "${ARDUINO_CLI_VERSION:?names the arduino-cli release}"
+  : "${ARDUINO_CLI_SHA256:?is the published SHA-256 of that release}"
+  archive="$temp/arduino-cli_${ARDUINO_CLI_VERSION}_Linux_64bit.tar.gz"
+  curl --fail --silent --show-error --location --output "$archive" \
+    "https://downloads.arduino.cc/arduino-cli/arduino-cli_${ARDUINO_CLI_VERSION}_Linux_64bit.tar.gz"
+  actual="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+  if [ "$actual" != "$ARDUINO_CLI_SHA256" ]; then
+    echo "::error::The arduino-cli $ARDUINO_CLI_VERSION archive has the SHA-256 $actual, not $ARDUINO_CLI_SHA256"
+    exit 1
+  fi
+  tar -xzf "$archive" -C "$temp" arduino-cli
+  cli="$temp/arduino-cli"
+  export ARDUINO_DIRECTORIES_DATA="$HOME/.arduino15"
+  export ARDUINO_DIRECTORIES_USER="$HOME/Arduino"
+
+  # For its comparison compile-sketches checks another commit out and
+  # returns to this one. A compile of anything else proves nothing.
+  if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+    echo "::error::The checkout is not at $GITHUB_SHA"
+    exit 1
+  fi
+else
+  cli="${ARDUINO_CLI:-arduino-cli}"
+fi
+
+work="$temp/own-warnings"
+mkdir -p "$work"
+count=0
+while IFS= read -r sketch; do
+  count=$((count + 1))
+  log="$work/$count.log"
+  if ! "$cli" compile --fqbn arduino:avr:mega \
+      --library "$root" --warnings "$OWN_WARNINGS_LEVEL" \
+      --verbose --build-path "$work/build" --clean "$sketch" > "$log" 2>&1; then
+    cat "$log"
+    echo "::error::$sketch does not compile"
+    exit 1
+  fi
+  # The log names every file that was compiled. Without one from src/ of
+  # this tree, another copy of the library was built.
+  if ! grep -qF "$root/src/" "$log"; then
+    echo "::error::$sketch was not compiled against this checkout"
+    exit 1
+  fi
+done < <(find "$SKETCH_ROOT" -name '*.ino' -exec dirname {} \; | sort -u)
+if [ "$count" -eq 0 ]; then
+  echo "::error::No sketch under $SKETCH_ROOT"
+  exit 1
+fi
+
+# A warning is this repository's own when the file it is reported in lies
+# in the tree. The drivers are in the libraries folder and the core is in
+# the data folder, so theirs are left out. A header of src/ warns once per
+# sketch that includes it; each is kept once.
+own="$(cat "$work"/*.log \
+  | awk -v root="$root/" 'index($0, root) == 1 && / warning: / { print substr($0, length(root) + 1) }' \
+  | sort -u)"
+if [ -n "$own" ]; then
+  echo "$own"
+  echo "$own" | sed -n -E 's/%/%25/g; s/^([^:]+):([0-9]+):([0-9]+): warning: (.*)$/::error file=\1,line=\2,col=\3::\4/p'
+  exit 1
+fi
+echo "No warning from this repository's own sources at --warnings $OWN_WARNINGS_LEVEL. Sketches compiled: $count."

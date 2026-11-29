@@ -45,7 +45,7 @@ Run them from the root of your working copy; they need python3 and nothing else.
 
 `.github/workflows/build.yml` runs Arduino Lint, the native tests, the four checkers above, every example and one generated sketch per display provider, on pull requests and on pushes to `main`. `Display_ILI9325` is left out, because the library with its driver is not published.
 
-A compiler warning in a file of this repository fails the run; warnings of the Adafruit drivers and of the Arduino core do not. The check uses `--warnings default`, as the command above does, with `--clean`: a file that is not compiled again repeats no warning, so a second compile without it looks clean whatever the first one said. The log of the example job also shows, per sketch, what the change does to flash and SRAM.
+A compiler warning in a file of this repository fails the run; warnings of the Adafruit drivers and of the Arduino core do not. The check uses `--warnings default`, as the command above does, with `--clean`: a file that is not compiled again repeats no warning, so a second compile without it looks clean whatever the first one said. Both compile jobs run that check as `extras/ci/own-warnings.sh`, which also runs on your machine with the `arduino-cli` on your PATH: `SKETCH_ROOT=examples bash extras/ci/own-warnings.sh`. The log of the example job also shows, per sketch, what the change does to flash and SRAM.
 
 ## Conventions
 

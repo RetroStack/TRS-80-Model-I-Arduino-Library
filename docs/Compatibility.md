@@ -20,7 +20,7 @@ Nothing in that build runs on hardware. It shows that the code compiles; it cann
 | ---------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
 | Board            | Arduino Mega 2560 (`arduino:avr:mega`)          | `fqbn` in the workflow                                                       |
 | Arduino AVR core | `arduino:avr` 1.8.7                             | `AVR_CORE_VERSION` in the workflow                                           |
-| Build tool       | `arduino-cli` 1.4.1                             | `ARDUINO_CLI_VERSION` in the workflow                                        |
+| Build tool       | `arduino-cli` 1.4.1                             | `ARDUINO_CLI_VERSION` and `ARDUINO_CLI_SHA256` in the workflow               |
 | Arduino Lint     | 1.3.0, with `library-manager: submit`           | The lint job of the workflow                                                 |
 | Native tests     | The host compiler of the runner, `ubuntu-24.04` | `make -C extras/test`, see [extras/test/README.md](../extras/test/README.md) |
 

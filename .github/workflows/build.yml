@@ -18,6 +18,10 @@ permissions:
 # sketch includes them, so they are not compiled.
 env:
   ARDUINO_CLI_VERSION: "1.4.1"
+  # The SHA-256 of arduino-cli_<version>_Linux_64bit.tar.gz, as the release
+  # publishes it in <version>-checksums.txt; it changes with the version.
+  # extras/ci/own-warnings.sh unpacks no archive with another.
+  ARDUINO_CLI_SHA256: "683cf2a6b8953e3d632e7e4512c36667839d2073349c4b6d312e4c67592359bd"
   AVR_CORE_VERSION: "1.8.7"
   # The --warnings level at which this repository's own sources are held to
   # no warning at all. "more" and "all" add -Wall and -Wextra, where src/
@@ -119,67 +123,10 @@ jobs:
           cli-compile-flags: |
             - --clean
 
-      # The same step as in compile-providers.
       - name: Warnings from this repository's own sources
-        shell: bash
         env:
           SKETCH_ROOT: examples
-        run: |
-          # compile-sketches links its arduino-cli from a temporary folder and
-          # removes the link when it ends. The core and the libraries it
-          # installed stay where they are, so only the same release of the
-          # program is fetched again.
-          curl --fail --silent --show-error --location \
-            "https://downloads.arduino.cc/arduino-cli/arduino-cli_${ARDUINO_CLI_VERSION}_Linux_64bit.tar.gz" \
-            | tar -xz -C "$RUNNER_TEMP" arduino-cli
-          export ARDUINO_DIRECTORIES_DATA="$HOME/.arduino15"
-          export ARDUINO_DIRECTORIES_USER="$HOME/Arduino"
-
-          # For its comparison compile-sketches checks another commit out and
-          # returns to this one. A compile of anything else proves nothing.
-          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
-            echo "::error::The checkout is not at $GITHUB_SHA"
-            exit 1
-          fi
-
-          work="$RUNNER_TEMP/own-warnings"
-          mkdir -p "$work"
-          count=0
-          while IFS= read -r sketch; do
-            count=$((count + 1))
-            log="$work/$count.log"
-            if ! "$RUNNER_TEMP/arduino-cli" compile --fqbn arduino:avr:mega \
-                --library "$GITHUB_WORKSPACE" --warnings "$OWN_WARNINGS_LEVEL" \
-                --verbose --build-path "$work/build" --clean "$sketch" > "$log" 2>&1; then
-              cat "$log"
-              echo "::error::$sketch does not compile"
-              exit 1
-            fi
-            # The log names every file that was compiled. Without one from
-            # src/ of this checkout, another copy of the library was built.
-            if ! grep -qF "$GITHUB_WORKSPACE/src/" "$log"; then
-              echo "::error::$sketch was not compiled against this checkout"
-              exit 1
-            fi
-          done < <(find "$SKETCH_ROOT" -name '*.ino' -exec dirname {} \; | sort -u)
-          if [ "$count" -eq 0 ]; then
-            echo "::error::No sketch under $SKETCH_ROOT"
-            exit 1
-          fi
-
-          # A warning is this repository's own when the file it is reported
-          # in lies in the checkout. The drivers are in ~/Arduino/libraries
-          # and the core is in ~/.arduino15, so theirs are left out. A header
-          # of src/ warns once per sketch that includes it; each is kept once.
-          own="$(cat "$work"/*.log \
-            | awk -v root="$GITHUB_WORKSPACE/" 'index($0, root) == 1 && / warning: / { print substr($0, length(root) + 1) }' \
-            | sort -u)"
-          if [ -n "$own" ]; then
-            echo "$own"
-            echo "$own" | sed -n -E 's/%/%25/g; s/^([^:]+):([0-9]+):([0-9]+): warning: (.*)$/::error file=\1,line=\2,col=\3::\4/p'
-            exit 1
-          fi
-          echo "No warning from this repository's own sources at --warnings $OWN_WARNINGS_LEVEL. Sketches compiled: $count."
+        run: bash extras/ci/own-warnings.sh
 
   compile-providers:
     name: Compile ${{ matrix.provider }}
@@ -253,64 +200,7 @@ jobs:
             - name: SD
               version: 1.3.0
 
-      # The same step as in compile-examples.
       - name: Warnings from this repository's own sources
-        shell: bash
         env:
           SKETCH_ROOT: ci-sketches/${{ matrix.provider }}
-        run: |
-          # compile-sketches links its arduino-cli from a temporary folder and
-          # removes the link when it ends. The core and the libraries it
-          # installed stay where they are, so only the same release of the
-          # program is fetched again.
-          curl --fail --silent --show-error --location \
-            "https://downloads.arduino.cc/arduino-cli/arduino-cli_${ARDUINO_CLI_VERSION}_Linux_64bit.tar.gz" \
-            | tar -xz -C "$RUNNER_TEMP" arduino-cli
-          export ARDUINO_DIRECTORIES_DATA="$HOME/.arduino15"
-          export ARDUINO_DIRECTORIES_USER="$HOME/Arduino"
-
-          # For its comparison compile-sketches checks another commit out and
-          # returns to this one. A compile of anything else proves nothing.
-          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
-            echo "::error::The checkout is not at $GITHUB_SHA"
-            exit 1
-          fi
-
-          work="$RUNNER_TEMP/own-warnings"
-          mkdir -p "$work"
-          count=0
-          while IFS= read -r sketch; do
-            count=$((count + 1))
-            log="$work/$count.log"
-            if ! "$RUNNER_TEMP/arduino-cli" compile --fqbn arduino:avr:mega \
-                --library "$GITHUB_WORKSPACE" --warnings "$OWN_WARNINGS_LEVEL" \
-                --verbose --build-path "$work/build" --clean "$sketch" > "$log" 2>&1; then
-              cat "$log"
-              echo "::error::$sketch does not compile"
-              exit 1
-            fi
-            # The log names every file that was compiled. Without one from
-            # src/ of this checkout, another copy of the library was built.
-            if ! grep -qF "$GITHUB_WORKSPACE/src/" "$log"; then
-              echo "::error::$sketch was not compiled against this checkout"
-              exit 1
-            fi
-          done < <(find "$SKETCH_ROOT" -name '*.ino' -exec dirname {} \; | sort -u)
-          if [ "$count" -eq 0 ]; then
-            echo "::error::No sketch under $SKETCH_ROOT"
-            exit 1
-          fi
-
-          # A warning is this repository's own when the file it is reported
-          # in lies in the checkout. The drivers are in ~/Arduino/libraries
-          # and the core is in ~/.arduino15, so theirs are left out. A header
-          # of src/ warns once per sketch that includes it; each is kept once.
-          own="$(cat "$work"/*.log \
-            | awk -v root="$GITHUB_WORKSPACE/" 'index($0, root) == 1 && / warning: / { print substr($0, length(root) + 1) }' \
-            | sort -u)"
-          if [ -n "$own" ]; then
-            echo "$own"
-            echo "$own" | sed -n -E 's/%/%25/g; s/^([^:]+):([0-9]+):([0-9]+): warning: (.*)$/::error file=\1,line=\2,col=\3::\4/p'
-            exit 1
-          fi
-          echo "No warning from this repository's own sources at --warnings $OWN_WARNINGS_LEVEL. Sketches compiled: $count."
+        run: bash extras/ci/own-warnings.sh
