@@ -113,7 +113,7 @@ Goes to a folder and lists it, on an open browser. `..` is the folder above the 
 - the card has no folder by that name, or cannot be mounted; a notification says which of the two. The folder is opened through [`SDCard.open()`](SDCard.md#card-swaps), so a card that was pulled and put back since it was mounted is mounted again and the folder entered
 - the folder cannot be listed; the reason takes the place of the listing (see [States and Input](#states-and-input))
 
-A path of more than 127 characters stands for `/`: an unrestricted browser goes to the top of the card, and a restricted one refuses it unless its root is `/`.
+A path of more than 127 characters, once `.` and `..` are resolved, is refused like a folder the card does not have, and the notification says that the folder cannot be opened. Given to the constructor of an unrestricted browser, such a path stands for `/`, the top of the card.
 
 ### `String getCurrentDirectory() const`
 

@@ -398,6 +398,16 @@ static void testBrowserRoot()
     browser = openBrowser("/GAMES/..", false);
     checkText(where(browser), "/ #0", "a browser that is not confined takes a .. at the end of its path for the folder above: it lists the top folder, not /GAMES with the entry for the folder above selected");
 
+    const std::string longPath = "/GAMES/" + std::string(130, 'A');
+    browser = openBrowser("/GAMES", false);
+    checkText(goTo(browser, longPath.c_str()), "no /GAMES", "a browser that is not confined refuses a path too long to represent, and stays where it is");
+    checkText(hints(browser), "Cannot open folder", "with a notification that the folder cannot be opened");
+    checkText(goTo(browser, longPath.c_str() + 7), "no /GAMES", "so it does for a relative path that is too long");
+
+    browser = openBrowser("/GAMES");
+    checkText(goTo(browser, longPath.c_str()), "no /GAMES", "a confined browser refuses it as well");
+    checkText(hints(browser), "Cannot open folder", "and says that the folder cannot be opened, not that it lies outside the root");
+
     browser = openBrowser("/games");
     checkText(folderOf(browser), "/GAMES", "a root given in small letters is the folder in the capitals the card has");
     checkText(goTo(browser, "/GAMES/ARCADE"), "yes /GAMES/ARCADE", "so a folder within it, named as the card names it, is entered");

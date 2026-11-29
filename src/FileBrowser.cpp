@@ -150,7 +150,12 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
     }
     else
     {
-        _currentDirectory = _normalizePath(directory);
+        // A path too long to represent leaves the browser at the top of the
+        // card rather than at a half-collapsed path
+        if (!_normalizePath(directory, _currentDirectory))
+        {
+            _currentDirectory = "/";
+        }
         _rootDirectory = "/";
     }
 
@@ -754,7 +759,7 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     }
     else if (dir.startsWith("/"))
     {
-        newPath = _normalizePath(dir);
+        newPath = dir;
     }
     else
     {
@@ -767,7 +772,14 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
             return false;
         }
         _appendToPath(newPath, dir);
-        newPath = _normalizePath(newPath);
+    }
+
+    // A path too long to represent names no folder the browser can be in;
+    // it does not stand for the top of the card
+    if (!goesUp && !_normalizePath(newPath, newPath))
+    {
+        notifyF(uiText(UI_TEXT_NO_FOLDER));
+        return false;
     }
 
     // Check root restriction. Compared component-wise: a plain prefix test
@@ -821,22 +833,24 @@ void FileBrowser::_appendToPath(String &path, const String &name)
     path += name;
 }
 
-// Normalize directory path, in capitals as the card lists its names: a path
-// a sketch gives in small letters then compares with the root and with the
-// folders the browser builds from the listing
-String FileBrowser::_normalizePath(const String &path) const
+// Normalize a directory path into out, in capitals as the card lists its
+// names: a path a sketch gives in small letters then compares with the root
+// and with the folders the browser builds from the listing. A path too long
+// to represent is refused, out untouched, rather than handed back half
+// collapsed for the containment check to accept. path and out may be the
+// same string.
+bool FileBrowser::_normalizePath(const String &path, String &out) const
 {
     char buffer[MAX_PATH_LENGTH];
 
     if (!normalizePath(path.c_str(), buffer, sizeof(buffer)))
     {
-        // Too long to represent. Fall back to root rather than returning a
-        // half-collapsed path that the containment check would then accept.
-        return String("/");
+        return false;
     }
 
     pathToUpperCase(buffer);
-    return String(buffer);
+    out = buffer;
+    return true;
 }
 
 // Get parent directory path

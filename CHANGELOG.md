@@ -441,6 +441,12 @@ published version meets the changes of all three entries.
   root. The root and every folder a sketch names are now kept in capitals,
   so `getCurrentDirectory()` returns `/LOGS` for that browser. The rules are
   `pathNamesFile()` and `pathToUpperCase()` of `utils.h`.
+- **FileBrowser:** `navigateToDirectory()` refuses a path that is too long to
+  represent, more than 127 characters once `.` and `..` are resolved, with
+  "Cannot open folder". It took such a path for `/`: an unrestricted browser
+  went to the top of the card and returned `true`, and a restricted one said
+  "Outside root folder". The constructor of an unrestricted browser still
+  starts at the top of the card for such a path.
 
 ### Added
 
