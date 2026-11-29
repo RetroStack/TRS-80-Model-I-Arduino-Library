@@ -1047,14 +1047,26 @@ bool Model1Class::hasActiveTestSignal() const
 // Activate TEST signal and take the bus
 void Model1Class::activateTestSignal()
 {
+    const __FlashStringHelper *function = F("activateTestSignal");
+
     // Only begin() makes TEST* an output. Before that a write to it asserts
     // nothing, and the Model 1 still drives every line this would drive.
-    if (!_checkBegun(F("activateTestSignal")))
+    if (!_checkBegun(function))
         return;
 
     if (_holdsTest())
     {
         _warnUnchanged(F("Model1: activateTestSignal(): TEST* is already active"));
+        return;
+    }
+
+    // A CPU that is held in a wait state does not end its machine cycle and
+    // so never grants the bus. A Model 1 that lets go of its bus on that
+    // grant, as one with the TEST modification does, would go on driving
+    // every line this is about to drive.
+    if (_holdsWait())
+    {
+        _logRefusal(_logger, F("Model1"), function, F("WAIT* is active and the CPU cannot give up the bus; call deactivateWaitSignal() first"));
         return;
     }
 

@@ -9,6 +9,7 @@
 - [Observed Behavior](#observed-behavior)
 - [Hardware Fix](#hardware-fix)
   - [Result](#result)
+  - [The WAIT Signal Has to Be Released First](#the-wait-signal-has-to-be-released-first)
 - [Legacy Use Case: Screen Printers](#legacy-use-case-screen-printers)
 - [See Also](#see-also)
 
@@ -40,6 +41,7 @@ To correct this issue:
 2. **Rewire the gating control to use the BUSACK signal instead.**
 
    - This ensures that the CPU has fully released the bus before peripherals take over.
+   - It also means that the buffers stay switched on for as long as the CPU does not release the bus. See [The WAIT Signal Has to Be Released First](#the-wait-signal-has-to-be-released-first).
 
 In hardware, following steps need to be followed:
 
@@ -52,6 +54,14 @@ In hardware, following steps need to be followed:
 
 - Prevents mid-instruction bus contention.
 - Eliminates data corruption or crashes during TEST signal use.
+
+### The WAIT Signal Has to Be Released First
+
+With the modification the buffers follow BUSACK, and the CPU gives BUSACK only when it has ended a machine cycle. A CPU that the `WAIT` signal holds in a wait state does not end its cycle. If `TEST` is asserted then, BUSACK does not come and the buffers of the Model I stay switched on. A device that starts to drive the bus a few microseconds after it asserted `TEST`, without looking at BUSACK, then drives against the Model I, which can damage both.
+
+The library is such a device: `Model1.activateTestSignal()` waits 5 microseconds and drives the address bus and the bus control lines, and no line tells it whether the CPU has granted the bus. So on a modified Model I the `WAIT` signal has to be released before `TEST` is asserted. `Model1.activateTestSignal()` is refused, with one error in the log, while the Arduino itself holds `WAIT` active; see [WAIT Signal Control](Model1.md#wait-signal-control).
+
+This follows from the timing diagrams of the Z80 and from the circuit above. It has not been tried on a Model I.
 
 ## Legacy Use Case: Screen Printers
 

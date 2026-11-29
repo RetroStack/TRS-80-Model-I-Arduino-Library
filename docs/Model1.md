@@ -327,6 +327,8 @@ The bus is mutable from `activateTestSignal()` to `deactivateTestSignal()` or `e
 
 `activateTestSignal()` needs `begin()` first. Before `begin()`, and after `end()`, the TEST* pin is an input and cannot assert the signal, so the call is refused: it logs one error, drives no bus line and the bus stays immutable. `deactivateTestSignal()` is refused with the same error there, after it has released the bus pins as on every call.
 
+`activateTestSignal()` is also refused while this board holds the WAIT* signal active: it logs one error, `Model1: activateTestSignal(): WAIT* is active and the CPU cannot give up the bus; call deactivateWaitSignal() first`, leaves TEST* high and drives no bus line. [WAIT Signal Control](#wait-signal-control) has the reason.
+
 > **Warning:** While the TEST* signal is active, the Model I's dynamic RAM is only refreshed if `begin(1)` or `begin(2)` selected a refresh timer. With the default `begin()` it is not, so release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
 
 `activateTestSignal()` does not check that the Model I is switched on, because it cannot tell on every setup. When a logger is set and the DETECT_5V line reads LOW ([`isPowered()`](#power-detection) is `false`), it logs one warning, once after each `begin()`, and then takes the bus exactly as it does otherwise. Driving the bus of a Model I that is switched off feeds current into it through its inputs, so test `isPowered()` yourself and hold back where your setup makes the answer reliable.
@@ -340,6 +342,8 @@ Controls whether the CPU is held in a wait state.
 - **`bool hasActiveWaitSignal() const`** - Check if the WAIT* signal is currently active
 
 `activateWaitSignal()` drives WAIT* low and `deactivateWaitSignal()` drives it high. Neither needs the TEST* signal. `activateWaitSignal()` needs `begin()` first: before `begin()`, and after `end()`, the WAIT* pin is an input and cannot hold the CPU, so the call is refused with one error in the log. A call that finds the line in the state it asks for changes nothing and is a warning in the log. By the Z80 manual a CPU that is held in a wait state runs no refresh cycles, so a long wait puts the contents of dynamic RAM at risk as a held bus does. This has not been measured on a Model I.
+
+**Release WAIT* before you take the bus.** The order is `deactivateWaitSignal()` first, then `activateTestSignal()`. A Z80 answers a bus request at the end of a machine cycle, and a CPU that is held in a wait state does not end its cycle. A Model I with the [TEST modification](TESTMod.md#the-wait-signal-has-to-be-released-first) lets go of its bus only when the CPU has granted it, so it would go on driving the address and control lines while the Arduino starts to drive them as well. `activateTestSignal()` is therefore refused while this board holds WAIT* active, on every Model I: the library cannot tell which one has the modification. The other order is not refused: `activateWaitSignal()` while the bus is taken holds the CPU once the bus is given back, and WAIT* then has to be released before the bus can be taken again. All of this follows from the timing diagrams of the Z80 and the circuit of the modification; it has not been measured on a Model I.
 
 `hasActiveWaitSignal()` reads the level of the WAIT* line: it is `true` between `activateWaitSignal()` and `deactivateWaitSignal()`. Before `begin()` and after `end()` the pin is an input and the query reports what the Model I holds on the line.
 

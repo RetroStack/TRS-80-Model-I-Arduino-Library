@@ -141,7 +141,7 @@ public:
     // ---------- Test Signal
     bool hasActiveTestSignal() const;  // Check if test signal is active
     bool isMutable() const;            // Check if the bus was taken with activateTestSignal() and can be driven
-    void activateTestSignal();   // Activate test signal and take the bus; begin() has to have run
+    void activateTestSignal();   // Activate test signal and take the bus; begin() has to have run, and this board must not hold WAIT*
     void deactivateTestSignal(); // Release the bus pins, whatever TEST* reads, then deactivate test signal; refused after the release if begin() has not run
 
     // ---------- Wait Signal

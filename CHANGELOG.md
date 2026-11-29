@@ -229,6 +229,15 @@ published version meets the changes of all three entries.
   `deactivateTestSignal()` is refused with the same error, after it has
   released the bus pins. The error of `activateTestSignal()` has this wording
   as well; it read `TEST* is not an output; call begin() first`.
+- `Model1.activateTestSignal()` is refused while this board holds WAIT* active:
+  one error in the log, `Model1: activateTestSignal(): WAIT* is active and the
+  CPU cannot give up the bus; call deactivateWaitSignal() first`, TEST* stays
+  high and no bus line is driven. A CPU that is held in a wait state does not
+  grant the bus, and a Model I with the TEST modification keeps its buffers
+  switched on until it does: the Arduino would have driven the address and
+  control lines against the Model I. `docs/Model1.md` and `docs/TESTMod.md`
+  give the order, which is `deactivateWaitSignal()` before
+  `activateTestSignal()`. Bench check owed.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

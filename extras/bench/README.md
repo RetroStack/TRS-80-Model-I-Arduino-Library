@@ -316,3 +316,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** First part: after the call every pin of both buses reads as an input. Second part: the data line and the address line are let go before TEST* rises, each time, and the Model I runs on.
 - **Source:** `Model1Class::deactivateTestSignal()` and `Model1Class::activateTestSignal()` in `src/Model1.cpp`. Both write the direction registers of the bus ports themselves before they go by the flags of the bus objects: three more port writes before TEST* is released, and one more after the bus is taken. The first part has no Model I because a bus that is driven while the Model I owns it is what must not happen.
 - **Result:**
+
+### `activateTestSignal()` while WAIT* is held
+
+- **Commit:** `fix: activateTestSignal() refuses while this board holds WAIT*`
+- **Set-up:** A running Model I with the TEST modification, and a sketch with a logger. First part: `Model1.activateWaitSignal()`, then `Model1.activateTestSignal()`, then print `Model1.isMutable()`; after that `Model1.deactivateWaitSignal()` and `Model1.activateTestSignal()` again. Second part, for the reason behind the refusal: with WAIT* held by `Model1.activateWaitSignal()`, pull TEST* low with `Model1LowLevel::writeTEST(LOW)`, which makes no bus pin an output, hold it for a second and release both lines. A scope on TEST*, WAIT*, one address line and BUSACK, pin 23 of the Z80.
+- **Expected:** First part: the first `activateTestSignal()` logs `Model1: activateTestSignal(): WAIT* is active and the CPU cannot give up the bus; call deactivateWaitSignal() first`, TEST* stays high, `isMutable()` is `false` and the Arduino drives no address line; the second one takes the bus. Second part: BUSACK stays high for as long as WAIT* is low, and the Model I goes on driving the address line. A BUSACK that goes low there means that the reason does not hold and the refusal is not needed.
+- **Source:** `Model1Class::activateTestSignal()` in `src/Model1.cpp`, and [The WAIT Signal Has to Be Released First](../../docs/TESTMod.md#the-wait-signal-has-to-be-released-first). That a waiting CPU does not grant the bus is read from the timing diagrams of the Z80; it was not seen on a Model I.
+- **Result:**
