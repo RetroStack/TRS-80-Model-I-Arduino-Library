@@ -892,6 +892,15 @@ uint16_t overlayTextY(uint16_t bandTop, uint16_t bandHeight, uint16_t textHeight
     return (uint16_t)(bandTop + centeredOffset(bandHeight, textHeight));
 }
 
+// Whether two runs of rows share a row: each starts above the end of the
+// other. The ends are formed in 32 bits, so a run that passes 16 bits does
+// not come back to the top of the panel; a run of no rows shares none.
+bool rowsOverlap(uint16_t firstTop, uint16_t firstHeight, uint16_t secondTop, uint16_t secondHeight)
+{
+    return firstHeight != 0 && secondHeight != 0 &&
+           firstTop < (uint32_t)secondTop + secondHeight && secondTop < (uint32_t)firstTop + firstHeight;
+}
+
 // What is left of `width` beside one label of a confirmation. 4 pixels go to
 // the margin between the message and the label or, without a label, the edge
 // of the panel. A label takes its text, the "<" or ">" beside it and 2 pixels

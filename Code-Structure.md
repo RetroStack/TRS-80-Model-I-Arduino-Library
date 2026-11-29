@@ -1183,6 +1183,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `uint16_t saturatingSubtract(uint16_t a, uint16_t b)` // a - b, or 0 when b is larger
 - `uint16_t centeredOffset(uint16_t outer, uint16_t inner)` // Start of something centered in outer, 0 when it does not fit
 - `uint16_t overlayTextY(uint16_t bandTop, uint16_t bandHeight, uint16_t textHeight)` // Y of text centered in a band, the top of the band when the text is higher than it
+- `bool rowsOverlap(uint16_t firstTop, uint16_t firstHeight, uint16_t secondTop, uint16_t secondHeight)` // Whether two runs of rows of a panel share a row; a run of no rows shares none
 - `bool stepIndex(uint8_t &index, uint8_t count, bool forward)` // One step through a list with wrap-around; false when the list is empty
 - `uint32_t pageCount(uint32_t total, uint16_t perPage)` // Pages needed for total items, 0 when either is 0
 - `uint32_t pageOfIndex(uint32_t index, uint16_t perPage)` // Page (0-based) an item index falls on

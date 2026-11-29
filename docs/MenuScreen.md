@@ -127,6 +127,7 @@ void loop() override;
 - **Nothing to select.** In a menu without items, and in one where no item can be selected, UP, DOWN and the activating inputs do nothing. MENU works as always.
 - **Directions.** UP, DOWN, LEFT and RIGHT are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`. They repeat while held; see [Input Timing](M1Shield.md#input-timing). A diagonal of the stick counts for the axis the stick is further out on, and for neither when it is equally far out on both.
 - **Several inputs at once.** Activating comes first, then MENU, then UP, then DOWN.
+- **A notification gives way.** On a display without a footer a [notification](ContentScreen.md#notifications) stands on the bottom rows of the menu. UP or DOWN onto a row it covers dismisses it first, so that the selected row shows.
 - **No page keys.** No input moves the selection by a page. UP and DOWN take it through the [pages](#pages) one item at a time.
 - **Back screen.** `setBackScreen()` is inherited; see [Back Navigation](ContentScreen.md#back-navigation).
 

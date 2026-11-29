@@ -22,6 +22,8 @@ private:
     UIHint _activateHint;           // Hint the footer shows for activating the selected item
 
     uint8_t _getItemsPerPage() const; // Calculate maximum items that can fit on one page
+    bool _isRowUnderNotification(uint8_t index) const; // Whether the row of an item would lie under the notification on the display being drawn: one without a footer, where it stands on the bottom of the area
+    bool _hidesSelection(uint8_t index);               // Whether a notification would hide the row of an item on an enabled display
 
     bool _isItemEnabled(uint8_t index) const override; // Whether an item exists, has text and is enabled by this class's own hook
 

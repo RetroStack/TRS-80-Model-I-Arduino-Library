@@ -112,6 +112,20 @@ static void testMenuSelection()
     M1Shield.setScreen(values);
     checkText(shown(values), "Values|> |Zero|  |One|On|  |Two|Auto", "a value from RAM and one from flash are drawn in the rows of their items, behind the labels");
 
+    // A notification on 128x64 stands on rows 52 to 61, over the fifth menu
+    // row, rows 50 to 59
+    static const char *const MANY[] = {"Zero", "One", "Two", "Three", "Four", "Five", "Six"};
+    startShield("A", 128, 64, true);
+    MenuProbe *covered = new MenuProbe("Covered");
+    covered->setMenuItems(MANY, 7);
+    M1Shield.setScreen(covered);
+    covered->notify("Saved");
+    walk(covered, FAKE_PIN_DOWN, 3);
+    CHECK(covered->isNotificationActive(), "a step to a row above the band of a notification leaves the notification");
+    takeCalls();
+    walk(covered, FAKE_PIN_DOWN, 1);
+    CHECK(!covered->isNotificationActive() && takeTexts().find("Saved") == std::string::npos, "a step to the row the band covers dismisses the notification, so that the selected row shows");
+
     // A panel of 128x20: a content area of 8 rows from row 10, lower than a
     // menu row of 10, which the menu shows one of all the same
     startShield("A", 128, 20, true);

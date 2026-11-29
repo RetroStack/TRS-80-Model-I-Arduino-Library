@@ -49,6 +49,39 @@ uint8_t MenuScreen::_getItemsPerPage() const
     return (itemsPerPage > 0) ? itemsPerPage : 1;
 }
 
+// Whether the row of an item would lie under the notification on the display
+// being drawn. Only a display without a footer has it on the content area,
+// over the bottom rows of the menu.
+bool MenuScreen::_isRowUnderNotification(uint8_t index) const
+{
+    if (_getFooterHeight() != 0)
+    {
+        return false;
+    }
+
+    const ListPage page = listPageOf(index, _menuItemCount, _getItemsPerPage());
+    const uint16_t rowHeight = isSmallDisplay() ? ROW_SMALL_HEIGHT : ROW_HEIGHT;
+    const uint16_t rowTop = (uint16_t)(_getContentTop() + (uint16_t)(index - page.firstIndex) * rowHeight);
+    return rowsOverlap(rowTop, rowHeight, _getOverlayTop(), _getOverlayHeight());
+}
+
+// Whether a notification would hide the row of an item on an enabled display.
+// Each display is asked with its own layout; nothing is drawn.
+bool MenuScreen::_hidesSelection(uint8_t index)
+{
+    if (!isNotificationActive())
+    {
+        return false;
+    }
+
+    bool hidden = false;
+    M1Shield.renderAll([this, index, &hidden]
+                       {
+                           hidden = hidden || _isRowUnderNotification(index);
+                       });
+    return hidden;
+}
+
 // Where the selection stands in the menu, with the rows the display being
 // drawn has. Items are counted by index, so an item without text and one that
 // cannot be selected count as well.
@@ -136,6 +169,11 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
 
         if (_stepEnabledItem(currentSelection, itemAction == ITEM_ACTION_NEXT, _menuItemCount))
         {
+            // A notification that would hide the new selection goes first
+            if (_hidesSelection(currentSelection))
+            {
+                dismissNotification();
+            }
             _setSelectedMenuItemIndex(currentSelection);
         }
     }

@@ -370,6 +370,40 @@ static void testOverlayTextY()
     CHECK(centered, "every band up to 40 pixels: text that fits has the same room above and below, or one pixel more below");
 }
 
+// Whether two runs of rows share a row: a menu row and the band of a
+// notification that stands on the bottom of the content area
+static void testRowsOverlap()
+{
+    printf("rowsOverlap\n");
+
+    CHECK(rowsOverlap(50, 10, 52, 10) && rowsOverlap(52, 10, 50, 10), "the fifth menu row of 128x64, rows 50 to 59, and the band from 52 share rows, whichever is named first");
+    CHECK(!rowsOverlap(40, 10, 50, 10) && !rowsOverlap(50, 10, 40, 10), "a run that ends where the other starts shares none");
+    CHECK(rowsOverlap(41, 10, 50, 10), "one row in common is enough");
+    CHECK(!rowsOverlap(50, 0, 40, 20) && !rowsOverlap(40, 20, 50, 0), "a run of no rows shares none");
+    CHECK(rowsOverlap(65530, 10, 65535, 1) && !rowsOverlap(65530, 10, 0, 1), "a run that passes 16 bits does not come back to the top of the panel");
+
+    bool asRows = true;
+    for (uint16_t firstTop = 0; firstTop < 40; firstTop++)
+    {
+        for (uint16_t firstHeight = 0; firstHeight < 12; firstHeight++)
+        {
+            for (uint16_t secondTop = 0; secondTop < 40; secondTop++)
+            {
+                for (uint16_t secondHeight = 0; secondHeight < 12; secondHeight++)
+                {
+                    bool shared = false;
+                    for (uint16_t row = firstTop; row < firstTop + firstHeight; row++)
+                    {
+                        shared = shared || (row >= secondTop && row < secondTop + secondHeight);
+                    }
+                    asRows = asRows && rowsOverlap(firstTop, firstHeight, secondTop, secondHeight) == shared;
+                }
+            }
+        }
+    }
+    CHECK(asRows, "for every pair of runs up to row 51 it is true exactly when a row lies in both");
+}
+
 // The layout of a confirmation with labels of so many characters. A label is
 // drawn with its marker, "<Left" from 2 pixels inside the left edge of the
 // panel and "Right>" up to 2 pixels inside the right edge.
@@ -4736,6 +4770,7 @@ int main()
     testSaturatingSubtract();
     testCenteredOffset();
     testOverlayTextY();
+    testRowsOverlap();
     testConfirmLayout();
     testStepIndex();
     testEnabledIndex();

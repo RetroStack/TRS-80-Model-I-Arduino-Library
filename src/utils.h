@@ -80,6 +80,7 @@ void pathToUpperCase(char *path);                                    // Put the 
 uint16_t saturatingSubtract(uint16_t a, uint16_t b);     // a - b, or 0 when b is larger
 uint16_t centeredOffset(uint16_t outer, uint16_t inner); // Where something of size inner starts when centered in outer, 0 when it does not fit
 uint16_t overlayTextY(uint16_t bandTop, uint16_t bandHeight, uint16_t textHeight); // Y of text centered in a band, the top of the band when the text is higher than it
+bool rowsOverlap(uint16_t firstTop, uint16_t firstHeight, uint16_t secondTop, uint16_t secondHeight); // Whether two runs of rows of a panel share a row; a run of no rows shares none
 
 bool stepIndex(uint8_t &index, uint8_t count, bool forward); // Move one item through a list, wrapping at either end; false, index untouched, when the list is empty
 

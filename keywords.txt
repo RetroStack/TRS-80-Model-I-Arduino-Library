@@ -905,6 +905,7 @@ rgb565Luminance	KEYWORD2
 rgb565IsMonoForeground	KEYWORD2
 rgb565TextColorOn	KEYWORD2
 overlayTextY	KEYWORD2
+rowsOverlap	KEYWORD2
 stepIndex	KEYWORD2
 pageCount	KEYWORD2
 pageOfIndex	KEYWORD2

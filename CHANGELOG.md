@@ -863,6 +863,12 @@ published version meets the changes of all three entries.
   the last button, a disabled button for the next one that can be selected,
   and on an open screen the buttons are drawn once. A step with LEFT or RIGHT
   draws them once as before.
+- **Menus:** on a panel without a footer, such as the 128x64 OLED, a
+  notification stands on the bottom rows of a `MenuScreen` and was drawn again
+  on top after every step, so that a selection moved onto the row under it
+  stayed hidden for the rest of its time. A step onto a row the notification
+  covers now dismisses the notification first. `utils.h` has `rowsOverlap()`
+  for the test.
 
 ### Added
 
