@@ -2,6 +2,79 @@
 
 This document provides a comprehensive reference of all classes and functions available in the TRS-80 Model1 library.
 
+## Table of Contents
+
+The list groups the sections by layer, which is not the order they stand in.
+
+- [Repository Layout](#repository-layout)
+- The shield, its displays and its input
+  - [M1ShieldClass (M1Shield.h)](#m1shieldclass-m1shieldh)
+  - [RenderTarget (RenderTarget.h)](#rendertarget-rendertargeth)
+  - [RenderManager (RenderManager.h)](#rendermanager-rendermanagerh)
+  - [DisplayRenderTarget (DisplayRenderTarget.h)](#displayrendertarget-displayrendertargeth)
+  - [DisplayProviderBase (DisplayProviderBase.h)](#displayproviderbase-displayproviderbaseh)
+  - [DisplayProviderTFT (DisplayProviderTFT.h)](#displayprovidertft-displayprovidertfth)
+  - [DisplayProviderMono (DisplayProviderMono.h)](#displayprovidermono-displayprovidermonoh)
+  - [DisplayProvider (DisplayProvider.h)](#displayprovider-displayproviderh)
+  - [Input Kernel (InputKernel.h)](#input-kernel-inputkernelh)
+- The screens
+  - [Screen (Screen.h)](#screen-screenh)
+  - [ContentScreen (ContentScreen.h)](#contentscreen-contentscreenh)
+  - [MenuScreen (MenuScreen.h)](#menuscreen-menuscreenh)
+  - [ButtonScreen (ButtonScreen.h)](#buttonscreen-buttonscreenh)
+  - [ConsoleScreen (ConsoleScreen.h)](#consolescreen-consolescreenh)
+  - [TextFileViewer (TextFileViewer.h)](#textfileviewer-textfileviewerh)
+  - [BinaryFileViewer (BinaryFileViewer.h)](#binaryfileviewer-binaryfileviewerh)
+  - [FileBrowser (FileBrowser.h)](#filebrowser-filebrowserh)
+  - [LoggerScreen (LoggerScreen.h)](#loggerscreen-loggerscreenh)
+  - [UI Hints (UIHints.h)](#ui-hints-uihintsh)
+  - [UI Texts (UITexts.h)](#ui-texts-uitextsh)
+  - [UI Theme (UITheme.h)](#ui-theme-uithemeh)
+- The Model I
+  - [Model1Class (Model1.h)](#model1class-model1h)
+  - [Keyboard (Keyboard.h)](#keyboard-keyboardh)
+  - [KeyboardChangeIterator (KeyboardChangeIterator.h)](#keyboardchangeiterator-keyboardchangeiteratorh)
+  - [Video (Video.h)](#video-videoh)
+  - [Cassette (Cassette.h)](#cassette-cassetteh)
+  - [ROM (ROM.h)](#rom-romh)
+  - [ROM Signatures (ROMSignatures.h)](#rom-signatures-romsignaturesh)
+- The bus below the Model I classes
+  - [AddressBus (AddressBus.h)](#addressbus-addressbush)
+  - [BusBase (BusBase.h)](#busbase-busbaseh)
+  - [DataBus (DataBus.h)](#databus-databush)
+  - [Model1LowLevel (Model1LowLevel.h)](#model1lowlevel-model1lowlevelh)
+  - [Port Configuration (port_config.h)](#port-configuration-port_configh)
+  - [Port Macros (port_macros.h)](#port-macros-port_macrosh)
+  - [BusText (BusText.h)](#bustext-bustexth)
+- The SD card and logging
+  - [SDCardClass (SDCard.h)](#sdcardclass-sdcardh)
+  - [ILogger (ILogger.h)](#ilogger-iloggerh)
+  - [SerialLogger (SerialLogger.h)](#seriallogger-serialloggerh)
+  - [SDCardLogger (SDCardLogger.h)](#sdcardlogger-sdcardloggerh)
+  - [CompositeLogger (CompositeLogger.h)](#compositelogger-compositeloggerh)
+- Helpers
+  - [FlashBuffer (FlashBuffer.h)](#flashbuffer-flashbufferh)
+  - [Utils (utils.h)](#utils-utilsh)
+- Tests
+  - [Native Tests (extras/test/)](#native-tests-extrastest)
+
+## Repository Layout
+
+| Folder          | What it holds                                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `src/`          | The library: a header for each class or group of names below, and a source beside it where it has code                             |
+| `docs/`         | A page for each class, and the pages across classes: pin mapping, compatibility, troubleshooting, migration, the TEST modification |
+| `examples/`     | The example sketches in four groups, `M1Shield`, `Model1`, `UI` and `Logger`, each sketch with a README                            |
+| `extras/test/`  | The native tests, see [Native Tests](#native-tests-extrastest)                                                                     |
+| `extras/tools/` | The checkers of the indexes, the docs, the example READMEs, the dependency versions and the panel blocks, and `index-add.py`       |
+| `extras/bench/` | What only a Model I on the bench can settle, one entry for each statement nobody has measured yet                                  |
+| `extras/ci/`    | `own-warnings.sh`, the warning gate of the build                                                                                   |
+| `extras/sizes/` | The flash and SRAM each example takes, as a baseline, and the probe that has the compiler print the size of the larger objects     |
+| `Shield/`       | The KiCad project and the Gerber files of the shield, revision 1.5                                                                 |
+| `Case/`         | The case for the shield, as models for a 3D printer                                                                                |
+| `Images/`       | The pictures the READMEs show                                                                                                      |
+| `.github/`      | The workflows, the issue forms, the pull request template and the instructions for Copilot                                         |
+
 ## M1ShieldClass (M1Shield.h)
 
 - `M1ShieldClass()` // Default constructor
@@ -1367,14 +1440,21 @@ What the buttons and the stick of the shield amount to, as a state machine on pl
 
 ## Native Tests (extras/test/)
 
-Host-compiled tests, run with `make -C extras/test`. Everything else in `src/`
-reaches AVR registers or the Arduino core and can only be compile-checked.
+Host-compiled tests, run with `make -C extras/test`; [extras/test/README.md](extras/test/README.md) says what each check covers.
+Everything else in `src/` reaches AVR registers or the Arduino core and can only be compile-checked. The binaries, in the
+order of `TESTS` in `extras/test/Makefile`:
 
-- `test_RenderManager.cpp` - the render-target registry and render-pass state
-- `test_utils.cpp` - the pure helpers in `utils`: chunking, paths, saturating and centering arithmetic, overlay text position, confirm layout, list stepping, page maths, hex view layout, RGB565 luminance, pin use, the control hints of every screen and state and their fit in a footer
+- `test_RenderManager.cpp` - the render-target registry, the render pass, what `displayAll()` reports, and what a target answers by default
+- `test_utils.cpp` - the pure helpers in `utils` that the screens share: paths and what a folder listing shows, saturating and centering arithmetic, overlay text position, confirm layout, list stepping and windows, page maths, the header, hex view layout and rows, RGB565 luminance, pin use, footer slots and label pairs, console layout and paging, the paging prompt and its countdown, the control hints of every screen and state and their fit in a footer, the texts of `UITexts.h`, the page index of the text viewer, wrapped lines, file sizes, and the ring of a logger screen
+- `test_version.cpp` - the version in `M1Version.h` against the one in `library.properties`
 - `test_SDCard.cpp` - the SD mount helper: remembered mounts, a card pulled, swapped or put back between two operations, the path as a C string, a String and a flash string, and the status of an empty slot, a faulty card and a card without a FAT volume
-- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the columns of the 64- and 32-character layouts, the ROM signature search, the checksum of an empty ROM slot, the direction of a 16-bit bus, tone and note timing, `KeyboardChangeIterator` itself, which LED channels give up PWM to a refresh timer, and the memory map by name against the numbers it replaced, for all 65536 addresses
-- `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background
-- `test_input.cpp` - the input kernel: stick regions, one report per press, the 40 ms after a press, contact bounce on release, tap rhythms, repeat timing of a held direction and of a held direction button, a stick or a button held while a screen opens, a button asked for on its own, what a screen is sent on each pass
-- `stub/` - the minimum Arduino surface those two need
+- `test_UITheme.cpp` - the UI palette: every background and text pair is readable on a 1-bit panel, color panel values are pinned, notification text follows its background; the character cell, the rule for a small display and the chrome of each display
+- `test_hardware.cpp` - the pure helpers behind the hardware classes: chunked walks of all 65536 bytes of the address space and the progress of a dump, the order of overlapping memory copies, cutting the state text into log lines, the Video cursor, the columns of the 64- and 32-character layouts, the ROM signature search and the names of the ROM sets, the checksum of an empty ROM slot, tone and note timing, `KeyboardChangeIterator` itself, which LED channels give up PWM to a refresh timer, and the memory map by name against the numbers it replaced, for all 65536 addresses
+- `test_input.cpp` - the input kernel: stick regions, one report per press, the 40 ms after a press, contact bounce on release, tap rhythms, repeat timing of a held direction and of a held direction button, the stick taken on its own, a stick or a button held while a screen opens, a button asked for on its own, what a screen is sent on each pass
+- `test_loggers.cpp` - the three loggers with a serial port and a card the test supplies: line ends, muting and minimum level, timestamps, what `write()` takes and returns, `flush()`, the list of a `CompositeLogger`, an `SDCardLogger` that fails, the formatter of `ILogger`, and the layout of the lines of a `LoggerScreen`
+- `test_text.cpp` - binary and hex strings, the status characters of the buses, the line ends of the loggers, `FlashBuffer`, and paths in the smallest buffers
+- `test_screens.cpp`, with `test_screens_flow.cpp`, `test_screens_lists.cpp`, `test_screens_viewers.cpp` and `test_screens_trace.cpp` - `M1Shield` and the screens on a board the test plays: what the displays record, the pins, a change of screens, the dialogs, menus and rows of buttons, the file browser and the two viewers; `make -C extras/test trace` writes the draw-call trace
+- `test_screens.h` - the probe screens and the helpers the sources of `test_screens` share
+- `content_area.h` - the content area of a `ContentScreen` on a display of a size, for the tests that do not build the screens
+- `stub/` - the Arduino core, `Adafruit_GFX`, `Print`, `String` and the SD library as far as the tests use them; `FakeRenderTarget.h`, a render target without a display; `FakeShield.h` and `FakeShield.cpp`, the board, the card, the tape of inputs and a display that records; `Model1Stub.cpp`, the part of `Model1` that `M1Shield` asks for
 - `check.h` - the `CHECK` macro and `checkSummary()` that every test includes
