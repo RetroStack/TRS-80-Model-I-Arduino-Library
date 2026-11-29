@@ -9,6 +9,8 @@ Nothing in that build runs on hardware. It shows that the code compiles; it cann
 - [Board and Core](#board-and-core)
 - [Dependencies](#dependencies)
 - [Display Providers](#display-providers)
+- [Fitting a Panel](#fitting-a-panel)
+- [Model I](#model-i)
 - [Shield Revisions](#shield-revisions)
   - [What the Repository Says](#what-the-repository-says)
   - [What It Does Not Say](#what-it-does-not-say)
@@ -72,6 +74,37 @@ One provider class per panel, each in a header of its own name (`Display_ILI9341
 - **`Display_ILI9325`** includes a driver header that is in none of the packages of `library.properties`, and this repository does not say where to get it. The workflow leaves the provider out because the library with that header is not published. A sketch that includes `Display_ILI9325.h` needs that driver installed.
 - **The two monochrome providers** take their bus in the constructor: `Display_SSD1306` is on SPI by default, `Display_SH1106` on I2C.
 - The versions are those of [Dependencies](#dependencies). [DisplayProvider](DisplayProvider.md) describes the providers themselves, and [Troubleshooting](Troubleshooting.md#the-display-stays-blank) what to check when a panel stays blank.
+
+## Fitting a Panel
+
+The shield takes an SPI panel on its header J4 and an I2C panel on J5. [Shield Headers](PinMapping.md#shield-headers) gives the pin order, the supply and the levels of both; a module fits when its pins come in that order and it takes that supply and those levels. In short, J4 supplies 3.3 V, passes its five signals through dividers and has no MISO pin, and J5 carries a 5 V supply and 5 V signals.
+
+Each provider sets up one variant of its controller in `create()`. A module of another variant may stay blank, show its picture shifted or show wrong colors:
+
+| Provider class           | Header                              | What `create()` sets up                                                                                                                           | Run on the shield |
+| ------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `Display_ST7789_320x240` | J4                                  | `Adafruit_ST7789`, `init(240, 320, SPI_MODE0)`, rotation 3: a module with a chip select pin, in SPI mode 0                                        | Not recorded      |
+| `Display_ST7789_240x240` | J4                                  | `Adafruit_ST7789`, `init(240, 240, SPI_MODE0)`, rotation 0                                                                                        | Not recorded      |
+| `Display_ST7789_320x170` | J4                                  | `Adafruit_ST7789`, `init(170, 320, SPI_MODE0)`, rotation 3                                                                                        | Not recorded      |
+| `Display_ST7735`         | J4                                  | `Adafruit_ST7735`, `initR(INITR_BLACKTAB)`, rotation 3: the black-tab variant of the ST7735R                                                      | Not recorded      |
+| `Display_ST7796`         | J4                                  | `Adafruit_ST7796S`, `init(320, 480, 0, 0, ST7796S_BGR)`, rotation 1, colors inverted                                                              | Not recorded      |
+| `Display_ILI9341`        | J4                                  | `Adafruit_ILI9341`, `begin()`, rotation 3                                                                                                         | Not recorded      |
+| `Display_HX8357`         | J4                                  | `Adafruit_HX8357`, `begin(HX8357D)`, rotation 0: the HX8357D, not the HX8357B                                                                     | Not recorded      |
+| `Display_SSD1306`        | J4 (SPI, the default) or J5 (I2C)   | `Adafruit_SSD1306` at 128x64, `begin(SSD1306_SWITCHCAPVCC, address)`: the panel makes its own drive voltage; on I2C at 0x3C or the address given | Not recorded      |
+| `Display_SH1106`         | J5 (I2C, the default) or J4 (SPI)   | `Adafruit_SH1106G` at 128x64; on I2C at 0x3C or the address given, after waiting half a second, switching the panel off and waiting another second | Not recorded      |
+| `Display_ILI9325`        | The pins of J4, as the provider has them | `Adafruit_ILI9325(cs, dc, rst)`, `begin()`, rotation 3; the driver is not published, so which bus the panel needs is not known                | Not recorded      |
+
+The last column is for the owner of the repository to fill in from bench tests: which module ran with which provider on revision 1.5 of the shield. OLED panels that stay blank after a cold start or after being plugged in again are [issue #19](https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues/19); [The Display Stays Blank](Troubleshooting.md#the-display-stays-blank) goes through the checks.
+
+## Model I
+
+The library reaches the Model I through its 40-pin edge connector, which has the same signals on every revision. What differs from one machine to the next:
+
+- **Edge pin 39.** In RetroStack's board files it carries +5V on revisions A, D and E and ground on revision G. The shield wires it to Mega pin 17, which `Model1.isPowered()` reads. On a machine with ground there, `isPowered()` is always `false`, and the first `activateTestSignal()` after each `begin()` warns that the Model I appears to be off; the bus is taken all the same. [Power and Ground](PinMapping.md#power-and-ground) and [Power Detection](Model1.md#power-detection) have the details. Measure pin 39 on your machine before anything is connected to it.
+- **The TEST modification.** On an unmodified Model I, taking the bus with TEST* does not keep the state of the machine for the moment it gets the bus back. [TEST Signal Fix](TESTMod.md) explains the cause and the modification that cures it, and when it is needed.
+- **Clones.** `identifyROM()` names the ROMs of the System-80, the LNW-80 and the HT-1080Z, so a sketch can tell them apart. Whether their bus works with the library has not been tried.
+
+None of this was measured for this page: it is read from the board files, the schematic of the shield and the source. Which revisions the library has run on is not recorded.
 
 ## Shield Revisions
 

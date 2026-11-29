@@ -24,7 +24,7 @@ This library is ideal for:
 ## Hardware Requirements
 
 - **Arduino Mega 2560** (required for sufficient GPIO pins)
-- **TRS-80 Model I** (any revision)
+- **TRS-80 Model I**; the revisions differ at edge pin 39, see [Compatibility](Compatibility.md#model-i)
 - **Connection method**:
   - **Recommended**: TRS-80 Model I Arduino Shield (M1Shield) for safe, reliable connections
   - **Advanced**: Direct wiring using our comprehensive pin mapping guide

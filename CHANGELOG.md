@@ -1045,6 +1045,12 @@ messages on.
   another wiring moves in the table as well.
   `KeyboardChangeIterator::SHIFT_ROW` and `SHIFT_MASK` place the shift key.
   Every value is the one it was.
+- **Docs:** `docs/Compatibility.md` says what differs between Model I
+  machines, edge pin 39 by revision, the TEST modification and the clones
+  known by their ROMs, and how a panel fits the shield: the header of each
+  provider, the variant of its controller that `create()` sets up, and a
+  column for the modules that ran on the shield, still empty.
+  `docs/README.md` no longer says "any revision". Bench check owed.
 
 ### Changed
 
