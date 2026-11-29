@@ -53,6 +53,9 @@ public:
     size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to SD card, one open per line; 0 when muted or failed
     void flush() override;                                     // Write a line that has not ended yet to SD card
 
+    // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number
+    using ILogger::write;
+
     void setTimestampEnabled(bool enabled); // Start each log line with the time since power-on as HH:MM:SS, and each run with one session marker line (off by default); the Print path is written as it is
     bool isTimestampEnabled() const;        // Check if log lines start with a timestamp
 };

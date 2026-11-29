@@ -124,9 +124,26 @@ The arguments are evaluated before the test, with or without a logger. An argume
 ```cpp
 virtual size_t write(uint8_t ch) = 0;
 virtual size_t write(const uint8_t *buffer, size_t size) = 0;
+using Print::write;
+size_t write(unsigned long n);
+size_t write(long n);
+size_t write(unsigned int n);
+size_t write(int n);
 ```
 
 A logger is a `Print`, so `print()` and `println()` of the Arduino core work on it, and it can be handed to anything that prints to a `Print &`: `Model1.printMemoryContents(logger, 0x3C00, 64)` or `rom.printROMContents(logger, 0)`. What is printed this way has no level, no prefix and no timestamp: it is text as it is. Only [`mute()`](#muting-and-minimum-level) stops it.
+
+`write()` has the forms it has on `Serial`. The first two are the ones a logger implements. `using Print::write;` keeps the two that `Print` adds for `char`, and the last four take a number:
+
+```cpp
+logger.write("text");    // The text, 4 characters
+logger.write(buffer, 4); // 4 characters of a buffer of char or of uint8_t
+logger.write('A');       // One character
+logger.write(65);        // The same character: a number is the one byte it is, never its digits
+logger.write(0);         // One byte of the value 0
+```
+
+A number wider than a byte is cut to its low byte, as on `Serial`; `print()` is what writes a number as digits. The number forms are there so that `write(0)` means a byte: without them the compiler could not tell it from a text that is not there.
 
 ## Which Argument Is a Format String
 
@@ -247,6 +264,9 @@ public:
   size_t write(uint8_t ch) override;
   size_t write(const uint8_t *buffer, size_t size) override;
 
+  // The two methods above hide the other forms of write(); this brings them back
+  using ILogger::write;
+
 protected:
   void _logFormatted(Level level, const char *message) override;
 
@@ -338,7 +358,7 @@ void loop()
 
 What the parts are for:
 
-- **The `using` declarations.** A class that declares `info(const char *, ...)` hides the inherited `info(String)`. Without the declarations, `logger.info(String("text"))` does not compile on an object of the class. Through an `ILogger &` both forms are there either way.
+- **The `using` declarations.** A class that declares `info(const char *, ...)` hides the inherited `info(String)`. Without the declarations, `logger.info(String("text"))` does not compile on an object of the class. Through an `ILogger &` both forms are there either way. The same holds for `write()`: the two overrides hide `write("text")` and the forms for a number, and `using ILogger::write;` brings them back. Without it `logger.write("text")` on an object of the class writes one meaningless byte, with no more than a warning from the compiler.
 - **The format attribute** makes the compiler check the conversions of a call on the class against its arguments. It stands behind `override`, with 2 and 3 as its numbers, because the object itself counts as the first argument. It is optional.
 - **`bool _accepts(Level level) const`** (protected) tells whether a line of a level is to be logged: the logger is not muted and the level is not below its minimum level. The level methods and `write()` are the logger's own, so muting and the minimum level only work on them if they ask: `_accepts()` in a level method, `isMuted()` in `write()`. `ILogger` asks by itself for what it does: the `F()` forms, the `String` forms and whatever reaches the logger through a `CompositeLogger`.
 - **`virtual void _logFormatted(Level level, const char *message)`** (protected) receives a message that is formatted already: every `F()` line, and every line a `CompositeLogger` forwards. It is optional. Without the override such a message goes to the level method as the argument of `"%s"` and is formatted a second time, into the logger's own buffer, which costs a second 255 bytes of stack.

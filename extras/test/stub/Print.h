@@ -50,6 +50,7 @@ public:
     virtual void flush() {}
 
     size_t write(const char *text) { return write(reinterpret_cast<const uint8_t *>(text), strlen(text)); }
+    size_t write(const char *buffer, size_t size) { return write(reinterpret_cast<const uint8_t *>(buffer), size); }
     size_t print(const char *text) { return write(text); }
     size_t print(const __FlashStringHelper *text)
     {

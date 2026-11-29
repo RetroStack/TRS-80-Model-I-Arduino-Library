@@ -427,6 +427,83 @@ static void testWriteResults()
     Serial.out.clear();
 }
 
+static const size_t NOT_OFFERED = static_cast<size_t>(-1); // What writeText() and writeChars() return where the call does not compile
+
+// write() of a text, on a class that offers that form as Serial does. The
+// argument 0 picks this form wherever its call compiles.
+template <typename Target>
+static auto writeText(Target &target, const char *text, int) -> decltype(target.write(text))
+{
+    return target.write(text);
+}
+
+// And on a class that does not
+template <typename Target>
+static size_t writeText(Target &, const char *, long)
+{
+    return NOT_OFFERED;
+}
+
+// write() of a buffer of char with its size, picked the same way
+template <typename Target>
+static auto writeChars(Target &target, const char *buffer, size_t size, int) -> decltype(target.write(buffer, size))
+{
+    return target.write(buffer, size);
+}
+
+template <typename Target>
+static size_t writeChars(Target &, const char *, size_t, long)
+{
+    return NOT_OFFERED;
+}
+
+// The forms of write() a sketch knows from Serial: a text, a buffer of char, and a number as the one byte it is
+static void testWriteForms()
+{
+    printf("write() with a text, a buffer of char and a number\n");
+    freshCard();
+    SerialLogger serial;
+    SDCardLogger sd;
+    sd.begin();
+    std::string &file = card.files["log.txt"];
+    SketchLogger sketch;
+    CompositeLogger composite;
+    composite.addLogger(&sketch);
+    ILogger &plain = sketch;
+    const char buffer[] = {'x', 'y', 'z'};
+
+    CHECK(writeText(serial, "abc", 0) == 3 && Serial.out == "abc", "write(\"abc\") on a SerialLogger writes the three characters, as it does on Serial");
+    CHECK(writeText(sd, "abc\n", 0) == 5 && file == "abc\r\n", "on an SDCardLogger it puts the text into the file");
+    CHECK(writeText(composite, "abc", 0) == 3 && sketch.out == "abc", "on a CompositeLogger it reaches the registered loggers");
+    sketch.out.clear();
+    CHECK(writeText(plain, "abc", 0) == 3 && sketch.out == "abc", "and through an ILogger & it reaches a logger a sketch wrote");
+
+    Serial.out.clear();
+    file.clear();
+    sketch.out.clear();
+    CHECK(writeChars(serial, buffer, 2, 0) == 2 && Serial.out == "xy", "write(buffer, 2) with a buffer of char writes two characters on a SerialLogger");
+    CHECK(writeChars(sd, buffer, 3, 0) == 3 && writeText(sd, "\n", 0) == 2 && file == "xyz\r\n", "three, and the line end that sends them to the card, on an SDCardLogger");
+    CHECK(writeChars(composite, buffer, 3, 0) == 3 && writeChars(plain, buffer, 1, 0) == 1 && sketch.out == "xyzx", "and the same on a CompositeLogger and through an ILogger &");
+
+    Serial.out.clear();
+    CHECK(serial.write(0) == 1 && Serial.out == std::string(1, '\0'), "write(0) is one byte of the value 0, not a text that is not there");
+    Serial.out.clear();
+    const uint8_t byte = 'F';
+    CHECK(serial.write('a') == 1 && serial.write(66) == 1 && serial.write(0x143u) == 1 && serial.write(68L) == 1 && serial.write(0x10045UL) == 1 && serial.write(byte) == 1 && Serial.out == "aBCDEF",
+          "a character and a number of every integer type are one byte each, the low byte of a wider number");
+    sketch.out.clear();
+    CHECK(composite.write(0) == 1 && composite.write('a') == 1 && plain.write(66) == 1 && plain.write(0x143u) == 1 && sketch.out == std::string("\0aBC", 4), "also on a CompositeLogger and through an ILogger &");
+    file.clear();
+    CHECK(sd.write('a') == 1 && sd.write(10) == 2 && file == "a\r\n", "and on an SDCardLogger, where the number 10 is the line feed that ends the line");
+
+    Serial.out.clear();
+    sketch.out.clear();
+    serial.mute();
+    composite.mute();
+    CHECK(writeText(serial, "abc", 0) == 0 && writeChars(serial, buffer, 3, 0) == 0 && serial.write(65) == 0 && Serial.out.empty(), "a muted SerialLogger takes none of these forms");
+    CHECK(writeText(composite, "abc", 0) == 0 && writeChars(composite, buffer, 3, 0) == 0 && composite.write(65) == 0 && sketch.out.empty(), "nor does a muted CompositeLogger");
+}
+
 // write() with a buffer of more bytes than 16 bits count, which a host can hand over
 static void testSerialLongBuffer()
 {
@@ -1141,6 +1218,7 @@ int main()
     testCompositeRegistry();
     testMissingBuffer();
     testWriteResults();
+    testWriteForms();
     testSerialLongBuffer();
     testLoggerInUse();
     testNullSafeLogging();

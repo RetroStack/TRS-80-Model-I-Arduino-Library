@@ -36,6 +36,9 @@ public:
     size_t write(uint8_t ch) override;                         // Write single character to serial output, a line feed as CR LF; 0 when muted
     size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to serial output; 0 when muted
 
+    // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number
+    using ILogger::write;
+
     void setTimestampEnabled(bool enabled); // Start each log line with the time since power-on as HH:MM:SS (off by default); the Print path is written as it is
     bool isTimestampEnabled() const;        // Check if log lines start with a timestamp
 };

@@ -303,7 +303,7 @@ bool open() override;
 ```
 
 - `open()` opens the console and then replays the [buffer](#log-buffer).
-- `print()` and `println()` write text between the log lines, without time and level, in the colors set with `setTextColor()`.
+- `print()`, `println()` and every form of [`write()`](ConsoleScreen.md#print-interface) write text between the log lines, without time and level, in the colors set with `setTextColor()`.
 - `cls()` clears the display. The buffer keeps its lines.
 - **Menu** goes to the screen set with [`setBackScreen()`](ContentScreen.md#back-navigation), and the footer then shows `[M] Back`. Without a back screen Menu does nothing and the footer is empty.
 - `_executeOnce()`, the auto-forward and the notifications and dialogs of `ContentScreen` work as on a console.

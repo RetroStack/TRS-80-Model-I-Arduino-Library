@@ -8,6 +8,22 @@ published version meets the changes of all three entries.
 
 ### Breaking
 
+- **Loggers, console and Video:** `write("text")` now writes the text.
+  `ILogger`, `SerialLogger`, `SDCardLogger`, `CompositeLogger`,
+  `ConsoleScreen`, `LoggerScreen` and `Video` declared `write(uint8_t)` and
+  `write(const uint8_t *, size_t)` and so hid the `write(const char *)` of
+  `Print`: `logger.write("text")` compiled with no more than a warning and
+  wrote one byte, the low byte of the address of the text. These classes now
+  keep the forms of `Print` and have the four forms for a number that
+  `Serial` has. `write("text")` writes the text, `write(buffer, size)` takes a
+  buffer of `char` without a cast, and `write(0)`, `write('A')` and
+  `write(65)` write one byte as before. A sketch that relied on the single
+  byte gets the whole text. `write()` with a `float`, a `double` or a 64-bit
+  number, which was cut to a byte, no longer compiles, as on `Serial`. A
+  logger of your own that overrides the two `write()` methods adds
+  `using ILogger::write;` to offer the other forms on its objects; through an
+  `ILogger &` they are there without it.
+
 ### Fixed
 
 - **Docs:** `docs/PinMapping.md`, `docs/README.md` and

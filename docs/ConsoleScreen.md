@@ -60,9 +60,14 @@ void showHello() {
 ```cpp
 size_t write(uint8_t c) override;
 size_t write(const uint8_t *buffer, size_t size) override;
+using Print::write;
+size_t write(unsigned long n);
+size_t write(long n);
+size_t write(unsigned int n);
+size_t write(int n);
 ```
 
-These two are what `ConsoleScreen` implements of Arduino's `Print`. Every `print()` and `println()` of `Print` ends up in them, so a console takes a C-string, an Arduino `String`, a text from flash, a character, and numbers with a base or a number of decimals:
+The first two are what `ConsoleScreen` implements of Arduino's `Print`. Every `print()` and `println()` of `Print` ends up in them, so a console takes a C-string, an Arduino `String`, a text from flash, a character, and numbers with a base or a number of decimals:
 
 ```cpp
 void printForms(ConsoleScreen &console, uint16_t address, float volts) {
@@ -76,6 +81,8 @@ void printForms(ConsoleScreen &console, uint16_t address, float volts) {
 ```
 
 Because it is a `Print`, a console can also be handed to code that prints to a `Print &`, such as `Model1.printMemoryContents()`.
+
+`write()` itself has the forms it has on `Serial`. `console.write("text")` prints the text, `console.write(buffer, size)` takes a buffer of `char` or of `uint8_t`, and `console.write('A')`, `console.write(65)` or `console.write(0)` writes one byte, the low byte of a wider number. `using Print::write;` and the four forms for a number are there for that: a class that implements the first two hides the others, and without the forms for a number the compiler could not tell `write(0)` from a text that is not there. A number is written as digits by `print()`, never by `write()`.
 
 How text is laid out:
 

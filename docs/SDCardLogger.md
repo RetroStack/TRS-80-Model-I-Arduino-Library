@@ -110,9 +110,12 @@ logger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);
 size_t write(uint8_t ch) override;
 size_t write(const uint8_t *buffer, size_t size) override;
 void flush() override;
+using ILogger::write;
 ```
 
 An `SDCardLogger` is a `Print`: `logger.print()` and `logger.println()` put their text into the file as it is, without a level, a prefix or a timestamp, and the logger can be handed to anything that prints to a `Print &`, such as `rom.printROMContents(logger, 0)`.
+
+`write()` has the forms it has on `Serial`: `logger.write("text")` takes the text, `logger.write(buffer, size)` takes a buffer of `char` as well, and `logger.write(65)` or `logger.write(0)` takes one byte. [ILogger](ILogger.md#print-interface) lists them.
 
 Printed text is not written character by character. The logger holds it back, up to 64 characters, and writes what it holds with one open of the file
 

@@ -180,6 +180,9 @@ public:
     {
         return (_parent != nullptr && !isMuted()) ? _parent->write(buffer, size) : 0;
     }
+
+    // Keep the other forms of write() of ILogger beside the two overrides above
+    using ILogger::write;
 };
 
 // Constructor with the title "Logger", which is held in flash

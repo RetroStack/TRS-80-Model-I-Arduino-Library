@@ -484,11 +484,16 @@ video.writeRaw(10, 5, bar, 4); // Four solid blocks from column 10 of row 5
 ```cpp
 size_t write(uint8_t ch) override;
 size_t write(const uint8_t *buffer, size_t size) override;
+using Print::write;
+size_t write(unsigned long n);
+size_t write(long n);
+size_t write(unsigned int n);
+size_t write(int n);
 ```
 
-Implements the Print interface for standard Arduino print functionality.
+Implements the Print interface for standard Arduino print functionality. The first two are what `Video` implements; the others are the forms `write()` has on `Serial`: `video.write("text")` writes the text at the cursor, `video.write(buffer, size)` takes a buffer of `char` as well, and `video.write('A')`, `video.write(65)` or `video.write(0)` writes one character, the low byte of a wider number. A number is written as digits by `print()`, never by `write()`.
 
-Both return the number of characters written, which is 0, after one error in the log, when the bus is not mutable. The inherited `print()` and `println()` methods report the same count. A `println()` that is refused logs one error and not a second one for its line ending.
+All of them return the number of characters written, which is 0, after one error in the log, when the bus is not mutable. The inherited `print()` and `println()` methods report the same count. A `println()` that is refused logs one error and not a second one for its line ending.
 
 ## Reading Methods
 

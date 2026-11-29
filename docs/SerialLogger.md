@@ -76,9 +76,12 @@ logger.unmute();
 ```cpp
 size_t write(uint8_t ch) override;
 size_t write(const uint8_t *buffer, size_t size) override;
+using ILogger::write;
 ```
 
 A `SerialLogger` is a `Print`: `logger.print()` and `logger.println()` write their text to `Serial` as it is, without a level, a prefix or a timestamp, and the logger can be handed to anything that prints to a `Print &`, such as `Model1.printMemoryContents(logger, 0x3C00, 64)`.
+
+`write()` has the forms it has on `Serial`: `logger.write("text")` writes the text, `logger.write(buffer, size)` takes a buffer of `char` as well, and `logger.write(65)` or `logger.write(0)` writes one byte. [ILogger](ILogger.md#print-interface) lists them.
 
 A line feed that does not follow a carriage return is written as CR LF, so text that ends its lines with `\n` alone shows correctly on a terminal that needs both. Both methods return the number of characters written, which counts the added carriage returns, and 0 while the logger is muted. The minimum level does not apply to printed text.
 

@@ -413,6 +413,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool open()` // Override to initialize timing for one-time execution
 - `size_t write(uint8_t c)` // Write single character to console (Print interface requirement)
 - `size_t write(const uint8_t* buffer, size_t size)` // Write buffer of characters for bulk operations
+- `using Print::write` // Keep write(const char*) and write(const char*, size_t) of Print beside the two above, which hide them
+- `size_t write(unsigned long n)`, `size_t write(long n)`, `size_t write(unsigned int n)`, `size_t write(int n)` // Write the low byte of a number, or a character, as one character, as Serial does; with them write(0) is a byte
 - `void loop()` // Main loop processing for console screen updates
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input actions with standard navigation
 - `void cls()` // Clear screen and reset cursor to top-left
@@ -625,6 +627,8 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `char* read(uint8_t x, uint8_t y, uint16_t length, bool raw)` // Read characters from video memory
 - `size_t write(uint8_t ch)` // Write single character (Print interface)
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer (Print interface)
+- `using Print::write` // Keep write(const char*) and write(const char*, size_t) of Print beside the two above, which hide them
+- `size_t write(unsigned long n)`, `size_t write(long n)`, `size_t write(unsigned int n)`, `size_t write(int n)` // Write the low byte of a number, or a character, as one character, as Serial does; with them write(0) is a byte; 0 if refused
 - `bool print(const char character, bool raw)` // Print character with optional raw mode; false if refused
 - `bool print(uint8_t x, uint8_t y, const char* str)` // Print string at specific coordinates; false if refused
 - `bool print(uint8_t x, uint8_t y, String str)` // Print String object at specific coordinates; false if refused
@@ -855,6 +859,8 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `template <typename... Args> static inline void logDebugF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log debug message from F() format to a logger pointer that may be nullptr
 - `virtual size_t write(uint8_t ch) = 0` // Write single character (Print interface)
 - `virtual size_t write(const uint8_t *buffer, size_t size) = 0` // Write buffer of characters (Print interface)
+- `using Print::write` // Keep write(const char*) and write(const char*, size_t) of Print beside the two above, which hide them
+- `size_t write(unsigned long n)`, `size_t write(long n)`, `size_t write(unsigned int n)`, `size_t write(int n)` // Write the low byte of a number, or a character, as one character, as Serial does; with them write(0) is a byte
 - `bool _accepts(Level level) const` // Protected: whether a line of a level is logged, which is when the logger is not muted and the level is not below its minimum level
 - `virtual void _logFormatted(Level level, const char* message)` // Protected: log a message that is already formatted; the default hands it to the level methods as the argument of "%s"
 - `static void _forwardFormatted(ILogger &logger, Level level, const char *message)` // Protected: hand a formatted message to another logger, unless that logger drops the lines of the level
@@ -873,6 +879,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `using ILogger::debug`, `using ILogger::err`, `using ILogger::info`, `using ILogger::warn` // Keep the String overloads of ILogger beside the overrides above
 - `size_t write(uint8_t ch)` // Write single character to Serial
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to Serial
+- `using ILogger::write` // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number
 - `void setTimestampEnabled(bool enabled)` // Start each log line with the time since power-on as HH:MM:SS (off by default); the Print path is written as it is
 - `bool isTimestampEnabled() const` // Check if log lines start with a timestamp
 
@@ -892,6 +899,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `size_t write(uint8_t ch)` // Write single character to SD card
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to SD card
 - `void flush()` // Write a line of the Print path that has not ended yet to SD card
+- `using ILogger::write` // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number
 - `void setTimestampEnabled(bool enabled)` // Start each log line with the time since power-on as HH:MM:SS, and each run with one session marker line (off by default); the Print path is written as it is
 - `bool isTimestampEnabled() const` // Check if log lines start with a timestamp
 
@@ -917,6 +925,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `size_t write(uint8_t ch)` // Forward character write to all registered loggers
 - `size_t write(const uint8_t* buffer, size_t size)` // Forward buffer write to all registered loggers
 - `void flush()` // Flush all registered loggers, so that one that holds text back writes it
+- `using ILogger::write` // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number
 
 (mute, unmute, isMuted, setMinimumLevel, getMinimumLevel come from `ILogger`)
 

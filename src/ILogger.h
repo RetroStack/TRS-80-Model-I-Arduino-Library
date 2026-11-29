@@ -188,6 +188,36 @@ public:
     virtual size_t write(uint8_t ch) = 0;                         // Write single character (Print interface)
     virtual size_t write(const uint8_t *buffer, size_t size) = 0; // Write buffer of characters (Print interface)
 
+    // Keep write(const char *) and write(const char *, size_t) of Print beside the two above, which hide them
+    using Print::write;
+
+    // The four forms for a number are the ones Serial has. A number is written as the one byte it is, its
+    // low byte; with them write(0) is that byte, where it could as well be a text that is not there.
+
+    // Write the low byte of an unsigned long as one character
+    size_t write(unsigned long n)
+    {
+        return write((uint8_t)n);
+    }
+
+    // Write the low byte of a long as one character
+    size_t write(long n)
+    {
+        return write((uint8_t)n);
+    }
+
+    // Write the low byte of an unsigned int as one character
+    size_t write(unsigned int n)
+    {
+        return write((uint8_t)n);
+    }
+
+    // Write the low byte of an int, or a character, as one character
+    size_t write(int n)
+    {
+        return write((uint8_t)n);
+    }
+
 private:
     static const uint8_t MUTED = 0x80; // Bit of _threshold that mute() sets
 

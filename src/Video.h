@@ -88,6 +88,14 @@ public:
     size_t write(uint8_t ch) override;                         // Write single character (Print interface); 0 if refused
     size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters (Print interface); 0 if refused
 
+    // Keep write(const char *) and write(const char *, size_t) of Print beside the two above, which hide them.
+    // The four forms for a number are the ones Serial has: with them write(0) is a byte, not a missing text.
+    using Print::write;
+    size_t write(unsigned long n) { return write((uint8_t)n); } // Write the low byte of an unsigned long as one character; 0 if refused
+    size_t write(long n) { return write((uint8_t)n); }          // Write the low byte of a long as one character; 0 if refused
+    size_t write(unsigned int n) { return write((uint8_t)n); }  // Write the low byte of an unsigned int as one character; 0 if refused
+    size_t write(int n) { return write((uint8_t)n); }           // Write the low byte of an int, or a character, as one character; 0 if refused
+
     bool print(const char character, bool raw);                         // Print character with raw option; false if refused
     bool print(uint8_t x, uint8_t y, const char *str);                  // Print string at specified position; false if refused
     bool print(uint8_t x, uint8_t y, String str);                       // Print Arduino String object at specified position; false if refused

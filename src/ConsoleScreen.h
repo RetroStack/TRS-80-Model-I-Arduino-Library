@@ -104,6 +104,14 @@ public:
     size_t write(uint8_t c) override;                          // Write a single character to the console (Print interface)
     size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to console (Print interface optimization)
 
+    // Keep write(const char *) and write(const char *, size_t) of Print beside the two above, which hide them.
+    // The four forms for a number are the ones Serial has: with them write(0) is a byte, not a missing text.
+    using Print::write;
+    size_t write(unsigned long n) { return write((uint8_t)n); } // Write the low byte of an unsigned long as one character
+    size_t write(long n) { return write((uint8_t)n); }          // Write the low byte of a long as one character
+    size_t write(unsigned int n) { return write((uint8_t)n); }  // Write the low byte of an unsigned int as one character
+    size_t write(int n) { return write((uint8_t)n); }           // Write the low byte of an int, or a character, as one character
+
     // Screen Interface Implementation
     void loop() override;                                                             // Main loop processing for console screen updates
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle user input actions
