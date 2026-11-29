@@ -690,7 +690,9 @@ void LoggerScreen::_replayBuffer()
         return;
 
     // The history runs through without a stop, whatever the paging mode: a
-    // page that fills is turned by the entry that follows it
+    // page that fills is turned by the entry that follows it. The setting it
+    // found is set again afterwards.
+    const bool wasBlocking = _isPagingBlocking();
     _setPagingBlocking(false);
 
     // Replay entries in chronological order, from the oldest one on. Every
@@ -702,5 +704,5 @@ void LoggerScreen::_replayBuffer()
         _printLine((ILogger::Level)entry.level, entry.elapsed, entry.message);
     }
 
-    _setPagingBlocking(true);
+    _setPagingBlocking(wasBlocking);
 }

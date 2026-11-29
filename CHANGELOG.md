@@ -299,6 +299,12 @@ published version meets the changes of all three entries.
   on an OLED, and every example console prints that way. It is now one.
   What the console shows is unchanged; a console handed on as a `Print &`
   still gets one character at a time. Bench check owed.
+- **Console:** `ConsoleScreen::_isPagingBlocking()` returns what
+  `_setPagingBlocking()` set, so a subclass can switch waiting off for a
+  passage and set back what it found. `LoggerScreen` does that around the
+  replay of its buffer: it switched waiting on again afterwards whatever
+  was set before, so a subclass that had switched it off found it on after
+  the screen opened.
 
 ### Changed
 

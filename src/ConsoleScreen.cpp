@@ -602,6 +602,12 @@ void ConsoleScreen::_setPagingBlocking(bool blocking)
     _pagingBlocking = blocking;
 }
 
+// Check whether write() holds its caller while a page waits to be turned
+bool ConsoleScreen::_isPagingBlocking() const
+{
+    return _pagingBlocking;
+}
+
 // Wait for paging input if needed
 void ConsoleScreen::_waitForPagingIfNeeded()
 {

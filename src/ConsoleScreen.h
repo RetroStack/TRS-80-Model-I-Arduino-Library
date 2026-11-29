@@ -94,6 +94,7 @@ protected:
     bool _hasTextBackground() const;        // Whether text has a background color of its own, set with setTextColor(foreground, background)
     uint16_t _getConsoleBackground() const; // Background color of the console area
     void _setPagingBlocking(bool blocking); // Whether write() holds its caller while a page waits to be turned (the default), or turns that page and writes on
+    bool _isPagingBlocking() const;         // Whether write() holds its caller while a page waits to be turned, as _setPagingBlocking() last set it
 
 public:
     ConsoleScreen();          // Constructor - initialize console with default settings

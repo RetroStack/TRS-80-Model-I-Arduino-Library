@@ -408,6 +408,7 @@ The Model 1 address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool _hasTextBackground() const` // Protected: check if text has a background color of its own, set with setTextColor(foreground, background)
 - `uint16_t _getConsoleBackground() const` // Protected: get the background color of the console area
 - `void _setPagingBlocking(bool blocking)` // Protected: set whether write() holds its caller while a page waits to be turned (default) or turns that page and writes on
+- `bool _isPagingBlocking() const` // Protected: check whether write() holds its caller while a page waits to be turned, as _setPagingBlocking() last set it
 - `ConsoleScreen()` // Constructor with default console settings
 - `virtual ~ConsoleScreen()` // Destructor
 - `bool open()` // Override to initialize timing for one-time execution
