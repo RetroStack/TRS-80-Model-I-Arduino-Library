@@ -73,6 +73,9 @@ private:
 
     void _handlePaging(bool needsRoom);                     // Deal with a full page as the paging mode asks, given whether a character is waiting for room on it
     bool _servicePaging(bool left, bool right, bool other); // Let a waiting page take its next step; false when it stays as it is
+    bool _servicePagingButtons(uint16_t pressed);           // _servicePaging() for inputs given by their bits of ActionTaken: any leftward one, any rightward one, and the other buttons
+    bool _pagingUsesTimeout() const { return _pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH; } // Whether the paging mode turns a waiting page when its timeout runs out
+    bool _pagingUsesButtons() const { return _pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH; }  // Whether the paging mode turns a waiting page with any button
     bool _pollPaging();                                     // Poll the buttons and let a waiting page take its next step; false when it stays as it is
     bool _updatePagingSeconds();                            // Bring the count the paging prompt shows up to date; true when it changed
     void _showPagingMessage();                              // Display paging prompt message on every enabled target

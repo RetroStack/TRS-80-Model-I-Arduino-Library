@@ -174,9 +174,7 @@ Screen *ConsoleScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
         // M1Shield.loop() has taken the press before loop() could poll for it.
         // One that pauses or turns a page that waits to be turned goes no further.
         // The stick pushed left or right acts as LEFT or RIGHT.
-        if (_isWaitingForPaging &&
-            _servicePaging((action & LEFT_ANY) != 0, (action & RIGHT_ANY) != 0,
-                           (action & (BUTTON_MENU | BUTTON_SELECT | BUTTON_UP | BUTTON_DOWN | BUTTON_JOYSTICK)) != 0))
+        if (_isWaitingForPaging && _servicePagingButtons(action))
         {
             return nullptr;
         }
@@ -665,15 +663,19 @@ void ConsoleScreen::_waitForPagingIfNeeded()
 // it is.
 bool ConsoleScreen::_pollPaging()
 {
-    const bool usesButtons = (_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH);
-    const uint16_t pressed = _pollButtons(usesButtons ? BUTTON_ANY : (BUTTON_LEFT | BUTTON_RIGHT));
+    uint16_t pressed = _pollButtons(_pagingUsesButtons() ? BUTTON_ANY : (BUTTON_LEFT | BUTTON_RIGHT));
 
     const JoystickDirection moved = M1Shield.wasJoystickMoved();
-    const bool stickLeft = (moved == LEFT || moved == UP_LEFT || moved == DOWN_LEFT);
-    const bool stickRight = (moved == RIGHT || moved == UP_RIGHT || moved == DOWN_RIGHT);
+    if (moved == LEFT || moved == UP_LEFT || moved == DOWN_LEFT)
+    {
+        pressed |= JOYSTICK_LEFT;
+    }
+    else if (moved == RIGHT || moved == UP_RIGHT || moved == DOWN_RIGHT)
+    {
+        pressed |= JOYSTICK_RIGHT;
+    }
 
-    if (_servicePaging((pressed & BUTTON_LEFT) != 0 || stickLeft, (pressed & BUTTON_RIGHT) != 0 || stickRight,
-                       (pressed & (BUTTON_MENU | BUTTON_SELECT | BUTTON_UP | BUTTON_DOWN | BUTTON_JOYSTICK)) != 0))
+    if (_servicePagingButtons(pressed))
     {
         return true;
     }
@@ -698,8 +700,8 @@ bool ConsoleScreen::_pollPaging()
 // waits shows its prompt, and the others clear the page.
 void ConsoleScreen::_handlePaging(bool needsRoom)
 {
-    const bool usesTimeout = (_pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH);
-    const bool usesButtons = (_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH);
+    const bool usesTimeout = _pagingUsesTimeout();
+    const bool usesButtons = _pagingUsesButtons();
 
     switch (pageFullStep(usesTimeout, usesButtons, needsRoom))
     {
@@ -727,8 +729,8 @@ void ConsoleScreen::_handlePaging(bool needsRoom)
 // page stays as it is.
 bool ConsoleScreen::_servicePaging(bool left, bool right, bool other)
 {
-    const bool usesTimeout = (_pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH);
-    const bool usesButtons = (_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH);
+    const bool usesTimeout = _pagingUsesTimeout();
+    const bool usesButtons = _pagingUsesButtons();
 
     switch (pageWaitStep(usesTimeout, usesButtons, _pagingPaused, millis() - _pagingWaitStartTime,
                          _pagingTimeoutMs, left, right, other))
@@ -749,6 +751,16 @@ bool ConsoleScreen::_servicePaging(bool left, bool right, bool other)
     return false;
 }
 
+// Let a waiting page take its next step for inputs given by their bits of
+// ActionTaken: any leftward input holds the timeout as LEFT does, any
+// rightward one turns the page as RIGHT does, and Menu, Select, Up, Down and
+// the push of the stick are the other buttons
+bool ConsoleScreen::_servicePagingButtons(uint16_t pressed)
+{
+    return _servicePaging((pressed & LEFT_ANY) != 0, (pressed & RIGHT_ANY) != 0,
+                          (pressed & (BUTTON_MENU | BUTTON_SELECT | BUTTON_UP | BUTTON_DOWN | BUTTON_JOYSTICK)) != 0);
+}
+
 // Draw the paging prompt into the overlay band of the active target
 void ConsoleScreen::_drawPagingMessage()
 {
@@ -760,8 +772,8 @@ void ConsoleScreen::_drawPagingMessage()
     if (height == 0)
         return;
 
-    const bool usesTimeout = (_pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH);
-    const bool usesButtons = (_pagingMode == PAGING_WAIT_BUTTON || _pagingMode == PAGING_WAIT_BOTH);
+    const bool usesTimeout = _pagingUsesTimeout();
+    const bool usesButtons = _pagingUsesButtons();
 
     // The band is 4 pixels clear of either edge
     const uint16_t width = saturatingSubtract(M1Shield.getScreenWidth(), 8);
@@ -791,9 +803,7 @@ void ConsoleScreen::_drawPagingMessage()
 // that count changed, which is when the prompt has to be drawn again.
 bool ConsoleScreen::_updatePagingSeconds()
 {
-    const bool usesTimeout = (_pagingMode == PAGING_WAIT_TIMEOUT || _pagingMode == PAGING_WAIT_BOTH);
-
-    return pageCountdownStep(usesTimeout, _pagingPaused, millis() - _pagingWaitStartTime, _pagingTimeoutMs, _pagingSeconds);
+    return pageCountdownStep(_pagingUsesTimeout(), _pagingPaused, millis() - _pagingWaitStartTime, _pagingTimeoutMs, _pagingSeconds);
 }
 
 // Show the paging prompt on every enabled render target

@@ -240,14 +240,8 @@ LoggerScreen::~LoggerScreen()
     }
 
     // Clean up dynamically allocated messages
-    if (_logBuffer)
-    {
-        for (uint16_t i = 0; i < _bufferSize; i++)
-        {
-            delete[] _logBuffer[i].message;
-        }
-        delete[] _logBuffer;
-    }
+    clearLogBuffer();
+    delete[] _logBuffer;
 
     // Base class handles cleanup
 }
@@ -328,19 +322,11 @@ void LoggerScreen::resetTimestamp()
 void LoggerScreen::setLogBufferSize(uint16_t size)
 {
     // Clean up existing buffer and all message strings
-    if (_logBuffer)
-    {
-        for (uint16_t i = 0; i < _bufferSize; i++)
-        {
-            delete[] _logBuffer[i].message;
-        }
-        delete[] _logBuffer;
-    }
+    clearLogBuffer();
+    delete[] _logBuffer;
 
     _logBuffer = nullptr;
     _bufferSize = 0;
-    _bufferHead = 0;
-    _bufferCount = 0;
 
     // Create new buffer if size > 0
     if (size > 0)
