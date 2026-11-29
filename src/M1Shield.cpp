@@ -224,28 +224,28 @@ namespace
         uint16_t getScreenWidth() const override { return 0; }           // No width
         uint16_t getScreenHeight() const override { return 0; }          // No height
     };
+}
 
-    // The name of a screen in a log line: its title, or "Unknown" without one
-    const char *titleOf(const Screen &screen)
+// The name of a screen in a log line: its title, or "Unknown" without one
+static const char *titleOf(const Screen &screen)
+{
+    const char *title = screen.getTitle();
+    return (title != nullptr) ? title : "Unknown";
+}
+
+// Say, once, that a function, named in flash, was asked for a display where there is none
+static void reportNoDisplay(ILogger *logger, const __FlashStringHelper *function)
+{
+    static bool reported = false;
+
+    if (reported || logger == nullptr)
     {
-        const char *title = screen.getTitle();
-        return (title != nullptr) ? title : "Unknown";
+        return;
     }
 
-    // Say, once, that a function, named in flash, was asked for a display where there is none
-    void reportNoDisplay(ILogger *logger, const __FlashStringHelper *function)
-    {
-        static bool reported = false;
-
-        if (reported || logger == nullptr)
-        {
-            return;
-        }
-
-        // Set before the line is written: a logger that draws comes back here
-        reported = true;
-        logger->errF(F("M1Shield: %S(): no display; a stand-in that draws nothing is used until begin(provider) has succeeded"), function);
-    }
+    // Set before the line is written: a logger that draws comes back here
+    reported = true;
+    logger->errF(F("M1Shield: %S(): no display; a stand-in that draws nothing is used until begin(provider) has succeeded"), function);
 }
 
 // Define global instance

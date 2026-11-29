@@ -194,7 +194,6 @@ public:
 
     void loop(); // Main update loop for shield operations
 
-private:
     M1ShieldClass(const M1ShieldClass &) = delete;            // Disable copy constructor - shield manages hardware resources
     M1ShieldClass &operator=(const M1ShieldClass &) = delete; // Disable copy assignment - shield manages hardware resources
 };

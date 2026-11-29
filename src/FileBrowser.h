@@ -91,7 +91,7 @@ public:
     // Constructor - supports all usage patterns with default parameters
     explicit FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false);
 
-    virtual ~FileBrowser(); // Destructor
+    ~FileBrowser() override; // Destructor
 
     bool open() override; // Initialize and load directory
 

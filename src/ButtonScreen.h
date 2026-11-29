@@ -57,7 +57,7 @@ protected:
 
 public:
     ButtonScreen();          // Constructor
-    virtual ~ButtonScreen(); // Destructor - ContentScreen handles button items cleanup
+    ~ButtonScreen() override; // Destructor - ContentScreen handles button items cleanup
 
     bool open() override; // Settle the selection and the view, then open the screen
 

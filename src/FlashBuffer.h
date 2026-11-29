@@ -15,11 +15,11 @@ class FlashBuffer
 private:
     char *_buffer; // The copy in RAM; nullptr when there is none
 
-    // Copying would double-free; the buffer is owned by exactly one scope.
-    FlashBuffer(const FlashBuffer &);
-    FlashBuffer &operator=(const FlashBuffer &);
-
 public:
+    // Copying would double-free; the buffer is owned by exactly one scope.
+    FlashBuffer(const FlashBuffer &) = delete;
+    FlashBuffer &operator=(const FlashBuffer &) = delete;
+
     explicit FlashBuffer(const __FlashStringHelper *text); // Copy a flash string into RAM; there is no copy for nullptr or when memory is out
     ~FlashBuffer();                                        // Free the copy
 

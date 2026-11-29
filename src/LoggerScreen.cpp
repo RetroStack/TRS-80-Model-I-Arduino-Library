@@ -116,7 +116,7 @@ protected:
 
 public:
     explicit LoggerAdapter(LoggerScreen *parent) : _parent(parent) {} // Adapter that logs to a screen
-    virtual ~LoggerAdapter() = default;
+    ~LoggerAdapter() override = default;
 
     // The level prefixes of the logger family, for the screen that draws them
     using ILogger::_levelPrefix;

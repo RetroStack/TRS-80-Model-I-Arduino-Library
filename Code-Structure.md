@@ -248,8 +248,8 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `typedef Screen* (*BackScreenFactory)(void* context)` // Builds the screen the menu button goes back to; owns the context it is handed
 - `typedef void (*BackScreenContextFree)(void* context)` // Releases a back context that no factory received
 - `ContentScreen()` // Constructor with structured layout initialization
-- `virtual ~ContentScreen()` // Destructor with memory cleanup
-- `virtual void loop() override` // Main update loop: the base implementation handles notification timeouts, derived classes can override
+- `~ContentScreen() override` // Destructor with memory cleanup
+- `void loop() override` // Main update loop: the base implementation handles notification timeouts, derived classes can override
 - `Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override = 0` // Pure virtual: input handler within structured layout
 - `void setBackScreen(BackScreenFactory factory, void* context = nullptr, BackScreenContextFree freeContext = nullptr)` // Set where the menu button leads; the screen owns the context until back is taken
 - `bool hasBackScreen() const` // Check if a back destination is set
@@ -374,7 +374,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `virtual const __FlashStringHelper* _getMenuItemConfigValueF(uint8_t index)` // Protected: optional: get configuration FlashString for menu item
 - `virtual bool _isMenuItemEnabled(uint8_t index) const` // Protected: optional: check if menu item is enabled/selectable
 - `MenuScreen()` // Constructor with default menu state; the footer shows control hints unless button labels are set
-- `virtual ~MenuScreen()` // Destructor with dynamic memory cleanup
+- `~MenuScreen() override` // Destructor with dynamic memory cleanup
 - `void loop() override` // Main loop processing for menu screen updates
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input for menu navigation (up/down/select/back)
 - `void setMenuItems(const char* const* menuItems, uint8_t menuItemCount)` // Set menu items from C-string array with deep copy
@@ -395,7 +395,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `virtual const __FlashStringHelper* _getButtonItemConfigValueF(uint8_t index)` // Protected: optional: get configuration FlashString for button item
 - `virtual bool _isButtonItemEnabled(uint8_t index) const` // Protected: optional: check if button item is enabled/selectable
 - `ButtonScreen()` // Constructor with horizontal button defaults
-- `virtual ~ButtonScreen()` // Destructor - ContentScreen handles button items cleanup
+- `~ButtonScreen() override` // Destructor - ContentScreen handles button items cleanup
 - `bool open()` // Open with a button selected: one selected beforehand if it is enabled, otherwise the next enabled one
 - `void loop() override` // Main loop processing for horizontal button screen updates
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle user input for horizontal navigation (left/right/select/back)
@@ -414,7 +414,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool _isPagingBlocking() const` // Protected: check whether write() holds its caller while a page waits to be turned, as _setPagingBlocking() last set it
 - `bool _isAtLineStart() const` // Protected: whether the cursor stands at the start of a line, so that text written next starts in its first column
 - `ConsoleScreen()` // Constructor with default console settings
-- `virtual ~ConsoleScreen()` // Destructor
+- `~ConsoleScreen() override` // Destructor
 - `bool open()` // Override to initialize timing for one-time execution
 - `size_t write(uint8_t c)` // Write single character to console (Print interface requirement)
 - `size_t write(const uint8_t* buffer, size_t size)` // Write buffer of characters for bulk operations
@@ -462,7 +462,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `explicit TextFileViewer(const char* filename)` // Constructor with filename to display
 - `explicit TextFileViewer(String filename)` // Constructor with filename from String object
 - `explicit TextFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
-- `virtual ~TextFileViewer()` // Destructor
+- `~TextFileViewer() override` // Destructor
 - `void setAutoPagingEnabled(bool enabled)` // Enable/disable auto-paging for log files
 - `void setAutoPaging(bool enabled)` // Same as setAutoPagingEnabled()
 - `void setTextColor(uint16_t color)` // Set text color
@@ -496,7 +496,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `explicit BinaryFileViewer(const char* filename)` // Constructor with filename to display
 - `explicit BinaryFileViewer(String filename)` // Constructor with filename from String object
 - `explicit BinaryFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
-- `virtual ~BinaryFileViewer()` // Destructor
+- `~BinaryFileViewer() override` // Destructor
 - `uint32_t getCurrentOffset() const` // Get current file offset
 - `uint32_t getFileSize() const` // Get total file size
 - `bool isFileOpen() const` // Check if the file could be opened the last time a page was read
@@ -516,7 +516,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 ## FileBrowser (FileBrowser.h)
 
 - `explicit FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false)` // Unified constructor with intelligent parameter handling (supports file path parsing)
-- `virtual ~FileBrowser()` // Destructor
+- `~FileBrowser() override` // Destructor
 - `void addTextExtension(String extension)` // Add file extension to open with TextFileViewer
 - `void clearTextExtensions()` // Empty the list of text extensions: every file then opens with BinaryFileViewer
 - `void resetTextExtensions()` // Put the built-in list of text extensions back: log and txt
@@ -543,7 +543,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `explicit LoggerScreen(const char* title)` // Constructor with title
 - `explicit LoggerScreen(String title)` // Constructor with title from String object
 - `explicit LoggerScreen(const __FlashStringHelper* title)` // Constructor with title from FlashString
-- `virtual ~LoggerScreen()` // Destructor
+- `~LoggerScreen() override` // Destructor
 - `bool open() override` // Override to replay buffered entries when opening
 - `void setTimestampEnabled(bool enabled)` // Enable/disable timestamp display in log messages
 - `bool isTimestampEnabled() const` // Check if timestamps are enabled: the choice made, or without one whether the display is larger than a small one

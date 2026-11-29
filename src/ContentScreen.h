@@ -209,10 +209,10 @@ protected:
 
 public:
     ContentScreen();          // Constructor - no button labels, no notification, no back screen, progress 0
-    virtual ~ContentScreen(); // Destructor - frees dynamically allocated button memory
+    ~ContentScreen() override; // Destructor - frees dynamically allocated button memory
 
     // Required Screen interface methods - must be implemented by derived classes
-    virtual void loop() override;                                                        // Base implementation handles notification timeouts, derived classes can override
+    void loop() override;                                                                // Base implementation handles notification timeouts, derived classes can override
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override = 0; // Handle input events
 
     // Back navigation, see BackScreenFactory above

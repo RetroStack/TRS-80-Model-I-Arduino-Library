@@ -74,7 +74,7 @@ public:
     explicit TextFileViewer(const char *filename);                // Constructor with filename, titled with the name of the file
     explicit TextFileViewer(String filename);                     // Constructor with filename from Arduino String object
     explicit TextFileViewer(const __FlashStringHelper *filename); // Constructor with filename from FlashString (F() macro)
-    virtual ~TextFileViewer();                                    // Destructor
+    ~TextFileViewer() override;                                   // Destructor
 
     // Screen interface
     bool open() override;                                                             // Initialize and load file

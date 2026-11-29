@@ -74,7 +74,7 @@ protected:
 
 public:
     MenuScreen();          // Constructor
-    virtual ~MenuScreen(); // Destructor - frees dynamically allocated menu items
+    ~MenuScreen() override; // Destructor - frees dynamically allocated menu items
 
     void loop() override; // Main loop processing for menu screen updates
 

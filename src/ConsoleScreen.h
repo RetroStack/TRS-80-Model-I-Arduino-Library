@@ -99,7 +99,7 @@ protected:
 
 public:
     ConsoleScreen();          // Constructor - initialize console with default settings
-    virtual ~ConsoleScreen(); // Destructor
+    ~ConsoleScreen() override; // Destructor
 
     bool open() override; // Override Screen::open() to initialize timing for one-time execution
 

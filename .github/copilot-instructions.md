@@ -150,6 +150,12 @@ Each of these has one home. Use it instead of writing the value or the text agai
 - **`begin()`**: A no-argument `begin()` is the standard way to initialize a class of this library. Such a method is defined even when its body is trivial, and it is never removed. Today `Model1` (`begin(int refreshTimer = -1)`), `M1Shield` (`begin()` and `begin(DisplayProvider &)`), `SDCardLogger` and the buses (`BusBase`) have one; `DisplayRenderTarget::begin(cs, dc, rst)` takes the pins of its panel.
 - **Formatting**: Follow `.editorconfig`: four spaces per level in `.h`, `.cpp` and `.ino`, two in `.yml`, a tab in `keywords.txt` and in the `Makefile`; LF line ends, a final newline, no trailing whitespace (Markdown keeps it, where two spaces break a line). Braces stand on a line of their own (Allman style).
 
+### Declarations
+
+- **Copy prevention**: a class that must not be copied deletes its copy constructor and copy assignment, `= delete`, in its public section, where the compiler names them in its error.
+- **Destructors**: a destructor of a class that derives from one with a virtual destructor is written `~X() override;`, without `virtual`; an overriding method is written `override`, without `virtual`, as well.
+- **File-local code**: a function that only its `.cpp` uses is `static`. A class that only its `.cpp` uses goes into an anonymous namespace there.
+
 ### Example Structure
 
 - Each example should have `.ino`, `.h`, `.cpp`, and `README.md` files. A sketch that defines no class ships its `.ino` and `README.md` only: no empty `.h` or `.cpp` is added for it.
