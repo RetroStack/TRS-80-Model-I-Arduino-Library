@@ -533,14 +533,23 @@ uint8_t LoggerScreen::_getPrefixLength() const
 // held in flash.
 void LoggerScreen::_logMessage(ILogger::Level level, const char *fmt, va_list args, bool flashFormat)
 {
-    // A null format logs nothing
-    if (fmt == nullptr)
+    // A null format logs nothing, and a line that is neither shown nor kept
+    // is not formatted
+    if (fmt == nullptr || !_takesLines())
         return;
 
     char message[ILogger::LOG_MESSAGE_SIZE];
     (flashFormat ? vsnprintf_P : vsnprintf)(message, sizeof(message), fmt, args);
 
     _logLine(level, message);
+}
+
+// Whether a line logged now is shown or kept: the screen is open, or it has a
+// buffer that keeps the line for when it opens. Any other line is lost, so it
+// is not formatted.
+bool LoggerScreen::_takesLines() const
+{
+    return isActive() || _logBuffer != nullptr;
 }
 
 // Log a message that is formatted already

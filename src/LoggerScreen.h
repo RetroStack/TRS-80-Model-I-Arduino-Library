@@ -43,6 +43,7 @@ private:
 
     void _logMessage(ILogger::Level level, const char *fmt, va_list args, bool flashFormat = false); // Internal helper to format and display log messages; flashFormat for a format string held in flash
     void _logLine(ILogger::Level level, const char *message);                                        // Buffer a formatted message and display it if the screen is active
+    bool _takesLines() const;                                                                        // Whether a line logged now is shown or kept: the screen is open, or it has a buffer
 
     void _addToBuffer(ILogger::Level level, unsigned long elapsed, const char *message); // Add entry to circular buffer
     void _replayBuffer();                                                                // Replay the newest buffered entries that fit one page to the console, without waiting for a page to be turned
