@@ -1125,16 +1125,22 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `const char* c_str() const` // The copy; nullptr if the copy failed
 - `bool valid() const` // Check if there is a copy
 
-## Utils (utils.h)
+## BusText (BusText.h)
 
-- `asmShortNoop()` // Wait exactly 1 CPU cycle (62.5ns @ 16MHz)
-- `asmNoop()` // Wait exactly 2 CPU cycles (125ns @ 16MHz)
+The text of bus values and of pin and bus directions, for the state strings of the buses and of `Model1`. The bus headers include this file and not `utils.h`; `utils.h` includes it, and `utils.cpp` holds the definitions.
+
 - `char* uint8ToBinary(uint8_t value, char* buffer)` // Convert 8-bit value to binary string
 - `char* uint16ToBinary(uint16_t value, char* buffer)` // Convert 16-bit value to binary string
 - `char* uint8ToHex(uint8_t value, char* buffer)` // Convert 8-bit value to two upper-case hex digits, zero-padded, into a buffer of 3 bytes; nullptr without a buffer
 - `char* uint16ToHex(uint16_t value, char* buffer)` // Convert 16-bit value to four upper-case hex digits, zero-padded, into a buffer of 5 bytes; nullptr without a buffer
 - `char pinStatus(bool value)` // Convert boolean to pin status character
 - `char busStatus(uint8_t value)` // Convert bus value to status character
+- `char busStatus16(uint16_t value)` // Convert the direction of a 16-bit bus to a status character; '?' for a mix of inputs and outputs
+
+## Utils (utils.h)
+
+- `asmShortNoop()` // Wait exactly 1 CPU cycle (62.5ns @ 16MHz)
+- `asmNoop()` // Wait exactly 2 CPU cycles (125ns @ 16MHz)
 - `void asmWait(uint16_t wait)` // Wait 4 * wait + 16 CPU cycles of 62.5 ns (16 MHz ATmega), the call with a constant included; wait is 1 to 65535, and 0 returns at once
 - `void asmWait(uint16_t outerLoopCount, uint16_t innerLoopCount)` // Kept for sketches written for 1.3.2: asmWait(innerLoopCount) once for each outer pass, so about outerLoopCount * innerLoopCount * 4 cycles, approximate; 0 in either count waits nothing
 - `uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize)` // Length of the chunk at an offset, 0 when the range is exhausted
@@ -1147,7 +1153,6 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 - `uint8_t videoColumns(bool wideCharacters)` // Columns of a row of the Model 1 screen: 64, or 32 when text is laid out for the 32-character mode
 - `uint16_t videoColumnOffset(uint16_t column, bool wideCharacters)` // Offset of a column into the 64 cells of its row: the column, or twice the column when text is laid out for the 32-character mode
 - `char videoCharacterToLocal(uint8_t code)` // ASCII character that stands for a code of Model 1 video memory in text for people to read: codes below 0x20 as '@' to '_', the empty graphics cell 0x80 as a space, every other graphics code as '#'
-- `char busStatus16(uint16_t value)` // Convert the direction of a 16-bit bus to a status character; '?' for a mix of inputs and outputs
 - `uint32_t toneHalfPeriod(uint16_t frequency)` // Microseconds in half a period of a tone; 0 for a frequency of 0
 - `uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod)` // Whole periods of a tone in a duration, at least one when there is a duration; 0 when there is nothing to play; a duration past 4294967 ms (71 minutes) counts as that
 - `bool isExactMicrosecondDelay(uint32_t us)` // Whether delayMicroseconds() waits a time exactly: up to 16383 us on a 16 MHz ATmega

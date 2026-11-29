@@ -8,6 +8,7 @@
 #define UTILS_H
 
 #include <Arduino.h>
+#include "BusText.h"     // Everything that includes this file has the bus text helpers as well
 #include "FlashBuffer.h" // Everything that includes this file has FlashBuffer as well
 #include "UIHints.h"
 #include "UITexts.h"
@@ -17,14 +18,6 @@
 
 // Wait for exactly 2 CPU cycles (2x nop): 125 ns at 16 MHz
 #define asmNoop() __asm__ __volatile__("nop\nnop")
-
-char *uint8ToBinary(uint8_t value, char *buffer);   // Convert 8-bit value to binary string representation
-char *uint16ToBinary(uint16_t value, char *buffer); // Convert 16-bit value to binary string representation
-char *uint8ToHex(uint8_t value, char *buffer);      // Convert 8-bit value to two upper-case hex digits, zero-padded, into a buffer of 3 bytes; nullptr without a buffer
-char *uint16ToHex(uint16_t value, char *buffer);    // Convert 16-bit value to four upper-case hex digits, zero-padded, into a buffer of 5 bytes; nullptr without a buffer
-
-char pinStatus(bool value);    // Get pin status character ('o' for output, 'i' for input)
-char busStatus(uint8_t value); // Get bus status character ('o' for output, 'i' for input, '?' for unknown)
 
 void asmWait(uint16_t wait);                                    // Wait 4 * wait + 16 CPU cycles of 62.5 ns (16 MHz ATmega), the call with a constant included; wait is 1 to 65535, and 0 returns at once
 void asmWait(uint16_t outerLoopCount, uint16_t innerLoopCount); // Kept for sketches written for 1.3.2: asmWait(innerLoopCount) once for each outer pass, so about outerLoopCount * innerLoopCount * 4 cycles, approximate; 0 in either count waits nothing
@@ -39,7 +32,6 @@ uint8_t tabSpaces(uint8_t column, uint8_t width);                               
 uint8_t videoColumns(bool wideCharacters);                                      // Columns of a row of the Model 1 screen: 64, or 32 when text is laid out for the 32-character mode
 uint16_t videoColumnOffset(uint16_t column, bool wideCharacters);               // Offset of a column into the 64 cells of its row: the column, or twice the column when text is laid out for the 32-character mode
 char videoCharacterToLocal(uint8_t code);                                       // ASCII character that stands for a code of Model 1 video memory in text for people to read: codes below 0x20 as '@' to '_', the empty graphics cell 0x80 as a space, every other graphics code as '#'
-char busStatus16(uint16_t value);                                               // Get status character of a 16-bit bus ('o' for output, 'i' for input, '?' for unknown or mixed)
 uint32_t toneHalfPeriod(uint16_t frequency);                                    // Microseconds in half a period of a tone; 0 for a frequency of 0
 uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod);                  // Whole periods of a tone in a duration, at least one when there is a duration; 0 when there is nothing to play; a duration past 4294967 ms (71 minutes) counts as that
 bool isExactMicrosecondDelay(uint32_t us);                                      // Whether delayMicroseconds() waits a time exactly: up to 16383 us on a 16 MHz ATmega

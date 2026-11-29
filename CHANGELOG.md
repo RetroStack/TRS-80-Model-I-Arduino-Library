@@ -58,6 +58,17 @@ published version meets the changes of all three entries.
   and the length: `rom.printROMContents(Serial, 0)`,
   `Model1.printMemoryContents(Serial, 0x3C00, 1024)`. Every other call
   compiles as before.
+- **Model1 and the bus classes:** `Model1.h`, and with it `Video.h`, `ROM.h`,
+  `Keyboard.h` and `Cassette.h`, no longer bring in `utils.h`. The bus
+  headers include the new `BusText.h`, which holds the text helpers they
+  need: `uint8ToBinary()`, `uint16ToBinary()`, `uint8ToHex()`,
+  `uint16ToHex()`, `pinStatus()`, `busStatus()` and `busStatus16()`.
+  Through `utils.h` every hardware sketch got about ninety global helpers
+  and the hint and text tables of the screens, and a header that declares
+  `extern "C" int freeMemory()`, as the MemoryFree library does, did not
+  compile after `Model1.h`. A sketch that uses another helper of `utils.h`,
+  such as `freeMemory()`, includes `<utils.h>` itself; none of the examples
+  had to.
 
 ### Fixed
 

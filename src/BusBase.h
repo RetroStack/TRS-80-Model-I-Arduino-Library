@@ -9,7 +9,7 @@
 
 #include <Arduino.h>
 #include "ILogger.h"
-#include "utils.h"
+#include "BusText.h"
 
 // The part AddressBus and DataBus share; they differ in the width of the port alone.
 // CRTP, not a virtual _configurePort(): static dispatch is inlined on the bus-cycle path of Model1, which is timed in processor cycles.
