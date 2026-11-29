@@ -60,7 +60,7 @@ private:
     // Showing what was loaded
     bool _reloadFile(bool follow);                                          // Count the file again, then show the page it was on or, to follow, the last
     void _readAgain();                                                      // Read the card again for the error shown: the page, or the whole file when it has no page
-    bool _showCurrentPage(bool samePage = false, bool fileWasRead = false); // Load the current page and redraw it, or show the error
+    bool _showCurrentPage(bool fileWasRead = false); // Load the current page and redraw it, or show the error
     bool _showPage(bool loaded, bool fileWasRead = false);                  // Redraw the current page as it was loaded, or show the error when it was not; returns loaded
     bool _turnToPage(uint32_t page);                                        // Make a page the current one and show it; a page that cannot be loaded leaves the viewer on the page it was on
     bool _scrollTo(uint16_t offset);                                        // Show the page from another column; false if the page cannot be loaded, which leaves the view at the column it was at

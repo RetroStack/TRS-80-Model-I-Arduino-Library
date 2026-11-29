@@ -210,7 +210,6 @@ void MenuScreen::_drawContent()
 
     // The page that holds the selected item, for the rows this target has
     ListPage page = listPageOf(_selectedMenuItemIndex, _menuItemCount, itemsPerPage);
-    uint8_t itemsDrawn = 0;
 
     // A step that stays on the page this target shows draws only the rows of
     // the item it left and the item it selected; the rest of the page stands
@@ -361,13 +360,12 @@ void MenuScreen::_drawContent()
             }
 
         }
-
-        itemsDrawn++;
     }
 
     // Check if we should show a simple "..." indicator for more pages. The
     // rows can take more than the area has, where it is lower than a row.
-    uint16_t usedHeight = itemsDrawn * rowHeight;
+    // The indicator is drawn only where every row of the page was drawn.
+    uint16_t usedHeight = itemsPerPage * rowHeight;
     uint16_t remainingHeight = saturatingSubtract(height, usedHeight);
 
     // Show simple three-dot indicator if there are more pages and we have

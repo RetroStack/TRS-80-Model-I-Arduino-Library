@@ -1168,7 +1168,7 @@ bool FileBrowser::reloadDirectory()
 {
     char selected[SHORT_NAME_SIZE] = "";
     const uint8_t index = _getSelectedMenuItemIndex();
-    if (index < _fileCount && _files[index].name.length() > 0 && _files[index].name.length() < sizeof(selected))
+    if (index < _fileCount && _files[index].name.length() < sizeof(selected))
     {
         strcpy(selected, _files[index].name.c_str());
     }

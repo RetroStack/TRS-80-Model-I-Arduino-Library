@@ -684,8 +684,8 @@ void LoggerScreen::_printLine(ILogger::Level level, unsigned long elapsed, const
 // logged about it here: the logger of this screen may be this screen.
 void LoggerScreen::_addToBuffer(ILogger::Level level, unsigned long elapsed, const char *message)
 {
-    // Skip if buffer is not allocated
-    if (!_logBuffer || _bufferSize == 0)
+    // Skip if buffer is not allocated; one that is has a size
+    if (!_logBuffer)
         return;
 
     LogEntry &entry = _logBuffer[_bufferHead];
@@ -711,11 +711,10 @@ void LoggerScreen::_addToBuffer(ILogger::Level level, unsigned long elapsed, con
 }
 
 // Replay all buffered entries to console
+//
+// open() calls it only with a buffer that holds entries.
 void LoggerScreen::_replayBuffer()
 {
-    if (!_logBuffer || _bufferCount == 0)
-        return;
-
     // The history runs through without a stop, whatever the paging mode: a
     // page that fills is turned by the entry that follows it. The setting it
     // found is set again afterwards.

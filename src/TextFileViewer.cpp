@@ -1019,7 +1019,7 @@ bool TextFileViewer::_reloadFile(bool follow)
         _horizontalOffset = 0; // Reset horizontal scroll
     }
 
-    return _showCurrentPage(false, true);
+    return _showCurrentPage(true);
 }
 
 // Read the card again for the error shown in place of the page: the page,
@@ -1037,9 +1037,9 @@ void TextFileViewer::_readAgain()
 }
 
 // Load the current page and redraw it, or show the error
-bool TextFileViewer::_showCurrentPage(bool samePage, bool fileWasRead)
+bool TextFileViewer::_showCurrentPage(bool fileWasRead)
 {
-    return _showPage(_loadCurrentPage(samePage), fileWasRead);
+    return _showPage(_loadCurrentPage(), fileWasRead);
 }
 
 // Redraw the current page as it was loaded, or show the error when it was not

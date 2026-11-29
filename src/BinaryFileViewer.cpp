@@ -344,17 +344,12 @@ bool BinaryFileViewer::previousPage()
 // Go to specific page (0-based); false when the file has no such page or it cannot be loaded
 bool BinaryFileViewer::goToPage(uint32_t page)
 {
-    uint32_t pageSize = _bufferSize;
-    uint32_t totalPages = getTotalPages();
-
-    if (page >= totalPages)
+    // A page below the count starts inside the file, so its start needs no
+    // bound of its own
+    if (page >= getTotalPages())
         return false;
 
-    uint32_t offset = page * pageSize;
-    if (offset >= _fileSize)
-        offset = _fileSize - 1;
-
-    return _showPageAt(offset);
+    return _showPageAt(pageFirstIndex(page, _bufferSize));
 }
 
 // Go to specific file offset, which becomes the first byte of the page; false past the end of the file or when the page cannot be loaded

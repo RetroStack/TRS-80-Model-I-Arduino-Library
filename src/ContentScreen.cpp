@@ -952,7 +952,8 @@ uint8_t ContentScreen::_getButtonItemCount() const
 // Get button item text by index (for derived classes)
 const char *ContentScreen::_getButtonItem(uint8_t index) const
 {
-    if (index < _buttonItemCount && _buttonItems != nullptr && _buttonItems[index] != nullptr)
+    // A count above 0 comes only with the array it counts
+    if (index < _buttonItemCount && _buttonItems[index] != nullptr)
     {
         return _buttonItems[index];
     }
@@ -1521,9 +1522,8 @@ void ContentScreen::_restoreOverlayBand()
 // where it is laid out again as it was to be drawn
 void ContentScreen::_restoreDialogBand(const char *text, const char *leftText, const char *rightText, bool isAlert)
 {
-    if (!isActive())
-        return;
-
+    // alert() and confirm() call it on the screen they found active, which
+    // nothing can close while they wait
     _drawOnEveryTarget([this, text, leftText, rightText, isAlert]
                        {
                            _restoreOverlayRows(_getDialogBand(text, leftText, rightText, isAlert).top);
@@ -1733,11 +1733,11 @@ void ContentScreen::_drawFittedText(const char *text, bool inFlash, uint16_t x0,
 }
 
 // Draw the notification
+//
+// The callers draw it on an active screen and only while a notification is
+// active, which notify() makes it only with its text in place.
 void ContentScreen::_drawNotification()
 {
-    if (!isActive() || !_notificationActive || _notificationText == nullptr)
-        return;
-
     uint16_t screenWidth = M1Shield.getScreenWidth();
     uint16_t top = _getOverlayTop();
     uint16_t height = _getOverlayHeight();
@@ -2080,9 +2080,7 @@ void ContentScreen::_drawDialogText(const char *text, const DialogBand &band)
 // Draw alert dialog
 void ContentScreen::_drawAlert(const char *text)
 {
-    if (!isActive() || text == nullptr)
-        return;
-
+    // alert() calls it with a text, on an active screen
     const DialogBand band = _getDialogBand(text, nullptr, nullptr, true);
     if (band.height == 0)
         return;
@@ -2098,9 +2096,7 @@ void ContentScreen::_drawAlert(const char *text)
 // Draw confirmation dialog
 void ContentScreen::_drawConfirm(const char *text, const char *leftText, const char *rightText)
 {
-    if (!isActive() || text == nullptr)
-        return;
-
+    // confirm() calls it with a text, on an active screen
     uint16_t screenWidth = M1Shield.getScreenWidth();
     const DialogBand band = _getDialogBand(text, leftText, rightText, false);
     if (band.height == 0)
