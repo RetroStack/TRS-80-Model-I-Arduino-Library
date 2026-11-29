@@ -349,6 +349,7 @@ uint16_t _getConsoleBackground() const;
 void _setPagingBlocking(bool blocking);
 bool _isPagingBlocking() const;
 bool _isAtLineStart() const;
+uint16_t _getPageLines();
 
 void _drawContent() override;
 void _drawFooter() override;
@@ -358,6 +359,7 @@ void _restoreOverlayContent(uint16_t top, uint16_t height) override;
 - The three color getters return the colors as they were set, before any conversion. `_getTextBackground()` is the color text is drawn on: the one given to `setTextColor(foreground, background)`, or the console background after `setTextColor(foreground)`. `_hasTextBackground()` tells the two apart. A subclass that prints a passage in colors of its own reads them first and sets them again afterwards, with the form of `setTextColor()` that `_hasTextBackground()` calls for.
 - `_setPagingBlocking(false)` lets a subclass print a long text without stopping in a mode that waits: text that needs room on a full page turns it at once instead of holding the caller. `LoggerScreen` replays its history that way. `_isPagingBlocking()` returns the setting, `true` unless a subclass changed it: read it before the passage and set it again with `_setPagingBlocking()` when done, as `LoggerScreen` does.
 - `_isAtLineStart()` tells whether the cursor stands at the start of a line, so that what is written next starts in its first column. A subclass that lays its text out by columns, as `LoggerScreen` does, writes `\n` first where it does not.
+- `_getPageLines()` returns how many lines of text a page holds, laid out at the text size and on the display as text written now would be, with the room the paging prompt takes on a display without a footer left out. It is one at least: a fresh page takes its first line whatever its height. `LoggerScreen` counts with it how many of its lines one page shows.
 - `_drawContent()`, `_drawFooter()` and `_restoreOverlayContent()` are the console's implementations of the hooks of [ContentScreen](ContentScreen.md). `_drawContent()` fills the content area with the console background and starts a fresh page. `_drawFooter()` draws the paging prompt while a page waits and the footer otherwise. `_restoreOverlayContent()` fills the rows it is given with the console background, from the top of the line of text the first of them lies in. A subclass that overrides one of them calls the console's.
 
 ## Notes

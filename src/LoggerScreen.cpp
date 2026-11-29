@@ -533,6 +533,14 @@ uint16_t LoggerScreen::_getColumns() const
     return _getContentWidth() / uiCharWidth(isSmallDisplay() ? 1 : getTextSize());
 }
 
+// Characters in front of the message of a line: the time and a space where
+// timestamps are shown, and the level in brackets and a space
+uint8_t LoggerScreen::_getPrefixLength() const
+{
+    const uint8_t labelLength = isSmallDisplay() ? 1 : LoggerAdapter::LEVEL_PREFIX_SIZE - 4;
+    return (uint8_t)((isTimestampEnabled() ? ELAPSED_TIME_SIZE : 0) + labelLength + 3);
+}
+
 // Log messages
 //
 // The message is formatted once, by vsnprintf_P when the format string is
@@ -588,7 +596,6 @@ void LoggerScreen::_printLine(ILogger::Level level, unsigned long elapsed, const
     const uint16_t lineBackground = _getConsoleBackground();
 
     LineWriter writer(*this);
-    uint8_t prefixLength = 0;
 
     // The line starts in the first column of a row, which its layout counts
     // from: behind text the console was given otherwise, on the next row
@@ -602,7 +609,6 @@ void LoggerScreen::_printLine(ILogger::Level level, unsigned long elapsed, const
         setTextColor(_useColorCoding ? UI_COLOR_LOG_TIMESTAMP_FG : foreground, lineBackground);
         writer.putElapsedTime(elapsed);
         writer.put(' ');
-        prefixLength = ELAPSED_TIME_SIZE;
 
         // The rest of the line has another color
         if (_useColorCoding)
@@ -619,9 +625,9 @@ void LoggerScreen::_printLine(ILogger::Level level, unsigned long elapsed, const
     writer.putFlash(label, labelLength);
     writer.put(']');
     writer.put(' ');
-    prefixLength += labelLength + 3;
 
     const uint16_t columns = _getColumns();
+    const uint8_t prefixLength = _getPrefixLength();
     const uint8_t indent = (strchr(message, '\t') == nullptr) ? logLineIndent(columns, prefixLength) : 0;
 
     if (indent == 0)
@@ -713,9 +719,28 @@ void LoggerScreen::_replayBuffer()
     const bool wasBlocking = _isPagingBlocking();
     _setPagingBlocking(false);
 
-    // Replay entries in chronological order, from the oldest one on. Every
-    // entry that is counted holds a message.
-    for (uint16_t i = 0; i < _bufferCount; i++)
+    // Only the newest entries that fit one page are replayed, so that no page
+    // is drawn only to be cleared: their rows are counted backwards, as
+    // _printLine() lays them out. The newest entry is replayed whatever its
+    // rows. Every entry that is counted holds a message.
+    const uint16_t pageLines = _getPageLines();
+    const uint16_t columns = _getColumns();
+    const uint8_t prefixLength = _getPrefixLength();
+    uint16_t first = _bufferCount;
+    uint32_t rows = 0;
+    while (first > 0)
+    {
+        const LogEntry &entry = _logBuffer[ringSlot(_bufferSize, _bufferHead, _bufferCount, (uint16_t)(first - 1u))];
+        rows += logLineRows(entry.message, columns, prefixLength, getTabSize());
+        if (rows > pageLines && first < _bufferCount)
+        {
+            break;
+        }
+        first--;
+    }
+
+    // Replay those entries in chronological order, from the oldest one on
+    for (uint16_t i = first; i < _bufferCount; i++)
     {
         const LogEntry &entry = _logBuffer[ringSlot(_bufferSize, _bufferHead, _bufferCount, i)];
 

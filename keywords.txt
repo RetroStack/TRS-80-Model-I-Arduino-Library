@@ -594,6 +594,7 @@ _getConsoleBackground	KEYWORD2
 _setPagingBlocking	KEYWORD2
 _isPagingBlocking	KEYWORD2
 _isAtLineStart	KEYWORD2
+_getPageLines	KEYWORD2
 clearScreen	KEYWORD2
 setAutoPaging	KEYWORD2
 setAutoPagingEnabled	KEYWORD2
@@ -1049,6 +1050,7 @@ FILE_SIZE_TEXT_SIZE	LITERAL1
 formatFileSize	KEYWORD2
 logLineIndent	KEYWORD2
 logRowLength	KEYWORD2
+logLineRows	KEYWORD2
 LEDChannelDrive	KEYWORD1
 ledChannelDrive	KEYWORD2
 LED_CHANNEL_PWM	LITERAL1

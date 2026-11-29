@@ -39,6 +39,7 @@ private:
     static uint16_t _levelColor(ILogger::Level level); // Color of the lines of a level
 
     uint16_t _getColumns() const; // Characters a row of the console takes
+    uint8_t _getPrefixLength() const; // Characters of the timestamp and the level in front of the message of a line
 
     void _logMessage(ILogger::Level level, const char *fmt, va_list args, bool flashFormat = false); // Internal helper to format and display log messages; flashFormat for a format string held in flash
     void _logLine(ILogger::Level level, const char *message);                                        // Buffer a formatted message and display it if the screen is active

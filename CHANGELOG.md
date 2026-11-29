@@ -1018,6 +1018,13 @@ messages on.
   towards the end as far as the selected button stays in it, so those buttons
   show, and a bar of one cell, which cannot slide, leaves out the mark.
   `utils.h` has `buttonWindowOf()` for the rule.
+- **Logger:** a `LoggerScreen` opened with lines in its buffer replayed every
+  one of them: a buffer of 50 lines flashed through several pages, slowly on
+  an OLED, and ended on the few lines after the last page turn, though the
+  buffer held a full page of recent history. It now replays only the newest
+  lines that fit one page, counting the rows each one wraps onto, and the page
+  shows them all. `ConsoleScreen` has the protected `_getPageLines()` and
+  `utils.h` has `logLineRows()` for the count.
 
 ### Added
 

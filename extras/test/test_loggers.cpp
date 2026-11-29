@@ -554,6 +554,26 @@ static void testLogLineLimits()
     CHECK(logRowLength("\n", 0) == 1 && logRowLength("\r\n", 0) == 2, "a row without a column still takes a line end");
 }
 
+// The rows of a console one log line takes, as LoggerScreen prints it
+static void testLogLineRows()
+{
+    printf("logLineRows\n");
+
+    // 53 columns behind a prefix of 16, "00:00:00 [INFO] ", as on 320x240
+    const std::string row(37, 'x');
+    CHECK(logLineRows("Entry 1", 53, 16, 4) == 1 && logLineRows(row.c_str(), 53, 16, 4) == 1, "a message that fits behind the prefix takes one row, also to the last column");
+    CHECK(logLineRows((row + "y").c_str(), 53, 16, 4) == 2, "a character more takes a second row");
+    CHECK(logLineRows(std::string(80, 'x').c_str(), 53, 16, 4) == 3, "80 characters take three rows of 37 behind the indent of 16");
+    CHECK(logLineRows("a\nb", 53, 16, 4) == 2 && logLineRows("a\n", 53, 16, 4) == 2, "a line feed starts a row, also at the end of the message");
+    CHECK(logLineRows("", 53, 16, 4) == 1 && logLineRows(nullptr, 53, 16, 4) == 1, "an empty message, or none, still takes the row of its prefix");
+    CHECK(logLineRows("abcd", 20, 16, 4) == 1 && logLineRows("abcde", 20, 16, 4) == 2 && logLineRows(std::string(23, 'x').c_str(), 20, 16, 4) == 3,
+          "where the prefix takes more than half the row, the rows after the first are indented by 2: 4 columns, then 18 a row");
+    CHECK(logLineRows("Hi", 10, 16, 4) == 2, "a prefix wider than the row is wrapped by the console with the message: 18 characters on rows of 10");
+    CHECK(logLineRows("a\tb", 53, 16, 4) == 1, "a message with a tab is laid out as the console wraps it");
+    CHECK(logLineRows((std::string(36, 'x') + "\tb").c_str(), 53, 16, 4) == 2, "a tab whose stop lies past the row moves on to the next row");
+    CHECK(logLineRows(std::string(600, 'x').c_str(), 255, 200, 4) == 4, "lengths and columns past 8 bits are not cut: 600 characters take 55 columns behind a prefix of 200, then 253 behind the indent of 2, twice, and 39");
+}
+
 static void testLoggerInUse()
 {
     printf("The logger an object of the hardware layer logs to\n");
@@ -1493,6 +1513,7 @@ int main()
     testSDStatus();
     testLogLineHelpers();
     testLogLineLimits();
+    testLogLineRows();
     testMinimumLevel();
     testMute();
     testTimestamps();

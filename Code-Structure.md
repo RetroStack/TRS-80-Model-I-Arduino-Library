@@ -415,6 +415,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void _setPagingBlocking(bool blocking)` // Protected: set whether write() holds its caller while a page waits to be turned (default) or turns that page and writes on
 - `bool _isPagingBlocking() const` // Protected: check whether write() holds its caller while a page waits to be turned, as _setPagingBlocking() last set it
 - `bool _isAtLineStart() const` // Protected: whether the cursor stands at the start of a line, so that text written next starts in its first column
+- `uint16_t _getPageLines()` // Protected: lines of text a page holds, laid out as text written now would be; one at least
 - `ConsoleScreen()` // Constructor with default console settings
 - `~ConsoleScreen() override` // Destructor
 - `bool open()` // Override to initialize timing for one-time execution
@@ -1183,6 +1184,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `void formatFileSize(uint32_t size, char* buffer)` // Write the size of a file as a file browser row shows it: "600B" below 1024 bytes, else whole kilobytes, "12K", below 1 MB and whole megabytes, "3M", each rounded down; nothing without a buffer
 - `uint8_t logLineIndent(uint16_t columns, uint8_t prefixLength)` // Columns the rows a log line wraps onto are indented by: the length of the prefix when that leaves the message half a row or more, else 2; 0 when a row has no room behind the prefix
 - `uint16_t logRowLength(const char* text, uint16_t room)` // Length of the leading part of a text that one row with room columns takes: up to and including a line feed, or up to the last character that fits; characters a console does not show take no column
+- `uint16_t logLineRows(const char *message, uint16_t columns, uint8_t prefixLength, uint8_t tabSize)` // Rows of a console with that many columns that a log line takes, its message behind a prefix of that length: in rows of logRowLength() indented as logLineIndent() says, or, with a tab or without an indent, as the console wraps it
 - `enum LEDChannelDrive : uint8_t` // How a channel of an LED is driven: LED_CHANNEL_PWM, LED_CHANNEL_OFF, LED_CHANNEL_ON
 - `LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensity)` // How an LED channel is driven at an intensity: by PWM, unless its pin is a PWM output of the timer (1 or 2) that memory refresh runs from; then it is switched, on from half intensity (128) up
 - `ILogger* loggerInUse(ILogger* own, ILogger* fallback)` // The logger an object logs to: its own or, when it has none, the fallback; nullptr when there is neither

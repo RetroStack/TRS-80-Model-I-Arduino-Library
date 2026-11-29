@@ -568,6 +568,40 @@ static void testLoggerLineStart()
     M1Shield.setScreen(new BlankScreen());
 }
 
+static void testLoggerReplay()
+{
+    printf("the lines a logger screen replays\n");
+
+    // 21 rows of 53 columns on 320x240, behind a prefix of 16
+    startShield("A", 320, 240);
+    LoggerScreen *logger = new LoggerScreen("Log");
+    logger->setLogBufferSize(50);
+    for (unsigned entry = 1; entry <= 30; entry++)
+    {
+        logger->info("Entry %u", entry);
+    }
+    takeCalls();
+    M1Shield.setScreen(logger);
+    std::string texts = "|" + takeTexts() + "|";
+    CHECK(texts.find("|E|n|t|r|y| |1|0|") != std::string::npos && texts.find("|E|n|t|r|y| |3|0|") != std::string::npos && texts.find("|E|n|t|r|y| |9|") == std::string::npos,
+          "of 30 lines in the buffer the newest 21, which fill the page, are replayed, and no older one is drawn on the way");
+
+    LoggerScreen *wrapped = new LoggerScreen("Log");
+    wrapped->setLogBufferSize(50);
+    for (unsigned entry = 1; entry <= 25; entry++)
+    {
+        wrapped->info("Entry %u", entry);
+    }
+    wrapped->info("%s", std::string(80, 'x').c_str());
+    takeCalls();
+    M1Shield.setScreen(wrapped);
+    texts = "|" + takeTexts() + "|";
+    CHECK(texts.find("|E|n|t|r|y| |8|") != std::string::npos && texts.find("|E|n|t|r|y| |7|") == std::string::npos,
+          "a line that wraps onto three rows counts three: with it the page holds 18 lines before it");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 // The time M1Shield has looked every 50 ms, with what the screens noted
 static std::string waitNoting(unsigned long ms)
 {
@@ -1027,6 +1061,7 @@ void testScreenFlow()
     testConsoleTextSize();
     testConsoleOverlayRestore();
     testLoggerLineStart();
+    testLoggerReplay();
     testAutoForwardStart();
     testAlert();
     testConfirm();

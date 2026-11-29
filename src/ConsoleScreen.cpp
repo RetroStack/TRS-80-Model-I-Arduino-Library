@@ -620,6 +620,14 @@ bool ConsoleScreen::_isAtLineStart() const
     return _cursor.x == 0;
 }
 
+// Count the lines of text a page holds, laid out as text written now would
+// be. A fresh page takes its first line whatever its height.
+uint16_t ConsoleScreen::_getPageLines()
+{
+    _updateLayout();
+    return (_lineHeight > 0 && _pageHeight >= _lineHeight) ? (uint16_t)(_pageHeight / _lineHeight) : 1;
+}
+
 // Set whether write() holds its caller while a page waits to be turned
 //
 // Without blocking, a page that fills still waits as its paging mode asks,

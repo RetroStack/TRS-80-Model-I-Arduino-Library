@@ -533,6 +533,51 @@ uint16_t logRowLength(const char *text, uint16_t room)
     return length;
 }
 
+// Rows of a console with `columns` columns that a log line takes, laid out as
+// LoggerScreen prints it from the first column of a row: the prefix, then the
+// message in rows of logRowLength(), each row after the first indented as
+// logLineIndent() says, and a row that a line feed ended followed by another
+// one. A message with a tab, and one without an indent, is wrapped by the
+// console, whose tab stops are tabSize columns apart: it is laid out here the
+// same way, at one column a character. A line takes one row at least.
+uint16_t logLineRows(const char *message, uint16_t columns, uint8_t prefixLength, uint8_t tabSize)
+{
+    const char *text = (message != nullptr) ? message : "";
+    const uint8_t indent = (strchr(text, '\t') == nullptr) ? logLineIndent(columns, prefixLength) : 0;
+
+    if (indent == 0)
+    {
+        const ConsolePage page = {columns, 0xFFFF, 1, 1, tabSize};
+        ConsoleCursor cursor = {0, 0, false};
+        uint16_t x = 0, y = 0;
+        for (uint8_t i = 0; i < prefixLength; i++)
+        {
+            consoleCharStep(cursor, page, ' ', x, y);
+        }
+        for (const char *c = text; *c != '\0'; c++)
+        {
+            consoleCharStep(cursor, page, *c, x, y);
+        }
+        consoleCharStep(cursor, page, '\n', x, y);
+        return (cursor.y > 0) ? cursor.y : 1;
+    }
+
+    uint16_t rows = 1;
+    uint16_t room = (uint16_t)(columns - prefixLength);
+    while (true)
+    {
+        const uint16_t taken = logRowLength(text, room);
+        const bool lineFeed = taken > 0 && text[taken - 1] == '\n';
+        text += taken;
+        if (*text == '\0' && !lineFeed)
+        {
+            return rows;
+        }
+        rows++;
+        room = (uint16_t)(columns - indent);
+    }
+}
+
 // How a channel of an LED is driven at `intensity`. `pinTimer` is the number
 // of the timer its pin is a PWM output of, and `refreshTimer` the timer that
 // memory refresh runs from: 1 or 2, anything else when there is none. PWM on a
