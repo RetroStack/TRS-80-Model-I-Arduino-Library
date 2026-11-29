@@ -32,9 +32,9 @@ constexpr uint8_t TEST_WARNING_UNPOWERED = 0x02;   // TEST* while the DETECT_5V 
 // What begin() has to warn of and no logger has heard yet:
 constexpr uint16_t BEGIN_WARNING_INVALID_TIMER = 0x0004; // A refresh timer that is none
 constexpr uint16_t BEGIN_WARNING_REFRESH_TIMER = 0x0008; // What follows from a refresh timer
-constexpr uint16_t BEGIN_WARNING_TEST_LOW = 0x0100;      // TEST* read low before this board drove it
-constexpr uint16_t BEGIN_WARNING_WAIT_LOW = 0x0200;      // WAIT* read low before this board drove it
-constexpr uint16_t BEGIN_WARNING_INT_LOW = 0x0400;       // INT* read low before this board drove it
+constexpr uint16_t BEGIN_WARNING_TEST_LOW = 0x0100;      // TEST* read low on its pull-up
+constexpr uint16_t BEGIN_WARNING_WAIT_LOW = 0x0200;      // WAIT* read low on its pull-up
+constexpr uint16_t BEGIN_WARNING_INT_LOW = 0x0400;       // INT* read low on its pull-up
 constexpr uint16_t BEGIN_ERROR_NO_ISR_TIMER1 = 0x0800;   // Timer 1 asked for, and the sketch has no interrupt function for it
 constexpr uint16_t BEGIN_ERROR_NO_ISR_TIMER2 = 0x1000;   // Timer 2 asked for, and the sketch has no interrupt function for it
 constexpr uint16_t BEGIN_WARNINGS = BEGIN_WARNING_INVALID_TIMER | BEGIN_WARNING_REFRESH_TIMER | BEGIN_WARNING_TEST_LOW | BEGIN_WARNING_WAIT_LOW | BEGIN_WARNING_INT_LOW | BEGIN_ERROR_NO_ISR_TIMER1 | BEGIN_ERROR_NO_ISR_TIMER2;
@@ -51,7 +51,7 @@ constexpr uint8_t BUS_WARNINGS = BUS_WARNING_ADDRESS_UNDRIVEN | BUS_WARNING_DATA
 
 // Polls of INT_ACK* for the end of an acknowledge while triggerInterrupt()
 // drives the data bus. They bound the time the bus is driven: in the compiled
-// code D0-D7 are inputs again at most 23 processor cycles, 1.44 us, after the
+// code D0-D7 are inputs again at most 28 processor cycles, 1.75 us, after the
 // start of the poll that saw the acknowledge.
 constexpr uint8_t INT_ACK_END_POLLS = 3;
 
@@ -87,7 +87,8 @@ Model1Class::Model1Class() : _logger(nullptr),
                              _nextMemoryRefreshRow(0), // Refresh starts at the first row
                              _activeRefresh(false),    // Memory refresh is off
                              _timer(-1),               // Set to default off
-                             _warningFlags(0)
+                             _warningFlags(0),
+                             _begun(false)             // begin() has not run
 {
 }
 
@@ -96,29 +97,30 @@ Model1Class::Model1Class() : _logger(nullptr),
 // below. They are always inlined, so that each decision compiles to the test
 // it stands for. The public has...Signal() queries read the lines themselves.
 
-// Check if begin() has run and end() has not since. Only begin() makes TEST*
-// an output.
+// Check if begin() has run and end() has not since
 __attribute__((always_inline)) inline bool Model1Class::_hasBegun() const
+{
+    return _begun;
+}
+
+// Check if this board asserts TEST*. Its pin is an output only then, driven
+// low; released, it is an input on its pull-up. Another device that pulls the
+// line low does not count.
+__attribute__((always_inline)) inline bool Model1Class::_holdsTest() const
 {
     return Model1LowLevel::configReadTEST() == OUTPUT;
 }
 
-// Check if this board asserts TEST*, going by the level of the line
-__attribute__((always_inline)) inline bool Model1Class::_holdsTest() const
-{
-    return Model1LowLevel::readTEST() == LOW;
-}
-
-// Check if this board asserts WAIT*, going by the level of the line
+// Check if this board asserts WAIT*, going by the direction of its pin
 __attribute__((always_inline)) inline bool Model1Class::_holdsWait() const
 {
-    return Model1LowLevel::readWAIT() == LOW;
+    return Model1LowLevel::configReadWAIT() == OUTPUT;
 }
 
-// Check if this board asserts INT*, going by the level of the line
+// Check if this board asserts INT*, going by the direction of its pin
 __attribute__((always_inline)) inline bool Model1Class::_holdsInt() const
 {
-    return Model1LowLevel::readINT() == LOW;
+    return Model1LowLevel::configReadINT() == OUTPUT;
 }
 
 // Initialize the Model1 interface with memory refresh timer
@@ -151,6 +153,7 @@ void Model1Class::begin(int refreshTimer)
     _initSystemControlSignals();
     const uint16_t heldLow = _findControlLinesHeldLow();
     _initExternalControlSignals();
+    _begun = true;
 
     _deactivateBusControlSignals();
     _deactivateBusAccessSignals();
@@ -212,7 +215,7 @@ void Model1Class::_logBeginWarnings()
     // TEST*, WAIT* and INT* that read low, named in one line
     if (_warningFlags & (BEGIN_WARNING_TEST_LOW | BEGIN_WARNING_WAIT_LOW | BEGIN_WARNING_INT_LOW))
     {
-        _logger->warnF(F("Model1: begin():%S%S%S read low on the pull-up before this board drove it high: another device holds it low, or the Model 1 is off"),
+        _logger->warnF(F("Model1: begin():%S%S%S read low on the pull-up: another device holds it low, or the Model 1 is off"),
                        (_warningFlags & BEGIN_WARNING_TEST_LOW) ? PSTR(" TEST*") : PSTR(""),
                        (_warningFlags & BEGIN_WARNING_WAIT_LOW) ? PSTR(" WAIT*") : PSTR(""),
                        (_warningFlags & BEGIN_WARNING_INT_LOW) ? PSTR(" INT*") : PSTR(""));
@@ -247,9 +250,9 @@ void Model1Class::end()
     _addressBus.end();
     _dataBus.end();
 
-    // WAIT* and INT* may still be asserted, and all three external control
-    // signals are still driven
+    // WAIT* and INT* may still be asserted
     _releaseExternalControlSignals();
+    _begun = false;
 
     // The refresh interrupt is masked by now; the timer goes back as well
     _releaseMemoryRefreshTimer();
@@ -356,8 +359,8 @@ bool Model1Class::_isMutable() const
 }
 
 // Check that begin() has run and end() has not since, logging an error when
-// that is not so. Until begin() the pins of INT*, TEST* and WAIT* are inputs,
-// and a write to one of them asserts nothing.
+// that is not so. Until begin() this board has not taken INT*, TEST* and WAIT*
+// over, and the bus pins have no idle levels.
 bool Model1Class::_checkBegun(const __FlashStringHelper *function) const
 {
     bool begun = _hasBegun();
@@ -1032,33 +1035,31 @@ uint16_t Model1Class::_findControlLinesHeldLow()
     return heldLow;
 }
 
-// Initialize external control signals
+// Initialize external control signals to their released state: inputs with
+// the pull-up on, which hold a line high that nobody pulls low. This board
+// never drives them high, so another device may pull the same line low.
 void Model1Class::_initExternalControlSignals()
 {
-    Model1LowLevel::writeINT(HIGH);
-    Model1LowLevel::writeTEST(HIGH);
-    Model1LowLevel::writeWAIT(HIGH);
-
-    Model1LowLevel::configWriteINT(OUTPUT);
-    Model1LowLevel::configWriteTEST(OUTPUT);
-    Model1LowLevel::configWriteWAIT(OUTPUT);
-}
-
-// Release external control signals
-void Model1Class::_releaseExternalControlSignals()
-{
-    // Inactive level first, for a signal that is still asserted
-    Model1LowLevel::writeINT(HIGH);
-    Model1LowLevel::writeTEST(HIGH);
-    Model1LowLevel::writeWAIT(HIGH);
-
     Model1LowLevel::configWriteINT(INPUT);
     Model1LowLevel::configWriteTEST(INPUT);
     Model1LowLevel::configWriteWAIT(INPUT);
 
-    // Only now the latches go low, which switches the pull-ups off: the pins
-    // are inputs as they were before begin(). Low on a pin that is still an
-    // output would assert the signal.
+    Model1LowLevel::writeINT(HIGH);
+    Model1LowLevel::writeTEST(HIGH);
+    Model1LowLevel::writeWAIT(HIGH);
+}
+
+// Release external control signals and leave their pins plain inputs, as
+// before begin()
+void Model1Class::_releaseExternalControlSignals()
+{
+    // Inputs first: a signal that is still asserted has its latch low, and a
+    // latch written high on an output would drive the line high
+    Model1LowLevel::configWriteINT(INPUT);
+    Model1LowLevel::configWriteTEST(INPUT);
+    Model1LowLevel::configWriteWAIT(INPUT);
+
+    // The latches go low, which switches the pull-ups off
     Model1LowLevel::writeINT(LOW);
     Model1LowLevel::writeTEST(LOW);
     Model1LowLevel::writeWAIT(LOW);
@@ -1078,11 +1079,23 @@ void Model1Class::_warnZeroLength(const __FlashStringHelper *function)
 
 // ---------- Interrupt Request Signal
 
-// Set the INT* signal. Always inlined: triggerInterrupt() releases INT* in a
-// stretch with interrupts off that is timed in processor cycles.
+// Set the INT* signal. Asserted is the latch low, written on every assert,
+// then the pin an output; released is the pin an input, then the latch high,
+// which switches the pull-up on. The line is never driven high. Always
+// inlined: triggerInterrupt() releases INT* in a stretch with interrupts off
+// that is timed in processor cycles.
 __attribute__((always_inline)) inline void Model1Class::_setInterruptRequestSignal(bool value)
 {
-    Model1LowLevel::writeINT(value ? LOW : HIGH);
+    if (value)
+    {
+        Model1LowLevel::writeINT(LOW);
+        Model1LowLevel::configWriteINT(OUTPUT);
+    }
+    else
+    {
+        Model1LowLevel::configWriteINT(INPUT);
+        Model1LowLevel::writeINT(HIGH);
+    }
 }
 
 // Trigger an interrupt
@@ -1180,10 +1193,20 @@ void Model1Class::deactivateInterruptRequestSignal()
 
 // ---------- Test Signal
 
-// Set the TEST* signal
+// Set the TEST* signal, as _setInterruptRequestSignal() sets INT*: asserted
+// is the latch low, then an output; released is an input, then the pull-up
 void Model1Class::_setTestSignal(bool value)
 {
-    Model1LowLevel::writeTEST(value ? LOW : HIGH);
+    if (value)
+    {
+        Model1LowLevel::writeTEST(LOW);
+        Model1LowLevel::configWriteTEST(OUTPUT);
+    }
+    else
+    {
+        Model1LowLevel::configWriteTEST(INPUT);
+        Model1LowLevel::writeTEST(HIGH);
+    }
 }
 
 // Check if TEST signal is active
@@ -1197,8 +1220,7 @@ void Model1Class::activateTestSignal()
 {
     const __FlashStringHelper *function = F("activateTestSignal");
 
-    // Only begin() makes TEST* an output. Before that a write to it asserts
-    // nothing, and the Model 1 still drives every line this would drive.
+    // begin() gives the bus pins their idle levels and TEST* its pull-up
     if (!_checkBegun(function))
         return;
 
@@ -1239,6 +1261,15 @@ void Model1Class::activateTestSignal()
 
     // Wait to avoid contention
     asmWait(16); // 5 us; 5T of the Z80 clock take about 3 us, the rest is margin
+
+    // A line that does not read low now is driven high by another device,
+    // and the Model 1 has not let go of the bus: no bus pin becomes an output
+    if (Model1LowLevel::readTEST() != LOW)
+    {
+        _setTestSignal(false);
+        ILogger::logErrF(_logger, F("Model1: activateTestSignal(): TEST* does not read low after 5 us, so another device drives it high; TEST* released, bus not taken"));
+        return;
+    }
 
     // Set the signals as active from external system. The pins of the data
     // bus become inputs whatever the flag of the bus says: their direction
@@ -1317,10 +1348,20 @@ void Model1Class::deactivateTestSignal()
 
 // ---------- Wait Signal
 
-// Set the WAIT* signal
+// Set the WAIT* signal, as _setInterruptRequestSignal() sets INT*: asserted
+// is the latch low, then an output; released is an input, then the pull-up
 void Model1Class::_setWaitSignal(bool value)
 {
-    Model1LowLevel::writeWAIT(value ? LOW : HIGH);
+    if (value)
+    {
+        Model1LowLevel::writeWAIT(LOW);
+        Model1LowLevel::configWriteWAIT(OUTPUT);
+    }
+    else
+    {
+        Model1LowLevel::configWriteWAIT(INPUT);
+        Model1LowLevel::writeWAIT(HIGH);
+    }
 }
 
 // Check if WAIT signal is active

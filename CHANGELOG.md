@@ -23,6 +23,31 @@ published version meets the changes of all three entries.
   logger of your own that overrides the two `write()` methods adds
   `using ILogger::write;` to offer the other forms on its objects; through an
   `ILogger &` they are there without it.
+- **Model1:** INT*, WAIT* and TEST* are never driven high. `begin()` made the
+  three pins outputs at HIGH and a signal was asserted by writing its latch
+  low, so from `begin()` to `end()` the Arduino drove all three lines high,
+  against any other device that pulled one low and into a Model I that was
+  still switched off. Released, the pins are now inputs with the Mega's
+  pull-up on. Asserting writes the latch low, on every assert, and then makes
+  the pin an output; releasing makes it an input and then switches the
+  pull-up on. `activateTestSignal()` reads TEST* back after its 5
+  microseconds and, where the line does not read low, releases it and logs
+  `Model1: activateTestSignal(): TEST* does not read low after 5 us, so
+  another device drives it high; TEST* released, bus not taken` before any
+  bus pin becomes an output. `hasActiveTestSignal()`, `hasActiveWaitSignal()`
+  and `hasActiveInterruptRequestSignal()` still read the lines, and are `true`
+  as well while another device pulls one low; the warnings about a signal
+  that is already active or inactive go by what this board does. `end()`
+  still leaves the three pins plain inputs, and the warning of `begin()`
+  about a line that reads low no longer says that `begin()` drives it high.
+  A sketch that asserts TEST* itself with `Model1LowLevel::writeTEST(LOW)`
+  after `begin()` no longer asserts it: the write only switches the pull-up
+  off. Follow it with `Model1LowLevel::configWriteTEST(OUTPUT)`, and release
+  with `configWriteTEST(INPUT)` before `writeTEST(HIGH)`; the same holds for
+  WAIT* and INT*. The release of INT* in `triggerInterrupt()` takes two
+  register writes now, so the data bus is let go 1.5 microseconds after the
+  poll that saw the acknowledge, or 1.75 when INT_ACK* still reads low; it
+  was 1.19 or 1.44. Bench check owed.
 
 ### Fixed
 

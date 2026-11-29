@@ -49,7 +49,7 @@ The `begin()` method initializes hardware pins and optional memory refresh:
   - `2`: Timer 2 refresh.
   - Any other value counts as `-1` and is a warning in the log.
 
-After `begin()` the address bus, the data bus and RAS*, CAS*, MUX, RD*, WR*, IN* and OUT* are inputs, SYS_RES* and INT_ACK* are inputs, and INT*, TEST* and WAIT* are outputs at high, which is their inactive level. RAS*, CAS*, RD*, WR*, IN* and OUT* have their pull-ups on: they rest high, which is their idle level, and do not float while `activateTestSignal()` waits for the Model I to let go of them. Nothing on the bus is driven until `activateTestSignal()`.
+After `begin()` the address bus, the data bus and RAS*, CAS*, MUX, RD*, WR*, IN* and OUT* are inputs, SYS_RES* and INT_ACK* are inputs, and INT*, TEST* and WAIT* are inputs with their pull-ups on, which hold them at high, their inactive level. This board makes one of the three an output only to assert it, driving it low, and never drives one high: another device may pull the same line low. RAS*, CAS*, RD*, WR*, IN* and OUT* have their pull-ups on: they rest high, which is their idle level, and do not float while `activateTestSignal()` waits for the Model I to let go of them. Nothing on the bus is driven until `activateTestSignal()`.
 
 If you setup a refresh timer here, make sure to provide the timer interrupt function:
 
@@ -66,11 +66,11 @@ Without that function the timer interrupt would have no handler: at the first re
 
 With the function there, `begin(1)` and `begin(2)` log one warning that names it, says that it has to call `Model1.nextUpdate()`, and names the M1Shield LED channels that lose PWM to the timer. See [Refresh Timers, PWM and the RGB LED](#refresh-timers-pwm-and-the-rgb-led). The warnings of `begin()` go to the logger that is set. When none is set yet, they are kept and `setLogger()` logs them, so the two calls can come in either order.
 
-Before `begin()` drives INT*, TEST* and WAIT*, it switches their pull-ups on, waits 50 microseconds and reads them. A line that still reads low is held low by another device, or the Model I is off, and `begin()` names it in one warning: `Model1: begin(): TEST* WAIT* read low on the pull-up before this board drove it high: another device holds it low, or the Model 1 is off`. It drives the line high all the same, against that device. A sketch that starts before the Model I is switched on, as in the [Power Order](PinMapping.md#power-order), gets the warning for all three lines.
+`begin()` switches the pull-ups of INT*, TEST* and WAIT* on, waits 50 microseconds and reads the three lines. A line that still reads low is held low by another device, or the Model I is off, and `begin()` names it in one warning: `Model1: begin(): TEST* WAIT* read low on the pull-up: another device holds it low, or the Model 1 is off`. The line stays low as long as that device holds it. A sketch that starts before the Model I is switched on, as in the [Power Order](PinMapping.md#power-order), gets the warning for all three lines.
 
 You most likely never will need `end()`.
 
-`end()` leaves nothing asserted and nothing driven. It releases the bus if the TEST* signal is active, deasserts WAIT* and INT*, and makes TEST*, WAIT* and INT* inputs again, as they were before `begin()`. It clears the latches of the strobes and of both buses as well, so that every bus pin is an input without pull-up. If `begin(1)` or `begin(2)` selected a refresh timer, its interrupt is switched off and the timer is put back into the configuration the Arduino core gives it (8-bit phase-correct PWM at a prescaler of 64), so `analogWrite()` works on its pins again. After `end()`, every call that asserts TEST*, WAIT* or INT* is refused until `begin()` has been called again.
+`end()` leaves nothing asserted and nothing driven. It releases the bus if the TEST* signal is active, deasserts WAIT* and INT*, and makes TEST*, WAIT* and INT* inputs without pull-up again, as they were before `begin()`. It clears the latches of the strobes and of both buses as well, so that every bus pin is an input without pull-up. If `begin(1)` or `begin(2)` selected a refresh timer, its interrupt is switched off and the timer is put back into the configuration the Arduino core gives it (8-bit phase-correct PWM at a prescaler of 64), so `analogWrite()` works on its pins again. After `end()`, every call that asserts TEST*, WAIT* or INT* is refused until `begin()` has been called again.
 
 `begin()` can be called again at any time, for example to select another refresh timer. It does what `end()` does first: a bus that is still taken is released in the right order, and the earlier timer selection does not survive.
 
@@ -275,11 +275,11 @@ What the answer tells you depends on the machine and on the wiring:
 | M1Shield, Model I with ground on edge pin 39                  | LOW      | `false`, also while it is switched on |
 | M1Shield that is not plugged into a Model I, or direct wiring | Floating | Not defined, it can be either         |
 
-So `true` is a sign of a running Model I only on a machine that supplies +5V on edge pin 39, connected through the shield. [Pin Mapping](PinMapping.md#power-and-ground) lists what is known about pin 39 on the different board revisions. The levels in the table follow from the shield's schematic and have not yet been measured on a Model I. Not measured either: whether the lines the Arduino drives high after `begin()` can lift the line of a Model I that is switched off.
+So `true` is a sign of a running Model I only on a machine that supplies +5V on edge pin 39, connected through the shield. [Pin Mapping](PinMapping.md#power-and-ground) lists what is known about pin 39 on the different board revisions. The levels in the table follow from the shield's schematic and have not yet been measured on a Model I. Not measured either: whether the pull-ups the Arduino switches on in `begin()` can lift the line of a Model I that is switched off.
 
 ```cpp
 if (!Model1.isPowered()) {
-  Serial.println(F("Switch the Model I on first"));
+  Serial.println(F("Switch the Model I on, then reset the Arduino"));
 }
 ```
 
@@ -292,16 +292,16 @@ if (!Model1.isPowered()) {
 - **`void deactivateInterruptRequestSignal()`** - Manually deactivate the interrupt request signal
 - **`bool hasActiveInterruptRequestSignal() const`** - Check if the interrupt request signal (INT*) is currently active
 
-`hasActiveInterruptRequestSignal()` reads the level of the INT* line, as `hasActiveTestSignal()` does for TEST*: it is `true` between `activateInterruptRequestSignal()` and `deactivateInterruptRequestSignal()`. Before `begin()` and after `end()` the pin is an input and the query reports what the Model I holds on the line.
+`hasActiveInterruptRequestSignal()` reads the level of the INT* line, as `hasActiveTestSignal()` does for TEST*: it is `true` between `activateInterruptRequestSignal()` and `deactivateInterruptRequestSignal()`, and also while another device pulls the line low. Before `begin()` and after `end()` the query reports what the Model I holds on the line.
 
-`activateInterruptRequestSignal()` and `triggerInterrupt()` need `begin()` first. Before `begin()`, and after `end()`, the INT* pin is an input and cannot assert the signal, so the call is refused: it logs one error, `Model1: triggerInterrupt(): not initialized; call begin() first` with the name of the method, and `triggerInterrupt()` returns `false` without polling.
+`activateInterruptRequestSignal()` and `triggerInterrupt()` need `begin()` first. Before `begin()`, and after `end()`, this board has not taken the INT* pin over, so the call is refused: it logs one error, `Model1: triggerInterrupt(): not initialized; call begin() first` with the name of the method, and `triggerInterrupt()` returns `false` without polling.
 
-`activateInterruptRequestSignal()` and `deactivateInterruptRequestSignal()` drive INT* low and high and nothing else. A call that finds the line in the state it asks for changes nothing and is a warning in the log. A sketch that uses them has to watch INT_ACK* and answer with a byte on the data bus by itself, with [Model1LowLevel](Model1LowLevel.md). `triggerInterrupt()` does all of it.
+`activateInterruptRequestSignal()` asserts INT*: it writes the latch of the pin low and makes the pin an output, which drives the line low. `deactivateInterruptRequestSignal()` releases it: the pin becomes an input again, with its pull-up on. Neither does anything else. A call that finds the signal in the state it asks for, asserted or released by this board, changes nothing and is a warning in the log. A sketch that uses them has to watch INT_ACK* and answer with a byte on the data bus by itself, with [Model1LowLevel](Model1LowLevel.md). `triggerInterrupt()` does all of it.
 
 `triggerInterrupt()` asserts INT*, waits for the CPU to acknowledge on INT_ACK* and answers: it puts `interrupt` on the data bus, releases INT* and makes the data bus pins inputs again as soon as INT_ACK* reads high, which is when the CPU has read the byte. It returns `true` if the CPU acknowledged within the timeout. Without an acknowledge it releases INT*, logs one error and returns `false`.
 
 - **The timeout is a number of polls, not a time.** `timeoutPolls` is how often INT_ACK* is read before the call gives up. One poll takes about 0.69 microseconds on the 16 MHz Mega (11 processor cycles, counted in the build of the ComprehensiveModel1 example, which passes a constant; a timeout that is computed while the sketch runs costs a few cycles more per poll), so the default of 1000 waits for about 0.7 ms. Interrupts are off for 5 of the 11 cycles and on between two polls, so `millis()` and the serial port keep running. An interrupt of the Arduino that falls into the wait makes it longer; the count stays the same.
-- **The answer runs with interrupts off and leaves the bus in time.** The poll that sees the acknowledge leaves interrupts off until the data bus is released, so no interrupt of the Arduino can stretch the answer. Counted from the start of that poll in the compiled code: after 8 processor cycles (0.5 microseconds) the byte is in the port and the pins are outputs, after 13 INT* is released, and one more poll of INT_ACK* follows. If INT_ACK* reads high there, the pins are inputs again after 19 cycles (1.19 microseconds), otherwise after 23 (1.44 microseconds), the most. The CPU writes its return address to the stack soon after the acknowledge, and the data bus has to be free by then. Level II BASIC runs the CPU in interrupt mode 1, where the byte is not used: there the answer is only about leaving the bus in time.
+- **The answer runs with interrupts off and leaves the bus in time.** The poll that sees the acknowledge leaves interrupts off until the data bus is released, so no interrupt of the Arduino can stretch the answer. Counted from the start of that poll in the compiled code: after 8 processor cycles (0.5 microseconds) the byte is in the port and the pins are outputs, after 13 the INT* pin is an input again and after 18 its pull-up is on, and one more poll of INT_ACK* follows. If INT_ACK* reads high there, the pins are inputs again after 24 cycles (1.5 microseconds), otherwise after 28 (1.75 microseconds), the most. The CPU writes its return address to the stack soon after the acknowledge, and the data bus has to be free by then. Level II BASIC runs the CPU in interrupt mode 1, where the byte is not used: there the answer is only about leaving the bus in time.
 - **The TEST* signal must not be active.** TEST* holds the CPU off the bus, where it cannot acknowledge anything. With TEST* active the call is refused: it logs one error and returns `false` without asserting INT*.
 - **The CPU must have interrupts enabled.** The Z80 acknowledges a request only after an `EI` instruction, and only between two instructions.
 - **What `interrupt` means depends on the interrupt mode of the CPU.** In mode 0 the CPU executes the byte as an instruction (`0xFF` is `RST 38H`). In mode 1 it ignores the byte and calls 0x0038. In mode 2 the byte is the low half of the address of an entry in the vector table.
@@ -313,7 +313,7 @@ if (!Model1.isPowered()) {
 
 - Whether its CPU has interrupts enabled at the time of the request, and which interrupt mode it is in. That depends on what the Model I is running.
 - Whether a poll sees the acknowledge at all. By the Z80 timing diagram INT_ACK* is low for about one and a half clock periods, which is about 0.85 microseconds at the Model I's 1.77 MHz, against about 0.69 microseconds from one poll to the next.
-- Whether the byte is on the data bus in time, and gone in time. The data bus is written and made an output only after a poll has seen the acknowledge, 0.5 microseconds after the start of that poll, and is released 1.19 or 1.44 microseconds after it. An acknowledge that begins just after a poll is seen one poll later, and then the byte can come after the CPU has read the bus; in interrupt mode 1 that does not matter.
+- Whether the byte is on the data bus in time, and gone in time. The data bus is written and made an output only after a poll has seen the acknowledge, 0.5 microseconds after the start of that poll, and is released 1.5 or 1.75 microseconds after it. An acknowledge that begins just after a poll is seen one poll later, and then the byte can come after the CPU has read the bus; in interrupt mode 1 that does not matter.
 
 ## TEST Signal Control
 
@@ -324,15 +324,15 @@ Controls whether the Arduino takes control of the bus.
 - **`bool hasActiveTestSignal() const`** - Check if the TEST* line is low, which is its active level
 - **`bool isMutable() const`** - Check if the bus was taken with `activateTestSignal()` and can be driven
 
-`activateTestSignal()` drives TEST* low, waits 5 microseconds for the Model I to let go of the bus, makes the address bus and the seven bus strobes outputs at their idle levels and marks the bus as mutable. With a refresh timer selected it then starts memory refresh. `deactivateTestSignal()` undoes this in the opposite order: refresh off, bus immutable, every bus pin an input, TEST* high, 5 microseconds. [Taking the Bus First](Model1LowLevel.md#taking-the-bus-first) lists the steps one by one. An `activateTestSignal()` that finds TEST* already low changes nothing and is a warning in the log.
+`activateTestSignal()` asserts TEST*, as `activateInterruptRequestSignal()` asserts INT*, waits 5 microseconds for the Model I to let go of the bus and reads TEST* back. Only when it reads low does it make the address bus and the seven bus strobes outputs at their idle levels and mark the bus as mutable. With a refresh timer selected it then starts memory refresh. `deactivateTestSignal()` undoes this in the opposite order: refresh off, bus immutable, every bus pin an input, TEST* released to its pull-up, 5 microseconds. [Taking the Bus First](Model1LowLevel.md#taking-the-bus-first) lists the steps one by one. An `activateTestSignal()` that finds TEST* already asserted by this board changes nothing and is a warning in the log. A TEST* that still reads high after the 5 microseconds is driven high by another device, which the Model I does not let go of the bus for: the call releases TEST* again, logs one error, `Model1: activateTestSignal(): TEST* does not read low after 5 us, so another device drives it high; TEST* released, bus not taken`, and drives no bus line.
 
-`deactivateTestSignal()` releases the bus pins whatever TEST* reads, and before it logs anything. It stops refresh, makes the bus immutable and makes the seven strobes and every pin of both buses an input on each call, also a pin whose direction a sketch wrote through [Model1LowLevel](Model1LowLevel.md). Only then does it look at TEST*: a line that was already high gets a warning in the log and is left alone.
+`deactivateTestSignal()` releases the bus pins whatever TEST* reads, and before it logs anything. It stops refresh, makes the bus immutable and makes the seven strobes and every pin of both buses an input on each call, also a pin whose direction a sketch wrote through [Model1LowLevel](Model1LowLevel.md). Only then does it look at TEST*: a TEST* that this board does not assert gets a warning in the log and is left alone.
 
 The bus is mutable from `activateTestSignal()` to `deactivateTestSignal()` or `end()`. Every method of the library that reads or writes memory or I/O tests this first and is refused while it is `false`; `isMutable()` lets a sketch ask the same question without a refusal in the log.
 
-`activateTestSignal()` needs `begin()` first. Before `begin()`, and after `end()`, the TEST* pin is an input and cannot assert the signal, so the call is refused: it logs one error, drives no bus line and the bus stays immutable. `deactivateTestSignal()` is refused with the same error there, after it has released the bus pins as on every call.
+`activateTestSignal()` needs `begin()` first. Before `begin()`, and after `end()`, this board has not taken TEST* and the bus pins over, so the call is refused: it logs one error, drives no bus line and the bus stays immutable. `deactivateTestSignal()` is refused with the same error there, after it has released the bus pins as on every call.
 
-`activateTestSignal()` is also refused while this board holds the WAIT* signal active: it logs one error, `Model1: activateTestSignal(): WAIT* is active and the CPU cannot give up the bus; call deactivateWaitSignal() first`, leaves TEST* high and drives no bus line. [WAIT Signal Control](#wait-signal-control) has the reason.
+`activateTestSignal()` is also refused while this board holds the WAIT* signal active: it logs one error, `Model1: activateTestSignal(): WAIT* is active and the CPU cannot give up the bus; call deactivateWaitSignal() first`, leaves TEST* released and drives no bus line. [WAIT Signal Control](#wait-signal-control) has the reason.
 
 > **Warning:** While the TEST* signal is active, the Model I's dynamic RAM is only refreshed if `begin(1)` or `begin(2)` selected a refresh timer. With the default `begin()` it is not, so release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
 
@@ -346,7 +346,7 @@ Controls whether the CPU is held in a wait state.
 - **`void deactivateWaitSignal()`** - Release CPU from wait state
 - **`bool hasActiveWaitSignal() const`** - Check if the WAIT* signal is currently active
 
-`activateWaitSignal()` drives WAIT* low and `deactivateWaitSignal()` drives it high. Neither needs the TEST* signal. `activateWaitSignal()` needs `begin()` first: before `begin()`, and after `end()`, the WAIT* pin is an input and cannot hold the CPU, so the call is refused with one error in the log. A call that finds the line in the state it asks for changes nothing and is a warning in the log. By the Z80 manual a CPU that is held in a wait state runs no refresh cycles, so a long wait puts the contents of dynamic RAM at risk as a held bus does. This has not been measured on a Model I.
+`activateWaitSignal()` asserts WAIT* and `deactivateWaitSignal()` releases it to its pull-up, as the INT* calls do. Neither needs the TEST* signal. `activateWaitSignal()` needs `begin()` first: before `begin()`, and after `end()`, this board has not taken the WAIT* pin over, so the call is refused with one error in the log. A call that finds the signal in the state it asks for, asserted or released by this board, changes nothing and is a warning in the log. By the Z80 manual a CPU that is held in a wait state runs no refresh cycles, so a long wait puts the contents of dynamic RAM at risk as a held bus does. This has not been measured on a Model I.
 
 **Release WAIT* before you take the bus.** The order is `deactivateWaitSignal()` first, then `activateTestSignal()`. A Z80 answers a bus request at the end of a machine cycle, and a CPU that is held in a wait state does not end its cycle. A Model I with the [TEST modification](TESTMod.md#the-wait-signal-has-to-be-released-first) lets go of its bus only when the CPU has granted it, so it would go on driving the address and control lines while the Arduino starts to drive them as well. `activateTestSignal()` is therefore refused while this board holds WAIT* active, on every Model I: the library cannot tell which one has the modification. The other order is not refused: `activateWaitSignal()` while the bus is taken holds the CPU once the bus is given back, and WAIT* then has to be released before the bus can be taken again. All of this follows from the timing diagrams of the Z80 and the circuit of the modification; it has not been measured on a Model I.
 
@@ -364,7 +364,7 @@ None of the four needs the TEST* signal or changes anything: they read the pins 
 `getState()` allocates 255 bytes with `malloc()`, and the caller has to `free()` them. The string names every signal with the direction of its pin (`o` for output, `i` for input) and its level, and each bus with the direction of its pins (`?` when they are not all the same), the direction this class has recorded for it (`w` or `r`) and its levels in binary:
 
 ```
-Mut<T>, RfshEn<F>, RfshRow<  0>, RD<o>(1), WR<o>(1), IN<o>(1), OUT<o>(1), ADDR<o-w>(0000000000000000), DATA<i-r>(11111111), RAS<o>(1), CAS<o>(1), MUX<o>(0), SYS_RES<i>(1), INT_ACK<i>(1), INT<o>(1), TEST<o>(0), WAIT<o>(1)
+Mut<T>, RfshEn<F>, RfshRow<  0>, RD<o>(1), WR<o>(1), IN<o>(1), OUT<o>(1), ADDR<o-w>(0000000000000000), DATA<i-r>(11111111), RAS<o>(1), CAS<o>(1), MUX<o>(0), SYS_RES<i>(1), INT_ACK<i>(1), INT<i>(1), TEST<o>(0), WAIT<i>(1)
 ```
 
 `Mut` is [`isMutable()`](#test-signal-control), `RfshEn` is [`isMemoryRefreshActive()`](#memory-refresh) and `RfshRow` is the row the next refresh cycle takes. The levels shown are an example, not a recording.
@@ -492,7 +492,7 @@ Every memory and I/O cycle runs with interrupts off and restores them when it is
 | Memory write and I/O write: strobes low with the data on the bus         | 1.25 us      |
 | I/O read: from CAS* low to the sample of the data bus                    | 1.25 us      |
 | `activateTestSignal()` and `deactivateTestSignal()`: after TEST* changes | 5 us         |
-| `triggerInterrupt()`: from the poll that sees INT_ACK* to D0-D7 inputs   | 1.19-1.44 us |
+| `triggerInterrupt()`: from the poll that sees INT_ACK* to D0-D7 inputs   | 1.5-1.75 us  |
 
 The numbers are counted from the instructions of the compiled code. Nothing here has been measured on a Model I with an oscilloscope, and the instructions that set and clear the strobes add a few processor cycles to each wait. An I/O read waits as long as a write holds its strobes; whether every device on a Model I answers within that time is not known.
 

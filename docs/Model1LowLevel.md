@@ -41,7 +41,7 @@ The twelve control signals, each with four functions (`configWrite...`, `configR
 | `TEST`             | TEST*    | low                          |
 | `WAIT`             | WAIT*    | low                          |
 
-The functions deal in pin levels, not in "active" and "inactive": `writeTEST(LOW)` asserts TEST*, and `readWAIT() == LOW` means that WAIT* is asserted. The [Pin Mapping](PinMapping.md) has the Arduino pin and the edge connector pin of each signal.
+The functions deal in pin levels, not in "active" and "inactive": `readWAIT() == LOW` means that WAIT* is asserted, by this board or by another device. A write sets the latch of the pin, which drives the line only while the pin is an output. After `Model1.begin()` TEST*, WAIT* and INT* are inputs with their pull-ups on while released, so `writeTEST(LOW)` alone asserts nothing and switches the pull-up off; the `Model1` class asserts TEST* with `writeTEST(LOW)` followed by `configWriteTEST(OUTPUT)` and releases it with `configWriteTEST(INPUT)` followed by `writeTEST(HIGH)`, so that the line is never driven high. The [Pin Mapping](PinMapping.md) has the Arduino pin and the edge connector pin of each signal.
 
 ## Taking the Bus First
 
@@ -53,12 +53,13 @@ Asserting TEST* is what makes the Model I let go of those lines. So TEST* has to
 
 `Model1.activateTestSignal()`
 
-1. drives TEST* low,
+1. asserts TEST*: its latch low, then the pin an output,
 2. waits 5 microseconds,
-3. makes the address bus an output and the data bus an input, whatever direction the data bus had,
-4. sets RAS* high, MUX low and CAS* high and makes them outputs,
-5. sets RD*, WR*, IN* and OUT* high and makes them outputs,
-6. starts memory refresh, if `begin(1)` or `begin(2)` selected a timer for it.
+3. reads TEST* back, and releases it again and stops there with an error if it does not read low,
+4. makes the address bus an output and the data bus an input, whatever direction the data bus had,
+5. sets RAS* high, MUX low and CAS* high and makes them outputs,
+6. sets RD*, WR*, IN* and OUT* high and makes them outputs,
+7. starts memory refresh, if `begin(1)` or `begin(2)` selected a timer for it.
 
 `Model1.deactivateTestSignal()`
 
@@ -66,10 +67,10 @@ Asserting TEST* is what makes the Model I let go of those lines. So TEST* has to
 2. makes RD*, WR*, IN* and OUT* inputs,
 3. makes RAS*, MUX and CAS* inputs,
 4. makes the data bus and the address bus inputs, whatever direction they had,
-5. drives TEST* high,
+5. releases TEST*: the pin an input, then its pull-up on,
 6. waits 5 microseconds.
 
-Steps 1 to 4 are taken on every call, before anything is logged. A call that finds TEST* high stops after them with a warning, and a call before `Model1.begin()` with an error: neither has a line to release, and both still leave no bus pin driven.
+Steps 1 to 4 are taken on every call, before anything is logged. A call that finds TEST* not asserted by this board stops after them with a warning, and a call before `Model1.begin()` with an error: neither has a line to release, and both still leave no bus pin driven.
 
 The 5 microseconds are counted from the instructions of the compiled library; how long a Model I takes to release its bus has not been measured.
 

@@ -1033,9 +1033,9 @@ void M1ShieldClass::buzz(unsigned int durationMs) const
 // Main loop - Process input and update current screen
 void M1ShieldClass::loop()
 {
-    // The activity LED shows TEST*, which is this board's to drive from
-    // Model1.begin() on. Before that the pin is an input that floats unless a
-    // Model 1 holds it up, and what it reads says nothing.
+    // The activity LED shows TEST* while this board asserts it: only then is
+    // the pin an output, driven low. A line that another device pulls low
+    // does not light it.
     if (Model1LowLevel::configReadTEST() == OUTPUT && Model1.hasActiveTestSignal())
     {
         _active();

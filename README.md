@@ -136,7 +136,7 @@ Most examples come as a Simple and a Comprehensive sketch for progressive learni
 
 ## Connection Options
 
-**M1Shield (Recommended):** Clean, safe connection with built-in display and controls. Its design files are in [Shield/](Shield/), and a case to print for it in [Case/](Case/)  
+**M1Shield (Recommended):** A clean connection with built-in display and controls. Its design files are in [Shield/](Shield/), and a case to print for it in [Case/](Case/)  
 **Direct Wiring:** Connect via jumper wires using our [pin mapping guide](docs/PinMapping.md)
 
 **WARNING:** **See [TEST Signal Fix](docs/TESTMod.md)** for hardware reliability improvement

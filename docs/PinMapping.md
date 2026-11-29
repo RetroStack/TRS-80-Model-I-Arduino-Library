@@ -57,7 +57,7 @@ Switching off: the Model I first, then the Arduino right after it.
 Why this order and no other:
 
 - **The Arduino has power whenever the Model I has.** Every signal line of the edge connector goes straight to a pin of the Mega, on the shield as with direct wiring. A Model I that is switched on drives its bus into those pins, and a Mega without power is fed through them. On the shield one of the lines is a supply: edge pin 39, which carries +5V on some board revisions, goes to Mega pin 17 without a resistor (see [Power and Ground](#power-and-ground)).
-- **The Model I follows within seconds.** `Model1.begin()` makes INT*, TEST* and WAIT* outputs and drives them HIGH until `Model1.end()`, so from that call on these three pins feed a Model I that has no power yet.
+- **The Model I follows within seconds.** From `Model1.begin()` until `Model1.end()` the Mega's pull-ups are on on INT*, TEST* and WAIT* and on RAS*, CAS*, RD*, WR*, IN* and OUT*, so from that call on these pins feed a little current into a Model I that has no power yet. No pin is driven high.
 - **A sketch takes the bus only while the Model I is on.** `Model1.activateTestSignal()` drives the 16 address lines and RAS*, CAS*, MUX, RD*, WR*, IN* and OUT* as well. It does not refuse a Model I that is off: with a logger it warns once when pin 17 reads LOW, and takes the bus all the same. A sketch that takes the bus as soon as it starts, as most of the Model1 examples do, has done so before the Model I is on: press the reset button of the Arduino or of the shield once the Model I runs, and the sketch starts again.
 
 All of this follows from the schematic of the shield and from the code. None of it was measured.
@@ -124,9 +124,9 @@ The data bus pins are inputs. The library makes them outputs only for the length
 
 | Model I Edge Pin | Shield J1 Pin | Signal   | Arduino Mega Pin | AVR Port | Used by the Library As                                                              |
 | ---------------- | ------------- | -------- | ---------------- | -------- | ----------------------------------------------------------------------------------- |
-| 23               | 24            | TEST*    | 47               | PL2      | Output, HIGH from `Model1.begin()` on. LOW takes the bus (`activateTestSignal()`)   |
-| 33               | 34            | WAIT*    | 46               | PL3      | Output, HIGH from `Model1.begin()` on. LOW while `activateWaitSignal()` is in force |
-| 21               | 22            | INT*     | 48               | PL1      | Output, HIGH from `Model1.begin()` on. LOW requests an interrupt                    |
+| 23               | 24            | TEST*    | 47               | PL2      | Input with pull-up from `begin()` on. Output LOW while the bus is taken             |
+| 33               | 34            | WAIT*    | 46               | PL3      | Input with pull-up from `begin()` on. Output LOW while WAIT* is asserted            |
+| 21               | 22            | INT*     | 48               | PL1      | Input with pull-up from `begin()` on. Output LOW requests an interrupt              |
 | 2                | 1             | SYS_RES* | 45               | PL4      | Input only (`readSystemResetSignal()`)                                              |
 | 14               | 13            | INT_ACK* | 44               | PL5      | Input only (`readInterruptAcknowledgeSignal()`)                                     |
 | 1                | 2             | RAS*     | 2                | PE4      | Input with pull-up from `begin()` on. Output (idle HIGH) while TEST* is active      |
@@ -141,7 +141,7 @@ These twelve are all the control signals the library has. SYS_RES* and INT_ACK* 
 
 The library does not use, and the shield does not connect, any other Z80 signal: there is no /MREQ, /IORQ, /RFSH, /HALT, /BUSRQ, /BUSAK or clock connection. The reset line is SYS_RES*, and the library only reads it.
 
-Before `Model1.begin()` runs, every pin above is an input. After it, the Arduino drives TEST*, WAIT* and INT* all the time, so no other device may drive those three lines.
+Before `Model1.begin()` runs, every pin above is an input. From `begin()` on, TEST*, WAIT* and INT* are inputs with the Mega's pull-up on, and a pin becomes an output only to drive its line low while this board asserts the signal. The Arduino never drives one of the three high, so another device may pull the same line low as well.
 
 ### Names in port_config.h
 
