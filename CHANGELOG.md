@@ -500,6 +500,15 @@ published version meets the changes of all three entries.
   the target of the pass alone and leaves the push to the pass, as the
   other drawing methods of the screens do. Outside a pass it draws and
   pushes every display as before.
+- **Docs:** an OLED that was unplugged and plugged in again, or lost its
+  power while the Arduino kept it, stays blank (issue #19), and no page said
+  what to do. `docs/Troubleshooting.md` says it now: call
+  `M1Shield.begin(displayProvider)` again once the panel has power, which
+  starts it anew, and give an SSD1306 on I2C some time first, as
+  `Display_SH1106` gives its panel. A power-up step that both monochrome
+  providers run, which the plan has for this issue, needs a bench run with
+  both panels to choose it; until then the code is unchanged and the check
+  is on the bench list with what to try. Bench check owed.
 
 ### Added
 

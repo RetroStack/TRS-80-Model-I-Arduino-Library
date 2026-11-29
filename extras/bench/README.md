@@ -424,3 +424,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** Pin 49 rises from the level of an input to HIGH before the first edge on SCK, and does not go LOW until the SD library selects the card for its first command. The browser lists the card after every reset and every upload. Before this change, a card that kept its power could fail that first listing.
 - **Source:** `M1ShieldClass::begin()` in `src/M1Shield.cpp`, and the nets of `Shield/TRS80_Model_I_Arduino_Mega_Shield.kicad_pcb`: pin 49 goes straight to J3, SCK and MOSI reach J3 directly and the display through dividers. The order was checked on the host only; whether a card took display bytes before was not seen on a board.
 - **Result:**
+
+### OLED panels after a power cycle (issue #19)
+
+- **Commit:** `docs: what to do when an OLED stays blank after a power cycle`
+- **Set-up:** An SSD1306 and an SH1106, each on I2C and, where the board allows, on SPI, with `examples/UI/Screen/SimpleScreen` and the provider lines for the panel. Four runs per panel: the Arduino and the panel switched on together; the panel plugged in after the Arduino has started; the panel unplugged and plugged in again while the sketch runs; the same with a button that calls `M1Shield.begin(displayProvider)` and then `refresh()` on the screen.
+- **Expected:** The panel shows the screen after a cold start, and after a call of `begin(displayProvider)` once it has power again. Note for each run whether the panel stays blank, and how long after power-up `begin()` has to wait for it: that time and the steps of `Display_SH1106::create()` on I2C (half a second, display off, one second more) decide the one power-up step both providers are to run (plan item PF-10).
+- **Source:** `Display_SH1106::create()` and `Display_SSD1306::create()` in `src/Display_SH1106.h` and `src/Display_SSD1306.h`, and the entry for monochrome panels in [Troubleshooting](../../docs/Troubleshooting.md#the-display-stays-blank). Issue #19 reports panels that do not start after they were unplugged and plugged in again; no fix was tried on a panel.
+- **Result:**
