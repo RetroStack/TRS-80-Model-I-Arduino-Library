@@ -358,6 +358,15 @@ published version meets the changes of all three entries.
   display. The Audio button of the main screen was disabled while audio was
   off, though its screen is where audio is switched on; it stays enabled
   and shows OFF.
+- **Examples:** The result screen of `SimpleButtonScreen` caught the menu
+  button itself and wrote its own "[M] Back" label, in the full form even
+  on a narrow display; the button screen gives it a back screen with
+  `setBackScreen()`, so the footer shows the library's hint, in its compact
+  form below 264 pixels. The file menu of `ComprehensiveTextFileViewer`
+  says "[S] Open", as the one of `ComprehensiveBinaryFileViewer` does. The
+  button and menu sketches name the back index `ITEM_INDEX_BACK` instead of
+  -1. `InfoScreen` of `ComprehensiveButtonScreen` still handles the menu
+  button itself, as the README shows.
 
 ### Added
 

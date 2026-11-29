@@ -1,15 +1,11 @@
 #include "SelectionDisplay.h"
-#include "SimpleButtonScreen.h"
-#include <new>
 
 SelectionDisplay::SelectionDisplay(int option) : ConsoleScreen(), _selectedOption(option)
 {
     setTitleF(F("Selection Result"));
 
-    // A console names the menu button in its footer where a back screen is
-    // set. This one handles the button itself, so it sets the label.
-    const __FlashStringHelper *buttons[] = {F("[M] Back")};
-    setButtonItemsF(buttons, 1);
+    // The footer needs no setup: the button screen that opens this one sets
+    // its back screen, so the console names the menu button there.
 }
 
 void SelectionDisplay::_executeOnce()
@@ -35,23 +31,11 @@ void SelectionDisplay::_executeOnce()
     case 4:
         println(F("Network Config"));
         break;
-    case 5:
-        println(F("Reset Settings"));
-        break;
-    default:
+    default: // Reset (5) is disabled and is never activated
         println(F("Unknown Option"));
         break;
     }
 
     println();
     println(F("[M] Back"));
-}
-
-Screen *SelectionDisplay::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
-{
-    if (action & BUTTON_MENU)
-    {
-        return new (std::nothrow) SimpleButtonScreen(); // Return to the main screen
-    }
-    return ConsoleScreen::actionTaken(action, offsetX, offsetY);
 }

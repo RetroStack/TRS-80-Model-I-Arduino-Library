@@ -54,7 +54,8 @@ SimpleMenu::SimpleMenu()
 
 Screen *SimpleMenu::_getSelectedMenuItemScreen(int index)
 {
-    // The menu button arrives as index -1 on a menu without a back screen.
+    // The menu button arrives as ITEM_INDEX_BACK (-1) on a menu without a
+    // back screen.
     // This menu is the only screen: there is nothing to go back to.
     if (index < 0)
     {

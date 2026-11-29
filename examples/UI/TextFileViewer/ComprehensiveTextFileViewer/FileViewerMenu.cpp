@@ -21,9 +21,11 @@ FileViewerMenu::FileViewerMenu() : MenuScreen()
 
     setMenuItemsF(menuItems, 4);
 
-    // The footer needs no setup: the menu shows the hints for its controls
-    // there, "[^v] Move" and "[S] Select". This menu is the first screen: no
-    // back screen is set, so the footer does not offer the menu button.
+    // The footer shows the hints of the menu for its controls. The select
+    // button opens a file here, so the hint for it is "[S] Open" in place of
+    // "[S] Select". This menu is the first screen: no back screen is set, so
+    // the footer does not offer the menu button.
+    _setActivateHint(UI_HINT_OPEN);
 }
 
 Screen *FileViewerMenu::_getSelectedMenuItemScreen(int index)

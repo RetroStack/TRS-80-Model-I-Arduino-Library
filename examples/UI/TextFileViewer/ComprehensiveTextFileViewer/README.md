@@ -31,7 +31,7 @@ The sketch does not activate the joystick. Menu and viewers show their hints in 
 | Screen | Hint | Input | Action |
 | --- | --- | --- | --- |
 | Menu | `[^v] Move` | UP, DOWN | Select the previous or next file |
-| Menu | `[S] Select` | SELECT, LEFT, RIGHT | Open the selected file |
+| Menu | `[S] Open` | SELECT, LEFT, RIGHT | Open the selected file |
 | Menu | | MENU | Nothing: the menu is the first screen |
 | Viewer | `[^v] Page` | UP, DOWN | Previous or next page |
 | Viewer | `[<>] Scroll` | LEFT, RIGHT | Move the view sideways |

@@ -50,7 +50,7 @@ BinaryFileMenu::BinaryFileMenu() : MenuScreen()
 // Build the viewer for a row
 Screen *BinaryFileMenu::_getSelectedMenuItemScreen(int index)
 {
-    // The menu button arrives here as index -1 and opens nothing
+    // The menu button arrives here as ITEM_INDEX_BACK (-1) and opens nothing
     if (index < 0 || index >= FILE_COUNT)
     {
         return nullptr;

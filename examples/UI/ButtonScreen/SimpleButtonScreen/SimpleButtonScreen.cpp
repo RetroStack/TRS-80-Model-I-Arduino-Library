@@ -3,6 +3,12 @@
 #include <M1Shield.h>
 #include <new>
 
+// Where the menu button leads from the result screen: a new button screen
+static Screen *backToButtons(void *)
+{
+    return new (std::nothrow) SimpleButtonScreen();
+}
+
 SimpleButtonScreen::SimpleButtonScreen() : ButtonScreen()
 {
     setTitleF(F("Button Screen Demo"));
@@ -27,14 +33,20 @@ void SimpleButtonScreen::_drawContent()
 
 Screen *SimpleButtonScreen::_getSelectedButtonItemScreen(int index)
 {
-    if (index == -1)
+    if (index == ITEM_INDEX_BACK)
     {
-        // Exit was requested
+        // MENU on a screen without a back screen: this is the first screen
         return nullptr;
     }
 
-    // Create appropriate screen for selection
-    return new (std::nothrow) SelectionDisplay(index);
+    // Create appropriate screen for selection. The menu button on it comes
+    // back to a new button screen.
+    SelectionDisplay *display = new (std::nothrow) SelectionDisplay(index);
+    if (display != nullptr)
+    {
+        display->setBackScreen(backToButtons);
+    }
+    return display;
 }
 
 const __FlashStringHelper *SimpleButtonScreen::_getButtonItemConfigValueF(uint8_t index)

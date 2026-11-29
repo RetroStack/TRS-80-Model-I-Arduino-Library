@@ -8,7 +8,7 @@ A bar of six buttons in the footer, each with a value under its label, and a sec
 - How to draw the content area above the bar with `drawTextF()`
 - How to show a value under a label with `_getButtonItemConfigValueF()`
 - How to disable a button with `_isButtonItemEnabled()`
-- How to open another screen from `_getSelectedButtonItemScreen()` and come back from it
+- How to open another screen from `_getSelectedButtonItemScreen()` and give it the way back with `setBackScreen()`
 
 ## What It Does
 
@@ -16,11 +16,11 @@ A bar of six buttons in the footer, each with a value under its label, and a sec
 - The bar holds three buttons on a display 320 pixels wide and moves on with the selection.
 - Reset is disabled: it is drawn in gray and the selection skips it.
 - Activating a button opens `SelectionDisplay`, a `ConsoleScreen` titled "Selection Result" that prints "You selected:" and what the button stands for.
-- MENU on that screen creates a new `SimpleButtonScreen`, so the selection is on Audio again.
+- MENU on that screen goes back. Its back screen is a function that creates a new `SimpleButtonScreen`, so the selection is on Audio again.
 
 ## Controls
 
-The sketch calls `M1Shield.activateJoystick()`, so the joystick works like the buttons. The hints are text the sketch draws in the content area and, on the result screen, sets as the footer label.
+The sketch calls `M1Shield.activateJoystick()`, so the joystick works like the buttons. The hints of the buttons are text the sketch draws in the content area. The result screen prints its hint, and as it has a back screen, the library shows the hint in its footer too (`[M]Back` on a display narrower than 264 pixels).
 
 | Screen | Hint | Input | Action |
 | --- | --- | --- | --- |
@@ -49,6 +49,17 @@ setButtonItemsF(buttonItems, 6);
 ```cpp
 drawTextF(10, textY, F("[<>] Move"), 0xFFFF);
 drawTextF(10, textY + 12, F("[S] Select"), 0xFFFF);
+```
+
+The result screen gets its way back from the button screen that opens it. The function builds a new button screen, because the one that opened the result is deleted by then:
+
+```cpp
+SelectionDisplay *display = new (std::nothrow) SelectionDisplay(index);
+if (display != nullptr)
+{
+    display->setBackScreen(backToButtons);
+}
+return display;
 ```
 
 ## See Also

@@ -71,9 +71,9 @@ void SettingsButtonScreen::_drawContent()
 
 Screen *SettingsButtonScreen::_getSelectedButtonItemScreen(int index)
 {
-    if (index == -1)
+    if (index == ITEM_INDEX_BACK)
     {
-        // Exit was requested
+        // MENU on a screen without a back screen: back to the main screen
         return new (std::nothrow) ComprehensiveButtonScreen();
     }
 

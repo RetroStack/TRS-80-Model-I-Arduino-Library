@@ -13,8 +13,6 @@ protected:
 
 public:
     SelectionDisplay(int option);
-
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override;
 };
 
 #endif /* SELECTION_DISPLAY_H */
