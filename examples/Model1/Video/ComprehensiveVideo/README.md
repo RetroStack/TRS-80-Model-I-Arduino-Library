@@ -6,7 +6,7 @@ Writes to the corners of the Model I screen, converts characters, dumps video me
 
 - How to place text in the corners and the center of the screen
 - How `convertLocalCharacterToModel1()` and `convertModel1CharacterToLocal()` change a character
-- How to read video memory with `Model1.readMemory()` and print it as hex and text
+- How to read video memory a row at a time with `Model1.readMemory()`, print it as hex and text, and free the buffer it returns
 - What `setAutoScroll(false)` changes at the last row
 - How to switch to 32 characters per row with `Cassette` and lay text out for it with `set32CharacterLayout()`
 
@@ -14,9 +14,9 @@ Writes to the corners of the Model I screen, converts characters, dumps video me
 
 `loop()` repeats six demonstrations, 3 seconds apart. Each prints a heading and a closing line on Serial; the rest is on the Model I screen.
 
-1. **Advanced Screen Operations**: fills the screen with `*-*-`, then prints `TESTING BOUNDARIES` in the top row, a label in each of the four corners and `CENTER` in the middle, placed with `getWidth()` and `getHeight()`.
+1. **Advanced Screen Operations**: fills the screen with `*-*-`, then prints `TESTING BOUNDARIES` in the top row, a label in each of the four corners at fixed positions, and `CENTER` in the middle, placed with `getWidth()` and `getHeight()`.
 2. **Character Conversion**: prints `ABCabc123!@#` as it is, converted to Model I codes and converted back. The sketch sets no lowercase modification, so all three rows show `ABCABC123!@#`.
-3. **Memory Operations**: reads the 1024 bytes of video memory into a buffer and prints them on Serial, a line per screen row.
+3. **Memory Operations**: reads video memory a screen row of 64 bytes at a time into a buffer that `readMemory()` allocates, prints the row on Serial and frees the buffer, so the dump needs 64 bytes of SRAM and not 1024. A row that finds no memory for its buffer ends the dump with a line that says so.
 4. **Viewport Information**: prints width, height, start, end and size of the viewport, which is the whole screen here, and the address of column 10 in row 5.
 5. **Auto-scroll**: prints 25 lines with auto-scroll on, so the screen scrolls, then 20 lines with auto-scroll off, where the cursor goes back to the top row after the last one and the text overwrites what is there.
 6. **Character Mode Switching**: prints a row of characters in 64-character mode, switches the Model I to 32 characters per row and `Video` to the 32-column layout, prints again, and switches both back.

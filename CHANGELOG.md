@@ -275,6 +275,13 @@ published version meets the changes of all three entries.
   value. Every address, byte and checksum they print on Serial goes through
   `uint16ToHex()` or `uint8ToHex()` now, with four or two digits, the key
   code too. "Pattern 0101 Pattern (0x55)" lost its second "Pattern".
+- **Examples:** `ComprehensiveVideo` copied video memory byte by byte into a
+  global buffer of 1 KB, an eighth of the Mega's SRAM held for the whole
+  run, to print it. It reads a row of 64 bytes at a time with
+  `Model1.readMemory(address, length)`, prints it and frees the buffer, and
+  needs 1024 bytes less static SRAM; the dump prints as before. Its
+  "BOTTOM-RIGHT" label stopped one column short of the right edge and ends
+  in the last column now.
 
 ### Added
 

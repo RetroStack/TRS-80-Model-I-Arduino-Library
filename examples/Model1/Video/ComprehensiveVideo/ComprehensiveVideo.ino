@@ -23,9 +23,6 @@ Cassette cassette;
 // Logger for debugging and information output
 SerialLogger logger;
 
-// Buffer for video memory operations
-uint8_t videoMemoryBuffer[M1_VIDEO_COLS * M1_VIDEO_ROWS];
-
 // Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
 ISR(TIMER2_COMPA_vect)
 {
@@ -111,7 +108,7 @@ void demonstrateAdvancedScreenOperations()
     video.printF(0, 0, F("TOP-LEFT "));
     video.printF(55, 0, F("TOP-RIGHT"));
     video.printF(0, 15, F("BOTTOM-LEFT"));
-    video.printF(51, 15, F("BOTTOM-RIGHT"));
+    video.printF(52, 15, F("BOTTOM-RIGHT")); // 12 characters: columns 52 to 63
 
     // Test center positioning
     uint8_t centerX = (video.getWidth() - 6) / 2; // 6 = length of "CENTER"
@@ -164,18 +161,25 @@ void demonstrateMemoryOperations()
     video.println(F("MEMORY DUMP EXAMPLE"));
     video.println(F("CHECK SERIAL OUTPUT"));
 
-    // Quickly read video memory
-    for (uint16_t i = 0; i < sizeof(videoMemoryBuffer); i++)
-    {
-        videoMemoryBuffer[i] = Model1.readMemory(M1_VIDEO_START + i);
-    }
-
     // Analyze and display memory contents
     Serial.println(F("=== VIDEO MEMORY DUMP ==="));
     Serial.println(F("Row      | Hex Data, 8 bytes per group | ASCII"));
 
+    char hex[3]; // Two hex digits and the terminating zero
     for (uint16_t row = 0; row < M1_VIDEO_ROWS; row++)
     {
+        // Read one row of the screen, 64 bytes. readMemory() with a length
+        // returns a buffer it allocates, or nullptr when it cannot; the
+        // buffer is freed once the row is printed. A row at a time needs 64
+        // bytes of SRAM, where a copy of the whole screen would hold 1 KB of
+        // the Mega's 8 KB for as long as the sketch runs.
+        uint8_t *rowData = Model1.readMemory(M1_VIDEO_START + row * M1_VIDEO_COLS, M1_VIDEO_COLS);
+        if (!rowData)
+        {
+            Serial.println(F("Not enough memory for a row - dump stopped"));
+            break;
+        }
+
         Serial.print(F("Row "));
         if (row < 10)
             Serial.print('0');
@@ -187,10 +191,7 @@ void demonstrateMemoryOperations()
         {
             for (uint8_t i = 0; i < 8; i++)
             {
-                uint16_t addr = (col + i) + (row * M1_VIDEO_COLS);
-                if (videoMemoryBuffer[addr] < 16)
-                    Serial.print('0');
-                Serial.print(videoMemoryBuffer[addr], HEX);
+                Serial.print(uint8ToHex(rowData[col + i], hex));
                 Serial.print(' ');
             }
             Serial.print(F("| "));
@@ -199,14 +200,15 @@ void demonstrateMemoryOperations()
         // Print ASCII representation
         for (uint8_t col = 0; col < M1_VIDEO_COLS; col++)
         {
-            uint16_t addr = col + (row * M1_VIDEO_COLS);
-            char ch = video.convertModel1CharacterToLocal(videoMemoryBuffer[addr]);
+            char ch = video.convertModel1CharacterToLocal(rowData[col]);
             if (ch >= 32 && ch <= 126)
                 Serial.print(ch);
             else
                 Serial.print('.');
         }
         Serial.println();
+
+        free(rowData);
     }
 
     delay(2000);
