@@ -479,6 +479,22 @@ void ContentScreen::_drawContentMessage(const char *message)
     _drawMessage(message, false);
 }
 
+// Title the screen with the name of the file a path names, "LEVEL2.ROM" for
+// "/ROMS/LEVEL2.ROM", or with the fallback for a path that names no file. A
+// title the sketch sets later replaces it.
+void ContentScreen::_setTitleFromPath(const char *path, const __FlashStringHelper *fallback)
+{
+    const char *name = pathBaseName(path);
+    if (name[0] != '\0')
+    {
+        setTitle(name);
+    }
+    else
+    {
+        setTitleF(fallback);
+    }
+}
+
 // Draw a message in place of the primary content, from RAM or from flash
 void ContentScreen::_drawMessage(const char *message, bool inFlash)
 {

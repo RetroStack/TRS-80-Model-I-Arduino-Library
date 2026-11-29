@@ -8,6 +8,7 @@
 #define TEXT_FILE_VIEWER_H
 
 #include <Arduino.h>
+#include <SD.h>
 #include "ContentScreen.h"
 #include "utils.h"
 
@@ -48,6 +49,7 @@ private:
     // File operations - load only what's needed
     bool _loadCurrentPage(bool samePage = false); // Load only the current page from file; samePage starts at _pageOffset. False, with the reason in _problem, when it cannot be loaded
     void _freeCurrentPage();                      // Free current page memory
+    File _openFile();                             // Open the file for reading; one that does not open leaves the reason in _problem
     bool _countFileLines(bool showProgress);      // Count the lines of the file from where the last count ended, or from its start when it is another file; on the progress bar if asked to. False, with the reason in _problem, when it cannot be read
     uint32_t _calculateTotalPages() const;        // Calculate total pages based on lines per page
     void _calculateLayout();                      // Calculate lines per page and layout
@@ -62,7 +64,6 @@ private:
     bool _showPage(bool loaded, bool fileWasRead = false);                  // Redraw the current page as it was loaded, or show the error when it was not; returns loaded
     bool _turnToPage(uint32_t page);                                        // Make a page the current one and show it; a page that cannot be loaded leaves the viewer on the page it was on
     bool _scrollTo(uint16_t offset);                                        // Show the page from another column; false if the page cannot be loaded, which leaves the view at the column it was at
-    void _setFileTitle();                                                   // Title the viewer with the name of its file
     void _drawMark(char mark, int16_t x, int16_t y, uint8_t size) const;    // Draw a mark of one character at a place on the display, in the color of the status line
     UIHintSet _getViewerHints() const;                                      // Hints for the file and the page as they are now: back, page, scroll and auto-paging
 

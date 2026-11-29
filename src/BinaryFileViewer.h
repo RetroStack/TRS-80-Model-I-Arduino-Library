@@ -36,7 +36,6 @@ private:
 
     // Display methods
     void _displayBinaryContent(); // Display the hex dump and, where the layout has a row for it, the status line
-    void _setFileTitle();         // Title the viewer with the name of its file
 
 protected:
     void _drawContent() override; // Draw the hex dump content, or a note in its place while the file is read or for a file without bytes

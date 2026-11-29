@@ -323,6 +323,7 @@ public:
 ```cpp
 void _drawHeader();
 void _invalidateHeader();
+void _setTitleFromPath(const char *path, const __FlashStringHelper *fallback);
 ```
 
 The header shows the [title](Screen.md#title-management) of the screen, centered, in black on green. On a 1-bit panel, where the green is lit, the last row of the header stays dark, so that the header does not run into a lit selected row below it; the title keeps its place. `_drawHeader()`, protected, draws it on the display that is being drawn; `ContentScreen` calls it as part of the whole screen. A subclass does not call it to change what its header shows: it calls `_invalidateHeader()` and then `_refreshContent()`. A header drawn with `_drawHeader()` reaches only the display that is being drawn, and `_refreshContent()` does not know of it: it compares with what it drew last and leaves the headers of the other displays as they are.
@@ -342,6 +343,8 @@ The title is drawn at the largest text size at which all of it fits the header l
 | 128x64  | size 1 only          |             | 20        |
 
 A new title does not appear by itself on an open screen: call `refresh()` after `setTitle()`.
+
+`_setTitleFromPath()`, protected, titles the screen with the name of the file a path names, without the folders that lead to it: `LEVEL2.ROM` for `/ROMS/LEVEL2.ROM`. A path that names no file, such as an empty one or one that ends in a slash, gives the screen the fallback title from flash instead. The two file viewers title themselves with it in their constructors.
 
 ### `const char *_getHeaderText(char *buffer, uint8_t size) const`
 

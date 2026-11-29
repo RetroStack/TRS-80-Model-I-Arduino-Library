@@ -324,6 +324,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void _clearErrorState()` // Resume drawing content
 - `bool _hasErrorState() const` // Whether an error is being shown
 - `void _drawContentMessage(const char* message)` // Clear the primary content area and draw a text in its middle, as an error is shown: for _drawContent() of a screen that has no content to show
+- `void _setTitleFromPath(const char* path, const __FlashStringHelper* fallback)` // Protected: title the screen with the name of the file a path names, without the folders that lead to it, or with the fallback for a path that names none
 - `void _drawHeader()` // Draw the header region with the title, at the largest text size at which it fits, and, for a list that does not fit one page, the position in it
 - `virtual const char* _getHeaderText(char* buffer, uint8_t size) const` // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 and a terminator
 - `virtual void _drawFooter()` // Draw the footer region with button labels (virtual for customization)
@@ -1271,6 +1272,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `VIEWER_STATUS_SIZE` // Bytes that hold the longest status line of a file viewer, the terminating zero included (64)
 - `uint8_t formatTextViewerStatus(char* buffer, uint8_t size, uint32_t page, uint32_t pages, uint16_t scrolled, bool autoPaging, bool more, bool compact)` // Write the status line of a text viewer, "Page 3/12  Col 11  Auto" or compact "3/12 C11 A >", and return its length; a part that does not fit the size is left out with all behind it
 - `uint8_t formatHexViewerStatus(char* buffer, uint8_t size, uint32_t page, uint32_t pages, uint32_t first, uint16_t shown, uint32_t fileSize, uint8_t digits, bool compact)` // Write the status line of a hex viewer, "Page 3/74  0150-01F7 of 3000" or compact "3/74 0150-01F7/3000", and return its length; "File is empty" (UI_TEXT_FILE_EMPTY) or "Empty" for a file without bytes
+- `uint8_t viewerStatusSize(uint16_t width, uint16_t margin, uint8_t bufferSize)` // The size to give a viewer's status helper for its line of size-1 text from a margin across a width: a character for each column that starts there, the terminator, and no more than the buffer holds
 - `uint16_t textWholeColumns(uint16_t width, uint8_t margin, uint8_t textSize)` // Columns of text of a size whose glyph shows whole in a width behind a margin: the last one needs the five pixels of its glyph, not the sixth that parts it from the next; 0 without room for one, or for size 0
 - `HEX_ROW_SIZE` // Bytes that hold the three texts of the longest row of a hex view, an 8-digit address and HEX_ROW_BYTES bytes with their characters, each with its terminator (80)
 - `struct HexRowLengths` // Lengths of the three texts formatHexRow() writes: `address`, `bytes`, `chars`

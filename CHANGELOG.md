@@ -1224,6 +1224,12 @@ messages on.
   row again: on opening with a file to select, on going up with `..`, on
   coming back from a viewer and on `reloadDirectory()`. `setMenuItems()`
   keeps its documented reset to the first item that can be selected.
+- **ContentScreen, utils:** the two file viewers share the code they had
+  twice. The protected `ContentScreen::_setTitleFromPath()` titles a screen
+  with the name of the file a path names, or with a fallback title, as both
+  viewers did with a copy of their own. `viewerStatusSize()` of `utils.h`
+  gives the size of a viewer's status line for its width. Nothing a viewer
+  shows changes.
 
 ### Changed
 

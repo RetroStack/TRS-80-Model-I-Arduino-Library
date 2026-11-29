@@ -8,6 +8,9 @@
 #include "M1Shield.h"
 #include "SDCard.h"
 
+// The title of a viewer whose path names no file
+static const char DEFAULT_TITLE[] PROGMEM = "Binary File Viewer";
+
 // Constructor with filename, titled with the name of the file
 BinaryFileViewer::BinaryFileViewer(const char *filename) : ContentScreen()
 {
@@ -20,7 +23,7 @@ BinaryFileViewer::BinaryFileViewer(const char *filename) : ContentScreen()
     _layout = HexViewLayout();
     _bytesInBuffer = 0;
 
-    _setFileTitle();
+    _setTitleFromPath(_filename.c_str(), (const __FlashStringHelper *)DEFAULT_TITLE);
 }
 
 // Constructor with filename from Arduino String object
@@ -32,29 +35,13 @@ BinaryFileViewer::BinaryFileViewer(String filename) : BinaryFileViewer(filename.
 BinaryFileViewer::BinaryFileViewer(const __FlashStringHelper *filename) : BinaryFileViewer((const char *)nullptr)
 {
     _filename = filename; // Copied from flash into the String that keeps it
-    _setFileTitle();
+    _setTitleFromPath(_filename.c_str(), (const __FlashStringHelper *)DEFAULT_TITLE);
 }
 
 // Destructor
 BinaryFileViewer::~BinaryFileViewer()
 {
     _freePageBuffer();
-}
-
-// Title the viewer with the name of its file, without the folders that lead
-// to it. This is the title a viewer starts with: one the sketch sets later
-// replaces it and is not touched again.
-void BinaryFileViewer::_setFileTitle()
-{
-    const char *name = pathBaseName(_filename.c_str());
-    if (name[0] != '\0')
-    {
-        setTitle(name);
-    }
-    else
-    {
-        setTitleF(F("Binary File Viewer"));
-    }
 }
 
 // File operations
@@ -288,8 +275,7 @@ void BinaryFileViewer::_displayBinaryContent()
     if (_layout.statusRow && statusY + lineHeight <= _getContentHeight())
     {
         char status[VIEWER_STATUS_SIZE];
-        const uint16_t room = (uint16_t)(saturatingSubtract(_getContentWidth(), startX) / UI_CHAR_WIDTH) + 1u;
-        formatHexViewerStatus(status, (room < sizeof(status)) ? (uint8_t)room : (uint8_t)sizeof(status), getCurrentPage(), getTotalPages(),
+        formatHexViewerStatus(status, viewerStatusSize(_getContentWidth(), startX, sizeof(status)), getCurrentPage(), getTotalPages(),
                               _currentOffset, _bytesInBuffer, _fileSize, _layout.addressDigits, isSmallDisplay());
         drawText(startX, statusY, status, UI_COLOR_STATUS_FG, 1);
     }

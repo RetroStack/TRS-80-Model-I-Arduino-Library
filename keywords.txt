@@ -547,6 +547,7 @@ _syncFooterHints	KEYWORD2
 _refreshFooter	KEYWORD2
 _refreshContent	KEYWORD2
 _invalidateHeader	KEYWORD2
+_setTitleFromPath	KEYWORD2
 _drawProgressBar	KEYWORD2
 _getMenuHints	KEYWORD2
 _setActivateHint	KEYWORD2
@@ -991,6 +992,7 @@ pathBaseName	KEYWORD2
 VIEWER_STATUS_SIZE	LITERAL1
 formatTextViewerStatus	KEYWORD2
 formatHexViewerStatus	KEYWORD2
+viewerStatusSize	KEYWORD2
 textWholeColumns	KEYWORD2
 HEX_ROW_SIZE	LITERAL1
 HexRowLengths	KEYWORD1

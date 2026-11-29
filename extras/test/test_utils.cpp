@@ -4091,6 +4091,20 @@ static void testTextWholeColumns()
     CHECK(whole, "on every width up to 500 at sizes 1 to 4 the last column counted shows its glyph whole, and one more would not");
 }
 
+// viewerStatusSize() gives the status helpers of the viewers the size of their line
+static void testViewerStatusSize()
+{
+    printf("viewerStatusSize\n");
+
+    CHECK(viewerStatusSize(318, 5, VIEWER_STATUS_SIZE) == 53, "318 pixels behind a margin of 5: 52 whole columns, one that shows in part, and the terminator");
+    CHECK(viewerStatusSize(316, 5, VIEWER_STATUS_SIZE) == 52 && viewerStatusSize(311, 5, VIEWER_STATUS_SIZE) == 52 && viewerStatusSize(310, 5, VIEWER_STATUS_SIZE) == 51,
+          "a column more for every 6 pixels");
+    CHECK(viewerStatusSize(478, 5, VIEWER_STATUS_SIZE) == VIEWER_STATUS_SIZE, "a wide panel gets no more than the buffer holds");
+    CHECK(viewerStatusSize(126, 2, VIEWER_STATUS_SIZE) == 21, "the content area of a 128-pixel panel behind a margin of 2: 21");
+    CHECK(viewerStatusSize(4, 5, VIEWER_STATUS_SIZE) == 1 && viewerStatusSize(0, 0, VIEWER_STATUS_SIZE) == 1, "no room behind the margin: the terminator alone, an empty line");
+    CHECK(viewerStatusSize(318, 5, 0) == 0 && viewerStatusSize(318, 5, 10) == 10, "and never more than the buffer, which may hold nothing");
+}
+
 static std::string uiTextOf(uint8_t value); // The text of the table that a value stands for, below
 
 static void testViewerStatus()
@@ -4984,6 +4998,7 @@ int main()
     testPathBaseName();
     testTextWholeColumns();
     testViewerStatus();
+    testViewerStatusSize();
     testHexRow();
     testDumpRow();
     testIsPrintableAscii();

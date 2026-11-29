@@ -2578,6 +2578,15 @@ uint16_t actionAlongStrongerAxis(uint16_t action, int8_t offsetX, int8_t offsetY
     return (uint16_t)((action & (uint16_t)~diagonals) | straight);
 }
 
+// The size the status helpers of the viewers are given. A column that starts
+// in the width counts, also one the display shows only in part: a character
+// cut at the right edge of the line is drawn as far as it shows.
+uint8_t viewerStatusSize(uint16_t width, uint16_t margin, uint8_t bufferSize)
+{
+    const uint16_t room = (uint16_t)(saturatingSubtract(width, margin) / UI_CHAR_WIDTH + 1u);
+    return (room < bufferSize) ? (uint8_t)room : bufferSize;
+}
+
 // Write the status line of a hex viewer and return its length. It says which
 // page of how many is shown and which bytes of the file those are: the
 // offsets of the first and the last of the `shown` bytes and the size of the

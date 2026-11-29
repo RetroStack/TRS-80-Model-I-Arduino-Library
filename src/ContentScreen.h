@@ -153,6 +153,7 @@ protected:
     void _clearErrorState();                                 // Resume drawing content
     bool _hasErrorState() const;                             // Whether an error is being shown
     void _drawContentMessage(const char *message);           // Clear the primary content area and draw a text in its middle, as an error is shown: for _drawContent() of a screen that has no content to show
+    void _setTitleFromPath(const char *path, const __FlashStringHelper *fallback); // Title the screen with the name of the file a path names, without the folders that lead to it, or with the fallback for a path that names none
 
     void _drawHeader();         // Draw the header region with the title, at the largest text size at which it fits, and, for a list that does not fit one page, the position in it. A subclass that changes what its header shows calls _invalidateHeader() and _refreshContent() instead
     virtual const char *_getHeaderText(char *buffer, uint8_t size) const; // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 beside the list position, where it shows one, and a terminator, 80 bytes at most

@@ -122,6 +122,9 @@ static bool readLine(File &file, uint16_t first, char *row, uint16_t columns, ui
     return true;
 }
 
+// The title of a viewer whose path names no file
+static const char DEFAULT_TITLE[] PROGMEM = "Text File Viewer";
+
 // Constructor with filename, titled with the name of the file
 TextFileViewer::TextFileViewer(const char *filename) : ContentScreen()
 {
@@ -155,7 +158,7 @@ TextFileViewer::TextFileViewer(const char *filename) : ContentScreen()
     _lineHeight = UI_CHAR_HEIGHT;
     _charWidth = UI_CHAR_WIDTH;
 
-    _setFileTitle();
+    _setTitleFromPath(_filename.c_str(), (const __FlashStringHelper *)DEFAULT_TITLE);
 }
 
 // Constructor with filename from Arduino String object
@@ -167,29 +170,13 @@ TextFileViewer::TextFileViewer(String filename) : TextFileViewer(filename.c_str(
 TextFileViewer::TextFileViewer(const __FlashStringHelper *filename) : TextFileViewer((const char *)nullptr)
 {
     _filename = filename; // Copied from flash into the String that keeps it
-    _setFileTitle();
+    _setTitleFromPath(_filename.c_str(), (const __FlashStringHelper *)DEFAULT_TITLE);
 }
 
 // Destructor
 TextFileViewer::~TextFileViewer()
 {
     _freeCurrentPage();
-}
-
-// Title the viewer with the name of its file, without the folders that lead
-// to it. This is the title a viewer starts with: one the sketch sets later
-// replaces it and is not touched again.
-void TextFileViewer::_setFileTitle()
-{
-    const char *name = pathBaseName(_filename.c_str());
-    if (name[0] != '\0')
-    {
-        setTitle(name);
-    }
-    else
-    {
-        setTitleF(F("Text File Viewer"));
-    }
 }
 
 // Configuration methods
@@ -579,8 +566,7 @@ void TextFileViewer::_drawContent()
     if (textHeight > 0)
     {
         char status[VIEWER_STATUS_SIZE];
-        const uint16_t room = (uint16_t)(saturatingSubtract(contentWidth, TEXT_MARGIN) / UI_CHAR_WIDTH) + 1u;
-        formatTextViewerStatus(status, (room < sizeof(status)) ? (uint8_t)room : (uint8_t)sizeof(status), getCurrentPage(), getTotalPages(),
+        formatTextViewerStatus(status, viewerStatusSize(contentWidth, TEXT_MARGIN, sizeof(status)), getCurrentPage(), getTotalPages(),
                                _horizontalOffset, _autoPaging, more, isSmall);
         drawText(TEXT_MARGIN, textHeight, status, UI_COLOR_STATUS_FG, 1);
     }
@@ -692,11 +678,9 @@ bool TextFileViewer::_loadCurrentPage(bool samePage)
         return false;
     }
 
-    // Open file for reading; the card is mounted on first use
-    File file = SDCard.open(_filename.c_str(), FILE_READ);
+    File file = _openFile();
     if (!file)
     {
-        _problem = fileOpenText(_filename.length() > 0, SDCard.isMounted());
         return false;
     }
 
@@ -804,14 +788,25 @@ void TextFileViewer::_freeCurrentPage()
     _maxLineLength = 0;
 }
 
-// Count the lines of the file and note where its pages start; false, with the reason in _problem, when it cannot be read
-bool TextFileViewer::_countFileLines(bool showProgress)
+// Open the file for reading; the card is mounted on first use. A file that
+// does not open, without a card or of no such file, leaves the reason in
+// _problem.
+File TextFileViewer::_openFile()
 {
-    // Open file for reading; the card is mounted on first use
     File file = SDCard.open(_filename.c_str(), FILE_READ);
     if (!file)
     {
         _problem = fileOpenText(_filename.length() > 0, SDCard.isMounted());
+    }
+    return file;
+}
+
+// Count the lines of the file and note where its pages start; false, with the reason in _problem, when it cannot be read
+bool TextFileViewer::_countFileLines(bool showProgress)
+{
+    File file = _openFile();
+    if (!file)
+    {
         return false;
     }
 
