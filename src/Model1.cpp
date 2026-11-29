@@ -51,7 +51,7 @@ constexpr uint8_t BUS_WARNINGS = BUS_WARNING_ADDRESS_UNDRIVEN | BUS_WARNING_DATA
 
 // Polls of INT_ACK* for the end of an acknowledge while triggerInterrupt()
 // drives the data bus. They bound the time the bus is driven: in the compiled
-// code D0-D7 are inputs again at most 28 processor cycles, 1.75 us, after the
+// code D0-D7 are inputs again at most 23 processor cycles, 1.44 us, after the
 // start of the poll that saw the acknowledge.
 constexpr uint8_t INT_ACK_END_POLLS = 3;
 
@@ -1138,10 +1138,13 @@ bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls)
         return false; // CPU did not respond within timeout
     }
 
-    // The byte goes into the port before the pins become outputs
+    // The byte goes into the port before the pins become outputs. INT* is
+    // released by its direction alone, the one write that stops asserting
+    // it; the rest of the release, its pull-up, waits until the data bus is
+    // free. The CPU ignores INT* until its program enables interrupts again.
     Model1LowLevel::writeDataBus(interrupt);
     Model1LowLevel::configWriteDataBus(0xFF);
-    _setInterruptRequestSignal(false);
+    Model1LowLevel::configWriteINT(INPUT);
 
     // The CPU reads the byte at the end of its acknowledge and writes to the
     // stack soon after: the bus is driven until INT_ACK* is high again, for
@@ -1153,6 +1156,9 @@ bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls)
     // Inputs first, then the latches, which switches the pull-ups off
     Model1LowLevel::configWriteDataBus(0x00);
     Model1LowLevel::writeDataBus(0x00);
+
+    // INT* released as _setInterruptRequestSignal() leaves it
+    Model1LowLevel::writeINT(HIGH);
 
     SREG = oldSREG;
     return true;

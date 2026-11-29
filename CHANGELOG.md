@@ -851,6 +851,14 @@ published version meets the changes of all three entries.
   near the bottom of a page was counted as written and not drawn. A character
   that is higher than its line, and would reach below the page, now fills the
   page and is drawn at the top of the next one.
+- `Model1.triggerInterrupt()` lets go of the data bus 1.19 microseconds after
+  the poll that saw the acknowledge, or 1.44 when INT_ACK* still reads low,
+  as it did before INT* was pulled up instead of driven high (under
+  Breaking), which had made it 1.5 or 1.75. Inside the answer INT* is
+  released by its direction alone, the one write that stops asserting it,
+  and its pull-up is switched on once D0-D7 are inputs again, before
+  interrupts come back: INT* is without the pull-up for 0.75 to 1
+  microsecond, while the CPU ignores it. Bench check owed.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 
