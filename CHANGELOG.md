@@ -964,6 +964,13 @@ messages on.
   "Empty file". The compact form stays "Empty". The viewer draws its note in
   place of the status line, so the two words were never seen in the library;
   a sketch that calls the helper itself now gets the same wording.
+- **TextFileViewer:** the auto-paging notifications say "Auto-paging on" and
+  "Auto-paging off", and come from `UITexts.h` (`UI_TEXT_AUTO_ON`,
+  `UI_TEXT_AUTO_OFF`), whose length test covers them. "Auto-paging disabled"
+  had 20 characters, one more than the notification band of a 240-pixel
+  panel holds, and showed cut. `UITexts.h` now states the limit that binds:
+  the band holds 19 characters at 240 pixels and 20 at 128 pixels, where it
+  promised 21, and the count of a cut listing reaches 20 from 10000 entries.
 
 ### Added
 

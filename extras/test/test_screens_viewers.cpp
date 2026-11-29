@@ -152,12 +152,14 @@ static void testTextAutoEnd()
     CHECK(holds(shown(viewer), "|Page 1/3  Auto"), "setAutoPagingEnabled() switches auto-paging on and stays on the page shown, as documented");
     viewer->setAutoPagingEnabled(false);
     press(FAKE_PIN_SELECT);
+    checkText(hints(viewer), "Auto-paging on", "SELECT that switches it on says so in a notification of the UITexts wording");
     CHECK(viewer->isAutoPagingEnabled() && holds(shown(viewer), "|Page 3/3  Auto"), "SELECT that switches it on goes to the last page, where the file grows");
     fakeCard().find("/GAMES/ZORK.TXT")->bytes += "Line 61, new\n";
     press(FAKE_PIN_SELECT);
     press(FAKE_PIN_SELECT);
     CHECK(holds(shown(viewer), "Line 61, new"), "switched off and on again, it shows what the file gained");
     press(FAKE_PIN_SELECT);
+    checkText(hints(viewer), "Auto-paging off", "and switched off, says that");
     checkText(std::string(viewer->isAutoPagingEnabled() ? "on " : "off ") + shown(viewer).substr(shown(viewer).rfind('|') + 1), "off Page 4/4", "SELECT that switches it off stays on the page, now the last of four");
     loadCard();
 }

@@ -4211,7 +4211,7 @@ static void testUITexts()
     static const char *const wording[UI_TEXT_COUNT] = {
         "Loading...", "No SD card", "Cannot open folder", "Cannot open file", "Cannot read file", "Out of memory",
         "Invalid root folder", "Outside root folder", "Folder is empty", "File is empty", "Page is empty",
-        "Not all files shown", "Showing %u of %u"};
+        "Auto-paging on", "Auto-paging off", "Not all files shown", "Showing %u of %u"};
 
     bool reached = true;
     size_t longest = 0;
@@ -4241,6 +4241,9 @@ static void testUITexts()
     char notice[32];
     snprintf(notice, sizeof(notice), (const char *)uiText(UI_TEXT_SHOWN_OF), 255u, 9999u);
     CHECK(std::string(notice) == "Showing 255 of 9999" && strlen(notice) <= columns, "the count of a listing that is cut short is whole there up to 9999 entries");
+    snprintf(notice, sizeof(notice), (const char *)uiText(UI_TEXT_SHOWN_OF), 255u, 10000u);
+    CHECK(strlen(notice) == 20 && strlen(notice) == smallColumns && strlen(notice) == columns + 1,
+          "from 10000 entries on it has 20 characters: whole on 128 pixels, one too many on 240, as UITexts.h says");
 
     bool plain = true;
     for (uint8_t value = 0; value < UI_TEXT_COUNT; value++)

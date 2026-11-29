@@ -660,14 +660,7 @@ Screen *TextFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t o
         {
             _reloadFile(true);
         }
-        if (_autoPaging)
-        {
-            notifyF(F("Auto-paging enabled"));
-        }
-        else
-        {
-            notifyF(F("Auto-paging disabled"));
-        }
+        notifyF(uiText(_autoPaging ? UI_TEXT_AUTO_ON : UI_TEXT_AUTO_OFF));
     }
 
     // Stay on this screen
