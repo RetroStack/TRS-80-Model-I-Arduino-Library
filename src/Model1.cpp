@@ -771,6 +771,7 @@ uint8_t Model1Class::readIO(uint8_t address)
     Model1LowLevel::writeIN(LOW);
     Model1LowLevel::writeMUX(HIGH);
     Model1LowLevel::writeCAS(LOW);
+    asmWait(1); // 1.25 us
 
     // Read data
     uint8_t data = _dataBus.readData();

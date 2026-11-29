@@ -56,7 +56,7 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 
 - **Set-up:** With the bus taken, `Model1.readIO(0xFF)`, the cassette port, some thousand times in a row, every result compared with the first. A scope on IN* and on one data line.
 - **Expected:** Every read returns the same value, and the data line is valid before the Arduino samples it.
-- **Source:** `Model1Class::readIO()` in `src/Model1.cpp`. It samples the data bus right after the strobes, where every other bus cycle waits 1.25 us or more (`asmWait(1)`, `asmWait(3)`).
+- **Source:** `Model1Class::readIO()` in `src/Model1.cpp`. It samples the data bus 1.25 us after CAS* went low (`asmWait(1)`), as long as a write holds its strobes: see [`readIO()` samples 1.25 us after its strobes](#readio-samples-125-us-after-its-strobes).
 - **Result:**
 
 ### Bus cycles with the 16-bit `asmWait()`
@@ -337,4 +337,12 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** A Model I that runs Level II BASIC with interrupts enabled. The interrupt part of `examples/Model1/Model1/ComprehensiveModel1`, which releases TEST* and requests six interrupts. A logic analyzer or a scope on INT* (edge pin 21), INT_ACK* (edge pin 14) and one data line, D0 (edge pin 30), triggered on INT_ACK* going low; WR* (edge pin 13) on a fourth channel if there is one. A scope shows two drivers on D0 as a level between the two logic levels.
 - **Expected:** Each request made with TEST* released is reported as acknowledged, INT_ACK* goes low once for it, and INT* rises within about 1.5 us after INT_ACK* went low. D0 carries the bit of the byte from 0.5 us after the poll that saw the acknowledge, and the Arduino lets go of it at most 1.44 us after that poll began: before WR* goes low for the CPU's first write to the stack, with no level between high and low on D0 around that write. Note the time from INT_ACK* rising to the release and from the release to WR* going low, and whether the byte was on D0 when INT_ACK* rose.
 - **Source:** `Model1Class::triggerInterrupt()` in `src/Model1.cpp`, and [Interrupt Control](../../docs/Model1.md#interrupt-control). The cycle counts are read from the compiled code of `ComprehensiveModel1`: from the start of the poll, the data bus is driven after 8 processor cycles, INT* is released after 13, and the pins are inputs again after 19, or after 23 when INT_ACK* still reads low at the poll that follows. How long INT_ACK* lasts and when the CPU writes to the stack is read from the timing diagrams of the Z80; nothing was measured.
+- **Result:**
+
+### `readIO()` samples 1.25 us after its strobes
+
+- **Commit:** `fix: readIO() waits for the data bus to settle`
+- **Set-up:** A running Model I and `examples/Model1/Cassette/ComprehensiveCassette`, and a sketch that takes the bus and calls `Model1.readIO(0xFF)`, the cassette port, ten thousand times in a row, comparing every result with the first and counting those that differ. A scope on IN* (edge pin 19), CAS* (edge pin 3) and D6 (edge pin 24), the mode bit the cassette port reads, triggered on IN* going low.
+- **Expected:** No result differs from the first. CAS* stays low for about 1.44 us and IN* for about 2 us, 1.25 us of each the wait, and D6 is at its final level well before CAS* rises again. The cassette sketch reads the mode and the input as before.
+- **Source:** `Model1Class::readIO()` in `src/Model1.cpp`. The wait, `asmWait(1)`, is 20 processor cycles in the compiled code, the same as `writeIO()` holds its strobes. That 1.25 us is enough for every device on the bus, and that the read was too early without it, was not measured; the reads of `Cassette::update()` and `Cassette::readRaw()` go through this cycle.
 - **Result:**

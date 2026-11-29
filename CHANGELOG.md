@@ -302,6 +302,16 @@ published version meets the changes of all three entries.
   counts polls. Level II BASIC runs the CPU in interrupt mode 1, which ignores
   the byte: there the change is about leaving the bus in time. Bench check
   owed.
+- `Model1.readIO()` waits 1.25 microseconds between CAS* going low and the
+  sample of the data bus, as long as `writeIO()` holds its strobes. It read
+  the bus less than half a microsecond after IN* went low, sooner than any
+  other bus cycle, so a slow device or the buffers of the Model I could hand
+  back a value that had not settled, without an error. Each I/O read is 20
+  processor cycles longer: IN* and CAS* stay low for 20 cycles more, with
+  interrupts off as for the rest of the cycle. `Cassette::update()` reads
+  the port once through it and takes 20 cycles more; `Cassette::readRaw()`
+  reads it once, twice on a first call, and takes 20 or 40 more. Bench check
+  owed.
 
 ## 2.1.0 - 22 November 2026 - Second Sweep: Correctness, Completion and Usability
 

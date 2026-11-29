@@ -488,11 +488,11 @@ Every memory and I/O cycle runs with interrupts off and restores them when it is
 | ------------------------------------------------------------------------ | ------------ |
 | Memory read: from CAS* low to the sample of the data bus                 | 1.75 us      |
 | Memory write and I/O write: strobes low with the data on the bus         | 1.25 us      |
-| I/O read: from the strobes low to the sample of the data bus             | none         |
+| I/O read: from CAS* low to the sample of the data bus                    | 1.25 us      |
 | `activateTestSignal()` and `deactivateTestSignal()`: after TEST* changes | 5 us         |
 | `triggerInterrupt()`: from the poll that sees INT_ACK* to D0-D7 inputs   | 1.19-1.44 us |
 
-The numbers are counted from the instructions of the compiled code. Nothing here has been measured on a Model I with an oscilloscope, and the instructions that set and clear the strobes add a few processor cycles to each wait. Whether every device on a Model I answers an I/O read that samples at once is not known.
+The numbers are counted from the instructions of the compiled code. Nothing here has been measured on a Model I with an oscilloscope, and the instructions that set and clear the strobes add a few processor cycles to each wait. An I/O read waits as long as a write holds its strobes; whether every device on a Model I answers within that time is not known.
 
 ## Example
 
