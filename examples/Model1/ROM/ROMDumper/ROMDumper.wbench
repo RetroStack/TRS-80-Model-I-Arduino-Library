@@ -1,0 +1,58 @@
+# An Arduino Workbench bench: the board, the shield, the breadboards, the parts and how they
+# are wired. Positions are in mils, thousandths of an inch; paths are relative to this file.
+#
+# Rewritten whole each time the bench is saved, so comments and ordering added by hand are lost.
+
+version = 1
+name = "ROMDumper: M1 Shield, ST7789 320x240, joystick, SD card and a 16K Model I, revision E"
+
+[board]
+kind = "mega"
+cpu = "atmega2560"
+at = [0, 0]
+
+[shield]
+kind = "m1"
+
+[firmware]
+sketch = "."
+libraries = ["../../../.."]
+
+[[parts]]
+id = "disp1"
+kind = "st7789-320x240"
+on = "shield.J4"
+
+[[parts]]
+id = "stick"
+kind = "joystick"
+on = "shield.J6"
+
+[[parts]]
+id = "sd1"
+kind = "sd"
+on = "shield.J3"
+
+[parts.props]
+folder = "../../../../extras/workbench/cards/written"
+
+[[parts]]
+id = "m1"
+kind = "trs80-model1"
+at = [6000, -400]
+
+[parts.props]
+ram = "16K"
+revision = "E"
+
+[[cables]]
+id = "c1"
+kind = "ribbon"
+from = "shield.J1"
+to = "m1.bus"
+
+[[cables]]
+id = "c2"
+kind = "cassette"
+from = "shield.J2"
+to = "m1.cass"
