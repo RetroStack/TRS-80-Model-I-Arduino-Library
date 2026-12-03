@@ -1,5 +1,37 @@
 # TRS-80 Model1 - Changelog
 
+## 2.2.1 - 2 December 2026 - Workbench Benches for the Examples
+
+Every example sketch can now be run without the hardware, in Arduino
+Workbench 0.3.0, a simulator of the Mega 2560, the M1Shield and the Model I.
+The library's code is that of 2.2.0; only the version number moved, so the
+sizes in extras/sizes/README.md still hold (the version string has the same
+length).
+
+### Added
+
+- **Examples:** a bench beside every one of the 41 sketches,
+  `<Sketch>.wbench`. Each has the Mega with the M1Shield, the ST7789 320x240
+  on J4, the joystick on J6 and an SD card module on J3; the Model1 sketches,
+  SerialLogger and SupportReport also have a 16K Model I, revision E, on the
+  ribbon and cassette cables. The bench builds the sketch beside it against
+  this library, not against an installed copy. The Model1 sketches but
+  ROMDumper never start the shield, so on their benches the display stays
+  dark.
+- **Examples:** two SD cards in `extras/workbench/cards/`: `files/`, which
+  the viewer and browser sketches open and no sketch writes to, and
+  `written/`, which SDCardLogger and ROMDumper write to and of which git
+  keeps only its `README.TXT`. `extras/workbench/README.md` says what the
+  benches hold, how to open one, what the cards are for and what the
+  Workbench leaves behind; the examples index points to it.
+
+### Changed
+
+- **Tools:** `readme-check.py` and `panels-check.py` no longer look into
+  hidden folders. The Workbench window builds a sketch in `.build/` beside
+  its bench, and the copies of the sketch and its README in there were
+  checked as if they were examples. Git ignores `.build/`.
+
 ## 2.2.0 - 29 November 2026 - Third Sweep: Bus Safety, Card Recovery, Consistency
 
 A third whole-codebase review, after the ones that produced 2.0.0 and 2.1.0.

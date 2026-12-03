@@ -7,7 +7,7 @@ body:
     attributes:
       label: Library version
       description: The version you looked at. The `version=` line of `library.properties`, or the version the SupportReport example prints.
-      placeholder: "2.2.0"
+      placeholder: "2.2.1"
     validations:
       required: true
   - type: textarea
