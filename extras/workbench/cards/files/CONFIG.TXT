@@ -1,0 +1,3 @@
+baud=115200
+display=st7789
+card=sd

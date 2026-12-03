@@ -1,0 +1,40 @@
+README.TXT on the card of the M1 library's example scenarios.
+The text viewers show this file a page at a time.
+Line 3 of the readme.
+Line 4 of the readme.
+Line 5 of the readme.
+Line 6 of the readme.
+Line 7 of the readme.
+Line 8 of the readme.
+Line 9 of the readme.
+Line 10 of the readme.
+Line 11 of the readme.
+Line 12 of the readme.
+Line 13 of the readme.
+Line 14 of the readme.
+Line 15 of the readme.
+Line 16 of the readme.
+Line 17 of the readme.
+Line 18 of the readme.
+Line 19 of the readme.
+Line 20 of the readme.
+Line 21 of the readme.
+Line 22 of the readme.
+Line 23 of the readme.
+Line 24 of the readme.
+Line 25 of the readme.
+Line 26 of the readme.
+Line 27 of the readme.
+Line 28 of the readme.
+Line 29 of the readme.
+Line 30 of the readme.
+Line 31 of the readme.
+Line 32 of the readme.
+Line 33 of the readme.
+Line 34 of the readme.
+Line 35 of the readme.
+Line 36 of the readme.
+Line 37 of the readme.
+Line 38 of the readme.
+Line 39 of the readme.
+Line 40 of the readme: the last one.

@@ -3,6 +3,9 @@
 # turns an unrelated edit into a whole-file diff.
 * text=auto eol=lf
 
+# The files of the Workbench example cards go onto a card byte for byte.
+extras/workbench/cards/** -text
+
 # Binary assets must not be touched.
 *.stl    binary
 *.png    binary
