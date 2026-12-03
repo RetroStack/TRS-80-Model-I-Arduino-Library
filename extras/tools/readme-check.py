@@ -22,10 +22,17 @@ ALLOWED = {
     ('examples/UI/LoggerScreen/README.md', 'NOT-VERBATIM'): 'the asLogger() pattern, which no sketch of the folder uses',
 }
 
+def walk(top):
+    """os.walk without hidden folders, such as the .build an Arduino Workbench window leaves beside
+    a bench: it holds copies of the sketch and its README."""
+    for root, dirs, names in os.walk(top):
+        dirs[:] = [d for d in dirs if not d.startswith('.')]
+        yield root, dirs, names
+
 args = sys.argv[1:]
 tree = args.pop(0) if args and os.path.isdir(args[0]) else REPOSITORY
 files = args or sorted(os.path.relpath(os.path.join(root, 'README.md'), tree)
-                       for root, _, names in os.walk(os.path.join(tree, 'examples')) if 'README.md' in names)
+                       for root, _, names in walk(os.path.join(tree, 'examples')) if 'README.md' in names)
 ORDER = ["What You'll Learn", "What It Does", "Controls", "Hardware Requirements", "The Code", "Sample Output", "See Also"]
 REQUIRED = ["What You'll Learn", "What It Does", "Hardware Requirements", "See Also"]
 LINK = re.compile(r'(?<!\!)\[([^\]]*)\]\(([^)\s]+)\)')
@@ -125,7 +132,7 @@ for rel in files:
     # sources a code block may be taken from
     sources = []
     is_sketch = any(f.endswith('.ino') for f in os.listdir(here))
-    for root, _, names in os.walk(here):
+    for root, _, names in walk(here):
         for name in names:
             if name.endswith(('.ino', '.h', '.cpp')):
                 sources.append(os.path.join(root, name))

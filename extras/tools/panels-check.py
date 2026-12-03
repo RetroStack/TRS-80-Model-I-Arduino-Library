@@ -43,7 +43,10 @@ def main(args):
         print(__doc__)
         return 2
     blocks, findings = {}, []
-    for root, _, names in os.walk(os.path.join(tree, 'examples')):
+    for root, dirs, names in os.walk(os.path.join(tree, 'examples')):
+        # Not into hidden folders, such as the .build an Arduino Workbench window leaves beside
+        # a bench: it holds copies of the sketch
+        dirs[:] = [d for d in dirs if not d.startswith('.')]
         for name in sorted(names):
             if name.endswith(('.ino', '.h', '.cpp')):
                 path = os.path.join(root, name)
