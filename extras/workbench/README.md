@@ -1,0 +1,42 @@
+# Arduino Workbench Benches
+
+Every example sketch has a bench beside it, `<Sketch>.wbench`, for Arduino Workbench 0.3.0, a simulator that runs the sketch on an emulated Mega 2560 with the M1Shield, its display, joystick and SD card, and an emulated TRS-80 Model I. This folder holds the SD cards those benches use.
+
+## What a Bench Holds
+
+- An Arduino Mega 2560 with the M1Shield.
+- An ST7789 320x240 display on J4, the panel the sketches are built for.
+- The joystick module on J6.
+- An SD card module on J3, holding one of the cards below.
+- For the Model1 sketches, SerialLogger and SupportReport: a 16K Model I, revision E, on the ribbon cable from J1 and the cassette cable from J2. Revision E puts +5 V on pin 39 of the edge connector, so the sketches see the Model I switched on.
+- The sketch beside the bench as its firmware.
+
+The Model1 sketches other than ROMDumper never start the shield. On their benches the display stays dark, and the joystick and the card do nothing.
+
+## Opening a Bench
+
+In the start window of the Workbench, choose Open... and pick the `.wbench` file, or start it from a terminal:
+
+```sh
+workbench gui --bench examples/Model1/Video/SimpleVideo/SimpleVideo.wbench
+```
+
+The window builds the sketch with arduino-cli when it opens the bench. It builds against this library, the folder the bench names relative to itself, and not against a copy installed in the libraries folder of the sketchbook. arduino-cli needs the Arduino AVR Boards core and the libraries `library.properties` lists in `depends=`.
+
+The Model I needs its ROMs. Set the ROM folder in the Settings of the start window, or pass `--rom-dir`.
+
+## The Cards
+
+The Workbench builds a card from its folder when the bench is switched on, and writes the card back into the folder when the bench closes: the files that changed, never deleting one.
+
+| Folder | Used by | What it holds |
+| --- | --- | --- |
+| `cards/files/` | every sketch but SDCardLogger and ROMDumper | `README.TXT`, `FIRMWARE.BIN`, `CONFIG.TXT` and the other files the viewer and browser sketches open, in the folders `DATA`, `DOCS` and `LOGS`. No sketch writes to it. |
+| `cards/written/` | SDCardLogger and ROMDumper | Only `README.TXT` at first. SDCardLogger adds to `DEMO.LOG`, ROMDumper writes `ROMS.BIN` and `ROMA.BIN` to `ROMD.BIN`. Git keeps only `README.TXT`; delete the other files to start from an empty card again. |
+
+A file in a card folder is on the card, a `.DS_Store` that the Finder leaves there too.
+
+## What the Workbench Leaves Behind
+
+- `.build/` beside a bench, where the window builds its sketch. Git ignores it, and the checkers in `extras/tools/` do not look into it.
+- Saving a bench in the Workbench writes the whole file again. The benches here are kept in the form it writes, so saving one unchanged changes nothing.
