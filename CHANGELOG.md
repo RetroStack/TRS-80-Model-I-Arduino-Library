@@ -415,6 +415,13 @@ the code. The release commit gives this entry its version, date and title.
   time; `attachLogger()` refuses any other logger. `asLogger()` is
   unchanged. A sketch that links `LoggerScreen` takes about 20 bytes of
   flash and 2 of SRAM more.
+- **Build:** `src/port_config.h` warns when the library is built for a clock
+  other than 16 MHz, as a core such as MegaCore allows: every bus cycle, its
+  waits and the refresh timer are counted for the 16 MHz of the Mega, and
+  such a build went on without a word. It stays a warning, so the build
+  still goes on. `docs/Compatibility.md` states the two floors: the 16 MHz
+  clock, and avr-gcc 5 or later, which Arduino AVR Boards ships from 1.6.22
+  on, for the `__has_include` tests of the `.cpp` files.
 
 ### Changed
 

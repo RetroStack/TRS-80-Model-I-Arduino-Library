@@ -15,6 +15,13 @@
 #error "The TRS-80 Model I library requires an Arduino Mega 2560 (ATmega2560)."
 #endif
 
+// The bus cycles, their waits and the refresh timer are counted in cycles of
+// the 16 MHz clock of the Mega. A core that lets the clock be chosen builds
+// with another one, and the timing is then wrong; the build goes on.
+#if defined(F_CPU) && F_CPU != 16000000UL
+#warning "The TRS-80 Model I library counts its bus timing for a 16 MHz clock (F_CPU 16000000); with another clock the timing is wrong."
+#endif
+
 // Low- and high-byte port for Address Bus
 #define BUS_ADDR_LOW_PORT A
 #define BUS_ADDR_HIGH_PORT C
