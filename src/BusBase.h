@@ -48,7 +48,10 @@ protected:
         char *buffer = (char *)malloc(size);
         if (!buffer)
         {
-            ILogger::logErrF(_logger, F("%S: getState(): cannot allocate %u bytes"), owner, (unsigned int)size);
+            if (ILogger::isSet(_logger) && canLogAllocFailure(_logger))
+            {
+                ILogger::logErrF(_logger, F("%S: getState(): cannot allocate %u bytes"), owner, (unsigned int)size);
+            }
             return nullptr;
         }
 

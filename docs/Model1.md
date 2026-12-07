@@ -213,7 +213,7 @@ for (uint16_t i = 0; i < sizeof(screen); i++) {
 
 The single-byte read cannot tell a refusal from a byte that is 0. Where that matters, test [`isMutable()`](#test-signal-control) before reading.
 
-The block read allocates `length` bytes with `malloc()`, and the caller has to `free()` them. It returns `nullptr` when the bus is not mutable or the buffer cannot be allocated, each after one error in the log, and for a `length` of 0, after a warning.
+The block read allocates `length` bytes with `malloc()`, and the caller has to `free()` them. It returns `nullptr` when the bus is not mutable or the buffer cannot be allocated, each after one error in the log, and for a `length` of 0, after a warning. The error about the buffer is logged only while 800 bytes are free between the heap and the stack, and counted otherwise: see the [ILogger notes](ILogger.md#notes).
 
 ```cpp
 uint8_t *row = Model1.readMemory(M1_VIDEO_START, M1_VIDEO_COLS); // The first row of the screen
@@ -410,7 +410,7 @@ Both print `length` bytes from `start` as a hex dump, one line per `bytesPerLine
 - `relative` set to `true` starts the address column at `0000` instead of at `start`.
 - `bytesPerLine` has to be 1 to 60. Any other value is an error in the log, and nothing is printed.
 
-Both return `false` and print nothing when the bus is not mutable, when `bytesPerLine` is out of range or when there is no memory for a line; one error is logged. A `length` of 0 is a warning, prints nothing and returns `true`, before the bus is checked.
+Both return `false` and print nothing when the bus is not mutable, when `bytesPerLine` is out of range or when there is no memory for a line; one error is logged, the one about memory only while 800 bytes are free between the heap and the stack, as the [ILogger notes](ILogger.md#notes) explain. A `length` of 0 is a warning, prints nothing and returns `true`, before the bus is checked.
 
 The first form prints through the logger and nowhere else: without a logger it prints nothing and returns `false`. To print to `Serial`, a file or a screen, use the second form, for example `Model1.printMemoryContents(Serial, 0x3C00, 1024)`. Give that form `start` and `length` both: `printMemoryContents(Serial, 0)` does not compile. Before 2.2.0 the compiler took it for the logger form, with `Serial` as the start address 1 and the second number as the length.
 

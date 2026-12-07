@@ -1099,7 +1099,6 @@ LED_CHANNEL_ON	LITERAL1
 loggerInUse	KEYWORD2
 freeMemory	KEYWORD2
 ALLOC_FAILURE_LOG_STACK	LITERAL1
-canLogAllocFailure	KEYWORD2
 heapHasRoom	KEYWORD2
 normalizePath	KEYWORD2
 normalizeRootPath	KEYWORD2
@@ -1117,6 +1116,7 @@ uint16ToHex	KEYWORD2
 pinStatus	KEYWORD2
 busStatus	KEYWORD2
 busStatus16	KEYWORD2
+canLogAllocFailure	KEYWORD2
 
 # FlashBuffer (FlashBuffer.h)
 FlashBuffer	KEYWORD1

@@ -1,5 +1,5 @@
 /*
- * BusText.h - The text of bus values and of pin and bus directions
+ * BusText.h - The text of bus values and of pin and bus directions, and the guard of a line about a failed allocation
  * Authors: Ven Reddy, Marcel Erz (RetroStack)
  * Released under the MIT License.
  */
@@ -20,5 +20,9 @@ char *uint16ToHex(uint16_t value, char *buffer);    // Convert 16-bit value to f
 char pinStatus(bool value);       // Get pin status character ('o' for output, 'i' for input)
 char busStatus(uint8_t value);    // Get bus status character ('o' for output, 'i' for input, '?' for unknown)
 char busStatus16(uint16_t value); // Get status character of a 16-bit bus ('o' for output, 'i' for input, '?' for unknown or mixed)
+
+class ILogger;
+
+bool canLogAllocFailure(ILogger *logger); // Whether a line about a failed allocation can go to a logger now: there is one, and ALLOC_FAILURE_LOG_STACK (utils.h) bytes are free for the frames of the line. A line that cannot is counted, and the first one that can is preceded by a line with that count
 
 #endif /* BUS_TEXT_H */

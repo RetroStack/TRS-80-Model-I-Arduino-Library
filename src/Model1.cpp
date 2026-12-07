@@ -697,7 +697,10 @@ uint8_t *Model1Class::readMemory(uint16_t address, uint16_t length)
     uint8_t *buffer = (uint8_t *)malloc(length * sizeof(uint8_t));
     if (!buffer)
     {
-        ILogger::logErrF(_logger, F("Model1: readMemory(): cannot allocate %u bytes"), length);
+        if (ILogger::isSet(_logger) && canLogAllocFailure(_logger))
+        {
+            ILogger::logErrF(_logger, F("Model1: readMemory(): cannot allocate %u bytes"), length);
+        }
         return nullptr;
     }
 
@@ -1440,7 +1443,10 @@ char *Model1Class::getState() const
     char *buffer = (char *)malloc(LEN * sizeof(char));
     if (!buffer)
     {
-        ILogger::logErrF(_logger, F("Model1: getState(): cannot allocate %u bytes"), LEN);
+        if (ILogger::isSet(_logger) && canLogAllocFailure(_logger))
+        {
+            ILogger::logErrF(_logger, F("Model1: getState(): cannot allocate %u bytes"), LEN);
+        }
         free(addrStatus);
         free(dataStatus);
         return nullptr;
@@ -1566,7 +1572,10 @@ char *Model1Class::getVersion() const
     char *buffer = (char *)malloc(LEN * sizeof(char));
     if (!buffer)
     {
-        ILogger::logErrF(_logger, F("Model1: getVersion(): cannot allocate %u bytes"), LEN);
+        if (ILogger::isSet(_logger) && canLogAllocFailure(_logger))
+        {
+            ILogger::logErrF(_logger, F("Model1: getVersion(): cannot allocate %u bytes"), LEN);
+        }
         return nullptr;
     }
 
@@ -1615,7 +1624,10 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
     uint8_t *buffer = (uint8_t *)malloc(bytesPerLine);
     if (!buffer)
     {
-        ILogger::logErrF(_logger, noMemory, bytesPerLine);
+        if (ILogger::isSet(_logger) && canLogAllocFailure(_logger))
+        {
+            ILogger::logErrF(_logger, noMemory, bytesPerLine);
+        }
         return false;
     }
 
@@ -1631,7 +1643,10 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
     char *lineBuffer = (char *)malloc(lineLength);
     if (!lineBuffer)
     {
-        ILogger::logErrF(_logger, noMemory, lineLength);
+        if (ILogger::isSet(_logger) && canLogAllocFailure(_logger))
+        {
+            ILogger::logErrF(_logger, noMemory, lineLength);
+        }
         free(buffer);
         return false;
     }

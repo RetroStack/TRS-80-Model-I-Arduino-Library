@@ -89,6 +89,18 @@ the code. The release commit gives this entry its version, date and title.
   address where nothing answers read back that byte. `deactivateTestSignal()`
   now clears the latches of both buses, and `activateTestSignal()` those of
   the data bus, right after the pins become inputs. Bench check owed.
+- **Model1:** seven lines about a failed allocation in the bus classes were
+  logged however little memory was left, against the rule that such a line
+  is logged only while 800 bytes are free between the heap and the stack:
+  `readMemory()` with a length, `getState()`, `getVersion()`, both buffers
+  of `printMemoryContents()`, `Video::read()` and the `getState()` of
+  `AddressBus` and `DataBus`. A small block, as the 12 to 255 bytes of
+  most of them, fails when the heap has nearly met the stack, and the
+  frames of the line ran into the heap; `getState()` then freed the blocks
+  they may have overwritten. These lines now go through
+  `canLogAllocFailure()` as well: they are skipped and counted, and the next
+  line that has room reports the count. The function is declared in
+  `BusText.h`, which `utils.h` includes. Bench check owed.
 
 ### Added
 

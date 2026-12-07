@@ -510,7 +510,7 @@ Reads characters from video RAM starting at the specified position, row after ro
 - `length`: Number of characters to read
 - `raw`: If true, returns the codes as video memory holds them; if false, applies [`convertModel1CharacterToLocal()`](#char-convertmodel1charactertolocalchar-character-const), which gives a space or `#` for a graphics cell
 
-**Returns:** Pointer to a buffer allocated with `malloc()` that ends in a zero, or `nullptr`, after one error in the log, when the bus is not mutable or the buffer cannot be allocated
+**Returns:** Pointer to a buffer allocated with `malloc()` that ends in a zero, or `nullptr`, after one error in the log, when the bus is not mutable or the buffer cannot be allocated; the error about the buffer is logged only while 800 bytes are free between the heap and the stack, as the [ILogger notes](ILogger.md#notes) explain
 
 The caller has to `free()` the buffer. The read stops at the last cell of the viewport: a `length` that reaches past it is cut, and a position outside the viewport gives an empty string and a warning, `Video: read(): x 70, y 2 is outside the viewport; nothing read`. A `length` of 0 is a warning and gives an empty string as well, even while the bus is not mutable; both have to be freed. In a raw read a cell that holds the code 0 looks like the end of the string, so go by the number of cells and not by `strlen()`.
 

@@ -495,7 +495,10 @@ char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
     uint8_t *buffer = (uint8_t *)malloc((length + 1) * sizeof(uint8_t));
     if (!buffer)
     {
-        ILogger::logErrF(getLogger(), F("Video: read(): cannot allocate %u bytes"), (uint16_t)(length + 1));
+        if (ILogger::isSet(getLogger()) && canLogAllocFailure(getLogger()))
+        {
+            ILogger::logErrF(getLogger(), F("Video: read(): cannot allocate %u bytes"), (uint16_t)(length + 1));
+        }
         return nullptr;
     }
 

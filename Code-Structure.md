@@ -1226,7 +1226,7 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 
 ## BusText (BusText.h)
 
-The text of bus values and of pin and bus directions, for the state strings of the buses and of `Model1`. The bus headers include this file and not `utils.h`; `utils.h` includes it, and `utils.cpp` holds the definitions.
+The text of bus values and of pin and bus directions, for the state strings of the buses and of `Model1`, and the guard that the lines of the bus classes about a failed allocation go through. The bus headers include this file and not `utils.h`; `utils.h` includes it, and `utils.cpp` holds the definitions.
 
 - `char* uint8ToBinary(uint8_t value, char* buffer)` // Convert 8-bit value to binary string
 - `char* uint16ToBinary(uint16_t value, char* buffer)` // Convert 16-bit value to binary string
@@ -1235,6 +1235,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `char pinStatus(bool value)` // Convert boolean to pin status character
 - `char busStatus(uint8_t value)` // Convert bus value to status character
 - `char busStatus16(uint16_t value)` // Convert the direction of a 16-bit bus to a status character; '?' for a mix of inputs and outputs
+- `bool canLogAllocFailure(ILogger* logger)` // Whether a line about a failed allocation can go to a logger now: there is one, and ALLOC_FAILURE_LOG_STACK (utils.h) bytes are free for the frames of the line. A line that cannot is counted, and the first one that can is preceded by a line with that count
 
 ## Utils (utils.h)
 
@@ -1270,7 +1271,6 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensity)` // How an LED channel is driven at an intensity: by PWM, unless its pin is a PWM output of the timer (1 or 2) that memory refresh runs from; then it is switched, on from half intensity (128) up
 - `ILogger* loggerInUse(ILogger* own, ILogger* fallback)` // The logger an object logs to: its own or, when it has none, the fallback; nullptr when there is neither
 - `ALLOC_FAILURE_LOG_STACK` // Bytes free between the heap and the stack below which a line about a failed allocation is not logged: the deepest logging path of the library, about 670 bytes as compiled, and a margin (800)
-- `bool canLogAllocFailure(ILogger* logger)` // Whether a line about a failed allocation can go to a logger now: there is one, and ALLOC_FAILURE_LOG_STACK bytes are free for the frames of the line. A line that cannot is counted, and the first one that can is preceded by a line with that count
 - `bool heapHasRoom(size_t bytes)` // Whether the heap has a free block of bytes and 512 more, kept for the stack and what is drawn and logged next; false for a size that cannot be represented with them
 - `int freeMemory()` // Bytes of SRAM free between the heap and the stack at this moment; 0 or less when they have met, and always 0 where there is no AVR to measure; weak, so that a sketch's own definition takes its place
 - `bool normalizePath(const char *path, char *out, size_t outSize)` // Collapse "." and ".." segments; returns false if the result does not fit
