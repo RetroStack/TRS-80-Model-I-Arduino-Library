@@ -130,7 +130,6 @@ for rel in files:
         report(rel, 'SHAPE', f'SHAPE {rel}: {h2}')
     # sources a code block may be taken from
     sources = []
-    is_sketch = any(f.endswith('.ino') for f in os.listdir(here))
     for root, _, names in walk(here):
         for name in names:
             if name.endswith(('.ino', '.h', '.cpp')):

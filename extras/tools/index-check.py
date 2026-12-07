@@ -89,7 +89,6 @@ KEYWORD_OF = {
     'constant': 'LITERAL1', 'enumerator': 'LITERAL1', 'macro': 'LITERAL1',
 }
 NEEDS_SIGNATURE = ('function', 'method', 'constructor', 'destructor', 'macro function')
-NEEDS_QUOTE = ('constant', 'typedef', 'macro', 'instance', 'member', 'enum', 'struct', 'union', 'using')
 NEEDS_MENTION = ('enumerator', 'field')
 NEEDS_SECTION_MENTION = ('class',)
 
@@ -445,8 +444,7 @@ class Header:
                     self._add(where, last, last, scope, access, 'enumerator', e.group(1), ' '.join(part.split()))
             return
         if name:
-            declaration = self._add(at, head_end, head_end, scope, access, keyword, name, '%s %s' % (keyword, name))
-            declaration.template = bool(TEMPLATE.match(ATTRIBUTE.sub('', head)))
+            self._add(at, head_end, head_end, scope, access, keyword, name, '%s %s' % (keyword, name))
         self._scope(body, body_at, access, name or scope, keyword)
 
     def _statement(self, head, at, head_end, end, access, scope, scope_kind):
@@ -620,7 +618,7 @@ def report_structure(tree, headers, findings, order):
         if heading or bold:
             block += 1
             protected_group = bool(bold) and 'Protected' in line
-            named = [h for h in headers_named(line)]
+            named = headers_named(line)
             if heading and len(heading.group(1)) == 2:
                 section, sub = named, None
             else:

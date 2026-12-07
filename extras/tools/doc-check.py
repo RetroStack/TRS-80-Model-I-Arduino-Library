@@ -110,7 +110,6 @@ def check(docs, pages):
         # Every link: the file exists, and so does the anchor in it
         toc_targets = []
         in_toc = False
-        toc_lines = set()
         toc_start, toc_end = 0, 0
         has_toc = any(level <= 2 and text == 'Table of Contents' for level, text, _, _ in hs)
         for level, text, anchor, number in hs:
