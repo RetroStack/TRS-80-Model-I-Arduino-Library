@@ -106,7 +106,7 @@ if (romChecksumIsEmpty(checksum, rom.getROMLength(3))) {
 
 ### `const __FlashStringHelper *identifyROM()`
 
-Tries to identify the ROM set of the machine: it calculates the checksums of ROM A, B, C and D, 13312 memory reads in all, and looks them up in a table of 22 known sets. Returns the name of the set, held in flash, or `nullptr` if unknown. `Serial.println()` and the `%S` of a logger's `F()` format take the name as it is.
+Tries to identify the ROM set of the machine: it calculates the checksums of ROM A, B, C and D, 13312 memory reads in all, and looks them up in a table of 21 known sets. Returns the name of the set, held in flash, or `nullptr` if unknown. `Serial.println()` and the `%S` of a logger's `F()` format take the name as it is.
 
 The table has the Level I and Level II BASIC ROMs of the Model I in their versions, patched and TEC variants among them, the ROMs of the System-80, the LNW-80 and the HT-1080Z, and a diagnostic ROM. A name is at most 21 characters long, for example `LII v1.3`.
 
@@ -116,7 +116,7 @@ System-80 ROM-1 and ROM-2 carry the same four checksums in the table and cannot 
 
 Two entries name ROM A alone and leave ROM B open as well: "LI v1.0" and "ADB Diagnostic ROM". They are reported for the checksum of ROM A, whatever is read from 0x1000 on. What a Model I returns where no ROM answers has not been measured, and for these two it does not count.
 
-The Level I entries have not been checked against a machine. "LI v1.1" and "LI v1.2" name a checksum for ROM A and one for ROM B, and the two values may be those of the two 2 KB chips of a Level I ROM, which both lie in the 4 KB of ROM A. The two values of "LI v1.2" add up to the ROM A of "LI v1.0", so a v1.2 machine may be reported as "LI v1.0", and a v1.1 machine may not be named at all. The check is on the list of [open hardware checks](../extras/bench/README.md#rom-checksums-of-a-level-i-machine-and-of-the-diagnostic-rom).
+Level I BASIC is 4 KB, held in two 2 KB chips, and lies in ROM A. "LI v1.0" is the checksum of those 4 KB in a Level I image that was checked, 0xF6CE, and it covers v1.2 as well: the version of that image is not labelled, and the checksums the list behind the table gives for v1.2, 0x5D0C and 0x99C2, are those of its two halves, which add up to 0xF6CE. A v1.0 and a v1.2 machine are both reported as "LI v1.0"; the name `L1V1_2` stays in `ROMSignatures.h`, in no entry. "LI v1.1" names a checksum for ROM A and one for ROM B, 0x5A51 and 0x9F9A, which are most likely those of its two chips as well, and no machine reads them: a v1.1 machine is not named until the entry is keyed from a reading of one. Neither has been checked against a machine; the checks are on the list of [open hardware checks](../extras/bench/README.md#rom-checksums-of-a-level-i-machine-and-of-the-diagnostic-rom).
 
 **Returns:**
 

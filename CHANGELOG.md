@@ -202,6 +202,15 @@ the code. The release commit gives this entry its version, date and title.
   empty name is now refused before the ROM index and the bus are checked,
   as `Model1.dumpMemoryToSD()` and `Video.captureToSD()` refuse it:
   `ROM: dumpROMToSD(): filename is empty`. The result is `false` as before.
+- **ROM:** the table of `identifyROM()` had an entry "LI v1.2" that no
+  machine could match: it named 0x5D0C for ROM A and 0x99C2 for ROM B, the
+  checksums of the two 2 KB halves of Level I BASIC, while `identifyROM()`
+  sums the 4 KB of ROM A, which hold both, and a Level I machine has no
+  ROM B. Their sum is 0xF6CE, the ROM A of "LI v1.0" and of a Level I image
+  that was checked. The entry is gone, the table holds 21 sets, and
+  `docs/ROM.md` says that a v1.2 machine is reported as "LI v1.0", as it
+  was. The name `L1V1_2` stays. "LI v1.1" waits for a reading of a v1.1
+  machine.
 
 ### Added
 

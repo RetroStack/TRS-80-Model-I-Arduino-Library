@@ -44,7 +44,7 @@ const char L2V1_2[] PROGMEM = "LII v1.2";
 const char L2V1_1B[] PROGMEM = "LII v1.1b";
 const char L2V1_1A[] PROGMEM = "LII v1.1a";
 const char L2V1_0[] PROGMEM = "LII v1.0";
-const char L1V1_2[] PROGMEM = "LI v1.2";
+const char L1V1_2[] PROGMEM = "LI v1.2"; // In no entry: a v1.2 ROM A sums to the 0xF6CE of LI v1.0
 const char L1V1_1[] PROGMEM = "LI v1.1";
 const char L1V1_0[] PROGMEM = "LI v1.0";
 
@@ -69,9 +69,8 @@ const ROMSignature ROM_SIGNATURES[] PROGMEM = {
     {L2V1_1B, 0xAE60, 0xDA45, 0x3E3E, 0x0000},
     {L2V1_1A, 0xAE60, 0xDA45, 0x40E0, 0x0000},
     {L2V1_0, 0xAE5D, 0xDA84, 0x4002, 0x0000},
-    {L1V1_2, 0x5D0C, 0x99C2, 0x0000, 0x0000},
-    {L1V1_1, 0x5A51, 0x9F9A, 0x0000, 0x0000},
-    {L1V1_0, 0xF6CE, 0x0000, 0x0000, 0x0000},
+    {L1V1_1, 0x5A51, 0x9F9A, 0x0000, 0x0000}, // The sums of the two 2 KB chips, not yet keyed from a v1.1 machine
+    {L1V1_0, 0xF6CE, 0x0000, 0x0000, 0x0000}, // v1.0 and v1.2 alike: the 4 KB of ROM A, which hold Level I BASIC
     {DIAG_ROM, 0xAE31, 0x0000, 0x0000, 0x0000},
 };
 

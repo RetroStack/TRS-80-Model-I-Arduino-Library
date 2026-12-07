@@ -82,9 +82,9 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 
 ### ROM checksums of a Level I machine and of the diagnostic ROM
 
-- **Set-up:** `examples/Model1/ROM/SimpleROM` on a Model I with Level I BASIC, and on one with the ADB diagnostic ROM.
-- **Expected:** The ROM set is named. Note the four checksums it prints, above all the one of 0x1000 to 0x1FFF, where these machines have no ROM.
-- **Source:** `ROM_SIGNATURES` and `findROMName()` in `src/ROMSignatures.h`. An entry with 0 for ROM B is found by ROM A alone, and the Level I values of the table may be those of a 2 KB chip, not of a 4 KB slot: 0x5D0C and 0x99C2 of "LI v1.2" add up to 0xF6CE, the ROM A of "LI v1.0". The Level I entries are keyed anew only from these readings.
+- **Set-up:** `examples/Model1/ROM/SimpleROM` on a Model I with Level I BASIC, on Level I machines of each version, v1.0, v1.1 and v1.2, where they can be found, and on one with the ADB diagnostic ROM.
+- **Expected:** v1.0 and v1.2 are named `LI v1.0`, with 0xF6CE for ROM A; the diagnostic ROM is named. A v1.1 machine is not named yet: note its checksum of ROM A, from which "LI v1.1" is keyed. Note the four checksums of each machine, above all the one of 0x1000 to 0x1FFF, where these machines have no ROM.
+- **Source:** `ROM_SIGNATURES` and `findROMName()` in `src/ROMSignatures.h`. An entry with 0 for ROM B is found by ROM A alone. "LI v1.0" is keyed from a Level I image of 4 KB whose version is not labelled: its two 2 KB halves sum to 0x5D0C and 0x99C2, the values the list behind the table gives for v1.2, so the entry covers v1.2 as well and the table has no entry for v1.2 of its own. "LI v1.1" still names the values of its two chips, 0x5A51 and 0x9F9A, which no machine reads; 0xF9EB, their sum, is the likely ROM A of v1.1, and the entry waits for this reading.
 - **Result:**
 
 ## Timers and Refresh
@@ -301,7 +301,7 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 
 - **Commit:** `fix: identifyROM() takes a table ROM B of 0 as any`
 - **Set-up:** `examples/Model1/ROM/SimpleROM` on a Model I with Level I BASIC v1.0, on one with the ADB diagnostic ROM in the place of ROM A, and on a Level II machine.
-- **Expected:** `LI v1.0` and `ADB Diagnostic ROM`, whatever the checksum of 0x1000 to 0x1FFF is, and no warning `no known ROM set has the checksums`. The Level II machine is named as before. Note the four checksums of each, and whether a Level I machine of another version is named `LI v1.0` as well.
+- **Expected:** `LI v1.0` and `ADB Diagnostic ROM`, whatever the checksum of 0x1000 to 0x1FFF is, and no warning `no known ROM set has the checksums`. The Level II machine is named as before. Note the four checksums of each. A Level I v1.2 machine is named `LI v1.0` as well, and a v1.1 machine is not named until its entry is keyed from a reading.
 - **Source:** `findROMName()` in `src/ROMSignatures.h`, which takes a ROM B of 0 in the table as any checksum, as it does for ROM C and D. The rule is tested on the host against the values of the table. Whether ROM A of these machines reads the 0xF6CE and 0xAE31 of the table was not seen on a machine: see [ROM checksums of a Level I machine and of the diagnostic ROM](#rom-checksums-of-a-level-i-machine-and-of-the-diagnostic-rom).
 - **Result:**
 

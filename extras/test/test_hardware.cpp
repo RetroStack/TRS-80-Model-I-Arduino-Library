@@ -655,7 +655,8 @@ static void testROMSignatures()
     CHECK(romName(0xAE60, 0xDA45, 0x1234, 0x0000) == "", "a C that differs from every named C is no match");
 
     // B, C and D can be left open. A is compared as it is
-    CHECK(romName(0x5D0C, 0x99C2, 0x1234, 0x5678) == "LI v1.2", "a C and D of 0 in the table stand for any checksum");
+    CHECK(romName(0xF6CE, 0xF000, 0xF000, 0xFC00) == "LI v1.0", "a C and D of 0 in the table stand for any checksum: a Level I machine, with empty slots from ROM B on, is LI v1.0");
+    CHECK(romName(0x5D0C, 0x99C2, 0x1234, 0x5678) == "", "the checksums of the two 2 KB halves of Level I BASIC name no set: ROM A is summed over all of its 4 KB, which hold both");
     CHECK(romName(0xF6CE, 0x0000, 0x1234, 0x5678) == "LI v1.0", "LI v1.0 is found when B reads 0");
     CHECK(romName(0xF6CE, 0xF000, 0x1234, 0x5678) == "LI v1.0", "a B of 0 in the table stands for any checksum as well: LI v1.0 is found whatever B reads");
     CHECK(romName(0xAE31, 0xDA45, 0x40BA, 0x1234) == "ADB Diagnostic ROM", "the diagnostic ROM is found by its A, beside the B and C of a Level II set");
@@ -684,7 +685,7 @@ static void testROMSignatures()
             everyEntryFound = false;
         }
     }
-    CHECK(count == 22, "the table holds 22 ROM sets");
+    CHECK(count == 21, "the table holds 21 ROM sets");
     CHECK(everyEntryFound, "every entry is found by its own checksums");
     CHECK(twins == 1, "but System-80 ROM-1, which is answered as ROM-2");
 }
@@ -697,7 +698,7 @@ static void testROMNames()
     // tell the families apart by it.
     static const char *const FIRST_WORDS[] = {"System-80-ROM-5", "System-80-ROM-4", "System-80-ROM-3", "System-80-ROM-2", "System-80-ROM-1",
                                               "LNW-80", "LNW-80", "HT-1080z", "LII", "LII", "LII", "LII", "LII", "LII", "LII", "LII", "LII", "LII",
-                                              "LI", "LI", "LI", "ADB"};
+                                              "LI", "LI", "ADB"};
     const size_t count = sizeof(ROM_SIGNATURES) / sizeof(ROM_SIGNATURES[0]);
     bool fit = true, printable = true, firstWords = count == sizeof(FIRST_WORDS) / sizeof(FIRST_WORDS[0]), distinct = true, oneSpelling = true;
     for (size_t i = 0; i < count && firstWords; i++)
