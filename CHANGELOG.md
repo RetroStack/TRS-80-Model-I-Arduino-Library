@@ -444,6 +444,10 @@ the code. The release commit gives this entry its version, date and title.
   `hasActiveWaitSignal()` and `hasActiveInterruptRequestSignal()` read the
   line, which another device may hold low. A sketch that ignores the result
   compiles and runs as before, and `triggerInterrupt()` is unchanged.
+- **FileBrowser:** the viewer of a file that a browser opens logs to the
+  logger of the browser, set with `setLogger()`. It logged to the logger of
+  `M1Shield`, or nowhere when `M1Shield` had none. What the constructor of
+  the viewer logs still goes to the logger of `M1Shield`.
 
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 

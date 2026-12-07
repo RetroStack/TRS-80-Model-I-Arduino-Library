@@ -1371,6 +1371,14 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
             return nullptr;
         }
 
+        // The viewer logs where this browser does; what its constructor
+        // logged went to the logger of M1Shield
+        ILogger *logger = getLogger();
+        if (ILogger::isSet(logger))
+        {
+            viewer->setLogger(*logger);
+        }
+
         // Nothing is taken out of this browser before the viewer exists
         if (state != nullptr)
         {

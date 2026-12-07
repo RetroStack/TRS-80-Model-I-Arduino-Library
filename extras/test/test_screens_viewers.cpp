@@ -528,6 +528,15 @@ static void testFileLogs()
     CHECK(holds(log.lines, "0 TextFileViewer[EMPTY.TXT]: _showProblem(): '/EMPTY.TXT' is not shown\n"), "so does a file that has become empty when refreshFile() reads it again");
 
     sd2CardAnswer() = nullptr;
+    browser = new FileBrowser("/GAMES", "ZORK.TXT");
+    browser->setLogger(log);
+    M1Shield.setScreen(browser);
+    log.lines.clear();
+    fakeCard().failReads = true;
+    press(FAKE_PIN_SELECT);
+    fakeCard().failReads = false;
+    CHECK(holds(log.lines, "0 TextFileViewer[ZORK.TXT]: _showProblem(): '/GAMES/ZORK.TXT' is not shown\n"), "a file the browser opens logs to the logger of the browser");
+
     log.mute();
     loadCard();
 }
