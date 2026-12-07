@@ -108,6 +108,16 @@ the code. The release commit gives this entry its version, date and title.
   `captureToSD()` means the SD library took every byte: the last block and
   the size of the file reach the card in `close()`, which reports nothing,
   so the card has to stay in until the call has returned.
+- **Model1:** `activateTestSignal()` went by the directions of its own
+  pins alone and took the bus without a word when another device held TEST*
+  or WAIT* low: a second bus master, or a CPU held in a wait state, in which
+  a Model I with the TEST modification keeps driving its bus. With a
+  logger it now reads both lines before TEST* goes low, reads a low line
+  again after 50 microseconds and warns once after each `begin()`:
+  `Model1: activateTestSignal(): TEST* WAIT* read low on the pull-up:
+  another device holds it low, or the Model I is off; TEST* is activated
+  anyway`. The bus is taken as before, and without a logger the lines are
+  not read. Bench check owed.
 
 ### Added
 

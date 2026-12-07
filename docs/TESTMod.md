@@ -59,7 +59,7 @@ In hardware, following steps need to be followed. The photo shows the solder sid
 
 With the modification the buffers follow /BUSAK, and the CPU gives /BUSAK only when it has ended a machine cycle. A CPU that the WAIT* signal holds in a wait state does not end its cycle. If TEST* is asserted then, /BUSAK does not come and the buffers of the Model I stay switched on. A device that starts to drive the bus a few microseconds after it asserted TEST*, without looking at /BUSAK, then drives against the Model I, which can damage both.
 
-The library is such a device: `Model1.activateTestSignal()` waits 5 microseconds and drives the address bus and the bus control lines, and no line tells it whether the CPU has granted the bus. So on a modified Model I the WAIT* signal has to be released before TEST* is asserted. `Model1.activateTestSignal()` is refused, with one error in the log, while the Arduino itself holds WAIT* active; see [WAIT Signal Control](Model1.md#wait-signal-control).
+The library is such a device: `Model1.activateTestSignal()` waits 5 microseconds and drives the address bus and the bus control lines, and no line tells it whether the CPU has granted the bus. So on a modified Model I the WAIT* signal has to be released before TEST* is asserted. `Model1.activateTestSignal()` is refused, with one error in the log, while the Arduino itself holds WAIT* active; see [WAIT Signal Control](Model1.md#wait-signal-control). A WAIT* that another device holds low is not refused, because a Model I that is switched off reads low there as well: with a logger the call logs one warning, once after each `begin()`, and takes the bus.
 
 This follows from the timing diagrams of the Z80 and from the circuit above. It has not been tried on a Model I.
 

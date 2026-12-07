@@ -36,6 +36,8 @@ constexpr uint8_t CTC_TRIGGER = 89;
 // Bits of _warningFlags. What activateTestSignal() warns of once after each begin():
 constexpr uint8_t TEST_WARNING_UNREFRESHED = 0x01; // TEST* without memory refresh
 constexpr uint8_t TEST_WARNING_UNPOWERED = 0x02;   // TEST* while the DETECT_5V line reads low
+constexpr uint8_t TEST_WARNING_LINE_LOW = 0x40;    // TEST* while TEST* or WAIT* reads low on its pull-up
+// Bits of _warningFlags still free: 0x80, 0x2000, 0x4000 and 0x8000
 
 // What begin() has to warn of and no logger has heard yet:
 constexpr uint16_t BEGIN_WARNING_INVALID_TIMER = 0x0004; // A refresh timer that is none
@@ -48,8 +50,9 @@ constexpr uint16_t BEGIN_ERROR_NO_ISR_TIMER2 = 0x1000;   // Timer 2 asked for, a
 constexpr uint16_t BEGIN_WARNINGS = BEGIN_WARNING_INVALID_TIMER | BEGIN_WARNING_REFRESH_TIMER | BEGIN_WARNING_TEST_LOW | BEGIN_WARNING_WAIT_LOW | BEGIN_WARNING_INT_LOW | BEGIN_ERROR_NO_ISR_TIMER1 | BEGIN_ERROR_NO_ISR_TIMER2;
 
 // How long the pull-up of a pin is given to lift a line that nobody holds low
-// before begin() reads it, in microseconds: ten times the time constant of
-// the weakest pull-up of the Mega, 50 kOhm, on 100 pF of cable and inputs
+// before begin() or activateTestSignal() reads it, in microseconds: ten times
+// the time constant of the weakest pull-up of the Mega, 50 kOhm, on 100 pF of
+// cable and inputs
 constexpr uint8_t PULL_UP_SETTLE_US = 50;
 
 // What a bus cycle cannot log:
@@ -1258,6 +1261,32 @@ bool Model1Class::activateTestSignal()
     {
         _logRefusal(_logger, F("Model1"), function, F("WAIT* is active and the CPU cannot give up the bus; call deactivateWaitSignal() first"));
         return false;
+    }
+
+    // A TEST* or WAIT* that reads low on its pull-up is held low by another
+    // device, or the Model I is off; a CPU held in a wait state does not give
+    // up the bus. The bus is taken all the same. A line that reads low is read
+    // again once its pull-up has had the time to lift it, so that a short wait
+    // state does not count. Read only when there is a logger to tell, and
+    // through pinRead(), which is expanded in place: more calls of
+    // Model1LowLevel::readTEST() would make it a function, also in the
+    // read-back of the take.
+    if (ILogger::isSet(_logger) && !(_warningFlags & TEST_WARNING_LINE_LOW))
+    {
+        bool testLow = pinRead(TEST) == LOW;
+        bool waitLow = pinRead(WAIT) == LOW;
+        if (testLow || waitLow)
+        {
+            delayMicroseconds(PULL_UP_SETTLE_US);
+            testLow = testLow && pinRead(TEST) == LOW;
+            waitLow = waitLow && pinRead(WAIT) == LOW;
+        }
+        if (testLow || waitLow)
+        {
+            _warningFlags |= TEST_WARNING_LINE_LOW;
+            _logger->warnF(F("Model1: activateTestSignal():%S%S read low on the pull-up: another device holds it low, or the Model I is off; TEST* is activated anyway"),
+                           testLow ? PSTR(" TEST*") : PSTR(""), waitLow ? PSTR(" WAIT*") : PSTR(""));
+        }
     }
 
     // Said before the bus is taken, so that the line does not add to the time
