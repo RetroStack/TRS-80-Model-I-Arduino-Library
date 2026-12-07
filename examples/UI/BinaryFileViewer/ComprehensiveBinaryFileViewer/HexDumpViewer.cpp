@@ -18,7 +18,8 @@ enum : uint8_t
 // Constructor
 HexDumpViewer::HexDumpViewer(const __FlashStringHelper *filename) : BinaryFileViewer(filename)
 {
-    // The name of the file in place of the title "Binary File Viewer"
+    // The whole path as the title, in place of the name of the file that
+    // the viewer titles itself with
     setTitleF(filename);
 
     // The footer names the buttons this screen answers to: those of the

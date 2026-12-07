@@ -290,11 +290,11 @@ scrollRight	KEYWORD2
 resetHorizontalScroll	KEYWORD2
 isAutoPagingEnabled	KEYWORD2
 isFileLoaded	KEYWORD2
+getTotalLines	KEYWORD2
 
 # BinaryFileViewer (BinaryFileViewer.h)
 BinaryFileViewer	KEYWORD1
 getCurrentOffset	KEYWORD2
-getFileSize	KEYWORD2
 isFileOpen	KEYWORD2
 goToOffset	KEYWORD2
 
@@ -675,7 +675,6 @@ SerialLogger	KEYWORD1
 # SDCardLogger (SDCardLogger.h)
 SDCardLogger	KEYWORD1
 isFailed	KEYWORD2
-getFilename	KEYWORD2
 getFailure	KEYWORD2
 SDCardLoggerFailure	KEYWORD1
 SD_LOGGER_OK	LITERAL1
@@ -749,6 +748,8 @@ getCurrentPage	KEYWORD2
 getCurrentPageIndex	KEYWORD2
 getTotalPages	KEYWORD2
 refreshFile	KEYWORD2
+getFileSize	KEYWORD2
+getFilename	KEYWORD2
 
 #######################################
 # FileBrowser (FileBrowser.h)

@@ -453,6 +453,12 @@ the code. The release commit gives this entry its version, date and title.
   objects. `FileBrowser(nullptr)` compiles and starts at the top of the
   card, and a path without text, `nullptr` or a `String` that found no
   memory, makes `navigateToDirectory()` return `false`.
+- **Files:** the viewers report what they show: `getFilename()` of
+  `TextFileViewer` and `BinaryFileViewer` returns the path they were given,
+  an empty text where its copy found no memory, and `TextFileViewer` has
+  `getTotalLines()` and `getFileSize()`, the lines and the bytes of the file
+  at its last count, as `BinaryFileViewer` has `getFileSize()`. A sketch
+  that follows a log can show them beside the pages.
 
 ### Changed
 

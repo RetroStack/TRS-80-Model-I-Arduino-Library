@@ -190,6 +190,49 @@ static void testTextColumns()
     loadCard();
 }
 
+// Whether a viewer V reports its path, its lines and its size
+template <typename V>
+static auto reportsPath(int) -> decltype(std::declval<const V &>().getFilename(), true) { return std::is_same<decltype(std::declval<const V &>().getFilename()), const char *>::value; }
+template <typename V>
+static bool reportsPath(...) { return false; }
+template <typename V>
+static auto reportsLines(int) -> decltype(std::declval<const V &>().getTotalLines(), true) { return std::is_same<decltype(std::declval<const V &>().getTotalLines()), uint32_t>::value; }
+template <typename V>
+static bool reportsLines(...) { return false; }
+template <typename V>
+static auto reportsSize(int) -> decltype(std::declval<const V &>().getFileSize(), true) { return std::is_same<decltype(std::declval<const V &>().getFileSize()), uint32_t>::value; }
+template <typename V>
+static bool reportsSize(...) { return false; }
+
+// The path, the lines and the size the two viewers report
+static void testViewerReports()
+{
+    printf("the path, the lines and the size the viewers report\n");
+
+    CHECK(reportsPath<TextFileViewer>(0) && reportsLines<TextFileViewer>(0) && reportsSize<TextFileViewer>(0), "a text viewer reports its path, its lines and its size");
+    CHECK(reportsPath<BinaryFileViewer>(0) && reportsSize<BinaryFileViewer>(0), "a hex viewer its path and its size");
+
+    startShield("A", 320, 240);
+    loadCard();
+    TextFileViewer *text = new TextFileViewer("/GAMES/ZORK.TXT");
+    CHECK(text->getTotalLines() == 0 && text->getFileSize() == 0, "a text viewer that is not open has counted no lines and no bytes");
+    M1Shield.setScreen(text);
+    CHECK(text->getTotalLines() == 60 && text->getFileSize() == fakeCard().find("/GAMES/ZORK.TXT")->bytes.size(), "open, it has the lines and the bytes of the file it counted");
+    checkText(text->getFilename(), "/GAMES/ZORK.TXT", "and the path it was given");
+
+    BinaryFileViewer *hex = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    M1Shield.setScreen(hex);
+    checkText(hex->getFilename(), "/GAMES/ARCADE/INVADERS.CMD", "a hex viewer has the path it was given");
+    CHECK(hex->getFileSize() == 600, "and the size of its file");
+
+    text = new TextFileViewer((const char *)nullptr);
+    hex = new BinaryFileViewer((const char *)nullptr);
+    checkText(std::string(text->getFilename()) + "|" + hex->getFilename(), "|", "a viewer whose path has no text, as one that found no memory, reports an empty path, not a null pointer");
+    delete text;
+    delete hex;
+    loadCard();
+}
+
 // What resetHorizontalScroll() says of the view it brings back to the first column
 static void testTextScrollReset()
 {
@@ -608,6 +651,7 @@ void testScreenViewers()
     testTextAutoEnd();
     testTextColumns();
     testTextScrollReset();
+    testViewerReports();
     testTextLargeSize();
     testTextLineEnds();
     testHexRows();

@@ -70,6 +70,9 @@ bool goToLastPage();
 uint32_t getCurrentPage() const;
 uint32_t getCurrentPageIndex() const;
 uint32_t getTotalPages() const;
+uint32_t getTotalLines() const;
+uint32_t getFileSize() const;
+const char *getFilename() const;
 bool isFileLoaded() const;
 ```
 
@@ -93,6 +96,9 @@ The numbers are computed from the layout constants in `src/UITheme.h` and `src/T
 - **`getCurrentPage()`** returns the number of the page shown, counted from 1. `goToPage()` counts from 0, so `goToPage(getCurrentPage())` is the page after the one shown.
 - **`getCurrentPageIndex()`** returns the page shown counted from 0, as `goToPage()` counts: `goToPage(getCurrentPageIndex())` shows it again.
 - **`getTotalPages()`** returns the number of pages, and 0 before the file was counted.
+- **`getTotalLines()`** returns the lines of the file as the viewer counts them, one for each line end and one for text behind the last, at the last count that reached the end of the file. It is 0 before the screen is open and after it was closed.
+- **`getFileSize()`** returns the size of the file in bytes at that count: the size a sketch that follows a log shows beside the pages. It is 0 before the first count and keeps its value when the screen is closed. A count that failed changes neither.
+- **`getFilename()`** returns the path of the file as the viewer was given it, which the viewer keeps in a `String`. Where that copy found no memory it returns an empty text, not a null pointer.
 - **`isFileLoaded()`** tells whether the file was counted and has a line. It is `false` before the screen is open, after it was closed, for an empty file, and for a file that could not be read when the viewer opened.
 
 A turn shows the new page from its first column. Each of the four turning methods also returns `false` when the page cannot be read; see [Read Errors](#read-errors). Before the screen is open there are no pages, and they return `false`.

@@ -106,6 +106,9 @@ public:
     uint32_t getCurrentPage() const;  // Get current page number (1-based for display)
     uint32_t getCurrentPageIndex() const; // Get current page index (0-based), the number goToPage() takes
     uint32_t getTotalPages() const;   // Get total number of pages
+    uint32_t getTotalLines() const;   // Get the lines of the file at the last count that reached its end; 0 before open() and after close()
+    uint32_t getFileSize() const;     // Get the size of the file in bytes at the last count that reached its end; 0 before the first
+    const char *getFilename() const;  // Get the path of the file, as it was given; "" where its copy found no memory
     bool isAutoPagingEnabled() const; // Check if auto-paging is enabled
     bool isFileLoaded() const;        // Check if file data is available
 

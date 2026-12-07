@@ -41,6 +41,7 @@ bool goToLastPage();
 bool refreshFile();
 uint32_t getCurrentOffset() const;
 uint32_t getFileSize() const;
+const char *getFilename() const;
 uint32_t getCurrentPage() const;
 uint32_t getCurrentPageIndex() const;
 uint32_t getTotalPages() const;
@@ -57,6 +58,7 @@ A page holds the rows the display has room for, and a turn moves by exactly the 
 - **`refreshFile()`** reads the file again: its size and the layout, as for the first page, and then the page at the current offset, or the last page when the file has become shorter than that offset. It returns `false` when the file cannot be read, and shows why in place of the dump. Call it on an open viewer to retry a file that never opened, or to show one that has grown or was replaced.
 - **`getCurrentOffset()`** returns the offset of the first byte shown.
 - **`getFileSize()`** returns the size of the file in bytes, as it was when the first page was read, or when `refreshFile()` or a page turn past the end of a shorter file read it again.
+- **`getFilename()`** returns the path of the file as the viewer was given it, which the viewer keeps in a `String`. Where that copy found no memory it returns an empty text, not a null pointer.
 - **`getCurrentPage()`** returns the number of the page the first byte shown lies on, counted from 1. `goToPage()` counts from 0.
 - **`getCurrentPageIndex()`** returns the same page counted from 0, as `goToPage()` counts: `goToPage(getCurrentPageIndex() + 1)` shows the next page.
 - **`getTotalPages()`** returns the number of pages, and 0 for an empty file.

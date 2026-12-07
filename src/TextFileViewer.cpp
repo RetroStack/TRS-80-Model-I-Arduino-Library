@@ -387,6 +387,25 @@ uint32_t TextFileViewer::getTotalPages() const
     return _totalPages;
 }
 
+// Get the lines of the file at the last count that reached its end
+uint32_t TextFileViewer::getTotalLines() const
+{
+    return _totalFileLines;
+}
+
+// Get the size of the file at the last count that reached its end
+uint32_t TextFileViewer::getFileSize() const
+{
+    return _lastFileSize;
+}
+
+// Get the path of the file; a copy that found no memory has no text
+const char *TextFileViewer::getFilename() const
+{
+    const char *path = _filename.c_str();
+    return (path != nullptr) ? path : "";
+}
+
 // Check if auto-paging is enabled
 bool TextFileViewer::isAutoPagingEnabled() const
 {

@@ -314,6 +314,13 @@ uint32_t BinaryFileViewer::getFileSize() const
     return _fileSize;
 }
 
+// Get the path of the file; a copy that found no memory has no text
+const char *BinaryFileViewer::getFilename() const
+{
+    const char *path = _filename.c_str();
+    return (path != nullptr) ? path : "";
+}
+
 // Check if the file could be opened the last time a page was read
 bool BinaryFileViewer::isFileOpen() const
 {
