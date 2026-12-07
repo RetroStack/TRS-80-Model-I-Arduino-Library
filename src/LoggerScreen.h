@@ -82,6 +82,7 @@ public:
     uint16_t getLogBufferSize() const;    // Get current buffer size
     void clearLogBuffer();                // Clear all entries from the log buffer
     uint16_t getLogBufferCount() const;   // Get number of entries currently in buffer
+    void replayLogBuffer();               // Clear the page of an open screen and draw the newest buffered entries that fit it again, with the settings as they are now; nothing without entries or while closed
 
     // Logging interface (compatible with ILogger but not inheriting)
     void info(const char *fmt, ...) __attribute__((format(printf, 2, 3)));  // Log an informational line from a printf format

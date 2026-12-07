@@ -116,7 +116,7 @@ void pausePanel(bool paused) {
 }
 ```
 
-A disabled primary is still the primary. Outside a pass the accessors of `M1Shield` keep answering for it, so the layout does not change, and code that draws through `M1Shield.getGFX()` outside a pass still draws on it. Enabling a target does not redraw it: call `refresh()` on the current screen.
+A disabled primary is still the primary. Outside a pass the accessors of `M1Shield` keep answering for it, so the layout does not change, and code that draws through `M1Shield.getGFX()` outside a pass still draws on it. Enabling a target does not redraw it: call `refresh()` on the current screen. A console keeps no copy of its text, so a [LoggerScreen](LoggerScreen.md#log-buffer) is empty after it; `replayLogBuffer()` then draws its buffered lines again.
 
 ## Notes
 

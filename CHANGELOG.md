@@ -386,6 +386,14 @@ the code. The release commit gives this entry its version, date and title.
   reason went to `Serial` alone, so a sketch without `Serial` could not tell
   an empty slot from a file that does not open. `isFailed()` answers as
   before, and the logger takes no more SRAM.
+- **LoggerScreen:** `replayLogBuffer()` clears the page of an open logger
+  screen and draws the newest buffered lines that fit it again, as `open()`
+  does, with the timestamp, color and text size settings as they are now.
+  The buffer was replayed only by `open()`, which runs once per screen, so
+  `refresh()`, which `docs/RenderManager.md` names after enabling a target,
+  left an open logger screen empty while its buffer held the lines, and
+  `setTimestampEnabled()` never reached lines already shown. It does nothing
+  on a screen that is not open or with an empty buffer.
 
 ### Changed
 

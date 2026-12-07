@@ -389,6 +389,24 @@ uint16_t LoggerScreen::getLogBufferCount() const
     return _bufferCount;
 }
 
+// Draw the buffered entries again
+//
+// Only an open screen with entries in its buffer draws: the page is cleared
+// and the newest entries that fit it are replayed as open() does, with the
+// timestamp, color and text size settings as they are now. That brings the
+// lines back after refresh(), which leaves the console empty. Not from inside
+// a render pass: each line is drawn in passes of its own.
+void LoggerScreen::replayLogBuffer()
+{
+    if (!isActive() || _logBuffer == nullptr || _bufferCount == 0)
+    {
+        return;
+    }
+
+    cls();
+    _replayBuffer();
+}
+
 // The format the String forms log their text with, held in flash once
 static const char STRING_FORMAT[] PROGMEM = "%s";
 
@@ -720,7 +738,7 @@ void LoggerScreen::_addToBuffer(ILogger::Level level, unsigned long elapsed, con
 
 // Replay all buffered entries to console
 //
-// open() calls it only with a buffer that holds entries.
+// open() and replayLogBuffer() call it only with a buffer that holds entries.
 void LoggerScreen::_replayBuffer()
 {
     // The history runs through without a stop, whatever the paging mode: a

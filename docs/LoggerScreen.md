@@ -163,7 +163,7 @@ void resetTimestamp();
 - `isTimestampEnabled()` returns what a line drawn now would get. Before `M1Shield` has a display, that is the answer for a small one.
 - `resetTimestamp()` makes the time count from now. Lines that are in the buffer keep the time they were logged at.
 
-The setting applies when a line is drawn, not when it is logged: lines from the buffer are shown with or without their time as it is set when they are replayed.
+The setting applies when a line is drawn, not when it is logged: lines from the buffer are shown with or without their time as it is set when they are replayed. On a screen that is open already, [`replayLogBuffer()`](#log-buffer) draws them again with the new setting.
 
 ### Color Coding
 
@@ -198,6 +198,7 @@ void setLogBufferSize(uint16_t size);
 uint16_t getLogBufferSize() const;
 void clearLogBuffer();
 uint16_t getLogBufferCount() const;
+void replayLogBuffer();
 ```
 
 The buffer keeps the last lines that were logged, so that a logger screen can show what happened before it was opened. It is off by default.
@@ -205,6 +206,7 @@ The buffer keeps the last lines that were logged, so that a logger screen can sh
 - `setLogBufferSize()` sets how many lines the buffer keeps and drops what it holds. 0 switches it off. When there is no memory for it, the buffer stays off; `getLogBufferSize()` tells, and an error is logged while `ALLOC_FAILURE_LOG_STACK` (800) bytes are free between the heap and the stack (see [ILogger](ILogger.md#notes)).
 - `getLogBufferSize()` returns the size, and `getLogBufferCount()` how many lines are in the buffer at this moment.
 - `clearLogBuffer()` drops the lines and keeps the size.
+- `replayLogBuffer()` draws the lines again on a screen that is open: it clears the page and replays the newest lines that fit it, as `open()` does, with the timestamp, color and text size settings as they are now. Call it after `refresh()`, which leaves the console empty, or after a change of those settings. It does nothing on a screen that is not open and with an empty buffer, and keeps no line twice. Call it outside of drawing, not from a render target or a display provider.
 
 How it works:
 
@@ -212,7 +214,7 @@ How it works:
 - When the screen is opened, the newest lines that fit one page are replayed, from the oldest of them to the newest, so that no page is drawn only to be cleared. A line that wraps onto several rows counts with all of them; the newest line is replayed even where it alone takes more than the page. The replay does not wait at a full page, whatever the paging mode: a page that fills is cleared by the line that follows. Afterwards a page waits as it did before the replay, also in a subclass that switched waiting off with `_setPagingBlocking(false)`.
 - A replayed line shows the time it was logged at, and is drawn with the timestamp, color and text size settings of the replay.
 - A line logged to the screen while the replay draws, for example by a render target or a display provider whose `display()` logs through `asLogger()`, is drawn but not kept: kept, it could free the line being drawn and shift the lines that are still to come.
-- **The buffer belongs to the screen.** It is replayed when the screen opens, which happens once: `M1Shield` deletes the screen, and the buffer with it, when another screen takes over. A logger screen created later starts with an empty buffer.
+- **The buffer belongs to the screen.** It is replayed when the screen opens, which happens once: `M1Shield` deletes the screen, and the buffer with it, when another screen takes over. A logger screen created later starts with an empty buffer. While the screen is open, `replayLogBuffer()` replays it again.
 - A line is kept as its message, without time and level. A line for which there is no memory is not kept. A full buffer has dropped its oldest line by then, to make room, and holds one line fewer; `getLogBufferCount()` says so.
 
 **Memory:** the buffer is on the heap, in the same 8 KB of SRAM as everything else. Setting it up takes 7 bytes for each line, used or not. Each line it holds takes the length of its message plus one byte, and the heap's own bookkeeping for the block. A buffer of 20 lines with messages of 40 characters takes about 1 KB. The 7 bytes are counted from the members of an entry in the code.
@@ -316,7 +318,7 @@ bool open() override;
 - **Memory**: A `LoggerScreen` object takes 119 bytes, as the compiler counts them, on the heap like every screen. The [buffer](#log-buffer) and the adapter of `asLogger()` are separate blocks.
 - **Display updates**: A line goes to the console in pieces of up to 32 characters, and each piece is drawn and pushed to every display; a line logged inside a render pass is drawn on the display of that pass, which the pass pushes. With timestamps and color coding the gray time is a piece of its own.
 - **Blocking**: In `PAGING_AUTO_CLEAR` a log call takes as long as the drawing. A call that needs room on a full page waits in the other modes: in `PAGING_WAIT_TIMEOUT` and `PAGING_WAIT_BOTH` up to the timeout, or, once Left has held it, until a button turns the page; in `PAGING_WAIT_BUTTON` until a button is pressed. Every caller that logs to the screen waits with it, `Model1` included.
-- **No history on the display**: Like a console, the screen keeps no copy of what it shows. Only the buffer brings lines back, and only when the screen is opened.
+- **No history on the display**: Like a console, the screen keeps no copy of what it shows, and `refresh()` leaves it empty. Only the buffer brings lines back: when the screen is opened, and with `replayLogBuffer()`.
 - **Not from an interrupt**: A log call draws on the display.
 
 ## Example

@@ -305,6 +305,7 @@ setLogBufferSize	KEYWORD2
 getLogBufferSize	KEYWORD2
 clearLogBuffer	KEYWORD2
 getLogBufferCount	KEYWORD2
+replayLogBuffer	KEYWORD2
 setColorCodingEnabled	KEYWORD2
 isColorCodingEnabled	KEYWORD2
 resetTimestamp	KEYWORD2

@@ -1536,6 +1536,85 @@ static void testHeldThroughDialog()
     M1Shield.setScreen(new BlankScreen());
 }
 
+// The texts drawn in the rows of the console on 320x240, which start at row
+// 36, as one text: the display records each character as a text of its own
+static std::string consoleText()
+{
+    std::string text;
+    for (char c : takeTextsOf(36, FOOTER_TOP))
+    {
+        if (c != '|')
+        {
+            text += c;
+        }
+    }
+    return text;
+}
+
+// replayLogBuffer(): the lines of the buffer drawn again on an open screen
+static void testLoggerReplayAgain()
+{
+    printf("a logger screen draws its buffer again\n");
+
+    startShield("A", 320, 240);
+    LoggerScreen *logger = new LoggerScreen("Log");
+    logger->setLogBufferSize(5);
+    logger->info("First line");
+    logger->warn("Second line");
+    logger->err("Third line");
+    takeCalls();
+    M1Shield.setScreen(logger);
+    const std::string opened = consoleText();
+    CHECK(opened.find("First line") != std::string::npos && opened.find("Third line") != std::string::npos && opened.find("00:00:00") != std::string::npos,
+          "open() replays the three lines with their time");
+
+    logger->refresh();
+    CHECK(consoleText().find("line") == std::string::npos, "refresh() draws the console again, and it is empty");
+    logger->replayLogBuffer();
+    CHECK(consoleText() == opened, "replayLogBuffer() draws the same lines open() drew");
+    CHECK(logger->getLogBufferCount() == 3, "and the buffer still holds three lines, not six");
+
+    logger->info("Fourth line");
+    takeCalls();
+    logger->setTimestampEnabled(false);
+    logger->replayLogBuffer();
+    const std::string again = consoleText();
+    CHECK(again.find("00:00:00") == std::string::npos && again.find("[INFO] First line") != std::string::npos && again.find("[INFO] Fourth line") != std::string::npos,
+          "after setTimestampEnabled(false) the lines shown are drawn again without their time, the newest one included");
+    logger->replayLogBuffer();
+    std::string top;
+    for (char c : takeTextsOf(36, 44))
+    {
+        if (c != '|')
+        {
+            top += c;
+        }
+    }
+    CHECK(top == "[INFO] First line", "the page is cleared first: a replay starts on the top row, not below the lines already shown");
+
+    logger->clearLogBuffer();
+    takeCalls();
+    logger->replayLogBuffer();
+    CHECK(takeCalls().empty(), "with an empty buffer it draws nothing and leaves the page as it is");
+
+    LoggerScreen *unbuffered = new LoggerScreen("Log");
+    M1Shield.setScreen(unbuffered);
+    unbuffered->info("Shown");
+    takeCalls();
+    unbuffered->replayLogBuffer();
+    CHECK(takeCalls().empty(), "nor does it on a screen without a buffer");
+
+    LoggerScreen *closed = new LoggerScreen("Log");
+    closed->setLogBufferSize(5);
+    closed->info("Kept");
+    takeCalls();
+    closed->replayLogBuffer();
+    CHECK(takeCalls().empty() && closed->getLogBufferCount() == 1, "nor on a screen that is not open, which keeps its line for open()");
+    delete closed;
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 void testScreenFlow()
 {
     testScreenOnShield();
@@ -1564,4 +1643,5 @@ void testScreenFlow()
     testAllocFailureLog();
     testRecoveryLogged();
     testButtonActivationLogged();
+    testLoggerReplayAgain();
 }

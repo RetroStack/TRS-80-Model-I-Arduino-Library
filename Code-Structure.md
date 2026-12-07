@@ -644,6 +644,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `uint16_t getLogBufferSize() const` // Get current buffer size
 - `void clearLogBuffer()` // Clear all entries from log buffer
 - `uint16_t getLogBufferCount() const` // Get number of entries currently in buffer
+- `void replayLogBuffer()` // Clear the page of an open screen and draw the newest buffered entries that fit it again, with the settings as they are now; nothing without entries or while closed
 
 ### Logging Interface
 
