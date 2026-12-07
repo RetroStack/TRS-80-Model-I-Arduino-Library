@@ -363,7 +363,10 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
     DisplayRenderTarget *target = new (std::nothrow) DisplayRenderTarget(provider);
     if (!target)
     {
-        ILogger::logErrF(_logger, F("M1Shield: begin(): display '%s' not added; cannot allocate the render target"), provider.getName());
+        if (ILogger::isSet(_logger) && canLogAllocFailure(_logger))
+        {
+            ILogger::logErrF(_logger, F("M1Shield: begin(): display '%s' not added; cannot allocate the render target"), provider.getName());
+        }
         return false;
     }
 

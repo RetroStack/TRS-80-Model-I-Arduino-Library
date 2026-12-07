@@ -202,7 +202,7 @@ uint16_t getLogBufferCount() const;
 
 The buffer keeps the last lines that were logged, so that a logger screen can show what happened before it was opened. It is off by default.
 
-- `setLogBufferSize()` sets how many lines the buffer keeps and drops what it holds. 0 switches it off. When there is no memory for it, the buffer stays off; `getLogBufferSize()` tells.
+- `setLogBufferSize()` sets how many lines the buffer keeps and drops what it holds. 0 switches it off. When there is no memory for it, the buffer stays off; `getLogBufferSize()` tells, and an error is logged while `ALLOC_FAILURE_LOG_STACK` (800) bytes are free between the heap and the stack (see [ILogger](ILogger.md#notes)).
 - `getLogBufferSize()` returns the size, and `getLogBufferCount()` how many lines are in the buffer at this moment.
 - `clearLogBuffer()` drops the lines and keeps the size.
 

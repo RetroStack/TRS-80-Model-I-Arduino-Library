@@ -649,7 +649,10 @@ static uint16_t skippedAllocFailureLines = 0;
 // line is logged only while ALLOC_FAILURE_LOG_STACK bytes lie between the
 // two. One that is not is counted, and the next one that has room is preceded
 // by a line with the count, so that running out of memory still leaves a
-// trace. Without a logger nothing is logged and nothing is counted.
+// trace. Without a logger nothing is logged and nothing is counted. A caller
+// that tests ILogger::isSet() in front of it, inlined there, drops the line
+// and its text from a sketch without a logger; a call to this function
+// alone, which is not always inlined, keeps them.
 bool canLogAllocFailure(ILogger *logger)
 {
     if (!ILogger::isSet(logger))
@@ -672,6 +675,16 @@ bool canLogAllocFailure(ILogger *logger)
         skippedAllocFailureLines = 0;
     }
     return true;
+}
+
+// Whether a line that a failed allocation leads to has the stack for its
+// frames now: the debug line and the warning of an error state that says
+// "Out of memory". Such a line is not about the allocation, so one that is
+// skipped is not counted; a count would leave an error line behind, which a
+// logger that drops debug lines shows all the same.
+bool hasAllocFailureLogStack()
+{
+    return heapStackGap() >= (int)ALLOC_FAILURE_LOG_STACK;
 }
 
 // What the heap keeps free beside a block that holds a page or a listing.

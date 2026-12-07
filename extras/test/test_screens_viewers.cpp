@@ -464,6 +464,38 @@ static void testFileLogs()
     loadCard();
 }
 
+// A text viewer whose page needs more memory than it may take, as on a panel
+// of 800x480, logs why only while 800 bytes lie between the heap and the stack
+static void testNoMemoryLines()
+{
+    printf("a text viewer without memory for its page, short of stack\n");
+
+    startShield("A", 800, 480);
+    loadCard();
+    fakeCard().addFile("/BIG.TXT", numberedLines(100, "\n"));
+    static LogLines &log = *new LogLines; // The screens keep a reference to it
+
+    fakeHeapStackGap() = 799;
+    TextFileViewer *viewer = new TextFileViewer("/BIG.TXT");
+    viewer->setLogger(log);
+    M1Shield.setScreen(viewer);
+    CHECK(holds(takeTexts(), "Out of memory"), "below 800 bytes of stack it shows 'Out of memory'");
+    checkText(log.lines, "", "and logs neither the path nor the error state");
+
+    log.lines.clear();
+    fakeHeapStackGap() = 8192;
+    viewer = new TextFileViewer("/BIG.TXT");
+    viewer->setLogger(log);
+    M1Shield.setScreen(viewer);
+    checkText(log.lines,
+              "0 TextFileViewer[BIG.TXT]: _showProblem(): '/BIG.TXT' is not shown\n"
+              "2 ContentScreen[BIG.TXT]: _setErrorState(): 'Out of memory' is shown in place of the content\n",
+              "with the stack for them it logs both");
+
+    log.mute();
+    loadCard();
+}
+
 void testScreenViewers()
 {
     testTextFollow();
@@ -476,4 +508,5 @@ void testScreenViewers()
     testHexRefresh();
     testStickDiagonal();
     testFileLogs();
+    testNoMemoryLines();
 }

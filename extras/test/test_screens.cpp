@@ -16,10 +16,12 @@
 #include "test_screens.h"
 #include "DisplayProviderTFT.h"
 #include "DisplayRenderTarget.h"
+#include "FileBrowser.h"
 #include "LoggerScreen.h"
 #include "Model1.h"
 #include "Model1LowLevel.h"
 #include <cstring>
+#include <new>
 
 static void testDrawLog()
 {
@@ -507,6 +509,137 @@ static void testNullTextsOnScreens()
     M1Shield.setScreen(new BlankScreen());
 }
 
+// Allocations by new (std::nothrow) that are to fail, the next ones made
+static unsigned failingAllocations = 0;
+
+// The forms of new (std::nothrow), which fail when a test asks for it. The
+// others go to the throwing forms, so that every block is freed by the
+// delete that matches the new that made it.
+void *operator new(std::size_t size, const std::nothrow_t &) noexcept
+{
+    if (failingAllocations > 0)
+    {
+        failingAllocations--;
+        return nullptr;
+    }
+    try
+    {
+        return ::operator new(size);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return nullptr;
+    }
+}
+
+void *operator new[](std::size_t size, const std::nothrow_t &) noexcept
+{
+    if (failingAllocations > 0)
+    {
+        failingAllocations--;
+        return nullptr;
+    }
+    try
+    {
+        return ::operator new[](size);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return nullptr;
+    }
+}
+
+// A content screen whose error state a test sets
+class ErrorProbe : public ProbeScreen
+{
+public:
+    explicit ErrorProbe(const char *probeName) : ProbeScreen(probeName) {}
+    void showError(const __FlashStringHelper *message) { _setErrorState(message); }
+};
+
+// The lines that an allocation that failed leads to are logged only while
+// 800 bytes lie between the heap and the stack. A line about the failure is
+// counted when it is not; one that only follows from it is not counted.
+static void testAllocFailureLinesGuarded()
+{
+    printf("the lines of allocations that failed, short of stack\n");
+
+    static KeptLines &log = *new KeptLines;
+    FakeDisplay &panel = startShield("A", 320, 240);
+    M1Shield.setLogger(log);
+    const std::string skipped = "3 Lines about a failed allocation skipped for want of memory: ";
+
+    LoggerScreen *logger = new LoggerScreen();
+    const std::string bufferLine = "3 LoggerScreen[Logger]: setLogBufferSize(): cannot allocate 10 entries; no line is kept\n";
+    fakeHeapStackGap() = 799;
+    failingAllocations = 1;
+    logger->setLogBufferSize(10);
+    CHECK(logger->getLogBufferSize() == 0 && log.lines.empty(), "a log buffer that finds no memory below 800 bytes of stack is off, and its line is not logged");
+    fakeHeapStackGap() = 800;
+    failingAllocations = 1;
+    logger->setLogBufferSize(10);
+    checkText(log.lines, skipped + "1\n" + bufferLine, "at 800 bytes it is logged, behind the count of the line that was not");
+    delete logger;
+    log.lines.clear();
+
+    const std::string targetLine = "3 M1Shield: begin(): display 'A' not added; cannot allocate the render target\n";
+    fakeHeapStackGap() = 799;
+    failingAllocations = 1;
+    CHECK(!M1Shield.begin(panel) && log.errors().empty(), "a render target that finds no memory below 800 bytes of stack is not added, and its line is not logged");
+    fakeHeapStackGap() = 800;
+    failingAllocations = 1;
+    CHECK(!M1Shield.begin(panel), "nor at 800 bytes");
+    checkText(log.errors(), skipped + "1\n" + targetLine, "where it is logged, behind the count of the line that was not");
+    failingAllocations = 0;
+    M1Shield.begin(panel);
+    log.lines.clear();
+
+    FileBrowser *browser = new FileBrowser("/GAMES", "", true);
+    browser->setLogger(log);
+    const String broken[] = {String("bas"), String::invalid()};
+    fakeHeapStackGap() = 799;
+    browser->addTextExtension(String::invalid());
+    browser->setTextExtensions(broken, 2);
+    CHECK(log.lines.empty(), "below 800 bytes of stack a text extension whose copy failed, and the entries setTextExtensions() could not store, are not warned of");
+    browser->clearTextExtensions();
+    for (unsigned int i = 0; i < 255; i++)
+    {
+        browser->addTextExtension(String(i));
+    }
+    browser->addTextExtension("bas");
+    checkText(log.lines, "2 FileBrowser[File Browser]: addTextExtension(): 'bas' cannot be stored; not added\n", "a 256th extension, which no allocation refused, is warned of all the same, and not counted");
+    log.lines.clear();
+    browser->clearTextExtensions();
+    fakeHeapStackGap() = 800;
+    browser->addTextExtension(String::invalid());
+    checkText(log.lines, skipped + "2\n2 FileBrowser[File Browser]: addTextExtension(): '' cannot be stored; not added\n", "at 800 bytes the warning is logged, behind the count of the two that were not");
+    delete browser;
+    log.lines.clear();
+
+    ErrorProbe *probe = new ErrorProbe("E");
+    probe->setLogger(log);
+    const std::string noMemoryLine = "2 ContentScreen[E]: _setErrorState(): 'Out of memory' is shown in place of the content\n";
+    fakeHeapStackGap() = 799;
+    probe->showError(uiText(UI_TEXT_NO_MEMORY));
+    CHECK(log.lines.empty(), "below 800 bytes of stack an error state that says 'Out of memory' is not logged");
+    probe->showError(uiText(UI_TEXT_NO_CARD));
+    checkText(log.lines, "2 ContentScreen[E]: _setErrorState(): 'No SD card' is shown in place of the content\n", "one for another reason is");
+    log.lines.clear();
+    fakeHeapStackGap() = 800;
+    probe->showError(uiText(UI_TEXT_NO_MEMORY));
+    checkText(log.lines, noMemoryLine, "at 800 bytes 'Out of memory' is logged");
+    LoggerScreen *next = new LoggerScreen();
+    failingAllocations = 1;
+    next->setLogBufferSize(10);
+    checkText(log.lines, noMemoryLine + bufferLine, "and the next line about an allocation has no count in front: the one that was skipped below 800 bytes only followed from a failed allocation and is not counted");
+    delete next;
+    delete probe;
+    takeEvents();
+
+    fakeHeapStackGap() = 8192;
+    log.mute();
+}
+
 // With --trace the draw-call trace of test_screens_trace.cpp, in place of the checks
 int main(int argc, char **argv)
 {
@@ -527,6 +660,7 @@ int main(int argc, char **argv)
     testScreenSwitchLines();
     testFailedPushLines();
     testInitializedLine();
+    testAllocFailureLinesGuarded();
     testScreenFlow();
     testScreenLists();
     testScreenViewers();

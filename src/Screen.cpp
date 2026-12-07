@@ -182,7 +182,7 @@ const char *Screen::_logName() const
 // for the line it is counted instead (canLogAllocFailure()).
 void Screen::_logAllocFailure(const __FlashStringHelper *format) const
 {
-    if (canLogAllocFailure(_logger))
+    if (ILogger::isSet(_logger) && canLogAllocFailure(_logger))
     {
         _logger->errF(format, _logName());
     }
@@ -195,7 +195,7 @@ void Screen::_logAllocFailure(const __FlashStringHelper *format) const
 // how many items did not.
 void Screen::_logAllocFailure(const __FlashStringHelper *format, int index) const
 {
-    if (canLogAllocFailure(_logger))
+    if (ILogger::isSet(_logger) && canLogAllocFailure(_logger))
     {
         _logger->errF(format, _logName(), index);
     }

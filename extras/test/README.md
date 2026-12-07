@@ -252,6 +252,7 @@ The helpers in `utils` that write or carry text: the state texts of the bus clas
 - A shield that is deleted closes and deletes its screen, and deletes unopened the screen that one asked for as it closed.
 - A provider without a driver hands out a surface of 0 by 0 pixels before `create()` and after one that fails, and the driver after one that succeeds; a render pass draws on the panel that works and on nothing behind the one without a driver.
 - The `write()` of a console takes nothing from a missing buffer and draws nothing, a `LoggerScreen` and its logger log nothing for a null format, and a `String` that could not be allocated is one line with an empty message.
+- The lines that a failed allocation leads to, with `new (std::nothrow)` failing where the test says: below 800 bytes between the heap and the stack, `LoggerScreen::setLogBufferSize()` and `M1Shield.begin(provider)` log nothing, a text extension whose copy failed and the entries `setTextExtensions()` could not store are not warned of, and an error state that says `Out of memory` is not logged. At 800 the lines about an allocation come behind the count of those that were skipped, a 256th extension is warned of below 800 as well and not counted, and an `Out of memory` that was skipped leaves no count in front of the next line about an allocation.
 
 `test_screens_flow.cpp` is part of the same binary. Its screens are probes from `test_screens.h`, which note what is done to them, so that a check reads as the order of events: `A close; A deleted; B open`.
 
@@ -307,6 +308,7 @@ The helpers in `utils` that write or carry text: the state texts of the bus clas
 - `BinaryFileViewer::refreshFile()`: without a card it returns false and the reason stays; once the card is in it reads the file that never opened; a file that grew is read with its new size at the same offset, and one that became shorter than that offset shows its last page.
 - The viewers and a diagonal of the stick: a stick pushed right that drifts up scrolls a text viewer and sends a hex viewer to its last page, one pushed up that drifts right turns back a page, and one pushed left that drifts down goes to the first page of the hex viewer.
 - The lines the file screens log of a failure: both viewers write the path of their file at debug beside the text they always showed, auto-paging writes it once for a pulled card and not with every check, and neither asks the card for its status. `FileBrowser` logs the folder on opening without asking the card more; SELECT that fails again logs what the card is, through a card answer that counts the probes, and with a logger that drops debug lines, or is muted, the card is asked nothing more.
+- A `TextFileViewer` whose page would take more than 4096 bytes, on a panel of 800x480, shows `Out of memory`; below 800 bytes between the heap and the stack it logs neither the path of its file nor the error state, with room it logs both.
 
 `test_screens_trace.cpp` is part of the binary too and runs only with `--trace`, in place of the checks: see the next section.
 

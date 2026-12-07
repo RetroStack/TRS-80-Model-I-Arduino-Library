@@ -42,7 +42,7 @@ static const char *textOrEmpty(const char *text)
 // differ in the name of the function.
 static void logNoTextMemory(ILogger *logger, const char *screen, const __FlashStringHelper *function)
 {
-    if (canLogAllocFailure(logger))
+    if (ILogger::isSet(logger) && canLogAllocFailure(logger))
     {
         logger->errF(F("ContentScreen[%s]: %S(): cannot allocate the text; nothing shown"), screen, function);
     }
@@ -83,12 +83,13 @@ ContentScreen::ContentScreen() : Screen(),
 // Show a message in place of the content
 //
 // Every error state of the screens of the library is set here, which makes
-// this the one line in the log for all of them.
+// this the one line in the log for all of them. "Out of memory" is logged
+// only while the stack has room for the line.
 void ContentScreen::_setErrorState(const __FlashStringHelper *message)
 {
-    if (message != nullptr)
+    if (message != nullptr && ILogger::isSet(getLogger()) && (message != uiText(UI_TEXT_NO_MEMORY) || hasAllocFailureLogStack()))
     {
-        ILogger::logWarnF(getLogger(), F("ContentScreen[%s]: _setErrorState(): '%S' is shown in place of the content"), _logName(), message);
+        getLogger()->warnF(F("ContentScreen[%s]: _setErrorState(): '%S' is shown in place of the content"), _logName(), message);
     }
 
     _setError(message, nullptr);
@@ -113,7 +114,10 @@ void ContentScreen::_setErrorState(const char *message)
     else
     {
         _logAllocFailure(F("ContentScreen[%s]: _setErrorState(): cannot allocate the message; 'Out of memory' is shown in its place"));
-        ILogger::logWarnF(getLogger(), F("ContentScreen[%s]: _setErrorState(): '%S' is shown in place of the content"), _logName(), uiText(UI_TEXT_NO_MEMORY));
+        if (ILogger::isSet(getLogger()) && hasAllocFailureLogStack())
+        {
+            getLogger()->warnF(F("ContentScreen[%s]: _setErrorState(): '%S' is shown in place of the content"), _logName(), uiText(UI_TEXT_NO_MEMORY));
+        }
     }
 
     _setError(uiText(UI_TEXT_NO_MEMORY), copy);

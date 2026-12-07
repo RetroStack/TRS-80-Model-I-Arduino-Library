@@ -496,8 +496,12 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
 
     if (problem != nullptr)
     {
-        // The warning of the error state has the reason; this has the folder
-        ILogger::logDebugF(getLogger(), F("FileBrowser[%s]: _showDirectory(): '%s' is not listed"), _logName(), _currentDirectory.c_str());
+        // The warning of the error state has the reason; this has the folder.
+        // Without memory, only while the stack has room for the line.
+        if (ILogger::isSet(getLogger()) && (problem != uiText(UI_TEXT_NO_MEMORY) || hasAllocFailureLogStack()))
+        {
+            getLogger()->debugF(F("FileBrowser[%s]: _showDirectory(): '%s' is not listed"), _logName(), _currentDirectory.c_str());
+        }
 
         if (previousDirectory != nullptr)
         {
@@ -1118,11 +1122,16 @@ void FileBrowser::addTextExtension(String extension)
     // A uint8_t count saturates at 255, where +1 truncates to 0 and skips the
     // grow entirely, leaving the write below past the end of the array. A
     // copy that failed, of the argument or into the list, has no text.
-    if (_textExtensionCount == 255 || !_ensureTextExtensionCapacity((uint8_t)(_textExtensionCount + 1)) ||
+    const bool full = (_textExtensionCount == 255);
+    if (full || !_ensureTextExtensionCapacity((uint8_t)(_textExtensionCount + 1)) ||
         (_textExtensions[_textExtensionCount] = extension).c_str() == nullptr)
     {
-        const char *text = extension.c_str();
-        ILogger::logWarnF(getLogger(), F("FileBrowser[%s]: addTextExtension(): '%s' cannot be stored; not added"), _logName(), (text != nullptr) ? text : "");
+        // A failed allocation is warned of only with the stack for the line
+        if (full || (ILogger::isSet(getLogger()) && canLogAllocFailure(getLogger())))
+        {
+            const char *text = extension.c_str();
+            ILogger::logWarnF(getLogger(), F("FileBrowser[%s]: addTextExtension(): '%s' cannot be stored; not added"), _logName(), (text != nullptr) ? text : "");
+        }
         return;
     }
     _textExtensionCount++;
@@ -1171,7 +1180,9 @@ void FileBrowser::setTextExtensions(const String *extensions, uint8_t count)
     }
     _textExtensionCount = stored;
 
-    if (stored < count)
+    // What was not stored found no memory, which is warned of only with the
+    // stack for the line
+    if (stored < count && ILogger::isSet(getLogger()) && canLogAllocFailure(getLogger()))
     {
         ILogger::logWarnF(getLogger(), F("FileBrowser[%s]: setTextExtensions(): %u of %u extensions cannot be stored"), _logName(), (unsigned)(count - stored), (unsigned)count);
     }

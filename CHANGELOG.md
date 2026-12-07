@@ -144,6 +144,19 @@ the code. The release commit gives this entry its version, date and title.
   screen as its logger. The rest of the message was read from freed memory,
   and a line could be replayed twice or not at all. A line logged during the
   replay is now drawn and not kept.
+- **Screens and files:** since 2.2.0 a line about a failed allocation is
+  logged only while 800 bytes lie between the heap and the stack, but
+  `LoggerScreen::setLogBufferSize()`, `M1Shield.begin(provider)` and the
+  text extensions of `FileBrowser` logged theirs without that guard, so
+  that the frames of the line could run into the heap. They now go through
+  `canLogAllocFailure()`: a line that is skipped is counted, and the next
+  one that has room reports the count. The debug lines of `FileBrowser`
+  and the two viewers, and the warning of an error state that says "Out of
+  memory", are skipped in the same case without being counted, as the new
+  `hasAllocFailureLogStack()` of `utils.h` tells. A 256th text extension is
+  warned of as before. A sketch without a logger no longer carries the text
+  of the guarded lines: SimpleContent takes 750 bytes of flash and 8 of SRAM
+  less.
 
 ### Added
 

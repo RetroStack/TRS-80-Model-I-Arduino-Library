@@ -132,8 +132,12 @@ bool BinaryFileViewer::_showCurrentPage()
         }
 
         // The warning of the error state has the reason, and the title only
-        // the name of the file: this line has its path
-        ILogger::logDebugF(getLogger(), F("BinaryFileViewer[%s]: _showCurrentPage(): '%s' is not shown"), _logName(), _filename.c_str());
+        // the name of the file: this line has its path. Without memory, only
+        // while the stack has room for the line.
+        if (ILogger::isSet(getLogger()) && (problem != UI_TEXT_NO_MEMORY || hasAllocFailureLogStack()))
+        {
+            getLogger()->debugF(F("BinaryFileViewer[%s]: _showCurrentPage(): '%s' is not shown"), _logName(), _filename.c_str());
+        }
         _setErrorState(uiText(problem));
         return false;
     }

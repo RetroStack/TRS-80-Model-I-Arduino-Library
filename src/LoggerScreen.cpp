@@ -342,7 +342,10 @@ void LoggerScreen::setLogBufferSize(uint16_t size)
         _logBuffer = new (std::nothrow) LogEntry[size];
         if (!_logBuffer)
         {
-            ILogger::logErrF(getLogger(), F("LoggerScreen[%s]: setLogBufferSize(): cannot allocate %u entries; no line is kept"), _logName(), size);
+            if (ILogger::isSet(getLogger()) && canLogAllocFailure(getLogger()))
+            {
+                ILogger::logErrF(getLogger(), F("LoggerScreen[%s]: setLogBufferSize(): cannot allocate %u entries; no line is kept"), _logName(), size);
+            }
         }
         else
         {

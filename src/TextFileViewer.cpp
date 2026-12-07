@@ -977,10 +977,14 @@ void TextFileViewer::_showFollowProblem(UIText problem)
 
 // Show why the file cannot be shown in place of the page. The warning of the
 // error state has the reason, and the title only the name of the file: this
-// line has its path.
+// line has its path. Without memory it is logged only while the stack has
+// room for it.
 void TextFileViewer::_showProblem(UIText problem)
 {
-    ILogger::logDebugF(getLogger(), F("TextFileViewer[%s]: _showProblem(): '%s' is not shown"), _logName(), _filename.c_str());
+    if (ILogger::isSet(getLogger()) && (problem != UI_TEXT_NO_MEMORY || hasAllocFailureLogStack()))
+    {
+        getLogger()->debugF(F("TextFileViewer[%s]: _showProblem(): '%s' is not shown"), _logName(), _filename.c_str());
+    }
     _setErrorState(uiText(problem));
 }
 
