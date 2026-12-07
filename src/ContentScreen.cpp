@@ -1736,7 +1736,17 @@ void ContentScreen::_drawTruncatedTextF(const __FlashStringHelper *text, uint16_
     _drawFittedText((const char *)text, true, x0, y, availableWidth, charWidth, centered);
 }
 
-// Draw a text in RAM or, with inFlash, in flash truncated to a region
+// A character of a text that is drawn on one line: a line feed or a carriage
+// return as a space, which the driver would otherwise take to the left edge of
+// the panel and a line further down, or skip. Every other character, the
+// glyphs of the font below 0x20 among them, is drawn as it is.
+static uint8_t lineEndAsSpace(uint8_t c)
+{
+    return (c == '\n' || c == '\r') ? ' ' : c;
+}
+
+// Draw a text in RAM or, with inFlash, in flash truncated to a region. A line
+// end in it is drawn as a space and counts as a character.
 void ContentScreen::_drawFittedText(const char *text, bool inFlash, uint16_t x0, uint16_t y, uint16_t availableWidth,
                                     uint8_t charWidth, bool centered)
 {
@@ -1770,7 +1780,7 @@ void ContentScreen::_drawFittedText(const char *text, bool inFlash, uint16_t x0,
     gfx.setCursor(xPos, y);
     for (uint16_t i = 0; i < fit.length; i++)
     {
-        gfx.write(inFlash ? pgm_read_byte(text + i) : (uint8_t)text[i]);
+        gfx.write(lineEndAsSpace(inFlash ? pgm_read_byte(text + i) : (uint8_t)text[i]));
     }
     for (uint8_t i = 0; i < fit.dots; i++)
     {
@@ -2024,12 +2034,13 @@ static uint16_t shownWidth(const TextFit &fit, uint8_t charWidth)
     return (uint16_t)((fit.length + fit.dots) * charWidth);
 }
 
-// Write the leading characters of a text and the dots that follow where it is cut
+// Write the leading characters of a text and the dots that follow where it is
+// cut, a line end as a space
 static void writeCut(Adafruit_GFX &gfx, const char *text, uint16_t length, uint8_t dots)
 {
     while (length-- > 0)
     {
-        gfx.write(*text++);
+        gfx.write(lineEndAsSpace((uint8_t)*text++));
     }
     while (dots-- > 0)
     {

@@ -253,7 +253,7 @@ char *_truncateText(const char *text, uint16_t availableWidth, uint8_t charWidth
 
 Protected. The header, the footer and the overlays fit their texts with these.
 
-- `_drawTruncatedText()` draws `text` into a region that is `availableWidth` pixels wide and starts at `x0`, `y`. Unlike `drawText()`, the position is one **on the display**, not relative to the content area, and the color and the size are those set on `M1Shield.getGFX()` before the call. `charWidth` is the width of a character at that size, `uiCharWidth(size)`. Text that fits is drawn whole. Text that does not ends in `...`. With `centered` it is centered in the region, and otherwise it starts at the left edge. Where not even the dots fit, nothing is drawn from the left edge, and centered the characters that fit are drawn. Nothing is allocated.
+- `_drawTruncatedText()` draws `text` into a region that is `availableWidth` pixels wide and starts at `x0`, `y`. Unlike `drawText()`, the position is one **on the display**, not relative to the content area, and the color and the size are those set on `M1Shield.getGFX()` before the call. `charWidth` is the width of a character at that size, `uiCharWidth(size)`. Text that fits is drawn whole. Text that does not ends in `...`. With `centered` it is centered in the region, and otherwise it starts at the left edge. Where not even the dots fit, nothing is drawn from the left edge, and centered the characters that fit are drawn. Nothing is allocated. A line feed or a carriage return in the text is drawn as a space and counts as a character, so the text stays on its line; every other character is drawn as it is. The title in the header, the labels and hints of the footer, a notification, the answers of a confirmation, the message of an error state, the rows of a menu and the buttons of a [ButtonScreen](ButtonScreen.md) are drawn this way.
 - `_drawTruncatedTextF()` draws a text from flash, `F("...")`, exactly as `_drawTruncatedText()` draws one from RAM. It measures and reads the text where it lies, so it allocates nothing either.
 - `_drawCenteredText()` is `_drawTruncatedText()` with `centered` set.
 - `_truncateText()` returns what `_drawTruncatedText()` draws from the left edge as a copy on the heap, which the caller releases with `free()`. It returns `nullptr` for an empty text, where nothing fits, and without memory, which is logged as an error.
@@ -558,7 +558,7 @@ void dismissNotification();
 
 A notification is a line of text that takes the place of the footer for a while. The call returns at once and the screen goes on working.
 
-- `text`: one line, centered, on the line where a dialog of one line has its text. It is not wrapped: a text that is wider than the display ends in `...`. `nullptr` shows nothing. The screen keeps a copy until the notification ends.
+- `text`: one line, centered, on the line where a dialog of one line has its text. It is not wrapped: a text that is wider than the display ends in `...`, and a line feed or a carriage return shows as a space. `nullptr` shows nothing. The screen keeps a copy until the notification ends.
 - `durationMs`: how long it stays, 3 seconds by default.
 - `backgroundColor`: raw RGB565. The default, `UI_COLOR_NOTIFICATION_BG`, is yellow (`0xFFE0`). The text is black on a light background and white on a dark one, so any color can be passed; on a monochrome display it is whichever of the two the background is not.
 

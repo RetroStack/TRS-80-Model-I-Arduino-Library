@@ -1291,6 +1291,36 @@ static void testFooterHeight()
     M1Shield.setScreen(new BlankScreen());
 }
 
+// A line feed or a carriage return in a text cut to its region shows as a
+// space, on the line of the region; the band of a notification on 320x240
+// starts at row 208, and size 2 has 12 pixels to a character
+static void testFittedLineEnds()
+{
+    printf("a line end in a text cut to its region\n");
+
+    startShield("A", 320, 240);
+    ProbeScreen *probe = openProbe("Probe");
+    probe->notify("Saved\nOK");
+    std::string calls = takeCalls();
+    CHECK(calls.find("A setCursor 112 210\nA print \"Saved OK\"\n") != std::string::npos && calls.find("\\x0A") == std::string::npos,
+          "a notification shows a line feed as a space, centered on the line of its band");
+    probe->notifyF(F("Saved\nOK"));
+    CHECK(takeCalls() == calls, "and so does a notification from flash");
+    probe->notify("Saved\r");
+    calls = takeCalls();
+    CHECK(calls.find("A setCursor 124 210\nA print \"Saved \"\n") != std::string::npos && calls.find("\\x0D") == std::string::npos,
+          "a carriage return shows as a space as well, and counts as a character where the text is centered");
+    probe->dismissNotification();
+
+    tapePress(50, FAKE_PIN_RIGHT);
+    takeCalls();
+    probe->confirm("Delete?", "No\nway", "OK");
+    calls = takeCalls();
+    CHECK(calls.find("No way") != std::string::npos && calls.find("\\x0A") == std::string::npos, "a line feed in an answer of a confirmation shows as a space");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 void testScreenFlow()
 {
     testScreenOnShield();
@@ -1312,6 +1342,7 @@ void testScreenFlow()
     testConfirm();
     testRefreshInsidePass();
     testFooterHeight();
+    testFittedLineEnds();
     testDialogAnswerLogged();
     testAllocFailureLog();
     testRecoveryLogged();

@@ -276,6 +276,13 @@ the code. The release commit gives this entry its version, date and title.
   footer now follows a change of folder in the frame of the press, and a
   step within a folder leaves it alone. A `MenuScreen` takes 1 byte more on
   the heap.
+- **Screens:** a line feed in a text that the screens cut to its region, as
+  a notification, a title, a footer label, a menu row, a button label, an
+  error message or an answer of a confirmation, sent the rest of the text to
+  the left edge of the panel a line further down, over the progress bar or
+  the content, where nothing drew it over again. A carriage return drew
+  nothing but moved the text off its center. Both are now drawn as a space;
+  every other character is drawn as before.
 
 ### Added
 
