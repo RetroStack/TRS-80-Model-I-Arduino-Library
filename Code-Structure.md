@@ -607,12 +607,19 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 ## FileBrowser (FileBrowser.h)
 
 - `explicit FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false)` // Start in directoryOrPath with the entry targetFile selected. Without a targetFile, a path whose last part has a dot is taken for a file, by a restricted browser only once the card says so: the browser starts in its folder and selects it. restrictToRoot confines the browser to that folder; a root path it refuses, or one with a dot that the card has nothing for, shows "Invalid root folder"
+- `explicit FileBrowser(const char* directoryOrPath, const char* targetFile = nullptr, bool restrictToRoot = false)` // The same from C strings; a null targetFile selects none
+- `explicit FileBrowser(const __FlashStringHelper* directoryOrPath, const __FlashStringHelper* targetFile = nullptr, bool restrictToRoot = false)` // The same from FlashStrings (F() macro); a null targetFile selects none
+- `explicit FileBrowser(decltype(nullptr), const char* targetFile = nullptr, bool restrictToRoot = false)` // The same for a directoryOrPath of nullptr, which the two forms above would both take: the top of the card, or no root it can use
 - `~FileBrowser() override` // Destructor
 - `void addTextExtension(String extension)` // Add file extension to open with TextFileViewer
+- `void addTextExtension(const char* extension)` // Add file extension to open with TextFileViewer, from a C string
+- `void addTextExtensionF(const __FlashStringHelper* extension)` // Add file extension to open with TextFileViewer, from FlashString (F() macro)
 - `void clearTextExtensions()` // Empty the list of text extensions: every file then opens with BinaryFileViewer
 - `void resetTextExtensions()` // Put the built-in list of text extensions back: log and txt
 - `void setTextExtensions(const String* extensions, uint8_t count)` // Set text extensions array
 - `bool navigateToDirectory(String directory)` // Public method to navigate to directory
+- `bool navigateToDirectory(const char* directory)` // Navigate to directory, from a C string
+- `bool navigateToDirectoryF(const __FlashStringHelper* directory)` // Navigate to directory, from FlashString (F() macro)
 - `String getCurrentDirectory() const` // Get current directory path
 - `bool reloadDirectory()` // Mount the card again and reload the current directory; the selected entry stays selected if it is still there, and with none the file the browser was given is selected once; false if the folder cannot be listed
 - `Screen* actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)` // Handle input as a menu does; SELECT reads the card again while the browser shows a reason that reading again can change

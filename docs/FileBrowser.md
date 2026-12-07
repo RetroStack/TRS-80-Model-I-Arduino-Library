@@ -32,8 +32,13 @@ The SD library knows files and folders by their 8.3 names: up to 8 characters, a
 
 ```cpp
 explicit FileBrowser(String directoryOrPath = "/", String targetFile = "", bool restrictToRoot = false);
+explicit FileBrowser(const char *directoryOrPath, const char *targetFile = nullptr, bool restrictToRoot = false);
+explicit FileBrowser(const __FlashStringHelper *directoryOrPath, const __FlashStringHelper *targetFile = nullptr, bool restrictToRoot = false);
+explicit FileBrowser(decltype(nullptr), const char *targetFile = nullptr, bool restrictToRoot = false);
 ~FileBrowser();
 ```
+
+The browser keeps its paths in `String` objects whichever form it is given: a C string or an `F()` text is copied into one. A call with string literals takes the C string form, and one with `F()` texts the flash form; a call that mixes the two takes the `String` form. A null `targetFile` selects nothing, as an empty one does. `FileBrowser(nullptr)` starts at the top of the card, as a path without text does, and a restricted browser given `nullptr` has no root it can use.
 
 - **`directoryOrPath`** is the folder the browser starts in. `.` and `..` segments are resolved and repeated slashes dropped, and a path is always taken from the top of the card: `LOGS` is `/LOGS`.
 - **`targetFile`** is the name of an entry of that folder that is selected when the browser opens. Upper and lower case do not matter. When the folder has no such entry, the first row is selected.
@@ -66,6 +71,8 @@ Without `restrictToRoot` the root is `/`, the top of the card.
 
 ```cpp
 void addTextExtension(String extension);
+void addTextExtension(const char *extension);
+void addTextExtensionF(const __FlashStringHelper *extension);
 void clearTextExtensions();
 void resetTextExtensions();
 void setTextExtensions(const String *extensions, uint8_t count);
@@ -75,7 +82,7 @@ The list of text extensions decides which viewer a file opens in. It does not fi
 
 An extension is given without the dot; one leading dot is taken off, so `.bas` is stored as `bas`. With 8.3 names it has 3 characters at most: a longer one, such as `json`, never matches a file. It is stored all the same, and the browser logs a warning that no 8.3 name ends in it.
 
-- **`addTextExtension()`** adds an extension to the list, in lower case, unless the list has it already. The list holds 255 extensions at most. An extension that the list has no room or no memory for, or whose copy failed, is not added, and the browser logs a warning that it cannot be stored. For one that found no memory the warning is skipped, and counted, while less than `ALLOC_FAILURE_LOG_STACK` (800) bytes are free between the heap and the stack, as every line about a failed allocation is (see [ILogger](ILogger.md#notes)).
+- **`addTextExtension()`** adds an extension to the list, in lower case, unless the list has it already; `addTextExtensionF()` takes it from flash. The list holds 255 extensions at most. An extension that the list has no room or no memory for, or whose copy failed, is not added, and the browser logs a warning that it cannot be stored. For one that found no memory the warning is skipped, and counted, while less than `ALLOC_FAILURE_LOG_STACK` (800) bytes are free between the heap and the stack, as every line about a failed allocation is (see [ILogger](ILogger.md#notes)).
 - **`clearTextExtensions()`** empties the list. Every file then opens in a `BinaryFileViewer`, until extensions are added again; the built-in ones do not come back by themselves.
 - **`resetTextExtensions()`** puts `log` and `txt` in place of whatever the list holds. Without the memory for two entries the list stays as it is.
 - **`setTextExtensions()`** replaces the list with lower-case copies of `count` strings, each without one leading dot, and warns of each entry of more than 3 characters. A null array changes nothing, and a count of 0 empties the list. When memory is short, the list takes as many of them as it had room for before the call; an entry whose copy failed is left out. The browser then logs a warning with the number of entries it could not store, which is skipped and counted in the same way while less than 800 bytes are free. Entries that are given twice are stored twice.
@@ -90,7 +97,7 @@ A change holds from the next file that is opened. The list goes with the browser
 void showSourceBrowser() {
     FileBrowser *browser = new (std::nothrow) FileBrowser(F("/SRC"));
     if (browser != nullptr) {
-        browser->addTextExtension(F("bas")); // log, txt and bas open as text
+        browser->addTextExtensionF(F("bas")); // log, txt and bas open as text
 
         String extensions[] = {"asm", "cfg", "txt"};
         browser->setTextExtensions(extensions, 3); // Only these three now
@@ -106,9 +113,16 @@ void showSourceBrowser() {
 
 ### `bool navigateToDirectory(String directory)`
 
+```cpp
+bool navigateToDirectory(String directory);
+bool navigateToDirectory(const char *directory);
+bool navigateToDirectoryF(const __FlashStringHelper *directory);
+```
+
 Goes to a folder and lists it, on an open browser. `..` is the folder above the current one, a path that starts with `/` is taken from the top of the card, and anything else from the current folder. Returns `true` when the folder is listed. Otherwise the browser stays in the folder it was in and the result is `false`:
 
 - the browser has no root it can use
+- the path has no text: `nullptr`, or a `String` that found no memory
 - the folder lies outside the root of a restricted browser; a notification says so
 - the card has no folder by that name, or cannot be mounted; a notification says which of the two. The folder is opened through [`SDCard.open()`](SDCard.md#card-swaps), so a card that was pulled and put back since it was mounted is mounted again and the folder entered
 - the folder cannot be listed; the reason takes the place of the listing (see [States and Input](#states-and-input))
@@ -314,7 +328,7 @@ void setup() {
     // Created here, not as a global: M1Shield owns the screen from now on
     FileBrowser *browser = new (std::nothrow) FileBrowser();
     if (browser != nullptr) {
-        browser->addTextExtension(F("bas"));
+        browser->addTextExtensionF(F("bas"));
     }
     if (!M1Shield.setScreen(browser)) {
         Serial.println(F("Browser failed to open"));

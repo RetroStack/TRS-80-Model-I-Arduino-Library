@@ -16,6 +16,7 @@
 #include "FileBrowser.h"
 #include "TextFileViewer.h"
 #include <algorithm>
+#include <type_traits>
 #include <utility>
 
 // Press a button a number of times and say where the selection stood after each press, as "3 4 6 "
@@ -1024,6 +1025,108 @@ static void testBrowserTextExtensions()
     CHECK(!opensAsText(), "and does not count: DANCING.BAS opens in the hex viewer");
 }
 
+// A value that turns into a C string and into nothing else, and one that
+// turns into a text in flash: a browser takes either only through a form of
+// its own, not through a String made from it
+struct CharText
+{
+    operator const char *() const { return "bas"; }
+};
+struct FlashText
+{
+    operator const __FlashStringHelper *() const { return F("bas"); }
+};
+
+// Whether a call of a text method of FileBrowser with a T compiles; B puts
+// the lookup off until the call is asked about
+template <typename T, typename B = FileBrowser>
+static auto addsFrom(int) -> decltype(std::declval<B &>().addTextExtension(std::declval<T>()), true) { return true; }
+template <typename T>
+static bool addsFrom(...) { return false; }
+template <typename T, typename B = FileBrowser>
+static auto addsFromF(int) -> decltype(std::declval<B &>().addTextExtensionF(std::declval<T>()), true) { return true; }
+template <typename T>
+static bool addsFromF(...) { return false; }
+template <typename T, typename B = FileBrowser>
+static auto entersFrom(int) -> decltype(std::declval<B &>().navigateToDirectory(std::declval<T>()), true) { return true; }
+template <typename T>
+static bool entersFrom(...) { return false; }
+template <typename T, typename B = FileBrowser>
+static auto entersFromF(int) -> decltype(std::declval<B &>().navigateToDirectoryF(std::declval<T>()), true) { return true; }
+template <typename T>
+static bool entersFromF(...) { return false; }
+
+// The C string and flash forms of the constructor, addTextExtension() and
+// navigateToDirectory(), beside the String forms
+static void testBrowserTextForms()
+{
+    printf("the C string and flash forms of the text methods of a file browser\n");
+
+    CHECK((std::is_constructible<FileBrowser, CharText>::value && std::is_constructible<FileBrowser, FlashText>::value), "the constructor has a form for a C string and one for a text in flash");
+    CHECK((std::is_constructible<FileBrowser, std::nullptr_t>::value && std::is_constructible<FileBrowser, std::nullptr_t, std::nullptr_t>::value), "FileBrowser(nullptr) and FileBrowser(nullptr, nullptr) compile, which the String form cannot take: a String made from nullptr is ambiguous");
+    CHECK((std::is_constructible<FileBrowser, const char(&)[7], const char(&)[1], bool>::value && std::is_constructible<FileBrowser, const __FlashStringHelper *, const char(&)[9]>::value && std::is_constructible<FileBrowser>::value),
+          "so do a call with literals, one that mixes a text in flash with a literal, and FileBrowser()");
+    CHECK(addsFrom<CharText>(0) && addsFromF<FlashText>(0), "addTextExtension() takes a C string, and addTextExtensionF() a text in flash");
+    CHECK(entersFrom<CharText>(0) && entersFromF<FlashText>(0), "navigateToDirectory() takes a C string, and navigateToDirectoryF() a text in flash");
+    CHECK(addsFrom<std::nullptr_t>(0) && addsFrom<const char(&)[4]>(0) && entersFrom<std::nullptr_t>(0) && entersFrom<const char(&)[4]>(0), "a call of either with nullptr or with a literal compiles");
+
+    static WarnLines logger;
+    startShield("A", 320, 240);
+    loadCard();
+    FileBrowser *fromString = new FileBrowser(String("/GAMES"), String("ZORK.TXT"), true);
+    M1Shield.setScreen(fromString);
+    const std::string listed = shown(fromString);
+    FileBrowser *fromChars = new FileBrowser("/GAMES", "ZORK.TXT", true);
+    M1Shield.setScreen(fromChars);
+    const std::string listedFromChars = shown(fromChars);
+    FileBrowser *fromFlash = new FileBrowser(F("/GAMES"), F("ZORK.TXT"), true);
+    M1Shield.setScreen(fromFlash);
+    CHECK(listed.find("> |ZORK.TXT") != std::string::npos && listedFromChars == listed && shown(fromFlash) == listed && folderOf(fromFlash) == "/GAMES",
+          "a browser made from C strings or from texts in flash lists the folder and selects the file as one made from Strings");
+
+    fromString = new FileBrowser(String("/GAMES/ZORK.TXT"));
+    M1Shield.setScreen(fromString);
+    const std::string fromPath = shown(fromString);
+    fromChars = new FileBrowser("/GAMES/ZORK.TXT", nullptr);
+    M1Shield.setScreen(fromChars);
+    const std::string fromPathOfChars = shown(fromChars);
+    fromFlash = new FileBrowser(F("/GAMES/ZORK.TXT"));
+    M1Shield.setScreen(fromFlash);
+    CHECK(fromPath.find("> |ZORK.TXT") != std::string::npos && fromPathOfChars == fromPath && shown(fromFlash) == fromPath, "without a file to select, each takes a path whose last part has a dot for a file");
+
+    FileBrowser *fromNothing = new FileBrowser(nullptr);
+    M1Shield.setScreen(fromNothing);
+    const std::string fromNullptr = shown(fromNothing);
+    const std::string folderOfNullptr = folderOf(fromNothing);
+    fromChars = new FileBrowser((const char *)nullptr);
+    M1Shield.setScreen(fromChars);
+    CHECK(folderOfNullptr == "/" && shown(fromChars) == fromNullptr, "nullptr starts at the top of the card, as a null C string does");
+    fromNothing = new FileBrowser(nullptr, nullptr, true);
+    M1Shield.setScreen(fromNothing);
+    CHECK(shown(fromNothing).find("Invalid root folder") != std::string::npos, "and confined to it, it has no root it can use");
+
+    BrowserProbe *browser = openWarningBrowser(logger);
+    browser->addTextExtension("bas");
+    CHECK(logger.lines.empty() && opensAsText(), "addTextExtension() of a C string opens DANCING.BAS in the text viewer");
+    browser = openWarningBrowser(logger);
+    browser->addTextExtensionF(F(".BAS"));
+    CHECK(logger.lines.empty() && opensAsText(), "so does addTextExtensionF() of a text in flash, with the dot taken off and in lower case");
+    browser = openWarningBrowser(logger);
+    browser->addTextExtensionF(F("json"));
+    CHECK(logger.lines == "FileBrowser[File Browser]: addTextExtension(): 'json' has more than 3 characters; no 8.3 name ends in it\n", "and it warns of an extension that is too long, as the String form does");
+    browser = openWarningBrowser(logger);
+    browser->addTextExtension(nullptr);
+    CHECK(logger.has("addTextExtension(): '' cannot be stored; not added") && !opensAsText(), "nullptr is not added, as a String without text is not");
+
+    browser = openBrowser("/GAMES", false);
+    checkText(std::string(browser->navigateToDirectory("ARCADE") ? "yes " : "no ") + folderOf(browser), "yes /GAMES/ARCADE", "navigateToDirectory() of a C string enters a folder");
+    checkText(std::string(browser->navigateToDirectoryF(F("/DOCS")) ? "yes " : "no ") + folderOf(browser), "yes /DOCS", "and navigateToDirectoryF() of a text in flash");
+    browser = openBrowser("/GAMES");
+    checkText(std::string(browser->navigateToDirectoryF(F("/DOCS")) ? "yes " : "no ") + folderOf(browser), "no /GAMES", "which a restricted browser refuses outside its root, as the String form does");
+    checkText(std::string(browser->navigateToDirectory(nullptr) ? "yes " : "no ") + folderOf(browser), "no /GAMES", "nullptr enters nothing");
+    loadCard();
+}
+
 // How often the calls a test took print a text
 static std::string printsOf(const std::string &calls, const char *text)
 {
@@ -1144,6 +1247,7 @@ void testScreenLists()
     testBrowserRoot();
     testBrowserCard();
     testBrowserBack();
+    testBrowserTextForms();
     testBrowserHeld();
     testBrowserFooterFollowsFolder();
     testBrowserDrawsOnce();

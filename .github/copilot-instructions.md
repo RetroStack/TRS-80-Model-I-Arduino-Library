@@ -101,6 +101,7 @@ void setTitleF(const __FlashStringHelper *title); // F-string version
 - `alert()` / `alertF()`
 - `confirm()` / `confirmF()`
 - `setMenuItems()` / `setMenuItemsF()`
+- `addTextExtension()` / `addTextExtensionF()` and `navigateToDirectory()` / `navigateToDirectoryF()` of `FileBrowser`, whose constructor overloads by type
 
 ### Implementation Rules
 

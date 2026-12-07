@@ -756,10 +756,12 @@ refreshFile	KEYWORD2
 
 FileBrowser	KEYWORD1
 addTextExtension	KEYWORD2
+addTextExtensionF	KEYWORD2
 clearTextExtensions	KEYWORD2
 resetTextExtensions	KEYWORD2
 setTextExtensions	KEYWORD2
 navigateToDirectory	KEYWORD2
+navigateToDirectoryF	KEYWORD2
 getCurrentDirectory	KEYWORD2
 reloadDirectory	KEYWORD2
 _isValidFile	KEYWORD2

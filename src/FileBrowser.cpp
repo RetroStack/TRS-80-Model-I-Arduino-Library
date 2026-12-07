@@ -192,6 +192,28 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
     _setActivateHint(UI_HINT_OPEN);
 }
 
+// Constructor from C strings. A null targetFile selects none, as an empty
+// one does; a null path is a String without text, as the String form takes
+// one that found no memory.
+FileBrowser::FileBrowser(const char *directoryOrPath, const char *targetFile, bool restrictToRoot)
+    : FileBrowser(String(directoryOrPath), String((targetFile != nullptr) ? targetFile : ""), restrictToRoot)
+{
+}
+
+// Constructor from FlashStrings (F() macro). A null targetFile selects none:
+// a String made from a null FlashString has no text on the board.
+FileBrowser::FileBrowser(const __FlashStringHelper *directoryOrPath, const __FlashStringHelper *targetFile, bool restrictToRoot)
+    : FileBrowser(String(directoryOrPath), (targetFile != nullptr) ? String(targetFile) : String(), restrictToRoot)
+{
+}
+
+// Constructor for a path of nullptr, which the forms that take a C string and
+// a FlashString would both take
+FileBrowser::FileBrowser(decltype(nullptr), const char *targetFile, bool restrictToRoot)
+    : FileBrowser((const char *)nullptr, targetFile, restrictToRoot)
+{
+}
+
 // Take the configuration and place of the browser a file viewer was opened
 // from. This browser was just created and has not been opened: what its
 // constructor set of these gives way. Everything is taken out of the state,
@@ -855,8 +877,10 @@ bool FileBrowser::_loadDirectoryContents(bool freshMount)
 // Go to the specified directory and list it
 bool FileBrowser::_navigateToDirectory(const String &dir)
 {
-    // Without a root there is nowhere the browser is allowed to be
-    if (_rootDirectory.length() == 0)
+    // Without a root there is nowhere the browser is allowed to be, and a
+    // path without text, nullptr or a String that found no memory, names
+    // no folder
+    if (_rootDirectory.length() == 0 || dir.c_str() == nullptr)
     {
         return false;
     }
@@ -1143,6 +1167,18 @@ void FileBrowser::addTextExtension(String extension)
     _textExtensionCount++;
 }
 
+// Add file extension to open with TextFileViewer, from a C string
+void FileBrowser::addTextExtension(const char *extension)
+{
+    addTextExtension(String(extension));
+}
+
+// Add file extension to open with TextFileViewer, from FlashString (F() macro)
+void FileBrowser::addTextExtensionF(const __FlashStringHelper *extension)
+{
+    addTextExtension(String(extension));
+}
+
 // Empty the list of text extensions. No file is a text file then, and every
 // file opens with BinaryFileViewer, until extensions are added again.
 void FileBrowser::clearTextExtensions()
@@ -1198,6 +1234,18 @@ void FileBrowser::setTextExtensions(const String *extensions, uint8_t count)
 bool FileBrowser::navigateToDirectory(String directory)
 {
     return _navigateToDirectory(directory);
+}
+
+// Navigate to directory, from a C string
+bool FileBrowser::navigateToDirectory(const char *directory)
+{
+    return _navigateToDirectory(String(directory));
+}
+
+// Navigate to directory, from FlashString (F() macro)
+bool FileBrowser::navigateToDirectoryF(const __FlashStringHelper *directory)
+{
+    return _navigateToDirectory(String(directory));
 }
 
 // Get current directory path

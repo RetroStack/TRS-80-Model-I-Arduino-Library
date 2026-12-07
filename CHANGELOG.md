@@ -445,6 +445,14 @@ the code. The release commit gives this entry its version, date and title.
   subclass whose items are in flash sets them on an open menu with an item
   selected and draws the menu once. `_setMenuItems(nullptr, ...)` still
   compiles beside it.
+- **FileBrowser:** the constructor, `addTextExtension()` and
+  `navigateToDirectory()` have forms for a C string and for a text in
+  flash, as the other classes that take text do: the constructor overloads
+  by type, and `addTextExtensionF()` and `navigateToDirectoryF()` take
+  `F()` texts. The browser still copies what it is given into `String`
+  objects. `FileBrowser(nullptr)` compiles and starts at the top of the
+  card, and a path without text, `nullptr` or a `String` that found no
+  memory, makes `navigateToDirectory()` return `false`.
 
 ### Changed
 
