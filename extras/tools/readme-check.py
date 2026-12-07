@@ -23,7 +23,7 @@ ALLOWED = {
 }
 
 def walk(top):
-    """os.walk without hidden folders, such as the .build an Arduino Workbench window leaves beside
+    """os.walk without hidden folders, such as the .build a Patchbay window leaves beside
     a bench: it holds copies of the sketch and its README."""
     for root, dirs, names in os.walk(top):
         dirs[:] = [d for d in dirs if not d.startswith('.')]

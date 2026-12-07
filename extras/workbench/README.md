@@ -1,6 +1,6 @@
-# Arduino Workbench Benches
+# Patchbay Benches
 
-Every example sketch has a bench beside it, `<Sketch>.wbench`, for Arduino Workbench 0.3.0, a simulator that runs the sketch on an emulated Mega 2560 with the M1Shield, its display, joystick and SD card, and an emulated TRS-80 Model I. This folder holds the SD cards those benches use.
+Every example sketch has a bench beside it, `<Sketch>.wbench`, for Patchbay 1.0.0 (called Arduino Workbench before it), a simulator that runs the sketch on an emulated Mega 2560 with the M1Shield, its display, joystick and SD card, and an emulated TRS-80 Model I. This folder holds the SD cards those benches use.
 
 ## What a Bench Holds
 
@@ -15,19 +15,19 @@ The Model1 sketches other than ROMDumper never start the shield. On their benche
 
 ## Opening a Bench
 
-In the start window of the Workbench, choose Open... and pick the `.wbench` file, or start it from a terminal:
+Name this library's `examples` folder in Patchbay's Settings, on its Examples page, and its Welcome window offers every bench here under Examples, grouped as the folders are; a click opens one. Or choose Open... and pick the `.wbench` file, or start it from a terminal:
 
 ```sh
-workbench gui --bench examples/Model1/Video/SimpleVideo/SimpleVideo.wbench
+patchbay gui --bench examples/Model1/Video/SimpleVideo/SimpleVideo.wbench
 ```
 
 The window builds the sketch with arduino-cli when it opens the bench. It builds against this library, the folder the bench names relative to itself, and not against a copy installed in the libraries folder of the sketchbook. arduino-cli needs the Arduino AVR Boards core and the libraries `library.properties` lists in `depends=`.
 
-The Model I needs its ROMs. Set the ROM folder in the Settings of the start window, or pass `--rom-dir`.
+The Model I needs its ROMs. Set Model I ROMs in Patchbay's Settings, on its Folders page, or pass `--rom-dir`.
 
 ## The Cards
 
-The Workbench builds a card from its folder when the bench is switched on, and writes the card back into the folder when the bench closes: the files that changed, never deleting one.
+Patchbay builds a card from its folder when the bench is switched on, and writes the card back into the folder when the bench closes: the files that changed, never deleting one.
 
 | Folder | Used by | What it holds |
 | --- | --- | --- |
@@ -36,7 +36,8 @@ The Workbench builds a card from its folder when the bench is switched on, and w
 
 A file in a card folder is on the card, a `.DS_Store` that the Finder leaves there too.
 
-## What the Workbench Leaves Behind
+## What Patchbay Leaves Behind
 
 - `.build/` beside a bench, where the window builds its sketch. Git ignores it, and the checkers in `extras/tools/` do not look into it.
-- Saving a bench in the Workbench writes the whole file again. The benches here are kept in the form it writes, so saving one unchanged changes nothing.
+- `<Sketch>.eeprom` beside a bench, the Mega's EEPROM, read when the bench is switched on and written when it stops. Git ignores it; delete it to start from an erased EEPROM.
+- Saving a bench in Patchbay writes the whole file again. The benches here are kept in the form it writes, so saving one unchanged changes nothing.

@@ -64,13 +64,13 @@ The list groups the sections by layer, which is not the order they stand in.
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/`              | The library: a header for each class or group of names below, and a source beside it where it has code                                 |
 | `docs/`             | A page for each class, and the pages across classes: pin mapping, compatibility, troubleshooting, migration, the TEST modification     |
-| `examples/`         | The example sketches in four groups, `M1Shield`, `Model1`, `UI` and `Logger`, each sketch with a README and an Arduino Workbench bench |
+| `examples/`         | The example sketches in four groups, `M1Shield`, `Model1`, `UI` and `Logger`, each sketch with a README and a Patchbay bench           |
 | `extras/test/`      | The native tests, see [Native Tests](#native-tests-extrastest)                                                                         |
 | `extras/tools/`     | The checkers of the indexes, the docs, the example READMEs, the dependency versions and the panel blocks, and `index-add.py`           |
 | `extras/bench/`     | What only a Model I on the bench can settle, one entry for each statement nobody has measured yet                                      |
 | `extras/ci/`        | `own-warnings.sh`, the warning gate of the build                                                                                       |
 | `extras/sizes/`     | The flash and SRAM each example takes, as a baseline, and the probe that has the compiler print the size of the larger objects         |
-| `extras/workbench/` | The SD cards of the Arduino Workbench benches beside the examples, and how to open a bench                                             |
+| `extras/workbench/` | The SD cards of the Patchbay benches beside the examples, and how to open a bench                                                      |
 | `Shield/`           | The KiCad project and the Gerber files of the shield, revision 1.5                                                                     |
 | `Case/`             | The case for the shield, as models for a 3D printer                                                                                    |
 | `Images/`           | The pictures the READMEs show                                                                                                          |

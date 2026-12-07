@@ -44,7 +44,7 @@ def main(args):
         return 2
     blocks, findings = {}, []
     for root, dirs, names in os.walk(os.path.join(tree, 'examples')):
-        # Not into hidden folders, such as the .build an Arduino Workbench window leaves beside
+        # Not into hidden folders, such as the .build a Patchbay window leaves beside
         # a bench: it holds copies of the sketch
         dirs[:] = [d for d in dirs if not d.startswith('.')]
         for name in sorted(names):

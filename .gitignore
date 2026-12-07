@@ -44,8 +44,10 @@ extras/test/build.flags
 # Draw-call traces of the screen layer, screens.trace and any kept beside it
 extras/test/*.trace
 
-# Arduino Workbench: the window builds a bench's sketch in .build beside the
-# bench, and the card the writing examples use keeps only its README.TXT
+# Patchbay: the window builds a bench's sketch in .build beside the bench and
+# keeps the Mega's EEPROM in <Sketch>.eeprom beside it, and the card the
+# writing examples use keeps only its README.TXT
 .build/
+*.eeprom
 extras/workbench/cards/written/*
 !extras/workbench/cards/written/README.TXT
