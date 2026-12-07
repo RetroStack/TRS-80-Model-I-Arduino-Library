@@ -1187,6 +1187,86 @@ static void testConsoleStick()
     M1Shield.setScreen(new BlankScreen());
 }
 
+// A probe whose footer has the height a test gives it in place of the one of
+// the display, and shows the hints a test gives it
+class FooterProbe : public ProbeScreen
+{
+protected:
+    uint16_t _getFooterHeight() const override { return footerHeight; }
+    void _drawFooter() override { _drawFooterHints(footerHints); }
+
+public:
+    uint16_t footerHeight;
+    UIHintSet footerHints;
+
+    FooterProbe(const char *probeName, uint16_t height) : ProbeScreen(probeName), footerHeight(height), footerHints(0) {}
+    using ContentScreen::_setErrorState;
+};
+
+// A menu whose error state a test sets
+class ErrorMenu : public MenuProbe
+{
+public:
+    explicit ErrorMenu(const char *title) : MenuProbe(title) {}
+    using ContentScreen::_setErrorState;
+};
+
+// Every footer path asks _getFooterHeight() whether there is a footer
+static void testFooterHeight()
+{
+    printf("a footer of the height a subclass gives it\n");
+
+    // 12 rows on a 128x64 panel, which has no footer of its own: from row
+    // 50 down to the progress bar
+    static const char *const LABELS[] = {"Back", "Next"};
+    startShield("A", 128, 64, true);
+    FooterProbe *probe = new FooterProbe("Probe", 12);
+    probe->setButtonItems(LABELS, 2);
+    M1Shield.setScreen(probe);
+    CHECK(takeCalls().find("A fillRect 0 50 128 12 0000\n") != std::string::npos, "a subclass that gives a small display a footer has it filled");
+    probe->refresh();
+    checkText(takeTextsOf(50, 62), "Back|Next", "and its labels drawn in it");
+    probe->notify("Saved");
+    takeCalls();
+    idle(3500);
+    const std::string expired = takeCalls();
+    CHECK(!probe->isNotificationActive() && expired.find("A fillRect 0 50 128 12 0000\n") != std::string::npos && expired.find("A print \"Back\"") != std::string::npos &&
+              expired.find("A print \"Next\"") != std::string::npos,
+          "a notification in that footer is drawn over with the footer when it ends");
+
+    // No footer on a 320x240 panel, which has one of its own: the hints
+    // stand under the message of an error state, as on a small display
+    startShield("A", 320, 240);
+    FooterProbe *bare = new FooterProbe("Bare", 0);
+    bare->footerHints = uiHintBit(UI_HINT_RETRY);
+    M1Shield.setScreen(bare);
+    bare->_setErrorState(F("No card"));
+    std::string texts = takeTexts();
+    CHECK(endsWithText(texts, "[S]Retry") && texts.find("[S] Retry") == std::string::npos, "a subclass that takes the footer of a large display has the hints of an error state under its message, and no labels below it");
+    bare->footerHints = uiHintBit(UI_HINT_BACK) | uiHintBit(UI_HINT_RETRY);
+    bare->refresh();
+    texts = takeTexts();
+    CHECK(endsWithText(texts, "[M]Back [S]Retry") && texts.find("[M] Back") == std::string::npos, "and the line follows when its hints change");
+
+    // A menu on a 128x64 panel whose selected item is disabled while the
+    // error shows: the hints lose [S]Select
+    static const char *const ITEMS[] = {"Zero", "One"};
+    startShield("A", 128, 64, true);
+    ErrorMenu *menu = new ErrorMenu("Menu");
+    menu->setMenuItems(ITEMS, 2);
+    M1Shield.setScreen(menu);
+    menu->_setErrorState(F("No card"));
+    CHECK(endsWithText(takeTexts(), "[^v]Move [S]Select"), "a menu in an error state on a small display has its hints under the message");
+    menu->disabled = 1u << 0;
+    menu->refreshMenu();
+    const std::string calls = takeCalls();
+    const size_t cleared = calls.rfind("A fillRect 1 42 126 8 0000\n");
+    CHECK(cleared != std::string::npos && calls.find("A print \"[^v]Move\"", cleared) != std::string::npos && calls.rfind("A display\n") > cleared,
+          "refreshMenu() after its hints changed draws the line again over a cleared line, with the new hints, and pushes it");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 void testScreenFlow()
 {
     testScreenOnShield();
@@ -1207,6 +1287,7 @@ void testScreenFlow()
     testAlert();
     testConfirm();
     testRefreshInsidePass();
+    testFooterHeight();
     testDialogAnswerLogged();
     testAllocFailureLog();
     testRecoveryLogged();

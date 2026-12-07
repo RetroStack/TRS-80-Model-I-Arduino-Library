@@ -868,10 +868,10 @@ void ContentScreen::_drawFooterHints(UIHintSet hints)
     if (!isActive())
         return;
 
-    // Without a footer the hints stand under the message of an error state.
-    // The content draws them with the hints last given here, so they are
-    // drawn again when these are others.
-    if (isSmallDisplay())
+    // On a target without a footer the hints stand under the message of an
+    // error state. The content draws them with the hints last given here, so
+    // they are drawn again when these are others.
+    if (_getFooterHeight() == 0)
     {
         if (isChanged)
         {
@@ -940,9 +940,14 @@ void ContentScreen::_drawFooterHints(UIHintSet hints)
 //
 // For a screen whose hints follow its state: it calls this where the state
 // may have changed without the screen being drawn. A footer that shows the
-// labels of the sketch is left alone. So is a target that has no footer, and
-// one whose footer a notification covers: nothing is drawn there and nothing
-// pushed, and the footer follows when the notification goes.
+// labels of the sketch is left alone, and so is one that a notification
+// covers: nothing is drawn there and nothing pushed, and the footer follows
+// when the notification goes. On a target without a footer, the line of
+// hints under the message of an error state is drawn again where the hints
+// the screen shows differ from those it was drawn with: _drawFooter() asks
+// _drawFooterHints() for that, with the hints of the line. That is so also
+// while the sketch's labels are set or a notification shows, as
+// _drawFooterHints() does on such a target.
 void ContentScreen::_syncFooterHints(UIHintSet hints)
 {
     if (hints == _footerHints)
@@ -950,17 +955,32 @@ void ContentScreen::_syncFooterHints(UIHintSet hints)
         return;
     }
 
+    const UIHintSet shownHints = _footerHints;
     _footerHints = hints;
-    if (_hasOwnButtonItems || _notificationActive || !isActive())
+    if (!isActive())
+    {
+        return;
+    }
+
+    const bool footerFollows = !_hasOwnButtonItems && !_notificationActive;
+    if (!footerFollows && _errorMessage == nullptr)
     {
         return;
     }
 
     const bool ownPass = !M1Shield.getRenderManager().inRenderPass();
 
-    M1Shield.renderAll([this, ownPass]
+    M1Shield.renderAll([this, shownHints, ownPass, footerFollows]
                        {
                            if (_getFooterHeight() == 0)
+                           {
+                               if (_errorMessage == nullptr)
+                               {
+                                   return;
+                               }
+                               _footerHints = shownHints;
+                           }
+                           else if (!footerFollows)
                            {
                                return;
                            }

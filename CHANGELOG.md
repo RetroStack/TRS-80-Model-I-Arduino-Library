@@ -254,6 +254,17 @@ the code. The release commit gives this entry its version, date and title.
   is drawn at size 1, now takes a row of 8 pixels under the line there.
   Where not even that fits, the line has the whole content area and there
   is no status line. The pages are laid out as before.
+- **Screens:** `ContentScreen::_drawFooterHints()` went by
+  `isSmallDisplay()` to decide whether there is a footer, where every other
+  footer path asks the protected `_getFooterHeight()`. A class that gave a
+  small display a footer by overriding it got the footer neither filled nor
+  labelled, and a notification in it stayed after it ended; one that gave a
+  large display no footer had its labels drawn off the panel, and the hints
+  of an error state were not drawn again when they changed. It now asks
+  `_getFooterHeight()` as well. On a display without a footer,
+  `_syncFooterHints()`, which `MenuScreen::refreshMenu()` calls, left the
+  line of hints under the message of an error state as it was when the hints
+  changed; it now draws that line again, as `_drawFooterHints()` does.
 
 ### Added
 

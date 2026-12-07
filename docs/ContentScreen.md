@@ -170,7 +170,7 @@ Protected. Each returns a position or a size in pixels of the display, for the d
 
 - The four `_getContent...()` getters describe the primary content area.
 - The four `_getSecondaryContent...()` getters describe the [secondary content area](#secondary-content-area). A class overrides them to have one.
-- `_getHeaderTop()` is 0. `_getFooterHeight()` is 0 on a display without a footer. `ButtonScreen` overrides `_getFooterHeight()` for its higher footer, and `_getFooterTop()` follows from it.
+- `_getHeaderTop()` is 0. `_getFooterHeight()` is 0 on a display without a footer. `ButtonScreen` overrides `_getFooterHeight()` for its higher footer, and `_getFooterTop()` follows from it. Every footer path asks `_getFooterHeight()`: a class that overrides it gets the footer of that height drawn, also on a small display, and with 0 a large display has no footer.
 
 ## Drawing the Content
 
@@ -421,7 +421,7 @@ public:
 
 ## Footer
 
-The footer is 20 pixels high and shows text of size 1 in white on black. A small display has no footer: labels and hints are kept, but not shown there, except the hints of an [error state](#error-state), which stand under its message.
+The footer is 20 pixels high and shows text of size 1 in white on black. A small display has no footer: labels and hints are kept, but not shown there, except the hints of an [error state](#error-state), which stand under its message. "Without a footer" means a footer height of 0: that is every small display, unless a class overrides [`_getFooterHeight()`](#layout-getters).
 
 What the footer shows is decided by the first of these that applies:
 
@@ -503,8 +503,8 @@ constexpr uint8_t UI_HINT_ROW_SIZE = 40;
 A `UIHintSet` has one bit for each hint: combine `uiHintBit()` values with `|`. `backHint()`, declared in `utils.h`, is `UI_HINT_BACK` where its argument is `true` and no hint otherwise. `hintTexts()`, declared there as well, writes the texts of a set into a buffer and returns how many it wrote.
 
 - `_drawFooter()` draws the footer of the display that is being drawn. The default shows the labels of the sketch, or nothing. A class with hints overrides it and calls `_drawFooterHints()` with the hints for its state.
-- `_drawFooterHints()` draws the footer: the labels where the sketch set or cleared them, and otherwise the hints given, in the order of the table and at most `UI_HINT_ROW_COUNT` of them. A display that is `UI_HINT_FULL_WIDTH` pixels wide or wider shows them in full; a narrower one shows the compact form without the space, `[M]Back`. `UI_HINT_ROW_SIZE` is the size of the buffer the row is built in.
-- `_syncFooterHints()` draws the footer again on every display, unless these are the hints it was last drawn for. A screen calls it where its state may have changed without the screen being drawn. It leaves a footer with labels of the sketch alone, and one that a notification covers.
+- `_drawFooterHints()` draws the footer: the labels where the sketch set or cleared them, and otherwise the hints given, in the order of the table and at most `UI_HINT_ROW_COUNT` of them. A display that is `UI_HINT_FULL_WIDTH` pixels wide or wider shows them in full; a narrower one shows the compact form without the space, `[M]Back`. `UI_HINT_ROW_SIZE` is the size of the buffer the row is built in. On a display without a footer it draws the line of hints under the message of an error state again when the hints changed.
+- `_syncFooterHints()` draws the footer again on every display, unless these are the hints it was last drawn for. A screen calls it where its state may have changed without the screen being drawn. It leaves a footer with labels of the sketch alone, and one that a notification covers. On a display without a footer it draws the line of hints under the message of an error state again, through `_drawFooter()`, where the hints the screen shows differ from those the line was drawn with. It does so also while the sketch's labels are set or a notification shows, as `_drawFooterHints()` does.
 - `_refreshFooter()` draws the footer, or the notification in its place, again on every enabled display and pushes each one.
 
 ```cpp
