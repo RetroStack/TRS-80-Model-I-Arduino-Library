@@ -9,6 +9,27 @@
 #include <FileBrowser.h>
 #include <new>
 
+TextOnlyBrowser::TextOnlyBrowser() : FileBrowser()
+{
+    setTitleF(F("Text only"));
+    // A file viewer leads back to a browser that the factory creates, so
+    // that the filter comes back with it
+    _setBrowserFactory(_create);
+}
+
+FileBrowser *TextOnlyBrowser::_create()
+{
+    return new (std::nothrow) TextOnlyBrowser();
+}
+
+// Asked for each file of a folder that is listed; folders are always listed
+bool TextOnlyBrowser::_isValidFile(const String &filename)
+{
+    String name = filename;
+    name.toLowerCase();
+    return name.endsWith(F(".txt")) || name.endsWith(F(".log"));
+}
+
 FileBrowserMenu::FileBrowserMenu() : MenuScreen()
 {
     // Set up menu items. They are short, so that a row of text size 2 holds
@@ -18,8 +39,9 @@ FileBrowserMenu::FileBrowserMenu() : MenuScreen()
         F("Logs"),
         F("Data"),
         F("Text types"),
-        F("Docs folder")};
-    setMenuItemsF(items, 5);
+        F("Docs folder"),
+        F("Text only")};
+    setMenuItemsF(items, 6);
 
     setTitleF(F("FileBrowser Examples"));
 
@@ -77,6 +99,12 @@ Screen *FileBrowserMenu::_getSelectedMenuItemScreen(int index)
             browser->addTextExtension(F("doc"));
         }
         break;
+
+    case 5:
+        // The whole card through a subclass that leaves out every file but
+        // .TXT and .LOG, the default text extensions
+        browser = new (std::nothrow) TextOnlyBrowser();
+        break;
     }
 
     // The menu button in the browser comes back to this menu. A menu
@@ -107,6 +135,8 @@ const __FlashStringHelper *FileBrowserMenu::_getMenuItemConfigValueF(uint8_t ind
         return F("Custom");
     case 4:
         return F("Confined");
+    case 5:
+        return F("Filtered");
     default:
         return nullptr;
     }

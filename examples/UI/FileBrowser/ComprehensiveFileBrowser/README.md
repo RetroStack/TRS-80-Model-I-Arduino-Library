@@ -1,6 +1,6 @@
 # ComprehensiveFileBrowser Example
 
-A menu of five `FileBrowser` configurations: the whole card, a browser confined to a folder, one that starts with a file selected, and two with their own list of text extensions.
+A menu of six `FileBrowser` configurations: the whole card, a browser confined to a folder, one that starts with a file selected, two with their own list of text extensions, and a subclass that lists only some of the files.
 
 ## What You'll Learn
 
@@ -8,6 +8,7 @@ A menu of five `FileBrowser` configurations: the whole card, a browser confined 
 - How to start a browser with a file selected
 - How to choose which extensions open in the text viewer with `clearTextExtensions()` and `addTextExtension()`
 - How to open a browser from a menu and give it the way back with `setBackScreen()`
+- How to narrow the listing with a subclass that overrides `_isValidFile()`, and bring the subclass back from a file viewer with `_setBrowserFactory()`
 
 ## What It Does
 
@@ -20,9 +21,11 @@ The menu "FileBrowser Examples" shows the kind of each browser at the right end 
 | Data | Pre-select | `/data` with `config.txt` selected; `..` leads up to the root |
 | Text types | Custom | The root folder, with the text extensions `cfg`, `ini`, `cnf`, `log` and `txt` |
 | Docs folder | Confined | `/docs`, confined, with the text extensions `txt`, `md` and `doc` |
+| Text only | Filtered | The root folder, titled "Text only", through the subclass `TextOnlyBrowser`: it lists the folders and only the `.txt` and `.log` files |
 
 - Every browser has the menu as its back screen, so its footer also shows `[M] Back`.
-- The text extensions decide the viewer only. A browser lists every file, also "Docs folder"; a file whose extension is not in the list opens as a hex dump.
+- The text extensions decide the viewer only. "Docs folder" lists every file of `/docs`; a file whose extension is not in the list opens as a hex dump. What a browser lists is narrowed by a subclass, as in "Text only".
+- MENU in the viewer of a file that "Text only" opened leads back to a `TextOnlyBrowser`, which still leaves the other files out: the factory set with `_setBrowserFactory()` creates the browser that the viewer goes back to.
 - The items and values are short, so that a row of text size 2 holds both on a display 320 pixels wide.
 - A folder that the card does not have shows "Cannot open folder" with `[S] Retry`.
 
@@ -47,7 +50,7 @@ The sketch does not activate the joystick. Menu, browsers and viewers show their
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveFileBrowser.ino`
-- An SD card (FAT16 or FAT32) with a folder `LOGS` that holds a few `.log` files, a folder `DATA` that holds `config.txt` and a folder `DOCS` with a few text files. A few files with other extensions in the root folder show the difference the fourth item makes.
+- An SD card (FAT16 or FAT32) with a folder `LOGS` that holds a few `.log` files, a folder `DATA` that holds `config.txt` and a folder `DOCS` with a few text files. A few files with other extensions in the root folder show the difference the fourth and the sixth item make.
 
 ## The Code
 
@@ -66,7 +69,35 @@ browser->addTextExtension(F("md"));
 browser->addTextExtension(F("doc"));
 ```
 
-The way back is the same for all five:
+A subclass narrows the listing. `_isValidFile()` is asked for each file of a folder that is listed; folders are always listed:
+
+```cpp
+bool TextOnlyBrowser::_isValidFile(const String &filename)
+{
+    String name = filename;
+    name.toLowerCase();
+    return name.endsWith(F(".txt")) || name.endsWith(F(".log"));
+}
+```
+
+Its constructor sets the factory that creates the browser a file viewer leads back to, so that the filter comes back as well:
+
+```cpp
+TextOnlyBrowser::TextOnlyBrowser() : FileBrowser()
+{
+    setTitleF(F("Text only"));
+    // A file viewer leads back to a browser that the factory creates, so
+    // that the filter comes back with it
+    _setBrowserFactory(_create);
+}
+
+FileBrowser *TextOnlyBrowser::_create()
+{
+    return new (std::nothrow) TextOnlyBrowser();
+}
+```
+
+The way back to the menu is the same for all six:
 
 ```cpp
 if (browser != nullptr)

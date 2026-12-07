@@ -8,7 +8,21 @@
 #ifndef FILE_BROWSER_MENU_H
 #define FILE_BROWSER_MENU_H
 
+#include <FileBrowser.h>
 #include <MenuScreen.h>
+
+// A browser of the whole card that lists the folders and only the .TXT and .LOG files
+class TextOnlyBrowser : public FileBrowser
+{
+private:
+    static FileBrowser *_create(); // Creates the browser a file viewer leads back to: a TextOnlyBrowser
+
+protected:
+    bool _isValidFile(const String &filename) override;
+
+public:
+    TextOnlyBrowser();
+};
 
 // Main menu for selecting different browser configurations
 class FileBrowserMenu : public MenuScreen

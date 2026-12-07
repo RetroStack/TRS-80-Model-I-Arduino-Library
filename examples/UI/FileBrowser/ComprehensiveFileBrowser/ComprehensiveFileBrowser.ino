@@ -1,7 +1,7 @@
 /*
  * M1Shield Comprehensive FileBrowser Example
  *
- * A menu of FileBrowser configurations: restricted roots, pre-selected files, custom file types.
+ * A menu of FileBrowser configurations: restricted roots, pre-selected files, custom file types, a filtering subclass.
  * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
@@ -81,7 +81,8 @@ void setup()
     Serial.println(F("2. Restricted browsing - Limited to /logs directory"));
     Serial.println(F("3. Pre-selection - Opens /data and highlights config.txt"));
     Serial.println(F("4. Custom types - Additional file extensions for text viewer"));
-    Serial.println(F("5. Document focus - Only browse /docs with document types"));
+    Serial.println(F("5. Docs folder - Confined to /docs; txt, md and doc open as text"));
+    Serial.println(F("6. Text only - A subclass that lists folders and .txt/.log files"));
     Serial.println();
     Serial.println(F("Setup Required:"));
     Serial.println(F("- Create /logs directory with some .log files"));

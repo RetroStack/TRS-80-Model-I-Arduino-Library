@@ -1,19 +1,20 @@
 # FileBrowser Examples
 
-Two sketches for the `FileBrowser` class: a browser on the whole card, and a menu of five configurations.
+Two sketches for the `FileBrowser` class: a browser on the whole card, and a menu of six configurations.
 
 ## What You'll Learn
 
 - How to browse the card and open files in the viewer for their type
 - How to confine a browser to a folder and start it with a file selected
 - How to choose which files count as text
+- How to narrow the listing with a subclass
 
 ## What It Does
 
 | Sketch | What it does |
 | --- | --- |
 | [SimpleFileBrowser](SimpleFileBrowser/README.md) | A browser on the root folder of the card. |
-| [ComprehensiveFileBrowser](ComprehensiveFileBrowser/README.md) | A menu of five browsers: the whole card, a browser confined to a folder, one that starts with a file selected, and two with their own text extensions. |
+| [ComprehensiveFileBrowser](ComprehensiveFileBrowser/README.md) | A menu of six browsers: the whole card, a browser confined to a folder, one that starts with a file selected, two with their own text extensions, and a subclass that lists only some of the files. |
 
 `FileBrowser` is a `MenuScreen` whose rows are the entries of a folder on the SD card. Opening a folder lists it; opening a file shows it in a [TextFileViewer](../TextFileViewer/README.md) when its extension is in the list of text extensions (`txt` and `log` unless the sketch sets others) and in a [BinaryFileViewer](../BinaryFileViewer/README.md) otherwise. MENU in the viewer comes back to the same folder with the file selected.
 

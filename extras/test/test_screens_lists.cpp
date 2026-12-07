@@ -1270,6 +1270,57 @@ static void testBrowserFooterFollowsFolder()
     checkText(takeTextsOf(FOOTER_TOP, 240), "[^v] Move|[S] Open", "and the frame of the press draws the footer without [M] Up");
 }
 
+// A browser of /GAMES that lists its folders and only the files that end in .txt, and comes back as itself from a file viewer
+class TextOnlyBrowser : public FileBrowser
+{
+private:
+    static FileBrowser *create() { return new (std::nothrow) TextOnlyBrowser(); }
+
+protected:
+    bool _isValidFile(const String &filename) override
+    {
+        String name = filename;
+        name.toLowerCase();
+        return name.endsWith(".txt");
+    }
+
+public:
+    TextOnlyBrowser() : FileBrowser("/GAMES") { _setBrowserFactory(create); }
+};
+
+// A subclass that narrows the listing with _isValidFile() and is built again by its _setBrowserFactory()
+static void testBrowserFilter()
+{
+    printf("a file browser subclass that filters its files\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    TextOnlyBrowser *browser = new (std::nothrow) TextOnlyBrowser();
+    CHECK(M1Shield.setScreen(browser), "the filtering browser becomes the current screen");
+    checkText(shown(browser), "/GAMES|> |..|UP|  |ADVENT|DIR|  |ARCADE|DIR|  |ZORK.TXT|1K",
+              "_isValidFile() leaves DANCING.BAS out of the listing, and the folders and the entry for the folder above are listed all the same");
+
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_SELECT);
+    checkText(shown(browser), "/GAMES/ARCADE|> |..|UP|  |README.TXT|15B", "the filter holds in a folder that is entered: INVADERS.CMD is left out");
+
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_SELECT);
+    CHECK(dynamic_cast<TextFileViewer *>(M1Shield.getScreen()) != nullptr, "SELECT on a listed file opens it in its viewer");
+    press(FAKE_PIN_MENU);
+    TextOnlyBrowser *back = dynamic_cast<TextOnlyBrowser *>(M1Shield.getScreen());
+    CHECK(back != nullptr, "MENU in the viewer leads back to a browser that the factory built: one of the subclass");
+    if (back == nullptr)
+    {
+        return;
+    }
+    checkText(shown(back), "/GAMES/ARCADE|  |..|UP|> |README.TXT|15B", "it stands in the folder of the file, with the file selected, and still leaves INVADERS.CMD out");
+    checkText(goTo(back, ".."), "yes /GAMES", "it goes up to the folder above");
+    checkText(shown(back), "/GAMES|  |..|UP|  |ADVENT|DIR|> |ARCADE|DIR|  |ZORK.TXT|1K", "and filters there too: DANCING.BAS is left out");
+}
+
 void testScreenLists()
 {
     testMenuSelection();
@@ -1291,4 +1342,5 @@ void testScreenLists()
     testBrowserDrawsOnce();
     testViewerScroll();
     testBrowserTextExtensions();
+    testBrowserFilter();
 }

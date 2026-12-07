@@ -66,7 +66,7 @@ The screen classes, on the display of the shield. None of these sketches needs a
 | [BinaryFileViewer](UI/BinaryFileViewer/README.md) | [SimpleBinaryFileViewer](UI/BinaryFileViewer/SimpleBinaryFileViewer/README.md) | Shows `firmware.bin` from the SD card as a hex dump. |
 | | [ComprehensiveBinaryFileViewer](UI/BinaryFileViewer/ComprehensiveBinaryFileViewer/README.md) | A menu of three files that open in a hex viewer with a jump and a position report. |
 | [FileBrowser](UI/FileBrowser/README.md) | [SimpleFileBrowser](UI/FileBrowser/SimpleFileBrowser/README.md) | Browses the SD card and opens each file in the viewer for its type. |
-| | [ComprehensiveFileBrowser](UI/FileBrowser/ComprehensiveFileBrowser/README.md) | A menu of five browsers: confined to a folder, with a file selected, with other text extensions. |
+| | [ComprehensiveFileBrowser](UI/FileBrowser/ComprehensiveFileBrowser/README.md) | A menu of six browsers: confined to a folder, with a file selected, with other text extensions, and a subclass that filters the listing. |
 | [RenderTargets](UI/RenderTargets/README.md) | [SimpleRenderTargets](UI/RenderTargets/SimpleRenderTargets/README.md) | Draws a console to the panel and to a second target that prints it to Serial. |
 | | [ComprehensiveRenderTargets](UI/RenderTargets/ComprehensiveRenderTargets/README.md) | Lists the render targets and switches them on and off; holds the code for a second panel. |
 

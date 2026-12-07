@@ -31,7 +31,7 @@ Twenty sketches for the screens of the M1Shield UI. Each of the ten folders has 
 | [BinaryFileViewer](BinaryFileViewer/README.md) | [SimpleBinaryFileViewer](BinaryFileViewer/SimpleBinaryFileViewer/README.md) | Shows `firmware.bin` from the SD card as a hex dump. |
 | | [ComprehensiveBinaryFileViewer](BinaryFileViewer/ComprehensiveBinaryFileViewer/README.md) | A menu of three files that open in a hex viewer with a jump and a position report. |
 | [FileBrowser](FileBrowser/README.md) | [SimpleFileBrowser](FileBrowser/SimpleFileBrowser/README.md) | Browses the SD card and opens each file in the viewer for its type. |
-| | [ComprehensiveFileBrowser](FileBrowser/ComprehensiveFileBrowser/README.md) | A menu of five browsers: confined to a folder, with a file selected, with other text extensions. |
+| | [ComprehensiveFileBrowser](FileBrowser/ComprehensiveFileBrowser/README.md) | A menu of six browsers: confined to a folder, with a file selected, with other text extensions, and a subclass that filters the listing. |
 | [RenderTargets](RenderTargets/README.md) | [SimpleRenderTargets](RenderTargets/SimpleRenderTargets/README.md) | Draws a console to the panel and to a second target that prints it to Serial. |
 | | [ComprehensiveRenderTargets](RenderTargets/ComprehensiveRenderTargets/README.md) | Lists the render targets and switches them on and off; holds the code for a second panel. |
 

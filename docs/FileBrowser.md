@@ -258,6 +258,8 @@ public:
 };
 ```
 
+The sixth item of [ComprehensiveFileBrowser](../examples/UI/FileBrowser/ComprehensiveFileBrowser/README.md) opens a browser of this kind, `TextOnlyBrowser`, which lists the folders and only the `.txt` and `.log` files, and comes back from a viewer as itself.
+
 ### `void _setBrowserFactory(BrowserFactory factory)`
 
 ```cpp

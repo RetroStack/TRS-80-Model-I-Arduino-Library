@@ -330,6 +330,12 @@ the code. The release commit gives this entry its version, date and title.
   `ContentScreen` takes 1 byte more on the heap. The kernel is unchanged: a sketch that
   reads the directions in its own `actionTaken()` still gets every turn.
   Bench check owed.
+- **Examples:** `ComprehensiveFileBrowser` announced on Serial that its fifth
+  item browses only documents, while it lists every file of `/docs`; the line
+  now says what the item does. A sixth item, "Text only", opens
+  `TextOnlyBrowser`, a subclass that lists the folders and only the `.txt`
+  and `.log` files through `_isValidFile()` and comes back from a file viewer
+  as itself through `_setBrowserFactory()`, as `docs/FileBrowser.md` shows.
 
 ### Added
 
