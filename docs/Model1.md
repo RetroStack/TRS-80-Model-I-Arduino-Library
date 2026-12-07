@@ -294,13 +294,13 @@ if (!Model1.isPowered()) {
 ## Interrupt Control
 
 - **`bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000)`** - Request an interrupt and answer its acknowledge with a byte
-- **`void activateInterruptRequestSignal()`** - Manually activate the interrupt request signal
+- **`bool activateInterruptRequestSignal()`** - Manually activate the interrupt request signal; `false` when refused
 - **`void deactivateInterruptRequestSignal()`** - Manually deactivate the interrupt request signal
 - **`bool hasActiveInterruptRequestSignal() const`** - Check if the interrupt request signal (INT*) is currently active
 
 `hasActiveInterruptRequestSignal()` reads the level of the INT* line, as `hasActiveTestSignal()` does for TEST*: it is `true` between `activateInterruptRequestSignal()` and `deactivateInterruptRequestSignal()`, and also while another device pulls the line low. Before `begin()` and after `end()` the query reports what the Model I holds on the line.
 
-`activateInterruptRequestSignal()` and `triggerInterrupt()` need `begin()` first. Before `begin()`, and after `end()`, this board has not taken the INT* pin over, so the call is refused: it logs one error, `Model1: triggerInterrupt(): not initialized; call begin() first` with the name of the method, and `triggerInterrupt()` returns `false` without polling.
+`activateInterruptRequestSignal()` and `triggerInterrupt()` need `begin()` first. Before `begin()`, and after `end()`, this board has not taken the INT* pin over, so the call is refused: it logs one error, `Model1: triggerInterrupt(): not initialized; call begin() first` with the name of the method, and both return `false`, `triggerInterrupt()` without polling. Otherwise `activateInterruptRequestSignal()` returns `true`: this board asserts INT*, also when it already did.
 
 `activateInterruptRequestSignal()` asserts INT*: it writes the latch of the pin low and makes the pin an output, which drives the line low. `deactivateInterruptRequestSignal()` releases it: the pin becomes an input again, with its pull-up on. Neither does anything else. A call that finds the signal in the state it asks for, asserted or released by this board, changes nothing and is a warning in the log. A sketch that uses them has to watch INT_ACK* and answer with a byte on the data bus by itself, with [Model1LowLevel](Model1LowLevel.md). `triggerInterrupt()` does all of it.
 
@@ -350,11 +350,11 @@ Nor does `activateTestSignal()` refuse a TEST* or WAIT* line that another device
 
 Controls whether the CPU is held in a wait state.
 
-- **`void activateWaitSignal()`** - Put CPU in wait state
+- **`bool activateWaitSignal()`** - Put CPU in wait state; `false` when refused
 - **`void deactivateWaitSignal()`** - Release CPU from wait state
 - **`bool hasActiveWaitSignal() const`** - Check if the WAIT* signal is currently active
 
-`activateWaitSignal()` asserts WAIT* and `deactivateWaitSignal()` releases it to its pull-up, as the INT* calls do. Neither needs the TEST* signal. `activateWaitSignal()` needs `begin()` first: before `begin()`, and after `end()`, this board has not taken the WAIT* pin over, so the call is refused with one error in the log. A call that finds the signal in the state it asks for, asserted or released by this board, changes nothing and is a warning in the log. By the Z80 manual a CPU that is held in a wait state runs no refresh cycles, so a long wait puts the contents of dynamic RAM at risk as a held bus does. This has not been measured on a Model I.
+`activateWaitSignal()` asserts WAIT* and `deactivateWaitSignal()` releases it to its pull-up, as the INT* calls do. Neither needs the TEST* signal. `activateWaitSignal()` needs `begin()` first: before `begin()`, and after `end()`, this board has not taken the WAIT* pin over, so the call is refused with one error in the log and returns `false`. Otherwise it returns `true`: this board asserts WAIT*, also when it already did. A call that finds the signal in the state it asks for, asserted or released by this board, changes nothing and is a warning in the log. By the Z80 manual a CPU that is held in a wait state runs no refresh cycles, so a long wait puts the contents of dynamic RAM at risk as a held bus does. This has not been measured on a Model I.
 
 **Release WAIT* before you take the bus.** The order is `deactivateWaitSignal()` first, then `activateTestSignal()`. A Z80 answers a bus request at the end of a machine cycle, and a CPU that is held in a wait state does not end its cycle. A Model I with the [TEST modification](TESTMod.md#the-wait-signal-has-to-be-released-first) lets go of its bus only when the CPU has granted it, so it would go on driving the address and control lines while the Arduino starts to drive them as well. `activateTestSignal()` is therefore refused while this board holds WAIT* active, on every Model I: the library cannot tell which one has the modification. A WAIT* that another device holds low is not refused, as a Model I that is switched off reads low there as well; with a logger the call warns of it, as [TEST Signal Control](#test-signal-control) says. The other order is not refused: `activateWaitSignal()` while the bus is taken holds the CPU once the bus is given back, and WAIT* then has to be released before the bus can be taken again. All of this follows from the timing diagrams of the Z80 and the circuit of the modification; it has not been measured on a Model I.
 

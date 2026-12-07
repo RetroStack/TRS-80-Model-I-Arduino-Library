@@ -324,6 +324,15 @@ the code. The release commit gives this entry its version, date and title.
 
 ### Changed
 
+- **Model1:** `Model1.activateWaitSignal()` and
+  `activateInterruptRequestSignal()` return `bool`, as `activateTestSignal()`
+  does; they returned nothing. Each returns `true` when this board asserts
+  the line, also when it already did, and `false` when it was refused
+  because `begin()` has not run. A sketch could not tell the refusal apart:
+  `hasActiveWaitSignal()` and `hasActiveInterruptRequestSignal()` read the
+  line, which another device may hold low. A sketch that ignores the result
+  compiles and runs as before, and `triggerInterrupt()` is unchanged.
+
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 
 Most of what the library cost a sketch came from how the Arduino build

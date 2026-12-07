@@ -1186,18 +1186,19 @@ bool Model1Class::hasActiveInterruptRequestSignal() const
 }
 
 // Activate the INT* signal
-void Model1Class::activateInterruptRequestSignal()
+bool Model1Class::activateInterruptRequestSignal()
 {
     if (!_checkBegun(F("activateInterruptRequestSignal")))
-        return;
+        return false;
 
     if (_holdsInt())
     {
         _warnUnchanged(F("Model1: activateInterruptRequestSignal(): INT* is already active"));
-        return;
+        return true;
     }
 
     _setInterruptRequestSignal(true);
+    return true;
 }
 
 // Deactivate the INT* signal
@@ -1440,18 +1441,19 @@ bool Model1Class::hasActiveWaitSignal() const
 }
 
 // Activate WAIT signal
-void Model1Class::activateWaitSignal()
+bool Model1Class::activateWaitSignal()
 {
     if (!_checkBegun(F("activateWaitSignal")))
-        return;
+        return false;
 
     if (_holdsWait())
     {
         _warnUnchanged(F("Model1: activateWaitSignal(): WAIT* is already active"));
-        return;
+        return true;
     }
 
     _setWaitSignal(true);
+    return true;
 }
 
 // Deactivate WAIT signal

@@ -240,14 +240,14 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool readInterruptAcknowledgeSignal() const` // Read interrupt acknowledge signal state
 - `bool isPowered() const` // Check if the DETECT_5V line (pin 17, edge pin 39 on the shield) reads high: a Model 1 that supplies +5V there is switched on
 - `bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000)` // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged or TEST* is active
-- `void activateInterruptRequestSignal()` // Activate interrupt request signal
+- `bool activateInterruptRequestSignal()` // Activate interrupt request signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
 - `void deactivateInterruptRequestSignal()` // Deactivate interrupt request signal
 - `bool hasActiveInterruptRequestSignal() const` // Check if interrupt request signal is active
 - `bool hasActiveTestSignal() const` // Check if test signal is active
 - `bool isMutable() const` // Check if the bus was taken with activateTestSignal() and can be driven
 - `bool activateTestSignal()` // Activate test signal (enables bus access); true if the bus is taken, also when it already was
 - `void deactivateTestSignal()` // Deactivate test signal
-- `void activateWaitSignal()` // Activate wait signal
+- `bool activateWaitSignal()` // Activate wait signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
 - `void deactivateWaitSignal()` // Deactivate wait signal
 - `bool hasActiveWaitSignal() const` // Check if wait signal is active
 - `char* getState() const` // Get current state as a new string that the caller must free(); nullptr when memory is out

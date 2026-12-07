@@ -134,7 +134,7 @@ public:
 
     // ---------- Interrupt Request Signal
     bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000); // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged, TEST* is active or begin() has not run
-    void activateInterruptRequestSignal();                                  // Activate interrupt request signal; begin() has to have run
+    bool activateInterruptRequestSignal();                                  // Activate interrupt request signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
     void deactivateInterruptRequestSignal();                                // Deactivate interrupt request signal
     bool hasActiveInterruptRequestSignal() const;                           // Check if interrupt request signal is active
 
@@ -145,7 +145,7 @@ public:
     void deactivateTestSignal(); // Release the bus pins, whatever TEST* reads, then deactivate test signal; refused after the release if begin() has not run
 
     // ---------- Wait Signal
-    void activateWaitSignal();   // Activate wait signal; begin() has to have run
+    bool activateWaitSignal();   // Activate wait signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
     void deactivateWaitSignal(); // Deactivate wait signal
     bool hasActiveWaitSignal() const; // Check if wait signal is active
 
