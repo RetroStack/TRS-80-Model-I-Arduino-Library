@@ -157,6 +157,15 @@ the code. The release commit gives this entry its version, date and title.
   warned of as before. A sketch without a logger no longer carries the text
   of the guarded lines: SimpleContent takes 750 bytes of flash and 8 of SRAM
   less.
+- **SerialLogger:** a sketch that logged before `Serial.begin()`, or after
+  `Serial.end()`, could stop in the log call: the Arduino core keeps 64
+  bytes for a port that does not transmit, and the write that brings one
+  more waits for room without end. While the port does not transmit, a log
+  line is now written only when all of it fits in the room the core has
+  left, and is dropped whole otherwise; `print()` and `write()` drop what
+  finds no room and count none of it. A short line logged before
+  `Serial.begin()` is kept as before, and while the port transmits the
+  output is the same as before. Bench check owed.
 
 ### Added
 

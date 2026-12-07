@@ -7,17 +7,41 @@
 #include "SerialLogger.h"
 #include "utils.h"
 
+// Whether the transmitter of USART0 is on, as it is from Serial.begin() to
+// Serial.end()
+//
+// While it is off the core keeps what is written, 64 bytes at the most, and
+// the write that brings one more waits for room that never comes.
+static inline bool transmitterOn()
+{
+    return (UCSR0B & _BV(TXEN0)) != 0;
+}
+
 // Write a formatted message as one line
 //
 // With timestamps the line starts with the time since power-on, as
 // formatElapsedTime() writes it, and a space. The message goes through
 // write(): a line feed in it that does not follow a carriage return is
 // written as CR LF. A carriage return printed before the line does not count
-// for that.
+// for that. While Serial does not transmit, a line that does not fit in the
+// room the core has left is dropped whole.
 void SerialLogger::_logFormatted(Level level, const char *message)
 {
     if (!_accepts(level))
         return;
+
+    if (!transmitterOn())
+    {
+        // The time and a space, the prefix, the message as write() sends it and CR LF
+        int length = (_timestamps ? ELAPSED_TIME_SIZE : 0) + (LEVEL_PREFIX_SIZE - 1) + 2;
+        bool afterCarriageReturn = false;
+        for (const char *c = message; *c != '\0'; c++)
+        {
+            length += needsCarriageReturn(*c, afterCarriageReturn) ? 2 : 1;
+        }
+        if (length > Serial.availableForWrite())
+            return;
+    }
 
     if (_timestamps)
     {
@@ -37,14 +61,20 @@ void SerialLogger::_logFormatted(Level level, const char *message)
 // Write single character to serial output
 //
 // A line feed that does not follow a carriage return is written as CR LF.
-// Returns the number of characters written, 0 when muted.
+// Returns the number of characters written, 0 when muted. While Serial does
+// not transmit, a character for which the core has no room left, its carriage
+// return included, is dropped and 0 returned.
 size_t SerialLogger::write(uint8_t ch)
 {
     if (isMuted())
         return 0;
 
+    const bool carriageReturn = needsCarriageReturn((char)ch, _afterCarriageReturn);
+    if (!transmitterOn() && Serial.availableForWrite() < 1 + carriageReturn)
+        return 0;
+
     size_t result = 0;
-    if (needsCarriageReturn((char)ch, _afterCarriageReturn))
+    if (carriageReturn)
     {
         result += Serial.write('\r');
     }
@@ -72,7 +102,7 @@ size_t SerialLogger::write(const uint8_t *buffer, size_t size)
 // written and its flush() waits for those bytes to be sent, without end.
 void SerialLogger::flush()
 {
-    if (UCSR0B & _BV(TXEN0))
+    if (transmitterOn())
     {
         Serial.flush();
     }

@@ -33,7 +33,7 @@
 
 // Control register B of USART0, which stub/Arduino.h declares with its
 // transmitter bit, as the board has it. The port below sets the bit, and
-// SDCardLogger.cpp reads it.
+// SerialLogger.cpp and SDCardLogger.cpp read it.
 volatile uint8_t UCSR0B = 0;
 #define _BV(bit) (1 << (bit))
 
@@ -42,6 +42,7 @@ volatile uint8_t UCSR0B = 0;
 // the data register and 63 in its ring, and the write that brings one more
 // waits for room that never comes. That write returns here, and is noted. So
 // is a flush() while bytes are kept: the core waits for them to be sent.
+// availableForWrite() tells the room left in the ring, as the core does.
 struct SerialPort : public Print
 {
     static const size_t KEPT_SIZE = 64; // Bytes the core keeps for a transmitter that is off
@@ -53,6 +54,13 @@ struct SerialPort : public Print
 
     void begin(unsigned long) { UCSR0B |= _BV(TXEN0); }
     void end() { UCSR0B &= static_cast<uint8_t>(~_BV(TXEN0)); }
+
+    // The 63 bytes of the ring, less the kept bytes behind the first, which
+    // waits in the data register. A port that sends at once has the ring free.
+    int availableForWrite() const
+    {
+        return static_cast<int>(KEPT_SIZE - (kept.empty() ? 1 : kept.size()));
+    }
 
     void flush() override
     {
@@ -1493,6 +1501,60 @@ static void testSerialFlush()
     Serial.out.clear();
 }
 
+static void testSerialWithoutBegin()
+{
+    printf("SerialLogger while Serial does not transmit\n");
+    const std::string line80(80, 'x');
+    Serial.end();
+    Serial.out.clear();
+    SerialLogger logger;
+    CHECK(Serial.availableForWrite() == 63, "a port that keeps nothing tells 63 bytes of room, those of its ring");
+
+    logger.info("early");
+    CHECK(Serial.kept == "[INFO] early\r\n" && !Serial.blocked, "a short line logged before Serial.begin() waits in the port, as the core keeps it");
+    logger.info("%s", line80.c_str());
+    logger.infoF(F("%s"), line80.c_str());
+    logger.warn(String(line80.c_str()));
+    CHECK(!Serial.blocked, "three lines of 80 characters return, where the write behind the 64th byte would never return");
+    CHECK(Serial.kept == "[INFO] early\r\n", "each of them is dropped whole: no part of a line waits in the port");
+
+    // 50 bytes are left for the prefix of 7, the message and CR LF
+    logger.info("%s", (std::string(20, 'a') + "\n" + std::string(20, 'b')).c_str());
+    CHECK(Serial.kept == "[INFO] early\r\n" && !Serial.blocked, "a line feed in the message counts with its carriage return: 41 characters with one take 51 bytes and are dropped");
+    logger.info("%s", std::string(41, 'c').c_str());
+    CHECK(Serial.kept == "[INFO] early\r\n[INFO] " + std::string(41, 'c') + "\r\n" && !Serial.blocked, "41 characters without one take the 50 bytes left");
+
+    Serial.kept.clear();
+    clockMs = 3723004;
+    logger.setTimestampEnabled(true);
+    logger.info("%s", std::string(46, 'd').c_str());
+    CHECK(Serial.kept.empty() && !Serial.blocked, "a timestamp adds 9 bytes: 46 characters take 64, one more than the port tells");
+    logger.info("%s", std::string(45, 'e').c_str());
+    CHECK(Serial.kept == "01:02:03 [INFO] " + std::string(45, 'e') + "\r\n", "45 characters take the 63 it tells");
+    logger.setTimestampEnabled(false);
+    clockMs = 0;
+
+    CHECK(logger.print("\n") == 0 && Serial.kept.size() == 63 && !Serial.blocked, "a printed line feed that needs its carriage return does not go into the one byte left");
+    CHECK(logger.write(static_cast<uint8_t>('f')) == 1 && Serial.kept.size() == 64, "a character does");
+    CHECK(logger.write(static_cast<uint8_t>('g')) == 0 && logger.print(line80.c_str()) == 0 && logger.write(reinterpret_cast<const uint8_t *>("xy"), 2) == 0, "then the port is full, and write() and print() take nothing");
+    CHECK(!Serial.blocked && Serial.kept.size() == 64, "and return");
+    Serial.kept.clear();
+    CHECK(logger.print(line80.c_str()) == 64 && Serial.kept == line80.substr(0, 64) && !Serial.blocked, "80 printed characters into a port that keeps nothing: the 64 it keeps are taken and the rest is dropped");
+
+    Serial.kept.clear();
+    Serial.blocked = false;
+    Serial.begin(115200);
+    logger.info("on");
+    logger.print(line80.c_str());
+    CHECK(Serial.out == "[INFO] on\r\n" + line80 && Serial.kept.empty(), "after Serial.begin() lines and printed text go out whole again");
+    Serial.out.clear();
+    Serial.kept.assign(Serial.KEPT_SIZE, 'k');
+    logger.info("%s", line80.c_str());
+    CHECK(Serial.out == "[INFO] " + line80 + "\r\n", "while the port transmits, the room it tells is not asked: the core waits for room, which comes");
+    Serial.kept.clear();
+    Serial.out.clear();
+}
+
 // formatElapsedTime() of a time span, with bytes behind the buffer it may use to show what it leaves alone
 static std::string elapsed(uint32_t milliseconds)
 {
@@ -1570,5 +1632,6 @@ int main()
     testFormatter();
     testFormatterOverride();
     testSerialFlush();
+    testSerialWithoutBegin();
     return checkSummary();
 }

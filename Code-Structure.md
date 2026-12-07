@@ -977,14 +977,14 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 
 ## SerialLogger (SerialLogger.h)
 
-- `void _logFormatted(Level level, const char *message) override` // Protected: write a formatted message as one line, unless muted or below the minimum level
+- `void _logFormatted(Level level, const char *message) override` // Protected: write a formatted message as one line, unless muted or below the minimum level; while Serial does not transmit, a line that does not fit in the room the core has left is dropped whole
 - `void info(const char* fmt, ...)` // Log info message to Serial
 - `void warn(const char* fmt, ...)` // Log warning message to Serial
 - `void err(const char* fmt, ...)` // Log error message to Serial
 - `void debug(const char* fmt, ...)` // Log debug message to Serial
 - `using ILogger::debug`, `using ILogger::err`, `using ILogger::info`, `using ILogger::warn` // Keep the String overloads of ILogger beside the overrides above
-- `size_t write(uint8_t ch)` // Write single character to Serial
-- `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to Serial
+- `size_t write(uint8_t ch)` // Write single character to Serial; 0 while Serial does not transmit and the core has no room left for it
+- `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to Serial; while Serial does not transmit, characters the core has no room for are dropped
 - `void flush()` // Wait until Serial has sent what was written to it; returns at once while Serial does not transmit
 - `using ILogger::write` // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number
 - `void setTimestampEnabled(bool enabled)` // Start each log line with the time since power-on as HH:MM:SS (off by default); the Print path is written as it is
