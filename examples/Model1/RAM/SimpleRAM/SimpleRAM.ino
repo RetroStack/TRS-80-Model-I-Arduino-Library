@@ -68,13 +68,29 @@ void loop()
     delay(3000);
 }
 
+// Takes the bus, or says that it was refused: without a logger nothing says
+// why, and every read would return 0. The caller skips its step then.
+bool takeBus()
+{
+    if (Model1.activateTestSignal())
+    {
+        return true;
+    }
+    Serial.println(F("The bus was not taken; attach a logger to see why (docs/Troubleshooting.md)"));
+    Serial.println();
+    return false;
+}
+
 void demonstrateBasicMemoryOperations()
 {
     Serial.println(F("--- Basic Memory Operations ---"));
 
     // Take control of the bus
     Serial.println(F("Activating TEST signal..."));
-    Model1.activateTestSignal();
+    if (!takeBus())
+    {
+        return;
+    }
 
     // Basic read/write operations
     uint16_t testAddress = M1_RAM_START; // Start of RAM
@@ -128,7 +144,10 @@ void demonstrateDRAMRefresh()
     Serial.println();
 
     // Take control with refresh active
-    Model1.activateTestSignal();
+    if (!takeBus())
+    {
+        return;
+    }
 
     // Write test pattern
     uint16_t startAddr = M1_RAM_START;
@@ -194,7 +213,10 @@ void demonstrateSimpleMemoryTest()
 {
     Serial.println(F("--- Simple Memory Test ---"));
 
-    Model1.activateTestSignal();
+    if (!takeBus())
+    {
+        return;
+    }
 
     // Test a small range of RAM
     uint16_t testStart = M1_RAM_START;

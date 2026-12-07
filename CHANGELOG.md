@@ -20,6 +20,13 @@ the code. The release commit gives this entry its version, date and title.
   take the bus at reset and say so in a comment: press reset once the Model I
   runs. Neither `docs/README.md` nor `docs/PinMapping.md` calls the shield
   safe any more: it routes the lines and adds no protection.
+- **Examples:** the nine Model1 examples without a logger ignored what
+  `Model1.activateTestSignal()` returned. When it refused the bus nothing
+  said so, and every read after it returned 0: `SimpleROM` reported its ROMs
+  as empty or faulty and `SimpleModel1` printed `FAILED`, as a hardware fault
+  would. They now print that the bus was not taken, and that a logger says
+  why, and stop; `SimpleRAM` skips that demonstration and tries again on the
+  next pass.
 
 ### Added
 

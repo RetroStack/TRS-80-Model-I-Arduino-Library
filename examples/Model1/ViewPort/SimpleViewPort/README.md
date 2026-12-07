@@ -29,11 +29,13 @@ ViewPort workingViewPort = {10, 3, 44, 10};
 
 The dots outside the viewport stay untouched from the first demonstration on.
 
+When `Model1.activateTestSignal()` refuses the bus, the sketch prints `The bus was not taken; attach a logger to see why (docs/Troubleshooting.md)` and stops: it attaches no logger to `Model1`, which would log the reason, and without the bus every read returns 0.
+
 ## Hardware Requirements
 
 - Arduino Mega 2560. The library compiles for no other board.
 - A TRS-80 Model I that is switched on, with its screen, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
-- Serial Monitor at 115200 baud, for the line the sketch prints when the Model I appears to be off.
+- Serial Monitor at 115200 baud, for the line the sketch prints when the Model I appears to be off or the bus was refused.
 
 Switch the Arduino on first and the Model I right after it ([Power Order](../../../../docs/PinMapping.md#power-order)). The sketch takes the bus as it starts, so press the reset button of the Arduino or of the shield once the Model I runs. When pin 17 reads LOW at the start, the sketch prints `Pin 17 reads LOW: the Model I appears to be off, ...` and takes the bus all the same: a Model I without +5V on edge pin 39, or a pin 17 that is not wired to it, reads LOW as well.
 

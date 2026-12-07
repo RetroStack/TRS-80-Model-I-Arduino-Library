@@ -28,6 +28,8 @@ ISR(TIMER2_COMPA_vect)
 }
 ```
 
+When `Model1.activateTestSignal()` refuses the bus, the demonstration prints `The bus was not taken; attach a logger to see why (docs/Troubleshooting.md)` and is skipped, and the next pass tries again. The sketch attaches no logger to `Model1`, which would log the reason, and without the bus every read returns 0.
+
 ## Hardware Requirements
 
 - Arduino Mega 2560. The library compiles for no other board.

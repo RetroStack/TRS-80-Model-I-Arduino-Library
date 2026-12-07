@@ -45,8 +45,16 @@ void setup()
     // refreshed and loses its contents. Reset the Model 1 afterwards.
     Model1.begin();
 
-    // Take control of the TRS-80 bus
-    Model1.activateTestSignal();
+    // Take control of the TRS-80 bus. Without a logger nothing says why
+    // it was refused, so the sketch says that it was and stops.
+    if (!Model1.activateTestSignal())
+    {
+        Serial.println(F("The bus was not taken; attach a logger to see why (docs/Troubleshooting.md)"));
+        while (true)
+        {
+            delay(1000);
+        }
+    }
 
     Serial.println(F("=== Simple Cassette Example ==="));
     Serial.println(F("Basic cassette and video control operations"));

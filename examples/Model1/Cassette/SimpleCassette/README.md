@@ -29,6 +29,8 @@ float simpleDurations[] = {
 
 The frequencies are in Hz, the durations in fractions of a whole note.
 
+When `Model1.activateTestSignal()` refuses the bus, the sketch prints `The bus was not taken; attach a logger to see why (docs/Troubleshooting.md)` and stops: it attaches no logger to `Model1`, which would log the reason, and without the bus every read returns 0.
+
 ## Hardware Requirements
 
 - Arduino Mega 2560. The library compiles for no other board.

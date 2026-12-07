@@ -49,8 +49,16 @@ void setup()
     // this sketch holds the TEST signal for as long as it runs
     Model1.begin(2);
 
-    // Take control of the TRS-80 bus
-    Model1.activateTestSignal();
+    // Take control of the TRS-80 bus. Without a logger nothing says why
+    // it was refused, so the sketch says that it was and stops.
+    if (!Model1.activateTestSignal())
+    {
+        Serial.println(F("The bus was not taken; attach a logger to see why (docs/Troubleshooting.md)"));
+        while (true)
+        {
+            delay(1000);
+        }
+    }
 
     // Set to 64 character mode
     cassette.set64CharacterMode();
