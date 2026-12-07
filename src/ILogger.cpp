@@ -6,6 +6,9 @@
 
 #include "ILogger.h"
 
+// No logger is made before the constructors of the global objects run
+bool ILogger::_anyCreated = false;
+
 // Prefix the loggers of the library start a line of a level with
 //
 // The label between the brackets has four characters at every level, so that

@@ -652,7 +652,7 @@ static uint16_t skippedAllocFailureLines = 0;
 // trace. Without a logger nothing is logged and nothing is counted.
 bool canLogAllocFailure(ILogger *logger)
 {
-    if (logger == nullptr)
+    if (!ILogger::isSet(logger))
     {
         return false;
     }

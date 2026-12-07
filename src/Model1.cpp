@@ -197,7 +197,7 @@ __attribute__((noinline)) void Model1Class::_logDebugStep(const __FlashStringHel
 // Log the warnings of begin() that no logger has heard yet
 void Model1Class::_logBeginWarnings()
 {
-    if (!_logger)
+    if (!ILogger::isSet(_logger))
         return;
 
     if (_warningFlags & BEGIN_WARNING_INVALID_TIMER)
@@ -579,7 +579,7 @@ __attribute__((noinline)) void Model1Class::_noteUndrivenBus(uint8_t bus)
 // 8 or 9 processor cycles more before that strobe.
 __attribute__((always_inline)) inline void Model1Class::_driveMemoryAddress(uint16_t address)
 {
-    if (!_addressBus.tryWrite(address) && _logger)
+    if (!_addressBus.tryWrite(address) && ILogger::isSet(_logger))
     {
         _noteUndrivenBus(BUS_WARNING_ADDRESS_UNDRIVEN);
     }
@@ -588,7 +588,7 @@ __attribute__((always_inline)) inline void Model1Class::_driveMemoryAddress(uint
 // Put the address of an I/O cycle on the address bus
 __attribute__((always_inline)) inline void Model1Class::_driveIOAddress(uint8_t address)
 {
-    if (!_addressBus.tryWrite(address) && _logger)
+    if (!_addressBus.tryWrite(address) && ILogger::isSet(_logger))
     {
         _noteUndrivenBus(BUS_WARNING_ADDRESS_UNDRIVEN);
     }
@@ -643,7 +643,7 @@ bool Model1Class::writeMemory(uint16_t address, uint8_t data)
 
     // Set address and then data
     _driveMemoryAddress(address);
-    if (!_dataBus.tryWrite(data) && _logger)
+    if (!_dataBus.tryWrite(data) && ILogger::isSet(_logger))
     {
         _noteUndrivenBus(BUS_WARNING_DATA_UNDRIVEN);
     }
@@ -870,7 +870,7 @@ bool Model1Class::writeIO(uint8_t address, uint8_t data)
 
     // Set address and then data
     _driveIOAddress(address);
-    if (!_dataBus.tryWrite(data) && _logger)
+    if (!_dataBus.tryWrite(data) && ILogger::isSet(_logger))
     {
         _noteUndrivenBus(BUS_WARNING_DATA_UNDRIVEN);
     }
@@ -1246,7 +1246,7 @@ bool Model1Class::activateTestSignal()
 
     // Said before the bus is taken, so that the line does not add to the time
     // without refresh
-    if (_timer == -1 && _logger && !(_warningFlags & TEST_WARNING_UNREFRESHED))
+    if (_timer == -1 && ILogger::isSet(_logger) && !(_warningFlags & TEST_WARNING_UNREFRESHED))
     {
         _warningFlags |= TEST_WARNING_UNREFRESHED;
         _logger->warnF(F("Model1: activateTestSignal(): no memory refresh, so dynamic RAM loses its contents while TEST* is held; begin(1) or begin(2) selects a refresh timer"));
@@ -1254,7 +1254,7 @@ bool Model1Class::activateTestSignal()
 
     // A low DETECT_5V line does not refuse the bus: the pin is not wired to
     // edge pin 39 on every setup, and not every Model 1 supplies +5V there
-    if (_logger && !(_warningFlags & TEST_WARNING_UNPOWERED) && !isPowered())
+    if (ILogger::isSet(_logger) && !(_warningFlags & TEST_WARNING_UNPOWERED) && !isPowered())
     {
         _warningFlags |= TEST_WARNING_UNPOWERED;
         _logger->warnF(F("Model1: activateTestSignal(): DETECT_5V (pin 17) reads low, so the Model I appears to be off, unless pin 17 is not wired to edge pin 39 or this Model I has no +5V there; TEST* is activated anyway"));
@@ -1488,7 +1488,7 @@ uint64_t Model1Class::getStateConfigData() const
 void Model1Class::logState()
 {
     // The state is read only for a logger that takes info lines
-    if (!_logger || _logger->isMuted() || _logger->getMinimumLevel() > ILogger::LOGGER_LEVEL_INFO)
+    if (!ILogger::isSet(_logger) || _logger->isMuted() || _logger->getMinimumLevel() > ILogger::LOGGER_LEVEL_INFO)
         return;
 
     char *state = getState();
@@ -1564,7 +1564,7 @@ char *Model1Class::getVersion() const
 // Print memory contents to the logger
 bool Model1Class::printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
 {
-    if (!_logger)
+    if (!ILogger::isSet(_logger))
         return false;
 
     return printMemoryContents(*_logger, start, length, style, relative, bytesPerLine);
@@ -1685,7 +1685,7 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
     {
         // The card is asked why only for a logger: with an empty slot that
         // takes as long again as the mount that failed
-        if (_logger && !_logger->isMuted())
+        if (ILogger::isSet(_logger) && !_logger->isMuted())
             _logger->errF(F("Model1: dumpMemoryToSD(): cannot mount the SD card (%S)"), SDCard.getStatusText(SDCard.getStatus()));
         return false;
     }

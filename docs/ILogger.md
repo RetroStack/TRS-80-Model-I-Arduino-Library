@@ -117,7 +117,13 @@ ILogger *log = Model1.getLogger();     // nullptr when no logger was set
 ILogger::logWarnF(log, F("Checksum 0x%04X is not in the table"), 0xAE60);
 ```
 
-The arguments are evaluated before the test, with or without a logger. An argument that reads hardware or takes time belongs behind an `if (log)` of your own.
+The arguments are evaluated before the test, with or without a logger. An argument that reads hardware or takes time belongs behind an `if (ILogger::isSet(log))` of your own.
+
+```cpp
+static bool isSet(const ILogger *logger);
+```
+
+Tells whether a logger pointer is set, which is when it is not `nullptr`. The four helpers above test the pointer with it, and so do the classes of the library wherever they log. In a sketch that makes no logger object at all, `isSet()` is `false` without looking at the pointer: no logger constructor runs, so the compiler knows that the flag it reads stays `false`, and drops every line logged behind it, together with its text. Test a logger pointer of your own with `isSet()` too, so that your log lines leave the sketch in the same way.
 
 ### Print Interface
 
@@ -366,7 +372,7 @@ What the parts are for:
 - **Flushing.** `flush()` is the virtual method of `Print`, which does nothing. A logger that holds text back overrides it to write what it holds, as [SDCardLogger](SDCardLogger.md#print-interface) does, and [SerialLogger](SerialLogger.md#print-interface) overrides it to wait until `Serial` has sent what was written to it; `CompositeLogger::flush()` calls it on every logger.
 - **The destructor** of `ILogger` is virtual, so a logger can be deleted through an `ILogger *`.
 
-`ILogger` has four more protected members, which the loggers of the library use and a logger of your own rarely needs: `_forwardFormatted()` hands a formatted message to another logger unless that one drops the level, `_dispatch()` hands one to the level method of this logger as the argument of `"%s"`, `_formatFlash()` formats an `F()` line, and `_format(level, fmt, args, inFlash)` is the formatter behind it and behind the level methods of the library's loggers. `_format()` takes the format from RAM, or from flash when `inFlash` is true, logs nothing for a `nullptr` format and does not format a line that `_accepts()` drops; it formats into a buffer of `LOG_MESSAGE_SIZE` bytes and hands the message to `_logFormatted()`. A logger of your own can call it in its level methods in place of the `_log()` of the example above.
+`ILogger` has a protected constructor, `ILogger()`, which every logger is made through: it notes that the sketch has a logger, for `isSet()`. It has four more protected members, which the loggers of the library use and a logger of your own rarely needs: `_forwardFormatted()` hands a formatted message to another logger unless that one drops the level, `_dispatch()` hands one to the level method of this logger as the argument of `"%s"`, `_formatFlash()` formats an `F()` line, and `_format(level, fmt, args, inFlash)` is the formatter behind it and behind the level methods of the library's loggers. `_format()` takes the format from RAM, or from flash when `inFlash` is true, logs nothing for a `nullptr` format and does not format a line that `_accepts()` drops; it formats into a buffer of `LOG_MESSAGE_SIZE` bytes and hands the message to `_logFormatted()`. A logger of your own can call it in its level methods in place of the `_log()` of the example above.
 
 `_format()` is virtual. The `F()` forms reach it through the logger object, so the formatter, `vsnprintf()` and `vsnprintf_P()` with about 1.4 KB of flash, is linked only into a sketch that makes a logger. A logger of your own can override it to format in its own way; the override then also takes over what `ILogger::_format()` checks, the `nullptr` format and `_accepts()`, or calls `ILogger::_format()` for them. A logger written for an earlier version that declares a `_format(Level, const char *, va_list, bool)` of its own did hide the one of `ILogger`; since 2.3.0 it overrides it, and also receives the lines of the `F()` forms, with their format in flash and `inFlash` true.
 
@@ -375,7 +381,7 @@ What the parts are for:
 - **Where the text lives.** A string literal, `"Read failed"`, takes up SRAM from the start of the sketch to its end, whether its line is ever logged or not: the Mega copies every literal from flash to RAM at start-up. An `F("Read failed")` stays in flash and takes no SRAM. A `String` takes its text from the heap for as long as it exists.
 - **Stack.** While a line is formatted it takes `LOG_MESSAGE_SIZE` bytes, 255, on the stack, on top of the frames of the calls. A line to a `SerialLogger`, with or without `F()`, comes to about 330 bytes. The deepest path of the library, an `F()` line through a `CompositeLogger` into a `LoggerScreen` and a `SerialLogger` on an ST7789 display, comes to about 670 bytes, most of it for drawing the line. Both figures are added up from the stack frames in the compiled code; they were not measured on a running board. The library logs that an allocation failed only while `ALLOC_FAILURE_LOG_STACK` (800) bytes, that deepest path and a margin, are free between the heap and the stack, as `canLogAllocFailure()` in `utils.h` tells: an allocation fails when the heap has nearly met the stack, and the frames of the line would otherwise run into the heap. The lines it skips are counted, and the next line that has room reports the count. Do not log from an interrupt function.
 - **Time.** A line is written before the call returns. On `Serial` at 115200 baud a character takes about 87 microseconds, and a line that does not fit the transmit buffer of the core waits for it. The classes of the library therefore never log inside a bus cycle, and a sketch should not log while it holds the bus of the Model I without memory refresh.
-- **Size.** The `ILogger` part of a logger object is 5 bytes: the vtable pointer, the write error of `Print` and the byte for muting and the minimum level.
+- **Size.** The `ILogger` part of a logger object is 5 bytes: the vtable pointer, the write error of `Print` and the byte for muting and the minimum level. A sketch that makes no logger object pays for no log line: the lines behind `isSet()` and the helpers above leave the sketch with their text, and the formatter, which `_format()` reaches through the vtable, is not linked. A sketch that makes one, whether or not it ever sets it, carries all of them.
 
 ## Example
 

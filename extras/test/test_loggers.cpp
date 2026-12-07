@@ -597,6 +597,8 @@ static void testNullSafeLogging()
     CHECK(flashFormatCount() == formatted, "without a logger nothing is logged and nothing is formatted");
 
     SketchLogger sketch, direct;
+    const ILogger *setOne = &sketch;
+    CHECK(!ILogger::isSet(nullptr) && ILogger::isSet(setOne) && ILogger::isSet(&direct), "isSet() is false for no logger and true for a logger, once one is made");
     ILogger::logDebugF(&sketch, F("d %d"), 1);
     ILogger::logInfoF(&sketch, F("i %s"), "two");
     ILogger::logWarnF(&sketch, F("w 0x%04X %u"), 0x3C00u, 65535u);

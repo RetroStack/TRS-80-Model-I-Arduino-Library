@@ -238,7 +238,7 @@ static void reportNoDisplay(ILogger *logger, const __FlashStringHelper *function
 {
     static bool reported = false;
 
-    if (reported || logger == nullptr)
+    if (reported || !ILogger::isSet(logger))
     {
         return;
     }
@@ -554,7 +554,7 @@ bool M1ShieldClass::display()
         // Said once: the screens push in every pass. The flag is set before
         // the line is written, as a logger that draws comes back here.
         static bool reported = false;
-        if (!reported && _logger != nullptr)
+        if (!reported && ILogger::isSet(_logger))
         {
             reported = true;
             _logger->errF(F("M1Shield: display(): cannot update render target '%s' in a render pass; further failures in a render pass are not logged"), pass->getName());
@@ -630,7 +630,7 @@ bool M1ShieldClass::setScreen(Screen *screen)
     }
 
     // Automatically propagate logger from M1Shield to screen if screen doesn't have one
-    if (_logger && !screen->getLogger())
+    if (ILogger::isSet(_logger) && !screen->getLogger())
     {
         screen->setLogger(*_logger);
     }

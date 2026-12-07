@@ -146,6 +146,16 @@ public:
         va_end(args);
     }
 
+    // Whether a logger pointer is set: not nullptr. In a sketch that makes no
+    // logger object at all it is false without a test of the pointer, which
+    // lets the compiler drop every line, and its text, that is logged only
+    // when this is true. Inlined always: a call would keep the false from
+    // the code that tests it.
+    __attribute__((always_inline)) static inline bool isSet(const ILogger *logger)
+    {
+        return _anyCreated && logger != nullptr;
+    }
+
     // F() macro versions for a logger pointer that may be nullptr, which logs nothing. The arguments are
     // evaluated before that test: one that reads hardware or takes time belongs behind a test of the caller's own.
 
@@ -153,7 +163,7 @@ public:
     template <typename... Args>
     __attribute__((always_inline)) static inline void logInfoF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)
     {
-        if (logger)
+        if (isSet(logger))
         {
             logger->infoF(fmt, args...);
         }
@@ -163,7 +173,7 @@ public:
     template <typename... Args>
     __attribute__((always_inline)) static inline void logWarnF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)
     {
-        if (logger)
+        if (isSet(logger))
         {
             logger->warnF(fmt, args...);
         }
@@ -173,7 +183,7 @@ public:
     template <typename... Args>
     __attribute__((always_inline)) static inline void logErrF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)
     {
-        if (logger)
+        if (isSet(logger))
         {
             logger->errF(fmt, args...);
         }
@@ -183,7 +193,7 @@ public:
     template <typename... Args>
     __attribute__((always_inline)) static inline void logDebugF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)
     {
-        if (logger)
+        if (isSet(logger))
         {
             logger->debugF(fmt, args...);
         }
@@ -225,9 +235,20 @@ public:
 private:
     static const uint8_t MUTED = 0x80; // Bit of _threshold that mute() sets
 
+    // Whether a logger object was ever made. Only the constructor sets it, so
+    // in a sketch that makes none nothing writes it and the compiler takes it
+    // for the false it starts as.
+    static bool _anyCreated;
+
     uint8_t _threshold = LOGGER_LEVEL_DEBUG; // Lowest level that is logged; with MUTED set it lies above every level
 
 protected:
+    // Every logger is made through this: it notes that there is a logger
+    ILogger()
+    {
+        _anyCreated = true;
+    }
+
     // Whether a line of a level is logged: the logger is not muted and the level is not below its minimum level
     bool _accepts(Level level) const
     {

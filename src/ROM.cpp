@@ -226,7 +226,7 @@ bool ROM::dumpAllROMsToSDF(const __FlashStringHelper *filename)
 bool ROM::printROMContents(uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
 {
     ILogger *logger = getLogger();
-    if (!logger)
+    if (!ILogger::isSet(logger))
         return false;
 
     return printROMContents(*logger, rom, style, relative, bytesPerLine);

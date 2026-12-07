@@ -228,7 +228,7 @@ void FileBrowser::_takeViewState(ViewState &state)
         }
     }
 
-    if (state.logger != nullptr)
+    if (ILogger::isSet(state.logger))
     {
         setLogger(*state.logger);
     }
@@ -1228,7 +1228,7 @@ Screen *FileBrowser::actionTaken(ActionTaken action, int8_t offsetX, int8_t offs
         // where the user asked for the card to be read, and only for a logger
         // that keeps the line.
         ILogger *logger = getLogger();
-        if (_hasErrorState() && logger != nullptr && !logger->isMuted() && logger->getMinimumLevel() == ILogger::LOGGER_LEVEL_DEBUG)
+        if (_hasErrorState() && ILogger::isSet(logger) && !logger->isMuted() && logger->getMinimumLevel() == ILogger::LOGGER_LEVEL_DEBUG)
         {
             ILogger::logDebugF(logger, F("FileBrowser[%s]: actionTaken(): the card: %S"), _logName(), SDCard.getStatusText(SDCard.getStatus()));
         }

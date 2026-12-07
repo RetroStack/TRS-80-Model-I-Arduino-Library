@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- **Loggers:** `ILogger::isSet(logger)`, whether a logger pointer is set.
+  Testing a pointer with it in place of `if (logger)` lets the sketch's own
+  log lines leave a build that has no logger, too.
+
 ### Changed
 
 - **Build:** the library is linked from an archive (`dot_a_linkage=true` in
@@ -18,6 +24,14 @@
   of `ILogger`, now overrides it and also receives the lines of the `F()`
   forms, with their format in flash
   ([ILogger](docs/ILogger.md#implementing-a-logger)).
+- **Loggers:** a sketch that makes no logger object loses every log line of
+  the library, with its text, at compile time: 2.9 KB of flash in
+  SimpleModel1, 1.8 KB in SimpleScreen. `ILogger` notes in a new protected
+  constructor that a logger was made, and the classes of the library test
+  their logger pointer with the new `ILogger::isSet()`, which without a
+  logger object is `false` for the compiler. A sketch with a logger, set or
+  not, logs as before and takes 0.2 to 0.4 KB of flash more for the extra
+  test.
 
 ## 2.2.1 - 2 December 2026 - Workbench Benches for the Examples
 

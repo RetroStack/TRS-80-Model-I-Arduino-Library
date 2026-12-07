@@ -822,7 +822,7 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
     {
         // The card is asked why only for a logger: with an empty slot that takes
         // as long again as the mount that failed
-        if (logger && !logger->isMuted())
+        if (ILogger::isSet(logger) && !logger->isMuted())
             logger->errF(F("Video: captureToSD(): cannot mount the SD card (%S)"), SDCard.getStatusText(SDCard.getStatus()));
         return false;
     }

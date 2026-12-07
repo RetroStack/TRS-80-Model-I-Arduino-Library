@@ -956,6 +956,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `void warnF(const __FlashStringHelper *fmt, ...)` // Log warning message from FlashString (F() macro)
 - `void errF(const __FlashStringHelper *fmt, ...)` // Log error message from FlashString (F() macro)
 - `void debugF(const __FlashStringHelper *fmt, ...)` // Log debug message from FlashString (F() macro)
+- `static bool isSet(const ILogger *logger)` // Whether a logger pointer is set, not nullptr; in a sketch that makes no logger object it is false without a test, so that the compiler drops every line logged behind it
 - `template <typename... Args> static inline void logInfoF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log info message from F() format to a logger pointer that may be nullptr, which logs nothing; takes the place of `if (logger) logger->infoF(...)`
 - `template <typename... Args> static inline void logWarnF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log warning message from F() format to a logger pointer that may be nullptr
 - `template <typename... Args> static inline void logErrF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log error message from F() format to a logger pointer that may be nullptr
@@ -964,6 +965,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `virtual size_t write(const uint8_t *buffer, size_t size) = 0` // Write buffer of characters (Print interface)
 - `using Print::write` // Keep write(const char*) and write(const char*, size_t) of Print beside the two above, which hide them
 - `size_t write(unsigned long n)`, `size_t write(long n)`, `size_t write(unsigned int n)`, `size_t write(int n)` // Write the low byte of a number, or a character, as one character, as Serial does; with them write(0) is a byte
+- `ILogger()` // Protected: every logger is made through it; it notes that the sketch has a logger, for isSet()
 - `bool _accepts(Level level) const` // Protected: whether a line of a level is logged, which is when the logger is not muted and the level is not below its minimum level
 - `virtual void _logFormatted(Level level, const char* message)` // Protected: log a message that is already formatted; the default hands it to the level methods as the argument of "%s"
 - `static void _forwardFormatted(ILogger &logger, Level level, const char *message)` // Protected: hand a formatted message to another logger, unless that logger drops the lines of the level
