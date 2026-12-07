@@ -809,6 +809,22 @@ static void testContentMessageForms()
     takeEvents();
 }
 
+// A browser whose list of text extensions found no memory as it was made
+static void testExtensionsWithoutMemory()
+{
+    printf("a file browser whose text extensions found no memory\n");
+
+    startShield("A", 320, 240);
+    failingAllocations = 1;
+    FileBrowser *browser = new FileBrowser("/");
+    failingAllocations = 1;
+    const bool withoutMemory = browser->resetTextExtensions();
+    failingAllocations = 0;
+    CHECK(!withoutMemory, "resetTextExtensions() returns false while the list finds no memory");
+    CHECK(browser->resetTextExtensions(), "and true once it has the memory");
+    delete browser;
+}
+
 // With --trace the draw-call trace of test_screens_trace.cpp, in place of the checks
 int main(int argc, char **argv)
 {
@@ -836,6 +852,7 @@ int main(int argc, char **argv)
     testScreenLists();
     testScreenViewers();
     testContentMessageForms();
+    testExtensionsWithoutMemory();
 
     return checkSummary();
 }

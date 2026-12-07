@@ -330,12 +330,9 @@ bool TextFileViewer::scrollRight()
 }
 
 // Reset horizontal scroll to the first column
-void TextFileViewer::resetHorizontalScroll()
+bool TextFileViewer::resetHorizontalScroll()
 {
-    if (_horizontalOffset > 0)
-    {
-        _scrollTo(0);
-    }
+    return _horizontalOffset == 0 || _scrollTo(0);
 }
 
 // Draw a mark of one character at a place on the display, in the color of

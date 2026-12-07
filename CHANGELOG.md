@@ -468,6 +468,15 @@ the code. The release commit gives this entry its version, date and title.
   logger of the browser, set with `setLogger()`. It logged to the logger of
   `M1Shield`, or nowhere when `M1Shield` had none. What the constructor of
   the viewer logs still goes to the logger of `M1Shield`.
+- **Return values:** four more methods that can refuse return `bool`, as
+  their siblings do since 2.2.0: `TextFileViewer::resetHorizontalScroll()`
+  and `FileBrowser::addTextExtension()`, `setTextExtensions()` and
+  `resetTextExtensions()` returned nothing. Each returns `true` when it did
+  its work and `false` when it did not: a page that cannot be read, an
+  extension that is not added, fewer extensions stored than given or a null
+  array, no memory for the built-in list. `addTextExtension()` returns `true`
+  for an extension the list has already. A sketch that ignores the result
+  compiles and behaves as before; the log lines are unchanged.
 
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 

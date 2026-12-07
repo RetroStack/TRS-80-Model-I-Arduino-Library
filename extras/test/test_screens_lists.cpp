@@ -1127,6 +1127,43 @@ static void testBrowserTextForms()
     loadCard();
 }
 
+// Whether a method of FileBrowser returns bool, with a T for its argument
+template <typename T, typename B = FileBrowser>
+static bool addReturnsBool() { return std::is_same<decltype(std::declval<B &>().addTextExtension(std::declval<T>())), bool>::value; }
+template <typename T, typename B = FileBrowser>
+static bool addFReturnsBool() { return std::is_same<decltype(std::declval<B &>().addTextExtensionF(std::declval<T>())), bool>::value; }
+
+// What the setters of the text extensions say of the list they leave
+static void testBrowserExtensionResults()
+{
+    printf("what the setters of the text extensions of a file browser return\n");
+
+    CHECK(addReturnsBool<String>() && addReturnsBool<const char *>() && addFReturnsBool<const __FlashStringHelper *>(), "addTextExtension() in each form says whether the extension is in the list");
+    CHECK((std::is_same<decltype(std::declval<FileBrowser &>().setTextExtensions(nullptr, 0)), bool>::value && std::is_same<decltype(std::declval<FileBrowser &>().resetTextExtensions()), bool>::value),
+          "setTextExtensions() and resetTextExtensions() say whether the list holds what they were to put in it");
+
+    static WarnLines logger;
+    startShield("A", 320, 240);
+    loadCard();
+    BrowserProbe *browser = openWarningBrowser(logger);
+    CHECK(browser->addTextExtension("bas") && browser->addTextExtension(String("BAS")) && browser->addTextExtensionF(F(".bas")), "addTextExtension() returns true for a new extension and for one the list has");
+    CHECK(!browser->addTextExtension(String::invalid()), "and false for one whose copy failed");
+    browser->clearTextExtensions();
+    bool taken = true;
+    for (unsigned int i = 0; i < 255; i++)
+    {
+        taken = browser->addTextExtension(String(i)) && taken;
+    }
+    CHECK(taken && !browser->addTextExtension("bas") && !browser->addTextExtensionF(F("bas")), "255 are taken, and a 256th returns false");
+
+    const String extensions[] = {String("bas"), String("txt")};
+    CHECK(browser->setTextExtensions(extensions, 2) && browser->setTextExtensions(extensions, 0), "setTextExtensions() returns true when it stores every entry, none for a count of 0");
+    const String broken[] = {String("bas"), String::invalid()};
+    CHECK(!browser->setTextExtensions(broken, 2) && !browser->setTextExtensions(nullptr, 2), "and false when it stores fewer, or is given no array");
+    CHECK(browser->resetTextExtensions(), "resetTextExtensions() returns true when the built-in list is back");
+    loadCard();
+}
+
 // How often the calls a test took print a text
 static std::string printsOf(const std::string &calls, const char *text)
 {
@@ -1248,6 +1285,7 @@ void testScreenLists()
     testBrowserCard();
     testBrowserBack();
     testBrowserTextForms();
+    testBrowserExtensionResults();
     testBrowserHeld();
     testBrowserFooterFollowsFolder();
     testBrowserDrawsOnce();

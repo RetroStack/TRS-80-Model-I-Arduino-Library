@@ -100,7 +100,7 @@ public:
     bool goToLastPage();          // Go to last page
     bool scrollLeft();            // Scroll left horizontally; false at the first column or if the page cannot be loaded
     bool scrollRight();           // Scroll right horizontally; false when no line of the page reaches beyond the view or if the page cannot be loaded
-    void resetHorizontalScroll(); // Reset horizontal scroll to beginning
+    bool resetHorizontalScroll(); // Reset horizontal scroll to beginning; false if the page cannot be loaded, which leaves the view at the column it was at
 
     // Status
     uint32_t getCurrentPage() const;  // Get current page number (1-based for display)

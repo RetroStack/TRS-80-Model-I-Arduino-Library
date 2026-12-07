@@ -15,6 +15,8 @@
 #include "BinaryFileViewer.h"
 #include "FileBrowser.h"
 #include "TextFileViewer.h"
+#include <type_traits>
+#include <utility>
 
 // Make a text viewer of a file the current screen and forget what that drew
 static TextFileViewer *openText(const char *path)
@@ -185,6 +187,32 @@ static void testTextColumns()
     viewer->setTextSize(2);
     viewer->setTextSize(0);
     checkText(std::to_string(viewer->getTextSize()), "1", "a text size of 0 is taken as 1, as a console takes it");
+    loadCard();
+}
+
+// What resetHorizontalScroll() says of the view it brings back to the first column
+static void testTextScrollReset()
+{
+    printf("a text viewer brought back to its first column\n");
+
+    CHECK((std::is_same<decltype(std::declval<TextFileViewer &>().resetHorizontalScroll()), bool>::value), "resetHorizontalScroll() says whether the view is at the first column");
+
+    startShield("A", 320, 240);
+    loadCard();
+    TextFileViewer *viewer = openText("/GAMES/ZORK.TXT");
+    fakeCard().inserted = false;
+    CHECK(viewer->resetHorizontalScroll(), "at the first column it returns true without reading the card");
+    fakeCard().inserted = true;
+    viewer->scrollRight();
+    fakeCard().inserted = false;
+    CHECK(!viewer->resetHorizontalScroll(), "off it, with the card pulled, it returns false");
+    fakeCard().inserted = true;
+    CHECK(viewer->resetHorizontalScroll() && !holds(shown(viewer), "Col "), "with the card back it returns true and the view is at the first column");
+    viewer->scrollRight();
+    fakeCard().inserted = false;
+    viewer->resetHorizontalScroll();
+    fakeCard().inserted = true;
+    CHECK(viewer->scrollLeft() && !holds(shown(viewer), "Col "), "the one that failed left the view at its column: one step left brings it to the first column");
     loadCard();
 }
 
@@ -579,6 +607,7 @@ void testScreenViewers()
     testTextRetry();
     testTextAutoEnd();
     testTextColumns();
+    testTextScrollReset();
     testTextLargeSize();
     testTextLineEnds();
     testHexRows();

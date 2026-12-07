@@ -567,7 +567,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool goToLastPage()` // Go to last page
 - `bool scrollLeft()` // Scroll left horizontally; false at the first column or if the page cannot be loaded
 - `bool scrollRight()` // Scroll right horizontally; false when no line of the page reaches beyond the view or if the page cannot be loaded
-- `void resetHorizontalScroll()` // Reset horizontal scroll to beginning
+- `bool resetHorizontalScroll()` // Reset horizontal scroll to beginning; false if the page cannot be loaded, which leaves the view at the column it was at
 - `uint32_t getCurrentPage() const` // Get current page number (1-based for display)
 - `uint32_t getCurrentPageIndex() const` // Get current page index (0-based), the number goToPage() takes
 - `uint32_t getTotalPages() const` // Get total number of pages
@@ -611,12 +611,12 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `explicit FileBrowser(const __FlashStringHelper* directoryOrPath, const __FlashStringHelper* targetFile = nullptr, bool restrictToRoot = false)` // The same from FlashStrings (F() macro); a null targetFile selects none
 - `explicit FileBrowser(decltype(nullptr), const char* targetFile = nullptr, bool restrictToRoot = false)` // The same for a directoryOrPath of nullptr, which the two forms above would both take: the top of the card, or no root it can use
 - `~FileBrowser() override` // Destructor
-- `void addTextExtension(String extension)` // Add file extension to open with TextFileViewer
-- `void addTextExtension(const char* extension)` // Add file extension to open with TextFileViewer, from a C string
-- `void addTextExtensionF(const __FlashStringHelper* extension)` // Add file extension to open with TextFileViewer, from FlashString (F() macro)
+- `bool addTextExtension(String extension)` // Add file extension to open with TextFileViewer; false when it is not in the list afterwards: no room or memory for it
+- `bool addTextExtension(const char* extension)` // Add file extension to open with TextFileViewer, from a C string; false as above
+- `bool addTextExtensionF(const __FlashStringHelper* extension)` // Add file extension to open with TextFileViewer, from FlashString (F() macro); false as above
 - `void clearTextExtensions()` // Empty the list of text extensions: every file then opens with BinaryFileViewer
-- `void resetTextExtensions()` // Put the built-in list of text extensions back: log and txt
-- `void setTextExtensions(const String* extensions, uint8_t count)` // Set text extensions array
+- `bool resetTextExtensions()` // Put the built-in list of text extensions back: log and txt; false, the list as it was, without the memory for it
+- `bool setTextExtensions(const String* extensions, uint8_t count)` // Set text extensions array; false for a null array, which changes nothing, and when fewer than count could be stored
 - `bool navigateToDirectory(String directory)` // Public method to navigate to directory
 - `bool navigateToDirectory(const char* directory)` // Navigate to directory, from a C string
 - `bool navigateToDirectoryF(const __FlashStringHelper* directory)` // Navigate to directory, from FlashString (F() macro)

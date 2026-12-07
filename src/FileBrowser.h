@@ -105,12 +105,12 @@ public:
     bool open() override; // Initialize and load directory
 
     // Configuration
-    void addTextExtension(String extension);                         // Add file extension to open with TextFileViewer
-    void addTextExtension(const char *extension);                    // Add file extension to open with TextFileViewer, from a C string
-    void addTextExtensionF(const __FlashStringHelper *extension);    // Add file extension to open with TextFileViewer, from FlashString (F() macro)
+    bool addTextExtension(String extension);                         // Add file extension to open with TextFileViewer; false when it is not in the list afterwards: no room or memory for it
+    bool addTextExtension(const char *extension);                    // Add file extension to open with TextFileViewer, from a C string; false as above
+    bool addTextExtensionF(const __FlashStringHelper *extension);    // Add file extension to open with TextFileViewer, from FlashString (F() macro); false as above
     void clearTextExtensions();                                      // Empty the list of text extensions: every file then opens with BinaryFileViewer
-    void resetTextExtensions();                                      // Put the built-in list of text extensions back: log and txt
-    void setTextExtensions(const String *extensions, uint8_t count); // Set text extensions array
+    bool resetTextExtensions();                                      // Put the built-in list of text extensions back: log and txt; false, the list as it was, without the memory for it
+    bool setTextExtensions(const String *extensions, uint8_t count); // Set text extensions array; false for a null array, which changes nothing, and when fewer than count could be stored
 
     // Directory navigation
     bool navigateToDirectory(String directory);        // Public method to navigate to directory

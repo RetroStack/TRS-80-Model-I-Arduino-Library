@@ -1137,8 +1137,9 @@ void FileBrowser::_normalizeTextExtension(String &extension, const __FlashString
     }
 }
 
-// Add file extension to open with TextFileViewer
-void FileBrowser::addTextExtension(String extension)
+// Add file extension to open with TextFileViewer. True when the list has
+// it afterwards, also when it had it already.
+bool FileBrowser::addTextExtension(String extension)
 {
     _normalizeTextExtension(extension, F("addTextExtension"));
 
@@ -1146,7 +1147,7 @@ void FileBrowser::addTextExtension(String extension)
     for (uint8_t i = 0; i < _textExtensionCount; i++)
     {
         if (_textExtensions[i] == extension)
-            return;
+            return true;
     }
 
     // A uint8_t count saturates at 255, where +1 truncates to 0 and skips the
@@ -1162,21 +1163,22 @@ void FileBrowser::addTextExtension(String extension)
             const char *text = extension.c_str();
             ILogger::logWarnF(getLogger(), F("FileBrowser[%s]: addTextExtension(): '%s' cannot be stored; not added"), _logName(), (text != nullptr) ? text : "");
         }
-        return;
+        return false;
     }
     _textExtensionCount++;
+    return true;
 }
 
 // Add file extension to open with TextFileViewer, from a C string
-void FileBrowser::addTextExtension(const char *extension)
+bool FileBrowser::addTextExtension(const char *extension)
 {
-    addTextExtension(String(extension));
+    return addTextExtension(String(extension));
 }
 
 // Add file extension to open with TextFileViewer, from FlashString (F() macro)
-void FileBrowser::addTextExtensionF(const __FlashStringHelper *extension)
+bool FileBrowser::addTextExtensionF(const __FlashStringHelper *extension)
 {
-    addTextExtension(String(extension));
+    return addTextExtension(String(extension));
 }
 
 // Empty the list of text extensions. No file is a text file then, and every
@@ -1187,22 +1189,26 @@ void FileBrowser::clearTextExtensions()
 }
 
 // Put the built-in list of text extensions back, in place of whatever the
-// list holds. Without the memory for it the list stays as it is.
-void FileBrowser::resetTextExtensions()
+// list holds. Without the memory for it the list stays as it is, and the
+// result is false.
+bool FileBrowser::resetTextExtensions()
 {
-    if (_ensureTextExtensionCapacity(2))
+    if (!_ensureTextExtensionCapacity(2))
     {
-        _textExtensions[0] = F("log");
-        _textExtensions[1] = F("txt");
-        _textExtensionCount = 2;
+        return false;
     }
+    _textExtensions[0] = F("log");
+    _textExtensions[1] = F("txt");
+    _textExtensionCount = 2;
+    return true;
 }
 
-// Set text extensions array
-void FileBrowser::setTextExtensions(const String *extensions, uint8_t count)
+// Set text extensions array. False for a null array, which changes nothing,
+// and when fewer than count could be stored.
+bool FileBrowser::setTextExtensions(const String *extensions, uint8_t count)
 {
     if (!extensions)
-        return;
+        return false;
 
     // A failed grow leaves the old, smaller array in place. Store what fits
     // rather than assigning the requested count and writing past the end,
@@ -1228,6 +1234,7 @@ void FileBrowser::setTextExtensions(const String *extensions, uint8_t count)
     {
         ILogger::logWarnF(getLogger(), F("FileBrowser[%s]: setTextExtensions(): %u of %u extensions cannot be stored"), _logName(), (unsigned)(count - stored), (unsigned)count);
     }
+    return stored == count;
 }
 
 // Public method to navigate to directory
