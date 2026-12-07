@@ -9,6 +9,9 @@
  * - The library keeps the one block it read last. A read of that block does
  *   not go to the card, so looking a file up in a directory block that is
  *   still held succeeds on a card that no longer answers.
+ * - begin() reads block 0 through that cache, which it does not clear: a
+ *   block 0 still held from the card before decides whether the card in the
+ *   slot mounts. SdVolume::cacheClear() forgets the block held.
  * - peek() on a file that never opened returns 0, not -1.
  * - An empty path opens the top folder, and a null path is read through.
  * - begin() says only that it failed. Why shows below the file system: an
@@ -30,6 +33,7 @@
 enum Block
 {
     NO_BLOCK,
+    BOOT_BLOCK,      // Block 0, which says whether the card holds a volume
     DIRECTORY_BLOCK, // Holds the entry of "FILE.TXT", if there is one
     DATA_BLOCK       // Holds the content of "FILE.TXT"
 };
@@ -44,8 +48,12 @@ struct FakeCard
     bool unformatted; // The card works, and holds no volume the library can mount
 
     Block held;         // The block the library read last
+    bool heldVolume;    // What block 0 said when it was read: whether its card holds a volume
     bool heldHasFile;   // What the directory block said when it was read
     bool heldFileEmpty; // And whether it said the file was empty
+
+    std::string calls; // SD.begin() as B and SdVolume::cacheClear() as C, in the order they came
+    int clears;        // Calls to SdVolume::cacheClear()
 
     int begins;       // Calls to SD.begin()
     int opens;        // Calls to SD.open()
@@ -120,13 +128,31 @@ SDClass SD;
 bool SDClass::begin(uint8_t csPin)
 {
     card.begins++;
+    card.calls += 'B';
     card.lastPin = csPin;
     card.initialised = card.inserted && !card.faulty;
-    if (card.initialised)
+    if (!card.initialised)
     {
-        card.held = NO_BLOCK; // Mounting reads the boot sector
+        return false;
     }
-    return card.initialised && !card.unformatted;
+
+    // Mounting reads block 0 through the cache
+    if (card.held != BOOT_BLOCK)
+    {
+        card.held = BOOT_BLOCK;
+        card.heldVolume = !card.unformatted;
+    }
+    return card.heldVolume;
+}
+
+// No test here leaves a changed block in the cache, so there is nothing to
+// write back before the block is forgotten
+uint8_t *SdVolume::cacheClear()
+{
+    card.clears++;
+    card.calls += 'C';
+    card.held = NO_BLOCK;
+    return nullptr;
 }
 
 File SDClass::open(const char *filepath, uint8_t mode)
@@ -568,7 +594,7 @@ static void testStatusAfterFailedMount()
     SDCardClass unformatted;
     CHECK(!unformatted.mount(), "a card without a FAT volume does not mount");
     CHECK(unformatted.getStatus() == SD_CARD_STATUS_NO_FAT_VOLUME, "the status is no FAT volume, not a missing card");
-    CHECK(card.probes == 1 && card.begins == 2, "the card answered, and one more mount showed that the volume is what is missing");
+    CHECK(card.probes == 1 && card.begins == 3 && card.calls == "BBCB", "the card answered, and two more mounts, the second after the block cache was cleared, showed that the volume is what is missing");
     CHECK(!unformatted.isMounted(), "nothing is remembered as mounted");
     File file = unformatted.open("FILE.TXT", FILE_READ);
     CHECK(!file && card.opens == 0, "and no file is asked of it");
@@ -597,6 +623,42 @@ static void testStatusMountsGoodCard()
     card.unformatted = true;
     pullAndReinsert();
     CHECK(!late.remount() && late.getStatus() == SD_CARD_STATUS_NO_FAT_VOLUME, "swapped for a card without a FAT volume, the status says so");
+}
+
+// The block cache of the SD library, which outlives a mount and a swap
+static void testBlockCache()
+{
+    printf("the block cache across mounts\n");
+    freshCard();
+    SDCardClass sd;
+    CHECK(sd.remount() && card.calls == "BC", "a remount() that succeeds clears the block cache after SD.begin()");
+    pullAndReinsert();
+    card.unformatted = true;
+    CHECK(!sd.remount(), "so a card without a volume swapped in after that mount is read from its own block 0, not mounted with that of the card before");
+
+    pull();
+    card.calls.clear();
+    CHECK(!sd.remount() && card.calls == "B", "a remount() that fails leaves the cache alone: a changed block in it would be written to no card, and every later mount would fail");
+    CHECK(sd.getStatus() == SD_CARD_STATUS_NO_CARD && card.calls == "B", "and so does getStatus() for an empty slot");
+
+    freshCard();
+    card.faulty = true;
+    SDCardClass faulty;
+    CHECK(!faulty.mount() && faulty.getStatus() == SD_CARD_STATUS_CARD_ERROR && card.clears == 0, "and for a card that gives up in its initialisation");
+
+    printf("a good card after one without a volume\n");
+    freshCard();
+    card.unformatted = true;
+    SDCardClass swapped;
+    CHECK(!swapped.mount(), "a card without a volume does not mount");
+    pullAndReinsert();
+    card.unformatted = false;
+    card.calls.clear();
+    CHECK(!swapped.mount() && card.calls == "B", "nor does a good card swapped in for it, whose mount reads block 0 from the cache, and the mount that failed leaves the cache alone");
+    CHECK(swapped.getStatus() == SD_CARD_STATUS_OK && swapped.isMounted(), "getStatus() mounts that card");
+    CHECK(card.probes == 1 && card.calls == "BBCBC", "the card answered, a mount from the cache failed, and the cache was cleared before one more mount, which cleared it again as it succeeded");
+    File file = swapped.open("FILE.TXT", FILE_READ);
+    CHECK(file && card.begins == 4, "files open on that mount");
 }
 
 static void testMountingNeverAsksForStatus()
@@ -636,6 +698,7 @@ int main()
     testStatusWhileMounted();
     testStatusAfterFailedMount();
     testStatusMountsGoodCard();
+    testBlockCache();
     testMountingNeverAsksForStatus();
 
     return checkSummary();

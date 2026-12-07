@@ -119,7 +119,7 @@ if (!file) {
 How it works, and what it costs:
 
 - **While a mount is remembered the answer is `SD_CARD_STATUS_OK` and the card is not touched**, exactly as with `isMounted()`. A card that was pulled since still counts as mounted until `open()` or `remount()` notices.
-- **Without a mount the card is asked.** `SD.begin()` does not report why it fails, so `getStatus()` initialises the card by itself with the SD library's `Sd2Card` class and looks at its error code. If the card answers, it mounts it with `remount()`: a mount that succeeds makes the status `SD_CARD_STATUS_OK` and is remembered, and one that fails means that the volume is what is missing.
+- **Without a mount the card is asked.** `SD.begin()` does not report why it fails, so `getStatus()` initialises the card by itself with the SD library's `Sd2Card` class and looks at its error code. If the card answers, it mounts it with `remount()`: a mount that succeeds makes the status `SD_CARD_STATUS_OK` and is remembered. When that mount fails, `getStatus()` empties the block the SD library keeps, which can still hold one of a card before (see [Card Swaps](#card-swaps)), and mounts once more. A second mount that fails means that the volume is what is missing.
 - **Mounting does not get slower.** `mount()`, `remount()` and `open()` never look for the reason of a failure. Only `getStatus()` does, and only when nothing is mounted.
 - **An empty slot takes time.** The SD library waits two seconds for a card before it gives up. After a mount that failed for that reason, `getStatus()` waits those two seconds once more, so a failed `open()` followed by `getStatus()` holds the sketch up for about four seconds. Ask for the status when you are about to tell the user what is wrong, not in a loop. The two seconds are the time-out of the SD library (`SD_INIT_TIMEOUT`); the wait has not been timed on a board.
 
@@ -131,6 +131,8 @@ A remembered mount goes stale when the card is pulled, even if the same card is 
 
 Opening the file is not proof on its own. The SD library keeps the last block it read, and it can find a file in that block without asking the card.
 
+`SD.begin()` does not empty that block either, so it outlives a mount and a swap. A mount that succeeds, through any call of `SDCard`, empties it, so that a card swapped in later is read from its own blocks.
+
 What this costs: a file that is missing or empty proves nothing, so opening one on a remembered mount initialises the card again - the same work every operation did before `SDCard` existed.
 
 What it does not cover:
@@ -138,6 +140,8 @@ What it does not cover:
 - **Folders.** The root folder of a FAT16 card opens without a read from the card, and its first block can be the one the SD library holds, so the byte `open()` reads proves nothing for it. A listing that comes back empty on a remembered mount may come from a card that does not answer: call `remount()` and list again, as `FileBrowser` does, or call `remount()` before listing.
 - **`mount()` and `isMounted()`.** Both report what is remembered. Call `remount()` before using `SD.exists()`, `SD.remove()` or `SD.mkdir()` directly when the card may have been swapped.
 - **A card pulled while a file is open.** Reads and writes on that file fail as the SD library reports them.
+- **A card after one that could not be mounted.** After a card without a FAT volume, a blank card or an exFAT card without a partition table for one, the block the SD library keeps is the first block of that card. Every mount then fails, also on a good card, and `FileBrowser` shows "No SD card". `getStatus()` empties the block and mounts the card; `M1Shield.getSDCardStatus()` and `SDCardLogger::begin()` call it. Otherwise reset the board. After an exFAT card with a partition table, only the first mount of the next card fails.
+- **A card pulled during a write.** The SD library keeps a block it changed until it writes it back. When the card is pulled before that, the next mount writes the block to the card in the slot, at the place it had on the card before. Put the same card back, or reset the board before another card goes in. `SDCard` does not empty the block before every mount to prevent this: emptying it writes it back first, and with no card to take it every later mount would fail until reset.
 
 ## How the Library Uses It
 

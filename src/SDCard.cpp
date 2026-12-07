@@ -32,9 +32,17 @@ bool SDCardClass::mount()
 }
 
 // Mount the card again, whatever is remembered
+//
+// The SD library reads the card through one block it keeps, across mounts and
+// swaps. A mount that succeeds empties it, so that a card swapped in later is
+// read from its own blocks, not from those of this one.
 bool SDCardClass::remount()
 {
     _mounted = SD.begin(SELECT_PIN);
+    if (_mounted)
+    {
+        SdVolume::cacheClear();
+    }
     return _mounted;
 }
 
@@ -64,6 +72,20 @@ SDCardStatus SDCardClass::getStatus()
     // The card answers. Whether it holds a volume is what a mount shows. The
     // volume is not looked at from here: the SD library keeps one pointer to
     // the card of the volume it read last, and that has to stay its own card.
+    if (remount())
+    {
+        return SD_CARD_STATUS_OK;
+    }
+
+    // A mount fails on every card while the block the SD library keeps is
+    // block 0 of a card it could not mount, such as a blank or an exFAT one,
+    // so the block is emptied and the card mounted once more. Emptying it
+    // writes a block the library changed back first. With no card to take
+    // it that write fails, the block stays marked as changed and its number
+    // is lost, and every later mount fails until reset. That is why the
+    // block is emptied only here, where the card has just answered, and
+    // after a mount that succeeded.
+    SdVolume::cacheClear();
     return remount() ? SD_CARD_STATUS_OK : SD_CARD_STATUS_NO_FAT_VOLUME;
 }
 

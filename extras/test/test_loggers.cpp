@@ -138,6 +138,12 @@ bool SDClass::begin(uint8_t)
     return card.initialised;
 }
 
+// The card of this test keeps no block cache
+uint8_t *SdVolume::cacheClear()
+{
+    return nullptr;
+}
+
 File SDClass::open(const char *filepath, uint8_t mode)
 {
     card.opens++;
@@ -1024,11 +1030,11 @@ static void testSDStatus()
                         "[ERR ] SDCardLogger: begin(): the file name is missing or longer than 31 characters\r\n",
           "each with the line of its own check, and none says that the card cannot be mounted");
     freshCard();
-    card.refusedMounts = 2;
+    card.refusedMounts = 3;
     cardProbes = 0;
-    CHECK(!logger.begin() && Serial.out == "[ERR ] SDCardLogger: begin(): cannot mount the SD card (no FAT volume)\r\n" && card.begins == 2 && cardProbes == 1, "a card that is not mounted at the second attempt either fails begin() as before, with the reason");
+    CHECK(!logger.begin() && Serial.out == "[ERR ] SDCardLogger: begin(): cannot mount the SD card (no FAT volume)\r\n" && card.begins == 3 && cardProbes == 1, "a card that is not mounted at the third attempt either, made after the block cache was emptied, fails begin() as before, with the reason");
     logger.info("dropped");
-    CHECK(card.files.empty() && card.begins == 2, "and the logger drops its lines without trying the card again");
+    CHECK(card.files.empty() && card.begins == 3, "and the logger drops its lines without trying the card again");
 
     freshCard();
     cardProbes = 0;

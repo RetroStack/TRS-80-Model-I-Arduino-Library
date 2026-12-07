@@ -55,6 +55,14 @@ public:
     uint8_t errorCode() const { return _errorCode; }
 };
 
+// The volume on the card. The SD library keeps the block it read last in one
+// cache for every volume, which SD.begin() leaves as it is.
+class SdVolume
+{
+public:
+    static uint8_t *cacheClear(); // Write the block held back to the card if it was changed, forget it, and return the cache
+};
+
 // A file that knows whether it is open; reading and writing go to the test's card.
 // A card with more than one file tells them apart by the entry, and reads on from the position,
 // and one that counts what the SD library allocates gives the file a handle that close() frees.

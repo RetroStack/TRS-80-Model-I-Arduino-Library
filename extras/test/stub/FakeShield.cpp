@@ -210,6 +210,12 @@ bool SDClass::begin(uint8_t csPin)
     return card.inserted;
 }
 
+// The fake card keeps no block cache
+uint8_t *SdVolume::cacheClear()
+{
+    return nullptr;
+}
+
 // Names are found whatever their case, as on a FAT volume. The SD library
 // allocates a block for every File it returns open, and for the top folder
 // also when it is not open.

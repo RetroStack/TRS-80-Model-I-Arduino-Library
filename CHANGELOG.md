@@ -60,6 +60,19 @@ the code. The release commit gives this entry its version, date and title.
   before those items are freed, as `setTitle()` and `setButtonItems()` do.
   Any other list is still freed before the new one is copied, so the two
   are never on the heap together.
+- **SD card:** the SD library keeps the last block it read across a mount
+  and a card swap. After a blank card, or an exFAT card without a partition
+  table, no other card mounted until reset, and `FileBrowser` showed "No SD
+  card"; a FAT16 card without a partition table left its layout behind, so
+  a card swapped in for it could be mounted with that layout and writes
+  landed in the wrong places.
+  A mount that succeeds now empties that block, and `SDCard.getStatus()`,
+  which `M1Shield.getSDCardStatus()` and `SDCardLogger::begin()` call,
+  empties it and mounts once more when the card answers and the mount
+  fails. A block not yet written when a card is pulled during a write is
+  still written to the next card that mounts: put the same card back, or
+  reset before another card goes in (`docs/SDCard.md`, Card Swaps). Bench
+  check owed.
 
 ### Added
 
