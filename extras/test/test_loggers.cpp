@@ -1401,6 +1401,46 @@ static void testFormatter()
     CHECK(logger.out == "W:kept\n", "a line below the minimum level, or of a muted logger, does not reach _logFormatted()");
 }
 
+// A logger with a _format() of its own, which notes each line it is handed:
+// the letter of its level, F for a format held in flash, and the message
+struct OverridingLogger : public ILogger
+{
+    std::string out; // One line per call of _format()
+
+    void info(const char *, ...) override {}
+    void warn(const char *, ...) override {}
+    void err(const char *, ...) override {}
+    void debug(const char *, ...) override {}
+    using ILogger::info;
+
+    size_t write(uint8_t) override { return 1; }
+    size_t write(const uint8_t *, size_t size) override { return size; }
+
+protected:
+    void _format(Level level, const char *fmt, va_list args, bool inFlash) override
+    {
+        char buffer[64];
+        vsnprintf(buffer, sizeof(buffer), fmt, args);
+        out += std::string(1, "DIWE"[level]) + (inFlash ? "F:" : ":") + buffer + "\n";
+    }
+};
+
+// ILogger::_format() is virtual: the F() forms reach the _format() of the logger object
+static void testFormatterOverride()
+{
+    printf("ILogger::_format() of a logger of its own\n");
+    OverridingLogger logger;
+    logger.infoF(F("i %d"), 1);
+    logger.warnF(F("w"));
+    logger.errF(F("e %s"), "x");
+    logger.debugF(F("d"));
+    CHECK(logger.out == "IF:i 1\nWF:w\nEF:e x\nDF:d\n", "infoF(), warnF(), errF() and debugF() hand their line to the logger's own _format(), with the format in flash");
+    logger.out.clear();
+    ILogger *base = &logger;
+    ILogger::logErrF(base, F("via %d"), 2);
+    CHECK(logger.out == "EF:via 2\n", "and so does a helper that holds the logger as an ILogger");
+}
+
 // flush() on a SerialLogger: Serial sends what it holds before the call returns, unless its transmitter is off
 static void testSerialFlush()
 {
@@ -1520,6 +1560,7 @@ int main()
     testFlushForwarding();
     testCompositeWriteForm();
     testFormatter();
+    testFormatterOverride();
     testSerialFlush();
     return checkSummary();
 }

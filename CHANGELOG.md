@@ -9,6 +9,15 @@
   it uses: `SerialLogger`, for one, no longer brings `Serial` along into a
   sketch that has no `SerialLogger`, and the `M1Shield` object stays out of
   a sketch that never names it.
+- **Loggers:** `ILogger::_format()` is virtual. The `F()` forms reach the
+  formatter through the logger object, so a sketch that makes no logger no
+  longer links `vsnprintf()` and `vsnprintf_P()`, about 1.5 KB of flash; a
+  sketch with a logger takes 44 bytes of flash and 2 of SRAM more. A logger
+  of your own can override `_format()`. One that already declared a
+  `_format(Level, const char *, va_list, bool)` of its own, which hid the one
+  of `ILogger`, now overrides it and also receives the lines of the `F()`
+  forms, with their format in flash
+  ([ILogger](docs/ILogger.md#implementing-a-logger)).
 
 ## 2.2.1 - 2 December 2026 - Workbench Benches for the Examples
 
