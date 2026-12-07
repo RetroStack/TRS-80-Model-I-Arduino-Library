@@ -152,13 +152,13 @@ void Model1Class::begin(int refreshTimer)
     }
 
     // Start from the released state. An earlier begin() may have left TEST*
-    // asserted, the bus driven or a refresh timer selected.
+    // asserted, the bus driven or a refresh timer selected. SYS_RES* and
+    // INT_ACK* are inputs without pull-up from here on.
     end();
 
     _addressBus.begin();
     _dataBus.begin();
 
-    _initSystemControlSignals();
     const uint16_t heldLow = _findControlLinesHeldLow();
     _initExternalControlSignals();
     _begun = true;
@@ -267,8 +267,10 @@ void Model1Class::end()
     _addressBus.end();
     _dataBus.end();
 
-    // WAIT* and INT* may still be asserted
+    // WAIT* and INT* may still be asserted. SYS_RES* and INT_ACK* become
+    // inputs without pull-up as well, whatever Model1LowLevel made them.
     _releaseExternalControlSignals();
+    _initSystemControlSignals();
     _begun = false;
 
     // The refresh interrupt is masked by now; the timer goes back as well
@@ -903,14 +905,17 @@ bool Model1Class::writeIO(uint8_t address, uint8_t data)
 // ---------- System Control Signals
 // ----------------------------------------
 
-// Initialize system control signals
+// Make the system control signals inputs without pull-up: the Model I drives
+// both lines, and this board never does
 void Model1Class::_initSystemControlSignals()
 {
-    Model1LowLevel::writeSYS_RES(LOW);
-    Model1LowLevel::writeINT_ACK(LOW);
-
+    // Inputs first: a latch written low on an output would drive the line low
     Model1LowLevel::configWriteSYS_RES(INPUT);
     Model1LowLevel::configWriteINT_ACK(INPUT);
+
+    // The latches go low, which switches the pull-ups off
+    Model1LowLevel::writeSYS_RES(LOW);
+    Model1LowLevel::writeINT_ACK(LOW);
 }
 
 // Read the system reset signal
@@ -1289,9 +1294,11 @@ bool Model1Class::activateTestSignal()
 
     // Set the signals as active from external system. The pins of the data
     // bus become inputs whatever the flag of the bus says: their direction
-    // may have been written through Model1LowLevel.
+    // may have been written through Model1LowLevel. Their latches are cleared
+    // after the direction, so that no pull-up lifts the reads that follow.
     _addressBus.setAsWritable();
     Model1LowLevel::configWriteDataBus(0x00);
+    Model1LowLevel::writeDataBus(0x00);
     _dataBus.setAsReadable();
     _activateBusControlSignals();
     _activateBusAccessSignals();
@@ -1327,11 +1334,15 @@ void Model1Class::deactivateTestSignal()
 
     // Set the signals as inactive from external system. The pins of both
     // buses become inputs whatever the flags of the buses say: a direction
-    // may have been written through Model1LowLevel. The flags follow.
+    // may have been written through Model1LowLevel. Their latches go low
+    // after the direction, which leaves no pull-up on, as in end(). The
+    // flags follow.
     _deactivateBusAccessSignals();
     _deactivateBusControlSignals();
     Model1LowLevel::configWriteDataBus(0x00);
     Model1LowLevel::configWriteAddressBus(0x0000);
+    Model1LowLevel::writeDataBus(0x00);
+    Model1LowLevel::writeAddressBus(0x0000);
     _dataBus.setAsReadable();
     _addressBus.setAsReadable();
 

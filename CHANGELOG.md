@@ -80,6 +80,15 @@ the code. The release commit gives this entry its version, date and title.
   whose default hands it back to the level method. The page and the
   comments in `ILogger.h` now say that a logger that calls `_format()`
   overrides `_logFormatted()` as well.
+- **Model1:** `deactivateTestSignal()` made the pins of both buses inputs
+  and left their latches as they were. The address bus kept the last
+  address it drove, and with it the pull-up of every address line where
+  that address had a 1, until `end()`. A byte written to the data bus
+  through `Model1LowLevel` stayed in its latch through the release and the
+  next `activateTestSignal()`, and pulled up every read that followed: an
+  address where nothing answers read back that byte. `deactivateTestSignal()`
+  now clears the latches of both buses, and `activateTestSignal()` those of
+  the data bus, right after the pins become inputs. Bench check owed.
 
 ### Added
 

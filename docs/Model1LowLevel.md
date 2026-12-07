@@ -56,7 +56,7 @@ Asserting TEST* is what makes the Model I let go of those lines. So TEST* has to
 1. asserts TEST*: its latch low, then the pin an output,
 2. waits 5 microseconds,
 3. reads TEST* back, and releases it again and stops there with an error if it does not read low,
-4. makes the address bus an output and the data bus an input, whatever direction the data bus had,
+4. makes the address bus an output and the data bus an input, whatever direction the data bus had, then clears the latches of the data bus, so that no pull-up lifts a read,
 5. sets RAS* high, MUX low and CAS* high and makes them outputs,
 6. sets RD*, WR*, IN* and OUT* high and makes them outputs,
 7. starts memory refresh, if `begin(1)` or `begin(2)` selected a timer for it.
@@ -66,7 +66,7 @@ Asserting TEST* is what makes the Model I let go of those lines. So TEST* has to
 1. stops memory refresh, if a timer runs it,
 2. makes RD*, WR*, IN* and OUT* inputs,
 3. makes RAS*, MUX and CAS* inputs,
-4. makes the data bus and the address bus inputs, whatever direction they had,
+4. makes the data bus and the address bus inputs, whatever direction they had, then clears their latches, so that no pull-up stays on,
 5. releases TEST*: the pin an input, then its pull-up on,
 6. waits 5 microseconds.
 
@@ -77,7 +77,7 @@ The 5 microseconds are counted from the instructions of the compiled library; ho
 Every sample on this page that drives a bus pin is bracketed by those two calls:
 
 ```cpp
-Model1.begin();                 // Once: every bus pin an input, TEST* an output at high
+Model1.begin();                 // Once: every bus pin an input; TEST*, WAIT* and INT* inputs with their pull-ups on
 Model1.activateTestSignal();    // Take the bus
 // ... drive the bus with Model1LowLevel ...
 Model1.deactivateTestSignal();  // Give it back
@@ -86,10 +86,12 @@ Model1.deactivateTestSignal();  // Give it back
 Rules for the part in between:
 
 - Finish every cycle you start. Bring each strobe back to its idle level (RAS*, CAS*, RD*, WR*, IN* and OUT* high, MUX low) before you release the bus.
-- If you make the data bus an output with `configWriteDataBus()`, make it an input again with `configWriteDataBus(0x00)` before the next read, your own or one of `Model1`. `Model1` keeps its own record of the data bus direction, and its bus cycles do not undo a change it did not make. `deactivateTestSignal()` does: it makes every pin of both buses an input whatever that record says.
+- If you make the data bus an output with `configWriteDataBus()`, make it an input again with `configWriteDataBus(0x00)` and then clear its latches with `writeDataBus(0x00)` before the next read, your own or one of `Model1`. On an input a latch bit of 1 switches the pull-up on, and an address where nothing answers, such as an empty ROM slot, would read back the last byte written. Clear the latches after the direction, not before, or the pins drive 0x00 for a moment. `Model1` keeps its own record of the data bus direction, and its bus cycles do not undo a change it did not make. `deactivateTestSignal()` does: it makes every pin of both buses an input whatever that record says, and clears their latches.
 - Do not turn a control line into an input while you hold the bus. Nothing would drive it.
 - Keep it short. With the default `Model1.begin()` nothing refreshes the Model I's dynamic RAM while TEST* is active. See [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active).
 - With `Model1.begin(1)` or `Model1.begin(2)` the refresh interrupt writes the address bus and pulses RAS* every 5.625 microseconds while TEST* is active. Switch interrupts off around a cycle of your own, as the samples below do, or the interrupt changes the address in the middle of it.
+
+SYS_RES* and INT_ACK* are driven by the Model I and stay inputs, whether TEST* is active or not: never make either pin an output. `writeSYS_RES()` and `writeINT_ACK()` only switch their pull-ups. `Model1.begin()` and `Model1.end()` leave both inputs without pull-up.
 
 Reading (`read...()`, `configRead...()`, `getStateData()`, `getStateConfigData()`) never needs the bus and is always safe.
 
@@ -111,8 +113,8 @@ The twelve signal functions take `OUTPUT` to make the pin an output; any other v
 - **`static void configWriteINT(uint8_t outputMode)`** - Configure INT (Interrupt signal) pin direction
 - **`static void configWriteTEST(uint8_t outputMode)`** - Configure TEST (Test signal) pin direction
 - **`static void configWriteWAIT(uint8_t outputMode)`** - Configure WAIT (Wait signal) pin direction
-- **`static void configWriteSYS_RES(uint8_t outputMode)`** - Configure SYS_RES (System Reset) pin direction
-- **`static void configWriteINT_ACK(uint8_t outputMode)`** - Configure INT_ACK (Interrupt Acknowledge) pin direction
+- **`static void configWriteSYS_RES(uint8_t outputMode)`** - Configure SYS_RES (System Reset) pin direction; input only: the Model I drives the line
+- **`static void configWriteINT_ACK(uint8_t outputMode)`** - Configure INT_ACK (Interrupt Acknowledge) pin direction; input only: the Model I drives the line
 - **`static void configWriteAddressBus(uint16_t outputMode)`** - Configure all address bus pins
 - **`static void configWriteDataBus(uint8_t outputMode)`** - Configure all data bus pins
 
@@ -181,8 +183,8 @@ Write pin states: `HIGH` drives the pin high, any other value drives it low. The
 - **`static void writeINT(uint8_t value)`** - Write INT (Interrupt signal) state
 - **`static void writeTEST(uint8_t value)`** - Write TEST (Test signal) state
 - **`static void writeWAIT(uint8_t value)`** - Write WAIT (Wait signal) state
-- **`static void writeSYS_RES(uint8_t value)`** - Write SYS_RES (System Reset) signal state
-- **`static void writeINT_ACK(uint8_t value)`** - Write INT_ACK (Interrupt Acknowledge) signal state
+- **`static void writeSYS_RES(uint8_t value)`** - Write SYS_RES (System Reset) signal state; the pin has to stay an input, where this only switches its pull-up
+- **`static void writeINT_ACK(uint8_t value)`** - Write INT_ACK (Interrupt Acknowledge) signal state; the pin has to stay an input, where this only switches its pull-up
 
 ## Signal Readers
 
@@ -326,7 +328,7 @@ bool testIsOutput = (config >> 28) & 1;
 void setup() {
     Serial.begin(115200);
 
-    // Every bus pin becomes an input; TEST*, WAIT* and INT* become outputs, written high
+    // Every bus pin becomes an input; TEST*, WAIT* and INT* become inputs with their pull-ups on, so they rest high
     Model1.begin();
 
     // Reading never needs the bus. WR is an input here and shows what the Model I does.
@@ -382,6 +384,7 @@ void writeToMemory(uint16_t address, uint8_t data) {
     Model1LowLevel::writeRAS(HIGH);
     Model1LowLevel::writeMUX(LOW);
     Model1LowLevel::configWriteDataBus(0x00);   // All data pins input again
+    Model1LowLevel::writeDataBus(0x00);         // Latch cleared: no pull-up on the next read
 
     SREG = oldSREG;
 }
