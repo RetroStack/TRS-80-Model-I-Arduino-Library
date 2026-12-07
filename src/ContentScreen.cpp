@@ -1208,6 +1208,17 @@ void ContentScreen::clearButtonItems()
     _refreshFooter();
 }
 
+// Hand the footer back to the hints of the screen, which it shows from then
+// on as it did before labels were set or cleared
+void ContentScreen::restoreFooterHints()
+{
+    _freeButtonItems();
+    _hasOwnButtonItems = false;
+
+    // Update footer immediately if screen is active
+    _refreshFooter();
+}
+
 // Free the button labels without redrawing
 void ContentScreen::_freeButtonItems()
 {

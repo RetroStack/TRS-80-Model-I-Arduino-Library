@@ -263,7 +263,7 @@ The footer of a menu shows the control hints of [`UIHints.h`](../Code-Structure.
 - A menu without items, without a back screen and without a hint set with `_setMenuButtonHint()` shows no hint.
 - The library cannot know what `_getSelectedMenuItemScreen(-1)` does, so a menu that handles MENU there gets no `[M] Back`. Its subclass names what MENU does with `_setMenuButtonHint()`, as [FileBrowser](FileBrowser.md) names `[M] Up` where a folder is above.
 - A display narrower than 264 pixels shows the compact form, `[M]Back`. A small display has no footer and no hints.
-- Labels of the sketch take the place of the hints: after `setButtonItems()` the footer shows those labels, and after `clearButtonItems()` it is empty. Both are methods of [ContentScreen](ContentScreen.md).
+- Labels of the sketch take the place of the hints: after `setButtonItems()` the footer shows those labels, and after `clearButtonItems()` it is empty, until `restoreFooterHints()` brings the hints back. All three are methods of [ContentScreen](ContentScreen.md).
 
 ## Protected Members
 

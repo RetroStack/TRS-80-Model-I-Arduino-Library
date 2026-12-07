@@ -426,7 +426,7 @@ The footer is 20 pixels high and shows text of size 1 in white on black. A small
 What the footer shows is decided by the first of these that applies:
 
 1. A [notification](#notifications), while one is showing.
-2. The labels of the sketch, once `setButtonItems()`, `setButtonItemsF()` or `clearButtonItems()` was called. The footer is the sketch's from then on, also when it has no labels.
+2. The labels of the sketch, once `setButtonItems()`, `setButtonItemsF()` or `clearButtonItems()` was called. The footer is the sketch's from then on, also when it has no labels, until `restoreFooterHints()` hands it back.
 3. The [control hints](#control-hints) of the screen. `ContentScreen` itself has none, so the footer of a class that sets neither is empty.
 
 ### Labels
@@ -436,6 +436,7 @@ void setButtonItems(const char *const *buttonItems, uint8_t buttonItemCount);
 void setButtonItems(const String *buttonItems, uint8_t buttonItemCount);
 void setButtonItemsF(const __FlashStringHelper *const *buttonItems, uint8_t buttonItemCount);
 void clearButtonItems();
+void restoreFooterHints();
 
 uint8_t _getButtonItemCount() const;
 const char *_getButtonItem(uint8_t index) const;
@@ -444,6 +445,7 @@ const char *_getButtonItem(uint8_t index) const;
 - `setButtonItems()` and `setButtonItemsF()` replace the labels with copies of the texts of an array: C-strings, Arduino `String` objects or texts from flash. The array itself is not kept. The labels are only text: they say what the buttons of the shield do on this screen, and it is `actionTaken()` that makes them true. [ButtonScreen](ButtonScreen.md) is the class with labels that can be selected.
 - A `nullptr` or an empty text in the array leaves its place in the row without a label. An array of `nullptr`, or a count of 0, leaves the footer without labels.
 - `clearButtonItems()` frees the labels and leaves the footer empty.
+- `restoreFooterHints()` frees the labels and hands the footer back to the [control hints](#control-hints) of the screen, which it shows from then on as before any label was set, such as `[S] Open` and `[M] Back` on a `FileBrowser`: for a screen that shows labels of its own for a while, during a mode, and its hints after it. On a [ButtonScreen](ButtonScreen.md), which has no hints, it empties the bar, as `clearButtonItems()` does.
 - `_getButtonItemCount()` and `_getButtonItem()`, protected, return the number of labels and the text of one of them. `_getButtonItem()` returns `nullptr` for an index without a label.
 
 The labels are spread across the width, each centered at the same distance from its neighbors. Labels that would run into each other or off the display that way share the width in equal slots instead, and a label wider than its slot is cut and ends in `...`. Each call draws the footer again on an open screen. A label for which there is no memory is left out, and an error is logged.

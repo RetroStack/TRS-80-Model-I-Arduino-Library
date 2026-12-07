@@ -459,6 +459,12 @@ the code. The release commit gives this entry its version, date and title.
   `getTotalLines()` and `getFileSize()`, the lines and the bytes of the file
   at its last count, as `BinaryFileViewer` has `getFileSize()`. A sketch
   that follows a log can show them beside the pages.
+- **ContentScreen:** `restoreFooterHints()` hands the footer back to the
+  hints of the screen once the sketch set or cleared its labels, which kept
+  the footer for good: a menu, a `FileBrowser`, a viewer or a console that
+  shows labels during a mode shows `[S] Open` or `[M] Back` again after it.
+  On a `ButtonScreen`, which has no hints, it empties the bar, as
+  `clearButtonItems()` does.
 
 ### Changed
 

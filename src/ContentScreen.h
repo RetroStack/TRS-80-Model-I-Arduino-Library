@@ -243,6 +243,7 @@ public:
     void setButtonItems(const String *buttonItems, uint8_t buttonItemCount);                      // Set button labels from an array of Arduino String objects
     void setButtonItemsF(const __FlashStringHelper *const *buttonItems, uint8_t buttonItemCount); // Set button labels from FlashString array
     void clearButtonItems();                                                                      // Clear all button labels and free allocated memory
+    void restoreFooterHints();                                                                    // Free the button labels and hand the footer back to the hints of the screen; a ButtonScreen's bar is emptied, as clearButtonItems() does
 
     // Content area utilities
     void clearContentArea();                                                                                   // Clear content area to background color

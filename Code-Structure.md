@@ -338,6 +338,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setButtonItems(const String* buttonItems, uint8_t buttonItemCount)` // Set button labels from an Arduino String array
 - `void setButtonItemsF(const __FlashStringHelper* const* buttonItems, uint8_t buttonItemCount)` // Set button labels from FlashString array
 - `void clearButtonItems()` // Clear all button labels and free memory
+- `void restoreFooterHints()` // Free the button labels and hand the footer back to the hints of the screen; a ButtonScreen's bar is emptied, as clearButtonItems() does
 - `void clearContentArea()` // Clear content area to background color
 - `void clearSecondaryContentArea()` // Clear secondary content area to background color
 - `void drawText(uint16_t x, uint16_t y, const char* text, uint16_t color, uint8_t size = 1)` // Draw text at a position in the content area; nothing when the position lies outside it, and the text is not cut off at its edge

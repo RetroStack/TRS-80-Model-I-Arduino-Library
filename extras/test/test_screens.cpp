@@ -825,6 +825,50 @@ static void testExtensionsWithoutMemory()
     delete browser;
 }
 
+// Whether a screen S can hand its footer back to its hints
+template <typename S>
+static auto restoresHints(int) -> decltype(std::declval<S &>().restoreFooterHints(), true) { return true; }
+template <typename S>
+static bool restoresHints(...) { return false; }
+
+// A footer whose labels the sketch set or cleared, handed back to the hints
+static void testRestoreFooterHints()
+{
+    printf("a footer handed back to the hints of its screen\n");
+
+    CHECK(restoresHints<ContentScreen>(0), "a content screen can hand its footer back to its hints");
+
+    static const char *const ITEMS[] = {"Zero", "One", "Two"};
+    static const char *const LABELS[] = {"Fast", "Slow"};
+    startShield("A", 320, 240);
+    MenuProbe *menu = new MenuProbe("Menu");
+    menu->setMenuItems(ITEMS, 3);
+    M1Shield.setScreen(menu);
+    const std::string menuHints = hints(menu);
+    menu->setButtonItems(LABELS, 2);
+    checkText(hints(menu), "Fast|Slow", "a menu shows the labels the sketch set in place of its hints");
+    takeCalls();
+    menu->restoreFooterHints();
+    CHECK(menuHints == "[^v] Move|[S] Select" && takeTextsOf(FOOTER_TOP, 240) == menuHints, "after restoreFooterHints() it draws its hints again at once");
+    checkText(hints(menu), menuHints, "and keeps them");
+    menu->clearButtonItems();
+    checkText(hints(menu), "", "a footer the sketch cleared shows no hint");
+    menu->restoreFooterHints();
+    checkText(hints(menu), menuHints, "and shows the hints again after restoreFooterHints()");
+
+    ButtonProbe *buttons = new ButtonProbe("Buttons");
+    buttons->setButtonItems(ITEMS, 3);
+    M1Shield.setScreen(buttons);
+    takeCalls();
+    buttons->clearButtonItems();
+    const std::string cleared = takeCalls();
+    buttons->setButtonItems(ITEMS, 3);
+    takeCalls();
+    buttons->restoreFooterHints();
+    CHECK(takeCalls() == cleared && hints(buttons).empty(), "a button screen, which has no hints, empties its bar, as clearButtonItems() does");
+    M1Shield.setScreen(new BlankScreen());
+}
+
 // With --trace the draw-call trace of test_screens_trace.cpp, in place of the checks
 int main(int argc, char **argv)
 {
@@ -853,6 +897,7 @@ int main(int argc, char **argv)
     testScreenViewers();
     testContentMessageForms();
     testExtensionsWithoutMemory();
+    testRestoreFooterHints();
 
     return checkSummary();
 }

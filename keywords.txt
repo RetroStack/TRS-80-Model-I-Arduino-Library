@@ -171,6 +171,7 @@ getProgressValue	KEYWORD2
 setButtonItems	KEYWORD2
 setButtonItemsF	KEYWORD2
 clearButtonItems	KEYWORD2
+restoreFooterHints	KEYWORD2
 clearContentArea	KEYWORD2
 notify	KEYWORD2
 notifyF	KEYWORD2
