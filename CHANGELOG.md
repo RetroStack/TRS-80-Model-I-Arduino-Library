@@ -225,6 +225,13 @@ the code. The release commit gives this entry its version, date and title.
   SHIFT only when the scan reached it, and SHIFT is the last key of the
   matrix. Each scan now reads SHIFT before it reports a key. The README
   shows what the two keys print in that case.
+- **FileBrowser:** going up to the top folder of a FAT16 card that had been
+  pulled showed "Cannot open folder", where 2.2.0 promised "No SD card".
+  The top folder opens without the card, from the block the SD library
+  still holds, and lists nothing; the mount that the empty listing asks for
+  then fails. A listing that fails because the card could not be mounted
+  again now says "No SD card", as a move to any other folder does. Bench
+  check owed.
 
 ### Added
 

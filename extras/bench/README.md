@@ -603,4 +603,10 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** A Model I with the lower-case modification and a card in the shield. A sketch with `#include <SDCard.h>` that takes the bus, calls `video.clsRaw(0xC0)`, writes the four codes 0x80, 0xC0, 0xC1 and 0xBF with `video.writeRaw(0, 0, codes, 4)`, prints `Model1.readMemory(0x3C01)` in hex and the string of `video.read(0, 0, 4, false)` (then frees it), and calls `video.captureToSD("CAP.TXT")`. Read `CAP.TXT` on a PC.
 - **Expected:** `readMemory(0x3C01)` prints 0xC0. The screen is blank but for one block in the third cell and a full cell in the fourth. The read prints two spaces and `##`, and `CAP.TXT` holds the same first row followed by rows of spaces, where it held rows of `#` on the commit before.
 - **Source:** `videoCharacterToLocal()` in `src/utils.cpp`. That bit 6 of a graphics code draws no block and that the lower-case modification keeps it in video memory is how the machine and the modification are described; neither was seen on a Model I for this library.
+### A FAT16 card pulled below the top folder
+
+- **Commit:** `fix(FileBrowser): a pulled card shows No SD card at the top folder`
+- **Set-up:** `examples/UI/FileBrowser/SimpleFileBrowser` with a FAT16 card (2 GB or less, formatted FAT16) that has a folder at its top. Enter the folder, pull the card and press SELECT on `..`; then put the card back and press SELECT once more.
+- **Expected:** "No SD card" in place of the listing, with `[S] Retry` in the footer, and the header still names the folder. With the card back, SELECT lists that folder again; SELECT on `..` then lists the top folder.
+- **Source:** `FileBrowser::_showDirectory()` in `src/FileBrowser.cpp`. That the top folder of a FAT16 card opens and is peeked at from the block the SD library still holds is read from the SD library and modelled in the host test; no card was pulled on a board.
 - **Result:**

@@ -464,7 +464,9 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
     }
     else if (!_loadDirectoryContents(freshMount))
     {
-        problem = uiText(UI_TEXT_NO_FOLDER);
+        // A listing that failed because the card could not be mounted again
+        // says that there is no card, as _navigateToDirectory() does
+        problem = uiText(SDCard.isMounted() ? UI_TEXT_NO_FOLDER : UI_TEXT_NO_CARD);
     }
     else if (_fileCount == 0 && _isListingIncomplete)
     {

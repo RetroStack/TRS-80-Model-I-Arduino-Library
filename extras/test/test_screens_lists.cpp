@@ -717,6 +717,17 @@ static void testBrowserCard()
     checkText(where(browser), "/GAMES #2", "and the browser stays where it was");
     fakeCard().inserted = true;
 
+    browser = openBrowser("/GAMES", false);
+    fakeCard().inserted = false;
+    press(FAKE_PIN_SELECT);
+    checkText(shown(browser), "/GAMES|No SD card",
+              "going up to the top folder of a FAT16 card that was pulled says that there is no card: the top folder opens and peeks without the card, and the mount that its empty listing asks for fails");
+    checkText(folderOf(browser), "/GAMES", "and the browser stays in the folder it was in");
+    checkText(hints(browser), "[M] Up|[S] Retry", "and offers SELECT to try again");
+    fakeCard().inserted = true;
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/GAMES #0", "with the card put back, SELECT lists that folder again");
+
     fakeCard().fat32 = true;
     browser = openBrowser("/GAMES", false);
     fakeCard().inserted = false;
