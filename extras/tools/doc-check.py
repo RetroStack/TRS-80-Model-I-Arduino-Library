@@ -16,7 +16,7 @@ A page is also checked for: one H1, a "Table of Contents" that lists every H2 in
 "See Also" as the last H2, and non-ASCII characters. ALLOWED lists the problems a page has on purpose,
 each with its reason: they are printed as allowed and do not count, and an entry that is no longer
 found is reported. An entry is keyed by the page's path from the tree, the folder that holds the docs
-folder. The last line, "broken:", counts every problem that is not allowed.
+folder. The last line, "problems:", counts every problem that is not allowed.
 
 --links checks the relative links of the pages that neither the docs check nor readme-check.py reads:
 every .md file at the root of the tree but CHANGELOG.md, which is history, every .md file under
@@ -176,7 +176,7 @@ def check(docs, pages):
         for p in problems:
             print('    ' + p)
         broken += len(problems)
-    print('broken: %d' % broken)
+    print('problems: %d' % broken)
     return broken
 
 
