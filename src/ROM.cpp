@@ -124,9 +124,11 @@ bool ROM::_dumpToSD(int rom, const char *filename)
     const __FlashStringHelper *function = all ? F("dumpAllROMsToSD") : F("dumpROMToSD");
     const __FlashStringHelper *range = all ? F(" to D") : F(""); // Behind the letter of the first ROM in a log line
 
-    if (!filename)
+    // The SD library takes "" for the root directory, which cannot be
+    // replaced or written: the dump would fail later with a misleading error
+    if (!filename || filename[0] == '\0')
     {
-        ILogger::logErrF(logger, F("ROM: %S(): filename is null"), function);
+        ILogger::logErrF(logger, F("ROM: %S(): filename is %S"), function, filename ? F("empty") : F("null"));
         return false;
     }
 

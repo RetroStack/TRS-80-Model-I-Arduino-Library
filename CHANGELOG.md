@@ -186,6 +186,13 @@ the code. The release commit gives this entry its version, date and title.
   now take the path of every other character: the first one refused ends
   the tab with `false`, logged under the method that printed the tab. The
   cells a tab fills, the cursor and the scrolling are as before.
+- **ROM:** `dumpROMToSD()` and `dumpAllROMsToSD()` refused a null file name
+  but let an empty one through to the bus check. Without the bus the call
+  was refused as `bus is not mutable`; with it, `Model1` refused the name in
+  its own log and the ROM logged `ROM A not written to ` with no name. An
+  empty name is now refused before the ROM index and the bus are checked,
+  as `Model1.dumpMemoryToSD()` and `Video.captureToSD()` refuse it:
+  `ROM: dumpROMToSD(): filename is empty`. The result is `false` as before.
 
 ### Added
 

@@ -184,9 +184,12 @@ Both require the TEST* signal to be active. A file that already exists is
 replaced, so the file always holds exactly one image. Both return `false` if
 the file name is null or empty, the ROM index is above 3, the bus is not mutable, the
 card cannot be mounted, the file cannot be replaced or opened, or a write is
-short. The bus is checked first: a dump that is refused because the bus is not
-mutable logs one error and leaves an existing file as it is. The dump is the
-one of [`Model1.dumpMemoryToSD()`](Model1.md#dumping-memory-to-sd-card), which
+short. The file name and the ROM index are checked first, before the bus, as
+`Model1.dumpMemoryToSD()` and `Video.captureToSD()` check theirs: a null or
+empty name is refused with one error that says so, whether the bus is taken
+or not. The bus is checked before the card: a dump that is refused because
+the bus is not mutable logs one error and leaves an existing file as it is.
+The dump is the one of [`Model1.dumpMemoryToSD()`](Model1.md#dumping-memory-to-sd-card), which
 describes how the card is mounted, what an empty slot costs and the 8.3 file
 names the SD library opens. The ROM logs one line for the outcome: an info
 line that names the ROM, its address, its size and the file, or an error.
