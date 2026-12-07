@@ -220,6 +220,11 @@ the code. The release commit gives this entry its version, date and title.
   and the bus is not taken; call deactivateTestSignal() first`. The
   warning stays for a TEST* that an earlier call asserted with the bus
   taken, and both results are as before.
+- **Examples:** `ComprehensiveKeyboard` printed a shifted key without
+  `+SHIFT` when the key and SHIFT went down in the same scan: it learned of
+  SHIFT only when the scan reached it, and SHIFT is the last key of the
+  matrix. Each scan now reads SHIFT before it reports a key. The README
+  shows what the two keys print in that case.
 
 ### Added
 

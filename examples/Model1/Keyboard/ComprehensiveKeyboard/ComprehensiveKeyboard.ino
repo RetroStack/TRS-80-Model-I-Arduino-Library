@@ -134,6 +134,10 @@ void demonstrateAdvancedKeyboardAnalysis()
     // Get all keyboard changes with detailed analysis
     KeyboardChangeIterator it = keyboard.changes();
 
+    // SHIFT as it is in this scan, for every key reported in it: the
+    // iterator reaches SHIFT, the last key of the matrix, after the others
+    keyState.shiftPressed = it.isShiftPressed();
+
     while (it.hasNext())
     {
         uint8_t keyIndex = it.keyIndex();

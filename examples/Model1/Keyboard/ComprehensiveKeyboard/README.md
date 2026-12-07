@@ -12,7 +12,7 @@ Reports every press and release on the Model I keyboard with its timing, lists t
 
 `loop()` scans the keyboard about every 10 ms with `keyboard.changes()`:
 
-- **Press**: prints the running number of the press, the key, the time since the press before it, the number of keys held if there is more than one, and `+SHIFT` if SHIFT is held. The first press has no press before it and shows no time.
+- **Press**: prints the running number of the press, the key, the time since the press before it, the number of keys held if there is more than one, and `+SHIFT` if SHIFT is down in that scan, also when it went down in the same scan as the key. The first press has no press before it and shows no time.
 - **Release**: prints the key with the value it was pressed with.
 - **Combination**: while more than one key is held, lists the held keys every 100 ms.
 - **Typing analysis**: when keys were pressed since the last one, at most every 5 seconds: keys per minute and per second over the whole session and the share of each kind of key.
@@ -31,6 +31,14 @@ The kinds are letters (`Alpha`), digits (`Numeric`), keys without a character su
     }
 ```
 
+Each scan reads SHIFT before it reports a key, so that a key that goes down in the same scan as SHIFT is marked `+SHIFT` as well:
+
+```cpp
+    // SHIFT as it is in this scan, for every key reported in it: the
+    // iterator reaches SHIFT, the last key of the matrix, after the others
+    keyState.shiftPressed = it.isShiftPressed();
+```
+
 When `Model1.activateTestSignal()` refuses the bus, the sketch prints `The bus was not taken; attach a logger to see why (docs/Troubleshooting.md)` and stops: it attaches no logger to `Model1`, which would log the reason, and without the bus every read returns 0.
 
 ## Hardware Requirements
@@ -45,7 +53,7 @@ The sketch keeps the TEST signal active for as long as it runs, which holds the 
 
 ## Sample Output
 
-After pressing A, then SHIFT and B together. `N` stands for a value that varies.
+After pressing A, then holding SHIFT and pressing B. `N` stands for a value that varies.
 
 ```
 === Comprehensive Keyboard Example ===
@@ -78,6 +86,8 @@ Special keys: N
 Control keys: N
 ========================
 ```
+
+When SHIFT and B go down within the same scan, B comes first, as the iterator reaches SHIFT last, and is marked all the same: `Key press #2: 'B' (0x42) | Time: +N ms | +SHIFT`, then `Key press #3: [SHIFT] (0x81) | Time: +N ms | Chord: 2 keys`.
 
 The `Key combination detected` line repeats for as long as the keys are held. Without a recent key the diagnostics print `Keyboard idle for N seconds` or `Keyboard idle for >30 seconds`.
 
