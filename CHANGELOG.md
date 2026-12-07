@@ -27,6 +27,17 @@ the code. The release commit gives this entry its version, date and title.
   of `#`. The codes above 0xC0 stay `#`. On a Model I without the
   modification, which does not keep bit 6, captures and reads are as
   before. Bench check owed.
+- **Displays:** `Display_SSD1306` on I2C fails when no panel answers at its
+  address. Its driver reports success unless its framebuffer finds no
+  memory, so with nothing on J5, or with the panel at 0x3D where the sketch
+  says 0x3C, `M1Shield.begin(displayProvider)` returned `true` and the
+  sketch drew into a framebuffer no panel showed. `create()` now asks the
+  address with an empty I2C transmission once the driver has started the
+  panel and pulsed its reset pin, and returns `false` without an
+  acknowledge, as `Display_SH1106` does: `begin()` and `addDisplay()` then
+  return `false` and log `cannot create the panel`. On SPI nothing changes.
+  A sketch with the provider takes about 40 bytes of flash more. Bench check
+  owed.
 
 ### Fixed
 

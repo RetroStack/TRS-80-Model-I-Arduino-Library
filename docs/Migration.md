@@ -109,6 +109,10 @@ Without a message:
 
 What changes for a sketch written for 2.3.0. The section collects these changes as they land; the release commit gives it its version.
 
+Without a message:
+
+- **`Display_SSD1306` on I2C** asks its address once the driver has started the panel. With nothing on J5, or with the panel at another address, `M1Shield.begin(displayProvider)` and `addDisplay()` return `false` where they returned `true`, and log `cannot create the panel`; the sketch then draws on the stand-in that draws nothing, not into a framebuffer that reaches no panel. A sketch whose OLED is optional checks the result, as it does for an SH1106, and one whose panel is strapped to 0x3D gives that address: `Display_SSD1306 displayProvider(false, 0x3D);` ([Display_SSD1306](DisplayProvider.md#display_ssd1306)).
+
 ## See Also
 
 - [CHANGELOG.md](../CHANGELOG.md) - Every change of every version

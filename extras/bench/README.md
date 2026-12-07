@@ -636,3 +636,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** The first and the third run log `Model1: begin(): Serial2 is started, and its pins 16 and 17 carry MUX and DETECT_5V; call Serial2.end()`, once, and pin 16 sits high, driven by the transmitter, although `begin()` made it an input. The second run logs no such line.
 - **Source:** `Model1Class::_logBeginWarnings()` in `src/Model1.cpp`, which reads TXEN and RXEN in UCSR1B, UCSR2B and UCSR3B. That a transmitter that is on drives its TX pin and a receiver that is on holds its RX pin an input, whatever DDR says, is read from the data sheet of the ATmega2560; it was not seen on a board.
 - **Result:**
+
+### An SSD1306 on I2C that does not answer
+
+- **Commit:** `feat(display): Display_SSD1306 on I2C fails when no panel answers`
+- **Set-up:** A sketch that gives a `SerialLogger` to `M1Shield.setLogger()`, calls `M1Shield.begin(displayProvider)` with `Display_SSD1306 displayProvider(false);` and prints what it returns, Serial Monitor at 115200 baud. Three runs: an SSD1306 of 128 x 64 at 0x3C on J5 (SCL 21, SDA 20; the lines carry 5 V, see [Shield Headers](../../docs/PinMapping.md#shield-headers)); nothing on J5; the same panel at 0x3C and the sketch with `Display_SSD1306 displayProvider(false, 0x3D);`.
+- **Expected:** First run: `true`, the log line `M1Shield: begin(): display 'SSD1306 128x64 I2C' initialized (128x64), ...`, and the panel shows what the sketch draws, as before this change. Second and third runs: `false` and `M1Shield: begin(): display 'SSD1306 128x64 I2C' not added; cannot create the panel`, and the sketch runs on. Note how long `begin()` takes in each run.
+- **Source:** `Display_SSD1306::create()` in `src/Display_SSD1306.h`, which asks the address with an empty transmission after the driver's `begin()`, the call that pulses the reset pin. That `Wire.endTransmission()` returns 2 for an address that nobody acknowledges is read from `twi.c` of the AVR core 1.8.7. Compiled only; no SSD1306 was at hand.
+- **Result:**

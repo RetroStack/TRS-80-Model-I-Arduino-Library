@@ -99,9 +99,9 @@ void loop() {
 }
 ```
 
-Returns `true` when the panel was created and registered as the primary render target. Returns `false` when the panel could not be created (no memory for its driver, or a driver whose own `begin()` reports a failure) or could not be registered (no memory, or eight render targets registered already). One error line in the log then names the provider and the reason, and no line reports success.
+Returns `true` when the panel was created and registered as the primary render target. Returns `false` when the panel could not be created (no memory for its driver, a driver whose own `begin()` reports a failure, or an SSD1306 or SH1106 on I2C that does not answer at its address) or could not be registered (no memory, or eight render targets registered already). One error line in the log then names the provider and the reason, and no line reports success.
 
-The drivers of the color TFT panels cannot tell whether a panel is connected: with such a provider the result is `true` also when nothing is wired to the display pins.
+The drivers of the color TFT panels cannot tell whether a panel is connected: with such a provider the result is `true` also when nothing is wired to the display pins. The same holds for an SSD1306 or SH1106 on SPI.
 
 After a `false` the shield has no display. Buttons, joystick, LEDs and buzzer work as after `begin()`. `isDisplayInitialized()` is `false`, and `getGFX()` and `getDisplayProvider()` hand out stand-ins that draw nothing (see [Display Access](#display-access)).
 

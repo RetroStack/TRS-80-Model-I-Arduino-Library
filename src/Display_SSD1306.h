@@ -38,7 +38,7 @@ public:
         _setName();
     }
 
-    // Create SSD1306 display instance on the selected bus (I2C mode ignores cs and dc, SPI mode needs both)
+    // Create SSD1306 display instance on the selected bus (I2C mode ignores cs and dc, SPI mode needs both); on I2C false when no panel answers at the address
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
         destroy();
@@ -59,7 +59,19 @@ public:
         }
 
         // The driver reads the address in I2C mode only
-        return _started(_display && _display->begin(SSD1306_SWITCHCAPVCC, _i2cAddress));
+        bool begun = _display && _display->begin(SSD1306_SWITCHCAPVCC, _i2cAddress);
+
+        // The driver does not ask whether a panel answers on I2C. The address
+        // is asked here, after begin(), which has started Wire and pulsed the
+        // reset pin: without an acknowledge there is no panel, or it is at
+        // another address. SPI has no acknowledge.
+        if (begun && !_useSPI)
+        {
+            Wire.beginTransmission(_i2cAddress);
+            begun = Wire.endTransmission() == 0;
+        }
+
+        return _started(begun);
     }
 
     // Select I2C mode at the given address and create the display instance
