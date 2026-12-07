@@ -86,7 +86,7 @@ The buttons and the stick reach a screen through `M1Shield.loop()`, which reads 
 3. **The joystick is active.** The stick and its push button reach the screen only after `M1Shield.activateJoystick()`. Until then the screen gets neither, and the offsets that `actionTaken()` receives are 0.
 4. **The button was let go after the screen changed.** A button, or a direction of the stick, that is still held when a new screen takes over sends nothing to that screen. It acts once it has been let go (the stick: has been at the center) and is pressed again. A `FileBrowser` does the same when it changes folders.
 5. **MENU has somewhere to lead.** On the screens of the library MENU leads back only where a back screen has been set with [`setBackScreen()`](ContentScreen.md#back-navigation). A screen without one gives MENU another job or none: a [FileBrowser](FileBrowser.md#states-and-input) goes to the folder above, and does nothing at its top.
-6. **The stick acts by itself, or never.** Print `M1Shield.getJoystickX()` and `M1Shield.getJoystickY()`: each reads from 0 to 255, and 100 to 155 is the center. The axis pins have no pull-up, so on a shield without a stick fitted they float. Leave the joystick inactive there.
+6. **The stick acts by itself, or never.** Print `M1Shield.getJoystickX()` and `M1Shield.getJoystickY()`, or run [SupportReport](../examples/M1Shield/SupportReport/README.md), which prints both and the buttons held: each axis reads from 0 to 255, and 100 to 155 is the center. The axis pins have no pull-up, so on a shield without a stick fitted they float. Leave the joystick inactive there.
 7. **A sketch without a screen reads the buttons itself**, with `is...Pressed()` for the level of a button and `was...Pressed()` for one report per press, see [Button Input](M1Shield.md#button-input). A press that `M1Shield.loop()` has sent to a screen is not reported by `was...Pressed()`, and the other way round: for one button, use the one or the other.
 
 ## Nothing on the Serial Monitor
@@ -349,14 +349,14 @@ A sketch that includes `M1Shield.h`, a screen header or a display provider needs
 
 ## Asking for Help
 
-Open an issue at <https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues>. The bug report form asks for what is needed. The [SupportReport](../examples/M1Shield/SupportReport/README.md) example prints part of it on the serial monitor: the library version, the compiler, the chip, free memory, the display provider and what `begin()` returned, the SD card, whether the Model I is on, and the state of the bus lines. Have this ready:
+Open an issue at <https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues>. The bug report form asks for what is needed. The [SupportReport](../examples/M1Shield/SupportReport/README.md) example prints part of it on the serial monitor: the library version, the compiler, the chip, free memory, the display provider and what `begin()` returned, the SD card, the joystick readings and the buttons held, whether the Model I is on, and the state of the bus lines. It never takes the bus, so it cannot read the ROMs: [SimpleROM](../examples/Model1/ROM/SimpleROM/README.md) names the ROM set and prints the checksum of each ROM. Have this ready:
 
 - **The library version**: the `Using library TRS-80 Model1 at version ... in folder: ...` line of a verbose compile, or the version SupportReport prints, and the commit if you cloned the repository.
 - **The tools**: the version of the "Arduino AVR Boards" core and of the Arduino IDE or `arduino-cli`.
 - **The board**: the library supports the Arduino Mega 2560 only. Say whether yours is an original or a clone.
 - **The shield revision**, or `direct wiring`. See [Compatibility](Compatibility.md#shield-revisions).
 - **The display provider and the panel**: the `Display_...` class in the sketch, and the controller, resolution and bus of the panel.
-- **The Model I**, if the bus is involved: board revision, and whether the [TEST modification](TESTMod.md) is fitted.
+- **The Model I**, if the bus is involved: board revision, the ROM level as SimpleROM prints it, and whether the [TEST modification](TESTMod.md) is fitted.
 - **The log**: the serial monitor at 115200 baud with a logger attached as shown at the top of this page, from reset on.
 - **The smallest sketch that shows the problem**, and whether the nearest example sketch shows it as well.
 

@@ -2,7 +2,8 @@
  * Support Report Example
  *
  * Prints the facts a bug report asks for: the library version, the compiler, the chip, free memory,
- * the display, the SD card and the Model I. Once at start and again on SELECT.
+ * the display, the SD card, the joystick and buttons, and the Model I. Once at start and again
+ * on SELECT.
  * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
@@ -152,6 +153,30 @@ void printReport()
     Serial.print(F("SD card: "));
     Serial.println(SDCard.getStatusText(M1Shield.getSDCardStatus()));
 
+    // Each axis reads from 0 to 255, and 100 to 155 is the center. The axis
+    // pins have no pull-up: on a shield without a stick they float
+    Serial.print(F("Joystick: X "));
+    Serial.print(M1Shield.getJoystickX());
+    Serial.print(F(", Y "));
+    Serial.println(M1Shield.getJoystickY());
+
+    // The buttons held at this moment, read as levels, which need no
+    // activateJoystick(); SELECT reads as down when it asked for this report
+    uint8_t held = 0;
+    Serial.print(F("Buttons down:"));
+    printIfDown(M1Shield.isMenuPressed(), F("MENU"), held);
+    printIfDown(M1Shield.isSelectPressed(), F("SELECT"), held);
+    printIfDown(M1Shield.isLeftPressed(), F("LEFT"), held);
+    printIfDown(M1Shield.isRightPressed(), F("RIGHT"), held);
+    printIfDown(M1Shield.isUpPressed(), F("UP"), held);
+    printIfDown(M1Shield.isDownPressed(), F("DOWN"), held);
+    printIfDown(M1Shield.isJoystickPressed(), F("JOYSTICK"), held);
+    if (held == 0)
+    {
+        Serial.print(F(" none"));
+    }
+    Serial.println();
+
     Serial.print(F("Model I powered: "));
     Serial.println(Model1.isPowered() ? F("yes") : F("no"));
 
@@ -159,4 +184,15 @@ void printReport()
     Model1.logState();
 
     Serial.println(F("--- End of report, SELECT prints it again ---"));
+}
+
+// Print the name of a button that is down, and count it
+void printIfDown(bool down, const __FlashStringHelper *name, uint8_t &held)
+{
+    if (down)
+    {
+        Serial.print(' ');
+        Serial.print(name);
+        held++;
+    }
 }

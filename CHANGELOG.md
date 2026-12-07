@@ -465,6 +465,12 @@ the code. The release commit gives this entry its version, date and title.
   shows labels during a mode shows `[S] Open` or `[M] Back` again after it.
   On a `ButtonScreen`, which has no hints, it empties the bar, as
   `clearButtonItems()` does.
+- **Examples:** `SupportReport` prints the two input lines that
+  `docs/Troubleshooting.md` asks for: `Joystick: X <n>, Y <n>`, the readings
+  of `getJoystickX()` and `getJoystickY()`, and `Buttons down:`, the buttons
+  held at that moment, or `none`. Its README and Troubleshooting's "Asking
+  for Help" name `SimpleROM` for the ROM level the bug report form asks for,
+  which the report cannot read as it never takes the bus.
 
 ### Changed
 

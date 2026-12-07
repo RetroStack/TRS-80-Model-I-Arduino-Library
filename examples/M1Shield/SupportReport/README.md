@@ -1,6 +1,6 @@
 # SupportReport Example
 
-Prints the facts a bug report asks for on the Serial Monitor: the library version, the compiler, the chip, free memory, the display, the SD card and the Model I. It prints them once at start and again whenever SELECT is pressed.
+Prints the facts a bug report asks for on the Serial Monitor: the library version, the compiler, the chip, free memory, the display, the SD card, the joystick and the buttons, and the Model I. It prints them once at start and again whenever SELECT is pressed.
 
 ## What You'll Learn
 
@@ -9,6 +9,7 @@ Prints the facts a bug report asks for on the Serial Monitor: the library versio
 - How to read the signature bytes of the chip with `boot_signature_byte_get()`
 - How to ask for free memory with `freeMemory()` from `utils.h`
 - How to name the SD card status with `SDCard.getStatusText()`
+- How to read the stick with `getJoystickX()` and `getJoystickY()`, and the buttons held with the `is...Pressed()` queries, none of which needs `activateJoystick()`
 - How to ask whether a Model I is switched on with `Model1.isPowered()`, and how to log every bus line with `Model1.logState()`
 
 ## What It Does
@@ -26,6 +27,8 @@ Each line of the report, and the field of the [bug report form](../../../.github
 | `Free memory`     | Bytes of SRAM between the heap and the stack at that moment                                                                                      | Serial log                  |
 | `Display`         | The name of the provider, which carries the size of its panel, and what `M1Shield.begin()` returned                                              | Display provider and panel  |
 | `SD card`         | `card mounted`, `no card`, `card error` or `no FAT volume`                                                                                      | Serial log                  |
+| `Joystick`        | `X <n>, Y <n>`: each axis from 0 to 255, and 100 to 155 is the center. The axis pins have no pull-up, so without a stick fitted they float       | Serial log                  |
+| `Buttons down`    | The buttons held at that moment, from `MENU`, `SELECT`, `LEFT`, `RIGHT`, `UP`, `DOWN` and `JOYSTICK` (the push button of the stick), or `none`   | Serial log                  |
 | `Model I powered` | `yes` when pin 17 reads high, that is when a Model I supplies +5V on edge pin 39                                                                | Serial log                  |
 | `Model1: State`   | Logged lines with the direction and level of every bus line                                                                                      | Serial log                  |
 
@@ -34,6 +37,9 @@ Paste the whole output, the warnings of the `begin()` calls included, into the S
 - **`begin() returned true` and a blank panel** is a different fault from `false`: a color TFT provider cannot notice a missing or wrong panel, so `true` only says that its driver was created. [The Display Stays Blank](../../../docs/Troubleshooting.md#the-display-stays-blank) goes through both.
 - **`Model I powered: no`** with a Model I that is on means the machine has no +5V on edge pin 39, or the cable is not connected. Which board revisions supply +5V there is in [Power Detection](../../../docs/Model1.md#power-detection).
 - **The SD card** counts as mounted from the first mount until the next reset, also when the card is pulled in between. A card put in after a report that found none is found by the next report.
+- **`Buttons down: SELECT`** in a report that SELECT asked for is the press itself: SELECT is still held while the report prints. A button listed in the report at start is held at reset, or stuck.
+- **`Joystick`** values that wander from one report to the next, or sit outside 100 to 155 with the stick at rest, come from floating axis pins or a stick off its center. [The Buttons or the Joystick Do Nothing](../../../docs/Troubleshooting.md#the-buttons-or-the-joystick-do-nothing) goes through it.
+- **The ROM level** of the Model I, which the form asks for, is not in the report: the sketch never takes the bus. [SimpleROM](../../Model1/ROM/SimpleROM/README.md) names the ROM set with `identifyROM()` and prints the checksum of each ROM.
 
 ## Controls
 
@@ -75,6 +81,7 @@ The signature bytes stand at the addresses 0, 2 and 4 of the signature row:
 
 - [Troubleshooting](../../../docs/Troubleshooting.md#asking-for-help): what to check first, and what to send
 - [SimpleM1Shield](../SimpleM1Shield/README.md): buttons, joystick, LED and display of the shield
+- [SimpleROM](../../Model1/ROM/SimpleROM/README.md): the ROM set and the checksums of the ROMs
 - [SerialLogger](../../Logger/SerialLogger/README.md): the logger, and what the library logs
 - [Model1](../../../docs/Model1.md#state-reporting): `getState()` and `logState()`
 - [M1Shield examples](../README.md)

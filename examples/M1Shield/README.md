@@ -16,7 +16,7 @@ Two sketches that exercise the hardware of the M1Shield itself with the `M1Shiel
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | [SimpleM1Shield](SimpleM1Shield/README.md)               | Reports every press, release and joystick direction on Serial and on the display, and shows a color on the LED for each input.            |
 | [ComprehensiveM1Shield](ComprehensiveM1Shield/README.md) | Counts inputs and the time between presses, cycles through three pages on the display and prints statistics and a status at intervals.    |
-| [SupportReport](SupportReport/README.md)                 | Prints the library version, compiler, chip signature, free memory, display, SD card and Model I state on Serial, again on SELECT.         |
+| [SupportReport](SupportReport/README.md)                 | Prints the library version, compiler, chip signature, free memory, display, SD card, inputs and Model I state on Serial, again on SELECT. |
 
 All three sketches start with a block that lists the ten display providers of the library, with one of them active:
 
@@ -33,9 +33,9 @@ What is on the shield, and which of the sketches use it:
 | Part                                      | Mega pins        | Used by                                                              |
 | ----------------------------------------- | ---------------- | -------------------------------------------------------------------- |
 | Display: chip select, data/command, reset | 9, 8, 38         | All three                                                            |
-| MENU and SELECT buttons                   | 41, 40           | SimpleM1Shield and ComprehensiveM1Shield; SupportReport reads SELECT |
-| UP, DOWN, LEFT and RIGHT buttons          | A11, A10, A8, A9 | SimpleM1Shield and ComprehensiveM1Shield                             |
-| Joystick: button, X, Y                    | 39, A12, A13     | SimpleM1Shield and ComprehensiveM1Shield                             |
+| MENU and SELECT buttons                   | 41, 40           | All three                                                            |
+| UP, DOWN, LEFT and RIGHT buttons          | A11, A10, A8, A9 | All three                                                            |
+| Joystick: button, X, Y                    | 39, A12, A13     | All three                                                            |
 | RGB LED: red, green, blue                 | 12, 11, 10       | SimpleM1Shield and ComprehensiveM1Shield                             |
 | SD card slot: chip select                 | 49               | SimpleM1Shield and SupportReport, which look for a card              |
 | Buzzer                                    | 4                | None                                                                 |
