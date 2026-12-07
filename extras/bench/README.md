@@ -587,6 +587,8 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** `examples/UI/RenderTargets/ComprehensiveRenderTargets` with its primary panel on the shield, Serial Monitor at 115200 baud. Set `SECOND_PANEL_PRESENT` to `true`, and replace `Display_ST7735.h` and `Display_ST7735 secondPanelProvider;` with `Display_SSD1306.h` and `Display_SSD1306 secondPanelProvider;`, which is on SPI, with no panel wired to it. Run it with `SECOND_PANEL_CS` and `SECOND_PANEL_DC` set to `-1`, then once more with both set to `5`.
 - **Expected:** The first run logs `M1Shield: addDisplay(): display 'SSD1306 128x64 SPI' not added; cannot create the panel`, the second `... not added; pin 5 is given twice`, each followed by "Second panel not added (reason above)". In both runs the primary panel on pins 9, 8 and 38 comes up and draws the screen as before, and the LEDs, the buttons and the Model I bus behave as without a second panel.
 - **Source:** `create()` of the SPI providers in `src/Display_*.h` and `M1ShieldClass::addDisplay()` in `src/M1Shield.cpp`. The refusal of a pin given twice is checked in the host test; the providers were only compiled, and what the drivers wrote with `-1` before was read from their source, not seen on a board.
+- **Result:**
+
 ### A `SerialLogger` without `Serial.begin()`
 
 - **Commit:** `fix(SerialLogger): a Serial never started no longer hangs the sketch`
