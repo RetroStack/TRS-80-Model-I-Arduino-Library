@@ -113,7 +113,7 @@ void loop() override;
 
 - **Only buttons that can be selected.** LEFT and RIGHT pass over a button for which `_isButtonItemEnabled()` returns `false`, and the wrap-around does too. Where no button can be selected, they and the activating inputs do nothing.
 - **A notification gives way.** A move of the selection dismisses a notification that is showing, because it covers the bar.
-- **Directions.** LEFT, RIGHT, UP and DOWN are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`. They repeat while held; see [Input Timing](M1Shield.md#input-timing). A button that stays on its screen when it is activated is therefore activated again in that rhythm while UP or DOWN, or the stick up or down, is held, while SELECT and the joystick press activate it once per press. A diagonal of the stick counts for the axis the stick is further out on, and for neither when it is equally far out on both.
+- **Directions.** LEFT, RIGHT, UP and DOWN are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`. They repeat while held; see [Input Timing](M1Shield.md#input-timing). A button that stays on its screen when it is activated is therefore activated again in that rhythm while UP or DOWN, or the stick up or down, is held, while SELECT and the joystick press activate it once per press. A diagonal of the stick counts for the axis the stick is further out on, and for neither when it is equally far out on both. One push of the stick moves the selection once: a push that leans a little off an axis and turns to the diagonal beside its direction, or back, on its way out or in, takes no second step, while a direction held on repeats.
 - **Several inputs at once.** Activating comes first, then MENU, then LEFT, then RIGHT.
 - **Back screen.** `setBackScreen()` is inherited; see [Back Navigation](ContentScreen.md#back-navigation).
 
@@ -214,7 +214,7 @@ uint16_t _getFooterHeight() const override;
 ## Notes
 
 - **Memory of the buttons.** Each button with a label takes the length of the label plus 1 byte on the heap, and the 2 bytes the allocator of the AVR C library adds to a block. The list takes 2 bytes per entry. Counted from the allocations in `src/ContentScreen.cpp`.
-- **Memory of the object.** A `ButtonScreen` is 47 bytes, as the compiler counts them for the Mega 2560; the members of the subclass come on top.
+- **Memory of the object.** A `ButtonScreen` is 48 bytes, as the compiler counts them for the Mega 2560; the members of the subclass come on top.
 - **Logging.** With a logger set, every activation writes a debug line with the title of the screen, the index of the button and its label, empty for a button without one, and every move of the selection, by LEFT or RIGHT or by `_setSelectedButtonItemIndex()`, a debug line with the index. The selection that `open()` settles, or that follows when the buttons change, is not logged.
 - **No position in the header.** Only a bar of one cell says which button it shows. The header is the title alone.
 

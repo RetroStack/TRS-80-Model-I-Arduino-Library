@@ -313,7 +313,7 @@ bool open() override;
 ## Notes
 
 - **Stack**: Formatting a message takes 255 bytes of stack for the length of the call.
-- **Memory**: A `LoggerScreen` object takes 117 bytes, as the compiler counts them, on the heap like every screen. The [buffer](#log-buffer) and the adapter of `asLogger()` are separate blocks.
+- **Memory**: A `LoggerScreen` object takes 119 bytes, as the compiler counts them, on the heap like every screen. The [buffer](#log-buffer) and the adapter of `asLogger()` are separate blocks.
 - **Display updates**: A line goes to the console in pieces of up to 32 characters, and each piece is drawn and pushed to every display; a line logged inside a render pass is drawn on the display of that pass, which the pass pushes. With timestamps and color coding the gray time is a piece of its own.
 - **Blocking**: In `PAGING_AUTO_CLEAR` a log call takes as long as the drawing. A call that needs room on a full page waits in the other modes: in `PAGING_WAIT_TIMEOUT` and `PAGING_WAIT_BOTH` up to the timeout, or, once Left has held it, until a button turns the page; in `PAGING_WAIT_BUTTON` until a button is pressed. Every caller that logs to the screen waits with it, `Model1` included.
 - **No history on the display**: Like a console, the screen keeps no copy of what it shows. Only the buffer brings lines back, and only when the screen is opened.

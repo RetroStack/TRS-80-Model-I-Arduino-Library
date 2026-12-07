@@ -266,6 +266,79 @@ static void testMenuStepRows()
     M1Shield.getRenderManager().removeRenderTarget(&second);
 }
 
+// Stick readings for one pass of M1Shield.loop(), as the kernel takes them:
+// 0 to 255, here scaled up to the 0 to 1023 the pins read
+static void stickPass(uint8_t x, uint8_t y)
+{
+    fakeBoard().analogInput[FAKE_PIN_JOYSTICK_X] = x * 4;
+    fakeBoard().analogInput[FAKE_PIN_JOYSTICK_Y] = y * 4;
+    fakeAdvance(10);
+    M1Shield.loop();
+}
+
+// One push of the stick that is a little off an axis reaches the diagonal
+// beside the straight direction on its way out, or leaves it on its way back
+static void testMenuStickPush()
+{
+    printf("a push of the stick a little off an axis\n");
+
+    static const char *const ITEMS[] = {"Zero", "One", "Two", "Three", "Four", "Five"};
+
+    startShield("A", 320, 240);
+    MenuProbe *menu = new MenuProbe("Menu");
+    menu->setMenuItems(ITEMS, 6);
+    menu->select(3);
+    M1Shield.setScreen(menu);
+    M1Shield.activateJoystick();
+    stickPass(128, 128);
+    fakeAdvance(100);
+
+    // Up, then up and left, then up again as x comes back first, then the
+    // center: three directions the kernel sends in one push
+    stickPass(127, 60);
+    stickPass(60, 40);
+    stickPass(115, 60);
+    stickPass(128, 128);
+    checkText(std::to_string(menu->selected()), "2", "a push up that leans left on its way out and back steps the menu once");
+
+    fakeAdvance(100);
+    stickPass(127, 60);
+    stickPass(60, 40);
+    stickPass(128, 128);
+    checkText(std::to_string(menu->selected()), "1", "a new push after the stick was at the center steps again");
+
+    fakeAdvance(100);
+    stickPass(60, 40);
+    stickPass(128, 128);
+    checkText(std::to_string(menu->selected()), "0", "and so does a push straight into the diagonal after one that went up");
+
+    // Held down for 450 ms: the push and the first repeat, 400 ms after it
+    fakeAdvance(100);
+    stickPass(127, 200);
+    for (unsigned waited = 10; waited <= 450; waited += 10)
+    {
+        stickPass(127, 200);
+    }
+    stickPass(128, 128);
+    checkText(std::to_string(menu->selected()), "2", "a push held down steps on with its repeat");
+
+    // Right, then right and down, then right again, on a row of buttons
+    static const char *const BUTTONS[] = {"Zero", "One", "Two", "Three"};
+    ButtonProbe *buttons = new ButtonProbe("Buttons");
+    buttons->setButtonItems(BUTTONS, 4);
+    M1Shield.setScreen(buttons);
+    stickPass(128, 128);
+    fakeAdvance(100);
+    stickPass(200, 127);
+    stickPass(215, 200);
+    stickPass(200, 140);
+    stickPass(128, 128);
+    checkText(std::to_string(buttons->selected()), "1", "a push right that leans down on its way steps a row of buttons once");
+
+    M1Shield.deactivateJoystick();
+    M1Shield.setScreen(new BlankScreen());
+}
+
 static void testMenuValues()
 {
     printf("the values and the empty rows of a menu\n");
@@ -1003,6 +1076,7 @@ void testScreenLists()
     testDeletedOpen();
     testMenuOwnItems();
     testMenuStepRows();
+    testMenuStickPush();
     testMenuValues();
     testDisabledLook();
     testButtonSelection();

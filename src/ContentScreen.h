@@ -65,6 +65,7 @@ private:
     uint8_t _shownListCount;                      // Length of the list they were drawn for; 0 when it had none
     bool _isHeaderInvalid;                        // Whether the headers show a text that is no longer the one to show, until they are next drawn whole
     mutable bool _isCopyFailureLogged;            // Whether _flashTextOrLog() has logged a copy that failed: one fails again with every frame and is logged once
+    mutable uint8_t _stickPush;                   // Sides of the center the direction of the stick that _itemStepOf() last took in the push under way lies on, by the bits of ActionTaken of the straight directions; 0 once loop() found the stick at the center
 
     UIChrome _getChrome() const;                                                       // Chrome of the display being drawn: header, footer and progress bar heights, title text size and padding
     uint8_t _getPadding() const;                                                       // Gets the padding between areas

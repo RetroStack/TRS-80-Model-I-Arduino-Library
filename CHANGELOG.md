@@ -308,6 +308,17 @@ the code. The release commit gives this entry its version, date and title.
   and as it ends, as a change of screens does: it sends nothing more until
   it has been let go. Up or Down pressed for the first time during a
   confirmation still reaches `actionTaken()` afterwards. Bench check owed.
+- **Screens:** a push of the joystick a little off an axis stepped a menu,
+  a `FileBrowser` or a row of buttons two or three times: on its way out the
+  stick crossed into the diagonal beside its direction, and on its way back
+  it left it again, and `M1Shield.loop()` sends each of these turns, which
+  the screens took for a step each. Within one push such a turn is now no
+  step: one push moves the selection once, a direction held on still
+  repeats, and a push after the stick was back at the center steps again.
+  `ContentScreen::loop()` notes the return to the center, and every
+  `ContentScreen` takes 1 byte more on the heap. The kernel is unchanged: a sketch that
+  reads the directions in its own `actionTaken()` still gets every turn.
+  Bench check owed.
 
 ### Added
 

@@ -620,3 +620,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** In each run the held button or direction does nothing after the dialog was answered or the page was turned: the confirmation does not open again, and the console gets no Down. Let go and pressed again, it acts once, as before. Up or Down pressed for the first time while the confirmation shows moves the selection once the confirmation is answered.
 - **Source:** `ContentScreen::alert()`, `ContentScreen::confirm()` and `ConsoleScreen::_waitForPagingIfNeeded()`, which call `M1Shield.dropHeldInput()` as their wait begins and as it ends. Checked in the host test with the buttons and the stick on the tape; not tried with a real stick and real buttons.
 - **Result:**
+
+### A slightly off-axis push of the stick steps a menu once
+
+- **Commit:** `fix(input): an off-axis stick push steps a list once`
+- **Set-up:** `examples/UI/MenuScreen/SimpleMenu` with the joystick active and a `SerialLogger`, then `examples/UI/ButtonScreen/SimpleButtonScreen`. Push the stick up and down about 20 to 30 degrees off vertical and let it spring back, ten times each way, at the speed of a thumb, then the same quickly; on the row of buttons push left and right about 20 to 30 degrees off horizontal. Then hold the stick off-axis for 2 seconds.
+- **Expected:** Every push and release moves the selection by one item, where before this commit it could move two or three. The stick held off-axis moves it once and then repeats after 400 ms and every 120 ms, as a straight push does. A push straight into a diagonal right after one that went up moves the selection once more.
+- **Source:** `ContentScreen::_itemStepOf()` and `ContentScreen::loop()` in `src/ContentScreen.cpp`, which take a turn to the neighbouring direction within one push as no step and end the push when `M1Shield.isJoystickCentered()` says the stick is at the center. The readings were played through the kernel in the host test; whether a real stick at the speed of `M1Shield.loop()` crosses into the diagonal, and how often, was not measured.
+- **Result:**

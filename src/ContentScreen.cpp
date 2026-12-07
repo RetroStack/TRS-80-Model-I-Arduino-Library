@@ -90,7 +90,8 @@ ContentScreen::ContentScreen() : Screen(),
                                  _shownListIndex(0),                             // No header drawn yet
                                  _shownListCount(0),
                                  _isHeaderInvalid(false),
-                                 _isCopyFailureLogged(false)
+                                 _isCopyFailureLogged(false),
+                                 _stickPush(0)                                   // No push of the stick under way
 {
 }
 
@@ -607,6 +608,12 @@ void ContentScreen::loop()
     // Base ContentScreen loop handles notification timeout management
     // Derived classes can override this but should call ContentScreen::loop() first
     _expireNotification();
+
+    // A push of the stick ends at the center
+    if (_stickPush != 0 && M1Shield.isJoystickCentered())
+    {
+        _stickPush = 0;
+    }
 }
 
 // End a notification whose time is up and put back what it covered
@@ -1980,6 +1987,30 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
     }
 }
 
+// The sides of the center a direction of the stick lies on, by the bits of
+// ActionTaken of its straight directions: a diagonal lies on two of them
+static uint8_t stickSidesOf(uint8_t direction)
+{
+    uint8_t sides = (uint8_t)(direction & (JOYSTICK_LEFT | JOYSTICK_RIGHT | JOYSTICK_UP | JOYSTICK_DOWN));
+    if (direction & (JOYSTICK_UP_LEFT | JOYSTICK_UP_RIGHT))
+    {
+        sides |= JOYSTICK_UP;
+    }
+    if (direction & (JOYSTICK_DOWN_LEFT | JOYSTICK_DOWN_RIGHT))
+    {
+        sides |= JOYSTICK_DOWN;
+    }
+    if (direction & (JOYSTICK_UP_LEFT | JOYSTICK_DOWN_LEFT))
+    {
+        sides |= JOYSTICK_LEFT;
+    }
+    if (direction & (JOYSTICK_UP_RIGHT | JOYSTICK_DOWN_RIGHT))
+    {
+        sides |= JOYSTICK_RIGHT;
+    }
+    return sides;
+}
+
 // What an input does to a list of items with a selection
 //
 // The action is that of _itemActionOf(), checked against the list: an item is
@@ -1987,8 +2018,26 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
 // steps to, the next one that can be selected and wrapping at either end. An
 // activation or a move that has no item to go to is ITEM_ACTION_NONE. Leaving
 // needs no item.
+//
+// One push of the stick that leans a little off an axis turns from a straight
+// direction to the diagonal beside it, or back, and the kernel sends each
+// turn: within one push such a turn is no input of its own. A direction held
+// on, which repeats, counts, and so does every direction of a push that
+// follows the return of the stick to the center, which loop() notes.
 ContentScreen::ItemStep ContentScreen::_itemStepOf(ActionTaken action, int8_t offsetX, int8_t offsetY, bool vertical, uint8_t selected, uint8_t itemCount) const
 {
+    const uint8_t sides = stickSidesOf((uint8_t)(action & JOYSTICK_ANY));
+    if (sides != 0)
+    {
+        const uint8_t shared = (uint8_t)(_stickPush & sides);
+        const bool isTurn = _stickPush != 0 && sides != _stickPush && (shared == _stickPush || shared == sides);
+        _stickPush = sides;
+        if (isTurn)
+        {
+            action = (ActionTaken)(action & (uint16_t)~JOYSTICK_ANY);
+        }
+    }
+
     ItemStep step = {_itemActionOf(action, offsetX, offsetY, vertical), selected};
 
     if (step.action == ITEM_ACTION_ACTIVATE && !_isItemEnabled(selected))

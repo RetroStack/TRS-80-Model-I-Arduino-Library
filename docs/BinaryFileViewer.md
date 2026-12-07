@@ -170,7 +170,7 @@ void _drawFooter() override;
 
 - **The file is opened for every page** and closed again. A card that was pulled or swapped is therefore noticed at the next turn.
 - **Large files.** Offsets and sizes are 32 bits wide, as they are on the card.
-- **Memory of the object.** A `BinaryFileViewer` is 72 bytes, as the compiler counts them for the Mega 2560.
+- **Memory of the object.** A `BinaryFileViewer` is 73 bytes, as the compiler counts them for the Mega 2560.
 - **Memory of the page.** The bytes of one page are on the heap from the first page on: the "Bytes on a page" of the [table](#layout-per-display), 152 on a 320 x 240 display and 464 on a 480 x 320 one. They are allocated only while the heap has room for them and 512 bytes more, which stay free for the stack: for drawing and for a log line.
 - **Drawing takes no heap.** The three parts of a row are put together on the stack, in a buffer of 80 bytes, with `formatHexRow()` of `utils.h`, and drawn from there.
 - **Time.** A turn reads one page from the card and draws it. No button is read meanwhile. Not measured on a card.
