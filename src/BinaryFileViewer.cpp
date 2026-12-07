@@ -69,6 +69,15 @@ bool BinaryFileViewer::_loadCurrentPage()
     }
     _fileOpen = true;
 
+    // A file that has become shorter than the offset since its first page
+    // cannot be read there, which is no read error: it is laid out again for
+    // its new size, as for a first page, and its last page is shown. The
+    // layout depends on the size, so the size alone does not do.
+    if (_pageBuffer != nullptr && _currentOffset > file.size())
+    {
+        _freePageBuffer();
+    }
+
     // The first page since open(): lay the page out and allocate its buffer.
     // Pages are loaded by open() and the navigation methods, never while
     // drawing, so this is outside a render pass and the content area measured

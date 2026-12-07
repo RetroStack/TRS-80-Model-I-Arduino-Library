@@ -241,6 +241,12 @@ the code. The release commit gives this entry its version, date and title.
   path. "File is empty" in `TextFileViewer` wrote no debug line with the
   path, which `docs/TextFileViewer.md` promises for every message that
   takes the place of the text; it writes one now.
+- **BinaryFileViewer:** a page turn that reached past the end of a file
+  that had become shorter since its first page showed "Cannot read file",
+  as a card that fails would, and UP and DOWN kept landing past the end.
+  Such a turn now reads the new size of the file and lays the page out for
+  it, as `refreshFile()` does, and shows its last page. A read that fails
+  still says "Cannot read file".
 
 ### Added
 

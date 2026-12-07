@@ -325,6 +325,14 @@ static void testHexRefresh()
     fakeCard().find("/GAMES/ARCADE/INVADERS.CMD")->bytes = bytes.substr(0, 100);
     CHECK(viewer->refreshFile() && holds(shown(viewer), "|Page 1/1  00000000-00000063 of 00000064"), "a file that is now shorter than that offset shows its last page");
     CHECK(viewer->getCurrentOffset() == 0 && viewer->getTotalPages() == 1, "and the offset and the pages are those of the file as it is");
+
+    fakeCard().find("/GAMES/ARCADE/INVADERS.CMD")->bytes = bytes;
+    viewer->refreshFile();
+    viewer->goToLastPage();
+    fakeCard().find("/GAMES/ARCADE/INVADERS.CMD")->bytes = bytes.substr(0, 100);
+    CHECK(viewer->previousPage() && holds(shown(viewer), "|Page 1/1  00000000-00000063 of 00000064"),
+          "a page turn that reaches past the end of a file that has become shorter reads its new size and shows its last page");
+    CHECK(!holds(shown(viewer), "Cannot read file") && viewer->getCurrentOffset() == 0 && viewer->getTotalPages() == 1, "it is no read error, and the offset and the pages are those of the file as it is");
     loadCard();
 }
 

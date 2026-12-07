@@ -56,13 +56,13 @@ A page holds the rows the display has room for, and a turn moves by exactly the 
 - **`goToLastPage()`** shows the last page as `goToPage()` counts them. It returns `false` for an empty file.
 - **`refreshFile()`** reads the file again: its size and the layout, as for the first page, and then the page at the current offset, or the last page when the file has become shorter than that offset. It returns `false` when the file cannot be read, and shows why in place of the dump. Call it on an open viewer to retry a file that never opened, or to show one that has grown or was replaced.
 - **`getCurrentOffset()`** returns the offset of the first byte shown.
-- **`getFileSize()`** returns the size of the file in bytes, as it was when the first page was read, or when `refreshFile()` read it again.
+- **`getFileSize()`** returns the size of the file in bytes, as it was when the first page was read, or when `refreshFile()` or a page turn past the end of a shorter file read it again.
 - **`getCurrentPage()`** returns the number of the page the first byte shown lies on, counted from 1. `goToPage()` counts from 0.
 - **`getCurrentPageIndex()`** returns the same page counted from 0, as `goToPage()` counts: `goToPage(getCurrentPageIndex() + 1)` shows the next page.
 - **`getTotalPages()`** returns the number of pages, and 0 for an empty file.
 - **`isFileOpen()`** tells whether the file could be opened the last time a page was read. The viewer holds no file open: it opens the file for every page and closes it again.
 
-The size of the file and the layout are known once the first page was read, which is when the screen opens. Before that the size and the number of pages are 0, and the five navigation methods return `false`. They also return `false` when the page cannot be read; see [Read Errors](#read-errors). A file that changes its length while it is shown is not followed: `refreshFile()` reads its new size. A screen that opens again, after a visit to another one, reads the size again as well, and shows the last page when the file no longer reaches the offset the viewer was at.
+The size of the file and the layout are known once the first page was read, which is when the screen opens. Before that the size and the number of pages are 0, and the five navigation methods return `false`. They also return `false` when the page cannot be read; see [Read Errors](#read-errors). A file that changes its length while it is shown is not followed: `refreshFile()` reads its new size, and so does a page turn that reaches past the end of a file that has become shorter, which then shows the last page. A screen that opens again, after a visit to another one, reads the size again as well, and shows the last page when the file no longer reaches the offset the viewer was at.
 
 ## What the Screen Shows
 
@@ -143,7 +143,7 @@ The viewer never refuses to open. A page that cannot be read leaves it open with
 
 - no card could be mounted
 - the card is mounted and the file cannot be opened
-- the file was opened and the page could not be read
+- the file was opened and the page could not be read; a page past the end of a file that has become shorter is no such failure, and shows the last page of the file as it is now
 - there is no memory for the page: the heap has no room for it with 512 bytes to spare beside it, see [Notes](#notes)
 
 Each time a message takes the place of the dump, the viewer writes a warning with the message and a debug line with the path of the file, which its title names only by its last part. For "Out of memory" both are skipped while less than `ALLOC_FAILURE_LOG_STACK` (800) bytes are free between the heap and the stack (see [ILogger](ILogger.md#notes)). When the dump takes the place of the message again, an info line with the path says so.
