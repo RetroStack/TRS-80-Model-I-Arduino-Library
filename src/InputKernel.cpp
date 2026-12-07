@@ -140,9 +140,15 @@ static JoystickDirection joystickDirectionHeld(uint8_t x, uint8_t y, uint8_t hel
 // that found it down, so that contacts which bounce as it comes up are not a
 // press either. A press is reported once however long the button is held: only
 // the pass over all buttons sends a held one again, and only if that pass
-// reported its press.
+// reported its press. A value outside InputButton is no press and leaves the
+// state as it was.
 bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now)
 {
+    if (button >= INPUT_BUTTON_COUNT)
+    {
+        return false;
+    }
+
     const uint8_t bit = (uint8_t)(1u << button);
     uint16_t &holdUntil = state.holdUntil[button];
 

@@ -71,7 +71,7 @@ struct InputEvents
 
 JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y); // Direction two stick readings (0-255) amount to
 
-bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now); // Advance one button by one reading; true on the reading that is its press
+bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now); // Advance one button by one reading; true on the reading that is its press. A value outside InputButton is no press and leaves the state as it was
 
 void inputDropHeld(InputState &state); // What is held at this moment sends nothing more until it has been let go
 

@@ -130,6 +130,12 @@ the code. The release commit gives this entry its version, date and title.
   twice in one call, a chip select that is the data/command pin or a reset
   pin that is either of them, and logs `pin 5 is given twice`; `-1` may
   still stand for any number of the three. Bench check owed.
+- **Input:** `inputButtonStep()` of `InputKernel.h` wrote into the state
+  for a button outside `InputButton`: `INPUT_BUTTON_COUNT` changed the
+  repeat time of LEFT, and a larger value wrote up to about 500 bytes past
+  the `InputState`, over whatever the sketch kept there. A value outside
+  `InputButton` is now no press and leaves the state as it was. The
+  library's own calls pass only valid buttons.
 
 ### Added
 

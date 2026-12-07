@@ -453,7 +453,7 @@ InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActiv
 ```
 
 - `inputJoystickDirection()` is the rule behind `getJoystickDirection()`.
-- `inputButtonStep()` advances one button by one reading and returns `true` on the reading that is its press. It is what `was...Pressed()` calls.
+- `inputButtonStep()` advances one button by one reading and returns `true` on the reading that is its press. It is what `was...Pressed()` calls. A value outside `InputButton`, `INPUT_BUTTON_COUNT` or above, is no press and leaves the state as it was.
 - `inputDropHeld()` makes everything that is held at that moment send nothing more until it has been let go. `M1Shield` calls it when a screen takes over.
 - `inputStickStep()` advances the stick alone by one reading and returns the direction it sends, `CENTER` when none. With `repeats` it is the step a pass takes; without, a held direction is not sent again and the direction sent counts as taken until the stick has been at the center. It is what `wasJoystickMoved()` calls.
 - `inputPoll()` advances every button and the stick by one pass and returns what the pass amounts to, with the hysteresis of the stick. It is what `loop()` calls.

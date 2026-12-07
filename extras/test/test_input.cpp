@@ -15,6 +15,7 @@
 #include "InputKernel.h"
 #include "check.h"
 #include <cstdio>
+#include <cstring>
 #include <string>
 
 static const char *const BUTTON_NAMES[INPUT_BUTTON_COUNT] = {"JOY", "MENU", "SELECT", "LEFT", "RIGHT", "UP", "DOWN"};
@@ -326,6 +327,27 @@ static void testButtonStep()
     Rig taken;
     taken.play("+UP 5");
     CHECK(!inputButtonStep(taken.state, INPUT_BUTTON_UP, true, taken.now), "a press the pass has reported is not reported again on its own");
+}
+
+// A value outside InputButton is no button, and nothing is written for it
+static void testButtonOutOfRange()
+{
+    printf("a button outside the range\n");
+
+    // Room behind the state, so that a write past its end lands where the check sees it
+    struct Guarded
+    {
+        InputState state;
+        uint8_t after[512];
+    };
+    static const Guarded untouched = Guarded();
+
+    Guarded count = Guarded();
+    CHECK(!inputButtonStep(count.state, (InputButton)INPUT_BUTTON_COUNT, true, 1000) && memcmp(&count, &untouched, sizeof(untouched)) == 0,
+          "INPUT_BUTTON_COUNT is no press and leaves the state as it was");
+    Guarded far = Guarded();
+    CHECK(!inputButtonStep(far.state, (InputButton)200, true, 1000) && memcmp(&far, &untouched, sizeof(untouched)) == 0,
+          "neither is 200, and nothing past the state is written");
 }
 
 static void testLongHold()
@@ -668,6 +690,7 @@ int main()
     testTapRhythm();
     testReleaseBounce();
     testButtonStep();
+    testButtonOutOfRange();
     testLongHold();
     testSparsePasses();
     testUntouchedShield();
