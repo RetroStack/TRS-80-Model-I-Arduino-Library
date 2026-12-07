@@ -4,6 +4,13 @@
  * Released under the MIT License.
  */
 
+// Built only into a sketch that brings the SD library in, by including
+// SDCard.h or another header that includes SD.h. The test comes before every
+// include of SD.h: avr-gcc 7.3 skips an #include of a header that an earlier
+// __has_include did not find (GCC bug 80753), and arduino-cli would then not
+// add the library to the build. CONTRIBUTING.md has the rule.
+#if __has_include(<SD.h>)
+
 #include "FileBrowser.h"
 #include "M1Shield.h"
 #include "SDCard.h"
@@ -1400,3 +1407,5 @@ void FileBrowser::_parseFilePath(const String &filePath, String &directory, Stri
         filename = filePath.substring(lastSlash + 1);
     }
 }
+
+#endif // __has_include(<SD.h>)

@@ -130,9 +130,9 @@ The list groups the sections by layer, which is not the order they stand in.
 - `bool readCR2() const` // Read digital value from CR2 pin
 - `void writeCassetteIn(uint8_t value) const` // Write a digital level to Model 1 cassette input (A14, a pin without PWM): LOW below 128, HIGH from 128 on
 - `uint16_t readCassetteOut() const` // Read analog from Model 1 cassette output
-- `uint8_t getSDCardSelectPin() const` // Get SD card chip select pin number
-- `bool isSDCardInserted() const` // Check if SD card is inserted and can be initialized
-- `SDCardStatus getSDCardStatus() const` // Get what the SD card amounts to: ok, no card, a card that does not answer correctly or no FAT volume; the value of SDCard.getStatus(), whose names are in SDCard.h
+- `uint8_t getSDCardSelectPin() const` // Get SD card chip select pin number, 49; works without the SD library in the build
+- `bool isSDCardInserted() const` // Check if SD card is inserted and can be initialized; needs #include <SDCard.h> in the sketch
+- `SDCardStatus getSDCardStatus() const` // Get what the SD card amounts to: ok, no card, a card that does not answer correctly or no FAT volume; the value of SDCard.getStatus(), whose names are in SDCard.h; needs #include <SDCard.h> in the sketch
 - `void buzzerOn() const` // Activate buzzer sound
 - `void buzzerOff() const` // Deactivate buzzer sound
 - `void buzz(unsigned int durationMs) const` // Buzz for specified duration
@@ -260,9 +260,9 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `char* getVersion() const` // Get full version as a new string that the caller must free(); nullptr when memory is out
 - `bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to the logger; false without a logger or if refused
 - `bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32)` // Print memory contents to custom output; false if refused
-- `bool dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename)` // Dump up to 65536 bytes of memory to an SD card file as binary, replacing the file
-- `bool dumpMemoryToSD(uint16_t address, uint32_t length, String filename)` // Dump memory to an SD card file named by a String object
-- `bool dumpMemoryToSDF(uint16_t address, uint32_t length, const __FlashStringHelper *filename)` // Dump memory to an SD card file named by a FlashString
+- `bool dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename)` // Dump up to 65536 bytes of memory to an SD card file as binary, replacing the file; needs #include <SDCard.h> in the sketch
+- `bool dumpMemoryToSD(uint16_t address, uint32_t length, String filename)` // Dump memory to an SD card file named by a String object; needs #include <SDCard.h> in the sketch
+- `bool dumpMemoryToSDF(uint16_t address, uint32_t length, const __FlashStringHelper *filename)` // Dump memory to an SD card file named by a FlashString; needs #include <SDCard.h> in the sketch
 - `extern Model1Class Model1` // Global instance
 
 **Version macros (M1Version.h):**
@@ -739,9 +739,9 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool hasLowerCaseMod() const` // Check if lowercase character support is set as available
 - `void set32CharacterLayout(bool enabled)` // Lay text out for the 32-character mode, in 32 columns on every other cell, or for 64 columns; a change puts the viewport back to the whole screen. The mode itself is switched with Cassette::set32CharacterMode()
 - `bool is32CharacterLayout() const` // Check if text is laid out for the 32-character mode
-- `bool captureToSD(const char* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file
-- `bool captureToSD(String filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a String object
-- `bool captureToSDF(const __FlashStringHelper* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a FlashString
+- `bool captureToSD(const char* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file; needs #include <SDCard.h> in the sketch
+- `bool captureToSD(String filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a String object; needs #include <SDCard.h> in the sketch
+- `bool captureToSDF(const __FlashStringHelper* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a FlashString; needs #include <SDCard.h> in the sketch
 - `char convertModel1CharacterToLocal(char character) const` // Convert Model 1 character to local encoding; a graphics code becomes a space for the empty cell and '#' otherwise
 - `char convertLocalCharacterToModel1(char character) const` // Convert local character to Model 1 encoding
 - `using Print::print`, `using Print::println` // Keep the print() and println() overloads of Print beside the ones declared here
@@ -792,12 +792,12 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `uint16_t getROMLength(uint8_t rom) const` // Get length for ROM number
 - `uint32_t getChecksum(uint8_t rom)` // Calculate checksum for ROM number
 - `const __FlashStringHelper* identifyROM()` // Identify ROM contents and return description string; nullptr if unknown or refused
-- `bool dumpROMToSD(uint8_t rom, const char* filename)` // Dump single ROM contents as binary to SD card file
-- `bool dumpROMToSD(uint8_t rom, String filename)` // Dump single ROM contents to SD card file named by a String object
-- `bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper* filename)` // Dump single ROM contents to SD card file named by a FlashString
-- `bool dumpAllROMsToSD(const char* filename)` // Dump all ROMs combined as binary to SD card file
-- `bool dumpAllROMsToSD(String filename)` // Dump all ROMs combined to SD card file named by a String object
-- `bool dumpAllROMsToSDF(const __FlashStringHelper* filename)` // Dump all ROMs combined to SD card file named by a FlashString
+- `bool dumpROMToSD(uint8_t rom, const char* filename)` // Dump single ROM contents as binary to SD card file; needs #include <SDCard.h> in the sketch
+- `bool dumpROMToSD(uint8_t rom, String filename)` // Dump single ROM contents to SD card file named by a String object; needs #include <SDCard.h> in the sketch
+- `bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper* filename)` // Dump single ROM contents to SD card file named by a FlashString; needs #include <SDCard.h> in the sketch
+- `bool dumpAllROMsToSD(const char* filename)` // Dump all ROMs combined as binary to SD card file; needs #include <SDCard.h> in the sketch
+- `bool dumpAllROMsToSD(String filename)` // Dump all ROMs combined to SD card file named by a String object; needs #include <SDCard.h> in the sketch
+- `bool dumpAllROMsToSDF(const __FlashStringHelper* filename)` // Dump all ROMs combined to SD card file named by a FlashString; needs #include <SDCard.h> in the sketch
 - `bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to the logger in use; false without a logger or if refused
 - `bool printROMContents(Print &output, uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to custom output; false if refused
 

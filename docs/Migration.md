@@ -9,6 +9,7 @@ What a sketch written for an earlier version of the library has to change. The o
 - [2.0.0](#200)
 - [2.1.0](#210)
 - [2.2.0](#220)
+- [2.3.0](#230)
 - [See Also](#see-also)
 
 ## Where to Start
@@ -16,9 +17,10 @@ What a sketch written for an earlier version of the library has to change. The o
 | The sketch was written for | Read                                              |
 | -------------------------- | ------------------------------------------------- |
 | 1.3.2, the tag             | Every section from [1.4.0](#140-wiring-and-controls) on |
-| 1.4.0                      | [2.0.0](#200), [2.1.0](#210) and [2.2.0](#220)    |
-| 2.0.0                      | [2.1.0](#210) and [2.2.0](#220)                   |
-| 2.1.0                      | [2.2.0](#220)                                     |
+| 1.4.0                      | [2.0.0](#200), [2.1.0](#210), [2.2.0](#220) and [2.3.0](#230) |
+| 2.0.0                      | [2.1.0](#210), [2.2.0](#220) and [2.3.0](#230)    |
+| 2.1.0                      | [2.2.0](#220) and [2.3.0](#230)                   |
+| 2.2.0 or 2.2.1             | [2.3.0](#230)                                     |
 
 Before anything else, check that the new copy of the library is the one that is built: [The Sketch Builds Another Copy of the Library](Troubleshooting.md#the-sketch-builds-another-copy-of-the-library) says how. A copy of 1.4.0 left in the libraries folder keeps compiling and gives none of the messages below.
 
@@ -86,6 +88,20 @@ Without a message:
 - **TEST*, WAIT* and INT*** are never driven high. `Model1LowLevel::writeTEST(LOW)` after `Model1.begin()` only switches the pull-up off and no longer asserts TEST*: follow it with `configWriteTEST(OUTPUT)`, and release with `configWriteTEST(INPUT)` before `writeTEST(HIGH)`. The same holds for WAIT* and INT*. `activateTestSignal()` releases TEST* again and takes no bus when the line does not read low after 5 microseconds.
 - **`confirm()`** takes MENU as the left choice, `CONFIRM_LEFT`, which is the safe one, and the push of the joystick as SELECT. A MENU press during a confirmation is its answer and no longer reaches `actionTaken()`.
 - **`freeMemory()`** of a sketch links again: the one in `utils.h` is weak, and the definition of the sketch is the one that runs. The link break 2.1.0 announced no longer applies to it; it still applies to the other helpers.
+
+## 2.3.0
+
+2.3.0 makes sketches smaller: the library compiles its SD code only into a sketch that brings the SD library in, and its log lines only into a sketch that makes a logger. The one message it can cause comes from the linker, not the compiler:
+
+| Linker message | What changed | Write instead |
+| -------------- | ------------ | ------------- |
+| ``undefined reference to `sketch_needs_include_SDCard_h_for_the_SD_card()'`` | The SD code is compiled only into a sketch that includes `SDCard.h` or another header that brings the SD library in. `Model1.dumpMemoryToSD()`, the ROM dumps, `Video.captureToSD()`, `M1Shield.isSDCardInserted()` and `M1Shield.getSDCardStatus()` need it | `#include <SDCard.h>` in the sketch ([The SD Library in a Build](SDCard.md#the-sd-library-in-a-build)) |
+
+Without a message:
+
+- **A logger of your own that declares `_format(Level, const char *, va_list, bool)`** hid the formatter of `ILogger` and now overrides it, as `_format()` is virtual. It also receives the lines of the `F()` forms, with the format in flash and `inFlash` true, and takes over the tests of `ILogger::_format()` ([Implementing a Logger](ILogger.md#implementing-a-logger)). Rename it, or handle the flash format.
+- **A sketch without a logger object** has no log lines of the library in it, which is what it logged anyway. A sketch with a logger logs as before.
+- **The library is linked from an archive.** A library of another author that is built on this one, and found after it in the build, can use only what the sketch or an earlier library already uses of it ([Compatibility](Compatibility.md#dependencies)).
 
 ## See Also
 

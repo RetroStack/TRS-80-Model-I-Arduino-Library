@@ -174,6 +174,8 @@ bool dumpAllROMsToSD(String filename);                               // ... name
 bool dumpAllROMsToSDF(const __FlashStringHelper *filename);          // ... named by a FlashString
 ```
 
+**Needs `#include <SDCard.h>` in the sketch.** The dumps go through `Model1.dumpMemoryToSD()`; the include brings the SD library into the build, and the library compiles its SD code only into a sketch that has it. Without it the sketch does not link, and the error names `sketch_needs_include_SDCard_h_for_the_SD_card()` ([SDCard](SDCard.md#the-sd-library-in-a-build)).
+
 `dumpROMToSD()` writes one ROM to a file: 4096 bytes for ROM A, B or C and
 1024 for ROM D. `dumpAllROMsToSD()` writes the range of all four, 0x0000 to
 0x33FF, as one image of 13312 bytes, whether a ROM D is fitted or not.

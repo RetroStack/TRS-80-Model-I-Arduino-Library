@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Breaking
+
+- **SD card:** the library compiles its SD code only into a sketch that
+  brings the SD library in, by including `SDCard.h`, `SD.h` or one of
+  `SDCardLogger.h`, `FileBrowser.h`, `TextFileViewer.h` and
+  `BinaryFileViewer.h`. Every other sketch leaves out the SD library, with
+  its global object and 512-byte block buffer: about 3.6 KB of flash and
+  609 bytes of SRAM. A sketch that calls `Model1.dumpMemoryToSD()`, a ROM
+  dump, `Video.captureToSD()`, `M1Shield.isSDCardInserted()` or
+  `M1Shield.getSDCardStatus()` without such an include no longer links:
+  the error names `sketch_needs_include_SDCard_h_for_the_SD_card()`. Add
+  `#include <SDCard.h>` to the sketch, as ROMDumper now does
+  ([SDCard](docs/SDCard.md#the-sd-library-in-a-build),
+  [Migration](docs/Migration.md#230)). `M1Shield.getSDCardSelectPin()` and
+  the deselect of pin 49 in `M1Shield.begin()` work in every sketch.
+
 ### Added
 
 - **Loggers:** `ILogger::isSet(logger)`, whether a logger pointer is set.

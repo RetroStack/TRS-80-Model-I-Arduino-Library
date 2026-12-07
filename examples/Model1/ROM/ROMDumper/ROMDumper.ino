@@ -11,6 +11,7 @@
 #include <M1Shield.h>
 #include <Model1.h>
 #include <ROM.h>
+#include <SDCard.h> // Brings the SD library into the build, which the dumps need
 #include <SerialLogger.h>
 
 // Set to false only for a Model I that has no +5V on edge pin 39: there

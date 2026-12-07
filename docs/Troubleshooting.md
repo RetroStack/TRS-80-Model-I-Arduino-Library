@@ -14,6 +14,7 @@ What to check when something does not work, sorted by what you see. Each section
 - [The Model I Does Not Answer or Crashes](#the-model-i-does-not-answer-or-crashes)
 - [The Sketch Builds Another Copy of the Library](#the-sketch-builds-another-copy-of-the-library)
 - ['Keyboard' Does Not Name a Type](#keyboard-does-not-name-a-type)
+- [Undefined Reference to sketch_needs_include_SDCard_h_for_the_SD_card](#undefined-reference-to-sketch_needs_include_sdcard_h_for_the_sd_card)
 - [Low Memory](#low-memory)
 - [A Display Driver Is Missing](#a-display-driver-is-missing)
 - [Asking for Help](#asking-for-help)
@@ -113,7 +114,7 @@ If the sketch's own lines arrive and the library's do not, go on with the next s
 
 ## SD Card Problems
 
-Ask the card what is wrong. `M1Shield.getSDCardStatus()` and `SDCard.getStatus()` return the same value; include `SDCard.h` for its names.
+Ask the card what is wrong. `M1Shield.getSDCardStatus()` and `SDCard.getStatus()` return the same value. Include `SDCard.h`: it names the values, and it brings the SD library into the build, without which `getSDCardStatus()` does not link ([below](#undefined-reference-to-sketch_needs_include_sdcard_h_for_the_sd_card)).
 
 ```cpp
 #include <M1Shield.h>
@@ -284,6 +285,21 @@ Multiple libraries were found for "Keyboard.h"
 
 **Fix:** include `Model1.h` before `Keyboard.h`. Once `Model1.h` has brought this library into the build, `Keyboard.h` is found in it, and the other library is not looked for. The examples and [Keyboard](Keyboard.md#example) include them in that order.
 
+## Undefined Reference to sketch_needs_include_SDCard_h_for_the_SD_card
+
+The sketch compiles, and the link stops with lines such as:
+
+```
+Model1.cpp:1769: undefined reference to `sketch_needs_include_SDCard_h_for_the_SD_card()'
+collect2: error: ld returned 1 exit status
+```
+
+The sketch calls a method that writes to or asks the SD card, such as `Model1.dumpMemoryToSD()`, `ROM.dumpROMToSD()`, `Video.captureToSD()` or `M1Shield.isSDCardInserted()`, but no header of the sketch brings the SD library into the build. Since 2.3.0 the library compiles its SD code only into a sketch that does, so that every other sketch is about 3.6 KB of flash and 609 bytes of SRAM smaller.
+
+**Fix:** add `#include <SDCard.h>` to the sketch, beside its other includes. [The SD Library in a Build](SDCard.md#the-sd-library-in-a-build) lists the headers that do the same and the methods that need one.
+
+**The error stays after the include was added.** arduino-cli, the Arduino IDE 2 and the CI of this repository build the library again when the set of libraries in the build changes. An older builder, such as that of the Arduino IDE 1.8, can keep the library files it compiled without the SD library: delete the build folder, or close the IDE and open it again, and build once more.
+
 ## Low Memory
 
 The Mega has 8 KB of SRAM for variables, heap and stack together. `freeMemory()` from `utils.h` returns the bytes that are free between the heap and the stack at the moment of the call:
@@ -323,7 +339,7 @@ The compiler stops at a line such as `fatal error: Adafruit_ILI9341.h: No such f
 
 `Adafruit_ILI9325.h`, which `Display_ILI9325.h` includes, is in none of these packages, and this repository does not say where to get it. The build of this repository leaves that provider out for that reason.
 
-Every sketch needs the first two and SD, whether it has a display or not; beyond that a sketch needs the driver of the provider it includes and no other. [Compatibility](Compatibility.md#dependencies) has the versions the library is built with.
+Every sketch needs the first two, whether it has a display or not. SD is needed by a sketch that includes `SDCard.h`, `SD.h` or a header of the library that uses the card ([The SD Library in a Build](SDCard.md#the-sd-library-in-a-build)). Beyond that a sketch needs the driver of the provider it includes and no other. [Compatibility](Compatibility.md#dependencies) has the versions the library is built with.
 
 ## Asking for Help
 

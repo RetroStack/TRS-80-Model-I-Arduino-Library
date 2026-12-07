@@ -15,6 +15,7 @@ the methods use.
 - [Card Status](#card-status)
 - [Card Swaps](#card-swaps)
 - [How the Library Uses It](#how-the-library-uses-it)
+- [The SD Library in a Build](#the-sd-library-in-a-build)
 - [Notes](#notes)
 - [Example](#example)
 - [See Also](#see-also)
@@ -152,6 +153,31 @@ What it does not cover:
 | `M1Shield.getSDCardStatus()`                                                                          | `getStatus()`                    | Returns it as it is                                                          |
 | `SDCardLogger::begin()`                                                                               | `remount()`                      | An explicit request to initialise the card                                   |
 | `Model1.dumpMemoryToSD()`, `Video.captureToSD()`, `SDCardLogger::begin()` (after a mount that failed) | `getStatus()`, `getStatusText()` | Name the reason in their error line; the first two only when a logger is set |
+
+## The SD Library in a Build
+
+The library compiles its SD code only into a sketch that brings the Arduino SD library into the build itself. A sketch does that by including one of these headers, in any file of the sketch:
+
+- `SDCard.h`
+- `SDCardLogger.h`, `FileBrowser.h`, `TextFileViewer.h` or `BinaryFileViewer.h`, which include `SD.h` themselves
+- `SD.h`
+
+A sketch without any of them leaves out `SDCard`, `SDCardLogger`, the file viewers and the browser, and also the SD library itself, whose global object and 512-byte block buffer it would otherwise carry: about 3.6 KB of flash and 609 bytes of SRAM. That is every sketch that never touches the card.
+
+These methods of other classes write to or ask the card through `SDCard`, so they need the include as well:
+
+- `Model1.dumpMemoryToSD()`, `dumpMemoryToSDF()`
+- `ROM.dumpROMToSD()`, `dumpROMToSDF()`, `dumpAllROMsToSD()`, `dumpAllROMsToSDF()`
+- `Video.captureToSD()`, `captureToSDF()`
+- `M1Shield.isSDCardInserted()`, `M1Shield.getSDCardStatus()`
+
+A sketch that calls one of them without the include does not link. The error names the function that says what is missing:
+
+```
+undefined reference to `sketch_needs_include_SDCard_h_for_the_SD_card()'
+```
+
+Add `#include <SDCard.h>` to the sketch. `M1Shield.getSDCardSelectPin()` and the deselect of pin 49 in `M1Shield.begin()` need no include and work in every sketch. Under the hood each `.cpp` file of the library that uses the card starts with `#if __has_include(<SD.h>)`, which is true exactly when a header of the sketch has brought the SD library in; [Troubleshooting](Troubleshooting.md#undefined-reference-to-sketch_needs_include_sdcard_h_for_the_sd_card) has what to do when the error stays after the include was added.
 
 ## Notes
 

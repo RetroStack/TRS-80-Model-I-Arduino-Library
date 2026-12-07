@@ -5,11 +5,14 @@ Writes the system ROMs of the Model I to the SD card in the M1Shield: `ROMS.BIN`
 ## What You'll Learn
 
 - How to write all ROMs to one file with `dumpAllROMsToSDF()` and one ROM to a file with `dumpROMToSD()`
+- Why a sketch that writes to the card includes `SDCard.h`, also when it calls no `SDCard` method itself
 - How to check `Model1.isPowered()` before the bus is taken, and refuse when it reads false
 - How to hold the TEST signal for a dump with the Model I's RAM refreshed by timer 2
 - How to keep the log of a long dump to one line per file with `setMinimumLevel()`
 
 ## What It Does
+
+The sketch includes `SDCard.h`. It calls no `SDCard` method itself, but the include brings the SD library into the build, and the library compiles its SD code only into a sketch that has it: without the line the sketch does not link, and the error names `sketch_needs_include_SDCard_h_for_the_SD_card()` ([SDCard](../../../../docs/SDCard.md#the-sd-library-in-a-build)).
 
 `setup()` sets the `SerialLogger` to the info level and gives it to `M1Shield` and `Model1`, then starts the shield with the selected display provider. An SPI panel shares SCK and MOSI with the SD card; once started it holds its chip select high, so it takes no part in the card's traffic. The dump does not need the display, and a display that fails to start is reported and passed over.
 

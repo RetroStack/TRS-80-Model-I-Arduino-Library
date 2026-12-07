@@ -424,6 +424,8 @@ bool dumpMemoryToSD(uint16_t address, uint32_t length, String filename);
 bool dumpMemoryToSDF(uint16_t address, uint32_t length, const __FlashStringHelper *filename);
 ```
 
+**Needs `#include <SDCard.h>` in the sketch.** The include brings the SD library into the build, and the library compiles its SD code only into a sketch that has it. Without it the sketch does not link, and the error names `sketch_needs_include_SDCard_h_for_the_SD_card()` ([SDCard](SDCard.md#the-sd-library-in-a-build)).
+
 Writes `length` bytes starting at `address` to a file as raw binary, reading in
 64-byte chunks on the stack so the whole region is never held in RAM at once. `length` can
 be 1 to 65536 (`0x10000`), the whole address space; a range that runs past

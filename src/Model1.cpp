@@ -6,8 +6,16 @@
 
 #include "Model1.h"
 #include "utils.h"
+// dumpMemoryToSD() is built only into a sketch that brings the SD library
+// in, by including SDCard.h or another header that includes SD.h; without
+// it the function is a stub that leaves a link error. The test comes before
+// every include of SD.h: avr-gcc 7.3 skips an #include of a header that an
+// earlier __has_include did not find (GCC bug 80753), and arduino-cli would
+// then not add the library to the build. CONTRIBUTING.md has the rule.
+#if __has_include(<SD.h>)
 #include <SD.h>
 #include "SDCard.h"
+#endif
 #include "Model1LowLevel.h"
 
 // Refresh trigger
@@ -1645,6 +1653,7 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
     return true;
 }
 
+#if __has_include(<SD.h>)
 // Dump memory region to SD card file as binary
 bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename)
 {
@@ -1748,6 +1757,19 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
 
     return true;
 }
+#else
+// Declared here and defined nowhere: a sketch that calls an SD function
+// without the SD library in its build fails to link, and the error names
+// this function, which says what the sketch lacks
+void sketch_needs_include_SDCard_h_for_the_SD_card();
+
+// Without the SD library in the build: a call leaves the link error
+bool Model1Class::dumpMemoryToSD(uint16_t, uint32_t, const char *)
+{
+    sketch_needs_include_SDCard_h_for_the_SD_card();
+    return false;
+}
+#endif
 
 // Dump memory to an SD card file named by an Arduino String object
 bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, String filename)

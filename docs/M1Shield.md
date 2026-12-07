@@ -697,6 +697,8 @@ The four lines of the cassette header J2 are the Mega pins themselves: the shiel
 
 The slot is read through the [SDCard](SDCard.md) object, which mounts the card and opens files. These three methods pass its answers on.
 
+`isSDCardInserted()` and `getSDCardStatus()` need `#include <SDCard.h>` in the sketch. The include brings the SD library into the build, and the library compiles its SD code only into a sketch that has it. Without it the sketch does not link, and the error names `sketch_needs_include_SDCard_h_for_the_SD_card()` ([SDCard](SDCard.md#the-sd-library-in-a-build)). `getSDCardSelectPin()` works in every sketch.
+
 ### `bool isSDCardInserted() const`
 
 Initializes the card anew, whatever is remembered about it, and returns whether one was mounted. It logs the outcome on every call, as a debug line. With an empty slot it takes about two seconds, so do not call it in a loop.
@@ -749,7 +751,7 @@ void reportCardProblem() {
 
 ### `uint8_t getSDCardSelectPin() const`
 
-Returns the chip select pin of the SD card slot, 49. It is the value of `SDCard.getSelectPin()`.
+Returns the chip select pin of the SD card slot, 49. It is the value of `SDCard.getSelectPin()`, and needs no SD library in the build: `M1Shield.begin()` drives the pin high in every sketch, so that the card takes no part in the display's traffic on the shared SPI bus.
 
 ## Notes
 

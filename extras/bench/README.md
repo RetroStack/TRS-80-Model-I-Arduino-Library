@@ -528,3 +528,23 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** With this commit a step that stays on the page takes a fraction of the time it took before, which redrew every row; a step onto the next page takes as long as before. Watched by eye, the rows that do not change no longer blank and come back on each press, and a held DOWN moves the selection at the repeat rate of 120 ms rather than at the speed of a full redraw.
 - **Source:** `MenuScreen::_drawContent()` and `MenuScreen::actionTaken()` in `src/MenuScreen.cpp`. The host trace counts the draw calls of a step on the page, 38 to 63 before and 16 to 25 after across the geometries, but not the time each one takes on an SPI panel.
 - **Result:**
+
+## Checks Owed by 2.3.0 Changes
+
+2.3.0 compiles the SD code of the library only into a sketch that brings the SD library in, and holds the chip select of the card high through a constant of `M1Shield.cpp` in place of `SDCard`. The native tests compile every file with the stand-ins of the SD library and the display, so neither path without them has run on a board.
+
+### The dumps to a card after the SD code was gated
+
+- **Commit:** `perf(sd): build the SD code only into a sketch that includes SD`
+- **Set-up:** `examples/Model1/ROM/ROMDumper`, which includes `SDCard.h`, with a FAT card in the slot and a Model I switched on. Then a sketch of your own that includes `SDCard.h` and calls `Model1.dumpMemoryToSD(0x3C00, 1024, "VIDEO.BIN")` and `Video.captureToSD("SCREEN.TXT")`.
+- **Expected:** `ROMS.BIN` and `ROMA.BIN` to `ROMD.BIN` with the sizes and checksums the sketch prints, as before 2.3.0; `VIDEO.BIN` of 1024 bytes and `SCREEN.TXT` with the rows of the screen. The same sketch without `#include <SDCard.h>` does not link, and the error names `sketch_needs_include_SDCard_h_for_the_SD_card()`.
+- **Source:** the `#if __has_include(<SD.h>)` gates in `src/Model1.cpp`, `src/Video.cpp` and `src/SDCard.cpp`. The link error and a build with the include were checked with arduino-cli; no dump was run on a card for this entry.
+- **Result:**
+
+### The display with a card in the slot, in a sketch without the SD library
+
+- **Commit:** `perf(sd): build the SD code only into a sketch that includes SD`
+- **Set-up:** `examples/UI/ContentScreen/SimpleContent`, which includes no SD header, on the ST7789 320 x 240 with a FAT card in the slot, and again with the slot empty.
+- **Expected:** The screen draws the same with and without the card: no stripes, no missing rows, no garbled colors. Pin 49 reads high on a meter or a logic probe from the end of `M1Shield.begin()` on.
+- **Source:** `M1ShieldClass::begin()` in `src/M1Shield.cpp`, which deselects pin 49 through `PIN_SD_SELECT` in every build; a `static_assert` ties the constant to `SDCardClass::SELECT_PIN` in a build with the SD library. The deselect was checked by reading the code; no panel ran with a card in the slot for this entry.
+- **Result:**

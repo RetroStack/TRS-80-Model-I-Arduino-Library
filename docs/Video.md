@@ -548,6 +548,8 @@ bool captureToSD(String filename, bool useLocalCharacterSet = true);
 bool captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet = true);
 ```
 
+**Needs `#include <SDCard.h>` in the sketch.** The include brings the SD library into the build, and the library compiles its SD code only into a sketch that has it. Without it the sketch does not link, and the error names `sketch_needs_include_SDCard_h_for_the_SD_card()` ([SDCard](SDCard.md#the-sd-library-in-a-build)).
+
 Writes the current viewport to a file, one row per line. With
 `useLocalCharacterSet` true the Model I character codes are translated to
 ASCII with `convertModel1CharacterToLocal()`; pass `false` to write the bytes

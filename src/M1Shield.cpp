@@ -10,7 +10,16 @@
 #include <Arduino.h>
 #include "Model1.h"
 #include "Model1LowLevel.h"
+// isSDCardInserted() and getSDCardStatus() are built only into a sketch that
+// brings the SD library in, by including SDCard.h or another header that
+// includes SD.h; without it they are stubs that leave a link error. The test
+// comes before every include of SD.h: avr-gcc 7.3 skips an #include of a
+// header that an earlier __has_include did not find (GCC bug 80753), and
+// arduino-cli would then not add the library to the build. CONTRIBUTING.md
+// has the rule.
+#if __has_include(<SD.h>)
 #include "SDCard.h"
+#endif
 #include "utils.h"
 
 // RGB LED pin assignments
@@ -44,6 +53,15 @@ constexpr uint8_t PIN_CASS_IN = A14;  // Cassette input from the perspective of 
 constexpr uint8_t PIN_CASS_OUT = A15; // Cassette output from the perspective of the Model 1
 
 constexpr uint8_t PIN_BUZZER = 4; // Buzzer
+
+// Chip select of the SD card slot. It is SDCardClass::SELECT_PIN, named here
+// as well because SDCard.h is not there in a build without the SD library,
+// and the pin is deselected and reserved in every build.
+constexpr uint8_t PIN_SD_SELECT = 49;
+#if __has_include(<SD.h>)
+static_assert(PIN_SD_SELECT == SDCardClass::SELECT_PIN, "PIN_SD_SELECT is no longer the chip select pin of SDCard.h");
+static_assert(SD_CARD_STATUS_NO_CARD == 1, "getSDCardStatus() without the SD library returns 1 for SD_CARD_STATUS_NO_CARD");
+#endif
 
 // A button: the pin it is read on and the action it sends to a screen
 struct ButtonEntry
@@ -140,7 +158,7 @@ static const PinUse FIXED_PINS[] PROGMEM = {
     {PIN_CR2, PIN_CR2, USE_CASSETTE},
     {PIN_CR1, PIN_CR1, USE_CASSETTE},
     {PIN_INT_ACK_NUMBER, PIN_INT_NUMBER, USE_CONTROL}, // INT_ACK*, SYS_RES*, WAIT*, TEST*, INT*
-    {SDCardClass::SELECT_PIN, SDCardClass::SELECT_PIN, USE_SD},
+    {PIN_SD_SELECT, PIN_SD_SELECT, USE_SD},
     {MISO, MISO, USE_SPI},
     {MOSI, MOSI, USE_SPI},
     {SCK, SCK, USE_SPI},
@@ -313,9 +331,8 @@ bool M1ShieldClass::begin()
     // begin(provider) creates a panel, it takes no display traffic for
     // commands. The level is set before the direction, so that the pin is
     // never driven LOW on the way.
-    const uint8_t sdSelect = SDCard.getSelectPin();
-    digitalWrite(sdSelect, HIGH);
-    pinMode(sdSelect, OUTPUT);
+    digitalWrite(PIN_SD_SELECT, HIGH);
+    pinMode(PIN_SD_SELECT, OUTPUT);
 
     return true;
 }
@@ -1110,9 +1127,10 @@ uint16_t M1ShieldClass::readCassetteOut() const
 // Get SD card chip select pin number
 uint8_t M1ShieldClass::getSDCardSelectPin() const
 {
-    return SDCard.getSelectPin();
+    return PIN_SD_SELECT;
 }
 
+#if __has_include(<SD.h>)
 // Check if SD card is inserted and can be initialized
 bool M1ShieldClass::isSDCardInserted() const
 {
@@ -1136,6 +1154,27 @@ SDCardStatus M1ShieldClass::getSDCardStatus() const
 {
     return SDCard.getStatus();
 }
+#else
+// Declared here and defined nowhere: a sketch that calls an SD function
+// without the SD library in its build fails to link, and the error names
+// this function, which says what the sketch lacks
+void sketch_needs_include_SDCard_h_for_the_SD_card();
+
+// Without the SD library in the build: a call leaves the link error
+bool M1ShieldClass::isSDCardInserted() const
+{
+    sketch_needs_include_SDCard_h_for_the_SD_card();
+    return false;
+}
+
+// Without the SD library in the build: a call leaves the link error. The
+// value is that of SD_CARD_STATUS_NO_CARD, whose name SDCard.h holds
+SDCardStatus M1ShieldClass::getSDCardStatus() const
+{
+    sketch_needs_include_SDCard_h_for_the_SD_card();
+    return static_cast<SDCardStatus>(1);
+}
+#endif
 
 // ========== Buzzer Methods ==========
 
