@@ -257,6 +257,9 @@ protected:
 
     // Log a message that is already formatted, by default as the argument of
     // "%s" of a level method. A logger that can write it out as it is overrides this.
+    // A logger whose level methods call _format() must override it: _format()
+    // hands its message here, and the default would hand it back to the level
+    // method, which recurses until the stack overflows.
     virtual void _logFormatted(Level level, const char *message)
     {
         _dispatch(level, message);
@@ -300,7 +303,9 @@ protected:
     // from a format held in RAM or, with inFlash, in flash. A null format
     // logs nothing, and a line that the logger drops is not formatted.
     // Virtual, so that the F() forms reach it through the logger object: a
-    // sketch that makes no logger links no formatter.
+    // sketch that makes no logger links no formatter. The result goes to
+    // _logFormatted(), so a logger that calls this from its level methods,
+    // or from its own override of it, overrides _logFormatted() as well.
     virtual void _format(Level level, const char *fmt, va_list args, bool inFlash);
 
     // Format a format string held in flash into the one buffer a line takes

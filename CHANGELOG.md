@@ -73,6 +73,13 @@ the code. The release commit gives this entry its version, date and title.
   still written to the next card that mounts: put the same card back, or
   reset before another card goes in (`docs/SDCard.md`, Card Swaps). Bench
   check owed.
+- **Loggers:** `docs/ILogger.md` called the `_logFormatted()` override of a
+  logger of your own optional, and offered `_format()` for its level
+  methods. A logger that took both recursed on its first line until the
+  stack overflowed: `_format()` hands the message to `_logFormatted()`,
+  whose default hands it back to the level method. The page and the
+  comments in `ILogger.h` now say that a logger that calls `_format()`
+  overrides `_logFormatted()` as well.
 
 ### Added
 
