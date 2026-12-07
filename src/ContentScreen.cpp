@@ -48,6 +48,20 @@ static void logNoTextMemory(ILogger *logger, const char *screen, const __FlashSt
     }
 }
 
+// Said for a String without text, in Screen.cpp: it takes the class, the
+// name of the screen and the function
+extern const char SCREEN_NO_STRING_TEXT[] PROGMEM;
+
+// Log that a String a function was given has no text, while there is the
+// stack for the line: a String has none where the heap was short
+static inline __attribute__((always_inline)) void logNoStringText(ILogger *logger, const char *screen, const __FlashStringHelper *function)
+{
+    if (ILogger::isSet(logger) && canLogAllocFailure(logger))
+    {
+        logger->errF((const __FlashStringHelper *)SCREEN_NO_STRING_TEXT, F("ContentScreen"), screen, function);
+    }
+}
+
 // Log that a dialog was asked for on a screen that is not open, where it is
 // not shown and not answered
 static void logNotOpen(ILogger *logger, const char *screen, const __FlashStringHelper *function, const char *text)
@@ -123,9 +137,14 @@ void ContentScreen::_setErrorState(const char *message)
     _setError(uiText(UI_TEXT_NO_MEMORY), copy);
 }
 
-// Show a copy of an Arduino String object in place of the content
+// Show a copy of an Arduino String object in place of the content. One
+// without text clears the error, as nullptr does, and is logged.
 void ContentScreen::_setErrorState(String message)
 {
+    if (message.c_str() == nullptr)
+    {
+        logNoStringText(getLogger(), _logName(), F("_setErrorState"));
+    }
     _setErrorState(message.c_str());
 }
 
@@ -1444,6 +1463,11 @@ void ContentScreen::_notify(const char *text, bool inFlash, unsigned long durati
 // Show a notification with Strings
 void ContentScreen::notify(String text, unsigned long durationMs, uint16_t backgroundColor)
 {
+    // One without text shows nothing, as nullptr does, and is logged
+    if (text.c_str() == nullptr)
+    {
+        logNoStringText(getLogger(), _logName(), F("notify"));
+    }
     notify(text.c_str(), durationMs, backgroundColor);
 }
 
@@ -1868,6 +1892,11 @@ void ContentScreen::alert(const char *text)
 // Show an alert dialog with Strings
 void ContentScreen::alert(String text)
 {
+    // One without text shows nothing, as nullptr does, and is logged
+    if (text.c_str() == nullptr)
+    {
+        logNoStringText(getLogger(), _logName(), F("alert"));
+    }
     alert(text.c_str());
 }
 
@@ -1987,6 +2016,14 @@ bool ContentScreen::_confirmAnswerOf(uint16_t pressed, ConfirmResult &result)
 // Show a confirmation dialog with Strings
 ConfirmResult ContentScreen::confirm(String text, String leftText, String rightText)
 {
+    // A String without text is taken as nullptr: without the message the
+    // left choice is returned at once, without a label the dialog has none
+    // there. One line says so, for any of the three.
+    if (text.c_str() == nullptr || leftText.c_str() == nullptr || rightText.c_str() == nullptr)
+    {
+        logNoStringText(getLogger(), _logName(), F("confirm"));
+    }
+
     // Delegate to regular confirm method using c_str()
     return confirm(text.c_str(), leftText.c_str(), rightText.c_str());
 }

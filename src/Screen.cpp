@@ -15,6 +15,14 @@
 #include "M1Shield.h"
 #include "utils.h"
 
+// Said by each String form of the screens that is given a String without
+// text: on the board one that found no memory, or one built from nullptr,
+// which cannot be told apart. It takes the class, the name of the screen and
+// the function. The String forms of ContentScreen.cpp say it as well, so it
+// is kept in flash once.
+extern const char SCREEN_NO_STRING_TEXT[] PROGMEM;
+const char SCREEN_NO_STRING_TEXT[] PROGMEM = "%S[%s]: %S(): a String argument has no text, as when it found no memory";
+
 // Constructor - initialize screen as inactive
 // The logger is that of M1Shield, if it has one by now, so that what the
 // constructors of the derived classes log is not lost. setLogger() replaces
@@ -117,8 +125,17 @@ void Screen::setTitle(const char *title)
 }
 
 // Set screen title from Arduino String object
+//
+// A String without text clears the title, as nullptr does, and is logged
+// while the stack has room for the line: a String has none where the heap
+// was short.
 void Screen::setTitle(String title)
 {
+    if (title.c_str() == nullptr && ILogger::isSet(_logger) && canLogAllocFailure(_logger))
+    {
+        _logger->errF((const __FlashStringHelper *)SCREEN_NO_STRING_TEXT, F("Screen"), _logName(), F("setTitle"));
+    }
+
     setTitle(title.c_str());
 }
 

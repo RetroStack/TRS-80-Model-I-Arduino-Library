@@ -289,6 +289,16 @@ the code. The release commit gives this entry its version, date and title.
   buffered OLED then showed a frame the pass had not finished and was pushed
   twice. Inside a pass they now draw on its display and leave the push to
   the pass, as `refresh()` does.
+- **Screens:** the `String` forms of `setTitle()`, `_setErrorState()`,
+  `alert()`, `confirm()` and `notify()` took a `String` without text, as one
+  that found no memory, for `nullptr` without a word: the title or the error
+  state was cleared, a dialog or notification was not shown, and a
+  confirmation returned the left choice or lost a label. They still do what
+  `nullptr` does, since on the board such a `String` cannot be told from one
+  made from `nullptr`, and now log one error that says that a `String`
+  argument has no text. Like every line about a failed allocation, it is
+  skipped and counted while less than 800 bytes are free between the heap
+  and the stack.
 
 ### Added
 

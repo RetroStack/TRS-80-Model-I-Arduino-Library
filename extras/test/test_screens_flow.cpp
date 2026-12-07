@@ -1253,6 +1253,7 @@ public:
 
     FooterProbe(const char *probeName, uint16_t height) : ProbeScreen(probeName), footerHeight(height), footerHints(0) {}
     using ContentScreen::_setErrorState;
+    using ContentScreen::_hasErrorState;
 };
 
 // A menu whose error state a test sets
@@ -1349,6 +1350,76 @@ static void testFittedLineEnds()
     M1Shield.setScreen(new BlankScreen());
 }
 
+// The String forms given a String without text: on the board one that found
+// no memory, or one built from nullptr, which it cannot tell apart. Each does
+// what its C-string form does with nullptr, and logs one line that says so.
+static void testStringWithoutText()
+{
+    printf("a String without text\n");
+
+    static CallLogger logger;
+    startShield("A", 320, 240);
+    FooterProbe *probe = new FooterProbe("Probe", 20);
+    M1Shield.setScreen(probe);
+    probe->setLogger(logger);
+    probe->_setErrorState(F("No card"));
+    takeCalls();
+
+    const std::string line = "A log ContentScreen[Probe]: %s(): a String argument has no text, as when it found no memory\n";
+    auto lineOf = [&line](const char *function)
+    {
+        std::string text = line;
+        text.replace(text.find("%s"), 2, function);
+        return text;
+    };
+
+    probe->_setErrorState(String::invalid());
+    std::string calls = takeCalls();
+    CHECK(!probe->_hasErrorState() && calls.find(lineOf("_setErrorState")) == 0 && countLines(calls, " log ") == 1,
+          "_setErrorState() clears the error, as nullptr does, and logs one line that the String has no text");
+
+    probe->alert(String::invalid());
+    checkText(takeCalls(), lineOf("alert"), "alert() shows nothing and returns at once, as with nullptr, and logs the line");
+    probe->notify(String::invalid());
+    checkText(takeCalls(), lineOf("notify"), "notify() shows nothing, and logs the line");
+    CHECK(!probe->isNotificationActive(), "and no notification is active");
+    CHECK(probe->confirm(String::invalid()) == CONFIRM_LEFT, "confirm() without a message returns the left choice at once, as with nullptr");
+    checkText(takeCalls(), lineOf("confirm"), "and logs the line, and shows nothing");
+    CHECK(probe->confirm(String::invalid(), String::invalid(), String::invalid()) == CONFIRM_LEFT, "with none of its three texts as well");
+    checkText(takeCalls(), lineOf("confirm"), "where it logs the line once");
+
+    settle();
+    tapePress(50, FAKE_PIN_RIGHT);
+    takeCalls();
+    CHECK(probe->confirm(String("Delete?"), String::invalid(), String("OK")) == CONFIRM_RIGHT, "confirm() with a label without text shows the dialog and waits for the answer");
+    calls = takeCalls();
+    CHECK(calls.find(lineOf("confirm")) == 0 && countLines(calls, "has no text") == 1 && calls.find("print \"Delete?\"") != std::string::npos && calls.find("Cancel") == std::string::npos,
+          "without that label, after the line");
+
+    probe->setTitle(String::invalid());
+    calls = takeCalls();
+    CHECK(probe->getTitle() == nullptr && calls == "A log Screen[Probe]: setTitle(): a String argument has no text, as when it found no memory\n",
+          "setTitle() clears the title, as nullptr does, and logs the line under the name the screen had");
+    probe->setTitle("Probe");
+
+    probe->alert((const char *)nullptr);
+    probe->notify(String("Saved"));
+    calls = takeCalls();
+    CHECK(probe->isNotificationActive() && countLines(calls, "has no text") == 0, "nullptr to a C-string form and a String with text log no such line");
+    probe->dismissNotification();
+
+    // Short of stack the line is counted, as every line about a failed
+    // allocation is, and the next one that has room says how many were not
+    fakeHeapStackGap() = 799;
+    takeCalls();
+    probe->alert(String::invalid());
+    CHECK(takeCalls().empty(), "below 800 bytes of stack the line is not logged");
+    fakeHeapStackGap() = 8192;
+    probe->alert(String::invalid());
+    checkText(takeCalls(), "A log Lines about a failed allocation skipped for want of memory: 1\n" + lineOf("alert"), "the next one with room is, behind the count");
+    M1Shield.setScreen(new BlankScreen());
+}
+
 void testScreenFlow()
 {
     testScreenOnShield();
@@ -1371,6 +1442,7 @@ void testScreenFlow()
     testRefreshInsidePass();
     testFooterHeight();
     testFittedLineEnds();
+    testStringWithoutText();
     testDialogAnswerLogged();
     testAllocFailureLog();
     testRecoveryLogged();
