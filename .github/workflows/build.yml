@@ -90,6 +90,13 @@ jobs:
       # differ from those of the step above.
       - name: Run native tests under the sanitizers
         run: make -C extras/test SANITIZE=1
+      # Once more at -O2, where GCC follows the ranges of values and finds a
+      # write past an array, a string operation that overflows its buffer and
+      # a format that overflows its destination; without optimisation these
+      # warnings see nothing. The three fail the run. g++-14 is named so that
+      # a new default compiler on the runner does not change the result.
+      - name: Run native tests at -O2 with the overflow warnings as errors
+        run: make -C extras/test CXX=g++-14 CXXFLAGS="-O2 -Wall -Wextra -Werror=array-bounds -Werror=stringop-overflow -Werror=format-overflow"
 
   # The checkers of extras/tools, with the python3 of the runner and nothing
   # installed. Each step runs even when one before it failed, so that a run

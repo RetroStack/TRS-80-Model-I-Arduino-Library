@@ -14,6 +14,8 @@ make -C extras/test
 
 This builds the parts of the library that touch no hardware with the host compiler and runs them. [extras/test/README.md](extras/test/README.md) says what is covered and how to add a test. Logic that can run on the host gets its test there.
 
+CI also runs them under the sanitizers (`SANITIZE=1`) and once more at `-O2` with GCC's overflow warnings as errors; the step in `.github/workflows/build.yml` shows the flags. Run that build before a change to buffers or formatting in `src/`.
+
 ### Compiling Sketches
 
 Everything else can only be compiled. Install the `arduino:avr` core and the libraries at the versions CI builds with: one `arduino-cli lib install "<name>@<version>"` for each entry of `LIBRARIES` in `.github/workflows/build.yml`, in its order. Each install also fetches what the library depends on at its newest release and replaces a copy installed before, so the drivers come first and Adafruit GFX Library, Adafruit BusIO and SD last; in another order a driver can leave GFX at a newer release than its pin. `extras/ci/own-warnings.sh`, below, warns about a library that is not at its pin. Then compile a sketch against your working copy from its root:
