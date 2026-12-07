@@ -754,6 +754,32 @@ RenderManager &M1ShieldClass::getRenderManager()
     return _renderManager;
 }
 
+// The loop of renderAll(), which every instance of the template calls with
+// its callable as the context and a function that calls it
+void M1ShieldClass::_renderAll(void (*draw)(void *context), void *context)
+{
+    if (_renderManager.inRenderPass())
+    {
+        draw(context); // Nested: a target is already nominated
+        return;
+    }
+
+    for (uint8_t i = _renderManager.getRenderTargetCount(); i-- > 0;)
+    {
+        RenderTarget *target = _renderManager.getRenderTarget(i);
+        if (!target || !target->isEnabled())
+        {
+            continue;
+        }
+
+        _renderManager.beginRenderPass(target);
+        target->getGFX().setTextWrap(false);
+        draw(context);
+    }
+
+    _renderManager.endRenderPass();
+}
+
 // Set active LED state
 void M1ShieldClass::_active() const
 {

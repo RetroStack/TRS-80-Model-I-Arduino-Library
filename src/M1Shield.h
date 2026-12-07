@@ -63,6 +63,8 @@ private:
     void _active() const;   // Set shield to active state (internal)
     void _inactive() const; // Set shield to inactive state (internal)
 
+    void _renderAll(void (*draw)(void *context), void *context); // The loop of renderAll(): draw(context) once per enabled render target, or once in a pass that runs
+
 public:
     M1ShieldClass(); // Default constructor initializes shield in uninitialized state
 
@@ -114,26 +116,11 @@ public:
     template <typename DrawFn>
     void renderAll(DrawFn draw)
     {
-        if (_renderManager.inRenderPass())
-        {
-            draw(); // Nested: a target is already nominated
-            return;
-        }
-
-        for (uint8_t i = _renderManager.getRenderTargetCount(); i-- > 0;)
-        {
-            RenderTarget *target = _renderManager.getRenderTarget(i);
-            if (!target || !target->isEnabled())
-            {
-                continue;
-            }
-
-            _renderManager.beginRenderPass(target);
-            target->getGFX().setTextWrap(false);
-            draw();
-        }
-
-        _renderManager.endRenderPass();
+        // The loop is _renderAll(), once in the sketch for every caller; it
+        // reaches the callable through a function that calls it
+        _renderAll([](void *context)
+                   { (*static_cast<DrawFn *>(context))(); },
+                   &draw);
     }
 
     void setLEDColor(uint8_t r, uint8_t g, uint8_t b) const;         // Set RGB LED color using individual channel control

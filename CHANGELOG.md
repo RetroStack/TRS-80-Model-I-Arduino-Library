@@ -32,6 +32,11 @@
   logger object is `false` for the compiler. A sketch with a logger, set or
   not, logs as before and takes 0.2 to 0.4 KB of flash more for the extra
   test.
+- **M1Shield:** `renderAll()` keeps its loop in one function of
+  `M1Shield.cpp`, which every caller reaches with its callable, where the
+  template copied the loop into each of the ten callers in the library:
+  0.5 KB of flash less in SimpleContent. What it does is unchanged,
+  nested passes included.
 
 ## 2.2.1 - 2 December 2026 - Workbench Benches for the Examples
 
