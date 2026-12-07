@@ -53,7 +53,7 @@ uint16_t getTextColor() const;
 uint16_t getBackgroundColor() const;
 ```
 
-- **`setTextSize()`** sets the size of the text: a character is 6 pixels wide and 8 high at size 1, and a whole multiple of that at every other size. A size of 0 is taken as 1, as on a [ConsoleScreen](ConsoleScreen.md), without a log line. On an open viewer the pages are laid out again and the page with the number the viewer was on is shown, or the last one; it holds other lines than before. The [status line](#status-line) keeps size 1.
+- **`setTextSize()`** sets the size of the text: a character is 6 pixels wide and 8 high at size 1, and a whole multiple of that at every other size. A size of 0 is taken as 1, as on a [ConsoleScreen](ConsoleScreen.md), without a log line. On an open viewer the pages are laid out again and the page with the number the viewer was on is shown, or the last one; it holds other lines than before. A page holds at least one line. The [status line](#status-line) keeps size 1, also under a line too tall for a row of its own height.
 - **`setTextColor()`** sets the color of the text. The default is `0xFFFF`.
 - **`setBackgroundColor()`** sets the color the content area is filled with. The default is `0x0000`.
 - **`getTextSize()`**, **`getTextColor()`** and **`getBackgroundColor()`** return what is set; the colors are the raw RGB565 values.
@@ -137,6 +137,8 @@ The status line is the last row of the content area, in gray text of size 1 what
 - that auto-paging is on, while it is
 
 A small display shows a shorter form of each part. A part that does not fit the row is left out whole, never cut inside a number.
+
+The row of the status line is as high as a line of the text. Where a line does not fit above a row of that height, as at text size 4 on a 128 x 64 display or size 8 on a 320 x 170 one, the status line takes a row of 8 pixels under the line. Where not even that fits, the line has the whole content area and there is no status line. A line taller than the content area cannot be shown.
 
 ### Marks for Longer Lines
 

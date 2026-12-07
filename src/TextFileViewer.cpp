@@ -511,8 +511,25 @@ void TextFileViewer::_drawContent()
     // does not need the screen cleared first.
     _fillContentArea(_backgroundColor);
 
-    // Last row belongs to the status line
-    uint16_t textHeight = (_getContentHeight() > _lineHeight) ? (_getContentHeight() - _lineHeight) : 0;
+    // Last row belongs to the status line, as high as a line of the text.
+    // Where a line does not fit above such a row, the status line, which is
+    // drawn at size 1, takes a row of its own height under the line; where
+    // not even that fits, the line has the whole area and there is no status.
+    const uint16_t contentHeight = _getContentHeight();
+    uint16_t textHeight = contentHeight;
+    bool hasStatus = true;
+    if (contentHeight >= 2u * _lineHeight)
+    {
+        textHeight = contentHeight - _lineHeight;
+    }
+    else if (contentHeight >= _lineHeight + UI_CHAR_HEIGHT)
+    {
+        textHeight = contentHeight - UI_CHAR_HEIGHT;
+    }
+    else
+    {
+        hasStatus = false;
+    }
 
     // Columns of this display that show whole: a line longer than they are
     // goes on to the right of the view
@@ -562,7 +579,7 @@ void TextFileViewer::_drawContent()
 
     // Status line, in the row reserved for it at the bottom of the content:
     // as much of it as this display has columns for, built on the stack
-    if (textHeight > 0)
+    if (hasStatus)
     {
         char status[VIEWER_STATUS_SIZE];
         formatTextViewerStatus(status, viewerStatusSize(contentWidth, TEXT_MARGIN, sizeof(status)), getCurrentPage(), getTotalPages(),

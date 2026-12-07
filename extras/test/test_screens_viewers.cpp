@@ -188,6 +188,40 @@ static void testTextColumns()
     loadCard();
 }
 
+// A text size whose line does not fit above a status row of its own height
+static void testTextLargeSize()
+{
+    printf("a text viewer whose line does not fit above the status row\n");
+
+    // 52 pixels of content: a line of size 4 is 32 high and leaves 20, less
+    // than a row of 32 for the status line and more than its 8
+    startShield("A", 128, 64, true);
+    loadCard();
+    TextFileViewer *viewer = openText("/GAMES/ZORK.TXT");
+    viewer->setTextSize(4);
+    takeCalls();
+    viewer->refresh();
+    std::string calls = takeCalls();
+    CHECK(holds(calls, "A print \"Line \""), "at size 4 on 128x64 the page shows its line");
+    CHECK(holds(calls, "A setCursor 6 54\nA print \"1/60 >\""), "and under it the status line, in a row of 8 pixels at the bottom of the content");
+    checkText(std::to_string(viewer->getTotalPages()), "60", "a page holds one line, as before");
+
+    // A line of size 6 is 48 high: with a row of 8 under it the area would
+    // need 56, so the line has the whole area and there is no status line
+    viewer->setTextSize(6);
+    takeCalls();
+    viewer->refresh();
+    calls = takeCalls();
+    CHECK(holds(calls, "A print \"Lin\"") && !holds(calls, "1/60"), "at size 6 the line takes the whole area, without a status line");
+
+    // 114 pixels of content: a line of size 8 is 64 high and leaves 50
+    startShield("A", 320, 170);
+    loadCard();
+    viewer = openText("/GAMES/ZORK.TXT");
+    viewer->setTextSize(8);
+    CHECK(holds(shown(viewer), "|Line 1|>|Page 1/60|"), "at size 8 on 320x170 the page shows its line, and the status line under it");
+}
+
 // Lines of a number of lines with one line end, "Line 1<end>Line 2<end>..."
 static std::string numberedLines(unsigned count, const char *end)
 {
@@ -536,6 +570,7 @@ void testScreenViewers()
     testTextRetry();
     testTextAutoEnd();
     testTextColumns();
+    testTextLargeSize();
     testTextLineEnds();
     testHexRows();
     testHexRight();

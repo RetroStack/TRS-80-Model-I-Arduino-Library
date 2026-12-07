@@ -247,6 +247,13 @@ the code. The release commit gives this entry its version, date and title.
   Such a turn now reads the new size of the file and lays the page out for
   it, as `refreshFile()` does, and shows its last page. A read that fails
   still says "Cannot read file".
+- **TextFileViewer:** at a text size whose line does not fit above a status
+  row of the same height, such as size 4 on a 128 x 64 display or size 8 on
+  a 320 x 170 one, the viewer showed only the status line and no text,
+  though its pages still turned one line at a time. The status line, which
+  is drawn at size 1, now takes a row of 8 pixels under the line there.
+  Where not even that fits, the line has the whole content area and there
+  is no status line. The pages are laid out as before.
 
 ### Added
 
