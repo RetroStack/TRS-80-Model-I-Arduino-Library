@@ -7,9 +7,18 @@ script. Without READMEs, every README.md under examples/ is checked.
 A cpp block is an excerpt: its lines stand in a .ino, .h or .cpp file in the README's folder or below,
 one after the other, each with the same indentation added (none included); an empty line of the block
 stands for an empty line of the source.
+Links, anchors and code fences follow doc-check.py, which this script loads from its own folder: a
+repeated heading's anchor gets -1, -2, a fragment is checked in a .md file only, and a fragment on a
+folder is a broken anchor.
 ALLOWED lists the reports a README has on purpose, each with its reason: they are printed as allowed
 and do not count, and an entry that is no longer reported is."""
-import os, re, sys
+import importlib.util, os, re, sys
+
+# doc-check.py, loaded by its path; no byte code is written beside it
+sys.dont_write_bytecode = True
+_spec = importlib.util.spec_from_file_location('doc_check', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'doc-check.py'))
+doc_check = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(doc_check)
 
 # The working tree this script is part of: extras/tools/ is two folders below its root
 REPOSITORY = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -35,7 +44,6 @@ files = args or sorted(os.path.relpath(os.path.join(root, 'README.md'), tree)
                        for root, _, names in walk(os.path.join(tree, 'examples')) if 'README.md' in names)
 ORDER = ["What You'll Learn", "What It Does", "Controls", "Hardware Requirements", "The Code", "Sample Output", "See Also"]
 REQUIRED = ["What You'll Learn", "What It Does", "Hardware Requirements", "See Also"]
-LINK = re.compile(r'(?<!\!)\[([^\]]*)\]\(([^)\s]+)\)')
 bad = 0
 blocks_total = 0
 allowed_seen = set()
@@ -68,21 +76,12 @@ def excerpt_of(block, src_lines):
     return False
 
 
-def anchor_of(text):
-    text = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', text).replace('`', '').replace('*', '').replace('\\', '')
-    text = text.strip().lower()
-    return ''.join(c for c in text if c.isalnum() or c in ' -_').replace(' ', '-')
+anchor_cache = {}
 
 def anchors(path):
-    out, fenced = set(), False
-    for line in open(path, encoding='utf-8'):
-        if line.lstrip().startswith('```'):
-            fenced = not fenced
-            continue
-        m = re.match(r'^(#{1,6})\s+(.*?)\s*$', line)
-        if m and not fenced:
-            out.add(anchor_of(m.group(2)))
-    return out
+    if path not in anchor_cache:
+        anchor_cache[path] = {a for _, _, a, _ in doc_check.headings(path)}
+    return anchor_cache[path]
 
 for rel in files:
     path = os.path.join(tree, rel)
@@ -96,31 +95,31 @@ for rel in files:
     fenced, lang, block, h1, h2 = False, '', [], [], []
     cpp_blocks = []
     for n, line in enumerate(lines, 1):
-        if line.startswith('```'):
+        if doc_check.FENCE.match(line):
             if not fenced:
-                fenced, lang, block = True, line[3:].strip(), []
+                fenced, lang, block = True, line.lstrip()[3:].strip(), []
+                indent = len(line) - len(line.lstrip(' '))
             else:
                 fenced = False
                 if lang == 'cpp':
                     cpp_blocks.append((n, block))
             continue
         if fenced:
-            block.append(line.rstrip())
+            block.append(line[min(indent, len(line) - len(line.lstrip(' '))):].rstrip())
             continue
         if line.startswith('# '):
             h1.append(line[2:].strip())
         elif line.startswith('## '):
             h2.append(line[3:].strip())
-        for m in LINK.finditer(line):
-            target = m.group(2)
-            if re.match(r'^[a-z]+:', target):
-                continue
-            file_part, _, frag = target.partition('#')
-            dest = os.path.normpath(os.path.join(here, file_part)) if file_part else path
-            if not os.path.exists(dest):
-                report(rel, 'BROKEN', f'BROKEN {rel}:{n} -> {target}')
-            elif frag and frag not in anchors(dest):
-                report(rel, 'BROKEN ANCHOR', f'BROKEN ANCHOR {rel}:{n} -> {target}')
+    for _, target, n in doc_check.links(path):
+        if re.match(r'^[a-z]+:', target):
+            continue
+        file_part, _, frag = target.partition('#')
+        dest = os.path.normpath(os.path.join(here, file_part)) if file_part else path
+        if not os.path.exists(dest):
+            report(rel, 'BROKEN', f'BROKEN {rel}:{n} -> {target}')
+        elif frag and (os.path.isdir(dest) or (dest.endswith('.md') and frag not in anchors(dest))):
+            report(rel, 'BROKEN ANCHOR', f'BROKEN ANCHOR {rel}:{n} -> {target}')
     if fenced:
         report(rel, 'UNCLOSED FENCE', f'UNCLOSED FENCE {rel}')
     if len(h1) != 1 or not re.match(r'^\S.* Examples?$', h1[0]):
