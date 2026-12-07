@@ -4,6 +4,13 @@
  * Released under the MIT License.
  */
 
+// Built only into a sketch that brings the Adafruit GFX Library in, by
+// including M1Shield.h, a screen header or a display provider. The test
+// comes before every include: avr-gcc 7.3 skips an #include of a header that
+// an earlier __has_include did not find (GCC bug 80753), and arduino-cli
+// would then not add the library to the build. CONTRIBUTING.md has the rule.
+#if __has_include(<Adafruit_GFX.h>)
+
 #include "LoggerScreen.h"
 #include "utils.h"
 #include <Arduino.h>
@@ -743,3 +750,5 @@ void LoggerScreen::_replayBuffer()
 
     _setPagingBlocking(wasBlocking);
 }
+
+#endif // __has_include(<Adafruit_GFX.h>)

@@ -53,6 +53,15 @@
   template copied the loop into each of the ten callers in the library:
   0.5 KB of flash less in SimpleContent. What it does is unchanged,
   nested passes included.
+- **Build:** the library compiles its display code, `M1Shield`, the
+  screens, the render targets and the stand-in display, only into a sketch
+  that brings the Adafruit GFX Library in, by including `M1Shield.h`, a
+  screen header or a display provider. A sketch that uses only `Model1` and
+  the classes of the Model I no longer compiles GFX, BusIO, Wire and SPI,
+  and leaves out the interrupt handler and the buffers of Wire: 1.6 KB of
+  flash and 113 bytes of SRAM. `ContentScreen.h` includes `Adafruit_GFX.h`,
+  so that every screen header brings the library in
+  ([Compatibility](docs/Compatibility.md#dependencies)).
 
 ## 2.2.1 - 2 December 2026 - Workbench Benches for the Examples
 

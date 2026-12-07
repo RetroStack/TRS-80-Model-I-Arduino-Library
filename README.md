@@ -114,7 +114,7 @@ The library is not in the index of the Arduino Library Manager. The newest relea
    - Download the repository as a ZIP file (Code > Download ZIP on its GitHub page) and add it in the Arduino IDE with Sketch > Include Library > Add .ZIP Library.
    - Or clone it into the `libraries` folder of your sketchbook: `git clone https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library.git`
 3. **Install what it depends on** with the Library Manager. A ZIP or a clone does not bring these along:
-   - **Adafruit GFX Library**, **Adafruit BusIO** and **SD**. Every sketch needs them, also one without a display.
+   - **Adafruit GFX Library** and **Adafruit BusIO**, which a sketch with `M1Shield.h`, a screen or a display provider compiles, and **SD**, which a sketch that uses the SD card compiles. A sketch that only talks to the Model I compiles none of them, but they are dependencies of the library: install them once.
    - The driver of your display. **Adafruit ST7735 and ST7789 Library** has the ST7789, ST7735 and ST7796 drivers, and every example with a display uses it. The other panels need **Adafruit ILI9341**, **Adafruit HX8357 Library**, **Adafruit SSD1306** or **Adafruit SH110X**.
 4. **Select the board** Arduino Mega or Mega 2560. The library builds for no other board.
 5. **Connect** the Arduino Mega 2560 to the Model I while both are switched off, with the M1Shield or by direct wiring. See [Connection Options](#connection-options).

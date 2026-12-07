@@ -4,12 +4,12 @@
  * Released under the MIT License.
  */
 
-// Built only into a sketch that brings the SD library in, by including
-// SDCard.h or another header that includes SD.h. The test comes before every
-// include of SD.h: avr-gcc 7.3 skips an #include of a header that an earlier
-// __has_include did not find (GCC bug 80753), and arduino-cli would then not
-// add the library to the build. CONTRIBUTING.md has the rule.
-#if __has_include(<SD.h>)
+// Built only into a sketch that brings both the SD library and the Adafruit
+// GFX Library in, as including this screen's header does. The test comes
+// before every include: avr-gcc 7.3 skips an #include of a header that an
+// earlier __has_include did not find (GCC bug 80753), and arduino-cli would
+// then not add the library to the build. CONTRIBUTING.md has the rule.
+#if __has_include(<SD.h>) && __has_include(<Adafruit_GFX.h>)
 
 #include "TextFileViewer.h"
 #include <SD.h>
@@ -1104,4 +1104,4 @@ bool TextFileViewer::_turnToPage(uint32_t page)
     return _showPage(loaded);
 }
 
-#endif // __has_include(<SD.h>)
+#endif // __has_include(<SD.h>) && __has_include(<Adafruit_GFX.h>)

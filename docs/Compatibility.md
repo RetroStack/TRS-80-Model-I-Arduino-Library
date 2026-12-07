@@ -34,18 +34,20 @@ Nothing in that build runs on hardware. It shows that the code compiles; it cann
 
 The libraries a sketch is compiled with, as the Library Manager names them.
 
-| Library Manager package            | CI builds with | `library.properties` asks for | Compiled into                              |
-| ---------------------------------- | -------------- | ----------------------------- | ------------------------------------------ |
-| Adafruit GFX Library               | 1.12.6         | 1.12.6 or later               | Every sketch                               |
-| Adafruit BusIO                     | 1.17.4         | Not named                     | Every sketch                               |
-| SD                                 | 1.3.0          | 1.3.0 or later                | Every sketch                               |
-| Adafruit ST7735 and ST7789 Library | 1.11.0         | 1.11.0 or later               | Sketches with an ST7789, ST7735 or ST7796  |
-| Adafruit ILI9341                   | 1.6.3          | 1.6.3 or later                | Sketches with an ILI9341                   |
-| Adafruit HX8357 Library            | 1.1.20         | 1.1.20 or later               | Sketches with an HX8357                    |
-| Adafruit SSD1306                   | 2.5.17         | 2.5.17 or later               | Sketches with an SSD1306                   |
-| Adafruit SH110X                    | 2.1.15         | 2.1.15 or later               | Sketches with an SH1106                    |
+| Library Manager package            | CI builds with | `library.properties` asks for | Compiled into                                  |
+| ---------------------------------- | -------------- | ----------------------------- | ---------------------------------------------- |
+| Adafruit GFX Library               | 1.12.6         | 1.12.6 or later               | Sketches with M1Shield, a screen or a provider |
+| Adafruit BusIO                     | 1.17.4         | Not named                     | Sketches with M1Shield, a screen or a provider |
+| SD                                 | 1.3.0          | 1.3.0 or later                | Sketches that include an SD header             |
+| Adafruit ST7735 and ST7789 Library | 1.11.0         | 1.11.0 or later               | Sketches with an ST7789, ST7735 or ST7796      |
+| Adafruit ILI9341                   | 1.6.3          | 1.6.3 or later                | Sketches with an ILI9341                       |
+| Adafruit HX8357 Library            | 1.1.20         | 1.1.20 or later               | Sketches with an HX8357                        |
+| Adafruit SSD1306                   | 2.5.17         | 2.5.17 or later               | Sketches with an SSD1306                       |
+| Adafruit SH110X                    | 2.1.15         | 2.1.15 or later               | Sketches with an SH1106                        |
 
-- **Every sketch** means every sketch that includes a header of this library, also one that only uses `Model1`: the Arduino build compiles all of `src/`, and `M1Shield.cpp` and `SDCard.cpp` are part of it. The display providers are headers only, so a driver is compiled only into a sketch that includes its provider.
+- **What a sketch compiles.** The Arduino build compiles every `.cpp` of `src/`, but each one that needs the SD library starts with `#if __has_include(<SD.h>)`, and each one that needs the Adafruit GFX Library with `#if __has_include(<Adafruit_GFX.h>)`. The test is true only when a header of the sketch has brought that library into the build. A sketch with `M1Shield.h`, a screen header or a display provider brings GFX in, and with it BusIO, Wire and SPI; a sketch with `SDCard.h`, `SD.h`, `SDCardLogger.h`, `FileBrowser.h`, `TextFileViewer.h` or `BinaryFileViewer.h` brings SD in ([The SD Library in a Build](SDCard.md#the-sd-library-in-a-build)). A sketch that uses only `Model1` and the classes of the Model I compiles none of these libraries. The display providers are headers only, so a driver is compiled only into a sketch that includes its provider.
+- **Builders.** arduino-cli, the Arduino IDE 2, the CI of this repository and Arduino Workbench find the libraries of a build from the includes, and leave out what a sketch does not bring in. PlatformIO's dependency finder, in the `deep+` mode of `platformio.ini`, reads `__has_include` as 0: a project there builds and works, and how much it leaves out depends on what its `lib_deps` lists.
+- **Archive.** `library.properties` sets `dot_a_linkage=true`: the objects of the library are linked from an archive, and a sketch takes only those it uses. A library of another author that is built on this one, and is found after it in the build, can use only the parts of it that the sketch or a library found before it already uses; with any other part its link stops at an undefined reference into this library.
 - **Adafruit BusIO** is not in `depends=` of `library.properties`. The Adafruit GFX Library includes its headers, and the workflow installs it by name.
 - **Both compile jobs** of the workflow install all eight packages from one list, `LIBRARIES`, whose order keeps every pin: an install also fetches what a package depends on at its newest release and replaces the copy installed before. **The example job** compiles every sketch under `examples/`, **the provider job** one generated sketch per provider.
 - **Newer versions are not compiled by CI.** `library.properties` sets a lowest version and no highest, so the Library Manager installs the newest one. CI installs exactly the versions in the table, and the warning gate fails when one of them is not installed at its version.

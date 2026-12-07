@@ -59,6 +59,8 @@ Three things from it are easy to forget:
 - A function that takes text has three forms: `const char *`, `String`, and one ending in `F` for `F()` strings.
 - Most examples come as a Simple and a Comprehensive sketch; see [examples/README.md](examples/README.md).
 
+**SD and GFX are compiled only where a sketch brings them in.** A `.cpp` in `src/` that needs the SD library or the Adafruit GFX Library starts, before its first include, with `#if __has_include(<SD.h>)` or `#if __has_include(<Adafruit_GFX.h>)` and ends with `#endif`; a file that needs only a part of it gates that part and its includes, and gives a function that a sketch can call a stub in the `#else` that leaves a link error naming the fix, as `Model1::dumpMemoryToSD()` does. Never put `__has_include` into a header: avr-gcc 7.3 skips a later `#include` of a header that an earlier `__has_include` did not find (GCC bug 80753), so a sketch that included the header first would never have the library added to its build. The header of a gated class includes the library itself, so that a sketch that includes it brings the library in. [Compatibility](docs/Compatibility.md#dependencies) says which sketches compile what.
+
 `keywords.txt` names what the Arduino IDE colors. A line is a name, one tab and the token of its kind; a line with spaces is not recognised.
 
 | Token      | Names                                                                                                                |

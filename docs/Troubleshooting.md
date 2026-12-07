@@ -339,7 +339,7 @@ The compiler stops at a line such as `fatal error: Adafruit_ILI9341.h: No such f
 
 `Adafruit_ILI9325.h`, which `Display_ILI9325.h` includes, is in none of these packages, and this repository does not say where to get it. The build of this repository leaves that provider out for that reason.
 
-Every sketch needs the first two, whether it has a display or not. SD is needed by a sketch that includes `SDCard.h`, `SD.h` or a header of the library that uses the card ([The SD Library in a Build](SDCard.md#the-sd-library-in-a-build)). Beyond that a sketch needs the driver of the provider it includes and no other. [Compatibility](Compatibility.md#dependencies) has the versions the library is built with.
+A sketch that includes `M1Shield.h`, a screen header or a display provider needs the first two; one that uses only `Model1` and the classes of the Model I needs neither. SD is needed by a sketch that includes `SDCard.h`, `SD.h` or a header of the library that uses the card ([The SD Library in a Build](SDCard.md#the-sd-library-in-a-build)). Beyond that a sketch needs the driver of the provider it includes and no other. [Compatibility](Compatibility.md#dependencies) has the versions the library is built with.
 
 ## Asking for Help
 

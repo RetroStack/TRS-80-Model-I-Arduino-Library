@@ -91,7 +91,7 @@ Without a message:
 
 ## 2.3.0
 
-2.3.0 makes sketches smaller: the library compiles its SD code only into a sketch that brings the SD library in, and its log lines only into a sketch that makes a logger. The one message it can cause comes from the linker, not the compiler:
+2.3.0 makes sketches smaller: the library compiles its SD code only into a sketch that brings the SD library in, its display code only into a sketch with `M1Shield.h`, a screen or a display provider, and its log lines only into a sketch that makes a logger. The one message it can cause comes from the linker, not the compiler:
 
 | Linker message | What changed | Write instead |
 | -------------- | ------------ | ------------- |
