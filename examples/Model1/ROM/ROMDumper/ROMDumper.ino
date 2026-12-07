@@ -1,7 +1,7 @@
 /*
  * Model 1 ROM Dumper Example
  *
- * Writes the ROMs of the Model I to the SD card of the M1Shield: all four in one file and each in a file of its own.
+ * Writes the ROMs of the Model I to the SD card of the M1Shield: all four in one file and each in a file of its own, and the video memory.
  * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
@@ -125,6 +125,12 @@ void setup()
         Serial.print(F(" bytes: "));
         printOutcome(written);
     }
+
+    // Video memory, 0x3C00 to 0x3FFF, the character code of each cell as it
+    // is, 64 cells to a row. dumpMemoryToSDF() writes any range of memory.
+    const bool videoWritten = Model1.dumpMemoryToSDF(M1_VIDEO_START, M1_VIDEO_END - M1_VIDEO_START + 1, F("VIDEO.BIN"));
+    Serial.print(F("VIDEO.BIN, 1024 bytes: "));
+    printOutcome(videoWritten);
 
     Model1.deactivateTestSignal();
     Serial.println(F("Done. Press reset to dump again."));

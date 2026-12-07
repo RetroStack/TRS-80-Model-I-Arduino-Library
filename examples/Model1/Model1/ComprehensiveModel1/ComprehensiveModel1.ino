@@ -1,7 +1,7 @@
 /*
  * Model 1 Comprehensive Model1 Example
  *
- * Memory regions, interrupt requests, bus control and access timings.
+ * Memory regions, interrupt requests, bus control, line states and access timings.
  * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
@@ -11,6 +11,7 @@
 #include <Arduino.h>
 #include <new>
 #include <Model1.h>
+#include <Model1LowLevel.h>
 #include <SerialLogger.h>
 
 // Logger for detailed hardware operation debugging
@@ -354,6 +355,20 @@ void demonstrateSystemDiagnostics()
     Serial.print(F("Reset signal: "));
     Serial.println(resetState ? F("ACTIVE") : F("INACTIVE"));
 
+    // The levels and the directions of all lines, packed into 64 bits as
+    // docs/Model1LowLevel.md lays them out: the address bus in bits 63-48,
+    // the data bus in bits 47-40, the control signals and DETECT_5V below
+    printLineData(F("Line levels: 0x"), Model1.getStateData());
+    printLineData(F("Line directions: 0x"), Model1.getStateConfigData());
+
+    // Model1LowLevel reads a pin without the checks of Model1. This sketch
+    // only reads through it: a write could drive a line against the Model I.
+    // TEST* and WAIT* are active low.
+    Serial.print(F("TEST* pin: "));
+    Serial.print(Model1LowLevel::readTEST() == LOW ? F("LOW") : F("HIGH"));
+    Serial.print(F(", WAIT* pin: "));
+    Serial.println(Model1LowLevel::readWAIT() == LOW ? F("LOW") : F("HIGH"));
+
     // Memory map verification
     Serial.println(F("Memory map verification:"));
 
@@ -449,6 +464,18 @@ bool probeWritable(uint16_t address, uint8_t pattern)
     Model1.writeMemory(address, originalValue);
 
     return readBack == pattern;
+}
+
+// Print a label and 64 bits of line data as 16 hex digits
+void printLineData(const __FlashStringHelper *label, uint64_t data)
+{
+    char hex[5]; // Four hex digits and the terminating zero
+    Serial.print(label);
+    for (int8_t shift = 48; shift >= 0; shift -= 16)
+    {
+        Serial.print(uint16ToHex((uint16_t)(data >> shift), hex));
+    }
+    Serial.println();
 }
 
 // Print how long the transfer of a block took and the rate that makes

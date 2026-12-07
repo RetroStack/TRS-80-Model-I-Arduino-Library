@@ -1,7 +1,7 @@
 /*
  * Model 1 Comprehensive Cassette Example
  *
- * Timed mode switching, tones, a melody from flash and generated melodies.
+ * Timed mode switching, tones, a melody from flash, generated melodies, the remote and the cassette input.
  * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
@@ -359,7 +359,30 @@ void demonstrateAdvancedRemoteControl()
     cassette.activateRemote();
     activateTime = micros() - activateTime;
 
-    delay(100); // Keep active for measurement
+    // isRemoteActive() answers from the state the object keeps; the port is
+    // not read
+    bool activeWhileOn = cassette.isRemoteActive();
+
+    // While the remote keeps a recorder's motor running, poll the cassette
+    // input for 100 ms. readRaw(level) reads its bit into level and resets
+    // the flip-flop that holds it; when refused it returns false and leaves
+    // level as it was.
+    uint32_t reads = 0;
+    uint32_t setReads = 0;
+    unsigned long pollStart = millis();
+    while (millis() - pollStart < 100)
+    {
+        bool level;
+        if (!cassette.readRaw(level))
+        {
+            break;
+        }
+        reads++;
+        if (level)
+        {
+            setReads++;
+        }
+    }
 
     unsigned long deactivateTime = micros();
     cassette.deactivateRemote();
@@ -372,6 +395,18 @@ void demonstrateAdvancedRemoteControl()
     Serial.print(F("Remote deactivate time: "));
     Serial.print(deactivateTime);
     Serial.println(F(" us"));
+
+    Serial.print(F("Remote active: "));
+    Serial.print(activeWhileOn ? F("yes") : F("no"));
+    Serial.print(F(" while on, "));
+    Serial.print(cassette.isRemoteActive() ? F("yes") : F("no"));
+    Serial.println(F(" after deactivateRemote()"));
+
+    Serial.print(F("Cassette input: "));
+    Serial.print(setReads);
+    Serial.print(F(" of "));
+    Serial.print(reads);
+    Serial.println(F(" reads set in 100 ms"));
 }
 
 void demonstrateCassetteSystemDiagnostics()

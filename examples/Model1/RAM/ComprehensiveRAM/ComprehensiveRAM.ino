@@ -232,15 +232,18 @@ void demonstrateMemoryRegionAnalysis()
         Serial.println(F("Memory sample (first 32 bytes):"));
         Model1.printMemoryContents(Serial, region.start, 32, BOTH, false, 8);
 
-        // Quick integrity test
+        // Quick integrity test. The copy of the bytes it overwrites is an
+        // array on the stack: readMemory() with a buffer of the caller fills
+        // it, and nothing is allocated or freed.
         uint16_t quickLength = min(region.length, (uint16_t)256);
-        uint8_t *savedContents = saveMemory(region.start, quickLength);
-        if (!savedContents)
+        uint8_t savedContents[256];
+        if (!Model1.readMemory(region.start, savedContents, quickLength))
         {
+            Serial.println(F("Could not keep a copy of the range - test skipped"));
             continue;
         }
         TestResult result = performQuickTest(region.start, quickLength);
-        restoreMemory(region.start, savedContents, quickLength);
+        Model1.writeMemory(region.start, savedContents, quickLength);
 
         Serial.print(F("Quick test (256 bytes): "));
         if (result.totalErrors == 0)

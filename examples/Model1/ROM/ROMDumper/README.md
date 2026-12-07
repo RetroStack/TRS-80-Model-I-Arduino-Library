@@ -1,10 +1,11 @@
 # ROMDumper Example
 
-Writes the system ROMs of the Model I to the SD card in the M1Shield: `ROMS.BIN` with all four and `ROMA.BIN` to `ROMD.BIN` with one each. Each outcome is printed on Serial. The sketch refuses to take the bus while the Model I appears to be off.
+Writes the system ROMs of the Model I to the SD card in the M1Shield: `ROMS.BIN` with all four and `ROMA.BIN` to `ROMD.BIN` with one each, and the video memory to `VIDEO.BIN`. Each outcome is printed on Serial. The sketch refuses to take the bus while the Model I appears to be off.
 
 ## What You'll Learn
 
 - How to write all ROMs to one file with `dumpAllROMsToSDF()` and one ROM to a file with `dumpROMToSD()`
+- How to write any range of memory to a file with `Model1.dumpMemoryToSDF()`, here the video memory
 - Why a sketch that writes to the card includes `SDCard.h`, also when it calls no `SDCard` method itself
 - How to check `Model1.isPowered()` before the bus is taken, and refuse when it reads false
 - How to hold the TEST signal for a dump with the Model I's RAM refreshed by timer 2
@@ -26,15 +27,18 @@ When `Model1.isPowered()` reads false, the sketch prints why and stops without t
     }
 ```
 
-Otherwise it calls `Model1.begin(2)`, takes the bus with `Model1.activateTestSignal()` and writes five files:
+Otherwise it calls `Model1.begin(2)`, takes the bus with `Model1.activateTestSignal()` and writes six files:
 
-| File       | What it holds                | Bytes |
-| ---------- | ---------------------------- | ----- |
-| `ROMS.BIN` | 0x0000 to 0x33FF, ROM A to D | 13312 |
-| `ROMA.BIN` | ROM A, 0x0000 to 0x0FFF      | 4096  |
-| `ROMB.BIN` | ROM B, 0x1000 to 0x1FFF      | 4096  |
-| `ROMC.BIN` | ROM C, 0x2000 to 0x2FFF      | 4096  |
-| `ROMD.BIN` | ROM D, 0x3000 to 0x33FF      | 1024  |
+| File        | What it holds                  | Bytes |
+| ----------- | ------------------------------ | ----- |
+| `ROMS.BIN`  | 0x0000 to 0x33FF, ROM A to D   | 13312 |
+| `ROMA.BIN`  | ROM A, 0x0000 to 0x0FFF        | 4096  |
+| `ROMB.BIN`  | ROM B, 0x1000 to 0x1FFF        | 4096  |
+| `ROMC.BIN`  | ROM C, 0x2000 to 0x2FFF        | 4096  |
+| `ROMD.BIN`  | ROM D, 0x3000 to 0x33FF        | 1024  |
+| `VIDEO.BIN` | Video memory, 0x3C00 to 0x3FFF | 1024  |
+
+The ROM files go through the `ROM` class. `VIDEO.BIN` comes from `Model1.dumpMemoryToSDF()`, which the ROM dumps use underneath and which takes any range of memory: one byte for each character cell, 64 to a row and 16 rows, the codes as video memory holds them.
 
 For each file the library logs one line, the file and its range when it was written or the reason when it was not, and the sketch prints the name, the size and `written` or `not written`. Then it releases the bus and prints `Done. Press reset to dump again.`; `loop()` does nothing.
 
@@ -50,7 +54,7 @@ For each file the library logs one line, the file and its range when it was writ
 - A TRS-80 Model I that is switched on, connected through the M1Shield. Connect it only while both machines are off, and switch them on in the [Power Order](../../../../docs/PinMapping.md#power-order).
 - Serial Monitor at 115200 baud.
 
-The TEST signal holds the Model I's CPU off the bus for the five dumps. The sketch calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the Model I's dynamic RAM is refreshed in that time.
+The TEST signal holds the Model I's CPU off the bus for the six dumps. The sketch calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the Model I's dynamic RAM is refreshed in that time.
 
 ## The Code
 

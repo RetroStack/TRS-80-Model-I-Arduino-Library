@@ -1,12 +1,13 @@
 # ComprehensiveKeyboard Example
 
-Reports every press and release on the Model I keyboard with its timing, lists the keys that are held together and prints key rates, counts by kind and a status at intervals.
+Reports every press and release on the Model I keyboard with its timing, lists the keys that are held together and prints key rates, counts by kind and a status with the key matrix at intervals.
 
 ## What You'll Learn
 
 - How to handle presses and releases from one `changes()` iterator
 - How to track held keys by their index in the matrix, since the value of a key depends on SHIFT
 - How to count keys by kind and work out a rate
+- How to read the matrix as it is now with `readState()`, `readRow()` and `isShiftPressed()`, without touching what `changes()` compares with
 
 ## What It Does
 
@@ -16,7 +17,7 @@ Reports every press and release on the Model I keyboard with its timing, lists t
 - **Release**: prints the key with the value it was pressed with.
 - **Combination**: while more than one key is held, lists the held keys every 100 ms.
 - **Typing analysis**: when keys were pressed since the last one, at most every 5 seconds: keys per minute and per second over the whole session and the share of each kind of key.
-- **Diagnostics**: every 10 seconds: whether a key was pressed in the last 5 seconds, or how long the keyboard has been idle, counted from the start until the first press, the time between two scans and the number of keys held.
+- **Diagnostics**: every 10 seconds: whether a key was pressed in the last 5 seconds, or how long the keyboard has been idle, counted from the start until the first press, the time between two scans and the number of keys held. Then the matrix as it is at that moment: the eight rows in hex from `readState()`, row 7 from `readRow()`, where SHIFT is bit 0, and whether `isShiftPressed()` finds SHIFT down. These read the keyboard directly and leave the state that `changes()` compares with alone, so no press or release is lost to them.
 - **Session statistics**: every 30 seconds, once a key was pressed: the counts by kind.
 
 The kinds are letters (`Alpha`), digits (`Numeric`), keys without a character such as ENTER, BREAK, CLEAR, the arrows and SHIFT (`Control`), and the other characters, the space among them (`Special`).
@@ -76,6 +77,9 @@ Key distribution - Alpha: N.N%, Numeric: N.N%, Special: N.N%, Control: N.N%
 Keyboard active
 Scan interval: N ms
 Currently pressed keys: N
+Key matrix, rows 0-7: 00 00 00 00 00 00 00 00
+Row 7, SHIFT in bit 0: 0x00
+SHIFT down now: no
 
 === Session Statistics ===
 Session time: N seconds
@@ -89,7 +93,7 @@ Control keys: N
 
 When SHIFT and B go down within the same scan, B comes first, as the iterator reaches SHIFT last, and is marked all the same: `Key press #2: 'B' (0x42) | Time: +N ms | +SHIFT`, then `Key press #3: [SHIFT] (0x81) | Time: +N ms | Chord: 2 keys`.
 
-The `Key combination detected` line repeats for as long as the keys are held. Without a recent key the diagnostics print `Keyboard idle for N seconds` or `Keyboard idle for >30 seconds`.
+The `Key combination detected` line repeats for as long as the keys are held. Without a recent key the diagnostics print `Keyboard idle for N seconds` or `Keyboard idle for >30 seconds`. The matrix lines above are those of a keyboard with no key down; with SHIFT held they read `Row 7, SHIFT in bit 0: 0x01` and `SHIFT down now: yes`, and the last row of the matrix reads `01`.
 
 ## See Also
 

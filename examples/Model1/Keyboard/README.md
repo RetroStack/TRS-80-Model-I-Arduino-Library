@@ -7,13 +7,14 @@ Two sketches that read the keyboard of the Model I with the `Keyboard` class and
 - How `changes()` reports every key that went down or up since the last scan, and how `getFirstJustPressedKey()` reports one
 - What value a key is reported with: its character, uppercase while SHIFT is down, or a `KEY_*` value for keys without a character
 - How to track the keys that are held
+- How to read the matrix as it is now, beside the changes
 
 ## What It Does
 
-| Sketch                                                   | What it does                                                                                                         |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| [SimpleKeyboard](SimpleKeyboard/README.md)               | Prints every key press twice, once from each of the two ways to read the keyboard, with the kind of key.            |
-| [ComprehensiveKeyboard](ComprehensiveKeyboard/README.md) | Prints presses and releases with timing and held keys, and every few seconds key rates, counts by kind and a status. |
+| Sketch                                                   | What it does                                                                                                                             |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [SimpleKeyboard](SimpleKeyboard/README.md)               | Prints every key press twice, once from each of the two ways to read the keyboard, with the kind of key.                                 |
+| [ComprehensiveKeyboard](ComprehensiveKeyboard/README.md) | Prints presses and releases with timing and held keys, and every few seconds key rates, counts by kind and a status with the key matrix. |
 
 The keyboard is a matrix of 8 rows by 8 columns in the Model I's memory map from 0x3800. SHIFT is its only modifier key.
 

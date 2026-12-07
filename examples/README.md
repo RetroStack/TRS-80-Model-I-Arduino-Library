@@ -28,20 +28,20 @@ The Model I through its 40-pin edge connector. These sketches need a Model I tha
 | Folder | Sketch | What it does |
 | --- | --- | --- |
 | [Model1](Model1/Model1/README.md) | [SimpleModel1](Model1/Model1/SimpleModel1/README.md) | Reads, writes, fills and copies Model I memory. |
-| | [ComprehensiveModel1](Model1/Model1/ComprehensiveModel1/README.md) | Probes memory regions, requests interrupts, switches bus control signals and times access. |
+| | [ComprehensiveModel1](Model1/Model1/ComprehensiveModel1/README.md) | Probes memory regions, requests interrupts, switches bus control signals, prints the state of the lines and times access. |
 | [RAM](Model1/RAM/README.md) | [SimpleRAM](Model1/RAM/SimpleRAM/README.md) | Reads and writes RAM, keeps it refreshed while the TEST signal is active and runs a small memory test. |
 | | [ComprehensiveRAM](Model1/RAM/ComprehensiveRAM/README.md) | Runs pattern tests, dumps regions, times access and runs a stability test of the RAM. |
 | [ROM](Model1/ROM/README.md) | [SimpleROM](Model1/ROM/SimpleROM/README.md) | Identifies the ROM set and prints its checksums. |
-| | [ComprehensiveROM](Model1/ROM/ComprehensiveROM/README.md) | Prints the checksums, a dump of the content and the addresses of the ROMs, and checks that the checksums stay the same. |
-| | [ROMDumper](Model1/ROM/ROMDumper/README.md) | Writes the ROMs to the SD card, all four in one file and each in a file of its own. |
+| | [ComprehensiveROM](Model1/ROM/ComprehensiveROM/README.md) | Prints the checksums, a dump of the content and the addresses of the ROMs, sums ROM A through a function of the sketch, and checks that the checksums stay the same. |
+| | [ROMDumper](Model1/ROM/ROMDumper/README.md) | Writes the ROMs to the SD card, all four in one file and each in a file of its own, and the video memory to a sixth. |
 | [Keyboard](Model1/Keyboard/README.md) | [SimpleKeyboard](Model1/Keyboard/SimpleKeyboard/README.md) | Reads key presses in two ways and reports them on Serial. |
-| | [ComprehensiveKeyboard](Model1/Keyboard/ComprehensiveKeyboard/README.md) | Reports key press statistics, key combinations and a typing analysis on Serial. |
+| | [ComprehensiveKeyboard](Model1/Keyboard/ComprehensiveKeyboard/README.md) | Reports key press statistics, key combinations, a typing analysis and the key matrix on Serial. |
 | [Video](Model1/Video/README.md) | [SimpleVideo](Model1/Video/SimpleVideo/README.md) | Clears the Model I screen, prints text, positions the cursor and scrolls. |
-| | [ComprehensiveVideo](Model1/Video/ComprehensiveVideo/README.md) | Converts characters, dumps video memory, queries the viewport and switches the character mode. |
+| | [ComprehensiveVideo](Model1/Video/ComprehensiveVideo/README.md) | Converts characters, dumps video memory, queries the viewport, switches the character mode and draws the graphics characters. |
 | [ViewPort](Model1/ViewPort/README.md) | [SimpleViewPort](Model1/ViewPort/SimpleViewPort/README.md) | Keeps video output inside one rectangular area of the screen. |
 | | [ComprehensiveViewPort](Model1/ViewPort/ComprehensiveViewPort/README.md) | Uses several viewports, translates coordinates, reads viewport memory and tries edge cases. |
 | [Cassette](Model1/Cassette/README.md) | [SimpleCassette](Model1/Cassette/SimpleCassette/README.md) | Switches the character mode, plays a scale and single tones and switches the cassette remote. |
-| | [ComprehensiveCassette](Model1/Cassette/ComprehensiveCassette/README.md) | Times mode switches and plays tones, a melody from flash and generated melodies. |
+| | [ComprehensiveCassette](Model1/Cassette/ComprehensiveCassette/README.md) | Times mode switches and plays tones, a melody from flash and generated melodies, and polls the cassette input. |
 
 ### [UI](UI/README.md)
 

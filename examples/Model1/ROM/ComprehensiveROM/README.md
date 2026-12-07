@@ -1,11 +1,12 @@
 # ComprehensiveROM Example
 
-Prints the address range, checksum and state of each ROM slot of the Model I, dumps the start of ROM A, checks that checksums repeat and prints all of ROM A, with a `SerialLogger` attached to `Model1` and `ROM`.
+Prints the address range, checksum and state of each ROM slot of the Model I, dumps the start of ROM A, sums ROM A through a function of the sketch, checks that checksums repeat and prints all of ROM A, with a `SerialLogger` attached to `Model1` and `ROM`.
 
 ## What You'll Learn
 
 - How to get the start address and length of a ROM with `getROMStartAddress()` and `getROMLength()`
 - How to print the start of a ROM as hex and text with `Model1.printMemoryContents()`
+- How to hand a ROM to a function of the sketch, a `ContentPrinter`, with `printROMContents(rom, printer)`
 - How to check that a ROM reads the same every time
 - How to print a whole ROM with `printROMContents()`
 
@@ -14,7 +15,7 @@ Prints the address range, checksum and state of each ROM slot of the Model I, du
 `loop()` repeats five demonstrations, 4 seconds apart:
 
 1. **System analysis**: prints the name of the ROM set and, for each of ROM A to D, its address range, its checksum and `Present` or `Missing`. A slot is `Missing` when its checksum is that of a slot that reads 0x00 or 0xFF at every address, which `romChecksumIsEmpty()` from `utils.h` tests.
-2. **Content analysis**: prints the first 64 bytes of ROM A with `Model1.printMemoryContents()` to `Serial`, 8 to a line, as hex and text, and says whether the first byte is 0xC3 or 0xF3, the jump or the DI instruction a Z80 ROM starts with.
+2. **Content analysis**: prints the first 64 bytes of ROM A with `Model1.printMemoryContents()` to `Serial`, 8 to a line, as hex and text, and says whether the first byte is 0xC3 or 0xF3, the jump or the DI instruction a Z80 ROM starts with. Then it hands ROM A to `countBlock()` of the sketch with `rom.printROMContents(0, countBlock)`, which reads the ROM in blocks of up to 64 bytes on the stack, allocates nothing and needs no logger. `countBlock()` counts the blocks, notes where the last one ends and adds up the bytes; the sketch prints the three and whether the sum, cut to 16 bits, is the checksum `getChecksum()` returns.
 3. **Memory mapping**: prints the first byte of each ROM.
 4. **Integrity check**: computes the checksum of each ROM three times and prints `STABLE` when the three agree, `UNSTABLE` with the three values otherwise.
 5. **Comparison**: names two ROMs that have the same checksum, if there are any, and prints ROM A in full through the logger: 128 lines of 32 bytes.
@@ -26,6 +27,20 @@ Prints the address range, checksum and state of each ROM slot of the Model I, du
         Serial.println(F("Displaying ROM A contents:"));
         rom.printROMContents(0);
     }
+```
+
+The function `printROMContents()` hands each block to has the type `ContentPrinter`. It gets the bytes of a block, their number and where the block starts in the ROM, and the bytes are valid only during the call:
+
+```cpp
+void countBlock(const uint8_t *data, uint16_t length, uint16_t offset)
+{
+    walkBlocks++;
+    walkBytes = offset + length; // The blocks come in order: this one ends the walk so far
+    for (uint16_t i = 0; i < length; i++)
+    {
+        walkSum += data[i];
+    }
+}
 ```
 
 There is one checksum: the sum of the bytes of a ROM, cut to 16 bits. The sketch only reads from the Model I.
@@ -64,6 +79,7 @@ First 64 bytes (hex dump):
 0038: NN NN NN NN NN NN NN NN  |cccccccc|
 Looking for ROM signatures:
 ROM appears to start with valid Z80 instructions
+Walked ROM A in 64 blocks: 4096 bytes, sum 0xB078, as getChecksum() gives it
 --- ROM Memory Mapping ---
 Memory mapping verification:
 ROM A @ 0x0000: 0xNN

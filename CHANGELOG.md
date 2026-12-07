@@ -484,6 +484,21 @@ the code. The release commit gives this entry its version, date and title.
   held at that moment, or `none`. Its README and Troubleshooting's "Asking
   for Help" name `SimpleROM` for the ROM level the bug report form asks for,
   which the report cannot read as it never takes the bus.
+- **Examples:** the Model1 examples show bus features that no example
+  compiled before, so CI builds them and a user can run them.
+  `ComprehensiveVideo` draws the 64 graphics characters with `clsRaw()` and
+  `writeRaw()` and reads them back with both forms of `read()`.
+  `ComprehensiveKeyboard` prints the key matrix from `readState()`,
+  `readRow()` and `isShiftPressed()` in its diagnostics.
+  `ComprehensiveCassette` polls the cassette input with `readRaw(level)`
+  while the remote is on and prints `isRemoteActive()`.
+  `ComprehensiveModel1` prints `getStateData()` and `getStateConfigData()`
+  and the TEST* and WAIT* pins as `Model1LowLevel` reads them.
+  `ComprehensiveRAM` keeps the copy for its quick test in an array that
+  `readMemory(address, buffer, length)` fills, `ComprehensiveROM` sums ROM
+  A through `printROMContents(rom, printer)`, and `ROMDumper` writes the
+  video memory to `VIDEO.BIN` with `Model1.dumpMemoryToSDF()`. Bench check
+  owed.
 
 ### Changed
 

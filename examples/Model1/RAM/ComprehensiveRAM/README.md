@@ -8,7 +8,7 @@ Tests video memory and RAM of the Model I with fill patterns, a walking bit, a h
 - How to fill a range with a pattern and count the addresses that do not read it back
 - How to find the data bit an error is on
 - How to time memory access
-- How to save a range before a test and restore it afterwards
+- How to save a range before a test and restore it afterwards, in a buffer that `readMemory()` allocates or in an array of the sketch that `readMemory()` fills
 
 ## What It Does
 
@@ -16,7 +16,7 @@ Tests video memory and RAM of the Model I with fill patterns, a walking bit, a h
 
 1. **Memory map**: probes the first byte of three regions (video memory at 0x3C00, RAM at 0x4000 and RAM at 0x7000) by writing 0x55 and reading it back. The ROM line below the table is fixed text; the ROM is not read.
 2. **Pattern tests**: fills 1024 bytes at 0x4000 with each of eight bytes (0x00, 0xFF, 0x55, 0xAA, 0x33, 0xCC, 0x0F, 0xF0) and verifies them, then does the same on 64 bytes with a single bit set, for each of the 8 bits.
-3. **Region analysis**: for each region prints its first 32 bytes with `Model1.printMemoryContents()`, 8 to a line, as hex and text, then writes alternating 0x55 and 0xAA to its first 256 bytes and verifies them. On errors it prints how many fell on each data bit.
+3. **Region analysis**: for each region prints its first 32 bytes with `Model1.printMemoryContents()`, 8 to a line, as hex and text, then writes alternating 0x55 and 0xAA to its first 256 bytes and verifies them. On errors it prints how many fell on each data bit. The copy of those 256 bytes is an array on the stack, filled by `Model1.readMemory(address, buffer, length)`, so nothing is allocated; the pattern, performance and stability tests keep their copy in the buffer that `readMemory(address, length)` allocates.
 4. **Performance**: times 1024 single-byte writes and reads at 0x4000.
 5. **Stability**: writes a pattern to 512 bytes at 0x4000 and verifies it once a second for 30 seconds, with the bus held and the refresh interrupt running. It reports every 5 seconds and stops at the first error.
 

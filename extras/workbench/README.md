@@ -32,7 +32,7 @@ Patchbay builds a card from its folder when the bench is switched on, and writes
 | Folder | Used by | What it holds |
 | --- | --- | --- |
 | `cards/files/` | every sketch but SDCardLogger and ROMDumper | `README.TXT`, `FIRMWARE.BIN`, `CONFIG.TXT` and the other files the viewer and browser sketches open, in the folders `DATA`, `DOCS` and `LOGS`. No sketch writes to it. |
-| `cards/written/` | SDCardLogger and ROMDumper | Only `README.TXT` at first. SDCardLogger adds to `DEMO.LOG`, ROMDumper writes `ROMS.BIN` and `ROMA.BIN` to `ROMD.BIN`. Git keeps only `README.TXT`; delete the other files to start from an empty card again. |
+| `cards/written/` | SDCardLogger and ROMDumper | Only `README.TXT` at first. SDCardLogger adds to `DEMO.LOG`, ROMDumper writes `ROMS.BIN`, `ROMA.BIN` to `ROMD.BIN` and `VIDEO.BIN`. Git keeps only `README.TXT`; delete the other files to start from an empty card again. |
 
 A file in a card folder is on the card, a `.DS_Store` that the Finder leaves there too.
 

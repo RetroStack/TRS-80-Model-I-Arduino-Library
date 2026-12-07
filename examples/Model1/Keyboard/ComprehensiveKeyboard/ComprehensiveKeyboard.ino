@@ -1,7 +1,7 @@
 /*
  * Model 1 Comprehensive Keyboard Example
  *
- * Key press statistics, key combinations and typing analysis on Serial.
+ * Key press statistics, key combinations, typing analysis and the key matrix on Serial.
  * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
@@ -407,6 +407,27 @@ void demonstrateKeyboardDiagnostics()
         {
             Serial.println(F("Warning: Many keys pressed simultaneously"));
         }
+
+        // The matrix as it is now, read directly: these calls leave the state
+        // that changes() compares with alone. readState() reads all eight
+        // rows, a byte each with bit 0 for column 0, as readRow() reads one.
+        char hex[3]; // Two hex digits and the terminating zero
+        uint8_t rows[KeyboardChangeIterator::ROWS];
+        if (keyboard.readState(rows))
+        {
+            Serial.print(F("Key matrix, rows 0-7:"));
+            for (uint8_t row = 0; row < KeyboardChangeIterator::ROWS; row++)
+            {
+                Serial.print(' ');
+                Serial.print(uint8ToHex(rows[row], hex));
+            }
+            Serial.println();
+        }
+
+        Serial.print(F("Row 7, SHIFT in bit 0: 0x"));
+        Serial.println(uint8ToHex(keyboard.readRow(KeyboardChangeIterator::SHIFT_ROW), hex));
+        Serial.print(F("SHIFT down now: "));
+        Serial.println(keyboard.isShiftPressed() ? F("yes") : F("no"));
 
         Serial.println();
         lastDiagnostic = currentTime;

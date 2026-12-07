@@ -1,6 +1,6 @@
 # ComprehensiveVideo Example
 
-Writes to the corners of the Model I screen, converts characters, dumps video memory on Serial, shows the viewport getters, auto-scroll on and off and the 32-character mode, with a `SerialLogger` attached to `Video`.
+Writes to the corners of the Model I screen, converts characters, dumps video memory on Serial, shows the viewport getters, auto-scroll on and off and the 32-character mode, and draws the 64 graphics characters, with a `SerialLogger` attached to `Video`.
 
 ## What You'll Learn
 
@@ -9,10 +9,11 @@ Writes to the corners of the Model I screen, converts characters, dumps video me
 - How to read video memory a row at a time with `Model1.readMemory()`, print it as hex and text, and free the buffer it returns
 - What `setAutoScroll(false)` changes at the last row
 - How to switch to 32 characters per row with `Cassette` and lay text out for it with `set32CharacterLayout()`
+- How to write the graphics characters 0x80 to 0xBF as codes with `clsRaw()` and `writeRaw()`, and read codes back with `read()`, into a buffer of the sketch or a new string
 
 ## What It Does
 
-`loop()` repeats six demonstrations, 3 seconds apart. Each prints a heading and a closing line on Serial; the rest is on the Model I screen.
+`loop()` repeats seven demonstrations, 3 seconds apart. Each prints a heading and a closing line on Serial; the rest is on the Model I screen.
 
 1. **Advanced Screen Operations**: fills the screen with `*-*-`, then prints `TESTING BOUNDARIES` in the top row, a label in each of the four corners at fixed positions, and `CENTER` in the middle, placed with `getWidth()` and `getHeight()`.
 2. **Character Conversion**: prints `ABCabc123!@#` as it is, converted to Model I codes and converted back. The sketch sets no lowercase modification, so all three rows show `ABCABC123!@#`.
@@ -20,6 +21,7 @@ Writes to the corners of the Model I screen, converts characters, dumps video me
 4. **Viewport Information**: prints width, height, start, end and size of the viewport, which is the whole screen here, and the address of column 10 in row 5.
 5. **Auto-scroll**: prints 25 lines with auto-scroll on, so the screen scrolls, then 20 lines with auto-scroll off, where the cursor goes back to the top row after the last one and the text overwrites what is there.
 6. **Character Mode Switching**: prints a row of characters in 64-character mode, switches the Model I to 32 characters per row and `Video` to the 32-column layout, prints again, and switches both back.
+7. **Graphics Characters**: fills the screen with 0x80, the graphics character with no block lit, through `clsRaw()`, and writes the 64 graphics codes 0x80 to 0xBF side by side in row 8 with `writeRaw()`. Bits 0 to 5 of a code light the six blocks of its cell. It then prints the first eight codes of the row as the `read()` that fills a buffer of the sketch gives them with `raw` true, and the same cells as text from the `read()` that returns a new string: a space for 0x80 and `#` for each code that lights a block.
 
 ```cpp
     cassette.set32CharacterMode();
@@ -65,6 +67,10 @@ Viewport information displayed
 Auto-scroll test completed
 --- Character Mode Switching ---
 Character mode switching completed
+--- Graphics Characters ---
+Raw codes in row 8: 80 81 82 83 84 85 86 87
+The same cells as text: ' #######'
+Graphics characters completed
 ```
 
 ## See Also

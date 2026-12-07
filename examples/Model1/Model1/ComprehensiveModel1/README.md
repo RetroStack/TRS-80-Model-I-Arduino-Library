@@ -1,6 +1,6 @@
 # ComprehensiveModel1 Example
 
-Probes the memory regions of the Model I, requests interrupts, switches the WAIT\* and TEST\* signals and times memory and I/O access, with a `SerialLogger` attached to `Model1`.
+Probes the memory regions of the Model I, requests interrupts, switches the WAIT\* and TEST\* signals, prints the state of all lines and times memory and I/O access, with a `SerialLogger` attached to `Model1`.
 
 ## What You'll Learn
 
@@ -8,6 +8,7 @@ Probes the memory regions of the Model I, requests interrupts, switches the WAIT
 - How `triggerInterrupt()` is called and how to tell a refused request from one that timed out
 - How to switch WAIT\* and to release and take the bus again
 - How to read the TEST\*, WAIT\* and SYS_RES\* lines
+- How to get the levels and directions of all lines at once with `getStateData()` and `getStateConfigData()`, and how to read a pin through `Model1LowLevel` without driving it
 - What a memory or I/O access through the library costs in time
 
 ## What It Does
@@ -17,7 +18,7 @@ Probes the memory regions of the Model I, requests interrupts, switches the WAIT
 1. **Advanced Memory Operations**: prints the memory map as fixed text, reads 0x0000, and probes 0x3C00, 0x4000 and 0x7000 by writing 0x55, reading it back and restoring the byte. It then times the write and the read of a 1024-byte block at 0x4000 and compares the two: the write once its test pattern is built, the read with the allocation of the buffer that `readMemory()` returns. The block's own contents are saved first and written back. Three buffers of 1 KB are allocated at once, 3 KB of the Mega's 8 KB of SRAM.
 2. **Interrupt Operations**: see below.
 3. **Advanced Bus Control**: activates WAIT\* for a second, reads the line back with `hasActiveWaitSignal()`, reads 0x3C00 and releases WAIT\*. The TEST signal is active all the while, so the CPU is off the bus, runs no machine cycles and does not look at WAIT\*: the line is asserted and does nothing to the CPU, and the read works because the bus is taken. A WAIT\* that holds a running CPU needs the bus given back, and [WAIT Signal Control](../../../../docs/Model1.md#wait-signal-control) says what that costs the Model I's RAM. Then it releases the bus for 100 microseconds and takes it again, five times, and reads 0x3C00 each time.
-4. **System Diagnostics**: prints whether TEST\*, WAIT\* and SYS_RES\* are active, reads 0x0000 and probes 0x3C00 and 0x4000.
+4. **System Diagnostics**: prints whether TEST\*, WAIT\* and SYS_RES\* are active, then the levels of all lines from `getStateData()` and their directions from `getStateConfigData()`, each as 16 hex digits laid out as [State Data Functions](../../../../docs/Model1LowLevel.md#state-data-functions) describes, and the levels of the TEST\* and WAIT\* pins from `Model1LowLevel::readTEST()` and `readWAIT()`. It reads 0x0000 and probes 0x3C00 and 0x4000. The sketch only reads through `Model1LowLevel`: that class has none of the checks of `Model1`, and a write through it could drive a line against the Model I.
 5. **Performance Analysis**: times 1000 single-byte writes and reads at 0x4000, 1000 writes to I/O port 0x3F and 1000 reads of port 0x3E, and prints the average per operation. The timings include the share of the refresh interrupt.
 
 Every probe and test puts back the byte or block it overwrote.
@@ -99,6 +100,9 @@ Current system state:
 Bus control: ACTIVE
 Wait signal: INACTIVE
 Reset signal: INACTIVE
+Line levels: 0xNNNNNNNNNNNNNNNN
+Line directions: 0xNNNNNNNNNNNNNNNN
+TEST* pin: LOW, WAIT* pin: HIGH
 Memory map verification:
 ROM @ 0x0000: 0xNN (should be readable)
 Video RAM test: PASS (R/W accessible)

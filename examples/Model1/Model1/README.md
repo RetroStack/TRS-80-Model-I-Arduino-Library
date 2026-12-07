@@ -10,10 +10,10 @@ Two sketches that use the `Model1` class directly: memory, I/O ports and the bus
 
 ## What It Does
 
-| Sketch                                              | What it does                                                                                                                             |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| [SimpleModel1](SimpleModel1/README.md)               | Reads, writes, fills and copies bytes in video memory and puts the original contents back.                                               |
-| [ComprehensiveModel1](ComprehensiveModel1/README.md) | Probes ROM, video memory and RAM, requests interrupts, switches WAIT\* and TEST\*, and times memory and I/O access, with a logger attached. |
+| Sketch                                               | What it does                                                                                                                                                              |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [SimpleModel1](SimpleModel1/README.md)               | Reads, writes, fills and copies bytes in video memory and puts the original contents back.                                                                                |
+| [ComprehensiveModel1](ComprehensiveModel1/README.md) | Probes ROM, video memory and RAM, requests interrupts, switches WAIT\* and TEST\*, prints the state of all lines and times memory and I/O access, with a logger attached. |
 
 ## Hardware Requirements
 

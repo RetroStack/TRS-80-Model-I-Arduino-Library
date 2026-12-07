@@ -7,15 +7,15 @@ Three sketches that read the system ROMs of the Model I with the `ROM` class. RO
 - How the library numbers the ROMs: 0 to 3 for ROM A to D
 - How to get the checksum of a ROM and the name of the ROM set
 - How to tell a ROM slot that holds nothing from one that holds a ROM
-- How to write the ROMs to files on the SD card
+- How to write the ROMs, and any other range of memory, to files on the SD card
 
 ## What It Does
 
-| Sketch                                         | What it does                                                                                                                     |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| [SimpleROM](SimpleROM/README.md)               | Prints the name of the ROM set, the checksum of each ROM and whether each slot looks filled.                                     |
-| [ComprehensiveROM](ComprehensiveROM/README.md) | Adds address ranges, a hex dump of the start of ROM A, repeated checksums and a print of all of ROM A, with a logger attached.   |
-| [ROMDumper](ROMDumper/README.md)               | Writes all four ROMs to `ROMS.BIN` and each to `ROMA.BIN` to `ROMD.BIN` on the SD card, and prints each outcome.                  |
+| Sketch                                         | What it does                                                                                                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [SimpleROM](SimpleROM/README.md)               | Prints the name of the ROM set, the checksum of each ROM and whether each slot looks filled.                                                                                    |
+| [ComprehensiveROM](ComprehensiveROM/README.md) | Adds address ranges, a hex dump of the start of ROM A, a sum of ROM A through a function of the sketch, repeated checksums and a print of all of ROM A, with a logger attached. |
+| [ROMDumper](ROMDumper/README.md)               | Writes all four ROMs to `ROMS.BIN`, each to `ROMA.BIN` to `ROMD.BIN` and the video memory to `VIDEO.BIN` on the SD card, and prints each outcome.                               |
 
 The address ranges the `ROM` class reads:
 
@@ -35,7 +35,7 @@ The three sketches only read from the Model I.
 - For ROMDumper, the M1Shield with an SD card in its slot.
 - Serial Monitor at 115200 baud.
 
-SimpleROM and ComprehensiveROM keep the TEST signal active for as long as they run, ROMDumper for its five dumps; the signal holds the Model I's CPU off the bus. All three call `Model1.begin(2)` and define `ISR(TIMER2_COMPA_vect)`, so the Model I's dynamic RAM is refreshed in that time.
+SimpleROM and ComprehensiveROM keep the TEST signal active for as long as they run, ROMDumper for its six dumps; the signal holds the Model I's CPU off the bus. All three call `Model1.begin(2)` and define `ISR(TIMER2_COMPA_vect)`, so the Model I's dynamic RAM is refreshed in that time.
 
 ## See Also
 

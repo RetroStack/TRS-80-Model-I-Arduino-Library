@@ -1,7 +1,7 @@
 /*
  * Model 1 Comprehensive ROM Example
  *
- * ROM checksums, a content dump, the ROM addresses and checksum stability.
+ * ROM checksums, a content dump, a walk over ROM A, the ROM addresses and checksum stability.
  * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
@@ -29,6 +29,11 @@ struct ROMAnalysis
     uint16_t endAddress;
     size_t size;
 };
+
+// Totals of a walk over a ROM, which countBlock() adds to
+uint16_t walkBlocks = 0;
+uint16_t walkBytes = 0;
+uint32_t walkSum = 0;
 
 // Refreshes the Model 1's RAM while the TEST signal is active (Timer 2)
 ISR(TIMER2_COMPA_vect)
@@ -195,6 +200,38 @@ void demonstrateROMContentAnalysis()
     else
     {
         Serial.println(F("ROM start does not match expected Z80 boot pattern"));
+    }
+
+    // Walk ROM A with a function of the sketch: printROMContents() reads it
+    // in blocks of up to 64 bytes on the stack and hands each to countBlock(),
+    // with no buffer allocated and no logger needed. The sum of the bytes,
+    // cut to 16 bits, is the checksum that getChecksum() returns.
+    walkBlocks = 0;
+    walkBytes = 0;
+    walkSum = 0;
+    if (rom.printROMContents(0, countBlock))
+    {
+        char hex[5]; // Four hex digits and the terminating zero
+        Serial.print(F("Walked ROM A in "));
+        Serial.print(walkBlocks);
+        Serial.print(F(" blocks: "));
+        Serial.print(walkBytes);
+        Serial.print(F(" bytes, sum 0x"));
+        Serial.print(uint16ToHex((uint16_t)walkSum, hex));
+        Serial.println((uint16_t)walkSum == rom.getChecksum(0) ? F(", as getChecksum() gives it") : F(", unlike getChecksum()"));
+    }
+}
+
+// A ContentPrinter: printROMContents() calls it with each block of the ROM in
+// turn, its length and where it starts in the ROM. The data is valid only
+// during the call.
+void countBlock(const uint8_t *data, uint16_t length, uint16_t offset)
+{
+    walkBlocks++;
+    walkBytes = offset + length; // The blocks come in order: this one ends the walk so far
+    for (uint16_t i = 0; i < length; i++)
+    {
+        walkSum += data[i];
     }
 }
 

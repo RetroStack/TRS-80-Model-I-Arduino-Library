@@ -1,7 +1,7 @@
 /*
  * Model 1 Comprehensive Video Example
  *
- * Character conversion, a video memory dump, viewport queries and character modes.
+ * Character conversion, a video memory dump, viewport queries, character modes and graphics characters.
  * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)
@@ -101,6 +101,10 @@ void loop()
 
     // Character mode switching
     demonstrateCharacterModes();
+    delay(3000);
+
+    // Graphics characters, written and read as codes
+    demonstrateGraphics();
     delay(3000);
 }
 
@@ -356,5 +360,54 @@ void demonstrateCharacterModes()
     video.println(F("FULL WIDTH RESTORED"));
 
     Serial.println(F("Character mode switching completed"));
+    delay(2000);
+}
+
+void demonstrateGraphics()
+{
+    Serial.println(F("--- Graphics Characters ---"));
+
+    // clsRaw() fills the screen with a code as it is. 0x80 is the graphics
+    // character with no block lit, so the screen looks empty.
+    video.clsRaw(0x80);
+
+    // The 64 graphics characters, 0x80 to 0xBF, side by side in row 8. Bits 0
+    // to 5 of a code light the six blocks of its cell, two across and three
+    // down. writeRaw() writes the codes as they are, where print() would
+    // convert them as text.
+    uint8_t codes[M1_VIDEO_COLS];
+    for (uint8_t i = 0; i < M1_VIDEO_COLS; i++)
+    {
+        codes[i] = 0x80 + i;
+    }
+    video.writeRaw(0, 8, codes, M1_VIDEO_COLS);
+
+    // read() with raw true gives the codes as video memory holds them. This
+    // form fills a buffer of the sketch, here with the first eight cells of
+    // the row, and returns the number of cells it read.
+    uint8_t cells[8];
+    uint16_t count = video.read(0, 8, cells, sizeof(cells), true);
+
+    char hex[3]; // Two hex digits and the terminating zero
+    Serial.print(F("Raw codes in row 8:"));
+    for (uint16_t i = 0; i < count; i++)
+    {
+        Serial.print(' ');
+        Serial.print(uint8ToHex(cells[i], hex));
+    }
+    Serial.println();
+
+    // The form without a buffer returns a new string, which has to be freed.
+    // Not raw, a graphics code reads as '#', or as a space with no block lit.
+    char *text = video.read(0, 8, 8, false);
+    if (text)
+    {
+        Serial.print(F("The same cells as text: '"));
+        Serial.print(text);
+        Serial.println(F("'"));
+        free(text);
+    }
+
+    Serial.println(F("Graphics characters completed"));
     delay(2000);
 }

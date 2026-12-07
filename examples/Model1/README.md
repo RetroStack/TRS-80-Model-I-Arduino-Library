@@ -10,15 +10,15 @@ Fifteen sketches that drive a TRS-80 Model I from an Arduino Mega 2560 through i
 
 ## What It Does
 
-| Folder                         | Class      | What its sketches do                                                                       |
-| ------------------------------ | ---------- | ------------------------------------------------------------------------------------------ |
-| [Model1](Model1/README.md)     | `Model1`   | Read, write, fill and copy memory; request interrupts, switch WAIT\* and TEST\*, time access |
-| [RAM](RAM/README.md)           | `Model1`   | Test RAM with patterns while a timer interrupt refreshes it                                |
-| [ROM](ROM/README.md)           | `ROM`      | Identify the ROM set, print checksums, dump ROM A and write the ROMs to an SD card         |
-| [Keyboard](Keyboard/README.md) | `Keyboard` | Report key presses and releases of the Model I keyboard on Serial                          |
-| [Video](Video/README.md)       | `Video`    | Write text to the whole Model I screen                                                     |
-| [ViewPort](ViewPort/README.md) | `Video`    | Write text inside a rectangle of the screen                                                |
-| [Cassette](Cassette/README.md) | `Cassette` | Switch between 64 and 32 characters per row, play tones, switch the cassette remote        |
+| Folder                         | Class      | What its sketches do                                                                                                      |
+| ------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [Model1](Model1/README.md)     | `Model1`   | Read, write, fill and copy memory; request interrupts, switch WAIT\* and TEST\*, read the state of the lines, time access |
+| [RAM](RAM/README.md)           | `Model1`   | Test RAM with patterns while a timer interrupt refreshes it                                                               |
+| [ROM](ROM/README.md)           | `ROM`      | Identify the ROM set, print checksums, dump ROM A and write the ROMs and video memory to an SD card                       |
+| [Keyboard](Keyboard/README.md) | `Keyboard` | Report key presses and releases of the Model I keyboard on Serial, and the key matrix                                     |
+| [Video](Video/README.md)       | `Video`    | Write text and graphics characters to the whole Model I screen                                                            |
+| [ViewPort](ViewPort/README.md) | `Video`    | Write text inside a rectangle of the screen                                                                               |
+| [Cassette](Cassette/README.md) | `Cassette` | Switch between 64 and 32 characters per row, play tones, switch the cassette remote, read the cassette input              |
 
 Every sketch calls `Model1.activateTestSignal()`, which holds the Model I's CPU off the bus. Thirteen of them call `Model1.begin(2)` and define `ISR(TIMER2_COMPA_vect)`, so that the library refreshes the Model I's dynamic RAM while the TEST signal is active:
 

@@ -8,13 +8,14 @@ Two sketches that write text to the whole Model I screen, 64 columns by 16 rows,
 - What happens at the last row with auto-scroll on and off
 - How characters are converted on their way to video memory
 - How the 32-character mode and the 32-column layout of `Video` go together
+- How to write the graphics characters as codes and read codes back
 
 ## What It Does
 
-| Sketch                                             | What it does                                                                                                                                 |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| [SimpleVideo](SimpleVideo/README.md)               | Clears the screen in three ways, prints text, positions the cursor and scrolls. On Serial only a line when the Model I appears to be off.   |
-| [ComprehensiveVideo](ComprehensiveVideo/README.md) | Adds character conversion, a dump of video memory on Serial, the viewport getters, auto-scroll on and off and the 32-character mode.         |
+| Sketch                                             | What it does                                                                                                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [SimpleVideo](SimpleVideo/README.md)               | Clears the screen in three ways, prints text, positions the cursor and scrolls. On Serial only a line when the Model I appears to be off.                     |
+| [ComprehensiveVideo](ComprehensiveVideo/README.md) | Adds character conversion, a dump of video memory on Serial, the viewport getters, auto-scroll on and off, the 32-character mode and the graphics characters. |
 
 Both sketches create a `Cassette` object as well, because the switch between 64 and 32 characters per row is a bit of the cassette port.
 

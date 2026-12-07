@@ -1,6 +1,6 @@
 # ComprehensiveCassette Example
 
-Times the character mode switch and tones of seven frequencies, plays the Pac-Man theme from flash and three melodies built in the sketch, and checks that 50 mode switches read back correctly, with the `Cassette` class.
+Times the character mode switch and tones of seven frequencies, plays the Pac-Man theme from flash and three melodies built in the sketch, polls the cassette input while the remote is on, and checks that 50 mode switches read back correctly, with the `Cassette` class.
 
 ## What You'll Learn
 
@@ -8,6 +8,7 @@ Times the character mode switch and tones of seven frequencies, plays the Pac-Ma
 - How to read a melody in flash to work out its length, range and duration
 - How long a mode switch, a remote switch and a tone take through the library
 - How to verify a mode switch with `is64CharacterMode()`
+- How to poll the cassette input with `readRaw(level)`, and what `isRemoteActive()` reports
 
 ## What It Does
 
@@ -16,7 +17,7 @@ Times the character mode switch and tones of seven frequencies, plays the Pac-Ma
 1. **Character modes**: times `set64CharacterMode()` and `set32CharacterMode()`, then switches back and forth 10 times and prints the mode read back.
 2. **Sound generation**: plays 100, 200, 440, 880, 1000, 2000 and 4000 Hz for 540 ms each, naming the two that are notes, A4 and A5, prints how long each `play()` took and pauses 60 ms after it, then plays three notes in a row with `playSong()`.
 3. **Melody library**: prints a table of the melodies, which holds the Pac-Man theme alone, with note count, tempo and the duration worked out from its notes: the sum of `noteDurationMs()` over the notes, the time `playSongPGM()` gives each of them. It then prints the range and average note length of the melody, plays it with `playSongPGM()` and prints how long that took.
-4. **Remote control**: times `activateRemote()` and `deactivateRemote()`.
+4. **Remote control**: times `activateRemote()` and `deactivateRemote()`. For the 100 ms between the two, while the remote keeps a recorder's motor running, it polls the cassette input with `readRaw(level)`, which also resets the flip-flop that holds the input, and counts the reads that found the input bit set. It prints what `isRemoteActive()` reported while the remote was on and after it was switched off: the answer comes from the state the object keeps, not from the port.
 5. **Diagnostics**: switches to 32 and back to 64 characters 50 times, counts the cycles in which both modes read back correctly, and prints the totals of the melodies played so far.
 6. **Custom melodies**: plays a pentatonic pattern, an arpeggio and a melody of 16 notes that a formula in the sketch generates, the same on every pass.
 
@@ -84,6 +85,8 @@ Actual play time: N ms
 Remote control timing analysis:
 Remote activate time: N us
 Remote deactivate time: N us
+Remote active: yes while on, no after deactivateRemote()
+Cassette input: N of N reads set in 100 ms
 --- Cassette System Diagnostics ---
 System state verification:
 Character mode: 64-char
