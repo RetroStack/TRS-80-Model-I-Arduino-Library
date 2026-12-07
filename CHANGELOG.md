@@ -1,5 +1,15 @@
 # TRS-80 Model1 - Changelog
 
+## Unreleased
+
+### Changed
+
+- **Build:** the library is linked from an archive (`dot_a_linkage=true` in
+  `library.properties`). A sketch now links only the objects of the library
+  it uses: `SerialLogger`, for one, no longer brings `Serial` along into a
+  sketch that has no `SerialLogger`, and the `M1Shield` object stays out of
+  a sketch that never names it.
+
 ## 2.2.1 - 2 December 2026 - Workbench Benches for the Examples
 
 Every example sketch can now be run without the hardware, in Arduino
