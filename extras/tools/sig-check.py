@@ -15,19 +15,19 @@ What counts as a quoted signature
   - Every statement of a `cpp` block of declarations. A `cpp` block is a block of declarations when all
     of it is declarations as a header has them: function declarations, enums and structs with their
     bodies, typedefs and constants (constexpr, const, static, extern). A block with a function body, a
-    class definition, an #include, a call, an assignment or a plain variable is a sample, which is compiled
-    elsewhere and is skipped here as a whole; --list says which blocks were skipped and why. So keep
-    samples out of a block of declarations: one call in it hides its signatures from this check.
+    class definition, an #include, a call, an assignment or a plain variable is a sample: it is skipped
+    here as a whole, and no CI step compiles it either; --list says which blocks were skipped and why. So
+    keep samples out of a block of declarations: one call in it hides its signatures from this check.
   - Every heading of level 2 to 6 whose text is one code span with a parameter list: ### `bool open()`.
 
 When a quoted signature matches
   It matches when the header declares it textually, whitespace aside. Before the two are compared, these
   are dropped on both sides: comments, `virtual`, `inline`, a leading `template <...>`, a trailing
-  `override`, `= 0`, `= delete` and `= default`, `__attribute__((...))`, the body of an inline function,
-  the initializers of a constructor and the closing `;`. A page may leave these out, but may not claim one
-  the header does not have (`= delete` and `= default` aside). Everything else is compared: `explicit`,
-  `static`, `constexpr`, the return type, the parameter names, the defaults and `const`. An enum or a
-  struct is quoted whole, with every enumerator or member the header has.
+  `override`, the `= 0`, `= delete` and `= default` of a function, `__attribute__((...))`, the body of an
+  inline function, the initializers of a constructor and the closing `;`. A page may leave these out, but
+  may not claim one the header does not have (`= delete` and `= default` aside). Everything else is
+  compared: `explicit`, `static`, `constexpr`, the return type, the parameter names, the defaults and
+  `const`. An enum or a struct is quoted whole, with every enumerator or member the header has.
   Besides the class's header, the declarations of the headers in PAGE_HEADERS (or given behind the page's
   name) are accepted, for a page that also quotes the helpers of its class.
 
@@ -72,6 +72,7 @@ IDENT = r'[A-Za-z_][A-Za-z0-9_]*'
 ACCESS = re.compile(r'^\s*(public|protected|private)\s*:(?!:)')
 TYPE_HEAD = re.compile(r'\b(enum|struct|class|union|namespace)\b')
 ATTRIBUTE = re.compile(r'__attribute__\s*\(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\)')
+TEMPLATE = re.compile(r'\s*template\s*<(?:[^<>]|<[^<>]*>)*>\s*')
 FUNCTION_BODY = re.compile(r'\)\s*(?:const\s*)?(?:noexcept\s*)?(?:override\s*)?(?:final\s*)?\{')
 CLASS_DEFINITION = re.compile(r'\bclass\s+' + IDENT + r'[^;{()]*\{')
 FENCE = re.compile(r'^\s*(```|~~~)\s*([A-Za-z+]*)')
@@ -154,10 +155,12 @@ def statements(text):
             if '(' not in ATTRIBUTE.sub('', head) and TYPE_HEAD.search(head):
                 end = text.find(';', j)
                 end = n if end < 0 else end
+                if re.search(r'\bnamespace\b', head):
+                    end = j
                 out.append(('type', head, text[i + 1:j], start, i + 1))
                 i = start = end + 1
                 continue
-            if head.rstrip().endswith('='):
+            if head.rstrip().endswith('=') or '(' not in ATTRIBUTE.sub('', head):
                 i = j + 1  # A braced initializer: the statement goes on to its ';'
                 continue
             out.append(('function', head, text[i + 1:j], start, i + 1))
@@ -181,7 +184,7 @@ def canonical(statement):
     while changed:
         changed = False
         m = re.search(r'=\s*(0|delete|default)\s*$', s)
-        if m:
+        if m and '(' in s:
             flags.add('= ' + m.group(1))
             s = s[:m.start()].rstrip()
             changed = True
@@ -190,7 +193,7 @@ def canonical(statement):
             flags.add('override')
             s = s[:m.start()].rstrip()
             changed = True
-    m = re.match(r'template\s*<[^>]*>\s*', s)
+    m = TEMPLATE.match(s)
     if m:
         flags.add('template')
         s = s[m.end():]
@@ -220,7 +223,7 @@ def without_initializers(head):
 def name_of(statement):
     """The name a plain statement or a function head declares, or None."""
     s = ATTRIBUTE.sub('', statement).strip()
-    s = re.sub(r'^template\s*<[^>]*>\s*', '', s)
+    s = re.sub(r'^' + TEMPLATE.pattern, '', s)
     if not s or re.match(r'(friend|using)\b', s) or re.match(r'(class|struct|enum|union)\s+' + IDENT + r'\s*$', s):
         return None
     if re.search(r'\boperator\b', s) or '~' in s.split('(')[0]:
@@ -236,7 +239,7 @@ def name_of(statement):
     if paren >= 0 and (equals < 0 or paren < equals):
         m = re.search(r'(' + IDENT + r')\s*$', s[:paren])
         return m.group(1) if m else None
-    head = re.split(r'=|\[', s)[0]
+    head = re.split(r'=|\[|\{', s)[0]
     m = re.search(r'(' + IDENT + r')\s*$', head)
     return m.group(1) if m else None
 
@@ -263,7 +266,7 @@ def first_top(s, char):
 def kind_of(statement):
     """What a statement of a page is: 'function', 'typedef' or 'constant' as a header declares them, a plain 'variable', or 'code' that runs."""
     s = ATTRIBUTE.sub('', statement).strip()
-    s = re.sub(r'^template\s*<[^>]*>\s*', '', s)
+    s = re.sub(r'^' + TEMPLATE.pattern, '', s)
     if re.match(r'(typedef|using|friend)\b', s):
         return 'typedef'
     if re.search(r'\boperator\b', s):
@@ -355,9 +358,13 @@ class Header:
 
 
 def split_top(text, separator):
-    """[(part, offset)] of a text split at a separator outside of brackets."""
-    out, depth, start = [], 0, 0
-    for i, c in enumerate(text):
+    """[(part, offset)] of a text split at a separator outside of brackets and strings."""
+    out, depth, start, i = [], 0, 0, 0
+    while i < len(text):
+        c = text[i]
+        if c == '"' or c == "'":
+            i = skip_string(text, i)
+            continue
         if c in '({[':
             depth += 1
         elif c in ')}]':
@@ -365,6 +372,7 @@ def split_top(text, separator):
         elif c == separator and depth == 0:
             out.append((text[start:i], start))
             start = i + 1
+        i += 1
     out.append((text[start:], start))
     return out
 
