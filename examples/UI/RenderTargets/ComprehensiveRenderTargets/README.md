@@ -33,14 +33,16 @@ The sketch does not activate the joystick. The screen sets its two hints as foot
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Your display selected at the top of `ComprehensiveRenderTargets.ino`
 - Serial Monitor at 115200 baud, wide enough for lines of 128 characters
-- For the second panel only: an ST7735 panel, or another one with its provider in place of `Display_ST7735`
+- For the second panel only: an ST7735 panel, or another one with its provider in place of `Display_ST7735`; a 3.3 V panel needs level shifting (see [A Second Panel](#a-second-panel))
 
 ## A Second Panel
 
 Set `SECOND_PANEL_PRESENT` to `true` and wire the panel to the SPI bus of the Mega (MOSI 51, SCK 52) and to the three pins named in the sketch: chip select 5, data/command 6 and reset 7.
 
+> **Warning:** These five lines carry 5 V. The dividers of the shield serve the primary panel on header J4 and no other pin, so a panel made for 3.3 V, as many ST7735 modules are, needs a divider or a level shifter on its chip-select, data/command and reset lines, and on SCK and MOSI unless they come from pins 3 and 4 of J4. It also needs a 3.3 V supply, from the 3.3V pin of the Mega unless the module has a regulator of its own. Wired straight to the Mega pins it gets 5 V on its inputs, which can damage it. See [Shield Headers](../../../../docs/PinMapping.md#shield-headers).
+
 - `addDisplay()` refuses a pin that the Model I bus or the shield uses. The sketch gives `M1Shield` a `SerialLogger` before `begin()`, so the reason, with the pin and what takes it, reaches Serial, followed by "Second panel not added (reason above)". Pass -1 for a line the panel does not have.
-- Pins 5, 6 and 7 have no other use. Whether they are within reach on your board is yours to check before you wire anything.
+- Pins 5, 6 and 7 have no other use in the code. On revision 1.5 of the shield they reach only the pads of the Mega connector ([Pins Free for Additional Panels](../../../../docs/PinMapping.md#pins-free-for-additional-panels)), and the schematic file, unlike the board file, joins 5 and 6 to J1 pins 30 and 38, ground of the Model I. Before you wire anything, check with a continuity tester that pins 5 and 6 reach neither of the two.
 - Pin 17 is not free: the shield wires it to edge pin 39 of the Model I. Pins 20 and 21 are the I2C pins that the shield brings out on a header. Pin 53, the SS pin of the SPI bus, is not free either: `addDisplay()` accepts it, but every mount of the SD card makes it an output and drives it high.
 - The second panel needs a reset line of its own, or none (-1). On the reset pin of the first panel, creating the second one would reset the first, and nothing sets that one up again; `addDisplay()` refuses that pin as well.
 

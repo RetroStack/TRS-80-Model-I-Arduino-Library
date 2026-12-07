@@ -110,7 +110,7 @@ None of this was measured for this page: it is read from the board files, the sc
 
 ## Shield Revisions
 
-The pins the library drives are fixed in the source: the Model I bus in `src/port_config.h`, the shield's own parts at the top of `src/M1Shield.cpp` and the SD card select in `src/SDCard.cpp`. A shield fits a version of the library when its copper leads to those pins.
+The pins the library drives are fixed in the source: the Model I bus in `src/port_config.h`, the shield's own parts at the top of `src/M1Shield.cpp` and the SD card select as `SDCardClass::SELECT_PIN` in `src/SDCard.h` (also `PIN_SD_SELECT` at the top of `src/M1Shield.cpp`). A shield fits a version of the library when its copper leads to those pins.
 
 ### What the Repository Says
 
@@ -156,5 +156,7 @@ These are the pins that differ between the two maps, from the source at tag `1.3
 Unchanged between the two: the address bus, the data bus, RAS*, CAS*, RD*, IN*, TEST*, WAIT*, INT*, SYS_RES* and INT_ACK*, the joystick (39, A12, A13), display chip select and data/command (9, 8) and the two cassette audio lines (A14, A15). [Pin Mapping](PinMapping.md#m1shield-pins) has the whole current map.
 
 > **Warning:** Do not run a library from 1.4.0 on with a board that is wired for the earlier map, or the other way round. In the earlier map Mega pins 38 and 49 are OUT* and MUX of the Model I. In the current one they are outputs of the shield itself: `M1Shield.begin(provider)` pulls pin 38 low for 50 ms and then holds it high as the display reset, and `M1Shield.begin()` makes pin 49 an output at HIGH, the deselected SD card, which the SD library then drives as its chip select.
+>
+> The danger does not need a Model I. In both maps a button switches its pin to ground (on revision 1.5 by its design files; presumably so on the earlier board, whose files are not in the repository). With a library from 1.4.0 on, pin 10 of an earlier board, its MENU button, is the blue LED output, held HIGH while the LED is off, and pin 4, its UP button, is the buzzer output, HIGH while it sounds. With 1.3.2, pins 41, A9, A10 and A11 of a current board, its MENU, RIGHT, DOWN and UP buttons, are LED outputs held HIGH while the LEDs are off, and pin 40, SELECT, carries WR* while the bus is held. A press of such a button shorts a driven output to ground.
 
 When you ask for help, say which revision your board is, or that you do not know: see [Asking for Help](Troubleshooting.md#asking-for-help).

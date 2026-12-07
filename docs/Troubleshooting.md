@@ -137,11 +137,11 @@ void loop() {
 | `SD_CARD_STATUS_NO_FAT_VOLUME` | `no FAT volume` | The card works, but the SD library finds no FAT16 or FAT32 volume on it | Format the card as FAT16 or FAT32. exFAT is not read                   |
 
 - **File names are 8.3.** The SD library opens names of up to 8 characters, a dot and up to 3 more, for the file and for every folder in its path: `notes.txt`, not `my_notes.text`.
-- **Entries that nobody put there.** A card a Mac has written lists `FSEVEN~1`, often `TRASHE~1`, and a twin of each file and folder copied to it, such as `_NOTE~2.TXT` beside `NOTES.TXT`. They are `.fseventsd`, `.Trashes` and the `._` files in which the Mac keeps what it knows about a file. The SD library lists them by their 8.3 short names, which have no dot in front, see [The Listing](FileBrowser.md#the-listing). In the Terminal of the Mac, before you eject the card, with the name of your card in place of `CARD`:
+- **Entries that nobody put there.** A card a Mac has written lists `FSEVEN~1`, often `TRASHE~1`, and a twin of each file and folder copied to it, such as `_NOTE~2.TXT` beside `NOTES.TXT`. They are `.fseventsd`, `.Trashes` and the `._` files in which the Mac keeps what it knows about a file. The SD library lists them by their 8.3 short names, which have no dot in front, see [The Listing](FileBrowser.md#the-listing). In the Terminal of the Mac, before you eject the card, with the name of your card in place of `CARD`; a card without a label mounts as `NO NAME`, and the quotes keep a name with a space in one piece:
 
   ```sh
-  dot_clean -m /Volumes/CARD
-  rm -rf /Volumes/CARD/.fseventsd /Volumes/CARD/.Trashes
+  dot_clean -m "/Volumes/CARD"
+  rm -rf "/Volumes/CARD/.fseventsd" "/Volumes/CARD/.Trashes"
   ```
 
   `dot_clean -m` deletes every `._` file. The Mac writes `.fseventsd` again whenever it mounts the card, and a twin comes with each file it copies there; a [`_isValidFile()`](FileBrowser.md#virtual-bool-_isvalidfileconst-string-filename) filter can leave the twins out. Tried on a FAT16 disk image under macOS 15, not on a card.

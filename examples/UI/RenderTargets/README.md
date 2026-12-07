@@ -25,6 +25,7 @@ What is decided outside such a run follows target 0, whether it is enabled or no
 
 - Arduino Mega 2560 with the M1Shield and one of the supported displays
 - Serial Monitor at 115200 baud, where the mirror of both sketches prints
+- For a second panel added with `addDisplay()`: its lines carry 5 V, so a 3.3 V panel needs level shifting ([A Second Panel](ComprehensiveRenderTargets/README.md#a-second-panel))
 
 ## See Also
 

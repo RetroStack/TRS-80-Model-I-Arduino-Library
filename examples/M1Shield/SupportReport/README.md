@@ -47,8 +47,9 @@ Paste the whole output, the warnings of the `begin()` calls included, into the S
 - M1Shield with a display. Select its provider at the top of the sketch: uncomment exactly one and comment out the rest.
 - Serial Monitor at 115200 baud.
 - An SD card and a Model I are optional: the report says what it finds.
+- A shield with the current pin map: revision 1.5, or a board checked as [Checking a Board](../../../docs/Compatibility.md#checking-a-board) shows. `M1Shield.begin()` makes pins 4, 10 to 13, 38 and 49 outputs, and on a board wired for the map before 1.4.0 pins 38 and 49 are OUT* and MUX of the Model I bus. With direct wiring or an unchecked board, fill in the bug report form by hand.
 
-Connect a Model I only while both machines are off, and switch them on in the [Power Order](../../../docs/PinMapping.md#power-order): the Arduino first, the Model I right after it. The sketch reads the bus and never takes it.
+Connect a Model I only while both machines are off, and switch them on in the [Power Order](../../../docs/PinMapping.md#power-order): the Arduino first, the Model I right after it. On a shield with the current pin map the sketch reads the bus and never takes it.
 
 ## The Code
 

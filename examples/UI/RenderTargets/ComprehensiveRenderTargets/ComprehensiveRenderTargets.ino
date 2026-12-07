@@ -85,6 +85,9 @@ constexpr bool SECOND_PANEL_PRESENT = false;
 //
 // WHETHER THEY ARE PHYSICALLY BROKEN OUT ON YOUR BOARD IS YOURS TO VERIFY -
 // check your shield before wiring anything.
+//
+// These pins, and SCK and MOSI at the Mega, carry 5 V and pass no divider: a
+// 3.3 V panel needs a divider or level shifter on every line (see README.md).
 constexpr int8_t SECOND_PANEL_CS = 5;
 constexpr int8_t SECOND_PANEL_DC = 6;
 

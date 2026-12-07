@@ -37,6 +37,22 @@ the code. The release commit gives this entry its version, date and title.
   would. They now print that the bus was not taken, and that a logger says
   why, and stop; `SimpleRAM` skips that demonstration and tries again on the
   next pass.
+- **Docs:** pages that tell a user what to wire, measure or run left out
+  what could go wrong. `ComprehensiveRenderTargets` gave the wiring of
+  a second panel on Mega pins without saying that they carry 5 V: its README
+  and the comment in the sketch say that a 3.3 V panel needs a divider or a
+  level shifter on every line and a 3.3 V supply. `docs/Compatibility.md`
+  and `docs/Migration.md` add that the wrong pin map shorts a driven output
+  at a button press, with or without a Model I, and Compatibility names
+  `src/SDCard.h` for the SD card select. The bench check of what flows while
+  one machine is off fed the Mega through pin 17 with no current limit; it
+  uses a 1 kOhm resistor or a limited supply now. Another bench check
+  expected WAIT* driven high, which the library never does; it expects the
+  pull-up's 0.1 to 0.25 V. The macOS card clean-up in
+  `docs/Troubleshooting.md` quotes its paths, as a card without a label
+  mounts as `NO NAME`. `SupportReport` and the bug report form say that the
+  sketch is for a shield with the current pin map, as it drives pins 4, 10
+  to 13, 38 and 49.
 
 ### Added
 

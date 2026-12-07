@@ -28,7 +28,7 @@ Before anything else, check that the new copy of the library is the one that is 
 
 ## 1.4.0: Wiring and Controls
 
-> **Warning:** 1.4.0 moved the pins of the bus and of the shield. OUT*, WR* and MUX went from Mega pins 38, 40 and 49 to 14, 15 and 16, and in the new map pins 38 and 49 are outputs of the shield: the display reset and the SD card select. A board wired for 1.3.2 that runs 1.4.0 or later drives lines of the Model I bus. Compare the board with [Checking a Board](Compatibility.md#checking-a-board) before you run anything on it.
+> **Warning:** 1.4.0 moved the pins of the bus and of the shield. OUT*, WR* and MUX went from Mega pins 38, 40 and 49 to 14, 15 and 16, and in the new map pins 38 and 49 are outputs of the shield: the display reset and the SD card select. A board wired for 1.3.2 that runs 1.4.0 or later drives lines of the Model I bus, and pins of its buttons as well, with or without a Model I: a press of MENU or UP shorts an output to ground. Compare the board with [Checking a Board](Compatibility.md#checking-a-board) before you run anything on it.
 
 The 1.4.0 entry removes or renames no function a 1.3.2 sketch calls, so this step gives no compiler message. What changes:
 
