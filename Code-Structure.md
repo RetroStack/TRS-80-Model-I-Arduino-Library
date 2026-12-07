@@ -68,7 +68,7 @@ The list groups the sections by layer, which is not the order they stand in.
 | `extras/test/`      | The native tests, see [Native Tests](#native-tests-extrastest)                                                                         |
 | `extras/tools/`     | The checkers of the indexes, the docs, the example READMEs, the dependency versions and the panel blocks, and `index-add.py`           |
 | `extras/bench/`     | What only a Model I on the bench can settle, one entry for each statement nobody has measured yet                                      |
-| `extras/ci/`        | `own-warnings.sh`, the warning gate of the build                                                                                       |
+| `extras/ci/`        | `own-warnings.sh`, the warning gate of the build, and `must-fail.sh`, which checks the two build errors that name their fix            |
 | `extras/sizes/`     | The flash and SRAM each example takes, as a baseline, and the probe that has the compiler print the size of the larger objects         |
 | `extras/workbench/` | The SD cards of the Patchbay benches beside the examples, and how to open a bench                                                      |
 | `Shield/`           | The KiCad project and the Gerber files of the shield, revision 1.5                                                                     |

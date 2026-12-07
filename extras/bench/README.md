@@ -538,7 +538,7 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Commit:** `perf(sd): build the SD code only into a sketch that includes SD`
 - **Set-up:** `examples/Model1/ROM/ROMDumper`, which includes `SDCard.h`, with a FAT card in the slot and a Model I switched on. Then a sketch of your own that includes `SDCard.h` and calls `Model1.dumpMemoryToSD(0x3C00, 1024, "VIDEO.BIN")` and `Video.captureToSD("SCREEN.TXT")`.
 - **Expected:** `ROMS.BIN` and `ROMA.BIN` to `ROMD.BIN` with the sizes and checksums the sketch prints, as before 2.3.0; `VIDEO.BIN` of 1024 bytes and `SCREEN.TXT` with the rows of the screen. The same sketch without `#include <SDCard.h>` does not link, and the error names `sketch_needs_include_SDCard_h_for_the_SD_card()`.
-- **Source:** the `#if __has_include(<SD.h>)` gates in `src/Model1.cpp`, `src/Video.cpp` and `src/SDCard.cpp`. The link error and a build with the include were checked with arduino-cli; no dump was run on a card for this entry.
+- **Source:** the `#if __has_include(<SD.h>)` gates in `src/Model1.cpp`, `src/Video.cpp` and `src/SDCard.cpp`. CI checks the link error with `extras/ci/must-fail.sh`, and a build with the include was checked with arduino-cli; no dump was run on a card for this entry.
 - **Result:**
 
 ### The display with a card in the slot, in a sketch without the SD library
