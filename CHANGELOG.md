@@ -265,6 +265,17 @@ the code. The release commit gives this entry its version, date and title.
   `_syncFooterHints()`, which `MenuScreen::refreshMenu()` calls, left the
   line of hints under the message of an error state as it was when the hints
   changed; it now draws that line again, as `_drawFooterHints()` does.
+- **FileBrowser:** a browser without a back screen did not show `[M] Up`
+  after it entered a folder from one without a folder above, until the
+  screen was drawn in full, and in a folder that showed it every step of the
+  selection drew the same footer again and pushed the display a second time.
+  `MenuScreen::refreshMenu()` compared the footer with the hints of the menu,
+  which lacked the `[M] Up` of the browser. The new protected
+  `MenuScreen::_setMenuButtonHint()` names the hint for MENU where no back
+  screen is set, and the browser sets it with the rows of each folder: the
+  footer now follows a change of folder in the frame of the press, and a
+  step within a folder leaves it alone. A `MenuScreen` takes 1 byte more on
+  the heap.
 
 ### Added
 

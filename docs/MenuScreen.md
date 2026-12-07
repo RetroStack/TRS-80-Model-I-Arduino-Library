@@ -253,14 +253,15 @@ The menu reports the position through its override of `_getListPosition()`; see 
 
 The footer of a menu shows the control hints of [`UIHints.h`](../Code-Structure.md#ui-hints-uihintsh) for the items as they are at that moment:
 
-| Hint         | Shown when                                          |
-| ------------ | --------------------------------------------------- |
-| `[M] Back`   | A back screen is set with `setBackScreen()`         |
-| `[^v] Move`  | An item other than the selected one can be selected |
-| `[S] Select` | The selected item can be activated                  |
+| Hint         | Shown when                                                                                |
+| ------------ | ----------------------------------------------------------------------------------------- |
+| `[M] Back`   | A back screen is set with `setBackScreen()`                                               |
+| `[M] ...`    | No back screen is set, and a subclass named the hint for MENU with `_setMenuButtonHint()` |
+| `[^v] Move`  | An item other than the selected one can be selected                                       |
+| `[S] Select` | The selected item can be activated                                                        |
 
-- A menu without items and without a back screen shows no hint.
-- The library cannot know what `_getSelectedMenuItemScreen(-1)` does, so a menu that handles MENU there gets no `[M] Back`.
+- A menu without items, without a back screen and without a hint set with `_setMenuButtonHint()` shows no hint.
+- The library cannot know what `_getSelectedMenuItemScreen(-1)` does, so a menu that handles MENU there gets no `[M] Back`. Its subclass names what MENU does with `_setMenuButtonHint()`, as [FileBrowser](FileBrowser.md) names `[M] Up` where a folder is above.
 - A display narrower than 264 pixels shows the compact form, `[M]Back`. A small display has no footer and no hints.
 - Labels of the sketch take the place of the hints: after `setButtonItems()` the footer shows those labels, and after `clearButtonItems()` it is empty. Both are methods of [ContentScreen](ContentScreen.md).
 
@@ -277,6 +278,7 @@ const char *_getMenuItem(uint8_t index) const;
 void _freeMenuItems();
 UIHintSet _getMenuHints() const;
 void _setActivateHint(UIHint hint);
+void _setMenuButtonHint(UIHint hint);
 ListPosition _getListPosition() const override;
 void _drawContent() override;
 void _drawFooter() override;
@@ -290,6 +292,7 @@ void _drawFooter() override;
 - **`_freeMenuItems()`** frees the items and resets the selection without redrawing, for a subclass that needs the memory before it sets new items. `clearMenuItems()` is the same with a redraw.
 - **`_getMenuHints()`** returns the hints of the [table above](#footer-hints) as a set. A subclass that draws a footer of its own for some state uses it for the others.
 - **`_setActivateHint()`** sets the hint that the footer shows for activating the selected item. It is `UI_HINT_SELECT` unless set; [FileBrowser](FileBrowser.md) sets `UI_HINT_OPEN`. It draws nothing, so set it in the constructor.
+- **`_setMenuButtonHint()`** sets the hint that the footer shows for MENU while no back screen is set, such as `UI_HINT_UP`. It is none unless set, and `UI_HINT_COUNT` stands for none; a back screen shows `[M] Back` in its place. It draws nothing: the footer follows when the menu is drawn next, so set it before the items or the selection change, as FileBrowser does before it sets the rows of a folder.
 - **`_getListPosition()`** returns the index of the selected item, the number of items and the rows a page holds on the display being drawn. Override it to report another position, or `{0, 0, 0}` for none.
 - **`_drawContent()`** draws the rows of the page shown. A subclass that shows something else in their place for a time overrides it and calls `MenuScreen::_drawContent()` otherwise.
 - **`_drawFooter()`** draws the footer with the hints of `_getMenuHints()`.
@@ -298,7 +301,7 @@ void _drawFooter() override;
 
 - **Colors.** A selected row is black on yellow and starts with `>`. The other rows are white on two shades of dark gray that alternate, and disabled rows gray on two darker shades. The rows of a page after its last item have the black of the content area. A 1-bit panel shows white on black and inverts the selected row; there a disabled row, which cannot be grayed out, carries `-` in place of the blank in its selector column. The colors are those of `src/UITheme.h` and cannot be set per menu.
 - **Memory of the items.** Each item with a text takes the length of the text plus 1 byte on the heap, and the 2 bytes the allocator of the AVR C library adds to a block. The list takes 2 bytes per entry. The `String` form also takes 2 bytes per entry for the length of the call. Counted from the allocations in `src/MenuScreen.cpp`.
-- **Memory of the object.** A `MenuScreen` is 50 bytes, as the compiler counts them for the Mega 2560; the members of the subclass come on top. The screen lives on the heap for as long as it is the current one.
+- **Memory of the object.** A `MenuScreen` is 51 bytes, as the compiler counts them for the Mega 2560; the members of the subclass come on top. The screen lives on the heap for as long as it is the current one.
 - **Drawing takes no heap**, also for an `F()` config value.
 - **Logging.** With a logger set, every activation writes a debug line with the title of the menu, the index of the item and its text.
 - **One menu at a time.** `M1Shield` deletes the menu when another screen takes over. State that has to outlast it belongs in the sketch, not in the menu.

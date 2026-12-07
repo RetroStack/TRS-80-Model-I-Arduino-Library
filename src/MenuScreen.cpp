@@ -35,7 +35,8 @@ MenuScreen::MenuScreen() : ContentScreen(),
                            _selectedMenuItemIndex(0),
                            _stepFromIndex(0),
                            _isDrawingStep(false),
-                           _activateHint(UI_HINT_SELECT)  // The footer shows control hints unless a derived class sets button labels
+                           _activateHint(UI_HINT_SELECT),  // The footer shows control hints unless a derived class sets button labels
+                           _menuButtonHint(UI_HINT_COUNT)
 {
 }
 
@@ -108,19 +109,31 @@ bool MenuScreen::_isItemEnabled(uint8_t index) const
 // Up and down have somewhere to go when an item other than the selected one
 // can be selected, and the selected one can be activated when it is enabled.
 // The menu button is named where a back screen is set: without one it is the
-// subclass that decides what it does.
+// subclass that decides what it does, and the hint it set for it, if any.
 UIHintSet MenuScreen::_getMenuHints() const
 {
     uint8_t other = _selectedMenuItemIndex;
     const bool canMove = _stepEnabledItem(other, true, _menuItemCount) && other != _selectedMenuItemIndex;
 
-    return menuHints(hasBackScreen(), canMove, _isItemEnabled(_selectedMenuItemIndex), _activateHint);
+    UIHintSet hints = menuHints(hasBackScreen(), canMove, _isItemEnabled(_selectedMenuItemIndex), _activateHint);
+    if (!hasBackScreen() && _menuButtonHint < UI_HINT_COUNT)
+    {
+        hints = (UIHintSet)(hints | uiHintBit(_menuButtonHint));
+    }
+    return hints;
 }
 
 // Set the hint the footer shows for activating the selected item
 void MenuScreen::_setActivateHint(UIHint hint)
 {
     _activateHint = hint;
+}
+
+// Set the hint the footer shows for the menu button where no back screen is
+// set. It draws nothing: the footer follows when the menu is drawn next.
+void MenuScreen::_setMenuButtonHint(UIHint hint)
+{
+    _menuButtonHint = hint;
 }
 
 // Draw the footer with the hints for the items as they are now

@@ -971,6 +971,32 @@ static void testBrowserHeld()
     loadCard();
 }
 
+// The footer of a browser without a back screen follows the folder it
+// stands in, in the frames of the presses themselves
+static void testBrowserFooterFollowsFolder()
+{
+    printf("the footer of a file browser that moves from folder to folder\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    BrowserProbe *browser = openBrowser("/GAMES");
+    press(FAKE_PIN_DOWN);
+    takeCalls();
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/GAMES/ARCADE #0", "SELECT on ARCADE enters it");
+    checkText(takeTextsOf(FOOTER_TOP, 240), "[M] Up|[^v] Move|[S] Open", "and the frame of the press draws the footer with [M] Up, as MENU now goes up");
+    press(FAKE_PIN_DOWN);
+    checkText(takeTextsOf(FOOTER_TOP, 240), "", "a step inside the folder leaves the footer as it is");
+    browser->refresh();
+    takeCalls();
+    press(FAKE_PIN_DOWN);
+    checkText(takeTextsOf(FOOTER_TOP, 240), "", "and so does a step after the browser was drawn in full");
+    press(FAKE_PIN_MENU);
+    checkText(where(browser), "/GAMES #1", "MENU goes up to the root, onto the folder it left");
+    checkText(takeTextsOf(FOOTER_TOP, 240), "[^v] Move|[S] Open", "and the frame of the press draws the footer without [M] Up");
+}
+
 void testScreenLists()
 {
     testMenuSelection();
@@ -984,6 +1010,7 @@ void testScreenLists()
     testBrowserCard();
     testBrowserBack();
     testBrowserHeld();
+    testBrowserFooterFollowsFolder();
     testBrowserDrawsOnce();
     testViewerScroll();
     testBrowserTextExtensions();

@@ -1075,6 +1075,9 @@ bool FileBrowser::_updateMenuItems(const char *select)
         }
     }
 
+    // MENU goes up where a folder is above, and the footer says so: named
+    // here, the menu syncs its footer with the hints the footer shows
+    _setMenuButtonHint(_hasEntryAbove() ? UI_HINT_UP : UI_HINT_COUNT);
     _setMenuItems(menuItems, rowCount, selected);
     delete[] menuItems;
 

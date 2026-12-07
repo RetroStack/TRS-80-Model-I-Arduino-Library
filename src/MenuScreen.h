@@ -22,6 +22,7 @@ private:
     uint8_t _stepFromIndex;         // Item a step of the selection left, while _isDrawingStep holds
     bool _isDrawingStep;            // Whether the menu is drawn for a step: a display on whose page both items lie draws only their rows
     UIHint _activateHint;           // Hint the footer shows for activating the selected item
+    UIHint _menuButtonHint;         // Hint the footer shows for the menu button where no back screen is set; UI_HINT_COUNT for none
 
     uint8_t _getItemsPerPage() const; // Calculate maximum items that can fit on one page
     bool _isRowUnderNotification(uint8_t index) const; // Whether the row of an item would lie under the notification on the display being drawn: one without a footer, where it stands on the bottom of the area
@@ -55,8 +56,9 @@ protected:
     void _drawContent() override; // Draw the menu content area with paginated item list, or a note in its place for a menu without items
     void _drawFooter() override;  // Draw the footer with the hints for the items as they are now
 
-    UIHintSet _getMenuHints() const;       // Hints for the items as they are now: back where the menu button leads back, move where another item can be selected, and the activate hint where the selected one is enabled
+    UIHintSet _getMenuHints() const;       // Hints for the items as they are now: back where the menu button leads back, else the hint set for it, move where another item can be selected, and the activate hint where the selected one is enabled
     void _setActivateHint(UIHint hint);    // Set the hint the footer shows for activating the selected item (UI_HINT_SELECT unless set)
+    void _setMenuButtonHint(UIHint hint);  // Set the hint the footer shows for the menu button where no back screen is set (none unless set: UI_HINT_COUNT)
 
     ListPosition _getListPosition() const override; // Where the selection stands in the menu, for the header: shown as "n/N" on a display whose page does not hold every item
 

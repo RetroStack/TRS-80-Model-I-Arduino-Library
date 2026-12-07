@@ -229,6 +229,7 @@ clearMenuItems	KEYWORD2
 refreshMenu	KEYWORD2
 _getMenuHints	KEYWORD2
 _setActivateHint	KEYWORD2
+_setMenuButtonHint	KEYWORD2
 _freeMenuItems	KEYWORD2
 _setSelectedMenuItemIndex	KEYWORD2
 _setMenuItems	KEYWORD2

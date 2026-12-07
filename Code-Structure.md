@@ -441,8 +441,9 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 
 - `void _drawContent() override` // Protected: draw the menu content area with paginated item list, or a note in its place for a menu without items
 - `void _drawFooter() override` // Protected: draw the footer with the hints for the items as they are now
-- `UIHintSet _getMenuHints() const` // Protected: hints for the items as they are now: back where the menu button leads back, move where another item can be selected, and the activate hint where the selected one is enabled
+- `UIHintSet _getMenuHints() const` // Protected: hints for the items as they are now: back where the menu button leads back, else the hint set for it, move where another item can be selected, and the activate hint where the selected one is enabled
 - `void _setActivateHint(UIHint hint)` // Protected: set the hint the footer shows for activating the selected item (UI_HINT_SELECT unless set)
+- `void _setMenuButtonHint(UIHint hint)` // Protected: set the hint the footer shows for the menu button where no back screen is set (none unless set: UI_HINT_COUNT)
 - `ListPosition _getListPosition() const override` // Protected: where the selection stands in the menu, for the header: shown as "n/N" on a display whose page does not hold every item
 - `void _freeMenuItems()` // Protected: free the menu items and reset the selection without redrawing
 - `void _setSelectedMenuItemIndex(uint8_t index)` // Protected: set the currently selected menu item by index
