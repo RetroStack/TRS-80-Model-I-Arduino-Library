@@ -1,7 +1,7 @@
 /*
  * ComprehensiveContent.cpp - Advanced ContentScreen Implementation
  *
- * This example demonstrates ALL ContentScreen features in a comprehensive way.
+ * This example demonstrates the main ContentScreen features.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT

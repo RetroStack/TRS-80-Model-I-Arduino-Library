@@ -1,7 +1,7 @@
 /*
  * ComprehensiveContent.h - Advanced ContentScreen Implementation
  *
- * Demonstrates ALL ContentScreen features:
+ * Demonstrates the main ContentScreen features:
  * - Multiple content modes and layouts
  * - Advanced user feedback systems
  * - Real-time data visualization

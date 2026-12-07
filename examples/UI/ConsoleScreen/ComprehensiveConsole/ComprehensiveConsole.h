@@ -1,7 +1,7 @@
 /*
  * ComprehensiveConsole.h - Advanced ConsoleScreen Implementation
  *
- * Demonstrates ALL ConsoleScreen features:
+ * Demonstrates the main ConsoleScreen features:
  * - Multiple paging modes
  * - Auto-forward functionality, in the intro before it (IntroConsole)
  * - One-time execution

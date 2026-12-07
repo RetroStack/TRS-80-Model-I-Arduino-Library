@@ -1,7 +1,7 @@
 /*
  * ComprehensiveMenuScreen.cpp - Settings menu with config values, disabled items and a submenu
  *
- * This file shows you exactly how to implement ALL MenuScreen features.
+ * This file shows you how to implement the main MenuScreen features.
  * Every line is explained so you can understand what's happening!
  *
  * STEP-BY-STEP LEARNING:
@@ -109,7 +109,7 @@ ComprehensiveMenuScreen::ComprehensiveMenuScreen()
     // Turn LED blue to show menu is ready
     M1Shield.setLEDColor(LEDColor::COLOR_BLUE);
 
-    Serial.println(F("ComprehensiveMenuScreen created with all features!"));
+    Serial.println(F("ComprehensiveMenuScreen created"));
 }
 
 // STEP 2: HANDLE MENU ITEM SELECTION

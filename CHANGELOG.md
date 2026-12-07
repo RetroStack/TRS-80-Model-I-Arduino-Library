@@ -336,6 +336,13 @@ the code. The release commit gives this entry its version, date and title.
   `TextOnlyBrowser`, a subclass that lists the folders and only the `.txt`
   and `.log` files through `_isValidFile()` and comes back from a file viewer
   as itself through `_setBrowserFactory()`, as `docs/FileBrowser.md` shows.
+- **Examples:** `ComprehensiveConsole`, `ComprehensiveContent` and
+  `ComprehensiveMenu` claimed in their comments to show all the features of
+  their class, and `ComprehensiveMenu` said so on Serial; they now claim the
+  main ones. The paging demo of `ComprehensiveConsole` waits for a button up
+  to step 10 and from step 11 under `PAGING_WAIT_TIMEOUT` with
+  `setPagingTimeout(3000)`, and its color demo writes a text in black on
+  yellow with `setTextColor(foreground, background)`.
 
 ### Added
 

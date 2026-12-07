@@ -1,7 +1,7 @@
 /*
  * M1Shield Comprehensive ConsoleScreen Example
  *
- * Advanced console screen demonstrating ALL ConsoleScreen features.
+ * Advanced console screen demonstrating the main ConsoleScreen features.
  * See README.md for complete documentation.
  *
  * Authors: Marcel Erz (RetroStack)

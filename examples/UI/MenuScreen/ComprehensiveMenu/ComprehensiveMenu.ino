@@ -1,7 +1,7 @@
 /*
  * M1Shield Comprehensive MenuScreen Example
  *
- * Complete demonstration of ALL MenuScreen features.
+ * A demonstration of the main MenuScreen features.
  * See README.md for complete documentation and learning guide.
  *
  * Authors: Marcel Erz (RetroStack)

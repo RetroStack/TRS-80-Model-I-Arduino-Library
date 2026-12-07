@@ -13,7 +13,7 @@ Two sketches for the `ConsoleScreen` class: a console with a few colors, and one
 | Sketch | What it does |
 | --- | --- |
 | [SimpleConsole](SimpleConsole/README.md) | A console that prints a status line every three seconds and answers each button with a line of its own. |
-| [ComprehensiveConsole](ComprehensiveConsole/README.md) | Seven modes of output on one console, with two paging modes, tabs, a background color and auto-forward. |
+| [ComprehensiveConsole](ComprehensiveConsole/README.md) | Seven modes of output on one console, with all four paging modes, tabs, background colors and auto-forward. |
 
 `ConsoleScreen` is a `ContentScreen` that is also an Arduino `Print`: `print()` and `println()` write text into its content area, line after line, in the color and size set for it. A class derived from it writes its first text in `_executeOnce()`, which is called once shortly after the screen has opened.
 

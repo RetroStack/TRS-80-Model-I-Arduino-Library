@@ -1,7 +1,7 @@
 /*
  * M1Shield Comprehensive ContentScreen Example
  *
- * Complete demonstration of ALL ContentScreen features.
+ * A demonstration of the main ContentScreen features.
  * See README.md for complete documentation and learning guide.
  *
  * Authors: Marcel Erz (RetroStack)

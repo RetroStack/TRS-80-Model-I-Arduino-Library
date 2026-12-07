@@ -1,12 +1,14 @@
 # ComprehensiveConsole Example
 
-One console with seven modes of output, after an intro that moves on to it by itself. It uses two paging modes, tab stops, a background color and auto-forward.
+One console with seven modes of output, after an intro that moves on to it by itself. It uses all four paging modes, tab stops, a background color, text on a background of its own and auto-forward.
 
 ## What You'll Learn
 
 - How to choose what a full page does with `setPagingMode()`
+- How long a full page waits with `PAGING_WAIT_TIMEOUT` and `setPagingTimeout()`
 - How to line up columns with tabs and `setTabSize()`
 - How to set a console background with `setConsoleBackground()`
+- How to give text a background color of its own with `setTextColor(foreground, background)`
 - How a console moves on by itself with `setAutoForward()` and `setBackScreen()`
 - How to combine your own button handling with the paging of the console
 
@@ -22,12 +24,12 @@ The demo console has a very dark blue background and a tab size of 8. Shortly af
 | System Log | 1.5 s | Four made-up log lines in turn, as `[INFO]`, `[WARN]`, `[DBUG]` and `[ERR ]` in the colors `LoggerScreen` gives these levels |
 | Data Stream | 0.8 s | Five simulated sensor values, separated by tabs |
 | Interactive | 3 s | A waiting line, and every third time the uptime, message count and mode number |
-| Paging Demo | 1 s | The list of paging modes when entered; then it switches to `PAGING_WAIT_BUTTON`, counts steps up to 10, switches back and starts over |
+| Paging Demo | 1 s | The list of paging modes when entered; then it switches to `PAGING_WAIT_BUTTON` and counts steps up to 10, then to `PAGING_WAIT_TIMEOUT` with a timeout of 3 seconds and counts on to 20, switches back and starts over |
 | Performance | 2 s | Messages per second and the total |
-| Color Demo | 1.2 s | Seven colors when entered, then one line per color with its RGB565 value |
+| Color Demo | 1.2 s | Seven colors and a text in black on yellow when entered, then one line per color with its RGB565 value |
 
 - The intro, and the heading and first text of every mode, are written under `PAGING_WAIT_BOTH`, the default: a page they fill waits five seconds or for a button, so that they can be read on a small display too.
-- The lines that follow use `PAGING_AUTO_CLEAR`: a full page stays until the next line arrives and is then cleared. In the paging demo a full page waits with the prompt `[Any] Next`.
+- The lines that follow use `PAGING_AUTO_CLEAR`: a full page stays until the next line arrives and is then cleared. In the paging demo a full page waits with the prompt `[Any] Next` up to step 10, and from step 11 for three seconds with a countdown. The paging demo shortens the timeout; every mode sets the five seconds again for its first text.
 - With auto-mode on, the console moves to the next mode every 15 seconds.
 
 ## Controls
@@ -44,7 +46,9 @@ The sketch activates the joystick, and the demo console treats its directions li
 | Demo | `[M] Status` | MENU | Prints the uptime, message count and mode number |
 | Both | `[<] Pause` | LEFT | Holds the countdown of a page of first text that waits |
 | Both | `[>] Next` | RIGHT, any other button | Turns that page |
-| Demo | `[Any] Next` | any button | Turns a page that waits in the paging demo |
+| Demo | `[Any] Next` | any button | Turns a page that waits in the paging demo, up to step 10 |
+| Demo | `[<] Pause` | LEFT | Holds the countdown of a page that waits in the paging demo from step 11 |
+| Demo | `[>] Next` | RIGHT | Turns that page at once; the other buttons do not |
 
 While a page waits to be turned, a press belongs to the page and does nothing else.
 

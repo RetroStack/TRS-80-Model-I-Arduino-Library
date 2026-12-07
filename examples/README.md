@@ -58,7 +58,7 @@ The screen classes, on the display of the shield. None of these sketches needs a
 | [ButtonScreen](UI/ButtonScreen/README.md) | [SimpleButtonScreen](UI/ButtonScreen/SimpleButtonScreen/README.md) | A bar of six buttons with values, one of them disabled, and a screen for the button that was activated. |
 | | [ComprehensiveButtonScreen](UI/ButtonScreen/ComprehensiveButtonScreen/README.md) | Two bars over shared settings, with values that change and buttons that other settings disable. |
 | [ConsoleScreen](UI/ConsoleScreen/README.md) | [SimpleConsole](UI/ConsoleScreen/SimpleConsole/README.md) | Prints a status line every three seconds and a line for each button. |
-| | [ComprehensiveConsole](UI/ConsoleScreen/ComprehensiveConsole/README.md) | Seven modes of output with two paging modes, tabs, a background color and auto-forward. |
+| | [ComprehensiveConsole](UI/ConsoleScreen/ComprehensiveConsole/README.md) | Seven modes of output with all four paging modes, tabs, background colors and auto-forward. |
 | [LoggerScreen](UI/LoggerScreen/README.md) | [SimpleLoggerScreen](UI/LoggerScreen/SimpleLoggerScreen/README.md) | Logs one line at each of the four levels to the display. |
 | | [ComprehensiveLoggerScreen](UI/LoggerScreen/ComprehensiveLoggerScreen/README.md) | Fills a buffer of log lines before the screen is shown and prints it when the screen opens. |
 | [TextFileViewer](UI/TextFileViewer/README.md) | [SimpleTextFileViewer](UI/TextFileViewer/SimpleTextFileViewer/README.md) | Shows `readme.txt` from the SD card a page at a time. |

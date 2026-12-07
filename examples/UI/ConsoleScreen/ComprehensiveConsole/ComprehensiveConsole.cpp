@@ -1,7 +1,7 @@
 /*
  * ComprehensiveConsole.cpp - Advanced ConsoleScreen Implementation
  *
- * This example demonstrates ALL ConsoleScreen features including
+ * This example demonstrates the main ConsoleScreen features, including
  * paging modes, auto-forward, one-time execution, complex formatting,
  * and interactive controls.
  *
@@ -141,8 +141,10 @@ void ComprehensiveConsole::_switchToMode(ConsoleMode newMode)
     // Every mode writes its heading and entry text under PAGING_WAIT_BOTH:
     // a page they fill waits five seconds or for a button, so that it can be
     // read on a small display too. loop() then switches to PAGING_AUTO_CLEAR
-    // for the lines that follow, except in the paging demo.
+    // for the lines that follow, except in the paging demo. The five seconds
+    // are set again here, since the paging demo shortens the timeout.
     setPagingMode(PAGING_WAIT_BOTH);
+    setPagingTimeout(5000);
     _pagingDemoActive = false;
     _pagingStep = 0;
 
@@ -281,6 +283,8 @@ void ComprehensiveConsole::_runInteractiveMode()
     }
 }
 
+// Steps 1 to 10 run under PAGING_WAIT_BUTTON and steps 11 to 20 under
+// PAGING_WAIT_TIMEOUT; then the demo starts over
 void ComprehensiveConsole::_runPagingDemo()
 {
     _lastUpdate = millis();
@@ -297,12 +301,23 @@ void ComprehensiveConsole::_runPagingDemo()
         return;
     }
 
+    if (_pagingStep == 11)
+    {
+        setPagingTimeout(3000);
+        setPagingMode(PAGING_WAIT_TIMEOUT);
+
+        setTextColor(0x841F); // Light blue
+        println(F("PAGING: Switched to WAIT_TIMEOUT mode"));
+        println(F("A full page now waits 3 s: [>] Next"));
+        return;
+    }
+
     _printTag(0x841F, F("PAGING: ")); // Light blue
     print(F("Step "));
     print(_pagingStep);
     println(F(" - Demonstrating paging control"));
 
-    if (_pagingStep >= 10)
+    if (_pagingStep >= 20)
     {
         setPagingMode(PAGING_AUTO_CLEAR);
         _pagingDemoActive = false;
@@ -458,6 +473,13 @@ void ComprehensiveConsole::_showColorPalette()
         print(colors[i].name);
         print(F(" "));
     }
+    println();
+
+    // Text on a background color of its own. One color alone puts the text
+    // on the console background again.
+    setTextColor(0x0000, 0xFFE0); // Black on yellow
+    print(F("Black on yellow"));
+    setTextColor(0xFFFF); // White
     println();
 }
 
