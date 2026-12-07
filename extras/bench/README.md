@@ -595,6 +595,8 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** A Mega, with or without the shield, and two sketches. The first creates a `SerialLogger`, never calls `Serial.begin()`, logs `logger.infoF(F("early"))` and then three lines of 80 characters, and switches the LED on pin 13 on with `pinMode()` and `digitalWrite()` as the last statement of `setup()`. The second is the first with `Serial.begin(115200)` and `logger.infoF(F("started"))` after the three lines, and the serial monitor open.
 - **Expected:** First sketch: the LED comes on. Second sketch: the LED comes on, and the monitor shows `[INFO] early` and `[INFO] started`, with none of the long lines.
 - **Source:** `SerialLogger::_logFormatted()` and `SerialLogger::write(uint8_t)` in `src/SerialLogger.cpp`, which ask `Serial.availableForWrite()` while the transmitter of USART0 is off. That the core keeps 64 bytes for a port that is off, one in UDR0 and 63 in its ring, that `availableForWrite()` tells the room in the ring, that the write behind a full ring does not return and that the kept bytes go out with the first write after `Serial.begin()` is read from `HardwareSerial.cpp` of the AVR core 1.8.7 and modelled in the host test; it was not seen on a board. The first sketch of the entry on `Serial` without `Serial.begin()` above tells whether the core stops there at all.
+- **Result:**
+
 ### An empty graphics cell 0xC0 in a capture
 
 - **Commit:** `fix(utils): the empty graphics cell 0xC0 reads as a space`
