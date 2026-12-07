@@ -331,6 +331,16 @@ public:
     using ContentScreen::_drawTruncatedTextF;
 };
 
+// A probe with a secondary content area of 20 rows
+class SecondaryProbe : public ProbeScreen
+{
+protected:
+    uint16_t _getSecondaryContentHeight() const override { return 20; }
+
+public:
+    explicit SecondaryProbe(const char *probeName) : ProbeScreen(probeName) {}
+};
+
 static void testContentText()
 {
     printf("the text of a content screen\n");
@@ -398,6 +408,20 @@ static void testContentText()
     probe->setTitleF(F(""));
     CHECK(probe->getTitle() == nullptr, "an empty title from flash clears the title");
     probe->setTitle("Probe");
+
+    // An empty text draws nothing in either area and in either form: the
+    // display is left as it was
+    SecondaryProbe *secondary = new SecondaryProbe("Second");
+    M1Shield.setScreen(secondary);
+    takeCalls();
+    secondary->drawSecondaryTextF(4, 4, F("Edge"), 0xFFFF);
+    checkText(takeTexts(), "Edge", "drawSecondaryTextF() draws into the secondary area of a screen that has one");
+    secondary->drawTextF(4, 4, F(""), 0xFFFF);
+    secondary->drawText(4, 4, "", 0xFFFF);
+    secondary->drawSecondaryText(4, 4, "", 0xFFFF);
+    CHECK(takeCalls().empty(), "an empty text in drawTextF(), drawText() and drawSecondaryText() records no call");
+    secondary->drawSecondaryTextF(4, 4, F(""), 0xFFFF);
+    CHECK(takeCalls().empty(), "and none in drawSecondaryTextF() either: no color, size or cursor is set");
 }
 
 // Whether a text of texts drawn ends in this one

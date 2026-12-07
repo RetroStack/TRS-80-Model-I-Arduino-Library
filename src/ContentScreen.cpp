@@ -1349,7 +1349,7 @@ void ContentScreen::drawSecondaryText(uint16_t x, uint16_t y, String text, uint1
 // Draw text in the secondary content area from program memory
 void ContentScreen::drawSecondaryTextF(uint16_t x, uint16_t y, const __FlashStringHelper *text, uint16_t color, uint8_t size)
 {
-    if (text == nullptr)
+    if (text == nullptr || pgm_read_byte((const char *)text) == '\0')
     {
         return; // Nothing to draw
     }
