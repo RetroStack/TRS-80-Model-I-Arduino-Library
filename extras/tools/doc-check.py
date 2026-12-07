@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Check the table of contents and the relative links of docs pages, or print a page's table of contents.
 
-Usage: python3 extras/tools/doc-check.py [<docs dir>] [Page.md ...]   check the pages; exit 1 when a link is broken
-       python3 extras/tools/doc-check.py --toc <docs dir>/Page.md [--h3]  print a table of contents for the page
+Usage: python3 extras/tools/doc-check.py [<tree> | <docs dir>] [Page.md ...]   check the pages; exit 1 when one has a problem
+       python3 extras/tools/doc-check.py --toc <docs dir>/Page.md [--h3]        print a table of contents for the page
 
-<docs dir> is taken when the first argument is a folder; without one, docs/ of the repository that holds
-this script. Without pages, every .md file of the folder is checked.
+A first argument that is a folder is a working tree of the library when it holds a docs/ folder, and its
+docs/ is checked; any other folder is taken as the docs folder itself. Without one, docs/ of the
+repository that holds this script. Without pages, every .md file of the docs folder is checked.
 
 Anchors follow GitHub: the heading text without markup, lower case, every character that is not a
 letter, a digit, a space, a hyphen or an underscore dropped, spaces to hyphens; a second heading
@@ -13,7 +14,8 @@ with the same anchor gets -1, the third -2. Headings inside code fences do not c
 A page is also checked for: one H1, a "Table of Contents" that lists every H2 in page order,
 "See Also" as the last H2, and non-ASCII characters. ALLOWED lists the problems a page has on purpose,
 each with its reason: they are printed as allowed and do not count, and an entry that is no longer
-found is reported.
+found is reported. An entry is keyed by the page's path from the tree, the folder that holds the docs
+folder. The last line, "broken:", counts every problem that is not allowed.
 """
 import os
 import re
@@ -22,11 +24,11 @@ import sys
 # The working tree this script is part of: extras/tools/ is two folders below its root
 REPOSITORY = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Problems a page has on purpose: (page, problem as printed) -> the reason
+# Problems a page has on purpose: (path from the tree, problem as printed) -> the reason
 ALLOWED = {
-    ('README.md', 'has no "Table of Contents"'): 'the entry page of docs/, not a class page',
-    ('Compatibility.md', '"See Also" is not the last H2'): 'a page of reference tables; it links the pages it builds on in place',
-    ('Troubleshooting.md', '"See Also" is not the last H2'): 'it ends with Asking for Help; each section links its pages in place',
+    ('docs/README.md', 'has no "Table of Contents"'): 'the entry page of docs/, not a class page',
+    ('docs/Compatibility.md', '"See Also" is not the last H2'): 'a page of reference tables; it links the pages it builds on in place',
+    ('docs/Troubleshooting.md', '"See Also" is not the last H2'): 'it ends with Asking for Help; each section links its pages in place',
 }
 
 FENCE = re.compile(r'^\s*(```|~~~)')
@@ -101,6 +103,7 @@ def check(docs, pages):
 
     for page in pages:
         path = os.path.join(docs, page)
+        key = os.path.relpath(path, os.path.dirname(os.path.abspath(docs))).replace(os.sep, '/')
         hs = headings(path)
         problems = []
 
@@ -108,6 +111,8 @@ def check(docs, pages):
         toc_targets = []
         in_toc = False
         toc_lines = set()
+        toc_start, toc_end = 0, 0
+        has_toc = any(level <= 2 and text == 'Table of Contents' for level, text, _, _ in hs)
         for level, text, anchor, number in hs:
             if level <= 2:
                 if in_toc:
@@ -125,7 +130,7 @@ def check(docs, pages):
                 continue
             if frag and dest.endswith('.md') and frag not in anchors(dest):
                 problems.append('line %d: [%s](%s): no such anchor' % (number, text, target))
-            if file_part == '' and any(t == 'Table of Contents' for _, t, _, _ in hs):
+            if file_part == '' and has_toc:
                 if toc_start < number < toc_end:
                     toc_targets.append(frag)
 
@@ -152,15 +157,15 @@ def check(docs, pages):
                 if any(ord(c) > 126 or (ord(c) < 32 and c not in '\n\t') for c in line):
                     problems.append('line %d: non-ASCII character' % number)
 
-        allowed = [p for p in problems if (page, p) in ALLOWED]
-        problems = [p for p in problems if (page, p) not in ALLOWED]
+        allowed = [p for p in problems if (key, p) in ALLOWED]
+        problems = [p for p in problems if (key, p) not in ALLOWED]
         problems += ['allowed but not found, take it off the list: ' + p
-                     for allowed_page, p in ALLOWED if allowed_page == page and p not in allowed]
+                     for allowed_page, p in ALLOWED if allowed_page == key and p not in allowed]
 
         n_links = len(links(path))
         print('%-28s %3d links, %3d in the table of contents: %s' % (page, n_links, len(toc_targets), 'ok' if not problems else '%d problem(s)' % len(problems)))
         for p in allowed:
-            print('    allowed: %s [%s]' % (p, ALLOWED[(page, p)]))
+            print('    allowed: %s [%s]' % (p, ALLOWED[(key, p)]))
         for p in problems:
             print('    ' + p)
         broken += len(problems)
@@ -176,6 +181,9 @@ if __name__ == '__main__':
         print(__doc__)
         sys.exit(2)
     else:
-        docs = args.pop(0) if args and os.path.isdir(args[0]) else os.path.join(REPOSITORY, 'docs')
+        docs = os.path.join(REPOSITORY, 'docs')
+        if args and os.path.isdir(args[0]):
+            folder = args.pop(0)
+            docs = os.path.join(folder, 'docs') if os.path.isdir(os.path.join(folder, 'docs')) else folder
         pages = args or sorted(name for name in os.listdir(docs) if name.endswith('.md'))
         sys.exit(1 if check(docs, pages) else 0)
