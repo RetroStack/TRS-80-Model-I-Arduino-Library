@@ -126,7 +126,7 @@ Printed text is not written character by character. The logger holds it back, up
 
 So text that does not end in a line feed is not on the card yet: call `logger.flush()` before the card is pulled or the board is switched off. `flush()` writes nothing when nothing is held.
 
-A line feed that does not follow a carriage return is written as CR LF. `write()` returns the number of characters that go to the file, which counts the added carriage returns, as [SerialLogger](SerialLogger.md#print-interface) does. It returns 0, and takes nothing, while the logger is muted and after the card has failed. The minimum level does not apply to printed text.
+A line feed that does not follow a carriage return is written as CR LF. `write()` returns the number of characters that go to the file, which counts the added carriage returns, as [SerialLogger](SerialLogger.md#print-interface) does. It returns 0, and takes nothing, while the logger is muted and after the card has failed. When the card refuses a held line in the middle of a call, the call ends there: it returns the characters taken up to that point, and drops the rest of its text rather than keep it for the file after the next `begin()`. The minimum level does not apply to printed text.
 
 ## When the Card Fails
 

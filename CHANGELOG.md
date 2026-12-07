@@ -166,6 +166,14 @@ the code. The release commit gives this entry its version, date and title.
   finds no room and count none of it. A short line logged before
   `Serial.begin()` is kept as before, and while the port transmits the
   output is the same as before. Bench check owed.
+- **Loggers:** `SDCardLogger::write()` went on taking text after the card
+  refused a line in the middle of the call: the rest of the text was held
+  and written in front of the first line after the next `begin()` that
+  succeeded, and counted in what `write()` returned. The call now ends at
+  the failure and returns what it took up to there. A subclass of
+  `CompositeLogger` that called `_logFormatted()` itself got its line
+  forwarded while the composite was muted or the level lay below its
+  minimum level; such a line is now dropped, as on the other loggers.
 
 ### Added
 

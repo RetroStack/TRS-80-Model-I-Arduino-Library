@@ -22,7 +22,7 @@ private:
     uint8_t _indexOf(const ILogger *logger) const;              // Index of a logger in the list; the number of loggers when it is not registered
 
 protected:
-    void _logFormatted(Level level, const char *message) override; // Forward a formatted message to all registered loggers
+    void _logFormatted(Level level, const char *message) override; // Forward a formatted message to all registered loggers, unless muted or below the minimum level
 
 public:
     CompositeLogger(); // Constructor - initializes empty composite logger

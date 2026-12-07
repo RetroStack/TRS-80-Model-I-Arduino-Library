@@ -50,7 +50,7 @@ public:
     using ILogger::warn;
 
     size_t write(uint8_t ch) override;                         // Write single character to SD card when its line ends; 0 when muted or failed
-    size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to SD card, one open per line; 0 when muted or failed
+    size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to SD card, one open per line; 0 when muted or failed; a failure inside the call drops the characters behind it
     void flush() override;                                     // Write a line that has not ended yet to SD card
 
     // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number

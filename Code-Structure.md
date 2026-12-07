@@ -1005,7 +1005,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `void debug(const char* fmt, ...)` // Log debug message to SD card
 - `using ILogger::debug`, `using ILogger::err`, `using ILogger::info`, `using ILogger::warn` // Keep the String overloads of ILogger beside the overrides above
 - `size_t write(uint8_t ch)` // Write single character to SD card
-- `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to SD card
+- `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to SD card; a failure inside the call drops the characters behind it
 - `void flush()` // Write a line of the Print path that has not ended yet to SD card
 - `using ILogger::write` // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number
 - `void setTimestampEnabled(bool enabled)` // Start each log line with the time since power-on as HH:MM:SS, and each run with one session marker line (off by default); the Print path is written as it is
@@ -1015,7 +1015,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 
 ## CompositeLogger (CompositeLogger.h)
 
-- `void _logFormatted(Level level, const char *message) override` // Protected: forward a formatted message to all registered loggers
+- `void _logFormatted(Level level, const char *message) override` // Protected: forward a formatted message to all registered loggers, unless muted or below the minimum level
 - `CompositeLogger()` // Constructor initializing empty logger list
 - `bool addLogger(ILogger* logger)` // Add a logger to the composite logger (max 8 loggers); false for no logger, this logger itself, one that is registered already or a full list
 - `bool addLogger(ILogger& logger)` // Add logger given by reference, with the same refusals

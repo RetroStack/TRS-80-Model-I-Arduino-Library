@@ -124,7 +124,7 @@ A [SerialLogger](SerialLogger.md#print-interface) and an [SDCardLogger](SDCardLo
 
 `mute()`, `unmute()`, `isMuted()`, `setMinimumLevel()` and `getMinimumLevel()` come from [ILogger](ILogger.md#muting-and-minimum-level), which describes the levels and their order. They exist twice in a composite set-up, and both apply:
 
-- **On the composite**: `logger.mute()` silences every destination at once, and `logger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN)` forwards warnings and errors only. A line the composite drops is not formatted. A muted `write()` returns 0.
+- **On the composite**: `logger.mute()` silences every destination at once, and `logger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN)` forwards warnings and errors only. A line the composite drops is not formatted. A muted `write()` returns 0. A line that a subclass hands to the protected `_logFormatted()` itself is dropped the same way, as on the other loggers of the library.
 - **On a registered logger**: `serialLogger.mute()` silences that destination only; the others still get every line and all printed text. A minimum level on one logger filters that destination only. This also works for the adapter of a [LoggerScreen](LoggerScreen.md#ilogger-compatibility) and for a logger of your own.
 
 ```cpp

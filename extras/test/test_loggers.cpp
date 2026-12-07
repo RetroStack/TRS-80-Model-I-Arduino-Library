@@ -295,6 +295,33 @@ static void testComposite()
     CHECK(firstSink.out == "I:once\np" && secondSink.out == "I:once\np", "two composites that hold each other pass a line and printed text to every logger once");
 }
 
+// A composite whose subclass hands it a formatted line itself
+struct DirectComposite : public CompositeLogger
+{
+    void logDirect(Level level, const char *message) { _logFormatted(level, message); }
+};
+
+static void testCompositeFormattedLine()
+{
+    printf("CompositeLogger::_logFormatted()\n");
+    Serial.out.clear();
+    SerialLogger serial;
+    DirectComposite composite;
+    composite.addLogger(&serial);
+    composite.logDirect(ILogger::LOGGER_LEVEL_INFO, "passed");
+    CHECK(Serial.out == "[INFO] passed\r\n", "a formatted line a subclass hands to the composite reaches its loggers");
+    Serial.out.clear();
+    composite.mute();
+    composite.logDirect(ILogger::LOGGER_LEVEL_ERROR, "muted");
+    CHECK(Serial.out.empty(), "not while the composite is muted, as with the other loggers of the library");
+    composite.unmute();
+    composite.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);
+    composite.logDirect(ILogger::LOGGER_LEVEL_INFO, "below");
+    composite.logDirect(ILogger::LOGGER_LEVEL_WARN, "at");
+    CHECK(Serial.out == "[WARN] at\r\n", "nor below its minimum level; a line at it passes");
+    Serial.out.clear();
+}
+
 static void testCompositeByReference()
 {
     printf("CompositeLogger takes its loggers by reference as well\n");
@@ -867,6 +894,23 @@ static void testSDFailures()
     opens = card.opens;
     logger.info("lost");
     CHECK(Serial.out == "[ERR ] SDCardLogger: write to log.txt failed; no more lines are written until begin() succeeds\r\n" && card.opens == opens && card.openPath.empty(), "a write the card refuses is reported once, the file is closed and the card is left alone");
+
+    freshCard();
+    SDCardLogger midway;
+    midway.begin();
+    card.full = true;
+    CHECK(midway.write(reinterpret_cast<const uint8_t *>("ab\ncd"), 5) == 4, "a line the card refuses in the middle of a write() ends the call: it returns the a, b, CR and LF taken up to there");
+    card.full = false;
+    midway.begin();
+    midway.info("x");
+    CHECK(card.files["log.txt"] == "[INFO] x\r\n", "the text behind the failure is dropped, not written in front of the first line after the next begin()");
+    card.full = true;
+    CHECK(midway.print(std::string(70, 'l').c_str()) == 64, "so is the text behind 64 held characters whose write the card refuses: the 65th is neither kept nor counted");
+    card.full = false;
+    midway.begin();
+    midway.info("y");
+    CHECK(card.files["log.txt"] == "[INFO] x\r\n[INFO] y\r\n", "and nothing of it reaches the file after the next begin()");
+    Serial.out.clear();
 }
 
 // isFailed(): how a sketch learns that its log has stopped
@@ -1605,6 +1649,7 @@ int main()
     Serial.begin(115200); // As a sketch does in setup(); testSDWithoutSerial() has the port without it
     testSerial();
     testComposite();
+    testCompositeFormattedLine();
     testCompositeByReference();
     testCompositeRegistry();
     testMissingBuffer();

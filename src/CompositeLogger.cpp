@@ -117,13 +117,14 @@ bool CompositeLogger::hasLogger(ILogger &logger) const
 
 // Forward a formatted message to each registered logger
 //
-// A composite that is registered in one of its own loggers gets its line back
-// while it forwards it. That line is dropped, so every logger takes it once.
-// A logger that is muted, or whose minimum level lies above the level, is
-// passed over.
+// Nothing is forwarded while the composite is muted or the level lies below
+// its minimum level. A composite that is registered in one of its own loggers
+// gets its line back while it forwards it. That line is dropped, so every
+// logger takes it once. A logger that is muted, or whose minimum level lies
+// above the level, is passed over.
 void CompositeLogger::_logFormatted(Level level, const char *message)
 {
-    if (_forwarding)
+    if (!_accepts(level) || _forwarding)
         return;
 
     _forwarding = true;
