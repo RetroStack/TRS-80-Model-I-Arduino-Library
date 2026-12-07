@@ -192,6 +192,34 @@ static void testDeletedOpen()
     CHECK(takeCalls().empty(), "frees its items and its labels without drawing the menu or the footer again");
 }
 
+// The stored texts of the first items of a menu, joined by |, with - for an item without text
+static std::string itemsOf(MenuProbe *menu, uint8_t count)
+{
+    std::string texts;
+    for (uint8_t i = 0; i < count; i++)
+    {
+        const char *text = menu->item(i);
+        texts += (i == 0 ? "" : "|") + std::string(text == nullptr ? "-" : text);
+    }
+    return texts;
+}
+
+static void testMenuOwnItems()
+{
+    printf("a menu given the texts of its own items\n");
+
+    static const char *const ITEMS[] = {"Alpha", "Beta", "Gamma"};
+    startShield("A", 320, 240);
+    MenuProbe *menu = new MenuProbe("Own");
+    menu->setMenuItems(ITEMS, 3);
+    M1Shield.setScreen(menu);
+
+    const char *const again[] = {menu->item(0), menu->item(1) + 1, menu->item(2), "New"};
+    menu->setMenuItems(again, 4);
+    checkText(itemsOf(menu, 4), "Alpha|eta|Gamma|New", "setMenuItems() takes the texts _getMenuItem() returns, and a pointer into one of them, as a subclass that rebuilds its list passes them");
+    checkText(shown(menu), "Own|> |Alpha|  |eta|  |Gamma|  |New", "and draws the four rows with them");
+}
+
 static void testMenuStepRows()
 {
     printf("the rows a step in a menu draws\n");
@@ -936,6 +964,7 @@ void testScreenLists()
 {
     testMenuSelection();
     testDeletedOpen();
+    testMenuOwnItems();
     testMenuStepRows();
     testMenuValues();
     testDisabledLook();

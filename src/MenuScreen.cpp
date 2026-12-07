@@ -401,14 +401,36 @@ void MenuScreen::setMenuItems(const char *const *menuItems, uint8_t menuItemCoun
     _storeMenuItems(menuItems, menuItemCount, false);
 }
 
+// Whether a text of an array points into one of the blocks of a list of
+// items: at its start, within it or at its end
+static bool pointsIntoItems(const char *const *texts, uint8_t count, char *const *items, uint8_t itemCount)
+{
+    for (uint8_t i = 0; i < count; i++)
+    {
+        for (uint8_t j = 0; j < itemCount; j++)
+        {
+            const char *item = items[j];
+            if (item != nullptr && texts[i] >= item && texts[i] <= item + strlen(item))
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 // Replace the menu items with copies of the strings of an array, which holds
 // const char *, or const __FlashStringHelper * when inFlash is set
 void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, bool inFlash, uint8_t selected)
 {
     // Free any existing menu items first, so that the two lists are never in
-    // memory together. The menu is drawn once, when the new items are in
-    // place.
-    _freeMenuItems();
+    // memory together, unless a new text points into one of them, as the
+    // results of _getMenuItem() do: then they are freed once the new ones are
+    // copied. The menu is drawn once, when the new items are in place.
+    if (inFlash || menuItems == nullptr || !pointsIntoItems((const char *const *)menuItems, menuItemCount, _menuItems, _menuItemCount))
+    {
+        _freeMenuItems();
+    }
     _isListLost = false;
 
     if (menuItems == nullptr || menuItemCount == 0)
@@ -418,9 +440,10 @@ void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, b
     }
 
     // Allocate array of string pointers
-    _menuItems = (char **)malloc(menuItemCount * sizeof(char *));
-    if (_menuItems == nullptr)
+    char **items = (char **)malloc(menuItemCount * sizeof(char *));
+    if (items == nullptr)
     {
+        _freeMenuItems();
         _isListLost = true;
         _logAllocFailure((const __FlashStringHelper *)NO_ITEM_LIST);
         refreshMenu();
@@ -436,7 +459,7 @@ void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, b
     uint8_t failed = 0;
     for (uint8_t i = 0; i < menuItemCount; i++)
     {
-        if (!copyStringAt(menuItems, i, inFlash, true, _menuItems[i]))
+        if (!copyStringAt(menuItems, i, inFlash, true, items[i]))
         {
             failed++;
         }
@@ -445,6 +468,10 @@ void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, b
     {
         _logAllocFailure(F("MenuScreen[%s]: setMenuItems(): cannot allocate %d items; their rows stay empty"), failed);
     }
+
+    // Items a new text pointed into are freed now that the copies are made
+    _freeMenuItems();
+    _menuItems = items;
 
     // Every item keeps the index it was given, because subclasses tell the
     // items apart by index. The count is therefore the number given, which

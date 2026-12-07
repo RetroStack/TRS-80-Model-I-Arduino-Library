@@ -53,6 +53,13 @@ the code. The release commit gives this entry its version, date and title.
   mounts as `NO NAME`. `SupportReport` and the bug report form say that the
   sketch is for a shield with the current pin map, as it drives pins 4, 10
   to 13, 38 and 49.
+- **MenuScreen:** `setMenuItems()` and `_setMenuItems()` read freed memory
+  when given the texts `_getMenuItem()` returns, as a subclass does that
+  rebuilds its list with one item changed: the labels came out garbled or
+  empty. A text that points into one of the current items is now copied
+  before those items are freed, as `setTitle()` and `setButtonItems()` do.
+  Any other list is still freed before the new one is copied, so the two
+  are never on the heap together.
 
 ### Added
 

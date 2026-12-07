@@ -238,6 +238,7 @@ public:
     explicit MenuProbe(const char *title) : disabled(0), showValues(false), value("On") { setTitle(title); }
     uint8_t selected() const { return _getSelectedMenuItemIndex(); }
     void select(uint8_t index) { _setSelectedMenuItemIndex(index); }
+    const char *item(uint8_t index) const { return _getMenuItem(index); }
 };
 
 // The same for a row of buttons, which are the button labels of the screen

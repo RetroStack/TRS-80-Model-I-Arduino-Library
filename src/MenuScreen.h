@@ -69,7 +69,7 @@ protected:
 
     uint8_t _getStoredMenuItemCount() const; // Get the number of menu items that hold text: fewer than were set with text when memory ran out while they were copied
 
-    const char *_getMenuItem(uint8_t index) const; // Get the text of a menu item by index, the copy setMenuItems() made; nullptr past the count, for an item without text and for one that could not be copied
+    const char *_getMenuItem(uint8_t index) const; // Get the text of a menu item by index, the copy setMenuItems() made, which may be passed back to it; nullptr past the count, for an item without text and for one that could not be copied
 
     // Abstract method to get the screen for a selected menu item; ITEM_INDEX_BACK asks where the menu button leads when no back screen is set
     virtual Screen *_getSelectedMenuItemScreen(int index) = 0;
