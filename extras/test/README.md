@@ -224,7 +224,7 @@ The hardware classes reach AVR registers and cannot run here. What they compute 
 
 ## What Is Covered - `test_version.cpp`
 
-`M1Version.h` is the version a sketch and `Model1.getVersion()` see; `library.properties` is the version the Arduino tooling sees. The test fails when the two differ, so a release cannot bump one and forget the other.
+`M1Version.h` is the version a sketch and `Model1.getVersion()` see; `library.properties` is the version the Arduino tooling sees. The test fails when the two differ, so a release cannot bump one and forget the other. It compares `M1_VERSION_STRING`, the text the compiler makes of the three numbers, with `library.properties` as well.
 
 ## What Is Covered - `test_text.cpp`
 

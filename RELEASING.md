@@ -12,7 +12,7 @@ The steps that turn the state of `main` into a release of the library. A step ma
 
 1. **Decide the version number (owner).** A version is major.minor.revision. Raise the revision for fixes and for additions that leave every sketch working as it did, the minor when a sketch may have to change, which is when the entry has a `### Breaking` section, and the major for a rewrite or a change of that size. The parts after the raised one go back to 0. 2.1.0 was a minor step: its entry has a `### Breaking` section.
 2. **Write the version in four places.**
-   - `src/M1Version.h`: `M1_VERSION_MAJOR`, `M1_VERSION_MINOR` and `M1_VERSION_REVISION`. `M1_VERSION` and `Model1.getVersion()` follow from them.
+   - `src/M1Version.h`: `M1_VERSION_MAJOR`, `M1_VERSION_MINOR` and `M1_VERSION_REVISION`. `M1_VERSION`, `M1_VERSION_STRING`, `Model1.getVersion()` and the version in the start-up line of `M1Shield.begin()` follow from them; there is nothing more to edit by hand in the source.
    - `library.properties`: the `version=` line.
    - The `placeholder:` of the Library version field in `.github/ISSUE_TEMPLATE/bug_report.yml` and in `.github/ISSUE_TEMPLATE/feature_request.yml`.
 

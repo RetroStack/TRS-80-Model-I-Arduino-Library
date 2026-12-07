@@ -114,7 +114,7 @@ void setLogger(ILogger &logger);
 ILogger *getLogger() const;
 ```
 
-`setLogger()` attaches a logger, and `getLogger()` returns it, or `nullptr` when there is none. Without a logger nothing is reported: a `begin(provider)` or an `addDisplay()` that fails only returns `false`. Set the logger before `begin(provider)` to read why a panel did not come up. Any [ILogger](ILogger.md) works: `SerialLogger`, `SDCardLogger`, `LoggerScreen`, or a `CompositeLogger` that passes each line on to several.
+`setLogger()` attaches a logger, and `getLogger()` returns it, or `nullptr` when there is none. Without a logger nothing is reported: a `begin(provider)` or an `addDisplay()` that fails only returns `false`. Set the logger before `begin(provider)` to read why a panel did not come up, and the line of a `begin(provider)` that succeeds: `M1Shield: begin(): display '...' initialized (320x240), library ` followed by `M1_VERSION_STRING`, the version of the library. Any [ILogger](ILogger.md) works: `SerialLogger`, `SDCardLogger`, `LoggerScreen`, or a `CompositeLogger` that passes each line on to several.
 
 A screen takes the logger of `M1Shield` when it has none of its own: at its construction, when it is passed to `setScreen()`, and, for the screen that is active at that moment, when `setLogger()` is called. A screen that already has a logger keeps it. `Model1` has its own `setLogger()`; the logger of `M1Shield` does not reach it.
 

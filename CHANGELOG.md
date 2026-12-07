@@ -361,6 +361,15 @@ the code. The release commit gives this entry its version, date and title.
   reads the ports as well. Nothing is refused and no pin changes. A sketch
   without a logger does not read the ports and stays the same size. Bench
   check owed.
+- **Version:** `M1_VERSION_STRING` in `M1Version.h` is the version as a
+  string literal, made from the three numbers by the compiler:
+  `Serial.println(F(M1_VERSION_STRING))` prints it in one call and without
+  a buffer. `M1Shield.begin()` takes the version of its start-up line from
+  it, with the same text as before, and `Model1.getVersion()` copies it into
+  the 12 bytes it allocates, as before, instead of formatting the three
+  numbers. A sketch without a logger that calls `getVersion()` no longer
+  links the formatter of `snprintf_P()`: 1,512 bytes less in a sketch that
+  only prints the version.
 
 ### Changed
 

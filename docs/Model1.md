@@ -490,12 +490,13 @@ The two last calls leave out the I/O registers at 0x37E0 to 0x37FF, whose flags 
 - **`uint8_t getVersionRevision() const`** - Get revision number
 - **`char *getVersion() const`** - Get the version as a new string such as `2.1.0`; `nullptr` when there is no memory for it
 
-`getVersion()` allocates 12 bytes with `malloc()`, room for `255.255.255`, and the caller has to `free()` them. The three numbers cost no memory.
+`getVersion()` allocates 12 bytes with `malloc()`, room for `255.255.255`, and the caller has to `free()` them. It copies `M1_VERSION_STRING` from flash into them, so it needs no formatter. The three numbers cost no memory.
 
 The same numbers are available at compile time from `M1Version.h`, which `Model1.h` and `M1Shield.h` include:
 
 - **`M1_VERSION_MAJOR`**, **`M1_VERSION_MINOR`**, **`M1_VERSION_REVISION`** - The three parts
 - **`M1_VERSION`** - One comparable number: major x 10000 + minor x 100 + revision
+- **`M1_VERSION_STRING`** - The version as a string literal such as `"2.1.0"`, made from the three parts by the compiler: `Serial.println(F(M1_VERSION_STRING))` prints it without a buffer
 
 ```cpp
 #if M1_VERSION < 20100

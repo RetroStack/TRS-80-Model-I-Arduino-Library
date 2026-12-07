@@ -270,6 +270,8 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 
 - `M1_VERSION_MAJOR`, `M1_VERSION_MINOR`, `M1_VERSION_REVISION` // Library version parts, available at compile time
 - `M1_VERSION` // major * 10000 + minor * 100 + revision, for #if comparisons
+- `M1_VERSION_STRING` // The version as a string literal such as "2.1.0", made from the three parts at compile time
+- `M1_VERSION_STR_(number)`, `M1_VERSION_XSTR_(number)` // Helpers of M1_VERSION_STRING: the text of a token as it is written, and of a macro after its expansion
 
 **Enums:**
 

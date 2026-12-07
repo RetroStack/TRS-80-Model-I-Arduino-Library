@@ -1667,13 +1667,8 @@ char *Model1Class::getVersion() const
         return nullptr;
     }
 
-    snprintf_P(
-        buffer,
-        LEN,
-        PSTR("%d.%d.%d"),
-        M1_VERSION_MAJOR,
-        M1_VERSION_MINOR,
-        M1_VERSION_REVISION);
+    static const char VERSION_STRING[] PROGMEM = M1_VERSION_STRING;
+    strcpy_P(buffer, VERSION_STRING);
     return buffer;
 }
 

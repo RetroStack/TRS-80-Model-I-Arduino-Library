@@ -72,5 +72,16 @@ int main()
           "M1_VERSION combines the three parts");
     CHECK(M1_VERSION >= 20000L, "M1_VERSION compares as 2.0.0 or later");
 
+    // The text of the version, made from the three numbers at compile time
+    if (haveManifest)
+    {
+        bool same = strcmp(manifest, M1_VERSION_STRING) == 0;
+        if (!same)
+        {
+            printf("       library.properties says %s, M1_VERSION_STRING says %s\n", manifest, M1_VERSION_STRING);
+        }
+        CHECK(same, "M1_VERSION_STRING matches library.properties");
+    }
+
     return checkSummary();
 }
