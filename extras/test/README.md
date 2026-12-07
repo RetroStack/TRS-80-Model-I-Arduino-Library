@@ -16,7 +16,7 @@ Most of `src/` reaches AVR registers or the Arduino core and can only be compile
 | --- | --- | --- |
 | `test_RenderManager` | `RenderManager.cpp`, `RenderTarget.h` | The registry of render targets, the render pass, what `displayAll()` reports, and what a target answers by default |
 | `test_utils` | `utils.cpp`, `ILogger.cpp` | The arithmetic, layout and texts the screens share, the paths of `FileBrowser` and the ring of `LoggerScreen` |
-| `test_version` | `M1Version.h` | The version in the source against the one in `library.properties` |
+| `test_version` | `M1Version.h` | The version in the source, in the two issue forms and at the top of `CHANGELOG.md` against the one in `library.properties` |
 | `test_SDCard` | `SDCard.cpp`, `FlashBuffer.cpp` | The mount helper, with a card the test supplies |
 | `test_UITheme` | `UITheme.h`, `RenderTarget.h`, `utils.cpp`, `ILogger.cpp` | The palette: readable on a 1-bit panel, pinned on a color panel; the character cell, the rule for a small display and the chrome of each display |
 | `test_hardware` | `utils.cpp`, `ILogger.cpp`, `KeyboardChangeIterator.cpp`, `ROMSignatures.h`, `M1MemoryMap.h` | What the hardware classes compute before they touch a register |
@@ -227,6 +227,13 @@ The hardware classes reach AVR registers and cannot run here. What they compute 
 ## What Is Covered - `test_version.cpp`
 
 `M1Version.h` is the version a sketch and `Model1.getVersion()` see; `library.properties` is the version the Arduino tooling sees. The test fails when the two differ, so a release cannot bump one and forget the other. It compares `M1_VERSION_STRING`, the text the compiler makes of the three numbers, with `library.properties` as well.
+
+It reads the other places that carry the version the same way, line by line:
+
+- The `placeholder:` of the field with `id: library-version` in `.github/ISSUE_TEMPLATE/bug_report.yml` and `.github/ISSUE_TEMPLATE/feature_request.yml` has to be the version of `library.properties`.
+- The first `## ` heading of `CHANGELOG.md`, up to ` - `, has to be that version or `Unreleased`: between releases the newest entry is headed `## Unreleased`, and the release commit gives it the version ([RELEASING.md](../../RELEASING.md), step 3).
+
+A place that differs fails with the file and both values, as in `.github/ISSUE_TEMPLATE/bug_report.yml says 2.3.1, library.properties says 2.3.0`; a form without the placeholder fails as well. The four files are prerequisites of `test_version` in the `Makefile`.
 
 ## What Is Covered - `test_text.cpp`
 

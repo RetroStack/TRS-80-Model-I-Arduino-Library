@@ -16,7 +16,7 @@ The steps that turn the state of `main` into a release of the library. A step ma
    - `library.properties`: the `version=` line.
    - The `placeholder:` of the Library version field in `.github/ISSUE_TEMPLATE/bug_report.yml` and in `.github/ISSUE_TEMPLATE/feature_request.yml`.
 
-   The native test `test_version` compares the first two and fails when they differ.
+   The native test `test_version` compares the other three with `library.properties` and fails when one differs, naming the file. It also fails when the first heading of `CHANGELOG.md` is neither `## Unreleased` nor the heading of this version that step 3 writes.
 3. **Finish the entry in `CHANGELOG.md`.** One entry per release, directly below the title of the file and above the entry before it. Between releases the entry is headed `## Unreleased` and collects the bullets of the changes as they land; this step gives it its heading:
 
    ```
