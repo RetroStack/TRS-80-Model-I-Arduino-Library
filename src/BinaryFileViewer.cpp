@@ -136,7 +136,8 @@ bool BinaryFileViewer::_showCurrentPage()
         // while the stack has room for the line.
         if (ILogger::isSet(getLogger()) && (problem != UI_TEXT_NO_MEMORY || hasAllocFailureLogStack()))
         {
-            getLogger()->debugF(F("BinaryFileViewer[%s]: _showCurrentPage(): '%s' is not shown"), _logName(), _filename.c_str());
+            const char *path = _filename.c_str(); // Null for a viewer given no path, or whose copy of it failed
+            getLogger()->debugF(F("BinaryFileViewer[%s]: _showCurrentPage(): '%s' is not shown"), _logName(), (path != nullptr) ? path : "");
         }
         _setErrorState(uiText(problem));
         return false;

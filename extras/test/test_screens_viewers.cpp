@@ -443,6 +443,17 @@ static void testFileLogs()
     checkText(std::to_string(cardProbes), "0", "neither viewer asks the card for its status, which costs the timeout of an empty slot again");
 
     log.lines.clear();
+    text = new TextFileViewer((const char *)nullptr);
+    text->setLogger(log);
+    M1Shield.setScreen(text);
+    CHECK(holds(log.lines, "0 TextFileViewer[Text File Viewer]: _showProblem(): '' is not shown\n"), "a text viewer given no path logs an empty path at debug, not a null pointer");
+    log.lines.clear();
+    hex = new BinaryFileViewer((const char *)nullptr);
+    hex->setLogger(log);
+    M1Shield.setScreen(hex);
+    CHECK(holds(log.lines, "0 BinaryFileViewer[Binary File Viewer]: _showCurrentPage(): '' is not shown\n"), "so does a hex viewer");
+
+    log.lines.clear();
     FileBrowser *browser = new FileBrowser("/GAMES", "", true);
     browser->setLogger(log);
     M1Shield.setScreen(browser);
@@ -458,6 +469,21 @@ static void testFileLogs()
     press(FAKE_PIN_SELECT);
     log.unmute();
     checkText(std::to_string(cardProbes), "1", "a logger that drops debug lines, or is muted, has the card asked nothing more");
+
+    log.lines.clear();
+    fakeCard().inserted = true;
+    fakeCard().addFile("/EMPTY.TXT", "");
+    text = new TextFileViewer("/EMPTY.TXT");
+    text->setLogger(log);
+    M1Shield.setScreen(text);
+    CHECK(holds(log.lines, "0 TextFileViewer[EMPTY.TXT]: _showProblem(): '/EMPTY.TXT' is not shown\n") && holds(log.lines, "'File is empty' is shown in place of the content"),
+          "an empty file logs its path at debug beside the warning, as every message in place of the text does");
+    fakeCard().find("/EMPTY.TXT")->bytes = "Now it has a line\n";
+    text->refreshFile();
+    fakeCard().find("/EMPTY.TXT")->bytes = "";
+    log.lines.clear();
+    text->refreshFile();
+    CHECK(holds(log.lines, "0 TextFileViewer[EMPTY.TXT]: _showProblem(): '/EMPTY.TXT' is not shown\n"), "so does a file that has become empty when refreshFile() reads it again");
 
     sd2CardAnswer() = nullptr;
     log.mute();

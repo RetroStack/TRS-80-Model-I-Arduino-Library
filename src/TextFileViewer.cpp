@@ -443,7 +443,7 @@ bool TextFileViewer::open()
     // A file without lines has no page: that is said in place of one
     if (_totalFileLines == 0)
     {
-        _setErrorState(uiText(UI_TEXT_FILE_EMPTY));
+        _showProblem(UI_TEXT_FILE_EMPTY);
         return true;
     }
 
@@ -983,7 +983,8 @@ void TextFileViewer::_showProblem(UIText problem)
 {
     if (ILogger::isSet(getLogger()) && (problem != UI_TEXT_NO_MEMORY || hasAllocFailureLogStack()))
     {
-        getLogger()->debugF(F("TextFileViewer[%s]: _showProblem(): '%s' is not shown"), _logName(), _filename.c_str());
+        const char *path = _filename.c_str(); // Null for a viewer given no path, or whose copy of it failed
+        getLogger()->debugF(F("TextFileViewer[%s]: _showProblem(): '%s' is not shown"), _logName(), (path != nullptr) ? path : "");
     }
     _setErrorState(uiText(problem));
 }
@@ -1062,7 +1063,7 @@ bool TextFileViewer::_showPage(bool loaded, bool fileWasRead)
 
     if (fileWasRead && _totalFileLines == 0)
     {
-        _setErrorState(uiText(UI_TEXT_FILE_EMPTY));
+        _showProblem(UI_TEXT_FILE_EMPTY);
     }
     else if (_hasErrorState())
     {

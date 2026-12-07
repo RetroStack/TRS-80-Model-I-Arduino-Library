@@ -232,6 +232,15 @@ the code. The release commit gives this entry its version, date and title.
   then fails. A listing that fails because the card could not be mounted
   again now says "No SD card", as a move to any other folder does. Bench
   check owed.
+- **Files:** the debug lines with the path of `FileBrowser`,
+  `TextFileViewer` and `BinaryFileViewer` handed `%s` a null pointer when
+  the `String` that holds the path had no buffer: a viewer given
+  `(const char *)nullptr`, or a path whose copy failed, and a browser whose
+  copy of its folder failed. avr-libc then reads from address 0 and the
+  line shows a stray byte where the path belongs; it now shows an empty
+  path. "File is empty" in `TextFileViewer` wrote no debug line with the
+  path, which `docs/TextFileViewer.md` promises for every message that
+  takes the place of the text; it writes one now.
 
 ### Added
 

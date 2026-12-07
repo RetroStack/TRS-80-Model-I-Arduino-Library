@@ -4,8 +4,9 @@
  * The one String of the tests: text the loggers take,
  * KeyboardChangeIterator::keyName() builds and FileBrowser keeps its paths
  * in, made, compared, searched and cut in the ways those sources use, and
- * handed out again through c_str(). Made from a null pointer it is empty; on
- * the board such a String has no buffer and its c_str() is null.
+ * handed out again through c_str(). Made from a null pointer, or left by a
+ * copy that failed, it has no buffer, as on the board: its c_str() is null
+ * and its length 0, until text is put in it or added to it.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
@@ -23,7 +24,7 @@
 class String
 {
     std::string _text;
-    bool _invalid = false; // A copy or a concatenation failed: the board then frees the buffer, and c_str() is nullptr
+    bool _invalid = false; // Made from a null pointer, or a copy or a concatenation failed: the board then has no buffer, and c_str() is nullptr
 
     // An index into the text as the board answers it: -1 for no place
     static int _indexOf(size_t found) { return (found == std::string::npos) ? -1 : (int)found; }
@@ -37,28 +38,35 @@ class String
     }
 
 public:
-    String(const char *text = "") : _text(text != nullptr ? text : "") {}
+    String(const char *text = "") : _text(text != nullptr ? text : ""), _invalid(text == nullptr) {}
     String(const __FlashStringHelper *text) : _text(text != nullptr ? reinterpret_cast<const char *>(text) : "") {}
     explicit String(char character) : _text(1, character) {}
     explicit String(unsigned char value, unsigned char base = 10) : _text(_number(value, base)) {}
     explicit String(unsigned int value, unsigned char base = 10) : _text(_number(value, base)) {}
     explicit String(unsigned long value, unsigned char base = 10) : _text(_number(value, base)) {}
 
+    // Text that is added gets a buffer, as the board's reserve() allocates
+    // one; nothing added leaves a String without a buffer as it is
     String &operator+=(const String &other)
     {
-        _text += other._text;
+        if (other.length() > 0)
+        {
+            _text += other._text;
+            _invalid = false;
+        }
         return *this;
     }
 
     String &operator+=(char character)
     {
         _text += character;
+        _invalid = false;
         return *this;
     }
 
     friend String operator+(String text, char character)
     {
-        text._text += character;
+        text += character;
         return text;
     }
 

@@ -502,7 +502,8 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
         // Without memory, only while the stack has room for the line.
         if (ILogger::isSet(getLogger()) && (problem != uiText(UI_TEXT_NO_MEMORY) || hasAllocFailureLogStack()))
         {
-            getLogger()->debugF(F("FileBrowser[%s]: _showDirectory(): '%s' is not listed"), _logName(), _currentDirectory.c_str());
+            const char *path = _currentDirectory.c_str(); // Null when the copy of the folder failed
+            getLogger()->debugF(F("FileBrowser[%s]: _showDirectory(): '%s' is not listed"), _logName(), (path != nullptr) ? path : "");
         }
 
         if (previousDirectory != nullptr)
