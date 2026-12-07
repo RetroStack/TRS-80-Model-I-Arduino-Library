@@ -548,3 +548,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** The screen draws the same with and without the card: no stripes, no missing rows, no garbled colors. Pin 49 reads high on a meter or a logic probe from the end of `M1Shield.begin()` on.
 - **Source:** `M1ShieldClass::begin()` in `src/M1Shield.cpp`, which deselects pin 49 through `PIN_SD_SELECT` in every build; a `static_assert` ties the constant to `SDCardClass::SELECT_PIN` in a build with the SD library. The deselect was checked by reading the code; no panel ran with a card in the slot for this entry.
 - **Result:**
+
+### The Model1 examples wait for pin 17
+
+- **Commit:** `feat(examples): Model1 examples wait for the Model I to power up`
+- **Set-up:** The shield on a Model I with +5V on edge pin 39, `examples/Model1/Model1/SimpleModel1`, the Serial Monitor at 115200 baud and a voltmeter or a scope on edge pin 23 (TEST*). Three runs, each from both machines off: switch the Arduino on and the Model I 5 seconds later; switch the Arduino on and leave the Model I off for 15 seconds; then the same on a Model I with ground on edge pin 39 (revision G), switched on right after the Arduino. Repeat the first run with `examples/Model1/RAM/ComprehensiveRAM`, which attaches a logger.
+- **Expected:** First run: `Pin 17 reads LOW: waiting up to 10 s for the Model I to be switched on`; TEST* stays HIGH until about 2 seconds after the Model I is switched on, then the banner and the demonstrations follow and succeed without a reset. Second and third run: the same first line, and 10 seconds later `Pin 17 still reads LOW: ...`, then TEST* goes LOW, as before this commit; on revision G the demonstrations succeed. ComprehensiveRAM prints the first line only and takes the bus without the library's warning that pin 17 reads low.
+- **Source:** `setup()` of the 14 Model1 examples that take the bus. When pin 17 crosses the HIGH threshold of the Mega as the supply of a Model I comes up, and whether 2 seconds more cover its power-on reset and the start of its ROM, were not measured. The Patchbay benches beside these sketches have a Model I of revision E that is on from the start, so pin 17 reads HIGH at once there and the sketches do not wait.
+- **Result:**

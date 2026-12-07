@@ -42,6 +42,26 @@ void setup()
     Serial.begin(115200);
     delay(1000);
 
+    // Take the bus only while the Model I is switched on (docs/PinMapping.md,
+    // Power Order). Pin 17 reads HIGH then, where the shield connects it to
+    // edge pin 39 and this Model I has +5V there. The Arduino is switched on
+    // first, so the sketch waits up to 10 seconds for pin 17, and 2 seconds
+    // more once it reads HIGH, while the Model I starts up. Where pin 17
+    // cannot tell, the bus is taken after the 10 seconds anyway, and the
+    // logger shows the library's warning.
+    if (!Model1.isPowered())
+    {
+        Serial.println(F("Pin 17 reads LOW: waiting up to 10 s for the Model I to be switched on"));
+        for (uint8_t i = 0; i < 100 && !Model1.isPowered(); i++)
+        {
+            delay(100);
+        }
+        if (Model1.isPowered())
+        {
+            delay(2000);
+        }
+    }
+
     // Initialize the Model 1 hardware interface with RAM refresh on Timer 2:
     // this sketch holds the TEST signal for as long as it runs
     Model1.begin(2);

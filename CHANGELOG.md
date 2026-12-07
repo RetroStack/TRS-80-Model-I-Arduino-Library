@@ -9,6 +9,16 @@ the code. The release commit gives this entry its version, date and title.
 
 ### Breaking
 
+- **Examples:** the Model1 examples that take the bus wait for the Model I.
+  They took it as they started, while under the power order the Model I is
+  switched on after the Arduino: they drove the bus of a machine that was off
+  and held TEST* through its start. When pin 17 reads LOW, they now wait up
+  to 10 seconds for it to read HIGH, and 2 seconds more while the Model I
+  starts up. Where pin 17 cannot tell, on a Model I with ground on edge pin
+  39 or without the shield, they start 10 seconds later than before and then
+  take the bus as before. `ComprehensiveModel1`, `ComprehensiveROM` and
+  `ComprehensiveRAM` read pin 17 for this as well. Bench check owed.
+
 ### Fixed
 
 - **Docs:** the README files of eleven Model1 examples and the index of
