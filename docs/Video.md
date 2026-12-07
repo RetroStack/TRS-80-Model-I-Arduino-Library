@@ -418,6 +418,8 @@ The control characters of text that is not raw:
 | `\t`      | Spaces up to the next tab stop, every 4 columns of the viewport, or to the end of the row  |
 | `\r`, 0   | Ignored                                                                                    |
 
+A tab writes its spaces as printed spaces, one after the other, and the first space that is refused ends the tab with `false`, logged under the method that printed the tab.
+
 ### `bool print(uint8_t x, uint8_t y, const char* str)`
 
 Prints a string at the specified coordinates. The cursor is moved there first, as `setXY(x, y)` does it, a warning naming `print()` included, and ends behind the last character, so a `print()` without coordinates carries on where this one stopped.

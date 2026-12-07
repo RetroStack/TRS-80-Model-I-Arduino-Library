@@ -606,9 +606,10 @@ bool Video::_print(const char character, bool raw, const __FlashStringHelper *fu
         {
             // Spaces up to the next tab stop, or to the end of the row where that comes first
             uint8_t len = tabSpaces(_cursorPositionX, _viewPort.width);
-            for (int i = 0; i < len; i++)
+            for (uint8_t i = 0; i < len; i++)
             {
-                print(' ');
+                if (!_print(' ', false, function))
+                    return false;
             }
             return true;
         }

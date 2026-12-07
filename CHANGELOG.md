@@ -180,6 +180,12 @@ the code. The release commit gives this entry its version, date and title.
   nothing and return 0, every length 0 for `formatHexRow()`, and null bytes
   count as none: the row shows no bytes, whatever the count. Their comments,
   and that of `copyStringAt()`, say which pointers must be given.
+- **Video:** a tab wrote its spaces through the inherited `print(char)`,
+  dropped whether each one was written and returned `true` whatever came
+  of them; a refused space would have been logged as `write()`. The spaces
+  now take the path of every other character: the first one refused ends
+  the tab with `false`, logged under the method that printed the tab. The
+  cells a tab fills, the cursor and the scrolling are as before.
 
 ### Added
 
