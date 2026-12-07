@@ -343,6 +343,14 @@ the code. The release commit gives this entry its version, date and title.
   terminator. It reads as `read(x, y, length, raw)` does, with the same cut
   at the end of the viewport and the same warnings, and returns 0 when
   refused or when there is nothing to read.
+- **ROM:** `rom.printROMContents(rom, printer)` hands a ROM to a function of
+  the sketch, of the type `ContentPrinter` that `ROM.h` declared without a
+  method that took one. The ROM is read in blocks of up to 64 bytes on the
+  stack, and the function gets each block in order with its length and its
+  offset in the ROM: a sketch can sum, compare or send on a ROM without a
+  4 KB buffer and without a bus check per byte. The bus is checked once; the
+  call returns `false` when refused, and logs an error for a null function,
+  `ROM: printROMContents(): printer is null`.
 
 ### Changed
 

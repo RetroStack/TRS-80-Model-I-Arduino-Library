@@ -16,6 +16,7 @@ The `ROM` class provides high-level utilities for interacting with the TRS-80 Mo
 - [Content Methods](#content-methods)
   - [printROMContents](#bool-printromcontentsuint8_t-rom-print_style-style--both-bool-relative--true-uint16_t-bytesperline--32)
   - [printROMContents (output)](#bool-printromcontentsprint-output-uint8_t-rom-print_style-style--both-bool-relative--true-uint16_t-bytesperline--32)
+  - [printROMContents (printer)](#bool-printromcontentsuint8_t-rom-contentprinter-printer)
 - [Dumping ROMs to SD Card](#dumping-roms-to-sd-card)
 - [Constants](#constants)
 - [Notes](#notes)
@@ -163,6 +164,31 @@ The ROM number has to be given: `rom.printROMContents(Serial)` does not compile.
 
 A whole ROM is a long dump: ROM A in the default layout is 128 lines, about 18000 characters, which take about a second and a half at 115200 baud. The bus is held for all of it, so select a refresh timer with `Model1.begin(1)` or `Model1.begin(2)`. The second and a half is what the serial line needs. The refresh takes about 80 % of the processor while it runs, as [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active) says, so the dump can take longer; how much longer has not been measured.
 
+### `bool printROMContents(uint8_t rom, ContentPrinter printer)`
+
+Hands the ROM to a function of the sketch instead of printing it, to sum it, compare it with a copy or send it on in a format of your own. No buffer is allocated: the ROM is read in blocks of up to 64 bytes into an array on the stack, and the function is called once for each block, in order. No logger is needed.
+
+**Parameters:**
+
+- `rom`: ROM index (0-3 for ROMs A-D)
+- `printer`: A function of the type `ContentPrinter`, `void (*)(const uint8_t *data, uint16_t length, uint16_t offset)`, which gets the bytes of a block, their number and the offset of the first one in the ROM
+
+**Returns:** `true` when every block was handed over; `false` when the ROM index is invalid, the bus is not mutable or `printer` is null, which is an error in the log, `ROM: printROMContents(): printer is null`
+
+The bus is checked once, before the first block. A block is valid only during the call, so copy what has to be kept. A function that releases the bus ends the walk: `Model1` refuses the next block, and logs it, and the call returns `false`.
+
+```cpp
+uint32_t sum = 0;
+
+void addBlock(const uint8_t *data, uint16_t length, uint16_t offset) {
+  for (uint16_t i = 0; i < length; i++) {
+    sum += data[i];
+  }
+}
+
+rom.printROMContents(0, addBlock); // ROM A, 64 bytes at a time
+```
+
 ## Dumping ROMs to SD Card
 
 ```cpp
@@ -220,7 +246,7 @@ Model1.deactivateTestSignal();
 - `HEXADECIMAL`: Display only hexadecimal values
 - `BOTH`: Display both hex and ASCII (default)
 
-`ROM.h` also declares the function pointer type `ContentPrinter`. No method of the library takes one.
+`ROM.h` also declares the function pointer type `ContentPrinter`, which [`printROMContents(rom, printer)`](#bool-printromcontentsuint8_t-rom-contentprinter-printer) takes.
 
 ## Notes
 
@@ -230,7 +256,7 @@ Model1.deactivateTestSignal();
 - Remember to call `Model1.deactivateTestSignal()` when finished
 - ROM identification is based on a table of known ROM checksums; a ROM set that is not in it, a damaged one for instance, is not recognized
 - The checksum calculation covers the entire ROM content
-- `printROMContents(rom)` requires a logger, set via `setLogger()` here or on `Model1`; `printROMContents(output, rom)` does not
+- `printROMContents(rom)` requires a logger, set via `setLogger()` here or on `Model1`; `printROMContents(output, rom)` and `printROMContents(rom, printer)` do not
 - A dump and a print run through `Model1`, which logs their details and failures to the logger set with `Model1.setLogger()`. A logger set on the ROM alone gets the errors of the ROM itself and one line for the outcome of a dump
 
 ## Example

@@ -252,6 +252,48 @@ bool ROM::printROMContents(Print &output, uint8_t rom, PRINT_STYLE style, bool r
     return Model1.printMemoryContents(output, addr, size, style, relative, bytesPerLine);
 }
 
+// Hand ROM contents to a function in blocks
+bool ROM::printROMContents(uint8_t rom, ContentPrinter printer)
+{
+    const __FlashStringHelper *function = F("printROMContents");
+
+    if (!_checkROMNumber(rom, function))
+        return false;
+
+    if (!printer)
+    {
+        ILogger::logErrF(getLogger(), F("ROM: printROMContents(): printer is null"));
+        return false;
+    }
+
+    // Verification of access, once for the whole ROM
+    if (!_checkMutability(function))
+        return false;
+
+    uint16_t addr = romStart(rom);
+    uint16_t size = romLength(rom);
+
+    // In blocks of 64 bytes on the stack, so that no buffer of the size of the
+    // ROM is allocated. Each block is read before the printer gets it, so a
+    // printer that releases the bus ends the walk with the next block, which
+    // Model1 refuses.
+    const uint16_t CHUNK_SIZE = 64;
+    uint8_t chunk[CHUNK_SIZE];
+    for (uint16_t offset = 0;; offset += CHUNK_SIZE)
+    {
+        uint16_t length = chunkLength(offset, size, CHUNK_SIZE);
+        if (length == 0)
+            break;
+
+        if (!Model1.readMemory((uint16_t)(addr + offset), chunk, length))
+            return false;
+
+        printer(chunk, length, offset);
+    }
+
+    return true;
+}
+
 // Check if the specified ROM number is valid
 bool ROM::_checkROMNumber(uint8_t rom, const __FlashStringHelper *function) const
 {

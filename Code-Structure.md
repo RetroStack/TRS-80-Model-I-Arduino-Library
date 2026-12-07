@@ -788,7 +788,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## ROM (ROM.h)
 
-- `typedef void (*ContentPrinter)(const uint8_t *data, uint16_t length, uint16_t offset)` // Signature of a function that takes a block of content, its length and its offset; nothing in the library uses it
+- `typedef void (*ContentPrinter)(const uint8_t *data, uint16_t length, uint16_t offset)` // Signature of a function that takes a block of content, its length and its offset; printROMContents() hands it a ROM block by block
 - `ROM()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
 - `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
@@ -804,6 +804,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool dumpAllROMsToSDF(const __FlashStringHelper* filename)` // Dump all ROMs combined to SD card file named by a FlashString; needs #include <SDCard.h> in the sketch
 - `bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to the logger in use; false without a logger or if refused
 - `bool printROMContents(Print &output, uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to custom output; false if refused
+- `bool printROMContents(uint8_t rom, ContentPrinter printer)` // Hand ROM contents to a function in blocks of up to 64 bytes, in order, each with its offset in the ROM; false if refused or printer is null
 
 ## ROM Signatures (ROMSignatures.h)
 
