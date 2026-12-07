@@ -17,6 +17,7 @@
 #include "TextFileViewer.h"
 #include "BinaryFileViewer.h"
 #include "DisplayRenderTarget.h"
+#include "FakeRenderTarget.h"
 
 // The current screen, which these tests know to be a probe
 static ProbeScreen *current()
@@ -605,6 +606,83 @@ static void testLoggerReplay()
     M1Shield.setScreen(new BlankScreen());
 }
 
+// A target whose push logs one line, as a target or a provider of a sketch
+// that logs in display() would; it draws on a display of its own, "M"
+class LoggingTarget : public FakeRenderTarget
+{
+private:
+    Adafruit_GFX _drawn;
+    unsigned _pushes = 0;
+
+public:
+    ILogger *logger = nullptr; // Where the line goes, once
+    unsigned logsAt = 0;       // The push, counted from 0, that logs it
+
+    LoggingTarget() : FakeRenderTarget("M"), _drawn(320, 240, "M") {}
+
+    Adafruit_GFX &getGFX() override { return _drawn; }
+
+    bool display() override
+    {
+        if (logger != nullptr && _pushes++ == logsAt)
+        {
+            ILogger *once = logger;
+            logger = nullptr;
+            once->info("logged by a push");
+        }
+        return FakeRenderTarget::display();
+    }
+};
+
+// The text drawn on one display in a text of calls, its characters joined
+static std::string textOn(const std::string &calls, const char *display)
+{
+    const std::string start = std::string(display) + " print \"";
+    std::string text;
+    size_t at = 0;
+    while (at < calls.size())
+    {
+        const size_t end = calls.find('\n', at);
+        const std::string line = calls.substr(at, end - at);
+        if (line.compare(0, start.size(), start) == 0)
+        {
+            text += line.substr(start.size(), line.size() - start.size() - 1);
+        }
+        at = (end == std::string::npos) ? calls.size() : end + 1;
+    }
+    return text;
+}
+
+static void testLoggerReplayLogged()
+{
+    printf("a line logged while a logger screen replays\n");
+
+    startShield("A", 320, 240);
+    LoggerScreen *logger = new LoggerScreen("Log");
+    logger->setLogBufferSize(2);
+    logger->info("First of the lines kept");
+    logger->info("Second of the lines kept");
+
+    // Push 0 is that of the frame open() draws, push 1 the first of the replay
+    LoggingTarget mirror;
+    mirror.logger = logger->asLogger();
+    mirror.logsAt = 1;
+    M1Shield.getRenderManager().addRenderTarget(&mirror);
+    takeCalls();
+    M1Shield.setScreen(logger);
+    const std::string calls = takeCalls();
+    const std::string onA = textOn(calls, "A");
+
+    CHECK(mirror.logger == nullptr, "a push of the replay logs a line to the screen");
+    CHECK(onA.find("First of the lines kept") != std::string::npos && onA.find("Second of the lines kept") != std::string::npos,
+          "the two lines the full buffer holds are replayed whole, though the line logged during the replay would have taken the place of the first");
+    CHECK(countLines(onA + textOn(calls, "M"), "logged by a push") == 1, "the line logged during the replay is drawn once, by the push that logged it, and is not replayed from the buffer");
+    CHECK(logger->getLogBufferCount() == 2, "the buffer still holds its two lines");
+
+    M1Shield.getRenderManager().removeRenderTarget(&mirror);
+    M1Shield.setScreen(new BlankScreen());
+}
+
 // The time M1Shield has looked every 50 ms, with what the screens noted
 static std::string waitNoting(unsigned long ms)
 {
@@ -1124,6 +1202,7 @@ void testScreenFlow()
     testConsoleOverlayRestore();
     testLoggerLineStart();
     testLoggerReplay();
+    testLoggerReplayLogged();
     testAutoForwardStart();
     testAlert();
     testConfirm();

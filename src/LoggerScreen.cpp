@@ -206,6 +206,7 @@ LoggerScreen::LoggerScreen(const char *title) : ConsoleScreen(),
                                                 _showTimestamps(true),
                                                 _timestampsExplicit(false), // Without a choice of the sketch, the size of the display decides
                                                 _useColorCoding(true),
+                                                _replaying(false),
                                                 _startTime(millis()),
                                                 _logBuffer(nullptr),        // No buffer until one is asked for
                                                 _bufferSize(0),
@@ -567,8 +568,13 @@ void LoggerScreen::_logLine(ILogger::Level level, const char *message)
 {
     const unsigned long elapsed = millis() - _startTime;
 
-    // Add to buffer regardless of whether screen is active
-    _addToBuffer(level, elapsed, message);
+    // Add to buffer regardless of whether screen is active, except while the
+    // buffer is replayed: a line kept then could free the message being drawn
+    // and shift the entries under the replay
+    if (!_replaying)
+    {
+        _addToBuffer(level, elapsed, message);
+    }
 
     // Display the log line if screen is active
     if (isActive())
@@ -740,13 +746,16 @@ void LoggerScreen::_replayBuffer()
         first--;
     }
 
-    // Replay those entries in chronological order, from the oldest one on
+    // Replay those entries in chronological order, from the oldest one on.
+    // A line logged while they are drawn is drawn, not kept.
+    _replaying = true;
     for (uint16_t i = first; i < _bufferCount; i++)
     {
         const LogEntry &entry = _logBuffer[ringSlot(_bufferSize, _bufferHead, _bufferCount, i)];
 
         _printLine((ILogger::Level)entry.level, entry.elapsed, entry.message);
     }
+    _replaying = false;
 
     _setPagingBlocking(wasBlocking);
 }

@@ -208,9 +208,10 @@ The buffer keeps the last lines that were logged, so that a logger screen can sh
 
 How it works:
 
-- Every line is put into the buffer when it is logged, whether or not the screen is open. A full buffer drops its oldest line. Text printed with `print()` is not a line and is not kept, see [ILogger Compatibility](#ilogger-compatibility).
+- Every line is put into the buffer when it is logged, whether or not the screen is open, except while the buffer is replayed. A full buffer drops its oldest line. Text printed with `print()` is not a line and is not kept, see [ILogger Compatibility](#ilogger-compatibility).
 - When the screen is opened, the newest lines that fit one page are replayed, from the oldest of them to the newest, so that no page is drawn only to be cleared. A line that wraps onto several rows counts with all of them; the newest line is replayed even where it alone takes more than the page. The replay does not wait at a full page, whatever the paging mode: a page that fills is cleared by the line that follows. Afterwards a page waits as it did before the replay, also in a subclass that switched waiting off with `_setPagingBlocking(false)`.
 - A replayed line shows the time it was logged at, and is drawn with the timestamp, color and text size settings of the replay.
+- A line logged to the screen while the replay draws, for example by a render target or a display provider whose `display()` logs through `asLogger()`, is drawn but not kept: kept, it could free the line being drawn and shift the lines that are still to come.
 - **The buffer belongs to the screen.** It is replayed when the screen opens, which happens once: `M1Shield` deletes the screen, and the buffer with it, when another screen takes over. A logger screen created later starts with an empty buffer.
 - A line is kept as its message, without time and level. A line for which there is no memory is not kept. A full buffer has dropped its oldest line by then, to make room, and holds one line fewer; `getLogBufferCount()` says so.
 

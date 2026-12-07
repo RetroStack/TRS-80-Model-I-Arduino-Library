@@ -19,6 +19,7 @@ private:
     bool _showTimestamps;     // Choice made with setTimestampEnabled(); without one the size of the display decides
     bool _timestampsExplicit; // True once setTimestampEnabled() has been called
     bool _useColorCoding;     // Whether to use color coding for different log levels
+    bool _replaying;          // True while open() replays the buffer: a line logged then is drawn, not kept
     unsigned long _startTime; // Start time for relative timestamps
 
     // Rotational logging buffer

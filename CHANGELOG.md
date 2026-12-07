@@ -136,6 +136,14 @@ the code. The release commit gives this entry its version, date and title.
   the `InputState`, over whatever the sketch kept there. A value outside
   `InputButton` is now no press and leaves the state as it was. The
   library's own calls pass only valid buttons.
+- **LoggerScreen:** a line logged to a `LoggerScreen` while `open()`
+  replayed its buffer was kept, which freed the message being drawn when the
+  buffer was full and moved the lines still to come. Such a line came from a
+  render target or a display provider whose `display()` logs through
+  `asLogger()`, or from the one-time push error of `M1Shield` with the
+  screen as its logger. The rest of the message was read from freed memory,
+  and a line could be replayed twice or not at all. A line logged during the
+  replay is now drawn and not kept.
 
 ### Added
 
