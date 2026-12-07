@@ -322,6 +322,14 @@ the code. The release commit gives this entry its version, date and title.
 
 ### Added
 
+- **Keyboard:** `Keyboard::readState(state)` reads all eight rows of the
+  matrix into an array of `KeyboardChangeIterator::ROWS` bytes in one call,
+  and leaves the state that `changes()` compares with alone. It checks the
+  bus once: a refusal is one error in the log, `false`, and the array as it
+  was. Eight `readRow()` calls logged eight errors and returned rows of
+  zeros, which read as a keyboard with no key down. Two states read with it
+  can be compared with a `KeyboardChangeIterator` of the sketch's own.
+
 ### Changed
 
 - **Model1:** `Model1.activateWaitSignal()` and

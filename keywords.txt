@@ -367,6 +367,7 @@ dumpMemoryToSDF	KEYWORD2
 Keyboard	KEYWORD1
 isKeyPressed	KEYWORD2
 readRow	KEYWORD2
+readState	KEYWORD2
 changes	KEYWORD2
 getFirstJustPressedKey	KEYWORD2
 

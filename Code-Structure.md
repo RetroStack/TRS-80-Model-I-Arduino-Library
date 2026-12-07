@@ -667,6 +667,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool isKeyPressed() const` // Check if any key is currently pressed; false if refused
 - `bool isKeyPressed(uint8_t row, uint8_t column) const` // Check if the key at a row and column (0-7 each) is pressed now, leaving changes() as it is; false if refused or out of range
 - `uint8_t readRow(uint8_t row) const` // Read the keys of a row (0-7) as they are now, bit 0 for column 0, leaving changes() as it is; 0 if refused or out of range
+- `bool readState(uint8_t (&state)[KeyboardChangeIterator::ROWS]) const` // Read all eight rows as they are now, one byte each as readRow() gives it, leaving changes() as it is; false if refused, with state left as it was
 - `bool isShiftPressed() const` // Check if the shift key is pressed now, leaving changes() as it is; false if refused
 - `KeyboardChangeIterator changes()` // Get iterator for recent keyboard changes; no changes if refused
 - `uint8_t getFirstJustPressedKey()` // Get first key that was just pressed; 0 if none or refused

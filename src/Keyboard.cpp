@@ -44,8 +44,8 @@ static inline uint16_t rowAddress(uint8_t row)
 }
 
 // Read the rows of the matrix as they are now, one byte for each row. Inlined
-// into update() and changes(), where the rows are read one right after the
-// other, without a call and a return around the scan.
+// into update(), changes() and readState(), where the rows are read one right
+// after the other, without a call and a return around the scan.
 __attribute__((always_inline)) inline void Keyboard::_readMatrix(uint8_t (&state)[KeyboardChangeIterator::ROWS]) const
 {
     for (int i = 0; i < KeyboardChangeIterator::ROWS; i++)
@@ -78,6 +78,18 @@ uint8_t Keyboard::readRow(uint8_t row) const
         return 0;
 
     return Model1.readMemory(rowAddress(row));
+}
+
+// Read all rows of the matrix as they are now, leaving the saved state alone
+bool Keyboard::readState(uint8_t (&state)[KeyboardChangeIterator::ROWS]) const
+{
+    // Verification of access, once for the whole matrix. A refused state is
+    // left as it was, where zeros would read as a keyboard with every key up.
+    if (!_checkMutability(F("readState")))
+        return false;
+
+    _readMatrix(state);
+    return true;
 }
 
 // Check if the key at a row and column of the matrix is pressed now

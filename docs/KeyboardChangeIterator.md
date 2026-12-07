@@ -27,7 +27,7 @@ KeyboardChangeIterator(const uint8_t *previous, const uint8_t *current);
 
 Takes two keyboard states of `KeyboardChangeIterator::ROWS` (8) bytes each: one byte for each row of the matrix, bit `n` of it set while the key in column `n` is down. Both are copied, and the iterator is put on the first key that differs. With a null pointer for either state the iterator has no changes.
 
-`Keyboard::changes()` constructs the iterator from the state it saved and the state it has just read. Construct one yourself to compare two states of your own, such as two rows of bytes collected with `Keyboard::readRow()`.
+`Keyboard::changes()` constructs the iterator from the state it saved and the state it has just read. Construct one yourself to compare two states of your own, such as two read with `Keyboard::readState()`.
 
 ## Iterating
 

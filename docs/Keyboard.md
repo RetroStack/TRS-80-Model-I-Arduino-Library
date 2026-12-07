@@ -16,6 +16,7 @@ The `Keyboard` class provides high-level access to the TRS-80 Model I keyboard. 
 - [Live Queries](#live-queries)
   - [isKeyPressed (row, column)](#bool-iskeypresseduint8_t-row-uint8_t-column-const)
   - [readRow](#uint8_t-readrowuint8_t-row-const)
+  - [readState](#bool-readstateuint8_t-statekeyboardchangeiteratorrows-const)
   - [isShiftPressed](#bool-isshiftpressed-const)
 - [KeyboardChangeIterator](#keyboardchangeiterator)
 - [Special Key Codes](#special-key-codes)
@@ -91,9 +92,9 @@ Use this to detect both presses and releases of all keys that have changed.
 
 ## Live Queries
 
-These three read the matrix as it is at the moment of the call. They do not touch the state that `update()`, `changes()` and `getFirstJustPressedKey()` compare with, so they can be called as often as needed, between those calls as well, and no change is lost to them. They also see what the change methods cannot: a key that was already down at the first `update()` never shows up in `changes()`, and is reported here.
+These four read the matrix as it is at the moment of the call. They do not touch the state that `update()`, `changes()` and `getFirstJustPressedKey()` compare with, so they can be called as often as needed, between those calls as well, and no change is lost to them. They also see what the change methods cannot: a key that was already down at the first `update()` never shows up in `changes()`, and is reported here.
 
-Each call checks the bus once and reads one row. When the bus is not mutable it logs one error, under the name of `readRow()` for all three, and reports the key as not pressed. A row or column above 7 is logged as one error and reported as not pressed, without a bus access.
+`isKeyPressed(row, column)`, `readRow()` and `isShiftPressed()` each check the bus once and read one row. When the bus is not mutable each logs one error, under the name of `readRow()` for all three, and reports the key as not pressed. A row or column above 7 is logged as one error and reported as not pressed, without a bus access. `readState()` checks the bus once and reads all eight rows; when the bus is not mutable it logs one error under its own name, returns `false` and leaves the array as it was.
 
 ### `bool isKeyPressed(uint8_t row, uint8_t column) const`
 
@@ -117,6 +118,31 @@ Returns the eight keys of a row as they are now.
 - `row`: Row of the matrix (0-7)
 
 **Returns:** One bit per column, bit 0 for column 0, set while the key is down; 0 when refused or out of range
+
+### `bool readState(uint8_t (&state)[KeyboardChangeIterator::ROWS]) const`
+
+Reads all eight rows as they are now into a keyboard state: byte `n` of the array is row `n`, as `readRow(n)` gives it. A refusal is one error in the log and a `false`, where eight `readRow()` calls would log eight errors and return rows of zeros, which look like a keyboard with no key down. Two states read this way can be compared with a [KeyboardChangeIterator](KeyboardChangeIterator.md#constructor) of your own.
+
+**Parameters:**
+
+- `state`: Array of `KeyboardChangeIterator::ROWS` (8) bytes that receives the rows
+
+**Returns:** true when the rows were read, false when the bus is not mutable and `state` stayed as it was
+
+```cpp
+uint8_t before[KeyboardChangeIterator::ROWS];
+uint8_t after[KeyboardChangeIterator::ROWS];
+
+if (keyboard.readState(before))
+{
+    delay(500);
+    if (keyboard.readState(after))
+    {
+        KeyboardChangeIterator it(before, after);
+        // Walk what changed in the half second
+    }
+}
+```
 
 ### `bool isShiftPressed() const`
 
