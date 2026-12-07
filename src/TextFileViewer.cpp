@@ -501,9 +501,7 @@ void TextFileViewer::_drawContent()
     // the file no longer has.
     if (!isFileLoaded() || _linesOnCurrentPage == 0)
     {
-        char text[UI_TEXT_SIZE];
-        strcpy_P(text, (const char *)uiText(isFileLoaded() ? UI_TEXT_PAGE_EMPTY : UI_TEXT_LOADING));
-        _drawContentMessage(text);
+        _drawContentMessage(uiText(isFileLoaded() ? UI_TEXT_PAGE_EMPTY : UI_TEXT_LOADING));
         return;
     }
 

@@ -725,6 +725,8 @@ void _setErrorState(String message);
 void _clearErrorState();
 bool _hasErrorState() const;
 void _drawContentMessage(const char *message);
+void _drawContentMessage(const __FlashStringHelper *message);
+void _drawContentMessage(decltype(nullptr));
 ```
 
 Protected. A screen that is open and cannot show its content, because a card is missing or a file cannot be read, shows a message in place of it and stays open.
@@ -732,7 +734,7 @@ Protected. A screen that is open and cannot show its content, because a card is 
 - `_setErrorState()` shows `message` centered in the primary content area, across and up and down as the dialogs center their text, on one line that is cut with `...` where it is too long, in size 2 (size 1 on a small display). `_drawContent()` is not called while it stands, and the header shows no list position. On a display without a footer, the hints the footer would show, such as `[S] Retry` and `[M] Back`, stand one line under the message, in their compact form and in size 1, where the area has room for them; they follow when the hints change. An open screen is drawn again at once, and the log gets one warning with the message that is shown: where there is no memory for the copy of a message from RAM, "Out of memory" takes its place, and an error about the copy comes before the warning. The warning for "Out of memory" is skipped while less than `ALLOC_FAILURE_LOG_STACK` (800) bytes are free between the heap and the stack (see [ILogger](ILogger.md#notes)).
 - The flash form keeps the pointer it is given. The C-string and `String` forms keep a copy, so that a message built at run time can be shown; without memory for the copy a fixed message from flash says so instead. `nullptr` clears the error state, and so does a `String` without text, as one that found no memory or one made from `nullptr`, which logs an error that says so.
 - `_clearErrorState()` brings the content back and frees the copy. `_hasErrorState()` tells whether a message is showing.
-- `_drawContentMessage()` clears the primary content area of the display being drawn and draws `message` the way an error is shown: same place, color and size. Call it from `_drawContent()` while the screen has nothing to show that is not an error, such as a list without entries or content that is still being read. It sets no state, and `_hasErrorState()` stays as it is. The menu, the file browser and the viewers draw their notes with it.
+- `_drawContentMessage()` clears the primary content area of the display being drawn and draws `message` the way an error is shown: same place, color and size. Call it from `_drawContent()` while the screen has nothing to show that is not an error, such as a list without entries or content that is still being read. It sets no state, and `_hasErrorState()` stays as it is. The flash form draws an `F()` text or a text of `UITexts.h` from where it lies, without a copy on the stack. `nullptr` clears the area and draws no text, as a null C string does; the `decltype(nullptr)` form keeps that call from being ambiguous between the other two. The menu, the file browser and the viewers draw their notes with the flash form.
 
 ```cpp
 class BufferScreen : public ContentScreen {

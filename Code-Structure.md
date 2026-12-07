@@ -402,6 +402,8 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void _clearErrorState()` // Resume drawing content
 - `bool _hasErrorState() const` // Whether an error is being shown
 - `void _drawContentMessage(const char* message)` // Clear the primary content area and draw a text in its middle, as an error is shown: for _drawContent() of a screen that has no content to show
+- `void _drawContentMessage(const __FlashStringHelper* message)` // The same for a text in flash (F() macro), read where it lies
+- `void _drawContentMessage(decltype(nullptr))` // The same without a text, which a call with nullptr would leave ambiguous: the area is cleared and stays empty
 - `void _setTitleFromPath(const char* path, const __FlashStringHelper* fallback)` // Protected: title the screen with the name of the file a path names, without the folders that lead to it, or with the fallback for a path that names none
 - `void _fillContentArea(uint16_t rawColor)` // Fill the primary content area of the display being drawn with a raw RGB565 color, converted for it; draws nothing else and pushes nothing
 - `void _drawHeader()` // Draw the header region with the title, at the largest text size at which it fits, and, for a list that does not fit one page, the position in it
@@ -1409,9 +1411,9 @@ The control hints of the UI screens in one vocabulary, `[key] Verb`, held once i
 
 ## UI Texts (UITexts.h)
 
-What the file screens say when a card, a folder or a file cannot be shown, in one wording and held once in flash. Every screen that meets a condition shows the text of that condition, and each text fits the content area and the notification band of every display at the size it is drawn there. Constants only, so it also compiles on the host; `uiText()` in `utils.h` gives a text as the `F()` forms of the screens take it.
+What the screens say when there is nothing to show or something cannot be shown, and what they notify, in one wording and held once in flash. Every screen that meets a condition shows the text of that condition, and each text fits the content area and the notification band of every display at the size it is drawn there. Constants only, so it also compiles on the host; `uiText()` in `utils.h` gives a text as the `F()` forms of the screens take it.
 
-- `enum UIText : uint8_t` // UI_TEXT_LOADING "Loading...", UI_TEXT_NO_CARD "No SD card", UI_TEXT_NO_FOLDER "Cannot open folder", UI_TEXT_NO_FILE "Cannot open file", UI_TEXT_NO_READ "Cannot read file", UI_TEXT_NO_MEMORY "Out of memory", UI_TEXT_NO_ROOT "Invalid root folder", UI_TEXT_OUTSIDE_ROOT "Outside root folder", UI_TEXT_FOLDER_EMPTY "Folder is empty", UI_TEXT_FILE_EMPTY "File is empty", UI_TEXT_PAGE_EMPTY "Page is empty", UI_TEXT_AUTO_ON "Auto-paging on", UI_TEXT_AUTO_OFF "Auto-paging off", UI_TEXT_NOT_ALL_SHOWN "Not all files shown", UI_TEXT_SHOWN_OF "Showing %u of %u"; UI_TEXT_COUNT is their number
+- `enum UIText : uint8_t` // UI_TEXT_LOADING "Loading...", UI_TEXT_NO_CARD "No SD card", UI_TEXT_NO_FOLDER "Cannot open folder", UI_TEXT_NO_FILE "Cannot open file", UI_TEXT_NO_READ "Cannot read file", UI_TEXT_NO_MEMORY "Out of memory", UI_TEXT_NO_ROOT "Invalid root folder", UI_TEXT_OUTSIDE_ROOT "Outside root folder", UI_TEXT_FOLDER_EMPTY "Folder is empty", UI_TEXT_FILE_EMPTY "File is empty", UI_TEXT_PAGE_EMPTY "Page is empty", UI_TEXT_AUTO_ON "Auto-paging on", UI_TEXT_AUTO_OFF "Auto-paging off", UI_TEXT_NOT_ALL_SHOWN "Not all files shown", UI_TEXT_NO_ITEMS "No items", UI_TEXT_SHOWN_OF "Showing %u of %u", which stays last; UI_TEXT_COUNT is their number
 - `UI_TEXTS` // The texts in flash, one after the other in the order of UIText, each with its terminator
 - `UI_TEXT_SIZE` // Characters of the longest text, and its terminator (20)
 

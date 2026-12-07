@@ -101,7 +101,7 @@ The copies that fail are logged as an error, in one line for the call, and the r
 
 ### `void clearMenuItems()`
 
-Frees all items and redraws. A menu without items shows a short note in place of the rows, has no selection, and nothing on it can be activated.
+Frees all items and redraws. A menu without items shows "No items" in place of the rows, the text of `UI_TEXT_NO_ITEMS` in `UITexts.h`, has no selection, and nothing on it can be activated.
 
 ### `void refreshMenu()`
 

@@ -433,6 +433,13 @@ the code. The release commit gives this entry its version, date and title.
   `CompositeLogger::hasLogger()` takes a `const ILogger *` and a
   `const ILogger &`, so a logger held as const can be asked about without a
   cast; every call that compiled before compiles as it did.
+- **ContentScreen:** the protected `_drawContentMessage()` takes a text in
+  flash, `_drawContentMessage(F("..."))` or a text of `UITexts.h`, and draws
+  it from where it lies; `_drawContentMessage(nullptr)` still compiles beside
+  it. The menu, the file browser and both viewers no longer copy their notes
+  onto the stack first. `UITexts.h` has `UI_TEXT_NO_ITEMS`, the "No items" of
+  an empty menu, before `UI_TEXT_SHOWN_OF`, which stays last and is one
+  higher.
 
 ### Changed
 

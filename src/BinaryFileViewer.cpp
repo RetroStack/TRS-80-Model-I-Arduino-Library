@@ -225,9 +225,7 @@ void BinaryFileViewer::_drawContent()
     // place of the page, where an error would stand, as the text viewer does.
     if (_pageBuffer == nullptr || _fileSize == 0)
     {
-        char text[UI_TEXT_SIZE];
-        strcpy_P(text, (const char *)uiText((_pageBuffer == nullptr) ? UI_TEXT_LOADING : UI_TEXT_FILE_EMPTY));
-        _drawContentMessage(text);
+        _drawContentMessage(uiText((_pageBuffer == nullptr) ? UI_TEXT_LOADING : UI_TEXT_FILE_EMPTY));
         return;
     }
 

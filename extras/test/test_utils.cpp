@@ -4309,14 +4309,14 @@ static std::string uiTextOf(uint8_t value)
 
 static void testUITexts()
 {
-    printf("UI texts: one wording for a card, a folder or a file that cannot be shown\n");
+    printf("UI texts: one wording for what the screens cannot show, have nothing to show for, or notify\n");
 
     // What each value says. The table lies in flash as one block, so a text
     // that is added in the wrong place moves every text behind it.
     static const char *const wording[UI_TEXT_COUNT] = {
         "Loading...", "No SD card", "Cannot open folder", "Cannot open file", "Cannot read file", "Out of memory",
         "Invalid root folder", "Outside root folder", "Folder is empty", "File is empty", "Page is empty",
-        "Auto-paging on", "Auto-paging off", "Not all files shown", "Showing %u of %u"};
+        "Auto-paging on", "Auto-paging off", "Not all files shown", "No items", "Showing %u of %u"};
 
     bool reached = true;
     size_t longest = 0;

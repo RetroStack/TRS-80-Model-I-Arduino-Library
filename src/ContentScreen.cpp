@@ -476,13 +476,6 @@ void ContentScreen::_drawPrimaryContent()
     }
 }
 
-// Draw a message in place of the primary content
-//
-// The area is cleared and the text stands in its middle, on one line that is
-// cut to the width of the area: in size 2, and in size 1 on a small display.
-// An error state is shown this way, and so is what a screen draws from
-// _drawContent() while it has no content: every screen then says it in the
-// same place. Without a text the area is cleared and stays empty.
 // Draw the hints that leave an error state on a target without a footer,
 // where no footer shows them: compact, centered, one line under the message
 // of the error, where the content area has room for it
@@ -522,9 +515,28 @@ void ContentScreen::_fillContentArea(uint16_t rawColor)
     M1Shield.getGFX().fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(), M1Shield.convertColor(rawColor));
 }
 
+// Draw a message in place of the primary content
+//
+// The area is cleared and the text stands in its middle, on one line that is
+// cut to the width of the area: in size 2, and in size 1 on a small display.
+// An error state is shown this way, and so is what a screen draws from
+// _drawContent() while it has no content: every screen then says it in the
+// same place. Without a text the area is cleared and stays empty.
 void ContentScreen::_drawContentMessage(const char *message)
 {
     _drawMessage(message, false);
+}
+
+// The same for a text in flash, drawn from where it lies without a copy
+void ContentScreen::_drawContentMessage(const __FlashStringHelper *message)
+{
+    _drawMessage((const char *)message, true);
+}
+
+// The same without a text: the area is cleared and stays empty
+void ContentScreen::_drawContentMessage(decltype(nullptr))
+{
+    _drawMessage(nullptr, false);
 }
 
 // Title the screen with the name of the file a path names, "LEVEL2.ROM" for

@@ -1287,9 +1287,7 @@ void FileBrowser::_drawContent()
         return;
     }
 
-    char text[UI_TEXT_SIZE];
-    strcpy_P(text, (const char *)uiText(UI_TEXT_LOADING));
-    _drawContentMessage(text);
+    _drawContentMessage(uiText(UI_TEXT_LOADING));
 }
 
 // Draw the footer with the hints for the state the browser is in: none while

@@ -245,10 +245,7 @@ void MenuScreen::_drawContent()
     // list could not be allocated says that
     if (_menuItemCount == 0)
     {
-        char text[24];
-        strncpy_P(text, _isListLost ? (const char *)uiText(UI_TEXT_NO_MEMORY) : PSTR("No items"), sizeof(text) - 1);
-        text[sizeof(text) - 1] = '\0';
-        _drawContentMessage(text);
+        _drawContentMessage(uiText(_isListLost ? UI_TEXT_NO_MEMORY : UI_TEXT_NO_ITEMS));
         gfx.endWrite();
         return;
     }

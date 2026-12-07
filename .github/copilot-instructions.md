@@ -109,7 +109,9 @@ void setTitleF(const __FlashStringHelper *title); // F-string version
 3. **Consistent naming** - F-string versions always end with `F`
 4. **Memory efficient delegation** - String versions call `.c_str()` and delegate to C-string version
 5. **Constructors overload by type** - A constructor cannot carry the `F` suffix, so it takes a FlashString through an overload: `explicit LoggerScreen(const __FlashStringHelper *title)` beside `explicit LoggerScreen(const char *title)` and `explicit LoggerScreen(String title)`.
-6. **One stated exception** - The protected `ContentScreen::_setErrorState()` takes a FlashString through an overload as well, `_setErrorState(const __FlashStringHelper *message)`, beside its `const char *` and `String` forms. There is no `_setErrorStateF()`; the file screens call the overload, and a new name would add a protected name to classes whose size is watched.
+6. **Stated exceptions** - A short list of protected helpers takes a FlashString through an overload as well, with no `F` name, because a new name would add a protected name to classes whose size is watched:
+   - `ContentScreen::_setErrorState(const __FlashStringHelper *message)`, beside its `const char *` and `String` forms; there is no `_setErrorStateF()`, and the file screens call the overload.
+   - `ContentScreen::_drawContentMessage(const __FlashStringHelper *message)`, beside its `const char *` form, with `_drawContentMessage(decltype(nullptr))` so that a call with `nullptr` stays unambiguous. It has no `String` form.
 
 ## Code Standards
 
@@ -131,7 +133,7 @@ The `includes=` line of the library.properties file in the root lists the two en
 Each of these has one home. Use it instead of writing the value or the text again:
 
 - **Colors and metrics of the screens**: `UITheme.h`, with the palette, the character cell (`UI_CHAR_WIDTH`, `uiCharWidth()`) and the regions of the chrome
-- **What the file screens say** when a card, a folder or a file cannot be shown: `UITexts.h`
+- **What the screens say** when there is nothing to show or something cannot be shown, and what they notify: `UITexts.h`
 - **Footer hints** such as `[M] Back`: `UIHints.h`
 - **Address ranges of the Model I**: `M1MemoryMap.h`
 - **Pins**: the bus in `port_config.h` (`PIN_<SIGNAL>_NUMBER` and the runs of the two buses), the SD select pin as `SDCardClass::SELECT_PIN`, the parts of the shield at the top of `M1Shield.cpp`

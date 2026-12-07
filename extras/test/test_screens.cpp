@@ -23,6 +23,7 @@
 #include <SD.h>
 #include <cstring>
 #include <new>
+#include <utility>
 
 static void testDrawLog()
 {
@@ -738,6 +739,76 @@ static void testLoggerAdapterReuse()
     M1Shield.setScreen(new BlankScreen());
 }
 
+// A content screen that draws the note of a screen without content, in the
+// form of _drawContentMessage() a test picks: 'R' a text in RAM, 'F' the
+// same text in flash, 'N' nullptr and '0' a null C string
+class MessageProbe : public ProbeScreen
+{
+protected:
+    void _drawContent() override
+    {
+        switch (form)
+        {
+        case 'R':
+            _drawContentMessage("No items");
+            break;
+        case 'F':
+            _drawContentMessage(F("No items"));
+            break;
+        case 'N':
+            _drawContentMessage(nullptr);
+            break;
+        default:
+            _drawContentMessage((const char *)nullptr);
+            break;
+        }
+    }
+
+    // Whether a call of _drawContentMessage() with a T compiles; P puts the
+    // lookup off until the class is complete
+    template <typename T, typename P = MessageProbe>
+    static auto takes(int) -> decltype(std::declval<P &>()._drawContentMessage(std::declval<T>()), true) { return true; }
+    template <typename T>
+    static bool takes(...) { return false; }
+
+public:
+    char form;
+
+    explicit MessageProbe(const char *probeName) : ProbeScreen(probeName), form('R') {}
+    template <typename T>
+    static bool drawsFrom() { return takes<T>(0); }
+};
+
+// The note in place of the content, from each form of _drawContentMessage()
+static void testContentMessageForms()
+{
+    printf("the note of a screen without content, from RAM, from flash or nullptr\n");
+
+    CHECK(MessageProbe::drawsFrom<const __FlashStringHelper *>(), "_drawContentMessage() takes a text in flash");
+    CHECK(MessageProbe::drawsFrom<std::nullptr_t>() && MessageProbe::drawsFrom<const char(&)[9]>(), "a call with nullptr and one with a string literal compile beside it");
+
+    startShield("A", 320, 240);
+    MessageProbe *probe = new MessageProbe("Probe");
+    M1Shield.setScreen(probe);
+    takeCalls();
+    probe->refresh();
+    const std::string fromRam = takeCalls();
+    probe->form = 'F';
+    probe->refresh();
+    const std::string fromFlash = takeCalls();
+    CHECK(fromRam.find(" print \"No items\"") != std::string::npos && fromFlash == fromRam, "a text in flash draws what the same text from RAM draws, given as a literal");
+
+    probe->form = '0';
+    probe->refresh();
+    const std::string fromNull = takeCalls();
+    probe->form = 'N';
+    probe->refresh();
+    const std::string fromNullptr = takeCalls();
+    CHECK(fromNull.find(" print \"No items\"") == std::string::npos && fromNull.find(" fillRect ") != std::string::npos && fromNullptr == fromNull,
+          "nullptr clears the area and draws no text there, as a null C string does");
+    takeEvents();
+}
+
 // With --trace the draw-call trace of test_screens_trace.cpp, in place of the checks
 int main(int argc, char **argv)
 {
@@ -764,6 +835,7 @@ int main(int argc, char **argv)
     testScreenFlow();
     testScreenLists();
     testScreenViewers();
+    testContentMessageForms();
 
     return checkSummary();
 }
