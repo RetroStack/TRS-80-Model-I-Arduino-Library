@@ -4201,6 +4201,10 @@ static void testHexRow()
         }
     }
     CHECK(everyByte, "on every width up to 1200 pixels a row of the layout shows each of its bytes and their characters");
+
+    CHECK(hexRowOf(0x1F8, 6, nullptr, 3, 4, true) == "0001F8: |-- -- -- -- |     ", "no bytes count as none, whatever the count: every place is past the end");
+    const HexRowLengths none = formatHexRow(nullptr, 0x1F8, 6, text, 3, 4, true);
+    CHECK(none.address == 0 && none.bytes == 0 && none.chars == 0, "without a buffer nothing is written and every length is 0");
 }
 
 // A row of a memory dump as formatDumpRow() writes it, or a note when the length
@@ -4244,6 +4248,9 @@ static void testDumpRow()
     const std::string widest = dumpRowOf(0x1234, wide, 60, 60, true, true);
     CHECK(widest.size() == 249 && widest.substr(0, 9) == "1234: 20 " && widest.substr(widest.size() - 66) == "5B  | !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[|", "60 bytes per row, the most printMemoryContents() takes: 249 characters");
     CHECK(dumpRowOf(0x1234, wide, 1, 60, true, true).size() == 190, "a short row of the widest layout keeps the width of its bytes");
+
+    CHECK(dumpRowOf(0x3C08, nullptr, 3, 8, true, true) == "3C08: " + std::string(24, ' ') + " ||", "no bytes count as none, whatever the count: a row without bytes");
+    CHECK(formatDumpRow(nullptr, 0x3C00, text, 8, 8, true, true) == 0, "without a buffer nothing is written and the length is 0");
 }
 
 // isPrintableAscii() is true from 0x20 to 0x7E, and for a char it answers what

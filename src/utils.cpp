@@ -2432,6 +2432,8 @@ uint16_t textWholeColumns(uint16_t width, uint8_t margin, uint8_t textSize)
 // buffer holds and what hexViewLayout() gives a row at the most. The
 // characters are those of the bytes from 0x20 to 0x7E; a control byte, DEL
 // and a byte above it, which the font draws as some symbol, show as '.'.
+// Without a buffer nothing is written and every length is 0; without bytes
+// every place is past the end.
 static_assert(HEX_ROW_SIZE >= (8 + 2 + 1) + (3 * HEX_ROW_BYTES + 1) + (1 + HEX_ROW_BYTES + 1),
               "HEX_ROW_SIZE holds the address, the bytes and the characters of a row of HEX_ROW_BYTES bytes");
 HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const uint8_t *bytes, uint8_t count, uint8_t perRow, bool chars)
@@ -2441,6 +2443,14 @@ HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const
     { return (char)((nibble < 10) ? ('0' + nibble) : ('A' + nibble - 10)); };
     HexRowLengths lengths = {0, 0, 0};
 
+    if (buffer == nullptr)
+    {
+        return lengths;
+    }
+    if (bytes == nullptr)
+    {
+        count = 0;
+    }
     if (digits > 8)
     {
         digits = 8;
@@ -2506,12 +2516,22 @@ HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const
 // of the perLine places behind them, so that the bars of a short last row stand
 // where the rows above have them; with hex and ascii both, " |"; with ascii, a
 // character for each byte, the byte itself from 0x20 to 0x7E and '.' for any
-// other, a short row unpadded; and with both a closing '|'.
+// other, a short row unpadded; and with both a closing '|'. Without a buffer
+// nothing is written and the length is 0; without bytes the row has none.
 uint16_t formatDumpRow(char *buffer, uint16_t address, const uint8_t *bytes, uint16_t count, uint16_t perLine, bool hex, bool ascii)
 {
     // A digit computed, not looked up: a table of the 16 would lie in RAM
     auto hexDigit = [](uint8_t nibble) -> char
     { return (char)((nibble < 10) ? ('0' + nibble) : ('A' + nibble - 10)); };
+
+    if (buffer == nullptr)
+    {
+        return 0;
+    }
+    if (bytes == nullptr)
+    {
+        count = 0;
+    }
 
     char *out = buffer;
     for (int8_t shift = 12; shift >= 0; shift -= 4)

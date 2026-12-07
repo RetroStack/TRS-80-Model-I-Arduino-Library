@@ -174,6 +174,12 @@ the code. The release commit gives this entry its version, date and title.
   `CompositeLogger` that called `_logFormatted()` itself got its line
   forwarded while the composite was muted or the level lay below its
   minimum level; such a line is now dropped, as on the other loggers.
+- **Utils:** `formatHexRow()` and `formatDumpRow()` wrote through a null
+  buffer and read through null bytes, where the other helpers of `utils.h`
+  that fill a buffer return at once. Without a buffer they now write
+  nothing and return 0, every length 0 for `formatHexRow()`, and null bytes
+  count as none: the row shows no bytes, whatever the count. Their comments,
+  and that of `copyStringAt()`, say which pointers must be given.
 
 ### Added
 
