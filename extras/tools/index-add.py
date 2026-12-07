@@ -2,30 +2,45 @@
 # Add index lines for declarations of one header, taken from the header itself.
 # Usage: python3 extras/tools/index-add.py [<tree>] <Header.h> <Code-Structure anchor text> <keywords anchor text> name[:prot][:KEYWORD1|KEYWORD2|LITERAL1] ...
 #   <tree> is a working tree of the library; without one, the repository that holds this script.
-#   Each name's declaration line is looked up in src/<Header.h>; its Code-Structure line is
-#   "- `<signature>` // [Protected: ]<the header's comment>", inserted after the line that contains the
-#   Code-Structure anchor; its keywords line "name<TAB>CLASS" is inserted after the line that equals the keywords anchor.
-import os,sys,re
+#   Each name's public declarations are read from src/<Header.h> by index-check.py, so a parameter of that
+#   name is not taken for one, and neither a body nor the initializers of a constructor are quoted; a
+#   declaration needs a comment, behind it or on the lines above it. Its Code-Structure line is
+#   "- `<declaration>` // [Protected: ]<the header's comment>", inserted after the line that contains the
+#   Code-Structure anchor; "Protected: " follows the header, and :prot adds it, with a warning, where the
+#   header says public. Its keywords line "name<TAB>CLASS" is inserted after the line that equals the
+#   keywords anchor, with the class index-check expects unless one is given. Constructors and data members
+#   get no keywords line, and neither does a name that has one already.
+import importlib.util,os,sys
+sys.dont_write_bytecode=True
+here=os.path.dirname(os.path.abspath(__file__))
+spec=importlib.util.spec_from_file_location('index_check',os.path.join(here,'index-check.py'))
+index_check=importlib.util.module_from_spec(spec); spec.loader.exec_module(index_check)
 args=sys.argv[1:]
-tree=args.pop(0) if args and os.path.isdir(args[0]) else os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+tree=args.pop(0) if args and os.path.isdir(args[0]) else os.path.dirname(os.path.dirname(here))
 if len(args)<4:
     sys.exit('usage: python3 extras/tools/index-add.py [<tree>] <Header.h> <Code-Structure anchor text> <keywords anchor text> name[:prot][:CLASS] ...')
 header,cs_anchor,kw_anchor=args[:3]; items=args[3:]
-src=open(os.path.join(tree,'src',header)).read().split('\n')
-cs=open(os.path.join(tree,'Code-Structure.md')).read().split('\n'); kw=open(os.path.join(tree,'keywords.txt')).read().split('\n')
+declarations=index_check.Header(os.path.join(tree,'src',header)).declarations
+cs=open(os.path.join(tree,'Code-Structure.md'),encoding='utf-8').read().split('\n'); kw=open(os.path.join(tree,'keywords.txt'),encoding='utf-8').read().split('\n')
 ci=[i for i,l in enumerate(cs) if cs_anchor in l]; assert len(ci)==1, ('Code-Structure anchor', cs_anchor, len(ci))
 ki=[i for i,l in enumerate(kw) if l==kw_anchor]; assert len(ki)==1, ('keywords anchor', kw_anchor, len(ki))
 ci=ci[0]; ki=ki[0]
 for it in items:
-    parts=it.split(':'); name=parts[0]; prot='prot' in parts; cls=[p for p in parts[1:] if p.startswith(('KEYWORD','LITERAL'))]; cls=cls[0] if cls else 'KEYWORD2'
-    decl=[l for l in src if '//' in l and not l.strip().startswith('//') and re.search(r'(^|[^A-Za-z0-9_~])'+re.escape(name)+r'\s*(\(|=|;|\))', l.split('//',1)[0])]
-    assert decl, ('no declaration with a comment', name)
+    parts=it.split(':'); name=parts[0]; prot='prot' in parts[1:]; cls=[p for p in parts[1:] if p.startswith(('KEYWORD','LITERAL'))]; cls=cls[0] if cls else None
+    decl=[d for d in declarations if d.name==name and d.public and d.comment and d.kind not in ('destructor','class','struct','union','enum')]
+    if not decl:
+        sys.exit('index-add.py: no declaration with a comment: %s in src/%s' % (name, header))
     for d in decl:
-        code,comment=d.split('//',1); sig=code.strip().rstrip(';').strip()
-        sig=re.sub(r'\s+',' ',sig); sig=re.sub(r' \*(?=\w)','* ',sig) if False else sig
-        comment=comment.strip(); comment=comment[0].lower()+comment[1:] if prot else comment
-        line='- `%s` // %s%s'%(sig, 'Protected: ' if prot else '', comment)
-        ci+=1; cs.insert(ci,line)
-    if (name+'\t'+cls) not in kw:
-        ki+=1; kw.insert(ki,name+'\t'+cls)
-open(os.path.join(tree,'Code-Structure.md'),'w').write('\n'.join(cs)); open(os.path.join(tree,'keywords.txt'),'w').write('\n'.join(kw))
+        protected=prot or d.access=='protected'
+        if protected and d.access!='protected':
+            print('index-add.py: warning: src/%s:%d declares %s public; written as protected' % (header, d.line, name), file=sys.stderr)
+        comment=d.comment[0].lower()+d.comment[1:] if protected else d.comment
+        ci+=1; cs.insert(ci,'- `%s` // %s%s'%(d.text, 'Protected: ' if protected else '', comment))
+    keyword=next((d.keyword for d in decl if d.keyword),None)
+    if keyword:
+        line=name+'\t'+(cls or keyword); have=[l for l in kw if l.split('\t')[0]==name]
+        if not have:
+            ki+=1; kw.insert(ki,line)
+        elif line not in have:
+            print('index-add.py: warning: keywords.txt has %r already; %r not added' % (have[0], line), file=sys.stderr)
+open(os.path.join(tree,'Code-Structure.md'),'w',encoding='utf-8').write('\n'.join(cs)); open(os.path.join(tree,'keywords.txt'),'w',encoding='utf-8').write('\n'.join(kw))
