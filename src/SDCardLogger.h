@@ -32,8 +32,10 @@ protected:
     void _logFormatted(Level level, const char *message) override; // Append a formatted message as one line, unless muted or below the minimum level
 
 public:
-    explicit SDCardLogger(const char *filename = "log.txt"); // Constructor with optional filename, which is copied
-    explicit SDCardLogger(String filename);                  // Constructor with filename from Arduino String object, which is copied
+    explicit SDCardLogger(const char *filename = "log.txt");    // Constructor with optional filename, which is copied
+    explicit SDCardLogger(String filename);                     // Constructor with filename from Arduino String object, which is copied
+    explicit SDCardLogger(const __FlashStringHelper *filename); // Constructor with filename from FlashString (F() macro), which is copied
+    explicit SDCardLogger(decltype(nullptr));                   // Constructor for nullptr, which leaves the logger without a file as a null filename does
 
     bool begin();          // Initialize SD card and open the log file for writing once; false when either fails, which is said on Serial if the sketch has started it
     bool isFailed() const; // Check if the logger has stopped: begin() failed, or the file could not be opened or written since; every line is dropped until a begin() succeeds

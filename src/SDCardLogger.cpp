@@ -65,6 +65,31 @@ SDCardLogger::SDCardLogger(String filename) : SDCardLogger(filename.c_str())
 {
 }
 
+// Constructor with filename from FlashString (F() macro)
+//
+// The path is copied out of flash, with the rule of the constructor that
+// takes a C string, and without the heap.
+SDCardLogger::SDCardLogger(const __FlashStringHelper *filename)
+{
+    const char *name = reinterpret_cast<const char *>(filename);
+    const bool fits = name != nullptr && strlen_P(name) < sizeof(_filename);
+    if (fits)
+    {
+        strcpy_P(_filename, name);
+    }
+    else
+    {
+        _filename[0] = '\0';
+    }
+    _failed = _filename[0] == '\0';
+}
+
+// Constructor for nullptr, which the forms that take a C string and a
+// FlashString would both take
+SDCardLogger::SDCardLogger(decltype(nullptr)) : SDCardLogger((const char *)nullptr)
+{
+}
+
 // Whether Serial sends what it is given: the transmitter of USART0 is on, as
 // it is from Serial.begin() to Serial.end()
 //

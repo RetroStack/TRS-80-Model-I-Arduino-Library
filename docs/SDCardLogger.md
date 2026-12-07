@@ -21,11 +21,35 @@
 ```cpp
 explicit SDCardLogger(const char *filename = "log.txt");
 explicit SDCardLogger(String filename);
+explicit SDCardLogger(const __FlashStringHelper *filename);
+explicit SDCardLogger(decltype(nullptr));
 ```
 
 Creates a logger that appends to `filename` on the SD card. The path is copied into the object, so the buffer or the `String` it came from may be reused or go away: `SDCardLogger logger(String("run") + number + ".log")`. The constructor touches no hardware, so a logger can be a global object; the samples on this page use the one named `logger`.
 
-Two limits apply to the name:
+A name written as a string literal stays in SRAM for the whole run, beside the copy in the object. A name in flash does not: the logger copies it out of flash, without the heap. Inside a function, wrap it in `F()`:
+
+```cpp
+void dumpSession() {
+  SDCardLogger dumpLog(F("dump.log")); // Lives while the function runs
+  if (dumpLog.begin()) {
+    dumpLog.infoF(F("Session dump"));
+  }
+}
+```
+
+`F()` cannot stand outside a function, so a global logger takes its name from an array in flash, cast to the flash string type:
+
+```cpp
+#include <SDCardLogger.h>
+
+const char LOG_NAME[] PROGMEM = "session.log";
+SDCardLogger logger((const __FlashStringHelper *)LOG_NAME);
+```
+
+The fourth form takes `nullptr`, which the C-string and the flash forms would both accept: `SDCardLogger logger(nullptr)` compiles and leaves the logger without a file, as a null pointer of either form does.
+
+Two limits apply to the name, in every form:
 
 - **31 characters.** That is the room the object has for the whole path, folders included. A longer path is not cut short, which would name another file: the logger has no file then and `begin()` fails. A null pointer does the same.
 - **8.3 names.** The SD library opens only names of up to 8 characters, a dot and up to 3 more, for the file and for every folder in front of it: `session.log`, not `system_log.txt`. With another name `begin()` fails. A folder in the path has to exist; the logger does not create it.

@@ -370,6 +370,14 @@ the code. The release commit gives this entry its version, date and title.
   numbers. A sketch without a logger that calls `getVersion()` no longer
   links the formatter of `snprintf_P()`: 1,512 bytes less in a sketch that
   only prints the version.
+- **Loggers:** `SDCardLogger` takes its file name in flash as well,
+  `SDCardLogger dumpLog(F("dump.log"));`, and copies it out of flash without
+  the heap, with the rules of the C-string form: up to 31 characters, and no
+  file for a null pointer. A name given as a literal stays in SRAM for the
+  whole run beside the copy in the object; an `F()` name compiled only
+  through a `String` made on the heap. `F()` cannot stand outside a
+  function, so a global logger casts an array in `PROGMEM`, as
+  `docs/SDCardLogger.md` shows. `SDCardLogger(nullptr)` compiles as before.
 
 ### Changed
 

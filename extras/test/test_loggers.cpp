@@ -1644,6 +1644,42 @@ static void testLogLineHelpers()
     CHECK(logRowLength("abc", 0) == 1, "a row takes one character at least");
 }
 
+// A value that turns into a string in flash and into nothing else: an
+// SDCardLogger is made from it only by a constructor that takes the flash
+// string itself, not by one that takes a String made from it on the heap
+struct FlashName
+{
+    operator const __FlashStringHelper *() const { return F("flash.txt"); }
+};
+
+// The file name in flash, F("..."), with the rules of the C-string form
+static void testSDFlashName()
+{
+    printf("SDCardLogger with its file name in flash\n");
+    CHECK((std::is_constructible<SDCardLogger, FlashName>::value), "an F() name has a constructor of its own, which copies it from flash");
+    CHECK((std::is_constructible<SDCardLogger, std::nullptr_t>::value), "SDCardLogger(nullptr) still compiles beside it, where a third pointer form would make it ambiguous");
+
+    freshCard();
+    SDCardLogger flash(F("run2.txt"));
+    CHECK(!flash.isFailed() && flash.begin() && card.files.count("run2.txt") == 1, "an F() name of 8.3 form begins and creates its file");
+    flash.info("kept");
+    CHECK(card.files["run2.txt"] == "[INFO] kept\r\n", "and the lines go to it");
+
+    SDCardLogger longest(F("/LOGS/2024/NOVEMBER/SESSION.TXT")), tooLong(F("/LOGS/2024/NOVEMBER/SESSIONS.TXT"));
+    CHECK(!longest.isFailed() && longest.begin() && card.files.count("/LOGS/2024/NOVEMBER/SESSION.TXT") == 1, "a path of 31 characters is kept and opened");
+    Serial.out.clear();
+    CHECK(tooLong.isFailed() && !tooLong.begin() && Serial.out == "[ERR ] SDCardLogger: begin(): the file name is missing or longer than 31 characters\r\n", "one of 32 characters leaves the logger failed from the start, and begin() says that the name is too long");
+
+    Serial.out.clear();
+    SDCardLogger nullFlash(static_cast<const __FlashStringHelper *>(nullptr)), nullName(nullptr);
+    CHECK(nullFlash.isFailed() && nullName.isFailed(), "a null flash name, and nullptr itself, leave the logger without a file");
+    CHECK(!nullFlash.begin() && !nullName.begin() && card.files.size() == 2, "begin() fails for both and creates nothing");
+    CHECK(Serial.out == "[ERR ] SDCardLogger: begin(): the file name is missing or longer than 31 characters\r\n"
+                        "[ERR ] SDCardLogger: begin(): the file name is missing or longer than 31 characters\r\n",
+          "each says that the name is missing");
+    Serial.out.clear();
+}
+
 int main()
 {
     Serial.begin(115200); // As a sketch does in setup(); testSDWithoutSerial() has the port without it
@@ -1678,5 +1714,6 @@ int main()
     testFormatterOverride();
     testSerialFlush();
     testSerialWithoutBegin();
+    testSDFlashName();
     return checkSummary();
 }

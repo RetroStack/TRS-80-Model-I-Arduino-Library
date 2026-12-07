@@ -1004,6 +1004,8 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `void _logFormatted(Level level, const char *message) override` // Protected: append a formatted message as one line, unless muted or below the minimum level
 - `explicit SDCardLogger(const char* filename = "log.txt")` // Constructor with optional filename, which is copied (up to 31 characters)
 - `explicit SDCardLogger(String filename)` // Constructor with filename from String object, which is copied (up to 31 characters)
+- `explicit SDCardLogger(const __FlashStringHelper* filename)` // Constructor with filename from FlashString (F() macro), which is copied without the heap (up to 31 characters)
+- `explicit SDCardLogger(decltype(nullptr))` // Constructor for nullptr, which leaves the logger without a file as a null filename does
 - `bool begin()` // Initialize SD card and open the log file for writing once; false when either fails
 - `bool isFailed() const` // Check if the logger has stopped: begin() failed, or the file could not be opened or written since; every line is dropped until a begin() succeeds
 - `void info(const char* fmt, ...)` // Log info message to SD card
