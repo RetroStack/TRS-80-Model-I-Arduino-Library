@@ -118,6 +118,7 @@ public:
     void set32CharacterLayout(bool enabled); // Lay text out for the 32-character mode, in 32 columns on every other cell, or for 64 columns; a change puts the viewport back to the whole screen. The mode itself is switched with Cassette::set32CharacterMode()
     bool is32CharacterLayout() const;        // Check if text is laid out for the 32-character mode
 
+    // true once the SD library took every byte; the last block and the file size reach the card in close(), which reports nothing
     bool captureToSD(const char *filename, bool useLocalCharacterSet = true);                 // Capture current viewport to SD card file, appended after an empty line to a file that exists; useLocalCharacterSet=false writes the codes as read(..., true) returns them
     bool captureToSD(String filename, bool useLocalCharacterSet = true);                      // Capture current viewport to SD card file named by an Arduino String object, as captureToSD() above
     bool captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet = true); // Capture current viewport to SD card file named by a FlashString (F() macro), as captureToSD() above

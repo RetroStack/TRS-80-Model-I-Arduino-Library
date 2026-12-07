@@ -226,6 +226,8 @@ if (row) {
 }
 ```
 
+**The I/O registers at 0x37E0 to 0x37FF.** On a Model I with an Expansion Interface this range, the one `isMemoryMappedIOAddress()` names, holds registers and not memory: the interrupt latch at 0x37E0 and the floppy disk controller at 0x37EC to 0x37EF. Reading them can clear what they hold. A read of 0x37E0 acknowledges a pending clock interrupt, and a read of the status or the data register of the controller clears its interrupt or its data request. A read, a print, a copy or a dump that covers the range changes what the program of the Model I finds when it gets the bus back: a DOS that waits on the disk can miss an interrupt or lose a byte. Leave the range out unless it is meant. This follows from the data sheet of the FD1771 and was not tried on a machine.
+
 ### Write Memory
 
 - **`bool writeMemory(uint16_t address, uint8_t data)`** - Write single byte to memory
@@ -438,6 +440,12 @@ checked before the card: a dump that is refused because the bus is not mutable
 leaves an existing file as it is. A dump that fails later has already removed
 the old file, and what it wrote up to then stays on the card.
 
+`true` means that the SD library took every byte. The last block and the size
+of the file reach the card only when the file is closed at the end of the call,
+and the SD library reports nothing from that step: a card that is pulled or
+fails in those last milliseconds can leave a file of size 0 although the call
+returned `true`. Keep the card in until the call has returned.
+
 The card is mounted again for every dump, through
 [`SDCard.remount()`](SDCard.md), so a card that was swapped is no problem. With
 no card in the slot that takes about two seconds, and as long again when a
@@ -456,11 +464,12 @@ that says so.
 ```cpp
 Model1.activateTestSignal();
 Model1.dumpMemoryToSD(0x3C00, 1024, "video.bin");  // Video RAM
-Model1.dumpMemoryToSD(0x0000, 0x10000, "all.bin"); // The whole address space
+Model1.dumpMemoryToSD(0x0000, 0x37E0, "low.bin");  // ROM and the unused range, up to the I/O registers
+Model1.dumpMemoryToSD(0x3800, 0xC800, "high.bin"); // Keyboard, video and RAM, to the end of the address space
 Model1.deactivateTestSignal();
 ```
 
-A dump keeps the TEST* signal active for as long as the card takes to write. When the range includes RAM, initialize with `begin(1)` or `begin(2)`, or the RAM is not refreshed while it is being read. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
+The two last calls leave out the I/O registers at 0x37E0 to 0x37FF, whose flags a read clears: see [Read Memory](#read-memory). A dump keeps the TEST* signal active for as long as the card takes to write. When the range includes RAM, initialize with `begin(1)` or `begin(2)`, or the RAM is not refreshed while it is being read. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
 
 ## Version Info
 

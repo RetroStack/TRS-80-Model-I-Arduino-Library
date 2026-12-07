@@ -165,6 +165,7 @@ public:
     bool printMemoryContents(Print &output, uint16_t start) = delete; // Does not compile: without a length the logger form would take the Print, through its operator bool, for the start 1 or 0
 
     // ---------- SD Card Export
+    // true once the SD library took every byte; the last block and the file size reach the card in close(), which reports nothing
     bool dumpMemoryToSD(uint16_t address, uint32_t length, const char *filename);                 // Dump up to 65536 bytes of memory to an SD card file as binary, replacing the file
     bool dumpMemoryToSD(uint16_t address, uint32_t length, String filename);                      // Dump memory to an SD card file named by an Arduino String object
     bool dumpMemoryToSDF(uint16_t address, uint32_t length, const __FlashStringHelper *filename); // Dump memory to an SD card file named by a FlashString (F() macro)

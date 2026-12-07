@@ -101,6 +101,13 @@ the code. The release commit gives this entry its version, date and title.
   `canLogAllocFailure()` as well: they are skipped and counted, and the next
   line that has room reports the count. The function is declared in
   `BusText.h`, which `utils.h` includes. Bench check owed.
+- **Docs:** Model1.md says that 0x37E0 to 0x37FF hold the registers of the
+  Expansion Interface, whose interrupt and disk-controller flags a read
+  clears, and its sample no longer dumps the whole address space with them.
+  Model1.md and Video.md say that `true` from `dumpMemoryToSD()` and
+  `captureToSD()` means the SD library took every byte: the last block and
+  the size of the file reach the card in `close()`, which reports nothing,
+  so the card has to stay in until the call has returned.
 
 ### Added
 

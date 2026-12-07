@@ -562,6 +562,13 @@ mutable, the card cannot be mounted, the file cannot be opened or a write fails.
 bus is checked first, so a capture that is refused because the bus is not
 mutable does not touch the card. A capture logs one info line when it is done.
 
+`true` means that the SD library took every byte. The last block and the new
+size of the file reach the card only when the file is closed at the end of the
+call, and the SD library reports nothing from that step: a card that is pulled
+or fails in those last milliseconds can leave the file without the capture
+although the call returned `true`. Keep the card in until the call has
+returned.
+
 In the readable form a graphics cell is written as a space when it is empty,
 the code 0x80, and as `#` otherwise, so that a drawing keeps its outline in
 the file. The raw form holds the codes themselves.
