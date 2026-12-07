@@ -117,13 +117,27 @@ ILogger *log = Model1.getLogger();     // nullptr when no logger was set
 ILogger::logWarnF(log, F("Checksum 0x%04X is not in the table"), 0xAE60);
 ```
 
-The arguments are evaluated before the test, with or without a logger. An argument that reads hardware or takes time belongs behind an `if (ILogger::isSet(log))` of your own.
+The arguments are evaluated before the test, with or without a logger. An argument that reads hardware or takes time belongs behind an `if (ILogger::accepts(log, level))` of your own, described below, which also passes it over for a logger that is muted or drops that level.
 
 ```cpp
 static bool isSet(const ILogger *logger);
 ```
 
 Tells whether a logger pointer is set, which is when it is not `nullptr`. The four helpers above test the pointer with it, and so do the classes of the library wherever they log. In a sketch that makes no logger object at all, `isSet()` is `false` without looking at the pointer: no logger constructor runs, so the compiler knows that the flag it reads stays `false`, and drops every line logged behind it, together with its text. Test a logger pointer of your own with `isSet()` too, so that your log lines leave the sketch in the same way.
+
+```cpp
+static bool accepts(const ILogger *logger, Level level);
+```
+
+Tells whether a line of `level` logged now would be logged: the pointer is set, the logger is not muted and `level` is not below its minimum level. It is `false` for `nullptr`, and like `isSet()` it is `false` without a test in a sketch that makes no logger object, which drops what stands behind it. It asks only that logger, by its own mute and minimum level: the loggers registered with a [CompositeLogger](CompositeLogger.md#muting-and-minimum-level) keep theirs, so they may still drop a line that `accepts()` says the composite takes.
+
+```cpp
+ILogger *log = Model1.getLogger();
+if (ILogger::accepts(log, ILogger::LOGGER_LEVEL_DEBUG)) // The card is asked only for a logger that keeps the line
+{
+  ILogger::logDebugF(log, F("SD card: %S"), SDCard.getStatusText(SDCard.getStatus()));
+}
+```
 
 ### Print Interface
 
@@ -238,7 +252,7 @@ logger.unmute();                                      // Warnings and errors aga
 
 `mute()` and the minimum level are independent: `unmute()` leaves the minimum level as it was set.
 
-A line that is dropped costs little: an `F()` line is not formatted, and a format line returns before its message is formatted. Its arguments are still evaluated.
+A line that is dropped costs little: an `F()` line is not formatted, and a format line returns before its message is formatted. Its arguments are still evaluated; [`ILogger::accepts()`](#a-logger-that-may-be-null) tells beforehand whether the line would be logged.
 
 Both settings are held in one byte of the logger and need no virtual method, so they add no entry to the vtable of any logger class.
 

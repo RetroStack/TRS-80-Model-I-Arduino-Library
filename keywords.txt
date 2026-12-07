@@ -652,6 +652,7 @@ mute	KEYWORD2
 unmute	KEYWORD2
 isMuted	KEYWORD2
 isSet	KEYWORD2
+accepts	KEYWORD2
 setMinimumLevel	KEYWORD2
 getMinimumLevel	KEYWORD2
 _accepts	KEYWORD2

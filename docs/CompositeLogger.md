@@ -11,7 +11,7 @@
   - [By reference](#by-reference)
   - [clearLoggers](#void-clearloggers)
   - [getLoggerCount](#uint8_t-getloggercount-const)
-  - [hasLogger](#bool-hasloggerilogger-logger-const)
+  - [hasLogger](#bool-hasloggerconst-ilogger-logger-const)
 - [Logging Methods](#logging-methods)
 - [Print Interface](#print-interface)
 - [Muting and Minimum Level](#muting-and-minimum-level)
@@ -61,9 +61,9 @@ Removes all registered loggers from the composite logger.
 
 - **Returns**: Number of currently registered loggers (0-8)
 
-### `bool hasLogger(ILogger* logger) const`
+### `bool hasLogger(const ILogger* logger) const`
 
-- **Parameters**: `logger` - Pointer to the logger to look for
+- **Parameters**: `logger` - Pointer to the logger to look for; a `const ILogger *` can be passed as it is
 - **Returns**: `true` if the logger is currently registered, `false` otherwise and for a null pointer
 
 ### By reference
@@ -71,7 +71,7 @@ Removes all registered loggers from the composite logger.
 ```cpp
 bool addLogger(ILogger &logger);
 bool removeLogger(ILogger &logger);
-bool hasLogger(ILogger &logger) const;
+bool hasLogger(const ILogger &logger) const;
 ```
 
 The same three methods take the logger by reference, the way every `setLogger()` of the library does. They do what the pointer forms do and refuse what those refuse: `addLogger()` returns `false` for the composite itself, a logger that is registered already and a ninth logger. A logger added one way can be found and removed the other way.
@@ -137,6 +137,8 @@ logger.errF(F("Serial and card"));
 
 logger.mute();                                          // Neither gets anything
 ```
+
+[`ILogger::accepts(&logger, level)`](ILogger.md#a-logger-that-may-be-null) asks the composite alone: it is `true` when the composite takes the line, even if every registered logger drops it.
 
 ## Notes
 

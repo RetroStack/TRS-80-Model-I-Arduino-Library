@@ -34,8 +34,8 @@ public:
     void clearLoggers();                // Remove all registered loggers
     uint8_t getLoggerCount() const;     // Get the number of currently registered loggers
 
-    bool hasLogger(ILogger *logger) const; // Check if a specific logger is registered
-    bool hasLogger(ILogger &logger) const; // Check if a specific logger given by reference is registered
+    bool hasLogger(const ILogger *logger) const; // Check if a specific logger is registered
+    bool hasLogger(const ILogger &logger) const; // Check if a specific logger given by reference is registered
 
     // ILogger interface implementation
     void info(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log informational message to all registered loggers

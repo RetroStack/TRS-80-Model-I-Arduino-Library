@@ -121,7 +121,7 @@ The messages are lines the library logs. It starts each of its messages with the
 - **Size.** A `SerialLogger` object takes 7 bytes of SRAM. It allocates nothing on the heap.
 - **Stack.** A line is formatted into a buffer of 255 bytes on the stack. With the frames of the calls a line comes to about 330 bytes; the figure is added up from the stack frames in the compiled code and was not measured on a running board.
 - **Time.** A line is written before the call returns. At 115200 baud a character takes about 87 microseconds, so a line of 70 characters holds the sketch up for about 6 ms once the transmit buffer of the core is full. Do not log while the bus of the Model I is held without memory refresh; see [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active).
-- **A dropped line is cheap.** It is not formatted. Its arguments are still evaluated, so keep work out of the argument list: `logger.debugF(F("%lu"), slowFunction())` calls the function whatever the minimum level is.
+- **A dropped line is cheap.** It is not formatted. Its arguments are still evaluated, so keep work out of the argument list: `logger.debugF(F("%lu"), slowFunction())` calls the function whatever the minimum level is. Behind `if (ILogger::accepts(&logger, ILogger::LOGGER_LEVEL_DEBUG))` it is called only when the line is logged ([ILogger](ILogger.md#a-logger-that-may-be-null)).
 - **Several loggers.** Two `SerialLogger` objects write to the same port, each with its own muting, minimum level and timestamp setting.
 
 ## Example

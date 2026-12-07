@@ -966,6 +966,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `void errF(const __FlashStringHelper *fmt, ...)` // Log error message from FlashString (F() macro)
 - `void debugF(const __FlashStringHelper *fmt, ...)` // Log debug message from FlashString (F() macro)
 - `static bool isSet(const ILogger *logger)` // Whether a logger pointer is set, not nullptr; in a sketch that makes no logger object it is false without a test, so that the compiler drops every line logged behind it
+- `static bool accepts(const ILogger *logger, Level level)` // Whether a line of a level would be logged: the pointer is set, the logger is not muted and the level is not below its minimum level; asks that logger alone, not the loggers a CompositeLogger holds; false without a test, as isSet() is, in a sketch that makes no logger object
 - `template <typename... Args> static inline void logInfoF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log info message from F() format to a logger pointer that may be nullptr, which logs nothing; takes the place of `if (ILogger::isSet(logger)) logger->infoF(...)`
 - `template <typename... Args> static inline void logWarnF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log warning message from F() format to a logger pointer that may be nullptr
 - `template <typename... Args> static inline void logErrF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log error message from F() format to a logger pointer that may be nullptr
@@ -1037,8 +1038,8 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `bool removeLogger(ILogger& logger)` // Remove specific logger given by reference
 - `void clearLoggers()` // Remove all registered loggers
 - `uint8_t getLoggerCount() const` // Get number of registered loggers
-- `bool hasLogger(ILogger* logger) const` // Check if specific logger is registered
-- `bool hasLogger(ILogger& logger) const` // Check if specific logger given by reference is registered
+- `bool hasLogger(const ILogger* logger) const` // Check if specific logger is registered
+- `bool hasLogger(const ILogger& logger) const` // Check if specific logger given by reference is registered
 - `void info(const char* fmt, ...)` // Forward info message to all registered loggers
 - `void warn(const char* fmt, ...)` // Forward warning message to all registered loggers
 - `void err(const char* fmt, ...)` // Forward error message to all registered loggers

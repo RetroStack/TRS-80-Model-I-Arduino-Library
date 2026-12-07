@@ -422,6 +422,17 @@ the code. The release commit gives this entry its version, date and title.
   still goes on. `docs/Compatibility.md` states the two floors: the 16 MHz
   clock, and avr-gcc 5 or later, which Arduino AVR Boards ships from 1.6.22
   on, for the `__has_include` tests of the `.cpp` files.
+- **Loggers:** `ILogger::accepts(logger, level)` tells whether a line of a
+  level would be logged: the pointer is set, the logger is not muted and the
+  level is not below its minimum level. `isSet()` tests the pointer alone,
+  so an argument that reads the card or takes time, put behind it, was
+  still worked out for a muted logger or one above that level, and the test
+  that also asks those was protected. It asks that logger alone, so the
+  loggers in a `CompositeLogger` may still drop the line, and like
+  `isSet()` it lets a sketch without a logger lose what stands behind it.
+  `CompositeLogger::hasLogger()` takes a `const ILogger *` and a
+  `const ILogger &`, so a logger held as const can be asked about without a
+  cast; every call that compiled before compiles as it did.
 
 ### Changed
 

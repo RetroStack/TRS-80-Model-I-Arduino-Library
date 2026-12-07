@@ -335,6 +335,11 @@ static void testCompositeByReference()
     composite.info("line");
     CHECK(first.out == "I:line\n" && second.out == "I:line\n", "both loggers take a line once");
     CHECK(composite.removeLogger(first) && !composite.hasLogger(first) && composite.hasLogger(second) && composite.getLoggerCount() == 1, "removeLogger() by reference removes that logger and leaves the other");
+    const ILogger *constFirst = &first;
+    const ILogger *constNone = nullptr;
+    const ILogger &constSecond = second;
+    CHECK(!composite.hasLogger(constFirst) && composite.hasLogger(&constSecond) && !composite.hasLogger(constNone), "hasLogger() takes a const ILogger *, and answers as for the logger itself and for no logger");
+    CHECK(composite.hasLogger(constSecond) && !composite.hasLogger(*constFirst), "and a const ILogger &");
     CHECK(!composite.removeLogger(first), "and says so when the logger is not registered");
     composite.info("more");
     CHECK(first.out == "I:line\n" && second.out == "I:line\nI:more\n", "a removed logger takes no further line");
@@ -676,6 +681,80 @@ static void testNullSafeLogging()
     CHECK(flashFormatCount() == before && sketch.out.empty(), "a line the logger drops, muted or below its minimum level, is not formatted");
     ILogger::logWarnF(&sketch, F("at %d"), 4);
     CHECK(flashFormatCount() == before + 1 && sketch.out == "W:at 4\n", "one at its minimum level is");
+}
+
+// Log one line of a level through the helper of that level
+static void logOneLine(ILogger *logger, ILogger::Level level)
+{
+    switch (level)
+    {
+    case ILogger::LOGGER_LEVEL_DEBUG:
+        ILogger::logDebugF(logger, F("m"));
+        break;
+    case ILogger::LOGGER_LEVEL_INFO:
+        ILogger::logInfoF(logger, F("m"));
+        break;
+    case ILogger::LOGGER_LEVEL_WARN:
+        ILogger::logWarnF(logger, F("m"));
+        break;
+    case ILogger::LOGGER_LEVEL_ERROR:
+        ILogger::logErrF(logger, F("m"));
+        break;
+    }
+}
+
+// Whether a line of a level would be logged, asked of a logger pointer that
+// may be nullptr, as a caller does before it works out a slow argument
+static void testAccepts()
+{
+    printf("ILogger::accepts(), for a logger pointer that may be nullptr\n");
+    const ILogger *none = nullptr;
+    bool noneTakes = false;
+    for (int level = 0; level < 4; level++)
+    {
+        noneTakes = noneTakes || ILogger::accepts(none, static_cast<ILogger::Level>(level));
+    }
+    CHECK(!noneTakes && !ILogger::accepts(nullptr, ILogger::LOGGER_LEVEL_ERROR), "no logger takes a line of any level");
+
+    SketchLogger sketch;
+    const ILogger *held = &sketch;
+    bool fromMinimum = true, asLogged = true;
+    for (int minimum = 0; minimum < 4; minimum++)
+    {
+        sketch.setMinimumLevel(static_cast<ILogger::Level>(minimum));
+        for (int level = 0; level < 4; level++)
+        {
+            const ILogger::Level asked = static_cast<ILogger::Level>(level);
+            fromMinimum = fromMinimum && ILogger::accepts(held, asked) == (level >= minimum);
+            sketch.out.clear();
+            logOneLine(&sketch, asked);
+            asLogged = asLogged && ILogger::accepts(held, asked) == !sketch.out.empty();
+        }
+    }
+    CHECK(fromMinimum, "a logger takes the levels from its minimum level up, and none below it");
+    CHECK(asLogged, "which are the levels whose lines it logs");
+
+    sketch.setMinimumLevel(ILogger::LOGGER_LEVEL_DEBUG);
+    sketch.mute();
+    bool mutedTakes = false;
+    for (int level = 0; level < 4; level++)
+    {
+        mutedTakes = mutedTakes || ILogger::accepts(held, static_cast<ILogger::Level>(level));
+    }
+    CHECK(!mutedTakes, "a muted logger takes no level, errors included");
+    sketch.unmute();
+    CHECK(ILogger::accepts(held, ILogger::LOGGER_LEVEL_DEBUG), "and takes them again after unmute()");
+
+    CompositeLogger composite;
+    SketchLogger inside;
+    composite.addLogger(&inside);
+    inside.mute();
+    composite.err("dropped");
+    CHECK(ILogger::accepts(&composite, ILogger::LOGGER_LEVEL_DEBUG) && inside.out.empty(), "a composite takes a line by its own mute and minimum level, though every logger in it drops the line");
+    composite.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);
+    CHECK(!ILogger::accepts(&composite, ILogger::LOGGER_LEVEL_INFO) && ILogger::accepts(&composite, ILogger::LOGGER_LEVEL_WARN), "and drops the levels below its own minimum level");
+    composite.mute();
+    CHECK(!ILogger::accepts(&composite, ILogger::LOGGER_LEVEL_ERROR), "and every level while it is muted");
 }
 
 // A String that could not be allocated hands out a null c_str(); the String
@@ -1753,6 +1832,7 @@ int main()
     testSerialLongBuffer();
     testLoggerInUse();
     testNullSafeLogging();
+    testAccepts();
     testNullTexts();
     testSDBegin();
     testSDLines();

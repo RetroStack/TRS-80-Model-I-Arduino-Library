@@ -156,6 +156,16 @@ public:
         return _anyCreated && logger != nullptr;
     }
 
+    // Whether a line of a level would be logged: the logger pointer is set,
+    // the logger is not muted and the level is not below its minimum level.
+    // It asks that logger alone, not the loggers a CompositeLogger holds. In
+    // a sketch that makes no logger object it is false as isSet() is, and
+    // inlined always for the same reason.
+    __attribute__((always_inline)) static inline bool accepts(const ILogger *logger, Level level)
+    {
+        return isSet(logger) && logger->_accepts(level);
+    }
+
     // F() macro versions for a logger pointer that may be nullptr, which logs nothing. The arguments are
     // evaluated before that test: one that reads hardware or takes time belongs behind a test of the caller's own.
 

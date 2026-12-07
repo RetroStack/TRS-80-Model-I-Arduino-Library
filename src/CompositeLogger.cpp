@@ -104,13 +104,13 @@ uint8_t CompositeLogger::getLoggerCount() const
 }
 
 // Check if a specific logger is registered
-bool CompositeLogger::hasLogger(ILogger *logger) const
+bool CompositeLogger::hasLogger(const ILogger *logger) const
 {
     return logger != nullptr && _indexOf(logger) < _loggerCount;
 }
 
 // Check if a logger given by reference is registered
-bool CompositeLogger::hasLogger(ILogger &logger) const
+bool CompositeLogger::hasLogger(const ILogger &logger) const
 {
     return hasLogger(&logger);
 }
