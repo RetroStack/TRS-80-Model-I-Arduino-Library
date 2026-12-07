@@ -579,6 +579,8 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** A sketch with a `SerialLogger` that calls `Model1.begin()`, then `Model1.activateTestSignal()` and `Model1.deactivateTestSignal()` twice, and prints `Model1.isMutable()` after each take. Four runs: the shield without a Model I and with a 1 kOhm resistor from J1 pin 34 (WAIT*) to ground; the same with the resistor on J1 pin 24 (TEST*); the shield on a Model I that is switched off; the shield on a running Model I with nothing else on the bus. A scope on TEST* and on one address line in the first run.
 - **Expected:** First three runs: one warning, at the first take only, that names WAIT*, TEST* or both (both, as expected, on the Model I that is off), and `isMutable()` is `true` after each take; in the first run TEST* goes low after the second read, 50 microseconds, and the warning, and the address line is driven 5 microseconds after TEST*, as without the resistor. Fourth run: no warning, and TEST* goes low as soon as before this commit.
 - **Source:** `Model1Class::activateTestSignal()` in `src/Model1.cpp`. The two lines are read only with a logger, before TEST* is asserted, and read again after `PULL_UP_SETTLE_US` when one reads low; the take itself is unchanged in the compiled code. Whether a Model I that is off reads low on TEST* and WAIT* follows from the 2.2.0 notes and was not measured.
+- **Result:**
+
 ### A second panel without a data/command pin, or with a pin given twice
 
 - **Commit:** `fix(display): a panel is refused a missing or doubled pin`
