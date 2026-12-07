@@ -299,6 +299,15 @@ the code. The release commit gives this entry its version, date and title.
   argument has no text. Like every line about a failed allocation, it is
   skipped and counted while less than 800 bytes are free between the heap
   and the stack.
+- **Input:** a direction button or a direction of the joystick held through
+  `alert()`, `confirm()` or a console page that waits inside `print()` was
+  repeated by the next `M1Shield.loop()` and acted on the screen again: a
+  RIGHT that activated a menu item which asked for a confirmation activated
+  it a second time, and opened the dialog again, 400 ms after the answer.
+  The dialogs and the page wait now drop what is held as their wait begins
+  and as it ends, as a change of screens does: it sends nothing more until
+  it has been let go. Up or Down pressed for the first time during a
+  confirmation still reaches `actionTaken()` afterwards. Bench check owed.
 
 ### Added
 

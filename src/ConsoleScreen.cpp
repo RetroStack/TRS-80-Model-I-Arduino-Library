@@ -658,9 +658,17 @@ void ConsoleScreen::_waitForPagingIfNeeded()
         return;
     }
 
+    if (!_isWaitingForPaging)
+    {
+        return;
+    }
+
     // Block execution until paging wait is resolved. A notification ends on
     // time meanwhile, and the prompt takes its place then, with the count the
-    // poll has just brought up to date.
+    // poll has just brought up to date. What is held as the wait begins, and
+    // when it ends, sends nothing more until it has been let go, so that its
+    // repeat does not act on the screen afterwards.
+    M1Shield.dropHeldInput();
     while (_isWaitingForPaging)
     {
         const bool stepped = _pollPaging();
@@ -671,6 +679,7 @@ void ConsoleScreen::_waitForPagingIfNeeded()
             delay(10);
         }
     }
+    M1Shield.dropHeldInput();
 }
 
 // Let a page that waits to be turned take its next step, with the buttons

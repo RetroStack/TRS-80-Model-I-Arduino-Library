@@ -1420,6 +1420,122 @@ static void testStringWithoutText()
     M1Shield.setScreen(new BlankScreen());
 }
 
+// A console that notes what reaches it
+class ConsoleProbe : public ConsoleScreen
+{
+public:
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override
+    {
+        note("Console " + actionName(action));
+        return ConsoleScreen::actionTaken(action, offsetX, offsetY);
+    }
+};
+
+// How often a text holds a word
+static size_t countOf(const std::string &text, const char *word)
+{
+    return countLines(text, word);
+}
+
+// A button or a direction held through a dialog or a console page wait
+// sends nothing more once it ends, until it has been let go
+static void testHeldThroughDialog()
+{
+    printf("a direction held through a dialog\n");
+
+    startShield("A", 320, 240);
+    ProbeScreen *probe = openProbe("Probe");
+    bool opened = false;
+    bool useAlert = false;
+    probe->onAction = [probe, &opened, &useAlert](ActionTaken action) -> Screen *
+    {
+        // The first RIGHT opens the dialog, which SELECT answers
+        if ((action & (BUTTON_RIGHT | JOYSTICK_RIGHT)) != 0 && !opened)
+        {
+            opened = true;
+            if (useAlert)
+            {
+                probe->alert("Reset done");
+            }
+            else
+            {
+                probe->confirm("Reset?");
+            }
+        }
+        return nullptr;
+    };
+
+    for (bool alert : {false, true})
+    {
+        settle();
+        takeEvents();
+        opened = false;
+        useAlert = alert;
+        tapePress(500, FAKE_PIN_SELECT);
+        fakeBoard().input[FAKE_PIN_RIGHT] = LOW;
+        M1Shield.loop();
+        idle(1000);
+        fakeBoard().input[FAKE_PIN_RIGHT] = HIGH;
+        idle(100);
+        checkText(takeEvents(), "Probe RIGHT", alert ? "RIGHT held through the alert it opened, and 1 s after it, is not sent again" : "RIGHT held through the confirmation it opened, and 1 s after it, is not sent again");
+    }
+
+    settle();
+    takeEvents();
+    opened = false;
+    useAlert = false;
+    M1Shield.activateJoystick();
+    idle(100);
+    takeEvents();
+    tapePress(500, FAKE_PIN_SELECT);
+    fakeBoard().analogInput[FAKE_PIN_JOYSTICK_X] = 1023;
+    M1Shield.loop();
+    idle(1000);
+    fakeBoard().analogInput[FAKE_PIN_JOYSTICK_X] = 512;
+    idle(100);
+    std::string events = takeEvents();
+    CHECK(countOf(events, "stick-right") == 1, "nor is the stick held right through the confirmation it opened");
+    fakeBoard().analogInput[FAKE_PIN_JOYSTICK_X] = 1023;
+    idle(100);
+    fakeBoard().analogInput[FAKE_PIN_JOYSTICK_X] = 512;
+    idle(100);
+    CHECK(countOf(takeEvents(), "stick-right") == 1, "back at the center and pushed again, it is");
+    M1Shield.deactivateJoystick();
+
+    // UP is not polled by a confirmation: pressed during it, it reaches the
+    // screen afterwards
+    settle();
+    takeEvents();
+    tapePress(200, FAKE_PIN_UP, 1000);
+    tapePress(500, FAKE_PIN_SELECT);
+    probe->confirm("Reset?");
+    idle(100);
+    checkText(takeEvents(), "Probe UP", "UP pressed for the first time during a confirmation reaches actionTaken() after the answer");
+    idle(1000);
+    takeEvents();
+
+    // DOWN held from before a console page wait, which the timeout ends
+    ConsoleProbe *console = new ConsoleProbe();
+    M1Shield.setScreen(console);
+    settle();
+    takeEvents();
+    std::string page;
+    for (unsigned line = 1; line <= 21; line++)
+    {
+        page += "Line " + std::to_string(line) + "\n";
+    }
+    console->print(page.c_str());
+    fakeBoard().input[FAKE_PIN_DOWN] = LOW;
+    M1Shield.loop();
+    console->print("Next\n");
+    idle(1000);
+    fakeBoard().input[FAKE_PIN_DOWN] = HIGH;
+    idle(100);
+    checkText(takeEvents(), "Console DOWN", "DOWN held through a console page wait, and 1 s after it, is not sent again");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 void testScreenFlow()
 {
     testScreenOnShield();
@@ -1443,6 +1559,7 @@ void testScreenFlow()
     testFooterHeight();
     testFittedLineEnds();
     testStringWithoutText();
+    testHeldThroughDialog();
     testDialogAnswerLogged();
     testAllocFailureLog();
     testRecoveryLogged();

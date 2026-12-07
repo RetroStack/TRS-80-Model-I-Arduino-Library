@@ -612,3 +612,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** "No SD card" in place of the listing, with `[S] Retry` in the footer, and the header still names the folder. With the card back, SELECT lists that folder again; SELECT on `..` then lists the top folder.
 - **Source:** `FileBrowser::_showDirectory()` in `src/FileBrowser.cpp`. That the top folder of a FAT16 card opens and is peeked at from the block the SD library still holds is read from the SD library and modelled in the host test; no card was pulled on a board.
 - **Result:**
+
+### A direction held through a dialog is not repeated after it
+
+- **Commit:** `fix(input): a direction held through a dialog is not repeated after it`
+- **Set-up:** `examples/UI/MenuScreen/ComprehensiveMenu` on a panel of the shield, the joystick active. Three runs: select "Reset to Demo", open its confirmation with RIGHT and keep RIGHT held, answer with LEFT (Cancel) and keep RIGHT held for 2 seconds more; open it with the stick pushed right and hold the stick there in the same way; and `examples/UI/ConsoleScreen/ComprehensiveConsole` in `PAGING_WAIT_BOTH`, with DOWN held from before a page fills until 2 seconds after it was turned by its timeout.
+- **Expected:** In each run the held button or direction does nothing after the dialog was answered or the page was turned: the confirmation does not open again, and the console gets no Down. Let go and pressed again, it acts once, as before. Up or Down pressed for the first time while the confirmation shows moves the selection once the confirmation is answered.
+- **Source:** `ContentScreen::alert()`, `ContentScreen::confirm()` and `ConsoleScreen::_waitForPagingIfNeeded()`, which call `M1Shield.dropHeldInput()` as their wait begins and as it ends. Checked in the host test with the buttons and the stick on the tape; not tried with a real stick and real buttons.
+- **Result:**

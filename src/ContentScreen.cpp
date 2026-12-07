@@ -1876,11 +1876,16 @@ void ContentScreen::alert(const char *text)
                            M1Shield.display();
                        });
 
-    // Block execution until a button is pressed: any of them acknowledges
+    // Block execution until a button is pressed: any of them acknowledges.
+    // What is held as the wait begins, and when it ends, sends nothing more
+    // until it has been let go, so that its repeat does not act on the
+    // screen afterwards.
+    M1Shield.dropHeldInput();
     while (_pollButtons(BUTTON_ANY) == 0)
     {
         delay(10); // Small delay to prevent excessive CPU usage
     }
+    M1Shield.dropHeldInput();
 
     // Put back what the dialog covered (no need for full screen refresh),
     // then log: a log on this screen itself would print into the band
@@ -1943,7 +1948,11 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
                        });
 
     // Block execution until a button that answers is pressed. UP and DOWN
-    // are not polled: they do not answer.
+    // are not polled: they do not answer. What is held as the wait begins,
+    // and when it is answered, sends nothing more until it has been let go,
+    // as in alert(); UP or DOWN pressed meanwhile is not held by the kernel
+    // yet and reaches the screen afterwards.
+    M1Shield.dropHeldInput();
     while (true)
     {
         const uint16_t pressed = _pollButtons(BUTTON_LEFT | BUTTON_MENU | BUTTON_RIGHT | BUTTON_SELECT | BUTTON_JOYSTICK);
@@ -1951,6 +1960,8 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
         ConfirmResult result;
         if (_confirmAnswerOf(pressed, result))
         {
+            M1Shield.dropHeldInput();
+
             // Put back what the dialog covered, log as alert() does and
             // return the choice
             _restoreDialogBand(text, leftText, rightText, false);
