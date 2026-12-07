@@ -75,7 +75,7 @@ void setup()
     }
 
     Serial.println(F("Comprehensive ContentScreen loaded!"));
-    Serial.println(F("Explore all ContentScreen features:"));
+    Serial.println(F("Explore the main ContentScreen features:"));
     Serial.println(F("- Multiple content modes"));
     Serial.println(F("- Advanced user feedback"));
     Serial.println(F("- Real-time data display"));
