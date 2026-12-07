@@ -15,7 +15,9 @@
 #                        Linux_64bit archive (CI only)
 #
 # Outside of CI it uses the arduino-cli on the PATH, or the one ARDUINO_CLI
-# names, with the core and the libraries installed for it:
+# names, with the core and the libraries installed for it. It first names
+# each library that is not at the version LIBRARIES pins, as a warning that
+# leaves the result to the compiler warnings alone:
 #   SKETCH_ROOT=examples bash extras/ci/own-warnings.sh
 set -eo pipefail
 
@@ -71,6 +73,14 @@ if [ "$GITHUB_ACTIONS" = "true" ]; then
   fi
 else
   cli="${ARDUINO_CLI:-arduino-cli}"
+
+  # A library at another version than CI's can warn and size differently.
+  if "$cli" lib list --json > "$temp/libraries.json" \
+      && ! differences="$(python3 extras/tools/deps-check.py --installed "$temp/libraries.json")"; then
+    echo "Warning: not every library is at the version LIBRARIES in .github/workflows/build.yml pins;"
+    echo "warnings and sizes can differ from CI's:"
+    sed 's/^/  /' <<< "$differences"
+  fi
 fi
 
 work="$temp/own-warnings"
