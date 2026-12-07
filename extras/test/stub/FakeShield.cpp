@@ -62,17 +62,22 @@ namespace
         }
     }
 
-    // The entry of the card a file stands for
-    FakeCardEntry &entryAt(int entry)
-    {
-        return fakeCard().entries[(size_t)entry];
-    }
-
     // End the run as a failure, with a line that says why
     void giveUp(const char *reason)
     {
         checkFailed(reason);
         std::exit(checkSummary());
+    }
+
+    // The entry of the card a file stands for. A file kept across remove()
+    // or erase() may name one the card no longer has: that ends the run.
+    FakeCardEntry &entryAt(int entry)
+    {
+        if ((size_t)entry >= fakeCard().entries.size())
+        {
+            giveUp("a File named an entry the card does not have, as one kept across remove() or erase() does; the run ends here");
+        }
+        return fakeCard().entries[(size_t)entry];
     }
 
     // A pin as an index into the board. The core looks a pin that the board
@@ -253,7 +258,7 @@ void File::close()
 
 bool File::isDirectory() { return _isOpen && entryAt(_entry).isDirectory; }
 uint32_t File::size() { return _isOpen ? (uint32_t)entryAt(_entry).bytes.size() : 0; }
-int File::available() { return _isOpen ? (int)(size() - _position) : 0; }
+int File::available() { return (isDirectory() || _position >= size()) ? 0 : (int)(size() - _position); }
 uint32_t File::position() { return _position; }
 
 const char *File::name()
@@ -291,6 +296,8 @@ int File::read()
     return (uint8_t)entryAt(_entry).bytes[_position++];
 }
 
+// A folder has no bytes to read: its position counts the entries
+// openNextFile() has looked at.
 int File::read(void *buffer, uint16_t length)
 {
     if (!_isOpen)
@@ -300,6 +307,10 @@ int File::read(void *buffer, uint16_t length)
     if (!fakeCard().answers() || fakeCard().failReads)
     {
         return -1;
+    }
+    if (entryAt(_entry).isDirectory || _position >= size())
+    {
+        return 0;
     }
 
     const uint32_t left = size() - _position;

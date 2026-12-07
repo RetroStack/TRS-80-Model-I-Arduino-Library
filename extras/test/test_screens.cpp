@@ -20,6 +20,7 @@
 #include "LoggerScreen.h"
 #include "Model1.h"
 #include "Model1LowLevel.h"
+#include <SD.h>
 #include <cstring>
 #include <new>
 
@@ -111,6 +112,28 @@ static void testBoard()
     delay(20);
     CHECK(board.mode[13] == INPUT && board.analogOutput[10] == -1 && analogRead(FAKE_PIN_JOYSTICK_X) == 512 && digitalRead(FAKE_PIN_MENU) == HIGH && millis() == start + 180,
           "a reset leaves pins that nobody touches and an empty tape, and the clock runs on");
+}
+
+static void testCardReads()
+{
+    printf("the card reads only inside an entry\n");
+
+    loadCard();
+    SD.begin(49);
+    File folder = SD.open("/GAMES");
+    File first = folder.openNextFile();
+    uint8_t buffer[16];
+    memset(buffer, 0xA5, sizeof(buffer));
+    const int count = folder.read(buffer, sizeof(buffer));
+    bool untouched = true;
+    for (uint8_t byte : buffer)
+    {
+        untouched = untouched && byte == 0xA5;
+    }
+    CHECK(first && count == 0 && untouched, "a folder that openNextFile() has moved into has no bytes to read, and the buffer is left alone");
+    CHECK(folder.available() == 0, "and none available");
+    first.close();
+    folder.close();
 }
 
 static void testShield()
@@ -650,6 +673,7 @@ int main(int argc, char **argv)
 
     testDrawLog();
     testBoard();
+    testCardReads();
     testShield();
     testRelayPins();
     testAddDisplayBusPins();
