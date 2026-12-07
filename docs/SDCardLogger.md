@@ -54,6 +54,12 @@ Two limits apply to the name, in every form:
 - **31 characters.** That is the room the object has for the whole path, folders included. A longer path is not cut short, which would name another file: the logger has no file then and `begin()` fails. A null pointer does the same.
 - **8.3 names.** The SD library opens only names of up to 8 characters, a dot and up to 3 more, for the file and for every folder in front of it: `session.log`, not `system_log.txt`. With another name `begin()` fails. A folder in the path has to exist; the logger does not create it.
 
+```cpp
+const char *getFilename() const;
+```
+
+`getFilename()` returns the path the logger keeps, the copy the constructor made, so that a sketch can name the file in a message without spelling it out again: `Serial.println(logger.getFilename());`. It is empty when the name given was missing or longer than 31 characters, and never `nullptr`.
+
 ## Initialization
 
 ```cpp
@@ -74,7 +80,7 @@ Mounts the card and opens the log file for writing once, which creates it when i
 
 Finding the reason mounts a card that answers once more, and if that fails, once again after it empties the block the SD library keeps ([Card Swaps](SDCard.md#card-swaps)). When one of these mounts works, as it can for a card that is not ready at the first attempt after power-up, or for a good card put in after a blank one, the card is mounted and there is nothing to report: `begin()` goes on to the name and the file, and returns `true` when the file can be written.
 
-`begin()` needs neither `M1Shield.begin()` nor `Model1.begin()` before it. Its error line needs `Serial`, and the logger writes it only while that port transmits, which is from `Serial.begin()` to `Serial.end()`. **Call `Serial.begin()` before `begin()`** to see why it failed. In a sketch that has not started the port, `begin()` returns `false` and says nothing: the return value and [`isFailed()`](#when-the-card-fails) are all there is.
+`begin()` needs neither `M1Shield.begin()` nor `Model1.begin()` before it. Its error line needs `Serial`, and the logger writes it only while that port transmits, which is from `Serial.begin()` to `Serial.end()`. **Call `Serial.begin()` before `begin()`** to see why it failed. In a sketch that has not started the port, `begin()` returns `false` and says nothing: the return value, [`isFailed()`](#when-the-card-fails) and `getFailure()` are all there is.
 
 The logger leaves a port that is off alone because writing to it can stop the sketch. The Arduino core keeps what is written to a `Serial` that was not started, 64 bytes at the most, and sends none of it; the call that brings one byte more does not return. The error line for an empty slot has 66 bytes. This is read from the code of the core, version 1.8.7, and was not tried on a board. [Troubleshooting](Troubleshooting.md#nothing-on-the-serial-monitor) says what it means for the rest of a sketch.
 
@@ -156,6 +162,7 @@ A line feed that does not follow a carriage return is written as CR LF. `write()
 
 ```cpp
 bool isFailed() const;
+SDCardLoggerFailure getFailure() const;
 ```
 
 The first time the file cannot be opened or a write comes back short, the logger says so once on `Serial`:
@@ -175,7 +182,30 @@ From then on it drops every line and all printed text without touching the card.
 
 It returns `false` again after a `begin()` that returned `true`, and it is `false` before the first `begin()`, when nothing has failed yet. The call reads one flag and does not touch the card, so a sketch can ask in every pass of `loop()`, to light an LED or to show a notice.
 
-Like the error line of `begin()`, the line on `Serial` is written only while `Serial` transmits. In a sketch that has not called `Serial.begin()` the logger stops without a word, see [Initialization](#initialization), and `isFailed()` is the way to know.
+`getFailure()` tells why, with one of the values of `SDCardLoggerFailure`. `isFailed()` is `true` for every value but `SD_LOGGER_OK`, on every path.
+
+| Value                | Means                                                                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SD_LOGGER_OK`       | Nothing has failed: before the first `begin()` of a logger with a name it keeps, and after a `begin()` that returned `true`                                                     |
+| `SD_LOGGER_NO_NAME`  | The name is missing or longer than 31 characters: from the start, and from a `begin()` that mounted the card                                                                    |
+| `SD_LOGGER_NO_CARD`  | `begin()` could not mount the card: no card, a card that does not answer as one, or no FAT volume, as its error line on `Serial` says                                           |
+| `SD_LOGGER_NO_OPEN`  | The file did not open for writing: in `begin()`, for a name that is not 8.3, a folder that does not exist or a folder, or for a line or printed text, after the card was pulled |
+| `SD_LOGGER_NO_WRITE` | The card did not take all of a line or of printed text, as a full card does                                                                                                     |
+
+`begin()` checks the card first, then the name and then the file, and sets the first that fails, so a logger without a name and without a card gets `SD_LOGGER_NO_CARD` from it. The call reads one byte and does not touch the card. A sketch can tell the user what to do, on a panel as well, also where the error line on `Serial` was not written:
+
+```cpp
+const __FlashStringHelper *logState() {
+  switch (logger.getFailure()) {
+    case SD_LOGGER_OK:      return F("Logging");
+    case SD_LOGGER_NO_CARD: return F("No card");
+    case SD_LOGGER_NO_NAME: return F("Bad file name");
+    default:                return F("Log file failed");
+  }
+}
+```
+
+Like the error line of `begin()`, the line on `Serial` is written only while `Serial` transmits. In a sketch that has not called `Serial.begin()` the logger stops without a word, see [Initialization](#initialization), and `isFailed()` and `getFailure()` are the way to know.
 
 To recover, put the card back and call `begin()` again. It mounts the card, opens the file and, when that works, logging carries on in the same file. Lines that were logged in between are lost. With an empty slot `begin()` takes about four seconds, so call it when the user asks for it, not in every pass of `loop()`.
 

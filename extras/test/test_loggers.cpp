@@ -1680,6 +1680,65 @@ static void testSDFlashName()
     Serial.out.clear();
 }
 
+// getFilename() and getFailure(): the name a logger keeps and why it stopped
+static void testSDFilenameAndFailure()
+{
+    printf("SDCardLogger::getFilename() and getFailure()\n");
+    freshCard();
+    char name[13] = "first.txt";
+    SDCardLogger standard, named(name), fromFlash(F("run3.txt")), fromString(String("run4.txt"));
+    strcpy(name, "other.txt");
+    CHECK(strcmp(standard.getFilename(), "log.txt") == 0 && strcmp(named.getFilename(), "first.txt") == 0, "getFilename() returns the name kept: log.txt without an argument, and the copy of a name given, whatever the caller's buffer holds later");
+    CHECK(strcmp(fromFlash.getFilename(), "run3.txt") == 0 && strcmp(fromString.getFilename(), "run4.txt") == 0, "and a name given in flash or as a String");
+    SDCardLogger noName(""), nullName(nullptr), tooLong("/LOGS/2024/NOVEMBER/SESSIONS.TXT"), tooLongFlash(F("/LOGS/2024/NOVEMBER/SESSIONS.TXT"));
+    CHECK(strcmp(noName.getFilename(), "") == 0 && strcmp(nullName.getFilename(), "") == 0 && strcmp(tooLong.getFilename(), "") == 0 && strcmp(tooLongFlash.getFilename(), "") == 0, "it returns an empty name for an empty, a missing and a too long one, never nullptr");
+
+    const SDCardLogger &asked = standard;
+    CHECK(asked.getFailure() == SD_LOGGER_OK && named.getFailure() == SD_LOGGER_OK, "a logger with a name it keeps has no failure before its first begin()");
+    CHECK(noName.getFailure() == SD_LOGGER_NO_NAME && nullName.getFailure() == SD_LOGGER_NO_NAME && tooLong.getFailure() == SD_LOGGER_NO_NAME && tooLongFlash.getFailure() == SD_LOGGER_NO_NAME, "one without such a name has SD_LOGGER_NO_NAME from the start");
+
+    card.inserted = false;
+    CHECK(!standard.begin() && asked.getFailure() == SD_LOGGER_NO_CARD && asked.isFailed(), "a begin() without a card gives SD_LOGGER_NO_CARD");
+    CHECK(!noName.begin() && noName.getFailure() == SD_LOGGER_NO_CARD, "also for a logger without a name: the card is looked at first, as begin() does");
+    card.inserted = true;
+    CHECK(!noName.begin() && noName.getFailure() == SD_LOGGER_NO_NAME, "with the card back, that logger fails on its name again");
+    SDCardLogger unopenable("system_log.txt"), root("/");
+    CHECK(!unopenable.begin() && unopenable.getFailure() == SD_LOGGER_NO_OPEN && !root.begin() && root.getFailure() == SD_LOGGER_NO_OPEN, "a name the card does not open, and a directory, give SD_LOGGER_NO_OPEN");
+    CHECK(standard.begin() && asked.getFailure() == SD_LOGGER_OK && !asked.isFailed(), "a begin() that succeeds sets SD_LOGGER_OK");
+
+    card.full = true;
+    standard.info("lost");
+    CHECK(asked.getFailure() == SD_LOGGER_NO_WRITE && asked.isFailed(), "a write the card refuses gives SD_LOGGER_NO_WRITE");
+    card.full = false;
+    standard.info("lost");
+    CHECK(asked.getFailure() == SD_LOGGER_NO_WRITE, "and it stays while the logger drops its lines");
+    CHECK(standard.begin() && asked.getFailure() == SD_LOGGER_OK, "until a begin() succeeds");
+
+    card.inserted = card.initialised = false;
+    standard.info("lost");
+    CHECK(asked.getFailure() == SD_LOGGER_NO_OPEN && asked.isFailed(), "a line whose file does not open, as the card has gone, gives SD_LOGGER_NO_OPEN");
+    card.inserted = true;
+    standard.begin();
+    card.inserted = card.initialised = false;
+    standard.print("text\n");
+    CHECK(asked.getFailure() == SD_LOGGER_NO_OPEN, "and so does printed text");
+    card.inserted = true;
+    standard.begin();
+    card.full = true;
+    standard.mute();
+    standard.info("muted");
+    standard.println("muted");
+    CHECK(asked.getFailure() == SD_LOGGER_OK, "a muted logger leaves the card alone and keeps SD_LOGGER_OK");
+    standard.unmute();
+    card.full = false;
+
+    Serial.end();
+    card.inserted = false;
+    CHECK(!standard.begin() && asked.getFailure() == SD_LOGGER_NO_CARD && Serial.kept.empty() && !Serial.blocked, "in a sketch that has not started Serial, where nothing is reported, getFailure() tells why");
+    Serial.begin(115200);
+    Serial.out.clear();
+}
+
 int main()
 {
     Serial.begin(115200); // As a sketch does in setup(); testSDWithoutSerial() has the port without it
@@ -1715,5 +1774,6 @@ int main()
     testSerialFlush();
     testSerialWithoutBegin();
     testSDFlashName();
+    testSDFilenameAndFailure();
     return checkSummary();
 }

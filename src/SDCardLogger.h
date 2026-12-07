@@ -11,19 +11,29 @@
 #include <SD.h>
 #include "ILogger.h"
 
+// Why an SDCardLogger takes no lines, as getFailure() tells it
+enum SDCardLoggerFailure : uint8_t
+{
+    SD_LOGGER_OK,      // Nothing has failed: lines are written
+    SD_LOGGER_NO_NAME, // The file name is missing or longer than 31 characters
+    SD_LOGGER_NO_CARD, // begin() could not mount the card; SDCard.getStatus() says why
+    SD_LOGGER_NO_OPEN, // The file could not be opened for writing, by begin() or for a line
+    SD_LOGGER_NO_WRITE // The card did not take all of a line
+};
+
 class SDCardLogger : public ILogger
 {
 private:
     static const uint8_t FILENAME_SIZE = 32; // Bytes kept for the path of the log file, the terminating zero included
     static const uint8_t LINE_SIZE = 64;     // Characters of the Print path held back until their line ends
 
-    char _filename[FILENAME_SIZE];     // Path of the log file, empty when the one given does not fit
-    char _line[LINE_SIZE];             // Characters written through the Print path whose line has not ended yet
-    uint8_t _lineLength = 0;           // Number of characters held in _line
-    bool _timestamps = false;          // Whether a log line starts with the time since power-on
-    bool _sessionPending = false;      // Set by begin(): the session marker is still to be written, which happens with timestamps only
-    bool _afterCarriageReturn = false; // Whether the last character written through the Print path was a carriage return
-    bool _failed = false;              // Set when the file cannot be written; the card is left alone until begin() succeeds
+    char _filename[FILENAME_SIZE];               // Path of the log file, empty when the one given does not fit
+    char _line[LINE_SIZE];                       // Characters written through the Print path whose line has not ended yet
+    uint8_t _lineLength = 0;                     // Number of characters held in _line
+    bool _timestamps = false;                    // Whether a log line starts with the time since power-on
+    bool _sessionPending = false;                // Set by begin(): the session marker is still to be written, which happens with timestamps only
+    bool _afterCarriageReturn = false;           // Whether the last character written through the Print path was a carriage return
+    SDCardLoggerFailure _failure = SD_LOGGER_OK; // Why the file cannot be written; the card is left alone until begin() succeeds
 
     void _append(const __FlashStringHelper *prefix, const char *message);                          // Append the session marker if it is due, the characters held back and, if given, a log line to the file with one open
     void _reportFailure(const __FlashStringHelper *before, const __FlashStringHelper *after, bool stopped) const; // Say on Serial why the card takes no lines: an error line with the path of the file between two texts held in flash and, if stopped, that no more lines are written until begin() succeeds; nothing while Serial does not transmit
@@ -39,6 +49,9 @@ public:
 
     bool begin();          // Initialize SD card and open the log file for writing once; false when either fails, which is said on Serial if the sketch has started it
     bool isFailed() const; // Check if the logger has stopped: begin() failed, or the file could not be opened or written since; every line is dropped until a begin() succeeds
+
+    const char *getFilename() const;        // Get the path of the log file as it was copied; empty when the one given was missing or did not fit
+    SDCardLoggerFailure getFailure() const; // Get why the logger has stopped, SD_LOGGER_OK while it has not; isFailed() is true for every other value
 
     void info(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log informational message to SD card
     void warn(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log warning message to SD card

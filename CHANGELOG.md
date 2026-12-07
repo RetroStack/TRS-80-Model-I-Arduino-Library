@@ -378,6 +378,14 @@ the code. The release commit gives this entry its version, date and title.
   through a `String` made on the heap. `F()` cannot stand outside a
   function, so a global logger casts an array in `PROGMEM`, as
   `docs/SDCardLogger.md` shows. `SDCardLogger(nullptr)` compiles as before.
+- **Loggers:** `SDCardLogger::getFilename()` returns the path the logger
+  keeps, empty when the name given was missing or too long, and
+  `getFailure()` tells why the logger stopped: `SD_LOGGER_NO_NAME`,
+  `SD_LOGGER_NO_CARD`, `SD_LOGGER_NO_OPEN` or `SD_LOGGER_NO_WRITE`, and
+  `SD_LOGGER_OK` while it writes. Only `isFailed()` could be asked, and the
+  reason went to `Serial` alone, so a sketch without `Serial` could not tell
+  an empty slot from a file that does not open. `isFailed()` answers as
+  before, and the logger takes no more SRAM.
 
 ### Changed
 

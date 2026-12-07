@@ -57,7 +57,7 @@ SDCardLogger::SDCardLogger(const char *filename)
 {
     const bool fits = filename != nullptr && strlen(filename) < sizeof(_filename);
     strcpy(_filename, fits ? filename : "");
-    _failed = _filename[0] == '\0';
+    _failure = (_filename[0] == '\0') ? SD_LOGGER_NO_NAME : SD_LOGGER_OK;
 }
 
 // Constructor with filename from Arduino String object
@@ -81,7 +81,7 @@ SDCardLogger::SDCardLogger(const __FlashStringHelper *filename)
     {
         _filename[0] = '\0';
     }
-    _failed = _filename[0] == '\0';
+    _failure = (_filename[0] == '\0') ? SD_LOGGER_NO_NAME : SD_LOGGER_OK;
 }
 
 // Constructor for nullptr, which the forms that take a C string and a
@@ -137,7 +137,7 @@ bool SDCardLogger::begin()
     static_assert(FILENAME_SIZE == 32, "begin() says that a name has 31 characters at most");
 
     // Initialize SD card on every call, whatever mount is remembered
-    _failed = true;
+    _failure = SD_LOGGER_NO_CARD;
     if (!SDCard.remount())
     {
         // The card is asked why. With an empty slot that takes as long again
@@ -159,21 +159,23 @@ bool SDCardLogger::begin()
     }
     if (_filename[0] == '\0')
     {
+        _failure = SD_LOGGER_NO_NAME;
         _reportFailure(F("begin(): the file name is missing or longer than 31 characters"), F(""), false);
         return false;
     }
 
     File logFile = SD.open(_filename, FILE_WRITE);
-    _failed = !logFile || logFile.isDirectory();
+    const bool opened = logFile && !logFile.isDirectory();
     logFile.close();
-    if (_failed)
+    _failure = opened ? SD_LOGGER_OK : SD_LOGGER_NO_OPEN;
+    if (!opened)
     {
         _reportFailure(F("begin(): cannot open "), (const __FlashStringHelper *)FOR_WRITING, false);
     }
 
-    _sessionPending = !_failed;
+    _sessionPending = opened;
 
-    return !_failed;
+    return opened;
 }
 
 // Check whether the logger has stopped
@@ -184,7 +186,29 @@ bool SDCardLogger::begin()
 // nothing has failed yet.
 bool SDCardLogger::isFailed() const
 {
-    return _failed;
+    return _failure != SD_LOGGER_OK;
+}
+
+// Get the path of the log file
+//
+// It is the copy the constructor made, and empty when the name given was
+// missing or longer than 31 characters. Never nullptr.
+const char *SDCardLogger::getFilename() const
+{
+    return _filename;
+}
+
+// Get why the logger has stopped
+//
+// SD_LOGGER_OK while it has not. A begin() sets the first of its checks that
+// fails, the card, the name, then the file, or SD_LOGGER_OK when all pass. A
+// line whose file does not open sets SD_LOGGER_NO_OPEN, and one the card
+// does not take all of sets SD_LOGGER_NO_WRITE. A name that is missing or too
+// long gives SD_LOGGER_NO_NAME from the start. The call reads one byte and
+// does not touch the card.
+SDCardLoggerFailure SDCardLogger::getFailure() const
+{
+    return _failure;
 }
 
 // Append a formatted message as one line
@@ -214,7 +238,7 @@ void SDCardLogger::_append(const __FlashStringHelper *prefix, const char *messag
     const uint8_t held = _lineLength;
     _lineLength = 0;
 
-    if (_failed)
+    if (_failure != SD_LOGGER_OK)
         return;
 
     char timestamp[ELAPSED_TIME_SIZE + 1] = "";
@@ -246,13 +270,14 @@ void SDCardLogger::_append(const __FlashStringHelper *prefix, const char *messag
 
     if (!written)
     {
-        _failed = true;
         if (opened)
         {
+            _failure = SD_LOGGER_NO_WRITE;
             _reportFailure(F("write to "), F(" failed"), true);
         }
         else
         {
+            _failure = SD_LOGGER_NO_OPEN;
             _reportFailure(F("cannot open "), (const __FlashStringHelper *)FOR_WRITING, true);
         }
     }
@@ -275,7 +300,7 @@ size_t SDCardLogger::write(uint8_t ch)
 // counted, and the characters behind it are dropped.
 size_t SDCardLogger::write(const uint8_t *buffer, size_t size)
 {
-    if (isMuted() || _failed || buffer == nullptr)
+    if (isMuted() || _failure != SD_LOGGER_OK || buffer == nullptr)
         return 0;
 
     size_t result = 0;
@@ -286,7 +311,7 @@ size_t SDCardLogger::write(const uint8_t *buffer, size_t size)
         if (_lineLength + count > LINE_SIZE)
         {
             flush();
-            if (_failed)
+            if (_failure != SD_LOGGER_OK)
                 return result;
         }
 
@@ -300,7 +325,7 @@ size_t SDCardLogger::write(const uint8_t *buffer, size_t size)
         if (ch == '\n')
         {
             flush();
-            if (_failed)
+            if (_failure != SD_LOGGER_OK)
                 return result;
         }
     }

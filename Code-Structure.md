@@ -1001,6 +1001,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 
 ## SDCardLogger (SDCardLogger.h)
 
+- `enum SDCardLoggerFailure : uint8_t` // Why an SDCardLogger takes no lines: SD_LOGGER_OK, SD_LOGGER_NO_NAME, SD_LOGGER_NO_CARD, SD_LOGGER_NO_OPEN, SD_LOGGER_NO_WRITE
 - `void _logFormatted(Level level, const char *message) override` // Protected: append a formatted message as one line, unless muted or below the minimum level
 - `explicit SDCardLogger(const char* filename = "log.txt")` // Constructor with optional filename, which is copied (up to 31 characters)
 - `explicit SDCardLogger(String filename)` // Constructor with filename from String object, which is copied (up to 31 characters)
@@ -1008,6 +1009,8 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `explicit SDCardLogger(decltype(nullptr))` // Constructor for nullptr, which leaves the logger without a file as a null filename does
 - `bool begin()` // Initialize SD card and open the log file for writing once; false when either fails
 - `bool isFailed() const` // Check if the logger has stopped: begin() failed, or the file could not be opened or written since; every line is dropped until a begin() succeeds
+- `const char* getFilename() const` // Get the path of the log file as it was copied; empty when the one given was missing or did not fit
+- `SDCardLoggerFailure getFailure() const` // Get why the logger has stopped, SD_LOGGER_OK while it has not; isFailed() is true for every other value
 - `void info(const char* fmt, ...)` // Log info message to SD card
 - `void warn(const char* fmt, ...)` // Log warning message to SD card
 - `void err(const char* fmt, ...)` // Log error message to SD card
