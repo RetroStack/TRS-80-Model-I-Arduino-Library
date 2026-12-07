@@ -957,7 +957,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `void errF(const __FlashStringHelper *fmt, ...)` // Log error message from FlashString (F() macro)
 - `void debugF(const __FlashStringHelper *fmt, ...)` // Log debug message from FlashString (F() macro)
 - `static bool isSet(const ILogger *logger)` // Whether a logger pointer is set, not nullptr; in a sketch that makes no logger object it is false without a test, so that the compiler drops every line logged behind it
-- `template <typename... Args> static inline void logInfoF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log info message from F() format to a logger pointer that may be nullptr, which logs nothing; takes the place of `if (logger) logger->infoF(...)`
+- `template <typename... Args> static inline void logInfoF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log info message from F() format to a logger pointer that may be nullptr, which logs nothing; takes the place of `if (ILogger::isSet(logger)) logger->infoF(...)`
 - `template <typename... Args> static inline void logWarnF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log warning message from F() format to a logger pointer that may be nullptr
 - `template <typename... Args> static inline void logErrF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log error message from F() format to a logger pointer that may be nullptr
 - `template <typename... Args> static inline void logDebugF(ILogger *logger, const __FlashStringHelper *fmt, Args... args)` // Log debug message from F() format to a logger pointer that may be nullptr

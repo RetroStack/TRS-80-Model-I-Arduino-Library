@@ -1,6 +1,27 @@
 # TRS-80 Model1 - Changelog
 
-## Unreleased
+## 2.3.0 - 6 December 2026 - Smaller Builds
+
+Most of what the library cost a sketch came from how the Arduino build
+links it, not from its own code: every sketch compiled the SD library and
+the Adafruit GFX Library, with Wire, and linked their global objects and
+interrupt handlers, and every log line of the library stayed in a sketch
+without a logger. 2.3.0 compiles the SD code, the display code and the log
+lines only into a sketch that uses them, links the library from an
+archive and keeps one copy of the `renderAll()` loop.
+
+The 41 example sketches take 1,203,134 bytes of flash and 32,485 of SRAM
+together, where they took 1,452,646 and 53,975: 17% and 40% less.
+SimpleModel1 takes 5,876 and 218, where it took 16,058 and 1,001; a UI
+sketch without the card takes 3.5 to 8.3 KB of flash and about 610 bytes
+of SRAM less. Three sketches that bring the SD library in and keep a
+logger, ROMDumper, SDCardLogger and SupportReport, take about 350 bytes of
+flash more: the price of the tests that let the other sketches drop their
+log lines. extras/sizes/README.md has the figures per sketch.
+
+A sketch that calls an SD method of `Model1`, `ROM`, `Video` or
+`M1Shield` includes `SDCard.h` from now on (under Breaking). The two
+checks this release owes a board are in extras/bench/README.md.
 
 ### Breaking
 

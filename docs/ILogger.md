@@ -110,7 +110,7 @@ template <typename... Args> static void logErrF(ILogger *logger, const __FlashSt
 template <typename... Args> static void logDebugF(ILogger *logger, const __FlashStringHelper *fmt, Args... args);
 ```
 
-The same four `F()` forms for code that holds a logger pointer that may be `nullptr`, such as the result of a `getLogger()`. With a logger they call its `infoF()`, `warnF()`, `errF()` or `debugF()`; without one they do nothing. `ILogger::logErrF(logger, ...)` takes the place of `if (logger) logger->errF(...)` and compiles to that test and that call.
+The same four `F()` forms for code that holds a logger pointer that may be `nullptr`, such as the result of a `getLogger()`. With a logger they call its `infoF()`, `warnF()`, `errF()` or `debugF()`; without one they do nothing. `ILogger::logErrF(logger, ...)` takes the place of `if (ILogger::isSet(logger)) logger->errF(...)` and compiles to that test and that call, and to nothing at all in a sketch that makes no logger object.
 
 ```cpp
 ILogger *log = Model1.getLogger();     // nullptr when no logger was set
