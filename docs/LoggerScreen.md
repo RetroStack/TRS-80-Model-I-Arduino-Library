@@ -35,7 +35,7 @@ explicit LoggerScreen(const __FlashStringHelper *title);
 
 Creates a logger screen with a title, given as a C-string, as an Arduino `String` or as a text from flash. Without an argument the title is "Logger". The screen starts with white text of size 1 on black, color coding on, no buffer, and the paging mode `PAGING_AUTO_CLEAR`. The time of its lines counts from this moment.
 
-The destructor frees the buffer. It does not delete the adapter of [`asLogger()`](#ilogger-compatibility).
+The destructor frees the buffer. It does not delete the adapter of [`asLogger()`](#ilogger-compatibility): it detaches it, and keeps it for [`attachLogger()`](#ilogger-compatibility) of a later screen while no other adapter waits.
 
 ```cpp
 LoggerScreen *logScreen = nullptr; // Not an owner: M1Shield owns the screen
@@ -98,14 +98,15 @@ void logForms(LoggerScreen &log, uint16_t address, const String &name) {
 
 ```cpp
 ILogger *asLogger();
+bool attachLogger(ILogger *adapter);
 ```
 
 `LoggerScreen` does not derive from `ILogger`, so it cannot be passed where an `ILogger &` or an `ILogger *` is expected. `asLogger()` returns an adapter that is one and that logs to this screen.
 
 - The adapter is created by the first call. Every later call returns the same one.
 - It returns `nullptr` when there is no memory for the adapter. Test for that before you dereference it. `CompositeLogger::addLogger()` refuses a `nullptr` by itself.
-- **The adapter outlives the screen.** It is never deleted. When the screen is destroyed, which `M1Shield` does as soon as another screen takes over, the adapter is detached: it takes every call from then on and does nothing. Whatever still holds the pointer, `M1Shield`, `Model1`, a `CompositeLogger` or another screen, can go on logging to it safely.
-- The price is that the few bytes of the adapter stay on the heap for every `LoggerScreen` that handed one out. A sketch that creates logger screens again and again should not call `asLogger()` on each of them.
+- **The adapter outlives the screen.** It is never deleted. When the screen is destroyed, which `M1Shield` does as soon as another screen takes over, the adapter is detached: it takes every call from then on and does nothing, until `attachLogger()` hands it to another logger screen. Whatever still holds the pointer, `M1Shield`, `Model1`, a `CompositeLogger` or another screen, can go on logging to it safely.
+- The price is that the few bytes of the adapter stay on the heap for every `LoggerScreen` that handed one out. A sketch that creates logger screens again and again keeps the pointer of the first adapter and hands it to each new screen with `attachLogger()`, below, rather than call `asLogger()` on each of them.
 
 ```cpp
 SerialLogger serialLogger;
@@ -131,6 +132,33 @@ void leaveSharedLog(Screen *next) {
     // Not needed for safety: a detached adapter does nothing. It saves the composite the call
     logger.removeLogger(screenLogger);
     M1Shield.setScreen(next);
+}
+```
+
+`attachLogger()` hands the adapter of a logger screen that is gone to a new one. The library keeps one detached adapter for this: that of the first logger screen destroyed while none waits. A new screen without an adapter takes it over, and from then on everything that holds the pointer logs to the new screen. `asLogger()` returns it, and nothing is allocated or registered again. The adapter keeps its `mute()` and its minimum level as they were set.
+
+- It returns `true` when it takes the adapter that waits, and for the adapter this screen has already.
+- It returns `false` for `nullptr`, for any other logger, for the adapter of a screen that still exists, and on a screen that has an adapter of its own, from `asLogger()` or an earlier `attachLogger()`. Call it before `asLogger()`.
+- The adapter waits only once its screen is destroyed, which `M1Shield` does when another screen takes over. A sketch that goes from a logger screen to a menu and back finds it waiting; one that puts a logger screen in place of another calls `attachLogger()` once `setScreen()` has deleted the old one.
+- **One adapter waits at a time.** An adapter detached while another one waits is not kept for reuse: it stays on the heap and does nothing. A sketch that hands its one adapter to every new logger screen, and calls `asLogger()` on no other, always finds it waiting.
+
+```cpp
+ILogger *keptLogger = nullptr; // The one adapter, registered once and kept across screens
+
+// Called from a menu, so the logger screen shown before is gone
+void showLogAgain() {
+    LoggerScreen *screen = new (std::nothrow) LoggerScreen(F("Log"));
+    if (screen == nullptr) {
+        return;
+    }
+
+    if (keptLogger == nullptr) {
+        keptLogger = screen->asLogger(); // The first screen makes the adapter
+        logger.addLogger(keptLogger);    // The composite of the sample above
+    } else {
+        screen->attachLogger(keptLogger); // Every later one takes it over
+    }
+    M1Shield.setScreen(screen);
 }
 ```
 
@@ -315,7 +343,7 @@ bool open() override;
 ## Notes
 
 - **Stack**: Formatting a message takes 255 bytes of stack for the length of the call.
-- **Memory**: A `LoggerScreen` object takes 119 bytes, as the compiler counts them, on the heap like every screen. The [buffer](#log-buffer) and the adapter of `asLogger()` are separate blocks.
+- **Memory**: A `LoggerScreen` object takes 119 bytes, as the compiler counts them, on the heap like every screen. The [buffer](#log-buffer) and the adapter of `asLogger()` are separate blocks. The slot that keeps one detached adapter for `attachLogger()` takes 2 bytes of SRAM in a sketch that links `LoggerScreen`.
 - **Display updates**: A line goes to the console in pieces of up to 32 characters, and each piece is drawn and pushed to every display; a line logged inside a render pass is drawn on the display of that pass, which the pass pushes. With timestamps and color coding the gray time is a piece of its own.
 - **Blocking**: In `PAGING_AUTO_CLEAR` a log call takes as long as the drawing. A call that needs room on a full page waits in the other modes: in `PAGING_WAIT_TIMEOUT` and `PAGING_WAIT_BOTH` up to the timeout, or, once Left has held it, until a button turns the page; in `PAGING_WAIT_BUTTON` until a button is pressed. Every caller that logs to the screen waits with it, `Model1` included.
 - **No history on the display**: Like a console, the screen keeps no copy of what it shows, and `refresh()` leaves it empty. Only the buffer brings lines back: when the screen is opened, and with `replayLogBuffer()`.

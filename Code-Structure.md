@@ -661,6 +661,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void errF(const __FlashStringHelper *fmt, ...)` // Log error message from FlashString (F() macro) with printf-style formatting
 - `void debugF(const __FlashStringHelper *fmt, ...)` // Log debug message from FlashString (F() macro) with printf-style formatting
 - `ILogger* asLogger()` // Get ILogger adapter for CompositeLogger compatibility; created by the first call, outlives the screen and then does nothing; nullptr when out of memory
+- `bool attachLogger(ILogger* adapter)` // Take over the adapter of a LoggerScreen that is gone, which then logs here with its mute and minimum level; one detached adapter waits at a time; false for any other logger or when this screen has another adapter
 
 ## Keyboard (Keyboard.h)
 

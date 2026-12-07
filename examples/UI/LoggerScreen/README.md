@@ -34,6 +34,8 @@ if (screen != nullptr)
 }
 ```
 
+A sketch that makes a logger screen again each time it shows one keeps that pointer. Once the old screen is gone, `attachLogger(log)` on the new one hands the adapter over: it logs to the new screen without being registered again, and no other adapter stays on the heap.
+
 ## Controls
 
 A `LoggerScreen` has one control, and only where a back screen was set with `setBackScreen()`: `[M] Back`. Neither sketch sets one, so their buttons do nothing.

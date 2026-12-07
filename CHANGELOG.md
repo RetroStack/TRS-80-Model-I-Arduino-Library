@@ -394,6 +394,16 @@ the code. The release commit gives this entry its version, date and title.
   left an open logger screen empty while its buffer held the lines, and
   `setTimestampEnabled()` never reached lines already shown. It does nothing
   on a screen that is not open or with an empty buffer.
+- **LoggerScreen:** `attachLogger(adapter)` hands the adapter of a logger
+  screen that is gone to a new one, which then gets every line logged
+  through that pointer; `asLogger()` returns it from then on, and the
+  adapter keeps its mute and minimum level. `M1Shield` deletes a screen
+  when another takes over, so a sketch that built its logger screen again
+  had to call `asLogger()` on each, register the new adapter again and
+  leave the old one on the heap. One detached adapter waits for this at a
+  time; `attachLogger()` refuses any other logger. `asLogger()` is
+  unchanged. A sketch that links `LoggerScreen` takes about 20 bytes of
+  flash and 2 of SRAM more.
 
 ### Changed
 

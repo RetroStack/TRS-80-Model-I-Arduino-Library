@@ -94,7 +94,8 @@ namespace
 //
 // It outlives its screen: whoever was given the pointer may keep it for
 // longer than the screen lives. A screen that is destroyed detaches it, and
-// from then on it takes every call and does nothing. Muted, or for a line
+// from then on it takes every call and does nothing, until attachLogger()
+// of another screen points it there. Muted, or for a line
 // below its minimum level, it passes nothing on to the screen: such a line
 // is neither drawn nor buffered.
 class LoggerScreen::LoggerAdapter : public ILogger
@@ -133,6 +134,12 @@ public:
     void detach()
     {
         _parent = nullptr;
+    }
+
+    // Log to another screen from now on
+    void attach(LoggerScreen *parent)
+    {
+        _parent = parent;
     }
 
     // Log informational messages
@@ -192,6 +199,12 @@ public:
     using ILogger::write;
 };
 
+// The adapter of a destroyed screen that attachLogger() can hand to another,
+// nullptr when none waits. It is one: the first adapter detached while the
+// slot is free. AVR has no RTTI, so attachLogger() knows an adapter by this
+// pointer alone.
+static ILogger *spareAdapter = nullptr;
+
 // Constructor with the title "Logger", which is held in flash
 LoggerScreen::LoggerScreen() : LoggerScreen(F("Logger"))
 {
@@ -241,10 +254,15 @@ LoggerScreen::LoggerScreen(const __FlashStringHelper *title) : LoggerScreen((con
 // Destructor
 LoggerScreen::~LoggerScreen()
 {
-    // The adapter is not deleted: whoever holds the pointer may still call it
+    // The adapter is not deleted: whoever holds the pointer may still call it.
+    // It waits for attachLogger() of another screen while the slot is free.
     if (_loggerAdapter != nullptr)
     {
         _loggerAdapter->detach();
+        if (spareAdapter == nullptr)
+        {
+            spareAdapter = _loggerAdapter;
+        }
     }
 
     // Clean up dynamically allocated messages
@@ -270,6 +288,35 @@ ILogger *LoggerScreen::asLogger()
     }
 
     return _loggerAdapter;
+}
+
+// Take over the adapter of a screen that is gone
+//
+// The adapter is the one that waits in the slot: the adapter of a destroyed
+// screen. It logs to this screen from then on, with its mute and minimum
+// level as they were, and asLogger() returns it. The adapter this screen has
+// is taken as well. Anything else is refused: nullptr, any other logger, an
+// adapter detached while another one waited, and any adapter when this
+// screen has one of its own.
+bool LoggerScreen::attachLogger(ILogger *adapter)
+{
+    if (adapter == nullptr)
+    {
+        return false;
+    }
+    if (adapter == _loggerAdapter)
+    {
+        return true;
+    }
+    if (_loggerAdapter != nullptr || adapter != spareAdapter)
+    {
+        return false;
+    }
+
+    spareAdapter = nullptr;
+    _loggerAdapter = static_cast<LoggerAdapter *>(adapter);
+    _loggerAdapter->attach(this);
+    return true;
 }
 
 // Override open to replay buffered entries

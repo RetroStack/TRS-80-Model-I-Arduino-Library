@@ -663,6 +663,81 @@ static void testAllocFailureLinesGuarded()
     log.mute();
 }
 
+// The texts drawn since the calls were last taken, as one text: the display
+// records each character of a log line as a text of its own
+static std::string drawnText()
+{
+    std::string text;
+    for (char c : takeTexts())
+    {
+        if (c != '|')
+        {
+            text += c;
+        }
+    }
+    return text;
+}
+
+// attachLogger(): a logger screen made again takes over the adapter of the
+// one that is gone, which keeps one detached adapter for that. The slot is
+// free only until the first logger screen with an adapter is destroyed, so
+// main() runs this test first.
+static void testLoggerAdapterReuse()
+{
+    printf("a logger screen made again takes over the detached adapter\n");
+    startShield("A", 320, 240);
+
+    LoggerScreen *first = new LoggerScreen("One");
+    M1Shield.setScreen(first);
+    ILogger *log = first->asLogger();
+    log->setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);
+    M1Shield.setScreen(new BlankScreen());
+    takeCalls();
+    log->warn("Lost");
+    CHECK(log != nullptr && takeCalls().empty(), "the adapter of a screen that is gone draws nothing");
+
+    bool attached = true, same = true, reached = true, filtered = true;
+    for (int cycle = 0; cycle < 3; cycle++)
+    {
+        LoggerScreen *screen = new LoggerScreen("Again");
+        M1Shield.setScreen(screen);
+        attached = attached && screen->attachLogger(log);
+        failingAllocations = 1;
+        same = same && screen->asLogger() == log;
+        failingAllocations = 0;
+        takeCalls();
+        log->warn("Cycle %d", cycle);
+        log->info("Below");
+        const std::string drawn = drawnText();
+        reached = reached && drawn.find("[WARN] Cycle " + std::to_string(cycle)) != std::string::npos;
+        filtered = filtered && drawn.find("Below") == std::string::npos;
+        M1Shield.setScreen(new BlankScreen());
+    }
+    CHECK(attached, "three times a new screen takes over the adapter of the one before, which is gone");
+    CHECK(same, "asLogger() then returns that adapter, and allocates none: an allocation it tried would have failed");
+    CHECK(reached, "the lines logged through the pointer kept reach the new screen");
+    CHECK(filtered, "and the adapter keeps its minimum level: an info line below it is dropped");
+
+    LoggerScreen *screen = new LoggerScreen("Again");
+    M1Shield.setScreen(screen);
+    KeptLines other;
+    CHECK(!screen->attachLogger(nullptr) && !screen->attachLogger(&other), "nullptr and a logger of another kind are refused");
+    CHECK(screen->attachLogger(log) && screen->attachLogger(log), "the detached adapter is taken, and taken again as the adapter this screen has");
+
+    LoggerScreen *keeper = new LoggerScreen("Own");
+    ILogger *own = keeper->asLogger();
+    CHECK(own != nullptr && own != log && !keeper->attachLogger(log) && keeper->asLogger() == own, "a screen with an adapter of its own refuses another, and keeps its own");
+    CHECK(keeper->attachLogger(own), "and takes its own as the one it has");
+
+    M1Shield.setScreen(new BlankScreen()); // The adapter kept is detached and parked again
+    delete keeper;                         // The slot is taken: this adapter is not parked
+    LoggerScreen *last = new LoggerScreen("Last");
+    M1Shield.setScreen(last);
+    CHECK(!last->attachLogger(own), "an adapter detached while another one waits in the slot cannot be taken over");
+    CHECK(last->attachLogger(log) && last->asLogger() == log, "the one in the slot can");
+    M1Shield.setScreen(new BlankScreen());
+}
+
 // With --trace the draw-call trace of test_screens_trace.cpp, in place of the checks
 int main(int argc, char **argv)
 {
@@ -671,6 +746,7 @@ int main(int argc, char **argv)
         return traceScreens();
     }
 
+    testLoggerAdapterReuse(); // First, while no logger screen has left its adapter in the slot
     testDrawLog();
     testBoard();
     testCardReads();

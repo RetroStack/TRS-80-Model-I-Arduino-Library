@@ -101,8 +101,10 @@ public:
     void debugF(const __FlashStringHelper *fmt, ...); // Log a debug line from a printf format in flash (F() macro)
 
     // The adapter is created by the first call and never deleted: whoever holds the pointer (M1Shield, a CompositeLogger, Model1) may
-    // keep it for longer than this screen lives. Once the screen is destroyed, the adapter takes every call and does nothing.
-    ILogger *asLogger(); // Get an ILogger adapter for this LoggerScreen, nullptr when there is no memory for it
+    // keep it for longer than this screen lives. Once the screen is destroyed, the adapter takes every call and does nothing, until
+    // attachLogger() of another screen takes it over.
+    ILogger *asLogger();                 // Get an ILogger adapter for this LoggerScreen, nullptr when there is no memory for it
+    bool attachLogger(ILogger *adapter); // Take over the adapter of a LoggerScreen that is gone, which then logs here; false for any other logger or when this screen has another adapter
 };
 
 #endif /* LOGGER_SCREEN_H */

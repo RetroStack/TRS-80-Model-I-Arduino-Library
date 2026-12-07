@@ -60,7 +60,8 @@ Display_ST7789_320x240 displayProvider;
 // when another screen takes over. This sketch never shows another screen, so
 // the pointer stays good for as long as the sketch runs. A sketch that does
 // leave its logger screen logs through logger->asLogger() instead: that
-// ILogger outlives the screen and drops what it is given afterwards.
+// ILogger outlives the screen and drops what it is given afterwards, until
+// attachLogger() hands it to the next logger screen the sketch makes.
 LoggerScreen *logger;
 
 // Variables for demonstrating rotational buffer
