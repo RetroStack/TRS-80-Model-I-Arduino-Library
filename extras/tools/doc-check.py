@@ -2,6 +2,7 @@
 """Check the table of contents and the relative links of docs pages, or print a page's table of contents.
 
 Usage: python3 extras/tools/doc-check.py [<tree> | <docs dir>] [Page.md ...]   check the pages; exit 1 when one has a problem
+       python3 extras/tools/doc-check.py --links [<tree>] [<page> ...]          check only the links of the other pages
        python3 extras/tools/doc-check.py --toc <docs dir>/Page.md [--h3]        print a table of contents for the page
 
 A first argument that is a folder is a working tree of the library when it holds a docs/ folder, and its
@@ -16,6 +17,13 @@ A page is also checked for: one H1, a "Table of Contents" that lists every H2 in
 each with its reason: they are printed as allowed and do not count, and an entry that is no longer
 found is reported. An entry is keyed by the page's path from the tree, the folder that holds the docs
 folder. The last line, "broken:", counts every problem that is not allowed.
+
+--links checks the relative links of the pages that neither the docs check nor readme-check.py reads:
+every .md file at the root of the tree but CHANGELOG.md, which is history, every .md file under
+.github/ and every README.md under extras/, without the hidden folders below them, such as the .build
+a Patchbay window leaves beside a bench. The file of a link has to exist and its anchor has to stand
+in it, as above, and a fragment on a folder is a broken anchor; no shape rule applies. Pages given
+after the tree are paths from the tree. The last line, "broken:", counts the broken links.
 """
 import os
 import re
@@ -172,10 +180,56 @@ def check(docs, pages):
     return broken
 
 
+def link_pages(tree):
+    """The pages --links checks without a list: paths from the tree."""
+    pages = sorted(name for name in os.listdir(tree)
+                   if name.endswith('.md') and name != 'CHANGELOG.md' and os.path.isfile(os.path.join(tree, name)))
+    for top, wanted in (('.github', lambda name: name.endswith('.md')), ('extras', lambda name: name == 'README.md')):
+        for root, dirs, names in os.walk(os.path.join(tree, top)):
+            dirs[:] = sorted(d for d in dirs if not d.startswith('.'))
+            pages += sorted(os.path.relpath(os.path.join(root, name), tree).replace(os.sep, '/')
+                            for name in names if wanted(name))
+    return pages
+
+
+def check_links(tree, pages):
+    broken = 0
+    cache = {}
+
+    def anchors(p):
+        if p not in cache:
+            cache[p] = {a for _, _, a, _ in headings(p)}
+        return cache[p]
+
+    for page in pages:
+        path = os.path.join(tree, page)
+        found = links(path)
+        problems = []
+        for text, target, number in found:
+            if re.match(r'^[a-z]+:', target):
+                continue  # http:, https:, mailto:
+            file_part, _, frag = target.partition('#')
+            dest = path if file_part == '' else os.path.normpath(os.path.join(os.path.dirname(path), file_part))
+            if not os.path.exists(dest):
+                problems.append('line %d: [%s](%s): no such file' % (number, text, target))
+            elif frag and (os.path.isdir(dest) or (dest.endswith('.md') and frag not in anchors(dest))):
+                problems.append('line %d: [%s](%s): no such anchor' % (number, text, target))
+        print('%-36s %3d links: %s' % (page, len(found), 'ok' if not problems else '%d problem(s)' % len(problems)))
+        for p in problems:
+            print('    ' + p)
+        broken += len(problems)
+    print('broken: %d' % broken)
+    return broken
+
+
 if __name__ == '__main__':
     args = sys.argv[1:]
     if args and args[0] == '--toc' and len(args) >= 2:
         toc(args[1], '--h3' in args)
+    elif args and args[0] == '--links':
+        args.pop(0)
+        tree = args.pop(0) if args and os.path.isdir(args[0]) else REPOSITORY
+        sys.exit(1 if check_links(tree, args or link_pages(tree)) else 0)
     elif args and args[0].startswith('-'):
         print(__doc__)
         sys.exit(2)

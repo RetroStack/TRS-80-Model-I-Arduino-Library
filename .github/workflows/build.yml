@@ -108,7 +108,10 @@ jobs:
       - name: Links and shape of the docs pages
         if: ${{ !cancelled() }}
         run: python3 extras/tools/doc-check.py
-      - name: Links, shape and excerpts of the example READMEs
+      - name: Links of the root pages, .github and the extras READMEs
+        if: ${{ !cancelled() }}
+        run: python3 extras/tools/doc-check.py --links
+      - name: Links, shape and excerpts of the example READMEs, and a README and bench per sketch
         if: ${{ !cancelled() }}
         run: python3 extras/tools/readme-check.py
       - name: Dependency versions in the workflow, library.properties, platformio.ini and docs

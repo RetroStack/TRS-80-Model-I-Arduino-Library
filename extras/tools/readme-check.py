@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Checks for the example READMEs: links, ASCII, section shape, code excerpts.
+"""Checks for the example READMEs: links, ASCII, section shape, code excerpts; and a README and bench per sketch.
 Usage: python3 extras/tools/readme-check.py [<tree>] [<README> ...]   (paths relative to the tree)
 
 <tree> is taken when the first argument is a folder; without one, the repository that holds this
-script. Without READMEs, every README.md under examples/ is checked.
+script. Without READMEs, every README.md under examples/ is checked, and so is every folder under
+examples/ that holds a .ino: it has to hold a README.md and <folder>.wbench, the Patchbay bench of the
+sketch, beside <folder>.ino.
 A cpp block is an excerpt: its lines stand in a .ino, .h or .cpp file in the README's folder or below,
 one after the other, each with the same indentation added (none included); an empty line of the block
 stands for an empty line of the source.
@@ -140,9 +142,21 @@ for rel in files:
                     for src in sources)
         if not found:
             report(rel, 'NOT-VERBATIM', f'NOT-VERBATIM {rel}: cpp block ending at line {n}')
+sketches = 0
+if not args:
+    for root, _, names in walk(os.path.join(tree, 'examples')):
+        if not any(name.endswith('.ino') for name in names):
+            continue
+        sketches += 1
+        rel = os.path.relpath(root, tree).replace(os.sep, '/')
+        if 'README.md' not in names:
+            report(rel, 'NO README', f'NO README {rel}')
+        bench = os.path.basename(root) + '.wbench'
+        if bench not in names:
+            report(rel, 'NO BENCH', f'NO BENCH {rel}: {bench}')
 for rel, kind in ALLOWED:
     if rel in files and (rel, kind) not in allowed_seen:
         print(f'allowed but not reported, take it off the list: {rel} {kind}')
         bad += 1
-print(f'{len(files)} files, {blocks_total} cpp blocks, {bad} problems')
+print(f'{len(files)} files, {sketches} sketch folders, {blocks_total} cpp blocks, {bad} problems')
 sys.exit(1 if bad else 0)
