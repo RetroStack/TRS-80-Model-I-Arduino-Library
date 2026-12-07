@@ -329,6 +329,20 @@ the code. The release commit gives this entry its version, date and title.
   was. Eight `readRow()` calls logged eight errors and returned rows of
   zeros, which read as a keyboard with no key down. Two states read with it
   can be compared with a `KeyboardChangeIterator` of the sketch's own.
+- **Model1:** `Model1.readMemory(address, buffer, length)` reads a block
+  into a buffer the sketch owns, an array on the stack or a global one, as
+  the block writes take one. The block read allocated every time: a sketch
+  had to test for `nullptr`, `free()` the buffer and live with a fragmented
+  heap, or call the single-byte read in a loop, which checks the bus, and
+  logs a refusal, for every byte. The new form checks the bus once and
+  returns `false` when refused. A null buffer is an error, `Model1:
+  readMemory(): buffer is null`, and a length of 0 a warning that returns
+  `true`, as for the other block calls.
+- **Video:** `video.read(x, y, buffer, length, raw)` reads the screen into a
+  buffer the sketch owns and returns the number of cells read, without a
+  terminator. It reads as `read(x, y, length, raw)` does, with the same cut
+  at the end of the viewport and the same warnings, and returns 0 when
+  refused or when there is nothing to read.
 
 ### Changed
 

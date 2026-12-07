@@ -715,6 +715,34 @@ uint8_t *Model1Class::readMemory(uint16_t address, uint16_t length)
     return buffer;
 }
 
+// Read memory block into a buffer of the caller
+bool Model1Class::readMemory(uint16_t address, uint8_t *buffer, uint16_t length)
+{
+    const __FlashStringHelper *function = F("readMemory");
+
+    if (!buffer)
+    {
+        ILogger::logErrF(_logger, F("Model1: readMemory(): buffer is null"));
+        return false;
+    }
+    if (length == 0)
+    {
+        _warnZeroLength(function);
+        return true; // Nothing to do; the requested state already holds
+    }
+
+    // Verification of access, once for the whole block
+    if (!_checkMutability(function))
+        return false;
+
+    for (uint16_t i = 0; i < length; i++)
+    {
+        buffer[i] = readMemory(address + i);
+    }
+
+    return true;
+}
+
 // Write memory block
 bool Model1Class::writeMemory(uint16_t address, const uint8_t *data, uint16_t length)
 {

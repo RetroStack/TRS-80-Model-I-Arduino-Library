@@ -210,10 +210,11 @@ for (uint16_t i = 0; i < sizeof(screen); i++) {
 
 - **`uint8_t readMemory(uint16_t address)`** - Read single byte from memory; `0` when refused
 - **`uint8_t *readMemory(uint16_t address, uint16_t length)`** - Read block from memory into a new buffer; `nullptr` when refused
+- **`bool readMemory(uint16_t address, uint8_t *buffer, uint16_t length)`** - Read block from memory into a buffer of the caller; `false` when refused
 
 The single-byte read cannot tell a refusal from a byte that is 0. Where that matters, test [`isMutable()`](#test-signal-control) before reading.
 
-The block read allocates `length` bytes with `malloc()`, and the caller has to `free()` them. It returns `nullptr` when the bus is not mutable or the buffer cannot be allocated, each after one error in the log, and for a `length` of 0, after a warning. The error about the buffer is logged only while 800 bytes are free between the heap and the stack, and counted otherwise: see the [ILogger notes](ILogger.md#notes).
+The first block read allocates `length` bytes with `malloc()`, and the caller has to `free()` them. It returns `nullptr` when the bus is not mutable or the buffer cannot be allocated, each after one error in the log, and for a `length` of 0, after a warning. The error about the buffer is logged only while 800 bytes are free between the heap and the stack, and counted otherwise: see the [ILogger notes](ILogger.md#notes).
 
 ```cpp
 uint8_t *row = Model1.readMemory(M1_VIDEO_START, M1_VIDEO_COLS); // The first row of the screen
@@ -223,6 +224,15 @@ if (row) {
     Serial.print(' ');
   }
   free(row);
+}
+```
+
+The block read into a buffer of the caller allocates nothing: `buffer` has to hold `length` bytes, and it can be an array on the stack or a global one. The bus is checked once for the whole block, as above. It returns `true` when the bytes were read and `false` when the bus is not mutable, after one error in the log, and leaves `buffer` as it was then. A null `buffer` is refused with an error, `Model1: readMemory(): buffer is null`, and a `length` of 0 is a warning and returns `true`, before the bus is checked.
+
+```cpp
+uint8_t row[M1_VIDEO_COLS];
+if (Model1.readMemory(M1_VIDEO_START, row, sizeof(row))) { // The first row of the screen
+  Serial.print(row[0], HEX);
 }
 ```
 
@@ -496,7 +506,7 @@ The same numbers are available at compile time from `M1Version.h`, which `Model1
 ## Notes
 
 - Always call `activateTestSignal()` before memory or I/O operations.
-- `free()` what the block `readMemory()`, `getState()` and `getVersion()` return.
+- `free()` what the block `readMemory()` without a buffer, `getState()` and `getVersion()` return.
 - A sketch that calls `begin(1)` or `begin(2)` has to define the matching interrupt function.
 - With the default `begin()` there is no memory refresh while the TEST* signal is active. Use `begin(1)` or `begin(2)`, or release the bus again quickly. See [DRAM Refresh While the TEST Signal Is Active](#dram-refresh-while-the-test-signal-is-active).
 - The pins and timers are those of the Arduino Mega 2560; the library does not compile for another board.

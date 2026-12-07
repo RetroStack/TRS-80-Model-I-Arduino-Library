@@ -18,7 +18,7 @@ Reads, writes, fills and copies bytes in the Model I's video memory with the `Mo
 
 Both write to video memory, so what they write shows on the Model I screen until it is put back.
 
-`readMemory()` with a length returns a buffer that it allocates, or `nullptr` when it cannot:
+`readMemory()` with an address and a length returns a buffer that it allocates, or `nullptr` when it cannot:
 
 ```cpp
     uint8_t *originalArea = Model1.readMemory(baseAddress, testAreaLength);

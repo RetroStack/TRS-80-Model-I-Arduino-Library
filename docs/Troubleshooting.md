@@ -325,7 +325,7 @@ void loop() {
 - **Read it where memory is tight**, for example after a screen was opened. The answer is smaller when the call comes from deep inside nested functions, and memory that was freed inside the heap is not counted. 0 or less means that the stack has reached the heap.
 - **What the library does when memory runs out:** a screen shows `Out of memory`; a display is `not added; cannot allocate the render target`; `Model1` logs `cannot allocate ... bytes`, while 800 bytes are free between the heap and the stack, and returns `nullptr`; `M1Shield.setScreen()` refuses a screen that `new (std::nothrow)` could not create, with `M1Shield: setScreen(): screen is null; the current screen stays` in the log.
 - **Keep text in flash.** Use the `F()` forms (`setTitleF()`, `drawTextF()`, `infoF()`); a plain string literal takes SRAM for the whole run.
-- **Free what you were given.** The block form of `Model1.readMemory()`, `Model1.getState()` and `Model1.getVersion()` return memory from `malloc()` that the sketch has to `free()`.
+- **Free what you were given.** The block form of `Model1.readMemory()` without a buffer, `Model1.getState()` and `Model1.getVersion()` return memory from `malloc()` that the sketch has to `free()`; `Model1.readMemory()` and `video.read()` with a buffer of the sketch allocate nothing.
 
 ## A Display Driver Is Missing
 

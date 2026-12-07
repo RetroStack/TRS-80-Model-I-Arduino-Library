@@ -54,6 +54,7 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
   - [write methods](#write-methods)
 - [Reading Methods](#reading-methods)
   - [read](#char-readuint8_t-x-uint8_t-y-uint16_t-length-bool-raw)
+  - [read (into a buffer)](#uint16_t-readuint8_t-x-uint8_t-y-uint8_t-buffer-uint16_t-length-bool-raw)
 - [Scrolling Methods](#scrolling-methods)
   - [scroll](#bool-scroll)
   - [scroll (rows)](#bool-scrolluint8_t-rows)
@@ -524,6 +525,31 @@ if (line) {
 }
 ```
 
+### `uint16_t read(uint8_t x, uint8_t y, uint8_t *buffer, uint16_t length, bool raw)`
+
+Reads characters as the form above does, into a buffer that the caller owns, such as an array on the stack or a global one. Nothing is allocated.
+
+**Parameters:**
+
+- `x`: Starting column (0-based, relative to viewport)
+- `y`: Starting row (0-based, relative to viewport)
+- `buffer`: Buffer of at least `length` bytes that receives the characters
+- `length`: Number of characters to read
+- `raw`: As for the form above
+
+**Returns:** The number of cells read, fewer than `length` where the viewport ends first; 0 when nothing was read: when refused, after one error in the log, or after a warning for a `length` of 0 or a position outside the viewport
+
+The read stops at the last cell of the viewport, as above, with the same warnings for a position outside it and for a `length` of 0; a `length` of 0 is a warning even while the bus is not mutable. A null `buffer` is refused with an error, `Video: read(): buffer is null`. No terminator is written: the cells after the number returned are left as they were.
+
+```cpp
+uint8_t row[64];
+uint16_t count = video.read(0, 0, row, video.getWidth(), true); // The codes of the top row
+for (uint16_t i = 0; i < count; i++) {
+  Serial.print(row[i], HEX);
+  Serial.print(' ');
+}
+```
+
 ## Scrolling Methods
 
 ### `bool scroll()`
@@ -644,7 +670,7 @@ _All of them go through `write()`, which converts every character with `convertL
 
 - Always call `Model1.activateTestSignal()` before using the methods that read or write the screen.
 - A `ViewPort` that does not fit the screen, 64x16 or 32x16 in the 32-character layout, is cut to it by `setViewPort()`.
-- `free()` what `read()` returns.
+- `free()` what `read()` without a buffer returns.
 
 ## Example
 

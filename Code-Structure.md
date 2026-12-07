@@ -229,6 +229,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `uint8_t readMemory(uint16_t address)` // Read byte from memory address
 - `bool writeMemory(uint16_t address, uint8_t data)` // Write byte to memory address
 - `uint8_t *readMemory(uint16_t address, uint16_t length)` // Read memory block into a new buffer that the caller must free(); nullptr if refused
+- `bool readMemory(uint16_t address, uint8_t *buffer, uint16_t length)` // Read memory block into a buffer of the caller that holds length bytes; false if refused or buffer is null
 - `bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length)` // Write memory block; false if refused
 - `bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length, uint16_t offset)` // Write memory block with offset; false if refused
 - `bool copyMemory(uint16_t sourceAddress, uint16_t destinationAddress, uint16_t length)` // Copy memory range
@@ -725,6 +726,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool scroll()` // Scroll screen up by one row; false if refused
 - `bool scroll(uint8_t rows)` // Scroll screen up by specified rows; false if refused
 - `char* read(uint8_t x, uint8_t y, uint16_t length, bool raw)` // Read characters from video memory
+- `uint16_t read(uint8_t x, uint8_t y, uint8_t *buffer, uint16_t length, bool raw)` // Read characters from video memory into a buffer of the caller, with no terminator; the number of cells read, 0 when refused
 - `size_t write(uint8_t ch)` // Write single character (Print interface)
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer (Print interface)
 - `using Print::write` // Keep write(const char*) and write(const char*, size_t) of Print beside the two above, which hide them
