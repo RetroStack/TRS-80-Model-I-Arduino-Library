@@ -118,6 +118,18 @@ the code. The release commit gives this entry its version, date and title.
   another device holds it low, or the Model I is off; TEST* is activated
   anyway`. The bus is taken as before, and without a logger the lines are
   not read. Bench check owed.
+- **Display:** a panel on SPI given `-1` for its data/command pin was
+  created all the same, and so was `Display_SSD1306` on SPI, its default
+  bus, given `-1` for its chip select. The Adafruit drivers look such a pin
+  up in the pin tables of the Arduino core, which have no entry for it, and
+  write to whatever address they find there, which can be RAM or a port.
+  The seven color TFT providers, `Display_SH1106` on SPI and
+  `Display_SSD1306` on SPI now refuse such a `create()`, so that
+  `addDisplay(target, -1, -1)` with a provider on SPI returns `false` and
+  logs `cannot create the panel`. `addDisplay()` also refuses a pin given
+  twice in one call, a chip select that is the data/command pin or a reset
+  pin that is either of them, and logs `pin 5 is given twice`; `-1` may
+  still stand for any number of the three. Bench check owed.
 
 ### Added
 

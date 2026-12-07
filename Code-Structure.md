@@ -1100,7 +1100,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 
 **Display_ST7789_240x240 (Display_ST7789_240x240.h):**
 
-- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false without a data/command pin or when memory is out
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
@@ -1108,7 +1108,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 
 **Display_ST7789_320x170 (Display_ST7789_320x170.h):**
 
-- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false without a data/command pin or when memory is out
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
@@ -1116,7 +1116,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 
 **Display_ST7789_320x240 (Display_ST7789_320x240.h):**
 
-- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false without a data/command pin or when memory is out
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
@@ -1124,7 +1124,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 
 **Display_ST7796 (Display_ST7796.h):**
 
-- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false without a data/command pin or when memory is out
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
@@ -1132,7 +1132,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 
 **Display_ST7735 (Display_ST7735.h):**
 
-- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false without a data/command pin or when memory is out
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
@@ -1140,7 +1140,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 
 **Display_ILI9341 (Display_ILI9341.h):**
 
-- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false without a data/command pin or when memory is out
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
@@ -1155,7 +1155,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 
 **Display_HX8357 (Display_HX8357.h):**
 
-- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false when memory is out
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create the driver with the given pins and initialize the panel; false without a data/command pin or when memory is out
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
 - `uint16_t getScreenHeight() const override` // Get display height in pixels
@@ -1164,7 +1164,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 **Display_SSD1306 (Display_SSD1306.h):**
 
 - `explicit Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C)` // Constructor with SPI/I2C mode selection and the address used in I2C mode
-- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create SSD1306 display instance on the selected bus (I2C mode ignores cs and dc)
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create SSD1306 display instance on the selected bus (I2C mode ignores cs and dc, SPI mode needs both)
 - `bool createI2C(uint8_t i2cAddress = 0x3C, int8_t rst = -1)` // Select I2C mode at the given address and create the display instance
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels
@@ -1174,7 +1174,7 @@ One class for each panel, in the header of its name; a sketch includes the heade
 **Display_SH1106 (Display_SH1106.h):**
 
 - `explicit Display_SH1106(bool useSPI = false, uint8_t i2cAddress = 0x3C)` // Constructor with SPI/I2C mode selection and the address used in I2C mode
-- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create SH1106 display instance on the selected bus (I2C mode ignores cs and dc)
+- `bool create(int8_t cs, int8_t dc, int8_t rst) override` // Create SH1106 display instance on the selected bus (I2C mode ignores cs and dc, SPI mode needs dc)
 - `bool createI2C(uint8_t i2cAddress = 0x3C, int8_t rst = -1)` // Select I2C mode at the given address and create the display instance
 - `const char *getName() const override` // Get display provider name
 - `uint16_t getScreenWidth() const override` // Get display width in pixels

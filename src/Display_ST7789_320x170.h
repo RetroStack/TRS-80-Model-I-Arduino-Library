@@ -13,12 +13,13 @@
 class Display_ST7789_320x170 : public DisplayProviderTFTCore<Adafruit_ST7789>
 {
 public:
-    // Create the driver with the given pins and initialize the panel; false when memory is out
+    // Create the driver with the given pins and initialize the panel; false without a data/command pin or when memory is out
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
         // The driver of an earlier create() goes first, so that the heap never holds two
         destroy();
-        if (!_reset(new (std::nothrow) Adafruit_ST7789(cs, dc, rst)))
+        // The driver looks up the data/command pin in the pin tables of the core, which have no entry for -1
+        if (dc < 0 || !_reset(new (std::nothrow) Adafruit_ST7789(cs, dc, rst)))
         {
             return false;
         }

@@ -380,6 +380,36 @@ static void testAddDisplayBusPins()
     log.mute();
 }
 
+// addDisplay() takes a pin once in a call, and -1 for any number of lines
+static void testAddDisplayPinTwice()
+{
+    printf("addDisplay() with a pin given twice\n");
+
+    static KeptLines &log = *new KeptLines;
+    startShield("A", 320, 240);
+    M1Shield.setLogger(log);
+    RenderManager &targets = M1Shield.getRenderManager();
+    FakeDisplay panel("B", 128, 64, true);
+    DisplayRenderTarget second(panel);
+    takeCalls();
+
+    CHECK(!M1Shield.addDisplay(second, 5, 5, -1) && targets.getRenderTargetCount() == 1 && takeCalls().empty(), "chip select and data/command on one pin are refused, before the panel is touched");
+    CHECK(log.errors() == "3 M1Shield: addDisplay(): display 'B' not added; pin 5 is given twice\n", "with one error that names the pin");
+    log.lines.clear();
+    CHECK(!M1Shield.addDisplay(second, 5, 6, 5) && targets.getRenderTargetCount() == 1 && takeCalls().empty(), "so is a reset pin that is the chip select");
+    CHECK(log.errors() == "3 M1Shield: addDisplay(): display 'B' not added; pin 5 is given twice\n", "with its error");
+    log.lines.clear();
+    CHECK(!M1Shield.addDisplay(second, 5, 6, 6) && targets.getRenderTargetCount() == 1 && takeCalls().empty(), "and one that is the data/command pin");
+    CHECK(log.errors() == "3 M1Shield: addDisplay(): display 'B' not added; pin 6 is given twice\n", "with its error");
+    log.lines.clear();
+
+    CHECK(M1Shield.addDisplay(second, -1, -1, 7) && targets.getRenderTargetCount() == 2 && log.errors().empty(), "-1 for chip select and data/command is no pin given twice");
+    targets.removeRenderTarget(&second);
+    CHECK(M1Shield.addDisplay(second, -1, -1, -1) && targets.getRenderTargetCount() == 2 && log.errors().empty(), "nor is -1 for all three");
+    targets.removeRenderTarget(&second);
+    log.mute();
+}
+
 // A shield that goes away deletes the screen that was asked for last, also
 // one that its current screen asks for while it closes
 static void testShieldDeletesScreens()
@@ -490,6 +520,7 @@ int main(int argc, char **argv)
     testShield();
     testRelayPins();
     testAddDisplayBusPins();
+    testAddDisplayPinTwice();
     testShieldDeletesScreens();
     testMissingDriver();
     testNullTextsOnScreens();

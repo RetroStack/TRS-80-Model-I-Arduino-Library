@@ -121,7 +121,7 @@ static ActionTaken actionOf(const InputEvents &events)
     return static_cast<ActionTaken>(action);
 }
 
-// What the pins with a fixed use are used for, as the log words it after "pin N is"
+// Why addDisplay() refuses a pin, as the log words it after "pin N is"
 static const char USE_CONTROL[] PROGMEM = "a Model I control signal";
 static const char USE_ADDRESS[] PROGMEM = "on the Model I address bus";
 static const char USE_DATA[] PROGMEM = "on the Model I data bus";
@@ -137,6 +137,7 @@ static const char USE_SPI[] PROGMEM = "on the SPI bus";
 static const char USE_NO_PIN[] PROGMEM = "not a pin of the board";
 static const char USE_SERIAL[] PROGMEM = "used by the Serial port";
 static const char USE_I2C[] PROGMEM = "on the I2C bus";
+static const char USE_TWICE[] PROGMEM = "given twice";
 
 // The pins a panel added with addDisplay() cannot have, kept in flash: the
 // Model 1 bus as port_config.h assigns it, what the shield itself has on a
@@ -747,18 +748,34 @@ bool M1ShieldClass::addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc
     // on the reset pin of the primary it resets the primary, which nothing
     // initializes again. A pin given as -1 is not connected and not driven.
     const int8_t pins[] = {cs, dc, rst};
-    for (uint8_t i = 0; i < sizeof(pins); i++)
+    int8_t pin = -1;
+    const char *use = nullptr;
+    for (uint8_t i = 0; i < sizeof(pins) && use == nullptr; i++)
     {
-        const char *use = fixedPinUse(pins[i]);
+        pin = pins[i];
+        use = fixedPinUse(pin);
         if (use == nullptr)
         {
-            use = busPinUse(pins[i]);
+            use = busPinUse(pin);
         }
-        if (use != nullptr)
+    }
+
+    // One pin for two lines would select or reset the panel with its own
+    // traffic. Each pin is compared with the ones before it; -1 may stand for
+    // any number of lines.
+    for (uint8_t i = 1; i < sizeof(pins) && use == nullptr; i++)
+    {
+        pin = pins[i];
+        if (pin >= 0 && (pin == pins[0] || pin == pins[i - 1]))
         {
-            ILogger::logErrF(_logger, F("M1Shield: addDisplay(): display '%s' not added; pin %d is %S"), target.getName(), pins[i], use);
-            return false;
+            use = USE_TWICE;
         }
+    }
+
+    if (use != nullptr)
+    {
+        ILogger::logErrF(_logger, F("M1Shield: addDisplay(): display '%s' not added; pin %d is %S"), target.getName(), pin, use);
+        return false;
     }
 
     // At the tail of the registry

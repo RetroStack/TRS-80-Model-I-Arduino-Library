@@ -209,12 +209,13 @@ Brings up an additional panel on its own pins and registers it behind the target
 Returns `false`, registers nothing and logs one error that names the panel and the reason when:
 
 - a pin already has a use (see below)
+- a pin is given twice: the chip select is the data/command pin, or the reset pin is one of them; the error says `pin 5 is given twice`
 - the target is registered already, or eight targets are
 - the panel could not be created
 
 A chip-select, data/command or reset pin that already has a use is refused before anything is driven: a pin of the Model I bus (see [Pin Mapping](PinMapping.md)), pin 17, which the shield wires to edge pin 39, every pin the shield uses itself (buttons, joystick, LEDs, buzzer, cassette lines, SD card select, the SPI bus on 50 to 52, and the primary display's pins 8, 9 and 38), and every number from 70 up, which is not a pin of the board. Pins 0 and 1 are refused while the Serial port is switched on, from `Serial.begin()` to `Serial.end()`, and pins 20 and 21 while the I2C bus is, as after `Wire.begin()`; the error says `pin 0 is used by the Serial port` or `pin 20 is on the I2C bus`. Creating a panel makes its pins outputs, so such a pin would be driven into the Model I or into the shield's own hardware; the primary's reset pin would reset the primary panel and leave it blank.
 
-That leaves pins 5, 6, 7 and 53, and 0, 1, 20 and 21 in a sketch that uses neither Serial nor I2C. Pin 53 is the SPI select pin of the Mega, which every mount of the SD card makes an output driven HIGH; use 5, 6 and 7. Pass `-1` for a pin the panel does not have, for example chip select and data/command of an I2C panel, or a reset line that is not connected.
+That leaves pins 5, 6, 7 and 53, and 0, 1, 20 and 21 in a sketch that uses neither Serial nor I2C. Pin 53 is the SPI select pin of the Mega, which every mount of the SD card makes an output driven HIGH; use 5, 6 and 7. Pass `-1` for a pin the panel does not have: chip select and data/command of an I2C panel, or a reset line that is not connected. `-1` may stand for any number of the three. A panel on SPI needs its data/command pin, and `Display_SSD1306` on SPI, its default bus, also its chip select: given `-1` there, the provider does not create the panel, and the error says `cannot create the panel`.
 
 > **Warning:** These pins carry 5 V. The dividers of the shield serve the primary panel on header J4 and no other pin, so a panel made for 3.3 V that is added needs a divider or a level shifter on its chip-select, data/command and reset lines, and on SCK and MOSI unless they come from pins 3 and 4 of J4. Wired straight to the Mega pins it gets 5 V on its inputs, which can damage it. See [Shield Headers](PinMapping.md#shield-headers).
 

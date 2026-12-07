@@ -39,13 +39,20 @@ public:
         _setName();
     }
 
-    // Create SH1106 display instance on the selected bus (I2C mode ignores cs and dc)
+    // Create SH1106 display instance on the selected bus (I2C mode ignores cs and dc, SPI mode needs dc)
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
         destroy();
 
         if (_useSPI)
         {
+            // The driver looks up the data/command pin in the pin tables of the core, which have
+            // no entry for -1; a chip select of -1 it leaves alone
+            if (dc < 0)
+            {
+                return false;
+            }
+
             // SPI constructor - using hardware SPI
             _display = new (std::nothrow) Adafruit_SH1106G(128, 64, &SPI, dc, rst, cs);
         }

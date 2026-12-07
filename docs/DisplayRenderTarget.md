@@ -71,7 +71,7 @@ Use `M1Shield.addDisplay()` rather than registering the target directly: it vali
 
 A second panel must not share the primary's reset line. `begin()` pulses the reset pin it is given, which would reset the primary panel and leave it blank with nothing to initialize it again. `addDisplay()` refuses that pin rather than letting it happen; pass `-1` for a panel with no reset line of its own.
 
-Two SPI panels share the data and clock lines of the SPI bus. Each needs a chip-select and a data/command pin of its own.
+Two SPI panels share the data and clock lines of the SPI bus. Each needs a chip-select and a data/command pin of its own. `addDisplay()` refuses a pin given twice in one call, a chip select that is the data/command pin or a reset pin that is one of them, and a panel on SPI given `-1` for its data/command pin is not created.
 
 > **Warning:** The shield converts levels for the primary panel only. Its header J4 brings SCK, MOSI, reset, data/command and chip select down to about 3.0 V. The pins a second panel gets from `addDisplay()` pass no divider and carry 5 V, as SCK and MOSI do everywhere but at pins 3 and 4 of J4. A panel made for 3.3 V needs a divider or a level shifter on each of its lines and a 3.3 V supply; wired straight to the Mega pins it gets 5 V on its inputs, which can damage it. See [Shield Headers](PinMapping.md#shield-headers).
 

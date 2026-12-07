@@ -90,7 +90,7 @@ These are the pins of the Mega, and they carry 5 V. The shield brings them to a 
 
 > **Warning:** A panel made for 3.3 V must not be wired to the Mega pins of the table directly. Without the dividers of J4 it gets 5 V on its inputs, which can damage it.
 
-An I2C panel ignores the chip-select and data/command pins it is given. A panel that is added to the primary one gets its own pins through [`M1Shield.addDisplay()`](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1). [Pin Mapping](PinMapping.md#m1shield-pins) has every pin of the shield.
+An I2C panel ignores the chip-select and data/command pins it is given. A panel on SPI needs its data/command pin, and `Display_SSD1306` on SPI its chip select as well: given `-1` for one of them, `create()` returns `false` without making a driver, because the driver would look `-1` up in the pin tables of the Arduino core and write to whatever address it found there. A panel that is added to the primary one gets its own pins through [`M1Shield.addDisplay()`](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1). [Pin Mapping](PinMapping.md#m1shield-pins) has every pin of the shield.
 
 ## Provider Interface
 
@@ -106,7 +106,7 @@ virtual uint16_t getScreenWidth() const = 0;
 virtual uint16_t getScreenHeight() const = 0;
 ```
 
-- `create()` allocates the driver for the pins given and initializes the panel, rotation included. It returns `true` when the panel is ready to be drawn on. A sketch does not call it: `M1Shield.begin(provider)` and `M1Shield.addDisplay()` do, after they have pulsed the reset pin if there is one. The providers of the library free a driver from an earlier `create()` before they allocate the new one, and return `false` when there is no memory for it. The monochrome ones also return `false` when the `begin()` of their driver fails, and are then left without a driver. The drivers of the color TFTs report nothing, so those providers return `true` whether or not a panel is connected.
+- `create()` allocates the driver for the pins given and initializes the panel, rotation included. It returns `true` when the panel is ready to be drawn on. A sketch does not call it: `M1Shield.begin(provider)` and `M1Shield.addDisplay()` do, after they have pulsed the reset pin if there is one. The providers of the library free a driver from an earlier `create()` before they allocate the new one, and return `false` when there is no memory for it, and on SPI when the data/command pin is `-1`, or for `Display_SSD1306` the chip select. The monochrome ones also return `false` when the `begin()` of their driver fails, and are then left without a driver. The drivers of the color TFTs report nothing, so those providers return `true` whether or not a panel is connected.
 - `destroy()` frees the driver. Without one it does nothing. The providers of the library call it from their destructors, and the destructor of the interface is virtual.
 - `getGFX()` returns the driver as the `Adafruit_GFX` to draw with. Without a driver, before a `create()` that returned `true` and after `destroy()`, the providers of the library hand out a surface of 0 by 0 pixels that draws nothing, the one `M1Shield.getGFX()` hands out when there is no display, so a panel whose `create()` failed draws nowhere. A provider of your own that derives from `DisplayProviderTFT` or `DisplayProviderMono` does the same; one that implements `getGFX()` itself has to check.
 - `display()` pushes what was drawn to the panel and returns whether that was done. A color TFT has nothing to push; its provider returns whether it has a driver. See [Display Updates](#display-updates) for the monochrome panels.
@@ -150,7 +150,7 @@ explicit Display_SSD1306(bool useSPI = true, uint8_t i2cAddress = 0x3C);
 bool createI2C(uint8_t i2cAddress = 0x3C, int8_t rst = -1);
 ```
 
-A 128 x 64 SSD1306 panel on SPI or on I2C. The constructor chooses the bus: SPI by default, I2C with `false` as the first argument. The second argument is the I2C address, which the driver only reads in I2C mode. `getName()` returns `"SSD1306 128x64 SPI"` or `"SSD1306 128x64 I2C"` to match.
+A 128 x 64 SSD1306 panel on SPI or on I2C. The constructor chooses the bus: SPI by default, I2C with `false` as the first argument. A panel on I2C needs that `false`: without it the provider is on SPI, and `M1Shield.addDisplay(target, -1, -1)` is refused with `cannot create the panel`, because SPI needs a chip select and a data/command pin. The second argument is the I2C address, which the driver only reads in I2C mode. `getName()` returns `"SSD1306 128x64 SPI"` or `"SSD1306 128x64 I2C"` to match.
 
 ```cpp
 #include <Display_SSD1306.h>

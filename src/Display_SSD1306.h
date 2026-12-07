@@ -38,13 +38,19 @@ public:
         _setName();
     }
 
-    // Create SSD1306 display instance on the selected bus (I2C mode ignores cs and dc)
+    // Create SSD1306 display instance on the selected bus (I2C mode ignores cs and dc, SPI mode needs both)
     bool create(int8_t cs, int8_t dc, int8_t rst) override
     {
         destroy();
 
         if (_useSPI)
         {
+            // The driver looks up both pins in the pin tables of the core, which have no entry for -1
+            if (cs < 0 || dc < 0)
+            {
+                return false;
+            }
+
             _display = new (std::nothrow) Adafruit_SSD1306(128, 64, &SPI, dc, rst, cs);
         }
         else
