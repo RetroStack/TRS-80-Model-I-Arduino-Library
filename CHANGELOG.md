@@ -211,6 +211,15 @@ the code. The release commit gives this entry its version, date and title.
   `docs/ROM.md` says that a v1.2 machine is reported as "LI v1.0", as it
   was. The name `L1V1_2` stays. "LI v1.1" waits for a reading of a v1.1
   machine.
+- **Model1:** `activateTestSignal()` warned `TEST* is already active` and
+  returned `false` when TEST* had been asserted through `Model1LowLevel`,
+  which does not take the bus. Every bus call after it was refused with
+  `call Model1.activateTestSignal() first`, and that call only repeated
+  the warning. It now logs an error that says what happened and how to go on:
+  `Model1: activateTestSignal(): TEST* was asserted through Model1LowLevel
+  and the bus is not taken; call deactivateTestSignal() first`. The
+  warning stays for a TEST* that an earlier call asserted with the bus
+  taken, and both results are as before.
 
 ### Added
 

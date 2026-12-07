@@ -1245,12 +1245,18 @@ bool Model1Class::activateTestSignal()
     if (!_checkBegun(function))
         return false;
 
-    // The bus is taken if an earlier call took it; TEST* asserted through
-    // Model1LowLevel alone does not take it
+    // The bus is taken if an earlier call took it. TEST* asserted through
+    // Model1LowLevel alone does not take it, and deactivateTestSignal()
+    // releases it.
     if (_holdsTest())
     {
+        if (!isMutable())
+        {
+            _logRefusal(_logger, F("Model1"), function, F("TEST* was asserted through Model1LowLevel and the bus is not taken; call deactivateTestSignal() first"));
+            return false;
+        }
         _warnUnchanged(F("Model1: activateTestSignal(): TEST* is already active"));
-        return isMutable();
+        return true;
     }
 
     // A CPU that is held in a wait state does not end its machine cycle and
