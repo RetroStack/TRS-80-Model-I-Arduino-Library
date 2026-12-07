@@ -255,7 +255,7 @@ Several bus pins are also the pins of a built-in Mega peripheral. Those peripher
 
 What that means in a sketch:
 
-- **Never call `Serial1.begin()`, `Serial2.begin()` or `Serial3.begin()`.** `begin()` switches on the UART's transmitter and receiver, and from then on the UART controls both pins, whatever direction the library has set. The TX pin is driven all the time, also while the Model I itself is driving that line. The RX pin is forced to be an input, so the library can no longer drive it. Serial1 therefore fights the Model I on IN* and takes RD* away from the library, Serial3 does the same to OUT* and WR*, and Serial2 drives MUX.
+- **Never call `Serial1.begin()`, `Serial2.begin()` or `Serial3.begin()`.** `begin()` switches on the UART's transmitter and receiver, and from then on the UART controls both pins, whatever direction the library has set. The TX pin is driven all the time, also while the Model I itself is driving that line. The RX pin is forced to be an input, so the library can no longer drive it. Serial1 therefore fights the Model I on IN* and takes RD* away from the library, Serial3 does the same to OUT* and WR*, and Serial2 drives MUX. With a logger set, `Model1.begin()` warns of each of the three that is started, as `Model1: begin(): Serial3 is started, and its pins 14 and 15 carry OUT* and WR*; call Serial3.end()`. It only warns: the port keeps its pins until the sketch calls its `end()`.
 - `Serial` (pins 0 and 1, the USB connection) is not affected. Use it for logging.
 - Do not call `analogWrite()` on pins 2, 3, 44, 45 or 46. It turns the pin into an output and drives it.
 - Do not connect anything else to these pins. A0 to A7 are not available as analog inputs, and pins 2, 3, 18 and 19 are not available as interrupt inputs.

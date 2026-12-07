@@ -628,3 +628,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** Every push and release moves the selection by one item, where before this commit it could move two or three. The stick held off-axis moves it once and then repeats after 400 ms and every 120 ms, as a straight push does. A push straight into a diagonal right after one that went up moves the selection once more.
 - **Source:** `ContentScreen::_itemStepOf()` and `ContentScreen::loop()` in `src/ContentScreen.cpp`, which take a turn to the neighbouring direction within one push as no step and end the push when `M1Shield.isJoystickCentered()` says the stick is at the center. The readings were played through the kernel in the host test; whether a real stick at the speed of `M1Shield.loop()` crosses into the diagonal, and how often, was not measured.
 - **Result:**
+
+### A started Serial2 at `Model1.begin()`
+
+- **Commit:** `feat(model1): begin() warns when a serial port holds bus pins`
+- **Set-up:** The shield, without a Model I on its edge connector, and a sketch with a `SerialLogger` set on `Model1`. First run: `Serial.begin(115200)`, `Serial2.begin(9600)`, then `Model1.begin()`. Second run: the same without `Serial2.begin()`. Third run: `Serial2.begin(9600)`, `Model1.begin()`, and only then `Model1.setLogger(logger)`. A meter or a scope on pin 16 (MUX) in the first run.
+- **Expected:** The first and the third run log `Model1: begin(): Serial2 is started, and its pins 16 and 17 carry MUX and DETECT_5V; call Serial2.end()`, once, and pin 16 sits high, driven by the transmitter, although `begin()` made it an input. The second run logs no such line.
+- **Source:** `Model1Class::_logBeginWarnings()` in `src/Model1.cpp`, which reads TXEN and RXEN in UCSR1B, UCSR2B and UCSR3B. That a transmitter that is on drives its TX pin and a receiver that is on holds its RX pin an input, whatever DDR says, is read from the data sheet of the ATmega2560; it was not seen on a board.
+- **Result:**

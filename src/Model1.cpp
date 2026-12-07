@@ -205,6 +205,20 @@ __attribute__((noinline)) void Model1Class::_logDebugStep(const __FlashStringHel
     ILogger::logDebugF(_logger, F("Model1: %S(): %S"), function, event);
 }
 
+// Warn of a USART that is started, given by its number and the TXEN and RXEN
+// bits of its UCSRnB, whose TX and RX pins carry two lines of the Model I.
+// Its transmitter drives the TX pin and its receiver holds the RX pin an
+// input, whatever the library made them. Always inlined: only the callers
+// in _logBeginWarnings(), behind ILogger::isSet(), may hold it, so that a
+// sketch without a logger keeps none of it.
+__attribute__((always_inline)) static inline void warnStartedSerial(ILogger *logger, uint8_t port, uint8_t enabled, uint8_t txPin, uint8_t rxPin, const char *txLine, const char *rxLine)
+{
+    if (enabled)
+    {
+        logger->warnF(F("Model1: begin(): Serial%u is started, and its pins %u and %u carry %S and %S; call Serial%u.end()"), port, txPin, rxPin, txLine, rxLine, port);
+    }
+}
+
 // Log the warnings of begin() that no logger has heard yet
 void Model1Class::_logBeginWarnings()
 {
@@ -238,6 +252,15 @@ void Model1Class::_logBeginWarnings()
                        (_warningFlags & BEGIN_WARNING_TEST_LOW) ? PSTR(" TEST*") : PSTR(""),
                        (_warningFlags & BEGIN_WARNING_WAIT_LOW) ? PSTR(" WAIT*") : PSTR(""),
                        (_warningFlags & BEGIN_WARNING_INT_LOW) ? PSTR(" INT*") : PSTR(""));
+    }
+
+    // Serial1 to 3 that are started, read as they are now: kept by no bit, so
+    // that a sketch without a logger does not read them
+    if (_hasBegun())
+    {
+        warnStartedSerial(_logger, 1, UCSR1B & (_BV(TXEN1) | _BV(RXEN1)), PIN_IN_NUMBER, PIN_RD_NUMBER, PSTR("IN*"), PSTR("RD*"));
+        warnStartedSerial(_logger, 2, UCSR2B & (_BV(TXEN2) | _BV(RXEN2)), PIN_MUX_NUMBER, PIN_DETECT_5V_NUMBER, PSTR("MUX"), PSTR("DETECT_5V"));
+        warnStartedSerial(_logger, 3, UCSR3B & (_BV(TXEN3) | _BV(RXEN3)), PIN_OUT_NUMBER, PIN_WR_NUMBER, PSTR("OUT*"), PSTR("WR*"));
     }
 
     _warningFlags &= (uint16_t)~BEGIN_WARNINGS;

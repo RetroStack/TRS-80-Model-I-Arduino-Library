@@ -74,7 +74,7 @@ You most likely never will need `end()`.
 
 `begin()` can be called again at any time, for example to select another refresh timer. It does what `end()` does first: a bus that is still taken is released in the right order, and the earlier timer selection does not survive.
 
-`begin()` configures the pins listed in the [Pin Mapping](PinMapping.md). Several of them are also the Mega's Serial1, Serial2 and Serial3 pins, so those serial ports cannot be used together with this library.
+`begin()` configures the pins listed in the [Pin Mapping](PinMapping.md). Several of them are also the Mega's Serial1, Serial2 and Serial3 pins, so those serial ports cannot be used together with this library. With a logger set, `begin()` reads whether the transmitter or the receiver of each of the three is on, and logs one warning for each port that is started, such as `Model1: begin(): Serial1 is started, and its pins 18 and 19 carry IN* and RD*; call Serial1.end()`. It changes no pin. Without a logger the ports are not read; `setLogger()` reads them when it is called after `begin()`, and warns of each port that is started then.
 
 ### DRAM Refresh While the TEST Signal Is Active
 

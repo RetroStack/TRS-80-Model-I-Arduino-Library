@@ -351,6 +351,16 @@ the code. The release commit gives this entry its version, date and title.
   4 KB buffer and without a bus check per byte. The bus is checked once; the
   call returns `false` when refused, and logs an error for a null function,
   `ROM: printROMContents(): printer is null`.
+- **Model1:** `Model1.begin()` warns of a started `Serial1`, `Serial2` or
+  `Serial3`, whose pins carry IN* and RD*, MUX and DETECT_5V, and OUT* and
+  WR*: a transmitter that is on drives its pin against the Model I, and a
+  receiver that is on keeps the library from driving its own, without a
+  word in the log. With a logger set, one warning names each port that is
+  started, such as `Model1: begin(): Serial1 is started, and its pins 18 and
+  19 carry IN* and RD*; call Serial1.end()`; `setLogger()` after `begin()`
+  reads the ports as well. Nothing is refused and no pin changes. A sketch
+  without a logger does not read the ports and stays the same size. Bench
+  check owed.
 
 ### Changed
 
