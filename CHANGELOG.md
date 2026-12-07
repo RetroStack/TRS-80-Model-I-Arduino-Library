@@ -440,6 +440,11 @@ the code. The release commit gives this entry its version, date and title.
   onto the stack first. `UITexts.h` has `UI_TEXT_NO_ITEMS`, the "No items" of
   an empty menu, before `UI_TEXT_SHOWN_OF`, which stays last and is one
   higher.
+- **MenuScreen:** the protected `_setMenuItems()` takes an array of `F()`
+  texts, as `setMenuItemsF()` does, and copies them straight from flash: a
+  subclass whose items are in flash sets them on an open menu with an item
+  selected and draws the menu once. `_setMenuItems(nullptr, ...)` still
+  compiles beside it.
 
 ### Changed
 

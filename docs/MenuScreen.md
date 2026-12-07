@@ -272,6 +272,8 @@ For subclasses, next to the [hooks](#hooks):
 ```cpp
 void _setSelectedMenuItemIndex(uint8_t index);
 void _setMenuItems(const char *const *menuItems, uint8_t menuItemCount, uint8_t selected);
+void _setMenuItems(const __FlashStringHelper *const *menuItems, uint8_t menuItemCount, uint8_t selected);
+void _setMenuItems(decltype(nullptr), uint8_t menuItemCount, uint8_t selected);
 uint8_t _getSelectedMenuItemIndex() const;
 uint8_t _getStoredMenuItemCount() const;
 const char *_getMenuItem(uint8_t index) const;
@@ -285,7 +287,7 @@ void _drawFooter() override;
 ```
 
 - **`_setSelectedMenuItemIndex()`** selects the item at an index and draws the page again, every row of it. An index past the end stands for the last item, and an item that cannot be selected for the next one that can, searched towards the end and on from the first item. Nothing changes when no item can be selected.
-- **`_setMenuItems()`** sets the items as `setMenuItems()` does, with the item at `selected` selected in place of the first one that can be, or the next one after it that can, by the rule of `_setSelectedMenuItemIndex()`. The menu is drawn once, where `setMenuItems()` followed by `_setSelectedMenuItemIndex()` draws it twice. [FileBrowser](FileBrowser.md) sets its rows this way, with the entry it is to select. `setMenuItems()` itself keeps selecting the first item that can be selected.
+- **`_setMenuItems()`** sets the items as `setMenuItems()` does, with the item at `selected` selected in place of the first one that can be, or the next one after it that can, by the rule of `_setSelectedMenuItemIndex()`. The menu is drawn once, where `setMenuItems()` followed by `_setSelectedMenuItemIndex()` draws it twice. [FileBrowser](FileBrowser.md) sets its rows this way, with the entry it is to select. `setMenuItems()` itself keeps selecting the first item that can be selected. An array of `F()` texts, as `setMenuItemsF()` takes it, is copied straight from flash. `nullptr` empties the menu, as a null array does; the `decltype(nullptr)` form keeps that call from being ambiguous between the other two.
 - **`_getSelectedMenuItemIndex()`** returns the index of the selected item. It is 0 when nothing can be selected, so 0 alone does not say that the first item is selected.
 - **`_getStoredMenuItemCount()`** returns the number of items that hold a text. A subclass that set every item with a text compares it with the number it set, to find out whether memory ran out while they were copied.
 - **`_getMenuItem()`** returns the text of the item at an index, from the copy that `setMenuItems()` or `setMenuItemsF()` made, so a sketch that names the selected item needs no list of its own. It is `nullptr` past the last item, for an item set without a text and for one that could not be copied. The menu owns the text: it is freed when the items are set again or cleared. The texts may be passed back to `setMenuItems()` or `_setMenuItems()`, whole or from a character within them, as a subclass does that rebuilds its list with one item changed.

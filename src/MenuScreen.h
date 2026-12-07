@@ -66,6 +66,8 @@ protected:
 
     void _setSelectedMenuItemIndex(uint8_t index); // Set the currently selected menu item by index
     void _setMenuItems(const char *const *menuItems, uint8_t menuItemCount, uint8_t selected); // Set the menu items as setMenuItems() does, with an item selected in place of the first enabled one, or the next enabled one after it, and draw the menu once
+    void _setMenuItems(const __FlashStringHelper *const *menuItems, uint8_t menuItemCount, uint8_t selected); // The same for an array of FlashString (F() macro) items, as setMenuItemsF() takes them
+    void _setMenuItems(decltype(nullptr), uint8_t menuItemCount, uint8_t selected);                          // The same for nullptr, which a call would leave ambiguous: the menu is emptied, as a null array does
 
     uint8_t _getSelectedMenuItemIndex() const; // Get the index of the currently selected menu item
 

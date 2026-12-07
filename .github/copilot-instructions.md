@@ -112,6 +112,7 @@ void setTitleF(const __FlashStringHelper *title); // F-string version
 6. **Stated exceptions** - A short list of protected helpers takes a FlashString through an overload as well, with no `F` name, because a new name would add a protected name to classes whose size is watched:
    - `ContentScreen::_setErrorState(const __FlashStringHelper *message)`, beside its `const char *` and `String` forms; there is no `_setErrorStateF()`, and the file screens call the overload.
    - `ContentScreen::_drawContentMessage(const __FlashStringHelper *message)`, beside its `const char *` form, with `_drawContentMessage(decltype(nullptr))` so that a call with `nullptr` stays unambiguous. It has no `String` form.
+   - `MenuScreen::_setMenuItems(const __FlashStringHelper *const *menuItems, uint8_t menuItemCount, uint8_t selected)`, beside its `const char *const *` form, with a `decltype(nullptr)` form for the same reason and no `String` form.
 
 ## Code Standards
 

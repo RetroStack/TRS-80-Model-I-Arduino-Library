@@ -16,6 +16,7 @@
 #include "FileBrowser.h"
 #include "TextFileViewer.h"
 #include <algorithm>
+#include <utility>
 
 // Press a button a number of times and say where the selection stood after each press, as "3 4 6 "
 template <typename Probe>
@@ -218,6 +219,65 @@ static void testMenuOwnItems()
     menu->setMenuItems(again, 4);
     checkText(itemsOf(menu, 4), "Alpha|eta|Gamma|New", "setMenuItems() takes the texts _getMenuItem() returns, and a pointer into one of them, as a subclass that rebuilds its list passes them");
     checkText(shown(menu), "Own|> |Alpha|  |eta|  |Gamma|  |New", "and draws the four rows with them");
+}
+
+// A menu that sets its items with one of them selected, as a subclass does
+class PreselectProbe : public MenuProbe
+{
+    // Whether a call of _setMenuItems() with a T for its items compiles; P
+    // puts the lookup off until the class is complete
+    template <typename T, typename P = PreselectProbe>
+    static auto takes(int) -> decltype(std::declval<P &>()._setMenuItems(std::declval<T>(), (uint8_t)0, (uint8_t)0), true) { return true; }
+    template <typename T>
+    static bool takes(...) { return false; }
+
+public:
+    explicit PreselectProbe(const char *title) : MenuProbe(title) {}
+    template <typename T>
+    static bool setsFrom() { return takes<T>(0); }
+    void setFromRam(const char *const *items, uint8_t count, uint8_t selected) { _setMenuItems(items, count, selected); }
+    void setFromFlash(const __FlashStringHelper *const *items, uint8_t count, uint8_t selected) { _setMenuItems(items, count, selected); }
+    void setFromNullptr(uint8_t count, uint8_t selected) { _setMenuItems(nullptr, count, selected); }
+    void setFromNullArray(uint8_t count, uint8_t selected) { _setMenuItems((const char *const *)nullptr, count, selected); }
+};
+
+// The items of a menu set with one selected, from RAM, from flash or nullptr
+static void testMenuPreselect()
+{
+    printf("a menu that sets its items with one selected, from RAM, from flash or nullptr\n");
+
+    CHECK(PreselectProbe::setsFrom<const __FlashStringHelper *const *>(), "_setMenuItems() takes an array of texts in flash");
+    CHECK(PreselectProbe::setsFrom<std::nullptr_t>() && PreselectProbe::setsFrom<const char *const *>(), "a call with nullptr and one with an array of C strings compile beside it");
+
+    static const char *const ITEMS[] = {"Zero", "One", "Two", "Three", "Four"};
+    const __FlashStringHelper *const flashItems[] = {F("Zero"), F("One"), F("Two"), F("Three"), F("Four")};
+    startShield("A", 320, 240);
+    PreselectProbe *menu = new PreselectProbe("Pick");
+    menu->setMenuItems(ITEMS, 5);
+    M1Shield.setScreen(menu);
+    takeCalls();
+    menu->setFromRam(ITEMS, 5, 3);
+    const std::string fromRam = takeCalls();
+    menu->setFromRam(ITEMS, 5, 0);
+    takeCalls();
+    menu->setFromFlash(flashItems, 5, 3);
+    const std::string fromFlash = takeCalls();
+    CHECK(menu->selected() == 3 && itemsOf(menu, 5) == "Zero|One|Two|Three|Four", "items from flash on an open menu are copied, with item 3 selected");
+    size_t rowsOfThree = 0;
+    for (size_t at = fromFlash.find(" print \"Three\""); at != std::string::npos; at = fromFlash.find(" print \"Three\"", at + 1))
+    {
+        rowsOfThree++;
+    }
+    CHECK(rowsOfThree == 1 && fromFlash == fromRam, "and the menu is drawn once, as the same items from RAM draw it");
+
+    menu->setFromNullArray(5, 3);
+    const std::string fromNullArray = takeCalls();
+    menu->setFromRam(ITEMS, 5, 0);
+    takeCalls();
+    menu->setFromNullptr(5, 3);
+    const std::string fromNullptr = takeCalls();
+    CHECK(fromNullptr == fromNullArray && fromNullptr.find(" print \"No items\"") != std::string::npos && itemsOf(menu, 1) == "-",
+          "nullptr empties the menu and says so, as a null array of C strings does");
 }
 
 static void testMenuStepRows()
@@ -1075,6 +1135,7 @@ void testScreenLists()
     testMenuSelection();
     testDeletedOpen();
     testMenuOwnItems();
+    testMenuPreselect();
     testMenuStepRows();
     testMenuStickPush();
     testMenuValues();

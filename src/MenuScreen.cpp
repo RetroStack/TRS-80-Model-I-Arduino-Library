@@ -554,6 +554,18 @@ void MenuScreen::_setMenuItems(const char *const *menuItems, uint8_t menuItemCou
     _storeMenuItems(menuItems, menuItemCount, false, selected);
 }
 
+// The same for an array of flash strings, copied straight from flash
+void MenuScreen::_setMenuItems(const __FlashStringHelper *const *menuItems, uint8_t menuItemCount, uint8_t selected)
+{
+    _storeMenuItems(menuItems, menuItemCount, true, selected);
+}
+
+// The same for nullptr: no array, so the menu is emptied
+void MenuScreen::_setMenuItems(decltype(nullptr), uint8_t menuItemCount, uint8_t selected)
+{
+    _storeMenuItems(nullptr, menuItemCount, false, selected);
+}
+
 // Get the currently selected menu item index
 uint8_t MenuScreen::_getSelectedMenuItemIndex() const
 {
