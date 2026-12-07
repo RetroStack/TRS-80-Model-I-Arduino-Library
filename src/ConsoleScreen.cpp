@@ -330,6 +330,10 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
         _showPagingMessage();
     }
 
+    // Inside a render pass the text goes onto the target of that pass, which
+    // the pass pushes once its frame is whole
+    const bool ownPass = !M1Shield.getRenderManager().inRenderPass();
+
     size_t written = 0;
     while (written < size)
     {
@@ -347,7 +351,7 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
         // Each target replays that part from the same starting cursor
         if (taken > 0)
         {
-            M1Shield.renderAll([this, text, taken, start]
+            M1Shield.renderAll([this, text, taken, start, ownPass]
                                {
                                    _cursor = start;
 
@@ -373,8 +377,12 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
                                        _refreshFooter();
                                    }
 
-                                   // Single display update after processing the whole part
-                                   M1Shield.display();
+                                   // Single display update after processing
+                                   // the whole part, in a pass of its own
+                                   if (ownPass)
+                                   {
+                                       M1Shield.display();
+                                   }
                                });
         }
 
@@ -453,7 +461,11 @@ void ConsoleScreen::cls()
     if (!isActive())
         return;
 
-    M1Shield.renderAll([this, wasWaiting]
+    // Inside a render pass the target of that pass is cleared, and the pass
+    // pushes it once its frame is whole
+    const bool ownPass = !M1Shield.getRenderManager().inRenderPass();
+
+    M1Shield.renderAll([this, wasWaiting, ownPass]
                        {
                            // Dimensions and colour are per-target
                            _fillContentArea(_consoleBgColor);
@@ -470,7 +482,10 @@ void ConsoleScreen::cls()
                                _restoreOverlayBand();
                            }
 
-                           M1Shield.display();
+                           if (ownPass)
+                           {
+                               M1Shield.display();
+                           }
                        });
 }
 

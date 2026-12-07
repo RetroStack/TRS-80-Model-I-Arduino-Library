@@ -283,6 +283,12 @@ the code. The release commit gives this entry its version, date and title.
   the content, where nothing drew it over again. A carriage return drew
   nothing but moved the text off its center. Both are now drawn as a space;
   every other character is drawn as before.
+- **ConsoleScreen:** `write()`, and with it every `print()`, and `cls()`
+  pushed the display also when they were called inside a render pass, as a
+  `LoggerScreen` is when a logger that draws writes to it from there. A
+  buffered OLED then showed a frame the pass had not finished and was pushed
+  twice. Inside a pass they now draw on its display and leave the push to
+  the pass, as `refresh()` does.
 
 ### Added
 

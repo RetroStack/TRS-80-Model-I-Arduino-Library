@@ -1155,7 +1155,35 @@ static void testRefreshInsidePass()
     const std::string own = takeCalls();
     CHECK(countLines(own, "A display") == 1 && countLines(own, "B display") == 1, "outside a pass refresh() pushes each display itself, once");
 
+    // A console written to and cleared inside a pass, as a logger that
+    // draws does from inside one
+    ConsoleScreen *console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    takeCalls();
+    M1Shield.renderAll([console]
+                       {
+                           console->print("x");
+                           M1Shield.getGFX().fillRect(0, 0, 4, 4, 0xF800);
+                           M1Shield.display(); });
+    std::string calls2 = takeCalls();
+    CHECK(countLines(calls2, "A display") == 1 && countLines(calls2, "B display") == 1 && calls2.find("B print \"x\"") != std::string::npos &&
+              calls2.find("B fillRect 0 0 4 4 F800\nB display\n") != std::string::npos,
+          "print() on a console inside a pass draws on the target of the pass, and each display is pushed once, by the pass, when its frame is whole");
+    M1Shield.renderAll([console]
+                       {
+                           console->cls();
+                           M1Shield.display(); });
+    calls2 = takeCalls();
+    CHECK(countLines(calls2, "A display") == 1 && countLines(calls2, "B display") == 1, "and so does cls()");
+    console->print("y");
+    calls2 = takeCalls();
+    CHECK(countLines(calls2, "A display") == 1 && countLines(calls2, "B display") == 1, "outside a pass print() pushes each display itself, once");
+    console->cls();
+    calls2 = takeCalls();
+    CHECK(countLines(calls2, "A display") == 1 && countLines(calls2, "B display") == 1, "and so does cls()");
+
     M1Shield.getRenderManager().removeRenderTarget(&second);
+    M1Shield.setScreen(new BlankScreen());
 }
 
 // The stick on a console page that waits to be turned
