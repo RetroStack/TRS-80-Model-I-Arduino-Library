@@ -1,5 +1,20 @@
 # TRS-80 Model1 - Changelog
 
+## Unreleased
+
+What the fourth review of the whole library changed: safety of the wiring
+and the bus, allocation failures that log only with stack to spare, fixes
+across the screens, files and loggers, and the docs made to agree with
+the code. The release commit gives this entry its version, date and title.
+
+### Breaking
+
+### Fixed
+
+### Added
+
+### Changed
+
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 
 Most of what the library cost a sketch came from how the Arduino build

@@ -10,6 +10,7 @@ What a sketch written for an earlier version of the library has to change. The o
 - [2.1.0](#210)
 - [2.2.0](#220)
 - [2.3.0](#230)
+- [Unreleased](#unreleased)
 - [See Also](#see-also)
 
 ## Where to Start
@@ -17,10 +18,11 @@ What a sketch written for an earlier version of the library has to change. The o
 | The sketch was written for | Read                                              |
 | -------------------------- | ------------------------------------------------- |
 | 1.3.2, the tag             | Every section from [1.4.0](#140-wiring-and-controls) on |
-| 1.4.0                      | [2.0.0](#200), [2.1.0](#210), [2.2.0](#220) and [2.3.0](#230) |
-| 2.0.0                      | [2.1.0](#210), [2.2.0](#220) and [2.3.0](#230)    |
-| 2.1.0                      | [2.2.0](#220) and [2.3.0](#230)                   |
-| 2.2.0 or 2.2.1             | [2.3.0](#230)                                     |
+| 1.4.0                      | [2.0.0](#200), [2.1.0](#210), [2.2.0](#220), [2.3.0](#230) and [Unreleased](#unreleased) |
+| 2.0.0                      | [2.1.0](#210), [2.2.0](#220), [2.3.0](#230) and [Unreleased](#unreleased) |
+| 2.1.0                      | [2.2.0](#220), [2.3.0](#230) and [Unreleased](#unreleased) |
+| 2.2.0 or 2.2.1             | [2.3.0](#230) and [Unreleased](#unreleased)       |
+| 2.3.0                      | [Unreleased](#unreleased)                         |
 
 Before anything else, check that the new copy of the library is the one that is built: [The Sketch Builds Another Copy of the Library](Troubleshooting.md#the-sketch-builds-another-copy-of-the-library) says how. A copy of 1.4.0 left in the libraries folder keeps compiling and gives none of the messages below.
 
@@ -102,6 +104,10 @@ Without a message:
 - **A logger of your own that declares `_format(Level, const char *, va_list, bool)`** hid the formatter of `ILogger` and now overrides it, as `_format()` is virtual. It also receives the lines of the `F()` forms, with the format in flash and `inFlash` true, and takes over the tests of `ILogger::_format()` ([Implementing a Logger](ILogger.md#implementing-a-logger)). Rename it, or handle the flash format.
 - **A sketch without a logger object** has no log lines of the library in it, which is what it logged anyway. A sketch with a logger logs as before.
 - **The library is linked from an archive.** A library of another author that is built on this one, and found after it in the build, can use only what the sketch or an earlier library already uses of it ([Compatibility](Compatibility.md#dependencies)).
+
+## Unreleased
+
+What changes for a sketch written for 2.3.0. The section collects these changes as they land; the release commit gives it its version.
 
 ## See Also
 
