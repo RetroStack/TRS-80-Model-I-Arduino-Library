@@ -572,8 +572,9 @@ although the call returned `true`. Keep the card in until the call has
 returned.
 
 In the readable form a graphics cell is written as a space when it is empty,
-the code 0x80, and as `#` otherwise, so that a drawing keeps its outline in
-the file. The raw form holds the codes themselves.
+the code 0x80, or 0xC0 on a Model I with the lower-case modification, and as
+`#` otherwise, so that a drawing keeps its outline in the file. The raw form
+holds the codes themselves.
 
 The card is mounted through [`SDCard`](SDCard.md) when that is needed. With no
 card in the slot that takes about two seconds, and as long again when a logger
@@ -609,7 +610,7 @@ Converts an ASCII character to the code that is written to video memory. Without
 
 ### `char convertModel1CharacterToLocal(char character) const`
 
-Converts a code read from video memory to ASCII, for text that people read. Codes below 32 are moved up by 64, which makes them `@`, the upper-case letters and the characters up to `_`. A code from 0x80 on is a graphics cell, which ASCII cannot draw: the empty cell, 0x80, becomes a space and every other one `#`, so a drawing shows as a shape and not as letters. The lowercase setting plays no part in this direction.
+Converts a code read from video memory to ASCII, for text that people read. Codes below 32 are moved up by 64, which makes them `@`, the upper-case letters and the characters up to `_`. A code from 0x80 on is a graphics cell, which ASCII cannot draw: its blocks are bits 0 to 5, and bit 6 draws nothing. An empty cell becomes a space and every other one `#`, so a drawing shows as a shape and not as letters. The empty cell is 0x80, and 0xC0 as well on a Model I with the lower-case modification, which keeps bit 6. The lowercase setting plays no part in this direction.
 
 **Parameters:**
 

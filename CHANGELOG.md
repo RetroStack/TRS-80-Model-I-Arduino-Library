@@ -18,6 +18,15 @@ the code. The release commit gives this entry its version, date and title.
   39 or without the shield, they start 10 seconds later than before and then
   take the bus as before. `ComprehensiveModel1`, `ComprehensiveROM` and
   `ComprehensiveRAM` read pin 17 for this as well. Bench check owed.
+- **Video:** the graphics code 0xC0 reads as a space, where it read as `#`,
+  in the readable `captureToSD()`, in a `read()` that is not raw and from
+  `convertModel1CharacterToLocal()` and `videoCharacterToLocal()`. A
+  graphics cell draws its blocks from bits 0 to 5 and nothing from bit 6,
+  which a Model I with the lower-case modification keeps: there 0xC0 is the
+  same empty cell as 0x80, and a blank area held as 0xC0 came out as a field
+  of `#`. The codes above 0xC0 stay `#`. On a Model I without the
+  modification, which does not keep bit 6, captures and reads are as
+  before. Bench check owed.
 
 ### Fixed
 

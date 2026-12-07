@@ -1253,7 +1253,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `uint8_t tabSpaces(uint8_t column, uint8_t width)` // Spaces a tab writes from a column of a row of width columns: up to the next tab stop, every 4 columns, or to the end of the row where that comes first; 0 from a column past the row
 - `uint8_t videoColumns(bool wideCharacters)` // Columns of a row of the Model 1 screen: 64, or 32 when text is laid out for the 32-character mode
 - `uint16_t videoColumnOffset(uint16_t column, bool wideCharacters)` // Offset of a column into the 64 cells of its row: the column, or twice the column when text is laid out for the 32-character mode
-- `char videoCharacterToLocal(uint8_t code)` // ASCII character that stands for a code of Model 1 video memory in text for people to read: codes below 0x20 as '@' to '_', the empty graphics cell 0x80 as a space, every other graphics code as '#'
+- `char videoCharacterToLocal(uint8_t code)` // ASCII character that stands for a code of Model 1 video memory in text for people to read: codes below 0x20 as '@' to '_', the empty graphics cells 0x80 and 0xC0 as a space, every other graphics code as '#'
 - `uint32_t toneHalfPeriod(uint16_t frequency)` // Microseconds in half a period of a tone; 0 for a frequency of 0
 - `uint32_t toneCycles(uint32_t durationMs, uint32_t halfPeriod)` // Whole periods of a tone in a duration, at least one when there is a duration; 0 when there is nothing to play; a duration past 4294967 ms (71 minutes) counts as that
 - `bool isExactMicrosecondDelay(uint32_t us)` // Whether delayMicroseconds() waits a time exactly: up to 16383 us on a 16 MHz ATmega

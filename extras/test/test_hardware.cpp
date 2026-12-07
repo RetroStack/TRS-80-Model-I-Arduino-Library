@@ -536,7 +536,8 @@ static void testVideoCharacterToLocal()
     CHECK(videoCharacterToLocal(0x81) == '#' && videoCharacterToLocal(0x83) == '#' && videoCharacterToLocal(0x9A) == '#', "a graphics cell with blocks set is '#', not a letter: 0x81, 0x83 and 0x9A were 'A', 'C' and 'Z'");
     CHECK(videoCharacterToLocal(0xA0) == '#' && videoCharacterToLocal(0xB0) == '#', "0xA0 and 0xB0, which were a space and '0', are '#' as well: a cell with blocks set does not read as an empty one");
     CHECK(videoCharacterToLocal(0xBF) == '#', "the full block, 0xBF, is '#' and not '?'");
-    CHECK(videoCharacterToLocal(0xC0) == '#' && videoCharacterToLocal(0xE1) == '#' && videoCharacterToLocal(0xFF) == '#', "the codes from 0xC0 on are '#' too, where they were '@', 'a' and 0x7F");
+    CHECK(videoCharacterToLocal(0xC0) == ' ', "0xC0 is a space as well: bit 6 draws no block, so it is the empty cell of a Model I with the lower-case modification, which keeps that bit");
+    CHECK(videoCharacterToLocal(0xC1) == '#' && videoCharacterToLocal(0xE1) == '#' && videoCharacterToLocal(0xFF) == '#', "the codes above 0xC0 are '#' too, where they were 'A', 'a' and 0x7F");
 
     uint16_t spaces = 0;
     uint16_t marks = 0;
@@ -546,7 +547,7 @@ static void testVideoCharacterToLocal()
         spaces += (local == ' ') ? 1 : 0;
         marks += (local == '#') ? 1 : 0;
     }
-    CHECK(spaces == 1 && marks == 127, "of the 128 codes from 0x80 on one is a space and 127 are '#'");
+    CHECK(spaces == 2 && marks == 126, "of the 128 codes from 0x80 on two are a space, 0x80 and 0xC0, and 126 are '#'");
 
     bool sevenBits = true;
     for (uint16_t code = 0; code <= 0xFF; code++)

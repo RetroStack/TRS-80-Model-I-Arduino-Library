@@ -296,13 +296,15 @@ uint16_t videoColumnOffset(uint16_t column, bool wideCharacters)
 // ASCII character that stands for a code of Model 1 video memory in text for
 // people to read. The codes below 0x20 are the second copy of '@' to '_' and
 // come out as those. A code from 0x80 on is a graphics cell, which ASCII
-// cannot draw: the empty cell, 0x80, is a space and every other one is '#',
-// so that a drawing reads as a shape and not as letters.
+// cannot draw. Its blocks are bits 0 to 5; bit 6 draws nothing, and only the
+// lower-case modification keeps it. An empty cell, 0x80 or 0xC0, is a space
+// and every other one is '#', so that a drawing reads as a shape and not as
+// letters.
 char videoCharacterToLocal(uint8_t code)
 {
     if (code >= 0x80)
     {
-        return (code == 0x80) ? ' ' : '#';
+        return ((code & 0x3F) == 0) ? ' ' : '#';
     }
     if (code < 0x20)
     {
