@@ -11,6 +11,16 @@ the code. The release commit gives this entry its version, date and title.
 
 ### Fixed
 
+- **Docs:** the README files of eleven Model1 examples and the index of
+  the Model1 examples said to switch the Model I on first, the reverse of the
+  power order of `docs/PinMapping.md`: a Model I that is on feeds a Mega
+  without power through the lines of the bus and, on the shield, through edge
+  pin 39 to pin 17. They say to switch the Arduino on first and the Model I
+  right after it. The first bus samples of `README.md` and `docs/README.md`
+  take the bus at reset and say so in a comment: press reset once the Model I
+  runs. Neither `docs/README.md` nor `docs/PinMapping.md` calls the shield
+  safe any more: it routes the lines and adds no protection.
+
 ### Added
 
 ### Changed

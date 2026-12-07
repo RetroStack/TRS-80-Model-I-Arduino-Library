@@ -38,7 +38,7 @@ WARNING: **CRITICAL SAFETY INFORMATION:**
 1. **Power Sequence:** Connect and disconnect the cable only while both machines are off. Switch the Arduino on first and the Model I right after it, and switch the Model I off first. See [Power Order](#power-order)
 2. **Signal Levels:** Both systems operate at 5V logic levels, but ensure proper ground connections
 3. **Double-Check Wiring:** Incorrect connections can damage both the TRS-80 and Arduino
-4. **Use the M1Shield:** For beginners, the dedicated M1Shield is much safer and easier to use
+4. **Use the M1Shield:** For beginners, the dedicated M1Shield is easier to wire correctly. It adds no protection, see [M1Shield Alternative](#m1shield-alternative)
 5. **No Serial1, Serial2 or Serial3:** Their pins carry bus control signals. Starting one of them puts a second driver on a Model I control line. See [Pins Shared with Mega Peripherals](#pins-shared-with-mega-peripherals)
 6. **No Power Through Edge Pin 39:** Connect only the grounds. Never join the Model I's +5V to the Arduino's 5V pin. See [Power and Ground](#power-and-ground)
 7. **DRAM Refresh:** With the default `Model1.begin()` the library runs no DRAM refresh while it holds TEST*, so the contents of the Model I's dynamic RAM decay if TEST* stays active for long. See [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active)

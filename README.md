@@ -33,6 +33,7 @@ void loop() {
 #include <Model1.h>
 
 void setup() {
+    // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (docs/PinMapping.md#power-order)
     Model1.begin();
     Model1.activateTestSignal();
 

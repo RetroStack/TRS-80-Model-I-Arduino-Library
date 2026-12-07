@@ -26,7 +26,7 @@ This library is ideal for:
 - **Arduino Mega 2560** (required for sufficient GPIO pins)
 - **TRS-80 Model I**; the revisions differ at edge pin 39, see [Compatibility](Compatibility.md#model-i)
 - **Connection method**:
-  - **Recommended**: TRS-80 Model I Arduino Shield (M1Shield) for safe, reliable connections
+  - **Recommended**: TRS-80 Model I Arduino Shield (M1Shield), which routes every line and spares wiring errors; it adds no electrical protection (see [Safety & Best Practices](#safety--best-practices))
   - **Advanced**: Direct wiring using our comprehensive pin mapping guide
 
 ## Getting Started
@@ -72,7 +72,7 @@ The library is organized into several key areas:
 
 ![M1Shield](../Images/M1Shield.png)
 
-The M1Shield provides a safe, reliable connection method with integrated display and user interface:
+The M1Shield routes every line of the bus for you and adds a display and controls. It has no protection parts (see [Safety & Best Practices](#safety--best-practices)). The classes for it:
 
 - [**M1Shield**](M1Shield.md) - Main shield interface for display, input controls, LED indicators, screen management, and cassette interface (WARNING: Advanced).
 - [**RenderTarget**](RenderTarget.md) - The interface for a destination that screens can be drawn to.
@@ -108,6 +108,7 @@ Comprehensive SD card file operations with integrated browsing and viewing capab
 #include <Model1.h>
 
 void setup() {
+  // Runs at reset: switch the Arduino on, then the Model I, and press reset once the Model I runs (PinMapping.md#power-order)
   Model1.begin();
   Model1.activateTestSignal();
 

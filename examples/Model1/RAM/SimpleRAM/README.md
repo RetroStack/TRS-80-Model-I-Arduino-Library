@@ -34,7 +34,7 @@ ISR(TIMER2_COMPA_vect)
 - A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
 - Serial Monitor at 115200 baud.
 
-The sketch takes the bus as it starts, so switch the Model I on first, or press reset once it runs ([Power Order](../../../../docs/PinMapping.md#power-order)). When pin 17 reads LOW at the start, the sketch prints `Pin 17 reads LOW: the Model I appears to be off, ...` and takes the bus all the same: a Model I without +5V on edge pin 39, or a pin 17 that is not wired to it, reads LOW as well.
+Switch the Arduino on first and the Model I right after it ([Power Order](../../../../docs/PinMapping.md#power-order)). The sketch takes the bus as it starts, so press the reset button of the Arduino or of the shield once the Model I runs. When pin 17 reads LOW at the start, the sketch prints `Pin 17 reads LOW: the Model I appears to be off, ...` and takes the bus all the same: a Model I without +5V on edge pin 39, or a pin 17 that is not wired to it, reads LOW as well.
 
 While the TEST signal is active the Model I's CPU is held off the bus; the longest stretch is the 5-second wait. The sketch calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the library refreshes the Model I's dynamic RAM in that time. The start of RAM at 0x4000 is where the Model I keeps data of its own, which is why every test writes the original bytes back. That keeps the RAM as it was, not the Model I running: without the [TEST modification](../../../../docs/TESTMod.md) each take of the bus can catch the CPU in the middle of an access and crash or reset the machine, and the sketch takes the bus three times in each pass.
 

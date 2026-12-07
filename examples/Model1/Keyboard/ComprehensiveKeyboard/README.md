@@ -37,7 +37,7 @@ The kinds are letters (`Alpha`), digits (`Numeric`), keys without a character su
 - A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
 - Serial Monitor at 115200 baud.
 
-The sketch takes the bus as it starts, so switch the Model I on first, or press reset once it runs ([Power Order](../../../../docs/PinMapping.md#power-order)). When pin 17 reads LOW at the start, the sketch prints `Pin 17 reads LOW: the Model I appears to be off, ...` and takes the bus all the same: a Model I without +5V on edge pin 39, or a pin 17 that is not wired to it, reads LOW as well.
+Switch the Arduino on first and the Model I right after it ([Power Order](../../../../docs/PinMapping.md#power-order)). The sketch takes the bus as it starts, so press the reset button of the Arduino or of the shield once the Model I runs. When pin 17 reads LOW at the start, the sketch prints `Pin 17 reads LOW: the Model I appears to be off, ...` and takes the bus all the same: a Model I without +5V on edge pin 39, or a pin 17 that is not wired to it, reads LOW as well.
 
 The sketch keeps the TEST signal active for as long as it runs, which holds the Model I's CPU off the bus: the Model I itself does not react to the keys in that time. It calls `Model1.begin(2)` and defines `ISR(TIMER2_COMPA_vect)`, so the library refreshes the Model I's dynamic RAM.
 

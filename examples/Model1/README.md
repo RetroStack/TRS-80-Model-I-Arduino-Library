@@ -38,7 +38,7 @@ The two Cassette sketches call `Model1.begin()` without a refresh timer. Their R
 - A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../docs/PinMapping.md).
 - Serial Monitor at 115200 baud. SimpleVideo and SimpleViewPort print only a line when the Model I appears to be off; their output is the Model I screen.
 
-Every sketch takes the bus as it starts: switch the Model I on first, or press reset once it runs ([Power Order](../../docs/PinMapping.md#power-order)). The sketches that attach no logger to `Model1` read pin 17 before `Model1.begin()` and print a line when the Model I appears to be off; the others show the library's warning.
+Switch the Arduino on first and the Model I right after it ([Power Order](../../docs/PinMapping.md#power-order)). Every sketch but ROMDumper takes the bus as it starts, so press the reset button of the Arduino or of the shield once the Model I runs; ROMDumper returns without taking the bus when pin 17 reads LOW. The sketches that attach no logger to `Model1` read pin 17 before `Model1.begin()` and print a line when the Model I appears to be off; the others show the library's warning.
 
 None of these sketches uses the display, the buttons or the SD card of the M1Shield.
 
