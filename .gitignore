@@ -34,6 +34,9 @@ fp-info-cache
 # The sketches the provider job of the workflow generates
 ci-sketches/
 
+# Python byte code, which a checker of extras/tools leaves when it is imported
+__pycache__/
+
 # Native tests: a binary is test_<Thing> without an extension, so everything
 # named test_* is ignored except what has one; then what a build leaves behind
 extras/test/test_*
