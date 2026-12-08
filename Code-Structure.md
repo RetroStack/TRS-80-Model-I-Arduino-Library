@@ -63,7 +63,7 @@ The list groups the sections by layer, which is not the order they stand in.
 
 | Folder              | What it holds                                                                                                                          |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/`              | The library: a header for each class or group of names below, and a source beside it where it has code                                 |
+| `src/`              | The library: a header for each class or group of names below, and a source beside it where it has code; `NullGFX.cpp` has no header    |
 | `docs/`             | A page for each class, and the pages across classes: pin mapping, compatibility, troubleshooting, migration, the TEST modification     |
 | `examples/`         | The example sketches in four groups, `M1Shield`, `Model1`, `UI` and `Logger`, each sketch with a README and a Patchbay bench           |
 | `extras/test/`      | The native tests, see [Native Tests](#native-tests-extrastest)                                                                         |
@@ -190,7 +190,7 @@ Holds registered render targets and drives them as a group. Target 0 is the prim
 
 ## DisplayRenderTarget (DisplayRenderTarget.h)
 
-RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::begin(provider)`.
+RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield.begin(provider)`.
 
 - `explicit DisplayRenderTarget(DisplayProvider &provider)` // Provider is required, not owned
 - `bool begin(int8_t cs, int8_t dc, int8_t rst = -1)` // Reset and create the panel
@@ -1079,6 +1079,12 @@ has no data members and no destructor of its own.
 Holds the driver pointer, implements `getGFX()` and `destroy()` and cannot be
 copied. It has no destructor: the class that derives from it calls `destroy()`
 from its own.
+
+The surface of 0 by 0 pixels that `getGFX()` returns without a driver, and
+`M1Shield.getGFX()` without a display, is `m1NullGFX()` in `src/NullGFX.cpp`,
+the one source of the library without a header: each place that uses it
+declares it, so that it is no name of the interface, and the file is built
+only into a sketch with the GFX library.
 
 - `TDisplay* _display` // Protected: the driver, null before create() and after destroy()
 - `bool _reset(TDisplay* created)` // Protected: replace the driver with one allocated by new (std::nothrow); false when that is null. Called after destroy(), which frees the old driver before the new one is allocated

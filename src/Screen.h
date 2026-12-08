@@ -8,6 +8,7 @@
 #define SCREEN_H
 
 #include <Arduino.h>
+// No Adafruit_GFX.h here: utils.cpp, compiled into every sketch, includes this header for ActionTaken; M1Shield.h brings GFX to a screen
 #include "ILogger.h"
 
 // Input action enumeration using bit flags for combining multiple simultaneous actions

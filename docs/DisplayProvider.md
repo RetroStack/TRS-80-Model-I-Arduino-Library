@@ -108,7 +108,7 @@ virtual uint16_t getScreenHeight() const = 0;
 
 - `create()` allocates the driver for the pins given and initializes the panel, rotation included. It returns `true` when the panel is ready to be drawn on. A sketch does not call it: `M1Shield.begin(provider)` and `M1Shield.addDisplay()` do, after they have pulsed the reset pin if there is one. The providers of the library free a driver from an earlier `create()` before they allocate the new one, and return `false` when there is no memory for it, and on SPI when the data/command pin is `-1`, or for `Display_SSD1306` the chip select. The monochrome ones also return `false` when the `begin()` of their driver fails, and on I2C when no panel answers at the address, and are then left without a driver: `Display_SH1106` learns that from its driver, `Display_SSD1306` asks the address itself once its driver has started. SPI has no answer to ask for, so a monochrome panel on SPI is not noticed when it is missing. The drivers of the color TFTs report nothing either, so those providers return `true` whether or not a panel is connected.
 - `destroy()` frees the driver. Without one it does nothing. The providers of the library call it from their destructors, and the destructor of the interface is virtual.
-- `getGFX()` returns the driver as the `Adafruit_GFX` to draw with. Without a driver, before a `create()` that returned `true` and after `destroy()`, the providers of the library hand out a surface of 0 by 0 pixels that draws nothing, the one `M1Shield.getGFX()` hands out when there is no display, so a panel whose `create()` failed draws nowhere. A provider of your own that derives from `DisplayProviderTFT` or `DisplayProviderMono` does the same; one that implements `getGFX()` itself has to check.
+- `getGFX()` returns the driver as the `Adafruit_GFX` to draw with. Without a driver, before a `create()` that returned `true` and after `destroy()`, the providers of the library hand out a surface of 0 by 0 pixels that draws nothing, the one `M1Shield.getGFX()` hands out when there is no display, so a panel whose `create()` failed draws nowhere. A provider of your own that derives from any of the [base classes](#base-classes) (`DisplayProviderBase`, `DisplayProviderTFTCore`, `DisplayProviderTFT`, `DisplayProviderMono`) does the same, as `DisplayProviderBase` implements it; one that implements `getGFX()` itself has to check.
 - `display()` pushes what was drawn to the panel and returns whether that was done. A color TFT has nothing to push; its provider returns whether it has a driver. See [Display Updates](#display-updates) for the monochrome panels.
 - `convertColor()` turns a 16-bit RGB565 color into the value the panel draws with. The color TFT providers return it unchanged; see [Color Conversion](#color-conversion) for the monochrome ones.
 - `isMonochrome()` says whether the panel only has lit and unlit pixels. It is `false` unless a provider overrides it; `Display_SSD1306` and `Display_SH1106` return `true`.
@@ -221,7 +221,7 @@ Four class templates hold what the providers of the library have in common. A pr
 
 - `_display` (protected) is the pointer to the driver, `nullptr` until `create()` has set it.
 - `bool _reset(TDisplay *created)` (protected) frees the driver there is, takes over `created` and returns whether it is not null. Call it at the start of `create()`, before anything is called through the pointer, with a driver allocated by `new (std::nothrow)`: plain `new` on AVR runs the constructor on a null pointer when memory is out. The new driver is allocated before `_reset()` runs, so call `destroy()` before it, as the providers of the library do, or the old driver and the new one are on the heap together for a moment.
-- `getGFX()` returns `*_display`, and `destroy()` deletes the driver and sets the pointer back to `nullptr`.
+- `getGFX()` returns `*_display`, or the surface of 0 by 0 pixels while there is no driver, and `destroy()` deletes the driver and sets the pointer back to `nullptr`.
 - The copy constructor and the copy assignment are deleted: a driver has one owner.
 - There is no destructor. The class that derives from it has to call `destroy()` from its own.
 
@@ -371,7 +371,7 @@ An I2C panel has no chip-select and no data/command line, so `cs` and `dc` go un
 
 ### Adding It to the Library
 
-A provider that is to become part of the library goes into `src/` as `Display_<Name>.h`, as a header only: the Arduino build compiles every `.cpp` in `src/`, so a `.cpp` would fail in every sketch for which its driver is not installed. Its `create()` makes the driver with `new (std::nothrow)` and hands it to `_reset()`. These places name it:
+A provider that is to become part of the library goes into `src/` as `Display_<Name>.h`, as a header only: the Arduino build compiles every `.cpp` in `src/`, so a `.cpp` would fail in every sketch for which its driver is not installed. A color provider derives from `DisplayProviderTFTCore` rather than `DisplayProviderTFT`, and a monochrome one from `DisplayProviderMono`; each declares a destructor that calls `destroy()`, which saves the 26 bytes of RAM of `DisplayProviderTFT`'s vtable. Its `create()` calls `destroy()` first and makes the driver with `new (std::nothrow)`, as the two classes above do: a color provider hands it to `_reset()`, a monochrome one assigns it to `_display` and returns `_started()`. These places name it:
 
 - `keywords.txt`: the class name, one tab, `KEYWORD1`
 - `Code-Structure.md`: the class and its methods; `extras/tools/index-check.py` reports what is missing in either
@@ -387,8 +387,8 @@ It does not go into `includes=` of `library.properties`. That line names `Model1
 
 ### Nothing on the Panel
 
-1. Check that the provider matches the panel. A color TFT provider cannot notice a panel of another kind: its `create()` succeeds all the same.
-2. Check the result of `M1Shield.begin(displayProvider)`, and attach a logger first (see [Logging](M1Shield.md#logging)): the error line names the provider and the reason. With a color TFT the result is `true` even when no panel answers.
+1. Check that the provider matches the panel. No provider notices a panel of another kind: its `create()` succeeds all the same, on I2C as soon as anything answers at the address.
+2. Check the result of `M1Shield.begin(displayProvider)`, and attach a logger first (see [Logging](M1Shield.md#logging)): the error line names the provider and the reason. Only `Display_SSD1306` and `Display_SH1106` on I2C notice a missing panel. With a color TFT, and with those two on SPI, the result is `true` even when no panel is connected.
 3. Check the pins against [Wiring](#wiring).
 4. On a monochrome panel, check that the bus the provider was constructed for is the one the panel is wired to, and that `display()` is called after drawing.
 
@@ -404,7 +404,7 @@ It does not go into `includes=` of `library.properties`. That line names `Model1
 - **Creating a panel again**: `create()` frees the driver of an earlier `create()` before it allocates the new one, except in `Display_ILI9325`, which allocates first, so that for a moment the heap holds both.
 - **`Display_ILI9325` is the stated exception** to `new (std::nothrow)`: its `create()` allocates the driver with a plain `new`. On AVR a plain `new` that finds no memory runs the constructor on a null pointer, so creating this panel without memory to spare can crash. The header is left as it is: its driver is not published, and no build of this repository can compile a change to it.
 - **Time**: `create()` of `Display_SH1106` waits 1 s on SPI and 1.55 s on I2C (counted from the `delay()` calls in its header).
-- **No detection on a TFT**: the color providers cannot tell a missing panel from a working one.
+- **No detection on a TFT or on SPI**: the color providers, and `Display_SSD1306` and `Display_SH1106` on SPI, cannot tell a missing panel from a working one. On I2C those two return `false` from `create()` when no panel answers at the address.
 - **Not measured**: drawing and update speeds of the panels were not measured for this page.
 
 ## Example

@@ -2,6 +2,8 @@
 
 `Screen` is the abstract base class of every screen of the UI. [M1Shield](M1Shield.md) shows one screen at a time: it draws it to every display, sends it the buttons and the joystick, calls its `loop()`, and deletes it when the next screen takes over. A sketch derives a class from `Screen` to draw the whole display itself, or from [ContentScreen](ContentScreen.md) to get a header, a footer and a progress bar around its content. It creates the object with `new (std::nothrow)` and hands it to `M1Shield.setScreen()`, after `M1Shield.begin(displayProvider)` has brought up the display.
 
+`Screen.h` does not bring the Adafruit GFX Library into a build; `M1Shield.h`, which every sketch with a screen includes, does.
+
 ## Table of Contents
 
 - [Constructor](#constructor)

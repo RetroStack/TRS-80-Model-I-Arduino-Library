@@ -7,7 +7,7 @@
 #include "utils.h"
 #include "ILogger.h"
 #include "M1MemoryMap.h"
-#include "Screen.h"
+#include "Screen.h" // ActionTaken; as this file is not gated, Screen.h stays without Adafruit_GFX.h
 #include "UITheme.h"
 
 // Convert the lowest `bits` bits of a value to a binary string, the highest

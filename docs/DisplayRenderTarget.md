@@ -82,7 +82,7 @@ The order of the two calls does not decide which panel is the primary: `M1Shield
 - **SRAM**: A `DisplayRenderTarget` is 5 bytes, as the compiler counts them. The provider, its driver and, for a monochrome panel, the framebuffer come on top (see [DisplayProvider](DisplayProvider.md#notes)).
 - **Draw time**: With two panels the UI is drawn twice, once for each.
 - **Different sizes**: Each panel is laid out for its own size while it is drawn. What a screen decides outside the render pass, it decides for the primary (see [RenderTarget](RenderTarget.md#notes)).
-- **No detection on a TFT**: `begin()`, and with it `addDisplay()`, succeeds for a color TFT provider whether or not a panel is connected.
+- **No detection on a TFT or on SPI**: `begin()`, and with it `addDisplay()`, succeeds for a color TFT provider, and for `Display_SSD1306` or `Display_SH1106` on SPI, whether or not a panel is connected. On I2C those two fail when no panel answers at the address.
 
 ## Example
 

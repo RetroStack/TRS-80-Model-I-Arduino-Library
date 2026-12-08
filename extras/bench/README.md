@@ -192,9 +192,9 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 
 ### `begin(provider)` without a panel
 
-- **Set-up:** `M1Shield.begin(provider)` with nothing on the display header, once for each color TFT provider, with the result printed.
-- **Expected:** `true` for every one of them.
-- **Source:** [begin(DisplayProvider &provider)](../../docs/M1Shield.md#bool-begindisplayprovider-provider) and the notes of [DisplayProvider](../../docs/DisplayProvider.md#notes), which say that these drivers cannot notice a missing panel. Not confirmed for each driver.
+- **Set-up:** `M1Shield.begin(provider)` with nothing on the display header, once for each color TFT provider, with the result printed. Then the same with nothing on J4 for `Display_SSD1306` and `Display_SH1106 displayProvider(true);` on SPI, and with nothing on J5 for `Display_SSD1306 displayProvider(false);` and `Display_SH1106` on I2C, a `SerialLogger` given to `M1Shield.setLogger()` first.
+- **Expected:** `true` for every color TFT provider and for both monochrome providers on SPI. `false` for both on I2C, each with `M1Shield: begin(): display '...' not added; cannot create the panel` in the log. The SSD1306 on I2C has an entry of its own as well, [An SSD1306 on I2C that does not answer](#an-ssd1306-on-i2c-that-does-not-answer).
+- **Source:** [begin(DisplayProvider &provider)](../../docs/M1Shield.md#bool-begindisplayprovider-provider) and the notes of [DisplayProvider](../../docs/DisplayProvider.md#notes), which say that these drivers cannot notice a missing panel, except the two monochrome ones on I2C. On I2C the `begin()` of the SH1106 driver returns `false` when its first command list is not acknowledged (`Adafruit_GrayOLED::oled_commandList()` through `Adafruit_I2CDevice::write()`), and `Display_SSD1306::create()` asks the address itself; `Adafruit_SSD1306::begin()` and the SPI path of both drivers check nothing. Read from the sources of Adafruit SH110X 2.1.14, Adafruit GFX Library 1.12.5, Adafruit BusIO 1.17.4 and Adafruit SSD1306 2.5.16. Not confirmed for each driver.
 - **Result:**
 
 ### Footers and status rows of the two file viewers

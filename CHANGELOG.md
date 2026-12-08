@@ -489,6 +489,22 @@ the code. The release commit gives this entry its version, date and title.
   background, and so the status line and the `<` and `>` marks. Every
   combination that showed before, and every color panel, draws as before.
   Bench check owed.
+- **Docs:** the pages on the display providers describe them as they are.
+  `docs/Troubleshooting.md`, `docs/DisplayProvider.md`,
+  `docs/DisplayRenderTarget.md` and the README of `SupportReport` implied
+  that only a color TFT misses a panel that is not there; an SSD1306 or
+  SH1106 on SPI misses it too, and only those two on I2C notice it.
+  `ComprehensiveM1Shield` prints its hint about this for every provider, in
+  words that hold for each. The provider rule in
+  `.github/copilot-instructions.md` and `docs/DisplayProvider.md` names
+  `DisplayProviderTFTCore` with a destructor of its own for a color panel
+  and `_started()` for a monochrome one, where it named
+  `DisplayProviderTFT` and `_reset()` for all. `CONTRIBUTING.md`,
+  `src/Screen.h` and the comments of the gated sources say that `Screen.h`
+  stays without `Adafruit_GFX.h`, because `utils.cpp`, which every sketch
+  compiles, includes it. `docs/M1Shield.md` lists every header that
+  `M1Shield.h` includes and says that it brings the GFX library into a
+  build, and `Code-Structure.md` names `src/NullGFX.cpp`.
 
 ### Added
 

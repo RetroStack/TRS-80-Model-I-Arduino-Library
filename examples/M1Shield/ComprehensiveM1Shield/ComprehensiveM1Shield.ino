@@ -186,15 +186,13 @@ void performHardwareTest()
 {
     Serial.println(F("Performing comprehensive hardware test..."));
 
-    // Check the display driver. That is all the sketch can check: a color
-    // TFT takes commands whether a panel is connected or not.
+    // Check the display driver. That is all the sketch can check: the driver
+    // of a color TFT, and of an SSD1306 or SH1106 on SPI, sends its commands
+    // whether a panel is connected or not.
     Serial.print(F("  Display driver: "));
     hardwareHealth.displayStarted = checkDisplayDriver();
     Serial.println(driverText(hardwareHealth.displayStarted));
-    if (!displayProvider.isMonochrome())
-    {
-        Serial.println(F("  A TFT cannot report a missing panel. Blank? See docs/Troubleshooting.md, The Display Stays Blank"));
-    }
+    Serial.println(F("  Only an SSD1306 or SH1106 on I2C reports a missing panel. Blank? See docs/Troubleshooting.md, The Display Stays Blank"));
 
     // Show the LED colors. Nothing reads the LED back, so whether it works
     // is for the user to see.

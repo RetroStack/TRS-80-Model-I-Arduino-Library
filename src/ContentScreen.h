@@ -8,7 +8,7 @@
 #define CONTENT_SCREEN_H
 
 #include <Arduino.h>
-#include <Adafruit_GFX.h> // Brings the GFX library into the build of a sketch that includes a screen header, which ContentScreen.cpp and the screens built on it need
+#include <Adafruit_GFX.h> // Brings the GFX library into the build of a sketch that includes this header or a screen header built on it, which ContentScreen.cpp and those screens need
 #include "Screen.h"
 #include "UITheme.h"
 #include "UIHints.h"
