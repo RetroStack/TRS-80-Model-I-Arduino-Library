@@ -129,10 +129,8 @@ void ContentScreen::_setErrorState(const char *message)
     else
     {
         _logAllocFailure(F("ContentScreen[%s]: _setErrorState(): cannot allocate the message; 'Out of memory' is shown in its place"));
-        if (ILogger::isSet(getLogger()) && hasAllocFailureLogStack())
-        {
-            getLogger()->warnF(F("ContentScreen[%s]: _setErrorState(): '%S' is shown in place of the content"), _logName(), uiText(UI_TEXT_NO_MEMORY));
-        }
+        _setErrorState(uiText(UI_TEXT_NO_MEMORY));
+        return;
     }
 
     _setError(uiText(UI_TEXT_NO_MEMORY), copy);
@@ -1995,14 +1993,9 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
             // Put back what the dialog covered, log as alert() does and
             // return the choice
             _restoreDialogBand(text, leftText, rightText, false);
-            if (result == CONFIRM_LEFT)
-            {
-                ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' answered with the left choice '%s'"), _logName(), text, textOrEmpty(leftText));
-            }
-            else
-            {
-                ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' answered with the right choice '%s'"), _logName(), text, textOrEmpty(rightText));
-            }
+            const bool left = (result == CONFIRM_LEFT);
+            ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: confirm(): '%s' answered with the %S choice '%s'"), _logName(), text,
+                              left ? F("left") : F("right"), textOrEmpty(left ? leftText : rightText));
             return result;
         }
 

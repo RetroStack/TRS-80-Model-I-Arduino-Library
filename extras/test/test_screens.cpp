@@ -579,6 +579,7 @@ class ErrorProbe : public ProbeScreen
 public:
     explicit ErrorProbe(const char *probeName) : ProbeScreen(probeName) {}
     void showError(const __FlashStringHelper *message) { _setErrorState(message); }
+    void showErrorText(const char *message) { _setErrorState(message); }
 };
 
 // The lines that an allocation that failed leads to are logged only while
@@ -648,6 +649,9 @@ static void testAllocFailureLinesGuarded()
     CHECK(log.lines.empty(), "below 800 bytes of stack an error state that says 'Out of memory' is not logged");
     probe->showError(uiText(UI_TEXT_NO_CARD));
     checkText(log.lines, "2 ContentScreen[E]: _setErrorState(): 'No SD card' is shown in place of the content\n", "one for another reason is");
+    log.lines.clear();
+    probe->showErrorText("Disk error");
+    checkText(log.lines, "2 ContentScreen[E]: _setErrorState(): 'Disk error' is shown in place of the content\n", "and so is a copy of a text in RAM, in the same words");
     log.lines.clear();
     fakeHeapStackGap() = 800;
     probe->showError(uiText(UI_TEXT_NO_MEMORY));
