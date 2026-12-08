@@ -2173,11 +2173,12 @@ UIHintSet menuHints(bool hasBack, bool canMove, bool canActivate, UIHint activat
 }
 
 // The hints of a file browser. While the card is read no button is polled.
-// While the browser shows that the card or a folder could not be read, and
-// on an empty top folder, the select button reads the card again and no
-// entry can be opened. Otherwise the hints are those of the listing, which
-// holds the back hint already. Without a back screen the menu button goes to
-// the folder above, where there is one.
+// While the browser shows a reason that reading the card again can change
+// (no card, a card it cannot use, a folder or a root the card lacks, no
+// memory for the listing), and on an empty top folder, the select button
+// reads the card again and no entry can be opened. Otherwise the hints are
+// those of the listing, which holds the back hint already. Without a back
+// screen the menu button goes to the folder above, where there is one.
 UIHintSet fileBrowserHints(bool isLoading, bool canRetry, bool hasBack, UIHintSet listing, bool canGoUp)
 {
     if (isLoading)
@@ -2521,9 +2522,10 @@ uint8_t formatHexViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32_
     return text.length;
 }
 
-// The size the status helpers of the viewers are given. A column that starts
-// in the width counts, also one the display shows only in part: a character
-// cut at the right edge of the line is drawn as far as it shows.
+// The size the status helpers of the viewers are given: a character for each
+// whole 6-pixel column behind the margin, and the terminator. A column that
+// the width holds only in part is not counted, even where its 5-pixel glyph
+// would show whole.
 uint8_t viewerStatusSize(uint16_t width, uint16_t margin, uint8_t bufferSize)
 {
     const uint16_t room = (uint16_t)(saturatingSubtract(width, margin) / UI_CHAR_WIDTH + 1u);

@@ -1264,7 +1264,7 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 
 - `explicit FlashBuffer(const __FlashStringHelper* text)` // Copy a flash string into RAM; there is no copy for nullptr or when memory is out
 - `~FlashBuffer()` // Free the copy
-- `const char* c_str() const` // The copy; nullptr if the copy failed
+- `const char* c_str() const` // The copy; nullptr if there is none
 - `bool valid() const` // Check if there is a copy
 
 ## BusText (BusText.h)
@@ -1319,7 +1319,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `bool heapHasRoom(size_t bytes)` // Whether the heap has a free block of bytes and 512 more, kept for the stack and what is drawn and logged next; false for a size that cannot be represented with them
 - `bool hasAllocFailureLogStack()` // Whether ALLOC_FAILURE_LOG_STACK bytes are free between the heap and the stack now, for a line that a failed allocation leads to without being about it; counts and logs nothing
 - `int freeMemory()` // Bytes of SRAM free between the heap and the stack at this moment; 0 or less when they have met, and always 0 where there is no AVR to measure; weak, so that a sketch's own definition takes its place
-- `bool normalizePath(const char *path, char *out, size_t outSize)` // Collapse "." and ".." segments; returns false if the result does not fit
+- `bool normalizePath(const char *path, char *out, size_t outSize)` // Collapse "." and ".." segments, a ".." above the top folder staying there; returns false for a null argument, an outSize below 2, or a result that does not fit
 - `bool normalizeRootPath(const char* path, char* out, size_t outSize)` // Normalize a folder to confine a browser to; false and an empty result when it is empty, has a ".." segment or does not fit
 - `bool pathIsWithin(const char *path, const char *root)` // Component-wise containment test for two normalized paths; nothing is within an empty root
 - `bool pathNamesFile(const char *path)` // Whether the last part of a path may name a file: it has a dot in it and is neither "." nor ".."
@@ -1398,7 +1398,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `VIEWER_STATUS_SIZE` // Bytes that hold the longest status line of a file viewer, the terminating zero included (64)
 - `uint8_t formatTextViewerStatus(char* buffer, uint8_t size, uint32_t page, uint32_t pages, uint16_t scrolled, bool autoPaging, bool more, bool compact)` // Write the status line of a text viewer, "Page 3/12  Col 11  Auto" or compact "3/12 C11 A >", and return its length; a part that does not fit the size is left out with all behind it
 - `uint8_t formatHexViewerStatus(char* buffer, uint8_t size, uint32_t page, uint32_t pages, uint32_t first, uint16_t shown, uint32_t fileSize, uint8_t digits, bool compact)` // Write the status line of a hex viewer, "Page 3/74  0150-01F7 of 3000" or compact "3/74 0150-01F7/3000", and return its length; "File is empty" (UI_TEXT_FILE_EMPTY) or "Empty" for a file without bytes
-- `uint8_t viewerStatusSize(uint16_t width, uint16_t margin, uint8_t bufferSize)` // The size to give a viewer's status helper for its line of size-1 text from a margin across a width: a character for each column that starts there, the terminator, and no more than the buffer holds
+- `uint8_t viewerStatusSize(uint16_t width, uint16_t margin, uint8_t bufferSize)` // The size to give a viewer's status helper for its line of size-1 text from a margin across a width: a character for each whole 6-pixel column behind the margin, the terminator, and no more than the buffer holds
 - `uint16_t textWholeColumns(uint16_t width, uint8_t margin, uint8_t textSize)` // Columns of text of a size whose glyph shows whole in a width behind a margin: the last one needs the five pixels of its glyph, not the sixth that parts it from the next; 0 without room for one, or for size 0
 - `HEX_ROW_SIZE` // Bytes that hold the three texts of the longest row of a hex view, an 8-digit address and HEX_ROW_BYTES bytes with their characters, each with its terminator (80)
 - `struct HexRowLengths` // Lengths of the three texts formatHexRow() writes: `address`, `bytes`, `chars`

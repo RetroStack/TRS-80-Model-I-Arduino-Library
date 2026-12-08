@@ -23,7 +23,7 @@ What the screen shows:
 - **Rows**: the entry `..` for the folder above, marked `UP`, then the entries of the folder. A folder is marked `DIR`, a file shows its size.
 - **Header**: the title at the root of the browser, which is the root folder of the card or the folder the browser is confined to, and below it the path of the current folder. In a folder with more entries than a page holds, the position of the selection is shown as `n/N`.
 - **States**: "Loading..." while the card is read, and a row "Folder is empty" in a folder without entries, or "No matching files" where the filter of a subclass left out every file of a folder that has no folder. In an empty top folder, at the top of the card or at the root of a confined browser, SELECT reads the card again, so that a card filled meanwhile is listed. A folder with more entries than there is memory for shows as many as fit and says so in a notification, such as "Showing 40 of 63". The progress bar moves while a folder is listed.
-- **Errors**: "No SD card", "SD card not working", "Card not FAT16/32" and "Cannot open folder" take the place of the rows; SELECT then reads the card again. The first three tell an empty slot from a card that fails and from one without a FAT16 or FAT32 volume, such as an exFAT or an unformatted card. "Invalid root folder" and "Out of memory" are shown in the same place, without the retry.
+- **Errors**: "No SD card", "SD card not working", "Card not FAT16/32" and "Cannot open folder" take the place of the rows; SELECT then reads the card again. The first three tell an empty slot from a card that fails and from one without a FAT16 or FAT32 volume, such as an exFAT or an unformatted card. "Out of memory" in the same place, for a folder that the listing found no memory for, is read again on SELECT as well, and so is "Invalid root folder" for the root of a confined browser with a dot in its last part that the card has nothing for. A root the browser refuses shows "Invalid root folder", and a folder path that could not be copied "Out of memory", without the retry.
 
 The SD library knows 8.3 names only: up to eight characters, a dot and up to three more. A folder or file with a longer name on the card is listed under its short form, such as `DOCUME~1`. A path in a sketch has to be given in the short form, and an extension of more than three characters never matches.
 
@@ -35,7 +35,7 @@ These are the controls of every `FileBrowser`. The footer shows the hints for th
 | --- | --- | --- |
 | `[^v] Move` | UP, DOWN | Select the previous or next entry, wrapping at the ends |
 | `[S] Open` | SELECT, joystick press, LEFT, RIGHT | Enter the selected folder or open the selected file; on `..`, go to the folder above |
-| `[S] Retry` | SELECT, joystick press | Read the card again, while "No SD card", "SD card not working", "Card not FAT16/32" or "Cannot open folder" is shown, and in an empty top folder |
+| `[S] Retry` | SELECT, joystick press | Read the card again while one of the **Errors** above is shown, all but a refused root and a folder path that could not be copied, and in an empty top folder |
 | `[M] Back` | MENU | Go to the back screen. The hint is shown only where one was set with `setBackScreen()` |
 | `[M] Up` | MENU | Without a back screen: go to the folder above, as `..` does. Not shown at the top of the card or at the root of a confined browser |
 

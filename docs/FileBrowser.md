@@ -292,7 +292,7 @@ Screen *_getSelectedMenuItemScreen(int index) override;
 const char *_getMenuItemConfigValue(uint8_t index) override;
 ```
 
-- **`actionTaken()`** (public) reads the card again on SELECT while the browser shows that it could not, and in an empty top folder, and hands everything else to `MenuScreen`.
+- **`actionTaken()`** (public) reads the card again on SELECT while the browser shows a reason that reading again can change, and in an empty top folder, and hands everything else to `MenuScreen`.
 - **`open()`** (public) opens the screen with the loading note, mounts the card again and lists the start folder. It returns `true` also when the folder cannot be listed: the browser is open and says why.
 - **`_drawContent()`** draws the rows, or the loading note while the card is read and there are none.
 - **`_drawFooter()`** draws the hints of the [state](#states-and-input) the browser is in.

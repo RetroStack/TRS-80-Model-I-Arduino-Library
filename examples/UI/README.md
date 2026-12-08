@@ -91,7 +91,7 @@ The screens of the library name their controls as hints in the footer: a key in 
 
 | Screen | Controls |
 | --- | --- |
-| Menu, file browser | `[^v] Move`. `[S] Select`, or `[S] Open` in the browser: SELECT, the joystick press, LEFT or RIGHT. `[S] Retry` in the browser after a card error and in an empty top folder |
+| Menu, file browser | `[^v] Move`. `[S] Select`, or `[S] Open` in the browser: SELECT, the joystick press, LEFT or RIGHT. `[S] Retry` in the browser after a card or folder error, or a shortage of memory, and in an empty top folder |
 | Bar of buttons | LEFT and RIGHT move; SELECT, the joystick press, UP or DOWN activate |
 | Text viewer | `[^v] Page`, `[<>] Scroll`, `[S] Auto` for auto-paging. `[^v] Retry` for a file without a page, which UP and DOWN count again |
 | Hex viewer | `[^v] Page`, `[<>] Ends` for the first and the last page. `[S] Retry` after an error or for an empty file |

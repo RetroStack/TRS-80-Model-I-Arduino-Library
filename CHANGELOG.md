@@ -562,6 +562,20 @@ the code. The release commit gives this entry its version, date and title.
   the pins of an I2C panel as well, which ignores cs and dc. The headers of
   two host tests no longer say that the rest of the library cannot run on the
   host.
+- **Docs:** `SimpleFileBrowser` said on Serial that MENU does nothing in its
+  browser; it names `[M] Up`, which goes to the folder above, as the footer
+  does. The index of the FileBrowser examples, the index of the UI examples
+  and `docs/FileBrowser.md` say that SELECT reads the card again after every
+  message but a refused root and a folder path that could not be copied:
+  "Out of memory" for a listing, and "Invalid root folder" for a confined
+  root with a dot in its name that the card does not have, are read again
+  too. The comments of `fileBrowserHints()` in `utils.cpp`,
+  `viewerStatusSize()` and `normalizePath()` in `utils.h`, and of
+  `FlashBuffer::c_str()` in `Code-Structure.md` say what the code does:
+  `viewerStatusSize()` counts a character for each whole 6-pixel column, and
+  `normalizePath()` also refuses a null argument and a buffer of less than 2
+  bytes. The bench entry "What the file screens log of a card that fails"
+  expects the lines the file screens log today, without `SD card status`.
 
 ### Added
 

@@ -4177,7 +4177,7 @@ static void testViewerStatusSize()
 {
     printf("viewerStatusSize\n");
 
-    CHECK(viewerStatusSize(318, 5, VIEWER_STATUS_SIZE) == 53, "318 pixels behind a margin of 5: 52 whole columns, one that shows in part, and the terminator");
+    CHECK(viewerStatusSize(318, 5, VIEWER_STATUS_SIZE) == 53, "318 pixels behind a margin of 5: 52 whole columns and the terminator");
     CHECK(viewerStatusSize(316, 5, VIEWER_STATUS_SIZE) == 52 && viewerStatusSize(311, 5, VIEWER_STATUS_SIZE) == 52 && viewerStatusSize(310, 5, VIEWER_STATUS_SIZE) == 51,
           "a column more for every 6 pixels");
     CHECK(viewerStatusSize(478, 5, VIEWER_STATUS_SIZE) == VIEWER_STATUS_SIZE, "a wide panel gets no more than the buffer holds");
