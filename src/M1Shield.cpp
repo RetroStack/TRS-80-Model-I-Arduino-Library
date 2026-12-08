@@ -909,38 +909,25 @@ void M1ShieldClass::setLEDColor(uint8_t r, uint8_t g, uint8_t b) const
     writeLEDChannel(PIN_LED_BLUE, b);
 }
 
+// The colors each channel of the LED is lit in, a bit per LEDColor
+constexpr uint8_t LED_RED_COLORS = (1 << COLOR_RED) | (1 << COLOR_YELLOW) | (1 << COLOR_MAGENTA) | (1 << COLOR_WHITE);
+constexpr uint8_t LED_GREEN_COLORS = (1 << COLOR_GREEN) | (1 << COLOR_YELLOW) | (1 << COLOR_CYAN) | (1 << COLOR_WHITE);
+constexpr uint8_t LED_BLUE_COLORS = (1 << COLOR_BLUE) | (1 << COLOR_MAGENTA) | (1 << COLOR_CYAN) | (1 << COLOR_WHITE);
+
+static_assert(COLOR_OFF == 0 && COLOR_WHITE == 7, "the colors of LEDColor are not the values 0 to 7, which a bit of a byte stands for");
+
 // Set RGB LED color using predefined color constants
 void M1ShieldClass::setLEDColor(LEDColor color, uint8_t intensity) const
 {
-    // The intensity is the level of every channel the color lights
-    const uint8_t full = intensity;
-    switch (color)
+    // A value that is no color changes nothing
+    if ((unsigned int)color > COLOR_WHITE)
     {
-    case LEDColor::COLOR_OFF:
-        setLEDColor(0, 0, 0);
-        break;
-    case LEDColor::COLOR_RED:
-        setLEDColor(full, 0, 0);
-        break;
-    case LEDColor::COLOR_GREEN:
-        setLEDColor(0, full, 0);
-        break;
-    case LEDColor::COLOR_BLUE:
-        setLEDColor(0, 0, full);
-        break;
-    case LEDColor::COLOR_YELLOW:
-        setLEDColor(full, full, 0);
-        break;
-    case LEDColor::COLOR_MAGENTA:
-        setLEDColor(full, 0, full);
-        break;
-    case LEDColor::COLOR_CYAN:
-        setLEDColor(0, full, full);
-        break;
-    case LEDColor::COLOR_WHITE:
-        setLEDColor(full, full, full);
-        break;
+        return;
     }
+
+    // The intensity is the level of every channel the color lights
+    const uint8_t bit = (uint8_t)(1u << color);
+    setLEDColor((LED_RED_COLORS & bit) ? intensity : 0, (LED_GREEN_COLORS & bit) ? intensity : 0, (LED_BLUE_COLORS & bit) ? intensity : 0);
 }
 
 // Check if a button reads as held down at this moment

@@ -212,6 +212,55 @@ static void testShield()
     panel.creates = true;
 }
 
+// What setLEDColor(color, intensity) writes to the LED: each channel the color
+// lights at the intensity, the others dark, red, green and blue on pins 12,
+// 11 and 10. Without a refresh timer every channel is PWM, 255 less the
+// level. With refresh on timer 1, red and green are switched through their
+// port, low for lit, and blue keeps its PWM.
+static void testLEDColors()
+{
+    printf("LED colors\n");
+
+    static const char *const NAMES[8] = {"COLOR_OFF", "COLOR_RED", "COLOR_GREEN", "COLOR_BLUE", "COLOR_YELLOW", "COLOR_MAGENTA", "COLOR_CYAN", "COLOR_WHITE"};
+    static const bool RED[8] = {false, true, false, false, true, true, false, true};
+    static const bool GREEN[8] = {false, false, true, false, true, false, true, true};
+    static const bool BLUE[8] = {false, false, false, true, false, true, true, true};
+    static const uint8_t INTENSITIES[2] = {255, 200};
+
+    FakeBoard &board = fakeBoard();
+    char message[160];
+
+    for (uint8_t color = 0; color < 8; color++)
+    {
+        for (uint8_t intensity : INTENSITIES)
+        {
+            const int lit = 255 - intensity;
+
+            Model1.begin(-1);
+            board.analogOutput[10] = board.analogOutput[11] = board.analogOutput[12] = -1;
+            M1Shield.setLEDColor((LEDColor)color, intensity);
+            const bool pwm = board.analogOutput[12] == (RED[color] ? lit : 255) && board.analogOutput[11] == (GREEN[color] ? lit : 255) &&
+                             board.analogOutput[10] == (BLUE[color] ? lit : 255);
+
+            // Each port pin starts at the level it is not to end at, so that
+            // only a write leaves it right
+            Model1.begin(1);
+            board.analogOutput[10] = board.analogOutput[11] = board.analogOutput[12] = -1;
+            board.output[12] = RED[color] ? HIGH : LOW;
+            board.output[11] = GREEN[color] ? HIGH : LOW;
+            M1Shield.setLEDColor((LEDColor)color, intensity);
+            const bool port = board.output[12] == (RED[color] ? LOW : HIGH) && board.output[11] == (GREEN[color] ? LOW : HIGH) &&
+                              board.analogOutput[12] == -1 && board.analogOutput[11] == -1 && board.analogOutput[10] == (BLUE[color] ? lit : 255);
+
+            snprintf(message, sizeof(message), "%s at %u lights its channels at that level and leaves the others dark, through PWM and through the port of the refresh timer",
+                     NAMES[color], intensity);
+            CHECK(pwm && port, message);
+        }
+    }
+
+    Model1.begin(-1);
+}
+
 // CR1 and CR2 are joined through the relay of the Model I: never both outputs
 static void testRelayPins()
 {
@@ -955,6 +1004,7 @@ int main(int argc, char **argv)
     testBoard();
     testCardReads();
     testShield();
+    testLEDColors();
     testRelayPins();
     testAddDisplayBusPins();
     testAddDisplayPinTwice();
