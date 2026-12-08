@@ -615,20 +615,7 @@ void MenuScreen::clearMenuItems()
 // Free the menu items and reset the selection without redrawing
 void MenuScreen::_freeMenuItems()
 {
-    if (_menuItems != nullptr)
-    {
-        // Free individual string allocations
-        for (uint8_t i = 0; i < _menuItemCount; i++)
-        {
-            if (_menuItems[i] != nullptr)
-            {
-                free(_menuItems[i]);
-            }
-        }
-
-        // Free the array of pointers
-        free(_menuItems);
-    }
+    freeStringList(_menuItems, _menuItemCount);
 
     // Reset state
     _menuItems = nullptr;

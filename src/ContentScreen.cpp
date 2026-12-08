@@ -1220,18 +1220,8 @@ void ContentScreen::restoreFooterHints()
 // Free the button labels without redrawing
 void ContentScreen::_freeButtonItems()
 {
-    if (_buttonItems != nullptr)
-    {
-        for (uint8_t i = 0; i < _buttonItemCount; i++)
-        {
-            if (_buttonItems[i] != nullptr)
-            {
-                free(_buttonItems[i]);
-            }
-        }
-        free(_buttonItems);
-        _buttonItems = nullptr;
-    }
+    freeStringList(_buttonItems, _buttonItemCount);
+    _buttonItems = nullptr;
     _buttonItemCount = 0;
 }
 

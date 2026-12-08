@@ -1028,6 +1028,7 @@ areaTextPosition	KEYWORD2
 isListedEntryName	KEYWORD2
 fitPathTail	KEYWORD2
 copyStringAt	KEYWORD2
+freeStringList	KEYWORD2
 copyText	KEYWORD2
 TextFit	KEYWORD1
 textFit	KEYWORD2

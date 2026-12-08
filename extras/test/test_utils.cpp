@@ -3197,6 +3197,46 @@ static void testCopyStringAt()
     CHECK(copyStringAt(flash, 2, true, false, copy) && copy == nullptr, "and gives a null copy where they are not");
 }
 
+// The release of the list a menu keeps of its items and a footer of its
+// labels: each text and then the list, every one a block from malloc(). A
+// free() of anything else, or a read of a slot it has no business with, ends
+// the test, as does a double free under SANITIZE=1.
+static void testFreeStringList()
+{
+    printf("freeStringList\n");
+
+    const char *strings[] = {"Alpha", nullptr, ""};
+    char outside[] = "Delta"; // Not from malloc(): a free() of it ends the test
+    char **list = (char **)malloc(4 * sizeof(char *));
+    CHECK(list != nullptr, "a list of four slots is allocated for the test");
+    if (list == nullptr)
+    {
+        return;
+    }
+    for (uint8_t i = 0; i < 3; i++)
+    {
+        copyStringAt(strings, i, false, true, list[i]);
+    }
+    list[3] = outside;
+
+    freeStringList(list, 3);
+    CHECK(strcmp(outside, "Delta") == 0, "the texts of the slots it is given, a slot without text among them, and the list are freed, and the slot past them is left alone");
+
+    list = (char **)malloc(sizeof(char *));
+    CHECK(list != nullptr, "a list of one slot is allocated for the test");
+    if (list == nullptr)
+    {
+        return;
+    }
+    list[0] = outside;
+    freeStringList(list, 0);
+    CHECK(strcmp(outside, "Delta") == 0, "a list without texts frees only itself");
+
+    list = nullptr;
+    freeStringList(list, 3);
+    CHECK(list == nullptr, "no list frees nothing and reads no slot, whatever the count");
+}
+
 // The copy a screen keeps of its title and of the text of a notification: a
 // text in RAM or in flash, read where it lies into one block of its own
 static void testCopyText()
@@ -4993,6 +5033,7 @@ int main()
     testIsListedEntryName();
     testFitPathTail();
     testCopyStringAt();
+    testFreeStringList();
     testCopyText();
     testFormatFileSize();
     testTextFit();

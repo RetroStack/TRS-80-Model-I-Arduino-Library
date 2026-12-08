@@ -1792,6 +1792,22 @@ bool copyStringAt(const void *strings, uint8_t index, bool inFlash, bool keepEmp
     return copyText(text, inFlash, keepEmpty, copy);
 }
 
+// The release of a list of texts an owner keeps, as a menu keeps its items
+// and a footer its labels: every text in it, a block from malloc() or null
+// for a slot without text, and then the list, a block from malloc() as well.
+// The owner resets its own pointer and count.
+void freeStringList(char **list, uint8_t count)
+{
+    if (list != nullptr)
+    {
+        for (char **entry = list; count > 0; count--)
+        {
+            free(*entry++);
+        }
+    }
+    free(list);
+}
+
 // A copy of a text, for an owner that keeps it: the title of a screen, the
 // text of a notification, an entry of an array through copyStringAt(). The
 // text is read where it lies, in RAM or in flash, straight into a block of its

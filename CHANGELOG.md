@@ -647,6 +647,11 @@ the code. The release commit gives this entry its version, date and title.
   `docs/Troubleshooting.md` and the bench page point to the form. The
   placeholder of its library version is one of the places `test_version`
   compares with `library.properties`.
+- **Utils:** `freeStringList(list, count)` frees a list of texts that an
+  owner keeps: each text, a block from `malloc()` or null, and then the
+  list. `MenuScreen` frees its items and `ContentScreen` its button labels
+  with it, so a sketch with a menu holds the loop once, about 40 bytes of
+  flash less.
 
 ### Changed
 
