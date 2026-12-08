@@ -195,14 +195,8 @@ Screen *ConsoleScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
 
     // Handle back/menu button to exit console. LoggerScreen inherits this, so
     // both of the screens that advertise a back control are covered here.
-    Screen *backScreen = _handleBackAction(action);
-    if (backScreen != nullptr)
-    {
-        return backScreen;
-    }
-
-    // No navigation for other actions - stay on console
-    return nullptr;
+    // Any other action stays on the console: nullptr.
+    return _handleBackAction(action);
 }
 
 // Draw the console content area

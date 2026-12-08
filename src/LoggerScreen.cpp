@@ -329,8 +329,9 @@ bool LoggerScreen::open()
         return false;
     }
 
-    // Replay buffered entries if buffer exists and has content
-    if (_logBuffer && _bufferCount > 0)
+    // Replay buffered entries if there are any; a count above 0 comes only
+    // with a buffer
+    if (_bufferCount > 0)
     {
         _replayBuffer();
     }

@@ -8,7 +8,7 @@
 #define SD_CARD_LOGGER_H
 
 #include <Arduino.h>
-#include <SD.h>
+#include <SD.h> // Brings the SD library into the build of a sketch that includes this header, which SDCardLogger.cpp needs
 #include "ILogger.h"
 
 // Why an SDCardLogger takes no lines, as getFailure() tells it

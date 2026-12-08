@@ -8,7 +8,7 @@
 #define BINARY_FILE_VIEWER_H
 
 #include <Arduino.h>
-#include <SD.h>
+#include <SD.h> // Brings the SD library into the build of a sketch that includes this header, which BinaryFileViewer.cpp needs
 #include "ContentScreen.h"
 #include "utils.h"
 
@@ -35,7 +35,7 @@ private:
     UIHintSet _getViewerHints() const; // Hints for the file and the offset as they are now: back, and page and ends where there is more than the page shown
 
     // Display methods
-    void _displayBinaryContent(); // Display the hex dump and, where the layout has a row for it, the status line
+    void _displayBinaryContent(); // Display the hex dump and, where the layout has a row for it, the status line; _drawContent() calls it with a page loaded
 
 protected:
     void _drawContent() override; // Draw the hex dump content, or a note in its place while the file is read or for a file without bytes

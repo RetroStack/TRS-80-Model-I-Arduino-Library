@@ -93,11 +93,6 @@ void Screen::_redrawAll()
 // Deactivate screen and perform cleanup
 void Screen::close()
 {
-    if (!_active)
-    {
-        return; // Already closed
-    }
-
     _active = false;
 }
 
@@ -173,11 +168,8 @@ void Screen::_setTitle(const char *title, bool inFlash)
 // Clear the current title
 void Screen::clearTitle()
 {
-    if (_title != nullptr)
-    {
-        free(_title);
-        _title = nullptr;
-    }
+    free(_title);
+    _title = nullptr;
 }
 
 // Get current screen title

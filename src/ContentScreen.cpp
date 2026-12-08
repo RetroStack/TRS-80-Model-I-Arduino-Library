@@ -948,8 +948,9 @@ void ContentScreen::_drawFooterHints(UIHintSet hints)
         labels = hintLabels;
     }
 
-    // Render the labels if there are any
-    if (labels != nullptr && labelCount > 0)
+    // Render the labels if there are any; a count above 0 comes only with
+    // the labels it counts
+    if (labelCount > 0)
     {
         gfx.setTextColor(M1Shield.convertColor(UI_COLOR_FOOTER_FG));
         gfx.setTextSize(1);
@@ -1039,11 +1040,7 @@ uint8_t ContentScreen::_getButtonItemCount() const
 const char *ContentScreen::_getButtonItem(uint8_t index) const
 {
     // A count above 0 comes only with the array it counts
-    if (index < _buttonItemCount && _buttonItems[index] != nullptr)
-    {
-        return _buttonItems[index];
-    }
-    return nullptr;
+    return (index < _buttonItemCount) ? _buttonItems[index] : nullptr;
 }
 
 // Get the Y position of the progress bar
@@ -1866,11 +1863,8 @@ void ContentScreen::_drawNotification()
 // Clear the notification
 void ContentScreen::_clearNotification()
 {
-    if (_notificationText != nullptr)
-    {
-        free(_notificationText);
-        _notificationText = nullptr;
-    }
+    free(_notificationText);
+    _notificationText = nullptr;
 
     _notificationActive = false;
 }

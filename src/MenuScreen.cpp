@@ -595,11 +595,8 @@ uint8_t MenuScreen::_getStoredMenuItemCount() const
 // Get the text of a menu item by index
 const char *MenuScreen::_getMenuItem(uint8_t index) const
 {
-    if (index < _menuItemCount && _menuItems != nullptr)
-    {
-        return _menuItems[index];
-    }
-    return nullptr;
+    // A count above 0 comes only with the array it counts
+    return (index < _menuItemCount) ? _menuItems[index] : nullptr;
 }
 
 // Clear the menu items

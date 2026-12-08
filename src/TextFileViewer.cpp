@@ -274,8 +274,9 @@ uint8_t TextFileViewer::getTextSize() const
 bool TextFileViewer::nextPage()
 {
     // _totalPages is unsigned and "_totalPages - 1" wraps when it is zero, so
-    // the last page is told by a sum: an empty file has no next page
-    if (_totalPages == 0 || _currentPage + 1 >= _totalPages)
+    // the last page is told by a sum, which also holds for a file with no
+    // page: an empty file has no next page
+    if (_currentPage + 1 >= _totalPages)
         return false;
 
     return _turnToPage(_currentPage + 1);

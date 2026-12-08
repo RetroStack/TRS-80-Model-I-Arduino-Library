@@ -458,10 +458,7 @@ bool FileBrowser::_ensureTextExtensionCapacity(uint8_t minCapacity)
     }
 
     // Clean up old array
-    if (_textExtensions)
-    {
-        delete[] _textExtensions;
-    }
+    delete[] _textExtensions;
 
     _textExtensions = newExtensions;
     _textExtensionCapacity = newCapacity;

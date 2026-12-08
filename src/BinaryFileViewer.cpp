@@ -12,7 +12,6 @@
 #if __has_include(<SD.h>) && __has_include(<Adafruit_GFX.h>)
 
 #include "BinaryFileViewer.h"
-#include "M1Shield.h"
 #include "SDCard.h"
 
 // The title of a viewer whose path names no file
@@ -237,14 +236,10 @@ void BinaryFileViewer::_drawContent()
 }
 
 // Display the hex dump and, where the layout has a row for it, the status line
+//
+// _drawContent() calls it only with a page loaded.
 void BinaryFileViewer::_displayBinaryContent()
 {
-    // Without a page there is nothing to draw
-    if (!_pageBuffer)
-    {
-        return;
-    }
-
     // The layout the page was loaded for, so that every target draws the
     // bytes a page turn advances by.
     uint16_t bytesPerLine = _layout.bytesPerRow;
