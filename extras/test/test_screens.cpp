@@ -325,7 +325,9 @@ static void testScreenSwitchLines()
 }
 
 // A push that fails inside a render pass is logged once in the life of the
-// sketch; outside a pass each failure is
+// sketch; outside a pass each failure is, with the target that failed. No
+// display at all is logged once, as getGFX() logs it: this test is the first
+// to call either without a display while a logger is set.
 static void testFailedPushLines()
 {
     printf("a push that fails\n");
@@ -342,8 +344,36 @@ static void testFailedPushLines()
     M1Shield.renderAll([] { M1Shield.display(); });
     M1Shield.renderAll([] { M1Shield.display(); });
     CHECK(log.errors().empty(), "and the ones after it log nothing, so that a logger that draws cannot fill the log");
-    CHECK(!M1Shield.display() && log.errors() == "3 M1Shield: display(): cannot update a render target\n", "outside a pass a failure is logged as before");
+    CHECK(!M1Shield.display() && log.errors() == "3 M1Shield: display(): cannot update render target 'A'\n", "outside a pass each failure is logged, with the name of the target");
     panel.displays = true;
+    log.lines.clear();
+
+    FakeDisplay second("B", 128, 64, true);
+    DisplayRenderTarget target(second);
+    M1Shield.getRenderManager().addRenderTarget(&target);
+    second.displays = false;
+    takeCalls();
+    CHECK(!M1Shield.display() && log.errors() == "3 M1Shield: display(): cannot update render target 'B'\n", "with two targets the line names the one that failed");
+    checkText(takeCalls(), "A display\nB display\n", "and both targets were pushed");
+    panel.displays = false;
+    log.lines.clear();
+    CHECK(!M1Shield.display() && log.errors() == "3 M1Shield: display(): cannot update render target 'A'\n", "when both fail it names the first");
+    checkText(takeCalls(), "A display\nB display\n", "and still pushes the second");
+    M1Shield.getRenderManager().removeRenderTarget(&target);
+    panel.displays = true;
+    log.lines.clear();
+
+    panel.creates = false;
+    M1Shield.begin(panel);
+    log.lines.clear();
+    const bool refused = !M1Shield.display() && !M1Shield.display() && !M1Shield.display();
+    CHECK(refused && log.errors() == "3 M1Shield: display(): no display; a stand-in that draws nothing is used until begin(provider) has succeeded\n",
+          "without a render target display() returns false and logs one error for three calls");
+    log.lines.clear();
+    M1Shield.getGFX();
+    CHECK(log.errors().empty(), "which is the one error of a missing display: getGFX() logs none after it");
+    panel.creates = true;
+    M1Shield.begin(panel);
     log.mute();
 }
 

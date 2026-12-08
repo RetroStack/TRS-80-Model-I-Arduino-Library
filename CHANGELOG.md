@@ -603,6 +603,15 @@ the code. The release commit gives this entry its version, date and title.
   nullptr`, which the caller has to test for. That of `_setErrorState()`
   no longer spells out `Out of memory`: the warning that follows it names
   the text shown.
+- **M1Shield:** `display()` outside `renderAll()` names the target whose
+  push failed, `M1Shield: display(): cannot update render target 'ST7789
+  320x240'`, where it said `cannot update a render target`; every enabled
+  target is still pushed. Without a render target it logs the error of a
+  missing display once in the life of the sketch, the line `getGFX()` and
+  `getDisplayProvider()` log once, where it logged an error at every call:
+  a sketch that draws through `getGFX()` and calls `display()` after each
+  frame no longer fills its log when the panel did not come up. What
+  `display()` returns is unchanged.
 
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 

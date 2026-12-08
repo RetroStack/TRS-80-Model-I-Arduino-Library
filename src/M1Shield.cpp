@@ -259,12 +259,13 @@ static const char *titleOf(const Screen &screen)
     return (title != nullptr) ? title : "Unknown";
 }
 
-// Say, once, that a function, named in flash, was asked for a display where there is none
-static void reportNoDisplay(ILogger *logger, const __FlashStringHelper *function)
+// Say, once, that a function, named in flash, was asked for a display where
+// there is none, to a logger that is set
+static void reportNoDisplayOnce(ILogger *logger, const __FlashStringHelper *function)
 {
     static bool reported = false;
 
-    if (reported || !ILogger::isSet(logger))
+    if (reported)
     {
         return;
     }
@@ -272,6 +273,17 @@ static void reportNoDisplay(ILogger *logger, const __FlashStringHelper *function
     // Set before the line is written: a logger that draws comes back here
     reported = true;
     logger->errF(F("M1Shield: %S(): no display; a stand-in that draws nothing is used until begin(provider) has succeeded"), function);
+}
+
+// The same for a logger that may be nullptr, which says nothing. Inlined
+// always: as a call it would keep the name of the function, and the call, in
+// a sketch without a logger.
+__attribute__((always_inline)) static inline void reportNoDisplay(ILogger *logger, const __FlashStringHelper *function)
+{
+    if (ILogger::isSet(logger))
+    {
+        reportNoDisplayOnce(logger, function);
+    }
 }
 
 // Define global instance
@@ -587,15 +599,32 @@ bool M1ShieldClass::display()
 
     if (_renderManager.getRenderTargetCount() > 0)
     {
-        bool result = _renderManager.displayAll();
-        if (!result)
+        // Every enabled target is pushed, also behind one that failed. The
+        // line names the first that failed, at every call that fails.
+        bool pushed = true;
+        RenderTarget *failed = nullptr;
+        for (uint8_t i = 0; i < _renderManager.getRenderTargetCount(); i++)
         {
-            ILogger::logErrF(_logger, F("M1Shield: display(): cannot update a render target"));
+            RenderTarget *target = _renderManager.getRenderTarget(i);
+            if (target->isEnabled() && !target->display())
+            {
+                if (pushed)
+                {
+                    failed = target;
+                }
+                pushed = false;
+            }
         }
-        return result;
+
+        if (!pushed && ILogger::isSet(_logger))
+        {
+            _logger->errF(F("M1Shield: display(): cannot update render target '%s'"), failed->getName());
+        }
+        return pushed;
     }
 
-    ILogger::logErrF(_logger, F("M1Shield: display(): no render target is registered; nothing updated"));
+    // No display at all is said once, as getGFX() and getDisplayProvider() say it
+    reportNoDisplay(_logger, F("display"));
     return false;
 }
 
