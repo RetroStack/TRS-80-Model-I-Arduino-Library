@@ -22,7 +22,7 @@
 enum UIText : uint8_t
 {
     UI_TEXT_LOADING,       // The card is being read and there is nothing to show yet
-    UI_TEXT_NO_CARD,       // The card cannot be mounted: no card answers, or it holds no volume the SD library can use
+    UI_TEXT_NO_CARD,       // The card cannot be mounted: no card answers, or, where the card is not asked why, it fails or holds no volume the SD library can use
     UI_TEXT_NO_FOLDER,     // A folder cannot be opened: the card has none of that name, or a file of that name
     UI_TEXT_NO_FILE,       // A file cannot be opened: the card has none of that name, or no file is named
     UI_TEXT_NO_READ,       // A file was opened and reading it failed
@@ -37,6 +37,8 @@ enum UIText : uint8_t
     UI_TEXT_NOT_ALL_SHOWN, // A listing shows some of the entries of a folder, and how many are missing is not known
     UI_TEXT_NO_ITEMS,      // A menu has no item to list
     UI_TEXT_NO_MATCH,      // A folder has files and no folder, and the filter of a browser left out every file
+    UI_TEXT_CARD_ERROR,    // The card cannot be mounted, and asked why: it answers and gives up in its initialisation
+    UI_TEXT_NO_FAT,        // The card cannot be mounted, and asked why: it works and holds no FAT16 or FAT32 volume, as an exFAT or an unformatted card
     UI_TEXT_SHOWN_OF,      // A listing shows some of the entries of a folder, and how many there are is known: a format for the entries shown and the entries there are, both unsigned int
     UI_TEXT_COUNT          // Number of texts
 };
@@ -60,6 +62,8 @@ const char UI_TEXTS[] PROGMEM =
     "Not all files shown\0"
     "No items\0"
     "No matching files\0"
+    "SD card not working\0"
+    "Card not FAT16/32\0"
     "Showing %u of %u";
 
 constexpr uint8_t UI_TEXT_SIZE = 20; // Characters of the longest text, and its terminator

@@ -736,6 +736,21 @@ the code. The release commit gives this entry its version, date and title.
   as `UI_TEXT_NO_MATCH`, before `UI_TEXT_SHOWN_OF`, which stays last. A
   sketch with a browser takes about 90 bytes of flash more; a `FileBrowser`
   stays 96 bytes, as the flag shares a byte with another.
+- **FileBrowser:** a card in the slot that cannot be used says why. Every
+  mount that failed showed "No SD card", so an exFAT or an unformatted card,
+  the most common mistake, read as an empty slot. Where nothing is mounted,
+  when the browser opens and when SELECT or `reloadDirectory()` reads the card
+  again, the browser now asks the card with `SDCard.getStatus()`: "No SD card"
+  for an empty slot, "SD card not working" for a card that gives up in its
+  initialisation, and "Card not FAT16/32" for one without a FAT16 or FAT32
+  volume. A good card put in after an exFAT or a blank one is listed then as
+  well, where it read as "No SD card" until a reset or a call of
+  `getStatus()`. An empty slot still costs its two seconds once; a card in the
+  slot is initialised once more than before. The debug line `actionTaken(): SD
+  card status: ...` is gone: it asked the card a second time, two more seconds
+  for an empty slot, for what the message now names. `UITexts.h` has the texts
+  as `UI_TEXT_CARD_ERROR` and `UI_TEXT_NO_FAT`, before `UI_TEXT_SHOWN_OF`. The
+  viewers say "No SD card" as before. Bench check owed.
 
 ### Changed
 

@@ -111,6 +111,7 @@ void fakeBoardReset()
     }
     tape().clear();
     waited = 0;
+    sd2CardAnswer() = fakeCardAnswer;
 }
 
 void fakeAdvance(unsigned long ms)
@@ -213,6 +214,20 @@ bool SDClass::begin(uint8_t csPin)
         advance(2000); // SD_INIT_TIMEOUT of the SD library
     }
     return card.inserted;
+}
+
+// The card below the file system answers while it is in the slot. An empty
+// slot does not answer the first command, after the time-out SD.begin()
+// waits as well.
+uint8_t fakeCardAnswer(uint8_t chipSelectPin)
+{
+    (void)chipSelectPin;
+    if (fakeCard().inserted)
+    {
+        return 0;
+    }
+    advance(2000); // SD_INIT_TIMEOUT of the SD library
+    return SD_CARD_ERROR_CMD0;
 }
 
 // The fake card keeps no block cache

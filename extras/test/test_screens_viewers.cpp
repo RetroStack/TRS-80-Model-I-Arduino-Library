@@ -743,9 +743,9 @@ static void testFileLogs()
     FileBrowser *browser = new FileBrowser("/GAMES", "", true);
     browser->setLogger(log);
     M1Shield.setScreen(browser);
-    CHECK(holds(log.lines, "'/GAMES' is not listed") && cardProbes == 0, "a browser without a card logs the folder, and asks the card nothing more on opening");
+    CHECK(holds(log.lines, "'/GAMES' is not listed") && cardProbes == 1, "a browser without a card logs the folder, and asks the card what it is once on opening, in place of a mount");
     press(FAKE_PIN_SELECT);
-    CHECK(holds(log.lines, "0 FileBrowser[File Browser]: actionTaken(): SD card status: no card\n") && cardProbes == 1, "SELECT that finds no card again logs what the card says it is");
+    CHECK(!holds(log.lines, "SD card status") && cardProbes == 2, "SELECT that finds no card again asks the card once more, and logs no line of its status: the message names it");
     checkText(shown(browser), "File Browser|No SD card", "and the display says what it always did");
 
     log.setMinimumLevel(ILogger::LOGGER_LEVEL_INFO);
@@ -754,7 +754,7 @@ static void testFileLogs()
     log.mute();
     press(FAKE_PIN_SELECT);
     log.unmute();
-    checkText(std::to_string(cardProbes), "1", "a logger that drops debug lines, or is muted, has the card asked nothing more");
+    checkText(std::to_string(cardProbes), "4", "with a logger that drops debug lines, or is muted, the card is asked once a press as well");
 
     log.lines.clear();
     fakeCard().inserted = true;

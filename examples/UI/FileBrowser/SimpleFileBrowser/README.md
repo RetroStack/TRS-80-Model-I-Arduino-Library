@@ -13,7 +13,7 @@ A `FileBrowser` on the root folder of the SD card: one line of code for the whol
 - Lists the root folder of the card and lets you move through its folders.
 - Opens a `.txt` or `.log` file in the text viewer and every other file as a hex dump.
 - MENU in a viewer comes back to the browser, in the folder it was in and with that file selected.
-- Without a card the browser shows "No SD card", and on an empty card "Folder is empty"; SELECT reads the card again in both cases.
+- Without a card the browser shows "No SD card", and on an empty card "Folder is empty"; SELECT reads the card again in both cases. An exFAT or an unformatted card shows "Card not FAT16/32", and a card that fails "SD card not working".
 - The browser is the first screen and has no back screen, so MENU in it goes to the folder above, up to the top of the card.
 - The sketch gives `M1Shield` a `SerialLogger`, so the warnings of the library, about the card or the file, appear on Serial at 115200 baud.
 

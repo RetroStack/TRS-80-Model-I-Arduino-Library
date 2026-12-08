@@ -14,6 +14,7 @@
 #include "test_screens.h"
 #include "BinaryFileViewer.h"
 #include "FileBrowser.h"
+#include "SDCard.h"
 #include "TextFileViewer.h"
 #include <algorithm>
 #include <type_traits>
@@ -939,6 +940,88 @@ static void testBrowserEmptyTop()
     checkText(std::to_string(fakeCard().begins - begins), "0", "and SELECT does not read the card");
 }
 
+// Times the card was initialised below the file system, as SDCard.getStatus()
+// does, and what it answers then: as the card in the slot, or as a card that
+// is in the slot and answers whatever SD.begin() makes of it, or as one that
+// answers the first command and gives up later
+static unsigned cardInits = 0;
+static uint8_t slotAnswer(uint8_t chipSelectPin)
+{
+    cardInits++;
+    return fakeCardAnswer(chipSelectPin);
+}
+static uint8_t answeringCard(uint8_t chipSelectPin)
+{
+    (void)chipSelectPin;
+    cardInits++;
+    return 0;
+}
+static uint8_t givingUpCard(uint8_t chipSelectPin)
+{
+    (void)chipSelectPin;
+    cardInits++;
+    return 0x08; // SD_CARD_ERROR_ACMD41 of the SD library: the card does not leave its idle state
+}
+
+// A browser that mounts the card from nothing tells an empty slot from a
+// card that is there and cannot be used
+static void testBrowserCardStates()
+{
+    printf("a file browser that mounts the card from nothing\n");
+
+    static QuietLogger logger; // Keeps debug lines, so a line that asked the card would be written
+    startShield("A", 320, 240);
+    loadCard();
+    sd2CardAnswer() = slotAnswer;
+
+    fakeCard().inserted = false;
+    SDCard.remount();
+    cardInits = 0;
+    unsigned begins = fakeCard().begins;
+    unsigned long started = millis();
+    BrowserProbe *browser = new BrowserProbe("/GAMES", true);
+    browser->setLogger(logger);
+    M1Shield.setScreen(browser);
+    checkText(shown(browser), "File Browser|No SD card", "an empty slot says that there is no card");
+    checkText(hints(browser), "[S] Retry", "and offers SELECT to try again");
+    checkText(std::to_string(cardInits) + " " + std::to_string(fakeCard().begins - begins), "1 0", "the card was initialised once to find that out, and SD.begin() was not called");
+    CHECK(millis() - started >= 2000 && millis() - started < 4000, "so the empty slot cost its time-out once");
+    started = millis();
+    press(FAKE_PIN_SELECT);
+    checkText(std::to_string(cardInits) + " " + std::to_string(fakeCard().begins - begins), "2 0", "SELECT initialises the card once more, and asks nothing more for a logger that keeps debug lines");
+    CHECK(millis() - started >= 2000 && millis() - started < 4000, "and costs the time-out once as well");
+
+    sd2CardAnswer() = answeringCard;
+    press(FAKE_PIN_SELECT);
+    checkText(shown(browser), "File Browser|Card not FAT16/32", "a card that answers and that SD.begin() cannot mount has no FAT volume, as an exFAT or an unformatted card");
+    checkText(hints(browser), "[S] Retry", "and SELECT tries again");
+
+    sd2CardAnswer() = givingUpCard;
+    press(FAKE_PIN_SELECT);
+    checkText(shown(browser), "File Browser|SD card not working", "a card that gives up in its initialisation does not work");
+    checkText(hints(browser), "[S] Retry", "and SELECT tries again");
+
+    sd2CardAnswer() = slotAnswer;
+    fakeCard().inserted = true;
+    cardInits = 0;
+    begins = fakeCard().begins;
+    press(FAKE_PIN_SELECT);
+    checkText(shown(browser), "File Browser|> |ADVENT|DIR|  |ARCADE|DIR|  |DANCING.BAS|36B|  |ZORK.TXT|1K", "a good card is listed");
+    checkText(std::to_string(cardInits) + " " + std::to_string(fakeCard().begins - begins), "1 1", "once the card was initialised for its status, and mounted");
+
+    cardInits = 0;
+    begins = fakeCard().begins;
+    CHECK(browser->reloadDirectory(), "reloadDirectory() lists the folder again");
+    checkText(std::to_string(cardInits) + " " + std::to_string(fakeCard().begins - begins), "0 1", "a mount that is remembered is made again without asking the card for its status");
+    fakeCard().inserted = false;
+    browser->reloadDirectory();
+    checkText(shown(browser), "File Browser|No SD card", "a card that is gone from a remembered mount says that there is no card");
+    checkText(std::to_string(cardInits), "0", "without asking the card more");
+
+    fakeCard().inserted = true;
+    loadCard();
+}
+
 // What a browser keeps across a file view: it is rebuilt when MENU leads back
 static void testBrowserBack()
 {
@@ -1474,6 +1557,7 @@ void testScreenLists()
     testBrowserFilePath();
     testBrowserCard();
     testBrowserEmptyTop();
+    testBrowserCardStates();
     testBrowserBack();
     testBrowserTextForms();
     testBrowserExtensionResults();

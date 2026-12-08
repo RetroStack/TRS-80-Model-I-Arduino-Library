@@ -52,7 +52,8 @@ FakeBoard &fakeBoard(); // The board
 // Put the pins back as they are at power-up, with nobody at the controls:
 // every pin an input that reads HIGH, as with a pull-up, and LOW in its
 // latch, every analog pin at mid-scale, nothing written and the tape empty.
-// The clock runs on, as M1Shield goes on knowing when it last saw a button.
+// The card below the file system answers as fakeCardAnswer() says. The clock
+// runs on, as M1Shield goes on knowing when it last saw a button.
 void fakeBoardReset();
 
 void fakeAdvance(unsigned long ms);                               // Let time pass, with what the tape holds for it
@@ -71,7 +72,8 @@ struct FakeCardEntry
 // added. The top folder is always there, as the first entry.
 //
 // SD.begin() takes 2 s of the clock without a card, as the SD library waits
-// that long for one to answer. The card answers while it is inserted and has
+// that long for one to answer, and so does initialising the card below the
+// file system, as SDCard.getStatus() does. The card answers while it is inserted and has
 // not been pulled since SD.begin() last found it. One that does not answer is read as the SD
 // library reads it: nothing is found and nothing can be read, but the top
 // folder still opens from what was mounted. On FAT16 it opens without a read,
@@ -120,6 +122,7 @@ struct FakeCard
 };
 
 FakeCard &fakeCard(); // The card; one with the top folder alone until a test adds to it
+uint8_t fakeCardAnswer(uint8_t chipSelectPin); // What initialising the card below the file system answers: 0 while it is inserted, else the error of no answer to the first command, after 2 s of the clock
 
 // A display panel that records, under its name, what is drawn on it, each
 // push and how it was created. A monochrome one converts a color to 1 or 0 as

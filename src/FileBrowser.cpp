@@ -50,6 +50,33 @@ constexpr size_t SHORT_NAME_SIZE = 13;
 constexpr uint8_t PROGRESS_COUNTED = 30; // The entries are counted, and are read next
 constexpr uint8_t PROGRESS_READ = 70;    // The entries are read, and are sorted next
 
+// Mount the card for a listing, and say what stands in the way when that
+// fails: UI_TEXT_COUNT for a card that is mounted. A mount that is remembered
+// is made again where remount asks for it, and one that fails then shows that
+// there is no card, whatever the cause. With none, the card is asked what it
+// is. That initialises it once, as a mount does, so an empty slot costs its
+// time-out once; it mounts a card that answers and holds a FAT volume, and
+// tells a card that fails and one without such a volume from an empty slot.
+// A card in the slot is initialised once more than by a mount alone.
+static UIText mountCard(bool remount)
+{
+    if (SDCard.isMounted())
+    {
+        return (!remount || SDCard.remount()) ? UI_TEXT_COUNT : UI_TEXT_NO_CARD;
+    }
+
+    const SDCardStatus status = SDCard.getStatus();
+    if (status == SD_CARD_STATUS_OK)
+    {
+        return UI_TEXT_COUNT;
+    }
+    if (status == SD_CARD_STATUS_CARD_ERROR)
+    {
+        return UI_TEXT_CARD_ERROR;
+    }
+    return (status == SD_CARD_STATUS_NO_FAT_VOLUME) ? UI_TEXT_NO_FAT : UI_TEXT_NO_CARD;
+}
+
 // Write a text from flash into buffer with first in place of its first "%u"
 // and second in place of the next, in decimal, as snprintf() would for that
 // format: cut short at size - 1 characters and always terminated, and
@@ -548,9 +575,9 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
         problem = UI_TEXT_NO_MEMORY;
         canRetry = false;
     }
-    else if (!(remount ? SDCard.remount() : SDCard.mount()))
+    else if ((problem = mountCard(remount)) != UI_TEXT_COUNT)
     {
-        problem = UI_TEXT_NO_CARD;
+        // The card cannot be mounted, for the reason the text names
     }
     else if (_isRootUnsettled && !_settleRoot())
     {
@@ -1398,17 +1425,6 @@ Screen *FileBrowser::actionTaken(ActionTaken action, int8_t offsetX, int8_t offs
     if (isActive() && _canReadAgain() && (action & (BUTTON_SELECT | BUTTON_JOYSTICK)))
     {
         reloadDirectory();
-
-        // "No SD card" stands for an empty slot, a card that fails and a card
-        // without a FAT volume alike; the card tells them apart. Asking it
-        // costs the timeout of an empty slot again, so it is asked only here,
-        // where the user asked for the card to be read, and only for a logger
-        // that keeps the line.
-        ILogger *logger = getLogger();
-        if (_hasErrorState() && ILogger::accepts(logger, ILogger::LOGGER_LEVEL_DEBUG))
-        {
-            ILogger::logDebugF(logger, F("FileBrowser[%s]: actionTaken(): SD card status: %S"), _logName(), SDCard.getStatusText(SDCard.getStatus()));
-        }
         return nullptr;
     }
 
