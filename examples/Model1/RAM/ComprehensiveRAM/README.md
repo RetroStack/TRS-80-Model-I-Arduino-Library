@@ -56,13 +56,16 @@ While the TEST signal is active the Model I's CPU is held off the bus; the longe
 
 ## Sample Output
 
-`N` and `NN` stand for values that depend on the machine, `cccccccc` for the eight bytes of a dump line as text, a byte outside 32 to 126 as a dot. The other lines are those of a run without errors.
+`N` and `NN` stand for values that depend on the machine, `cccccccc` for the eight bytes of a dump line as text, a byte outside 32 to 126 as a dot. The other lines are those of a run without errors. The line about pin 17 at the top is that of a start in the Power Order, with the Model I still off: the sketch waits until pin 17 reads HIGH, and 2 seconds more, before it goes on. The `[WARN]` line is the notice of `Model1.begin(2)` about its refresh timer, which `setLogger()` passes on; it is not a fault. The `[DBUG]` lines come with each take-over and release of the bus.
 
 ```
+Pin 17 reads LOW: waiting up to 10 s for the Model I to be switched on
+[WARN] Model1: begin(): timer 2 runs memory refresh; its ISR(TIMER2_COMPA_vect) has to call Model1.nextUpdate(), and the M1Shield LED switches blue on and off without PWM
 === Comprehensive RAM Example ===
 Advanced memory testing and analysis
 
 --- TRS-80 Model I Memory Map Analysis ---
+[DBUG] Model1: activateTestSignal(): taking the bus
 Memory Region Analysis:
 Address Range | Size    | Type       | Status
 --------------|---------|------------|--------
@@ -71,7 +74,9 @@ Address Range | Size    | Type       | Status
 0x7000-0x7FFF |  4096 B | RAM @7000  | R/W
 ROM Regions (Read-Only):
 0x0000-0x2FFF |   12 KB | System ROM | R/O
+[DBUG] Model1: deactivateTestSignal(): bus released
 --- Advanced Memory Tests ---
+[DBUG] Model1: activateTestSignal(): taking the bus
 Testing memory patterns:
 Pattern All 0s (0x00): PASS
 Pattern All 1s (0xFF): PASS
@@ -85,7 +90,9 @@ Walking bit test:
 Walking bit 0 (0x01): PASS
 ...
 Walking bit 7 (0x80): PASS
+[DBUG] Model1: deactivateTestSignal(): bus released
 --- Memory Region Analysis ---
+[DBUG] Model1: activateTestSignal(): taking the bus
 Analyzing Video RAM:
 Memory sample (first 32 bytes):
 3C00: NN NN NN NN NN NN NN NN  |cccccccc|
@@ -97,17 +104,22 @@ Analyzing RAM @4000:
 ...
 Analyzing RAM @7000:
 ...
+[DBUG] Model1: deactivateTestSignal(): bus released
 --- Memory Performance Analysis ---
+[DBUG] Model1: activateTestSignal(): taking the bus
 Write performance: N.NN us/byte
 Read performance: N.NN us/byte
 Total bandwidth: N bytes/second
+[DBUG] Model1: deactivateTestSignal(): bus released
 --- Long-Term Stability Test ---
+[DBUG] Model1: activateTestSignal(): taking the bus
 Writing test pattern and monitoring for 30 seconds...
 Time: 5 s, Errors: 0
 Time: 10 s, Errors: 0
 ...
 Time: 30 s, Errors: 0
 Stability test complete
+[DBUG] Model1: deactivateTestSignal(): bus released
 ```
 
 A failed pattern prints `FAIL - N errors`, a region that does not read back 0x55 prints `ERROR`, and the stability test prints `Data corruption detected - refresh may be failing` and stops.

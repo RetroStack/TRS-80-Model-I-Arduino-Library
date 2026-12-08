@@ -44,9 +44,10 @@ The sketch keeps the TEST signal active for as long as it runs, which holds the 
 
 ## Sample Output
 
-The first pass of `loop()`. `N` stands for a time that varies; the other numbers follow from the data in the sketch, and the mode lines are those of a run in which every switch read back correctly.
+The first pass of `loop()`. `N` stands for a time that varies; the other numbers follow from the data in the sketch, and the mode lines are those of a run in which every switch read back correctly. The line about pin 17 at the top is that of a start in the Power Order, with the Model I still off: the sketch waits until pin 17 reads HIGH, and 2 seconds more, before it goes on.
 
 ```
+Pin 17 reads LOW: waiting up to 10 s for the Model I to be switched on
 === Comprehensive Cassette Example ===
 Advanced cassette control, sound generation, and analysis
 The Model I's RAM is not refreshed while this runs: reset the Model I afterwards.

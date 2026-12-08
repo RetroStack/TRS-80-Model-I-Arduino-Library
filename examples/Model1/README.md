@@ -36,13 +36,13 @@ The two Cassette sketches call `Model1.begin()` without a refresh timer. Their R
 
 - Arduino Mega 2560. The library compiles for no other board.
 - A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../docs/PinMapping.md).
-- Serial Monitor at 115200 baud. SimpleVideo and SimpleViewPort print only the lines about pin 17 and a refused bus; their output is the Model I screen.
+- Serial Monitor at 115200 baud. SimpleVideo and SimpleViewPort print only their banner and the lines about pin 17 and a refused bus; their output is the Model I screen.
 
 Switch the Arduino on first and the Model I right after it ([Power Order](../../docs/PinMapping.md#power-order)). Every sketch but ROMDumper waits for the Model I before `Model1.begin()`: while pin 17 reads LOW, the sketch waits up to 10 seconds for it to read HIGH, then 2 seconds more while the Model I starts up, before it takes the bus. When pin 17 still reads LOW after the 10 seconds, the sketch takes the bus all the same, with a line of its own or, in the three sketches that attach a logger to `Model1`, the library's warning: a Model I without +5V on edge pin 39, or a pin 17 that is not wired to it, reads LOW as well. If the Model I was still off by then, press the reset button of the Arduino or of the shield once it runs. ROMDumper returns without taking the bus when pin 17 reads LOW.
 
 The nine sketches without a logger print `The bus was not taken; attach a logger to see why (docs/Troubleshooting.md)` when `Model1.activateTestSignal()` refuses the bus: SimpleRAM skips that demonstration, the others stop.
 
-None of these sketches uses the display, the buttons or the SD card of the M1Shield.
+Only ROMDumper uses the M1Shield: it writes the ROMs to its SD card, and starts its display so that an SPI panel stays off the card's bus. No sketch uses the buttons.
 
 ## See Also
 

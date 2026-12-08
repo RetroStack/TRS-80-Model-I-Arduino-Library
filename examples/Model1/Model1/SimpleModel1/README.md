@@ -44,9 +44,10 @@ The sketch keeps the TEST signal active for as long as it runs, which holds the 
 
 ## Sample Output
 
-`NN` stands for a value that depends on the machine. The other lines are those of a run in which every byte read back as written.
+`NN` stands for a value that depends on the machine. The other lines are those of a run in which every byte read back as written. The line about pin 17 at the top is that of a start in the Power Order, with the Model I still off: the sketch waits until pin 17 reads HIGH, and 2 seconds more, before it goes on.
 
 ```
+Pin 17 reads LOW: waiting up to 10 s for the Model I to be switched on
 === Simple Model1 Example ===
 Basic hardware interface operations
 

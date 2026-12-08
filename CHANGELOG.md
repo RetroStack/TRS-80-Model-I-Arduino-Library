@@ -389,6 +389,18 @@ the code. The release commit gives this entry its version, date and title.
   with the SD library. PinMapping speaks of two buses on three ports, where
   it said three buses, and its two sample sketches keep their texts in
   flash with `F()`.
+- **Examples:** the README files of the Model1 examples show what the
+  sketches print. Their sample outputs start with the line about pin 17 of a
+  start in the power order, and those of `ComprehensiveModel1`,
+  `ComprehensiveRAM` and `ComprehensiveROM` show the `[WARN]` notice of
+  `Model1.begin(2)` and the `[DBUG]` lines of each take-over and release of
+  the bus, which their logger writes. `ROMDumper` says that each ROM file
+  gets two log lines, one from `Model1` and one from `ROM`, and that a dump
+  logs its progress every 4096 bytes, not every 256. The index of the Model1
+  examples says that `ROMDumper` uses the SD card and the display, and that
+  `SimpleVideo` and `SimpleViewPort` print a banner. A comment in
+  `ComprehensiveROM` and `ComprehensiveRAM` gives the true reason why their
+  `printMemoryContents()` call has all six arguments.
 
 ### Added
 

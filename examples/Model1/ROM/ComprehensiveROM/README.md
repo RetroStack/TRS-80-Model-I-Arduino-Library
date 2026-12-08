@@ -57,9 +57,12 @@ The sketch keeps the TEST signal active for as long as it runs, which holds the 
 
 ## Sample Output
 
-For a Model I with the Level II BASIC 1.3 ROMs, whose name and checksums are in the library's table, and no ROM D. `NN` and `NNNN` stand for values that depend on the machine, `c` for a byte as text.
+For a Model I with the Level II BASIC 1.3 ROMs, whose name and checksums are in the library's table, and no ROM D. `NN` and `NNNN` stand for values that depend on the machine, `c` for a byte as text. The line about pin 17 at the top is that of a start in the Power Order, with the Model I still off: the sketch waits until pin 17 reads HIGH, and 2 seconds more, before it goes on. The `[WARN]` line is the notice of `Model1.begin(2)` about its refresh timer, which `setLogger()` passes on; it is not a fault. The `[DBUG]` line comes with the take-over of the bus, which the sketch keeps.
 
 ```
+Pin 17 reads LOW: waiting up to 10 s for the Model I to be switched on
+[WARN] Model1: begin(): timer 2 runs memory refresh; its ISR(TIMER2_COMPA_vect) has to call Model1.nextUpdate(), and the M1Shield LED switches blue on and off without PWM
+[DBUG] Model1: activateTestSignal(): taking the bus
 === Comprehensive ROM Example ===
 Advanced ROM analysis and diagnostics
 
@@ -100,7 +103,7 @@ Displaying ROM A contents:
 0FE0: NN NN NN ... NN  |cccccccccccccccccccccccccccccccc|
 ```
 
-A ROM set that is not in the table prints `System identification: Unknown/Custom`, and the logger adds a `[WARN]` line with the four checksums.
+A ROM set that is not in the table prints `System identification: Unknown/Custom`, after a `[WARN]` line of the logger with the four checksums, which asks for them in a hardware report on GitHub. When ROM A reads the same byte at every address, the `[WARN]` line asks instead whether the Model I is on and the shield seated.
 
 ## See Also
 

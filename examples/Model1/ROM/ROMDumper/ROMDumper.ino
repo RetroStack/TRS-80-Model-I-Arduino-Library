@@ -78,8 +78,10 @@ void setup()
     Serial.begin(115200);
     Serial.println(F("=== ROM Dumper Example ==="));
 
-    // A dump logs its progress every 256 bytes at the debug level; from the
-    // info level on, each dump logs one line, and a failure says why
+    // At the debug level a dump also logs its start, and ROMS.BIN its progress
+    // after 4096, 8192 and 12288 bytes. From the info level on each ROM file
+    // gets one line from Model1 and one from ROM, VIDEO.BIN the line from
+    // Model1, and a failure says why.
     logger.setMinimumLevel(ILogger::LOGGER_LEVEL_INFO);
 
     // Before the begin() calls, so that what they report is logged
@@ -141,8 +143,8 @@ void loop()
     // The dumps run once, in setup()
 }
 
-// End a line of the report with the outcome of one dump. The log line before
-// it names the file, or says why it was not written.
+// End a line of the report with the outcome of one dump. The log lines before
+// it name the file, or say why it was not written.
 void printOutcome(bool written)
 {
     Serial.println(written ? F("written") : F("not written"));

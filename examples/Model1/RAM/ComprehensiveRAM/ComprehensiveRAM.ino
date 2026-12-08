@@ -228,9 +228,10 @@ void demonstrateMemoryRegionAnalysis()
         Serial.println(F(":"));
 
         // Sample memory content: the library's dump, 8 bytes to a line with
-        // the address, the bytes in hex and the bytes as text. All six
-        // arguments are given: with Serial and fewer, the compiler could pick
-        // the form that prints to the logger.
+        // the address, the bytes in hex and the bytes as text. Style and
+        // relative are given because bytesPerLine, 8, comes after them;
+        // Serial with a start and a length already selects the form that
+        // prints to Serial.
         Serial.println(F("Memory sample (first 32 bytes):"));
         Model1.printMemoryContents(Serial, region.start, 32, BOTH, false, 8);
 

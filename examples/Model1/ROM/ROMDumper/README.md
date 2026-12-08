@@ -9,7 +9,7 @@ Writes the system ROMs of the Model I to the SD card in the M1Shield: `ROMS.BIN`
 - Why a sketch that writes to the card includes `SDCard.h`, also when it calls no `SDCard` method itself
 - How to check `Model1.isPowered()` before the bus is taken, and refuse when it reads false
 - How to hold the TEST signal for a dump with the Model I's RAM refreshed by timer 2
-- How to keep the log of a long dump to one line per file with `setMinimumLevel()`
+- How to keep the log of the dumps to their outcome with `setMinimumLevel()`
 
 ## What It Does
 
@@ -40,11 +40,11 @@ Otherwise it calls `Model1.begin(2)`, takes the bus with `Model1.activateTestSig
 
 The ROM files go through the `ROM` class. `VIDEO.BIN` comes from `Model1.dumpMemoryToSDF()`, which the ROM dumps use underneath and which takes any range of memory: one byte for each character cell, 64 to a row and 16 rows, the codes as video memory holds them.
 
-For each file the library logs one line, the file and its range when it was written or the reason when it was not, and the sketch prints the name, the size and `written` or `not written`. Then it releases the bus and prints `Done. Press reset to dump again.`; `loop()` does nothing.
+For each ROM file the library logs two lines, one from `Model1` with the bytes, the start address and the file, or the reason the file was not written, and then one from `ROM` that names the ROM; `VIDEO.BIN` gets the line from `Model1`. The sketch then prints the name, the size and `written` or `not written`. Then it releases the bus and prints `Done. Press reset to dump again.`; `loop()` does nothing.
 
 - **A file that exists is replaced**, so a file always holds one dump. A dump that fails part way has already removed the old file, and what it wrote up to then stays on the card.
 - **A Model I without a ROM D** still gets `ROMD.BIN` and the last 1024 bytes of `ROMS.BIN`: the empty slot reads the same byte, 0xFF or 0x00, at every address.
-- **Without a card** every dump fails after about four seconds: the card is mounted again for each dump, and with a logger the reason is asked for as well. The log line says `cannot mount the SD card (no card)`.
+- **Without a card** every dump fails after about four seconds: the card is mounted again for each dump, and with a logger the reason is asked for as well. The first log line of each dump says `cannot mount the SD card (no card)`.
 - **On a Model I that has no +5V on edge pin 39**, `isPowered()` reads false while the machine runs. Set `CHECK_POWER` at the top of the sketch to `false` there; [Power Detection](../../../../docs/Model1.md#power-detection) says which board revisions supply it.
 
 ## Hardware Requirements
@@ -58,7 +58,7 @@ The TEST signal holds the Model I's CPU off the bus for the six dumps. The sketc
 
 ## The Code
 
-Each ROM goes to a file with an 8.3 name, as the SD library needs; the outcome is printed after the dump, so that the log line of the library stands on a line of its own:
+Each ROM goes to a file with an 8.3 name, as the SD library needs; the outcome is printed after the dump, so that the log lines of the library stand on lines of their own:
 
 ```cpp
     char filename[] = "ROMA.BIN";

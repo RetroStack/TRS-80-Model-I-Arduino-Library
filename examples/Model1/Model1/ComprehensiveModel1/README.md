@@ -55,9 +55,12 @@ The sketch holds the TEST signal for most of the time it runs, which holds the M
 
 ## Sample Output
 
-`N` and `NN` stand for values that depend on the machine. The lines that start with `[ERR ]` are the library's, written by the logger. The interrupt lines are those of a run in which no request was acknowledged.
+`N` and `NN` stand for values that depend on the machine. The lines in brackets, such as `[ERR ]`, are the library's, written by the logger. The interrupt lines are those of a run in which no request was acknowledged. The line about pin 17 at the top is that of a start in the Power Order, with the Model I still off: the sketch waits until pin 17 reads HIGH, and 2 seconds more, before it goes on. The `[WARN]` line is the notice of `Model1.begin(2)` about its refresh timer, which `setLogger()` passes on; it is not a fault. The `[DBUG]` lines come with each take-over and release of the bus. Each `Cycle N: ` is followed by the two `[DBUG]` lines of the release and the take-over before its `Read 0xNN`.
 
 ```
+Pin 17 reads LOW: waiting up to 10 s for the Model I to be switched on
+[WARN] Model1: begin(): timer 2 runs memory refresh; its ISR(TIMER2_COMPA_vect) has to call Model1.nextUpdate(), and the M1Shield LED switches blue on and off without PWM
+[DBUG] Model1: activateTestSignal(): taking the bus
 === Comprehensive Model1 Example ===
 Advanced hardware interface operations and diagnostics
 
@@ -79,12 +82,14 @@ Data integrity: PASS
 Requesting an interrupt with the TEST signal active:
 [ERR ] Model1: triggerInterrupt(): TEST* is active and the CPU cannot acknowledge; INT* not asserted
 RST 38H (0xFF): REFUSED (the TEST signal is active)
+[DBUG] Model1: deactivateTestSignal(): bus released
 Requesting interrupts with the TEST signal released:
 [ERR ] Model1: triggerInterrupt(): no INT_ACK* within 10000 polls
 RST 10H (0xD7): TIMED OUT (no acknowledge within 10000 polls of INT_ACK*)
 ...
 [ERR ] Model1: triggerInterrupt(): no INT_ACK* within 10000 polls
 RST 38H (0xFF): TIMED OUT (no acknowledge within 10000 polls of INT_ACK*)
+[DBUG] Model1: activateTestSignal(): taking the bus
 --- Advanced Bus Control ---
 Testing WAIT signal control:
 Activating WAIT signal (no effect while TEST* holds the CPU off the bus)...
@@ -92,9 +97,13 @@ WAIT* read back: ACTIVE
 Memory read with TEST* active: 0xNN
 Deactivating WAIT signal...
 Testing rapid bus control switching:
-Cycle 1: Read 0xNN
+Cycle 1: [DBUG] Model1: deactivateTestSignal(): bus released
+[DBUG] Model1: activateTestSignal(): taking the bus
+Read 0xNN
 ...
-Cycle 5: Read 0xNN
+Cycle 5: [DBUG] Model1: deactivateTestSignal(): bus released
+[DBUG] Model1: activateTestSignal(): taking the bus
+Read 0xNN
 --- System Diagnostics ---
 Current system state:
 Bus control: ACTIVE

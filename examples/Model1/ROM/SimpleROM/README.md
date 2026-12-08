@@ -38,9 +38,10 @@ The sketch keeps the TEST signal active for as long as it runs, which holds the 
 
 ## Sample Output
 
-For a Model I with the Level II BASIC 1.3 ROMs, whose name and checksums are in the library's table, and no ROM D. `NNNN` stands for the checksum the empty slot gives on your machine.
+For a Model I with the Level II BASIC 1.3 ROMs, whose name and checksums are in the library's table, and no ROM D. `NNNN` stands for the checksum the empty slot gives on your machine. The line about pin 17 at the top is that of a start in the Power Order, with the Model I still off: the sketch waits until pin 17 reads HIGH, and 2 seconds more, before it goes on.
 
 ```
+Pin 17 reads LOW: waiting up to 10 s for the Model I to be switched on
 === Simple ROM Example ===
 Reading TRS-80 Model I system ROMs
 

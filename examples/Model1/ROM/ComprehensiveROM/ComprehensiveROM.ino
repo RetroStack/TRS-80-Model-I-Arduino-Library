@@ -182,9 +182,10 @@ void demonstrateROMContentAnalysis()
     Serial.println(F("Analyzing ROM A content:"));
 
     // Print first 64 bytes of ROM A with the library's dump, 8 bytes to a
-    // line with the address, the bytes in hex and the bytes as text. All six
-    // arguments are given: with Serial and fewer, the compiler could pick the
-    // form that prints to the logger.
+    // line with the address, the bytes in hex and the bytes as text. Style
+    // and relative are given because bytesPerLine, 8, comes after them;
+    // Serial with a start and a length already selects the form that prints
+    // to Serial.
     Serial.println(F("First 64 bytes (hex dump):"));
     Model1.printMemoryContents(Serial, M1_ROM_START, 64, BOTH, false, 8);
 

@@ -42,9 +42,10 @@ The sketch keeps the TEST signal active for as long as it runs, which holds the 
 
 ## Sample Output
 
-`Row 0` to `Row 5` are the six rows of the small window, 24 characters each, as read back from video memory. They are shown for a run in which every cell read back as written.
+`Row 0` to `Row 5` are the six rows of the small window, 24 characters each, as read back from video memory. They are shown for a run in which every cell read back as written. The line about pin 17 at the top is that of a start in the Power Order, with the Model I still off: the sketch waits until pin 17 reads HIGH, and 2 seconds more, before it goes on.
 
 ```
+Pin 17 reads LOW: waiting up to 10 s for the Model I to be switched on
 === Comprehensive ViewPort Example ===
 Testing multiple viewport configurations
 --- Multiple Viewport Demonstration ---
