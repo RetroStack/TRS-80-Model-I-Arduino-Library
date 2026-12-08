@@ -487,8 +487,9 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
     }
 
     // Every reason but a root that cannot be used, or the loss of the folder
-    // to list, may be gone when the card is read again
-    const __FlashStringHelper *problem = nullptr;
+    // to list, may be gone when the card is read again. UI_TEXT_COUNT stands
+    // for none.
+    UIText problem = UI_TEXT_COUNT;
     bool canRetry = true;
 
     // A mount made here has just reached the card, which a remembered one
@@ -497,35 +498,35 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
 
     if (_rootDirectory.length() == 0)
     {
-        problem = uiText(UI_TEXT_NO_ROOT);
+        problem = UI_TEXT_NO_ROOT;
         canRetry = false;
     }
     else if (_currentDirectory.length() == 0)
     {
         // The copy of the folder to list failed
-        problem = uiText(UI_TEXT_NO_MEMORY);
+        problem = UI_TEXT_NO_MEMORY;
         canRetry = false;
     }
     else if (!(remount ? SDCard.remount() : SDCard.mount()))
     {
-        problem = uiText(UI_TEXT_NO_CARD);
+        problem = UI_TEXT_NO_CARD;
     }
     else if (_isRootUnsettled && !_settleRoot())
     {
         // The card has nothing by the name of the root, or could not say;
         // it is asked again
-        problem = uiText(UI_TEXT_NO_ROOT);
+        problem = UI_TEXT_NO_ROOT;
     }
     else if (!_loadDirectoryContents(freshMount))
     {
         // A listing that failed because the card could not be mounted again
         // says that there is no card, as _navigateToDirectory() does
-        problem = uiText(SDCard.isMounted() ? UI_TEXT_NO_FOLDER : UI_TEXT_NO_CARD);
+        problem = SDCard.isMounted() ? UI_TEXT_NO_FOLDER : UI_TEXT_NO_CARD;
     }
     else if (_fileCount == 0 && _isListingIncomplete)
     {
         // The folder has entries and none of them could be listed
-        problem = uiText(UI_TEXT_NO_MEMORY);
+        problem = UI_TEXT_NO_MEMORY;
     }
     else
     {
@@ -546,15 +547,15 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
         if (!_updateMenuItems(select))
         {
             // The entries could not be given to the menu
-            problem = uiText(UI_TEXT_NO_MEMORY);
+            problem = UI_TEXT_NO_MEMORY;
         }
     }
 
-    if (problem != nullptr)
+    if (problem != UI_TEXT_COUNT)
     {
         // The warning of the error state has the reason; this has the folder.
         // Without memory, only while the stack has room for the line.
-        if (ILogger::isSet(getLogger()) && (problem != uiText(UI_TEXT_NO_MEMORY) || hasAllocFailureLogStack()))
+        if (ILogger::isSet(getLogger()) && (problem != UI_TEXT_NO_MEMORY || hasAllocFailureLogStack()))
         {
             const char *path = _currentDirectory.c_str(); // Null when the copy of the folder failed
             getLogger()->debugF(F("FileBrowser[%s]: _showDirectory(): '%s' is not listed"), _logName(), (path != nullptr) ? path : "");
@@ -571,7 +572,7 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
         _freeMenuItems();
         _isLoading = false;
         _canRetry = canRetry;
-        _setErrorState(problem);
+        _setErrorState(uiText(problem));
         return false;
     }
 
@@ -629,7 +630,7 @@ bool FileBrowser::_settleRoot()
             return false;
         }
 
-        _targetFilename = _rootDirectory.substring(lastSlash + 1);
+        _targetFilename = pathBaseName(_rootDirectory.c_str());
         _rootDirectory.remove((lastSlash > 0) ? (unsigned int)lastSlash : 1u);
         _currentDirectory = _rootDirectory;
 
@@ -979,7 +980,7 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
 
     // Back in the folder above, the row of the folder that was left is the
     // selected one. Its name is what follows the last slash of its path.
-    const char *left = (goesUp && previousDirectory.length() > 0) ? previousDirectory.c_str() + previousDirectory.lastIndexOf('/') + 1 : nullptr;
+    const char *left = (goesUp && previousDirectory.length() > 0) ? pathBaseName(previousDirectory.c_str()) : nullptr;
     if (!_showDirectory(false, &previousDirectory, left))
     {
         return false;
@@ -1018,7 +1019,7 @@ void FileBrowser::_appendToPath(String &path, const String &name)
 // to represent is refused, out untouched, rather than handed back half
 // collapsed for the containment check to accept. path and out may be the
 // same string.
-bool FileBrowser::_normalizePath(const String &path, String &out) const
+bool FileBrowser::_normalizePath(const String &path, String &out)
 {
     char buffer[MAX_PATH_LENGTH];
 
@@ -1032,12 +1033,10 @@ bool FileBrowser::_normalizePath(const String &path, String &out) const
     return true;
 }
 
-// Get parent directory path
-String FileBrowser::_getParentDirectory(const String &path) const
+// Get parent directory path: the top of the card for a path without a slash
+// after its first character, the top itself among them
+String FileBrowser::_getParentDirectory(const String &path)
 {
-    if (isTopPath(path))
-        return topPath();
-
     int lastSlash = path.lastIndexOf('/');
     if (lastSlash <= 0)
         return topPath();
@@ -1508,27 +1507,12 @@ const char *FileBrowser::_getMenuItemConfigValue(uint8_t index)
     return _sizeText;
 }
 
-// Parse a file path into directory and filename components
-void FileBrowser::_parseFilePath(const String &filePath, String &directory, String &filename) const
+// Parse a file path into directory and filename components: a path without
+// a slash is a file in the top folder
+void FileBrowser::_parseFilePath(const String &filePath, String &directory, String &filename)
 {
-    int lastSlash = filePath.lastIndexOf('/');
-
-    if (lastSlash == -1)
-    {
-        // No slash found - treat as filename in root
-        directory = topPath();
-        filename = filePath;
-    }
-    else
-    {
-        // Split at the last slash
-        directory = filePath.substring(0, lastSlash);
-        if (directory.length() == 0)
-        {
-            directory = topPath(); // Root directory
-        }
-        filename = filePath.substring(lastSlash + 1);
-    }
+    directory = _getParentDirectory(filePath);
+    filename = pathBaseName(filePath.c_str());
 }
 
 #endif // __has_include(<SD.h>) && __has_include(<Adafruit_GFX.h>)

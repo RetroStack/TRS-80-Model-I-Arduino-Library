@@ -814,6 +814,23 @@ static void testBrowserRoot()
     CHECK(dynamic_cast<TextFileViewer *>(M1Shield.getScreen()) != nullptr, "a file with a text extension opens in the text viewer");
 }
 
+// A browser that is not confined and is given the path of a file: it starts
+// in the folder of the file, with the file selected
+static void testBrowserFilePath()
+{
+    printf("a file browser that is not confined, given the path of a file\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    BrowserProbe *browser = openBrowser("/GAMES/ZORK.TXT", false);
+    checkText(where(browser), "/GAMES #4", "a path with a folder starts in that folder, on the file behind the last slash, after the entry for the folder above");
+    browser = openBrowser("/README.TXT", false);
+    checkText(where(browser), "/ #4", "a path whose only slash is the first starts in the top folder, on the file");
+    browser = openBrowser("README.TXT", false);
+    checkText(where(browser), "/ #4", "a path without a slash is a file in the top folder");
+}
+
 // A browser on a card that is pulled, or pulled and put back, while the
 // browser remembers its mount
 static void testBrowserCard()
@@ -1333,6 +1350,7 @@ void testScreenLists()
     testDisabledLook();
     testButtonSelection();
     testBrowserRoot();
+    testBrowserFilePath();
     testBrowserCard();
     testBrowserBack();
     testBrowserTextForms();

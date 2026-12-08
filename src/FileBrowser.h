@@ -69,9 +69,9 @@ private:
     bool _navigateToDirectory(const String &dir);                                           // Go to a directory and list it; stays where it was if that fails
     bool _refuseDirectory(const String &path, const __FlashStringHelper *reason);           // Log a debug line with a folder that is not entered, notify the reason and return false
     static void _appendToPath(String &path, const String &name);                            // Extend the path of a folder to that of an entry in it
-    bool _normalizePath(const String &path, String &out) const;                             // Normalize a directory path into out, in capitals; false, out untouched, when it is too long to represent
-    String _getParentDirectory(const String &path) const;                                   // Get parent directory path
-    void _parseFilePath(const String &filePath, String &directory, String &filename) const; // Parse file path into directory and filename components
+    static bool _normalizePath(const String &path, String &out);                            // Normalize a directory path into out, in capitals; false, out untouched, when it is too long to represent
+    static String _getParentDirectory(const String &path);                                  // Get parent directory path
+    static void _parseFilePath(const String &filePath, String &directory, String &filename); // Parse file path into directory and filename components
     bool _isTextFile(const String &filename) const;                                         // Check if file should open with TextFileViewer
     void _normalizeTextExtension(String &extension, const __FlashStringHelper *function) const; // Lower-case a text extension and take one leading dot off it; warn, for the function named in flash, of one that no 8.3 name ends in
 
