@@ -32,7 +32,7 @@ Before anything else, check that the new copy of the library is the one that is 
 
 The 1.4.0 entry removes or renames no function a 1.3.2 sketch calls, so this step gives no compiler message. What changes:
 
-- **Controls.** A `MenuScreen` activates an item with SELECT, where LEFT and RIGHT did. A `ButtonScreen` activates its button with SELECT. A `ConsoleScreen` is left with MENU only; LEFT no longer leaves it.
+- **Controls.** A `MenuScreen` also activates an item with SELECT, beside LEFT, RIGHT and the push of the joystick, and a `ButtonScreen` its button with SELECT, beside UP, DOWN and the push: the keys a 1.3.2 sketch relied on still work. The 1.4.0 entry of the changelog says that SELECT took their place; that held for the commit of the entry, and 1.4.0 as merged has them back beside SELECT. A `ConsoleScreen` is left with MENU only; LEFT no longer leaves it.
 - **Dependencies.** `library.properties` names the libraries the code needs. An install from a ZIP or a clone brings none of them: install them with the Library Manager, as the [README](../README.md#installation) says.
 
 ## 2.0.0

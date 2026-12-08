@@ -29,8 +29,10 @@ The sketch does not activate the joystick.
 | Second Screen | `[v] Confirm` | DOWN | Asks "Sure?" |
 | Second Screen | `[M] Back` | MENU | Opens the first screen |
 | Alert | | any button | Dismiss |
-| Confirmation | | LEFT | No |
-| Confirmation | | RIGHT, SELECT | Yes |
+| Confirmation | | LEFT, MENU | No |
+| Confirmation | | RIGHT, SELECT, joystick press | Yes |
+
+While "Sure?" is up, MENU answers No and does not go back to the first screen.
 
 ## Hardware Requirements
 

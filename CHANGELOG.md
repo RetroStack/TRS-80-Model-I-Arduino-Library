@@ -509,6 +509,25 @@ the code. The release commit gives this entry its version, date and title.
   compiles, includes it. `docs/M1Shield.md` lists every header that
   `M1Shield.h` includes and says that it brings the GFX library into a
   build, and `Code-Structure.md` names `src/NullGFX.cpp`.
+- **Docs:** the controls of the dialogs and the screens are given as the code
+  reads them. Four example README files listed only LEFT, and RIGHT or SELECT,
+  as the answers of a confirmation; they add MENU for the left label and the
+  joystick press for the right one, and the index of the UI examples and the
+  ContentScreen examples add the stick pushed to either side once the joystick
+  is active, which no alert takes. `docs/MenuScreen.md`,
+  `docs/ButtonScreen.md` and `docs/ConsoleScreen.md` say that the joystick
+  press reaches `actionTaken()` only after `M1Shield.activateJoystick()`.
+  `docs/Migration.md` said that 1.4.0 took LEFT and RIGHT from a `MenuScreen`
+  and UP and DOWN from a `ButtonScreen`. The 1.4.0 entry below says so as
+  well, but 1.4.0 as merged has them back beside SELECT, so a 1.3.2 sketch
+  keeps its keys. `docs/M1Shield.md` named `LoggerScreen` as a logger for
+  `setLogger()`, where only its `asLogger()` adapter is one, and asked for
+  `M1Shield.loop()` in every sketch, which only a sketch with a screen, or one
+  that shows TEST* on the activity LED, needs. `docs/ContentScreen.md` says
+  that a dialog that cannot be shown is logged as an error, and that
+  `alertF()` shows nothing without memory for its text. The bench check of a
+  direction held through a dialog adds the `activateJoystick()` call that its
+  sketch lacks.
 
 ### Added
 

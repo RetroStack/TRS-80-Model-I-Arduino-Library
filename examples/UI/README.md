@@ -96,11 +96,11 @@ The screens of the library name their controls as hints in the footer: a key in 
 | Text viewer | `[^v] Page`, `[<>] Scroll`, `[S] Auto` for auto-paging. `[^v] Retry` for a file without a page, which UP and DOWN count again |
 | Hex viewer | `[^v] Page`, `[<>] Ends` for the first and the last page. `[S] Retry` after an error or for an empty file |
 | Console with a full page | `[<] Pause` holds the timeout, `[>] Next` turns the page, `[Any] Next` where the page waits for a button |
-| Alert | Any button dismisses it |
-| Confirmation | LEFT answers with the left label, RIGHT or SELECT with the right one |
+| Alert | Any button dismisses it, the joystick press among them |
+| Confirmation | LEFT or MENU answers with the left label; RIGHT, SELECT or the joystick press with the right one |
 | All of these but the dialogs | `[M] Back`, only where a back screen was set with `setBackScreen()` |
 
-The direction buttons repeat while they are held. The joystick is off until a sketch calls `M1Shield.activateJoystick()`; from then on its directions work like the direction buttons in menus, the file browser, bars of buttons and the viewers.
+The direction buttons repeat while they are held. The joystick is off until a sketch calls `M1Shield.activateJoystick()`; from then on its directions work like the direction buttons in menus, the file browser, bars of buttons and the viewers, and pushed to the left or the right it answers a confirmation with the label on that side. No direction of the stick dismisses an alert. The joystick press answers the dialogs also while the joystick is off.
 
 ## Hardware Requirements
 

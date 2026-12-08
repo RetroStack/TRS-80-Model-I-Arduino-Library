@@ -1,6 +1,6 @@
 # M1Shield
 
-`M1Shield` is the object for the hardware on the shield: the display, the buttons and the joystick, the RGB LED and the activity LED, the buzzer, the cassette lines and the SD card slot. It also holds the current [screen](Screen.md) and the [render targets](RenderTarget.md) the UI is drawn to. A sketch does not create one: `M1Shield.h` declares the global object `M1Shield`. In `setup()`, call `M1Shield.setLogger()` first if you want to read what `begin()` reports, which is optional, then `M1Shield.begin(displayProvider)`, before the other methods. Call `M1Shield.loop()` in every pass of `loop()`.
+`M1Shield` is the object for the hardware on the shield: the display, the buttons and the joystick, the RGB LED and the activity LED, the buzzer, the cassette lines and the SD card slot. It also holds the current [screen](Screen.md) and the [render targets](RenderTarget.md) the UI is drawn to. A sketch does not create one: `M1Shield.h` declares the global object `M1Shield`. In `setup()`, call `M1Shield.setLogger()` first if you want to read what `begin()` reports, which is optional, then `M1Shield.begin(displayProvider)`, before the other methods. Call `M1Shield.loop()` in every pass of `loop()` in a sketch that sets a screen, or that takes the bus with `Model1.activateTestSignal()` and shows it on the activity LED. A sketch that only reads the buttons through the `is...Pressed()` and `was...Pressed()` methods, drives the RGB LED or uses the cassette lines works without it.
 
 > **Warning:** CR1 and CR2, the cassette remote lines, can be connected to each other inside the Model I. Two outputs on them can damage the Arduino. Read [Cassette Interface](#cassette-interface) before you call `setCR1Mode()` or `setCR2Mode()`.
 
@@ -114,7 +114,7 @@ void setLogger(ILogger &logger);
 ILogger *getLogger() const;
 ```
 
-`setLogger()` attaches a logger, and `getLogger()` returns it, or `nullptr` when there is none. Without a logger nothing is reported: a `begin(provider)` or an `addDisplay()` that fails only returns `false`. Set the logger before `begin(provider)` to read why a panel did not come up, and the line of a `begin(provider)` that succeeds: `M1Shield: begin(): display '...' initialized (320x240), library ` followed by `M1_VERSION_STRING`, the version of the library. Any [ILogger](ILogger.md) works: `SerialLogger`, `SDCardLogger`, `LoggerScreen`, or a `CompositeLogger` that passes each line on to several.
+`setLogger()` attaches a logger, and `getLogger()` returns it, or `nullptr` when there is none. Without a logger nothing is reported: a `begin(provider)` or an `addDisplay()` that fails only returns `false`. Set the logger before `begin(provider)` to read why a panel did not come up, and the line of a `begin(provider)` that succeeds: `M1Shield: begin(): display '...' initialized (320x240), library ` followed by `M1_VERSION_STRING`, the version of the library. Any [ILogger](ILogger.md) works: `SerialLogger`, `SDCardLogger`, the adapter of a `LoggerScreen`, `*screen->asLogger()` once it has been tested for `nullptr` (see [ILogger Compatibility](LoggerScreen.md#ilogger-compatibility)), or a `CompositeLogger` that passes each line on to several.
 
 A screen takes the logger of `M1Shield` when it has none of its own: at its construction, when it is passed to `setScreen()`, and, for the screen that is active at that moment, when `setLogger()` is called. A screen that already has a logger keeps it. `Model1` has its own `setLogger()`; the logger of `M1Shield` does not reach it.
 
@@ -757,7 +757,7 @@ Returns the chip select pin of the SD card slot, 49. It is the value of `SDCard.
 ## Notes
 
 - **Pins**: [M1Shield Pins](PinMapping.md#m1shield-pins) lists every pin the shield uses. They are fixed in `src/M1Shield.cpp`; the display and the SD card share the SPI bus of the Mega.
-- **Keep `loop()` turning**: Buttons, the joystick and the current screen are served only by `M1Shield.loop()`. Anything that holds the sketch up, `buzz()` and `delay()` included, holds them up as well.
+- **Keep `loop()` turning**: The current screen and its inputs are served only by `M1Shield.loop()`; the `is...Pressed()`, `was...Pressed()` and joystick methods read the pins when they are called. Anything that holds the sketch up, `buzz()` and `delay()` included, holds them up as well.
 - **Time in `begin(provider)`**: The reset pulse takes 100 ms, and the provider adds what its panel needs; the SH1106 provider waits a second or more (see [Display_SH1106](DisplayProvider.md#display_sh1106)). Counted from the `delay()` calls in the code.
 - **Memory**: Screens live on the heap, one at a time. The `M1Shield` object takes 64 bytes of SRAM, as the compiler counts them; 19 of those are the registry of render targets and 29 the input state, whether or not they are used.
 - **Not from an interrupt**: Call these methods from `setup()` and `loop()`. `begin(provider)` and `buzz()` wait with `delay()`, which does not work inside an interrupt function.

@@ -34,9 +34,12 @@ A small display (128 pixels or less in either dimension) has a header of one lin
 
 | Dialog | Input | Action |
 | --- | --- | --- |
-| Alert | any button | Dismiss |
-| Confirmation | LEFT | The left label ("Cancel" unless set) |
-| Confirmation | RIGHT, SELECT | The right label ("OK" unless set) |
+| Alert | any button, the joystick press among them | Dismiss |
+| Confirmation | LEFT, MENU | The left label ("Cancel" unless set) |
+| Confirmation | RIGHT, SELECT, joystick press | The right label ("OK" unless set) |
+| Confirmation | the stick pushed to the left or the right, once the sketch has called `M1Shield.activateJoystick()` | The label on that side |
+
+No direction of the stick dismisses an alert, and up and down do not answer a confirmation.
 
 ## Hardware Requirements
 

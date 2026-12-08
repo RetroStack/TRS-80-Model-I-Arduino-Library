@@ -48,8 +48,8 @@ Dialogs take the place of the footer and wait for a button:
 | Dialog | Input | Action |
 | --- | --- | --- |
 | Alert | any button | Dismiss |
-| Confirmation | LEFT | The left label |
-| Confirmation | RIGHT, SELECT | The right label |
+| Confirmation | LEFT, MENU | The left label |
+| Confirmation | RIGHT, SELECT, joystick press | The right label |
 
 A notification does not wait: it leaves after its time. A dialog or another notification takes its place at once, so the feedback demo shows one only at the end.
 
