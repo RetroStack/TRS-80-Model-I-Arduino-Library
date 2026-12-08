@@ -379,6 +379,16 @@ the code. The release commit gives this entry its version, date and title.
   characters of the state. The header comments of the SD methods of
   `Model1`, `ROM`, `Video` and `M1Shield` say that the sketch needs
   `#include <SDCard.h>`.
+- **Docs:** the chip select pin of the SD card has two homes since 2.3.0,
+  `SDCardClass::SELECT_PIN` in `src/SDCard.h` and `PIN_SD_SELECT` in
+  `src/M1Shield.cpp`, with which `M1Shield.begin()` deselects the card in a
+  build without the SD library, and most pages named only the first.
+  `docs/PinMapping.md`, `docs/SDCard.md`, `docs/Troubleshooting.md` and
+  `.github/copilot-instructions.md` name both, so that a rewired shield
+  changes both: the `static_assert` that ties them runs only in a sketch
+  with the SD library. PinMapping speaks of two buses on three ports, where
+  it said three buses, and its two sample sketches keep their texts in
+  flash with `F()`.
 
 ### Added
 

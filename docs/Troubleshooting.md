@@ -149,7 +149,7 @@ void loop() {
   ```
 
   `dot_clean -m` deletes every `._` file. The Mac writes `.fseventsd` again whenever it mounts the card, and a twin comes with each file it copies there; a [`_isValidFile()`](FileBrowser.md#virtual-bool-_isvalidfileconst-string-filename) filter can leave the twins out. Tried on a FAT16 disk image under macOS 15, not on a card.
-- **The chip select pin is 49.** It is `SDCardClass::SELECT_PIN` in `src/SDCard.h`, and `SDCard.getSelectPin()` and `M1Shield.getSDCardSelectPin()` return it. The card shares the SPI pins of the Mega (50, 51, 52) with the display.
+- **The chip select pin is 49.** It is `SDCardClass::SELECT_PIN` in `src/SDCard.h`, and `SDCard.getSelectPin()` and `M1Shield.getSDCardSelectPin()` return it. `src/M1Shield.cpp` names it again as `PIN_SD_SELECT`, so a rewired shield changes both. The card shares the SPI pins of the Mega (50, 51, 52) with the display.
 - **An empty slot takes time.** The SD library waits two seconds for a card, and `getStatus()` asks the card only when nothing is mounted. Call it when you are about to tell the user what is wrong, not in a loop.
 - **A card that was swapped** is mounted again by the next `SDCard.open()`. Before listing a folder, or before using the SD library directly, call `SDCard.remount()`.
 - **A good card reads as `No SD card` after a blank or an exFAT card.** The SD library still holds the first block of the card before. `M1Shield.getSDCardStatus()` or `SDCard.getStatus()` empties it and mounts the card in the slot; so does `SDCardLogger::begin()`. Otherwise reset the board. [Card Swaps](SDCard.md#card-swaps) has the details, and what to do after a card was pulled during a write.

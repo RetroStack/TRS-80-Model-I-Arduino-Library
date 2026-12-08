@@ -145,7 +145,7 @@ Before `Model1.begin()` runs, every pin above is an input. From `begin()` on, TE
 
 ### Names in port_config.h
 
-`src/port_config.h` gives every bus signal a port, a bit and its Arduino pin. For a signal, `..._ON` is the bit of the signal within its port, `..._OFF` the complement of that bit, `..._NUMBER` its Arduino pin and `..._PORT` the letter of the port. The three buses are whole ports, with a port and a first and last Arduino pin. The header stops the build with an `#error` for any processor but the ATmega2560.
+`src/port_config.h` gives every bus signal a port, a bit and its Arduino pin. For a signal, `..._ON` is the bit of the signal within its port, `..._OFF` the complement of that bit, `..._NUMBER` its Arduino pin and `..._PORT` the letter of the port. The two buses take three whole ports, and each has its port macros and a first and last Arduino pin. The header stops the build with an `#error` for any processor but the ATmega2560.
 
 | Signal                 | Bit constants                           | Pin constants                                      | Port macro           | Port |
 | ---------------------- | --------------------------------------- | -------------------------------------------------- | -------------------- | ---- |
@@ -168,7 +168,7 @@ Before `Model1.begin()` runs, every pin above is an input. From `begin()` on, TE
 
 ### M1Shield Pins
 
-These pins belong to the shield's own hardware. They are listed here because they are not free for anything else when the shield is fitted, and because a direct-wiring setup that also uses the `M1Shield` class has to match them. They come from the pin constants at the top of `src/M1Shield.cpp`, except the last two: the SD card select is `SDCardClass::SELECT_PIN` in `src/SDCard.h` and `DETECT_5V` in `src/port_config.h`.
+These pins belong to the shield's own hardware. They are listed here because they are not free for anything else when the shield is fitted, and because a direct-wiring setup that also uses the `M1Shield` class has to match them. They come from the pin constants at the top of `src/M1Shield.cpp`, except the last two. `DETECT_5V` is in `src/port_config.h`. The SD card select has two homes: `SDCardClass::SELECT_PIN` in `src/SDCard.h`, which the SD code uses, and `PIN_SD_SELECT` at the top of `src/M1Shield.cpp`, with which `M1Shield.begin()` deselects the card in every build, also without the SD library. A `static_assert` keeps the two equal, but only in a sketch with the SD library, so a shield that moves the select changes both.
 
 | Function                       | Constant                  | Arduino Mega Pin | AVR Port | How the Library Uses It                                        |
 | ------------------------------ | ------------------------- | ---------------- | -------- | -------------------------------------------------------------- |
@@ -344,23 +344,23 @@ const uint8_t BUS_PINS[] = {
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("TRS-80 Arduino Pin Mapping Test");
+  Serial.println(F("TRS-80 Arduino Pin Mapping Test"));
 
   // Every bus pin is an input without pull-up, so nothing is fed into the Model I
   for (uint8_t i = 0; i < sizeof(BUS_PINS); i++) {
     pinMode(BUS_PINS[i], INPUT);
   }
 
-  Serial.println("All bus pins are inputs");
+  Serial.println(F("All bus pins are inputs"));
 }
 
 void loop() {
   // Read and display some key signals
-  Serial.print("A0: "); Serial.print(digitalRead(22));
-  Serial.print(" D0: "); Serial.print(digitalRead(54));
-  Serial.print(" RD*: "); Serial.print(digitalRead(19));
-  Serial.print(" WR*: "); Serial.print(digitalRead(15));
-  Serial.print(" TEST*: "); Serial.print(digitalRead(47));
+  Serial.print(F("A0: ")); Serial.print(digitalRead(22));
+  Serial.print(F(" D0: ")); Serial.print(digitalRead(54));
+  Serial.print(F(" RD*: ")); Serial.print(digitalRead(19));
+  Serial.print(F(" WR*: ")); Serial.print(digitalRead(15));
+  Serial.print(F(" TEST*: ")); Serial.print(digitalRead(47));
   Serial.println();
 
   delay(1000);
@@ -464,7 +464,7 @@ void setup() {
 
   // Read from address 0x0000 (ROM)
   uint8_t data = Model1.readMemory(0x0000);
-  Serial.print("ROM byte 0: 0x");
+  Serial.print(F("ROM byte 0: 0x"));
   Serial.println(data, HEX);
 
   // Release control

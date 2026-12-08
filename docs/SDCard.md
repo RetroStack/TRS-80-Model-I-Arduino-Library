@@ -193,7 +193,7 @@ Add `#include <SDCard.h>` to the sketch. `M1Shield.getSDCardSelectPin()` and the
 ## Notes
 
 - `SDCard` logs nothing and holds one byte of state.
-- The chip select pin is fixed by the shield: pin 49, `SDCardClass::SELECT_PIN`, which `getSelectPin()` and `M1Shield.getSDCardSelectPin()` both return.
+- The chip select pin is fixed by the shield: pin 49, `SDCardClass::SELECT_PIN`, which `getSelectPin()` and `M1Shield.getSDCardSelectPin()` both return. `src/M1Shield.cpp` names it again as `PIN_SD_SELECT`, to deselect the card in a build without the SD library, so a rewired shield changes both.
 - `SDCard` needs neither `M1Shield.begin()` nor `Model1.begin()` before it is used.
 
 ## Example
