@@ -133,11 +133,11 @@ the code. The release commit gives this entry its version, date and title.
   or WAIT* low: a second bus master, or a CPU held in a wait state, in which
   a Model I with the TEST modification keeps driving its bus. With a
   logger it now reads both lines before TEST* goes low, reads a low line
-  again after 50 microseconds and warns once after each `begin()`:
-  `Model1: activateTestSignal(): TEST* WAIT* read low on the pull-up:
-  another device holds it low, or the Model I is off; TEST* is activated
-  anyway`. The bus is taken as before, and without a logger the lines are
-  not read. Bench check owed.
+  again after 50 microseconds and warns once after each `begin()`, in the
+  words of the warning of `begin()`: `Model1: activateTestSignal(): read
+  low on the pull-up: TEST* WAIT*; held low by another device, or the Model
+  I is off; TEST* is activated anyway`. The bus is taken as before, and
+  without a logger the lines are not read. Bench check owed.
 - **Display:** a panel on SPI given `-1` for its data/command pin was
   created all the same, and so was `Display_SSD1306` on SPI, its default
   bus, given `-1` for its chip select. The Adafruit drivers look such a pin

@@ -1364,7 +1364,7 @@ bool Model1Class::activateTestSignal()
         if (testLow || waitLow)
         {
             _warningFlags |= TEST_WARNING_LINE_LOW;
-            _logger->warnF(F("Model1: activateTestSignal():%S%S read low on the pull-up: another device holds it low, or the Model I is off; TEST* is activated anyway"),
+            _logger->warnF(F("Model1: activateTestSignal(): read low on the pull-up:%S%S; held low by another device, or the Model I is off; TEST* is activated anyway"),
                            testLow ? PSTR(" TEST*") : PSTR(""), waitLow ? PSTR(" WAIT*") : PSTR(""));
         }
     }
