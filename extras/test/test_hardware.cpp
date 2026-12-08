@@ -159,16 +159,17 @@ static std::vector<uint8_t> numberedMemory()
     return memory;
 }
 
-// Copies as Model1::copyMemory() does: one byte at a time, in the order the
-// helper asks for, with addresses that wrap at 64 KB. Returns false for the
-// copy it refuses.
+// Copies as Model1::copyMemory() does: one byte at a time, in the direction
+// copyDirection() gives, with addresses that wrap at 64 KB. Returns false for
+// the copy it refuses.
 static bool copyAsModel1(std::vector<uint8_t> &memory, uint16_t source, uint16_t destination, uint16_t length)
 {
-    bool backward = copyOverlapsAhead(source, destination, length);
-    if (backward && copyOverlapsAhead(destination, source, length))
+    CopyDirection direction = copyDirection(source, destination, length);
+    if (direction == CopyDirection::COPY_REFUSED)
     {
         return false;
     }
+    bool backward = (direction == CopyDirection::COPY_BACKWARD);
 
     for (uint16_t i = 0; i < length; i++)
     {
@@ -259,6 +260,30 @@ static void testCopyOverlap()
     CHECK(!copyAsModel1(memory, 0x0000, 0x8000, 0x9000), "and that copy is refused");
     CHECK(memory == numberedMemory(), "without a byte changed");
     CHECK(!(copyOverlapsAhead(0x0000, 0x8000, 0x8000) || copyOverlapsAhead(0x8000, 0x0000, 0x8000)), "exactly half the address space moved by half does not overlap");
+}
+
+static void testCopyDirection()
+{
+    printf("copyDirection\n");
+
+    CHECK(copyDirection(0x3C00, 0x3D00, 64) == CopyDirection::COPY_FORWARD, "ranges apart copy forward");
+    CHECK(copyDirection(0x3D00, 0x3C00, 64) == CopyDirection::COPY_FORWARD, "ranges apart copy forward, the destination below");
+    CHECK(copyDirection(0x3C01, 0x3C00, 63) == CopyDirection::COPY_FORWARD, "a destination one byte down copies forward");
+    CHECK(copyDirection(0x3C00, 0x3C40, 64) == CopyDirection::COPY_FORWARD, "a destination right after the source copies forward");
+    CHECK(copyDirection(0x0004, 0xFFF8, 0x20) == CopyDirection::COPY_FORWARD, "a destination down across the wrap copies forward");
+
+    CHECK(copyDirection(0x3C00, 0x3C01, 63) == CopyDirection::COPY_BACKWARD, "a destination one byte up copies backward");
+    CHECK(copyDirection(0x3C00, 0x3C3F, 64) == CopyDirection::COPY_BACKWARD, "a destination on the last source byte copies backward");
+    CHECK(copyDirection(0xFFF0, 0xFFF8, 0x20) == CopyDirection::COPY_BACKWARD, "a destination up in a range that runs past 0xFFFF copies backward");
+    CHECK(copyDirection(0xFFF8, 0x0004, 0x20) == CopyDirection::COPY_BACKWARD, "a destination past the wrap inside a source before it copies backward");
+    CHECK(copyDirection(0x0000, 0x0001, 0xFFFF) == CopyDirection::COPY_BACKWARD, "65535 bytes up by one copy backward");
+
+    // More than half the address space can overlap itself at both ends
+    CHECK(copyDirection(0x0000, 0x8000, 0x9000) == CopyDirection::COPY_REFUSED, "36 KB moved by 32 KB overlap at both ends and are refused");
+    CHECK(copyDirection(0x8000, 0x0000, 0x9000) == CopyDirection::COPY_REFUSED, "and so are they the other way");
+    CHECK(copyDirection(0xF000, 0x7000, 0x9000) == CopyDirection::COPY_REFUSED, "and a range that wraps onto itself across 0xFFFF");
+    CHECK(copyDirection(0x0000, 0x8000, 0x8000) == CopyDirection::COPY_FORWARD, "exactly half the address space moved by half copies forward");
+    CHECK(copyDirection(0x8000, 0x0000, 0x8000) == CopyDirection::COPY_FORWARD, "and so it does the other way");
 }
 
 // Cuts a text into parts as Model1::logState() does
@@ -1572,6 +1597,7 @@ int main()
     testChunkLengthFullAddressSpace();
     testDumpProgress();
     testCopyOverlap();
+    testCopyDirection();
     testTextPartLength();
     testClampIndex();
     testCursor();

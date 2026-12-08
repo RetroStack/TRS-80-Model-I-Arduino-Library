@@ -22,9 +22,20 @@
 void asmWait(uint16_t wait);                                    // Wait 4 * wait + 16 CPU cycles of 62.5 ns (16 MHz ATmega), the call with a constant included; wait is 1 to 65535, and 0 returns at once
 void asmWait(uint16_t outerLoopCount, uint16_t innerLoopCount); // Kept for sketches written for 1.3.2: asmWait(innerLoopCount) once for each outer pass, so about outerLoopCount * innerLoopCount * 4 cycles, approximate; 0 in either count waits nothing
 
-uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize); // Length of the chunk at an offset, 0 when the range is exhausted
-bool dumpProgressDue(uint32_t written, uint32_t length);                   // Whether a dump of length bytes logs its progress once written bytes are on the card: every 4096 bytes of a dump longer than that, not at its end
+uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize);      // Length of the chunk at an offset, 0 when the range is exhausted
+bool dumpProgressDue(uint32_t written, uint32_t length);                        // Whether a dump of length bytes logs its progress once written bytes are on the card: every 4096 bytes of a dump longer than that, not at its end
 bool copyOverlapsAhead(uint16_t source, uint16_t destination, uint16_t length); // Whether a copy's destination starts inside its source range past the first byte, so that copying upwards would overwrite bytes it has not read; addresses wrap at 64 KB
+
+// Which way a copy of a range runs, as copyDirection() says
+enum class CopyDirection : uint8_t
+{
+    COPY_FORWARD,  // From the first byte up
+    COPY_BACKWARD, // From the last byte down: the destination starts inside the source, past its first byte
+    COPY_REFUSED   // Neither: the two ranges overlap at both ends, as only ranges longer than half the address space can
+};
+
+CopyDirection copyDirection(uint16_t source, uint16_t destination, uint16_t length); // Which way a copy of length bytes has to run so that it reads every source byte before it overwrites it; COPY_REFUSED when no direction does; addresses wrap at 64 KB
+
 uint16_t textPartLength(const char *text, uint16_t maxLength);                  // Length of the leading part of a text that fits maxLength, ending before a ", " where one is in reach; 0 when there is nothing to take
 uint8_t clampIndex(uint8_t index, uint8_t count);                               // The index, or the last one a range of count has when it lies past it; 0 for an empty range
 bool nextCursorRow(uint8_t &y, uint8_t height);                                 // Move a row index one row down; false on the last of height rows, where it stays

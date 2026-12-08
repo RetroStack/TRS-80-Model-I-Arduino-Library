@@ -185,6 +185,22 @@ bool copyOverlapsAhead(uint16_t source, uint16_t destination, uint16_t length)
     return distance != 0 && distance < length;
 }
 
+// Which way a copy has to run so that it reads every source byte before it
+// overwrites it: downwards when the destination starts inside the source past
+// its first byte, else upwards. Where the source also starts inside the
+// destination, the ranges overlap at both ends, which takes more than half the
+// address space, and neither direction keeps the source intact.
+CopyDirection copyDirection(uint16_t source, uint16_t destination, uint16_t length)
+{
+    if (!copyOverlapsAhead(source, destination, length))
+        return CopyDirection::COPY_FORWARD;
+
+    if (copyOverlapsAhead(destination, source, length))
+        return CopyDirection::COPY_REFUSED;
+
+    return CopyDirection::COPY_BACKWARD;
+}
+
 // Length of the leading part of `text` that fits `maxLength` characters. A
 // text that is longer is cut before the last ", " in reach, so a list of
 // fields breaks between two of them, and at `maxLength` when there is none.

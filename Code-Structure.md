@@ -1279,6 +1279,8 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `uint16_t chunkLength(uint32_t offset, uint32_t total, uint16_t chunkSize)` // Length of the chunk at an offset, 0 when the range is exhausted
 - `bool dumpProgressDue(uint32_t written, uint32_t length)` // Whether a dump of length bytes logs its progress once written bytes are on the card: every 4096 bytes of a dump longer than that, not at its end
 - `bool copyOverlapsAhead(uint16_t source, uint16_t destination, uint16_t length)` // Whether a copy's destination starts inside its source range past the first byte, so that the copy has to run downwards; addresses wrap at 64 KB
+- `enum class CopyDirection : uint8_t` // Which way a copy of a range runs, as copyDirection() says: COPY_FORWARD, COPY_BACKWARD, COPY_REFUSED
+- `CopyDirection copyDirection(uint16_t source, uint16_t destination, uint16_t length)` // Which way a copy of length bytes has to run so that it reads every source byte before it overwrites it; COPY_REFUSED when no direction does, as for ranges that overlap at both ends; addresses wrap at 64 KB
 - `uint16_t textPartLength(const char* text, uint16_t maxLength)` // Length of the leading part of a text that fits maxLength, ending before a ", " where one is in reach; 0 when there is nothing to take
 - `uint8_t clampIndex(uint8_t index, uint8_t count)` // The index, or the last one a range of count has when it lies past it; 0 for an empty range
 - `bool nextCursorRow(uint8_t &y, uint8_t height)` // Move a row index one row down; false on the last of height rows, where it stays

@@ -821,8 +821,8 @@ bool Model1Class::copyMemory(uint16_t sourceAddress, uint16_t destinationAddress
 
     // A destination inside the source range is filled from the last byte
     // down, so that no byte is overwritten before it has been read
-    bool backward = copyOverlapsAhead(sourceAddress, destinationAddress, length);
-    if (backward && copyOverlapsAhead(destinationAddress, sourceAddress, length))
+    const CopyDirection direction = copyDirection(sourceAddress, destinationAddress, length);
+    if (direction == CopyDirection::COPY_REFUSED)
     {
         // More than half the address space, wrapping onto itself at both
         // ends: neither direction keeps the source intact
@@ -834,6 +834,7 @@ bool Model1Class::copyMemory(uint16_t sourceAddress, uint16_t destinationAddress
     if (!_checkMutability(function))
         return false;
 
+    const bool backward = (direction == CopyDirection::COPY_BACKWARD);
     for (uint16_t i = 0; i < length; i++)
     {
         uint16_t offset = backward ? (uint16_t)(length - 1 - i) : i;

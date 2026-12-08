@@ -554,6 +554,12 @@ the code. The release commit gives this entry its version, date and title.
   logger of a sketch can be built on it as well and then implements
   `_logFormatted()` and the two `write()` methods alone; `docs/ILogger.md`
   shows how.
+- **Utils:** `copyDirection(source, destination, length)` in `utils.h` says
+  which way a copy of a range has to run so that it reads every byte before
+  it overwrites it: `CopyDirection::COPY_FORWARD`, `COPY_BACKWARD`, or
+  `COPY_REFUSED` for ranges of more than half the address space that
+  overlap at both ends. `Model1.copyMemory()` copies in the direction it
+  gives, and the native tests check that same decision.
 
 ### Changed
 
