@@ -15,6 +15,10 @@ What to check when something does not work, sorted by what you see. Each section
 - [The Sketch Builds Another Copy of the Library](#the-sketch-builds-another-copy-of-the-library)
 - ['Keyboard' Does Not Name a Type](#keyboard-does-not-name-a-type)
 - [Undefined Reference to sketch_needs_include_SDCard_h_for_the_SD_card](#undefined-reference-to-sketch_needs_include_sdcard_h_for_the_sd_card)
+- [Undefined Reference into This Library from Another Library](#undefined-reference-into-this-library-from-another-library)
+- [Multiple Definition of __vector_13](#multiple-definition-of-__vector_13)
+- [The Library Requires an Arduino Mega 2560](#the-library-requires-an-arduino-mega-2560)
+- [Missing Binary Operator Before Token "("](#missing-binary-operator-before-token-)
 - [Low Memory](#low-memory)
 - [A Display Driver Is Missing](#a-display-driver-is-missing)
 - [Asking for Help](#asking-for-help)
@@ -297,15 +301,69 @@ Multiple libraries were found for "Keyboard.h"
 The sketch compiles, and the link stops with lines such as:
 
 ```
-Model1.cpp:1769: undefined reference to `sketch_needs_include_SDCard_h_for_the_SD_card()'
+<file>.cpp:<line>: undefined reference to `sketch_needs_include_SDCard_h_for_the_SD_card()'
 collect2: error: ld returned 1 exit status
 ```
+
+The file is `Model1.cpp`, `M1Shield.cpp` or `Video.cpp` of the library, whichever holds the method the sketch calls, and the line moves from version to version.
 
 The sketch calls a method that writes to or asks the SD card, such as `Model1.dumpMemoryToSD()`, `ROM::dumpROMToSD()`, `Video::captureToSD()` or `M1Shield.isSDCardInserted()`, but no header of the sketch brings the SD library into the build. Since 2.3.0 the library compiles its SD code only into a sketch that does, so that every other sketch is about 3.6 KB of flash and 609 bytes of SRAM smaller.
 
 **Fix:** add `#include <SDCard.h>` to the sketch, beside its other includes. [The SD Library in a Build](SDCard.md#the-sd-library-in-a-build) lists the headers that do the same and the methods that need one.
 
 **The error stays after the include was added.** arduino-cli, the Arduino IDE 2 and the CI of this repository build the library again when the set of libraries in the build changes. An older builder, such as that of the Arduino IDE 1.8, can keep the library files it compiled without the SD library: delete the build folder, or close the IDE and open it again, and build once more.
+
+## Undefined Reference into This Library from Another Library
+
+A sketch that uses a library of another author, one that is built on this library, compiles, and the link stops with lines that name a file of that other library and a name of this one. Built for the Mega 2560 with the bundled arduino-cli 1.4.1, a sketch whose `Model1.h` comes before the header of a scratch library `M1Other`, whose `.cpp` makes a `ROM` object, stops with this, the folders shortened:
+
+```text
+.../ld: ROM.cpp.o: plugin needed to handle lto object
+.../M1Other/src/M1Other.cpp:7: undefined reference to `ROM::ROM()'
+.../M1Other/src/M1Other.cpp:8: undefined reference to `ROM::getChecksum(unsigned char)'
+collect2: error: ld returned 1 exit status
+```
+
+Since 2.3.0 this library is linked from an archive, as `dot_a_linkage=true` in `library.properties` asks: the linker takes from it only what the files before it on the command line use. The build lists the libraries in the order it finds them through the includes of the sketch, so a library whose header comes after the headers of this one is linked after the archive, and a part of this library that only that library uses is missing ([Compatibility](Compatibility.md#dependencies)).
+
+**Fix:** include the header of the other library before the headers of this one. The build then finds that library first, and the archive is linked after it: the sketch above links with `#include <M1Other.h>` as its first line. A sketch that uses the same part itself, here a `ROM` object of its own, links as well.
+
+## Multiple Definition of __vector_13
+
+The sketch compiles, and the link stops with lines such as these, from a sketch named `Vector13` built with the bundled arduino-cli 1.4.1, the folders shortened:
+
+```text
+Tone.cpp.o (symbol from plugin): In function `timer0_pin_port':
+(.text+0x0): multiple definition of `__vector_13'
+.../sketch/Vector13.ino.cpp.o (symbol from plugin):(.text+0x0): first defined here
+collect2: error: ld returned 1 exit status
+```
+
+`__vector_13` is the interrupt of Timer 2 that `ISR(TIMER2_COMPA_vect)` defines. A sketch that calls `Model1.begin(2)` defines it for the memory refresh, and the Arduino `tone()` function, which runs on Timer 2 on the Mega, brings a definition of its own.
+
+**Fix:** refresh with Timer 1: `Model1.begin(1)`, and `ISR(TIMER1_COMPA_vect)` in place of `ISR(TIMER2_COMPA_vect)`. Timer 1 then takes the green and red channels of the RGB LED off PWM instead of the blue one ([Refresh Timers, PWM and the RGB LED](Model1.md#refresh-timers-pwm-and-the-rgb-led)). Or sound the buzzer of the shield with `M1Shield.buzz()`, which does not use `tone()` ([Buzzer](M1Shield.md#buzzer)).
+
+## The Library Requires an Arduino Mega 2560
+
+The compile stops with this line, once for each file of the library that includes `port_config.h`, the folders shortened:
+
+```text
+.../src/port_config.h:15:2: error: #error "The TRS-80 Model I library requires an Arduino Mega 2560 (ATmega2560)."
+```
+
+The build is for another board or another processor. In the Arduino IDE choose Tools > Board > Arduino Mega or Mega 2560, and then Tools > Processor > ATmega2560 (Mega 2560): the same board with the processor ATmega1280 stops with this error as well. With arduino-cli the board is `arduino:avr:mega`, or `arduino:avr:mega:cpu=atmega2560`; `arduino:avr:mega:cpu=atmega1280` gives the error. [Compatibility](Compatibility.md#board-and-core) says why the library builds for this one board.
+
+## Missing Binary Operator Before Token "("
+
+The compile stops at the first file of the library that tests for the SD library or the Adafruit GFX Library, with a line such as:
+
+```text
+.../src/<file>.cpp:<line>:<column>: error: missing binary operator before token "("
+```
+
+The compiler is older than GCC 5 and does not know `__has_include`, the test with which these files ask whether the sketch brought that library in. Arduino AVR Boards ships avr-gcc 5.4.0 from version 1.6.22 on and 7.3.0 from 1.8.1 on.
+
+**Fix:** update "Arduino AVR Boards" in the Boards Manager of the Arduino IDE, or with `arduino-cli core install arduino:avr`. The build of this repository uses 1.8.7 ([Compatibility](Compatibility.md#board-and-core)).
 
 ## Low Memory
 

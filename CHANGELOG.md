@@ -424,6 +424,19 @@ the code. The release commit gives this entry its version, date and title.
   and `docs/Migration.md` write `ROM::dumpROMToSD()` and
   `Video::captureToSD()`, and a bench check makes a `Video` object, where
   they called the methods on the class name, which does not compile.
+- **Docs:** `docs/Troubleshooting.md` has a section for each build error
+  that other pages explained and it did not: an undefined reference into
+  this library from a library of another author built on it, which goes
+  away when that library's header comes before the headers of this one;
+  `multiple definition of __vector_13` from `tone()` beside
+  `Model1.begin(2)`, which `begin(1)` with `ISR(TIMER1_COMPA_vect)` or the
+  buzzer of the shield avoids; the `#error` of a build for another board,
+  where Tools > Processor has to say ATmega2560 as well; and `missing binary
+  operator before token "("` from a compiler older than GCC 5. Each message
+  is quoted as the bundled arduino-cli prints it. The undefined reference of
+  a sketch without `SDCard.h` names one of three files of the library, and
+  `docs/Migration.md` lists the archive case with the linker messages, where
+  it said that it had none.
 
 ### Added
 

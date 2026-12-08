@@ -107,7 +107,7 @@ A refresh timer counts up to the value in its compare register, OCR1A for Timer 
 - `analogWrite()` with a value from 1 to 254 on pin 11 (Timer 1) or pin 10 (Timer 2) writes that compare register: refresh gets slower, or the interrupt comes so often that the sketch stalls. On pin 12 or pin 9 it leaves the period alone, but there is no PWM to be had from a timer that runs refresh.
 - `M1Shield.setLEDColor()` takes this into account. It asks `getRefreshTimer()` and switches the LED channels of a selected timer on and off instead of using PWM; the other channels keep PWM. See [LED Intensity and the Model1 Refresh Timers](M1Shield.md#led-intensity-and-the-model1-refresh-timers).
 - Do not call `analogWrite()` on these pins yourself while a refresh timer is selected. `activateMemoryRefresh()` sets the timer up again whenever refresh starts, so the damage ends there, but refresh that is already running stays disturbed until then.
-- The Arduino `tone()` function runs on Timer 2 on the Mega and brings its own `TIMER2_COMPA_vect` function. A sketch that uses `begin(2)` and calls `tone()` does not link ("multiple definition of `__vector_13`"). With `begin(1)` the two do not meet.
+- The Arduino `tone()` function runs on Timer 2 on the Mega and brings its own `TIMER2_COMPA_vect` function. A sketch that uses `begin(2)` and calls `tone()` does not link ("multiple definition of `__vector_13`", [Troubleshooting](Troubleshooting.md#multiple-definition-of-__vector_13)). With `begin(1)` the two do not meet.
 - The M1Shield buzzer is not affected: `buzzerOn()`, `buzzerOff()` and `buzz()` switch pin 4, which belongs to Timer 0, and do not use `tone()`.
 
 ## Loggers

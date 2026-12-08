@@ -93,17 +93,17 @@ Without a message:
 
 ## 2.3.0
 
-2.3.0 makes sketches smaller: the library compiles its SD code only into a sketch that brings the SD library in, its display code only into a sketch with `M1Shield.h`, a screen or a display provider, and its log lines only into a sketch that makes a logger. The one message it can cause comes from the linker, not the compiler:
+2.3.0 makes sketches smaller: the library compiles its SD code only into a sketch that brings the SD library in, its display code only into a sketch with `M1Shield.h`, a screen or a display provider, and its log lines only into a sketch that makes a logger. The messages it can cause come from the linker, not the compiler:
 
 | Linker message | What changed | Write instead |
 | -------------- | ------------ | ------------- |
 | ``undefined reference to `sketch_needs_include_SDCard_h_for_the_SD_card()'`` | The SD code is compiled only into a sketch that includes `SDCard.h` or another header that brings the SD library in. `Model1.dumpMemoryToSD()`, the ROM dumps, `Video::captureToSD()`, `M1Shield.isSDCardInserted()` and `M1Shield.getSDCardStatus()` need it | `#include <SDCard.h>` in the sketch ([The SD Library in a Build](SDCard.md#the-sd-library-in-a-build)) |
+| ``undefined reference to `ROM::ROM()'``, or to another name of this library, in a file of another library | The library is linked from an archive. A library of another author that is built on this one, and found after it in the build, can use only what the sketch or an earlier library already uses of it ([Compatibility](Compatibility.md#dependencies)) | The header of that library before the headers of this one ([Undefined Reference into This Library from Another Library](Troubleshooting.md#undefined-reference-into-this-library-from-another-library)) |
 
 Without a message:
 
 - **A logger of your own that declares `_format(Level, const char *, va_list, bool)`** hid the formatter of `ILogger` and now overrides it, as `_format()` is virtual. It also receives the lines of the `F()` forms, with the format in flash and `inFlash` true, and takes over the tests of `ILogger::_format()` ([Implementing a Logger](ILogger.md#implementing-a-logger)). Rename it, or handle the flash format.
 - **A sketch without a logger object** has no log lines of the library in it, which is what it logged anyway. A sketch with a logger logs as before.
-- **The library is linked from an archive.** A library of another author that is built on this one, and found after it in the build, can use only what the sketch or an earlier library already uses of it ([Compatibility](Compatibility.md#dependencies)).
 
 ## Unreleased
 

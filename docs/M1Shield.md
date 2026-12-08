@@ -558,7 +558,7 @@ void confirm() {
 }
 ```
 
-The Arduino `tone()` function is not a way to a pitch in a sketch that uses `Model1.begin(2)`. On the Mega `tone()` runs on Timer 2 and brings its own `ISR(TIMER2_COMPA_vect)`, the interrupt function such a sketch has to define for the memory refresh, and the build stops at the linker with "multiple definition of `__vector_13`".
+The Arduino `tone()` function is not a way to a pitch in a sketch that uses `Model1.begin(2)`. On the Mega `tone()` runs on Timer 2 and brings its own `ISR(TIMER2_COMPA_vect)`, the interrupt function such a sketch has to define for the memory refresh, and the build stops at the linker with "multiple definition of `__vector_13`" ([Troubleshooting](Troubleshooting.md#multiple-definition-of-__vector_13)).
 
 ## Cassette Interface
 
