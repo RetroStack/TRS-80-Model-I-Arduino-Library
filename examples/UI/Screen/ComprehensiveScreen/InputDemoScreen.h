@@ -44,7 +44,7 @@ private:
     static const ButtonInfo _buttons[BUTTON_COUNT];
 
     // Track all possible inputs
-    struct InputState
+    struct DemoState
     {
         bool pressed[BUTTON_COUNT]; // Whether each button is lit
         int joystickX;

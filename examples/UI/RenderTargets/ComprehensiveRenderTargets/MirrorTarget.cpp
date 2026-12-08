@@ -30,7 +30,7 @@ const char *MirrorTarget::getName() const
 // ever drawing into a canvas that failed to allocate.
 bool MirrorTarget::isEnabled() const
 {
-    return _enabled && _canvas.getBuffer() != nullptr;
+    return _enabled && isValid();
 }
 
 void MirrorTarget::setEnabled(bool enabled)
@@ -72,7 +72,7 @@ bool MirrorTarget::isMonochrome() const
 // inside the interval would otherwise never be printed.
 bool MirrorTarget::display()
 {
-    if (_canvas.getBuffer() == nullptr)
+    if (!isValid())
     {
         return false;
     }
@@ -85,7 +85,7 @@ bool MirrorTarget::display()
 // printed, throttled so it cannot flood the port. Call it from loop().
 void MirrorTarget::flush()
 {
-    if (!_pending || _canvas.getBuffer() == nullptr)
+    if (!_pending || !isValid())
     {
         return;
     }

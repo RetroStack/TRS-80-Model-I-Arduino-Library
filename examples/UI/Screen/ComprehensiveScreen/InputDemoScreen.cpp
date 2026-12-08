@@ -71,7 +71,7 @@ bool InputDemoScreen::open()
     Serial.println(F("Try pressing all buttons and moving the joystick!"));
 
     // Reset input state. The first input is timed from here.
-    _inputState = InputState();
+    _inputState = DemoState();
     _inputState.lastInputTime = millis();
 
     return true;
