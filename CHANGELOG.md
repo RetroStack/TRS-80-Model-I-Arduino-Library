@@ -720,6 +720,14 @@ the code. The release commit gives this entry its version, date and title.
   object is one byte larger, 74 bytes, and a sketch with the viewer takes
   about 180 to 270 bytes more flash: the cell is no longer a constant the
   compiler folds into the layout and the drawing.
+- **FileBrowser:** an empty top folder offers to read the card again. At
+  the top of the card, or at the root of a confined browser, a folder with
+  nothing in it shows "Folder is empty" and no entry for a folder above, so
+  no button did anything there, and a card filled meanwhile was not listed
+  before a reset. SELECT and the press of the stick now read the card again
+  in that folder, as they do after a card error, and the footer shows
+  `[S] Retry`, with `[M] Back` where a back screen is set. A folder with a
+  `..` entry is as before. Bench check owed.
 
 ### Changed
 

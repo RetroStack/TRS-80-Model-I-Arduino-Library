@@ -2173,10 +2173,11 @@ UIHintSet menuHints(bool hasBack, bool canMove, bool canActivate, UIHint activat
 }
 
 // The hints of a file browser. While the card is read no button is polled.
-// While the browser shows that the card or a folder could not be read, the
-// select button reads it again and nothing is listed. Otherwise the hints
-// are those of the listing, which holds the back hint already. Without a back
-// screen the menu button goes to the folder above, where there is one.
+// While the browser shows that the card or a folder could not be read, and
+// on an empty top folder, the select button reads the card again and no
+// entry can be opened. Otherwise the hints are those of the listing, which
+// holds the back hint already. Without a back screen the menu button goes to
+// the folder above, where there is one.
 UIHintSet fileBrowserHints(bool isLoading, bool canRetry, bool hasBack, UIHintSet listing, bool canGoUp)
 {
     if (isLoading)

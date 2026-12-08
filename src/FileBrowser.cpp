@@ -769,6 +769,16 @@ bool FileBrowser::_hasEntryAbove() const
     return !isTopPath(_currentDirectory) && (!_hasRootRestriction || _currentDirectory != _rootDirectory);
 }
 
+// Whether SELECT reads the card again. It does while a reason that reading
+// can change is shown, and on a listing without a single entry: a folder
+// with no entry for the folder above is the top of the card or the root of a
+// confined browser, and with nothing in it no row can be selected and MENU
+// has nowhere to go up to. A card that was filled meanwhile is listed then.
+bool FileBrowser::_canReadAgain() const
+{
+    return _canRetry || (!_isLoading && !_hasErrorState() && _fileCount == 0);
+}
+
 // Add an entry to the listing. One that finds no room in the array, or no
 // memory for the copy of its name, is not kept, and the listing is then
 // incomplete: an entry is kept only with its name.
@@ -1194,6 +1204,10 @@ bool FileBrowser::_updateMenuItems(const char *select)
         _isListingIncomplete = true;
         _entryTotal = 0;
     }
+
+    // The menu synced its footer with the hints of the rows. An empty top
+    // folder adds SELECT to them, which the footer follows here.
+    _syncFooterHints(_getFooterHints());
     return true;
 }
 
@@ -1373,10 +1387,10 @@ bool FileBrowser::reloadDirectory()
 
 // Handle an input as a menu does. While the browser shows why it lists
 // nothing, the select button reads the card again, unless the reason is one
-// that reading cannot change.
+// that reading cannot change. So it does on an empty top folder.
 Screen *FileBrowser::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
-    if (isActive() && _canRetry && (action & (BUTTON_SELECT | BUTTON_JOYSTICK)))
+    if (isActive() && _canReadAgain() && (action & (BUTTON_SELECT | BUTTON_JOYSTICK)))
     {
         reloadDirectory();
 
@@ -1424,12 +1438,18 @@ void FileBrowser::_drawContent()
     _drawContentMessage(uiText(UI_TEXT_LOADING));
 }
 
-// Draw the footer with the hints for the state the browser is in: none while
-// the card is read, the menu button where it leads back and SELECT while
-// SELECT reads the card again, and otherwise those of the listing
+// The hints for the state the browser is in: none while the card is read,
+// the menu button where it leads back and SELECT while SELECT reads the card
+// again, and otherwise those of the listing
+UIHintSet FileBrowser::_getFooterHints() const
+{
+    return fileBrowserHints(_isLoading, _canReadAgain(), hasBackScreen(), _getMenuHints(), _hasEntryAbove());
+}
+
+// Draw the footer with the hints for the state the browser is in
 void FileBrowser::_drawFooter()
 {
-    _drawFooterHints(fileBrowserHints(_isLoading, _canRetry, hasBackScreen(), _getMenuHints(), _hasEntryAbove()));
+    _drawFooterHints(_getFooterHints());
 }
 
 // The row that says a folder is empty is a message, not a file

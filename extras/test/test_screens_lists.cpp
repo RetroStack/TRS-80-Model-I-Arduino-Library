@@ -879,6 +879,66 @@ static void testBrowserCard()
     fakeCard().fat32 = false;
 }
 
+// A top folder with nothing in it, at the top of the card or at the root of
+// a confined browser: no row leads anywhere, so SELECT reads the card again
+static void testBrowserEmptyTop()
+{
+    printf("a file browser whose top folder is empty\n");
+
+    startShield("A", 320, 240);
+    fakeCard().erase();
+    fakeCard().inserted = true;
+
+    BrowserProbe *browser = openBrowser("/", false);
+    checkText(shown(browser), "File Browser|  |Folder is empty", "the top of an empty card has the row that says so, and no entry for a folder above");
+    checkText(hints(browser), "[S] Retry", "without a back screen its footer offers SELECT to read the card again");
+    unsigned begins = fakeCard().begins;
+    press(FAKE_PIN_SELECT);
+    checkText(std::to_string(fakeCard().begins - begins), "1", "SELECT mounts the card again");
+    checkText(shown(browser), "File Browser|  |Folder is empty", "and a card that is still empty is listed as empty");
+    checkText(hints(browser), "[S] Retry", "with SELECT still offered");
+    fakeCard().addFile("/NEW.TXT", "new");
+    press(FAKE_PIN_SELECT);
+    checkText(shown(browser), "File Browser|> |NEW.TXT|3B", "once the card has a file, SELECT lists it");
+    checkText(hints(browser), "[S] Open", "and SELECT opens the file from then on");
+
+    fakeCard().erase();
+    takeCalls();
+    browser = new BrowserProbe("/", false);
+    M1Shield.setScreen(browser);
+    checkText(takeTextsOf(FOOTER_TOP, 240), "[S] Retry", "the frames that open the browser on an empty card draw the footer with SELECT");
+    fakeCard().inserted = false;
+    browser = openBrowser("/", false);
+    fakeCard().inserted = true;
+    press(FAKE_PIN_SELECT);
+    checkText(takeTextsOf(FOOTER_TOP, 240), "[S] Retry", "and so does the frame of a SELECT that lists the empty card in place of a missing one");
+
+    browser = openBrowser("/", false);
+    browser->setBackScreen([](void *) -> Screen * { return nullptr; });
+    checkText(hints(browser), "[M] Back|[S] Retry", "with a back screen the footer names MENU, which leads there, and SELECT, which reads the card again");
+
+    loadCard();
+    browser = openBrowser("/GAMES/ADVENT");
+    checkText(shown(browser), "File Browser|  |Folder is empty", "the empty root of a confined browser has no entry for a folder above either");
+    checkText(hints(browser), "[S] Retry", "and offers SELECT to read the card again");
+    fakeCard().addFile("/GAMES/ADVENT/CAVE.DAT", "cave");
+    press(FAKE_PIN_SELECT);
+    checkText(shown(browser), "File Browser|> |CAVE.DAT|4B", "which lists the file the folder has by then");
+
+    loadCard();
+    browser = openBrowser("/GAMES/ADVENT", false);
+    checkText(shown(browser), "/GAMES/ADVENT|> |..|UP|  |Folder is empty", "an empty folder below the top has the entry for the folder above");
+    checkText(hints(browser), "[M] Up|[S] Open", "and its footer offers no retry");
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/GAMES #1", "SELECT there opens the entry for the folder above, which selects the folder that was left");
+
+    browser = openBrowser("/GAMES/..");
+    checkText(hints(browser), "", "a root that cannot be used offers no retry");
+    begins = fakeCard().begins;
+    press(FAKE_PIN_SELECT);
+    checkText(std::to_string(fakeCard().begins - begins), "0", "and SELECT does not read the card");
+}
+
 // What a browser keeps across a file view: it is rebuilt when MENU leads back
 static void testBrowserBack()
 {
@@ -1363,6 +1423,7 @@ void testScreenLists()
     testBrowserRoot();
     testBrowserFilePath();
     testBrowserCard();
+    testBrowserEmptyTop();
     testBrowserBack();
     testBrowserTextForms();
     testBrowserExtensionResults();

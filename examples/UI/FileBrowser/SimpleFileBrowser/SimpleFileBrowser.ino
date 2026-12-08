@@ -89,7 +89,7 @@ void setup()
     Serial.println(F("Controls:"));
     Serial.println(F("- [^v] Move: UP and DOWN go through files and directories"));
     Serial.println(F("- [S] Open: SELECT opens the file or enters the directory, as LEFT and RIGHT do"));
-    Serial.println(F("- [S] Retry: SELECT reads the card again after a card error"));
+    Serial.println(F("- [S] Retry: SELECT reads the card again after a card error, a missing folder or a lack of memory, and in an empty top folder"));
     Serial.println(F("- MENU does nothing here; from a file it comes back to the browser"));
     Serial.println();
     Serial.println(F("File Types:"));

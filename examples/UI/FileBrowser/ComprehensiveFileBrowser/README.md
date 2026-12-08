@@ -42,7 +42,7 @@ The sketch does not activate the joystick. Menu, browsers and viewers show their
 | Menu | | MENU | Nothing: the menu is the first screen |
 | Browser | `[^v] Move` | UP, DOWN | Select the previous or next entry |
 | Browser | `[S] Open` | SELECT, LEFT, RIGHT | Enter the folder or open the file |
-| Browser | `[S] Retry` | SELECT | Read the card again after a card or folder error, or a shortage of memory |
+| Browser | `[S] Retry` | SELECT | Read the card again after a card or folder error, or a shortage of memory, and in an empty top folder |
 | Browser | `[M] Back` | MENU | Back to the menu |
 | Viewer | `[M] Back` | MENU | Back to the browser |
 

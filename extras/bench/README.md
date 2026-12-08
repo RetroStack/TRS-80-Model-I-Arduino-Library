@@ -700,3 +700,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** First run: the content area is lit and the text, the status line at the bottom and the `<` marks in the left margin after RIGHT are dark on it. Before this change the area was one lit block. Second run: the text is lit on the dark area. The header and the rest of the screen look as they do with the colors of the sketch.
 - **Source:** `visibleTextColor()` and `TextFileViewer::_drawContent()` in `src/TextFileViewer.cpp`, with `rgb565TextColorOn()` of `src/utils.cpp`. Checked in the host test on the 128 x 64 1-bit fake display only; not seen on a panel.
 - **Result:**
+
+### An empty card in a file browser
+
+- **Commit:** `feat(FileBrowser): an empty top folder offers to read the card again`
+- **Set-up:** `examples/UI/FileBrowser/SimpleFileBrowser` with a FAT32 card that holds nothing: formatted on Windows or with the formatter of the SD Association, since a Mac writes `.fseventsd` onto every card it mounts, which lists as `FSEVEN~1`. Press SELECT on "Folder is empty"; then pull the card, copy a text file onto it on a computer, put it back and press SELECT again. Then `examples/UI/FileBrowser/ComprehensiveFileBrowser`, item Logs, on a card whose folder `/logs` is empty.
+- **Expected:** The empty card shows "Folder is empty" with `[S] Retry` in the footer as soon as it is listed. The first SELECT reads the card: the progress bar moves and the row stays. After the file was copied, SELECT lists it, with `[S] Open` in the footer. In ComprehensiveFileBrowser the empty `/logs` shows `[M] Back` and `[S] Retry`, and SELECT reads the card again. In an empty folder with a `..` entry the footer shows `[S] Open` and SELECT goes up, as before this commit.
+- **Source:** `FileBrowser::_canReadAgain()`, `FileBrowser::actionTaken()` and `FileBrowser::_updateMenuItems()` in `src/FileBrowser.cpp`. The host test plays these steps on the fake card of `extras/test`; nothing was run on a board.
+- **Result:**

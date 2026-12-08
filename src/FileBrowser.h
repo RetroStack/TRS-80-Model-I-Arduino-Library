@@ -63,6 +63,7 @@ private:
     uint16_t _scanDirectory(File &dir, bool keep);                                          // Go once through the listing of the current directory, whose folder on the card is open: count the entries it has a place for and, if asked to, keep them in _files
     bool _keepEntry(const char *name, bool isDirectory, uint32_t size);                     // Add an entry to _files; false, and the listing incomplete, when there is no room for it or no memory for its name
     bool _hasEntryAbove() const;                                                            // Whether the listing of the current directory starts with the entry for the folder above
+    bool _canReadAgain() const;                                                             // Whether SELECT reads the card again: while a reason _canRetry stands for is shown, and on a listing with no entry at all, an empty top folder
     void _allocateEntries(uint16_t entryCount);                                             // Give _files room for as many of that many entries as uint8_t indices allow and the heap has room for, the entries of the folder shown before freed first
     void _sortEntries();                                                                    // Sort _files: the entry for the folder above first, then the folders, then the files, each in the order of their names
     bool _loadDirectoryContents(bool freshMount);                                           // Load files and directories into _files array; a listing on a mount that was not just made is read once more on a fresh one when it comes back empty
@@ -77,10 +78,11 @@ private:
 
     // Menu generation
     bool _updateMenuItems(const char *select);      // Update menu items from _files array, with the entry of that name selected, or the first; false without the memory to hand any of them over, and the listing incomplete when only some rows could be kept
+    UIHintSet _getFooterHints() const;              // Hints for the state the browser is in: none while the card is read, back and retry while SELECT reads the card again, else those of the listing
 
 protected:
     void _drawContent() override;                                          // Draw the rows, or "Loading..." while the card is read with none to show
-    void _drawFooter() override;                                           // Draw the footer with the hints for the state the browser is in: none while the card is read, back and retry while a reason SELECT tries again is shown, else those of the listing
+    void _drawFooter() override;                                           // Draw the footer with the hints for the state the browser is in: none while the card is read, back and retry while SELECT reads the card again, else those of the listing
     const char *_getHeaderText(char *buffer, uint8_t size) const override; // Title at the root; below it the path of the current directory, its end kept when it does not fit
     bool _isMenuItemEnabled(uint8_t index) const override;                 // The empty-folder placeholder is not selectable
     Screen *_getSelectedMenuItemScreen(int index) override;                // Handle file/directory selection
@@ -120,7 +122,7 @@ public:
     String getCurrentDirectory() const;                // Get current directory path
     bool reloadDirectory();                            // Mount the card again and reload the current directory; the selected entry stays selected if it is still there, and with none the file the browser was given is selected once; false if the folder cannot be listed
 
-    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle input as a menu does; SELECT reads the card again while the browser shows a reason that reading again can change
+    Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle input as a menu does; SELECT reads the card again while the browser shows a reason that reading again can change, and on an empty top folder
 };
 
 #endif /* FILE_BROWSER_H */
