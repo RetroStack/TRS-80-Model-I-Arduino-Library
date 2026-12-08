@@ -597,11 +597,17 @@ static std::string where(BrowserProbe *browser)
     return folderOf(browser) + " #" + std::to_string(browser->selected());
 }
 
+// Whether a call entered a folder and where the browser stands after it, as "yes /GAMES/ARCADE". The call is
+// an argument, so it has run before the folder is read; in one expression with folderOf() the order is open
+static std::string entered(bool went, FileBrowser *browser)
+{
+    return std::string(went ? "yes " : "no ") + folderOf(browser);
+}
+
 // Ask a browser for a folder and say whether it went there and where it stands then, as "yes /GAMES/ARCADE"
 static std::string goTo(FileBrowser *browser, const char *path)
 {
-    const bool entered = browser->navigateToDirectory(path);
-    return std::string(entered ? "yes " : "no ") + folderOf(browser);
+    return entered(browser->navigateToDirectory(path), browser);
 }
 
 static void testBrowserRoot()
@@ -1136,11 +1142,11 @@ static void testBrowserTextForms()
     CHECK(logger.has("addTextExtension(): '' cannot be stored; not added") && !opensAsText(), "nullptr is not added, as a String without text is not");
 
     browser = openBrowser("/GAMES", false);
-    checkText(std::string(browser->navigateToDirectory("ARCADE") ? "yes " : "no ") + folderOf(browser), "yes /GAMES/ARCADE", "navigateToDirectory() of a C string enters a folder");
-    checkText(std::string(browser->navigateToDirectoryF(F("/DOCS")) ? "yes " : "no ") + folderOf(browser), "yes /DOCS", "and navigateToDirectoryF() of a text in flash");
+    checkText(entered(browser->navigateToDirectory("ARCADE"), browser), "yes /GAMES/ARCADE", "navigateToDirectory() of a C string enters a folder");
+    checkText(entered(browser->navigateToDirectoryF(F("/DOCS")), browser), "yes /DOCS", "and navigateToDirectoryF() of a text in flash");
     browser = openBrowser("/GAMES");
-    checkText(std::string(browser->navigateToDirectoryF(F("/DOCS")) ? "yes " : "no ") + folderOf(browser), "no /GAMES", "which a restricted browser refuses outside its root, as the String form does");
-    checkText(std::string(browser->navigateToDirectory(nullptr) ? "yes " : "no ") + folderOf(browser), "no /GAMES", "nullptr enters nothing");
+    checkText(entered(browser->navigateToDirectoryF(F("/DOCS")), browser), "no /GAMES", "which a restricted browser refuses outside its root, as the String form does");
+    checkText(entered(browser->navigateToDirectory(nullptr), browser), "no /GAMES", "nullptr enters nothing");
     loadCard();
 }
 
