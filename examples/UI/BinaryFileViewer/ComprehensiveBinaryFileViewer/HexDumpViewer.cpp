@@ -28,9 +28,7 @@ HexDumpViewer::HexDumpViewer(const __FlashStringHelper *filename) : BinaryFileVi
     // shows while the file is read; _setLabels() fits them to what was read.
     // A small panel, such as the 128x64 OLEDs, has no footer; the buttons
     // work all the same.
-    const __FlashStringHelper *buttons[] = {F("[M] Back"), F("[^v] Page"), F("[<>] Ends"), F("[S] Jump")};
-    setButtonItemsF(buttons, 4);
-    _labels = LABELS_PAGES;
+    _applyLabels(LABELS_PAGES);
 }
 
 // Name in the footer the buttons that do something now. The labels are set
@@ -42,24 +40,19 @@ void HexDumpViewer::_setLabels()
     {
         return;
     }
+    _applyLabels(state);
+}
+
+// Set the footer labels of one state and remember the state. In an error
+// the directions read the page again, and SELECT the whole file; a file of
+// one page has only the way back.
+void HexDumpViewer::_applyLabels(uint8_t state)
+{
     _labels = state;
 
-    if (state == LABELS_PAGES)
-    {
-        const __FlashStringHelper *buttons[] = {F("[M] Back"), F("[^v] Page"), F("[<>] Ends"), F("[S] Jump")};
-        setButtonItemsF(buttons, 4);
-    }
-    else if (state == LABELS_ERROR)
-    {
-        // The directions read the page again, and SELECT the whole file
-        const __FlashStringHelper *buttons[] = {F("[M] Back"), F("[^v] Page"), F("[<>] Ends"), F("[S] Retry")};
-        setButtonItemsF(buttons, 4);
-    }
-    else
-    {
-        const __FlashStringHelper *buttons[] = {F("[M] Back")};
-        setButtonItemsF(buttons, 1);
-    }
+    const __FlashStringHelper *buttons[] = {F("[M] Back"), F("[^v] Page"), F("[<>] Ends"),
+                                            state == LABELS_ERROR ? F("[S] Retry") : F("[S] Jump")};
+    setButtonItemsF(buttons, state == LABELS_ONE_PAGE ? 1 : 4);
 }
 
 // Let the viewer read the first page, then report what it found
