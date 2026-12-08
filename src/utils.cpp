@@ -40,6 +40,13 @@ char *uint16ToBinary(uint16_t value, char *buffer)
     return toBinary(value, 16, buffer);
 }
 
+// The upper-case hex digit of a value below 16. A digit computed, not looked
+// up: a table of the 16 would lie in RAM
+static char hexDigit(uint8_t nibble)
+{
+    return (char)((nibble < 10) ? ('0' + nibble) : ('A' + nibble - 10));
+}
+
 // Convert the lowest `digits` hex digits of a value to a string in upper
 // case, as Serial.print(value, HEX) writes them, the highest of them first
 static char *toHex(uint16_t value, uint8_t digits, char *buffer)
@@ -2371,8 +2378,7 @@ static void statusAddNumber(StatusText &text, uint32_t value, uint8_t base, uint
 
     do
     {
-        const uint8_t digit = (uint8_t)(value % base);
-        digits[count++] = (char)((digit < 10) ? ('0' + digit) : ('A' + digit - 10));
+        digits[count++] = hexDigit((uint8_t)(value % base));
         value /= base;
     } while ((value != 0 || count < minDigits) && count < sizeof(digits));
 
@@ -2472,9 +2478,6 @@ static_assert(HEX_ROW_SIZE >= (8 + 2 + 1) + (3 * HEX_ROW_BYTES + 1) + (1 + HEX_R
               "HEX_ROW_SIZE holds the address, the bytes and the characters of a row of HEX_ROW_BYTES bytes");
 HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const uint8_t *bytes, uint8_t count, uint8_t perRow, bool chars)
 {
-    // A digit computed, not looked up: a table of the 16 would lie in RAM
-    auto hexDigit = [](uint32_t nibble) -> char
-    { return (char)((nibble < 10) ? ('0' + nibble) : ('A' + nibble - 10)); };
     HexRowLengths lengths = {0, 0, 0};
 
     if (buffer == nullptr)
@@ -2511,7 +2514,7 @@ HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const
     char *out = buffer;
     for (uint8_t digit = width; digit > 0; digit--)
     {
-        *out++ = hexDigit((address >> (4u * (digit - 1u))) & 0x0Fu);
+        *out++ = hexDigit((uint8_t)((address >> (4u * (digit - 1u))) & 0x0Fu));
     }
     *out++ = ':';
     *out++ = ' ';
@@ -2535,7 +2538,7 @@ HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const
         for (uint8_t place = 0; place < perRow; place++)
         {
             const uint8_t value = (place < count) ? bytes[place] : (uint8_t)' ';
-            *out++ = (value >= 0x20 && value <= 0x7E) ? (char)value : '.';
+            *out++ = isPrintableAscii(value) ? (char)value : '.';
         }
     }
     lengths.chars = (uint8_t)(out - text);
@@ -2554,10 +2557,6 @@ HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const
 // nothing is written and the length is 0; without bytes the row has none.
 uint16_t formatDumpRow(char *buffer, uint16_t address, const uint8_t *bytes, uint16_t count, uint16_t perLine, bool hex, bool ascii)
 {
-    // A digit computed, not looked up: a table of the 16 would lie in RAM
-    auto hexDigit = [](uint8_t nibble) -> char
-    { return (char)((nibble < 10) ? ('0' + nibble) : ('A' + nibble - 10)); };
-
     if (buffer == nullptr)
     {
         return 0;
@@ -2658,8 +2657,8 @@ uint8_t viewerStatusSize(uint16_t width, uint16_t margin, uint8_t bufferSize)
 // page of how many is shown and which bytes of the file those are: the
 // offsets of the first and the last of the `shown` bytes and the size of the
 // file, in hex as the address column has them, with `digits` digits or more:
-// "Page 3/74  0150-01f7 of 3000". The compact form for narrow displays is
-// "3/74 0150-01f7/3000". A file without bytes has no page to count.
+// "Page 3/74  0150-01F7 of 3000". The compact form for narrow displays is
+// "3/74 0150-01F7/3000". A file without bytes has no page to count.
 uint8_t formatHexViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32_t pages, uint32_t first, uint16_t shown, uint32_t fileSize, uint8_t digits, bool compact)
 {
     if (buffer == nullptr || size == 0)
