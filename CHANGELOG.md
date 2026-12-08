@@ -480,6 +480,15 @@ the code. The release commit gives this entry its version, date and title.
   In `ComprehensiveRenderTargets` a target that SELECT switched off kept
   its last picture, in which its own row still read `[x]`, on; it now gets
   one more frame, with its row at `[ ]`, before it stops. Bench check owed.
+- **Viewers:** a `TextFileViewer` on a 1-bit panel, the SSD1306 or the
+  SH1106, showed nothing but a lit block where the background color set
+  with `setBackgroundColor()` lights the pixels, as a dark gray such as
+  `0x4208` does: the white text and the gray status line and marks lit the
+  same pixels. Where the text color comes out as the background does, the
+  viewer now draws the text in black or white, whichever reads on that
+  background, and so the status line and the `<` and `>` marks. Every
+  combination that showed before, and every color panel, draws as before.
+  Bench check owed.
 
 ### Added
 

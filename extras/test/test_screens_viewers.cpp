@@ -327,6 +327,60 @@ static void testTextLargeSize()
     CHECK(holds(shown(viewer), "|Line 1|>|Page 1/60|"), "at size 8 on 320x170 the page shows its line, and the status line under it");
 }
 
+// A text viewer on a 1-bit panel, with colors that light the same pixels as
+// its background
+static void testTextMonoColors()
+{
+    printf("a text viewer on a 1-bit panel and colors that come out alike\n");
+
+    startShield("A", 128, 64, true);
+    loadCard();
+    TextFileViewer *viewer = openText("/GAMES/ZORK.TXT");
+    takeCalls();
+    viewer->refresh();
+    std::string calls = takeCalls();
+    CHECK(holds(calls, "A fillRect 1 10 126 52 0000\n") && holds(calls, "A setTextColor 0001\nA setTextSize 1\nA setCursor 6 10\nA print \"Line 1 of the story\""),
+          "with the default colors the text lights its pixels on a dark background");
+
+    viewer->setBackgroundColor(0x4208);
+    takeCalls();
+    viewer->refresh();
+    calls = takeCalls();
+    CHECK(holds(calls, "A fillRect 1 10 126 52 0001\n"), "a dark gray background lights every pixel of the content on a 1-bit panel");
+    CHECK(holds(calls, "A setTextColor 0000\nA setTextSize 1\nA setCursor 6 10\nA print \"Line 1 of the story\""),
+          "the white text, which would light them as well, leaves its pixels dark on it");
+    CHECK(holds(calls, "A setTextColor 0000\nA setTextSize 1\nA setCursor 6 54\nA print \"1/12\""), "so does the gray status line");
+    CHECK(!holds(calls.substr(calls.find("A fillRect 1 10 126 52 0001\n")), "A setTextColor 0001"), "and nothing in the content is drawn lit on the lit background");
+
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_RIGHT);
+    takeCalls();
+    viewer->refresh();
+    CHECK(holds(takeCalls(), "A setTextColor 0000\nA setTextSize 1\nA setCursor 0 10\nA print \"<\""), "the marks of text to the left are dark as well");
+
+    viewer->setTextColor(0x0000);
+    takeCalls();
+    viewer->refresh();
+    CHECK(holds(takeCalls(), "A setTextColor 0000\nA setTextSize 1\nA setCursor 6 10\nA print \"6 of the story\""), "black text, which reads on that background, is drawn as it is");
+    viewer->setBackgroundColor(0x0000);
+    takeCalls();
+    viewer->refresh();
+    calls = takeCalls();
+    CHECK(holds(calls, "A setTextColor 0001\nA setTextSize 1\nA setCursor 6 10\nA print \"6 of the story\""), "on a black background it is drawn lit, where it would vanish");
+    CHECK(holds(calls, "A setTextColor 0001\nA setTextSize 1\nA setCursor 6 54\nA print \"2/12"), "while the gray status line lights its pixels as always");
+
+    startShield("A", 320, 240);
+    loadCard();
+    viewer = openText("/GAMES/ZORK.TXT");
+    viewer->setBackgroundColor(0x4208);
+    takeCalls();
+    viewer->refresh();
+    calls = takeCalls();
+    CHECK(holds(calls, "A setTextColor FFFF\nA setTextSize 1\nA setCursor 6 36\nA print \"Line 1 of the story\"") && holds(calls, "A setTextColor 7BEF\n"),
+          "a color panel draws the text and the status line in their colors on that background");
+    loadCard();
+}
+
 // Lines of a number of lines with one line end, "Line 1<end>Line 2<end>..."
 static std::string numberedLines(unsigned count, const char *end)
 {
@@ -842,6 +896,7 @@ void testScreenViewers()
     testTextSteps();
     testViewerReports();
     testTextLargeSize();
+    testTextMonoColors();
     testTextLineEnds();
     testHexRows();
     testHexRight();

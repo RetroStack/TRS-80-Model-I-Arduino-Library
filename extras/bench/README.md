@@ -692,3 +692,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** ComprehensiveM1Shield: after `setup()` the title bar shows `Last: -` on 320x240 and `-` on the OLED, and each press or direction at once, on every page: `Last: Select`, `Last: Joy ^<` and so on, on the OLED `Select`, `Joy ^<`. Nothing overlaps the title, `M1Shield Comprehensive Analysis` on 320x240 and `M1 Analysis` on the OLED, or the status dot. ComprehensiveRenderTargets: the last mirror frame on Serial shows the row of the mirror with `[ ]`. The first panel, switched off, keeps a picture in which its own row reads `[ ]`, and the second panel shows the same.
 - **Source:** `analyzeInputs()`, `drawAdvancedInterface()` and `drawLastInput()` in `ComprehensiveM1Shield.ino`, and `TargetsScreen::actionTaken()` and `TargetsScreen::_drawContent()` of `ComprehensiveRenderTargets`. The places in the title bar are worked out from characters of 6 pixels for the widths of the providers in the sketch, 128, 160, 240, 320 and 480; compiled only, not seen on a panel.
 - **Result:**
+
+### A text viewer on a 1-bit panel with a background that lights the pixels
+
+- **Commit:** `fix(TextFileViewer): text stays visible on a 1-bit panel`
+- **Set-up:** `examples/UI/TextFileViewer/SimpleTextFileViewer` with `Display_SSD1306` selected, an SSD1306 of 128 x 64 on J5 and `readme.txt` on the card, with `viewer->setBackgroundColor(0x4208);` in place of `0x0000`. Turn to a page with a line longer than the display, then press RIGHT. A second run with `viewer->setTextColor(0x0000);` and the background left at `0x0000`.
+- **Expected:** First run: the content area is lit and the text, the status line at the bottom and the `<` marks in the left margin after RIGHT are dark on it. Before this change the area was one lit block. Second run: the text is lit on the dark area. The header and the rest of the screen look as they do with the colors of the sketch.
+- **Source:** `visibleTextColor()` and `TextFileViewer::_drawContent()` in `src/TextFileViewer.cpp`, with `rgb565TextColorOn()` of `src/utils.cpp`. Checked in the host test on the 128 x 64 1-bit fake display only; not seen on a panel.
+- **Result:**

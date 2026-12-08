@@ -27,6 +27,19 @@ constexpr uint8_t LINE_CUT_DOTS = 3;
 // Columns from one tab stop to the next, as on the console
 constexpr uint8_t TAB_COLUMNS = 4;
 
+// The color text is drawn in on a background, both raw RGB565, on the display
+// being drawn. A 1-bit panel lights a pixel for a color or not, so a color
+// that comes out as the background does would leave the text unseen: there
+// the text is black or white, whichever reads on the background.
+static uint16_t visibleTextColor(uint16_t color, uint16_t background)
+{
+    if (M1Shield.isMonochrome() && M1Shield.convertColor(color) == M1Shield.convertColor(background))
+    {
+        return rgb565TextColorOn(background, true);
+    }
+    return color;
+}
+
 // Most memory one page may take. A page is held as rows of one fixed width:
 // of each line the characters that one row of the display shows, a terminator
 // and a byte of ROW_ flags. What a line has to the left or right of them is
@@ -339,12 +352,12 @@ bool TextFileViewer::resetHorizontalScroll()
     return _horizontalOffset == 0 || _scrollTo(0);
 }
 
-// Draw a mark of one character at a place on the display, in the color of
-// the status line
-void TextFileViewer::_drawMark(char mark, int16_t x, int16_t y, uint8_t size) const
+// Draw a mark of one character at a place on the display, in a raw RGB565
+// color
+void TextFileViewer::_drawMark(char mark, int16_t x, int16_t y, uint8_t size, uint16_t color) const
 {
     Adafruit_GFX &gfx = M1Shield.getGFX();
-    gfx.setTextColor(M1Shield.convertColor(UI_COLOR_STATUS_FG));
+    gfx.setTextColor(M1Shield.convertColor(color));
     gfx.setTextSize(size);
     gfx.setCursor(x, y);
     gfx.write(mark);
@@ -529,6 +542,11 @@ void TextFileViewer::_drawContent()
     // does not need the screen cleared first.
     _fillContentArea(_backgroundColor);
 
+    // The text, and the status line and the marks, in colors that show on
+    // the background of this display
+    const uint16_t textColor = visibleTextColor(_textColor, _backgroundColor);
+    const uint16_t statusColor = visibleTextColor(UI_COLOR_STATUS_FG, _backgroundColor);
+
     // Last row belongs to the status line, as high as a line of the text.
     // Where a line does not fit above such a row, the status line, which is
     // drawn at size 1, takes a row of its own height under the line; where
@@ -565,7 +583,7 @@ void TextFileViewer::_drawContent()
             // Each row already starts at the horizontal scroll offset
             const char *row = _pageBuffer + (size_t)i * (_pageColumns + 2u);
             const uint8_t flags = (uint8_t)row[_pageColumns + 1u];
-            drawText(TEXT_MARGIN, yPos, row, _textColor, _textSize);
+            drawText(TEXT_MARGIN, yPos, row, textColor, _textSize);
 
             // Text to the left of the view: a mark in the margin, which has
             // room for it on every display. The first column of the glyph is
@@ -573,7 +591,7 @@ void TextFileViewer::_drawContent()
             // before the text.
             if (flags & ROW_TEXT_LEFT)
             {
-                _drawMark('<', (int16_t)(_getContentLeft() - 1), _getContentTop() + yPos, 1);
+                _drawMark('<', (int16_t)(_getContentLeft() - 1), _getContentTop() + yPos, 1, statusColor);
             }
 
             // Text to the right of it: a mark over the last whole column, which
@@ -587,7 +605,7 @@ void TextFileViewer::_drawContent()
                     const uint16_t x = TEXT_MARGIN + (uint16_t)(wholeColumns - 1u) * _charWidth;
                     M1Shield.getGFX().fillRect(_getContentLeft() + x, _getContentTop() + yPos, _charWidth, _lineHeight,
                                                M1Shield.convertColor(_backgroundColor));
-                    _drawMark('>', _getContentLeft() + x, _getContentTop() + yPos, _textSize);
+                    _drawMark('>', _getContentLeft() + x, _getContentTop() + yPos, _textSize, statusColor);
                 }
             }
 
@@ -602,7 +620,7 @@ void TextFileViewer::_drawContent()
         char status[VIEWER_STATUS_SIZE];
         formatTextViewerStatus(status, viewerStatusSize(contentWidth, TEXT_MARGIN, sizeof(status)), getCurrentPage(), getTotalPages(),
                                _horizontalOffset, _autoPaging, more, isSmall);
-        drawText(TEXT_MARGIN, textHeight, status, UI_COLOR_STATUS_FG, 1);
+        drawText(TEXT_MARGIN, textHeight, status, statusColor, 1);
     }
 }
 

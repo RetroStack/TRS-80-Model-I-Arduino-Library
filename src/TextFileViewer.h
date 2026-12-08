@@ -65,7 +65,7 @@ private:
     bool _showPage(bool loaded, bool fileWasRead = false);                  // Redraw the current page as it was loaded, or show the error when it was not; returns loaded
     bool _turnToPage(uint32_t page);                                        // Make a page the current one and show it; a page that cannot be loaded leaves the viewer on the page it was on
     bool _scrollTo(uint16_t offset);                                        // Show the page from another column; false if the page cannot be loaded, which leaves the view at the column it was at
-    void _drawMark(char mark, int16_t x, int16_t y, uint8_t size) const;    // Draw a mark of one character at a place on the display, in the color of the status line
+    void _drawMark(char mark, int16_t x, int16_t y, uint8_t size, uint16_t color) const; // Draw a mark of one character at a place on the display, in a raw RGB565 color
     UIHintSet _getViewerHints() const;                                      // Hints for the file and the page as they are now: back, page or retry, scroll and auto-paging
 
 protected:

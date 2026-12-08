@@ -58,7 +58,7 @@ uint16_t getBackgroundColor() const;
 - **`setBackgroundColor()`** sets the color the content area is filled with. The default is `0x0000`.
 - **`getTextSize()`**, **`getTextColor()`** and **`getBackgroundColor()`** return what is set; the colors are the raw RGB565 values.
 
-Both colors are raw RGB565 values. The viewer converts them for each display when it draws, so pass them as they are, not through `M1Shield.convertColor()`. A change on an open viewer is drawn at once. The header, the footer, the status line and the marks keep the colors of the UI.
+Both colors are raw RGB565 values. The viewer converts them for each display when it draws, so pass them as they are, not through `M1Shield.convertColor()`. A change on an open viewer is drawn at once. The header, the footer, the status line and the marks keep the colors of the UI. A 1-bit panel such as the SSD1306 lights a pixel for a color or leaves it dark: where the text color comes out as the background does, which with a background such as `0x4208` is the case for white text, the viewer draws the text in black or white, whichever reads on the background. So does the gray of the status line and the marks. Every other combination, and every color panel, keeps the colors as they are set.
 
 ## Pages
 
