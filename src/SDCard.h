@@ -9,7 +9,6 @@
 
 #include <Arduino.h>
 #include <SD.h>
-#include <WString.h> // String, which the stub Arduino.h of the host tests does not bring along
 
 // What the card in the shield's slot amounts to
 enum SDCardStatus : uint8_t

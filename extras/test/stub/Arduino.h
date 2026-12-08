@@ -149,4 +149,7 @@ extern volatile uint8_t UCSR0B, TWCR;
 #define RXEN0 4
 #define TWEN 2
 
+// String, as the core's Arduino.h brings it along; last, after every name WString.h uses
+#include <WString.h>
+
 #endif /* TEST_STUB_ARDUINO_H */
