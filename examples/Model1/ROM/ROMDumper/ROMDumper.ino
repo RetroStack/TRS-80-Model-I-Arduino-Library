@@ -115,7 +115,7 @@ void setup()
 
     // Each ROM in a file of its own, ROMA.BIN to ROMD.BIN
     char filename[] = "ROMA.BIN";
-    for (uint8_t slot = 0; slot < 4; slot++)
+    for (uint8_t slot = 0; slot < 4; slot++) // ROM A to D
     {
         filename[3] = (char)('A' + slot);
         const bool written = rom.dumpROMToSD(slot, filename);

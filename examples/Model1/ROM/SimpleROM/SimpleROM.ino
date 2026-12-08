@@ -113,7 +113,7 @@ void demonstrateChecksumCalculation()
 
     // Calculate and display checksums for each ROM slot
     char hex[5]; // Four hex digits and the terminating zero
-    for (int romSlot = 0; romSlot < 4; romSlot++)
+    for (int romSlot = 0; romSlot < 4; romSlot++) // ROM A to D
     {
         uint16_t checksum = rom.getChecksum(romSlot);
 
@@ -134,7 +134,7 @@ void demonstrateROMVerification()
     // Check if ROMs are present and accessible
     bool hasValidROMs = false;
 
-    for (int romSlot = 0; romSlot < 4; romSlot++)
+    for (int romSlot = 0; romSlot < 4; romSlot++) // ROM A to D
     {
         uint16_t checksum = rom.getChecksum(romSlot);
 

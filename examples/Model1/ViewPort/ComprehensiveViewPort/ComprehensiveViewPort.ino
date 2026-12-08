@@ -205,25 +205,25 @@ void demonstrateViewportAnalysis()
     video.println(F("VIEWPORT COORDINATE ANALYSIS:"));
 
     // Show how viewport coordinates translate to screen coordinates
-    for (int vp_y = 0; vp_y < 5; vp_y++)
+    for (int viewY = 0; viewY < 5; viewY++)
     {
-        for (int vp_x = 0; vp_x < 10; vp_x += 5)
+        for (int viewX = 0; viewX < 10; viewX += 5)
         {
-            uint8_t screen_x = video.getAbsoluteX(vp_x);
-            uint8_t screen_y = video.getAbsoluteY(vp_y);
-            uint16_t address = video.getAddress(vp_x, vp_y);
+            uint8_t screenX = video.getAbsoluteX(viewX);
+            uint8_t screenY = video.getAbsoluteY(viewY);
+            uint16_t address = video.getAddress(viewX, viewY);
 
             video.print(F("VP("));
-            video.print(vp_x);
+            video.print(viewX);
             video.print(F(","));
-            video.print(vp_y);
+            video.print(viewY);
             video.print(F(")=SCR("));
-            video.print(screen_x);
+            video.print(screenX);
             video.print(F(","));
-            video.print(screen_y);
+            video.print(screenY);
             video.print(F(")"));
 
-            if (vp_x == 0)
+            if (viewX == 0)
             {
                 video.print(F(" @0x"));
                 video.print(address, HEX);
@@ -369,12 +369,7 @@ void demonstrateViewportEdgeCases()
 void drawBorder(const __FlashStringHelper *title)
 {
     // Draw top border
-    video.printF(0, 0, F("+"));
-    for (int x = 1; x < video.getWidth() - 1; x++)
-    {
-        video.print(F("-"));
-    }
-    video.println(F("+"));
+    drawHorizontalBorder(0);
 
     // Draw title in top border
     size_t titleLength = title ? strlen_P((PGM_P)title) : 0;
@@ -394,7 +389,15 @@ void drawBorder(const __FlashStringHelper *title)
     }
 
     // Draw bottom border
-    video.printF(0, video.getHeight() - 1, F("+"));
+    drawHorizontalBorder(video.getHeight() - 1);
+}
+
+// Draw a border across the viewport on one row: a '+' at each end and '-'
+// between them. It ends without a newline, which on the last row would
+// scroll the viewport.
+void drawHorizontalBorder(uint8_t row)
+{
+    video.printF(0, row, F("+"));
     for (int x = 1; x < video.getWidth() - 1; x++)
     {
         video.print(F("-"));

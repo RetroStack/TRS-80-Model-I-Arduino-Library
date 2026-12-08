@@ -124,7 +124,7 @@ void demonstrateComprehensiveSystemAnalysis()
     }
 
     // Analyze each ROM slot in detail
-    ROMAnalysis analysis[4];
+    ROMAnalysis analysis[4]; // ROM A to D
     char hex[5]; // Four hex digits and the terminating zero
 
     for (int slot = 0; slot < 4; slot++)
@@ -243,7 +243,7 @@ void demonstrateROMMemoryMapping()
     Serial.println(F("Memory mapping verification:"));
 
     char hex[5]; // Up to four hex digits and the terminating zero
-    for (int slot = 0; slot < 4; slot++)
+    for (int slot = 0; slot < 4; slot++) // ROM A to D
     {
         uint16_t testAddress = rom.getROMStartAddress(slot);
         uint8_t testByte = Model1.readMemory(testAddress);
@@ -266,7 +266,7 @@ void demonstrateROMIntegrityCheck()
     Serial.println(F("Multiple checksum verification:"));
 
     char hex[5]; // Four hex digits and the terminating zero
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 4; i++) // ROM A to D
     {
         Serial.print(F("ROM "));
         Serial.print((char)('A' + i));
@@ -303,7 +303,7 @@ void demonstrateROMComparison()
     // Compare ROM contents to identify patterns
     Serial.println(F("Analyzing ROM differences:"));
 
-    uint16_t checksums[4];
+    uint16_t checksums[4]; // ROM A to D
     for (int i = 0; i < 4; i++)
     {
         checksums[i] = rom.getChecksum(i);

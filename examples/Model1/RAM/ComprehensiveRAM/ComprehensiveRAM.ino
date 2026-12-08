@@ -39,6 +39,8 @@ MemoryRegion memoryRegions[] = {
     {0x7000, 4096, (const __FlashStringHelper *)ram7000RegionName}                                 // Last 4 KB of a 16 KB machine's RAM
 };
 
+const int memoryRegionCount = sizeof(memoryRegions) / sizeof(memoryRegions[0]);
+
 // The tests below write to video memory and to the Model 1's RAM from 0x4000,
 // where the Model 1 keeps data of its own. While the TEST signal is active its
 // CPU is held off the bus and does not see that. Each test keeps a copy of the
@@ -127,7 +129,7 @@ void demonstrateMemoryMapping()
 
     // Analyze each defined memory region
     char hex[5]; // Four hex digits and the terminating zero
-    for (int i = 0; i < 3; i++)
+    for (int i = 0; i < memoryRegionCount; i++)
     {
         MemoryRegion &region = memoryRegions[i];
 
@@ -217,7 +219,7 @@ void demonstrateMemoryRegionAnalysis()
 
     Model1.activateTestSignal();
 
-    for (int r = 0; r < 3; r++)
+    for (int r = 0; r < memoryRegionCount; r++)
     {
         MemoryRegion &region = memoryRegions[r];
 

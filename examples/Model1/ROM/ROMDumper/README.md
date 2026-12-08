@@ -62,7 +62,7 @@ Each ROM goes to a file with an 8.3 name, as the SD library needs; the outcome i
 
 ```cpp
     char filename[] = "ROMA.BIN";
-    for (uint8_t slot = 0; slot < 4; slot++)
+    for (uint8_t slot = 0; slot < 4; slot++) // ROM A to D
     {
         filename[3] = (char)('A' + slot);
         const bool written = rom.dumpROMToSD(slot, filename);

@@ -17,13 +17,13 @@ Cassette cassette;
 
 // Simple melody data for demonstration
 int simpleMelody[] = {
-    262, 294, 330, 349, 392, 440, 494, 523 // C4 to C5 scale
+    NOTE_C4, NOTE_D4, NOTE_E4, NOTE_F4, NOTE_G4, NOTE_A4, NOTE_B4, NOTE_C5 // C4 to C5 scale
 };
 
 float simpleDurations[] = {
     0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.0};
 
-const size_t simpleMelodyLength = 8;
+const size_t simpleMelodyLength = sizeof(simpleMelody) / sizeof(simpleMelody[0]);
 
 void setup()
 {
@@ -97,9 +97,7 @@ void demonstrateCharacterModes()
     Serial.println(F("--- Character Mode Control ---"));
 
     // Check current mode
-    bool is64Mode = cassette.is64CharacterMode();
-    Serial.print(F("Current mode: "));
-    Serial.println(is64Mode ? F("64 characters") : F("32 characters"));
+    printMode(F("Current mode: "));
 
     // Switch to 64-character mode
     Serial.println(F("Setting 64-character mode..."));
@@ -107,9 +105,7 @@ void demonstrateCharacterModes()
     delay(1000);
 
     // Verify the change
-    is64Mode = cassette.is64CharacterMode();
-    Serial.print(F("Mode is now: "));
-    Serial.println(is64Mode ? F("64 characters") : F("32 characters"));
+    printMode(F("Mode is now: "));
     delay(2000);
 
     // Switch to 32-character mode
@@ -118,9 +114,7 @@ void demonstrateCharacterModes()
     delay(1000);
 
     // Verify the change
-    is64Mode = cassette.is64CharacterMode();
-    Serial.print(F("Mode is now: "));
-    Serial.println(is64Mode ? F("64 characters") : F("32 characters"));
+    printMode(F("Mode is now: "));
     delay(2000);
 
     // Return to 64-character mode for normal operation
@@ -128,6 +122,14 @@ void demonstrateCharacterModes()
     cassette.set64CharacterMode();
 
     Serial.println();
+}
+
+// Print the label, then the character mode read from the Model I
+void printMode(const __FlashStringHelper *label)
+{
+    bool is64Mode = cassette.is64CharacterMode();
+    Serial.print(label);
+    Serial.println(is64Mode ? F("64 characters") : F("32 characters"));
 }
 
 void demonstrateSimpleSound()

@@ -20,14 +20,14 @@ Switches the Model I between 64 and 32 characters per row, plays a scale and thr
 ```cpp
 // Simple melody data for demonstration
 int simpleMelody[] = {
-    262, 294, 330, 349, 392, 440, 494, 523 // C4 to C5 scale
+    NOTE_C4, NOTE_D4, NOTE_E4, NOTE_F4, NOTE_G4, NOTE_A4, NOTE_B4, NOTE_C5 // C4 to C5 scale
 };
 
 float simpleDurations[] = {
     0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.0};
 ```
 
-The frequencies are in Hz, the durations in fractions of a whole note.
+The notes are frequencies in Hz, named by the [note constants](../../../../docs/Cassette.md#note-constants) of `Cassette.h`; the durations are in fractions of a whole note.
 
 When `Model1.activateTestSignal()` refuses the bus, the sketch prints `The bus was not taken; attach a logger to see why (docs/Troubleshooting.md)` and stops: it attaches no logger to `Model1`, which would log the reason, and without the bus every read returns 0.
 

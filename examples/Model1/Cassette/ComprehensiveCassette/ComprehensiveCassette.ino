@@ -43,7 +43,7 @@ const char pacmanName[] PROGMEM = "Pac-Man Theme";
 MelodyInfo melodies[] = {
     {(const __FlashStringHelper *)pacmanName, pacmanMelody, pacmanDurations, pacmanMelodyLength, 120}};
 
-const int melodyCount = 1;
+const int melodyCount = sizeof(melodies) / sizeof(melodies[0]);
 
 void setup()
 {
@@ -226,7 +226,7 @@ void demonstrateAdvancedSoundGeneration()
 
     // Chord generation test
     Serial.println(F("Chord simulation (rapid note sequence):"));
-    int chordNotes[] = {262, 330, 392}; // C major chord
+    int chordNotes[] = {NOTE_C4, NOTE_E4, NOTE_G4}; // C major chord
     float chordDurations[] = {0.1, 0.1, 0.1};
 
     cassette.playSong(chordNotes, chordDurations, 3, 200); // Fast tempo for chord effect
@@ -498,7 +498,7 @@ void demonstrateCustomMelodyGeneration()
 
     // Pentatonic scale melody
     Serial.println(F("1. Pentatonic scale pattern"));
-    int pentatonic[] = {262, 294, 330, 392, 440, 392, 330, 294};
+    int pentatonic[] = {NOTE_C4, NOTE_D4, NOTE_E4, NOTE_G4, NOTE_A4, NOTE_G4, NOTE_E4, NOTE_D4};
     float pentatonicDur[] = {0.25, 0.25, 0.25, 0.25, 0.5, 0.25, 0.25, 0.5};
 
     cassette.playSong(pentatonic, pentatonicDur, 8, 140);
@@ -506,7 +506,7 @@ void demonstrateCustomMelodyGeneration()
 
     // Arpeggio pattern
     Serial.println(F("2. Major arpeggio pattern"));
-    int arpeggio[] = {262, 330, 392, 523, 392, 330, 262, 262};
+    int arpeggio[] = {NOTE_C4, NOTE_E4, NOTE_G4, NOTE_C5, NOTE_G4, NOTE_E4, NOTE_C4, NOTE_C4};
     float arpeggioDir[] = {0.3, 0.3, 0.3, 0.6, 0.3, 0.3, 0.3, 0.6};
 
     cassette.playSong(arpeggio, arpeggioDir, 8, 120);
