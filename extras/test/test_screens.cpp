@@ -758,6 +758,60 @@ static void testLoggerAdapterReuse()
     M1Shield.setScreen(new BlankScreen());
 }
 
+// The adapter of a logger screen formats a line only when the screen shows or
+// keeps it, a format in flash as one in RAM
+static void testAdapterFormatsKeptLines()
+{
+    printf("the adapter of a logger screen formats only the lines it shows or keeps\n");
+    startShield("A", 320, 240);
+
+    LoggerScreen *screen = new LoggerScreen("Open");
+    screen->setTimestampEnabled(false);
+    ILogger *adapter = screen->asLogger();
+    M1Shield.setScreen(screen);
+    takeCalls();
+    adapter->info("A %d", 1);
+    const std::string fromRam = drawnText();
+    adapter->infoF(F("A %d"), 1);
+    const std::string fromFlash = drawnText();
+    CHECK(fromRam.find("[INFO] A 1") != std::string::npos && fromFlash == fromRam, "on an open screen a format in RAM and the same format in flash draw the same line");
+    screen->setLogBufferSize(4);
+    adapter->warn("B %d", 2);
+    adapter->warnF(F("B %d"), 2);
+    CHECK(screen->getLogBufferCount() == 2, "and each is kept once in the buffer");
+
+    LoggerScreen *closed = new LoggerScreen("Closed");
+    ILogger *closedAdapter = closed->asLogger();
+    closed->setLogBufferSize(4);
+    unsigned before = flashFormatCount();
+    closedAdapter->info("C %d", 3);
+    closedAdapter->infoF(F("C %d"), 3);
+    CHECK(closed->getLogBufferCount() == 2 && flashFormatCount() == before + 1, "a closed screen with a buffer keeps both, the line from flash formatted once");
+
+    closed->setLogBufferSize(0);
+    before = flashFormatCount();
+    closedAdapter->infoF(F("D %d"), 4);
+    closedAdapter->info("D %d", 4);
+    CHECK(flashFormatCount() == before && closed->getLogBufferCount() == 0, "a closed screen without a buffer does not have a line from flash formatted, which it would lose");
+
+    delete closed;
+    before = flashFormatCount();
+    closedAdapter->errF(F("E %d"), 5);
+    closedAdapter->err("E %d", 5);
+    CHECK(flashFormatCount() == before, "nor does the adapter of a screen that is gone");
+
+    adapter->setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);
+    before = flashFormatCount();
+    adapter->infoF(F("F %d"), 6);
+    adapter->mute();
+    adapter->errF(F("G %d"), 7);
+    adapter->unmute();
+    adapter->setMinimumLevel(ILogger::LOGGER_LEVEL_DEBUG);
+    CHECK(flashFormatCount() == before && screen->getLogBufferCount() == 2, "a line below the minimum level, or to a muted adapter, is not formatted either");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 // A content screen that draws the note of a screen without content, in the
 // form of _drawContentMessage() a test picks: 'R' a text in RAM, 'F' the
 // same text in flash, 'N' nullptr and '0' a null C string
@@ -907,6 +961,7 @@ int main(int argc, char **argv)
     testShieldDeletesScreens();
     testMissingDriver();
     testNullTextsOnScreens();
+    testAdapterFormatsKeptLines();
     testScreenSwitchLines();
     testFailedPushLines();
     testInitializedLine();

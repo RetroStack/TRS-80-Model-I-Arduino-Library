@@ -619,6 +619,12 @@ the code. The release commit gives this entry its version, date and title.
   a sketch that draws through `getGFX()` and calls `display()` after each
   frame no longer fills its log when the panel did not come up. What
   `display()` returns is unchanged.
+- **LoggerScreen:** the adapter of `asLogger()` formats a line only when its
+  screen shows or keeps it, through the one formatter of `ILogger`, a line
+  from `F()` as one from RAM. An `F()` line, as every line of the library
+  is, was formatted into 255 bytes of stack and then dropped while the
+  screen was closed without a buffer, and once the screen was gone and the
+  adapter detached. The lines that are drawn and kept are unchanged.
 
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 

@@ -98,21 +98,26 @@ namespace
 // of another screen points it there. Muted, or for a line
 // below its minimum level, it passes nothing on to the screen: such a line
 // is neither drawn nor buffered.
+//
+// Every line, from a format in RAM or in flash, is formatted once, by the
+// formatter of ILogger, and only when the screen shows or keeps it.
 class LoggerScreen::LoggerAdapter : public ILogger
 {
 private:
     LoggerScreen *_parent; // Screen logged to, nullptr once that screen is gone
 
-    // Format a message and log it to the screen at a level; a null format logs nothing
-    void _log(Level level, const char *fmt, va_list args)
+protected:
+    // Format a line and log it to the screen, unless the adapter is detached
+    // or the screen neither shows nor keeps the line. ILogger::_format() then
+    // drops a null format and a line of a level that is not logged.
+    void _format(Level level, const char *fmt, va_list args, bool inFlash) override
     {
-        if (fmt != nullptr && _parent != nullptr && _accepts(level))
+        if (_parent != nullptr && _parent->_takesLines())
         {
-            _parent->_logMessage(level, fmt, args);
+            ILogger::_format(level, fmt, args, inFlash);
         }
     }
 
-protected:
     // Log a formatted message to the screen as it is
     void _logFormatted(Level level, const char *message) override
     {
@@ -147,7 +152,7 @@ public:
     {
         va_list args;
         va_start(args, fmt);
-        _log(LOGGER_LEVEL_INFO, fmt, args);
+        _format(LOGGER_LEVEL_INFO, fmt, args, false);
         va_end(args);
     }
 
@@ -156,7 +161,7 @@ public:
     {
         va_list args;
         va_start(args, fmt);
-        _log(LOGGER_LEVEL_WARN, fmt, args);
+        _format(LOGGER_LEVEL_WARN, fmt, args, false);
         va_end(args);
     }
 
@@ -165,7 +170,7 @@ public:
     {
         va_list args;
         va_start(args, fmt);
-        _log(LOGGER_LEVEL_ERROR, fmt, args);
+        _format(LOGGER_LEVEL_ERROR, fmt, args, false);
         va_end(args);
     }
 
@@ -174,7 +179,7 @@ public:
     {
         va_list args;
         va_start(args, fmt);
-        _log(LOGGER_LEVEL_DEBUG, fmt, args);
+        _format(LOGGER_LEVEL_DEBUG, fmt, args, false);
         va_end(args);
     }
 
@@ -603,10 +608,11 @@ uint8_t LoggerScreen::_getPrefixLength() const
     return (uint8_t)((isTimestampEnabled() ? ELAPSED_TIME_SIZE : 0) + labelLength + 3);
 }
 
-// Log messages
+// Log a line of one of the level methods of this screen
 //
 // The message is formatted once, by vsnprintf_P when the format string is
-// held in flash.
+// held in flash. The adapter of asLogger() is an ILogger and formats its
+// lines through ILogger::_format().
 void LoggerScreen::_logMessage(ILogger::Level level, const char *fmt, va_list args, bool flashFormat)
 {
     // A null format logs nothing, and a line that is neither shown nor kept

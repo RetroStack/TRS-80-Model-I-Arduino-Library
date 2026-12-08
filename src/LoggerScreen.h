@@ -42,7 +42,7 @@ private:
     uint16_t _getColumns() const; // Characters a row of the console takes
     uint8_t _getPrefixLength() const; // Characters of the timestamp and the level in front of the message of a line
 
-    void _logMessage(ILogger::Level level, const char *fmt, va_list args, bool flashFormat = false); // Internal helper to format and display log messages; flashFormat for a format string held in flash
+    void _logMessage(ILogger::Level level, const char *fmt, va_list args, bool flashFormat = false); // Format a line of the level methods of this screen and log it; flashFormat for a format string held in flash
     void _logLine(ILogger::Level level, const char *message);                                        // Buffer a formatted message and display it if the screen is active
     bool _takesLines() const;                                                                        // Whether a line logged now is shown or kept: the screen is open, or it has a buffer
 

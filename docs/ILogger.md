@@ -225,7 +225,7 @@ For the format string forms the compiler checks the conversions against the argu
 static const size_t LOG_MESSAGE_SIZE = 255;
 ```
 
-A formatted message has room for `ILogger::LOG_MESSAGE_SIZE` bytes, the terminating zero included: 254 characters. What is longer is cut off, without a note. This holds for the `F()` forms on every logger, because `ILogger` formats them itself, and for the format string and `String` forms of `SerialLogger`, `SDCardLogger` and `CompositeLogger`. The level prefix and a timestamp do not count: they are written next to the message. Text printed through the Print path is not formatted and has no limit.
+A formatted message has room for `ILogger::LOG_MESSAGE_SIZE` bytes, the terminating zero included: 254 characters. What is longer is cut off, without a note. This holds for the `F()` forms on every logger, because `ILogger` formats them itself, and for the format string and `String` forms of `SerialLogger`, `SDCardLogger`, `CompositeLogger` and the adapter of a `LoggerScreen`. The level prefix and a timestamp do not count: they are written next to the message. Text printed through the Print path is not formatted and has no limit.
 
 ## Muting and Minimum Level
 
