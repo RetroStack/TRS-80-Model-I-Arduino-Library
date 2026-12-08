@@ -259,6 +259,42 @@ static void testTextScrollReset()
     loadCard();
 }
 
+// The step of a sideways scroll, and the time from one check of a followed
+// file to the next
+static void testTextSteps()
+{
+    printf("a text viewer that scrolls by five columns and follows its file once a second\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    // 318 pixels of content: 52 columns show whole behind the margin of 5
+    fakeCard().addFile("/FITS.TXT", std::string(52, 'a') + "\n");
+    TextFileViewer *viewer = openText("/FITS.TXT");
+    CHECK(!viewer->scrollRight(), "a page whose longest line ends in the last whole column does not scroll right");
+
+    fakeCard().addFile("/WIDE.TXT", std::string(62, 'a') + "\n");
+    viewer = openText("/WIDE.TXT");
+    CHECK(viewer->scrollRight() && holds(shown(viewer), "|Page 1/1  Col 6"), "a line 10 columns longer than the view scrolls right by five columns");
+    CHECK(viewer->scrollRight() && holds(shown(viewer), "|Page 1/1  Col 11"), "and by five more, which bring its end into view");
+    CHECK(!viewer->scrollRight() && holds(shown(viewer), "|Page 1/1  Col 11"), "and then no further");
+    CHECK(viewer->scrollLeft() && holds(shown(viewer), "|Page 1/1  Col 6"), "scrollLeft() goes back by five columns");
+
+    viewer = openText("/GAMES/ZORK.TXT");
+    viewer->setAutoPagingEnabled(true);
+    fakeCard().find("/GAMES/ZORK.TXT")->bytes += "Line 61, new\n";
+    idle(950);
+    CHECK(!holds(shown(viewer), "Line 61, new"), "a followed file that grew is not checked before a second has passed since auto-paging was switched on");
+    idle(50);
+    CHECK(holds(shown(viewer), "Line 61, new"), "and is checked once it has: the last page shows the new line");
+    fakeCard().find("/GAMES/ZORK.TXT")->bytes += "Line 62, newer\n";
+    idle(950);
+    CHECK(!holds(shown(viewer), "Line 62, newer"), "the next check is not due before a second has passed since that one ended");
+    idle(50);
+    CHECK(holds(shown(viewer), "Line 62, newer"), "and is made once it has");
+    loadCard();
+}
+
 // A text size whose line does not fit above a status row of its own height
 static void testTextLargeSize()
 {
@@ -720,6 +756,7 @@ void testScreenViewers()
     testTextAutoEnd();
     testTextColumns();
     testTextScrollReset();
+    testTextSteps();
     testViewerReports();
     testTextLargeSize();
     testTextLineEnds();

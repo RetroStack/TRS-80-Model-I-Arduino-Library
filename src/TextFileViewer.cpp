@@ -44,6 +44,9 @@ constexpr uint8_t ROW_TEXT_RIGHT = 2; // The line has text behind the last chara
 constexpr uint8_t TEXT_MARGIN = 5;       // Pixels between the left edge of the content area and the text
 constexpr uint8_t COUNT_BLOCK_SIZE = 64; // Bytes the file is read in while its lines are counted
 
+constexpr uint8_t SCROLL_COLUMNS = 5;      // Columns scrollLeft() and scrollRight() move the view by
+constexpr uint16_t FOLLOW_CHECK_MS = 1000; // Milliseconds from the end of one check of a followed file to the next
+
 // Reading more of the file than this, to count it or on the way to a page,
 // shows on the progress bar; less is read before the bar could be looked at
 constexpr uint16_t PROGRESS_BYTES = 16384;
@@ -305,26 +308,26 @@ bool TextFileViewer::goToLastPage()
     return _turnToPage(_totalPages - 1);
 }
 
-// Scroll left by 5 columns, unless the view is at the first column; false
-// when it is or the page cannot be loaded
+// Scroll left by SCROLL_COLUMNS, unless the view is at the first column;
+// false when it is or the page cannot be loaded
 bool TextFileViewer::scrollLeft()
 {
     if (_horizontalOffset > 0)
     {
-        return _scrollTo(_horizontalOffset - 5); // Scroll 5 characters at a time
+        return _scrollTo(_horizontalOffset - SCROLL_COLUMNS);
     }
     return false;
 }
 
-// Scroll right by 5 columns, while the longest line of the page has columns
-// beyond the view; false when it has none or the page cannot be loaded
+// Scroll right by SCROLL_COLUMNS, while the longest line of the page has
+// columns beyond the view; false when it has none or the page cannot be
+// loaded
 bool TextFileViewer::scrollRight()
 {
     // While the longest line of the page has columns to the right of the view
-    if (_maxLineLength > _scrollColumns &&
-        _horizontalOffset < (_maxLineLength - _scrollColumns))
+    if (_horizontalOffset < saturatingSubtract(_maxLineLength, _scrollColumns))
     {
-        return _scrollTo(_horizontalOffset + 5); // Scroll 5 characters at a time
+        return _scrollTo(_horizontalOffset + SCROLL_COLUMNS);
     }
     return false;
 }
@@ -496,7 +499,7 @@ void TextFileViewer::loop()
 {
     ContentScreen::loop();
 
-    if (_autoPaging && SDCard.isMounted() && millis() - _lastCheck >= 1000)
+    if (_autoPaging && SDCard.isMounted() && millis() - _lastCheck >= FOLLOW_CHECK_MS)
     {
         if (_checkFileUpdate())
         {
@@ -530,19 +533,19 @@ void TextFileViewer::_drawContent()
     // drawn at size 1, takes a row of its own height under the line; where
     // not even that fits, the line has the whole area and there is no status.
     const uint16_t contentHeight = _getContentHeight();
-    uint16_t textHeight = contentHeight;
+    uint16_t textHeight = _textHeight(contentHeight);
     bool hasStatus = true;
-    if (contentHeight >= 2u * _lineHeight)
+    if (textHeight < _lineHeight)
     {
-        textHeight = contentHeight - _lineHeight;
-    }
-    else if (contentHeight >= _lineHeight + UI_CHAR_HEIGHT)
-    {
-        textHeight = contentHeight - UI_CHAR_HEIGHT;
-    }
-    else
-    {
-        hasStatus = false;
+        if (contentHeight >= _lineHeight + UI_CHAR_HEIGHT)
+        {
+            textHeight = contentHeight - UI_CHAR_HEIGHT;
+        }
+        else
+        {
+            textHeight = contentHeight;
+            hasStatus = false;
+        }
     }
 
     // Columns of this display that show whole: a line longer than they are
@@ -914,14 +917,21 @@ uint32_t TextFileViewer::_calculateTotalPages() const
     return pageCount(_totalFileLines, _maxLinesPerPage);
 }
 
+// Height of a content area of contentHeight above its last row, which belongs
+// to the status line and is as high as a line of the text; 0 where the area
+// is no higher than one line. A page is counted with it, and drawn with it
+// wherever a line fits above that row.
+uint16_t TextFileViewer::_textHeight(uint16_t contentHeight) const
+{
+    return saturatingSubtract(contentHeight, _lineHeight);
+}
+
 // Calculate the lines of a page and the columns of a row
 void TextFileViewer::_calculateLayout()
 {
     // The status line is drawn as the last row of the content area, which
     // leaves a page one row fewer than the area has
-    uint16_t contentHeight = _getContentHeight();
-    contentHeight = (contentHeight > _lineHeight) ? (contentHeight - _lineHeight) : 0;
-    _maxLinesPerPage = contentHeight / _lineHeight;
+    _maxLinesPerPage = _textHeight(_getContentHeight()) / _lineHeight;
 
     // Ensure at least one line per page
     if (_maxLinesPerPage == 0)

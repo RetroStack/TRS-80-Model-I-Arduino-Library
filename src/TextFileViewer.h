@@ -52,6 +52,7 @@ private:
     File _openFile();                             // Open the file for reading; one that does not open leaves the reason in _problem
     bool _countFileLines(bool showProgress);      // Count the lines of the file from where the last count ended, or from its start when it is another file; on the progress bar if asked to. False, with the reason in _problem, when it cannot be read
     uint32_t _calculateTotalPages() const;        // Calculate total pages based on lines per page
+    uint16_t _textHeight(uint16_t contentHeight) const; // Height of a content area of that height above the status row, which is as high as a line of the text: what a page is counted with, and drawn with where a line fits above that row
     void _calculateLayout();                      // Calculate lines per page and layout
     bool _checkFileUpdate();                      // Whether auto-paging has to count the file again: it has another size, or a reason auto-paging found is shown; shows the reason a file that does not open has, once
     void _showFollowProblem(UIText problem);      // Show a reason auto-paging found in place of the page, unless it is shown already
