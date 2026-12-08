@@ -693,12 +693,12 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Source:** `analyzeInputs()`, `drawAdvancedInterface()` and `drawLastInput()` in `ComprehensiveM1Shield.ino`, and `TargetsScreen::actionTaken()` and `TargetsScreen::_drawContent()` of `ComprehensiveRenderTargets`. The places in the title bar are worked out from characters of 6 pixels for the widths of the providers in the sketch, 128, 160, 240, 320 and 480; compiled only, not seen on a panel.
 - **Result:**
 
-### A text viewer on a 1-bit panel with a background that lights the pixels
+### A text viewer and a console on a 1-bit panel with a background that lights the pixels
 
-- **Commit:** `fix(TextFileViewer): text stays visible on a 1-bit panel`
-- **Set-up:** `examples/UI/TextFileViewer/SimpleTextFileViewer` with `Display_SSD1306` selected, an SSD1306 of 128 x 64 on J5 and `readme.txt` on the card, with `viewer->setBackgroundColor(0x4208);` in place of `0x0000`. Turn to a page with a line longer than the display, then press RIGHT. A second run with `viewer->setTextColor(0x0000);` and the background left at `0x0000`.
-- **Expected:** First run: the content area is lit and the text, the status line at the bottom and the `<` marks in the left margin after RIGHT are dark on it. Before this change the area was one lit block. Second run: the text is lit on the dark area. The header and the rest of the screen look as they do with the colors of the sketch.
-- **Source:** `visibleTextColor()` and `TextFileViewer::_drawContent()` in `src/TextFileViewer.cpp`, with `rgb565TextColorOn()` of `src/utils.cpp`. Checked in the host test on the 128 x 64 1-bit fake display only; not seen on a panel.
+- **Commit:** `fix(TextFileViewer): text stays visible on a 1-bit panel` and `fix(ConsoleScreen): text stays visible on a 1-bit panel`
+- **Set-up:** `examples/UI/TextFileViewer/SimpleTextFileViewer` with `Display_SSD1306` selected, an SSD1306 of 128 x 64 on J5 and `readme.txt` on the card, with `viewer->setBackgroundColor(0x4208);` in place of `0x0000`. Turn to a page with a line longer than the display, then press RIGHT. A second run with `viewer->setTextColor(0x0000);` and the background left at `0x0000`. A third run with `examples/UI/ConsoleScreen/SimpleConsole` on the same panel, `Display_SSD1306` selected and `setConsoleBackground(0x4208);` in place of `0x0000` in `SimpleConsole.cpp`: let it print until a status message shows, press RIGHT, then MENU.
+- **Expected:** First run: the content area is lit and the text, the status line at the bottom and the `<` marks in the left margin after RIGHT are dark on it. Before this change the area was one lit block. Second run: the text is lit on the dark area. Third run: the console area is lit, and every line is dark on it, in whichever color the sketch prints it: the welcome text, the gray time and the tag of a status message, the line under it and the `USER:` line after RIGHT, and again after MENU has cleared the console. Before this change the area was one lit block. In every run the header and the rest of the screen look as they do with the colors of the sketch.
+- **Source:** `ContentScreen::_visibleTextColor()` in `src/ContentScreen.cpp`, with `rgb565TextColorOn()` of `src/utils.cpp`, as `TextFileViewer::_drawContent()` in `src/TextFileViewer.cpp` and `ConsoleScreen::write()` in `src/ConsoleScreen.cpp` take it. Checked in the host test on the 128 x 64 1-bit fake display only; not seen on a panel.
 - **Result:**
 
 ### An empty card in a file browser

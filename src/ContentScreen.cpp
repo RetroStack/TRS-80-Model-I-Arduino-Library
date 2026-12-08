@@ -514,6 +514,19 @@ void ContentScreen::_fillContentArea(uint16_t rawColor)
     M1Shield.getGFX().fillRect(_getContentLeft(), _getContentTop(), _getContentWidth(), _getContentHeight(), M1Shield.convertColor(rawColor));
 }
 
+// The color text is drawn in on a background, both raw RGB565, on the display
+// being drawn. A 1-bit panel lights a pixel for a color or not, so a color
+// that comes out as the background does would leave the text unseen: there
+// the text is black or white, whichever reads on the background.
+uint16_t ContentScreen::_visibleTextColor(uint16_t color, uint16_t background)
+{
+    if (M1Shield.isMonochrome() && M1Shield.convertColor(color) == M1Shield.convertColor(background))
+    {
+        return rgb565TextColorOn(background, true);
+    }
+    return color;
+}
+
 // Draw a message in place of the primary content
 //
 // The area is cleared and the text stands in its middle, on one line that is

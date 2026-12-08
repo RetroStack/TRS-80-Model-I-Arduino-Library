@@ -167,6 +167,7 @@ protected:
     void _drawContentMessage(decltype(nullptr));                  // The same without a text, which a call with nullptr would leave ambiguous: the area is cleared and stays empty
     void _setTitleFromPath(const char *path, const __FlashStringHelper *fallback); // Title the screen with the name of the file a path names, without the folders that lead to it, or with the fallback for a path that names none
     void _fillContentArea(uint16_t rawColor);                 // Fill the primary content area of the display being drawn with a raw RGB565 color, converted for it; draws nothing else and pushes nothing
+    static uint16_t _visibleTextColor(uint16_t color, uint16_t background); // The raw RGB565 color to draw text of a color in on a background, on the display being drawn: on a 1-bit panel, where the two come out alike, black or white, whichever reads; else the color itself
 
     void _drawHeader();         // Draw the header region with the title, at the largest text size at which it fits, and, for a list that does not fit one page, the position in it. A subclass that changes what its header shows calls _invalidateHeader() and _refreshContent() instead
     virtual const char *_getHeaderText(char *buffer, uint8_t size) const; // Text the header shows: the title, unless a subclass builds another in the buffer, which has room for the characters the header holds at text size 1 beside the list position, where it shows one, and a terminator, 80 bytes at most

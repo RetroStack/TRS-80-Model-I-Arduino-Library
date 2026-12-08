@@ -362,8 +362,20 @@ size_t ConsoleScreen::write(const uint8_t *buffer, size_t size)
                                    // Start bulk write transaction for better SPI performance
                                    gfx.startWrite();
 
-                                   // Set text properties once for the entire bulk operation
-                                   gfx.setTextColor(M1Shield.convertColor(_textColor), M1Shield.convertColor(_getTextBackground()));
+                                   // Set text properties once for the entire
+                                   // bulk operation. GFX draws no background
+                                   // behind text of the same color, so such
+                                   // text lies on the console background: on
+                                   // a 1-bit panel, where that comes out the
+                                   // same as well, the text takes a color
+                                   // that shows on it.
+                                   const uint16_t background = M1Shield.convertColor(_getTextBackground());
+                                   uint16_t color = M1Shield.convertColor(_textColor);
+                                   if (color == background)
+                                   {
+                                       color = M1Shield.convertColor(_visibleTextColor(_textColor, _consoleBgColor));
+                                   }
+                                   gfx.setTextColor(color, background);
                                    gfx.setTextSize(_drawTextSize);
 
                                    _layoutText(text, taken, true);

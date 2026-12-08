@@ -324,7 +324,7 @@ Where that would leave the message less than half of a row, as on a small displa
 | Error                   | Red (`0xF800`)    |
 | Debug                   | Cyan (`0x07FF`)   |
 
-Log lines are drawn on the console background, and the text colors the sketch set with `setTextColor()` are the same after a line as before it. With `setColorCodingEnabled(false)` all of a line, the time included, is in that text color. On a monochrome display every one of these colors is a lit pixel.
+Log lines are drawn on the console background, and the text colors the sketch set with `setTextColor()` are the same after a line as before it. With `setColorCodingEnabled(false)` all of a line, the time included, is in that text color. On a monochrome display every one of these colors is a lit pixel. On a console background that lights the pixels as well, such as `0x4208`, the lines are drawn dark, as [ConsoleScreen](ConsoleScreen.md#colors-and-text) draws text that would not be seen.
 
 ## Inherited from ConsoleScreen
 

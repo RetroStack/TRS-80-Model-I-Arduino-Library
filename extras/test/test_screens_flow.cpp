@@ -562,6 +562,74 @@ static void testConsoleOverlayRestore()
     M1Shield.setScreen(new BlankScreen());
 }
 
+// Print a text on a console and return the calls it made
+static std::string printed(ConsoleScreen *console, const char *text)
+{
+    takeCalls();
+    console->print(text);
+    return takeCalls();
+}
+
+// A console on a 1-bit panel, with colors that light the same pixels as its
+// background. GFX draws no background behind text of the same color, so such
+// text lies on the background of the console.
+static void testConsoleMonoColors()
+{
+    printf("a console on a 1-bit panel and colors that come out alike\n");
+
+    startShield("A", 128, 64, true);
+    ConsoleScreen *console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    CHECK(printed(console, "Hi").find("A setTextColor 0001 0000\nA setTextSize 1\nA setCursor 1 10\nA print \"H\"") != std::string::npos,
+          "with the default colors the text lights its pixels on the dark console");
+
+    console = new ConsoleScreen();
+    console->setBackgroundColor(0x4208);
+    M1Shield.setScreen(console);
+    CHECK(takeCalls().find("A fillRect 1 10 126 52 0001\n") != std::string::npos, "a dark gray console background lights every pixel of the content on a 1-bit panel");
+    CHECK(printed(console, "Hi").find("A setTextColor 0000 0001\nA setTextSize 1\nA setCursor 1 10\nA print \"H\"") != std::string::npos,
+          "the white text, which would light them as well, leaves its pixels dark on it");
+    console->setTextColor(0xFFFF, 0xF800);
+    CHECK(printed(console, "Hi").find("A setTextColor 0000 0001\n") != std::string::npos, "so does white text on a red background of its own, which lights the same pixels there");
+    console->setTextColor(0x0000);
+    CHECK(printed(console, "Hi").find("A setTextColor 0000 0001\n") != std::string::npos, "black text, which reads on that background, is drawn as it is");
+
+    console->setBackgroundColor(0x0000);
+    console->cls();
+    CHECK(printed(console, "Hi").find("A setTextColor 0001 0000\n") != std::string::npos, "on a black console black text is drawn lit, where it would vanish");
+    console->setTextColor(0xFFFF, 0xF800);
+    CHECK(printed(console, "Hi").find("A setTextColor 0001 0001\n") != std::string::npos,
+          "white text on red, which GFX draws without that background, lights its pixels on the black console as before");
+
+    LoggerScreen *logger = new LoggerScreen("Log");
+    logger->setTimestampEnabled(true);
+    logger->setBackgroundColor(0x4208);
+    M1Shield.setScreen(logger);
+    takeCalls();
+    logger->warn("Low");
+    std::string calls = takeCalls();
+    CHECK(calls.find("A setTextColor 0000 0001\n") != std::string::npos && calls.find("A setTextColor 0001") == std::string::npos,
+          "a logger screen on that background draws the gray time and the yellow warning dark on it");
+    logger->setBackgroundColor(0x0000);
+    logger->cls();
+    takeCalls();
+    logger->err("Lost");
+    logger->debug("Retry");
+    calls = takeCalls();
+    CHECK(calls.find("A setTextColor 0001 0000\n") != std::string::npos && calls.find("A setTextColor 0000") == std::string::npos,
+          "and on black every color of its lines lit, as before");
+
+    startShield("A", 320, 240);
+    console = new ConsoleScreen();
+    console->setBackgroundColor(0x4208);
+    M1Shield.setScreen(console);
+    CHECK(printed(console, "Hi").find("A setTextColor FFFF 4208\n") != std::string::npos, "a color panel draws the white text on that background as it is set");
+    console->setTextColor(0x4208, 0x4208);
+    CHECK(printed(console, "Hi").find("A setTextColor 4208 4208\n") != std::string::npos, "and text in the color of its own background as well");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 static void testLoggerLineStart()
 {
     printf("a log line after other text\n");
@@ -1754,6 +1822,7 @@ void testScreenFlow()
     testConsoleStick();
     testConsoleTextSize();
     testConsoleOverlayRestore();
+    testConsoleMonoColors();
     testLoggerLineStart();
     testLoggerReplay();
     testLoggerReplayLogged();

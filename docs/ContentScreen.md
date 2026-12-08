@@ -211,6 +211,12 @@ What to know about them:
 - Only the pixels of the characters are drawn. Text that replaces other text needs the area cleared first.
 - `drawTextF()` and `drawSecondaryTextF()` have the display read the text from flash. Nothing is copied to the heap.
 
+```cpp
+static uint16_t _visibleTextColor(uint16_t color, uint16_t background);
+```
+
+Protected. The color to draw text of `color` in on `background`, both raw RGB565, on the display being drawn. A 1-bit panel such as the SSD1306 lights a pixel for a color or leaves it dark, so text whose color comes out as the background does would not be seen: there it returns black or white, whichever reads on the background, as `rgb565TextColorOn(background, true)` picks it. Every other combination, and every color panel, gets `color` back. It is for a `_drawContent()` that paints its own background with colors the sketch sets: [TextFileViewer](TextFileViewer.md) passes its text color through it before `drawText()`, and [ConsoleScreen](ConsoleScreen.md) does the same for its text.
+
 ### Clearing
 
 ```cpp

@@ -27,19 +27,6 @@ constexpr uint8_t LINE_CUT_DOTS = 3;
 // Columns from one tab stop to the next, as on the console
 constexpr uint8_t TAB_COLUMNS = 4;
 
-// The color text is drawn in on a background, both raw RGB565, on the display
-// being drawn. A 1-bit panel lights a pixel for a color or not, so a color
-// that comes out as the background does would leave the text unseen: there
-// the text is black or white, whichever reads on the background.
-static uint16_t visibleTextColor(uint16_t color, uint16_t background)
-{
-    if (M1Shield.isMonochrome() && M1Shield.convertColor(color) == M1Shield.convertColor(background))
-    {
-        return rgb565TextColorOn(background, true);
-    }
-    return color;
-}
-
 // Most memory one page may take. A page is held as rows of one fixed width:
 // of each line the characters that one row of the display shows, a terminator
 // and a byte of ROW_ flags. What a line has to the left or right of them is
@@ -544,8 +531,8 @@ void TextFileViewer::_drawContent()
 
     // The text, and the status line and the marks, in colors that show on
     // the background of this display
-    const uint16_t textColor = visibleTextColor(_textColor, _backgroundColor);
-    const uint16_t statusColor = visibleTextColor(UI_COLOR_STATUS_FG, _backgroundColor);
+    const uint16_t textColor = _visibleTextColor(_textColor, _backgroundColor);
+    const uint16_t statusColor = _visibleTextColor(UI_COLOR_STATUS_FG, _backgroundColor);
 
     // Last row belongs to the status line, as high as a line of the text.
     // Where a line does not fit above such a row, the status line, which is

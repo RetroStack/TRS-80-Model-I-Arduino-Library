@@ -214,6 +214,7 @@ _clearErrorState	KEYWORD2
 _hasErrorState	KEYWORD2
 _drawContentMessage	KEYWORD2
 _fillContentArea	KEYWORD2
+_visibleTextColor	KEYWORD2
 _drawHeader	KEYWORD2
 _drawFooterHints	KEYWORD2
 _syncFooterHints	KEYWORD2
