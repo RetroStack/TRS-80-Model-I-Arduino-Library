@@ -96,7 +96,7 @@ A complete screen management system for building interactive applications:
 
 Comprehensive SD card file operations with integrated browsing and viewing capabilities:
 
-- [**FileBrowser**](FileBrowser.md) - SD card file and directory browser with automatic file type detection and viewer selection.
+- [**FileBrowser**](FileBrowser.md) - SD card file and directory browser that opens each file in the text or hex viewer by its extension.
 - [**TextFileViewer**](TextFileViewer.md) - Paged text file viewer with horizontal scrolling and optional auto-paging for displaying SD card text files.
 - [**BinaryFileViewer**](BinaryFileViewer.md) - Hexadecimal binary file viewer with ASCII representation for examining SD card binary files.
 

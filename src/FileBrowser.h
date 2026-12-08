@@ -109,15 +109,15 @@ public:
     bool open() override; // Initialize and load directory
 
     // Configuration
-    bool addTextExtension(String extension);                         // Add file extension to open with TextFileViewer; false when it is not in the list afterwards: no room or memory for it
+    bool addTextExtension(String extension);                         // Add file extension to open with TextFileViewer, in lower case and without one leading dot, with a warning for more than 3 characters; one in the list already is not added again; false when it is not in the list afterwards: no room or memory for it
     bool addTextExtension(const char *extension);                    // Add file extension to open with TextFileViewer, from a C string; false as above
     bool addTextExtensionF(const __FlashStringHelper *extension);    // Add file extension to open with TextFileViewer, from FlashString (F() macro); false as above
     void clearTextExtensions();                                      // Empty the list of text extensions: every file then opens with BinaryFileViewer
     bool resetTextExtensions();                                      // Put the built-in list of text extensions back: log and txt; false, the list as it was, without the memory for it
-    bool setTextExtensions(const String *extensions, uint8_t count); // Set text extensions array; false for a null array, which changes nothing, and when fewer than count could be stored
+    bool setTextExtensions(const String *extensions, uint8_t count); // Replace the list of text extensions, each in lower case and without one leading dot; a count of 0 empties it; false for a null array, which changes nothing, and when fewer than count could be stored
 
     // Directory navigation
-    bool navigateToDirectory(String directory);        // Public method to navigate to directory
+    bool navigateToDirectory(String directory);        // Go to a folder and list it; false, with the browser left in the folder it was in, when it cannot be entered or listed
     bool navigateToDirectory(const char *directory);   // Navigate to directory, from a C string
     bool navigateToDirectoryF(const __FlashStringHelper *directory); // Navigate to directory, from FlashString (F() macro)
     String getCurrentDirectory() const;                // Get current directory path

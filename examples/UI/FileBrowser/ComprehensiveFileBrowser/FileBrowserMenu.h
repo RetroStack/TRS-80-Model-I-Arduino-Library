@@ -18,10 +18,10 @@ private:
     static FileBrowser *_create(); // Creates the browser a file viewer leads back to: a TextOnlyBrowser
 
 protected:
-    bool _isValidFile(const String &filename) override;
+    bool _isValidFile(const String &filename) override; // Whether a file is listed: only a .TXT or .LOG file
 
 public:
-    TextOnlyBrowser();
+    TextOnlyBrowser(); // Constructor: sets the title and the factory of the browser a viewer leads back to
 };
 
 // Main menu for selecting different browser configurations
@@ -31,11 +31,11 @@ private:
     static Screen *_backToMenu(void *context); // Where the menu button leads from a browser: a fresh menu
 
 protected:
-    Screen *_getSelectedMenuItemScreen(int index) override;
-    const __FlashStringHelper *_getMenuItemConfigValueF(uint8_t index) override;
+    Screen *_getSelectedMenuItemScreen(int index) override;                      // Build the browser for a row, which leads back here; nothing for the menu button
+    const __FlashStringHelper *_getMenuItemConfigValueF(uint8_t index) override; // Note at the right of a row: how its browser is set up
 
 public:
-    FileBrowserMenu();
+    FileBrowserMenu(); // Constructor: sets title and rows
 };
 
 #endif /* FILE_BROWSER_MENU_H */

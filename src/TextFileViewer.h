@@ -89,7 +89,7 @@ public:
     void setAutoPaging(bool enabled);        // Same as setAutoPagingEnabled()
     void setTextColor(uint16_t color);       // Set text color
     void setBackgroundColor(uint16_t color); // Set background color of the content area
-    void setTextSize(uint8_t size);          // Set text size
+    void setTextSize(uint8_t size);          // Set text size; 0 is taken as 1
     uint16_t getTextColor() const;           // Get text color
     uint16_t getBackgroundColor() const;     // Get background color of the content area
     uint8_t getTextSize() const;             // Get text size
@@ -111,7 +111,7 @@ public:
     uint32_t getFileSize() const;     // Get the size of the file in bytes at the last count that reached its end; 0 before the first
     const char *getFilename() const;  // Get the path of the file, as it was given; "" where its copy found no memory
     bool isAutoPagingEnabled() const; // Check if auto-paging is enabled
-    bool isFileLoaded() const;        // Check if file data is available
+    bool isFileLoaded() const;        // Check if the file was counted and has a line
 
     // File operations
     bool refreshFile(); // Refresh file information and current page

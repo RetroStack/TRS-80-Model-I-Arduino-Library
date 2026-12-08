@@ -154,7 +154,8 @@ What it does not cover:
 
 | Caller                                                                                                | Call                             | Why                                                                          |
 | ----------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------- |
-| `TextFileViewer` (every page, every auto-refresh check)                                               | `open()`                         | Opens one file per operation; the mount is reused                            |
+| `TextFileViewer` (every page)                                                                         | `open()`                         | Opens one file per operation; the mount is reused                            |
+| `TextFileViewer` (auto-paging check, while a mount is remembered)                                     | `SD.open()`, then `open()` once  | No mount every second for a missing or empty file; `open()` names the cause  |
 | `BinaryFileViewer` (every page)                                                                       | `open()`                         | Same                                                                         |
 | `Model1.dumpMemoryToSD()`, `ROM.dumpROMToSD()`, `ROM.dumpAllROMsToSD()`                               | `remount()`                      | Removes the old file with `SD.remove()` before writing, see above            |
 | `Video.captureToSD()`                                                                                 | `open()`                         | Opens one file per operation; also learns whether the file is already there  |
@@ -189,7 +190,7 @@ A sketch that calls one of them without the include does not link. The error nam
 undefined reference to `sketch_needs_include_SDCard_h_for_the_SD_card()'
 ```
 
-Add `#include <SDCard.h>` to the sketch. `M1Shield.getSDCardSelectPin()` and the deselect of pin 49 in `M1Shield.begin()` need no include and work in every sketch. Under the hood each `.cpp` file of the library that uses the card starts with `#if __has_include(<SD.h>)`, which is true exactly when a header of the sketch has brought the SD library in; [Troubleshooting](Troubleshooting.md#undefined-reference-to-sketch_needs_include_sdcard_h_for_the_sd_card) has what to do when the error stays after the include was added.
+Add `#include <SDCard.h>` to the sketch. `M1Shield.getSDCardSelectPin()` and the deselect of pin 49 in `M1Shield.begin()` need no include and work in every sketch. Under the hood each `.cpp` file of the library that uses the card gates its SD code with `#if __has_include(<SD.h>)`, which is true exactly when a header of the sketch has brought the SD library in: the whole file, or in `Model1.cpp`, `Video.cpp` and `M1Shield.cpp` the include of `SD.h` and the functions that use the card, which are otherwise the stubs that leave this link error ([CONTRIBUTING.md](../CONTRIBUTING.md#conventions) has the rule); [Troubleshooting](Troubleshooting.md#undefined-reference-to-sketch_needs_include_sdcard_h_for_the_sd_card) has what to do when the error stays after the include was added.
 
 ## Notes
 

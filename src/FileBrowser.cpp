@@ -1328,8 +1328,9 @@ bool FileBrowser::resetTextExtensions()
     return true;
 }
 
-// Set text extensions array. False for a null array, which changes nothing,
-// and when fewer than count could be stored.
+// Replace the list of text extensions; a count of 0 empties it. False for a
+// null array, which changes nothing, and when fewer than count could be
+// stored.
 bool FileBrowser::setTextExtensions(const String *extensions, uint8_t count)
 {
     if (!extensions)
@@ -1362,7 +1363,8 @@ bool FileBrowser::setTextExtensions(const String *extensions, uint8_t count)
     return stored == count;
 }
 
-// Public method to navigate to directory
+// Go to a folder and list it; false, with the browser left in the folder it
+// was in, when it cannot be entered or listed
 bool FileBrowser::navigateToDirectory(String directory)
 {
     return _navigateToDirectory(directory);

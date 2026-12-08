@@ -576,6 +576,25 @@ the code. The release commit gives this entry its version, date and title.
   `normalizePath()` also refuses a null argument and a buffer of less than 2
   bytes. The bench entry "What the file screens log of a card that fails"
   expects the lines the file screens log today, without `SD card status`.
+- **Docs:** the pages on the card, the loggers and the viewers say what the
+  code does. `docs/SDCard.md` says that the auto-paging check of
+  `TextFileViewer` opens the file with `SD.open()` and goes through
+  `SDCard.open()` only when it does not open, and with `docs/Compatibility.md`
+  that `Model1.cpp`, `Video.cpp` and `M1Shield.cpp` gate only their SD
+  functions, where both said every such file starts with the test.
+  `docs/ILogger.md` cuts the `F()` forms at 254 characters on a logger that
+  does not override `_format()`, and its `CountingLogger` example calls
+  `_format()` in its level methods in place of a formatter of its own. The
+  `SDCardLogger` example quotes its stop lines in full, `SimpleTextFileViewer`
+  says that the progress bar moves only for a file of more than 16384 bytes,
+  and `docs/TextFileViewer.md` that a byte from `0x80` up shows as a symbol
+  of the font. The page and both text viewer examples call
+  `setAutoPagingEnabled()`; `setAutoPaging()` stays. The comments of
+  `TextFileViewer::setTextSize()` and `isFileLoaded()`,
+  `FileBrowser::addTextExtension()`, `setTextExtensions()` and
+  `navigateToDirectory()`, and `CompositeLogger::removeLogger()` say what
+  they do and return, and `docs/README.md` no longer credits `FileBrowser`
+  with detecting file types: it picks the viewer by the extension.
 
 ### Added
 

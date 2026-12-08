@@ -73,7 +73,7 @@ TextFileViewer *FileViewerMenu::_createFileViewer(const __FlashStringHelper *fil
 
     // Configure the viewer
     viewer->setTitleF(title);
-    viewer->setAutoPaging(autoPaging);
+    viewer->setAutoPagingEnabled(autoPaging);
 
     // Different colors for different file types
     if (autoPaging)

@@ -54,7 +54,7 @@ viewer->setBackScreen(_backToMenu);
 
 // Configure the viewer
 viewer->setTitleF(title);
-viewer->setAutoPaging(autoPaging);
+viewer->setAutoPagingEnabled(autoPaging);
 ```
 
 The class of the sketch lets the library draw the page and then adds to it:

@@ -561,7 +561,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setAutoPaging(bool enabled)` // Same as setAutoPagingEnabled()
 - `void setTextColor(uint16_t color)` // Set text color
 - `void setBackgroundColor(uint16_t color)` // Set background color of the content area (raw RGB565)
-- `void setTextSize(uint8_t size)` // Set text size (affects line height and character width)
+- `void setTextSize(uint8_t size)` // Set text size (affects line height and character width); 0 is taken as 1
 - `uint16_t getTextColor() const` // Get the text color (raw RGB565)
 - `uint16_t getBackgroundColor() const` // Get the background color of the content area (raw RGB565)
 - `uint8_t getTextSize() const` // Get the text size
@@ -579,7 +579,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `uint32_t getFileSize() const` // Get the size of the file in bytes at the last count that reached its end; 0 before the first
 - `const char* getFilename() const` // Get the path of the file, as it was given; "" where its copy found no memory
 - `bool isAutoPagingEnabled() const` // Check if auto-paging is enabled
-- `bool isFileLoaded() const` // Check if file is loaded
+- `bool isFileLoaded() const` // Check if the file was counted and has a line
 - `bool refreshFile()` // Refresh file information and current page
 - `bool open() override` // Initialize and load file
 - `void close() override` // Cleanup resources
@@ -621,13 +621,13 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `explicit FileBrowser(const __FlashStringHelper* directoryOrPath, const __FlashStringHelper* targetFile = nullptr, bool restrictToRoot = false)` // The same from FlashStrings (F() macro); a null targetFile selects none
 - `explicit FileBrowser(decltype(nullptr), const char* targetFile = nullptr, bool restrictToRoot = false)` // The same for a directoryOrPath of nullptr, which the two forms above would both take: the top of the card, or no root it can use
 - `~FileBrowser() override` // Destructor
-- `bool addTextExtension(String extension)` // Add file extension to open with TextFileViewer; false when it is not in the list afterwards: no room or memory for it
+- `bool addTextExtension(String extension)` // Add file extension to open with TextFileViewer, in lower case and without one leading dot, with a warning for more than 3 characters; one in the list already is not added again; false when it is not in the list afterwards: no room or memory for it
 - `bool addTextExtension(const char* extension)` // Add file extension to open with TextFileViewer, from a C string; false as above
 - `bool addTextExtensionF(const __FlashStringHelper* extension)` // Add file extension to open with TextFileViewer, from FlashString (F() macro); false as above
 - `void clearTextExtensions()` // Empty the list of text extensions: every file then opens with BinaryFileViewer
 - `bool resetTextExtensions()` // Put the built-in list of text extensions back: log and txt; false, the list as it was, without the memory for it
-- `bool setTextExtensions(const String* extensions, uint8_t count)` // Set text extensions array; false for a null array, which changes nothing, and when fewer than count could be stored
-- `bool navigateToDirectory(String directory)` // Public method to navigate to directory
+- `bool setTextExtensions(const String* extensions, uint8_t count)` // Replace the list of text extensions, each in lower case and without one leading dot; a count of 0 empties it; false for a null array, which changes nothing, and when fewer than count could be stored
+- `bool navigateToDirectory(String directory)` // Go to a folder and list it; false, with the browser left in the folder it was in, when it cannot be entered or listed
 - `bool navigateToDirectory(const char* directory)` // Navigate to directory, from a C string
 - `bool navigateToDirectoryF(const __FlashStringHelper* directory)` // Navigate to directory, from FlashString (F() macro)
 - `String getCurrentDirectory() const` // Get current directory path
@@ -1061,8 +1061,8 @@ has no data members and no destructor of its own.
 - `CompositeLogger()` // Constructor initializing empty logger list
 - `bool addLogger(ILogger* logger)` // Add a logger to the composite logger (max 8 loggers); false for no logger, this logger itself, one that is registered already or a full list
 - `bool addLogger(ILogger& logger)` // Add logger given by reference, with the same refusals
-- `bool removeLogger(ILogger* logger)` // Remove specific logger from composite
-- `bool removeLogger(ILogger& logger)` // Remove specific logger given by reference
+- `bool removeLogger(ILogger* logger)` // Remove specific logger from composite; true when it was registered
+- `bool removeLogger(ILogger& logger)` // Remove specific logger given by reference; true when it was registered
 - `void clearLoggers()` // Remove all registered loggers
 - `uint8_t getLoggerCount() const` // Get number of registered loggers
 - `bool hasLogger(const ILogger* logger) const` // Check if specific logger is registered

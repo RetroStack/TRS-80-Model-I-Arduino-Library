@@ -29,8 +29,8 @@ public:
 
     bool addLogger(ILogger *logger);    // Add a logger to the composite logger; false for no logger, this logger itself, one that is registered already or a full list
     bool addLogger(ILogger &logger);    // Add a logger given by reference; false for this logger itself, one that is registered already or a full list
-    bool removeLogger(ILogger *logger); // Remove a specific logger from the composite logger
-    bool removeLogger(ILogger &logger); // Remove a specific logger given by reference
+    bool removeLogger(ILogger *logger); // Remove a specific logger from the composite logger; true when it was registered
+    bool removeLogger(ILogger &logger); // Remove a specific logger given by reference; true when it was registered
     void clearLoggers();                // Remove all registered loggers
     uint8_t getLoggerCount() const;     // Get the number of currently registered loggers
 

@@ -227,7 +227,7 @@ void TextFileViewer::setBackgroundColor(uint16_t color)
     }
 }
 
-// Set text size and lay the file out again for it; 0 is ignored
+// Set text size and lay the file out again for it; 0 is taken as 1
 void TextFileViewer::setTextSize(uint8_t size)
 {
     // A size of 0 is taken as 1, as ConsoleScreen takes it: it would divide

@@ -102,8 +102,8 @@ void setup()
     viewer->setBackgroundColor(0x0000); // Black background
     viewer->setTextSize(1);             // Size 1 text
 
-    // Enable auto-paging for log files (checks for updates every second)
-    viewer->setAutoPaging(false); // Set to true for log files that are being appended
+    // Auto-paging, a check of the file once a second, stays off here
+    viewer->setAutoPagingEnabled(false); // Set to true for log files that are being appended
 
     // Set title
     viewer->setTitleF(F("Text File Viewer"));

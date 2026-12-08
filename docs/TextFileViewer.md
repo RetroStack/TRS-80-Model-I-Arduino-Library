@@ -113,7 +113,7 @@ bool resetHorizontalScroll();
 
 `scrollRight()` moves the view 5 columns to the right, as long as the longest line of the page reaches beyond it. `scrollLeft()` moves it 5 columns back, and `resetHorizontalScroll()` to the first column. At either end of the range nothing happens, and `scrollLeft()` and `scrollRight()` return `false`; they return `true` when the view moved. `resetHorizontalScroll()` returns `true` when the view is at the first column afterwards, also when it was there already, which reads nothing. The page holds only the columns in view, so every step reads the page from the card again, and a step whose page cannot be read leaves the view where it was and returns `false`; see [Read Errors](#read-errors).
 
-A line ends at a line feed, at a carriage return, which is how the text files of a TRS-80 end their lines, or at the two as CR LF; the line end itself is not shown. A tab moves the rest of the line on to the next tab stop, every 4 columns as on the console, and another control byte, DEL among them, shows as a dot. Bytes of 0 are left out. A line is kept up to its 512th column, a tab counting the columns it fills. A longer line is cut there, and its last three columns show dots; a line of exactly 512 columns is whole, also when it ends in CR LF.
+A line ends at a line feed, at a carriage return, which is how the text files of a TRS-80 end their lines, or at the two as CR LF; the line end itself is not shown. A tab moves the rest of the line on to the next tab stop, every 4 columns as on the console, and another control byte, DEL among them, shows as a dot. Bytes of 0 are left out. A byte from `0x80` up, such as a graphics character of a TRS-80 file, is drawn as whatever symbol the font of the display has for its code; the [hex viewer](BinaryFileViewer.md#what-the-screen-shows) shows a dot for it. A line is kept up to its 512th column, a tab counting the columns it fills. A longer line is cut there, and its last three columns show dots; a line of exactly 512 columns is whole, also when it ends in CR LF.
 
 ## Following a File
 
@@ -260,8 +260,8 @@ void setup() {
     // Created here, not as a global: M1Shield owns the screen from now on
     TextFileViewer *viewer = new (std::nothrow) TextFileViewer(F("/LOGS/BOOT.LOG"));
     if (viewer != nullptr) {
-        viewer->setTextColor(0x07E0); // Green, as a raw RGB565 value
-        viewer->setAutoPaging(true);  // Follow the file
+        viewer->setTextColor(0x07E0);       // Green, as a raw RGB565 value
+        viewer->setAutoPagingEnabled(true); // Follow the file
     }
 
     if (M1Shield.setScreen(viewer)) { // Refuses a null pointer
