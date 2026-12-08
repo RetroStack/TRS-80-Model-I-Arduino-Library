@@ -695,16 +695,7 @@ void ConsoleScreen::_waitForPagingIfNeeded()
 bool ConsoleScreen::_pollPaging()
 {
     uint16_t pressed = _pollButtons(_pagingUsesButtons() ? BUTTON_ANY : (BUTTON_LEFT | BUTTON_RIGHT));
-
-    const JoystickDirection moved = M1Shield.wasJoystickMoved();
-    if (moved == LEFT || moved == UP_LEFT || moved == DOWN_LEFT)
-    {
-        pressed |= JOYSTICK_LEFT;
-    }
-    else if (moved == RIGHT || moved == UP_RIGHT || moved == DOWN_RIGHT)
-    {
-        pressed |= JOYSTICK_RIGHT;
-    }
+    pressed |= _pollStickSide();
 
     if (_servicePagingButtons(pressed))
     {

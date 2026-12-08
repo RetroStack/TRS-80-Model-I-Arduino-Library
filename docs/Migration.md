@@ -112,6 +112,7 @@ What changes for a sketch written for 2.3.0. The section collects these changes 
 Without a message:
 
 - **`Display_SSD1306` on I2C** asks its address once the driver has started the panel. With nothing on J5, or with the panel at another address, `M1Shield.begin(displayProvider)` and `addDisplay()` return `false` where they returned `true`, and log `cannot create the panel`; the sketch then draws on the stand-in that draws nothing, not into a framebuffer that reaches no panel. A sketch whose OLED is optional checks the result, as it does for an SH1106, and one whose panel is strapped to 0x3D gives that address: `Display_SSD1306 displayProvider(false, 0x3D);` ([Display_SSD1306](DisplayProvider.md#display_ssd1306)).
+- **`confirm()`** takes the joystick as an answer while the joystick is active: to the left, the diagonals on that side included, `CONFIRM_LEFT`, to the right `CONFIRM_RIGHT`. Up and down still leave the dialog waiting, and so does a stick held to one side as the dialog opens, until it has been at the center. A sketch that activates the joystick and needs a confirmation that only a button answers asks with `M1Shield.deactivateJoystick()` before it and `M1Shield.activateJoystick()` after it; the push of the joystick answers `CONFIRM_RIGHT` also then ([Confirmations](ContentScreen.md#confirmations)).
 
 ## See Also
 

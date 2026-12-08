@@ -38,6 +38,20 @@ the code. The release commit gives this entry its version, date and title.
   return `false` and log `cannot create the panel`. On SPI nothing changes.
   A sketch with the provider takes about 40 bytes of flash more. Bench check
   owed.
+- **ContentScreen:** the joystick answers `confirm()` toward the label it is
+  pushed to. The dialog draws `<Cancel` at the left and `OK>` at the right,
+  but pushed to either side the stick did nothing, and to a user who drives
+  the shield with it the dialog looked frozen: only its push answered, with
+  the right choice. While the joystick is active, a direction on the left
+  side, the diagonals included, now answers `CONFIRM_LEFT` and one on the
+  right `CONFIRM_RIGHT`, so a nudge of the stick answers a confirmation; up
+  and down still do not. Only a direction the stick newly enters answers: a
+  stick held to one side as the dialog opens answers only after it has been
+  at the center, and a push that turns into the diagonal beside it answers
+  once. `ConsoleScreen` shares its reading of the stick through the new
+  protected `_pollStickSide()`. `alert()` stays acknowledged by the buttons
+  and the push alone. A sketch with `confirm()` takes about 120 bytes of
+  flash more. Bench check owed.
 
 ### Fixed
 

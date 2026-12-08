@@ -356,7 +356,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void alert(const char* text)` // Show blocking alert dialog with cyan background, the message wrapped to as many lines as it needs; any button dismisses it
 - `void alert(String text)` // Show blocking alert from String object
 - `void alertF(const __FlashStringHelper* text)` // Show blocking alert from FlashString
-- `ConfirmResult confirm(const char* text, const char* leftText = "Cancel", const char* rightText = "OK")` // Show blocking confirmation dialog with magenta background, the message wrapped to as many lines as it needs; LEFT answers the left choice, RIGHT and SELECT the right one
+- `ConfirmResult confirm(const char* text, const char* leftText = "Cancel", const char* rightText = "OK")` // Show blocking confirmation dialog with magenta background, the message wrapped to as many lines as it needs; LEFT, MENU and the stick to the left answer the left choice, RIGHT, SELECT, the push and the stick to the right the right one
 - `ConfirmResult confirm(String text, String leftText = "Cancel", String rightText = "OK")` // Show confirmation with String objects
 - `ConfirmResult confirmF(const __FlashStringHelper* text)` // Show confirmation with a FlashString and the buttons "Cancel" and "OK"
 - `ConfirmResult confirmF(const __FlashStringHelper* text, const __FlashStringHelper* leftText, const __FlashStringHelper* rightText)` // Show confirmation with FlashStrings
@@ -427,6 +427,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void _expireNotification()` // End a notification whose time is up, looking at most every 200 ms, and put back what it covered: loop() calls it, and a screen that waits in a loop of its own
 - `virtual void _restoreOverlayContent(uint16_t top, uint16_t height)` // Draw again what an overlay band covered of the primary content area, after the rows it took above the footer were cleared (default: the primary content; ConsoleScreen blanks its rows among them)
 - `uint16_t _pollButtons(uint16_t buttons)` // Poll the buttons named by their ActionTaken bits, once each, and return the bits of those that were pressed; alert(), confirm() and the console paging prompt wait through it
+- `uint16_t _pollStickSide()` // Poll the stick once through M1Shield.wasJoystickMoved() and return the side a direction it newly entered lies on: JOYSTICK_LEFT, JOYSTICK_RIGHT, or 0 for up, down, none or an inactive joystick; confirm() and the console paging prompt read the stick through it
 - `uint8_t _getButtonItemCount() const` // Get number of button items (for derived classes like ButtonScreen)
 - `const char* _getButtonItem(uint8_t index) const` // Get button item text by index (for derived classes like ButtonScreen)
 

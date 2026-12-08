@@ -592,7 +592,7 @@ void alert(String text);
 void alertF(const __FlashStringHelper *text);
 ```
 
-Show a message in black on cyan and wait until it is acknowledged. The message is centered in the band, with no marker beside it, since no single button is the one to press. **Any of the seven buttons acknowledges it**: Menu, Select, Left, Right, Up, Down and the push button of the joystick. The directions of the joystick do not.
+Show a message in black on cyan and wait until it is acknowledged. The message is centered in the band, with no marker beside it, since no single button is the one to press. **Any of the seven buttons acknowledges it**: Menu, Select, Left, Right, Up, Down and the push button of the joystick. The directions of the joystick do not, so that a nudge of the stick cannot dismiss it unread.
 
 ### Confirmations
 
@@ -607,14 +607,16 @@ ConfirmResult confirmF(const __FlashStringHelper *text, const __FlashStringHelpe
 
 Show a question in black on magenta with two answers, `<leftText` at the left edge and `rightText>` at the right one, and wait for one of them.
 
-| Button                                                    | Result                 |
-| --------------------------------------------------------- | ---------------------- |
-| Left, Menu                                                | `CONFIRM_LEFT`         |
-| Right, Select, the push of the joystick                   | `CONFIRM_RIGHT`        |
-| Left or Menu together with Right, Select or the push      | `CONFIRM_LEFT`         |
-| Up, Down, the directions of the joystick                  | None: the dialog stays |
+| Button                                                               | Result                 |
+| -------------------------------------------------------------------- | ---------------------- |
+| Left, Menu, the joystick to the left                                 | `CONFIRM_LEFT`         |
+| Right, Select, the push of the joystick, the joystick to the right   | `CONFIRM_RIGHT`        |
+| Left or Menu together with Right, Select or the push                 | `CONFIRM_LEFT`         |
+| Up, Down, the joystick straight up or down                           | None: the dialog stays |
 
 Menu, the back key, gives the safe answer, and the push of the joystick counts as Select, as it does in a menu and in an alert. The push answers also while the joystick is not active.
+
+The stick answers toward the label it is pushed to, and only while the joystick is active. To the left is any direction on the left side of the center, `UP_LEFT` and `DOWN_LEFT` among them, and to the right likewise. Only a direction the stick newly enters answers, as `M1Shield.wasJoystickMoved()` reads it: one that was held as the dialog opened answers only after the stick has been at the center. One push answers once, also when it turns into the diagonal beside its direction on the way, and a push that starts straight up or down does not answer even when it turns into a diagonal.
 
 `confirmF()` with the message alone has the answers "Cancel" and "OK", like the other two forms. With answers of its own all three arguments are texts from flash.
 
@@ -647,9 +649,9 @@ public:
 
 ### What Both Have in Common
 
-- **They block.** The call returns when the dialog is answered. Until then nothing else runs: not `M1Shield.loop()`, not the `loop()` of the screen, no notification ends and no console page is turned. The buttons are polled every 10 ms.
+- **They block.** The call returns when the dialog is answered. Until then nothing else runs: not `M1Shield.loop()`, not the `loop()` of the screen, no notification ends and no console page is turned. The buttons, and for a confirmation the joystick, are polled every 10 ms.
 - **They need an open screen.** On a screen that is not active, and for a `nullptr` text, `alert()` returns at once without showing anything and `confirm()` returns `CONFIRM_LEFT`. So does `confirmF()` for a `nullptr` text, and when there is no memory for the copies of its texts. A label that is `nullptr` is no label, in `confirmF()` as in `confirm()`: the dialog shows nothing at that end. A `String` without text, as one that found no memory or one made from `nullptr`, which the board cannot tell apart, counts as `nullptr`, for the message and for each label, and one error in the log says that a `String` argument has no text; it is skipped, and counted, while less than 800 bytes are free between the heap and the stack. Do not call them from a constructor.
-- **A held button does not answer.** A press counts once: the button that opened the dialog answers it only after it was let go and pressed again. A button that a confirmation does not listen to, Up or Down, is not polled either; if it is still held when the dialog is answered, the screen gets it in `actionTaken()` afterwards. A Menu press during a confirmation is its answer and does not reach `actionTaken()` afterwards. A button, or a direction of the joystick, that is held as the dialog opens or as it is answered is not repeated afterwards: it sends nothing more until it has been let go, the joystick until it has been at the center, as after a change of screens.
+- **A held button does not answer.** A press counts once: the button that opened the dialog answers it only after it was let go and pressed again. The joystick held to one side as a confirmation opens answers it only after it has been at the center and is pushed again. A button that a confirmation does not listen to, Up or Down, is not polled either; if it is still held when the dialog is answered, the screen gets it in `actionTaken()` afterwards. A Menu press during a confirmation is its answer and does not reach `actionTaken()` afterwards. A button, or a direction of the joystick, that is held as the dialog opens or as it is answered is not repeated afterwards: it sends nothing more until it has been let go, the joystick until it has been at the center, as after a change of screens.
 - **Long messages are wrapped.** The dialog takes the place of the footer. A message breaks at spaces and at `\n`, also at the `\r\n` of a text from a file, and a word longer than a line is split. Every further line makes the dialog higher by a line of text, upward over the content, at most up to the top of the content area. A message that needs more lines than that is drawn in size 1 where the dialog has size 2, and ends in `...` on its last line when it still does not fit. The message of a confirmation stands between the two answers when it fits there on one line; otherwise it has rows of its own above them. Answers that are together wider than the display are cut and end in `...`.
 - **What they covered comes back.** A notification that is showing is ended first. When the dialog is answered, the footer is drawn again, and so are the rows of the content area it rose over, by [`_restoreOverlayContent()`](#overlay-band).
 - **Size and memory.** The text has size 2, and size 1 on a small display. On a display without a footer, which is every small display except under a `ButtonScreen`, the dialog starts at the bottom of the content area. The C-string forms allocate nothing. The `String` and flash forms hold copies of their texts on the heap while the dialog is shown.
@@ -666,6 +668,7 @@ void _restoreOverlayBand();
 void _expireNotification();
 virtual void _restoreOverlayContent(uint16_t top, uint16_t height);
 uint16_t _pollButtons(uint16_t buttons);
+uint16_t _pollStickSide();
 ```
 
 Protected. Notifications and dialogs draw into the overlay band, and a derived class can show a band of its own with the same helpers, as `ConsoleScreen` does for its paging prompt.
@@ -677,6 +680,7 @@ Protected. Notifications and dialogs draw into the overlay band, and a derived c
 - `_expireNotification()` ends a notification whose time is up and puts back what it covered, with `_restoreOverlayBand()`. It looks at most every 200 ms. `loop()` calls it; a screen that waits in a loop of its own calls it there, so that a notification ends on time while it waits. `ConsoleScreen` does so while `print()` waits for a page to be turned.
 - `_restoreOverlayContent()` draws again what a band covered of the primary content area. `ContentScreen` calls it inside a render pass after it has cleared those rows, `height` of them from `top` down, across the display. The default draws the primary content, or the error state in its place; the secondary content and the borders follow by themselves. Override it in a screen that cannot draw its content a second time. `ConsoleScreen` does: it keeps no copy of its text, so it only fills the rows it is given.
 - `_pollButtons()` polls the buttons named by their `ActionTaken` bits once each and returns the bits of those that were pressed; `BUTTON_ANY` names all seven. A press counts once however long the button is held. A press that is polled here is taken: `M1Shield.loop()` does not send it to `actionTaken()` as well.
+- `_pollStickSide()` polls the joystick once through `M1Shield.wasJoystickMoved()` and says on which side of the center a direction it has newly entered lies: `JOYSTICK_LEFT` for `LEFT`, `UP_LEFT` and `DOWN_LEFT`, `JOYSTICK_RIGHT` for the three on the right, and 0 for straight up or down, for none, and always while the joystick is not active. The direction is taken, as a polled press is: nothing more comes until the stick has been at the center, and a direction `M1Shield.loop()` has sent already gives none while the stick stays in it. `confirm()` and the paging prompt of `ConsoleScreen` read the stick through it.
 
 ```cpp
 class PromptScreen : public ContentScreen {

@@ -1148,6 +1148,116 @@ static void testConfirm()
     M1Shield.getRenderManager().removeRenderTarget(&second);
 }
 
+// The stick on a confirmation and on an alert
+static void testConfirmStick()
+{
+    printf("the stick on a confirmation\n");
+
+    startShield("A", 320, 240);
+    ProbeScreen *probe = openProbe("Probe");
+    M1Shield.activateJoystick();
+
+    // Each direction 100 ms into the dialog and back at the center 100 ms
+    // later; a LEFT at 500 ms answers a dialog the stick leaves waiting
+    struct Push
+    {
+        const char *name;
+        int x;
+        int y;
+    };
+    static const Push PUSHES[] = {{"left", 0, 512}, {"right", 1023, 512}, {"up", 512, 0}, {"down", 512, 1023}, {"up-left", 0, 0}, {"up-right", 1023, 0}, {"down-left", 0, 1023}, {"down-right", 1023, 1023}};
+    std::string answers;
+    for (const Push &push : PUSHES)
+    {
+        settle();
+        fakeTapeAnalog(100, FAKE_PIN_JOYSTICK_X, push.x);
+        fakeTapeAnalog(100, FAKE_PIN_JOYSTICK_Y, push.y);
+        fakeTapeAnalog(200, FAKE_PIN_JOYSTICK_X, 512);
+        fakeTapeAnalog(200, FAKE_PIN_JOYSTICK_Y, 512);
+        tapePress(500, FAKE_PIN_LEFT);
+        const unsigned long start = millis();
+        const ConfirmResult result = probe->confirm("Delete file?");
+        answers += std::string(answers.empty() ? "" : "; ") + push.name + ((result == CONFIRM_LEFT) ? " left" : " right") + after(start);
+    }
+    checkText(answers, "left left after 100 ms; right right after 100 ms; up left after 500 ms; down left after 500 ms; up-left left after 100 ms; up-right right after 100 ms; down-left left after 100 ms; down-right right after 100 ms",
+              "with the joystick active the stick to the left, a diagonal on the left included, answers the left choice and the stick to the right the right one; up and down do not answer, and the dialog waits on, here for a LEFT at 500 ms");
+
+    // A stick held right since before the dialog, sent by loop(), and a RIGHT
+    // at 4 s in case nothing else answers
+    settle();
+    fakeBoard().analogInput[FAKE_PIN_JOYSTICK_X] = 1023;
+    M1Shield.loop();
+    fakeTapeAnalog(1000, FAKE_PIN_JOYSTICK_X, 512);
+    fakeTapeAnalog(2000, FAKE_PIN_JOYSTICK_X, 0);
+    fakeTapeAnalog(2100, FAKE_PIN_JOYSTICK_X, 512);
+    tapePress(4000, FAKE_PIN_RIGHT);
+    unsigned long start = millis();
+    ConfirmResult result = probe->confirm("Delete file?");
+    checkText(std::string((result == CONFIRM_LEFT) ? "left" : "right") + after(start), "left after 2000 ms",
+              "a stick held right since before the confirmation does not answer it; at the center at 1 s and pushed left at 2 s it answers the left choice");
+
+    // One push to the left that leans into up-left on its way, while a second
+    // confirmation follows the first at once
+    settle();
+    fakeTapeAnalog(100, FAKE_PIN_JOYSTICK_X, 0);
+    fakeTapeAnalog(150, FAKE_PIN_JOYSTICK_Y, 0);
+    fakeTapeAnalog(250, FAKE_PIN_JOYSTICK_X, 512);
+    fakeTapeAnalog(250, FAKE_PIN_JOYSTICK_Y, 512);
+    tapePress(600, FAKE_PIN_RIGHT);
+    tapePress(1000, FAKE_PIN_MENU);
+    start = millis();
+    std::string turned;
+    for (uint8_t dialog = 0; dialog < 2; dialog++)
+    {
+        result = probe->confirm("Delete file?");
+        turned += std::string(turned.empty() ? "" : "; ") + ((result == CONFIRM_LEFT) ? "left" : "right") + after(start);
+    }
+    checkText(turned, "left after 100 ms; right after 600 ms",
+              "a push to the left that turns into up-left is one answer: the turn does not answer the confirmation that follows at once, which waits for the RIGHT at 600 ms");
+
+    // One push up that leans into up-left on its way
+    settle();
+    fakeTapeAnalog(100, FAKE_PIN_JOYSTICK_Y, 0);
+    fakeTapeAnalog(150, FAKE_PIN_JOYSTICK_X, 0);
+    fakeTapeAnalog(250, FAKE_PIN_JOYSTICK_X, 512);
+    fakeTapeAnalog(250, FAKE_PIN_JOYSTICK_Y, 512);
+    tapePress(600, FAKE_PIN_RIGHT);
+    start = millis();
+    result = probe->confirm("Delete file?");
+    checkText(std::string((result == CONFIRM_LEFT) ? "left" : "right") + after(start), "right after 600 ms",
+              "a push up that turns into up-left does not answer: within one push the turn is no input of its own, and the dialog waits for the RIGHT at 600 ms");
+
+    // The stick leaves an alert waiting, pushed to each of the four sides
+    settle();
+    fakeTapeAnalog(100, FAKE_PIN_JOYSTICK_X, 0);
+    fakeTapeAnalog(200, FAKE_PIN_JOYSTICK_X, 512);
+    fakeTapeAnalog(300, FAKE_PIN_JOYSTICK_X, 1023);
+    fakeTapeAnalog(400, FAKE_PIN_JOYSTICK_X, 512);
+    fakeTapeAnalog(500, FAKE_PIN_JOYSTICK_Y, 0);
+    fakeTapeAnalog(600, FAKE_PIN_JOYSTICK_Y, 512);
+    fakeTapeAnalog(700, FAKE_PIN_JOYSTICK_Y, 1023);
+    fakeTapeAnalog(800, FAKE_PIN_JOYSTICK_Y, 512);
+    tapePress(900, FAKE_PIN_SELECT);
+    start = millis();
+    probe->alert("Disk full");
+    checkText(after(start), " after 900 ms", "the directions of the stick do not acknowledge an alert, also while the joystick is active: SELECT at 900 ms does");
+
+    // With the joystick not active the stick is not read
+    M1Shield.deactivateJoystick();
+    settle();
+    fakeTapeAnalog(100, FAKE_PIN_JOYSTICK_X, 0);
+    fakeTapeAnalog(200, FAKE_PIN_JOYSTICK_X, 512);
+    fakeTapeAnalog(300, FAKE_PIN_JOYSTICK_X, 1023);
+    fakeTapeAnalog(400, FAKE_PIN_JOYSTICK_X, 512);
+    tapePress(500, FAKE_PIN_RIGHT);
+    start = millis();
+    result = probe->confirm("Delete file?");
+    checkText(std::string((result == CONFIRM_LEFT) ? "left" : "right") + after(start), "right after 500 ms",
+              "with the joystick not active the stick pushed left and right does not answer a confirmation: the RIGHT at 500 ms does");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 // refresh() called inside a render pass draws on the target of the pass and
 // leaves the push to it, as the other drawing helpers of the screens do
 static void testRefreshInsidePass()
@@ -1651,6 +1761,7 @@ void testScreenFlow()
     testAutoForwardNowhere();
     testAlert();
     testConfirm();
+    testConfirmStick();
     testRefreshInsidePass();
     testFooterHeight();
     testFittedLineEnds();

@@ -218,6 +218,7 @@ protected:
     void _expireNotification();                                  // End a notification whose time is up, looking at most every 200 ms, and put back what it covered: loop() calls it, and a screen that waits in a loop of its own
     virtual void _restoreOverlayContent(uint16_t top, uint16_t height); // Draw again what a band covered of the primary content area, after the rows it took above the footer, from top down, were cleared (virtual for screens that cannot redraw their content)
     uint16_t _pollButtons(uint16_t buttons);                     // Poll the buttons named by their bits of ActionTaken, once each, and return the bits of those that were pressed
+    uint16_t _pollStickSide();                                   // Poll the stick once through M1Shield.wasJoystickMoved() and return the side a direction it newly entered lies on: JOYSTICK_LEFT, JOYSTICK_RIGHT, or 0 for up, down or none
 
     uint8_t _getButtonItemCount() const;             // Get number of button items (for derived classes)
     const char *_getButtonItem(uint8_t index) const; // Get button item text by index (for derived classes)
@@ -272,7 +273,7 @@ public:
     void alertF(const __FlashStringHelper *text); // Show alert from FlashString (F() macro)
 
     // Confirmation system methods
-    // Blocking confirmation dialog with magenta background; LEFT and MENU answer the left choice, RIGHT, SELECT and the push of the stick the right one
+    // Blocking confirmation dialog with magenta background; LEFT, MENU and the active stick to the left answer the left choice, RIGHT, SELECT, the push and the active stick to the right the right one
     ConfirmResult confirm(const char *text, const char *leftText = "Cancel", const char *rightText = "OK");                             // Show character string with left/right button messages
     ConfirmResult confirm(String text, String leftText = "Cancel", String rightText = "OK");                                            // Show confirmation from Arduino String objects
     ConfirmResult confirmF(const __FlashStringHelper *text);                                                                            // Show confirmation from FlashString (F() macro) with the buttons "Cancel" and "OK"

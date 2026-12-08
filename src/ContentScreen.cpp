@@ -1687,6 +1687,28 @@ uint16_t ContentScreen::_pollButtons(uint16_t buttons)
     return pressed;
 }
 
+// Poll the stick once and say on which side of the center a direction it has
+// newly entered lies
+//
+// M1Shield.wasJoystickMoved() reads it, and takes the direction: nothing more
+// comes until the stick has been at the center, a direction that loop() has
+// sent already gives none, and while the joystick is not active the stick is
+// not read. LEFT, UP_LEFT and DOWN_LEFT are JOYSTICK_LEFT, the three on the
+// right JOYSTICK_RIGHT; straight up or down, and no direction, are 0.
+uint16_t ContentScreen::_pollStickSide()
+{
+    const JoystickDirection moved = M1Shield.wasJoystickMoved();
+    if (moved == LEFT || moved == UP_LEFT || moved == DOWN_LEFT)
+    {
+        return JOYSTICK_LEFT;
+    }
+    if (moved == RIGHT || moved == UP_RIGHT || moved == DOWN_RIGHT)
+    {
+        return JOYSTICK_RIGHT;
+    }
+    return 0;
+}
+
 // Height of the band the overlays draw into
 uint16_t ContentScreen::_getOverlayHeight() const
 {
@@ -1968,15 +1990,27 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
                            M1Shield.display();
                        });
 
-    // Block execution until a button that answers is pressed. UP and DOWN
-    // are not polled: they do not answer. What is held as the wait begins,
-    // and when it is answered, sends nothing more until it has been let go,
-    // as in alert(); UP or DOWN pressed meanwhile is not held by the kernel
-    // yet and reaches the screen afterwards.
+    // Block execution until a button that answers is pressed, or the active
+    // stick newly enters a direction on the left or the right side, which
+    // answers as LEFT or RIGHT does. UP and DOWN are not polled: they do not
+    // answer, nor does the stick straight up or down. What is held as the
+    // wait begins, and when it is answered, sends nothing more until it has
+    // been let go, as in alert(); UP or DOWN pressed meanwhile is not held by
+    // the kernel yet and reaches the screen afterwards.
     M1Shield.dropHeldInput();
     while (true)
     {
-        const uint16_t pressed = _pollButtons(BUTTON_LEFT | BUTTON_MENU | BUTTON_RIGHT | BUTTON_SELECT | BUTTON_JOYSTICK);
+        uint16_t pressed = _pollButtons(BUTTON_LEFT | BUTTON_MENU | BUTTON_RIGHT | BUTTON_SELECT | BUTTON_JOYSTICK);
+
+        const uint16_t side = _pollStickSide();
+        if (side == JOYSTICK_LEFT)
+        {
+            pressed |= BUTTON_LEFT;
+        }
+        else if (side == JOYSTICK_RIGHT)
+        {
+            pressed |= BUTTON_RIGHT;
+        }
 
         ConfirmResult result;
         if (_confirmAnswerOf(pressed, result))

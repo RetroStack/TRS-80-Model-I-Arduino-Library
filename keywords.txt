@@ -162,6 +162,7 @@ _drawOverlayBand	KEYWORD2
 _restoreOverlayBand	KEYWORD2
 _expireNotification	KEYWORD2
 _pollButtons	KEYWORD2
+_pollStickSide	KEYWORD2
 _getButtonItemCount	KEYWORD2
 _getButtonItem	KEYWORD2
 setBackScreen	KEYWORD2
