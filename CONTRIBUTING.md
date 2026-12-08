@@ -85,7 +85,7 @@ fix(examples): colours are passed raw
 feat: mute and minimum level on every logger
 ```
 
-A type (`fix`, `feat`, `refactor`, `docs`, `test`, `ci`, `chore`, `style`, and `release` for the commit that sets a version, see [RELEASING.md](RELEASING.md)), a scope in parentheses where it helps, a colon, and then what is true once the commit is in. No capital to start it unless it is a name, and no full stop. `!` after the type marks a breaking change. The body says what changed and why, wrapped at 72 columns. Older commits also use `strings`, `index` and `logging`; a new commit takes one of the types above.
+A type (`fix`, `feat`, `refactor`, `perf` for smaller or faster code that does the same, `build` for `library.properties`, linkage and compile flags, `docs`, `test`, `ci`, `chore`, `style`, and `release` for the commit that sets a version, see [RELEASING.md](RELEASING.md)), a scope in parentheses where it helps, a colon, and then what is true once the commit is in. No capital to start it unless it is a name, and no full stop. `!` after the type marks a breaking change. The body says what changed and why, wrapped at 72 columns. Older commits also use `strings`, `index` and `logging`; a new commit takes one of the types above.
 
 ## Changelog
 

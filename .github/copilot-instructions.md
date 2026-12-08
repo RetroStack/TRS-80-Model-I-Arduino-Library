@@ -160,6 +160,7 @@ Each of these has one home. Use it instead of writing the value or the text agai
 - **Copy prevention**: a class that must not be copied deletes its copy constructor and copy assignment, `= delete`, in its public section, where the compiler names them in its error.
 - **Destructors**: a destructor of a class that derives from one with a virtual destructor is written `~X() override;`, without `virtual`; an overriding method is written `override`, without `virtual`, as well.
 - **File-local code**: a function that only its `.cpp` uses is `static`. A class that only its `.cpp` uses goes into an anonymous namespace there.
+- **Text helpers**: a new helper that writes text takes its inputs first, then the buffer and its size last: `char *buffer, uint8_t size` for a buffer of up to 255 bytes and `size_t size` above, as `hintTexts()` and `fitPathTail()` do. A helper whose output has a fixed size names its `*_SIZE` constant in its comment instead of taking a size. Existing helpers keep their signatures.
 
 ### Log Lines
 
@@ -351,11 +352,13 @@ void BadMenuScreen::loop() {
 - Use docs/ClassName.md format for each class
 - Include complete API reference, usage examples, and implementation notes
 - Cross-reference related classes and concepts
+- One H1, then a "Table of Contents" that lists every H2 in page order, and "See Also" as the last H2; ASCII only. `python3 extras/tools/doc-check.py --toc docs/Page.md` prints the table of contents of a page, and `doc-check.py` checks these rules and every relative link of `docs/`
 
 ### Example Documentation
 
 - README.md files should be primary documentation
-- Include "What You'll Learn" and "What It Does" sections
+- One H1 that ends in "Example" for a sketch, or "Examples" for the index of a folder, then these H2 sections in this order: "What You'll Learn", "What It Does", "Controls" (optional), "Hardware Requirements", "The Code" (optional), "Sample Output" (optional), "See Also". No other H2, and ASCII only
+- A `cpp` block is an excerpt of a sketch file in the README's folder or below: its lines stand there one after the other, each with the same indentation added. `extras/tools/readme-check.py` checks these rules, the links, and that every sketch folder holds a README.md and its `<Sketch>.wbench`
 
 ## Testing and Validation
 

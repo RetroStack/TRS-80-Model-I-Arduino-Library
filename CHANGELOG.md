@@ -682,6 +682,14 @@ the code. The release commit gives this entry its version, date and title.
   less flash in `ComprehensiveFileBrowser`. A sketch with a logger keeps the
   formatter for its log lines: `SimpleFileBrowser` is 2 bytes smaller. The
   notification reads as before.
+- **Project:** `CONTRIBUTING.md` names `perf` and `build` among the commit
+  types, as the commits of 2.3.0 use them. `.github/copilot-instructions.md`
+  states the shape of a docs page and of an example README that
+  `doc-check.py` and `readme-check.py` enforce, where it asked only for two
+  sections of a README, and that a new helper that writes text takes its
+  inputs first and the buffer and its size last, the size as `uint8_t` for a
+  buffer of up to 255 bytes and as `size_t` above. The helpers of `utils.h`
+  keep their signatures.
 
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 

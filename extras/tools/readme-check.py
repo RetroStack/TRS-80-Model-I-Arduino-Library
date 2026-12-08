@@ -3,7 +3,9 @@
 Usage: python3 extras/tools/readme-check.py [<tree>] [<README> ...]   (paths relative to the tree)
 
 <tree> is taken when the first argument is a folder; without one, the repository that holds this
-script. Without READMEs, every README.md under examples/ is checked, and so is every folder under
+script. A README has one H1 that ends in "Example" or "Examples", and its H2 sections are those of
+ORDER, in that order, each at most once, with all of REQUIRED among them; Controls, The Code and
+Sample Output may be left out, and no other H2 may stand. Every character is ASCII. Without READMEs, every README.md under examples/ is checked, and so is every folder under
 examples/ that holds a .ino: it has to hold a README.md and <folder>.wbench, the Patchbay bench of the
 sketch, beside <folder>.ino.
 A cpp block is an excerpt: its lines stand in a .ino, .h or .cpp file in the README's folder or below,
