@@ -18,7 +18,7 @@ Read the [safety warnings](../../docs/PinMapping.md#safety-warnings) and [TEST S
 - **Set-up** - what to connect and what to run.
 - **Expected** - the reading that confirms what the code or the documentation says. Any other reading is a finding: open an issue, or follow [SECURITY.md](../../SECURITY.md) when it can damage hardware.
 - **Source** - the code or the page the check is about, and why the statement is not yet certain.
-- **Result** - empty until the check is done. Fill in the reading, the date and the hardware: the board revision of the Model I, with or without the TEST modification, the shield revision and the panel.
+- **Result** - empty until the check is done. Fill in the reading, the date and the hardware: the board revision of the Model I, with or without the TEST modification, the shield revision and the panel. Without a pull request, send them with the [hardware report form](https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues/new?template=hardware_report.yml), which has a field for a bench check.
 
 Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](../../docs/PinMapping.md#pin-mapping-table).
 

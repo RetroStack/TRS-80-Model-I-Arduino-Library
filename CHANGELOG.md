@@ -638,6 +638,15 @@ the code. The release commit gives this entry its version, date and title.
   `COPY_REFUSED` for ranges of more than half the address space that
   overlap at both ends. `Model1.copyMemory()` copies in the direction it
   gives, and the native tests check that same decision.
+- **Project:** a hardware report form collects what ran, or did not, on which
+  panel, shield and Model I, the checksums of a ROM set that `SimpleROM`
+  does not name, which the warning of `identifyROM()` asks for in a hardware
+  report on GitHub, and the readings of the checks of `extras/bench/README.md`
+  from testers who cannot open a pull request. `docs/Compatibility.md`
+  records what such reports say beside the bench tests of the owner, and
+  `docs/Troubleshooting.md` and the bench page point to the form. The
+  placeholder of its library version is one of the places `test_version`
+  compares with `library.properties`.
 
 ### Changed
 

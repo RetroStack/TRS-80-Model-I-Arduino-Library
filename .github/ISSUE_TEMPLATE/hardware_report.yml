@@ -1,0 +1,69 @@
+name: Hardware report
+description: The library ran, or did not, on your panel, shield or Model I, or SimpleROM does not name your ROM set
+title: "Hardware report: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `docs/Compatibility.md` records the panels that ran on the shield and the Model I revisions the library ran on, and `identifyROM()` names the ROM sets of its table. Reports made with this form fill them in. A ROM set that SimpleROM does not name, a panel module that runs or does not, a Model I or a clone the library answers on, and the reading of a check of `extras/bench/README.md` are all welcome here.
+
+        A bug goes in the bug report form. A defect that can damage a Model I or the shield is not reported here: see `SECURITY.md` in the repository.
+  - type: input
+    id: library-version
+    attributes:
+      label: Library version
+      description: 'The version that was built. A verbose compile prints it as `Using library TRS-80 Model1 at version ... in folder: ...`, and the SupportReport example prints it at run time. If you cloned the repository, add the commit.'
+      placeholder: "2.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Did it run?
+      options:
+        - "Yes"
+        - "No"
+        - Partly
+        - Only the ROM checksums are reported
+    validations:
+      required: true
+  - type: input
+    id: board
+    attributes:
+      label: Board
+      description: The library supports the Arduino Mega 2560 only. Say whether yours is an original or a clone.
+      placeholder: "Mega 2560 R3, clone with CH340"
+  - type: input
+    id: shield
+    attributes:
+      label: Shield revision
+      description: The revision of your M1Shield (the Gerber files in `Shield/` are Rev 1.5), or `direct wiring` if you use none.
+  - type: input
+    id: display
+    attributes:
+      label: Display provider and panel
+      description: The `Display_...` class in the sketch, the controller, the resolution and the size of the module, its marking or where it came from, and the header it is on, J4 (SPI) or J5 (I2C).
+      placeholder: "Display_ST7789_320x240, 2.0 inch 320x240 ST7789 module on J4"
+  - type: input
+    id: model1
+    attributes:
+      label: Model I revision
+      description: Board revision or clone, and whether the TEST signal modification from `docs/TESTMod.md` is fitted.
+  - type: textarea
+    id: rom
+    attributes:
+      label: SimpleROM output
+      description: What the SimpleROM example prints on the Serial Monitor at 115200 baud, the name of the ROM set and the checksum of each ROM, and what the ROMs are, as far as you know. A sketch with a logger on `Model1` logs the four checksums of a set that `identifyROM()` does not know, and asks for them in a hardware report.
+      render: text
+  - type: textarea
+    id: bench-check
+    attributes:
+      label: Bench check
+      description: Optional. The heading of the check in `extras/bench/README.md` that you ran, with the reading, the date and the hardware, as its Result line asks.
+  - type: textarea
+    id: details
+    attributes:
+      label: What you ran and what happened
+      description: The example or the sketch of your own that you ran, and what it did on this hardware.
+    validations:
+      required: true

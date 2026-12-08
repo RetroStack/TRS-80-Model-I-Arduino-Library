@@ -98,7 +98,7 @@ Each provider sets up one variant of its controller in `create()`. A module of a
 | `Display_SH1106`         | J5 (I2C, the default) or J4 (SPI)   | `Adafruit_SH1106G` at 128x64; on I2C at 0x3C or the address given, after waiting half a second, switching the panel off and waiting another second | Not recorded      |
 | `Display_ILI9325`        | The pins of J4, as the provider has them | `Adafruit_ILI9325(cs, dc, rst)`, `begin()`, rotation 3; the driver is not published, so which bus the panel needs is not known                | Not recorded      |
 
-The last column is for the owner of the repository to fill in from bench tests: which module ran with which provider on revision 1.5 of the shield. OLED panels that stay blank after a cold start or after being plugged in again are [issue #19](https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues/19); [The Display Stays Blank](Troubleshooting.md#the-display-stays-blank) goes through the checks.
+The last column records which module ran with which provider on revision 1.5 of the shield, from the bench tests of the owner of the repository and from reports made with the [hardware report form](https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues/new?template=hardware_report.yml). OLED panels that stay blank after a cold start or after being plugged in again are [issue #19](https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues/19); [The Display Stays Blank](Troubleshooting.md#the-display-stays-blank) goes through the checks.
 
 ## Model I
 
@@ -108,7 +108,7 @@ The library reaches the Model I through its 40-pin edge connector, which has the
 - **The TEST modification.** On an unmodified Model I, taking the bus with TEST* does not keep the state of the machine for the moment it gets the bus back. [TEST Signal Fix](TESTMod.md) explains the cause and the modification that cures it, and when it is needed.
 - **Clones.** `identifyROM()` names the ROMs of the System-80, the LNW-80 and the HT-1080Z, so a sketch can tell them apart. Whether their bus works with the library has not been tried.
 
-None of this was measured for this page: it is read from the board files, the schematic of the shield and the source. Which revisions the library has run on is not recorded.
+None of this was measured for this page: it is read from the board files, the schematic of the shield and the source. Which revisions the library has run on is not recorded yet. A [hardware report](https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues/new?template=hardware_report.yml) adds one, and the four checksums of a ROM set that `identifyROM()` does not name, which can then join its table.
 
 ## Shield Revisions
 

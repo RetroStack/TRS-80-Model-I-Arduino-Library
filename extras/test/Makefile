@@ -62,10 +62,10 @@ test_RenderManager: test_RenderManager.cpp ../../src/RenderManager.cpp
 test_utils: test_utils.cpp ../../src/utils.cpp ../../src/ILogger.cpp
 	$(call build,$(filter %.cpp,$^))
 
-# library.properties, the two issue forms and CHANGELOG.md are prerequisites so
+# library.properties, the three issue forms and CHANGELOG.md are prerequisites so
 # that a version bump in any of them reruns the comparison; they are not
 # compiler inputs, and the filter drops them.
-test_version: test_version.cpp ../../library.properties ../../.github/ISSUE_TEMPLATE/bug_report.yml ../../.github/ISSUE_TEMPLATE/feature_request.yml ../../CHANGELOG.md
+test_version: test_version.cpp ../../library.properties ../../.github/ISSUE_TEMPLATE/bug_report.yml ../../.github/ISSUE_TEMPLATE/feature_request.yml ../../.github/ISSUE_TEMPLATE/hardware_report.yml ../../CHANGELOG.md
 	$(call build,$(filter %.cpp,$^))
 
 # SDCard.cpp is built against stub/SD.h; the test supplies the card behind it.

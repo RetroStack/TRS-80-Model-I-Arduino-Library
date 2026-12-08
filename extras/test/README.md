@@ -231,10 +231,10 @@ The hardware classes reach AVR registers and cannot run here. What they compute 
 
 It reads the other places that carry the version the same way, line by line:
 
-- The `placeholder:` of the field with `id: library-version` in `.github/ISSUE_TEMPLATE/bug_report.yml` and `.github/ISSUE_TEMPLATE/feature_request.yml` has to be the version of `library.properties`.
+- The `placeholder:` of the field with `id: library-version` in `.github/ISSUE_TEMPLATE/bug_report.yml`, `.github/ISSUE_TEMPLATE/feature_request.yml` and `.github/ISSUE_TEMPLATE/hardware_report.yml` has to be the version of `library.properties`.
 - The first `## ` heading of `CHANGELOG.md`, up to ` - `, has to be that version or `Unreleased`: between releases the newest entry is headed `## Unreleased`, and the release commit gives it the version ([RELEASING.md](../../RELEASING.md), step 3).
 
-A place that differs fails with the file and both values, as in `.github/ISSUE_TEMPLATE/bug_report.yml says 2.3.1, library.properties says 2.3.0`; a form without the placeholder fails as well. The four files are prerequisites of `test_version` in the `Makefile`.
+A place that differs fails with the file and both values, as in `.github/ISSUE_TEMPLATE/bug_report.yml says 2.3.1, library.properties says 2.3.0`; a form without the placeholder fails as well. The five files are prerequisites of `test_version` in the `Makefile`.
 
 ## What Is Covered - `test_text.cpp`
 

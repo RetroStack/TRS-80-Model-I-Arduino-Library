@@ -206,7 +206,7 @@ int main()
     }
 
     // The placeholder of the Library version field of each issue form
-    const char *const forms[] = {".github/ISSUE_TEMPLATE/bug_report.yml", ".github/ISSUE_TEMPLATE/feature_request.yml"};
+    const char *const forms[] = {".github/ISSUE_TEMPLATE/bug_report.yml", ".github/ISSUE_TEMPLATE/feature_request.yml", ".github/ISSUE_TEMPLATE/hardware_report.yml"};
     for (const char *form : forms)
     {
         char message[160];

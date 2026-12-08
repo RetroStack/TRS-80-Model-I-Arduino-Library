@@ -1,5 +1,5 @@
 # A blank issue stays open for questions; the two links lead to what is not
-# a bug report or a feature request
+# a bug report, a feature request or a hardware report
 blank_issues_enabled: true
 contact_links:
   - name: Report a security problem
