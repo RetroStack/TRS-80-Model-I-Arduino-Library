@@ -413,6 +413,17 @@ the code. The release commit gives this entry its version, date and title.
   that a sketch build with PlatformIO has not been tried, where it said that
   such a project builds and works, and `docs/Troubleshooting.md` quotes the
   start-up line of `M1Shield.begin()` with `<version>` in place of 2.3.0.
+- **Docs:** each open hardware check of `extras/bench/README.md` has its
+  Result line, as the page asks, and refers to the code as it is. The check
+  of free memory expected about 7200 bytes, the reading before 2.3.0; an
+  empty sketch leaves about 7990. The joystick check says that
+  `getJoystickDirection()` has none of the hysteresis of `M1Shield.loop()`,
+  the first frame of the hex viewer is expected to show "Loading...", two
+  checks name the functions that took the place of removed ones, and three
+  commit subjects are quoted as `git log` has them. `docs/Troubleshooting.md`
+  and `docs/Migration.md` write `ROM::dumpROMToSD()` and
+  `Video::captureToSD()`, and a bench check makes a `Video` object, where
+  they called the methods on the class name, which does not compile.
 
 ### Added
 

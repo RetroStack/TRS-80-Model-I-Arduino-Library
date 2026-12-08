@@ -100,7 +100,7 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 
 - **Set-up:** A sketch with `Model1.begin(2)` and its interrupt function that times a fixed loop with `micros()`, once before `Model1.activateTestSignal()` and once while TEST* is held. Then, with `Model1.begin()` and no refresh: write a pattern to RAM, hold TEST* for a time that grows from run to run, and read the pattern back.
 - **Expected:** The loop takes about five times as long while refresh runs. For the RAM there is no figure yet: note the longest time after which the pattern still reads back.
-- **Source:** `CTC_TRIGGER` and `Model1Class::_refreshNextMemoryRow()` in `src/Model1.cpp`. The slowdown is estimated from the load of the interrupt. [DRAM Refresh While the TEST Signal Is Active](../../docs/Model1.md#dram-refresh-while-the-test-signal-is-active) says that the retention time was not measured.
+- **Source:** `CTC_TRIGGER` and `Model1Class::nextUpdate()` in `src/Model1.cpp`. The slowdown is estimated from the load of the interrupt. [DRAM Refresh While the TEST Signal Is Active](../../docs/Model1.md#dram-refresh-while-the-test-signal-is-active) says that the retention time was not measured.
 - **Result:**
 
 ### The RGB LED under `begin(2)` while TEST* is held
@@ -170,8 +170,8 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 ### Joystick near its thresholds
 
 - **Set-up:** A sketch that prints `M1Shield.getJoystickX()` and `M1Shield.getJoystickY()` in a loop, for the readings, and `examples/M1Shield/SimpleM1Shield` for the directions it reports. Leave the stick at rest, then move it slowly through the readings 100 and 155.
-- **Expected:** At rest both readings stay well between 100 and 155. Note how far they wander, and whether a direction is reported more than once while the stick crosses a threshold slowly.
-- **Source:** `JOYSTICK_CENTER_MIN`, `JOYSTICK_CENTER_MAX` and `inputJoystickDirection()` in `src/InputKernel.cpp`. The thresholds have no hysteresis.
+- **Expected:** At rest both readings stay well between 100 and 155. Note how far they wander, and whether SimpleM1Shield, which reads `getJoystickDirection()`, reports a direction more than once while the stick crosses a threshold slowly.
+- **Source:** `JOYSTICK_CENTER_MIN`, `JOYSTICK_CENTER_MAX` and `inputJoystickDirection()` in `src/InputKernel.cpp`. `getJoystickDirection()` applies the thresholds afresh on every call, without the hysteresis that `M1Shield.loop()` and `wasJoystickMoved()` add with `JOYSTICK_HELD_MIN` and `JOYSTICK_HELD_MAX`, 110 and 145; that hysteresis is checked under [The joystick at the edge of the center and as it springs back](#the-joystick-at-the-edge-of-the-center-and-as-it-springs-back).
 - **Result:**
 
 ### A shield without a joystick
@@ -214,8 +214,8 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 ### Row selected when the file browser opens on a file
 
 - **Set-up:** `examples/UI/FileBrowser/ComprehensiveFileBrowser`, the entry that opens a folder with a file selected, on a 320x240 TFT.
-- **Expected:** The file is the selected row. Note whether the first row is seen selected for a frame before it.
-- **Source:** `FileBrowser::_findAndSelectFile()` in `src/FileBrowser.cpp`.
+- **Expected:** The file is the selected row, and the listing is drawn once: no frame shows another row selected first.
+- **Source:** `FileBrowser::_showDirectory()` and `FileBrowser::_updateMenuItems()` in `src/FileBrowser.cpp`, and `MenuScreen::_setMenuItems()` in `src/MenuScreen.cpp`, which draws the menu once with the row selected. The host test "a file browser that draws a listing once" counts the draws; nothing was looked at on a panel.
 - **Result:**
 
 ### Page prompt of the console
@@ -235,8 +235,8 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 ### First frame of the hex viewer on an OLED
 
 - **Set-up:** Open a `BinaryFileViewer` on an SSD1306 or an SH1106.
-- **Expected:** Note whether a frame without content shows before the first page.
-- **Source:** `BinaryFileViewer::open()` in `src/BinaryFileViewer.cpp`, which draws once before the page is read.
+- **Expected:** "Loading..." shows in the middle of the content area before the first page, and no frame without content. [The hex viewer's first frame](#the-hex-viewers-first-frame) has the whole check, on a TFT as well.
+- **Source:** `BinaryFileViewer::_drawContent()` in `src/BinaryFileViewer.cpp`, which draws "Loading..." until the first page is read.
 - **Result:**
 
 ### The serial mirror and input
@@ -258,7 +258,7 @@ Edge pins are the contacts of the Model I's edge connector, as in [Pin Mapping](
 ### Free memory of an empty sketch
 
 - **Set-up:** A sketch that does nothing but print `freeMemory()` from `utils.h` in `setup()`.
-- **Expected:** About 7200.
+- **Expected:** About 7990: the 8192 bytes of SRAM less the 192 bytes of static data that such a sketch takes, as arduino-cli 1.4.1 with Arduino AVR Boards 1.8.7 reports it ("Global variables use 192 bytes"), and less the few bytes of stack below `setup()`. The compiled code leaves 6 bytes of stack there, which makes 7994.
 - **Source:** `freeMemory()` in `src/utils.cpp`.
 - **Result:**
 
@@ -311,6 +311,8 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** `examples/M1Shield/ComprehensiveM1Shield` and `examples/M1Shield/SimpleM1Shield` with the serial monitor open, each on a TFT and on an OLED. In the first sketch press every button ten times, slowly and then as fast as you can, hold one for some seconds, and let one go slowly. In the second press every button, press the stick and move it.
 - **Expected:** First sketch: the statistics page is on the display when `setup()` has finished. Each press gives one `INPUT: ... pressed` line and letting go gives none, `Button Presses` on the page equals the presses made, and the page follows within about a second while it is up. Two presses of one button are never less than 40 ms apart. Note whether a fast tap is lost in the pass that writes the page, and how long that pass takes: time `drawCurrentMode()` with `millis()` for each page. Second sketch: the status line shows the text of the last Serial line at once, in full and with nothing left of the line before, also for `Joy Button: RELEASED` on a panel 128 pixels wide.
 - **Source:** `analyzeInputs()`, `updateAdvancedDisplay()` and `beginModeLine()` in `examples/M1Shield/ComprehensiveM1Shield/ComprehensiveM1Shield.ino`, and `reportInput()` and `drawStatus()` in `examples/M1Shield/SimpleM1Shield/SimpleM1Shield.ino`. Compiled only. The debounce is `inputButtonStep()` in `src/InputKernel.cpp`, which the native tests cover with made-up contacts; it was not seen on a switch. The time the lines of a page take is estimated at up to 0.1 s on a TFT 320 pixels wide and was not measured.
+- **Result:**
+
 ### `deactivateTestSignal()` leaves no bus pin driven
 
 - **Commit:** `fix: deactivateTestSignal() releases the bus pins whatever TEST* reads`
@@ -333,6 +335,8 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** An SH1106 panel of 128 x 64 on I2C, on J5 of the shield (SCL 21, SDA 20; the lines carry 5 V, see [Shield Headers](../../docs/PinMapping.md#shield-headers)). `examples/UI/Screen/SimpleScreen` with its SH1106 lines in place of the ST7789 ones. First the panel at its address 0x3C and the sketch with `Display_SH1106 displayProvider;`, then the panel strapped to 0x3D and the sketch with `Display_SH1106 displayProvider(false, 0x3D);`. With a second SH1106 at hand, one panel at each address: the second in a `DisplayRenderTarget` added with `M1Shield.addDisplay(target, -1, -1)`.
 - **Expected:** The screen appears on the panel in both runs, as it did at 0x3C before this change, and `begin()` returns `true`. With the address of the sketch and the strap not matching, `begin()` returns `false`. With two panels, both show the screen.
 - **Source:** `Display_SH1106::create()` in `src/Display_SH1106.h`, which sends the display-off command and the driver's `begin()` to the address given. Compiled only; no SH1106 at 0x3D was at hand.
+- **Result:**
+
 ### `triggerInterrupt()` lets go of the data bus before the stack write
 
 - **Commit:** `fix: triggerInterrupt() answers with interrupts off, frees D0-D7 in time`
@@ -363,6 +367,8 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** `examples/UI/ConsoleScreen/SimpleConsole` on an SSD1306 or SH1106 and, for comparison, on a TFT. Add a line that times one `println(F("..."))` of 30 characters with `micros()` and prints the time on `Serial`. Run it once built from the commit before this one and once from this one.
 - **Expected:** Before, the line takes 31 pushes of the whole 1 KB framebuffer, one for each character and one for the line end; after, one push. The time on the OLED drops to about a thirtieth, and the text appears as a whole line instead of character by character. What the console shows is the same in both builds. Note both times and the panel.
 - **Source:** `ConsoleScreen::_printFlash()` in `src/ConsoleScreen.cpp`. The draw calls were compared on the host: the screen-layer trace with a console scenario printing from flash gives every display the same calls before and after, with 31 pushes for such a line before and 1 after. How long a push takes on a panel was not measured.
+- **Result:**
+
 ### An empty ROM slot reads the same before and after a write
 
 - **Commit:** `fix: the data bus clears its direction before its pull-ups on release`
@@ -401,6 +407,8 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** Two parts. First, the shield without a Model I on its edge connector: a 10 kOhm resistor from J1 pin 24 (TEST*) to ground and a voltmeter across it, and a sketch that calls `Model1.begin()`, `Model1.activateTestSignal()`, `Model1.deactivateTestSignal()` and `Model1.end()` with a pause of five seconds after each. The same for WAIT* on J1 pin 34 with `activateWaitSignal()` and `deactivateWaitSignal()`, and for INT* on J1 pin 22 with `activateInterruptRequestSignal()` and `deactivateInterruptRequestSignal()`. Second, a running Model I and `examples/Model1/Model1/ComprehensiveModel1`, with a scope on TEST* (edge pin 23), WAIT* (edge pin 33) and INT* (edge pin 21).
 - **Expected:** First part, each line: about 1.1 V after `begin()`, the pull-up of the Mega against the resistor and nowhere near 5 V; 0 V while the signal is asserted; about 1.1 V again after the release; 0 V after `end()`. Second part: the three lines rest high, TEST* goes low for each take-over and back up after it, INT* goes low for each interrupt request, and the sketch prints what it printed before. Note the rise time of each line after a release: it shows whether the Model I has pull-ups of its own on these lines.
 - **Source:** `_setTestSignal()`, `_setWaitSignal()`, `_setInterruptRequestSignal()`, `_initExternalControlSignals()` and `_releaseExternalControlSignals()` in `src/Model1.cpp`. The pull-up of the Mega is 20 to 50 kOhm by its data sheet. The refusal of `activateTestSignal()` when TEST* does not read low after 5 us cannot be provoked safely: it takes a driver that overpowers the output of the Mega.
+- **Result:**
+
 ### A viewer page keeps 512 bytes of heap free beside it
 
 - **Commit:** `fix: one heap-headroom probe guards the browser and both viewers`
@@ -411,7 +419,7 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 
 ### The file browser after a card swap
 
-- **Commit:** `fix: FileBrowser opens folders through SDCard.open(), checks path copies and closes what it opened`
+- **Commit:** `fix: FileBrowser opens folders via SDCard.open(), closes what it opened`
 - **Set-up:** `examples/UI/FileBrowser/SimpleFileBrowser` with a logger on Serial and a line in `loop()` that prints `freeMemory()` every few seconds. A FAT16 card with folders two levels deep and an empty folder, and a FAT32 card. In a subfolder: pull the card, put it back, then enter a folder; again, then go up with `..` to the top folder. Pull the card and enter a folder. With the FAT32 card pulled, go up to the top folder ten times.
 - **Expected:** After a swap the folder is entered, and the top folder lists all its entries with the folder that was left selected. With the card pulled the notification says "No SD card", and after it is put back the next move works. `freeMemory()` is the same after the ten attempts on the pulled FAT32 card as before them. Entering the empty folder shows "Folder is empty", a little later than another folder.
 - **Source:** `FileBrowser::_navigateToDirectory()` and `FileBrowser::_loadDirectoryContents()` in `src/FileBrowser.cpp`, and `SDCardClass::open()` in `src/SDCard.cpp`. That the top folder of a FAT16 card answers from the cached block, and that the SD library allocates a block for a top folder it cannot open, is read from the SD library 1.3.0 and modelled in the host test; no swap was made on a board.
@@ -443,7 +451,7 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 
 ### The ILI9325 bus and the HX8357 mounting
 
-- **Commit:** `docs(examples): the 24 panel-selection blocks describe ST7735, ILI9325 and HX8357 correctly`
+- **Commit:** `docs(examples): panel-selection blocks describe ST7735, ILI9325, HX8357`
 - **Set-up:** `examples/UI/Screen/SimpleScreen` with `Display_ILI9325` selected and an ILI9325 panel on the display header of the shield (chip select 9, data/command 8, reset 38, and MOSI 51 and SCK 52); then the same sketch with `Display_HX8357` and an HX8357D panel. Note how each panel is wired and how it sits in its mounting.
 - **Expected:** The ILI9325 panel shows the screen at 320x240 when it is wired to those pins alone; if it needs a parallel bus instead, it stays blank, and the comment "pins as the SPI panels" holds for the provider but not for the panel. The HX8357 panel shows the screen upright at 320x480; note whether the mounting the panel is meant for is portrait, which is the reason the comment should give.
 - **Source:** `src/Display_ILI9325.h` creates `Adafruit_ILI9325(cs, dc, rst)`, the three-pin form of the SPI drivers; the driver header `Adafruit_ILI9325.h` is not published and was not read, so the bus is not settled by the code. `src/Display_HX8357.h` sets rotation 0 and reports 320x480; no file says why.
@@ -463,9 +471,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** `examples/Model1/ROM/ROMDumper` on the shield with a FAT32 card, a Model I with Level II ROMs switched on in the power order, Serial Monitor at 115200 baud. Run it twice without taking the card out, then once with the Model I switched off, once without a card, and once on a Model I without a ROM D if one is at hand. Read the files on a computer.
 - **Expected:** Five `written` lines. `ROMS.BIN` has 13312 bytes, `ROMA.BIN` to `ROMC.BIN` 4096 each and `ROMD.BIN` 1024; `ROMA.BIN`, `ROMB.BIN` and `ROMC.BIN` one after the other are byte for byte the first 12288 bytes of `ROMS.BIN`, and `ROMD.BIN` its last 1024. The second run replaces the files: the sizes stay the same and no second copy appears. With the Model I off the sketch prints the `Pin 17 reads LOW` line and writes nothing. Without a card each dump says `not written` after about four seconds, with `cannot mount the SD card (no card)` in the log. Without a ROM D, `ROMD.BIN` holds one byte value throughout. The Model I runs on after the dumps.
 - **Source:** `ROM::_dumpToSD()` in `src/ROM.cpp` and `Model1Class::dumpMemoryToSD()` in `src/Model1.cpp`, which removes an existing file before it writes. No dump to a card was run for this sketch; the sizes and the order follow from the code.
+- **Result:**
+
 ### Auto-paging when the card is pulled
 
-- **Commit:** `fix: auto-paging stops probing a missing card and retries a failed recount quietly`
+- **Commit:** `fix: auto-paging stops probing a missing card, retries a failed recount`
 - **Set-up:** `examples/UI/TextFileViewer/ComprehensiveTextFileViewer` showing a log on the card, with auto-paging switched on with SELECT. Pull the card and press buttons for ten seconds; put it back and press DOWN. Then, with the card in, have the sketch delete the file it shows and write it again a few seconds later.
 - **Expected:** Within about three seconds of pulling the card the viewer shows "No SD card" in place of the page, and from then on every press is taken at once. After the card is back DOWN shows the page again. With the file deleted the viewer shows "Cannot open file" and takes every press at once; once the file is written again its last page shows within a second or two.
 - **Source:** `TextFileViewer::loop()` and `TextFileViewer::_checkFileUpdate()` in `src/TextFileViewer.cpp`. That the SD library waits two seconds for an empty slot is read from its `SD_INIT_TIMEOUT` and modelled in the host test; nothing was timed on a board.
@@ -485,6 +495,8 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** `examples/UI/FileBrowser/ComprehensiveFileBrowser` with a `SerialLogger logger;` set by `M1Shield.setLogger(logger)` in `setup()`, and the Serial Monitor at the sketch's speed. Start without a card and press SELECT twice; put in a card without a FAT volume and press SELECT; put in a FAT card, open a text file and a binary file, and pull the card in each before pressing DOWN.
 - **Expected:** Opening without a card logs the warning "No SD card" and a debug line with the folder, and no line on what the card is. Each SELECT logs "SD card status: no card" about two seconds after the listing failed, and "SD card status: no FAT volume" for the unformatted card. Each viewer logs a debug line with the whole path of its file, `/DIR/NAME.EXT`, beside the warning. The display shows the same messages as before.
 - **Source:** `FileBrowser::actionTaken()` in `src/FileBrowser.cpp`, `TextFileViewer::_showProblem()` in `src/TextFileViewer.cpp` and `BinaryFileViewer::_showCurrentPage()` in `src/BinaryFileViewer.cpp`. Checked in the host test with a card whose slot never answers; a card that fails or lacks a volume was not tried, and what `getStatus()` reads for them comes from `SDCard.cpp`.
+- **Result:**
+
 ### A line about a failed allocation stays out of the heap
 
 - **Commit:** `fix: a failed allocation is logged only while the stack has room`
@@ -499,6 +511,8 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** A running Model I with Level II ROMs. A sketch with `Model1.begin(2)` and its interrupt function, Serial Monitor at 115200 baud. With the bus taken, time with `micros()` a fixed loop that makes no bus cycle, `Model1.printMemoryContents(Serial, 0x3C00, 1024)` and `rom.printROMContents(Serial, 0)`; time the loop once more with TEST* released.
 - **Expected:** The loop takes about 4.7 times as long while TEST* is held, as the refresh leaves the sketch 19 of every 90 processor cycles. The dump of 1024 bytes takes at least 0.4 seconds and the dump of ROM A at least 1.5 seconds; note how much longer each takes.
 - **Source:** [DRAM Refresh While the TEST Signal Is Active](../../docs/Model1.md#dram-refresh-while-the-test-signal-is-active) and the dump times in `docs/Model1.md` and `docs/ROM.md`. The 71 cycles of the interrupt are counted in the compiled code of the examples, against `CTC_TRIGGER` = 89 in `src/Model1.cpp`; the dump times count the serial line alone.
+- **Result:**
+
 ### Panels on the shield and edge pin 39 by revision
 
 - **Commit:** `docs: Compatibility covers Model I revisions and fitting a panel`
@@ -513,6 +527,8 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Set-up:** `examples/UI/BinaryFileViewer/SimpleBinaryFileViewer` with `firmware.bin` on the card, once on a TFT of 320 x 240 and once on a 128 x 64 OLED (SSD1306 or SH1106). Reset the Mega a few times and watch the content area while the screen opens.
 - **Expected:** "Loading..." shows in the middle of the content area before the first page of the dump replaces it, on both panels. On the OLED the screen is pushed once more than before; note whether that shows as a flicker, which decides whether reading the page before the first frame (UI-74) is worth a later change.
 - **Source:** `BinaryFileViewer::_drawContent()` in `src/BinaryFileViewer.cpp`. Checked in the host test and the draw-call trace, where the first frame of each hex scenario now has the note; nothing was looked at on a panel.
+- **Result:**
+
 ### The joystick at the edge of the center and as it springs back
 
 - **Commit:** `fix: the joystick has hysteresis`
@@ -536,7 +552,7 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 ### The dumps to a card after the SD code was gated
 
 - **Commit:** `perf(sd): build the SD code only into a sketch that includes SD`
-- **Set-up:** `examples/Model1/ROM/ROMDumper`, which includes `SDCard.h`, with a FAT card in the slot and a Model I switched on. Then a sketch of your own that includes `SDCard.h` and calls `Model1.dumpMemoryToSD(0x3C00, 1024, "VIDEO.BIN")` and `Video.captureToSD("SCREEN.TXT")`.
+- **Set-up:** `examples/Model1/ROM/ROMDumper`, which includes `SDCard.h`, with a FAT card in the slot and a Model I switched on. Then a sketch of your own that includes `SDCard.h` and calls `Model1.dumpMemoryToSD(0x3C00, 1024, "VIDEO.BIN")`, makes a `Video video;` and calls `video.captureToSD("SCREEN.TXT")`.
 - **Expected:** `ROMS.BIN` and `ROMA.BIN` to `ROMD.BIN` with the sizes and checksums the sketch prints, as before 2.3.0; `VIDEO.BIN` of 1024 bytes and `SCREEN.TXT` with the rows of the screen. The same sketch without `#include <SDCard.h>` does not link, and the error names `sketch_needs_include_SDCard_h_for_the_SD_card()`.
 - **Source:** the `#if __has_include(<SD.h>)` gates in `src/Model1.cpp`, `src/Video.cpp` and `src/SDCard.cpp`. CI checks the link error with `extras/ci/must-fail.sh`, and a build with the include was checked with arduino-cli; no dump was run on a card for this entry.
 - **Result:**

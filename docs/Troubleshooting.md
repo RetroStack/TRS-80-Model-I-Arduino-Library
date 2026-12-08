@@ -140,7 +140,7 @@ void loop() {
 | `SD_CARD_STATUS_CARD_ERROR`    | `card error`    | Something answers, but the card does not get through its initialization | Take the card out and put it back; try another card                    |
 | `SD_CARD_STATUS_NO_FAT_VOLUME` | `no FAT volume` | The card works, but the SD library finds no FAT16 or FAT32 volume on it | Format the card as FAT16 or FAT32. exFAT is not read                   |
 
-- **File names are 8.3.** The SD library opens names of up to 8 characters, a dot and up to 3 more, for the file and for every folder in its path: `notes.txt`, not `my_notes.text`. Every folder in the path has to exist; nothing creates it. A file that does not open is logged as `cannot open my_notes.text for writing (8.3 names only, in a folder that exists)` by `Model1.dumpMemoryToSD()`, `Video.captureToSD()` and `SDCardLogger`, as the SD library does not say which of the two it was. An `SDCardLogger` that was writing logs the same line when the card is pulled, with a name that is fine.
+- **File names are 8.3.** The SD library opens names of up to 8 characters, a dot and up to 3 more, for the file and for every folder in its path: `notes.txt`, not `my_notes.text`. Every folder in the path has to exist; nothing creates it. A file that does not open is logged as `cannot open my_notes.text for writing (8.3 names only, in a folder that exists)` by `Model1.dumpMemoryToSD()`, `Video::captureToSD()` and `SDCardLogger`, as the SD library does not say which of the two it was. An `SDCardLogger` that was writing logs the same line when the card is pulled, with a name that is fine.
 - **Entries that nobody put there.** A card a Mac has written lists `FSEVEN~1`, often `TRASHE~1`, and a twin of each file and folder copied to it, such as `_NOTE~2.TXT` beside `NOTES.TXT`. They are `.fseventsd`, `.Trashes` and the `._` files in which the Mac keeps what it knows about a file. The SD library lists them by their 8.3 short names, which have no dot in front, see [The Listing](FileBrowser.md#the-listing). In the Terminal of the Mac, before you eject the card, with the name of your card in place of `CARD`; a card without a label mounts as `NO NAME`, and the quotes keep a name with a space in one piece:
 
   ```sh
@@ -301,7 +301,7 @@ Model1.cpp:1769: undefined reference to `sketch_needs_include_SDCard_h_for_the_S
 collect2: error: ld returned 1 exit status
 ```
 
-The sketch calls a method that writes to or asks the SD card, such as `Model1.dumpMemoryToSD()`, `ROM.dumpROMToSD()`, `Video.captureToSD()` or `M1Shield.isSDCardInserted()`, but no header of the sketch brings the SD library into the build. Since 2.3.0 the library compiles its SD code only into a sketch that does, so that every other sketch is about 3.6 KB of flash and 609 bytes of SRAM smaller.
+The sketch calls a method that writes to or asks the SD card, such as `Model1.dumpMemoryToSD()`, `ROM::dumpROMToSD()`, `Video::captureToSD()` or `M1Shield.isSDCardInserted()`, but no header of the sketch brings the SD library into the build. Since 2.3.0 the library compiles its SD code only into a sketch that does, so that every other sketch is about 3.6 KB of flash and 609 bytes of SRAM smaller.
 
 **Fix:** add `#include <SDCard.h>` to the sketch, beside its other includes. [The SD Library in a Build](SDCard.md#the-sd-library-in-a-build) lists the headers that do the same and the methods that need one.
 

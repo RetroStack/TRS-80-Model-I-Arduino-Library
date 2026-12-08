@@ -97,7 +97,7 @@ Without a message:
 
 | Linker message | What changed | Write instead |
 | -------------- | ------------ | ------------- |
-| ``undefined reference to `sketch_needs_include_SDCard_h_for_the_SD_card()'`` | The SD code is compiled only into a sketch that includes `SDCard.h` or another header that brings the SD library in. `Model1.dumpMemoryToSD()`, the ROM dumps, `Video.captureToSD()`, `M1Shield.isSDCardInserted()` and `M1Shield.getSDCardStatus()` need it | `#include <SDCard.h>` in the sketch ([The SD Library in a Build](SDCard.md#the-sd-library-in-a-build)) |
+| ``undefined reference to `sketch_needs_include_SDCard_h_for_the_SD_card()'`` | The SD code is compiled only into a sketch that includes `SDCard.h` or another header that brings the SD library in. `Model1.dumpMemoryToSD()`, the ROM dumps, `Video::captureToSD()`, `M1Shield.isSDCardInserted()` and `M1Shield.getSDCardStatus()` need it | `#include <SDCard.h>` in the sketch ([The SD Library in a Build](SDCard.md#the-sd-library-in-a-build)) |
 
 Without a message:
 
