@@ -687,6 +687,20 @@ the code. The release commit gives this entry its version, date and title.
   list. `MenuScreen` frees its items and `ContentScreen` its button labels
   with it, so a sketch with a menu holds the loop once, about 40 bytes of
   flash less.
+- **Viewers:** SELECT reads the file again in a `BinaryFileViewer` that
+  shows an error in place of the dump, or the note that its file is empty,
+  as `refreshFile()` does, and the footer names it `[S] Retry`, as the file
+  browser names its own. SELECT did nothing there, and no button read an
+  empty file again. A subclass that handles SELECT first, as the
+  `HexDumpViewer` of the example does, keeps its own meaning. A
+  `TextFileViewer` whose file has no page, because it could not be counted
+  or is empty, names UP and DOWN `[^v] Retry` in place of `[^v] Page`, as
+  they count the file again there; SELECT stays the switch of auto-paging.
+  The new hint is `UI_HINT_REREAD`, right behind `UI_HINT_PAGE` in
+  `UIHints.h`, so the hints behind it count one higher.
+  `binaryViewerHints()` and `textViewerHints()` take a third and a fourth
+  argument for them, which default to `false`. A sketch with a
+  `BinaryFileViewer` takes about 120 bytes more flash.
 
 ### Changed
 

@@ -96,7 +96,7 @@ static void testTextRetry()
     fakeCard().inserted = false;
     TextFileViewer *viewer = openText("/GAMES/ZORK.TXT");
     checkText(shown(viewer), "ZORK.TXT|No SD card", "a viewer opened without a card says so in place of the page");
-    checkText(hints(viewer), "[^v] Page|[S] Auto", "its footer names UP and DOWN, which read the card again");
+    checkText(hints(viewer), "[^v] Retry|[S] Auto", "its footer names UP and DOWN as what they do there: they read the card again");
     fakeCard().inserted = true;
     press(FAKE_PIN_SELECT);
     checkText(shown(viewer), "ZORK.TXT|No SD card", "SELECT switches auto-paging and does not read the card");
@@ -120,9 +120,17 @@ static void testTextRetry()
     fakeCard().addFile("/EMPTY.TXT", "");
     viewer = openText("/EMPTY.TXT");
     checkText(shown(viewer), "EMPTY.TXT|File is empty", "a file without lines says that it is empty");
+    checkText(hints(viewer), "[^v] Retry|[S] Auto", "and its footer names UP and DOWN, which count it again");
     fakeCard().find("/EMPTY.TXT")->bytes = "Now it has a line\n";
     press(FAKE_PIN_DOWN);
     CHECK(holds(shown(viewer), "Now it has a line"), "and DOWN counts it again");
+
+    viewer = openText("/GAMES/ZORK.TXT");
+    fakeCard().failReads = true;
+    press(FAKE_PIN_DOWN);
+    fakeCard().failReads = false;
+    checkText(shown(viewer), "ZORK.TXT|Cannot read file", "a page that cannot be read says so in place of the text");
+    checkText(hints(viewer), "[^v] Page|[S] Auto", "and the footer keeps [^v] Page: the file has pages, which UP and DOWN turn to and read again");
     loadCard();
 }
 
@@ -466,6 +474,59 @@ static void testHexRefresh()
     loadCard();
 }
 
+// SELECT in a hex viewer: the file read again while an error or an empty file
+// is shown, as SELECT reads the card again in the browser
+static void testHexSelectRetry()
+{
+    printf("a hex viewer and SELECT\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    fakeCard().inserted = false;
+    BinaryFileViewer *viewer = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    viewer->setBackScreen([](void *) -> Screen * { return nullptr; });
+    M1Shield.setScreen(viewer);
+    CHECK(holds(shown(viewer), "|No SD card"), "a hex viewer opened without a card says so in place of the page");
+    checkText(hints(viewer), "[M] Back|[^v] Page|[<>] Ends|[S] Retry", "its footer names SELECT, which reads the file again, beside the directions, which do so as well");
+    fakeCard().inserted = true;
+    press(FAKE_PIN_SELECT);
+    CHECK(holds(shown(viewer), "|Page 1/4  00000000-00000097 of 00000258"), "SELECT reads the file once the card is in, and shows its first page");
+    checkText(hints(viewer), "[M] Back|[^v] Page|[<>] Ends", "with the page shown the footer no longer names SELECT");
+
+    press(FAKE_PIN_DOWN);
+    takeCalls();
+    const size_t opened = fakeCard().handles.size();
+    press(FAKE_PIN_SELECT);
+    CHECK(takeCalls().empty() && fakeCard().handles.size() == opened, "with a page shown SELECT reads nothing and draws nothing");
+
+    fakeCard().inserted = false;
+    press(FAKE_PIN_DOWN);
+    fakeCard().inserted = true;
+    press(FAKE_PIN_SELECT);
+    CHECK(holds(shown(viewer), "|Page 2/4  "), "after a turn that failed, SELECT reads the page the viewer stayed on");
+
+    fakeCard().addFile("/EMPTY.BIN", "");
+    viewer = new BinaryFileViewer("/EMPTY.BIN");
+    M1Shield.setScreen(viewer);
+    CHECK(holds(shown(viewer), "|File is empty"), "an empty file says that it is empty");
+    checkText(hints(viewer), "[S] Retry", "and its footer names SELECT, the one button that reads it again");
+    fakeCard().find("/EMPTY.BIN")->bytes = std::string(20, 'A');
+    press(FAKE_PIN_SELECT);
+    CHECK(holds(shown(viewer), "|00000000: |41 41 41 41 41 41 41 41 | AAAAAAAA|"), "SELECT reads the file that has grown since, and shows its bytes");
+    checkText(hints(viewer), "", "a file of one page has no hint");
+
+    fakeCard().inserted = false;
+    viewer = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    M1Shield.setScreen(viewer);
+    fakeCard().inserted = true;
+    M1Shield.activateJoystick();
+    press(FAKE_PIN_JOYSTICK_BUTTON);
+    M1Shield.deactivateJoystick();
+    CHECK(holds(shown(viewer), "|Page 1/4  "), "the press of the stick reads the file again, as SELECT does");
+    loadCard();
+}
+
 // The stick of a sketch that activated it, pushed to two readings and back to
 // the center: the direction is sent as it enters it
 static void pushStick(int x, int y)
@@ -732,6 +793,7 @@ void testScreenViewers()
     testHexRows();
     testHexRight();
     testHexRefresh();
+    testHexSelectRetry();
     testStickDiagonal();
     testFileLogs();
     testRefusedPathLogs();

@@ -55,7 +55,7 @@ A page holds the rows the display has room for, and a turn moves by exactly the 
 - **`goToPage()`** shows a page by its number, counted from 0. It returns `false` for a number the file has no page for.
 - **`goToOffset()`** makes any byte of the file the first one shown; the pages that follow are counted on from there. It returns `false` for an offset at or past the end of the file.
 - **`goToLastPage()`** shows the last page as `goToPage()` counts them. It returns `false` for an empty file.
-- **`refreshFile()`** reads the file again: its size and the layout, as for the first page, and then the page at the current offset, or the last page when the file has become shorter than that offset. It returns `false` when the file cannot be read, and shows why in place of the dump. Call it on an open viewer to retry a file that never opened, or to show one that has grown or was replaced.
+- **`refreshFile()`** reads the file again: its size and the layout, as for the first page, and then the page at the current offset, or the last page when the file has become shorter than that offset. It returns `false` when the file cannot be read, and shows why in place of the dump. Call it on an open viewer to retry a file that never opened, or to show one that has grown or was replaced. SELECT calls it while an error or the note of an empty file is shown.
 - **`getCurrentOffset()`** returns the offset of the first byte shown.
 - **`getFileSize()`** returns the size of the file in bytes, as it was when the first page was read, or when `refreshFile()` or a page turn past the end of a shorter file read it again.
 - **`getFilename()`** returns the path of the file as the viewer was given it, which the viewer keeps in a `String`. Where that copy found no memory it returns an empty text, not a null pointer.
@@ -112,7 +112,7 @@ The layout is set when the screen opens, for the primary display. With more disp
 
 Where the content area has room for 8 rows or more, its last row is the status line and a page has the rows before it. A 128 x 64 display has 6 rows and keeps all of them for bytes: there the address column alone says where the page is.
 
-The status line is gray and says which page of how many is shown, the offsets of the first and the last byte shown, and the size of the file. Offsets and size are in hex with the digits of the address column. A small display shows a shorter form, and a part that does not fit the row is left out whole. An empty file has no page and no status line: a note in the middle of the content area says that it is empty.
+The status line is gray and says which page of how many is shown, the offsets of the first and the last byte shown, and the size of the file. Offsets and size are in hex with the digits of the address column. A small display shows a shorter form, and a part that does not fit the row is left out whole. An empty file has no page and no status line: a note in the middle of the content area says that it is empty, and SELECT reads the file again.
 
 ### Footer Hints
 
@@ -123,21 +123,22 @@ The footer shows the control hints of [`UIHints.h`](../Code-Structure.md#ui-hint
 | `[M] Back`  | A back screen is set with `setBackScreen()`                                                        |
 | `[^v] Page` | The file has more than one page, the view does not start at offset 0, or an error is shown         |
 | `[<>] Ends` | The same                                                                                           |
+| `[S] Retry` | An error is shown in place of the dump, or the note that the file is empty                         |
 
 A file of one page without a back screen shows no hint. A display narrower than 264 pixels shows the compact form, `[M]Back`, and a [small display](RenderTarget.md#small-displays) has no footer. Labels set with `setButtonItems()` take the place of the hints; see [ContentScreen](ContentScreen.md).
 
 ## Input
 
-| Input                      | What it does                                                             |
-| -------------------------- | ------------------------------------------------------------------------ |
-| UP                         | Shows the page before the one shown                                      |
-| DOWN                       | Shows the page after the one shown                                       |
-| LEFT                       | Shows the first page, from offset 0                                      |
-| RIGHT                      | Shows the last page; on the last page it does nothing                    |
-| MENU                       | Goes to the back screen where one is set, and does nothing where none is |
-| SELECT, the joystick press | Nothing                                                                  |
+| Input                      | What it does                                                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| UP                         | Shows the page before the one shown                                                                                    |
+| DOWN                       | Shows the page after the one shown                                                                                     |
+| LEFT                       | Shows the first page, from offset 0                                                                                    |
+| RIGHT                      | Shows the last page; on the last page it does nothing                                                                  |
+| MENU                       | Goes to the back screen where one is set, and does nothing where none is                                               |
+| SELECT, the joystick press | Reads the file again, as `refreshFile()` does, while an error or the note of an empty file is shown; otherwise nothing |
 
-The directions are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`; a diagonal of the stick counts for the axis it is further out on, as in a menu, and for neither where it is as far out on both. They repeat while held; see [Input Timing](M1Shield.md#input-timing). Of several inputs at once MENU comes first, then UP, DOWN, LEFT and RIGHT. The back screen is set with [`setBackScreen()`](ContentScreen.md#back-navigation), which a `FileBrowser` does for the viewers it opens.
+The directions are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`; a diagonal of the stick counts for the axis it is further out on, as in a menu, and for neither where it is as far out on both. They repeat while held; see [Input Timing](M1Shield.md#input-timing). Of several inputs at once MENU comes first, then UP, DOWN, LEFT, RIGHT and SELECT. The back screen is set with [`setBackScreen()`](ContentScreen.md#back-navigation), which a `FileBrowser` does for the viewers it opens.
 
 ## Read Errors
 
@@ -150,7 +151,7 @@ The viewer never refuses to open. A page that cannot be read leaves it open with
 
 Each time a message takes the place of the dump, the viewer writes a warning with the message and a debug line with the path of the file, which its title names only by its last part. For "Out of memory" both are skipped while less than `ALLOC_FAILURE_LOG_STACK` (800) bytes are free between the heap and the stack (see [ILogger](ILogger.md#notes)). When the dump takes the place of the message again, an info line with the path says so.
 
-While the message shows, the direction buttons read the card again: each turns the page as always, and where it has no page to turn to, at the first page for UP and LEFT, at the last for DOWN and RIGHT, or before the file ever opened, it reads the page the viewer is on. The first read that succeeds brings the dump back.
+While the message shows, the direction buttons read the card again: each turns the page as always, and where it has no page to turn to, at the first page for UP and LEFT, at the last for DOWN and RIGHT, or before the file ever opened, it reads the page the viewer is on. SELECT reads the file again as `refreshFile()` does, its size and the layout with it, and the page the viewer is on; the footer names it `[S] Retry`. The first read that succeeds brings the dump back.
 
 ## Overrides of the Viewer
 
@@ -164,7 +165,7 @@ void _drawFooter() override;
 ```
 
 - **`open()`** (public) opens the screen, lays the page out for the file and the display as they are now, and reads the page at the current offset, which is 0 on a new viewer. It returns `true` also when the page cannot be read.
-- **`actionTaken()`** (public) acts on the [input](#input). A subclass that gives SELECT a meaning handles it first and passes everything else on.
+- **`actionTaken()`** (public) acts on the [input](#input). A subclass that gives SELECT another meaning handles it first and passes everything else on.
 - **`_drawContent()`** fills the content area and draws the rows and the status line. Before the first page is read it shows "Loading..." in their place, and for an empty file a note that it is empty.
 - **`_drawFooter()`** draws the [footer hints](#footer-hints).
 

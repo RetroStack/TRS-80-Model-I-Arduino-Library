@@ -2196,10 +2196,16 @@ UIHintSet fileBrowserHints(bool isLoading, bool canRetry, bool hasBack, UIHintSe
 // The hints of a text viewer. The select button switches auto-paging in every
 // state. Up and down are named where they have a page to turn to or, with an
 // error shown, to read again; left and right where the page can move sideways.
-UIHintSet textViewerHints(bool hasBack, bool canPage, bool canScroll)
+// For a file that has no page, which up and down read again, they are named
+// as that, and nothing is there to scroll.
+UIHintSet textViewerHints(bool hasBack, bool canPage, bool canScroll, bool rereads)
 {
     UIHintSet hints = (UIHintSet)(backHint(hasBack) | uiHintBit(UI_HINT_AUTO));
 
+    if (rereads)
+    {
+        return (UIHintSet)(hints | uiHintBit(UI_HINT_REREAD));
+    }
     if (canPage)
     {
         hints = (UIHintSet)(hints | uiHintBit(UI_HINT_PAGE));
@@ -2216,14 +2222,19 @@ UIHintSet textViewerHints(bool hasBack, bool canPage, bool canScroll)
 // states: where there is a page other than the one shown, up and down turn to
 // the one before or after it and left and right go to the first or the last;
 // with an error shown, they read again. Both hints are named there, and
-// neither on a file of one page that is shown.
-UIHintSet binaryViewerHints(bool hasBack, bool canPage)
+// neither on a file of one page that is shown. The select button is named
+// where it reads the file again.
+UIHintSet binaryViewerHints(bool hasBack, bool canPage, bool canRetry)
 {
     UIHintSet hints = backHint(hasBack);
 
     if (canPage)
     {
         hints = (UIHintSet)(hints | uiHintBit(UI_HINT_PAGE) | uiHintBit(UI_HINT_ENDS));
+    }
+    if (canRetry)
+    {
+        hints = (UIHintSet)(hints | uiHintBit(UI_HINT_RETRY));
     }
 
     return hints;

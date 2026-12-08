@@ -158,12 +158,13 @@ Rows whose line does not end where the view ends are marked, in the color of the
 
 The footer shows the control hints of [`UIHints.h`](../Code-Structure.md#ui-hints-uihintsh) for the file and the page as they are at that moment:
 
-| Hint          | Shown when                                                                  |
-| ------------- | --------------------------------------------------------------------------- |
-| `[M] Back`    | A back screen is set with `setBackScreen()`                                 |
-| `[^v] Page`   | The file has more than one page, or an error is shown in place of a page    |
-| `[<>] Scroll` | A line of the page is longer than the view, or the view is scrolled         |
-| `[S] Auto`    | Always                                                                      |
+| Hint          | Shown when                                                                                                                               |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `[M] Back`    | A back screen is set with `setBackScreen()`                                                                                              |
+| `[^v] Page`   | The file has more than one page, or an error is shown in place of a page                                                                 |
+| `[^v] Retry`  | In place of `[^v] Page`, while an error or the note that the file is empty is shown and the file has no page: UP and DOWN count it again |
+| `[<>] Scroll` | A line of the page is longer than the view, or the view is scrolled; not with `[^v] Retry`                                               |
+| `[S] Auto`    | Always                                                                                                                                   |
 
 A display narrower than 264 pixels shows the compact form, `[M]Back`, and a small display has no footer. Labels set with `setButtonItems()` take the place of the hints; see [ContentScreen](ContentScreen.md).
 
@@ -184,7 +185,7 @@ The directions are the direction buttons, and the joystick once the sketch has c
 
 The viewer never refuses to open. A file that cannot be read leaves it open with a message in place of the text.
 
-- **A file that cannot be counted.** If the card cannot be mounted, the file cannot be opened, or a read fails while the lines are counted as the screen opens, the message shows and the file has no pages. UP and DOWN count the file again, as `refreshFile()` does, and the footer names them; a file that was empty is counted again the same way. SELECT stays the switch of auto-paging.
+- **A file that cannot be counted.** If the card cannot be mounted, the file cannot be opened, or a read fails while the lines are counted as the screen opens, the message shows and the file has no pages. UP and DOWN count the file again, as `refreshFile()` does, and the footer names them `[^v] Retry`; a file that was empty is counted again the same way. SELECT stays the switch of auto-paging.
 - **A page that cannot be read.** The message takes the place of the page, and after a turn or a scroll the viewer stays on the page and at the column it was on. UP and DOWN turn the page as always, which reads the card again; on the first page UP reads that page again, and on the last page DOWN does. The first read that succeeds brings the text back.
 - **A page that needs too much memory** is treated as one that cannot be read. That is a page of more than 4096 bytes, see [Memory](#memory), or one the heap has no room for with 512 bytes to spare beside it.
 - **While a file is followed,** a check that cannot open the file shows why in place of the page, once: "No SD card" or "Cannot open file". The checks are made only while a mount of the card is remembered, so a card that is gone is not asked for again every second, which takes the SD library two seconds each time with an empty slot; UP and DOWN read the card again and bring the page back. A file that is missing while the card is there is looked for at every check without mounting the card again, and once it is back its last page shows.

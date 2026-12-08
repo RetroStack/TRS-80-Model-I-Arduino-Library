@@ -3826,6 +3826,8 @@ static void testHints()
     CHECK(hintsOf(uiHintBit(UI_HINT_UP)) == "[M] Up", "the menu button goes to the folder above: [M] Up");
     CHECK(hintsOf(uiHintBit(UI_HINT_MOVE)) == "[^v] Move", "up and down move the selection: [^v] Move");
     CHECK(hintsOf(uiHintBit(UI_HINT_PAGE)) == "[^v] Page", "up and down turn the page: [^v] Page");
+    CHECK(hintsOf(uiHintBit(UI_HINT_REREAD)) == "[^v] Retry", "up and down read the file again: [^v] Retry");
+    CHECK(UI_HINT_REREAD == UI_HINT_PAGE + 1, "and it comes right behind [^v] Page, which it stands in place of");
     CHECK(hintsOf(uiHintBit(UI_HINT_SCROLL)) == "[<>] Scroll", "left and right scroll sideways: [<>] Scroll");
     CHECK(hintsOf(uiHintBit(UI_HINT_ENDS)) == "[<>] Ends", "left and right go to the first and the last page: [<>] Ends");
     CHECK(hintsOf(uiHintBit(UI_HINT_SELECT)) == "[S] Select", "the select button activates an item: [S] Select");
@@ -3835,7 +3837,7 @@ static void testHints()
     CHECK(hintsOf(uiHintBit(UI_HINT_PAUSE)) == "[<] Pause", "left holds the timeout of a console page: [<] Pause");
     CHECK(hintsOf(uiHintBit(UI_HINT_NEXT)) == "[>] Next", "right turns a console page: [>] Next");
     CHECK(hintsOf(uiHintBit(UI_HINT_ANY)) == "[Any] Next", "any button turns a console page: [Any] Next");
-    CHECK(UI_HINT_COUNT == 13 && sizeof(UIHintSet) * 8 >= UI_HINT_COUNT, "thirteen hints, and a set has a bit for each");
+    CHECK(UI_HINT_COUNT == 14 && sizeof(UIHintSet) * 8 >= UI_HINT_COUNT, "fourteen hints, and a set has a bit for each");
 
     bool shaped = true, compacted = true;
     for (uint8_t hint = 0; hint < UI_HINT_COUNT; hint++)
@@ -3891,7 +3893,7 @@ static void testHints()
     memset(buffer, 'x', sizeof(buffer));
     CHECK(hintTexts(backAndMove, false, ' ', buffer, 0) == 0 && buffer[0] == 'x' && hintTexts(backAndMove, false, ' ', nullptr, 32) == 0,
           "a buffer without a size is not written to, and none is no buffer");
-    CHECK(hintsOf(0xFFFF).size() == sizeof(UI_HINT_TEXTS) - 1, "a set with every bit holds the thirteen hints and nothing else");
+    CHECK(hintsOf(0xFFFF).size() == sizeof(UI_HINT_TEXTS) - 1, "a set with every bit holds the fourteen hints and nothing else");
 
     // The menu button: back only where it leads back
     CHECK(hintsOf(backHint(true)) == "[M] Back", "a back screen is set: [M] Back");
@@ -3933,12 +3935,20 @@ static void testHints()
     CHECK(hintsOf(textViewerHints(true, false, true)) == "[M] Back|[<>] Scroll|[S] Auto", "a file of one page: no page hint");
     CHECK(hintsOf(textViewerHints(true, true, false)) == "[M] Back|[^v] Page|[S] Auto", "no line longer than the view: no scroll hint");
     CHECK(hintsOf(textViewerHints(false, false, false)) == "[S] Auto", "one short page and no back screen: the select button alone");
+    CHECK(hintsOf(textViewerHints(true, true, false, true)) == "[M] Back|[^v] Retry|[S] Auto", "a file without a page, which up and down read again: [^v] Retry in place of the page hint");
+    CHECK(hintsOf(textViewerHints(false, false, false, true)) == "[^v] Retry|[S] Auto", "also where no page is to be turned to, and without a back screen");
+    CHECK(hintsOf(textViewerHints(true, true, true, true)) == "[M] Back|[^v] Retry|[S] Auto", "and no scroll hint: a file without a page has nothing to scroll");
+    CHECK(textViewerHints(true, true, true, false) == textViewerHints(true, true, true), "the fourth argument is false unless given");
 
     // The hex viewer
     CHECK(hintsOf(binaryViewerHints(true, true)) == "[M] Back|[^v] Page|[<>] Ends", "hex viewer, several pages or an error: back, page, ends");
     CHECK(hintsOf(binaryViewerHints(false, true)) == "[^v] Page|[<>] Ends", "without a back screen: no back");
     CHECK(hintsOf(binaryViewerHints(true, false)) == "[M] Back", "a file of one page: back alone");
     CHECK(binaryViewerHints(false, false) == 0, "and without a back screen no hint");
+    CHECK(hintsOf(binaryViewerHints(true, true, true)) == "[M] Back|[^v] Page|[<>] Ends|[S] Retry", "hex viewer with an error: the select button reads the file again, beside the directions");
+    CHECK(hintsOf(binaryViewerHints(true, false, true)) == "[M] Back|[S] Retry", "an empty file: back and retry");
+    CHECK(hintsOf(binaryViewerHints(false, false, true)) == "[S] Retry", "and without a back screen retry alone");
+    CHECK(binaryViewerHints(true, true, false) == binaryViewerHints(true, true), "the third argument is false unless given");
 
     // A console page that waits to be turned
     CHECK(hintsOf(pagingHints(true, false, false)) == "[<] Pause|[>] Next", "timeout mode: left holds, right turns");
@@ -3949,7 +3959,8 @@ static void testHints()
           "button mode: any button turns");
     CHECK(pagingHints(false, false, false) == 0, "a mode that listens to nothing has no page waiting and no hint");
 
-    // Every row of hints a screen can show, in every state
+    // Every row of hints a screen can show, in every state; the rows of the hex
+    // viewer with the select button are measured on their own below
     std::vector<UIHintSet> rows;
     for (uint8_t flags = 0; flags < 8; flags++)
     {
@@ -3963,6 +3974,7 @@ static void testHints()
         rows.push_back(fileBrowserHints(false, true, back, browserListing, true));
         rows.push_back(fileBrowserHints(true, false, back, browserListing));
         rows.push_back(textViewerHints(back, first, second));
+        rows.push_back(textViewerHints(back, first, second, true));
         rows.push_back(binaryViewerHints(back, first));
     }
 
@@ -3981,9 +3993,32 @@ static void testHints()
         }
     }
     CHECK(fits, "240 to 480 pixels: every row fits its footer, compact below UI_HINT_FULL_WIDTH and in full from there on");
-    CHECK(closest240 == 6, "240 pixels, compact: the closest two hints of any row are a character apart");
+    CHECK(closest240 == 6, "240 pixels, compact: the closest two hints of any of these rows are a character apart");
     CHECK(closest320 == 4, "320 pixels, in full: 4 pixels, between the same two labels of the text viewer as before");
     CHECK(closest480 == 36, "480 pixels, in full: 36 pixels");
+
+    // The rows of the hex viewer with the select button. A footer of 240
+    // pixels spreads the four compact hints of its error state, "[M]Back",
+    // "[^v]Page", "[<>]Ends" and "[S]Retry", 48 pixels apart, which is as wide
+    // as the last three are.
+    bool retryFits = true;
+    int32_t retry240 = 0x7FFF, retry320 = 0x7FFF;
+    for (uint8_t flags = 0; flags < 4; flags++)
+    {
+        const UIHintSet row = binaryViewerHints((flags & 1) != 0, (flags & 2) != 0, true);
+        for (uint16_t width = 240; width <= 480; width++)
+        {
+            int32_t otherWidth = 0x7FFF;
+            int32_t &closest = (width == 240) ? retry240 : (width == 320) ? retry320 : otherWidth;
+            if (!hintRowFits(row, width, width < UI_HINT_FULL_WIDTH, closest))
+            {
+                retryFits = false;
+            }
+        }
+    }
+    CHECK(retryFits, "the rows of the hex viewer with [S] Retry fit every footer from 240 to 480 pixels as well");
+    CHECK(retry240 == 0, "240 pixels, compact: its four hints of an error state are spread edge to edge, without a pixel between the last three");
+    CHECK(retry320 == 10, "320 pixels, in full: 10 pixels between the closest two");
 
     int32_t ignored = 0x7FFF;
     bool fullFitsBelow = true;

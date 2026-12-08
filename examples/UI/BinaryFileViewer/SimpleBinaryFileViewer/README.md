@@ -24,6 +24,7 @@ The sketch does not activate the joystick.
 | --- | --- | --- |
 | `[^v] Page` | UP, DOWN | Previous or next page |
 | `[<>] Ends` | LEFT, RIGHT | First or last page |
+| `[S] Retry` | SELECT | Read the file again while an error or "File is empty" is shown |
 
 ## Hardware Requirements
 

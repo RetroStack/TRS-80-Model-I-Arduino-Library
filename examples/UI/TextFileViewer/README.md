@@ -30,6 +30,7 @@ These are the controls of every `TextFileViewer`. The footer shows the hints for
 | Hint | Input | Action |
 | --- | --- | --- |
 | `[^v] Page` | UP, DOWN | Previous or next page |
+| `[^v] Retry` | UP, DOWN | Count the file again while it has no page: after an error, or for an empty file |
 | `[<>] Scroll` | LEFT, RIGHT | Move the view five characters to the left or right |
 | `[S] Auto` | SELECT, joystick press | Switch auto-paging on or off |
 | `[M] Back` | MENU | Go to the back screen. The hint is shown only where one was set with `setBackScreen()` |

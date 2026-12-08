@@ -99,6 +99,7 @@ void setup()
     Serial.println(F("Controls:"));
     Serial.println(F("- [^v] Page: UP is the previous page, DOWN the next"));
     Serial.println(F("- [<>] Ends: LEFT is the first page, RIGHT the last"));
+    Serial.println(F("- [S] Retry: SELECT reads the file again after an error or when it is empty"));
 }
 
 void loop()

@@ -610,14 +610,16 @@ void TextFileViewer::_drawContent()
 //
 // Up and down have a page to turn to in a file of several pages and, with an
 // error shown in place of a page, that page to read again, or the file to
-// count again when it has no page. Left and right scroll where a line of the
-// page is longer than the view, or the view has been scrolled. The view is
-// the one scrollRight() counts with, whichever display is being drawn: the
-// hints say what the buttons do, and are the same on every display.
+// count again when it has no page, which they are named for then. Left and
+// right scroll where a line of the page is longer than the view, or the view
+// has been scrolled. The view is the one scrollRight() counts with, whichever
+// display is being drawn: the hints say what the buttons do, and are the same
+// on every display.
 UIHintSet TextFileViewer::_getViewerHints() const
 {
     return textViewerHints(hasBackScreen(), _totalPages > 1 || _hasErrorState(),
-                           _horizontalOffset > 0 || _maxLineLength > _scrollColumns);
+                           _horizontalOffset > 0 || _maxLineLength > _scrollColumns,
+                           !isFileLoaded() && _hasErrorState());
 }
 
 // Draw the footer with the hints for the file and the page as they are now

@@ -32,7 +32,8 @@ private:
     bool _showCurrentPage();           // Load the current page and redraw it, or show the error
     bool _showPageAt(uint32_t offset); // Make the page at an offset the current one and show it; a page that cannot be loaded leaves the viewer at the offset it was at
     void _freePageBuffer();            // Free page buffer memory
-    UIHintSet _getViewerHints() const; // Hints for the file and the offset as they are now: back, and page and ends where there is more than the page shown
+    bool _canRetry() const;            // Whether SELECT reads the file again: with an error shown, or for a file that was read and has no bytes
+    UIHintSet _getViewerHints() const; // Hints for the file and the offset as they are now: back, page and ends where there is more than the page shown, and retry where SELECT reads the file again
 
     // Display methods
     void _displayBinaryContent(); // Display the hex dump and, where the layout has a row for it, the status line; _drawContent() calls it with a page loaded

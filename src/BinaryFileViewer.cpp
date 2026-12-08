@@ -198,13 +198,20 @@ void BinaryFileViewer::_freePageBuffer()
     _bytesInBuffer = 0;
 }
 
+// Whether SELECT reads the file again: with an error shown, and for a file
+// that was read and has no bytes
+bool BinaryFileViewer::_canRetry() const
+{
+    return _hasErrorState() || (_pageBuffer != nullptr && _fileSize == 0);
+}
+
 // The hints for the file and the offset as they are now
 //
 // The direction buttons have something to do where there is a page other
 // than the one shown, and with an error shown, which they read again.
 UIHintSet BinaryFileViewer::_getViewerHints() const
 {
-    return binaryViewerHints(hasBackScreen(), getTotalPages() > 1 || _currentOffset > 0 || _hasErrorState());
+    return binaryViewerHints(hasBackScreen(), getTotalPages() > 1 || _currentOffset > 0 || _hasErrorState(), _canRetry());
 }
 
 // Draw the footer with the hints for the file and the offset as they are now
@@ -420,7 +427,7 @@ bool BinaryFileViewer::open()
     return true;
 }
 
-// Handle navigation input: up and down turn the page, left goes to the first page and right to the last
+// Handle navigation input: up and down turn the page, left goes to the first page and right to the last, SELECT reads the file again
 Screen *BinaryFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY)
 {
     // A diagonal of the stick counts for the axis it is further out on
@@ -488,6 +495,13 @@ Screen *BinaryFileViewer::actionTaken(ActionTaken action, int8_t offsetX, int8_t
         return nullptr;
     }
 
+    // SELECT, or the press of the stick that stands for it, reads the file
+    // again, its size with it, where an error is shown or the file had no
+    // bytes; otherwise it does nothing
+    if ((action & (BUTTON_SELECT | BUTTON_JOYSTICK)) && _canRetry())
+    {
+        refreshFile();
+    }
 
     return nullptr;
 }

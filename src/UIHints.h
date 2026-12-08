@@ -21,6 +21,7 @@ enum UIHint : uint8_t
     UI_HINT_UP,     // The menu button goes to the folder above
     UI_HINT_MOVE,   // Up and down move the selection
     UI_HINT_PAGE,   // Up and down turn the page
+    UI_HINT_REREAD, // Up and down read again a file that has no page
     UI_HINT_SCROLL, // Left and right scroll the text sideways
     UI_HINT_ENDS,   // Left goes to the first page and right to the last one
     UI_HINT_SELECT, // The select button activates the selected item
@@ -40,6 +41,7 @@ const char UI_HINT_TEXTS[] PROGMEM =
     "[M] Up\0"
     "[^v] Move\0"
     "[^v] Page\0"
+    "[^v] Retry\0"
     "[<>] Scroll\0"
     "[<>] Ends\0"
     "[S] Select\0"

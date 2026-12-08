@@ -27,8 +27,8 @@ The sketch does not activate the joystick. Browser and viewers show their hints 
 | Browser | `[S] Open` | SELECT, LEFT, RIGHT | Enter the folder or open the file |
 | Browser | `[S] Retry` | SELECT | Read the card again after a card error, a missing folder or a shortage of memory |
 | Browser | `[M] Up` | MENU | Go to the folder above, with the folder that was left selected |
-| Text viewer | `[^v] Page`, `[<>] Scroll`, `[S] Auto` | UP, DOWN, LEFT, RIGHT, SELECT | Page, move the view sideways, switch auto-paging |
-| Hex viewer | `[^v] Page`, `[<>] Ends` | UP, DOWN, LEFT, RIGHT | Page, go to the first or last page |
+| Text viewer | `[^v] Page`, `[<>] Scroll`, `[S] Auto` | UP, DOWN, LEFT, RIGHT, SELECT | Page, move the view sideways, switch auto-paging; `[^v] Retry` counts a file without a page again |
+| Hex viewer | `[^v] Page`, `[<>] Ends`, `[S] Retry` | UP, DOWN, LEFT, RIGHT, SELECT | Page, go to the first or last page, read the file again after an error |
 | Either viewer | `[M] Back` | MENU | Back to the browser |
 
 ## Hardware Requirements

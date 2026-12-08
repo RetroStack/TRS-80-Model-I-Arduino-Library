@@ -485,7 +485,7 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 
 - **Commit:** `fix: UP and DOWN retry a text file that never loaded`
 - **Set-up:** `examples/UI/TextFileViewer/SimpleTextFileViewer` started without a card in the slot. Once "No SD card" shows, put the card in and press DOWN; start again and press UP instead.
-- **Expected:** The footer shows `[^v] Page` beside `[S] Auto` while "No SD card" shows. The first press after the card is in shows the first page of the file, about two seconds later than a page turn when the slot is still empty at the press.
+- **Expected:** The footer shows `[^v] Retry` beside `[S] Auto` while "No SD card" shows. The first press after the card is in shows the first page of the file, about two seconds later than a page turn when the slot is still empty at the press.
 - **Source:** `TextFileViewer::actionTaken()` and `TextFileViewer::_readAgain()` in `src/TextFileViewer.cpp`. Checked in the host test against a modelled card only.
 - **Result:**
 
