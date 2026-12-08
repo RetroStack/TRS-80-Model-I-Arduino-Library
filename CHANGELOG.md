@@ -726,6 +726,14 @@ the code. The release commit gives this entry its version, date and title.
   inputs first and the buffer and its size last, the size as `uint8_t` for a
   buffer of up to 255 bytes and as `size_t` above. The helpers of `utils.h`
   keep their signatures.
+- **Project:** `SECURITY.md` counts a defect that corrupts the file system of
+  an SD card, or removes or overwrites a file the sketch did not name, among
+  those to report privately: the dumps, the captures and `SDCardLogger`
+  write and replace files. A new section says that a report is answered
+  within 14 days, as a best effort, and that a confirmed defect that can
+  damage a Model I or the shield is warned of in `README.md` and
+  `docs/Troubleshooting.md` before its fix is released. The e-mail address
+  stays the way to report.
 
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 

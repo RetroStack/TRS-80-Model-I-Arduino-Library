@@ -10,6 +10,7 @@ Report it as described below, and not in a public issue, when the library used a
 - drive the bus when the sketch did not ask for it
 - let a `FileBrowser` that is restricted to a folder list or open something outside that folder
 - corrupt memory on the Arduino: a read or write past a buffer, a format string taken from data, an object used after it was freed
+- corrupt the file system of an SD card, or remove or overwrite a file that the sketch did not name
 
 A sketch that asks for something dangerous and gets it is not a defect in this sense: `Model1LowLevel` hands out the signals on purpose. A crash, a wrong drawing or a wrong value is a bug, and the bug report template is the place for it.
 
@@ -21,6 +22,10 @@ A sketch that asks for something dangerous and gets it is not a defect in this s
 Do not put the details in a public issue.
 
 Say which version you looked at, which hardware is involved and how to reproduce it. The fields of the bug report template are a good guide.
+
+## After a Report
+
+The maintainer answers within 14 days, as a best effort. A defect that is confirmed to damage a Model I or the shield is warned of in `README.md` and in `docs/Troubleshooting.md` as soon as it is confirmed, before the fix is released, so that nobody else runs into it in the meantime. The warning says what to avoid.
 
 ## Supported Versions
 
