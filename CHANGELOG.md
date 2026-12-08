@@ -701,6 +701,16 @@ the code. The release commit gives this entry its version, date and title.
   `binaryViewerHints()` and `textViewerHints()` take a third and a fourth
   argument for them, which default to `false`. A sketch with a
   `BinaryFileViewer` takes about 120 bytes more flash.
+- **Viewers:** `BinaryFileViewer` has `setTextSize()` and `getTextSize()`,
+  as `TextFileViewer` has. The dump was fixed at size 1, glyphs of about
+  1.2 mm on the 3.5-inch panels. At another size the page is laid out for
+  the larger character: on 480 x 320 at size 2, rows of 8 bytes with a
+  4-digit address and 14 rows on a page. The status line keeps size 1. A
+  size of 0 is taken as 1 and one above 31 as 31; an open viewer reads the
+  file again for the new layout. At size 1 the viewer draws as before. The
+  object is one byte larger, 74 bytes, and a sketch with the viewer takes
+  about 180 to 270 bytes more flash: the cell is no longer a constant the
+  compiler folds into the layout and the drawing.
 
 ### Changed
 

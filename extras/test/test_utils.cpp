@@ -1996,6 +1996,12 @@ static void testHexViewLayout()
     CHECK(sameLayout(hexViewLayout(tft480.width, tft480.height, 6, 8, 0xFFFFFFFFul), 8, 16, 29, 5, true),
           "480 pixels: the same row for the largest file");
 
+    // The cells of text sizes 2 and 3, which BinaryFileViewer::setTextSize() sets
+    CHECK(sameLayout(hexViewLayout(tft480.width, tft480.height, 12, 16, ROM_SIZE), 4, 8, 14, 2, true),
+          "480x320 at size 2: 4-digit address, 8 bytes, 14 rows and the status line, characters");
+    CHECK(sameLayout(hexViewLayout(tft480.width, tft480.height, 18, 24, ROM_SIZE), 4, 4, 9, 2, true),
+          "480x320 at size 3: 4-digit address, 4 bytes, 9 rows and the status line, characters");
+
     // Every area up to 700 x 300 pixels, for a file on each side of the
     // address widths
     const uint32_t fileSizes[] = {0, 1, 0x10000ul, 0x10001ul, 0x1000000ul, 0x1000001ul, 0xFFFFFFFFul};

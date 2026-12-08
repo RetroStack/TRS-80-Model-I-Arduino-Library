@@ -12,6 +12,7 @@
  */
 
 #include "test_screens.h"
+#include "content_area.h"
 #include "BinaryFileViewer.h"
 #include "FileBrowser.h"
 #include "TextFileViewer.h"
@@ -527,6 +528,58 @@ static void testHexSelectRetry()
     loadCard();
 }
 
+// The text size of a hex viewer: its pages laid out by hexViewLayout() for the
+// cell of that size, its rows drawn at it and its status line at size 1
+static void testHexTextSize()
+{
+    printf("a hex viewer at another text size\n");
+
+    startShield("A", 480, 320);
+    loadCard();
+    const uint16_t width = contentWidthOf(480), height = contentHeightOf(480, 320);
+
+    BinaryFileViewer *viewer = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    checkText(std::to_string(viewer->getTextSize()), "1", "a new hex viewer draws at text size 1");
+    viewer->setTextSize(3);
+    checkText(std::to_string(viewer->getTextSize()), "3", "one that is not open takes another size");
+    M1Shield.setScreen(viewer);
+    HexViewLayout layout = hexViewLayout(width, height, 18, 24, 600);
+    checkText(std::to_string(viewer->getTotalPages()), std::to_string(pageCount(600, (uint16_t)(layout.rowsPerPage * layout.bytesPerRow))),
+              "and lays its pages out for it as it opens: as hexViewLayout() does for a cell of 18x24");
+
+    bool laidOut = true;
+    for (uint8_t size = 1; size <= 3; size++)
+    {
+        viewer->setTextSize(size);
+        layout = hexViewLayout(width, height, (uint8_t)uiCharWidth(size), (uint8_t)uiCharHeight(size), 600);
+        const uint16_t pageBytes = (uint16_t)(layout.rowsPerPage * layout.bytesPerRow);
+        if (viewer->getTotalPages() != pageCount(600, pageBytes) || !viewer->nextPage() || viewer->getCurrentOffset() != pageBytes)
+        {
+            laidOut = false;
+        }
+        viewer->goToPage(0);
+    }
+    CHECK(laidOut, "at sizes 1 to 3 an open viewer lays its pages out again: a page has the rows and bytes of hexViewLayout() for the cell of the size, and a turn advances by them");
+
+    viewer->setTextSize(2);
+    takeCalls();
+    viewer->refresh();
+    const std::string calls = takeCalls();
+    CHECK(holds(calls, "A setTextSize 2\nA setCursor 3 38\nA print \"0000: \"") && holds(calls, "A setTextSize 2\nA setCursor 75 38\nA print \"00 01 02 03 04 05 06 07 \""),
+          "at size 2 a row is drawn at size 2, the bytes 6 characters of 12 pixels behind the address");
+    CHECK(holds(calls, "A setCursor 3 54\nA print \"0008: \""), "and the next row 16 pixels lower");
+    CHECK(holds(calls, "A setTextSize 1\nA setCursor 3 262\nA print \"Page 1/6"), "the status line stays at size 1, in the row behind the 14 rows of a page");
+
+    viewer->setTextSize(0);
+    checkText(std::to_string(viewer->getTextSize()), "1", "a text size of 0 is taken as 1, as the text viewer takes it");
+    takeCalls();
+    viewer->refresh();
+    CHECK(holds(takeTextsOf(0, 288), "|Page 1/2  00000000-000001CF of 00000258"), "and the page is that of size 1 again, above the footer at 288");
+    viewer->setTextSize(200);
+    checkText(std::to_string(viewer->getTextSize()), "31", "a size above 31 is taken as 31, the largest whose cell of 186x248 pixels hexViewLayout() can take");
+    loadCard();
+}
+
 // The stick of a sketch that activated it, pushed to two readings and back to
 // the center: the direction is sent as it enters it
 static void pushStick(int x, int y)
@@ -794,6 +847,7 @@ void testScreenViewers()
     testHexRight();
     testHexRefresh();
     testHexSelectRetry();
+    testHexTextSize();
     testStickDiagonal();
     testFileLogs();
     testRefusedPathLogs();

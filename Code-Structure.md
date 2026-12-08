@@ -593,6 +593,8 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `explicit BinaryFileViewer(String filename)` // Constructor with filename from String object
 - `explicit BinaryFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
 - `~BinaryFileViewer() override` // Destructor
+- `void setTextSize(uint8_t size)` // Set the text size of the dump, 0 taken as 1 and at most 31, and lay the page out again for it; the status line stays at size 1
+- `uint8_t getTextSize() const` // Get the text size of the dump
 - `uint32_t getCurrentOffset() const` // Get current file offset
 - `uint32_t getFileSize() const` // Get total file size
 - `const char* getFilename() const` // Get the path of the file, as it was given; "" where its copy found no memory

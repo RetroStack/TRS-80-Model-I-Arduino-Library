@@ -5,6 +5,7 @@
 ## Table of Contents
 
 - [Constructor](#constructor)
+- [Text Size](#text-size)
 - [Pages and Offsets](#pages-and-offsets)
 - [What the Screen Shows](#what-the-screen-shows)
   - [Layout per Display](#layout-per-display)
@@ -28,7 +29,19 @@ explicit BinaryFileViewer(const __FlashStringHelper *filename);
 
 `filename` is the path of the file on the card, in the 8.3 names the SD library knows: `/ROMS/LEVEL2.ROM`. The viewer keeps a copy of it. The file is not touched before the screen opens.
 
-A new viewer is titled with the name of the file without the folders that lead to it, `LEVEL2.ROM` for `/ROMS/LEVEL2.ROM`, and with a general title for a path that names no file. A title set later with `setTitle()` or `setTitleF()` replaces it and is kept. The viewer has no settings of its own: the dump is text of size 1 in fixed colors. The destructor frees the page.
+A new viewer is titled with the name of the file without the folders that lead to it, `LEVEL2.ROM` for `/ROMS/LEVEL2.ROM`, and with a general title for a path that names no file. A title set later with `setTitle()` or `setTitleF()` replaces it and is kept. The dump is text in fixed colors, of size 1 unless `setTextSize()` sets another. The destructor frees the page.
+
+## Text Size
+
+```cpp
+void setTextSize(uint8_t size);
+uint8_t getTextSize() const;
+```
+
+- **`setTextSize()`** sets the size of the text of the dump: a character is 6 pixels wide and 8 high at size 1, and a whole multiple of that at every other size. The page is laid out for that character with the rules of [Layout per Display](#layout-per-display): fewer bytes in a row, a shorter address and fewer rows. On a 480 x 320 display a file of up to 64 KB has rows of 8 bytes with a 4-digit address and 14 rows on a page at size 2, and rows of 4 bytes and 9 rows at size 3. A size of 0 is taken as 1, as on a [TextFileViewer](TextFileViewer.md#text-size-and-colors), and a size above 31 as 31, the largest whose character `hexViewLayout()` takes; neither writes a log line. On an open viewer the file is read again, as `refreshFile()` reads it, and the page at the current offset is shown in the new layout. A viewer that is not open lays the page out when it opens.
+- **`getTextSize()`** returns the size that is set, 1 on a new viewer.
+
+The [status line](#status-line) keeps size 1, in a row as high as a row of the dump.
 
 ## Pages and Offsets
 
@@ -104,7 +117,7 @@ A larger file needs an address of 6 digits on the narrow displays, and of 8 digi
 | 160 x 128 | 4 bytes, with characters        | 4 bytes, no characters          |
 | 240 x 240 | 8 bytes, no characters          | 8 bytes, no characters          |
 
-The numbers are computed with `hexViewLayout()` of `src/utils.h` for the content area of each display.
+The numbers are computed with `hexViewLayout()` of `src/utils.h` for the content area of each display, at text size 1; another [text size](#text-size) lays the page out for its larger character.
 
 The layout is set when the screen opens, for the primary display. With more displays attached, each draws the same rows and shows the part of them that fits it.
 
@@ -173,7 +186,7 @@ void _drawFooter() override;
 
 - **The file is opened for every page** and closed again. A card that was pulled or swapped is therefore noticed at the next turn.
 - **Large files.** Offsets and sizes are 32 bits wide, as they are on the card.
-- **Memory of the object.** A `BinaryFileViewer` is 73 bytes, as the compiler counts them for the Mega 2560.
+- **Memory of the object.** A `BinaryFileViewer` is 74 bytes, as the compiler counts them for the Mega 2560.
 - **Memory of the page.** The bytes of one page are on the heap from the first page on: the "Bytes on a page" of the [table](#layout-per-display), 152 on a 320 x 240 display and 464 on a 480 x 320 one. They are allocated only while the heap has room for them and 512 bytes more, which stay free for the stack: for drawing and for a log line.
 - **Drawing takes no heap.** The three parts of a row are put together on the stack, in a buffer of 80 bytes, with `formatHexRow()` of `utils.h`, and drawn from there.
 - **Time.** A turn reads one page from the card and draws it. No button is read meanwhile. Not measured on a card.

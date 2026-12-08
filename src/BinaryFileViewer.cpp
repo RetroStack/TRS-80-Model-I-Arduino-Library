@@ -17,6 +17,10 @@
 // The title of a viewer whose path names no file
 static const char DEFAULT_TITLE[] PROGMEM = "Binary File Viewer";
 
+// Largest text size: hexViewLayout() takes the cell of the dump in bytes of
+// up to 255 pixels, and the cell is 6 pixels wide and 8 high at size 1
+constexpr uint8_t MAX_TEXT_SIZE = 255 / UI_CHAR_HEIGHT;
+
 // Constructor with filename, titled with the name of the file
 BinaryFileViewer::BinaryFileViewer(const char *filename) : ContentScreen(),
                                                            _filename(filename),
@@ -26,7 +30,8 @@ BinaryFileViewer::BinaryFileViewer(const char *filename) : ContentScreen(),
                                                            _pageBuffer(nullptr),
                                                            _bufferSize(0),
                                                            _layout(),
-                                                           _bytesInBuffer(0)
+                                                           _bytesInBuffer(0),
+                                                           _textSize(1)
 {
     _setTitleFromPath(_filename.c_str(), (const __FlashStringHelper *)DEFAULT_TITLE);
 }
@@ -85,7 +90,7 @@ bool BinaryFileViewer::_loadCurrentPage()
     if (_pageBuffer == nullptr)
     {
         _fileSize = file.size();
-        _layout = hexViewLayout(_getContentWidth(), _getContentHeight(), UI_CHAR_WIDTH, UI_CHAR_HEIGHT, _fileSize);
+        _layout = hexViewLayout(_getContentWidth(), _getContentHeight(), (uint8_t)uiCharWidth(_textSize), (uint8_t)uiCharHeight(_textSize), _fileSize);
         _bufferSize = (uint16_t)(_layout.rowsPerPage * _layout.bytesPerRow);
         _pageBuffer = heapHasRoom(_bufferSize) ? (uint8_t *)malloc(_bufferSize) : nullptr;
         if (!_pageBuffer)
@@ -250,7 +255,8 @@ void BinaryFileViewer::_displayBinaryContent()
     // The layout the page was loaded for, so that every target draws the
     // bytes a page turn advances by.
     uint16_t bytesPerLine = _layout.bytesPerRow;
-    uint16_t lineHeight = UI_CHAR_HEIGHT; // Text size 1 line height
+    uint16_t lineHeight = uiCharHeight(_textSize);
+    const uint16_t charWidth = uiCharWidth(_textSize);
     // drawText() adds the content origin itself
     uint16_t startX = _layout.margin;
     uint16_t startY = _layout.margin;
@@ -279,19 +285,20 @@ void BinaryFileViewer::_displayBinaryContent()
         const char *charsText = bytesText + lengths.bytes + 1;
 
         uint16_t currentX = startX;
-        drawText(currentX, currentY, row, UI_COLOR_HEX_ADDRESS_FG, 1);
-        currentX += lengths.address * UI_CHAR_WIDTH;
-        drawText(currentX, currentY, bytesText, UI_COLOR_HEX_BYTES_FG, 1);
-        currentX += lengths.bytes * UI_CHAR_WIDTH;
+        drawText(currentX, currentY, row, UI_COLOR_HEX_ADDRESS_FG, _textSize);
+        currentX += lengths.address * charWidth;
+        drawText(currentX, currentY, bytesText, UI_COLOR_HEX_BYTES_FG, _textSize);
+        currentX += lengths.bytes * charWidth;
         if (lengths.chars > 0)
         {
-            drawText(currentX, currentY, charsText, UI_COLOR_TEXT_FG, 1);
+            drawText(currentX, currentY, charsText, UI_COLOR_TEXT_FG, _textSize);
         }
     }
 
     // Status line, in the row the layout keeps for it behind the rows of a
     // page, on a display that is high enough to show that row: as much of it
-    // as the display has columns for, built on the stack
+    // as the display has columns for, built on the stack, at text size 1
+    // whatever the size of the rows
     uint16_t statusY = startY + (_layout.rowsPerPage * lineHeight);
     if (_layout.statusRow && statusY + lineHeight <= contentHeight)
     {
@@ -303,6 +310,28 @@ void BinaryFileViewer::_displayBinaryContent()
 }
 
 // Public methods
+
+// Set the text size of the dump; an open viewer lays the page out again for it
+void BinaryFileViewer::setTextSize(uint8_t size)
+{
+    // A size of 0 is taken as 1, as TextFileViewer takes it, and one above
+    // MAX_TEXT_SIZE as that: its cell would not fit the bytes of hexViewLayout()
+    _textSize = (size == 0) ? 1 : ((size > MAX_TEXT_SIZE) ? MAX_TEXT_SIZE : size);
+
+    // The layout is made with the buffer of the first page: an open viewer
+    // reads the file again for it, and one that is not open lays the page out
+    // as it opens
+    if (isActive())
+    {
+        refreshFile();
+    }
+}
+
+// Get the text size of the dump
+uint8_t BinaryFileViewer::getTextSize() const
+{
+    return _textSize;
+}
 
 // Get current file offset
 uint32_t BinaryFileViewer::getCurrentOffset() const

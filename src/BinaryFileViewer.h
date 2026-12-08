@@ -26,6 +26,7 @@ private:
     uint16_t _bufferSize;    // Size of page buffer: the bytes of one page
     HexViewLayout _layout;   // Rows and columns of a page on the primary target, set with the buffer
     uint16_t _bytesInBuffer; // Actual bytes loaded in buffer
+    uint8_t _textSize;       // Text size of the rows of the dump
 
     // File operations
     bool _loadCurrentPage();           // Load current page into buffer
@@ -51,6 +52,10 @@ public:
     // Screen interface
     bool open() override;                                                             // Initialize file and screen
     Screen *actionTaken(ActionTaken action, int8_t offsetX, int8_t offsetY) override; // Handle navigation input
+
+    // Display settings
+    void setTextSize(uint8_t size); // Set the text size of the dump, 0 taken as 1 and at most 31, and lay the page out again for it
+    uint8_t getTextSize() const;    // Get the text size of the dump
 
     // File information
     uint32_t getCurrentOffset() const; // Get current file offset
