@@ -1331,15 +1331,7 @@ void ContentScreen::clearSecondaryContentArea()
 // Draw text
 void ContentScreen::drawText(uint16_t x, uint16_t y, const char *text, uint16_t color, uint8_t size)
 {
-    if (text == nullptr || text[0] == '\0')
-    {
-        return; // Nothing to draw
-    }
-
-    if (_beginText(false, x, y, color, size))
-    {
-        M1Shield.getGFX().print(text);
-    }
+    _drawAreaText(false, x, y, text, false, color, size);
 }
 
 // Draw text using String
@@ -1351,30 +1343,13 @@ void ContentScreen::drawText(uint16_t x, uint16_t y, String text, uint16_t color
 // Draw text from program memory
 void ContentScreen::drawTextF(uint16_t x, uint16_t y, const __FlashStringHelper *text, uint16_t color, uint8_t size)
 {
-    if (text == nullptr || pgm_read_byte((const char *)text) == '\0')
-    {
-        return; // Nothing to draw
-    }
-
-    // The display reads the text from flash as it draws it
-    if (_beginText(false, x, y, color, size))
-    {
-        M1Shield.getGFX().print(text);
-    }
+    _drawAreaText(false, x, y, (const char *)text, true, color, size);
 }
 
 // Draw text in the secondary content area
 void ContentScreen::drawSecondaryText(uint16_t x, uint16_t y, const char *text, uint16_t color, uint8_t size)
 {
-    if (text == nullptr || text[0] == '\0')
-    {
-        return; // Nothing to draw
-    }
-
-    if (_beginText(true, x, y, color, size))
-    {
-        M1Shield.getGFX().print(text);
-    }
+    _drawAreaText(true, x, y, text, false, color, size);
 }
 
 // Draw text in the secondary content area using String
@@ -1386,15 +1361,33 @@ void ContentScreen::drawSecondaryText(uint16_t x, uint16_t y, String text, uint1
 // Draw text in the secondary content area from program memory
 void ContentScreen::drawSecondaryTextF(uint16_t x, uint16_t y, const __FlashStringHelper *text, uint16_t color, uint8_t size)
 {
-    if (text == nullptr || pgm_read_byte((const char *)text) == '\0')
+    _drawAreaText(true, x, y, (const char *)text, true, color, size);
+}
+
+// Draw a text in RAM or, with inFlash, in flash at a position in the primary
+// content area or, with secondary, the secondary one. No text and an empty
+// text draw nothing and leave the display being drawn as it was. Inlined into
+// each of the four forms, where both flags are constants: a sketch that draws
+// only from RAM then holds no call that prints from flash.
+__attribute__((always_inline)) inline void ContentScreen::_drawAreaText(bool secondary, uint16_t x, uint16_t y, const char *text, bool inFlash, uint16_t color, uint8_t size)
+{
+    if (text == nullptr || (inFlash ? pgm_read_byte(text) : (uint8_t)text[0]) == '\0')
     {
         return; // Nothing to draw
     }
 
-    // The display reads the text from flash as it draws it
-    if (_beginText(true, x, y, color, size))
+    if (_beginText(secondary, x, y, color, size))
     {
-        M1Shield.getGFX().print(text);
+        Adafruit_GFX &gfx = M1Shield.getGFX();
+        if (inFlash)
+        {
+            // The display reads the text from flash as it draws it
+            gfx.print((const __FlashStringHelper *)text);
+        }
+        else
+        {
+            gfx.print(text);
+        }
     }
 }
 
@@ -1787,6 +1780,29 @@ static uint8_t lineEndAsSpace(uint8_t c)
     return (c == '\n' || c == '\r') ? ' ' : c;
 }
 
+// Width of what is shown of a text that is cut to fit, as of a label without
+// its marker
+static uint16_t shownWidth(const TextFit &fit, uint8_t charWidth)
+{
+    return (uint16_t)((fit.length + fit.dots) * charWidth);
+}
+
+// Write the leading characters of a text in RAM or, with inFlash, in flash
+// and the dots that follow where it is cut, a line end as a space
+static void writeCut(Adafruit_GFX &gfx, const char *text, uint16_t length, uint8_t dots, bool inFlash = false)
+{
+    while (length-- > 0)
+    {
+        const uint8_t c = inFlash ? pgm_read_byte(text) : (uint8_t)*text;
+        text++;
+        gfx.write(lineEndAsSpace(c));
+    }
+    while (dots-- > 0)
+    {
+        gfx.write('.');
+    }
+}
+
 // Draw a text in RAM or, with inFlash, in flash truncated to a region. A line
 // end in it is drawn as a space and counts as a character.
 void ContentScreen::_drawFittedText(const char *text, bool inFlash, uint16_t x0, uint16_t y, uint16_t availableWidth,
@@ -1814,20 +1830,13 @@ void ContentScreen::_drawFittedText(const char *text, bool inFlash, uint16_t x0,
             fit.length = (textLength < maxChars) ? textLength : maxChars;
         }
 
-        uint16_t textWidth = (fit.length + fit.dots) * charWidth;
+        uint16_t textWidth = shownWidth(fit, charWidth);
         xPos += (availableWidth > textWidth) ? (availableWidth - textWidth) / 2 : 0;
     }
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
     gfx.setCursor(xPos, y);
-    for (uint16_t i = 0; i < fit.length; i++)
-    {
-        gfx.write(lineEndAsSpace(inFlash ? pgm_read_byte(text + i) : (uint8_t)text[i]));
-    }
-    for (uint8_t i = 0; i < fit.dots; i++)
-    {
-        gfx.write('.');
-    }
+    writeCut(gfx, text, fit.length, fit.dots, inFlash);
 }
 
 // Draw the notification
@@ -2129,26 +2138,6 @@ ConfirmResult ContentScreen::confirmF(const __FlashStringHelper *text, const __F
 static bool hasLabel(const char *label)
 {
     return label != nullptr && label[0] != '\0';
-}
-
-// Width of what is shown of a label, without its marker
-static uint16_t shownWidth(const TextFit &fit, uint8_t charWidth)
-{
-    return (uint16_t)((fit.length + fit.dots) * charWidth);
-}
-
-// Write the leading characters of a text and the dots that follow where it is
-// cut, a line end as a space
-static void writeCut(Adafruit_GFX &gfx, const char *text, uint16_t length, uint8_t dots)
-{
-    while (length-- > 0)
-    {
-        gfx.write(lineEndAsSpace((uint8_t)*text++));
-    }
-    while (dots-- > 0)
-    {
-        gfx.write('.');
-    }
 }
 
 // What is shown of the two labels of a confirmation in the row they share:

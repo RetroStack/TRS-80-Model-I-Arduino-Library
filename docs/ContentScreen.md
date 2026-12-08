@@ -205,7 +205,7 @@ void drawSecondaryTextF(uint16_t x, uint16_t y, const __FlashStringHelper *text,
 What to know about them:
 
 - They draw on the display that is being drawn and push nothing. Call them from `_drawContent()` and `_drawSecondaryContent()`. To change text from `loop()` or `actionTaken()`, change the data and call `_refreshContent()`.
-- Text whose position lies outside its area is not drawn, and nothing is drawn while the screen is not active. `drawText()` cannot reach the secondary area. The `drawSecondary...` forms draw nothing on a screen, or a display, without a secondary area.
+- Text whose position lies outside its area is not drawn, and nothing is drawn while the screen is not active. `drawText()` cannot reach the secondary area. The `drawSecondary...` forms draw nothing on a screen, or a display, without a secondary area. No text and an empty text draw nothing either, and leave the color, the size and the cursor of the display as they were.
 - Only the position is tested. Text that starts inside the area and is longer than the rest of its row runs over the border and off the display. [`_drawTruncatedText()`](#text-that-has-to-fit) cuts text to a width.
 - The text is one line. A line feed, `\n`, does not start the next line of the area: the driver goes on at the left edge of the panel, a line of the text size further down, over the border and, at the bottom, out of the area. `\r` is skipped. Draw text of several lines with one call per line.
 - Only the pixels of the characters are drawn. Text that replaces other text needs the area cleared first.

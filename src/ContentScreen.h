@@ -98,6 +98,7 @@ private:
     void _freeButtonItems();                                                           // Free the button labels without redrawing
     void _storeButtonItems(const void *buttonItems, uint8_t buttonItemCount, bool inFlash); // Replace the button labels with copies of the strings of an array of const char *, or of const __FlashStringHelper * when inFlash is set, and redraw the footer
     static bool _isItemEnabledAt(uint8_t index, const void *screen);                   // _isItemEnabled() of a screen, as the index helpers in utils ask it
+    void _drawAreaText(bool secondary, uint16_t x, uint16_t y, const char *text, bool inFlash, uint16_t color, uint8_t size); // drawText() and drawSecondaryText() of a text in RAM or, with inFlash, in flash: no text and an empty text draw nothing
     bool _beginText(bool secondary, uint16_t x, uint16_t y, uint16_t color, uint8_t size); // Set the display being drawn up for text at a position in the primary content area or, with secondary, the secondary one; false when the screen is not active or the position lies outside that area
     void _drawFittedText(const char *text, bool inFlash, uint16_t x0, uint16_t y, uint16_t availableWidth,
                          uint8_t charWidth, bool centered);                            // _drawTruncatedText() of a text in RAM or, with inFlash, in flash
