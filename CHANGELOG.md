@@ -579,6 +579,13 @@ the code. The release commit gives this entry its version, date and title.
   `cannot mount the SD card` and `the SD card is mounted`, where it logged
   `cannot mount a card` and `a card is mounted`. Code that compares log
   text has to follow.
+- **Log lines:** the line that counts the lines about a failed allocation
+  that were skipped for want of memory starts with a class and a function,
+  as every other line of the library does:
+  `utils: canLogAllocFailure(): lines about a failed allocation skipped for
+  want of memory: 2`, where it read `Lines about a failed allocation skipped
+  for want of memory: 2`. `utils` stands for the helper functions, which no
+  class has. Code that compares log text has to follow.
 
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 

@@ -161,6 +161,16 @@ Each of these has one home. Use it instead of writing the value or the text agai
 - **Destructors**: a destructor of a class that derives from one with a virtual destructor is written `~X() override;`, without `virtual`; an overriding method is written `override`, without `virtual`, as well.
 - **File-local code**: a function that only its `.cpp` uses is `static`. A class that only its `.cpp` uses goes into an anonymous namespace there.
 
+### Log Lines
+
+- **Form**: `<Class>: <function>(): <what is wrong>[; <what was done or what to do>]`, such as `Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal() first`. The text behind the function starts in lower case and ends without a full stop.
+- **Screens** write their title in brackets behind the class, `<Class>[%s]` with `_logName()`: `FileBrowser[%s]: _showDirectory(): '%s' is not listed`.
+- **A helper function** of `utils.cpp`, which no class has, writes `utils` in place of the class: `utils: canLogAllocFailure(): ...`.
+- **Quotes**: the screens and `M1Shield` put a text, a title, a name or a path in single quotes, `'...'`. `Model1`, `Video`, `ROM` and `SDCardLogger` write the path of a file bare: `cannot open DUMP.BIN for writing`. A new line follows the class it is in.
+- **Exception**: the line `SDCardLogger` writes on `Serial` about a file it cannot open or write names no function: `SDCardLogger: cannot open session.log for writing; ...`.
+- **Formats** are `F()` strings. A string in flash goes in with `%S`, a 32-bit value with `%lu` or `%ld`.
+- **Levels** are those of the Log Levels table of [docs/ILogger.md](../docs/ILogger.md#log-levels): an error for a call that was refused or failed, a warning for a call with nothing to do or an argument that was corrected, info for an outcome, debug for progress. A line about a failed allocation is an error, logged through `canLogAllocFailure()` or `Screen::_logAllocFailure()`.
+
 ### Example Structure
 
 - Each example should have `.ino`, `.h`, `.cpp`, and `README.md` files. A sketch that defines no class ships its `.ino` and `README.md` only: no empty `.h` or `.cpp` is added for it.

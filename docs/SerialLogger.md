@@ -114,7 +114,7 @@ With `setTimestampEnabled(true)`:
 00:01:17 [ERR ] Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal() first
 ```
 
-The messages are lines the library logs. It starts each of its messages with the name of the class that logs it.
+The messages are lines the library logs. It starts each of its messages with the name of the class that logs it, or with `utils` for a helper function that is no member of a class, as in `utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: 2`.
 
 ## Notes
 

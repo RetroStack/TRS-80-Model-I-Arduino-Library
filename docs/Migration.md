@@ -72,7 +72,7 @@ Without a message, among the changes the 2.1.0 entry lists under Breaking:
 - **Files.** `dumpMemoryToSD()`, `dumpROMToSD()` and `dumpAllROMsToSD()` replace an existing file where they appended. `SDCardLogger::begin()` fails for a name that is not 8.3 or a path over 31 characters. `isFileOpen()` of `BinaryFileViewer` says whether the file could be opened the last time a page was read, where it said whether a file was open.
 - **The bus.** `triggerInterrupt()` counts polls of INT_ACK* and refuses while TEST* is active. `activateTestSignal()` refuses before `begin()`, and `begin()` runs `end()` first.
 - **Displays.** `Display_ST7735` reports 160x128 and is named `ST7735 160x128`. The OLED providers name their size and bus, as in "SSD1306 128x64 I2C".
-- **Text.** Every log line of the library has the form `<Class>: <function>(): <what is wrong>`, most with another text and some at another level. `LoggerScreen` writes `HH:MM:SS [INFO] message`. `identifyROM()` names are 21 characters at most.
+- **Text.** The log lines of the library have the form `<Class>: <function>(): <what is wrong>`, most with another text and some at another level. The screens write `<Class>[<title>]:` in front of the function, and the line `SDCardLogger` writes on `Serial` about a file it cannot open or write names no function. `LoggerScreen` writes `HH:MM:SS [INFO] message`. `identifyROM()` names are 21 characters at most.
 
 ## 2.2.0
 

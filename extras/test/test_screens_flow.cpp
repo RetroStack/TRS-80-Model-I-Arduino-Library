@@ -970,7 +970,7 @@ static void testAllocFailureLog()
     CHECK(takeCalls().empty(), "with less room than the deepest logging path needs and a margin, 800 bytes, it is not logged: its frames would reach into the heap");
     fakeHeapStackGap() = 800;
     press(FAKE_PIN_MENU);
-    checkText(takeCalls(), "A log Lines about a failed allocation skipped for want of memory: 2\n" + line, "the next one that has room is logged behind a line that counts the ones that were not");
+    checkText(takeCalls(), "A log utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: 2\n" + line, "the next one that has room is logged behind a line that counts the ones that were not");
     press(FAKE_PIN_MENU);
     checkText(takeCalls(), line, "and the count starts over");
 
@@ -1416,7 +1416,7 @@ static void testStringWithoutText()
     CHECK(takeCalls().empty(), "below 800 bytes of stack the line is not logged");
     fakeHeapStackGap() = 8192;
     probe->alert(String::invalid());
-    checkText(takeCalls(), "A log Lines about a failed allocation skipped for want of memory: 1\n" + lineOf("alert"), "the next one with room is, behind the count");
+    checkText(takeCalls(), "A log utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: 1\n" + lineOf("alert"), "the next one with room is, behind the count");
     M1Shield.setScreen(new BlankScreen());
 }
 

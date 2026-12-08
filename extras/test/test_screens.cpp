@@ -591,7 +591,7 @@ static void testAllocFailureLinesGuarded()
     static KeptLines &log = *new KeptLines;
     FakeDisplay &panel = startShield("A", 320, 240);
     M1Shield.setLogger(log);
-    const std::string skipped = "3 Lines about a failed allocation skipped for want of memory: ";
+    const std::string skipped = "3 utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: ";
 
     LoggerScreen *logger = new LoggerScreen();
     const std::string bufferLine = "3 LoggerScreen[Logger]: setLogBufferSize(): cannot allocate 10 entries; no line is kept\n";

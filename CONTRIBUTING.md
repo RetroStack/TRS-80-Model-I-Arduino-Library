@@ -56,10 +56,11 @@ A compiler warning in a file of this repository fails the run; warnings of the A
 
 The project standard is [.github/copilot-instructions.md](.github/copilot-instructions.md). It is addressed to Copilot and holds for people as well, except its line on compiling, which is for Copilot alone: the string forms, naming, header guards, the layout of an example, the rules for screens, and what is documented where. Read it before a first change.
 
-Three things from it are easy to forget:
+Four things from it are easy to forget:
 
 - A public name that is added, renamed or removed is updated in `Code-Structure.md`, in `keywords.txt` and on the page of its class in `docs/`. `keywords.txt` follows the rule below.
 - A function that takes text has three forms: `const char *`, `String`, and one ending in `F` for `F()` strings.
+- A log line reads `<Class>: <function>(): <what is wrong>[; <what was done or what to do>]`, in an `F()` format, and a screen writes its title in brackets behind the class; the Log Lines section of the standard has the rest.
 - Most examples come as a Simple and a Comprehensive sketch; see [examples/README.md](examples/README.md).
 
 **SD and GFX are compiled only where a sketch brings them in.** A `.cpp` in `src/` that needs the SD library or the Adafruit GFX Library starts, before its first include, with `#if __has_include(<SD.h>)` or `#if __has_include(<Adafruit_GFX.h>)` and ends with `#endif`; a file that needs only a part of it gates that part and its includes, and gives a function that a sketch can call a stub in the `#else` that leaves a link error naming the fix, as `Model1::dumpMemoryToSD()` does. Never put `__has_include` into a header: avr-gcc 7.3 skips a later `#include` of a header that an earlier `__has_include` did not find (GCC bug 80753), so a sketch that included the header first would never have the library added to its build. The header of a gated class includes the library itself, so that a sketch that includes it brings the library in. [Compatibility](docs/Compatibility.md#dependencies) says which sketches compile what.

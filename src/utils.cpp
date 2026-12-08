@@ -673,7 +673,7 @@ bool canLogAllocFailure(ILogger *logger)
 
     if (skippedAllocFailureLines != 0)
     {
-        logger->errF(F("Lines about a failed allocation skipped for want of memory: %u"), (unsigned)skippedAllocFailureLines);
+        logger->errF(F("utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: %u"), (unsigned)skippedAllocFailureLines);
         skippedAllocFailureLines = 0;
     }
     return true;
