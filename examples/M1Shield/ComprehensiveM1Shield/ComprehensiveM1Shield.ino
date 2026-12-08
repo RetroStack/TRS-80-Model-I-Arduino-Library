@@ -91,6 +91,7 @@ unsigned long lastDiagnostic = 0;
 int currentDisplayMode = 0;
 unsigned long modeChangeTime = 0;
 unsigned long lastPageDraw = 0; // When the page of the current display mode was last drawn
+const __FlashStringHelper *lastInput = nullptr; // Name of the last button pressed or direction of the stick entered, for the title bar
 
 // ===================================================================
 // SETUP FUNCTION
@@ -255,6 +256,7 @@ void analyzeInputs()
         M1Shield.wasJoystickPressed()};
 
     const __FlashStringHelper *buttonNames[] = {F("Menu"), F("Select"), F("Up"), F("Down"), F("Left"), F("Right"), F("JoyBtn")};
+    const __FlashStringHelper *input = nullptr; // The last input of this pass
 
     // Analyze button presses with timing
     for (int i = 0; i < 7; i++)
@@ -299,6 +301,7 @@ void analyzeInputs()
             Serial.println();
 
             lastPressTime = pressTime;
+            input = buttonNames[i];
         }
     }
 
@@ -317,7 +320,24 @@ void analyzeInputs()
         Serial.print(F(" (Direction changed)"));
         Serial.println();
 
+        // A direction is an input for the title bar, the return to the
+        // center is not. The names are in the order of JoystickDirection.
+        if (currentJoyDir != CENTER)
+        {
+            const __FlashStringHelper *stickNames[] = {F("Joy <"), F("Joy >"), F("Joy ^"), F("Joy v"), F("Joy ^<"), F("Joy ^>"), F("Joy v<"), F("Joy v>")};
+            input = stickNames[currentJoyDir - 1];
+        }
+
         lastJoyDir = currentJoyDir;
+    }
+
+    // The title bar shows the last input on every page, at once
+    if (input != nullptr)
+    {
+        lastInput = input;
+        drawLastInput();
+        M1Shield.display();
+        displayStats.frameCount++;
     }
 }
 
@@ -331,6 +351,7 @@ void initializeAdvancedDisplay()
 
     // Draw comprehensive interface
     drawAdvancedInterface();
+    drawLastInput();
 
     // Push the drawing to the panel, as in checkDisplayDriver()
     M1Shield.display();
@@ -421,16 +442,51 @@ void drawAdvancedInterface()
     Adafruit_GFX &gfx = M1Shield.getGFX();
     const bool small = isSmallPanel();
 
-    // Title bar
+    // Title bar. The title leaves room for the last input before the dot:
+    // 6 characters on a small display, 12 on the others, which have the full
+    // title from 320 pixels across.
     gfx.fillRect(0, 0, M1Shield.getScreenWidth(), small ? 10 : 20, M1Shield.convertColor(0x001F));
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(1);
     gfx.setCursor(2, small ? 1 : 6);
-    gfx.print(small ? F("M1Shield Analysis") : F("M1Shield Comprehensive Analysis"));
+    if (small)
+    {
+        gfx.print(F("M1 Analysis"));
+    }
+    else
+    {
+        gfx.print((M1Shield.getScreenWidth() >= 320) ? F("M1Shield Comprehensive Analysis") : F("M1Shield Analysis"));
+    }
 
     // Status indicator: green when the display driver was started
     gfx.fillCircle(M1Shield.getScreenWidth() - (small ? 6 : 10), small ? 5 : 10, small ? 3 : 5,
                    M1Shield.convertColor(hardwareHealth.displayStarted ? 0x07E0 : 0xF800));
+}
+
+// Write the last input into the title bar, right-aligned and 2 pixels clear
+// of the status dot: "Last: Select" on a display that is not small, "Select"
+// on a small one, and "-" before the first input. The field is cleared to
+// the color of the bar first, as wide as its longest text: 6 characters of
+// 6 pixels for a name, and "Last: " in front of it.
+void drawLastInput()
+{
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+    const bool small = isSmallPanel();
+    const int16_t right = M1Shield.getScreenWidth() - (small ? 11 : 17);
+    const int16_t width = small ? 36 : 72;
+
+    gfx.fillRect(right - width, 0, width, small ? 10 : 20, M1Shield.convertColor(0x001F));
+
+    const __FlashStringHelper *name = (lastInput != nullptr) ? lastInput : F("-");
+    const int16_t length = (int16_t)strlen_P((const char *)name) + (small ? 0 : 6);
+    gfx.setTextColor(M1Shield.convertColor(0xFFFF));
+    gfx.setTextSize(1);
+    gfx.setCursor(right - 6 * length, small ? 1 : 6);
+    if (!small)
+    {
+        gfx.print(F("Last: "));
+    }
+    gfx.print(name);
 }
 
 void drawStatisticsMode()

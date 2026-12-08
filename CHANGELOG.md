@@ -472,6 +472,14 @@ the code. The release commit gives this entry its version, date and title.
   argument a ROM number, as the log line does. `docs/Compatibility.md` gives
   the RAM size of a Model I, which ComprehensiveRAM assumes to be 16 KB, and
   says that a set-up with an Expansion Interface has not been tried.
+- **Examples:** two demos showed a state that was not the current one.
+  `ComprehensiveM1Shield` showed an input on the display only while its
+  statistics page was up, 10 of every 30 seconds; the title bar now shows
+  the last button pressed or direction of the stick on every page, as
+  `Last: Select` or, on a small display beside a shorter title, `Select`.
+  In `ComprehensiveRenderTargets` a target that SELECT switched off kept
+  its last picture, in which its own row still read `[x]`, on; it now gets
+  one more frame, with its row at `[ ]`, before it stops. Bench check owed.
 
 ### Added
 

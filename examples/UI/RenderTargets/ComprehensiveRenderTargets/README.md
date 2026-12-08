@@ -14,7 +14,7 @@ A screen that lists the registered render targets and switches each of them on a
 - Registers the panel as target 0 and a `MirrorTarget`, a 1-bit canvas of 128x64 pixels, after it. The number of targets is printed to Serial. The mirror lights a pixel by the rule of the library's 1-bit panels, from a luminance of 32.
 - Shows `TargetsScreen`, a `ContentScreen` titled "Render Targets". Each target has a row with `[x]` or `[ ]` and its name, with `>` before the selected one; a row too long for the display ends in "...". A display that is not small shows the size of the target below its name.
 - UP, DOWN and SELECT draw the rows again over themselves, without clearing the screen.
-- SELECT switches the selected target. A target that is off is neither drawn to nor pushed. The only panel that is on stays on: SELECT then shows "Last panel stays on". With a second panel on, the first can be switched off, and its picture stops changing until SELECT switches it on again, while the other targets still get every new frame.
+- SELECT switches the selected target. A target that is off is neither drawn to nor pushed. The only panel that is on stays on: SELECT then shows "Last panel stays on". With a second panel on, the first can be switched off, and its picture stops changing until SELECT switches it on again, while the other targets still get every new frame. A target that is switched off gets one last frame, in which its own row already reads `[ ]`, so the picture it keeps shows it as off, and so does every other target.
 - `loop()` calls `serialMirror.flush()`. The mirror prints the last frame that was drawn, at most once every five seconds. Printing takes about 0.7 s at 115200 baud, and the buttons are not read meanwhile.
 - The mirror is small, so it gets the layout of a small display: a header of one line and no footer.
 - The canvas costs 1024 bytes of SRAM; `MirrorTarget(64, 32)` takes 256.
@@ -82,10 +82,23 @@ if (target)
 
     // Toggling the primary is allowed: it stops being drawn and
     // pushed, but it remains the layout authority.
-    target->setEnabled(!target->isEnabled());
-
-    // Redraw so the change is visible on whatever is still enabled
-    _refreshContent();
+    if (target->isEnabled())
+    {
+        // Redraw with the target as off while it is still on, so
+        // that the last picture it keeps shows it as off, and so
+        // does every other enabled target
+        _switchingOff = target;
+        _refreshContent();
+        target->setEnabled(false);
+        _switchingOff = nullptr;
+    }
+    else
+    {
+        // Redraw so the change is visible on every enabled target,
+        // this one among them
+        target->setEnabled(true);
+        _refreshContent();
+    }
 }
 ```
 

@@ -26,7 +26,7 @@ static bool otherPanelEnabled(RenderManager &targets, const RenderTarget *except
     return false;
 }
 
-TargetsScreen::TargetsScreen() : ContentScreen(), _selected(0)
+TargetsScreen::TargetsScreen() : ContentScreen(), _selected(0), _switchingOff(nullptr)
 {
     setTitleF(F("Render Targets"));
 
@@ -63,12 +63,13 @@ void TargetsScreen::_drawContent()
             break;
         }
 
-        // "> " marks the highlighted row, "[x]" its enabled state. A row
-        // wider than the content area ends in "...". The text has the
-        // background color of the content area, so a row drawn again covers
-        // its old marks without the area being cleared first.
+        // "> " marks the highlighted row, "[x]" its enabled state, which the
+        // target being switched off already shows as off. A row wider than
+        // the content area ends in "...". The text has the background color
+        // of the content area, so a row drawn again covers its old marks
+        // without the area being cleared first.
         String row = (i == _selected) ? F("> ") : F("  ");
-        row += target->isEnabled() ? F("[x] ") : F("[ ] ");
+        row += (target->isEnabled() && target != _switchingOff) ? F("[x] ") : F("[ ] ");
         row += target->getName();
 
         Adafruit_GFX &gfx = M1Shield.getGFX();
@@ -138,10 +139,23 @@ Screen *TargetsScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
 
             // Toggling the primary is allowed: it stops being drawn and
             // pushed, but it remains the layout authority.
-            target->setEnabled(!target->isEnabled());
-
-            // Redraw so the change is visible on whatever is still enabled
-            _refreshContent();
+            if (target->isEnabled())
+            {
+                // Redraw with the target as off while it is still on, so
+                // that the last picture it keeps shows it as off, and so
+                // does every other enabled target
+                _switchingOff = target;
+                _refreshContent();
+                target->setEnabled(false);
+                _switchingOff = nullptr;
+            }
+            else
+            {
+                // Redraw so the change is visible on every enabled target,
+                // this one among them
+                target->setEnabled(true);
+                _refreshContent();
+            }
         }
     }
 

@@ -10,10 +10,13 @@
 
 #include <ContentScreen.h>
 
+class RenderTarget;
+
 class TargetsScreen : public ContentScreen
 {
 private:
-    uint8_t _selected; // Index of the highlighted render target
+    uint8_t _selected;           // Index of the highlighted render target
+    RenderTarget *_switchingOff; // The target that draws its last frame, which shows it as off
 
 protected:
     void _drawContent() override;

@@ -13,11 +13,11 @@ Counts the inputs of the M1Shield and the time between button presses, cycles th
 
 ## What It Does
 
-`setup()` prints the name of the selected display provider, which carries the size of its panel, and its color depth, starts the shield and prints how long that took. It then draws a test pattern and reports the display driver `started` when the display is initialized and `M1Shield.display()` succeeded, `not started` otherwise. That is all a sketch can check: a color TFT takes its commands whether a panel is connected or not, so with a color provider the sketch adds a line that says so and points to [The Display Stays Blank](../../../docs/Troubleshooting.md#the-display-stays-blank). It shows red, green and blue on the LED for 50 ms each, and draws a blue gradient, a title bar and the first page below the bar. The page covers the gradient but for the rows between the two. A dot in the title bar is green when the driver was started and red when it was not.
+`setup()` prints the name of the selected display provider, which carries the size of its panel, and its color depth, starts the shield and prints how long that took. It then draws a test pattern and reports the display driver `started` when the display is initialized and `M1Shield.display()` succeeded, `not started` otherwise. That is all a sketch can check: a color TFT takes its commands whether a panel is connected or not, so with a color provider the sketch adds a line that says so and points to [The Display Stays Blank](../../../docs/Troubleshooting.md#the-display-stays-blank). It shows red, green and blue on the LED for 50 ms each, and draws a blue gradient, a title bar and the first page below the bar. The page covers the gradient but for the rows between the two. A dot in the title bar is green when the driver was started and red when it was not. Left of the dot the bar shows the last input, `-` until the first one. The title is "M1Shield Comprehensive Analysis" on a display 320 pixels across or more, and shorter on a narrower one, so that the input fits beside it.
 
 `loop()` runs about every 10 ms; a pass that writes the page takes longer:
 
-- **Inputs**: prints a line for every press of a button, with the time since the press before it (`Response`), and a line with the joystick position whenever its direction changes. A press is what `was...Pressed()` reports: once for each time a button goes down, with the contact debounced by the library, so that a button that bounces as it is let go does not count again.
+- **Inputs**: prints a line for every press of a button, with the time since the press before it (`Response`), and a line with the joystick position whenever its direction changes. It writes the input into the title bar at once, on every page; when the joystick comes back to the center, the direction it left stays there. A press is what `was...Pressed()` reports: once for each time a button goes down, with the contact debounced by the library, so that a button that bounces as it is let go does not count again.
 - **Display**: the area below the title bar shows one of three pages, the first from `setup()` on and the next every 10 seconds: `STATISTICS MODE` (the input counts and the average time between presses), `DIAGNOSTICS MODE` (whether the display driver was started and the system load) and `PERFORMANCE MODE` (frames and pages drawn, uptime and free SRAM). The lines of the page that is up are written again once a second, so an input shows on the statistics page within about a second.
 - **Serial**: every 5 seconds the statistics, every 10 seconds the result of the check of the display driver, marked `(from setup)`, and a rating of the system load: `EXCELLENT` below 50%, `GOOD` below 75%, `STRESSED` otherwise.
 
@@ -30,15 +30,15 @@ The system load is the share of a `loop()` pass that is not its 10 ms delay:
 
 ## Controls
 
-| Control                              | Serial                                   | LED while held |
-| ------------------------------------ | ---------------------------------------- | -------------- |
-| `[M]` MENU                           | `INPUT: Menu pressed`                    | Cyan           |
-| `[S]` SELECT                         | `INPUT: Select pressed`                  | Yellow         |
-| `[^v]` UP, DOWN, `[<>]` LEFT, RIGHT  | `INPUT: Up pressed` and so on            | Magenta        |
-| Joystick button                      | `INPUT: JoyBtn pressed`                  | White          |
-| Joystick moved or let go             | `JOYSTICK: X=N, Y=N (Direction changed)` | No color of its own |
+| Control                              | Serial                                   | Title bar                           | LED while held |
+| ------------------------------------ | ---------------------------------------- | ----------------------------------- | -------------- |
+| `[M]` MENU                           | `INPUT: Menu pressed`                    | `Last: Menu`                        | Cyan           |
+| `[S]` SELECT                         | `INPUT: Select pressed`                  | `Last: Select`                      | Yellow         |
+| `[^v]` UP, DOWN, `[<>]` LEFT, RIGHT  | `INPUT: Up pressed` and so on            | `Last: Up` and so on                | Magenta        |
+| Joystick button                      | `INPUT: JoyBtn pressed`                  | `Last: JoyBtn`                      | White          |
+| Joystick moved or let go             | `JOYSTICK: X=N, Y=N (Direction changed)` | `Last: Joy <`, `Last: Joy ^>` and so on; let go, no change | No color of its own |
 
-No input switches the page: the pages change by time alone, and an input shows on the display while the statistics page is up. While no button is held, the LED blinks blue, about 2 seconds on and 2 seconds off, until the first input, and green, about 1 second on and 1 second off, from then on.
+No input switches the page: the pages change by time alone. The last input shows in the title bar on every page, and the counts on the statistics page. A small display, such as an OLED of 128x64, leaves out `Last: ` and shows the name alone. A direction of the stick is `Joy` with the marks of the library's hints: `<` and `>` for left and right, `^` and `v` for up and down, two of them for a diagonal. While no button is held, the LED blinks blue, about 2 seconds on and 2 seconds off, until the first input, and green, about 1 second on and 1 second off, from then on.
 
 ## Hardware Requirements
 
