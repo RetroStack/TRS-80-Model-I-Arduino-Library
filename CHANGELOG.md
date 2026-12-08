@@ -547,6 +547,17 @@ the code. The release commit gives this entry its version, date and title.
   array, no memory for the built-in list. `addTextExtension()` returns `true`
   for an extension the list has already. A sketch that ignores the result
   compiles and behaves as before; the log lines are unchanged.
+- **Model1:** three log lines say more. The warning of `begin()` about
+  lines held low names them after the cause, `Model1: begin(): read low on
+  the pull-up: TEST* WAIT*; held low by another device, or the Model I is
+  off`, where two or three names were followed by "holds it low". When
+  `triggerInterrupt()` times out while this board holds WAIT*, its error
+  ends in `; WAIT* is active and holds the CPU`: a CPU in a wait state
+  never acknowledges. `identifyROM()` warns `ROM A reads the same byte at
+  every address` with the checksum of ROM A, and asks whether the Model I
+  is on and the shield seated, where it named four checksums as for an
+  unknown ROM set; the warning for an unknown set asks for its checksums in
+  a hardware report on GitHub. Bench check owed.
 
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 

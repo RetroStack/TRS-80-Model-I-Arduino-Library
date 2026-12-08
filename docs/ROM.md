@@ -122,7 +122,8 @@ Level I BASIC is 4 KB, held in two 2 KB chips, and lies in ROM A. "LI v1.0" is t
 **Returns:**
 
 - ROM identification string if known
-- `nullptr` if ROM is unrecognized, after a warning in the log that names the four checksums
+- `nullptr` if ROM is unrecognized, after a warning in the log that names the four checksums and asks for them in a hardware report on GitHub
+- `nullptr` when ROM A reads the same byte at every address, after a warning that names its checksum and asks whether the Model I is on and the shield seated: no ROM answered there, and no set of the table has such a ROM A
 - `nullptr`, after one error in the log, when the bus is not mutable
 
 ## Content Methods

@@ -106,10 +106,16 @@ const __FlashStringHelper *ROM::identifyROM()
     uint16_t d = getChecksum(ROM_D);
 
     const char *name = findROMName(a, b, c, d);
-    if (!name)
+    if (!name && romChecksumIsEmpty(a, romLength(0)))
+    {
+        // No set of the table has a ROM A that reads the same byte at every
+        // address: nothing answered there
+        ILogger::logWarnF(getLogger(), F("ROM: identifyROM(): ROM A reads the same byte at every address (A=0x%04X); no ROM answered: is the Model I on and the shield seated?"), a);
+    }
+    else if (!name)
     {
         // The checksums are what there is to report of a ROM set that is not in the table
-        ILogger::logWarnF(getLogger(), F("ROM: identifyROM(): no known ROM set has the checksums A=0x%04X B=0x%04X C=0x%04X D=0x%04X"), a, b, c, d);
+        ILogger::logWarnF(getLogger(), F("ROM: identifyROM(): no known ROM set has the checksums A=0x%04X B=0x%04X C=0x%04X D=0x%04X; send them in a hardware report on GitHub to have the set named"), a, b, c, d);
     }
 
     return (const __FlashStringHelper *)name;

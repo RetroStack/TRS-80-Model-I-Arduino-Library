@@ -248,7 +248,7 @@ void Model1Class::_logBeginWarnings()
     // TEST*, WAIT* and INT* that read low, named in one line
     if (_warningFlags & (BEGIN_WARNING_TEST_LOW | BEGIN_WARNING_WAIT_LOW | BEGIN_WARNING_INT_LOW))
     {
-        _logger->warnF(F("Model1: begin():%S%S%S read low on the pull-up: another device holds it low, or the Model I is off"),
+        _logger->warnF(F("Model1: begin(): read low on the pull-up:%S%S%S; held low by another device, or the Model I is off"),
                        (_warningFlags & BEGIN_WARNING_TEST_LOW) ? PSTR(" TEST*") : PSTR(""),
                        (_warningFlags & BEGIN_WARNING_WAIT_LOW) ? PSTR(" WAIT*") : PSTR(""),
                        (_warningFlags & BEGIN_WARNING_INT_LOW) ? PSTR(" INT*") : PSTR(""));
@@ -1200,7 +1200,14 @@ bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls)
     {
         deactivateInterruptRequestSignal();
 
-        ILogger::logErrF(_logger, F("Model1: triggerInterrupt(): no INT_ACK* within %u polls"), timeoutPolls);
+        // A CPU that this board holds in a wait state does not end its
+        // instruction and so never acknowledges. The pin is asked only when
+        // there is a logger to tell.
+        if (ILogger::isSet(_logger))
+        {
+            _logger->errF(F("Model1: triggerInterrupt(): no INT_ACK* within %u polls%S"), timeoutPolls,
+                          _holdsWait() ? PSTR("; WAIT* is active and holds the CPU") : PSTR(""));
+        }
         return false; // CPU did not respond within timeout
     }
 
