@@ -565,6 +565,10 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Source:** `M1ShieldClass::begin()` in `src/M1Shield.cpp`, which deselects pin 49 through `PIN_SD_SELECT` in every build; a `static_assert` ties the constant to `SDCardClass::SELECT_PIN` in a build with the SD library. The deselect was checked by reading the code; no panel ran with a card in the slot for this entry.
 - **Result:**
 
+## Checks Owed by 2.4.0 Changes
+
+2.4.0 changes what the Arduino does on the bus when it starts, takes and releases it, what the examples do before they take it, how the stick steps a list and answers a dialog, and what a panel, the card and the file screens report. The host tests cover what they can model; none of these changes was run on a Model I, a panel or a card for the release. Each entry names the subject of its commit, so that a change which fails its check can be found with `git log --grep` and reverted.
+
 ### The Model1 examples wait for pin 17
 
 - **Commit:** `feat(examples): Model1 examples wait for the Model I to power up`

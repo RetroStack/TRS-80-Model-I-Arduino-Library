@@ -13,7 +13,7 @@ body:
     attributes:
       label: Library version
       description: 'The version that was built. A verbose compile prints it as `Using library TRS-80 Model1 at version ... in folder: ...`, and the SupportReport example prints it at run time. If you cloned the repository, add the commit.'
-      placeholder: "2.3.0"
+      placeholder: "2.4.0"
     validations:
       required: true
   - type: dropdown

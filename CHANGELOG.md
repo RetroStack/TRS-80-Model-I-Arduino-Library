@@ -1,11 +1,31 @@
 # TRS-80 Model1 - Changelog
 
-## Unreleased
+## 2.4.0 - 8 December 2026 - Fourth Sweep: Wiring Safety, Logger Guards, Consistency
 
-What the fourth review of the whole library changed: safety of the wiring
-and the bus, allocation failures that log only with stack to spare, fixes
-across the screens, files and loggers, and the docs made to agree with
-the code. The release commit gives this entry its version, date and title.
+A fourth review of the whole library, after the ones that produced 2.0.0,
+2.1.0 and 2.2.0. The wiring pages and the examples gave a power order and
+a wiring that could harm the hardware, lines about a failed allocation
+were logged with too little stack for them, and the bus layer, the
+screens, the files, the loggers, the tools and the docs had smaller
+defects and drift; this entry lists every change a user can notice. A
+sketch that moves here from the tag 1.3.2 meets the changes of every entry
+since, and docs/Migration.md goes through them, from the compiler messages
+on.
+
+Four changes are breaking (under Breaking): the Model1 examples wait for
+the Model I to be switched on, the graphics code 0xC0 reads as a space,
+`Display_SSD1306` on I2C fails without a panel, and the joystick answers
+`confirm()`. A bullet that ends with "Bench check owed." describes a
+change only a Model I, a panel or a card on the bench can confirm;
+extras/bench/README.md lists each one under Checks Owed by 2.4.0 Changes,
+with its set-up and the reading to expect.
+
+The 41 example sketches take 1,218,810 bytes of flash and 32,048 of SRAM
+together, where they took 1,203,134 and 32,485. SimpleModel1, which now
+says when the bus was refused and waits for pin 17, takes 6,064 and 217,
+where it took 5,876 and 218. extras/sizes/README.md has the figures per
+sketch, now measured with the library versions CI pins; the newer Adafruit
+GFX Library, SSD1306 and SH110X among them change the size of no sketch.
 
 ### Breaking
 
@@ -341,9 +361,9 @@ the code. The release commit gives this entry its version, date and title.
   step: one push moves the selection once, a direction held on still
   repeats, and a push after the stick was back at the center steps again.
   `ContentScreen::loop()` notes the return to the center, and every
-  `ContentScreen` takes 1 byte more on the heap. The kernel is unchanged: a sketch that
-  reads the directions in its own `actionTaken()` still gets every turn.
-  Bench check owed.
+  `ContentScreen` takes 1 byte more on the heap. The kernel is unchanged: a
+  sketch that reads the directions in its own `actionTaken()` still gets every
+  turn. Bench check owed.
 - **Examples:** `ComprehensiveFileBrowser` announced on Serial that its fifth
   item browses only documents, while it lists every file of `/docs`; the line
   now says what the item does. A sixth item, "Text only", opens
