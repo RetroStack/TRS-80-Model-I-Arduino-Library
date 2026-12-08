@@ -5,7 +5,8 @@ The steps that turn the state of `main` into a release of the library. A step ma
 ## The State Today
 
 - The library is not in the index of the Arduino Library Manager.
-- The repository has two tags, `0.92-alpha` and `1.3.2`. No later version was tagged.
+- Which versions have a tag is in the [Installation](README.md#installation) section of `README.md`.
+- A release is committed on `main` and pushed; its tag is a later step of the owner's.
 - `src/M1Version.h` and `library.properties` say which version the source is.
 
 ## Checklist
@@ -38,38 +39,29 @@ The steps that turn the state of `main` into a release of the library. A step ma
 
    Where Arduino Lint is installed, run it as the lint job does: `arduino-lint --library-manager submit`.
 6. **Compile the examples against the working copy and run the checkers**, as [CONTRIBUTING.md](CONTRIBUTING.md) describes. `--library .` matters: without it a copy of the library in the Arduino `libraries` folder is built instead.
-7. **Bring `README.md` up to date.** Its installation section says which versions have a tag and whether the library is in the Library Manager. Write it as it will be once this release is tagged.
-8. **Commit on a release branch**, with a subject such as `release: 2.1.0`:
+7. **Bring `README.md` up to date.** Its installation section says which versions have a tag and whether the library is in the Library Manager. It names only the tags that exist: this release gets its tag after the push, and step 12 adds it.
+8. **Commit on `main`**, with a subject such as `release: 2.1.0`, as 2.2.0 to 2.3.0 were.
+9. **Push `main` (owner).** `.github/workflows/build.yml` runs on the push: Arduino Lint, the native tests, the docs checkers, every example and one sketch per display provider; the log of the compile job compares the flash and SRAM of every example with the commit before. A job that fails is fixed with a commit on `main` and another push, until every job of a run passes.
 
    ```sh
-   git switch -c release/2.1.0
-   git commit
+   git push origin main
    ```
 
-9. **Push the branch and open a draft pull request into `main` (owner).** `.github/workflows/build.yml` runs on the pull request: Arduino Lint, the native tests, the docs checkers, every example, one sketch per display provider, and a comment with what the release does to flash and SRAM against `main`. `main` stays as it is while a job fails: fix on the branch and push again until every job passes.
-10. **Bring the release to `main` (owner).** Fast-forward `main` to the branch, or merge the pull request with a merge commit; a squash merge would put another commit on `main` than the one this checklist tags. CI runs once more on the push to `main`.
+10. **Tag the release commit and push the tag (owner)**, once every job of the run on `main` has passed. This can come later than the push; until then the release is its commit on `main`. The tag is the bare version, as the earlier tags are (`1.3.2`):
 
     ```sh
-    git switch main
-    git merge --ff-only release/2.1.0
-    git push origin main
-    ```
-
-11. **Tag the release commit and push the tag (owner).** The tag is the bare version, as the earlier tags are (`1.3.2`):
-
-    ```sh
-    git tag 2.1.0
+    git tag 2.1.0 <the release commit>
     git push origin 2.1.0
     ```
 
-    The tag has to be on a commit whose `library.properties` has that version.
-12. **Publish a GitHub Release from the tag (owner).** Its notes start with the `### Breaking` sections of every changelog entry since the last GitHub Release, so that whoever updates reads first what a sketch has to change, and link `CHANGELOG.md` for the rest:
+    The tag has to be on a commit whose `library.properties` has that version: the release commit, also when later commits are on `main` by then.
+11. **Publish a GitHub Release from the tag (owner).** Its notes start with the `### Breaking` sections of every changelog entry since the last GitHub Release, so that whoever updates reads first what a sketch has to change, and link `CHANGELOG.md` for the rest:
 
     ```sh
     gh release create 2.1.0 --verify-tag --title "2.1.0" --notes-file notes.md
     ```
 
-13. **Read `SECURITY.md` again (owner).** It names `main` and the newest tag as the supported line, and the newest tag as it stands today. Change that sentence to the tag just made.
+12. **Bring the tag statements up to date (owner).** The installation section of `README.md` says which versions have a tag, and `SECURITY.md` names `main` and the newest tag as the supported line, and the newest tag as it stands today. Change both to the tag just made, in a commit on `main`. `docs/Migration.md` and The State Today above point to the README and need no change.
 
 ## Registering with the Arduino Library Manager
 

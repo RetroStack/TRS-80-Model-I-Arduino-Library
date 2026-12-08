@@ -21,9 +21,9 @@ body:
   - type: input
     id: tool-versions
     attributes:
-      label: Arduino core and IDE or CLI version
-      description: The version of the "Arduino AVR Boards" core (`arduino:avr`) and of the Arduino IDE or `arduino-cli` you build with. The verbose compile names the folder of the core, which ends in its version.
-      placeholder: "arduino:avr 1.8.7, arduino-cli 1.4.1"
+      label: Builder, Arduino core and IDE or CLI version
+      description: What you build with, the Arduino IDE 2, the Arduino IDE 1.8, `arduino-cli`, PlatformIO or Patchbay, and its version, and the version of the "Arduino AVR Boards" core (`arduino:avr`). The builders do not all treat the library's SD and GFX tests alike (see Builders in `docs/Compatibility.md`). The verbose compile names the folder of the core, which ends in its version.
+      placeholder: "arduino-cli 1.4.1, arduino:avr 1.8.7"
     validations:
       required: true
   - type: input
@@ -53,7 +53,7 @@ body:
     id: model1
     attributes:
       label: Model I revision
-      description: Only if the bus is involved. Board revision or clone, ROM level, and whether the TEST signal modification from `docs/TESTMod.md` is fitted.
+      description: Only if the bus is involved. Board revision or clone, the ROM set and its checksums as the SimpleROM example prints them, and whether the TEST signal modification from `docs/TESTMod.md` is fitted.
   - type: textarea
     id: what-happens
     attributes:

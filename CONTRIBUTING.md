@@ -12,7 +12,7 @@ The library targets the Arduino Mega 2560 (`arduino:avr:mega`) and no other boar
 make -C extras/test
 ```
 
-This builds the parts of the library that touch no hardware with the host compiler and runs them. [extras/test/README.md](extras/test/README.md) says what is covered and how to add a test. Logic that can run on the host gets its test there.
+This builds the parts of the library that touch no hardware with the host compiler and runs them. [extras/test/README.md](extras/test/README.md) says what is covered and how to add a test. Logic that can run on the host gets its test there. A change that is to keep behaviour, such as a refactor, proves it with the draw-call trace of the screens: [The Draw-Call Trace](extras/test/README.md#the-draw-call-trace) says how.
 
 CI also runs them under the sanitizers (`SANITIZE=1`) and once more at `-O2` with GCC's overflow warnings as errors; the step in `.github/workflows/build.yml` shows the flags. Run that build before a change to buffers or formatting in `src/`.
 

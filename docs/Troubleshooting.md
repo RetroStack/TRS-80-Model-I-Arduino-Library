@@ -62,7 +62,7 @@ Open the serial monitor at 115200 baud and reset the board.
 
    When memory is nearly gone, with less than 800 bytes between the heap and the stack, the line about the render target is skipped, and the next line about a failed allocation that has room comes behind `utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: N`.
 
-   After a `true` the line is `M1Shield: begin(): display '...' initialized (320x240), library 2.3.0`, with the size of the panel and the version of the library.
+   After a `true` the line is `M1Shield: begin(): display '...' initialized (320x240), library <version>`, with the size of the panel and the version of the library.
 2. **Check the provider against the panel.** The providers of the color TFTs cannot notice a panel that is missing or of another kind: their `create()` fails only when there is no memory for the driver or no data/command pin, and `begin()` gives it pin 8, so `begin()` returns `true` all the same. Use the class for the controller and the size of your panel; [Compatibility](Compatibility.md#display-providers) lists them.
 3. **Check the pins.** `begin(provider)` creates the panel on chip select 9, data/command 8 and reset 38, on the SPI pins of the Mega. [Pin Mapping](PinMapping.md#m1shield-pins) has every pin of the shield, and [Compatibility](Compatibility.md#shield-revisions) says how to tell a shield that was made for other pins.
 4. **On a monochrome panel (`Display_SSD1306`, `Display_SH1106`):**
@@ -353,7 +353,7 @@ A sketch that includes `M1Shield.h`, a screen header or a display provider needs
 Open an issue at <https://github.com/RetroStack/TRS-80-Model-I-Arduino-Library/issues>. The bug report form asks for what is needed. The [SupportReport](../examples/M1Shield/SupportReport/README.md) example prints part of it on the serial monitor: the library version, the compiler, the chip, free memory, the display provider and what `begin()` returned, the SD card, the joystick readings and the buttons held, whether the Model I is on, and the state of the bus lines. It never takes the bus, so it cannot read the ROMs: [SimpleROM](../examples/Model1/ROM/SimpleROM/README.md) names the ROM set and prints the checksum of each ROM. Have this ready:
 
 - **The library version**: the `Using library TRS-80 Model1 at version ... in folder: ...` line of a verbose compile, or the version SupportReport prints, and the commit if you cloned the repository.
-- **The tools**: the version of the "Arduino AVR Boards" core and of the Arduino IDE or `arduino-cli`.
+- **The tools**: what you build with, the Arduino IDE 2 or 1.8, `arduino-cli`, PlatformIO or Patchbay, and its version, and the version of the "Arduino AVR Boards" core. The builders do not all treat the library's SD and GFX tests alike ([Builders](Compatibility.md#dependencies)).
 - **The board**: the library supports the Arduino Mega 2560 only. Say whether yours is an original or a clone.
 - **The shield revision**, or `direct wiring`. See [Compatibility](Compatibility.md#shield-revisions).
 - **The display provider and the panel**: the `Display_...` class in the sketch, and the controller, resolution and bus of the panel.

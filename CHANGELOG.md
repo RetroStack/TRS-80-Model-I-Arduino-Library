@@ -401,6 +401,18 @@ the code. The release commit gives this entry its version, date and title.
   `SimpleVideo` and `SimpleViewPort` print a banner. A comment in
   `ComprehensiveROM` and `ComprehensiveRAM` gives the true reason why their
   `printMemoryContents()` call has all six arguments.
+- **Docs:** `README.md` named a 2.3.0 tag that does not exist: only
+  `0.92-alpha` and `1.3.2` are tagged, and the newest version is on `main`.
+  `docs/Migration.md` and `RELEASING.md` point to that sentence instead of
+  keeping lists of their own, and `RELEASING.md` describes a release as it
+  is made, committed on `main` and pushed, with the tag as a later step of
+  the owner's. The pull request template and `CONTRIBUTING.md` ask a change
+  that keeps behaviour for the draw-call trace that proves it. The bug report
+  form and "Asking for Help" ask which builder made the sketch, and the form
+  asks for the ROM set as `SimpleROM` prints it. `docs/Compatibility.md` says
+  that a sketch build with PlatformIO has not been tried, where it said that
+  such a project builds and works, and `docs/Troubleshooting.md` quotes the
+  start-up line of `M1Shield.begin()` with `<version>` in place of 2.3.0.
 
 ### Added
 

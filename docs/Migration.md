@@ -1,6 +1,6 @@
 # Migration
 
-What a sketch written for an earlier version of the library has to change. The only published version is the tag `1.3.2`. 1.4.0, 2.0.0 and 2.1.0 were never tagged, but a sketch may have been written against the source of one of them. Each section below covers one step and starts with the compiler messages that step causes, quoted as avr-gcc 7.3 prints them, followed by what changes without a message. [CHANGELOG.md](../CHANGELOG.md) has every change of every step.
+What a sketch written for an earlier version of the library has to change. Which versions have a tag is in the [Installation](../README.md#installation) section of the README; a sketch may also have been written against the source of a version without one. Each section below covers one step and starts with the compiler messages that step causes, quoted as avr-gcc 7.3 prints them, followed by what changes without a message. [CHANGELOG.md](../CHANGELOG.md) has every change of every step.
 
 ## Table of Contents
 
