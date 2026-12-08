@@ -5,7 +5,7 @@
  */
 
 #include "DataBus.h"
-#include "utils.h"
+#include "BusText.h"
 #include "Model1LowLevel.h"
 
 // Configure data bus port direction. Pins that become inputs have their

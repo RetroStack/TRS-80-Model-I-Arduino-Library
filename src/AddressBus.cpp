@@ -5,7 +5,7 @@
  */
 
 #include "AddressBus.h"
-#include "utils.h"
+#include "BusText.h"
 #include "Model1LowLevel.h"
 
 // Configure address bus port direction

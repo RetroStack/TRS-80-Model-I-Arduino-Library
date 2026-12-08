@@ -181,6 +181,7 @@ void Model1Class::begin(int refreshTimer)
     // is, or by setLogger() to one that is set only after begin().
     _warningFlags = (invalidTimer ? BEGIN_WARNING_INVALID_TIMER : 0) | ((refreshTimer != -1) ? BEGIN_WARNING_REFRESH_TIMER : 0) | noInterrupt | heldLow;
 
+    // Without a timer, refresh stays off: end() above left it so
     if (refreshTimer == 1)
     {
         _setupMemoryRefreshTimer1();
@@ -188,10 +189,6 @@ void Model1Class::begin(int refreshTimer)
     else if (refreshTimer == 2)
     {
         _setupMemoryRefreshTimer2();
-    }
-    else
-    {
-        deactivateMemoryRefresh();
     }
 
     _logBeginWarnings();
