@@ -17,7 +17,7 @@
 #include "RenderManager.h"
 #include "DisplayRenderTarget.h"
 
-enum SDCardStatus : uint8_t; // Defined in SDCard.h, which a sketch includes to name the values
+enum SDCardStatus : uint8_t; // Defined in SDCard.h, which a sketch that calls the SD methods below includes
 
 // RGB LED color enumeration for status indication
 enum LEDColor
@@ -173,8 +173,8 @@ public:
 
     // ========== SD Card Methods ==========
     uint8_t getSDCardSelectPin() const;   // Get SD card chip select pin number
-    bool isSDCardInserted() const;        // Check if SD card is inserted and can be initialized
-    SDCardStatus getSDCardStatus() const; // Get what the SD card amounts to: ok, no card, a card that does not answer correctly or no FAT volume (values in SDCard.h)
+    bool isSDCardInserted() const;        // Check if SD card is inserted and can be initialized; needs #include <SDCard.h> in the sketch
+    SDCardStatus getSDCardStatus() const; // Get what the SD card amounts to: ok, no card, a card that does not answer correctly or no FAT volume (values in SDCard.h); needs #include <SDCard.h> in the sketch
 
     // ========== Buzzer Methods ==========
     void buzzerOn() const;                    // Activate buzzer sound

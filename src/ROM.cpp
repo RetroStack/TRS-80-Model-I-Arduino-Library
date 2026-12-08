@@ -43,7 +43,7 @@ static uint16_t romLength(uint8_t rom)
 {
     if (rom == ROM_D)
     {
-        return M1_ROM_D_LENGTH; // Japanese ROM is 1k
+        return M1_ROM_D_LENGTH; // ROM D, the optional fourth ROM, is 1 KB
     }
     return M1_ROM_LENGTH;
 }

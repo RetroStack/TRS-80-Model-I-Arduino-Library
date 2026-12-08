@@ -1633,9 +1633,9 @@ void Model1Class::logState() const
     if (!state)
         return; // getState() has logged why
 
-    // The state can fill the 254 characters a line of the logger holds, and
-    // the line has a prefix as well, so it goes out in parts that end between
-    // two fields
+    // The state, 228 characters, goes out in parts of up to 100 that end
+    // between two fields, so that each line stays readable on a console or a
+    // small display
     const uint16_t PART_LENGTH = 100;
     char *part = state;
     while (*part)

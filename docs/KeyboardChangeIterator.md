@@ -64,7 +64,7 @@ String keyName() const;   // Human-readable name, e.g. "ENTER", "BREAK"
 `keyIndex()` is `row() * 8 + column()`. Row `n` of the matrix is the byte the
 Model I has at address `0x3800 + (1 << n)`, and the column is the bit in it.
 
-`keyValue()` returns the character of the key from the lookup tables of
+`keyValue()` returns the character of the key from the lookup table of
 this library, lower case without shift and upper case or the shifted symbol
 with it, or one of the values under [Special Keys](#special-keys). It is not a
 code the Model I itself uses. The [Key Map](#key-map) has every value.
@@ -156,7 +156,7 @@ bool wasPressed() const;     // Down in the previous snapshot
 bool isPressed() const;      // Down in the current snapshot
 bool wasJustPressed() const; // Released -> pressed
 bool wasReleased() const;    // Pressed -> released
-bool isShiftPressed() const; // Shift is down right now
+bool isShiftPressed() const; // Shift is down in the current snapshot
 ```
 
 `wasJustPressed()` and `wasReleased()` are the two you normally want; the other

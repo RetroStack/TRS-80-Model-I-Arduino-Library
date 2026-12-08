@@ -16,7 +16,7 @@ Logs to the Serial Monitor with a `SerialLogger`: lines of the sketch, an error 
 
 1. It calls `Model1.writeMemory(0x3400, 128)`. The sketch never activates the TEST signal, so the library refuses the write and logs an error.
 2. It mutes the logger, logs a line that is dropped, unmutes the logger and logs `I am back!`.
-3. It calls `Model1.logState()`, which logs the state of the bus lines as info lines of up to 100 characters each.
+3. It calls `Model1.logState()`, which logs the state of the bus lines as info lines, each with up to 100 characters of it after the prefix `Model1: State: `.
 
 ```cpp
     // You can also mute output...

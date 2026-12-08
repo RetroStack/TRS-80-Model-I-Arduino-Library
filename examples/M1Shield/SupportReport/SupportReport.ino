@@ -14,7 +14,7 @@
 #include <M1Shield.h>
 #include <M1Version.h>
 #include <Model1.h>
-#include <SDCard.h> // SDCard.getStatusText()
+#include <SDCard.h> // M1Shield.getSDCardStatus() and SDCard.getStatusText(): the SD code is built only with this include
 #include <SerialLogger.h>
 #include <utils.h> // freeMemory(), uint8ToHex()
 

@@ -388,7 +388,7 @@ Mut<T>, RfshEn<F>, RfshRow<  0>, RD<o>(1), WR<o>(1), IN<o>(1), OUT<o>(1), ADDR<o
 
 `Mut` is [`isMutable()`](#test-signal-control), `RfshEn` is [`isMemoryRefreshActive()`](#memory-refresh), `RfshRow` is the row the next refresh cycle takes and `PWR` is the level of DETECT_5V, 1 when [`isPowered()`](#system-signals) is `true`. The levels shown are an example, not a recording.
 
-`logState()` logs that string at the info level, cut between two fields into lines of up to 100 characters that each start with `Model1: State: `. Without a logger, with a muted one or with one whose minimum level is above info it does nothing, and does not read the pins either.
+`logState()` logs that string at the info level, cut between two fields into parts of up to 100 characters, each logged as one line that starts with `Model1: State: `. Without a logger, with a muted one or with one whose minimum level is above info it does nothing, and does not read the pins either.
 
 ```cpp
 char *state = Model1.getState();

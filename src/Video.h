@@ -27,8 +27,8 @@ private:
     ILogger *_logger;   // Logger instance for debugging output
     ViewPort _viewPort; // Viewport boundaries for video operations
 
-    uint8_t _cursorPositionX; // Current cursor X position (0-63)
-    uint8_t _cursorPositionY; // Current cursor Y position (0-15)
+    uint8_t _cursorPositionX; // Cursor column inside the viewport, 0 to width - 1
+    uint8_t _cursorPositionY; // Cursor row inside the viewport, 0 to height - 1
     bool _autoScroll;         // Enable automatic scrolling when cursor reaches bottom
     bool _scrollPending;      // The last cell was written: the viewport scrolls before the next character
     bool _hasLowerCaseMod;    // True if lowercase modification is available
@@ -121,6 +121,7 @@ public:
     void set32CharacterLayout(bool enabled); // Lay text out for the 32-character mode, in 32 columns on every other cell, or for 64 columns; a change puts the viewport back to the whole screen. The mode itself is switched with Cassette::set32CharacterMode()
     bool is32CharacterLayout() const;        // Check if text is laid out for the 32-character mode
 
+    // Each needs #include <SDCard.h> in the sketch: without the SD library it does not link
     // true once the SD library took every byte; the last block and the file size reach the card in close(), which reports nothing
     bool captureToSD(const char *filename, bool useLocalCharacterSet = true);                 // Capture current viewport to SD card file, appended after an empty line to a file that exists; useLocalCharacterSet=false writes the codes as read(..., true) returns them
     bool captureToSD(String filename, bool useLocalCharacterSet = true);                      // Capture current viewport to SD card file named by an Arduino String object, as captureToSD() above

@@ -12,8 +12,8 @@
 // The bus headers include this file and not utils.h, so that Model1.h brings no helper of the
 // screens into a sketch. utils.h includes it, and utils.cpp holds the definitions.
 
-char *uint8ToBinary(uint8_t value, char *buffer);   // Convert 8-bit value to binary string representation
-char *uint16ToBinary(uint16_t value, char *buffer); // Convert 16-bit value to binary string representation
+char *uint8ToBinary(uint8_t value, char *buffer);   // Write value as eight '0'/'1' digits, most significant first, into a buffer of 9 bytes; nullptr without a buffer
+char *uint16ToBinary(uint16_t value, char *buffer); // Write value as sixteen '0'/'1' digits, most significant first, into a buffer of 17 bytes; nullptr without a buffer
 char *uint8ToHex(uint8_t value, char *buffer);      // Convert 8-bit value to two upper-case hex digits, zero-padded, into a buffer of 3 bytes; nullptr without a buffer
 char *uint16ToHex(uint16_t value, char *buffer);    // Convert 16-bit value to four upper-case hex digits, zero-padded, into a buffer of 5 bytes; nullptr without a buffer
 

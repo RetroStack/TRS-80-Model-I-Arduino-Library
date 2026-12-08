@@ -185,8 +185,7 @@ if (key == KeyboardChangeIterator::KEY_ENTER) {
 ## Notes
 
 - Always call `Model1.activateTestSignal()` before reading keyboard state.
-- The lookup tables map matrix positions to characters or codes.
-- Upper/lower case is determined by whether Shift is pressed.
+- One lookup table maps each matrix position to a character or code; Shift gives the upper-case letters and the symbols of rows 4 and 5. The [key map](KeyboardChangeIterator.md#key-map) has every value.
 - Nothing is debounced: a scan reports the matrix as it reads at that moment. A pause between two scans, as in the example, is the usual way to keep a bouncing contact from showing up as several presses.
 - A full scan, in `update()`, `changes()` and `getFirstJustPressedKey()`, is eight memory reads, one for each row.
 

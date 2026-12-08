@@ -211,10 +211,10 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 
 - `Model1Class()` // Constructor
 - `void begin(int refreshTimer = -1)` // Initialize Model 1 interface; refreshTimer selects timer 1 or 2 for memory refresh, -1 none
-- `void end()` // Deinitialize TRS-80 interface
+- `void end()` // Shutdown Model 1 interface: release TEST*, the buses, the control signals and the refresh timer
 - `void setLogger(ILogger &logger)` // Set logger for debugging; it is told what begin() had to warn of before there was one
 - `ILogger* getLogger() const` // Get logger instance; nullptr when none is set
-- `bool activateMemoryRefresh()` // Enable memory refresh cycles; false if refused
+- `bool activateMemoryRefresh()` // Enable memory refresh cycles; false if refused: the bus has to be taken and a refresh timer selected
 - `void deactivateMemoryRefresh()` // Disable memory refresh cycles
 - `int getRefreshTimer() const` // Get the refresh timer selected in begin(): 1 or 2, -1 for none
 - `bool isMemoryRefreshActive() const` // Check if memory refresh cycles are running
@@ -227,28 +227,28 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `bool isLowerMemoryAddress(uint16_t address) const` // Check if address is lower memory
 - `bool isHigherMemoryAddress(uint16_t address) const` // Check if address is higher memory
 - `void nextUpdate()` // Refresh the next memory row; the sketch calls this from the interrupt of the refresh timer
-- `uint8_t readMemory(uint16_t address)` // Read byte from memory address
-- `bool writeMemory(uint16_t address, uint8_t data)` // Write byte to memory address
+- `uint8_t readMemory(uint16_t address)` // Read byte from memory; 0 if the bus is not mutable
+- `bool writeMemory(uint16_t address, uint8_t data)` // Write byte to memory; false if the bus is not mutable
 - `uint8_t *readMemory(uint16_t address, uint16_t length)` // Read memory block into a new buffer that the caller must free(); nullptr if refused
 - `bool readMemory(uint16_t address, uint8_t *buffer, uint16_t length)` // Read memory block into a buffer of the caller that holds length bytes; false if refused or buffer is null
 - `bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length)` // Write memory block; false if refused
 - `bool writeMemory(uint16_t address, const uint8_t *data, uint16_t length, uint16_t offset)` // Write memory block with offset; false if refused
-- `bool copyMemory(uint16_t sourceAddress, uint16_t destinationAddress, uint16_t length)` // Copy memory range
-- `bool fillMemory(uint8_t fillData, uint16_t address, uint16_t length)` // Fill memory range with value
-- `bool fillMemory(const uint8_t *fillData, uint16_t length, uint16_t address, uint16_t lengthInBytes)` // Fill memory with repeating pattern; false if refused
-- `uint8_t readIO(uint8_t address)` // Read from I/O port
-- `bool writeIO(uint8_t address, uint8_t data)` // Write to I/O port
-- `bool readSystemResetSignal() const` // Read system reset signal state
-- `bool readInterruptAcknowledgeSignal() const` // Read interrupt acknowledge signal state
+- `bool copyMemory(uint16_t sourceAddress, uint16_t destinationAddress, uint16_t length)` // Copy memory between addresses; false if refused
+- `bool fillMemory(uint8_t fillData, uint16_t address, uint16_t length)` // Fill length bytes from address with a byte value; the value comes first, before the address, unlike writeMemory(); false if refused
+- `bool fillMemory(const uint8_t *fillData, uint16_t length, uint16_t address, uint16_t lengthInBytes)` // Fill lengthInBytes bytes from address with a pattern of length bytes, repeated; the pattern and its length come first, before the address, unlike writeMemory(); false if refused
+- `uint8_t readIO(uint8_t address)` // Read from I/O port; 0 if the bus is not mutable
+- `bool writeIO(uint8_t address, uint8_t data)` // Write to I/O port; false if the bus is not mutable
+- `bool readSystemResetSignal() const` // Check if the system reset signal is active (low)
+- `bool readInterruptAcknowledgeSignal() const` // Check if the interrupt acknowledge signal is active (low)
 - `bool isPowered() const` // Check if the DETECT_5V line (pin 17, edge pin 39 on the shield) reads high: a Model 1 that supplies +5V there is switched on
-- `bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000)` // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged or TEST* is active
+- `bool triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls = 1000)` // Trigger interrupt; the timeout counts polls of INT_ACK*; false if not acknowledged, TEST* is active or begin() has not run
 - `bool activateInterruptRequestSignal()` // Activate interrupt request signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
 - `void deactivateInterruptRequestSignal()` // Deactivate interrupt request signal
 - `bool hasActiveInterruptRequestSignal() const` // Check if interrupt request signal is active
 - `bool hasActiveTestSignal() const` // Check if test signal is active
 - `bool isMutable() const` // Check if the bus was taken with activateTestSignal() and can be driven
-- `bool activateTestSignal()` // Activate test signal (enables bus access); true if the bus is taken, also when it already was
-- `void deactivateTestSignal()` // Deactivate test signal
+- `bool activateTestSignal()` // Activate test signal and take the bus; begin() has to have run, and this board must not hold WAIT*; true if the bus is taken, also when it already was
+- `void deactivateTestSignal()` // Release the bus pins, whatever TEST* reads, then deactivate test signal; refused after the release if begin() has not run
 - `bool activateWaitSignal()` // Activate wait signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
 - `void deactivateWaitSignal()` // Deactivate wait signal
 - `bool hasActiveWaitSignal() const` // Check if wait signal is active
@@ -684,14 +684,14 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 
 - `Keyboard()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
-- `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
-- `bool update()` // Update keyboard state and detect changes; false if refused, and the state stays as it is
+- `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
+- `bool update()` // Update keyboard state by reading current values, reporting no change; false if refused, and the state stays as it is
 - `bool isKeyPressed() const` // Check if any key is currently pressed; false if refused
 - `bool isKeyPressed(uint8_t row, uint8_t column) const` // Check if the key at a row and column (0-7 each) is pressed now, leaving changes() as it is; false if refused or out of range
 - `uint8_t readRow(uint8_t row) const` // Read the keys of a row (0-7) as they are now, bit 0 for column 0, leaving changes() as it is; 0 if refused or out of range
 - `bool readState(uint8_t (&state)[KeyboardChangeIterator::ROWS]) const` // Read all eight rows as they are now, one byte each as readRow() gives it, leaving changes() as it is; false if refused, with state left as it was
 - `bool isShiftPressed() const` // Check if the shift key is pressed now, leaving changes() as it is; false if refused
-- `KeyboardChangeIterator changes()` // Get iterator for recent keyboard changes; no changes if refused
+- `KeyboardChangeIterator changes()` // Get iterator for keyboard state changes since last update; no changes if refused
 - `uint8_t getFirstJustPressedKey()` // Get first key that was just pressed; 0 if none or refused
 
 ## KeyboardChangeIterator (KeyboardChangeIterator.h)
@@ -702,9 +702,9 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `KeyboardChangeIterator(const uint8_t* previous, const uint8_t* current)` // Constructor with previous and current keyboard states
 - `bool hasNext() const` // Check if the iterator is on a change; the accessors answer 0, false and an empty name once it is not
 - `void next()` // Advance to next keyboard change
-- `uint8_t keyIndex() const` // Get current key index in iteration
-- `uint8_t row() const` // Get keyboard row for current key
-- `uint8_t column() const` // Get keyboard column for current key
+- `uint8_t keyIndex() const` // Get linear key index (0-63)
+- `uint8_t row() const` // Get keyboard row (0-7)
+- `uint8_t column() const` // Get keyboard column (0-7)
 - `bool wasPressed() const` // Check if key was pressed in previous state
 - `bool isPressed() const` // Check if key is pressed in current state
 - `bool wasJustPressed() const` // Check if key was just pressed (transition from released to pressed)
@@ -712,13 +712,13 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `uint8_t keyValue() const` // Get the character of the current key or its KEY_* value; a released key with the shift state it was held in
 - `String keyName() const` // Get human-readable name for current key
 - `static const __FlashStringHelper* specialKeyName(uint8_t keyValue)` // Get the name of a key without a character of its own, held in flash: ENTER, CLEAR, BREAK, UP, DOWN, LEFT, RIGHT, SPACE or SHIFT; nullptr for any other value
-- `bool isShiftPressed() const` // Check if shift key is currently pressed
+- `bool isShiftPressed() const` // Check if the shift key is down in the current snapshot, at any position
 
 ## Video (Video.h)
 
 - `Video()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
-- `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
+- `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
 - `void setViewPort(ViewPort viewPort)` // Set display viewport area
 - `uint16_t getRowAddress(uint8_t y) const` // Get video memory address for row
 - `uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x) const` // Get column address within row
@@ -746,13 +746,13 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool clsRaw(uint8_t code)` // Clear screen with a character code written as it is, graphics codes included; false if refused
 - `bool scroll()` // Scroll screen up by one row; false if refused
 - `bool scroll(uint8_t rows)` // Scroll screen up by specified rows; false if refused
-- `char* read(uint8_t x, uint8_t y, uint16_t length, bool raw)` // Read characters from video memory
+- `char* read(uint8_t x, uint8_t y, uint16_t length, bool raw)` // Read characters from screen at specified position and length into a new string that the caller must free(): raw=true gives the codes as they are in video memory, false converts them to the local character set; nullptr when refused or out of memory
 - `uint16_t read(uint8_t x, uint8_t y, uint8_t *buffer, uint16_t length, bool raw)` // Read characters from video memory into a buffer of the caller, with no terminator; the number of cells read, 0 when refused
-- `size_t write(uint8_t ch)` // Write single character (Print interface)
-- `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer (Print interface)
+- `size_t write(uint8_t ch)` // Write single character (Print interface); 0 if refused
+- `size_t write(const uint8_t* buffer, size_t size)` // Write buffer of characters (Print interface); 0 if refused
 - `using Print::write` // Keep write(const char*) and write(const char*, size_t) of Print beside the two above, which hide them
 - `size_t write(unsigned long n)`, `size_t write(long n)`, `size_t write(unsigned int n)`, `size_t write(int n)` // Write the low byte of a number, or a character, as one character, as Serial does; with them write(0) is a byte; 0 if refused
-- `bool print(const char character, bool raw)` // Print character with optional raw mode; false if refused
+- `bool print(const char character, bool raw)` // Print character: raw=true writes it as a code as it is, false converts it from the local character set and lets control characters move the cursor; false if refused
 - `bool print(uint8_t x, uint8_t y, const char* str)` // Print string at specific coordinates; false if refused
 - `bool print(uint8_t x, uint8_t y, String str)` // Print String object at specific coordinates; false if refused
 - `bool printF(uint8_t x, uint8_t y, const __FlashStringHelper* str)` // Print FlashString at specific coordinates, read from flash as it is written; false if refused
@@ -764,7 +764,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool hasLowerCaseMod() const` // Check if lowercase character support is set as available
 - `void set32CharacterLayout(bool enabled)` // Lay text out for the 32-character mode, in 32 columns on every other cell, or for 64 columns; a change puts the viewport back to the whole screen. The mode itself is switched with Cassette::set32CharacterMode()
 - `bool is32CharacterLayout() const` // Check if text is laid out for the 32-character mode
-- `bool captureToSD(const char* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file; needs #include <SDCard.h> in the sketch
+- `bool captureToSD(const char* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file, appended after an empty line to a file that exists; useLocalCharacterSet=false writes the codes as read(..., true) returns them; needs #include <SDCard.h> in the sketch
 - `bool captureToSD(String filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a String object; needs #include <SDCard.h> in the sketch
 - `bool captureToSDF(const __FlashStringHelper* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a FlashString; needs #include <SDCard.h> in the sketch
 - `char convertModel1CharacterToLocal(char character) const` // Convert Model 1 character to local encoding; a graphics code becomes a space for the empty cell and '#' otherwise
@@ -787,11 +787,11 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `NOTE_C7`, `NOTE_CS7`, `NOTE_D7`, `NOTE_DS7`, `NOTE_E7`, `NOTE_F7`, `NOTE_FS7`, `NOTE_G7`, `NOTE_GS7`, `NOTE_A7`, `NOTE_AS7`, `NOTE_B7` // Notes of octave 7
 - `NOTE_C8`, `NOTE_CS8`, `NOTE_D8`, `NOTE_DS8` // Notes of octave 8
 - `Cassette()` // Constructor
-- `bool update()` // Update cassette state; false if refused
+- `bool update()` // Refresh the cached state from the port, keeping its write-only bits; false if refused
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
-- `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
+- `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
 - `bool writeRaw(bool value1, bool value2)` // Write raw values to cassette interface; false if refused
-- `bool readRaw()` // Read raw value from cassette interface
+- `bool readRaw()` // Read raw boolean value from cassette input and reset its flip-flop; false as well if refused
 - `bool readRaw(bool &level)` // Read the cassette input into level and reset its flip-flop; false if refused, with level left as it was
 - `bool play(uint16_t frequency, uint32_t durationMs)` // Play tone at specific frequency and duration; false if refused
 - `bool playSong(const int* melody, const float* durations, size_t numNotes, int bpm)` // Play song from RAM arrays; false if refused
@@ -802,7 +802,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool setCharGenA()` // Set character generator to set A; false if refused
 - `bool setCharGenB()` // Set character generator to set B; false if refused
 - `bool isCharGenB() const` // Check if the character generator was last set to set B; the port is not read
-- `bool is64CharacterMode()` // Check if in 64-character display mode
+- `bool is64CharacterMode()` // Check if display is in 64-character mode; not const, as it refreshes the cached state from the port. If refused, the mode last read, and true for an object that never read the port
 - `bool is64CharacterMode(bool &is64)` // Read whether the display is in 64-character mode into is64; false if refused, with is64 left as it was
 - `bool set32CharacterMode()` // Set 32-character display mode; false if refused
 - `bool set64CharacterMode()` // Set 64-character display mode; false if refused
@@ -812,15 +812,15 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `typedef void (*ContentPrinter)(const uint8_t *data, uint16_t length, uint16_t offset)` // Signature of a function that takes a block of content, its length and its offset; printROMContents() hands it a ROM block by block
 - `ROM()` // Constructor
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
-- `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
+- `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
 - `uint16_t getROMStartAddress(uint8_t rom) const` // Get start address for ROM number
 - `uint16_t getROMLength(uint8_t rom) const` // Get length for ROM number
-- `uint32_t getChecksum(uint8_t rom) const` // Calculate checksum for ROM number
+- `uint32_t getChecksum(uint8_t rom) const` // Calculate checksum for ROM number; 0 if refused
 - `const __FlashStringHelper* identifyROM() const` // Identify ROM contents and return description string; nullptr if unknown or refused
-- `bool dumpROMToSD(uint8_t rom, const char* filename) const` // Dump single ROM contents as binary to SD card file; needs #include <SDCard.h> in the sketch
+- `bool dumpROMToSD(uint8_t rom, const char* filename) const` // Dump single ROM contents as binary to SD card file, replacing the file; needs #include <SDCard.h> in the sketch
 - `bool dumpROMToSD(uint8_t rom, String filename) const` // Dump single ROM contents to SD card file named by a String object; needs #include <SDCard.h> in the sketch
 - `bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper* filename) const` // Dump single ROM contents to SD card file named by a FlashString; needs #include <SDCard.h> in the sketch
-- `bool dumpAllROMsToSD(const char* filename) const` // Dump all ROMs combined as binary to SD card file; needs #include <SDCard.h> in the sketch
+- `bool dumpAllROMsToSD(const char* filename) const` // Dump all ROMs combined as binary to SD card file, replacing the file; needs #include <SDCard.h> in the sketch
 - `bool dumpAllROMsToSD(String filename) const` // Dump all ROMs combined to SD card file named by a String object; needs #include <SDCard.h> in the sketch
 - `bool dumpAllROMsToSDF(const __FlashStringHelper* filename) const` // Dump all ROMs combined to SD card file named by a FlashString; needs #include <SDCard.h> in the sketch
 - `bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32) const` // Print ROM contents to the logger in use; false without a logger or if refused
@@ -844,10 +844,10 @@ Internal: used by Model1; a sketch reaches the bus through Model1.
 
 - `uint16_t readMemoryAddress() const` // Read 16-bit memory address from bus
 - `void writeMemoryAddress(uint16_t address)` // Write 16-bit memory address to bus
-- `void writeRefreshAddress(uint8_t address)` // Write refresh address to bus
+- `void writeRefreshAddress(uint8_t address)` // Write 8-bit refresh address for DRAM operations; the bus is not checked for being writable
 - `uint8_t readIOAddress() const` // Read 8-bit I/O address from bus
 - `void writeIOAddress(uint8_t address)` // Write 8-bit I/O address to bus
-- `char* getState() const` // Get human-readable bus state string
+- `char* getState() const` // Get current bus state for debugging as a new string that the caller must free(); nullptr when memory is out
 
 ## BusBase (BusBase.h)
 
@@ -880,7 +880,7 @@ Internal: used by Model1; a sketch reaches the bus through Model1.
 
 - `uint8_t readData() const` // Read 8-bit data from bus
 - `void writeData(uint8_t data)` // Write 8-bit data to bus
-- `char* getState() const` // Get human-readable bus state string
+- `char* getState() const` // Get current bus state for debugging as a new string that the caller must free(); nullptr when memory is out
 
 ## Model1LowLevel (Model1LowLevel.h)
 
@@ -934,14 +934,14 @@ Internal: used by Model1; a sketch reaches the bus through Model1.
 - `static uint8_t readINT_ACK()` // Read INT_ACK signal current state (HIGH/LOW)
 - `static void writeAddressBus(uint16_t address)` // Write 16-bit address to address bus
 - `static uint16_t readAddressBus()` // Read 16-bit address from address bus
-- `static inline void configWriteAddressBus(uint16_t outputMode)` // Configure address bus pin directions
+- `static inline void configWriteAddressBus(uint16_t outputMode)` // Set the direction of the address bus pins, a bit for each: 1 for output, 0 for input
 - `static void writeDataBus(uint8_t data)` // Write 8-bit data to data bus
 - `static uint8_t readDataBus()` // Read 8-bit data from data bus
-- `static inline void configWriteDataBus(uint8_t outputMode)` // Configure data bus pin directions
-- `static uint16_t configReadAddressBus()` // Read address bus pin configurations
-- `static uint8_t configReadDataBus()` // Read data bus pin configurations
-- `static uint64_t getStateData()` // Get packed 64-bit state data
-- `static uint64_t getStateConfigData()` // Get packed 64-bit configuration data
+- `static inline void configWriteDataBus(uint8_t outputMode)` // Set the direction of the data bus pins, a bit for each: 1 for output, 0 for input
+- `static uint16_t configReadAddressBus()` // Get the direction of the address bus pins, a bit for each: 1 for output, 0 for input
+- `static uint8_t configReadDataBus()` // Get the direction of the data bus pins, a bit for each: 1 for output, 0 for input
+- `static uint64_t getStateData()` // Get the levels of all lines as packed data: the address bus in bits 63-48, the data bus in bits 47-40, every control signal at its bit of the signal list and DETECT_5V in bit 32; the other bits are 0
+- `static uint64_t getStateConfigData()` // Get the direction of all lines (INPUT=0, OUTPUT=1) as packed data, each at the bits its level has in getStateData(); the other bits are 0
 
 ## SDCardClass (SDCard.h)
 
@@ -1261,8 +1261,8 @@ Copy of a flash string in RAM for the duration of a scope, for code that has to 
 
 The text of bus values and of pin and bus directions, for the state strings of the buses and of `Model1`, and the guard that the lines of the bus classes about a failed allocation go through. The bus headers include this file and not `utils.h`; `utils.h` includes it, and `utils.cpp` holds the definitions.
 
-- `char* uint8ToBinary(uint8_t value, char* buffer)` // Convert 8-bit value to binary string
-- `char* uint16ToBinary(uint16_t value, char* buffer)` // Convert 16-bit value to binary string
+- `char* uint8ToBinary(uint8_t value, char* buffer)` // Write value as eight '0'/'1' digits, most significant first, into a buffer of 9 bytes; nullptr without a buffer
+- `char* uint16ToBinary(uint16_t value, char* buffer)` // Write value as sixteen '0'/'1' digits, most significant first, into a buffer of 17 bytes; nullptr without a buffer
 - `char* uint8ToHex(uint8_t value, char* buffer)` // Convert 8-bit value to two upper-case hex digits, zero-padded, into a buffer of 3 bytes; nullptr without a buffer
 - `char* uint16ToHex(uint16_t value, char* buffer)` // Convert 16-bit value to four upper-case hex digits, zero-padded, into a buffer of 5 bytes; nullptr without a buffer
 - `char pinStatus(bool value)` // Convert boolean to pin status character

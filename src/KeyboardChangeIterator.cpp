@@ -196,7 +196,7 @@ const __FlashStringHelper *KeyboardChangeIterator::specialKeyName(uint8_t keyVal
     }
 }
 
-// Check if shift key is currently pressed
+// Check if the shift key is down in the current snapshot, at any position
 bool KeyboardChangeIterator::isShiftPressed() const
 {
     return (_current[SHIFT_ROW] & SHIFT_MASK) > 0;

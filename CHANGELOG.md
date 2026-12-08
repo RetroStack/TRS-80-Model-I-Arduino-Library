@@ -367,6 +367,18 @@ the code. The release commit gives this entry its version, date and title.
   writes in `loop()` will be refused. `CompositeLogger` logged "1 devices need
   attention" when one device was offline; it logs "Devices that need
   attention: N".
+- **Docs:** `Code-Structure.md` said that `Keyboard::update()` detects
+  changes; it reports none, and what changed since the scan before is
+  forgotten. Its entries for the bus classes say what their headers say: the
+  0 or false that a refused `readMemory()`, `writeMemory()`, `readIO()`,
+  `writeIO()`, `copyMemory()` and `fillMemory()` return, what
+  `activateTestSignal()` and `triggerInterrupt()` need, and the 9 and 17
+  bytes that `uint8ToBinary()` and `uint16ToBinary()` write. `docs/Model1.md`
+  and the `SerialLogger` README said that `logState()` logs lines of up to
+  100 characters; each line is the prefix `Model1: State: ` and up to 100
+  characters of the state. The header comments of the SD methods of
+  `Model1`, `ROM`, `Video` and `M1Shield` say that the sketch needs
+  `#include <SDCard.h>`.
 
 ### Added
 

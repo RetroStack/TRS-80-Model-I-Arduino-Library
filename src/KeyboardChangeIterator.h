@@ -67,7 +67,7 @@ public:
 
     static const __FlashStringHelper *specialKeyName(uint8_t keyValue); // Get the name of a key without a character of its own, held in flash: ENTER, CLEAR, BREAK, UP, DOWN, LEFT, RIGHT, SPACE or SHIFT; nullptr for any other value
 
-    bool isShiftPressed() const; // Check if shift key is currently pressed
+    bool isShiftPressed() const; // Check if the shift key is down in the current snapshot, at any position
 };
 
 #endif /* KEYBOARD_CHANGE_ITERATOR_H */

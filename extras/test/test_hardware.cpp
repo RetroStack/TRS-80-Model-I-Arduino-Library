@@ -337,11 +337,11 @@ static void testTextPartLength()
     CHECK(textPartLength(nullptr, 100) == 0, "a missing text has no part");
     CHECK(textPartLength("A<1>, B<2>", 0) == 0, "a limit of 0 takes nothing");
 
-    // What Model1::getState() builds: 220 characters, more than the 127 a log
-    // line through the flash format path holds
+    // What Model1::getState() builds with the bus taken: always 228
+    // characters, which logState() logs in parts of up to 100
     const char *state = "Mut<T>, RfshEn<F>, RfshRow<  0>, RD<o>(1), WR<o>(1), IN<o>(1), OUT<o>(1), "
                         "ADDR<o-w>(0011110000000000), DATA<i-r>(00100000), RAS<o>(1), CAS<o>(1), MUX<o>(0), "
-                        "SYS_RES<i>(1), INT_ACK<i>(1), INT<o>(1), TEST<o>(0), WAIT<o>(1)";
+                        "SYS_RES<i>(1), INT_ACK<i>(1), INT<i>(1), TEST<o>(0), WAIT<i>(1), PWR<1>";
     const uint16_t LIMIT = 100;
 
     std::vector<std::string> parts = partsOf(state, LIMIT);
@@ -351,11 +351,11 @@ static void testTextPartLength()
         everyPartFits = everyPartFits && !parts[i].empty() && parts[i].size() <= LIMIT;
     }
 
-    CHECK(strlen(state) == 220, "the state text is 220 characters");
+    CHECK(strlen(state) == 228, "the state text is 228 characters");
     CHECK(everyPartFits, "every part of the state fits the limit");
     CHECK(parts.size() == 3, "the state takes three parts");
     CHECK(joined(parts) == state, "the parts put together are the state, nothing lost");
-    CHECK(!parts.empty() && parts.back().find("WAIT<o>(1)") != std::string::npos, "the last part ends with the WAIT field");
+    CHECK(!parts.empty() && parts.back().find("PWR<1>") != std::string::npos, "the last part ends with the PWR field");
     CHECK(!parts.empty() && parts.front() == "Mut<T>, RfshEn<F>, RfshRow<  0>, RD<o>(1), WR<o>(1), IN<o>(1), OUT<o>(1)", "the first part ends at a field, not inside one");
 
     // Any limit gives parts that fit and lose nothing

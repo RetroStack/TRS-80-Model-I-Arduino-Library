@@ -9,7 +9,7 @@
  */
 
 #include <M1Shield.h>
-#include <SDCard.h> // SDCard.getStatusText()
+#include <SDCard.h> // M1Shield.getSDCardStatus() and SDCard.getStatusText(): the SD code is built only with this include
 
 // First, tell the system which display you have.
 // Uncomment exactly one and comment out the rest.
