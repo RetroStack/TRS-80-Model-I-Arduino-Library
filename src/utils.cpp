@@ -890,7 +890,7 @@ bool pathIsWithin(const char *path, const char *root)
 bool pathNamesFile(const char *path)
 {
     const char *name = pathBaseName(path); // An empty text for a null path
-    if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0)
+    if (name[0] == '.' && (name[1] == '\0' || (name[1] == '.' && name[2] == '\0')))
     {
         return false;
     }

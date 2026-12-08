@@ -1035,7 +1035,7 @@ void FileBrowser::_setBrowserFactory(BrowserFactory factory)
 // Check if file should open with TextFileViewer
 bool FileBrowser::_isTextFile(const String &filename) const
 {
-    int dotIndex = filename.lastIndexOf(".");
+    int dotIndex = filename.lastIndexOf('.');
     if (dotIndex == -1)
         return false;
 
