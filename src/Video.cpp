@@ -719,6 +719,19 @@ bool Video::_print(const char character, bool raw, const __FlashStringHelper *fu
     return _leaveLastRow(false);
 }
 
+// Put the cursor for the output of a call at a position. The bus is checked
+// first, so that a refused call leaves the cursor where it was. `function` is
+// the name, held in flash, of the call.
+bool Video::_placeCursor(uint8_t x, uint8_t y, const __FlashStringHelper *function)
+{
+    if (!_checkMutability(function))
+        return false;
+
+    _setX(x, function);
+    _setY(y, function);
+    return true;
+}
+
 // Print a string to the screen at a position
 bool Video::print(uint8_t x, uint8_t y, const char *str)
 {
@@ -731,12 +744,9 @@ bool Video::print(uint8_t x, uint8_t y, const char *str)
     }
     uint16_t length = strlen(str);
 
-    // Verification of access, before the cursor moves
-    if (!_checkMutability(function))
+    if (!_placeCursor(x, y, function))
         return false;
 
-    _setX(x, function);
-    _setY(y, function);
     return write((const uint8_t *)str, length) == length;
 }
 
@@ -757,12 +767,9 @@ bool Video::printF(uint8_t x, uint8_t y, const __FlashStringHelper *str)
         return false;
     }
 
-    // Verification of access, before the cursor moves
-    if (!_checkMutability(function))
+    if (!_placeCursor(x, y, function))
         return false;
 
-    _setX(x, function);
-    _setY(y, function);
     const char *source = (const char *)str;
     for (char character = pgm_read_byte(source); character != '\0'; character = pgm_read_byte(++source))
     {
@@ -788,12 +795,9 @@ bool Video::print(uint8_t x, uint8_t y, const char *str, uint16_t length)
         return true; // Nothing to print; no action taken
     }
 
-    // Verification of access, before the cursor moves
-    if (!_checkMutability(function))
+    if (!_placeCursor(x, y, function))
         return false;
 
-    _setX(x, function);
-    _setY(y, function);
     return write((const uint8_t *)str, length) == length;
 }
 
@@ -813,12 +817,9 @@ bool Video::writeRaw(uint8_t x, uint8_t y, const uint8_t *data, uint16_t length)
         return true; // Nothing to write; no action taken
     }
 
-    // Verification of access, before the cursor moves
-    if (!_checkMutability(function))
+    if (!_placeCursor(x, y, function))
         return false;
 
-    _setX(x, function);
-    _setY(y, function);
     for (uint16_t i = 0; i < length; i++)
     {
         if (!_print(data[i], true, function))

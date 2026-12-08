@@ -37,6 +37,7 @@ private:
 
     bool _checkMutability(const __FlashStringHelper *function);                       // Check that the bus can be driven, logging once for the function named in flash when it cannot
     bool _print(const char character, bool raw, const __FlashStringHelper *function); // Internal character printing with raw mode option, for the function named in flash; false if refused
+    bool _placeCursor(uint8_t x, uint8_t y, const __FlashStringHelper *function);     // Check the bus, then put the cursor, clamped and logged as _setX() and _setY() do; false if refused, with the cursor left where it was
     bool _settlePendingScroll();                                                      // Scroll the row owed since the last cell was written; false if refused
     bool _leaveLastRow(bool scrollNow);                                               // Scroll, now or with the next character, or wrap to the top; false if refused
     bool _cls(const char *characters, uint16_t length, bool fromFlash); // Clear screen with a character array, read from flash if asked; false if refused

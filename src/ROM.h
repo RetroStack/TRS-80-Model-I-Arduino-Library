@@ -21,7 +21,8 @@ private:
     bool _checkROMNumber(uint8_t rom, const __FlashStringHelper *function) const; // Validate ROM number is within valid range (0-3), logging for the function named when it is not
     bool _checkMutability(const __FlashStringHelper *function) const;             // Check that the bus can be driven, logging once for the function named in flash when it cannot
 
-    bool _dumpToSD(int rom, const char *filename); // Dump one ROM, or all ROMs as one image, as binary to an SD card file, replacing the file
+    bool _dumpToSD(int rom, const char *filename);                 // Dump one ROM, or all ROMs as one image, as binary to an SD card file, replacing the file
+    bool _dumpToSDF(int rom, const __FlashStringHelper *filename); // Dump as _dumpToSD() does to an SD card file named in flash, whose name is copied to RAM first
 
 public:
     ROM(); // Constructor

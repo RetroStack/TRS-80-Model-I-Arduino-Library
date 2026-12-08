@@ -172,6 +172,30 @@ bool ROM::_dumpToSD(int rom, const char *filename)
     return success;
 }
 
+// Dump one ROM, or all of them when `rom` is ALL_ROMS, to an SD card file
+// named by a FlashString
+//
+// Always inlined into the two F() forms, so that each compiles as it would
+// with the code written out in it. As a function of its own it leads LTO to
+// lay out a sketch that calls one of the forms differently, and larger.
+__attribute__((always_inline)) inline bool ROM::_dumpToSDF(int rom, const __FlashStringHelper *filename)
+{
+    // The SD library takes the name from RAM. A null name is refused by the
+    // C-string form; one that cannot be copied, for want of heap, here.
+    FlashBuffer name(filename);
+    if (filename && !name.valid())
+    {
+        if (canLogAllocFailure(getLogger()))
+        {
+            // Two whole texts, not one with the name in it: a sketch that
+            // calls one of the two forms keeps that text alone
+            ILogger::logErrF(getLogger(), rom == ALL_ROMS ? F("ROM: dumpAllROMsToSDF(): cannot copy the file name") : F("ROM: dumpROMToSDF(): cannot copy the file name"));
+        }
+        return false;
+    }
+    return _dumpToSD(rom, name.c_str());
+}
+
 // Dump single ROM contents as binary to SD card file
 bool ROM::dumpROMToSD(uint8_t rom, const char *filename)
 {
@@ -187,18 +211,7 @@ bool ROM::dumpROMToSD(uint8_t rom, String filename)
 // Dump single ROM contents to SD card file named by a FlashString
 bool ROM::dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename)
 {
-    // The SD library takes the name from RAM. A null name is refused by the
-    // C-string form; one that cannot be copied, for want of heap, here.
-    FlashBuffer name(filename);
-    if (filename && !name.valid())
-    {
-        if (canLogAllocFailure(getLogger()))
-        {
-            ILogger::logErrF(getLogger(), F("ROM: dumpROMToSDF(): cannot copy the file name"));
-        }
-        return false;
-    }
-    return dumpROMToSD(rom, name.c_str());
+    return _dumpToSDF(rom, filename);
 }
 
 // Dump all ROMs combined as binary to SD card file
@@ -216,18 +229,7 @@ bool ROM::dumpAllROMsToSD(String filename)
 // Dump all ROMs combined to SD card file named by a FlashString
 bool ROM::dumpAllROMsToSDF(const __FlashStringHelper *filename)
 {
-    // The SD library takes the name from RAM. A null name is refused by the
-    // C-string form; one that cannot be copied, for want of heap, here.
-    FlashBuffer name(filename);
-    if (filename && !name.valid())
-    {
-        if (canLogAllocFailure(getLogger()))
-        {
-            ILogger::logErrF(getLogger(), F("ROM: dumpAllROMsToSDF(): cannot copy the file name"));
-        }
-        return false;
-    }
-    return dumpAllROMsToSD(name.c_str());
+    return _dumpToSDF(ALL_ROMS, filename);
 }
 
 // Print ROM contents to the logger in use
