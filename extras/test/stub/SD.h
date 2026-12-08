@@ -1,10 +1,13 @@
 /*
  * SD.h - Stand-in for the Arduino SD library in native (host) tests
  *
- * Declares the few names SDCard.cpp and SDCardLogger.cpp use. The test that
- * links against this header defines the ones it reaches, so each test decides
- * how its card behaves. Sd2Card is whole in here: a test that looks at the
- * card below the file system sets what it answers.
+ * Declares the part of the SD library that SDCard.cpp and SDCardLogger.cpp
+ * call, and the members of File that FileBrowser, TextFileViewer and
+ * BinaryFileViewer read a folder and a file with. The test that links against
+ * this header defines the ones it reaches, so each test decides how its card
+ * behaves: test_SDCard.cpp and test_loggers.cpp define their own, and
+ * stub/FakeShield.cpp those of test_screens. Sd2Card is whole in here: a test
+ * that looks at the card below the file system sets what it answers.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT

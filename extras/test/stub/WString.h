@@ -43,7 +43,6 @@ public:
     explicit String(char character) : _text(1, character) {}
     explicit String(unsigned char value, unsigned char base = 10) : _text(_number(value, base)) {}
     explicit String(unsigned int value, unsigned char base = 10) : _text(_number(value, base)) {}
-    explicit String(unsigned long value, unsigned char base = 10) : _text(_number(value, base)) {}
 
     // Text that is added gets a buffer, as the board's reserve() allocates
     // one; nothing added leaves a String without a buffer as it is
@@ -64,12 +63,6 @@ public:
         return *this;
     }
 
-    friend String operator+(String text, char character)
-    {
-        text += character;
-        return text;
-    }
-
     bool operator==(const String &other) const { return _text == other._text; }
     bool operator!=(const String &other) const { return _text != other._text; }
 
@@ -85,14 +78,12 @@ public:
     unsigned int length() const { return (unsigned int)_text.size(); }
     const char *c_str() const { return _invalid ? nullptr : _text.c_str(); }
 
-    bool startsWith(const String &prefix) const { return _text.compare(0, prefix._text.size(), prefix._text) == 0; }
     bool endsWith(const String &suffix) const
     {
         return _text.size() >= suffix._text.size() && _text.compare(_text.size() - suffix._text.size(), suffix._text.size(), suffix._text) == 0;
     }
 
     int lastIndexOf(char character) const { return _indexOf(_text.rfind(character)); }
-    int lastIndexOf(const String &text) const { return _indexOf(_text.rfind(text._text)); }
 
     // The characters from an index up to, and without, another, whichever of
     // the two is the smaller: the rest of the text without a second one, and
