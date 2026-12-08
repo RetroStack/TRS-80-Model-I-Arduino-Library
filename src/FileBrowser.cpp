@@ -50,6 +50,49 @@ constexpr size_t SHORT_NAME_SIZE = 13;
 constexpr uint8_t PROGRESS_COUNTED = 30; // The entries are counted, and are read next
 constexpr uint8_t PROGRESS_READ = 70;    // The entries are read, and are sorted next
 
+// Write a text from flash into buffer with first in place of its first "%u"
+// and second in place of the next, in decimal, as snprintf() would for that
+// format: cut short at size - 1 characters and always terminated, and
+// nothing written for a size of 0. No other format is taken.
+static void formatCounts(char *buffer, uint8_t size, const __FlashStringHelper *text, uint16_t first, uint16_t second)
+{
+    if (size == 0)
+    {
+        return;
+    }
+
+    const char *next = reinterpret_cast<const char *>(text);
+    uint8_t length = 0;
+    for (char c = pgm_read_byte(next); c != '\0'; c = pgm_read_byte(++next))
+    {
+        // What goes into the buffer for this character, the last first: the
+        // character itself, or the digits of the number "%u" stands for
+        char pending[5];
+        uint8_t count = 0;
+        if (c == '%' && pgm_read_byte(next + 1) == 'u')
+        {
+            next++;
+            uint16_t number = first;
+            first = second;
+            do
+            {
+                pending[count++] = (char)('0' + number % 10);
+                number /= 10;
+            } while (number != 0);
+        }
+        else
+        {
+            pending[count++] = c;
+        }
+
+        while (count > 0 && length + 1 < size)
+        {
+            buffer[length++] = pending[--count];
+        }
+    }
+    buffer[length] = '\0';
+}
+
 // What a file viewer holds of the browser it was opened from, so that going
 // back rebuilds that browser and not a default one. setScreen() deletes the
 // browser before the viewer opens, so the strings and the extension list move
@@ -590,7 +633,7 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
         if (_entryTotal > _fileCount)
         {
             char text[24];
-            snprintf_P(text, sizeof(text), (const char *)uiText(UI_TEXT_SHOWN_OF), (unsigned int)(uint8_t)(_fileCount - above), (unsigned int)(uint16_t)(_entryTotal - above));
+            formatCounts(text, sizeof(text), uiText(UI_TEXT_SHOWN_OF), (uint8_t)(_fileCount - above), (uint16_t)(_entryTotal - above));
             notify(text);
         }
         else

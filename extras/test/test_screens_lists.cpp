@@ -1338,6 +1338,45 @@ static void testBrowserFilter()
     checkText(shown(back), "/GAMES|  |..|UP|  |ADVENT|DIR|> |ARCADE|DIR|  |ZORK.TXT|1K", "and filters there too: DANCING.BAS is left out");
 }
 
+// A browser of /BIG, confined to it, that leaves F000.TXT out of its listing
+class SkipFirstBrowser : public FileBrowser
+{
+protected:
+    bool _isValidFile(const String &filename) override { return strcmp(filename.c_str(), "F000.TXT") != 0; }
+
+public:
+    SkipFirstBrowser() : FileBrowser("/BIG", "", true) {}
+};
+
+// A folder with more entries than a listing holds, 255 rows: the rows that
+// fit are listed, and a notification says how many of how many there are,
+// or that not all are shown where the number there is to list is not known
+static void testBrowserCutShort()
+{
+    printf("a file browser whose listing is cut short\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+    fakeCard().addFolder("/BIG");
+    for (unsigned i = 0; i < 300; i++)
+    {
+        char path[16];
+        snprintf(path, sizeof(path), "/BIG/F%03u.TXT", i);
+        fakeCard().addFile(path, "x");
+    }
+
+    BrowserProbe *browser = openBrowser("/BIG");
+    checkText(hints(browser), "Showing 255 of 300", "a confined browser at its root notifies how many of the files of the folder it shows");
+    checkText(shown(browser).substr(0, 31), "File Browser|1/255|> |F000.TXT|", "and lists those that fit, 255 rows");
+    browser = openBrowser("/BIG", false);
+    checkText(hints(browser), "Showing 254 of 300", "an unconfined browser counts the entry for the folder above neither among the files it shows nor among those there are");
+
+    SkipFirstBrowser *filtered = new SkipFirstBrowser();
+    M1Shield.setScreen(filtered);
+    checkText(hints(filtered), "Not all files shown", "a browser whose filter left a file out has no number of files to list, and notifies that not all are shown");
+    loadCard();
+}
+
 void testScreenLists()
 {
     testMenuSelection();
@@ -1361,4 +1400,5 @@ void testScreenLists()
     testViewerScroll();
     testBrowserTextExtensions();
     testBrowserFilter();
+    testBrowserCutShort();
 }

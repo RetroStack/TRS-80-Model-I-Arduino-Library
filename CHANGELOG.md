@@ -625,6 +625,12 @@ the code. The release commit gives this entry its version, date and title.
   is, was formatted into 255 bytes of stack and then dropped while the
   screen was closed without a buffer, and once the screen was gone and the
   adapter detached. The lines that are drawn and kept are unchanged.
+- **FileBrowser:** the notification of a listing cut short, such as
+  "Showing 254 of 300", is written without `snprintf_P()`, so a sketch with
+  a `FileBrowser` and no logger no longer links the formatter: 1,362 bytes
+  less flash in `ComprehensiveFileBrowser`. A sketch with a logger keeps the
+  formatter for its log lines: `SimpleFileBrowser` is 2 bytes smaller. The
+  notification reads as before.
 
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 
