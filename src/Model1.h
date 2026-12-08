@@ -37,7 +37,7 @@ private:
     volatile bool _mutability;     // Flag indicating if bus modification is allowed
     uint8_t _nextMemoryRefreshRow; // Next memory row to refresh
     volatile bool _activeRefresh;  // Flag indicating if memory refresh is active
-    int _timer;                    // Timer selection for memory refresh
+    int8_t _timer;                 // Timer selection for memory refresh
     uint16_t _warningFlags;        // One bit each: warnings of activateTestSignal() that were logged since begin(), warnings of begin() that no logger has heard, and a bus that a bus cycle left undriven
     bool _begun;                   // begin() has run and end() has not since
 
