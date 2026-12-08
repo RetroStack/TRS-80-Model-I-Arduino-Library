@@ -70,12 +70,15 @@ static_assert(PIN_SD_SELECT == SDCardClass::SELECT_PIN, "PIN_SD_SELECT is no lon
 static_assert(SD_CARD_STATUS_NO_CARD == 1, "getSDCardStatus() without the SD library returns 1 for SD_CARD_STATUS_NO_CARD");
 #endif
 
-// A button: the pin it is read on and the action it sends to a screen
-struct ButtonEntry
+namespace
 {
-    uint8_t pin;
-    ActionTaken action;
-};
+    // A button: the pin it is read on and the action it sends to a screen
+    struct ButtonEntry
+    {
+        uint8_t pin;
+        ActionTaken action;
+    };
+}
 
 // The buttons in the order of InputButton, kept in flash
 static const ButtonEntry BUTTONS[INPUT_BUTTON_COUNT] PROGMEM = {
@@ -93,7 +96,7 @@ static_assert(INPUT_BUTTON_JOYSTICK == 0 && INPUT_BUTTON_MENU == 1 && INPUT_BUTT
               "BUTTONS is not in the order of InputButton");
 
 // The action a direction of the stick is sent to a screen as: the bit of its number less one
-constexpr uint16_t joystickAction(JoystickDirection direction)
+static constexpr uint16_t joystickAction(JoystickDirection direction)
 {
     return (direction == CENTER) ? 0 : (uint16_t)(1u << (direction - 1));
 }
@@ -412,6 +415,15 @@ DisplayProvider *M1ShieldClass::_primaryProvider() const
     return (_displayTarget != nullptr) ? &_displayTarget->getDisplayProvider() : nullptr;
 }
 
+// The target the display accessors answer for: the active render target, or
+// the primary display target, which passes every call on to the provider of
+// begin(provider), when no target is active; nullptr with neither
+RenderTarget *M1ShieldClass::_drawTarget() const
+{
+    RenderTarget *active = _renderManager.getActiveTarget();
+    return (active != nullptr) ? active : _displayTarget;
+}
+
 // Register a target at an index of the registry and bring up its panel on the
 // pins given
 //
@@ -476,33 +488,23 @@ void M1ShieldClass::dropHeldInput()
 // Check if display has been properly initialized
 bool M1ShieldClass::isDisplayInitialized() const
 {
-    // The active render target answers, as it does for getGFX(); the provider
-    // of begin(provider) does when no target is registered
-    RenderTarget *active = _renderManager.getActiveTarget();
-    if (active != nullptr)
-    {
-        return active->getScreenWidth() > 0 && active->getScreenHeight() > 0;
-    }
-
-    return (_displayTarget != nullptr && _displayTarget->getScreenWidth() > 0 && _displayTarget->getScreenHeight() > 0);
+    // The active render target answers, as it does for getGFX(); the primary
+    // display target, the panel of begin(provider), does when none is active
+    RenderTarget *target = _drawTarget();
+    return target != nullptr && target->getScreenWidth() > 0 && target->getScreenHeight() > 0;
 }
 
 // Get reference to the Adafruit_GFX display object.
-// Drawing goes through the active render target, or through the provider when
-// its target was taken out of the registry. With neither, what is drawn goes
+// Drawing goes through the active render target, or through the primary
+// display target, the panel of begin(provider), when none is active, as when
+// that target was taken out of the registry. With neither, what is drawn goes
 // to a GFX of 0 by 0 pixels.
 Adafruit_GFX &M1ShieldClass::getGFX()
 {
-    RenderTarget *target = _renderManager.getActiveTarget();
+    RenderTarget *target = _drawTarget();
     if (target)
     {
         return target->getGFX();
-    }
-
-    DisplayProvider *provider = _primaryProvider();
-    if (provider)
-    {
-        return provider->getGFX();
     }
 
     reportNoDisplay(_logger, F("getGFX"));
@@ -512,15 +514,15 @@ Adafruit_GFX &M1ShieldClass::getGFX()
 // Get display screen width in pixels
 uint16_t M1ShieldClass::getScreenWidth() const
 {
-    RenderTarget *target = _renderManager.getActiveTarget();
-    return target ? target->getScreenWidth() : (_displayTarget ? _displayTarget->getScreenWidth() : 0);
+    RenderTarget *target = _drawTarget();
+    return target ? target->getScreenWidth() : 0;
 }
 
 // Get display screen height in pixels
 uint16_t M1ShieldClass::getScreenHeight() const
 {
-    RenderTarget *target = _renderManager.getActiveTarget();
-    return target ? target->getScreenHeight() : (_displayTarget ? _displayTarget->getScreenHeight() : 0);
+    RenderTarget *target = _drawTarget();
+    return target ? target->getScreenHeight() : 0;
 }
 
 // Get reference to the display provider
@@ -631,33 +633,15 @@ bool M1ShieldClass::display()
 // Convert color from RGB to display format
 uint16_t M1ShieldClass::convertColor(uint16_t color)
 {
-    RenderTarget *target = _renderManager.getActiveTarget();
-    if (target)
-    {
-        return target->convertColor(color);
-    }
-    DisplayProvider *provider = _primaryProvider();
-    if (provider)
-    {
-        return provider->convertColor(color);
-    }
-    return color; // Return original color if no display provider
+    RenderTarget *target = _drawTarget();
+    return target ? target->convertColor(color) : color; // The color as it is given without a display
 }
 
 // Whether the display being drawn only has lit and unlit pixels
 bool M1ShieldClass::isMonochrome() const
 {
-    RenderTarget *target = _renderManager.getActiveTarget();
-    if (target)
-    {
-        return target->isMonochrome();
-    }
-    DisplayProvider *provider = _primaryProvider();
-    if (provider)
-    {
-        return provider->isMonochrome();
-    }
-    return false; // No display, so nothing to adapt to
+    RenderTarget *target = _drawTarget();
+    return target ? target->isMonochrome() : false; // No display, so nothing to adapt to
 }
 
 // Set and switch to a new screen, replacing the current one

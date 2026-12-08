@@ -57,6 +57,7 @@ private:
     void _releaseDisplayTarget(); // Take the primary display target out of the registry and delete it, if there is one
 
     DisplayProvider *_primaryProvider() const; // The provider of the primary display target, that of begin(provider); nullptr without one
+    RenderTarget *_drawTarget() const;         // The target the display accessors answer for: the active render target, else the primary display target; nullptr with neither
 
     bool _initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst, uint8_t index, const __FlashStringHelper *function); // Register a target at an index and bring up its panel; logs why, for the function named in flash, when it cannot
 
