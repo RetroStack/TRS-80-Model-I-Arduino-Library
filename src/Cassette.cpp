@@ -125,11 +125,14 @@ __attribute__((always_inline)) inline bool Cassette::_writeOutputs(bool value1, 
     return _write(_state);
 }
 
+// The name of both readRaw() forms in their refusals, held in flash once
+static const char READ_RAW[] PROGMEM = "readRaw";
+
 // Read the cassette input bit and reset its flip-flop
 bool Cassette::readRaw()
 {
     // Verification of access, once for the read and the write that follows it
-    if (!_checkMutability(F("readRaw")))
+    if (!_checkMutability((const __FlashStringHelper *)READ_RAW))
         return false;
 
     // The write below takes the state, which has to have been read once
@@ -156,7 +159,7 @@ bool Cassette::readRaw(bool &level)
 {
     // Checked before the read as well, so that a refusal is told apart from
     // a clear input bit; readRaw() then finds the bus mutable and reads
-    if (!_checkMutability(F("readRaw")))
+    if (!_checkMutability((const __FlashStringHelper *)READ_RAW))
         return false;
 
     level = readRaw();

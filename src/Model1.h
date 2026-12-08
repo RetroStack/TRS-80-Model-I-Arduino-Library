@@ -79,9 +79,9 @@ private:
     void _setTestSignal(bool value);             // Set test signal state
     void _setWaitSignal(bool value);             // Set wait signal state
 
-    void _warnUnchanged(const __FlashStringHelper *message);  // Warn that a signal is already in the state it was asked to take
-    void _warnZeroLength(const __FlashStringHelper *function); // Warn that a function, named in flash, was given a length of 0 and has nothing to do
-    void _logBeginWarnings();                                  // Log the warnings of begin() that no logger has heard, if there is a logger now
+    void _warnUnchanged(const __FlashStringHelper *function, const __FlashStringHelper *state) const; // Warn that a signal is already in the state it was asked to take, as "Model1: <function>(): <state>"; both are held in flash
+    void _warnZeroLength(const __FlashStringHelper *function);                                       // Warn that a function, named in flash, was given a length of 0 and has nothing to do
+    void _logBeginWarnings();                                                                        // Log the warnings of begin() that no logger has heard, if there is a logger now
 
 public:
     Model1Class(); // Constructor

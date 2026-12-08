@@ -197,12 +197,16 @@ void Model1Class::begin(int refreshTimer)
     _logBeginWarnings();
 }
 
+// The format of the lines of _logDebugStep() and _warnUnchanged(), held in
+// flash once
+static const char STEP_FORMAT[] PROGMEM = "Model1: %S(): %S";
+
 // Log a step of the interface at the debug level, as "Model1: <function>():
 // <event>", both held in flash. Not inlined: its callers would each hold the
 // arguments of the line.
 __attribute__((noinline)) void Model1Class::_logDebugStep(const __FlashStringHelper *function, const __FlashStringHelper *event) const
 {
-    ILogger::logDebugF(_logger, F("Model1: %S(): %S"), function, event);
+    ILogger::logDebugF(_logger, (const __FlashStringHelper *)STEP_FORMAT, function, event);
 }
 
 // Warn of a USART that is started, given by its number and the TXEN and RXEN
@@ -386,6 +390,9 @@ bool Model1Class::isHigherMemoryAddress(uint16_t address) const
 // ---------- Mutability
 // ----------------------------------------
 
+// The name of this class in its refusals, held in flash once
+static const char MODEL1_NAME[] PROGMEM = "Model1";
+
 // Check that begin() has run and end() has not since, logging an error when
 // that is not so. Until begin() this board has not taken INT*, TEST* and WAIT*
 // over, and the bus pins have no idle levels.
@@ -403,7 +410,7 @@ bool Model1Class::_checkBegun(const __FlashStringHelper *function) const
 // its callers would each hold the arguments of the line.
 __attribute__((noinline)) void Model1Class::_logNotBegun(const __FlashStringHelper *function) const
 {
-    _logRefusal(_logger, F("Model1"), function, F("not initialized; call begin() first"));
+    _logRefusal(_logger, (const __FlashStringHelper *)MODEL1_NAME, function, F("not initialized; call begin() first"));
 }
 
 // Check mutability, logging an error when the bus is not mutable
@@ -412,7 +419,7 @@ bool Model1Class::_checkMutability(const __FlashStringHelper *function) const
     bool mutability = isMutable();
     if (!mutability)
     {
-        _logBusRefusal(_logger, F("Model1"), function);
+        _logBusRefusal(_logger, (const __FlashStringHelper *)MODEL1_NAME, function);
     }
     return mutability;
 }
@@ -515,7 +522,7 @@ bool Model1Class::activateMemoryRefresh()
     // one instruction more.
     if (!isMutable())
     {
-        _logBusRefusal(_logger, F("Model1"), F("activateMemoryRefresh"));
+        _logBusRefusal(_logger, (const __FlashStringHelper *)MODEL1_NAME, F("activateMemoryRefresh"));
         return false;
     }
 
@@ -630,11 +637,16 @@ __attribute__((always_inline)) inline void Model1Class::_driveIOAddress(uint8_t 
     }
 }
 
+// The names of the forms of readMemory() and writeMemory() in their log
+// lines, held in flash once
+static const char READ_MEMORY[] PROGMEM = "readMemory";
+static const char WRITE_MEMORY[] PROGMEM = "writeMemory";
+
 // Read memory with single byte
 uint8_t Model1Class::readMemory(uint16_t address)
 {
     // Verification of access
-    if (!_checkMutability(F("readMemory")))
+    if (!_checkMutability((const __FlashStringHelper *)READ_MEMORY))
         return 0;
 
     uint8_t oldSREG = SREG;
@@ -668,7 +680,7 @@ uint8_t Model1Class::readMemory(uint16_t address)
 bool Model1Class::writeMemory(uint16_t address, uint8_t data)
 {
     // Verification of access
-    if (!_checkMutability(F("writeMemory")))
+    if (!_checkMutability((const __FlashStringHelper *)WRITE_MEMORY))
         return false;
 
     uint8_t oldSREG = SREG;
@@ -708,7 +720,7 @@ bool Model1Class::writeMemory(uint16_t address, uint8_t data)
 // Read memory with length
 uint8_t *Model1Class::readMemory(uint16_t address, uint16_t length)
 {
-    const __FlashStringHelper *function = F("readMemory");
+    const __FlashStringHelper *function = (const __FlashStringHelper *)READ_MEMORY;
 
     if (length == 0)
     {
@@ -741,7 +753,7 @@ uint8_t *Model1Class::readMemory(uint16_t address, uint16_t length)
 // Read memory block into a buffer of the caller
 bool Model1Class::readMemory(uint16_t address, uint8_t *buffer, uint16_t length)
 {
-    const __FlashStringHelper *function = F("readMemory");
+    const __FlashStringHelper *function = (const __FlashStringHelper *)READ_MEMORY;
 
     if (!buffer)
     {
@@ -782,7 +794,7 @@ bool Model1Class::writeMemory(uint16_t address, const uint8_t *data, uint16_t le
     }
     if (length == 0)
     {
-        _warnZeroLength(F("writeMemory"));
+        _warnZeroLength((const __FlashStringHelper *)WRITE_MEMORY);
         return true; // Nothing to do; the requested state already holds
     }
     for (uint16_t i = 0; i < length; i++)
@@ -1131,10 +1143,11 @@ void Model1Class::_releaseExternalControlSignals()
     Model1LowLevel::writeWAIT(LOW);
 }
 
-// Warn that a signal is already in the state it was asked to take
-void Model1Class::_warnUnchanged(const __FlashStringHelper *message)
+// Warn that a signal is already in the state it was asked to take, as
+// "Model1: <function>(): <state>", both held in flash
+void Model1Class::_warnUnchanged(const __FlashStringHelper *function, const __FlashStringHelper *state) const
 {
-    ILogger::logWarnF(_logger, message);
+    ILogger::logWarnF(_logger, (const __FlashStringHelper *)STEP_FORMAT, function, state);
 }
 
 // Warn that a function was given a length of 0 and has nothing to do
@@ -1246,12 +1259,14 @@ bool Model1Class::hasActiveInterruptRequestSignal() const
 // Activate the INT* signal
 bool Model1Class::activateInterruptRequestSignal()
 {
-    if (!_checkBegun(F("activateInterruptRequestSignal")))
+    const __FlashStringHelper *function = F("activateInterruptRequestSignal");
+
+    if (!_checkBegun(function))
         return false;
 
     if (_holdsInt())
     {
-        _warnUnchanged(F("Model1: activateInterruptRequestSignal(): INT* is already active"));
+        _warnUnchanged(function, F("INT* is already active"));
         return true;
     }
 
@@ -1264,7 +1279,7 @@ void Model1Class::deactivateInterruptRequestSignal()
 {
     if (!_holdsInt())
     {
-        _warnUnchanged(F("Model1: deactivateInterruptRequestSignal(): INT* is already inactive"));
+        _warnUnchanged(F("deactivateInterruptRequestSignal"), F("INT* is already inactive"));
         return;
     }
 
@@ -1311,10 +1326,10 @@ bool Model1Class::activateTestSignal()
     {
         if (!isMutable())
         {
-            _logRefusal(_logger, F("Model1"), function, F("TEST* was asserted through Model1LowLevel and the bus is not taken; call deactivateTestSignal() first"));
+            _logRefusal(_logger, (const __FlashStringHelper *)MODEL1_NAME, function, F("TEST* was asserted through Model1LowLevel and the bus is not taken; call deactivateTestSignal() first"));
             return false;
         }
-        _warnUnchanged(F("Model1: activateTestSignal(): TEST* is already active"));
+        _warnUnchanged(function, F("TEST* is already active"));
         return true;
     }
 
@@ -1324,7 +1339,7 @@ bool Model1Class::activateTestSignal()
     // every line this is about to drive.
     if (_holdsWait())
     {
-        _logRefusal(_logger, F("Model1"), function, F("WAIT* is active and the CPU cannot give up the bus; call deactivateWaitSignal() first"));
+        _logRefusal(_logger, (const __FlashStringHelper *)MODEL1_NAME, function, F("WAIT* is active and the CPU cannot give up the bus; call deactivateWaitSignal() first"));
         return false;
     }
 
@@ -1452,7 +1467,7 @@ void Model1Class::deactivateTestSignal()
 
     if (!held)
     {
-        _warnUnchanged(F("Model1: deactivateTestSignal(): TEST* is already inactive"));
+        _warnUnchanged(function, F("TEST* is already inactive"));
         return;
     }
 
@@ -1501,12 +1516,14 @@ bool Model1Class::hasActiveWaitSignal() const
 // Activate WAIT signal
 bool Model1Class::activateWaitSignal()
 {
-    if (!_checkBegun(F("activateWaitSignal")))
+    const __FlashStringHelper *function = F("activateWaitSignal");
+
+    if (!_checkBegun(function))
         return false;
 
     if (_holdsWait())
     {
-        _warnUnchanged(F("Model1: activateWaitSignal(): WAIT* is already active"));
+        _warnUnchanged(function, F("WAIT* is already active"));
         return true;
     }
 
@@ -1519,7 +1536,7 @@ void Model1Class::deactivateWaitSignal()
 {
     if (!_holdsWait())
     {
-        _warnUnchanged(F("Model1: deactivateWaitSignal(): WAIT* is already inactive"));
+        _warnUnchanged(F("deactivateWaitSignal"), F("WAIT* is already inactive"));
         return;
     }
 

@@ -32,6 +32,10 @@ static void logZeroLength(ILogger *logger, const __FlashStringHelper *function)
     ILogger::logWarnF(logger, F("Video: %S(): length is 0; nothing to do"), function);
 }
 
+// The names of the coordinates x and y in the warnings of nearestInRange(), held in flash once
+static const char X_NAME[] PROGMEM = "x";
+static const char Y_NAME[] PROGMEM = "y";
+
 // The value inside a range that is nearest to one outside of it, which is logged
 static uint8_t nearestInRange(ILogger *logger, const __FlashStringHelper *function, const __FlashStringHelper *name, uint8_t value, uint8_t low, uint8_t high)
 {
@@ -90,11 +94,11 @@ void Video::setViewPort(ViewPort viewPort)
     const __FlashStringHelper *function = F("setViewPort");
     if (viewPort.x >= columns)
     {
-        viewPort.x = nearestInRange(logger, function, F("x"), viewPort.x, 0, columns - 1);
+        viewPort.x = nearestInRange(logger, function, (const __FlashStringHelper *)X_NAME, viewPort.x, 0, columns - 1);
     }
     if (viewPort.y >= M1_VIDEO_ROWS)
     {
-        viewPort.y = nearestInRange(logger, function, F("y"), viewPort.y, 0, M1_VIDEO_ROWS - 1);
+        viewPort.y = nearestInRange(logger, function, (const __FlashStringHelper *)Y_NAME, viewPort.y, 0, M1_VIDEO_ROWS - 1);
     }
     // A viewport holds at least one cell, for the cursor to be on, and ends where the screen does
     if (viewPort.width == 0 || viewPort.x + viewPort.width > columns)
@@ -151,7 +155,7 @@ void Video::_setX(uint8_t x, const __FlashStringHelper *function)
 {
     if (x >= _viewPort.width)
     {
-        _cursorPositionX = nearestInRange(getLogger(), function, F("x"), x, 0, _viewPort.width - 1);
+        _cursorPositionX = nearestInRange(getLogger(), function, (const __FlashStringHelper *)X_NAME, x, 0, _viewPort.width - 1);
     }
     else
     {
@@ -180,7 +184,7 @@ void Video::_setY(uint8_t y, const __FlashStringHelper *function)
 
     if (y >= _viewPort.height)
     {
-        _cursorPositionY = nearestInRange(getLogger(), function, F("y"), y, 0, _viewPort.height - 1);
+        _cursorPositionY = nearestInRange(getLogger(), function, (const __FlashStringHelper *)Y_NAME, y, 0, _viewPort.height - 1);
     }
     else
     {
@@ -600,16 +604,19 @@ uint16_t Video::read(uint8_t x, uint8_t y, uint8_t *buffer, uint16_t length, boo
     return length;
 }
 
+// The name of both write() forms in their log lines, held in flash once
+static const char WRITE_NAME[] PROGMEM = "write";
+
 // Write a single character to the screen
 size_t Video::write(uint8_t ch)
 {
-    return _print((char)ch, false, F("write")) ? 1 : 0;
+    return _print((char)ch, false, (const __FlashStringHelper *)WRITE_NAME) ? 1 : 0;
 }
 
 // Write a block of characters to the screen
 size_t Video::write(const uint8_t *buffer, size_t size)
 {
-    const __FlashStringHelper *function = F("write");
+    const __FlashStringHelper *function = (const __FlashStringHelper *)WRITE_NAME;
 
     if (!buffer)
     {
@@ -644,6 +651,9 @@ size_t Video::write(const uint8_t *buffer, size_t size)
 
 // The name of the print() forms in their log lines, held in flash once
 static const char PRINT_NAME[] PROGMEM = "print";
+
+// The name of the text argument of print() and printF(), held in flash once
+static const char STR_NAME[] PROGMEM = "str";
 
 // Print a single character to the screen
 bool Video::print(const char character, bool raw)
@@ -716,7 +726,7 @@ bool Video::print(uint8_t x, uint8_t y, const char *str)
 
     if (!str)
     {
-        logNullArgument(getLogger(), function, F("str"));
+        logNullArgument(getLogger(), function, (const __FlashStringHelper *)STR_NAME);
         return false;
     }
     uint16_t length = strlen(str);
@@ -743,7 +753,7 @@ bool Video::printF(uint8_t x, uint8_t y, const __FlashStringHelper *str)
 
     if (!str)
     {
-        logNullArgument(getLogger(), function, F("str"));
+        logNullArgument(getLogger(), function, (const __FlashStringHelper *)STR_NAME);
         return false;
     }
 
@@ -769,7 +779,7 @@ bool Video::print(uint8_t x, uint8_t y, const char *str, uint16_t length)
 
     if (!str)
     {
-        logNullArgument(getLogger(), function, F("str"));
+        logNullArgument(getLogger(), function, (const __FlashStringHelper *)STR_NAME);
         return false;
     }
     if (length == 0)
@@ -876,6 +886,9 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
     ILogger *logger = getLogger();
     const __FlashStringHelper *function = F("captureToSD");
 
+    // The start of the other lines, held in flash once
+    const __FlashStringHelper *prefix = F("Video: captureToSD(): ");
+
     if (!filename)
     {
         logNullArgument(logger, function, F("filename"));
@@ -886,7 +899,7 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
     // as a card that cannot be mounted
     if (filename[0] == '\0')
     {
-        ILogger::logErrF(logger, F("Video: captureToSD(): filename is empty"));
+        ILogger::logErrF(logger, F("%Sfilename is empty"), prefix);
         return false;
     }
 
@@ -902,7 +915,7 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
         // The card is asked why only for a logger: with an empty slot that takes
         // as long again as the mount that failed
         if (ILogger::accepts(logger, ILogger::LOGGER_LEVEL_ERROR))
-            logger->errF(F("Video: captureToSD(): cannot mount the SD card (%S)"), SDCard.getStatusText(SDCard.getStatus()));
+            logger->errF(F("%Scannot mount the SD card (%S)"), prefix, SDCard.getStatusText(SDCard.getStatus()));
         return false;
     }
 
@@ -914,11 +927,11 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
     File videoFile = SD.open(filename, FILE_WRITE);
     if (!videoFile)
     {
-        ILogger::logErrF(logger, F("Video: captureToSD(): cannot open %s for writing"), filename);
+        ILogger::logErrF(logger, F("%Scannot open %s for writing"), prefix, filename);
         return false;
     }
 
-    ILogger::logDebugF(logger, F("Video: captureToSD(): viewport to %s"), filename);
+    ILogger::logDebugF(logger, F("%Sviewport to %s"), prefix, filename);
 
     // Every write is checked: a card that is full or was pulled writes nothing
     bool written = true;
@@ -954,11 +967,11 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
 
     if (!written)
     {
-        ILogger::logErrF(logger, F("Video: captureToSD(): write to %s failed"), filename);
+        ILogger::logErrF(logger, F("%Swrite to %s failed"), prefix, filename);
         return false;
     }
 
-    ILogger::logInfoF(logger, F("Video: captureToSD(): viewport written to %s"), filename);
+    ILogger::logInfoF(logger, F("%Sviewport written to %s"), prefix, filename);
 
     return true;
 }
