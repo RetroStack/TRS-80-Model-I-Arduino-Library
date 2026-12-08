@@ -86,7 +86,7 @@ Model1.deactivateTestSignal();  // Give it back
 Rules for the part in between:
 
 - Finish every cycle you start. Bring each strobe back to its idle level (RAS*, CAS*, RD*, WR*, IN* and OUT* high, MUX low) before you release the bus.
-- If you make the data bus an output with `configWriteDataBus()`, make it an input again with `configWriteDataBus(0x00)` and then clear its latches with `writeDataBus(0x00)` before the next read, your own or one of `Model1`. On an input a latch bit of 1 switches the pull-up on, and an address where nothing answers, such as an empty ROM slot, would read back the last byte written. Clear the latches after the direction, not before, or the pins drive 0x00 for a moment. `Model1` keeps its own record of the data bus direction, and its bus cycles do not undo a change it did not make. `deactivateTestSignal()` does: it makes every pin of both buses an input whatever that record says, and clears their latches.
+- If you make the data bus an output with `configWriteDataBus()`, make it an input again with `configWriteDataBus(0x00)` and then clear its latches with `writeDataBus(0x00)` before the next read, your own or one of `Model1`. On an input a latch bit of 1 switches the pull-up on, and an address where nothing answers, such as an empty ROM slot, would read back the last byte written. Clear the latches after the direction, not before, or the pins drive 0x00 for a moment. `Model1` keeps its own record of the data bus direction. Its read cycles do not undo a change it did not make; a write cycle makes the pins inputs at its end and clears their latches. `deactivateTestSignal()` makes every pin of both buses an input whatever that record says, and clears their latches.
 - Do not turn a control line into an input while you hold the bus. Nothing would drive it.
 - Keep it short. With the default `Model1.begin()` nothing refreshes the Model I's dynamic RAM while TEST* is active. See [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active).
 - With `Model1.begin(1)` or `Model1.begin(2)` the refresh interrupt writes the address bus and pulses RAS* every 5.625 microseconds while TEST* is active. Switch interrupts off around a cycle of your own, as the samples below do, or the interrupt changes the address in the middle of it.
@@ -313,7 +313,7 @@ bool testIsOutput = (config >> 28) & 1;
 ## Notes
 
 - **Direct Port Access**: Every function reads or writes the port registers of the ATmega2560 itself, without `pinMode()`, `digitalWrite()` or `digitalRead()`.
-- **Static Inline Functions**: All functions are `static inline` and consist of one or two port register accesses.
+- **Static Inline Functions**: All functions are `static inline`. Most are one or two port register accesses; the two state packers, `getStateData()` and `getStateConfigData()`, read the ports of both buses and the thirteen other pins.
 - **Usually Expanded in Place**: The compiler expands most calls where they stand. It is free not to: in the build of the ComprehensiveModel1 example, `readTEST()` is a function that is called. Code that depends on the exact length of a cycle has to be checked in the compiled sketch.
 - **Not Always Atomic**: MUX, WR*, OUT*, SYS_RES*, INT_ACK*, INT*, TEST* and WAIT* are on ports H, J and L of the ATmega2560, where setting one pin takes three instructions: read the port, change one bit, write the port back. An interrupt function that changes another pin of the same port in between loses its change. The refresh interrupt of `Model1` does not touch those ports; an interrupt function of your own that uses this class can.
 
@@ -355,7 +355,7 @@ void loop() {
 
 ### Memory Address/Data Bus Control
 
-Use `Model1.readMemory()` and `Model1.writeMemory()` unless you need a cycle of your own: they run the cycle below and refuse to run when the bus has not been taken. The two functions here bypass that check. They use the signal order of `Model1::writeMemory()` and `Model1::readMemory()` (RAS, then RD or WR, MUX and CAS), and they must only be called between `Model1.activateTestSignal()` and `Model1.deactivateTestSignal()`.
+Use `Model1.readMemory()` and `Model1.writeMemory()` unless you need a cycle of your own: they run the cycle below and refuse to run when the bus has not been taken. The two functions here bypass that check. They use the signal order of `Model1.writeMemory()` and `Model1.readMemory()` (RAS, then RD or WR, MUX and CAS), and they must only be called between `Model1.activateTestSignal()` and `Model1.deactivateTestSignal()`.
 
 ```cpp
 #include <Model1.h>

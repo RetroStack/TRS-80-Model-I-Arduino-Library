@@ -445,6 +445,19 @@ the code. The release commit gives this entry its version, date and title.
   `Model1` shows the warnings of `Model1.begin()` that `Serial1`, `Serial2`
   and `Serial3` are started, which a board does not show, as its simulator
   starts every USART at reset.
+- **Docs:** pages on the Model I described what the code does not do.
+  `docs/Model1LowLevel.md` said that the bus cycles of `Model1` leave alone
+  a data bus direction set through `Model1LowLevel`, where a write cycle
+  makes the pins inputs at its end, and that every function is one or two
+  port accesses. `docs/Troubleshooting.md` listed two kinds of what
+  `Model1.begin()` keeps for a logger set later; it lists all four now, the
+  error of a refresh timer without its interrupt function and the warning
+  of TEST*, WAIT* or INT* read low among them. `docs/Video.md` said that a
+  `println()` on its own always logs an error, which it does not after a
+  refused call while the bus is still not mutable. `docs/ROM.md` calls the
+  argument a ROM number, as the log line does. `docs/Compatibility.md` gives
+  the RAM size of a Model I, which ComprehensiveRAM assumes to be 16 KB, and
+  says that a set-up with an Expansion Interface has not been tried.
 
 ### Added
 

@@ -498,7 +498,7 @@ size_t write(int n);
 
 Implements the Print interface for standard Arduino print functionality. The first two are what `Video` implements; the others are the forms `write()` has on `Serial`: `video.write("text")` writes the text at the cursor, `video.write(buffer, size)` takes a buffer of `char` as well, and `video.write('A')`, `video.write(65)` or `video.write(0)` writes one character, the low byte of a wider number. A number is written as digits by `print()`, never by `write()`.
 
-All of them return the number of characters written, which is 0, after one error in the log, when the bus is not mutable. The inherited `print()` and `println()` methods report the same count. A `println()` that is refused logs one error and not a second one for its line ending. A `println()` with nothing to print, or one that follows a call that went through, logs an error for its line ending.
+All of them return the number of characters written, which is 0, after one error in the log, when the bus is not mutable. The inherited `print()` and `println()` methods report the same count. A `println()` that is refused logs one error and not a second one for its line ending. A `println()` with nothing to print logs an error for its line ending, unless the last call of this `Video` that needed the bus, however long ago, was refused and the bus is still not mutable; one that follows a call that went through always does.
 
 ## Reading Methods
 

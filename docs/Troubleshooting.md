@@ -113,7 +113,7 @@ If the sketch's own lines arrive and the library's do not, go on with the next s
 
 2. **Set the logger before the call you want to hear about.** What the code does today:
    - `M1Shield.begin(provider)` logs its result to the logger that is set at that moment. Set after the call, the logger has missed that line.
-   - `Model1.begin()` keeps its warnings (an invalid refresh timer, a refresh timer that needs an interrupt function) when no logger is set, and `Model1.setLogger()` logs them. `Model1.setLogger()` after `begin()` also warns of a `Serial1`, `Serial2` or `Serial3` that is started then. For these the calls can come in either order.
+   - `Model1.begin()` keeps what it has to report when no logger is set, and `Model1.setLogger()` logs it: an invalid refresh timer, a refresh timer without its interrupt function (an error), the note on the refresh timer it selected, and TEST*, WAIT* or INT* read low on their pull-ups. `Model1.setLogger()` after `begin()` also warns of a `Serial1`, `Serial2` or `Serial3` that is started then. For all of these the calls can come in either order.
    - Everything else is logged when it happens and is lost without a logger.
    - A screen takes the logger of `M1Shield` when it is constructed and when it is passed to `setScreen()`; the screen that is active takes it when `M1Shield.setLogger()` is called. A screen that has a logger keeps it.
 3. **Check that the logger is not muted.** `mute()` drops every line, and `setMinimumLevel()` drops the lines below a level. A new logger is not muted and passes every level. See [ILogger](ILogger.md#muting-and-minimum-level).

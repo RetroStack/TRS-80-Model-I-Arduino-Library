@@ -31,7 +31,7 @@ ROM();
 
 Creates a new ROM instance. The constructor touches no hardware, so a `ROM` can be a global object: `ROM rom;`, which is the object the samples on this page use. An object takes 2 bytes of SRAM.
 
-Reading a ROM needs the bus: call `Model1.begin()` and `Model1.activateTestSignal()` first. While the bus is not mutable a method that reads is refused: it logs one error that names the method, as in `ROM: getChecksum(): bus is not mutable; call Model1.activateTestSignal() first`, and returns 0, `nullptr` or `false`, as described with each method. A ROM index above 3 is refused in the same way.
+Reading a ROM needs the bus: call `Model1.begin()` and `Model1.activateTestSignal()` first. While the bus is not mutable a method that reads is refused: it logs one error that names the method, as in `ROM: getChecksum(): bus is not mutable; call Model1.activateTestSignal() first`, and returns 0, `nullptr` or `false`, as described with each method. A ROM number above 3 is refused in the same way.
 
 ## Configuration Methods
 
@@ -61,18 +61,18 @@ Returns the start address of the selected ROM. It reads nothing and needs no bus
 
 **Parameters:**
 
-- `rom`: ROM index (0-3 for ROMs A-D)
+- `rom`: ROM number (0-3 for ROMs A-D)
 
-**Returns:** Start address of the ROM region; 0, after one error in the log, for an index above 3. 0 is the start address of ROM A as well, so this result does not show a wrong index.
+**Returns:** Start address of the ROM region; 0, after one error in the log, for a number above 3. 0 is the start address of ROM A as well, so this result does not show a wrong number.
 
-| ROM index | ROM | Start Address | Length        | Last Address |
-| --------- | --- | ------------- | ------------- | ------------ |
-| 0         | A   | 0x0000        | 4096 (0x1000) | 0x0FFF       |
-| 1         | B   | 0x1000        | 4096 (0x1000) | 0x1FFF       |
-| 2         | C   | 0x2000        | 4096 (0x1000) | 0x2FFF       |
-| 3         | D   | 0x3000        | 1024 (0x0400) | 0x33FF       |
+| ROM number | ROM | Start Address | Length        | Last Address |
+| ---------- | --- | ------------- | ------------- | ------------ |
+| 0          | A   | 0x0000        | 4096 (0x1000) | 0x0FFF       |
+| 1          | B   | 0x1000        | 4096 (0x1000) | 0x1FFF       |
+| 2          | C   | 0x2000        | 4096 (0x1000) | 0x2FFF       |
+| 3          | D   | 0x3000        | 1024 (0x0400) | 0x33FF       |
 
-The numbers come from the memory map constants `M1_ROM_START`, `M1_ROM_LENGTH`, `M1_ROM_D_START` and `M1_ROM_D_LENGTH` (see [Memory Map Constants](Model1.md#memory-map-constants)).
+The addresses and lengths come from the memory map constants (see [Memory Map Constants](Model1.md#memory-map-constants)). Each ROM starts `M1_ROM_LENGTH` bytes after the one before it, from `M1_ROM_START`, so ROM D starts at `M1_ROM_START + 3 * M1_ROM_LENGTH`, which is `M1_ROM_D_START`. ROM A, B and C are `M1_ROM_LENGTH` long, ROM D `M1_ROM_D_LENGTH`.
 
 **ROM D is optional.** Not every Model I has a ROM at 0x3000-0x33FF. This class reads the range as ROM 3 whether a ROM is fitted or not; where none is, what it reads there is not ROM content. `Model1.isROMAddress()` covers ROM A to C only (0x0000-0x2FFF); the addresses of ROM D lie in the range `Model1.isUnusedAddress()` reports.
 
@@ -82,9 +82,9 @@ Returns the length in bytes of the selected ROM. It reads nothing and needs no b
 
 **Parameters:**
 
-- `rom`: ROM index (0-3 for ROMs A-D)
+- `rom`: ROM number (0-3 for ROMs A-D)
 
-**Returns:** Length of the ROM in bytes: 4096 for ROM A, B and C, 1024 for ROM D; 0, after one error in the log, for an index above 3
+**Returns:** Length of the ROM in bytes: 4096 for ROM A, B and C, 1024 for ROM D; 0, after one error in the log, for a number above 3
 
 ### `uint32_t getChecksum(uint8_t rom) const`
 
@@ -92,9 +92,9 @@ Reads every byte of the ROM and adds the bytes up. The checksum is the lower 16 
 
 **Parameters:**
 
-- `rom`: ROM index (0-3 for ROMs A-D)
+- `rom`: ROM number (0-3 for ROMs A-D)
 
-**Returns:** The checksum, 0 to 65535, in a `uint32_t`; 0, after one error in the log, when the ROM index is invalid or the bus is not mutable. A ROM can add up to 0 as well, so test `Model1.isMutable()` where the difference matters.
+**Returns:** The checksum, 0 to 65535, in a `uint32_t`; 0, after one error in the log, when the ROM number is invalid or the bus is not mutable. A ROM can add up to 0 as well, so test `Model1.isMutable()` where the difference matters.
 
 A slot without a ROM reads the same byte at every address, 0xFF where the data bus floats and 0x00 where it is pulled low. That byte comes from the Model I alone: the Arduino clears the latches of its data bus pins after every write, so none of its pull-ups is on while it reads. The checksum of such a slot is the length of the slot times that byte, cut to 16 bits: 0xF000 or 0 for ROM A, B and C, 0xFC00 or 0 for ROM D. `romChecksumIsEmpty()` from `utils.h` tests for these two values. It cannot tell an empty slot from a ROM that happens to add up to one of them, so the SimpleROM example reports such a slot as "empty or faulty":
 
@@ -134,12 +134,12 @@ Logs a human-readable hexdump of the ROM contents in hex and ASCII.
 
 **Parameters:**
 
-- `rom`: ROM index (0-3 for ROMs A-D)
+- `rom`: ROM number (0-3 for ROMs A-D)
 - `style`: Display style (ASCII, HEXADECIMAL, or BOTH)
 - `relative`: If true, shows relative addresses; if false, shows absolute addresses
 - `bytesPerLine`: Number of bytes to display per line (default: 32)
 
-**Returns:** `false` when nothing was printed: there is no logger, the ROM index is invalid, the bus is not mutable or `bytesPerLine` is not 1 to 60
+**Returns:** `false` when nothing was printed: there is no logger, the ROM number is invalid, the bus is not mutable or `bytesPerLine` is not 1 to 60
 
 _This form prints through the logger in use and nowhere else: the logger of the ROM or, without one, the logger of `Model1`. With neither it prints nothing and returns `false`; it does not fall back to `Serial`._
 
@@ -154,7 +154,7 @@ Prints the same hexdump to any `Print`: `Serial`, an open SD card file, a consol
 - `output`: Where the dump is printed
 - `rom`, `style`, `relative`, `bytesPerLine`: As above
 
-**Returns:** `false` when nothing was printed: the ROM index is invalid, the bus is not mutable or `bytesPerLine` is not 1 to 60
+**Returns:** `false` when nothing was printed: the ROM number is invalid, the bus is not mutable or `bytesPerLine` is not 1 to 60
 
 ```cpp
 rom.printROMContents(Serial, 0);                        // ROM A to the serial port
@@ -171,10 +171,10 @@ Hands the ROM to a function of the sketch instead of printing it, to sum it, com
 
 **Parameters:**
 
-- `rom`: ROM index (0-3 for ROMs A-D)
+- `rom`: ROM number (0-3 for ROMs A-D)
 - `printer`: A function of the type `ContentPrinter`, `void (*)(const uint8_t *data, uint16_t length, uint16_t offset)`, which gets the bytes of a block, their number and the offset of the first one in the ROM
 
-**Returns:** `true` when every block was handed over; `false` when the ROM index is invalid, the bus is not mutable or `printer` is null, which is an error in the log, `ROM: printROMContents(): printer is null`
+**Returns:** `true` when every block was handed over; `false` when the ROM number is invalid, the bus is not mutable or `printer` is null, which is an error in the log, `ROM: printROMContents(): printer is null`
 
 The bus is checked once, before the first block. A block is valid only during the call, so copy what has to be kept. A function that releases the bus ends the walk: `Model1` refuses the next block, and logs it, and the call returns `false`.
 
@@ -209,9 +209,9 @@ bool dumpAllROMsToSDF(const __FlashStringHelper *filename) const;          // ..
 
 Both require the TEST* signal to be active. A file that already exists is
 replaced, so the file always holds exactly one image. Both return `false` if
-the file name is null or empty, the ROM index is above 3, the bus is not mutable, the
+the file name is null or empty, the ROM number is above 3, the bus is not mutable, the
 card cannot be mounted, the file cannot be replaced or opened, or a write is
-short. The file name and the ROM index are checked first, before the bus, as
+short. The file name and the ROM number are checked first, before the bus, as
 `Model1.dumpMemoryToSD()` and `Video.captureToSD()` check theirs: a null or
 empty name is refused with one error that says so, whether the bus is taken
 or not. The bus is checked before the card: a dump that is refused because
@@ -251,8 +251,8 @@ Model1.deactivateTestSignal();
 
 ## Notes
 
-- Valid ROM indices are 0-3 (corresponding to ROMs A, B, C, D)
-- ROM D (index 3, 0x3000-0x33FF) is optional and lies in the range `Model1.isUnusedAddress()` reports, not in the one `Model1.isROMAddress()` reports
+- Valid ROM numbers are 0-3 (corresponding to ROMs A, B, C, D)
+- ROM D (number 3, 0x3000-0x33FF) is optional and lies in the range `Model1.isUnusedAddress()` reports, not in the one `Model1.isROMAddress()` reports
 - Always call `Model1.activateTestSignal()` before using these methods
 - Remember to call `Model1.deactivateTestSignal()` when finished
 - ROM identification is based on a table of known ROM checksums; a ROM set that is not in it, a damaged one for instance, is not recognized
@@ -287,7 +287,7 @@ void setup() {
   // Take control of the bus
   Model1.activateTestSignal();
 
-  // Get information about ROM A (index 0)
+  // Get information about ROM A (number 0)
   uint16_t startAddr = rom.getROMStartAddress(0);
   uint16_t length = rom.getROMLength(0);
   uint32_t checksum = rom.getChecksum(0);
