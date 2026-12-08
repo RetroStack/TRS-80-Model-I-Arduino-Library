@@ -53,9 +53,9 @@ private:
     static void _logBusRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function);                                 // Log that a function of a class, both named in flash, was refused because the bus is not mutable
     static void _logRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function, const __FlashStringHelper *reason); // Log that a function of a class was refused for a reason, which ends in what to call first; all three are held in flash
 
-    void _noteUndrivenBus(uint8_t bus);         // Note that a bus cycle found a bus, given by its bit of _warningFlags, not writable and left it undriven, for deactivateTestSignal() to report
-    void _driveMemoryAddress(uint16_t address); // Put the address of a memory cycle on the address bus; a bus that is not writable is left undriven and, with a logger set, noted
-    void _driveIOAddress(uint8_t address);      // Put the address of an I/O cycle on the address bus; a bus that is not writable is left undriven and, with a logger set, noted
+    void _noteUndrivenBus(uint8_t bus);   // Note that a bus cycle found a bus, given by its bit of _warningFlags, not writable and left it undriven, for deactivateTestSignal() to report
+    void _driveAddress(uint16_t address); // Put the address of a memory or I/O cycle on the address bus; a bus that is not writable is left undriven and, with a logger set, noted
+    void _driveData(uint8_t data);        // Put the data of a write cycle on the data bus; a bus that is not writable is left undriven and, with a logger set, noted
 
     void _initSystemControlSignals();      // Initialize system control signal pins
     uint16_t _findControlLinesHeldLow();   // Read TEST*, WAIT* and INT* on their pull-ups at begin(); the warning bits of those another device holds low

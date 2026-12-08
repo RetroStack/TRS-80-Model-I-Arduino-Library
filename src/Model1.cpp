@@ -614,13 +614,14 @@ __attribute__((noinline)) void Model1Class::_noteUndrivenBus(uint8_t bus)
     _warningFlags |= bus;
 }
 
-// Put the address of a memory cycle on the address bus
+// Put the address of a memory or I/O cycle on the address bus; an I/O port
+// is the low byte
 //
-// Always inlined, as is _driveIOAddress(): both run in a bus cycle, with
+// Always inlined, as is _driveData(): both run in a bus cycle, with
 // interrupts off, before its first strobe. Left to its own choice the
 // compiler calls them in some sketches and not in others, and a call puts
 // 8 or 9 processor cycles more before that strobe.
-__attribute__((always_inline)) inline void Model1Class::_driveMemoryAddress(uint16_t address)
+__attribute__((always_inline)) inline void Model1Class::_driveAddress(uint16_t address)
 {
     if (!_addressBus.tryWrite(address) && ILogger::isSet(_logger))
     {
@@ -628,12 +629,12 @@ __attribute__((always_inline)) inline void Model1Class::_driveMemoryAddress(uint
     }
 }
 
-// Put the address of an I/O cycle on the address bus
-__attribute__((always_inline)) inline void Model1Class::_driveIOAddress(uint8_t address)
+// Put the data of a write cycle on the data bus
+__attribute__((always_inline)) inline void Model1Class::_driveData(uint8_t data)
 {
-    if (!_addressBus.tryWrite(address) && ILogger::isSet(_logger))
+    if (!_dataBus.tryWrite(data) && ILogger::isSet(_logger))
     {
-        _noteUndrivenBus(BUS_WARNING_ADDRESS_UNDRIVEN);
+        _noteUndrivenBus(BUS_WARNING_DATA_UNDRIVEN);
     }
 }
 
@@ -653,7 +654,7 @@ uint8_t Model1Class::readMemory(uint16_t address)
     noInterrupts();
 
     // Set address
-    _driveMemoryAddress(address);
+    _driveAddress(address);
 
     // Timing of various signals
     Model1LowLevel::writeRAS(LOW);
@@ -690,11 +691,8 @@ bool Model1Class::writeMemory(uint16_t address, uint8_t data)
     _dataBus.setAsWritable();
 
     // Set address and then data
-    _driveMemoryAddress(address);
-    if (!_dataBus.tryWrite(data) && ILogger::isSet(_logger))
-    {
-        _noteUndrivenBus(BUS_WARNING_DATA_UNDRIVEN);
-    }
+    _driveAddress(address);
+    _driveData(data);
 
     // Timing of various signals
     Model1LowLevel::writeRAS(LOW);
@@ -913,7 +911,7 @@ uint8_t Model1Class::readIO(uint8_t address)
     noInterrupts();
 
     // Set address
-    _driveIOAddress(address);
+    _driveAddress(address);
 
     // Timing of various signals
     Model1LowLevel::writeIN(LOW);
@@ -948,11 +946,8 @@ bool Model1Class::writeIO(uint8_t address, uint8_t data)
     _dataBus.setAsWritable();
 
     // Set address and then data
-    _driveIOAddress(address);
-    if (!_dataBus.tryWrite(data) && ILogger::isSet(_logger))
-    {
-        _noteUndrivenBus(BUS_WARNING_DATA_UNDRIVEN);
-    }
+    _driveAddress(address);
+    _driveData(data);
 
     // Timing of various signals
     Model1LowLevel::writeOUT(LOW);
