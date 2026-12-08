@@ -107,6 +107,73 @@ char busStatus(uint8_t value)
     return directionStatus(value, 0xffu);
 }
 
+// Convert the direction of a 16-bit bus to a character
+// 'o' when all 16 pins are outputs, 'i' when all are inputs, '?' for a mix
+char busStatus16(uint16_t value)
+{
+    return directionStatus(value, 0xffffu);
+}
+
+#ifdef __AVR__
+extern char __heap_start; // First byte the heap can use; set by the linker
+extern char *__brkval;    // End of the heap; null until the first allocation
+#endif
+
+// Bytes free between the end of the heap and the stack at this moment, as the
+// library itself reads them: its guard of the lines about a failed allocation
+// calls this, never freeMemory(), which a sketch may define for itself. A host
+// has no AVR heap; there the tests play the gap.
+static int heapStackGap()
+{
+#ifdef __AVR__
+    char top; // The newest variable on the stack
+    const char *heapEnd = __brkval ? __brkval : &__heap_start;
+    return (int)((uint16_t)&top - (uint16_t)heapEnd);
+#else
+    return fakeHeapStackGap();
+#endif
+}
+
+// Lines about a failed allocation that were not logged since the last one that was
+static uint16_t skippedAllocFailureLines = 0;
+
+// Whether a line about a failed allocation can be logged now
+//
+// Such a line comes when the heap has met the stack, or nearly: avr-libc
+// refuses a block only where it would end within 128 bytes of the stack
+// pointer. The frames of a log line, a buffer of 255 bytes among them, would
+// then reach down into the newest blocks of the heap and their headers. A
+// line is logged only while ALLOC_FAILURE_LOG_STACK bytes lie between the
+// two. One that is not is counted, and the next one that has room is preceded
+// by a line with the count, so that running out of memory still leaves a
+// trace. Without a logger nothing is logged and nothing is counted. A caller
+// that tests ILogger::isSet() in front of it, inlined there, drops the line
+// and its text from a sketch without a logger; a call to this function
+// alone, which is not always inlined, keeps them.
+bool canLogAllocFailure(ILogger *logger)
+{
+    if (!ILogger::isSet(logger))
+    {
+        return false;
+    }
+
+    if (heapStackGap() < (int)ALLOC_FAILURE_LOG_STACK)
+    {
+        if (skippedAllocFailureLines < 0xFFFFu)
+        {
+            skippedAllocFailureLines++;
+        }
+        return false;
+    }
+
+    if (skippedAllocFailureLines != 0)
+    {
+        logger->errF(F("utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: %u"), (unsigned)skippedAllocFailureLines);
+        skippedAllocFailureLines = 0;
+    }
+    return true;
+}
+
 // Precise nanosecond delay using inline assembly for 16MHz ATMega
 // 1 cycle = 62.5 ns, each loop iteration = 4 cycles except final (3 cycles)
 // Loop cycles = (wait - 1)*4 + 3 = 4*wait - 1, for every wait from 1 to 65535
@@ -152,7 +219,6 @@ void asmWait(uint16_t outerLoopCount, uint16_t innerLoopCount)
         asmWait(innerLoopCount);
     }
 }
-
 
 // Length of the chunk starting at `offset` within a `total`-byte range.
 // Returns 0 once the range is exhausted. `offset` is 32-bit so that a caller
@@ -335,13 +401,6 @@ char videoCharacterToLocal(uint8_t code)
     }
 
     return (char)code;
-}
-
-// Convert the direction of a 16-bit bus to a character
-// 'o' when all 16 pins are outputs, 'i' when all are inputs, '?' for a mix
-char busStatus16(uint16_t value)
-{
-    return directionStatus(value, 0xffffu);
 }
 
 // Microseconds in half a period of a tone of `frequency` Hz, rounded down.
@@ -623,26 +682,6 @@ ILogger *loggerInUse(ILogger *own, ILogger *fallback)
     return own ? own : fallback;
 }
 
-#ifdef __AVR__
-extern char __heap_start; // First byte the heap can use; set by the linker
-extern char *__brkval;    // End of the heap; null until the first allocation
-#endif
-
-// Bytes free between the end of the heap and the stack at this moment, as the
-// library itself reads them: its guard of the lines about a failed allocation
-// calls this, never freeMemory(), which a sketch may define for itself. A host
-// has no AVR heap; there the tests play the gap.
-static int heapStackGap()
-{
-#ifdef __AVR__
-    char top; // The newest variable on the stack
-    const char *heapEnd = __brkval ? __brkval : &__heap_start;
-    return (int)((uint16_t)&top - (uint16_t)heapEnd);
-#else
-    return fakeHeapStackGap();
-#endif
-}
-
 // Bytes of SRAM free between the heap and the stack at this moment. The heap
 // grows up from behind the variables and the stack down from the end of SRAM;
 // what lies between them is what either can still take. Blocks that were freed
@@ -660,56 +699,6 @@ __attribute__((weak)) int freeMemory()
 #else
     return 0;
 #endif
-}
-
-// Lines about a failed allocation that were not logged since the last one that was
-static uint16_t skippedAllocFailureLines = 0;
-
-// Whether a line about a failed allocation can be logged now
-//
-// Such a line comes when the heap has met the stack, or nearly: avr-libc
-// refuses a block only where it would end within 128 bytes of the stack
-// pointer. The frames of a log line, a buffer of 255 bytes among them, would
-// then reach down into the newest blocks of the heap and their headers. A
-// line is logged only while ALLOC_FAILURE_LOG_STACK bytes lie between the
-// two. One that is not is counted, and the next one that has room is preceded
-// by a line with the count, so that running out of memory still leaves a
-// trace. Without a logger nothing is logged and nothing is counted. A caller
-// that tests ILogger::isSet() in front of it, inlined there, drops the line
-// and its text from a sketch without a logger; a call to this function
-// alone, which is not always inlined, keeps them.
-bool canLogAllocFailure(ILogger *logger)
-{
-    if (!ILogger::isSet(logger))
-    {
-        return false;
-    }
-
-    if (heapStackGap() < (int)ALLOC_FAILURE_LOG_STACK)
-    {
-        if (skippedAllocFailureLines < 0xFFFFu)
-        {
-            skippedAllocFailureLines++;
-        }
-        return false;
-    }
-
-    if (skippedAllocFailureLines != 0)
-    {
-        logger->errF(F("utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: %u"), (unsigned)skippedAllocFailureLines);
-        skippedAllocFailureLines = 0;
-    }
-    return true;
-}
-
-// Whether a line that a failed allocation leads to has the stack for its
-// frames now: the debug line and the warning of an error state that says
-// "Out of memory". Such a line is not about the allocation, so one that is
-// skipped is not counted; a count would leave an error line behind, which a
-// logger that drops debug lines shows all the same.
-bool hasAllocFailureLogStack()
-{
-    return heapStackGap() >= (int)ALLOC_FAILURE_LOG_STACK;
 }
 
 // What the heap keeps free beside a block that holds a page or a listing.
@@ -737,6 +726,16 @@ bool heapHasRoom(size_t bytes)
     }
     free(probe);
     return true;
+}
+
+// Whether a line that a failed allocation leads to has the stack for its
+// frames now: the debug line and the warning of an error state that says
+// "Out of memory". Such a line is not about the allocation, so one that is
+// skipped is not counted; a count would leave an error line behind, which a
+// logger that drops debug lines shows all the same.
+bool hasAllocFailureLogStack()
+{
+    return heapStackGap() >= (int)ALLOC_FAILURE_LOG_STACK;
 }
 
 // Collapse "." and ".." segments and squeeze repeated separators. The result
@@ -968,38 +967,6 @@ bool rowsOverlap(uint16_t firstTop, uint16_t firstHeight, uint16_t secondTop, ui
 {
     return firstHeight != 0 && secondHeight != 0 &&
            firstTop < (uint32_t)secondTop + secondHeight && secondTop < (uint32_t)firstTop + firstHeight;
-}
-
-// What is left of `width` beside one label of a confirmation. 4 pixels go to
-// the margin between the message and the label or, without a label, the edge
-// of the panel. A label takes its text, the "<" or ">" beside it and 2 pixels
-// on either side of the two. Each step stops at 0, so a label wider than the
-// panel leaves nothing instead of wrapping.
-static uint16_t widthBesideLabel(uint16_t width, uint16_t labelWidth, uint8_t glyphWidth)
-{
-    width = saturatingSubtract(width, 4);
-    if (labelWidth == 0)
-    {
-        return width;
-    }
-
-    return saturatingSubtract(saturatingSubtract(width, labelWidth), (uint16_t)(glyphWidth + 4u));
-}
-
-// The region the message of a confirmation is centered in: between a label
-// drawn from 2 pixels inside the left edge of a panel and one drawn up to 2
-// pixels inside the right edge, 6 pixels clear of each. The label widths are
-// those of their text without the marker, 0 for a label that is not shown,
-// and `glyphWidth` is the width of the marker. Labels that leave no room give
-// a region of no width that still starts on the panel.
-ConfirmLayout confirmLayout(uint16_t panelWidth, uint16_t leftLabelWidth, uint16_t rightLabelWidth, uint8_t glyphWidth)
-{
-    uint16_t besideLeft = widthBesideLabel(panelWidth, leftLabelWidth, glyphWidth);
-
-    ConfirmLayout layout;
-    layout.messageX = (uint16_t)(panelWidth - besideLeft); // Never more than the panel has
-    layout.messageWidth = widthBesideLabel(besideLeft, rightLabelWidth, glyphWidth);
-    return layout;
 }
 
 // Move `index` one item forward or backward through a list of `count` items,
@@ -1393,6 +1360,38 @@ HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8
     }
     layout.rowsPerPage = (uint8_t)((rows == 0) ? 1 : ((rows > 255) ? 255 : rows));
 
+    return layout;
+}
+
+// What is left of `width` beside one label of a confirmation. 4 pixels go to
+// the margin between the message and the label or, without a label, the edge
+// of the panel. A label takes its text, the "<" or ">" beside it and 2 pixels
+// on either side of the two. Each step stops at 0, so a label wider than the
+// panel leaves nothing instead of wrapping.
+static uint16_t widthBesideLabel(uint16_t width, uint16_t labelWidth, uint8_t glyphWidth)
+{
+    width = saturatingSubtract(width, 4);
+    if (labelWidth == 0)
+    {
+        return width;
+    }
+
+    return saturatingSubtract(saturatingSubtract(width, labelWidth), (uint16_t)(glyphWidth + 4u));
+}
+
+// The region the message of a confirmation is centered in: between a label
+// drawn from 2 pixels inside the left edge of a panel and one drawn up to 2
+// pixels inside the right edge, 6 pixels clear of each. The label widths are
+// those of their text without the marker, 0 for a label that is not shown,
+// and `glyphWidth` is the width of the marker. Labels that leave no room give
+// a region of no width that still starts on the panel.
+ConfirmLayout confirmLayout(uint16_t panelWidth, uint16_t leftLabelWidth, uint16_t rightLabelWidth, uint8_t glyphWidth)
+{
+    uint16_t besideLeft = widthBesideLabel(panelWidth, leftLabelWidth, glyphWidth);
+
+    ConfirmLayout layout;
+    layout.messageX = (uint16_t)(panelWidth - besideLeft); // Never more than the panel has
+    layout.messageWidth = widthBesideLabel(besideLeft, rightLabelWidth, glyphWidth);
     return layout;
 }
 
@@ -2453,6 +2452,72 @@ uint8_t formatTextViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32
     return text.length;
 }
 
+// Write the status line of a hex viewer and return its length. It says which
+// page of how many is shown and which bytes of the file those are: the
+// offsets of the first and the last of the `shown` bytes and the size of the
+// file, in hex as the address column has them, with `digits` digits or more:
+// "Page 3/74  0150-01F7 of 3000". The compact form for narrow displays is
+// "3/74 0150-01F7/3000". A file without bytes has no page to count.
+uint8_t formatHexViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32_t pages, uint32_t first, uint16_t shown, uint32_t fileSize, uint8_t digits, bool compact)
+{
+    if (buffer == nullptr || size == 0)
+    {
+        return 0;
+    }
+
+    buffer[0] = '\0';
+    StatusText text = {buffer, size, 0, false};
+
+    if (fileSize == 0)
+    {
+        // The words of the note the viewer draws in place of the page
+        statusAddWord(text, compact ? STATUS_EMPTY_COMPACT : (const char *)uiText(UI_TEXT_FILE_EMPTY));
+        return text.length;
+    }
+
+    statusAddPage(text, page, pages, compact);
+
+    if (shown > 0)
+    {
+        uint8_t start = text.length;
+        if (compact)
+        {
+            statusAddChar(text, ' ');
+        }
+        else
+        {
+            statusAddWord(text, STATUS_GAP);
+        }
+        statusAddNumber(text, first, 16, digits);
+        statusAddChar(text, '-');
+        statusAddNumber(text, first + (uint32_t)(shown - 1u), 16, digits);
+        statusEndGroup(text, start);
+
+        start = text.length;
+        if (compact)
+        {
+            statusAddChar(text, '/');
+        }
+        else
+        {
+            statusAddWord(text, STATUS_OF);
+        }
+        statusAddNumber(text, fileSize, 16, digits);
+        statusEndGroup(text, start);
+    }
+
+    return text.length;
+}
+
+// The size the status helpers of the viewers are given. A column that starts
+// in the width counts, also one the display shows only in part: a character
+// cut at the right edge of the line is drawn as far as it shows.
+uint8_t viewerStatusSize(uint16_t width, uint16_t margin, uint8_t bufferSize)
+{
+    const uint16_t room = (uint16_t)(saturatingSubtract(width, margin) / UI_CHAR_WIDTH + 1u);
+    return (room < bufferSize) ? (uint8_t)room : bufferSize;
+}
+
 // Columns of text whose glyph shows whole in a width behind a margin. A
 // cell is 6 pixels at size 1, its glyph the first 5 of them: the last column
 // needs no sixth pixel to show whole, so a size more of the width counts.
@@ -2642,72 +2707,6 @@ uint16_t actionAlongStrongerAxis(uint16_t action, int8_t offsetX, int8_t offsetY
     }
 
     return (uint16_t)((action & (uint16_t)~diagonals) | straight);
-}
-
-// The size the status helpers of the viewers are given. A column that starts
-// in the width counts, also one the display shows only in part: a character
-// cut at the right edge of the line is drawn as far as it shows.
-uint8_t viewerStatusSize(uint16_t width, uint16_t margin, uint8_t bufferSize)
-{
-    const uint16_t room = (uint16_t)(saturatingSubtract(width, margin) / UI_CHAR_WIDTH + 1u);
-    return (room < bufferSize) ? (uint8_t)room : bufferSize;
-}
-
-// Write the status line of a hex viewer and return its length. It says which
-// page of how many is shown and which bytes of the file those are: the
-// offsets of the first and the last of the `shown` bytes and the size of the
-// file, in hex as the address column has them, with `digits` digits or more:
-// "Page 3/74  0150-01F7 of 3000". The compact form for narrow displays is
-// "3/74 0150-01F7/3000". A file without bytes has no page to count.
-uint8_t formatHexViewerStatus(char *buffer, uint8_t size, uint32_t page, uint32_t pages, uint32_t first, uint16_t shown, uint32_t fileSize, uint8_t digits, bool compact)
-{
-    if (buffer == nullptr || size == 0)
-    {
-        return 0;
-    }
-
-    buffer[0] = '\0';
-    StatusText text = {buffer, size, 0, false};
-
-    if (fileSize == 0)
-    {
-        // The words of the note the viewer draws in place of the page
-        statusAddWord(text, compact ? STATUS_EMPTY_COMPACT : (const char *)uiText(UI_TEXT_FILE_EMPTY));
-        return text.length;
-    }
-
-    statusAddPage(text, page, pages, compact);
-
-    if (shown > 0)
-    {
-        uint8_t start = text.length;
-        if (compact)
-        {
-            statusAddChar(text, ' ');
-        }
-        else
-        {
-            statusAddWord(text, STATUS_GAP);
-        }
-        statusAddNumber(text, first, 16, digits);
-        statusAddChar(text, '-');
-        statusAddNumber(text, first + (uint32_t)(shown - 1u), 16, digits);
-        statusEndGroup(text, start);
-
-        start = text.length;
-        if (compact)
-        {
-            statusAddChar(text, '/');
-        }
-        else
-        {
-            statusAddWord(text, STATUS_OF);
-        }
-        statusAddNumber(text, fileSize, 16, digits);
-        statusEndGroup(text, start);
-    }
-
-    return text.length;
 }
 
 // Forget what is known of a file. Page 0 starts at its first byte, which is
