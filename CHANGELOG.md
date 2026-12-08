@@ -350,6 +350,15 @@ the code. The release commit gives this entry its version, date and title.
   and `RAM start` and `RAM 16K top`. `ComprehensiveModel1` prints its block
   rates in bytes/second like its other rates, and `ComprehensiveVideo` keeps
   its conversion test text in flash, 14 bytes less SRAM.
+- **Examples:** `ComprehensiveLoggerScreen` printed "Rotational buffer
+  configured for 15 entries" and "Buffer pre-filled with 10 historical
+  entries" whether or not the screen had the buffer; it now prints the size
+  that `getLogBufferSize()` reports, 0 when the buffer found no memory, and
+  leaves the count to the `getLogBufferCount()` line. `ComprehensiveScreen`
+  logged the launch of a demo before it created the demo screen, so a
+  failed allocation left that line standing while the list stayed; it now
+  logs the launch once the screen exists, and an error through
+  `_logAllocFailure()` when it does not.
 
 ### Added
 

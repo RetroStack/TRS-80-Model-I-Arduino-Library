@@ -43,16 +43,26 @@ A small display shows only `[M]Back [Joy]Pause` in the animation demo; the other
 
 ## The Code
 
-A screen never keeps or deletes another screen. It returns a new one, and `M1Shield` closes and deletes the screen that returned it:
+A screen never keeps or deletes another screen. It returns a new one, and `M1Shield` closes and deletes the screen that returned it. When there is no memory for the demo, the list returns `nullptr`, stays, and logs an error with `_logAllocFailure()` in place of the launch:
 
 ```cpp
 switch (_currentDemo)
 {
 case 0:
-    return new (std::nothrow) InputDemoScreen();
+    demo = new (std::nothrow) InputDemoScreen();
+    break;
 case 1:
-    return new (std::nothrow) AnimationDemoScreen();
+    demo = new (std::nothrow) AnimationDemoScreen();
+    break;
 default: // _currentDemo stays below DEMO_COUNT
+    break;
+}
+
+// Without the memory for the demo M1Shield gets nullptr and the list
+// stays. _logAllocFailure() says so, and logs nothing without a logger.
+if (!demo)
+{
+    _logAllocFailure(F("ComprehensiveScreen[%s]: _launchSelectedDemo(): cannot allocate the demo screen; the list stays"));
     return nullptr;
 }
 ```

@@ -35,7 +35,9 @@ The buffer and the options are set before anything is logged:
 ```cpp
 // Configure rotational buffer for 15 log entries
 logger->setLogBufferSize(15);
-Serial.println(F("Rotational buffer configured for 15 entries"));
+Serial.print(F("Log buffer: ")); // The size the screen has: 0 if it found no memory for 15
+Serial.print(logger->getLogBufferSize());
+Serial.println(F(" entries"));
 
 // Configure logger options. Timestamps keep their default: shown, except
 // on a small display, where they would leave a message 8 of 21 columns.

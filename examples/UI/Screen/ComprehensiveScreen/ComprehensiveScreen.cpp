@@ -170,19 +170,31 @@ Screen *ComprehensiveScreen::actionTaken(ActionTaken action, int8_t offsetX, int
 
 Screen *ComprehensiveScreen::_launchSelectedDemo()
 {
-    // %S (capital S) prints a string held in flash
-    ILogger::logInfoF(getLogger(), F("ComprehensiveScreen[%s]: _launchSelectedDemo(): demo %d, %S"), _logName(), _currentDemo, _getDemoName(_currentDemo));
-
-    // Create and return new screen instance based on selected demo
+    // Create a new screen instance based on selected demo
+    Screen *demo = nullptr;
     switch (_currentDemo)
     {
     case 0:
-        return new (std::nothrow) InputDemoScreen();
+        demo = new (std::nothrow) InputDemoScreen();
+        break;
     case 1:
-        return new (std::nothrow) AnimationDemoScreen();
+        demo = new (std::nothrow) AnimationDemoScreen();
+        break;
     default: // _currentDemo stays below DEMO_COUNT
+        break;
+    }
+
+    // Without the memory for the demo M1Shield gets nullptr and the list
+    // stays. _logAllocFailure() says so, and logs nothing without a logger.
+    if (!demo)
+    {
+        _logAllocFailure(F("ComprehensiveScreen[%s]: _launchSelectedDemo(): cannot allocate the demo screen; the list stays"));
         return nullptr;
     }
+
+    // %S (capital S) prints a string held in flash
+    ILogger::logInfoF(getLogger(), F("ComprehensiveScreen[%s]: _launchSelectedDemo(): demo %d, %S"), _logName(), _currentDemo, _getDemoName(_currentDemo));
+    return demo;
 }
 
 const __FlashStringHelper *ComprehensiveScreen::_getDemoName(int demo)
