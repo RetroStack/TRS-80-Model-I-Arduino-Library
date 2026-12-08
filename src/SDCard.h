@@ -29,6 +29,7 @@ private:
 
 public:
     static constexpr uint8_t SELECT_PIN = 49; // Chip select pin of the slot on the shield
+    static const char FOR_WRITING_HINT[];     // End of a line about a file that cannot be opened for writing, held in flash: " for writing (8.3 names only, in a folder that exists)"
 
     uint8_t getSelectPin() const; // Get SD card chip select pin number
 

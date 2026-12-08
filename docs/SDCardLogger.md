@@ -72,7 +72,7 @@ Mounts the card and opens the log file for writing once, which creates it when i
 
 - the card cannot be mounted: `[ERR ] SDCardLogger: begin(): cannot mount the SD card (no card)`, with the reason as [`SDCard.getStatusText()`](SDCard.md#card-status) gives it,
 - the name is missing or longer than 31 characters,
-- the file cannot be opened, for example because its name is not an 8.3 name or names a folder.
+- the file cannot be opened, for example because its name is not an 8.3 name, a folder in its path does not exist or it names a folder: `[ERR ] SDCardLogger: begin(): cannot open system_log.txt for writing (8.3 names only, in a folder that exists)`. The SD library does not say which, so the line names the usual causes.
 
 **Check the return value.** After a `begin()` that failed the logging methods still accept calls and drop every line, so a sketch with no card in the slot appears to run normally and logs nothing. [`isFailed()`](#when-the-card-fails) gives the same answer later on.
 
@@ -168,9 +168,11 @@ SDCardLoggerFailure getFailure() const;
 The first time the file cannot be opened or a write comes back short, the logger says so once on `Serial`:
 
 ```
-[ERR ] SDCardLogger: cannot open session.log for writing; no more lines are written until begin() succeeds
+[ERR ] SDCardLogger: cannot open session.log for writing (8.3 names only, in a folder that exists); no more lines are written until begin() succeeds
 [ERR ] SDCardLogger: write to session.log failed; no more lines are written until begin() succeeds
 ```
+
+The first line names the causes the line of `begin()` names. After a `begin()` that opened the file, the cause is usually a card that was pulled.
 
 From then on it drops every line and all printed text without touching the card. A card that is gone would otherwise hold up every line for as long as the SD library waits for it. The logger does not look for the card again by itself.
 

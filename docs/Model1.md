@@ -463,7 +463,9 @@ The card is mounted again for every dump, through
 [`SDCard.remount()`](SDCard.md), so a card that was swapped is no problem. With
 no card in the slot that takes about two seconds, and as long again when a
 logger is set that is not muted, because the error line names the reason. The
-SD library opens 8.3 file names only (`video.bin`, not `screen_dump.bin`). A
+SD library opens 8.3 file names only (`video.bin`, not `screen_dump.bin`), and
+only in a folder that exists. A file it does not open is logged as
+`Model1: dumpMemoryToSD(): cannot open screen_dump.bin for writing (8.3 names only, in a folder that exists)`. A
 dump of more than 4096 bytes logs its progress at the debug level after every
 4096 bytes, and every dump logs one info line when it is done.
 

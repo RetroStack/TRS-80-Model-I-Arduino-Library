@@ -104,13 +104,13 @@ SD log not available: lines go to Serial only.
 Fix the card (see the error above), then press MENU to try again.
 ```
 
-The first line is the logger's and names the reason. For a card it cannot use it ends in `(card error)` or `(no FAT volume)`, and when the card is mounted but the file cannot be created it is `[ERR ] SDCardLogger: begin(): cannot open DEMO.LOG for writing`. The two lines of the sketch are the same in every case.
+The first line is the logger's and names the reason. For a card it cannot use it ends in `(card error)` or `(no FAT volume)`, and when the card is mounted but the file cannot be created it is `[ERR ] SDCardLogger: begin(): cannot open DEMO.LOG for writing (8.3 names only, in a folder that exists)`. The two lines of the sketch are the same in every case.
 
 The logger still takes every call and drops what it is given. Serial keeps getting all lines.
 
 The card can be taken out while the sketch runs, but not at any moment. Take it out between two `Heartbeat` lines, a second or more after one has appeared and not when the next is due: the sketch leaves 5 seconds between them. Serial gets a line just before the SD logger opens the file for it, so a line that appears on Serial is being written at that moment. A card that is pulled during the write can lose the line, and its file system may need a repair on a computer.
 
-When the card is out, the logger notices with the next line it tries to write. It reports that once on Serial, as `[ERR ] SDCardLogger: cannot open DEMO.LOG for writing` or `[ERR ] SDCardLogger: write to DEMO.LOG failed`, and drops its lines from then on without touching the card. It does not look for the card again by itself. Put the card back and press MENU: `begin()` mounts it, and the lines that follow are written below a new `Logging started` line. Lines logged while the card was out are not in the file.
+When the card is out, the logger notices with the next line it tries to write. It reports that once on Serial, as `[ERR ] SDCardLogger: cannot open DEMO.LOG for writing (8.3 names only, in a folder that exists)` or `[ERR ] SDCardLogger: write to DEMO.LOG failed`, and drops its lines from then on without touching the card. It does not look for the card again by itself. Put the card back and press MENU: `begin()` mounts it, and the lines that follow are written below a new `Logging started` line. Lines logged while the card was out are not in the file.
 
 ## See Also
 

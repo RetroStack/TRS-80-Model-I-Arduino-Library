@@ -1843,7 +1843,7 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
     File memoryFile = SD.open(filename, FILE_WRITE);
     if (!memoryFile)
     {
-        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): cannot open %s for writing"), filename);
+        ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): cannot open %s%S"), filename, SDCardClass::FOR_WRITING_HINT);
         return false;
     }
 

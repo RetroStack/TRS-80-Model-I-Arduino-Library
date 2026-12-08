@@ -167,7 +167,7 @@ Each of these has one home. Use it instead of writing the value or the text agai
 - **Screens** write their title in brackets behind the class, `<Class>[%s]` with `_logName()`: `FileBrowser[%s]: _showDirectory(): '%s' is not listed`.
 - **A helper function** of `utils.cpp`, which no class has, writes `utils` in place of the class: `utils: canLogAllocFailure(): ...`.
 - **Quotes**: the screens and `M1Shield` put a text, a title, a name or a path in single quotes, `'...'`. `Model1`, `Video`, `ROM` and `SDCardLogger` write the path of a file bare: `cannot open DUMP.BIN for writing`. A new line follows the class it is in.
-- **Exception**: the line `SDCardLogger` writes on `Serial` about a file it cannot open or write names no function: `SDCardLogger: cannot open session.log for writing; ...`.
+- **Exception**: the line `SDCardLogger` writes on `Serial` about a file it cannot open or write names no function: `SDCardLogger: cannot open session.log for writing (8.3 names only, in a folder that exists); ...`.
 - **Formats** are `F()` strings. A string in flash goes in with `%S`, a 32-bit value with `%lu` or `%ld`.
 - **Levels** are those of the Log Levels table of [docs/ILogger.md](../docs/ILogger.md#log-levels): an error for a call that was refused or failed, a warning for a call with nothing to do or an argument that was corrected, info for an outcome, debug for progress. A line about a failed allocation is an error, logged through `canLogAllocFailure()` or `Screen::_logAllocFailure()`.
 

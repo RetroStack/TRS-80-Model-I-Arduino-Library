@@ -605,7 +605,8 @@ holds the codes themselves.
 The card is mounted through [`SDCard`](SDCard.md) when that is needed. With no
 card in the slot that takes about two seconds, and as long again when a logger
 is set that is not muted, because the error line names the reason. The SD library opens 8.3 file
-names only.
+names only, and only in a folder that exists. A file it does not open is logged as
+`Video: captureToSD(): cannot open screen_capture.txt for writing (8.3 names only, in a folder that exists)`.
 
 The file name is taken as a C-string, as an Arduino `String` or, with
 `captureToSDF()`, as a FlashString: `video.captureToSDF(F("screen.txt"))`. The

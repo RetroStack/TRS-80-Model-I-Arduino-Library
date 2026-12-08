@@ -24,6 +24,7 @@ the methods use.
 
 ```cpp
 static constexpr uint8_t SELECT_PIN = 49;  // chip select pin of the slot
+static const char FOR_WRITING_HINT[];  // " for writing (8.3 names only, in a folder that exists)", held in flash
 uint8_t getSelectPin() const;  // chip select pin of the slot (49)
 
 bool mount();            // mount the card unless a mount is remembered
@@ -47,7 +48,13 @@ returns a `File` exactly as `SD.open()` does: test it, use it, `close()` it.
 `FILE_WRITE` is the mode of the SD library: it creates a file that is missing
 and appends to one that is there. A null or an empty path gives a closed
 `File` without a look at the card. The SD library opens 8.3 names only
-(`notes.txt`, not `my_notes.text`).
+(`notes.txt`, not `my_notes.text`), and only in a folder that exists.
+
+It does not say why a file did not open. `Model1.dumpMemoryToSD()`,
+`Video.captureToSD()` and `SDCardLogger` end their error line for such a file
+with `SDCardClass::FOR_WRITING_HINT`, which names the two usual causes:
+`cannot open my_notes.text for writing (8.3 names only, in a folder that exists)`. It is
+one text in flash, which a sketch can log with `%S` as well.
 
 The path can be a C string, an Arduino `String` or, with `openF()`, a string
 held in flash: `SDCard.openF(F("notes.txt"))`. The SD library reads the path

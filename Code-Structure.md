@@ -948,6 +948,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 
 - `enum SDCardStatus : uint8_t` // What the card in the slot amounts to: SD_CARD_STATUS_OK, SD_CARD_STATUS_NO_CARD, SD_CARD_STATUS_CARD_ERROR, SD_CARD_STATUS_NO_FAT_VOLUME
 - `static constexpr uint8_t SELECT_PIN = 49` // Chip select pin of the slot on the shield
+- `static const char FOR_WRITING_HINT[]` // End of a line about a file that cannot be opened for writing, held in flash: " for writing (8.3 names only, in a folder that exists)"
 - `uint8_t getSelectPin() const` // Get SD card chip select pin number
 - `bool mount()` // Mount the card unless a mount is remembered
 - `bool remount()` // Mount the card again whatever is remembered; false if no card answered

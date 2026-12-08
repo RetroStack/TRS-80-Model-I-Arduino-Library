@@ -927,7 +927,7 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
     File videoFile = SD.open(filename, FILE_WRITE);
     if (!videoFile)
     {
-        ILogger::logErrF(logger, F("%Scannot open %s for writing"), prefix, filename);
+        ILogger::logErrF(logger, F("%Scannot open %s%S"), prefix, filename, SDCardClass::FOR_WRITING_HINT);
         return false;
     }
 

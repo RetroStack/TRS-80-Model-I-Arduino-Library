@@ -16,6 +16,12 @@
 
 constexpr uint8_t SDCardClass::SELECT_PIN;
 
+// The end of the line that Model1, Video and SDCardLogger log for a file the
+// SD library does not open for writing. It opens a path only when every part
+// of it is an 8.3 name and every folder in it exists, and does not say which
+// of them failed.
+const char SDCardClass::FOR_WRITING_HINT[] PROGMEM = " for writing (8.3 names only, in a folder that exists)";
+
 // Define global instance
 SDCardClass SDCard;
 

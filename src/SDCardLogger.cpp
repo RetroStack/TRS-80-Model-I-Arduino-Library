@@ -18,9 +18,6 @@
 // Line that starts a run in a file with timestamps, behind its timestamp
 static const char SESSION_MARKER[] PROGMEM = "[----] Logging started\r\n";
 
-// The end of the two lines about a file that cannot be opened, held in flash once
-static const char FOR_WRITING[] PROGMEM = " for writing";
-
 // Write text to an open file; false when the card did not take all of it
 static bool put(File &file, const char *text, size_t length)
 {
@@ -172,7 +169,7 @@ bool SDCardLogger::begin()
     _failure = opened ? SD_LOGGER_OK : SD_LOGGER_NO_OPEN;
     if (!opened)
     {
-        _reportFailure(F("begin(): cannot open "), nullptr, (const __FlashStringHelper *)FOR_WRITING, false);
+        _reportFailure(F("begin(): cannot open "), nullptr, (const __FlashStringHelper *)SDCardClass::FOR_WRITING_HINT, false);
     }
 
     _sessionPending = opened;
@@ -280,7 +277,7 @@ void SDCardLogger::_append(const __FlashStringHelper *prefix, const char *messag
         else
         {
             _failure = SD_LOGGER_NO_OPEN;
-            _reportFailure(F("cannot open "), nullptr, (const __FlashStringHelper *)FOR_WRITING, true);
+            _reportFailure(F("cannot open "), nullptr, (const __FlashStringHelper *)SDCardClass::FOR_WRITING_HINT, true);
         }
     }
 }

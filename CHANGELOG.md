@@ -586,6 +586,14 @@ the code. The release commit gives this entry its version, date and title.
   want of memory: 2`, where it read `Lines about a failed allocation skipped
   for want of memory: 2`. `utils` stands for the helper functions, which no
   class has. Code that compares log text has to follow.
+- **SD card:** the error line about a file that cannot be opened for
+  writing names the two usual causes, which the SD library does not tell
+  apart: `Model1: dumpMemoryToSD(): cannot open DUMP.BIN for writing (8.3
+  names only, in a folder that exists)`, where it ended in `for writing`.
+  `Video.captureToSD()` and `SDCardLogger` end theirs the same way,
+  `SDCardLogger` also in the line about a card that was pulled while it
+  wrote. The ending is one text in flash, `SDCardClass::FOR_WRITING_HINT`,
+  which a sketch can log as well. Code that compares log text has to follow.
 
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 
