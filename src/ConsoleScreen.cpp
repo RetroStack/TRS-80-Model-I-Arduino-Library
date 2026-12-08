@@ -172,6 +172,12 @@ Screen *ConsoleScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
     {
         _autoForwardTriggered = false; // Reset flag
         // Continue processing the BUTTON_MENU action (already set when called from loop)
+
+        // Tested before the back action, which consumes a factory with a context
+        if (ILogger::isSet(getLogger()) && !hasBackScreen())
+        {
+            getLogger()->warnF(F("ConsoleScreen[%s]: actionTaken(): the auto-forward leads nowhere; no back screen is set"), _logName());
+        }
     }
     else
     {

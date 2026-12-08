@@ -688,6 +688,10 @@ bool M1ShieldClass::setScreen(Screen *screen)
     }
 
     // The last screen asked for wins. One that it overtakes was never opened.
+    if (_pendingScreen != nullptr && ILogger::isSet(_logger))
+    {
+        _logger->infoF(F("M1Shield: setScreen(): screen '%s' is deleted unopened; '%s' was asked for after it"), titleOf(*_pendingScreen), titleOf(*screen));
+    }
     delete _pendingScreen;
     _pendingScreen = screen;
 

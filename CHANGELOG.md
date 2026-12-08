@@ -536,6 +536,13 @@ the code. The release commit gives this entry its version, date and title.
   extensions; it is skipped and counted while less than 800 bytes are free
   between the heap and the stack, as every line about a failed allocation
   is.
+- **Screens:** two outcomes that left nothing in the log now log a line. A
+  `ConsoleScreen` whose auto-forward runs out without a back screen warns
+  `ConsoleScreen[...]: actionTaken(): the auto-forward leads nowhere; no
+  back screen is set`, once. A screen asked for with `M1Shield.setScreen()`
+  that a later request overtakes before it opened is named in an info line,
+  `M1Shield: setScreen(): screen 'A' is deleted unopened; 'B' was asked for
+  after it`, a common cause of a screen that never appears.
 
 ### Changed
 

@@ -212,44 +212,6 @@ static void testShield()
     panel.creates = true;
 }
 
-// A logger that keeps each line it is given, as "level message" and a line feed
-class KeptLines : public ILogger
-{
-public:
-    std::string lines;
-
-    void info(const char *, ...) override {}
-    void warn(const char *, ...) override {}
-    void err(const char *, ...) override {}
-    void debug(const char *, ...) override {}
-    size_t write(uint8_t) override { return 1; }
-    size_t write(const uint8_t *, size_t size) override { return size; }
-
-protected:
-    void _logFormatted(Level level, const char *message) override
-    {
-        lines += std::to_string((int)level) + " " + message + "\n";
-    }
-
-public:
-    // The lines of level LOGGER_LEVEL_ERROR
-    std::string errors() const
-    {
-        std::string kept;
-        size_t start = 0;
-        while (start < lines.size())
-        {
-            size_t end = lines.find('\n', start) + 1;
-            if (lines.compare(start, 2, "3 ") == 0)
-            {
-                kept += lines.substr(start, end - start);
-            }
-            start = end;
-        }
-        return kept;
-    }
-};
-
 // CR1 and CR2 are joined through the relay of the Model I: never both outputs
 static void testRelayPins()
 {
@@ -321,6 +283,21 @@ static void testScreenSwitchLines()
     log.lines.clear();
     M1Shield.setScreen(new BlankScreen());
     CHECK(log.lines == "1 M1Shield: setScreen(): opening screen 'Unknown'\n", "a screen without a title is 'Unknown', as in its own lines");
+
+    ProbeScreen *asking = new ProbeScreen("Asking");
+    M1Shield.setScreen(asking);
+    asking->onAction = [](ActionTaken) -> Screen *
+    {
+        M1Shield.setScreen(new ProbeScreen("Overtaken"));
+        return new ProbeScreen("Returned");
+    };
+    log.lines.clear();
+    press(FAKE_PIN_SELECT);
+    CHECK(log.lines == "1 M1Shield: setScreen(): screen 'Overtaken' is deleted unopened; 'Returned' was asked for after it\n"
+                       "1 M1Shield: loop(): opening screen 'Returned'\n",
+          "a screen that a later request overtakes is named in a line before the one that takes over is opened");
+    M1Shield.setScreen(new BlankScreen());
+    takeEvents();
     log.mute();
 }
 

@@ -122,6 +122,44 @@ inline void checkText(const std::string &actual, const std::string &expected, co
     }
 }
 
+// A logger that keeps each line it is given, as "level message" and a line feed
+class KeptLines : public ILogger
+{
+public:
+    std::string lines;
+
+    void info(const char *, ...) override {}
+    void warn(const char *, ...) override {}
+    void err(const char *, ...) override {}
+    void debug(const char *, ...) override {}
+    size_t write(uint8_t) override { return 1; }
+    size_t write(const uint8_t *, size_t size) override { return size; }
+
+protected:
+    void _logFormatted(Level level, const char *message) override
+    {
+        lines += std::to_string((int)level) + " " + message + "\n";
+    }
+
+public:
+    // The lines of level LOGGER_LEVEL_ERROR
+    std::string errors() const
+    {
+        std::string kept;
+        size_t start = 0;
+        while (start < lines.size())
+        {
+            size_t end = lines.find('\n', start) + 1;
+            if (lines.compare(start, 2, "3 ") == 0)
+            {
+                kept += lines.substr(start, end - start);
+            }
+            start = end;
+        }
+        return kept;
+    }
+};
+
 // The buttons and directions of an input by name, "MENU" or "LEFT+SELECT"
 inline std::string actionName(uint16_t action)
 {

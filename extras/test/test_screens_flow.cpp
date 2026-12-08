@@ -759,6 +759,39 @@ static void testAutoForwardStart()
     takeEvents();
 }
 
+// An auto-forward on a console without a back screen has nowhere to go
+static void testAutoForwardNowhere()
+{
+    printf("auto-forward without a back screen\n");
+
+    static KeptLines &log = *new KeptLines;
+    startShield("A", 320, 240);
+    ConsoleScreen *console = new ConsoleScreen();
+    console->setTitle("Console");
+    console->setLogger(log);
+    console->setAutoForward(true, 1000);
+    M1Shield.setScreen(console);
+    log.lines.clear();
+    waitNoting(1200);
+    checkText(log.lines, "2 ConsoleScreen[Console]: actionTaken(): the auto-forward leads nowhere; no back screen is set\n",
+              "when its delay has run it warns that it leads nowhere, once");
+    log.lines.clear();
+    waitNoting(2000);
+    CHECK(log.lines.empty() && M1Shield.getScreen() == console, "it stays on the console and does not try again");
+
+    console = new ConsoleScreen();
+    console->setLogger(log);
+    console->setBackScreen(notingFactory);
+    console->setAutoForward(true, 1000);
+    M1Shield.setScreen(console);
+    log.lines.clear();
+    CHECK(waitNoting(1200) == "forward" && log.lines.find("leads nowhere") == std::string::npos, "with a back screen it goes there without the warning");
+
+    log.mute();
+    M1Shield.setScreen(new BlankScreen());
+    takeEvents();
+}
+
 // A probe that hands out the mapping of the buttons of a confirmation
 class DialogProbe : public ProbeScreen
 {
@@ -1632,6 +1665,7 @@ void testScreenFlow()
     testLoggerReplay();
     testLoggerReplayLogged();
     testAutoForwardStart();
+    testAutoForwardNowhere();
     testAlert();
     testConfirm();
     testRefreshInsidePass();
