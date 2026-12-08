@@ -43,7 +43,7 @@ The first three lines appear once, the others every second. `...` stands for the
 ```
 === SerialLogger Example ===
 [INFO] System is set up
-[WARN] System is activated!
+[WARN] TEST* is not active: the writes in loop() will be refused
 [ERR ] Model1: writeMemory(): bus is not mutable; call Model1.activateTestSignal() first
 [INFO] I am back!
 [INFO] Model1: State: Mut<F>, RfshEn<F>, ...

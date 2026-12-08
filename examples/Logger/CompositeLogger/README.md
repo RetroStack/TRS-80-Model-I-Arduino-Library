@@ -62,7 +62,7 @@ Total loggers active: 2
 [INFO] Light Sensor: Signal N%
 [ERR ] Door Sensor: No response
 [INFO] Scan complete: 3 online, 2 offline
-[WARN] 2 devices need attention
+[WARN] Devices that need attention: 2
 [INFO] System initialization complete
 Starting main monitoring loop...
 Watch both Serial Monitor and display for synchronized output

@@ -29,9 +29,10 @@ void setup()
     // with F(), which keeps it in flash and out of the 8 KB of SRAM.
     logger.infoF(F("System is set up"));
 
-    // Instead of using "info", you can also use "warn" for warning and "err" for error
-    // There is no distinction in it except a different initial in the Serial logs.
-    logger.warnF(F("System is activated!"));
+    // warnF() and errF() take the same arguments as infoF(). The line starts
+    // with [WARN] or [ERR ] instead of [INFO], and setMinimumLevel() can keep
+    // the lower levels out.
+    logger.warnF(F("TEST* is not active: the writes in loop() will be refused"));
 }
 
 void loop()

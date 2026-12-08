@@ -254,7 +254,7 @@ void scanDevices()
 
     if (offlineCount > 0)
     {
-        multiLogger.warnF(F("%d devices need attention"), offlineCount);
+        multiLogger.warnF(F("Devices that need attention: %d"), offlineCount);
     }
 }
 

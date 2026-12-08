@@ -359,6 +359,14 @@ the code. The release commit gives this entry its version, date and title.
   failed allocation left that line standing while the list stayed; it now
   logs the launch once the screen exists, and an error through
   `_logAllocFailure()` when it does not.
+- **Examples:** the `SerialLogger` example said in a comment that its levels
+  differ only by a different initial; the comment now says that the line
+  starts with `[WARN]` or `[ERR ]` instead of `[INFO]` and that
+  `setMinimumLevel()` can keep the lower levels out. Its warning "System is
+  activated!" warned of nothing; it now says that TEST* is not active and the
+  writes in `loop()` will be refused. `CompositeLogger` logged "1 devices need
+  attention" when one device was offline; it logs "Devices that need
+  attention: N".
 
 ### Added
 
