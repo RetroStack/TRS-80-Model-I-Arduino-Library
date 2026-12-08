@@ -753,10 +753,7 @@ refreshFile	KEYWORD2
 getFileSize	KEYWORD2
 getFilename	KEYWORD2
 
-#######################################
 # FileBrowser (FileBrowser.h)
-#######################################
-
 FileBrowser	KEYWORD1
 addTextExtension	KEYWORD2
 addTextExtensionF	KEYWORD2
@@ -771,16 +768,9 @@ _isValidFile	KEYWORD2
 BrowserFactory	KEYWORD1
 _setBrowserFactory	KEYWORD2
 
-#######################################
-# Render Targets (RenderTarget.h, RenderManager.h, DisplayRenderTarget.h)
-#######################################
-
-RenderTarget	KEYWORD1
-RenderManager	KEYWORD1
-DisplayRenderTarget	KEYWORD1
-MAX_RENDER_TARGETS	LITERAL1
-
 # RenderManager (RenderManager.h)
+RenderManager	KEYWORD1
+MAX_RENDER_TARGETS	LITERAL1
 addRenderTarget	KEYWORD2
 insertRenderTarget	KEYWORD2
 removeRenderTarget	KEYWORD2
@@ -796,6 +786,7 @@ beginRenderPass	KEYWORD2
 endRenderPass	KEYWORD2
 
 # RenderTarget (RenderTarget.h)
+RenderTarget	KEYWORD1
 getName	KEYWORD2
 isEnabled	KEYWORD2
 setEnabled	KEYWORD2
@@ -804,6 +795,7 @@ isSmallSize	KEYWORD2
 getProvider	KEYWORD2
 
 # DisplayRenderTarget (DisplayRenderTarget.h)
+DisplayRenderTarget	KEYWORD1
 setDisplayProvider	KEYWORD2
 
 # DisplayProviderBase (DisplayProviderBase.h)
