@@ -17,7 +17,7 @@ Two sketches that draw the UI to more than one surface at once.
 
 A render target is a surface the UI is drawn to. `M1Shield.begin()` registers the display panel as target 0. A sketch can register more: a second panel with `M1Shield.addDisplay()`, or a class of its own derived from `RenderTarget`, such as the serial mirror both sketches here use.
 
-Screens do not change for this. Whenever something is drawn, the drawing runs once for each enabled target, and during that run `M1Shield.getGFX()`, `getScreenWidth()`, `getScreenHeight()` and `convertColor()` answer for the target being drawn. Each target therefore gets the header, footer and rows that fit its own size.
+Screens do not change for this. Whenever something is drawn, the drawing runs once for each enabled target, and during that run `M1Shield.getGFX()`, `getScreenWidth()`, `getScreenHeight()`, `convertColor()`, `isMonochrome()`, `getDisplayProvider()` and `isDisplayInitialized()` answer for the target being drawn. Each target therefore gets the header, footer and rows that fit its own size, and a 1-bit target the palette of the 1-bit panels in its menus and bars of buttons.
 
 What is decided outside such a run follows target 0, whether it is enabled or not: where a console breaks its lines and pages, for one. Drawing that a sketch does on its own, outside a screen, reaches only target 0 unless it is wrapped in `M1Shield.renderAll()`.
 

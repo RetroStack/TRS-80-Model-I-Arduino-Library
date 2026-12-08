@@ -228,7 +228,7 @@ template <typename DrawFn> void renderAll(DrawFn draw);
 Runs `draw`, a lambda or another callable without arguments, once for every enabled render target. For the length of each call the display accessors of `M1Shield` answer for that target. The targets are visited from the highest index down to target 0, the primary, which comes last. A target that is not enabled is skipped: it is neither drawn nor pushed.
 
 - The callable pushes what it drew: end it with `M1Shield.display()`, which inside the pass pushes only the target being drawn.
-- Resolve `getGFX()`, the size and the colors inside the callable. A reference or a value taken outside belongs to the primary target, and the code compiles all the same; do not capture by reference.
+- Resolve `getGFX()`, the size and the colors inside the callable. A reference or a value taken outside belongs to the primary target, and the code compiles all the same; do not capture one. A local that the callable captures by reference to collect a result over the targets is safe: the callable runs before `renderAll()` returns.
 - Text wrap is switched off on each target before it is drawn, as `begin(provider)` and `addDisplay()` do when they create a panel. The UI cuts its own text off at the edge of a region, and a target that wraps would spill it onto the row below. A sketch that wants wrapped text has to switch it on again: inside the callable for what it draws there, and after every pass, those of `Screen::open()` and `Screen::refresh()` included, for what it draws outside.
 - A `renderAll()` inside the callable does not start a second pass: its callable runs once, for the target of the pass that is running.
 
@@ -759,7 +759,7 @@ Returns the chip select pin of the SD card slot, 49. It is the value of `SDCard.
 - **Pins**: [M1Shield Pins](PinMapping.md#m1shield-pins) lists every pin the shield uses. They are fixed in `src/M1Shield.cpp`; the display and the SD card share the SPI bus of the Mega.
 - **Keep `loop()` turning**: The current screen and its inputs are served only by `M1Shield.loop()`; the `is...Pressed()`, `was...Pressed()` and joystick methods read the pins when they are called. Anything that holds the sketch up, `buzz()` and `delay()` included, holds them up as well.
 - **Time in `begin(provider)`**: The reset pulse takes 100 ms, and the provider adds what its panel needs; the SH1106 provider waits a second or more (see [Display_SH1106](DisplayProvider.md#display_sh1106)). Counted from the `delay()` calls in the code.
-- **Memory**: Screens live on the heap, one at a time. The `M1Shield` object takes 64 bytes of SRAM, as the compiler counts them; 19 of those are the registry of render targets and 29 the input state, whether or not they are used.
+- **Memory**: Screens live on the heap, one at a time. The `M1Shield` object takes 61 bytes of SRAM, as the compiler counts them; 19 of those are the registry of render targets and 32 the input state, whether or not they are used.
 - **Not from an interrupt**: Call these methods from `setup()` and `loop()`. `begin(provider)` and `buzz()` wait with `delay()`, which does not work inside an interrupt function.
 - **One shield**: The pins are fixed, and the library defines the only `M1Shield` object.
 

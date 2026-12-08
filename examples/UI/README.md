@@ -81,7 +81,7 @@ Three rules hold for all of them:
 
 - **Screens are created with `new`, never as globals.** `M1Shield` owns the screen it is given: it closes and deletes it when the next one takes over. A screen therefore never keeps a pointer to another screen. It returns a new one from `actionTaken()`, or sets a function that builds one with `setBackScreen()`.
 - **Colors are raw RGB565 values.** `drawText()`, `setTextColor()`, `setConsoleBackground()`, `notify()` and the setters of the viewers convert them for the display. Only what a sketch draws through `M1Shield.getGFX()` itself is converted with `M1Shield.convertColor()`.
-- **Layout follows the display.** A small display, 128 pixels or less in either dimension, has a header of one line and no footer.
+- **Layout follows the display.** A small display, 128 pixels or less in either dimension, has a header of one line and no footer, except the bar of a `ButtonScreen`.
 
 The library reports what goes wrong, a card that cannot be read or a pin that is taken, to the logger of `M1Shield`. A sketch that wants to see it on Serial adds a `SerialLogger` and calls `M1Shield.setLogger(logger)` before `M1Shield.begin()`, as the simple SD sketches do.
 

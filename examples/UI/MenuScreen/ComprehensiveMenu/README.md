@@ -27,7 +27,7 @@ The menu "Settings Menu" holds made-up settings. Nothing but the LED is changed 
 | Feedback demo | | A chain of alerts and confirmations that ends with a notification |
 | Exit (Demo) | | Asks, then says that there is no screen to exit to |
 
-- A disabled item is drawn in gray, the selection skips it, and in place of its value it says why: `No sound`, `Short timeout` or `Auto Save on`. A monochrome display cannot draw it gray: there the reason and the skipping are the signs.
+- A disabled item is drawn in gray, the selection skips it, and in place of its value it says why: `No sound`, `Short timeout` or `Auto Save on`. A monochrome display cannot draw it gray: there the row carries `-` where the selected row has `>`, beside the reason and the skipping.
 - Ten items do not fit one page of a 320x240 display, which holds six rows, so the header shows the position as `n/10`.
 - The submenu "Example Submenu" has three options that answer with dialogs and an item "Back to Main Menu". The settings menu gives it a back screen, so its footer also shows `[M] Back`.
 - Both ways back create a new settings menu. The settings are kept in a struct outside the screen, so they are as they were left; the selection starts at the first item again.

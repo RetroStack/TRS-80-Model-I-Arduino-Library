@@ -48,7 +48,7 @@ The eight methods marked `= 0` are what a target has to implement. The destructo
 
 `M1Shield.begin(provider)` creates a `DisplayRenderTarget` around the display provider and registers it as target 0. From then on the display accessors of `M1Shield` read through the registry of render targets instead of through the provider:
 
-- `getGFX()`, `getScreenWidth()`, `getScreenHeight()`, `convertColor()` and `isMonochrome()` resolve to the active target: the one being drawn during a render pass, the primary one outside a pass.
+- `getGFX()`, `getScreenWidth()`, `getScreenHeight()`, `convertColor()`, `isMonochrome()`, `getDisplayProvider()` and `isDisplayInitialized()` resolve to the active target: the one being drawn during a render pass, the primary one outside a pass.
 - `display()` pushes the active target during a pass, and every enabled target outside one.
 
 `M1Shield.renderAll()` runs a drawing operation once for each enabled target and nominates each in turn. The screens draw through it when they open and when they refresh, and every drawing call of theirs goes through those accessors, so a screen reaches every registered target without knowing that there is more than one. [The Render Pass](RenderManager.md#the-render-pass) has the details.
@@ -61,7 +61,7 @@ Derive from `RenderTarget` and implement the eight pure virtual methods. The [Ex
 
 - **The surface**: A custom target has to supply its own `Adafruit_GFX`. `GFXcanvas1` is the practical choice on an ATmega2560: a 1-bit canvas costs `width * height / 8` bytes, 1024 for 128 x 64, where a 16-bit canvas of that size would not fit into the 8 KB of SRAM.
 - **Allocation**: `GFXcanvas1` takes its buffer from the heap in its constructor, and `getBuffer()` returns `nullptr` when there was no memory. Do not register such a target.
-- **Colors**: The UI passes RGB565 colors through `convertColor()`. For a 1-bit canvas return 1 or 0, and override `isMonochrome()` to return `true`.
+- **Colors**: The UI passes RGB565 colors through `convertColor()`. For a 1-bit canvas return 1 where `rgb565IsMonoForeground()` of `utils.h` is `true` for the color and 0 otherwise, the rule of the library's 1-bit panels (see [Color Conversion](DisplayProvider.md#color-conversion)): the screens pick the colors of their text by it, so that the text stays readable. Override `isMonochrome()` to return `true`.
 - **`display()`** is called from inside the render pass each time the UI has drawn. Keep it short; slow output is better taken note of there and done from the sketch's `loop()`.
 - **Text wrap**: `renderAll()` switches text wrap off on the surface before every pass.
 - **Lifetime**: Declare the target as a global. The registry keeps a pointer to it and never deletes it; a target has to outlive its registration, so remove it with `removeRenderTarget()` before it goes away.
@@ -83,6 +83,7 @@ A target that mirrors the UI into a 1-bit canvas and prints it to the serial mon
 #include <Adafruit_GFX.h>
 #include <Display_ST7789_320x240.h>
 #include <M1Shield.h>
+#include <utils.h> // rgb565IsMonoForeground()
 
 Display_ST7789_320x240 displayProvider;
 
@@ -106,7 +107,7 @@ public:
     Adafruit_GFX &getGFX() override { return _canvas; }
     uint16_t getScreenWidth() const override { return _canvas.width(); }
     uint16_t getScreenHeight() const override { return _canvas.height(); }
-    uint16_t convertColor(uint16_t color) override { return color ? 1 : 0; }
+    uint16_t convertColor(uint16_t color) override { return rgb565IsMonoForeground(color) ? 1 : 0; }
     bool isMonochrome() const override { return true; }
 
     // Called inside the render pass: only take note, print() does the work

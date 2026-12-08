@@ -212,6 +212,26 @@ static void testMenuOwnItems()
     checkText(shown(menu), "Own|> |Alpha|  |eta|  |Gamma|  |New", "and draws the four rows with them");
 }
 
+// String() has a buffer of one byte on the AVR core, as String("") has, and
+// the stub of WString.h keeps that: only a String whose allocation failed has
+// no text
+static void testMenuStringItems()
+{
+    printf("a menu given an array of Strings\n");
+
+    startShield("A", 320, 240);
+    MenuProbe *menu = new MenuProbe("Strings");
+    const String items[] = {String("A"), String(), String("C")};
+    menu->setMenuItems(items, 3);
+    M1Shield.setScreen(menu);
+    checkText(walk(menu, FAKE_PIN_DOWN, 1), "1 ", "DOWN selects the item of String(), a row without a label that can be selected, as String(\"\") gives");
+    checkText(menu->item(1) != nullptr ? menu->item(1) : "(nullptr)", "", "its text is empty, not missing");
+
+    const String broken[] = {String("A"), String::invalid(), String("C")};
+    menu->setMenuItems(broken, 3);
+    checkText(walk(menu, FAKE_PIN_DOWN, 1), "2 ", "DOWN steps over the item of a String whose allocation failed, an empty row that cannot be selected");
+}
+
 // A menu that sets its items with one of them selected, as a subclass does
 class PreselectProbe : public MenuProbe
 {
@@ -1547,6 +1567,7 @@ void testScreenLists()
     testMenuSelection();
     testDeletedOpen();
     testMenuOwnItems();
+    testMenuStringItems();
     testMenuPreselect();
     testMenuStepRows();
     testMenuStickPush();

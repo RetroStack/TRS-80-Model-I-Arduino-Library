@@ -90,12 +90,14 @@ setMenuItemsF(labels, 3);
 
 Every entry keeps the index it has in the array, whatever it holds, because the hooks tell the items apart by index.
 
-| Entry                                                                       | Row                    | Can be selected                    |
-| --------------------------------------------------------------------------- | ---------------------- | ---------------------------------- |
-| A text                                                                      | The text               | Yes, unless the class disables it  |
-| An empty string, `""`, `F("")` or `String("")`                              | A row without a label  | Yes, unless the class disables it  |
-| `nullptr`, or a `String` without a buffer (`String()`, or one out of memory) | An empty row           | No                                 |
-| A text for whose copy there is no memory                                    | An empty row           | No                                 |
+| Entry                                                                               | Row                   | Can be selected                   |
+| ----------------------------------------------------------------------------------- | --------------------- | --------------------------------- |
+| A text                                                                              | The text              | Yes, unless the class disables it |
+| An empty string, `""`, `F("")`, `String("")` or `String()`                          | A row without a label | Yes, unless the class disables it |
+| `nullptr`, or a `String` without text, one made from `nullptr` or one out of memory | An empty row          | No                                |
+| A text for whose copy there is no memory                                            | An empty row          | No                                |
+
+A `String()` is no spacer: the selection stops on it. To keep a row from being selected, give `nullptr` in an array of `const char *`, or return `false` from [`_isMenuItemEnabled()`](#virtual-bool-_ismenuitemenableduint8_t-index-const) for its index.
 
 The copies that fail are logged as an error, in one line for the call, and the rest of the items are still set. When there is no memory for the list itself, the menu has no items and says "Out of memory" in place of its rows, until items are set again or `clearMenuItems()` is called. [`_getStoredMenuItemCount()`](#protected-members) tells a subclass how many items arrived with a text.
 
@@ -211,7 +213,7 @@ public:
 
 Whether an item can be selected. The default returns `true` for every item. The menu only asks about items it has and that have a text, and it asks often: for every row it draws and for every move of the selection. Keep it short.
 
-A disabled item is drawn in gray, is passed over by UP and DOWN and cannot be activated. A 1-bit panel cannot show gray: there a disabled row looks like any other, and the selection passing it over is the only cue.
+A disabled item is drawn in gray, is passed over by UP and DOWN and cannot be activated. A 1-bit panel cannot show gray: there a disabled row carries `-` in its selector column, where an enabled row has a blank.
 
 The selection does not move by itself when the hook starts to return `false` for the selected item. After `refreshMenu()` no row is highlighted, and the activating inputs do nothing until UP or DOWN is pressed. To move the selection right away, call `_setSelectedMenuItemIndex()`, as the [Example](#example) does for its "Off" item; it settles on an item that can be selected and redraws.
 

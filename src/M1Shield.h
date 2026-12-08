@@ -113,7 +113,8 @@ public:
     // Run a drawing operation once per enabled render target, primary last and with text wrap off; inside it M1Shield's display accessors
     // resolve to the target being drawn. The callable ends with M1Shield.display(), which inside a pass pushes only the target being
     // drawn. A nested call draws once, on the target of the outer pass.
-    // IMPORTANT: never capture by reference, and resolve getGFX() inside the callable: a reference taken outside draws every target into the primary.
+    // IMPORTANT: resolve getGFX(), sizes and colors inside the callable; one taken outside is the primary's, so every target draws into the primary.
+    // A local captured by reference to collect a result over the targets is safe: the callable runs before renderAll() returns.
     template <typename DrawFn>
     void renderAll(DrawFn draw)
     {

@@ -82,7 +82,7 @@ After the last target it calls `endRenderPass()`. These rules follow from that:
 - **Screens use it.** `Screen::open()` and `Screen::refresh()` draw the screen through `renderAll()` and push each target.
 - **Text wrap is off in every pass**, on every target. The UI cuts its own text off at the edge of a region.
 
-> **Never capture by reference, and never let an `Adafruit_GFX &` cross into the callable.** Resolve `getGFX()` inside it. A reference taken beforehand is the primary's, so every target would draw onto the primary's surface, and the code compiles all the same.
+> **Never let an `Adafruit_GFX &`, a size or a color taken outside cross into the callable, by reference or by value.** Resolve `getGFX()` inside it. A reference taken beforehand is the primary's, so every target would draw onto the primary's surface, and the code compiles all the same. A local that the callable captures by reference to collect a result over the targets is safe: the callable runs before `renderAll()` returns.
 
 ```cpp
 void redrawCorner() {

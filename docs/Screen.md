@@ -214,7 +214,7 @@ Drawing through `M1Shield.getGFX()` without `renderAll()` reaches the primary di
 
 ### `bool isSmallDisplay() const`
 
-Returns `true` when the width or the height of the display is 128 pixels or less, as on a 128x64 OLED and on a 128x160 ST7735. The screens of the library use it to choose a layout: a small display gets text of size 1 and no footer. It answers for the render target that is being drawn and for the primary display otherwise. Without a display the size is 0 by 0, and the answer is `true`.
+Returns `true` when the width or the height of the display is 128 pixels or less, as on a 128x64 OLED and on a 160x128 ST7735. The screens of the library use it to choose a layout: a small display gets text of size 1 and no footer, except under a `ButtonScreen`, which keeps its bar of buttons. It answers for the render target that is being drawn and for the primary display otherwise. Without a display the size is 0 by 0, and the answer is `true`.
 
 ## Input
 

@@ -528,6 +528,27 @@ the code. The release commit gives this entry its version, date and title.
   `alertF()` shows nothing without memory for its text. The bench check of a
   direction held through a dialog adds the `activateJoystick()` call that its
   sketch lacks.
+- **Docs:** pages on the screens and the render targets describe the code as
+  it is. `docs/MenuScreen.md` said that a `String()` item is an empty row that
+  cannot be selected; on the board it has a buffer and is a row without a
+  label that the selection stops on, and only a `String` without text, made
+  from `nullptr` or out of memory, is skipped. The page also said that a
+  disabled row on a 1-bit panel looks like any other, where it carries `-` in
+  its selector column. `docs/Screen.md` and two README files gave the small
+  display no footer without the exception of a `ButtonScreen`, which keeps its
+  bar, and Screen.md called the ST7735 128x160 where it is 160x128.
+  `docs/RenderTarget.md` and the RenderTargets README name all seven accessors
+  that answer for the target being drawn, `isMonochrome()` among them, and the
+  custom target of RenderTarget.md lights a pixel by
+  `rgb565IsMonoForeground()`, the rule of the library's 1-bit panels, where it
+  lit every color but black and so could light the background behind text the
+  screens chose for it. `docs/M1Shield.md`, `docs/RenderManager.md` and the
+  comment of `renderAll()` forbid what is taken outside the callable, a GFX
+  reference, a size or a color, and no longer every capture by reference: a
+  local that collects a result over the targets is safe. The `M1Shield` object
+  is 61 bytes, 32 of them the input state, not 64 and 29, and the page index
+  of a `TextFileViewer` 145 bytes, not 144, as the compiler counts them;
+  `extras/sizes/README.md` names the pages that quote such sizes.
 
 ### Added
 

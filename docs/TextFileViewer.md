@@ -220,7 +220,7 @@ void _drawFooter() override;
 
 ### The Page Index
 
-To turn to a page without reading the file from its start, the viewer notes where pages start while it counts the lines. The index holds 32 page starts and is part of the viewer object: 144 bytes whatever the length of the file, as the compiler counts `TextPageIndex` of `src/utils.h` for the Mega 2560.
+To turn to a page without reading the file from its start, the viewer notes where pages start while it counts the lines. The index holds 32 page starts and is part of the viewer object: 145 bytes whatever the length of the file, as the compiler counts `TextPageIndex` of `src/utils.h` for the Mega 2560.
 
 - While the file has up to 32 pages, every page start is in the index.
 - A longer file keeps every 2nd page start, then every 4th, every 8th and so on, so that 17 to 32 of them are held at any length.
@@ -231,7 +231,7 @@ A log of 3125 lines is 157 pages on a 320 x 240 display. Every 8th page start is
 
 ### Memory
 
-- **The viewer object** is 247 bytes, as the compiler counts them for the Mega 2560, 144 of them the page index.
+- **The viewer object** is 247 bytes, as the compiler counts them for the Mega 2560, 145 of them the page index.
 - **The page** is on the heap. Of each line it holds the columns one row shows, a terminator and one more byte: lines x (columns + 2) bytes, whatever the file holds. At text size 1 that is 115 bytes on a 128 x 64 display, 364 on 160 x 128, 820 on 240 x 240, 715 on 320 x 170, 1100 on 320 x 240, 2430 on 480 x 320 and 2750 on 320 x 480. A larger text size needs less.
 - **The cap** is 4096 bytes for a page, half the SRAM of the Mega 2560. No display of the library reaches it.
 - **The headroom.** The page is allocated only while the heap has room for it and 512 bytes more, which stay free for the stack: for drawing the page and for a log line, which is formatted in a buffer of up to 255 bytes. Without that room the page is refused as out of memory, before it could end just below the stack.
