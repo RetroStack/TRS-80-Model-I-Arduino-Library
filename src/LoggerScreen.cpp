@@ -60,11 +60,7 @@ namespace
         {
             for (uint16_t i = 0; i < length; i++)
             {
-                if (_length == SIZE)
-                {
-                    flush();
-                }
-                _text[_length++] = text[i];
+                put(text[i]);
             }
         }
 
@@ -394,10 +390,7 @@ void LoggerScreen::setLogBufferSize(uint16_t size)
         _logBuffer = new (std::nothrow) LogEntry[size];
         if (!_logBuffer)
         {
-            if (ILogger::isSet(getLogger()) && canLogAllocFailure(getLogger()))
-            {
-                ILogger::logErrF(getLogger(), F("LoggerScreen[%s]: setLogBufferSize(): cannot allocate a buffer of size %u; no line is kept"), _logName(), size);
-            }
+            _logAllocFailure(F("LoggerScreen[%s]: setLogBufferSize(): cannot allocate a buffer of size %u; no line is kept"), size);
         }
         else
         {
@@ -426,7 +419,7 @@ void LoggerScreen::clearLogBuffer()
         // Free all dynamically allocated message strings
         for (uint16_t i = 0; i < _bufferSize; i++)
         {
-            delete[] _logBuffer[i].message;
+            free(_logBuffer[i].message);
             _logBuffer[i].message = nullptr;
         }
     }
@@ -604,8 +597,14 @@ uint16_t LoggerScreen::_getColumns() const
 // timestamps are shown, and the level in brackets and a space
 uint8_t LoggerScreen::_getPrefixLength() const
 {
-    const uint8_t labelLength = isSmallDisplay() ? 1 : LoggerAdapter::LEVEL_PREFIX_SIZE - 4;
-    return (uint8_t)((isTimestampEnabled() ? ELAPSED_TIME_SIZE : 0) + labelLength + 3);
+    return (uint8_t)((isTimestampEnabled() ? ELAPSED_TIME_SIZE : 0) + _getLabelLength() + 3);
+}
+
+// Characters of the level that a line shows in brackets: its first letter on
+// a small display, else its label without the brackets and the space
+uint8_t LoggerScreen::_getLabelLength() const
+{
+    return isSmallDisplay() ? 1 : LoggerAdapter::LEVEL_PREFIX_SIZE - 4;
 }
 
 // Log a line of one of the level methods of this screen
@@ -700,11 +699,10 @@ void LoggerScreen::_printLine(ILogger::Level level, unsigned long elapsed, const
     }
 
     const char *label = (const char *)LoggerAdapter::_levelPrefix(level) + 1;
-    const uint8_t labelLength = isSmallDisplay() ? 1 : LoggerAdapter::LEVEL_PREFIX_SIZE - 4;
 
     setTextColor(_useColorCoding ? _levelColor(level) : foreground, lineBackground);
     writer.put('[');
-    writer.putFlash(label, labelLength);
+    writer.putFlash(label, _getLabelLength());
     writer.put(']');
     writer.put(' ');
 
@@ -771,13 +769,14 @@ void LoggerScreen::_addToBuffer(ILogger::Level level, unsigned long elapsed, con
 
     if (ringMakeRoom(_bufferSize, _bufferCount))
     {
-        delete[] entry.message;
+        free(entry.message);
         entry.message = nullptr;
     }
 
-    // Allocate memory for the new message
+    // Copy the message into a block of its own from malloc(), as the other
+    // screens keep their texts; every message block is released with free()
     size_t msgLen = strlen(message) + 1;
-    entry.message = new (std::nothrow) char[msgLen];
+    entry.message = (char *)malloc(msgLen);
     if (entry.message)
     {
         strcpy(entry.message, message);
