@@ -4293,6 +4293,71 @@ static void testDumpRow()
     CHECK(formatDumpRow(nullptr, 0x3C00, text, 8, 8, true, true) == 0, "without a buffer nothing is written and the length is 0");
 }
 
+// The bytes Model1Class::printMemoryContents(Print &, ...) in src/Model1.cpp
+// allocates for a row before formatDumpRow() fills it: its lineLength, worked
+// out there from the style, here from the hex and ascii the style passes on.
+// The host does not build Model1.cpp, so this is a copy: a change to the one
+// is a change to the other.
+static uint16_t printMemoryContentsLineLength(uint16_t bytesPerLine, bool hex, bool ascii)
+{
+    uint16_t lineLength = 6; // "0000: "
+    if (hex)
+    {
+        lineLength += 3 * bytesPerLine;
+    }
+    if (hex && ascii)
+    {
+        lineLength += 3; // " |" and closing '|'
+    }
+    if (ascii)
+    {
+        lineLength += bytesPerLine;
+    }
+    lineLength += 1;
+    return lineLength;
+}
+
+// Every row formatDumpRow() writes for printMemoryContents() fits the block
+// that function allocates for it, the terminator included, and a full row
+// fills it: a layout that outgrew the block would write past it on the Mega
+static void testDumpRowLength()
+{
+    printf("formatDumpRow in the row block of printMemoryContents()\n");
+
+    uint8_t bytes[60];
+    for (uint8_t i = 0; i < 60; i++)
+    {
+        bytes[i] = (uint8_t)(0x1E + i);
+    }
+
+    static const struct
+    {
+        bool hex;
+        bool ascii;
+        const char *style;
+    } STYLES[] = {{true, true, "BOTH"}, {true, false, "HEXADECIMAL"}, {false, true, "ASCII"}, {false, false, "neither hex nor ASCII"}};
+
+    for (const auto &style : STYLES)
+    {
+        bool fits = true;
+        bool fills = true;
+        for (uint16_t perLine = 1; perLine <= 60; perLine++)
+        {
+            const uint16_t lineLength = printMemoryContentsLineLength(perLine, style.hex, style.ascii);
+            for (uint16_t count = 1; count <= perLine; count++)
+            {
+                char row[300];
+                formatDumpRow(row, 0x3C00, bytes, count, perLine, style.hex, style.ascii);
+                const size_t used = strlen(row) + 1;
+                fits = fits && used <= lineLength;
+                fills = fills && (count < perLine || used == lineLength);
+            }
+        }
+        CHECK(fits, (std::string(style.style) + ": each row of 1 to 60 bytes per row, full or short, fits the block printMemoryContents() allocates, terminator included").c_str());
+        CHECK(fills, (std::string(style.style) + ": a full row fills that block to its last byte").c_str());
+    }
+}
+
 // isPrintableAscii() is true from 0x20 to 0x7E, and for a char it answers what
 // the tests of 32 to 126 it replaces answered
 static void testIsPrintableAscii()
@@ -5049,6 +5114,7 @@ int main()
     testViewerStatusSize();
     testHexRow();
     testDumpRow();
+    testDumpRowLength();
     testIsPrintableAscii();
     testPageHasNext();
     testActionAlongStrongerAxis();
