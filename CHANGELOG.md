@@ -437,6 +437,14 @@ the code. The release commit gives this entry its version, date and title.
   a sketch without `SDCard.h` names one of three files of the library, and
   `docs/Migration.md` lists the archive case with the linker messages, where
   it said that it had none.
+- **Docs:** the examples offered a Patchbay bench for every sketch, and no
+  page said where Patchbay comes from. `extras/workbench/README.md` and the
+  index of the examples say that it is not published yet, and that the
+  benches serve the maintainer until it is. The bench page also names a
+  known limitation of Patchbay 1.0.0: a bench whose sketch sets a logger on
+  `Model1` shows the warnings of `Model1.begin()` that `Serial1`, `Serial2`
+  and `Serial3` are started, which a board does not show, as its simulator
+  starts every USART at reset.
 
 ### Added
 

@@ -93,7 +93,7 @@ The loggers of the library.
 - A TRS-80 Model I that is switched on, for the Model1 sketches, connected through the M1Shield or wired as in the [Pin Mapping](../docs/PinMapping.md).
 - An SD card (FAT16 or FAT32) for the file viewer, file browser, SDCardLogger and ROMDumper sketches.
 - Serial Monitor at 115200 baud. Every sketch that prints uses this rate.
-- Without the hardware: every sketch folder has a bench for Patchbay, a simulator, with the display, the joystick, an SD card and, where the sketch needs one, a Model I. See [Patchbay Benches](../extras/workbench/README.md).
+- Without the hardware: every sketch folder has a bench for Patchbay, a simulator that is not published yet, with the display, the joystick, an SD card and, where the sketch needs one, a Model I. See [Patchbay Benches](../extras/workbench/README.md).
 
 ## See Also
 

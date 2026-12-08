@@ -2,6 +2,8 @@
 
 Every example sketch has a bench beside it, `<Sketch>.wbench`, for Patchbay 1.0.0 (called Arduino Workbench before it), a simulator that runs the sketch on an emulated Mega 2560 with the M1Shield, its display, joystick and SD card, and an emulated TRS-80 Model I. This folder holds the SD cards those benches use.
 
+Patchbay is not published yet: there is no download and no install step for it. Until it is, the benches serve the maintainer, who runs the sketches on them. A sketch builds and runs on the hardware without its bench, with the Arduino IDE or arduino-cli.
+
 ## What a Bench Holds
 
 - An Arduino Mega 2560 with the M1Shield.
@@ -35,6 +37,10 @@ Patchbay builds a card from its folder when the bench is switched on, and writes
 | `cards/written/` | SDCardLogger and ROMDumper | Only `README.TXT` at first. SDCardLogger adds to `DEMO.LOG`, ROMDumper writes `ROMS.BIN`, `ROMA.BIN` to `ROMD.BIN` and `VIDEO.BIN`. Git keeps only `README.TXT`; delete the other files to start from an empty card again. |
 
 A file in a card folder is on the card, a `.DS_Store` that the Finder leaves there too.
+
+## Known Limitations
+
+- Under Patchbay 1.0.0, a bench whose sketch sets a logger on `Model1` shows the warnings of `Model1.begin()` that `Serial1`, `Serial2` and `Serial3` are started, such as `Model1: begin(): Serial1 is started, and its pins 18 and 19 carry IN* and RD*; call Serial1.end()`. They are false: the simulator, simavr, sets TXEN on every USART at reset, while a real ATmega2560 resets UCSRnB to 0. A board shows no such warning.
 
 ## What Patchbay Leaves Behind
 
