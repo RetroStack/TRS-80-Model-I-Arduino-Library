@@ -50,4 +50,3 @@ char *DataBus::getState() const
     uint8_t data = Model1LowLevel::readDataBus();
     return _getState(F("DataBus"), F("DATA"), 20, busStatus(dataConfig), data);
 }
-

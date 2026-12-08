@@ -63,4 +63,3 @@ char *AddressBus::getState() const
     uint16_t addr = Model1LowLevel::readAddressBus();
     return _getState(F("AddressBus"), F("ADDR"), 31, busStatus16(addrConfig), addr);
 }
-

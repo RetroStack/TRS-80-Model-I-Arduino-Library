@@ -12,6 +12,9 @@
 // In place of a ROM number: all ROMs, for _dumpToSD()
 constexpr int ALL_ROMS = -1;
 
+constexpr uint8_t ROM_D = 3;     // The fourth ROM, of 1 KB, which not every Model I has
+constexpr uint8_t ROM_COUNT = 4; // ROM A to D
+
 // Constructor - initialize ROM interface
 ROM::ROM() : _logger(nullptr)
 {
@@ -34,9 +37,6 @@ static uint16_t romStart(uint8_t rom)
 {
     return M1_ROM_START + (M1_ROM_LENGTH * rom);
 }
-
-constexpr uint8_t ROM_D = 3;     // The fourth ROM, of 1 KB, which not every Model I has
-constexpr uint8_t ROM_COUNT = 4; // ROM A to D
 
 // Length of a ROM. The ROM number has to be a valid one.
 static uint16_t romLength(uint8_t rom)

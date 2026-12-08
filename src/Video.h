@@ -40,11 +40,11 @@ private:
     bool _placeCursor(uint8_t x, uint8_t y, const __FlashStringHelper *function);     // Check the bus, then put the cursor, clamped and logged as _setX() and _setY() do; false if refused, with the cursor left where it was
     bool _settlePendingScroll();                                                      // Scroll the row owed since the last cell was written; false if refused
     bool _leaveLastRow(bool scrollNow);                                               // Scroll, now or with the next character, or wrap to the top; false if refused
-    bool _cls(const char *characters, uint16_t length, bool fromFlash); // Clear screen with a character array, read from flash if asked; false if refused
-    bool _fillRows(uint8_t firstRow, uint8_t code);                     // Write a character code, as it is, to each cell from a row of the viewport to its end; false if refused
-    void _homeCursor();                                                 // Put the cursor on the first cell of the viewport, with no scroll owed
-    void _setX(uint8_t x, const __FlashStringHelper *function);         // Set the cursor column, a column outside the viewport clamped and logged for the function named in flash
-    void _setY(uint8_t y, const __FlashStringHelper *function);         // Set the cursor row, a row outside the viewport clamped and logged for the function named in flash
+    bool _cls(const char *characters, uint16_t length, bool fromFlash);               // Clear screen with a character array, read from flash if asked; false if refused
+    bool _fillRows(uint8_t firstRow, uint8_t code);                                   // Write a character code, as it is, to each cell from a row of the viewport to its end; false if refused
+    void _homeCursor();                                                               // Put the cursor on the first cell of the viewport, with no scroll owed
+    void _setX(uint8_t x, const __FlashStringHelper *function);                       // Set the cursor column, a column outside the viewport clamped and logged for the function named in flash
+    void _setY(uint8_t y, const __FlashStringHelper *function);                       // Set the cursor row, a row outside the viewport clamped and logged for the function named in flash
 
 public:
     Video(); // Constructor
@@ -57,10 +57,10 @@ public:
     uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x) const; // Get memory address for column within a row
     uint16_t getAddress(uint8_t x, uint8_t y) const;                 // Get memory address for coordinates
 
-    uint8_t getX() const;       // Get current cursor X position
+    uint8_t getX() const; // Get current cursor X position
     void setX(uint8_t x); // Set cursor X position
 
-    uint8_t getY() const;       // Get current cursor Y position
+    uint8_t getY() const; // Get current cursor Y position
     void setY(uint8_t y); // Set cursor Y position
 
     void setXY(uint8_t x, uint8_t y); // Set cursor position
@@ -92,7 +92,7 @@ public:
     bool scroll();             // Scroll screen up by one row; false if refused
     bool scroll(uint8_t rows); // Scroll screen up by specified number of rows; false if refused
 
-    char *read(uint8_t x, uint8_t y, uint16_t length, bool raw); // Read characters from screen at specified position and length into a new string that the caller must free(): raw=true gives the codes as they are in video memory, false converts them to the local character set; nullptr when refused or out of memory
+    char *read(uint8_t x, uint8_t y, uint16_t length, bool raw);                     // Read characters from screen at specified position and length into a new string that the caller must free(): raw=true gives the codes as they are in video memory, false converts them to the local character set; nullptr when refused or out of memory
     uint16_t read(uint8_t x, uint8_t y, uint8_t *buffer, uint16_t length, bool raw); // Read characters from screen at specified position into a buffer of the caller that holds length bytes, as the form above reads them, with no terminator; the number of cells read, 0 when refused
 
     size_t write(uint8_t ch) override;                         // Write single character (Print interface); 0 if refused
@@ -106,11 +106,11 @@ public:
     size_t write(unsigned int n) { return write((uint8_t)n); }  // Write the low byte of an unsigned int as one character; 0 if refused
     size_t write(int n) { return write((uint8_t)n); }           // Write the low byte of an int, or a character, as one character; 0 if refused
 
-    bool print(const char character, bool raw);                         // Print character: raw=true writes it as a code as it is, false converts it from the local character set and lets control characters move the cursor; false if refused
-    bool print(uint8_t x, uint8_t y, const char *str);                  // Print string at specified position; false if refused
-    bool print(uint8_t x, uint8_t y, String str);                       // Print Arduino String object at specified position; false if refused
-    bool printF(uint8_t x, uint8_t y, const __FlashStringHelper *str);  // Print FlashString (F() macro) at specified position, read from flash as it is written; false if refused
-    bool print(uint8_t x, uint8_t y, const char *str, uint16_t length); // Print string at specified position with length limit; false if refused
+    bool print(const char character, bool raw);                                // Print character: raw=true writes it as a code as it is, false converts it from the local character set and lets control characters move the cursor; false if refused
+    bool print(uint8_t x, uint8_t y, const char *str);                         // Print string at specified position; false if refused
+    bool print(uint8_t x, uint8_t y, String str);                              // Print Arduino String object at specified position; false if refused
+    bool printF(uint8_t x, uint8_t y, const __FlashStringHelper *str);         // Print FlashString (F() macro) at specified position, read from flash as it is written; false if refused
+    bool print(uint8_t x, uint8_t y, const char *str, uint16_t length);        // Print string at specified position with length limit; false if refused
     bool writeRaw(uint8_t x, uint8_t y, const uint8_t *data, uint16_t length); // Write character codes at specified position as they are, graphics and control codes included; false if refused
 
     void setAutoScroll(bool autoScroll);        // Enable or disable automatic scrolling

@@ -1152,7 +1152,9 @@ void Model1Class::_warnZeroLength(const __FlashStringHelper *function) const
     ILogger::logWarnF(_logger, F("Model1: %S(): length is 0; nothing to do"), function);
 }
 
+// ----------------------------------------
 // ---------- Interrupt Request Signal
+// ----------------------------------------
 
 // Set the INT* signal. Asserted is the latch low, written on every assert,
 // then the pin an output; released is the pin an input, then the latch high,
@@ -1282,7 +1284,9 @@ void Model1Class::deactivateInterruptRequestSignal()
     _setInterruptRequestSignal(false);
 }
 
+// ----------------------------------------
 // ---------- Test Signal
+// ----------------------------------------
 
 // Set the TEST* signal, as _setInterruptRequestSignal() sets INT*: asserted
 // is the latch low, then an output; released is an input, then the pull-up
@@ -1485,7 +1489,9 @@ void Model1Class::deactivateTestSignal()
     _logDebugStep(function, F("bus released"));
 }
 
+// ----------------------------------------
 // ---------- Wait Signal
+// ----------------------------------------
 
 // Set the WAIT* signal, as _setInterruptRequestSignal() sets INT*: asserted
 // is the latch low, then an output; released is an input, then the pull-up
@@ -1539,7 +1545,9 @@ void Model1Class::deactivateWaitSignal()
     _setWaitSignal(false);
 }
 
+// ----------------------------------------
 // ---------- State
+// ----------------------------------------
 
 // Get current state as a string
 char *Model1Class::getState() const
@@ -1652,7 +1660,9 @@ void Model1Class::logState() const
     free(state);
 }
 
+// ----------------------------------------
 // ---------- Version
+// ----------------------------------------
 
 // Get version major
 uint8_t Model1Class::getVersionMajor() const

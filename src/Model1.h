@@ -80,8 +80,8 @@ private:
     void _setWaitSignal(bool value);             // Set wait signal state
 
     void _warnUnchanged(const __FlashStringHelper *function, const __FlashStringHelper *state) const; // Warn that a signal is already in the state it was asked to take, as "Model1: <function>(): <state>"; both are held in flash
-    void _warnZeroLength(const __FlashStringHelper *function) const;                                 // Warn that a function, named in flash, was given a length of 0 and has nothing to do
-    void _logBeginWarnings();                                                                        // Log the warnings of begin() that no logger has heard, if there is a logger now
+    void _warnZeroLength(const __FlashStringHelper *function) const;                                  // Warn that a function, named in flash, was given a length of 0 and has nothing to do
+    void _logBeginWarnings();                                                                         // Log the warnings of begin() that no logger has heard, if there is a logger now
 
 public:
     Model1Class(); // Constructor
@@ -92,9 +92,9 @@ public:
     void setLogger(ILogger &logger); // Set logger for debugging output; it is told what begin() had to warn of before there was one
     ILogger *getLogger() const;      // Get logger instance; nullptr when none is set
 
-    bool activateMemoryRefresh();   // Enable memory refresh cycles; false if refused: the bus has to be taken and a refresh timer selected
-    void deactivateMemoryRefresh(); // Disable memory refresh cycles
-    int getRefreshTimer() const;    // Get the refresh timer selected in begin(): 1 or 2, -1 for none
+    bool activateMemoryRefresh();       // Enable memory refresh cycles; false if refused: the bus has to be taken and a refresh timer selected
+    void deactivateMemoryRefresh();     // Disable memory refresh cycles
+    int getRefreshTimer() const;        // Get the refresh timer selected in begin(): 1 or 2, -1 for none
     bool isMemoryRefreshActive() const; // Check if memory refresh cycles are running
 
     // ---------- Address Space
@@ -141,14 +141,14 @@ public:
     bool hasActiveInterruptRequestSignal() const;                           // Check if interrupt request signal is active
 
     // ---------- Test Signal
-    bool hasActiveTestSignal() const;  // Check if test signal is active
-    bool isMutable() const;            // Check if the bus was taken with activateTestSignal() and can be driven
-    bool activateTestSignal();   // Activate test signal and take the bus; begin() has to have run, and this board must not hold WAIT*; true if the bus is taken, also when it already was
-    void deactivateTestSignal(); // Release the bus pins, whatever TEST* reads, then deactivate test signal; refused after the release if begin() has not run
+    bool hasActiveTestSignal() const; // Check if test signal is active
+    bool isMutable() const;           // Check if the bus was taken with activateTestSignal() and can be driven
+    bool activateTestSignal();        // Activate test signal and take the bus; begin() has to have run, and this board must not hold WAIT*; true if the bus is taken, also when it already was
+    void deactivateTestSignal();      // Release the bus pins, whatever TEST* reads, then deactivate test signal; refused after the release if begin() has not run
 
     // ---------- Wait Signal
-    bool activateWaitSignal();   // Activate wait signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
-    void deactivateWaitSignal(); // Deactivate wait signal
+    bool activateWaitSignal();        // Activate wait signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
+    void deactivateWaitSignal();      // Deactivate wait signal
     bool hasActiveWaitSignal() const; // Check if wait signal is active
 
     // ---------- State
@@ -164,7 +164,7 @@ public:
 
     bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32);                // Print memory contents to the logger; false without a logger or if refused
     bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32); // Print memory contents to output; false if refused
-    bool printMemoryContents(Print &output, uint16_t start) = delete; // Does not compile: without a length the logger form would take the Print, through its operator bool, for the start 1 or 0
+    bool printMemoryContents(Print &output, uint16_t start) = delete;                                                                                      // Does not compile: without a length the logger form would take the Print, through its operator bool, for the start 1 or 0
 
     // ---------- SD Card Export
     // true once the SD library took every byte; the last block and the file size reach the card in close(), which reports nothing

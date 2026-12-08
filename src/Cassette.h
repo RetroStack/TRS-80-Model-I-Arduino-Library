@@ -138,18 +138,18 @@ public:
     bool playSong(const int *melody, const float *durations, size_t numNotes, int bpm);    // Play melody from arrays in RAM; false if refused
     bool playSongPGM(const int *melody, const float *durations, size_t numNotes, int bpm); // Play melody from arrays in program memory (PROGMEM); false if refused
 
-    bool activateRemote();   // Activate cassette recorder remote control; false if refused
-    bool deactivateRemote(); // Deactivate cassette recorder remote control; false if refused
+    bool activateRemote();       // Activate cassette recorder remote control; false if refused
+    bool deactivateRemote();     // Deactivate cassette recorder remote control; false if refused
     bool isRemoteActive() const; // Check if the remote control was last set active; the port is not read
 
-    bool setCharGenA(); // Set character generator to A variant; false if refused
-    bool setCharGenB(); // Set character generator to B variant; false if refused
+    bool setCharGenA();      // Set character generator to A variant; false if refused
+    bool setCharGenB();      // Set character generator to B variant; false if refused
     bool isCharGenB() const; // Check if the character generator was last set to the B variant; the port is not read
 
-    bool is64CharacterMode(); // Check if display is in 64-character mode; not const, as it refreshes the cached state from the port. If refused, the mode last read, and true for an object that never read the port
+    bool is64CharacterMode();           // Check if display is in 64-character mode; not const, as it refreshes the cached state from the port. If refused, the mode last read, and true for an object that never read the port
     bool is64CharacterMode(bool &is64); // Read whether the display is in 64-character mode into is64; false if refused, with is64 left as it was
-    bool set32CharacterMode(); // Set display to 32-character mode; false if refused
-    bool set64CharacterMode(); // Set display to 64-character mode; false if refused
+    bool set32CharacterMode();          // Set display to 32-character mode; false if refused
+    bool set64CharacterMode();          // Set display to 64-character mode; false if refused
 };
 
 #endif /* CASSETTE_H */
