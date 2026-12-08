@@ -24,7 +24,7 @@ The menu "FileBrowser Examples" shows the kind of each browser at the right end 
 | Text only | Filtered | The root folder, titled "Text only", through the subclass `TextOnlyBrowser`: it lists the folders and only the `.txt` and `.log` files |
 
 - Every browser has the menu as its back screen, so its footer also shows `[M] Back`.
-- The text extensions decide the viewer only. "Docs folder" lists every file of `/docs`; a file whose extension is not in the list opens as a hex dump. What a browser lists is narrowed by a subclass, as in "Text only".
+- The text extensions decide the viewer only. "Docs folder" lists every file of `/docs`; a file whose extension is not in the list opens as a hex dump. What a browser lists is narrowed by a subclass, as in "Text only", which shows "No matching files" in a folder that has neither a folder nor such a file.
 - MENU in the viewer of a file that "Text only" opened leads back to a `TextOnlyBrowser`, which still leaves the other files out: the factory set with `_setBrowserFactory()` creates the browser that the viewer goes back to.
 - The items and values are short, so that a row of text size 2 holds both on a display 320 pixels wide.
 - A folder that the card does not have shows "Cannot open folder" with `[S] Retry`.

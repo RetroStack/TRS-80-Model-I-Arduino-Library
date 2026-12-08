@@ -728,6 +728,14 @@ the code. The release commit gives this entry its version, date and title.
   in that folder, as they do after a card error, and the footer shows
   `[S] Retry`, with `[M] Back` where a back screen is set. A folder with a
   `..` entry is as before. Bench check owed.
+- **FileBrowser:** a folder whose files the filter left out says "No
+  matching files". Where the `_isValidFile()` of a subclass left out every
+  file of a folder that has no folder, the browser showed "Folder is
+  empty", which sent the user looking for a fault of the card. A folder
+  without entries still says "Folder is empty". `UITexts.h` has the text
+  as `UI_TEXT_NO_MATCH`, before `UI_TEXT_SHOWN_OF`, which stays last. A
+  sketch with a browser takes about 90 bytes of flash more; a `FileBrowser`
+  stays 96 bytes, as the flag shares a byte with another.
 
 ### Changed
 

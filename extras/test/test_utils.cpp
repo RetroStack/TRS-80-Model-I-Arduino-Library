@@ -4462,7 +4462,7 @@ static void testUITexts()
     static const char *const wording[UI_TEXT_COUNT] = {
         "Loading...", "No SD card", "Cannot open folder", "Cannot open file", "Cannot read file", "Out of memory",
         "Invalid root folder", "Outside root folder", "Folder is empty", "File is empty", "Page is empty",
-        "Auto-paging on", "Auto-paging off", "Not all files shown", "No items", "Showing %u of %u"};
+        "Auto-paging on", "Auto-paging off", "Not all files shown", "No items", "No matching files", "Showing %u of %u"};
 
     bool reached = true;
     size_t longest = 0;

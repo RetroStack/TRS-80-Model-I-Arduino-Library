@@ -36,6 +36,7 @@ enum UIText : uint8_t
     UI_TEXT_AUTO_OFF,      // A text viewer no longer follows its file: auto-paging was switched off
     UI_TEXT_NOT_ALL_SHOWN, // A listing shows some of the entries of a folder, and how many are missing is not known
     UI_TEXT_NO_ITEMS,      // A menu has no item to list
+    UI_TEXT_NO_MATCH,      // A folder has files and no folder, and the filter of a browser left out every file
     UI_TEXT_SHOWN_OF,      // A listing shows some of the entries of a folder, and how many there are is known: a format for the entries shown and the entries there are, both unsigned int
     UI_TEXT_COUNT          // Number of texts
 };
@@ -58,6 +59,7 @@ const char UI_TEXTS[] PROGMEM =
     "Auto-paging off\0"
     "Not all files shown\0"
     "No items\0"
+    "No matching files\0"
     "Showing %u of %u";
 
 constexpr uint8_t UI_TEXT_SIZE = 20; // Characters of the longest text, and its terminator

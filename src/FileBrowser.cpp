@@ -168,6 +168,7 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
                                                                                            _hasRootRestriction(restrictToRoot),
                                                                                            _isRootUnsettled(false),
                                                                                            _isListingIncomplete(false),
+                                                                                           _isListingFiltered(false),
                                                                                            _isLoading(false),
                                                                                            _canRetry(false),
                                                                                            _entryTotal(0),
@@ -703,7 +704,8 @@ bool FileBrowser::_settleRoot()
 // belongs in the listing and finds no room in the array makes the listing
 // incomplete. A file that the filter leaves out takes the count of the
 // folder from _entryTotal: it is then not the number of entries there are to
-// list.
+// list. It also marks the listing as filtered, so that a folder left with no
+// row does not say it is empty.
 uint16_t FileBrowser::_scanDirectory(File &dir, bool keep)
 {
     uint16_t entryCount = 0;
@@ -743,6 +745,7 @@ uint16_t FileBrowser::_scanDirectory(File &dir, bool keep)
             if (keep && !isDirectory && !_isValidFile(entryName))
             {
                 _entryTotal = 0;
+                _isListingFiltered = true;
             }
             else if (keep && !_keepEntry(name, isDirectory, isDirectory ? 0 : entry.size()))
             {
@@ -888,6 +891,7 @@ bool FileBrowser::_loadDirectoryContents(bool freshMount)
     // Clear existing files
     _fileCount = 0;
     _isListingIncomplete = false;
+    _isListingFiltered = false;
     _entryTotal = 0;
 
     File dir = SDCard.open(_currentDirectory.c_str());
@@ -1168,11 +1172,12 @@ bool FileBrowser::_updateMenuItems(const char *select)
         menuItems[i] = _files[i].name.c_str();
     }
 
-    // The menu copies the texts, so the one from flash need not outlive this
+    // The menu copies the texts, so the one from flash need not outlive this.
+    // A folder whose files the filter left out is not empty, and says so.
     char emptyText[UI_TEXT_SIZE];
     if (isEmpty)
     {
-        strcpy_P(emptyText, (const char *)uiText(UI_TEXT_FOLDER_EMPTY));
+        strcpy_P(emptyText, (const char *)uiText(_isListingFiltered ? UI_TEXT_NO_MATCH : UI_TEXT_FOLDER_EMPTY));
         menuItems[_fileCount] = emptyText;
     }
 

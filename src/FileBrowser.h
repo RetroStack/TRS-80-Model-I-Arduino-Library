@@ -41,7 +41,8 @@ private:
     uint8_t _textExtensionCapacity; // Current capacity of _textExtensions array
     bool _hasRootRestriction;       // Whether root directory restriction is active
     bool _isRootUnsettled;          // Whether the root still holds the path as it was given, which the card has to tell apart as a folder or a file
-    bool _isListingIncomplete;      // Whether the current directory has entries that _files does not hold
+    bool _isListingIncomplete : 1;  // Whether the current directory has entries that _files does not hold
+    bool _isListingFiltered : 1;    // Whether _isValidFile() left a file of the current directory out of the listing; one byte with the flag above
     bool _isLoading;                // Whether the card is being read with no rows to show meanwhile, which "Loading..." stands in for
     bool _canRetry;                 // Whether the message shown is one that SELECT tries again: every one but a root that cannot be used and a folder path that could not be copied
     uint16_t _entryTotal;           // Entries the counting pass found in the current directory, the one for the folder above included; 0 once a filter left a file out, when it is no longer the number there is to list

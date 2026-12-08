@@ -1370,6 +1370,56 @@ static void testBrowserFilter()
     checkText(shown(back), "/GAMES|  |..|UP|  |ADVENT|DIR|> |ARCADE|DIR|  |ZORK.TXT|1K", "and filters there too: DANCING.BAS is left out");
 }
 
+// A browser that leaves every file out of its listing and lists the folders alone
+class FoldersOnlyBrowser : public FileBrowser
+{
+protected:
+    bool _isValidFile(const String &) override { return false; }
+
+public:
+    FoldersOnlyBrowser(const char *path, bool restricted) : FileBrowser(path, "", restricted) {}
+};
+
+// Make a browser that lists no file the current screen and forget what that drew
+static FoldersOnlyBrowser *openFoldersOnly(const char *path, bool restricted = true)
+{
+    FoldersOnlyBrowser *browser = new FoldersOnlyBrowser(path, restricted);
+    M1Shield.setScreen(browser);
+    takeCalls();
+    return browser;
+}
+
+// A filter that leaves out every file of a folder that has files and no
+// folder: the row says that no file matches, not that the folder is empty
+static void testBrowserNoMatch()
+{
+    printf("a file browser whose filter leaves out every file of a folder\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    FoldersOnlyBrowser *browser = openFoldersOnly("/GAMES/ARCADE");
+    checkText(shown(browser), "File Browser|  |No matching files", "a root with files only, all left out, has a row that says that no file matches");
+    browser = openFoldersOnly("/GAMES/ARCADE", false);
+    checkText(shown(browser), "/GAMES/ARCADE|> |..|UP|  |No matching files", "so does such a folder below the entry for the folder above");
+    browser = openFoldersOnly("/GAMES/ADVENT", false);
+    checkText(shown(browser), "/GAMES/ADVENT|> |..|UP|  |Folder is empty", "a folder without entries is still empty, filter or not");
+    browser = openFoldersOnly("/GAMES");
+    checkText(shown(browser), "File Browser|> |ADVENT|DIR|  |ARCADE|DIR", "a folder with folders lists them, and no row says that files are missing");
+
+    fakeCard().addFolder("/SECRET");
+    fakeCard().addFile("/SECRET/.KEY", "hidden");
+    browser = openFoldersOnly("/SECRET");
+    checkText(shown(browser), "File Browser|  |Folder is empty", "a folder whose only file is hidden is empty: the filter is not asked about a hidden file");
+
+    browser = openFoldersOnly("/GAMES/ARCADE");
+    fakeCard().remove("/GAMES/ARCADE/README.TXT");
+    fakeCard().remove("/GAMES/ARCADE/INVADERS.CMD");
+    browser->reloadDirectory();
+    checkText(shown(browser), "File Browser|  |Folder is empty", "the folder listed again once its files are gone is empty, not without a match");
+    loadCard();
+}
+
 // A browser of /BIG, confined to it, that leaves F000.TXT out of its listing
 class SkipFirstBrowser : public FileBrowser
 {
@@ -1433,5 +1483,6 @@ void testScreenLists()
     testViewerScroll();
     testBrowserTextExtensions();
     testBrowserFilter();
+    testBrowserNoMatch();
     testBrowserCutShort();
 }
