@@ -244,6 +244,9 @@ static void testSerial()
     logger.infoF(F("%sxyz"), LONGEST.c_str());
     CHECK(Serial.out == "[INFO] " + LONGEST + "\r\n[INFO] " + LONGEST + "\r\n", "a message of 254 characters arrives whole, also through infoF(), and a longer one is cut there");
     Serial.out.clear();
+    logger.warn(String((LONGEST + "xyz").c_str()));
+    CHECK(Serial.out == "[WARN] " + LONGEST + "\r\n", "a longer String is cut there as well, at its own level");
+    Serial.out.clear();
     CHECK(logger.println("hello") > 0 && Serial.out == "hello\r\n", "println() ends the line with one CR LF");
     logger.println(F("flash"));
     logger.print("a\nb\n\n\rc\r");

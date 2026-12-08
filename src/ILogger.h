@@ -71,41 +71,25 @@ public:
     // Log informational message from Arduino String object
     void info(String message)
     {
-        if (_accepts(LOGGER_LEVEL_INFO))
-        {
-            const char *text = message.c_str(); // nullptr for a String that could not be allocated, logged as an empty message
-            info("%s", (text != nullptr) ? text : "");
-        }
+        _logString(LOGGER_LEVEL_INFO, message);
     }
 
     // Log warning message from Arduino String object
     void warn(String message)
     {
-        if (_accepts(LOGGER_LEVEL_WARN))
-        {
-            const char *text = message.c_str(); // nullptr for a String that could not be allocated, logged as an empty message
-            warn("%s", (text != nullptr) ? text : "");
-        }
+        _logString(LOGGER_LEVEL_WARN, message);
     }
 
     // Log error message from Arduino String object
     void err(String message)
     {
-        if (_accepts(LOGGER_LEVEL_ERROR))
-        {
-            const char *text = message.c_str(); // nullptr for a String that could not be allocated, logged as an empty message
-            err("%s", (text != nullptr) ? text : "");
-        }
+        _logString(LOGGER_LEVEL_ERROR, message);
     }
 
     // Log debug message from Arduino String object
     void debug(String message)
     {
-        if (_accepts(LOGGER_LEVEL_DEBUG))
-        {
-            const char *text = message.c_str(); // nullptr for a String that could not be allocated, logged as an empty message
-            debug("%s", (text != nullptr) ? text : "");
-        }
+        _logString(LOGGER_LEVEL_DEBUG, message);
     }
 
     // F() macro versions with format string support (more memory efficient)
@@ -251,6 +235,16 @@ private:
     static bool _anyCreated;
 
     uint8_t _threshold = LOGGER_LEVEL_DEBUG; // Lowest level that is logged; with MUTED set it lies above every level
+
+    // Hand the text of a String to the level method of its level, as the argument of "%s", unless the line is dropped
+    void _logString(Level level, const String &message)
+    {
+        if (_accepts(level))
+        {
+            const char *text = message.c_str(); // nullptr for a String that could not be allocated, logged as an empty message
+            _dispatch(level, (text != nullptr) ? text : "");
+        }
+    }
 
 protected:
     // Every logger is made through this: it notes that there is a logger
