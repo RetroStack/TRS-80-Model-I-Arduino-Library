@@ -51,6 +51,7 @@ public:
     {
         if (_display)
         {
+            // Sound: create() made the driver as TDisplay. Most Adafruit drivers have no virtual destructor, so GCC warns here from -Wall on (-Wdelete-non-virtual-dtor)
             delete _display;
             _display = nullptr;
         }

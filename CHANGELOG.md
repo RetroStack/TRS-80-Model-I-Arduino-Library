@@ -751,6 +751,13 @@ the code. The release commit gives this entry its version, date and title.
   damage a Model I or the shield is warned of in `README.md` and
   `docs/Troubleshooting.md` before its fix is released. The e-mail address
   stays the way to report.
+- **Project:** the workflow and `CONTRIBUTING.md` say why the check of the
+  library's own warnings stays at `--warnings default`, and name the warning
+  that `src/` gives at `more`: `-Wdelete-non-virtual-dtor` at the delete of
+  the display driver in `DisplayProviderBase.h`, for each Adafruit driver
+  without a virtual destructor. A comment there says why that delete is
+  sound: the provider made the driver with its exact type. The warning is
+  not suppressed.
 
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 

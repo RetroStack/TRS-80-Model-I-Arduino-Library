@@ -26,7 +26,8 @@ OWN_WARNINGS_LEVEL="${OWN_WARNINGS_LEVEL:-default}"
 # Two warnings the default level leaves out: a function that ends without
 # returning its value, and a printf format that does not fit its arguments
 # (the loggers declare their formats). avr-gcc 7.3 has both only from -Wall
-# on, where the library is not yet free of warnings.
+# on, where the library is not yet free of warnings; the comment of
+# OWN_WARNINGS_LEVEL in .github/workflows/build.yml names those known.
 OWN_WARNINGS_FLAGS="-Wreturn-type -Wformat"
 root="${GITHUB_WORKSPACE:-$(cd "$(dirname "$0")/../.." && pwd -P)}"
 cd "$root"
