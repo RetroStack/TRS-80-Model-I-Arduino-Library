@@ -283,7 +283,7 @@ ILogger *LoggerScreen::asLogger()
         _loggerAdapter = new (std::nothrow) LoggerAdapter(this);
         if (_loggerAdapter == nullptr)
         {
-            _logAllocFailure(F("LoggerScreen[%s]: asLogger(): cannot allocate the adapter"));
+            _logAllocFailure(F("LoggerScreen[%s]: asLogger(): cannot allocate the adapter; it returns nullptr"));
         }
     }
 
@@ -391,7 +391,7 @@ void LoggerScreen::setLogBufferSize(uint16_t size)
         {
             if (ILogger::isSet(getLogger()) && canLogAllocFailure(getLogger()))
             {
-                ILogger::logErrF(getLogger(), F("LoggerScreen[%s]: setLogBufferSize(): cannot allocate %u entries; no line is kept"), _logName(), size);
+                ILogger::logErrF(getLogger(), F("LoggerScreen[%s]: setLogBufferSize(): cannot allocate a buffer of size %u; no line is kept"), _logName(), size);
             }
         }
         else

@@ -594,6 +594,15 @@ the code. The release commit gives this entry its version, date and title.
   `SDCardLogger` also in the line about a card that was pulled while it
   wrote. The ending is one text in flash, `SDCardClass::FOR_WRITING_HINT`,
   which a sketch can log as well. Code that compares log text has to follow.
+- **Screens:** six lines about a failed allocation say what follows from it
+  in words that fit any count. `setButtonItems()`, `setMenuItems()` and
+  `LoggerScreen::setLogBufferSize()` said `1 labels`, `1 items` and
+  `1 entries`; they say `cannot allocate 1 of the labels`, `cannot allocate
+  1 of the items` and `cannot allocate a buffer of size 1`. The lines of
+  `asLogger()` and of the protected `_truncateText()` end with `it returns
+  nullptr`, which the caller has to test for. That of `_setErrorState()`
+  no longer spells out `Out of memory`: the warning that follows it names
+  the text shown.
 
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 

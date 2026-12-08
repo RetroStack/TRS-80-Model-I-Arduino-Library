@@ -128,7 +128,7 @@ void ContentScreen::_setErrorState(const char *message)
     }
     else
     {
-        _logAllocFailure(F("ContentScreen[%s]: _setErrorState(): cannot allocate the message; 'Out of memory' is shown in its place"));
+        _logAllocFailure(F("ContentScreen[%s]: _setErrorState(): cannot allocate the message"));
         _setErrorState(uiText(UI_TEXT_NO_MEMORY));
         return;
     }
@@ -1178,7 +1178,7 @@ void ContentScreen::_storeButtonItems(const void *buttonItems, uint8_t buttonIte
             }
             if (failed > 0)
             {
-                _logAllocFailure(F("ContentScreen[%s]: setButtonItems(): cannot allocate %d labels; they stay empty"), failed);
+                _logAllocFailure(F("ContentScreen[%s]: setButtonItems(): cannot allocate %d of the labels; those stay empty"), failed);
             }
         }
         else
@@ -2328,7 +2328,7 @@ char *ContentScreen::_truncateText(const char *text, uint16_t availableWidth, ui
     char *truncated = (char *)malloc(length + 1);
     if (truncated == nullptr)
     {
-        _logAllocFailure(F("ContentScreen[%s]: _truncateText(): cannot allocate the copy"));
+        _logAllocFailure(F("ContentScreen[%s]: _truncateText(): cannot allocate the copy; it returns nullptr"));
         return nullptr;
     }
 

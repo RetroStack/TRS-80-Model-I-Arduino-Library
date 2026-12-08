@@ -595,7 +595,7 @@ static void testAllocFailureLinesGuarded()
     const std::string skipped = "3 utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: ";
 
     LoggerScreen *logger = new LoggerScreen();
-    const std::string bufferLine = "3 LoggerScreen[Logger]: setLogBufferSize(): cannot allocate 10 entries; no line is kept\n";
+    const std::string bufferLine = "3 LoggerScreen[Logger]: setLogBufferSize(): cannot allocate a buffer of size 10; no line is kept\n";
     fakeHeapStackGap() = 799;
     failingAllocations = 1;
     logger->setLogBufferSize(10);
@@ -604,6 +604,14 @@ static void testAllocFailureLinesGuarded()
     failingAllocations = 1;
     logger->setLogBufferSize(10);
     checkText(log.lines, skipped + "1\n" + bufferLine, "at 800 bytes it is logged, behind the count of the line that was not");
+    log.lines.clear();
+    failingAllocations = 1;
+    logger->setLogBufferSize(1);
+    checkText(log.lines, "3 LoggerScreen[Logger]: setLogBufferSize(): cannot allocate a buffer of size 1; no line is kept\n", "a buffer of one entry reads right as well");
+    log.lines.clear();
+    failingAllocations = 1;
+    CHECK(logger->asLogger() == nullptr, "asLogger() returns nullptr when its adapter finds no memory");
+    checkText(log.lines, "3 LoggerScreen[Logger]: asLogger(): cannot allocate the adapter; it returns nullptr\n", "and its line says so, as the caller has to test for it");
     delete logger;
     log.lines.clear();
 

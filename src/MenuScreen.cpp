@@ -476,7 +476,7 @@ void MenuScreen::_storeMenuItems(const void *menuItems, uint8_t menuItemCount, b
     }
     if (failed > 0)
     {
-        _logAllocFailure(F("MenuScreen[%s]: setMenuItems(): cannot allocate %d items; their rows stay empty"), failed);
+        _logAllocFailure(F("MenuScreen[%s]: setMenuItems(): cannot allocate %d of the items; their rows stay empty"), failed);
     }
 
     // Items a new text pointed into are freed now that the copies are made
