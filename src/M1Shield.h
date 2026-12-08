@@ -106,8 +106,9 @@ public:
     RenderManager &getRenderManager(); // Get reference to render manager
 
     // Initialize an additional display panel and register it as a render target, which the caller keeps owning; false, with nothing registered,
-    // when the panel cannot be created or a pin belongs to the Model 1 bus, to the shield, or to the Serial port or the I2C bus while
-    // that is switched on. Pass -1 for a pin the panel does not have.
+    // when the panel cannot be created, a pin belongs to the Model 1 bus, to the shield, or to the Serial port or the I2C bus while
+    // that is switched on, one pin is given for two lines, or the target is registered already or eight targets are. Pass -1 for a
+    // pin the panel does not have.
     bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1);
 
     // Run a drawing operation once per enabled render target, primary last and with text wrap off; inside it M1Shield's display accessors
@@ -159,7 +160,7 @@ public:
 
     // ========== Cassette Interface Methods ==========
     // WARNING: Incorrect usage can damage your Arduino!
-    // CR1 and CR2 may be connected together on some systems.
+    // CR1 and CR2 are the two contacts of the Model I's motor relay and are joined whenever it closes.
 
     void setCR1Mode(bool isOutput) const; // Configure CR1 pin as input or output; an output only while CR2 is an input, else refused with an error
     void setCR2Mode(bool isOutput) const; // Configure CR2 pin as input or output; an output only while CR1 is an input, else refused with an error

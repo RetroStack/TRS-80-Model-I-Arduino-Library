@@ -549,6 +549,19 @@ the code. The release commit gives this entry its version, date and title.
   is 61 bytes, 32 of them the input state, not 64 and 29, and the page index
   of a `TextFileViewer` 145 bytes, not 144, as the compiler counts them;
   `extras/sizes/README.md` names the pages that quote such sizes.
+- **Docs:** comments in the headers of the screens and the shield say what the
+  code does. `M1Shield.h` warned that CR1 and CR2 may be joined on some
+  systems: they are the two contacts of the motor relay of every Model I and
+  are joined whenever it closes. Its comment of `addDisplay()` adds the
+  refusals of a pin given for two lines, of a target that is registered
+  already and of a ninth target. `ContentScreen.h` names all that the
+  destructor frees, and `DisplayRenderTarget.h` says that the class wraps a
+  panel added with `addDisplay()` as well. `Code-Structure.md` names every
+  user of the input kernel, `wasJoystickMoved()`, `dropHeldInput()` and a
+  change of screen among them, and says that `DisplayProvider::create()` takes
+  the pins of an I2C panel as well, which ignores cs and dc. The headers of
+  two host tests no longer say that the rest of the library cannot run on the
+  host.
 
 ### Added
 

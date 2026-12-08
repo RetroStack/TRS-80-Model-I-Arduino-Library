@@ -1126,7 +1126,7 @@ destructor that calls `destroy()`.
 
 ## DisplayProvider (DisplayProvider.h)
 
-- `virtual bool create(int8_t cs, int8_t dc, int8_t rst) = 0` // Create display instance with SPI pins
+- `virtual bool create(int8_t cs, int8_t dc, int8_t rst) = 0` // Create display instance on the pins given; an I2C panel ignores cs and dc
 - `virtual void destroy() = 0` // Destroy display instance and free resources
 - `virtual ~DisplayProvider() = default` // Virtual destructor
 - `virtual Adafruit_GFX& getGFX() = 0` // Get Adafruit_GFX interface for drawing
@@ -1476,7 +1476,7 @@ Text metrics, the chrome metrics of `ContentScreen` and the color palette every 
 
 ## Input Kernel (InputKernel.h)
 
-What the buttons and the stick of the shield amount to, as a state machine on plain values. It reads no pin and no clock, so it also compiles on the host. `M1Shield.loop()`, the `was...Pressed()` methods and `getJoystickDirection()` go through it.
+What the buttons and the stick of the shield amount to, as a state machine on plain values. It reads no pin and no clock, so it also compiles on the host. `M1Shield.loop()`, the `was...Pressed()` methods, `wasJoystickMoved()`, `dropHeldInput()`, every change of screen and `getJoystickDirection()` go through it.
 
 - `enum JoystickDirection` // Where the stick points: CENTER, LEFT, RIGHT, UP, DOWN, UP_LEFT, UP_RIGHT, DOWN_LEFT, DOWN_RIGHT
 - `enum InputButton : uint8_t` // The buttons in the order they are polled: INPUT_BUTTON_JOYSTICK, INPUT_BUTTON_MENU, INPUT_BUTTON_SELECT, INPUT_BUTTON_LEFT, INPUT_BUTTON_RIGHT, INPUT_BUTTON_UP, INPUT_BUTTON_DOWN; INPUT_BUTTON_COUNT is their number

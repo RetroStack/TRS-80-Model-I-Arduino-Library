@@ -1,10 +1,10 @@
 /*
  * test_input.cpp - Native tests for the input kernel behind M1Shield
  *
- * M1Shield reads pins and a clock and cannot run on the host. What the
- * readings amount to is decided in InputKernel, which takes them as plain
- * values. The tests play inputs into it pass by pass, as M1Shield.loop() does,
- * and pin what a screen is sent and when.
+ * M1Shield reads pins and a clock; what the readings amount to is decided in
+ * InputKernel, which takes them as plain values, so it is tested here without
+ * the fake shield of test_screens. The tests play inputs into it pass by pass,
+ * as M1Shield.loop() does, and pin what a screen is sent and when.
  *
  * Run with: make -C extras/test
  *

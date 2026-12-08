@@ -213,8 +213,9 @@ LoggerScreen::LoggerScreen() : LoggerScreen(F("Logger"))
 }
 
 // Constructor with title
-// The display size is not known at construction time: for a global
-// LoggerScreen no target is registered yet and getScreenHeight() reads 0.
+// The display size is not known at construction time: for a LoggerScreen
+// created before M1Shield.begin() no target is registered yet and
+// getScreenHeight() reads 0.
 // Without a choice of the sketch, isTimestampEnabled() works the size-based
 // default out each time a line is drawn.
 LoggerScreen::LoggerScreen(const char *title) : ConsoleScreen(),
@@ -790,7 +791,7 @@ void LoggerScreen::_addToBuffer(ILogger::Level level, unsigned long elapsed, con
     }
 }
 
-// Replay all buffered entries to console
+// Replay the newest buffered entries that fit one page
 //
 // open() and replayLogBuffer() call it only with a buffer that holds entries.
 void LoggerScreen::_replayBuffer()

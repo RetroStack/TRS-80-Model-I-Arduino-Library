@@ -11,8 +11,9 @@
 #include "DisplayProvider.h"
 #include <Adafruit_GFX.h>
 
-// Render target that draws through a DisplayProvider, the panel attached to the shield. M1Shield creates and registers one in
-// begin(provider), and its own display accessors delegate here. The provider is taken by reference: there is no target without one.
+// Render target that draws through a DisplayProvider, a display panel: the shield's primary one, which M1Shield creates and registers
+// in begin(provider), or one added with addDisplay(). M1Shield's own display accessors delegate here. The provider is taken by
+// reference: there is no target without one.
 class DisplayRenderTarget : public RenderTarget
 {
 private:

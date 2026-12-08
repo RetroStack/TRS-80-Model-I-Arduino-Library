@@ -226,7 +226,7 @@ protected:
 
 public:
     ContentScreen();          // Constructor - no button labels, no notification, no back screen, progress 0
-    ~ContentScreen() override; // Destructor - frees dynamically allocated button memory
+    ~ContentScreen() override; // Destructor - frees the labels, the notification text and the error copy, and releases an unreceived back context
 
     // Required Screen interface methods - must be implemented by derived classes
     void loop() override;                                                                // Base implementation handles notification timeouts, derived classes can override

@@ -1,9 +1,8 @@
 /*
  * test_RenderManager.cpp - Native tests for RenderManager
  *
- * RenderManager depends only on the RenderTarget interface, so it can be
- * compiled and run on the host. Everything else in the library reaches AVR
- * registers and can only be compile-checked.
+ * RenderManager depends only on the RenderTarget interface, so it is tested
+ * here on its own, without a shield.
  *
  * Run with: make -C extras/test
  *

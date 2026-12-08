@@ -194,7 +194,7 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
 
 // Menu Content Rendering
 
-// Refresh the menu content area
+// Draw the rows of the page that holds the selected item, or a note for a menu without items
 void MenuScreen::_drawContent()
 {
     if (!isActive())
