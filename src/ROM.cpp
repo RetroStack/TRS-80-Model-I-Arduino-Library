@@ -67,7 +67,7 @@ uint16_t ROM::getROMLength(uint8_t rom) const
 }
 
 // Calculate checksum for specified ROM
-uint32_t ROM::getChecksum(uint8_t rom)
+uint32_t ROM::getChecksum(uint8_t rom) const
 {
     const __FlashStringHelper *function = F("getChecksum");
 
@@ -94,7 +94,7 @@ uint32_t ROM::getChecksum(uint8_t rom)
 }
 
 // Identify ROM contents and return description string
-const __FlashStringHelper *ROM::identifyROM()
+const __FlashStringHelper *ROM::identifyROM() const
 {
     // Verification of access, once for all four checksums
     if (!_checkMutability(F("identifyROM")))
@@ -123,7 +123,7 @@ const __FlashStringHelper *ROM::identifyROM()
 
 // Dump one ROM, or all of them as one image when `rom` is ALL_ROMS, as binary
 // to an SD card file
-bool ROM::_dumpToSD(int rom, const char *filename)
+bool ROM::_dumpToSD(int rom, const char *filename) const
 {
     const bool all = (rom == ALL_ROMS);
     ILogger *logger = getLogger();
@@ -178,7 +178,7 @@ bool ROM::_dumpToSD(int rom, const char *filename)
 // Always inlined into the two F() forms, so that each compiles as it would
 // with the code written out in it. As a function of its own it leads LTO to
 // lay out a sketch that calls one of the forms differently, and larger.
-__attribute__((always_inline)) inline bool ROM::_dumpToSDF(int rom, const __FlashStringHelper *filename)
+__attribute__((always_inline)) inline bool ROM::_dumpToSDF(int rom, const __FlashStringHelper *filename) const
 {
     // The SD library takes the name from RAM. A null name is refused by the
     // C-string form; one that cannot be copied, for want of heap, here.
@@ -197,43 +197,43 @@ __attribute__((always_inline)) inline bool ROM::_dumpToSDF(int rom, const __Flas
 }
 
 // Dump single ROM contents as binary to SD card file
-bool ROM::dumpROMToSD(uint8_t rom, const char *filename)
+bool ROM::dumpROMToSD(uint8_t rom, const char *filename) const
 {
     return _dumpToSD(rom, filename);
 }
 
 // Dump single ROM contents to SD card file named by an Arduino String object
-bool ROM::dumpROMToSD(uint8_t rom, String filename)
+bool ROM::dumpROMToSD(uint8_t rom, String filename) const
 {
     return dumpROMToSD(rom, filename.c_str());
 }
 
 // Dump single ROM contents to SD card file named by a FlashString
-bool ROM::dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename)
+bool ROM::dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename) const
 {
     return _dumpToSDF(rom, filename);
 }
 
 // Dump all ROMs combined as binary to SD card file
-bool ROM::dumpAllROMsToSD(const char *filename)
+bool ROM::dumpAllROMsToSD(const char *filename) const
 {
     return _dumpToSD(ALL_ROMS, filename);
 }
 
 // Dump all ROMs combined to SD card file named by an Arduino String object
-bool ROM::dumpAllROMsToSD(String filename)
+bool ROM::dumpAllROMsToSD(String filename) const
 {
     return dumpAllROMsToSD(filename.c_str());
 }
 
 // Dump all ROMs combined to SD card file named by a FlashString
-bool ROM::dumpAllROMsToSDF(const __FlashStringHelper *filename)
+bool ROM::dumpAllROMsToSDF(const __FlashStringHelper *filename) const
 {
     return _dumpToSDF(ALL_ROMS, filename);
 }
 
 // Print ROM contents to the logger in use
-bool ROM::printROMContents(uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
+bool ROM::printROMContents(uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine) const
 {
     ILogger *logger = getLogger();
     if (!ILogger::isSet(logger))
@@ -243,7 +243,7 @@ bool ROM::printROMContents(uint8_t rom, PRINT_STYLE style, bool relative, uint16
 }
 
 // Print ROM contents to a Print target with specified formatting options
-bool ROM::printROMContents(Print &output, uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
+bool ROM::printROMContents(Print &output, uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine) const
 {
     const __FlashStringHelper *function = F("printROMContents");
 
@@ -261,7 +261,7 @@ bool ROM::printROMContents(Print &output, uint8_t rom, PRINT_STYLE style, bool r
 }
 
 // Hand ROM contents to a function in blocks
-bool ROM::printROMContents(uint8_t rom, ContentPrinter printer)
+bool ROM::printROMContents(uint8_t rom, ContentPrinter printer) const
 {
     const __FlashStringHelper *function = F("printROMContents");
 

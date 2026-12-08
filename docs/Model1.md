@@ -374,7 +374,7 @@ Controls whether the CPU is held in a wait state.
 ## State Reporting
 
 - **`char *getState() const`** - Get the current state as a new string; `nullptr` when there is no memory for it
-- **`void logState()`** - Log the current state to the logger, as several lines that each fit a log line
+- **`void logState() const`** - Log the current state to the logger, as several lines that each fit a log line
 - **`uint64_t getStateData() const`** - Get the levels of the buses, of every control signal and of DETECT_5V, packed into 64 bits
 - **`uint64_t getStateConfigData() const`** - Get the direction of every bus and control pin and of the DETECT_5V pin, packed into 64 bits
 

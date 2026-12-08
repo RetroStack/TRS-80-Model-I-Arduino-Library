@@ -1146,7 +1146,7 @@ void Model1Class::_warnUnchanged(const __FlashStringHelper *function, const __Fl
 }
 
 // Warn that a function was given a length of 0 and has nothing to do
-void Model1Class::_warnZeroLength(const __FlashStringHelper *function)
+void Model1Class::_warnZeroLength(const __FlashStringHelper *function) const
 {
     ILogger::logWarnF(_logger, F("Model1: %S(): length is 0; nothing to do"), function);
 }
@@ -1617,7 +1617,7 @@ uint64_t Model1Class::getStateConfigData() const
 }
 
 // Log current state to logger
-void Model1Class::logState()
+void Model1Class::logState() const
 {
     // The state is read only for a logger that takes info lines
     if (!ILogger::accepts(_logger, ILogger::LOGGER_LEVEL_INFO))

@@ -11,12 +11,12 @@ The `ROM` class provides high-level utilities for interacting with the TRS-80 Mo
 - [ROM Information Methods](#rom-information-methods)
   - [getROMStartAddress](#uint16_t-getromstartaddressuint8_t-rom-const)
   - [getROMLength](#uint16_t-getromlengthuint8_t-rom-const)
-  - [getChecksum](#uint32_t-getchecksumuint8_t-rom)
-  - [identifyROM](#const-__flashstringhelper-identifyrom)
+  - [getChecksum](#uint32_t-getchecksumuint8_t-rom-const)
+  - [identifyROM](#const-__flashstringhelper-identifyrom-const)
 - [Content Methods](#content-methods)
-  - [printROMContents](#bool-printromcontentsuint8_t-rom-print_style-style--both-bool-relative--true-uint16_t-bytesperline--32)
-  - [printROMContents (output)](#bool-printromcontentsprint-output-uint8_t-rom-print_style-style--both-bool-relative--true-uint16_t-bytesperline--32)
-  - [printROMContents (printer)](#bool-printromcontentsuint8_t-rom-contentprinter-printer)
+  - [printROMContents](#bool-printromcontentsuint8_t-rom-print_style-style--both-bool-relative--true-uint16_t-bytesperline--32-const)
+  - [printROMContents (output)](#bool-printromcontentsprint-output-uint8_t-rom-print_style-style--both-bool-relative--true-uint16_t-bytesperline--32-const)
+  - [printROMContents (printer)](#bool-printromcontentsuint8_t-rom-contentprinter-printer-const)
 - [Dumping ROMs to SD Card](#dumping-roms-to-sd-card)
 - [Constants](#constants)
 - [Notes](#notes)
@@ -86,7 +86,7 @@ Returns the length in bytes of the selected ROM. It reads nothing and needs no b
 
 **Returns:** Length of the ROM in bytes: 4096 for ROM A, B and C, 1024 for ROM D; 0, after one error in the log, for an index above 3
 
-### `uint32_t getChecksum(uint8_t rom)`
+### `uint32_t getChecksum(uint8_t rom) const`
 
 Reads every byte of the ROM and adds the bytes up. The checksum is the lower 16 bits of that sum.
 
@@ -105,7 +105,7 @@ if (romChecksumIsEmpty(checksum, rom.getROMLength(3))) {
 }
 ```
 
-### `const __FlashStringHelper *identifyROM()`
+### `const __FlashStringHelper *identifyROM() const`
 
 Tries to identify the ROM set of the machine: it calculates the checksums of ROM A, B, C and D, 13312 memory reads in all, and looks them up in a table of 21 known sets. Returns the name of the set, held in flash, or `nullptr` if unknown. `Serial.println()` and the `%S` of a logger's `F()` format take the name as it is.
 
@@ -128,7 +128,7 @@ Level I BASIC is 4 KB, held in two 2 KB chips, and lies in ROM A. "LI v1.0" is t
 
 ## Content Methods
 
-### `bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)`
+### `bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32) const`
 
 Logs a human-readable hexdump of the ROM contents in hex and ASCII.
 
@@ -145,7 +145,7 @@ _This form prints through the logger in use and nowhere else: the logger of the 
 
 The dump itself is the one of [`Model1.printMemoryContents()`](Model1.md#memory-display), which describes the layout of a line and the styles. `relative` is `true` by default here, so the address column counts from `0000` for every ROM; `false` shows the addresses of the ROM in memory.
 
-### `bool printROMContents(Print &output, uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)`
+### `bool printROMContents(Print &output, uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32) const`
 
 Prints the same hexdump to any `Print`: `Serial`, an open SD card file, a console screen or a logger. No logger is needed.
 
@@ -165,7 +165,7 @@ The ROM number has to be given: `rom.printROMContents(Serial)` does not compile.
 
 A whole ROM is a long dump: ROM A in the default layout is 128 lines, about 18000 characters, which take about a second and a half at 115200 baud. The bus is held for all of it, so select a refresh timer with `Model1.begin(1)` or `Model1.begin(2)`. The second and a half is what the serial line needs. The refresh takes about 80 % of the processor while it runs, as [DRAM Refresh While the TEST Signal Is Active](Model1.md#dram-refresh-while-the-test-signal-is-active) says, so the dump can take longer; how much longer has not been measured.
 
-### `bool printROMContents(uint8_t rom, ContentPrinter printer)`
+### `bool printROMContents(uint8_t rom, ContentPrinter printer) const`
 
 Hands the ROM to a function of the sketch instead of printing it, to sum it, compare it with a copy or send it on in a format of your own. No buffer is allocated: the ROM is read in blocks of up to 64 bytes into an array on the stack, and the function is called once for each block, in order. No logger is needed.
 
@@ -193,12 +193,12 @@ rom.printROMContents(0, addBlock); // ROM A, 64 bytes at a time
 ## Dumping ROMs to SD Card
 
 ```cpp
-bool dumpROMToSD(uint8_t rom, const char *filename);                 // One ROM, as raw binary
-bool dumpROMToSD(uint8_t rom, String filename);                      // ... named by an Arduino String
-bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename); // ... named by a FlashString
-bool dumpAllROMsToSD(const char *filename);                          // All ROMs, concatenated
-bool dumpAllROMsToSD(String filename);                               // ... named by an Arduino String
-bool dumpAllROMsToSDF(const __FlashStringHelper *filename);          // ... named by a FlashString
+bool dumpROMToSD(uint8_t rom, const char *filename) const;                 // One ROM, as raw binary
+bool dumpROMToSD(uint8_t rom, String filename) const;                      // ... named by an Arduino String
+bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper *filename) const; // ... named by a FlashString
+bool dumpAllROMsToSD(const char *filename) const;                          // All ROMs, concatenated
+bool dumpAllROMsToSD(String filename) const;                               // ... named by an Arduino String
+bool dumpAllROMsToSDF(const __FlashStringHelper *filename) const;          // ... named by a FlashString
 ```
 
 **Needs `#include <SDCard.h>` in the sketch.** The dumps go through `Model1.dumpMemoryToSD()`; the include brings the SD library into the build, and the library compiles its SD code only into a sketch that has it. Without it the sketch does not link, and the error names `sketch_needs_include_SDCard_h_for_the_SD_card()` ([SDCard](SDCard.md#the-sd-library-in-a-build)).
@@ -247,7 +247,7 @@ Model1.deactivateTestSignal();
 - `HEXADECIMAL`: Display only hexadecimal values
 - `BOTH`: Display both hex and ASCII (default)
 
-`ROM.h` also declares the function pointer type `ContentPrinter`, which [`printROMContents(rom, printer)`](#bool-printromcontentsuint8_t-rom-contentprinter-printer) takes.
+`ROM.h` also declares the function pointer type `ContentPrinter`, which [`printROMContents(rom, printer)`](#bool-printromcontentsuint8_t-rom-contentprinter-printer-const) takes.
 
 ## Notes
 

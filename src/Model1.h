@@ -80,7 +80,7 @@ private:
     void _setWaitSignal(bool value);             // Set wait signal state
 
     void _warnUnchanged(const __FlashStringHelper *function, const __FlashStringHelper *state) const; // Warn that a signal is already in the state it was asked to take, as "Model1: <function>(): <state>"; both are held in flash
-    void _warnZeroLength(const __FlashStringHelper *function);                                       // Warn that a function, named in flash, was given a length of 0 and has nothing to do
+    void _warnZeroLength(const __FlashStringHelper *function) const;                                 // Warn that a function, named in flash, was given a length of 0 and has nothing to do
     void _logBeginWarnings();                                                                        // Log the warnings of begin() that no logger has heard, if there is a logger now
 
 public:
@@ -155,7 +155,7 @@ public:
     char *getState() const;              // Get current state as a new string that the caller must free(); nullptr when memory is out
     uint64_t getStateData() const;       // Get the levels of all lines as packed data, laid out as in Model1LowLevel::getStateData()
     uint64_t getStateConfigData() const; // Get the direction of all lines as packed data, laid out as in Model1LowLevel::getStateConfigData()
-    void logState();                     // Log current state to logger
+    void logState() const;               // Log current state to logger
 
     uint8_t getVersionMajor() const;    // Get major version number
     uint8_t getVersionMinor() const;    // Get minor version number

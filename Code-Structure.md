@@ -255,7 +255,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield::b
 - `char* getState() const` // Get current state as a new string that the caller must free(); nullptr when memory is out
 - `uint64_t getStateData() const` // Get the levels of all lines as packed data, laid out as in Model1LowLevel::getStateData()
 - `uint64_t getStateConfigData() const` // Get the direction of all lines as packed data, laid out as in Model1LowLevel::getStateConfigData()
-- `void logState()` // Log current state to logger
+- `void logState() const` // Log current state to logger
 - `uint8_t getVersionMajor() const` // Get major version number
 - `uint8_t getVersionMinor() const` // Get minor version number
 - `uint8_t getVersionRevision() const` // Get revision number
@@ -815,17 +815,17 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1
 - `uint16_t getROMStartAddress(uint8_t rom) const` // Get start address for ROM number
 - `uint16_t getROMLength(uint8_t rom) const` // Get length for ROM number
-- `uint32_t getChecksum(uint8_t rom)` // Calculate checksum for ROM number
-- `const __FlashStringHelper* identifyROM()` // Identify ROM contents and return description string; nullptr if unknown or refused
-- `bool dumpROMToSD(uint8_t rom, const char* filename)` // Dump single ROM contents as binary to SD card file; needs #include <SDCard.h> in the sketch
-- `bool dumpROMToSD(uint8_t rom, String filename)` // Dump single ROM contents to SD card file named by a String object; needs #include <SDCard.h> in the sketch
-- `bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper* filename)` // Dump single ROM contents to SD card file named by a FlashString; needs #include <SDCard.h> in the sketch
-- `bool dumpAllROMsToSD(const char* filename)` // Dump all ROMs combined as binary to SD card file; needs #include <SDCard.h> in the sketch
-- `bool dumpAllROMsToSD(String filename)` // Dump all ROMs combined to SD card file named by a String object; needs #include <SDCard.h> in the sketch
-- `bool dumpAllROMsToSDF(const __FlashStringHelper* filename)` // Dump all ROMs combined to SD card file named by a FlashString; needs #include <SDCard.h> in the sketch
-- `bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to the logger in use; false without a logger or if refused
-- `bool printROMContents(Print &output, uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32)` // Print ROM contents to custom output; false if refused
-- `bool printROMContents(uint8_t rom, ContentPrinter printer)` // Hand ROM contents to a function in blocks of up to 64 bytes, in order, each with its offset in the ROM; false if refused or printer is null
+- `uint32_t getChecksum(uint8_t rom) const` // Calculate checksum for ROM number
+- `const __FlashStringHelper* identifyROM() const` // Identify ROM contents and return description string; nullptr if unknown or refused
+- `bool dumpROMToSD(uint8_t rom, const char* filename) const` // Dump single ROM contents as binary to SD card file; needs #include <SDCard.h> in the sketch
+- `bool dumpROMToSD(uint8_t rom, String filename) const` // Dump single ROM contents to SD card file named by a String object; needs #include <SDCard.h> in the sketch
+- `bool dumpROMToSDF(uint8_t rom, const __FlashStringHelper* filename) const` // Dump single ROM contents to SD card file named by a FlashString; needs #include <SDCard.h> in the sketch
+- `bool dumpAllROMsToSD(const char* filename) const` // Dump all ROMs combined as binary to SD card file; needs #include <SDCard.h> in the sketch
+- `bool dumpAllROMsToSD(String filename) const` // Dump all ROMs combined to SD card file named by a String object; needs #include <SDCard.h> in the sketch
+- `bool dumpAllROMsToSDF(const __FlashStringHelper* filename) const` // Dump all ROMs combined to SD card file named by a FlashString; needs #include <SDCard.h> in the sketch
+- `bool printROMContents(uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32) const` // Print ROM contents to the logger in use; false without a logger or if refused
+- `bool printROMContents(Print &output, uint8_t rom, PRINT_STYLE style = BOTH, bool relative = true, uint16_t bytesPerLine = 32) const` // Print ROM contents to custom output; false if refused
+- `bool printROMContents(uint8_t rom, ContentPrinter printer) const` // Hand ROM contents to a function in blocks of up to 64 bytes, in order, each with its offset in the ROM; false if refused or printer is null
 
 ## ROM Signatures (ROMSignatures.h)
 
