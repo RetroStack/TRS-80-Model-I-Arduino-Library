@@ -149,6 +149,9 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
     // Set up directory paths
     _targetFilename = filename;
 
+    // A path that is refused is named in the log once the title is set
+    bool isPathRefused = false;
+
     if (restrictToRoot)
     {
         // The folder the browser is confined to has to be exactly the one
@@ -171,25 +174,54 @@ FileBrowser::FileBrowser(String directoryOrPath, String targetFile, bool restric
             _rootDirectory = root;
             _isRootUnsettled = mayBeFilePath;
         }
+        else
+        {
+            isPathRefused = true;
+        }
         _currentDirectory = _rootDirectory;
     }
     else
     {
         // A path too long to represent leaves the browser at the top of the
-        // card rather than at a half-collapsed path
+        // card rather than at a half-collapsed path. A path without text,
+        // nullptr or a String that found no memory, stands for the top too.
         if (!_normalizePath(directory, _currentDirectory))
         {
             _currentDirectory = topPath();
+            isPathRefused = (directory.c_str() != nullptr);
         }
         _rootDirectory = topPath();
     }
 
     // Set default text file extensions
-    resetTextExtensions();
+    const bool hasTextExtensions = resetTextExtensions();
 
     // Set the title; the footer says that the selected entry is opened
     setTitleF(F("File Browser"));
     _setActivateHint(UI_HINT_OPEN);
+
+    // What was refused or lost above, with the title in the line; the lines
+    // go to the logger of M1Shield, as the browser has none of its own yet
+    if (isPathRefused)
+    {
+        const char *path = directoryOrPath.c_str(); // Null for a path without text
+        if (path == nullptr)
+        {
+            path = "";
+        }
+        if (restrictToRoot)
+        {
+            ILogger::logErrF(getLogger(), F("FileBrowser[%s]: FileBrowser(): '%s' cannot be a root folder; nothing is listed"), _logName(), path);
+        }
+        else
+        {
+            ILogger::logWarnF(getLogger(), F("FileBrowser[%s]: FileBrowser(): '%s' is too long; the browser starts at /"), _logName(), path);
+        }
+    }
+    if (!hasTextExtensions)
+    {
+        _logAllocFailure(F("FileBrowser[%s]: FileBrowser(): cannot allocate the text extensions; every file opens in BinaryFileViewer"));
+    }
 }
 
 // Constructor from C strings. A null targetFile selects none, as an empty
@@ -915,16 +947,14 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     // it does not stand for the top of the card
     if (!goesUp && !_normalizePath(newPath, newPath))
     {
-        notifyF(uiText(UI_TEXT_NO_FOLDER));
-        return false;
+        return _refuseDirectory(newPath, uiText(UI_TEXT_NO_FOLDER));
     }
 
     // Check root restriction. Compared component-wise: a plain prefix test
     // accepts "/logsecret" for a root of "/logs".
     if (_hasRootRestriction && !pathIsWithin(newPath.c_str(), _rootDirectory.c_str()))
     {
-        notifyF(uiText(UI_TEXT_OUTSIDE_ROOT));
-        return false;
+        return _refuseDirectory(newPath, uiText(UI_TEXT_OUTSIDE_ROOT));
     }
 
     // Verify directory exists, through SDCard: a card that was not mounted,
@@ -938,8 +968,7 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     testDir.close();
     if (!isFolder)
     {
-        notifyF(uiText(SDCard.isMounted() ? UI_TEXT_NO_FOLDER : UI_TEXT_NO_CARD));
-        return false;
+        return _refuseDirectory(newPath, uiText(SDCard.isMounted() ? UI_TEXT_NO_FOLDER : UI_TEXT_NO_CARD));
     }
 
     // The folder becomes the current one only if it can be listed, so that a
@@ -962,6 +991,17 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     M1Shield.dropHeldInput();
 
     return true;
+}
+
+// Refuse to enter a folder: a debug line with its path as it was built or
+// asked for, then the notification with the reason. Returns false, for the
+// caller to return.
+bool FileBrowser::_refuseDirectory(const String &path, const __FlashStringHelper *reason)
+{
+    const char *text = path.c_str(); // Null when the copy of the path failed
+    ILogger::logDebugF(getLogger(), F("FileBrowser[%s]: _navigateToDirectory(): '%s' is not entered"), _logName(), (text != nullptr) ? text : "");
+    notifyF(reason);
+    return false;
 }
 
 // Extend the path of a folder to that of an entry in it
@@ -1419,6 +1459,7 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
 
         if (viewer == nullptr)
         {
+            _logAllocFailure(F("FileBrowser[%s]: _getSelectedMenuItemScreen(): cannot allocate the viewer or its way back"));
             delete state;
             notifyF(uiText(UI_TEXT_NO_MEMORY));
             return nullptr;
@@ -1436,6 +1477,10 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
         if (state != nullptr)
         {
             _moveToViewState(*state, selected.name);
+        }
+        else
+        {
+            _logAllocFailure(F("FileBrowser[%s]: _getSelectedMenuItemScreen(): cannot allocate the way back; MENU leads to a browser of the whole card"));
         }
         viewer->setBackScreen(_createFromViewState, state, _freeViewState);
 

@@ -523,6 +523,19 @@ the code. The release commit gives this entry its version, date and title.
   A through `printROMContents(rom, printer)`, and `ROMDumper` writes the
   video memory to `VIDEO.BIN` with `Model1.dumpMemoryToSDF()`. Bench check
   owed.
+- **FileBrowser:** a browser names the paths it refuses, and logs what it
+  loses for want of memory. Its constructor logs an error that names a root
+  it refuses, such as `FileBrowser(): '/A/../B' cannot be a root folder;
+  nothing is listed`, and a warning that names a path too long for an
+  unrestricted browser, which starts at `/`; both go to the logger of
+  `M1Shield`. A folder that `navigateToDirectory()` or an entry does not
+  enter, outside the root, not on the card or too long, writes a debug line
+  with its path, `_navigateToDirectory(): '/NOPE' is not entered`, in front
+  of the notification. An error line says when there was no memory for the
+  viewer of a file, for the way back from it, or for the built-in text
+  extensions; it is skipped and counted while less than 800 bytes are free
+  between the heap and the stack, as every line about a failed allocation
+  is.
 
 ### Changed
 

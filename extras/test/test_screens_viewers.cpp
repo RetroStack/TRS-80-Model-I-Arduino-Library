@@ -622,6 +622,65 @@ static void testFileLogs()
     loadCard();
 }
 
+// What a file browser logs of a path it refuses: a root or a path given to
+// its constructor, which go to the logger of M1Shield, and a folder it does
+// not enter, which goes to its own
+static void testRefusedPathLogs()
+{
+    printf("the paths a file browser refuses, in the log\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+    static LogLines &log = *new LogLines; // M1Shield and the screens keep a reference to it
+    M1Shield.setLogger(log);
+    const std::string longPath = "/" + std::string(130, 'X');
+
+    FileBrowser *browser = new FileBrowser("/A/../B", "", true);
+    checkText(log.lines, "3 FileBrowser[File Browser]: FileBrowser(): '/A/../B' cannot be a root folder; nothing is listed\n",
+              "a root a restricted browser refuses is an error line that names it, on the logger of M1Shield");
+    delete browser;
+    log.lines.clear();
+    browser = new FileBrowser((const char *)nullptr, nullptr, true);
+    checkText(log.lines, "3 FileBrowser[File Browser]: FileBrowser(): '' cannot be a root folder; nothing is listed\n", "a root without text is named as an empty one, not as a null pointer");
+    delete browser;
+
+    log.lines.clear();
+    browser = new FileBrowser(longPath.c_str());
+    checkText(log.lines, "2 FileBrowser[File Browser]: FileBrowser(): '" + longPath + "' is too long; the browser starts at /\n",
+              "a path too long for an unrestricted browser is a warning that names it, and where the browser starts instead");
+    delete browser;
+    log.lines.clear();
+    browser = new FileBrowser((const char *)nullptr);
+    delete browser;
+    browser = new FileBrowser("/GAMES/../DOCS");
+    delete browser;
+    checkText(log.lines, "", "a path without text, which stands for the top of the card, and one whose .. is resolved log nothing");
+
+    browser = new FileBrowser("/GAMES");
+    browser->setLogger(log);
+    M1Shield.setScreen(browser);
+    log.lines.clear();
+    CHECK(!browser->navigateToDirectory("/NOPE") && holds(log.lines, "0 FileBrowser[File Browser]: _navigateToDirectory(): '/NOPE' is not entered\n"),
+          "a folder the card does not have is a debug line that names it, on the logger of the browser");
+    CHECK(holds(log.lines, "is not entered\n1 ContentScreen[File Browser]: notify(): "), "in front of the line of the notification that gives the reason");
+    log.lines.clear();
+    CHECK(!browser->navigateToDirectory(longPath.c_str()) && holds(log.lines, ("0 FileBrowser[File Browser]: _navigateToDirectory(): '" + longPath + "' is not entered\n").c_str()),
+          "so is a path too long to represent, as it was asked for");
+
+    browser = new FileBrowser("/GAMES", "", true);
+    browser->setLogger(log);
+    M1Shield.setScreen(browser);
+    log.lines.clear();
+    CHECK(!browser->navigateToDirectory("/") && holds(log.lines, "0 FileBrowser[File Browser]: _navigateToDirectory(): '/' is not entered\n"),
+          "and so is a folder outside the root of a restricted browser");
+    log.lines.clear();
+    CHECK(browser->navigateToDirectory("ARCADE") && !holds(log.lines, "is not entered"), "a folder that is entered logs no such line");
+
+    log.mute();
+    M1Shield.setScreen(new BlankScreen());
+    loadCard();
+}
+
 // A text viewer whose page needs more memory than it may take, as on a panel
 // of 800x480, logs why only while 800 bytes lie between the heap and the stack
 static void testNoMemoryLines()
@@ -669,5 +728,6 @@ void testScreenViewers()
     testHexRefresh();
     testStickDiagonal();
     testFileLogs();
+    testRefusedPathLogs();
     testNoMemoryLines();
 }

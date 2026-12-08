@@ -67,6 +67,7 @@ private:
     void _sortEntries();                                                                    // Sort _files: the entry for the folder above first, then the folders, then the files, each in the order of their names
     bool _loadDirectoryContents(bool freshMount);                                           // Load files and directories into _files array; a listing on a mount that was not just made is read once more on a fresh one when it comes back empty
     bool _navigateToDirectory(const String &dir);                                           // Go to a directory and list it; stays where it was if that fails
+    bool _refuseDirectory(const String &path, const __FlashStringHelper *reason);           // Log a debug line with a folder that is not entered, notify the reason and return false
     static void _appendToPath(String &path, const String &name);                            // Extend the path of a folder to that of an entry in it
     bool _normalizePath(const String &path, String &out) const;                             // Normalize a directory path into out, in capitals; false, out untouched, when it is too long to represent
     String _getParentDirectory(const String &path) const;                                   // Get parent directory path
