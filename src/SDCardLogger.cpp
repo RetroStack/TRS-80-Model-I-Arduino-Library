@@ -104,10 +104,11 @@ static bool serialTransmits()
 //
 // Serial is the one output a logger that cannot write has. In a sketch that
 // has not started it nothing is said, as the call would not return once the
-// port is full. The line is an error line as the loggers write them, with the
-// path of the file between the two texts. A logger that was writing says as
-// well that it stopped: it drops every line until begin() succeeds.
-void SDCardLogger::_reportFailure(const __FlashStringHelper *before, const __FlashStringHelper *after, bool stopped) const
+// port is full. The line is an error line as the loggers write them, with
+// detail between the two texts, or the path of the file where detail is
+// nullptr. A logger that was writing says as well that it stopped: it drops
+// every line until begin() succeeds.
+void SDCardLogger::_reportFailure(const __FlashStringHelper *before, const __FlashStringHelper *detail, const __FlashStringHelper *after, bool stopped) const
 {
     if (!serialTransmits())
     {
@@ -117,7 +118,14 @@ void SDCardLogger::_reportFailure(const __FlashStringHelper *before, const __Fla
     Serial.print(_levelPrefix(LOGGER_LEVEL_ERROR));
     Serial.print(F("SDCardLogger: "));
     Serial.print(before);
-    Serial.print(_filename);
+    if (detail != nullptr)
+    {
+        Serial.print(detail);
+    }
+    else
+    {
+        Serial.print(_filename);
+    }
     Serial.print(after);
     if (stopped)
     {
@@ -147,20 +155,14 @@ bool SDCardLogger::begin()
         const SDCardStatus status = SDCard.getStatus();
         if (status != SD_CARD_STATUS_OK)
         {
-            if (serialTransmits())
-            {
-                Serial.print(_levelPrefix(LOGGER_LEVEL_ERROR));
-                Serial.print(F("SDCardLogger: begin(): cannot mount the SD card ("));
-                Serial.print(SDCard.getStatusText(status));
-                Serial.println(F(")"));
-            }
+            _reportFailure(F("begin(): cannot mount the SD card ("), SDCard.getStatusText(status), F(")"), false);
             return false;
         }
     }
     if (_filename[0] == '\0')
     {
         _failure = SD_LOGGER_NO_NAME;
-        _reportFailure(F("begin(): the file name is missing or longer than 31 characters"), F(""), false);
+        _reportFailure(F("begin(): the file name is missing or longer than 31 characters"), nullptr, F(""), false);
         return false;
     }
 
@@ -170,7 +172,7 @@ bool SDCardLogger::begin()
     _failure = opened ? SD_LOGGER_OK : SD_LOGGER_NO_OPEN;
     if (!opened)
     {
-        _reportFailure(F("begin(): cannot open "), (const __FlashStringHelper *)FOR_WRITING, false);
+        _reportFailure(F("begin(): cannot open "), nullptr, (const __FlashStringHelper *)FOR_WRITING, false);
     }
 
     _sessionPending = opened;
@@ -273,12 +275,12 @@ void SDCardLogger::_append(const __FlashStringHelper *prefix, const char *messag
         if (opened)
         {
             _failure = SD_LOGGER_NO_WRITE;
-            _reportFailure(F("write to "), F(" failed"), true);
+            _reportFailure(F("write to "), nullptr, F(" failed"), true);
         }
         else
         {
             _failure = SD_LOGGER_NO_OPEN;
-            _reportFailure(F("cannot open "), (const __FlashStringHelper *)FOR_WRITING, true);
+            _reportFailure(F("cannot open "), nullptr, (const __FlashStringHelper *)FOR_WRITING, true);
         }
     }
 }

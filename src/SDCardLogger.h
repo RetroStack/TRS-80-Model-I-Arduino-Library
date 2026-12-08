@@ -36,7 +36,7 @@ private:
     SDCardLoggerFailure _failure = SD_LOGGER_OK; // Why the file cannot be written; the card is left alone until begin() succeeds
 
     void _append(const __FlashStringHelper *prefix, const char *message);                          // Append the session marker if it is due, the characters held back and, if given, a log line to the file with one open
-    void _reportFailure(const __FlashStringHelper *before, const __FlashStringHelper *after, bool stopped) const; // Say on Serial why the card takes no lines: an error line with the path of the file between two texts held in flash and, if stopped, that no more lines are written until begin() succeeds; nothing while Serial does not transmit
+    void _reportFailure(const __FlashStringHelper *before, const __FlashStringHelper *detail, const __FlashStringHelper *after, bool stopped) const; // Say on Serial why the card takes no lines: an error line with detail, or the path of the file where detail is nullptr, between two texts held in flash and, if stopped, that no more lines are written until begin() succeeds; nothing while Serial does not transmit
 
 protected:
     void _logFormatted(Level level, const char *message) override; // Append a formatted message as one line, unless muted or below the minimum level

@@ -558,6 +558,14 @@ the code. The release commit gives this entry its version, date and title.
   is on and the shield seated, where it named four checksums as for an
   unknown ROM set; the warning for an unknown set asks for its checksums in
   a hardware report on GitHub. Bench check owed.
+- **SD card:** the log lines about the card name it as `Model1`, `Video`
+  and `SDCardLogger` do. When SELECT reads the card again and a
+  `FileBrowser` still cannot list the folder, its debug line reads
+  `actionTaken(): SD card status: no card`, where it read
+  `actionTaken(): the card: no card`. `M1Shield.isSDCardInserted()` logs
+  `cannot mount the SD card` and `the SD card is mounted`, where it logged
+  `cannot mount a card` and `a card is mounted`. Code that compares log
+  text has to follow.
 
 ## 2.3.0 - 6 December 2026 - Smaller Builds
 

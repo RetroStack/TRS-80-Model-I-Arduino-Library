@@ -1309,7 +1309,7 @@ Screen *FileBrowser::actionTaken(ActionTaken action, int8_t offsetX, int8_t offs
         ILogger *logger = getLogger();
         if (_hasErrorState() && ILogger::accepts(logger, ILogger::LOGGER_LEVEL_DEBUG))
         {
-            ILogger::logDebugF(logger, F("FileBrowser[%s]: actionTaken(): the card: %S"), _logName(), SDCard.getStatusText(SDCard.getStatus()));
+            ILogger::logDebugF(logger, F("FileBrowser[%s]: actionTaken(): SD card status: %S"), _logName(), SDCard.getStatusText(SDCard.getStatus()));
         }
         return nullptr;
     }

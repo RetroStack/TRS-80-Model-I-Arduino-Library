@@ -1161,11 +1161,11 @@ bool M1ShieldClass::isSDCardInserted() const
 
     if (cardDetected)
     {
-        ILogger::logDebugF(_logger, F("M1Shield: isSDCardInserted(): a card is mounted"));
+        ILogger::logDebugF(_logger, F("M1Shield: isSDCardInserted(): the SD card is mounted"));
     }
     else
     {
-        ILogger::logDebugF(_logger, F("M1Shield: isSDCardInserted(): cannot mount a card"));
+        ILogger::logDebugF(_logger, F("M1Shield: isSDCardInserted(): cannot mount the SD card"));
     }
 
     return cardDetected;

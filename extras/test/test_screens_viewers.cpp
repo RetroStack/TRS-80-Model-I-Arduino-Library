@@ -572,7 +572,7 @@ static void testFileLogs()
     M1Shield.setScreen(browser);
     CHECK(holds(log.lines, "'/GAMES' is not listed") && cardProbes == 0, "a browser without a card logs the folder, and asks the card nothing more on opening");
     press(FAKE_PIN_SELECT);
-    CHECK(holds(log.lines, "0 FileBrowser[File Browser]: actionTaken(): the card: no card\n") && cardProbes == 1, "SELECT that finds no card again logs what the card says it is");
+    CHECK(holds(log.lines, "0 FileBrowser[File Browser]: actionTaken(): SD card status: no card\n") && cardProbes == 1, "SELECT that finds no card again logs what the card says it is");
     checkText(shown(browser), "File Browser|No SD card", "and the display says what it always did");
 
     log.setMinimumLevel(ILogger::LOGGER_LEVEL_INFO);
@@ -607,6 +607,16 @@ static void testFileLogs()
     press(FAKE_PIN_SELECT);
     fakeCard().failReads = false;
     CHECK(holds(log.lines, "0 TextFileViewer[ZORK.TXT]: _showProblem(): '/GAMES/ZORK.TXT' is not shown\n"), "a file the browser opens logs to the logger of the browser");
+
+    static LogLines &shieldLog = *new LogLines; // M1Shield keeps a reference to it
+    M1Shield.setLogger(shieldLog);
+    fakeCard().inserted = false;
+    M1Shield.isSDCardInserted();
+    fakeCard().inserted = true;
+    M1Shield.isSDCardInserted();
+    shieldLog.mute();
+    checkText(shieldLog.lines, "0 M1Shield: isSDCardInserted(): cannot mount the SD card\n0 M1Shield: isSDCardInserted(): the SD card is mounted\n",
+              "M1Shield names the SD card in its mount lines, as the other classes do");
 
     log.mute();
     loadCard();
