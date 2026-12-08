@@ -630,8 +630,10 @@ size_t Video::write(const uint8_t *buffer, size_t size)
 
     // A line ending by itself is how println() ends what it has just printed.
     // When that text was refused, and said so, the line ending is refused
-    // without saying it a second time. A println() on its own, or one after a
-    // call that went through, is refused with an error of its own.
+    // without saying it a second time. So is every line ending while the last
+    // call of this Video that needed the bus, however long ago, was refused
+    // and the bus is still not mutable: a println() on its own as well. One
+    // after a call that went through is refused with an error of its own.
     if (size == 2 && buffer[0] == '\r' && buffer[1] == '\n' && _refused && !Model1.isMutable())
         return 0;
 

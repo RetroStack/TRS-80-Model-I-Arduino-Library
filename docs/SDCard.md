@@ -51,7 +51,7 @@ and appends to one that is there. A null or an empty path gives a closed
 (`notes.txt`, not `my_notes.text`), and only in a folder that exists.
 
 It does not say why a file did not open. `Model1.dumpMemoryToSD()`,
-`Video.captureToSD()` and `SDCardLogger` end their error line for such a file
+`Video::captureToSD()` and `SDCardLogger` end their error line for such a file
 with `SDCardClass::FOR_WRITING_HINT`, which names the two usual causes:
 `cannot open my_notes.text for writing (8.3 names only, in a folder that exists)`. It is
 one text in flash, which a sketch can log with `%S` as well.
@@ -152,20 +152,20 @@ What it does not cover:
 
 ## How the Library Uses It
 
-| Caller                                                                                                | Call                             | Why                                                                          |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------- |
-| `TextFileViewer` (every page)                                                                         | `open()`                         | Opens one file per operation; the mount is reused                            |
-| `TextFileViewer` (auto-paging check, while a mount is remembered)                                     | `SD.open()`, then `open()` once  | No mount every second for a missing or empty file; `open()` names the cause  |
-| `BinaryFileViewer` (every page)                                                                       | `open()`                         | Same                                                                         |
-| `Model1.dumpMemoryToSD()`, `ROM.dumpROMToSD()`, `ROM.dumpAllROMsToSD()`                               | `remount()`                      | Removes the old file with `SD.remove()` before writing, see above            |
-| `Video.captureToSD()`                                                                                 | `open()`                         | Opens one file per operation; also learns whether the file is already there  |
-| `FileBrowser` (when the screen opens and on `reloadDirectory()`, with a mount remembered)             | `remount()`, then `open()`       | Lists folders, see above                                                     |
-| `FileBrowser` (when the screen opens and on `reloadDirectory()`, with nothing mounted)                | `getStatus()`, then `open()`     | Mounts as `remount()` does, and its message names what stands in the way     |
-| `FileBrowser` (when a folder is entered)                                                              | `open()`                         | The mount is reused once the folder answers; an empty listing remounts once  |
-| `M1Shield.isSDCardInserted()`                                                                         | `remount()`                      | Its answer has to be about the card now                                      |
-| `M1Shield.getSDCardStatus()`                                                                          | `getStatus()`                    | Returns it as it is                                                          |
-| `SDCardLogger::begin()`                                                                               | `remount()`                      | An explicit request to initialise the card                                   |
-| `Model1.dumpMemoryToSD()`, `Video.captureToSD()`, `SDCardLogger::begin()` (after a mount that failed) | `getStatus()`, `getStatusText()` | Name the reason in their error line; the first two only when a logger is set |
+| Caller                                                                                                 | Call                             | Why                                                                          |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------- |
+| `TextFileViewer` (every page)                                                                          | `open()`                         | Opens one file per operation; the mount is reused                            |
+| `TextFileViewer` (auto-paging check, while a mount is remembered)                                      | `SD.open()`, then `open()` once  | No mount every second for a missing or empty file; `open()` names the cause  |
+| `BinaryFileViewer` (every page)                                                                        | `open()`                         | Same                                                                         |
+| `Model1.dumpMemoryToSD()`, `ROM::dumpROMToSD()`, `ROM::dumpAllROMsToSD()`                              | `remount()`                      | Removes the old file with `SD.remove()` before writing, see above            |
+| `Video::captureToSD()`                                                                                 | `open()`                         | Opens one file per operation; also learns whether the file is already there  |
+| `FileBrowser` (when the screen opens and on `reloadDirectory()`, with a mount remembered)              | `remount()`, then `open()`       | Lists folders, see above                                                     |
+| `FileBrowser` (when the screen opens and on `reloadDirectory()`, with nothing mounted)                 | `getStatus()`, then `open()`     | Mounts as `remount()` does, and its message names what stands in the way     |
+| `FileBrowser` (when a folder is entered)                                                               | `open()`                         | The mount is reused once the folder answers; an empty listing remounts once  |
+| `M1Shield.isSDCardInserted()`                                                                          | `remount()`                      | Its answer has to be about the card now                                      |
+| `M1Shield.getSDCardStatus()`                                                                           | `getStatus()`                    | Returns it as it is                                                          |
+| `SDCardLogger::begin()`                                                                                | `remount()`                      | An explicit request to initialise the card                                   |
+| `Model1.dumpMemoryToSD()`, `Video::captureToSD()`, `SDCardLogger::begin()` (after a mount that failed) | `getStatus()`, `getStatusText()` | Name the reason in their error line; the first two only when a logger is set |
 
 ## The SD Library in a Build
 
@@ -180,8 +180,8 @@ A sketch without any of them leaves out `SDCard`, `SDCardLogger`, the file viewe
 These methods of other classes write to or ask the card through `SDCard`, so they need the include as well:
 
 - `Model1.dumpMemoryToSD()`, `dumpMemoryToSDF()`
-- `ROM.dumpROMToSD()`, `dumpROMToSDF()`, `dumpAllROMsToSD()`, `dumpAllROMsToSDF()`
-- `Video.captureToSD()`, `captureToSDF()`
+- `ROM::dumpROMToSD()`, `dumpROMToSDF()`, `dumpAllROMsToSD()`, `dumpAllROMsToSDF()`
+- `Video::captureToSD()`, `captureToSDF()`
 - `M1Shield.isSDCardInserted()`, `M1Shield.getSDCardStatus()`
 
 A sketch that calls one of them without the include does not link. The error names the function that says what is missing:

@@ -224,8 +224,8 @@ the code. The release commit gives this entry its version, date and title.
   but let an empty one through to the bus check. Without the bus the call
   was refused as `bus is not mutable`; with it, `Model1` refused the name in
   its own log and the ROM logged `ROM A not written to ` with no name. An
-  empty name is now refused before the ROM index and the bus are checked,
-  as `Model1.dumpMemoryToSD()` and `Video.captureToSD()` refuse it:
+  empty name is now refused before the ROM number and the bus are checked,
+  as `Model1.dumpMemoryToSD()` and `Video::captureToSD()` refuse it:
   `ROM: dumpROMToSD(): filename is empty`. The result is `false` as before.
 - **ROM:** the table of `identifyROM()` had an entry "LI v1.2" that no
   machine could match: it named 0x5D0C for ROM A and 0x99C2 for ROM B, the
@@ -595,6 +595,30 @@ the code. The release commit gives this entry its version, date and title.
   `navigateToDirectory()`, and `CompositeLogger::removeLogger()` say what
   they do and return, and `docs/README.md` no longer credits `FileBrowser`
   with detecting file types: it picks the viewer by the extension.
+- **Docs:** stale claims swept after the release's changes, so that no page
+  repeats what one of them made untrue. `docs/PinMapping.md` names the warning
+  of `activateTestSignal()` about TEST* or WAIT* read low beside the one about
+  pin 17, `docs/Video.md` says which line ending is refused without an error,
+  and `docs/ConsoleScreen.md` that a text background of the text's own color
+  is not drawn, on any panel. `docs/ContentScreen.md` says that the `String`
+  forms of the dialogs copy nothing themselves and that `[S] Retry` reads the
+  file again in a viewer, `docs/Troubleshooting.md` that `was...Pressed()` and
+  `is...Pressed()` read the buttons without `M1Shield.loop()`, and
+  `Code-Structure.md` that `Display_SSD1306` on I2C fails without a panel.
+  `docs/README.md` and the project standard name `FormatLogger`, and the
+  standard lists all that `test_version` compares. The README of
+  `ComprehensiveLoggerScreen` names `replayLogBuffer()` and a buffer that
+  found no memory, that of the ContentScreen examples the bar of a
+  `ButtonScreen` as the place of the dialogs, and the timestamped sample of
+  `docs/SerialLogger.md` no longer puts a refused read in the second of a
+  warning that TEST* is active. The README files of both text viewer examples
+  list `[^v] Retry` in their controls, and the `ROMDumper` bench check expects
+  six files, `VIDEO.BIN` among them. `docs/SDCard.md`, `docs/ROM.md` and the
+  notes of the native tests write `Video::captureToSD()` and the other methods
+  of a class with `::`, where they called them on the class name, and
+  `CONTRIBUTING.md` writes `Model1.dumpMemoryToSD()` on the object. The
+  comments of `Keyboard::update()`, of the line ending in `Video.cpp` and of
+  `UI_HINT_RETRY` say what the code does as well.
 
 ### Added
 
@@ -852,8 +876,8 @@ the code. The release commit gives this entry its version, date and title.
   volume. A good card put in after an exFAT or a blank one is listed then as
   well, where it read as "No SD card" until a reset or a call of
   `getStatus()`. An empty slot still costs its two seconds once; a card in the
-  slot is initialised once more than before. The debug line `actionTaken(): SD
-  card status: ...` is gone: it asked the card a second time, two more seconds
+  slot is initialised once more than before. The debug line `actionTaken():
+  the card: ...` is gone: it asked the card a second time, two more seconds
   for an empty slot, for what the message now names. `UITexts.h` has the texts
   as `UI_TEXT_CARD_ERROR` and `UI_TEXT_NO_FAT`, before `UI_TEXT_SHOWN_OF`. The
   viewers say "No SD card" as before. Bench check owed.
@@ -892,14 +916,11 @@ the code. The release commit gives this entry its version, date and title.
   is on and the shield seated, where it named four checksums as for an
   unknown ROM set; the warning for an unknown set asks for its checksums in
   a hardware report on GitHub. Bench check owed.
-- **SD card:** the log lines about the card name it as `Model1`, `Video`
-  and `SDCardLogger` do. When SELECT reads the card again and a
-  `FileBrowser` still cannot list the folder, its debug line reads
-  `actionTaken(): SD card status: no card`, where it read
-  `actionTaken(): the card: no card`. `M1Shield.isSDCardInserted()` logs
-  `cannot mount the SD card` and `the SD card is mounted`, where it logged
-  `cannot mount a card` and `a card is mounted`. Code that compares log
-  text has to follow.
+- **SD card:** the log lines of `M1Shield` about the card name it as
+  `Model1`, `Video` and `SDCardLogger` do: `M1Shield.isSDCardInserted()`
+  logs `cannot mount the SD card` and `the SD card is mounted`, where it
+  logged `cannot mount a card` and `a card is mounted`. Code that compares
+  log text has to follow.
 - **Log lines:** the line that counts the lines about a failed allocation
   that were skipped for want of memory starts with a class and a function,
   as every other line of the library does:
@@ -911,7 +932,7 @@ the code. The release commit gives this entry its version, date and title.
   writing names the two usual causes, which the SD library does not tell
   apart: `Model1: dumpMemoryToSD(): cannot open DUMP.BIN for writing (8.3
   names only, in a folder that exists)`, where it ended in `for writing`.
-  `Video.captureToSD()` and `SDCardLogger` end theirs the same way,
+  `Video::captureToSD()` and `SDCardLogger` end theirs the same way,
   `SDCardLogger` also in the line about a card that was pulled while it
   wrote. The ending is one text in flash, `SDCardClass::FOR_WRITING_HINT`,
   which a sketch can log as well. Code that compares log text has to follow.

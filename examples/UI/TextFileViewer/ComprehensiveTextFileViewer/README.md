@@ -34,6 +34,7 @@ The sketch does not activate the joystick. Menu and viewers show their hints in 
 | Menu | `[S] Open` | SELECT, LEFT, RIGHT | Open the selected file |
 | Menu | | MENU | Nothing: the menu is the first screen |
 | Viewer | `[^v] Page` | UP, DOWN | Previous or next page |
+| Viewer | `[^v] Retry` | UP, DOWN | Count the file again while it has no page: after an error, or for an empty file |
 | Viewer | `[<>] Scroll` | LEFT, RIGHT | Move the view sideways |
 | Viewer | `[S] Auto` | SELECT, joystick press | Switch auto-paging on or off |
 | Viewer | `[M] Back` | MENU | Back to the menu |

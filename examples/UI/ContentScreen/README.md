@@ -26,7 +26,7 @@ What it gives a screen:
 - An optional second content area below the first one.
 - `setBackScreen()`: where the MENU button leads, for the classes that offer a way back.
 
-A small display (128 pixels or less in either dimension) has a header of one line and no footer, except the bar of a `ButtonScreen`. Notifications and dialogs use the bottom of the content area there.
+A small display (128 pixels or less in either dimension) has a header of one line and no footer, except the bar of a `ButtonScreen`. Notifications and dialogs use the bottom of the content area there, and the bar under a `ButtonScreen`.
 
 ## Controls
 

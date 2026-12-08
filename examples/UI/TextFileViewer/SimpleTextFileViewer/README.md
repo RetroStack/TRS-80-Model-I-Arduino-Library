@@ -24,6 +24,7 @@ The sketch calls `M1Shield.activateJoystick()`, so the joystick pages and scroll
 | Hint | Input | Action |
 | --- | --- | --- |
 | `[^v] Page` | UP, DOWN | Previous or next page |
+| `[^v] Retry` | UP, DOWN | Count the file again while it has no page: after an error, or for an empty file |
 | `[<>] Scroll` | LEFT, RIGHT | Move the view sideways; only where a line of the page is longer than the display |
 | `[S] Auto` | SELECT, joystick press | Switch auto-paging on or off |
 

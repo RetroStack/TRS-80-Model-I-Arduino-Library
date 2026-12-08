@@ -16,7 +16,7 @@ A `LoggerScreen` with a buffer: lines that were logged before the screen was sho
 3. Waits two seconds and makes the logger the screen. The ten lines are printed with the times at which they were logged, or as many of the newest as fit one page.
 4. Logs a new line every four seconds, in a cycle of six messages over the four levels: among them the free memory and the uptime, measured, and a temperature warning and a sensor error, made up and marked "(demo)". After 30 lines it logs "Session complete - restarting message cycle" and counts from the start again.
 
-The buffer always holds the 15 newest lines; Serial shows how many it holds after every new line. The buffer is printed only when the screen opens, the newest lines that fit one page, and this sketch opens it once: the buffer belongs to the screen and goes with it when another screen takes over.
+The buffer holds the 15 newest lines, where it found the memory for 15, as the `Log buffer:` line says; Serial shows how many it holds after every new line. The screen prints the buffer when it opens, the newest lines that fit one page, and again on `replayLogBuffer()`, which this sketch does not call. It opens the screen once: the buffer belongs to the screen and goes with it when another screen takes over.
 
 ## Controls
 

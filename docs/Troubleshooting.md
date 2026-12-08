@@ -85,7 +85,7 @@ Open the serial monitor at 115200 baud and reset the board.
 
 The buttons and the stick reach a screen through `M1Shield.loop()`, which reads them and hands what they amount to to the screen's `actionTaken()`. Go through these in order:
 
-1. **`M1Shield.loop()` runs in every pass of the sketch's `loop()`.** The inputs are read only while it runs. A `delay()` or another wait in `loop()` stops them for its length, see [Input Timing](M1Shield.md#input-timing).
+1. **`M1Shield.loop()` runs in every pass of the sketch's `loop()`.** A screen gets the inputs only while it runs: they are read then, and otherwise only by a `was...Pressed()` or `is...Pressed()` method that the sketch calls, which reads the pins itself. A `delay()` or another wait in `loop()` stops them for its length, see [Input Timing](M1Shield.md#input-timing).
 2. **A screen is set.** Without one, `M1Shield.loop()` returns before it reads a button or the stick. A screen that `new (std::nothrow)` could not create is refused: `M1Shield.setScreen()` returns `false` and logs `M1Shield: setScreen(): screen is null; the current screen stays`.
 3. **The joystick is active.** The stick and its push button reach the screen only after `M1Shield.activateJoystick()`. Until then the screen gets neither, and the offsets that `actionTaken()` receives are 0.
 4. **The button was let go after the screen changed.** A button, or a direction of the stick, that is still held when a new screen takes over sends nothing to that screen. It acts once it has been let go (the stick: has been at the center) and is pressed again. A `FileBrowser` does the same when it changes folders.

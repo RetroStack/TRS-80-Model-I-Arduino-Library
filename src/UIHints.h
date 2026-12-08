@@ -26,7 +26,7 @@ enum UIHint : uint8_t
     UI_HINT_ENDS,   // Left goes to the first page and right to the last one
     UI_HINT_SELECT, // The select button activates the selected item
     UI_HINT_OPEN,   // The select button opens the selected file or folder
-    UI_HINT_RETRY,  // The select button reads the card again
+    UI_HINT_RETRY,  // The select button reads the card or the file again
     UI_HINT_AUTO,   // The select button switches auto-paging on and off
     UI_HINT_PAUSE,  // Left holds the timeout of a console page that waits to be turned
     UI_HINT_NEXT,   // Right turns a console page that waits

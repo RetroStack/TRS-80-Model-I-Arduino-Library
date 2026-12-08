@@ -28,7 +28,7 @@ public:
     void setLogger(ILogger &logger); // Set logger for debugging output
     ILogger *getLogger() const;      // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
 
-    bool update(); // Update keyboard state by reading current values; false if refused, and the state stays as it is
+    bool update(); // Update keyboard state by reading current values, reporting no change; false if refused, and the state stays as it is
 
     bool isKeyPressed() const;                                            // Check if any key is currently pressed; false if refused
     bool isKeyPressed(uint8_t row, uint8_t column) const;                 // Check if the key at a row and column (0-7 each) is pressed now, leaving changes() as it is; false if refused or out of range

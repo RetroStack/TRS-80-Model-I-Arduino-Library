@@ -212,7 +212,7 @@ replaced, so the file always holds exactly one image. Both return `false` if
 the file name is null or empty, the ROM number is above 3, the bus is not mutable, the
 card cannot be mounted, the file cannot be replaced or opened, or a write is
 short. The file name and the ROM number are checked first, before the bus, as
-`Model1.dumpMemoryToSD()` and `Video.captureToSD()` check theirs: a null or
+`Model1.dumpMemoryToSD()` and `Video::captureToSD()` check theirs: a null or
 empty name is refused with one error that says so, whether the bus is taken
 or not. The bus is checked before the card: a dump that is refused because
 the bus is not mutable logs one error and leaves an existing file as it is.

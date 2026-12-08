@@ -104,7 +104,7 @@ With `setTimestampEnabled(true)`:
 00:00:02 [DBUG] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 to video.bin
 00:00:02 [INFO] Model1: dumpMemoryToSD(): 1024 bytes from 0x3C00 written to video.bin
 00:01:17 [WARN] Model1: activateTestSignal(): TEST* is already active
-00:01:17 [ERR ] Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal() first
+00:02:40 [ERR ] Model1: readMemory(): bus is not mutable; call Model1.activateTestSignal() first
 ```
 
 The messages are lines the library logs. It starts each of its messages with the name of the class that logs it, or with `utils` for a helper function that is no member of a class, as in `utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: 2`.

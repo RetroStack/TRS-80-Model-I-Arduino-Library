@@ -19,7 +19,7 @@ private:
     uint8_t _loggerCount;                 // Current number of registered loggers
     bool _forwarding = false;             // True while this logger forwards to its loggers; what comes back to it in that time is dropped
 
-    uint8_t _indexOf(const ILogger *logger) const;              // Index of a logger in the list; the number of loggers when it is not registered
+    uint8_t _indexOf(const ILogger *logger) const; // Index of a logger in the list; the number of loggers when it is not registered
 
 protected:
     void _logFormatted(Level level, const char *message) override; // Forward a formatted message to all registered loggers, unless muted or below the minimum level
