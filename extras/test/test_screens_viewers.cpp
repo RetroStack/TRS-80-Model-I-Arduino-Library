@@ -33,17 +33,6 @@ static bool holds(const std::string &text, const char *part)
     return text.find(part) != std::string::npos;
 }
 
-// How often a text holds another one
-static unsigned countOf(const std::string &text, const char *part)
-{
-    unsigned count = 0;
-    for (size_t at = text.find(part); at != std::string::npos; at = text.find(part, at + 1))
-    {
-        count++;
-    }
-    return count;
-}
-
 // A text viewer that follows its file once a second while auto-paging
 static void testTextFollow()
 {
@@ -524,26 +513,6 @@ static void testStickDiagonal()
     loadCard();
 }
 
-// A logger that keeps each line it is given, as "level message" and a line feed
-class LogLines : public ILogger
-{
-public:
-    std::string lines;
-
-    void info(const char *, ...) override {}
-    void warn(const char *, ...) override {}
-    void err(const char *, ...) override {}
-    void debug(const char *, ...) override {}
-    size_t write(uint8_t) override { return 1; }
-    size_t write(const uint8_t *, size_t size) override { return size; }
-
-protected:
-    void _logFormatted(Level level, const char *message) override
-    {
-        lines += std::to_string((int)level) + " " + message + "\n";
-    }
-};
-
 // Times the card was asked for itself, below the file system, as
 // SDCard.getStatus() does; it never answers, as an empty slot does not
 static unsigned cardProbes = 0;
@@ -561,7 +530,7 @@ static void testFileLogs()
 
     startShield("A", 320, 240);
     loadCard();
-    static LogLines &log = *new LogLines; // The screens keep a reference to it
+    static KeptLines &log = *new KeptLines; // The screens keep a reference to it
     sd2CardAnswer() = probeEmptySlot;
     cardProbes = 0;
 
@@ -644,7 +613,7 @@ static void testFileLogs()
     fakeCard().failReads = false;
     CHECK(holds(log.lines, "0 TextFileViewer[ZORK.TXT]: _showProblem(): '/GAMES/ZORK.TXT' is not shown\n"), "a file the browser opens logs to the logger of the browser");
 
-    static LogLines &shieldLog = *new LogLines; // M1Shield keeps a reference to it
+    static KeptLines &shieldLog = *new KeptLines; // M1Shield keeps a reference to it
     M1Shield.setLogger(shieldLog);
     fakeCard().inserted = false;
     M1Shield.isSDCardInserted();
@@ -667,7 +636,7 @@ static void testRefusedPathLogs()
 
     startShield("A", 320, 240);
     loadCard();
-    static LogLines &log = *new LogLines; // M1Shield and the screens keep a reference to it
+    static KeptLines &log = *new KeptLines; // M1Shield and the screens keep a reference to it
     M1Shield.setLogger(log);
     const std::string longPath = "/" + std::string(130, 'X');
 
@@ -726,7 +695,7 @@ static void testNoMemoryLines()
     startShield("A", 800, 480);
     loadCard();
     fakeCard().addFile("/BIG.TXT", numberedLines(100, "\n"));
-    static LogLines &log = *new LogLines; // The screens keep a reference to it
+    static KeptLines &log = *new KeptLines; // The screens keep a reference to it
 
     fakeHeapStackGap() = 799;
     TextFileViewer *viewer = new TextFileViewer("/BIG.TXT");

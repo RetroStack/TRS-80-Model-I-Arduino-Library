@@ -387,7 +387,7 @@ The files under `stub/` stand in for the Arduino core, the two libraries the sou
 
 `content_area.h` works out the content area of a `ContentScreen` on a display of a size from `uiChrome()` and `RenderTarget::isSmallSize()`, which are header-only, for `test_UITheme.cpp` and `test_utils.cpp`, which do not build the screens.
 
-What one test alone needs is defined in that test: `test_loggers.cpp` has the `Serial` port and its own `millis()`, and `test_screens.h` has the probe screens, the helpers that press a button and `KeptLines`, a logger that keeps each line with its level.
+What one test alone needs is defined in that test: `test_loggers.cpp` has the `Serial` port and its own `millis()`, and `test_screens.h` has the probe screens, the helpers that press a button, `countOf()`, which counts how often a text of calls holds a part, `printedText()`, the text of a print call, and two loggers: `QuietLogger`, which keeps no line, and `KeptLines`, built on it, which keeps each line with its level.
 
 `utils.cpp` guards its inline AVR assembly behind `#ifdef __AVR__`, so the translation unit compiles on the host untouched.
 

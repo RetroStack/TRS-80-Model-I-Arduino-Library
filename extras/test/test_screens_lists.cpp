@@ -162,21 +162,10 @@ static std::string printedOn(const std::string &calls, char display, int fromY)
         }
         if (quote != std::string::npos && y >= fromY)
         {
-            texts += (texts.empty() ? "" : "|") + line.substr(quote + 8, line.size() - quote - 9);
+            texts += (texts.empty() ? "" : "|") + printedText(line, quote);
         }
     }
     return texts;
-}
-
-// How often a word stands in a string of calls
-static size_t occurrences(const std::string &calls, const char *word)
-{
-    size_t count = 0;
-    for (size_t at = calls.find(word); at != std::string::npos; at = calls.find(word, at + 1))
-    {
-        count++;
-    }
-    return count;
 }
 
 static void testDeletedOpen()
@@ -264,12 +253,7 @@ static void testMenuPreselect()
     menu->setFromFlash(flashItems, 5, 3);
     const std::string fromFlash = takeCalls();
     CHECK(menu->selected() == 3 && itemsOf(menu, 5) == "Zero|One|Two|Three|Four", "items from flash on an open menu are copied, with item 3 selected");
-    size_t rowsOfThree = 0;
-    for (size_t at = fromFlash.find(" print \"Three\""); at != std::string::npos; at = fromFlash.find(" print \"Three\"", at + 1))
-    {
-        rowsOfThree++;
-    }
-    CHECK(rowsOfThree == 1 && fromFlash == fromRam, "and the menu is drawn once, as the same items from RAM draw it");
+    CHECK(countOf(fromFlash, " print \"Three\"") == 1 && fromFlash == fromRam, "and the menu is drawn once, as the same items from RAM draw it");
 
     menu->setFromNullArray(5, 3);
     const std::string fromNullArray = takeCalls();
@@ -295,8 +279,8 @@ static void testMenuStepRows()
     press(FAKE_PIN_DOWN);
     std::string step = takeCalls();
     checkText(printedOn(step, 'A', 36), "  |Zero|> |One", "a step that stays on the page draws the row it leaves and the row it selects, and no other");
-    CHECK(occurrences(step, " 318 26 ") == 2 && step.find("A fillRect 151 193 3 3") == std::string::npos, "two rows are filled, and the dots below the page are not drawn again");
-    CHECK(step.find("A print \"2/8\"") != std::string::npos && occurrences(step, "A display") == 1, "the header shows the new position, and the panel is pushed once");
+    CHECK(countOf(step, " 318 26 ") == 2 && step.find("A fillRect 151 193 3 3") == std::string::npos, "two rows are filled, and the dots below the page are not drawn again");
+    CHECK(step.find("A print \"2/8\"") != std::string::npos && countOf(step, "A display") == 1, "the header shows the new position, and the panel is pushed once");
     press(FAKE_PIN_UP);
     checkText(printedOn(takeCalls(), 'A', 36), "> |Zero|  |One", "a step up draws the same two rows");
 
@@ -751,7 +735,7 @@ static void testBrowserRoot()
     std::string calls = takeCalls();
     CHECK(calls.find("A setCursor 34 32\nA print \"No SD card\"") != std::string::npos && calls.find("A setCursor 40 42\nA print \"[S]Retry\"") != std::string::npos,
           "on a panel without a footer the hint that leaves the error stands one line under the message, in its compact form");
-    CHECK(occurrences(calls, "[S]Retry") == 1, "and is drawn once in a frame");
+    CHECK(countOf(calls, "[S]Retry") == 1, "and is drawn once in a frame");
     small->setBackScreen([](void *) -> Screen * { return nullptr; });
     checkText(printedOn(takeCalls(), 'A', 10), "[M]Back [S]Retry", "a back screen set while the error shows puts its hint on the line at once");
     small->refreshMenu();
@@ -894,18 +878,6 @@ static void testBrowserCard()
     fakeCard().inserted = true;
     fakeCard().fat32 = false;
 }
-
-// A logger that takes every line and keeps none
-class QuietLogger : public ILogger
-{
-public:
-    void info(const char *, ...) override {}
-    void warn(const char *, ...) override {}
-    void err(const char *, ...) override {}
-    void debug(const char *, ...) override {}
-    size_t write(uint8_t) override { return 1; }
-    size_t write(const uint8_t *, size_t size) override { return size; }
-};
 
 // What a browser keeps across a file view: it is rebuilt when MENU leads back
 static void testBrowserBack()
@@ -1190,13 +1162,7 @@ static void testBrowserExtensionResults()
 // How often the calls a test took print a text
 static std::string printsOf(const std::string &calls, const char *text)
 {
-    const std::string call = std::string(" print \"") + text + "\"\n";
-    unsigned count = 0;
-    for (size_t at = calls.find(call); at != std::string::npos; at = calls.find(call, at + 1))
-    {
-        count++;
-    }
-    return std::to_string(count);
+    return std::to_string(countOf(calls, std::string(" print \"") + text + "\"\n"));
 }
 
 // A listing that is drawn with the row it selects, once

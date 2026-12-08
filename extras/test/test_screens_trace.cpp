@@ -88,11 +88,7 @@ namespace
     // Time passing, with M1Shield looking every 50 ms
     void wait(unsigned long ms)
     {
-        for (unsigned long waited = 0; waited < ms; waited += 50)
-        {
-            fakeAdvance(50);
-            M1Shield.loop();
-        }
+        idle(ms);
         flush("wait " + std::to_string(ms) + " ms");
     }
 

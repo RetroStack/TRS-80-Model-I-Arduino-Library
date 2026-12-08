@@ -46,6 +46,13 @@ inline std::string takeEvents()
     return text;
 }
 
+// The text a recorded call printed, behind the ` print "` found at quote and
+// before the closing quote
+inline std::string printedText(const std::string &call, size_t quote)
+{
+    return call.substr(quote + 8, call.size() - quote - 9);
+}
+
 // The calls the displays recorded so far, a line each, and forget them. With
 // textsOnly, the texts that were drawn alone, as "File Browser|> |GAMES".
 inline std::string takeCalls(bool textsOnly = false)
@@ -60,7 +67,7 @@ inline std::string takeCalls(bool textsOnly = false)
         }
         else if (quote != std::string::npos)
         {
-            text += (text.empty() ? "" : "|") + call.substr(quote + 8, call.size() - quote - 9);
+            text += (text.empty() ? "" : "|") + printedText(call, quote);
         }
     }
     gfxCalls().clear();
@@ -68,6 +75,17 @@ inline std::string takeCalls(bool textsOnly = false)
 }
 
 inline std::string takeTexts() { return takeCalls(true); }
+
+// How often a text, such as a text of calls, holds another one
+inline size_t countOf(const std::string &text, const std::string &part)
+{
+    size_t count = 0;
+    for (size_t at = text.find(part); at != std::string::npos; at = text.find(part, at + 1))
+    {
+        count++;
+    }
+    return count;
+}
 
 // The panel of these tests is 320x240, and its footer starts at this row
 const int16_t FOOTER_TOP = 208;
@@ -89,7 +107,7 @@ inline std::string takeTextsOf(int16_t fromY, int16_t toY)
         }
         else if (quote != std::string::npos && y >= fromY && y < toY)
         {
-            text += (text.empty() ? "" : "|") + call.substr(quote + 8, call.size() - quote - 9);
+            text += (text.empty() ? "" : "|") + printedText(call, quote);
         }
     }
     gfxCalls().clear();
@@ -122,18 +140,23 @@ inline void checkText(const std::string &actual, const std::string &expected, co
     }
 }
 
-// A logger that keeps each line it is given, as "level message" and a line feed
-class KeptLines : public ILogger
+// A logger that takes every line and keeps none
+class QuietLogger : public ILogger
 {
 public:
-    std::string lines;
-
     void info(const char *, ...) override {}
     void warn(const char *, ...) override {}
     void err(const char *, ...) override {}
     void debug(const char *, ...) override {}
     size_t write(uint8_t) override { return 1; }
     size_t write(const uint8_t *, size_t size) override { return size; }
+};
+
+// A logger that keeps each line it is given, as "level message" and a line feed
+class KeptLines : public QuietLogger
+{
+public:
+    std::string lines;
 
 protected:
     void _logFormatted(Level level, const char *message) override

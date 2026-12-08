@@ -35,17 +35,6 @@ static ProbeScreen *openProbe(const char *name)
     return probe;
 }
 
-// Lines of a text of calls that hold a word
-static size_t countLines(const std::string &calls, const char *word)
-{
-    size_t count = 0;
-    for (size_t at = calls.find(word); at != std::string::npos; at = calls.find(word, at + 1))
-    {
-        count++;
-    }
-    return count;
-}
-
 // Cut the first render pass off a text of calls: the lines up to and with
 // the first push to a display
 static std::string cutPass(std::string &calls)
@@ -69,7 +58,7 @@ static void testScreenOnShield()
     checkText(takeEvents(), "Probe open", "its open() is called once");
 
     const std::string frame = takeCalls();
-    CHECK(frame.find("A setTextWrap 0\nA fillScreen 0000\n") == 0 && frame.rfind("A display\n") == frame.size() - 10 && countLines(frame, "A display") == 1,
+    CHECK(frame.find("A setTextWrap 0\nA fillScreen 0000\n") == 0 && frame.rfind("A display\n") == frame.size() - 10 && countOf(frame, "A display") == 1,
           "opening draws the screen in one pass: text wrap off, the display cleared, and one push at the end");
     probe->refresh();
     checkText(takeTexts(), "Probe|Probe", "the texts of a frame are the title in the header and the content of the screen");
@@ -102,7 +91,7 @@ static void testScreenOnShield()
     const std::string both = takeCalls();
     CHECK(both.find("B setTextWrap 0\nB fillScreen 0000\nB fillRect 0 0 128 9 0001\n") == 0 && both.find("B display\nA setTextWrap 0\nA fillScreen 0000\nA fillRect 0 0 320 34 07E0\n") != std::string::npos,
           "a frame is drawn on every display in turn, the primary last, each laid out for its own size and in its own colors; the lit header of the 1-bit panel leaves its last row dark");
-    CHECK(countLines(both, "B display") == 1 && countLines(both, "A display") == 1 && both.rfind("A display\n") == both.size() - 10, "and each display is pushed once, when its frame is whole");
+    CHECK(countOf(both, "B display") == 1 && countOf(both, "A display") == 1 && both.rfind("A display\n") == both.size() - 10, "and each display is pushed once, when its frame is whole");
     M1Shield.getRenderManager().removeRenderTarget(&second);
 }
 
@@ -319,7 +308,7 @@ static void testBackScreen()
     console->setBackScreen(backFactory);
     checkText(takeTexts(), "[M] Back", "a screen that shows control hints names the menu button in its footer once it leads back");
     console->setBackScreen(nullptr);
-    CHECK(countLines(takeCalls(), "print") == 0, "and no longer when it does not");
+    CHECK(countOf(takeCalls(), "print") == 0, "and no longer when it does not");
 }
 
 // A probe that hands out the protected helpers that fit a text to a width
@@ -700,7 +689,7 @@ static void testLoggerReplayLogged()
     CHECK(mirror.logger == nullptr, "a push of the replay logs a line to the screen");
     CHECK(onA.find("First of the lines kept") != std::string::npos && onA.find("Second of the lines kept") != std::string::npos,
           "the two lines the full buffer holds are replayed whole, though the line logged during the replay would have taken the place of the first");
-    CHECK(countLines(onA + textOn(calls, "M"), "logged by a push") == 1, "the line logged during the replay is drawn once, by the push that logged it, and is not replayed from the buffer");
+    CHECK(countOf(onA + textOn(calls, "M"), "logged by a push") == 1, "the line logged during the replay is drawn once, by the push that logged it, and is not replayed from the buffer");
     CHECK(logger->getLogBufferCount() == 2, "the buffer still holds its two lines");
 
     M1Shield.getRenderManager().removeRenderTarget(&mirror);
@@ -1153,7 +1142,7 @@ static void testConfirm()
     tapePress(50, FAKE_PIN_SELECT);
     probe->confirm("Delete file?");
     calls = takeCalls();
-    CHECK(countLines(calls, "B print \"Delete file?\"") == 1 && countLines(calls, "A print \"Delete file?\"") == 1 && countLines(calls, "B display") == 2 && countLines(calls, "A display") == 2 &&
+    CHECK(countOf(calls, "B print \"Delete file?\"") == 1 && countOf(calls, "A print \"Delete file?\"") == 1 && countOf(calls, "B display") == 2 && countOf(calls, "A display") == 2 &&
               calls.find("A print") > calls.find("B display"),
           "with a second panel the dialog is drawn on each display and taken off each again, the primary last, with a push each time");
     M1Shield.getRenderManager().removeRenderTarget(&second);
@@ -1179,14 +1168,14 @@ static void testRefreshInsidePass()
                            M1Shield.getGFX().fillRect(0, 0, 4, 4, 0xF800);
                            M1Shield.display(); });
     const std::string calls = takeCalls();
-    CHECK(countLines(calls, "A display") == 1 && countLines(calls, "B display") == 1,
+    CHECK(countOf(calls, "A display") == 1 && countOf(calls, "B display") == 1,
           "each display is pushed once, by the pass, and not a second time from inside it");
     CHECK(calls.find("B fillRect 0 0 4 4 F800\nB display\n") != std::string::npos && calls.rfind("A fillRect 0 0 4 4 F800\nA display\n") == calls.size() - 34,
           "and each push comes when the frame of its display is whole, after what the pass drew over the screen");
 
     probe->refresh();
     const std::string own = takeCalls();
-    CHECK(countLines(own, "A display") == 1 && countLines(own, "B display") == 1, "outside a pass refresh() pushes each display itself, once");
+    CHECK(countOf(own, "A display") == 1 && countOf(own, "B display") == 1, "outside a pass refresh() pushes each display itself, once");
 
     // A console written to and cleared inside a pass, as a logger that
     // draws does from inside one
@@ -1199,7 +1188,7 @@ static void testRefreshInsidePass()
                            M1Shield.getGFX().fillRect(0, 0, 4, 4, 0xF800);
                            M1Shield.display(); });
     std::string calls2 = takeCalls();
-    CHECK(countLines(calls2, "A display") == 1 && countLines(calls2, "B display") == 1 && calls2.find("B print \"x\"") != std::string::npos &&
+    CHECK(countOf(calls2, "A display") == 1 && countOf(calls2, "B display") == 1 && calls2.find("B print \"x\"") != std::string::npos &&
               calls2.find("B fillRect 0 0 4 4 F800\nB display\n") != std::string::npos,
           "print() on a console inside a pass draws on the target of the pass, and each display is pushed once, by the pass, when its frame is whole");
     M1Shield.renderAll([console]
@@ -1207,13 +1196,13 @@ static void testRefreshInsidePass()
                            console->cls();
                            M1Shield.display(); });
     calls2 = takeCalls();
-    CHECK(countLines(calls2, "A display") == 1 && countLines(calls2, "B display") == 1, "and so does cls()");
+    CHECK(countOf(calls2, "A display") == 1 && countOf(calls2, "B display") == 1, "and so does cls()");
     console->print("y");
     calls2 = takeCalls();
-    CHECK(countLines(calls2, "A display") == 1 && countLines(calls2, "B display") == 1, "outside a pass print() pushes each display itself, once");
+    CHECK(countOf(calls2, "A display") == 1 && countOf(calls2, "B display") == 1, "outside a pass print() pushes each display itself, once");
     console->cls();
     calls2 = takeCalls();
-    CHECK(countLines(calls2, "A display") == 1 && countLines(calls2, "B display") == 1, "and so does cls()");
+    CHECK(countOf(calls2, "A display") == 1 && countOf(calls2, "B display") == 1, "and so does cls()");
 
     M1Shield.getRenderManager().removeRenderTarget(&second);
     M1Shield.setScreen(new BlankScreen());
@@ -1408,7 +1397,7 @@ static void testStringWithoutText()
 
     probe->_setErrorState(String::invalid());
     std::string calls = takeCalls();
-    CHECK(!probe->_hasErrorState() && calls.find(lineOf("_setErrorState")) == 0 && countLines(calls, " log ") == 1,
+    CHECK(!probe->_hasErrorState() && calls.find(lineOf("_setErrorState")) == 0 && countOf(calls, " log ") == 1,
           "_setErrorState() clears the error, as nullptr does, and logs one line that the String has no text");
 
     probe->alert(String::invalid());
@@ -1426,7 +1415,7 @@ static void testStringWithoutText()
     takeCalls();
     CHECK(probe->confirm(String("Delete?"), String::invalid(), String("OK")) == CONFIRM_RIGHT, "confirm() with a label without text shows the dialog and waits for the answer");
     calls = takeCalls();
-    CHECK(calls.find(lineOf("confirm")) == 0 && countLines(calls, "has no text") == 1 && calls.find("print \"Delete?\"") != std::string::npos && calls.find("Cancel") == std::string::npos,
+    CHECK(calls.find(lineOf("confirm")) == 0 && countOf(calls, "has no text") == 1 && calls.find("print \"Delete?\"") != std::string::npos && calls.find("Cancel") == std::string::npos,
           "without that label, after the line");
 
     probe->setTitle(String::invalid());
@@ -1438,7 +1427,7 @@ static void testStringWithoutText()
     probe->alert((const char *)nullptr);
     probe->notify(String("Saved"));
     calls = takeCalls();
-    CHECK(probe->isNotificationActive() && countLines(calls, "has no text") == 0, "nullptr to a C-string form and a String with text log no such line");
+    CHECK(probe->isNotificationActive() && countOf(calls, "has no text") == 0, "nullptr to a C-string form and a String with text log no such line");
     probe->dismissNotification();
 
     // Short of stack the line is counted, as every line about a failed
@@ -1463,12 +1452,6 @@ public:
         return ConsoleScreen::actionTaken(action, offsetX, offsetY);
     }
 };
-
-// How often a text holds a word
-static size_t countOf(const std::string &text, const char *word)
-{
-    return countLines(text, word);
-}
 
 // A button or a direction held through a dialog or a console page wait
 // sends nothing more once it ends, until it has been let go
