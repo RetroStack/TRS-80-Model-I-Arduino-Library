@@ -67,8 +67,8 @@ Memory Region Analysis:
 Address Range | Size    | Type       | Status
 --------------|---------|------------|--------
 0x3C00-0x3FFF |  1024 B | Video RAM  | R/W
-0x4000-0x6FFF | 12288 B | User RAM   | R/W
-0x7000-0x7FFF |  4096 B | High RAM   | R/W
+0x4000-0x6FFF | 12288 B | RAM @4000  | R/W
+0x7000-0x7FFF |  4096 B | RAM @7000  | R/W
 ROM Regions (Read-Only):
 0x0000-0x2FFF |   12 KB | System ROM | R/O
 --- Advanced Memory Tests ---
@@ -93,9 +93,9 @@ Memory sample (first 32 bytes):
 3C10: NN NN NN NN NN NN NN NN  |cccccccc|
 3C18: NN NN NN NN NN NN NN NN  |cccccccc|
 Quick test (256 bytes): PASS
-Analyzing User RAM:
+Analyzing RAM @4000:
 ...
-Analyzing High RAM:
+Analyzing RAM @7000:
 ...
 --- Memory Performance Analysis ---
 Write performance: N.NN us/byte

@@ -146,24 +146,25 @@ void demonstrateCharacterConversion()
     video.println(F("CHARACTER CONVERSION TEST:"));
     video.println();
 
-    // Test character conversion both ways
-    const char testChars[] = "ABCabc123!@#";
+    // Test character conversion both ways. The text is kept in flash, like
+    // every other text of the examples, and read a byte at a time.
+    static const char testChars[] PROGMEM = "ABCabc123!@#";
 
     video.print(F("ORIGINAL: "));
-    video.println(testChars);
+    video.println((const __FlashStringHelper *)testChars);
 
     video.print(F("TO MODEL1: "));
-    for (int i = 0; testChars[i] != '\0'; i++)
+    for (int i = 0; pgm_read_byte(&testChars[i]) != '\0'; i++)
     {
-        char converted = video.convertLocalCharacterToModel1(testChars[i]);
+        char converted = video.convertLocalCharacterToModel1(pgm_read_byte(&testChars[i]));
         video.print(converted, true); // Print raw to avoid double conversion
     }
     video.println();
 
     video.print(F("BACK TO LOCAL: "));
-    for (int i = 0; testChars[i] != '\0'; i++)
+    for (int i = 0; pgm_read_byte(&testChars[i]) != '\0'; i++)
     {
-        char toModel1 = video.convertLocalCharacterToModel1(testChars[i]);
+        char toModel1 = video.convertLocalCharacterToModel1(pgm_read_byte(&testChars[i]));
         char backToLocal = video.convertModel1CharacterToLocal(toModel1);
         video.print(backToLocal);
     }

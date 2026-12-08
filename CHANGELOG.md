@@ -343,6 +343,13 @@ the code. The release commit gives this entry its version, date and title.
   to step 10 and from step 11 under `PAGING_WAIT_TIMEOUT` with
   `setPagingTimeout(3000)`, and its color demo writes a text in black on
   yellow with `setTextColor(foreground, background)`.
+- **Examples:** `ComprehensiveRAM` and `ComprehensiveModel1` named the RAM
+  at 0x4000 "User RAM" and the RAM at 0x7000 "High RAM", where the library
+  calls 0x4000 to 0x41FF the system part and higher memory starts at 0x8000.
+  The regions are now named by where they are: `RAM @4000` and `RAM @7000`,
+  and `RAM start` and `RAM 16K top`. `ComprehensiveModel1` prints its block
+  rates in bytes/second like its other rates, and `ComprehensiveVideo` keeps
+  its conversion test text in flash, 14 bytes less SRAM.
 
 ### Added
 

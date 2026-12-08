@@ -108,7 +108,7 @@ void demonstrateAdvancedMemoryOperations()
 
     // Test different memory regions
     uint16_t testAddresses[] = {M1_ROM_START, M1_VIDEO_START, M1_RAM_START, 0x7000};
-    const __FlashStringHelper *regionNames[] = {F("ROM"), F("Video RAM"), F("User RAM Low"), F("User RAM High")};
+    const __FlashStringHelper *regionNames[] = {F("ROM"), F("Video RAM"), F("RAM start"), F("RAM 16K top")};
 
     // uint16ToHex() and uint8ToHex() write a value as four or two hex
     // digits, padded with zeros
@@ -488,7 +488,7 @@ void printBlockTiming(const __FlashStringHelper *label, uint16_t bytes, unsigned
     Serial.print(totalMicros);
     Serial.print(F(" us ("));
     Serial.print((float)bytes / totalMicros * 1000000, 0);
-    Serial.println(F(" bytes/sec)"));
+    Serial.println(F(" bytes/second)"));
 }
 
 // Print how long one of a number of operations took on average

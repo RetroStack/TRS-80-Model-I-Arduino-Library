@@ -31,12 +31,12 @@ struct MemoryRegion
 
 // Define memory regions for testing
 const char videoRegionName[] PROGMEM = "Video RAM";
-const char userRegionName[] PROGMEM = "User RAM";
-const char highRegionName[] PROGMEM = "High RAM";
+const char ramStartRegionName[] PROGMEM = "RAM @4000";
+const char ram7000RegionName[] PROGMEM = "RAM @7000";
 MemoryRegion memoryRegions[] = {
     {M1_VIDEO_START, M1_VIDEO_COLS * M1_VIDEO_ROWS, (const __FlashStringHelper *)videoRegionName}, // Video memory
-    {M1_RAM_START, 12288, (const __FlashStringHelper *)userRegionName},                            // User memory (12KB)
-    {0x7000, 4096, (const __FlashStringHelper *)highRegionName}                                    // High memory area
+    {M1_RAM_START, 12288, (const __FlashStringHelper *)ramStartRegionName},                        // First 12 KB of RAM, system part included
+    {0x7000, 4096, (const __FlashStringHelper *)ram7000RegionName}                                 // Last 4 KB of a 16 KB machine's RAM
 };
 
 // The tests below write to video memory and to the Model 1's RAM from 0x4000,

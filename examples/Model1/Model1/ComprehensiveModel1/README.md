@@ -69,11 +69,11 @@ TRS-80 Model I Memory Map Analysis:
 
 Testing ROM at 0x0000: Read 0xNN (ROM - read only)
 Testing Video RAM at 0x3C00: R/W accessible
-Testing User RAM Low at 0x4000: R/W accessible
-Testing User RAM High at 0x7000: R/W accessible
+Testing RAM start at 0x4000: R/W accessible
+Testing RAM 16K top at 0x7000: R/W accessible
 Advanced block operations:
-Block write (1024 bytes): N us (N bytes/sec)
-Block read (1024 bytes): N us (N bytes/sec)
+Block write (1024 bytes): N us (N bytes/second)
+Block read (1024 bytes): N us (N bytes/second)
 Data integrity: PASS
 --- Interrupt Operations ---
 Requesting an interrupt with the TEST signal active:
