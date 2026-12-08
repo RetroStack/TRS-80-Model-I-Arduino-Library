@@ -24,14 +24,7 @@ Before `Serial.begin()`, and after `Serial.end()`, the Arduino core keeps what i
 
 ## Logging Methods
 
-```cpp
-void info(const char *fmt, ...) override;
-void warn(const char *fmt, ...) override;
-void err(const char *fmt, ...) override;
-void debug(const char *fmt, ...) override;
-```
-
-Format a message as `printf()` does and write it to `Serial` as one line: the prefix of its level, the message and a line ending (CR LF). A line feed inside the message that does not follow a carriage return is written as CR LF as well, as in the [Print path](#print-interface), so a message of several lines shows correctly on a terminal that needs both. A line that is dropped, because the logger is muted or the level lies below the minimum level, is not formatted and writes nothing.
+`info()`, `warn()`, `err()` and `debug()` take a format string and its arguments, as in `void info(const char *fmt, ...)`. `SerialLogger` has them from [FormatLogger](ILogger.md#formatlogger), the base it is built on. Each formats a message as `printf()` does and writes it to `Serial` as one line: the prefix of its level, the message and a line ending (CR LF). A line feed inside the message that does not follow a carriage return is written as CR LF as well, as in the [Print path](#print-interface), so a message of several lines shows correctly on a terminal that needs both. A line that is dropped, because the logger is muted or the level lies below the minimum level, is not formatted and writes nothing.
 
 The other forms come from [ILogger](ILogger.md#logging-methods) and write the same kind of line:
 

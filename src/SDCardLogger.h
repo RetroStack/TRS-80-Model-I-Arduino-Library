@@ -21,7 +21,7 @@ enum SDCardLoggerFailure : uint8_t
     SD_LOGGER_NO_WRITE // The card did not take all of a line
 };
 
-class SDCardLogger : public ILogger
+class SDCardLogger : public FormatLogger
 {
 private:
     static const uint8_t FILENAME_SIZE = 32; // Bytes kept for the path of the log file, the terminating zero included
@@ -52,17 +52,6 @@ public:
 
     const char *getFilename() const;        // Get the path of the log file as it was copied; empty when the one given was missing or did not fit
     SDCardLoggerFailure getFailure() const; // Get why the logger has stopped, SD_LOGGER_OK while it has not; isFailed() is true for every other value
-
-    void info(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log informational message to SD card
-    void warn(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log warning message to SD card
-    void err(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));   // Log error message to SD card
-    void debug(const char *fmt, ...) override __attribute__((format(printf, 2, 3))); // Log debug message to SD card
-
-    // Keep the String overloads of ILogger beside the overrides above
-    using ILogger::debug;
-    using ILogger::err;
-    using ILogger::info;
-    using ILogger::warn;
 
     size_t write(uint8_t ch) override;                         // Write single character to SD card when its line ends; 0 when muted or failed
     size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to SD card, one open per line; 0 when muted or failed; a failure inside the call drops the characters behind it

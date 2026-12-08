@@ -340,50 +340,6 @@ void SDCardLogger::flush()
     }
 }
 
-// Log info message with format string
-void SDCardLogger::info(const char *fmt, ...)
-{
-    va_list arguments;
-    va_start(arguments, fmt);
-
-    _format(LOGGER_LEVEL_INFO, fmt, arguments, false);
-
-    va_end(arguments);
-}
-
-// Log warning message with format string
-void SDCardLogger::warn(const char *fmt, ...)
-{
-    va_list arguments;
-    va_start(arguments, fmt);
-
-    _format(LOGGER_LEVEL_WARN, fmt, arguments, false);
-
-    va_end(arguments);
-}
-
-// Log error message with format string
-void SDCardLogger::err(const char *fmt, ...)
-{
-    va_list arguments;
-    va_start(arguments, fmt);
-
-    _format(LOGGER_LEVEL_ERROR, fmt, arguments, false);
-
-    va_end(arguments);
-}
-
-// Log debug message with format string
-void SDCardLogger::debug(const char *fmt, ...)
-{
-    va_list arguments;
-    va_start(arguments, fmt);
-
-    _format(LOGGER_LEVEL_DEBUG, fmt, arguments, false);
-
-    va_end(arguments);
-}
-
 // Set whether each log line starts with a timestamp and each run with a session marker
 void SDCardLogger::setTimestampEnabled(bool enabled)
 {

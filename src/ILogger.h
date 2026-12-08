@@ -320,4 +320,23 @@ protected:
     }
 };
 
+// A logger whose level methods format a line with _format() and hand it to _logFormatted(), which a logger built on it implements
+class FormatLogger : public ILogger
+{
+protected:
+    void _logFormatted(Level level, const char *message) override = 0; // Log a message the level methods formatted; pure, because the default of ILogger hands it back to them, which recurses
+
+public:
+    void info(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Format an informational line and log it through _logFormatted()
+    void warn(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Format a warning and log it through _logFormatted()
+    void err(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));   // Format an error line and log it through _logFormatted()
+    void debug(const char *fmt, ...) override __attribute__((format(printf, 2, 3))); // Format a debug line and log it through _logFormatted()
+
+    // Keep the String overloads of ILogger beside the overrides above
+    using ILogger::debug;
+    using ILogger::err;
+    using ILogger::info;
+    using ILogger::warn;
+};
+
 #endif /* ILOGGER_H */

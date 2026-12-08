@@ -135,42 +135,6 @@ void CompositeLogger::_logFormatted(Level level, const char *message)
     _forwarding = false;
 }
 
-// Log informational messages
-void CompositeLogger::info(const char *fmt, ...)
-{
-    va_list arguments;
-    va_start(arguments, fmt);
-    _format(LOGGER_LEVEL_INFO, fmt, arguments, false);
-    va_end(arguments);
-}
-
-// Log warning messages
-void CompositeLogger::warn(const char *fmt, ...)
-{
-    va_list arguments;
-    va_start(arguments, fmt);
-    _format(LOGGER_LEVEL_WARN, fmt, arguments, false);
-    va_end(arguments);
-}
-
-// Log error messages
-void CompositeLogger::err(const char *fmt, ...)
-{
-    va_list arguments;
-    va_start(arguments, fmt);
-    _format(LOGGER_LEVEL_ERROR, fmt, arguments, false);
-    va_end(arguments);
-}
-
-// Log debug messages
-void CompositeLogger::debug(const char *fmt, ...)
-{
-    va_list arguments;
-    va_start(arguments, fmt);
-    _format(LOGGER_LEVEL_DEBUG, fmt, arguments, false);
-    va_end(arguments);
-}
-
 // Write single character to all registered loggers that are not muted
 //
 // The character is handed on as a buffer of one byte. Returns what was taken

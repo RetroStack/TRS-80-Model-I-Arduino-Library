@@ -543,6 +543,17 @@ the code. The release commit gives this entry its version, date and title.
   that a later request overtakes before it opened is named in an info line,
   `M1Shield: setScreen(): screen 'A' is deleted unopened; 'B' was asked for
   after it`, a common cause of a screen that never appears.
+- **Loggers:** `FormatLogger`, declared in `ILogger.h`, is an abstract
+  `ILogger` whose `info()`, `warn()`, `err()` and `debug()` format a line
+  with the formatter of `ILogger` and hand it to `_logFormatted()`, which
+  it declares pure again. `SerialLogger`, `SDCardLogger` and
+  `CompositeLogger` are built on it, so a sketch links one copy of these
+  four methods where it linked one for each logger class: the
+  `SDCardLogger` example, which makes all three, takes 432 bytes less
+  flash and the `CompositeLogger` example 216, with SRAM unchanged. A
+  logger of a sketch can be built on it as well and then implements
+  `_logFormatted()` and the two `write()` methods alone; `docs/ILogger.md`
+  shows how.
 
 ### Changed
 

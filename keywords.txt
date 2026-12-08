@@ -645,6 +645,7 @@ configReadDataBus	KEYWORD2
 
 # ILogger (ILogger.h)
 ILogger	KEYWORD1
+FormatLogger	KEYWORD1
 logInfoF	KEYWORD2
 logWarnF	KEYWORD2
 logErrF	KEYWORD2

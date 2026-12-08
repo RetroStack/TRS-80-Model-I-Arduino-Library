@@ -46,3 +46,39 @@ void ILogger::_format(Level level, const char *fmt, va_list args, bool inFlash)
     // Both end what they write with a zero, also a message they cut off
     _logFormatted(level, formatted);
 }
+
+// Format an informational line and log it through _logFormatted()
+void FormatLogger::info(const char *fmt, ...)
+{
+    va_list arguments;
+    va_start(arguments, fmt);
+    _format(LOGGER_LEVEL_INFO, fmt, arguments, false);
+    va_end(arguments);
+}
+
+// Format a warning and log it through _logFormatted()
+void FormatLogger::warn(const char *fmt, ...)
+{
+    va_list arguments;
+    va_start(arguments, fmt);
+    _format(LOGGER_LEVEL_WARN, fmt, arguments, false);
+    va_end(arguments);
+}
+
+// Format an error line and log it through _logFormatted()
+void FormatLogger::err(const char *fmt, ...)
+{
+    va_list arguments;
+    va_start(arguments, fmt);
+    _format(LOGGER_LEVEL_ERROR, fmt, arguments, false);
+    va_end(arguments);
+}
+
+// Format a debug line and log it through _logFormatted()
+void FormatLogger::debug(const char *fmt, ...)
+{
+    va_list arguments;
+    va_start(arguments, fmt);
+    _format(LOGGER_LEVEL_DEBUG, fmt, arguments, false);
+    va_end(arguments);
+}

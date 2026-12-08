@@ -16,6 +16,7 @@
 - [Message Length](#message-length)
 - [Muting and Minimum Level](#muting-and-minimum-level)
 - [Implementing a Logger](#implementing-a-logger)
+  - [FormatLogger](#formatlogger)
 - [Notes](#notes)
 - [Example](#example)
 - [See Also](#see-also)
@@ -50,7 +51,7 @@ virtual void err(const char *fmt, ...) = 0;
 virtual void debug(const char *fmt, ...) = 0;
 ```
 
-Log one line at a level. `fmt` is a `printf()` format, and the arguments behind it fill its conversions; [Conversions on the Mega](#conversions-on-the-mega) lists the ones that work. These four are what a logger class implements. On the loggers of the library a null format logs nothing, as it does in the `F()` forms.
+Log one line at a level. `fmt` is a `printf()` format, and the arguments behind it fill its conversions; [Conversions on the Mega](#conversions-on-the-mega) lists the ones that work. These four are what a logger class implements, or takes from [FormatLogger](#formatlogger). On the loggers of the library a null format logs nothing, as it does in the `F()` forms.
 
 ```cpp
 uint16_t address = 0x3C00;
@@ -225,7 +226,7 @@ For the format string forms the compiler checks the conversions against the argu
 static const size_t LOG_MESSAGE_SIZE = 255;
 ```
 
-A formatted message has room for `ILogger::LOG_MESSAGE_SIZE` bytes, the terminating zero included: 254 characters. What is longer is cut off, without a note. This holds for the `F()` forms on every logger, because `ILogger` formats them itself, and for the format string and `String` forms of `SerialLogger`, `SDCardLogger`, `CompositeLogger` and the adapter of a `LoggerScreen`. The level prefix and a timestamp do not count: they are written next to the message. Text printed through the Print path is not formatted and has no limit.
+A formatted message has room for `ILogger::LOG_MESSAGE_SIZE` bytes, the terminating zero included: 254 characters. What is longer is cut off, without a note. This holds for the `F()` forms on every logger, because `ILogger` formats them itself, and for the format string and `String` forms of every logger built on [FormatLogger](#formatlogger), as `SerialLogger`, `SDCardLogger` and `CompositeLogger` are, and of the adapter of a `LoggerScreen`. The level prefix and a timestamp do not count: they are written next to the message. Text printed through the Print path is not formatted and has no limit.
 
 ## Muting and Minimum Level
 
@@ -258,7 +259,7 @@ Both settings are held in one byte of the logger and need no virtual method, so 
 
 ## Implementing a Logger
 
-A logger class derives from `ILogger` and implements the six methods the interface declares pure virtual: `info()`, `warn()`, `err()` and `debug()` with a format string, and the two `write()` methods of the Print path. Everything else comes from `ILogger`: the `String` forms, the `F()` forms, the forms for a null logger, muting and the minimum level.
+A logger class derives from `ILogger` and implements the six methods the interface declares pure virtual: `info()`, `warn()`, `err()` and `debug()` with a format string, and the two `write()` methods of the Print path. Everything else comes from `ILogger`: the `String` forms, the `F()` forms, the forms for a null logger, muting and the minimum level. A logger built on [FormatLogger](#formatlogger), below, implements three methods instead.
 
 ```cpp
 #include <ILogger.h>
@@ -386,9 +387,71 @@ What the parts are for:
 - **Flushing.** `flush()` is the virtual method of `Print`, which does nothing. A logger that holds text back overrides it to write what it holds, as [SDCardLogger](SDCardLogger.md#print-interface) does, and [SerialLogger](SerialLogger.md#print-interface) overrides it to wait until `Serial` has sent what was written to it; `CompositeLogger::flush()` calls it on every logger.
 - **The destructor** of `ILogger` is virtual, so a logger can be deleted through an `ILogger *`.
 
-`ILogger` has a protected constructor, `ILogger()`, which every logger is made through: it notes that the sketch has a logger, for `isSet()`. It has four more protected members, which the loggers of the library use and a logger of your own rarely needs: `_forwardFormatted()` hands a formatted message to another logger unless that one drops the level, `_dispatch()` hands one to the level method of this logger as the argument of `"%s"`, `_formatFlash()` formats an `F()` line, and `_format(level, fmt, args, inFlash)` is the formatter behind it and behind the level methods of the library's loggers. `_format()` takes the format from RAM, or from flash when `inFlash` is true, logs nothing for a `nullptr` format and does not format a line that `_accepts()` drops; it formats into a buffer of `LOG_MESSAGE_SIZE` bytes and hands the message to `_logFormatted()`. A logger of your own can call it in its level methods in place of the `_log()` of the example above, as long as it overrides `_logFormatted()`, as the example does; without that override the line recurses, as said above.
+`ILogger` has a protected constructor, `ILogger()`, which every logger is made through: it notes that the sketch has a logger, for `isSet()`. It has four more protected members, which the loggers of the library use and a logger of your own rarely needs: `_forwardFormatted()` hands a formatted message to another logger unless that one drops the level, `_dispatch()` hands one to the level method of this logger as the argument of `"%s"`, `_formatFlash()` formats an `F()` line, and `_format(level, fmt, args, inFlash)` is the formatter behind it and behind the level methods of the library's loggers. `_format()` takes the format from RAM, or from flash when `inFlash` is true, logs nothing for a `nullptr` format and does not format a line that `_accepts()` drops; it formats into a buffer of `LOG_MESSAGE_SIZE` bytes and hands the message to `_logFormatted()`. A logger of your own can call it in its level methods in place of the `_log()` of the example above, as long as it overrides `_logFormatted()`, as the example does; without that override the line recurses, as said above. [FormatLogger](#formatlogger) has these level methods, and makes the override compulsory.
 
 `_format()` is virtual. The `F()` forms reach it through the logger object, so the formatter, `vsnprintf()` and `vsnprintf_P()` with about 1.4 KB of flash, is linked only into a sketch that makes a logger. A logger of your own can override it to format in its own way; the override then also takes over what `ILogger::_format()` checks, the `nullptr` format and `_accepts()`, or calls `ILogger::_format()` for them and then overrides `_logFormatted()` as well. A logger written for an earlier version that declares a `_format(Level, const char *, va_list, bool)` of its own did hide the one of `ILogger`; since 2.3.0 it overrides it, and also receives the lines of the `F()` forms, with their format in flash and `inFlash` true.
+
+### FormatLogger
+
+```cpp
+void info(const char *fmt, ...) override;
+void warn(const char *fmt, ...) override;
+void err(const char *fmt, ...) override;
+void debug(const char *fmt, ...) override;
+
+void _logFormatted(Level level, const char *message) override = 0;
+```
+
+`FormatLogger` is declared in `ILogger.h` beside `ILogger` and derives from it; `SerialLogger`, `SDCardLogger` and `CompositeLogger` are built on it. Its four level methods format the line with `_format()` and hand the message to `_logFormatted()`: a line that the logger drops is not formatted, a `nullptr` format logs nothing, and a message is cut at 254 characters, as on the loggers of the library. It declares `_logFormatted()` pure virtual again, protected, so a logger built on it implements three methods: `_logFormatted()` and the two `write()` methods. A class that leaves out `_logFormatted()` cannot be created; the compiler refuses it, where with the default of `ILogger` every line would go back and forth between the level method and `_logFormatted()` until the stack overflows.
+
+The `CountingLogger` above, built on `FormatLogger`:
+
+```cpp
+#include <ILogger.h>
+
+// Writes every line to Serial and counts the warnings and errors
+class CountingLogger : public FormatLogger
+{
+public:
+  uint16_t warnings = 0;
+  uint16_t errors = 0;
+
+  size_t write(uint8_t ch) override
+  {
+    return isMuted() ? 0 : Serial.write(ch);
+  }
+
+  size_t write(const uint8_t *buffer, size_t size) override
+  {
+    return isMuted() ? 0 : Serial.write(buffer, size);
+  }
+
+  // The two methods above hide the other forms of write(); this brings them back
+  using ILogger::write;
+
+protected:
+  // Take every line, formatted once: from the level methods, the F() and String forms and a CompositeLogger
+  void _logFormatted(Level level, const char *message) override
+  {
+    if (!_accepts(level))
+      return;
+
+    if (level == LOGGER_LEVEL_WARN)
+      warnings++;
+    if (level == LOGGER_LEVEL_ERROR)
+      errors++;
+
+    Serial.print(_levelPrefix(level));
+    Serial.println(message);
+  }
+};
+```
+
+What changes against the class on `ILogger`:
+
+- **No level methods and no `_log()`.** `FormatLogger` has them, with the format attribute, so the compiler checks a call on the class all the same.
+- **No `using` declarations for the level methods.** The class declares none of them, so the `String` forms are not hidden. `using ILogger::write;` is still needed beside the two `write()` methods.
+- **One copy of the level methods.** `FormatLogger` has no data members and no destructor of its own, so it adds nothing to the size of a logger object, and a sketch links its four level methods once, for all the loggers built on it.
 
 ## Notes
 

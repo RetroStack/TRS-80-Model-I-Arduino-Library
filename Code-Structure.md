@@ -49,6 +49,7 @@ The list groups the sections by layer, which is not the order they stand in.
 - The SD card and logging
   - [SDCardClass (SDCard.h)](#sdcardclass-sdcardh)
   - [ILogger (ILogger.h)](#ilogger-iloggerh)
+  - [FormatLogger (ILogger.h)](#formatlogger-iloggerh)
   - [SerialLogger (SerialLogger.h)](#seriallogger-serialloggerh)
   - [SDCardLogger (SDCardLogger.h)](#sdcardlogger-sdcardloggerh)
   - [CompositeLogger (CompositeLogger.h)](#compositelogger-compositeloggerh)
@@ -1002,14 +1003,24 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `virtual void _format(Level level, const char *fmt, va_list args, bool inFlash)` // Protected: format a line into the one buffer a line takes up and log the result, from a format held in RAM or, with inFlash, in flash; a null format logs nothing, and a line that the logger drops is not formatted. Virtual, so that a sketch that makes no logger links no formatter
 - `void _formatFlash(Level level, const __FlashStringHelper *fmt, va_list args)` // Protected: format a format string held in flash into the one buffer a line takes up and log the result; a line that the logger drops is not formatted
 
+## FormatLogger (ILogger.h)
+
+`FormatLogger` - the abstract base of `SerialLogger`, `SDCardLogger` and
+`CompositeLogger`. Its four level methods, defined once in `ILogger.cpp`,
+format a line with `_format()` and hand it to `_logFormatted()`. A logger
+built on it implements `_logFormatted()` and the two `write()` methods. It
+has no data members and no destructor of its own.
+
+- `void _logFormatted(Level level, const char* message) override = 0` // Protected: log a message the level methods formatted; pure, because the default of ILogger hands it back to them, which recurses
+- `void info(const char* fmt, ...) override` // Format an informational line and log it through _logFormatted()
+- `void warn(const char* fmt, ...) override` // Format a warning and log it through _logFormatted()
+- `void err(const char* fmt, ...) override` // Format an error line and log it through _logFormatted()
+- `void debug(const char* fmt, ...) override` // Format a debug line and log it through _logFormatted()
+- `using ILogger::debug`, `using ILogger::err`, `using ILogger::info`, `using ILogger::warn` // Keep the String overloads of ILogger beside the overrides above
+
 ## SerialLogger (SerialLogger.h)
 
 - `void _logFormatted(Level level, const char *message) override` // Protected: write a formatted message as one line, unless muted or below the minimum level; while Serial does not transmit, a line that does not fit in the room the core has left is dropped whole
-- `void info(const char* fmt, ...)` // Log info message to Serial
-- `void warn(const char* fmt, ...)` // Log warning message to Serial
-- `void err(const char* fmt, ...)` // Log error message to Serial
-- `void debug(const char* fmt, ...)` // Log debug message to Serial
-- `using ILogger::debug`, `using ILogger::err`, `using ILogger::info`, `using ILogger::warn` // Keep the String overloads of ILogger beside the overrides above
 - `size_t write(uint8_t ch)` // Write single character to Serial; 0 while Serial does not transmit and the core has no room left for it
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to Serial; while Serial does not transmit, characters the core has no room for are dropped
 - `void flush()` // Wait until Serial has sent what was written to it; returns at once while Serial does not transmit
@@ -1017,7 +1028,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `void setTimestampEnabled(bool enabled)` // Start each log line with the time since power-on as HH:MM:SS (off by default); the Print path is written as it is
 - `bool isTimestampEnabled() const` // Check if log lines start with a timestamp
 
-(mute, unmute, isMuted, setMinimumLevel, getMinimumLevel come from `ILogger`)
+(info, warn, err and debug with a format come from `FormatLogger`; mute, unmute, isMuted, setMinimumLevel, getMinimumLevel from `ILogger`)
 
 ## SDCardLogger (SDCardLogger.h)
 
@@ -1031,11 +1042,6 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `bool isFailed() const` // Check if the logger has stopped: begin() failed, or the file could not be opened or written since; every line is dropped until a begin() succeeds
 - `const char* getFilename() const` // Get the path of the log file as it was copied; empty when the one given was missing or did not fit
 - `SDCardLoggerFailure getFailure() const` // Get why the logger has stopped, SD_LOGGER_OK while it has not; isFailed() is true for every other value
-- `void info(const char* fmt, ...)` // Log info message to SD card
-- `void warn(const char* fmt, ...)` // Log warning message to SD card
-- `void err(const char* fmt, ...)` // Log error message to SD card
-- `void debug(const char* fmt, ...)` // Log debug message to SD card
-- `using ILogger::debug`, `using ILogger::err`, `using ILogger::info`, `using ILogger::warn` // Keep the String overloads of ILogger beside the overrides above
 - `size_t write(uint8_t ch)` // Write single character to SD card
 - `size_t write(const uint8_t* buffer, size_t size)` // Write character buffer to SD card; a failure inside the call drops the characters behind it
 - `void flush()` // Write a line of the Print path that has not ended yet to SD card
@@ -1043,7 +1049,7 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `void setTimestampEnabled(bool enabled)` // Start each log line with the time since power-on as HH:MM:SS, and each run with one session marker line (off by default); the Print path is written as it is
 - `bool isTimestampEnabled() const` // Check if log lines start with a timestamp
 
-(mute, unmute, isMuted, setMinimumLevel, getMinimumLevel come from `ILogger`)
+(info, warn, err and debug with a format come from `FormatLogger`; mute, unmute, isMuted, setMinimumLevel, getMinimumLevel from `ILogger`)
 
 ## CompositeLogger (CompositeLogger.h)
 
@@ -1057,17 +1063,12 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 - `uint8_t getLoggerCount() const` // Get number of registered loggers
 - `bool hasLogger(const ILogger* logger) const` // Check if specific logger is registered
 - `bool hasLogger(const ILogger& logger) const` // Check if specific logger given by reference is registered
-- `void info(const char* fmt, ...)` // Forward info message to all registered loggers
-- `void warn(const char* fmt, ...)` // Forward warning message to all registered loggers
-- `void err(const char* fmt, ...)` // Forward error message to all registered loggers
-- `void debug(const char* fmt, ...)` // Forward debug message to all registered loggers
-- `using ILogger::debug`, `using ILogger::err`, `using ILogger::info`, `using ILogger::warn` // Keep the String overloads of ILogger beside the overrides above
 - `size_t write(uint8_t ch)` // Forward character write to all registered loggers
 - `size_t write(const uint8_t* buffer, size_t size)` // Forward buffer write to all registered loggers
 - `void flush()` // Flush all registered loggers, so that one that holds text back writes it
 - `using ILogger::write` // Keep the other forms of write() of ILogger beside the two overrides above: a text, a buffer of char and a number
 
-(mute, unmute, isMuted, setMinimumLevel, getMinimumLevel come from `ILogger`)
+(info, warn, err and debug with a format come from `FormatLogger`; mute, unmute, isMuted, setMinimumLevel, getMinimumLevel from `ILogger`)
 
 ## DisplayProviderBase (DisplayProviderBase.h)
 

@@ -108,50 +108,6 @@ void SerialLogger::flush()
     }
 }
 
-// Log info message with format string
-void SerialLogger::info(const char *fmt, ...)
-{
-    va_list arguments;
-    va_start(arguments, fmt);
-
-    _format(LOGGER_LEVEL_INFO, fmt, arguments, false);
-
-    va_end(arguments);
-}
-
-// Log warning message with format string
-void SerialLogger::warn(const char *fmt, ...)
-{
-    va_list arguments;
-    va_start(arguments, fmt);
-
-    _format(LOGGER_LEVEL_WARN, fmt, arguments, false);
-
-    va_end(arguments);
-}
-
-// Log error message with format string
-void SerialLogger::err(const char *fmt, ...)
-{
-    va_list arguments;
-    va_start(arguments, fmt);
-
-    _format(LOGGER_LEVEL_ERROR, fmt, arguments, false);
-
-    va_end(arguments);
-}
-
-// Log debug message with format string
-void SerialLogger::debug(const char *fmt, ...)
-{
-    va_list arguments;
-    va_start(arguments, fmt);
-
-    _format(LOGGER_LEVEL_DEBUG, fmt, arguments, false);
-
-    va_end(arguments);
-}
-
 // Set whether each log line starts with a timestamp
 void SerialLogger::setTimestampEnabled(bool enabled)
 {

@@ -11,7 +11,7 @@
 #include "ILogger.h"
 
 // A composite logger that forwards log events to multiple registered ILogger instances
-class CompositeLogger : public ILogger
+class CompositeLogger : public FormatLogger
 {
 private:
     static const uint8_t MAX_LOGGERS = 8; // Maximum number of loggers that can be registered
@@ -38,17 +38,6 @@ public:
     bool hasLogger(const ILogger &logger) const; // Check if a specific logger given by reference is registered
 
     // ILogger interface implementation
-    void info(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log informational message to all registered loggers
-    void warn(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log warning message to all registered loggers
-    void err(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));   // Log error message to all registered loggers
-    void debug(const char *fmt, ...) override __attribute__((format(printf, 2, 3))); // Log debug message to all registered loggers
-
-    // Keep the String overloads of ILogger beside the overrides above
-    using ILogger::debug;
-    using ILogger::err;
-    using ILogger::info;
-    using ILogger::warn;
-
     size_t write(uint8_t ch) override;                         // Write single character to all registered loggers that are not muted; 1 when a logger took it, 0 when none did or when muted
     size_t write(const uint8_t *buffer, size_t size) override; // Write buffer to all registered loggers that are not muted; size when a logger took any of it, 0 when none did or when muted
     void flush() override;                                     // Flush all registered loggers, so that one that holds text back writes it

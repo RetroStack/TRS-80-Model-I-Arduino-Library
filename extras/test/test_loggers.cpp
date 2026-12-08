@@ -1583,6 +1583,70 @@ static void testFormatterOverride()
     CHECK(logger.out == "EF:via 2\n", "and so does a helper that holds the logger as an ILogger");
 }
 
+// A logger of a sketch built on FormatLogger: it writes _logFormatted() and the two forms of write() alone
+struct ShortLogger : public FormatLogger
+{
+    std::string out; // Every message taken, with the letter of its level, and everything written
+
+    size_t write(uint8_t c) override { return write(&c, 1); }
+    size_t write(const uint8_t *buffer, size_t size) override
+    {
+        out.append(reinterpret_cast<const char *>(buffer), size);
+        return size;
+    }
+
+protected:
+    void _logFormatted(Level level, const char *message) override { out += std::string(1, "DIWE"[level]) + ":" + message + "\n"; }
+};
+
+// Built on FormatLogger without a _logFormatted() of its own, which leaves it abstract
+struct HookLessLogger : public FormatLogger
+{
+    size_t write(uint8_t) override { return 1; }
+    size_t write(const uint8_t *, size_t size) override { return size; }
+};
+
+// FormatLogger, the base whose level methods format a line with _format() and hand it to _logFormatted()
+static void testFormatLogger()
+{
+    printf("FormatLogger\n");
+    const char *noFormat = nullptr;
+    CHECK((std::is_abstract<FormatLogger>::value && std::is_base_of<ILogger, FormatLogger>::value), "FormatLogger is an abstract ILogger");
+    CHECK(sizeof(FormatLogger) == sizeof(ILogger), "it adds nothing to the size of a logger");
+    CHECK(std::is_abstract<HookLessLogger>::value, "a logger built on it that does not override _logFormatted() cannot be made, where its lines would go round in a loop");
+    CHECK((std::is_base_of<FormatLogger, SerialLogger>::value && std::is_base_of<FormatLogger, SDCardLogger>::value && std::is_base_of<FormatLogger, CompositeLogger>::value), "SerialLogger, SDCardLogger and CompositeLogger are built on it");
+
+    ShortLogger logger;
+    logger.info("a %d", 1);
+    logger.warn("%s", "b");
+    logger.err("c%c", 'd');
+    logger.debug("e");
+    logger.infoF(F("flash %u%%"), 50u);
+    logger.err(String("100% plain"));
+    logger.info(noFormat, 0);
+    CHECK(logger.out == "I:a 1\nW:b\nE:cd\nD:e\nI:flash 50%\nE:100% plain\n", "a logger that implements _logFormatted() and write() alone gets format, F() and String lines at their level, and nothing for a null format");
+    logger.out.clear();
+    logger.warn("%s", (LONGEST + "cut").c_str());
+    CHECK(logger.out == "W:" + LONGEST + "\n", "a message is cut to LOG_MESSAGE_SIZE - 1 characters");
+    logger.out.clear();
+    logger.setMinimumLevel(ILogger::LOGGER_LEVEL_WARN);
+    logger.info("dropped");
+    logger.debug(String("dropped"));
+    logger.warn("kept");
+    logger.mute();
+    logger.err("muted");
+    logger.errF(F("muted"));
+    CHECK(logger.out == "W:kept\n", "a line below the minimum level, or of a muted logger, does not reach _logFormatted()");
+    logger.unmute();
+    logger.setMinimumLevel(ILogger::LOGGER_LEVEL_DEBUG);
+    logger.out.clear();
+    CompositeLogger composite;
+    composite.addLogger(logger);
+    composite.info("via %s", "composite");
+    composite.print("text\n");
+    CHECK(logger.out == "I:via composite\ntext\n", "through a composite it takes the line once, and the printed text");
+}
+
 // flush() on a SerialLogger: Serial sends what it holds before the call returns, unless its transmitter is off
 static void testSerialFlush()
 {
@@ -1854,6 +1918,7 @@ int main()
     testCompositeWriteForm();
     testFormatter();
     testFormatterOverride();
+    testFormatLogger();
     testSerialFlush();
     testSerialWithoutBegin();
     testSDFlashName();

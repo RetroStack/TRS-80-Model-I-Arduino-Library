@@ -83,14 +83,7 @@ logger.removeLogger(serialLogger); // Same as removeLogger(&serialLogger)
 
 ## Logging Methods
 
-```cpp
-void info(const char *fmt, ...) override;
-void warn(const char *fmt, ...) override;
-void err(const char *fmt, ...) override;
-void debug(const char *fmt, ...) override;
-```
-
-Format a message as `printf()` does, once, and hand the formatted message to every registered logger at the level of the call, in the order the loggers were added. Each logger writes it in its own way: a `SerialLogger` with its prefix on the port, an `SDCardLogger` into its file.
+`info()`, `warn()`, `err()` and `debug()` take a format string and its arguments, as in `void info(const char *fmt, ...)`. `CompositeLogger` has them from [FormatLogger](ILogger.md#formatlogger), the base it is built on. Each formats a message as `printf()` does, once, and hands the formatted message to every registered logger at the level of the call, in the order the loggers were added. Each logger writes it in its own way: a `SerialLogger` with its prefix on the port, an `SDCardLogger` into its file.
 
 The other forms come from [ILogger](ILogger.md#logging-methods) and are forwarded in the same way: `infoF()`, `warnF()`, `errF()` and `debugF()` with the format in flash, and the forms that take a `String` as the message.
 

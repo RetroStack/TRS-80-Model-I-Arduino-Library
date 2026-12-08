@@ -10,7 +10,7 @@
 #include <Arduino.h>
 #include "ILogger.h"
 
-class SerialLogger : public ILogger
+class SerialLogger : public FormatLogger
 {
 private:
     bool _timestamps = false;          // Whether a log line starts with the time since power-on
@@ -20,18 +20,7 @@ protected:
     void _logFormatted(Level level, const char *message) override; // Write a formatted message as one line, unless muted or below the minimum level; while Serial does not transmit, a line that does not fit in the room the core has left is dropped whole
 
 public:
-    void info(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log informational message to serial output
-    void warn(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));  // Log warning message to serial output
-    void err(const char *fmt, ...) override __attribute__((format(printf, 2, 3)));   // Log error message to serial output
-    void debug(const char *fmt, ...) override __attribute__((format(printf, 2, 3))); // Log debug message to serial output
-
-    // Keep the String overloads of ILogger beside the overrides above
-    using ILogger::debug;
-    using ILogger::err;
-    using ILogger::info;
-    using ILogger::warn;
-
-    size_t write(uint8_t ch) override;                         // Write single character to serial output, a line feed as CR LF; 0 when muted, or while Serial does not transmit and the core has no room left for it
+    size_t write(uint8_t ch) override;                        // Write single character to serial output, a line feed as CR LF; 0 when muted, or while Serial does not transmit and the core has no room left for it
     size_t write(const uint8_t *buffer, size_t size) override; // Write buffer of characters to serial output; 0 when muted or for a null buffer; while Serial does not transmit, characters the core has no room for are dropped
     void flush() override;                                     // Wait until Serial has sent what was written to it; returns at once while Serial does not transmit
 
