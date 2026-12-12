@@ -2633,7 +2633,9 @@ HexRowLengths formatHexRow(char *buffer, uint32_t address, uint8_t digits, const
 // where the rows above have them; with hex and ascii both, " |"; with ascii, a
 // character for each byte, the byte itself from 0x20 to 0x7E and '.' for any
 // other, a short row unpadded; and with both a closing '|'. Without a buffer
-// nothing is written and the length is 0; without bytes the row has none.
+// nothing is written and the length is 0; without bytes the row has none. A
+// count above perLine is cut to perLine, so that the row stays within the
+// 4 * perLine + 10 bytes the declaration promises.
 uint16_t formatDumpRow(char *buffer, uint16_t address, const uint8_t *bytes, uint16_t count, uint16_t perLine, bool hex, bool ascii)
 {
     if (buffer == nullptr)
@@ -2643,6 +2645,10 @@ uint16_t formatDumpRow(char *buffer, uint16_t address, const uint8_t *bytes, uin
     if (bytes == nullptr)
     {
         count = 0;
+    }
+    if (count > perLine)
+    {
+        count = perLine;
     }
 
     char *out = buffer;

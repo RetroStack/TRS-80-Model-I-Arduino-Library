@@ -4332,6 +4332,16 @@ static void testDumpRow()
 
     CHECK(dumpRowOf(0x3C08, nullptr, 3, 8, true, true) == "3C08: " + std::string(24, ' ') + " ||", "no bytes count as none, whatever the count: a row without bytes");
     CHECK(formatDumpRow(nullptr, 0x3C00, text, 8, 8, true, true) == 0, "without a buffer nothing is written and the length is 0");
+
+    // A count above perLine is cut to perLine, in every style, so that the
+    // row stays in the 4 * perLine + 10 bytes the declaration promises
+    CHECK(dumpRowOf(0x3C00, text, 8, 4, true, true) == "3C00: 48 65 6C 6C  |Hell|", "both, a count above perLine: the row of the first perLine bytes");
+    CHECK(dumpRowOf(0x3C00, text, 8, 4, true, false) == "3C00: 48 65 6C 6C ", "hex alone, a count above perLine: the row of the first perLine bytes");
+    CHECK(dumpRowOf(0x3C00, text, 8, 4, false, true) == "3C00: Hell", "ASCII alone, a count above perLine: the row of the first perLine bytes");
+    char *exact = (char *)malloc(4 * 4 + 10);
+    const uint16_t cut = formatDumpRow(exact, 0x1234, wide, 4 + 5, 4, true, true);
+    CHECK(cut == 25 && strlen(exact) == 25, "a count of perLine + 5 fits a block of exactly 4 * perLine + 10 bytes, terminator included");
+    free(exact);
 }
 
 // The bytes Model1Class::printMemoryContents(Print &, ...) in src/Model1.cpp

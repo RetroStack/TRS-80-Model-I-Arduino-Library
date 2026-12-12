@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Utilities:** `formatDumpRow()` cuts a count above `perLine` to
+  `perLine`. It wrote a character for each of `count` bytes behind the bar,
+  so a count above `perLine` ran past the `4 * perLine + 10` bytes its
+  declaration promises. `Model1.printMemoryContents()` never passed such a
+  count.
+
 ### Changed
 
 - **Loggers:** a sketch that makes no logger object no longer carries the
