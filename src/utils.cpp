@@ -1511,9 +1511,12 @@ static uint16_t labelWidth(const char *label, uint8_t charWidth)
 // label reaches past an edge of the panel or into the label before it. When
 // one would, the panel is divided into `count` equal slots instead, one per
 // label in the order of the row, and a label wider than its slot is to be cut
-// to it. A label that is null or empty takes part in neither test and keeps
-// its place in the row. Every sum and difference is formed only where it
-// stays within 0 and `panelWidth`, so nothing depends on the width of int.
+// to it. Labels that would stand less than half a character after the label
+// before them take equal slots as well, but only where every label fits its
+// slot whole, so that no label is cut for the sake of the gap. A label that
+// is null or empty takes part in none of these tests and keeps its place in
+// the row. Every sum and difference is formed only where it stays within 0
+// and `panelWidth`, so nothing depends on the width of int.
 LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t index, uint16_t panelWidth, uint8_t charWidth)
 {
     LabelSlot slot = {0, 0};
@@ -1526,6 +1529,8 @@ LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t inde
     // The center of label i is distance * (i + 1), which lies on the panel
     const uint16_t distance = (uint16_t)(panelWidth / (uint16_t)(count + 1u));
     uint16_t previousEnd = 0;
+    uint16_t widest = 0;
+    bool tight = false;
     bool spread = true;
 
     for (uint8_t i = 0; i < count && spread; i++)
@@ -1553,8 +1558,25 @@ LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t inde
         }
         else
         {
+            // Within half a character of the label before it; a label that
+            // is not empty ends right of 0, so previousEnd is 0 before the first
+            if (previousEnd != 0 && (uint16_t)((uint16_t)(center - half) - previousEnd) < (uint16_t)(charWidth / 2u))
+            {
+                tight = true;
+            }
             previousEnd = (uint16_t)(center + (uint16_t)(width - half));
+            if (width > widest)
+            {
+                widest = width;
+            }
         }
+    }
+
+    // Labels that nearly touch take equal slots where each fits its own. A
+    // row that stayed spread was looked at whole, so widest is its widest.
+    if (spread && tight && widest <= (uint16_t)(panelWidth / count))
+    {
+        spread = false;
     }
 
     if (!spread)

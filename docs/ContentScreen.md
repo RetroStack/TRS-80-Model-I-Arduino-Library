@@ -454,7 +454,7 @@ const char *_getButtonItem(uint8_t index) const;
 - `restoreFooterHints()` frees the labels and hands the footer back to the [control hints](#control-hints) of the screen, which it shows from then on as before any label was set, such as `[S] Open` and `[M] Back` on a `FileBrowser`: for a screen that shows labels of its own for a while, during a mode, and its hints after it. On a [ButtonScreen](ButtonScreen.md), which has no hints, it empties the bar, as `clearButtonItems()` does.
 - `_getButtonItemCount()` and `_getButtonItem()`, protected, return the number of labels and the text of one of them. `_getButtonItem()` returns `nullptr` for an index without a label.
 
-The labels are spread across the width, each centered at the same distance from its neighbors. Labels that would run into each other or off the display that way share the width in equal slots instead, and a label wider than its slot is cut and ends in `...`. Each call draws the footer again on an open screen. A label for which there is no memory is left out, and an error is logged.
+The labels are spread across the width, each centered at the same distance from its neighbors. Labels that would run into each other or off the display that way share the width in equal slots instead, and a label wider than its slot is cut and ends in `...`. Labels that would stand less than half a character apart take equal slots as well, where each fits its slot whole; where one would not, they stay where they are, whole. Each call draws the footer again on an open screen. A label for which there is no memory is left out, and an error is logged.
 
 ```cpp
 void labelCapture(ContentScreen &screen, bool running) {

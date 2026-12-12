@@ -12,6 +12,12 @@
 - **TextFileViewer:** a viewer that was scrolled sideways, closed and opened
   again starts at the first column. `open()` kept the column it was
   scrolled to, in its first frame and on the page it loaded.
+- **Footer:** labels and hints that would stand less than half a
+  character apart take equal slots of the footer, as labels that would
+  overlap already did, where each fits its slot whole; where one would not,
+  they stay where they were, whole. On a footer 240 pixels wide the four
+  compact hints of the hex viewer's error state touched and read as one
+  word; they now stand 12 pixels apart at the closest. Bench check owed.
 
 ### Changed
 

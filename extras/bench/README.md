@@ -720,3 +720,15 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** Empty slot: "No SD card" about 2 seconds after the start, and each SELECT shows it again after about 2 seconds, not 4. exFAT card and card without a file system: "Card not FAT16/32", again after SELECT; after the swap to the FAT32 card SELECT lists its top folder, without a reset. FAT32 card: the listing as before. No run logs a line with `SD card status`; the warning `ContentScreen[File Browser]: _setErrorState(): '...' is shown in place of the content` names the text. "SD card not working" needs a card that answers and fails its initialisation: note it if a damaged card shows it.
 - **Source:** `mountCard()` and `FileBrowser::_showDirectory()` in `src/FileBrowser.cpp`, and `SDCardClass::getStatus()` in `src/SDCard.cpp`. The host test plays the four states with a modelled card answer; what a real exFAT card or one without a file system answers to `Sd2Card::init()` and `SD.begin()` was not tried.
 - **Result:**
+
+## Checks Owed by 2.4.1 Changes
+
+2.4.1 closes items 2.4.0 left open: where the footer places hints that would nearly touch, how the stick answers a dialog when it leans from straight up or down into a diagonal, and the hints a display without a footer shows in an empty top folder. The host tests cover what they can model; none of these changes was run on a panel, a stick or a card for the release. Each entry names the subject of its commit, so that a change which fails its check can be found with `git log --grep` and reverted.
+
+### The hex viewer's hints on a footer 240 pixels wide
+
+- **Commit:** `fix(utils): footer labels that would nearly touch take equal slots`
+- **Set-up:** `examples/UI/BinaryFileViewer/ComprehensiveBinaryFileViewer` with `Display_ST7789_240x240` selected in the sketch and the ST7789 of 240 x 240 on the shield. Pull the card and open a file from the menu, so that the viewer shows "No SD card".
+- **Expected:** The footer shows `[M]Back`, `[^v]Page`, `[<>]Ends` and `[S]Retry`, each whole, with a gap of about two characters between neighbors. Before this change the last three touched, so that they read as one word. On the ST7789 of 320 x 240 the footer shows the four hints in full, as before.
+- **Source:** `footerLabelSlot()` in `src/utils.cpp`, which `ContentScreen::_drawFooterHints()` uses for every row of hints and labels. The places are worked out in the host test on a fake panel of 240 x 240; not seen on a panel.
+- **Result:**

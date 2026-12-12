@@ -1362,7 +1362,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `struct PinUse` // A run of pins that follow each other and what they are used for: `first`, `last`, `use`
 - `const char *pinUseOf(int8_t pin, const PinUse *table, uint8_t count)` // What a table of runs says a pin is used for; nullptr for a pin it does not list and for a negative pin, which is not connected
 - `struct LabelSlot` // The part of a footer one of its labels is drawn in: `x`, `width`
-- `LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t index, uint16_t panelWidth, uint8_t charWidth)` // Slot of one label in a row across a footer: the label itself, centered at an equal distance from its neighbors, or an equal share of the width when the labels would run into each other or off the panel
+- `LabelSlot footerLabelSlot(const char *const *labels, uint8_t count, uint8_t index, uint16_t panelWidth, uint8_t charWidth)` // Slot of one label in a row across a footer: the label itself, centered at an equal distance from its neighbors, or an equal share of the width when the labels would run into each other or off the panel, and also when they would stand less than half a character apart and each fits its share
 - `struct ConsolePage` // The page a console lays its text out on, in pixels: `width`, `height`, `charWidth`, `lineHeight`, `tabSize`
 - `struct ConsoleCursor` // Where a console places its next character: `x`, `y`, and `full` when the page has no room for that line
 - `enum ConsoleCharStep : uint8_t` // What a character does on a console page: CONSOLE_CHAR_SKIP, CONSOLE_CHAR_MOVE, CONSOLE_CHAR_DRAW, CONSOLE_CHAR_TURN

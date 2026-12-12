@@ -2375,6 +2375,19 @@ static void testFooterLabelSlot()
     CHECK(sameSlot(footerLabelSlot(gapWide, 3, 0, 240, 6), 0, 80) && sameSlot(footerLabelSlot(gapWide, 3, 2, 240, 6), 160, 80),
           "240 pixels, slots of a third: the label after a missing one has the third slot");
 
+    // Labels that would stand less than half a character apart take equal
+    // slots where each fits its share; where one does not, the spread stays,
+    // so that no label is cut for the gap. Only the gap to a label before
+    // counts: a first label near the left edge keeps its place.
+    const char *const near[] = {"[M] Back to menus", "[S] Save the notes"};
+    const uint16_t near320[][2] = {{0, 160}, {160, 160}};
+    CHECK(slotsAre(near, 2, 320, near320), "320 pixels, labels of 17 and 18 characters 1 pixel apart: each fits half the panel, so two slots of half the panel");
+    const char *const nearLong[] = {"[M] Up", "[<>] Choose the next document"};
+    const uint16_t nearLong320[][2] = {{88, 36}, {125, 174}};
+    CHECK(slotsAre(nearLong, 2, 320, nearLong320), "320 pixels, labels of 6 and 29 characters 1 pixel apart: the second would not fit half the panel, so both stay whole at their distances");
+    const char *const nearEdge[] = {"A first label of thirty-five chars.", nullptr};
+    CHECK(sameSlot(footerLabelSlot(nearEdge, 2, 0, 320, 6), 1, 210), "320 pixels, a first label that starts 1 pixel from the left edge keeps its place");
+
     // Every row of one to four labels of mixed lengths on the panel widths in
     // use, against the pixels the labels cover
     static const char text[] = "A label of forty-five characters, to be cut..";
@@ -2386,6 +2399,7 @@ static void testFooterLabelSlot()
     bool spreadKept = true;
     bool whole = true;
     bool usesSlot = true;
+    bool equalTaken = true;
     for (uint16_t width : widths)
     {
         for (uint8_t count = 1; count <= 4; count++)
@@ -2409,9 +2423,14 @@ static void testFooterLabelSlot()
                 }
 
                 // Where the labels lie when centered at equal distances, and
-                // whether they have room there: on the panel and clear of each other
+                // whether they have room there: on the panel and clear of each
+                // other, and not within half a character of the label before
+                // where every label would fit an equal share of the panel
                 int32_t spread[4];
                 bool spreadFits = true;
+                bool tight = false;
+                bool allFitShare = true;
+                bool hasPrevious = false;
                 int32_t spreadEnd = 0;
                 for (uint8_t i = 0; i < count; i++)
                 {
@@ -2424,7 +2443,20 @@ static void testFooterLabelSlot()
                     {
                         spreadFits = false;
                     }
+                    if (hasPrevious && spread[i] - spreadEnd < 3)
+                    {
+                        tight = true;
+                    }
+                    if (length[i] * 6 > width / count)
+                    {
+                        allFitShare = false;
+                    }
                     spreadEnd = spread[i] + length[i] * 6;
+                    hasPrevious = true;
+                }
+                if (tight && allFitShare)
+                {
+                    spreadFits = false;
                 }
 
                 int32_t previousEnd = 0;
@@ -2436,6 +2468,12 @@ static void testFooterLabelSlot()
                     if ((int32_t)slot.x + slot.width > width || drawn.end > width)
                     {
                         onPanel = false;
+                    }
+                    // Labels within half a character that all fit their share
+                    // take equal slots
+                    if (tight && allFitShare && (slot.x != (width / count) * i || slot.width != width / count))
+                    {
+                        equalTaken = false;
                     }
                     if (length[i] == 0)
                     {
@@ -2468,6 +2506,7 @@ static void testFooterLabelSlot()
     CHECK(onPanel, "every row: each slot and each label lies on the panel");
     CHECK(apart, "every row: no label starts before the one to its left ends");
     CHECK(spreadKept, "every row that has room: each label is whole and centered at its distance");
+    CHECK(equalTaken, "every row whose labels would stand less than half a character apart and each fit their share: equal slots");
     CHECK(whole, "every row: a label that fits its share of the panel is drawn whole");
     CHECK(usesSlot, "every row without that room: a label wider than its share is cut to the characters the share holds");
 
@@ -4003,10 +4042,11 @@ static void testHints()
     CHECK(closest320 == 4, "320 pixels, in full: 4 pixels, between the same two labels of the text viewer as before");
     CHECK(closest480 == 36, "480 pixels, in full: 36 pixels");
 
-    // The rows of the hex viewer with the select button. A footer of 240
-    // pixels spreads the four compact hints of its error state, "[M]Back",
-    // "[^v]Page", "[<>]Ends" and "[S]Retry", 48 pixels apart, which is as wide
-    // as the last three are.
+    // The rows of the hex viewer with the select button. At their distances
+    // on a footer of 240 pixels the four compact hints of its error state,
+    // "[M]Back", "[^v]Page", "[<>]Ends" and "[S]Retry", would stand 48
+    // pixels apart, as wide as the last three are, and touch; each fits a
+    // quarter of the footer, so they take equal slots of 60 pixels instead.
     bool retryFits = true;
     int32_t retry240 = 0x7FFF, retry320 = 0x7FFF;
     for (uint8_t flags = 0; flags < 4; flags++)
@@ -4023,7 +4063,7 @@ static void testHints()
         }
     }
     CHECK(retryFits, "the rows of the hex viewer with [S] Retry fit every footer from 240 to 480 pixels as well");
-    CHECK(retry240 == 0, "240 pixels, compact: its four hints of an error state are spread edge to edge, without a pixel between the last three");
+    CHECK(retry240 == 12, "240 pixels, compact: its four hints of an error state take equal slots, the closest two 12 pixels apart");
     CHECK(retry320 == 10, "320 pixels, in full: 10 pixels between the closest two");
 
     int32_t ignored = 0x7FFF;

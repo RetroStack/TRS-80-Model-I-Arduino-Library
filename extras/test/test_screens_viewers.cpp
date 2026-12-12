@@ -34,6 +34,29 @@ static bool holds(const std::string &text, const char *part)
     return text.find(part) != std::string::npos;
 }
 
+// The columns at which the texts drawn into the footer of a panel 240 pixels
+// high start, as "9,66", since the calls were last taken; every call is
+// forgotten
+static std::string footerStarts()
+{
+    std::string starts;
+    int x = 0, y = -1;
+    for (const std::string &call : gfxCalls())
+    {
+        const size_t cursor = call.find(" setCursor ");
+        if (cursor != std::string::npos)
+        {
+            sscanf(call.c_str() + cursor + 11, "%d %d", &x, &y);
+        }
+        else if (call.find(" print \"") != std::string::npos && y >= FOOTER_TOP)
+        {
+            starts += (starts.empty() ? "" : ",") + std::to_string(x);
+        }
+    }
+    gfxCalls().clear();
+    return starts;
+}
+
 // A text viewer that follows its file once a second while auto-paging
 static void testTextFollow()
 {
@@ -587,6 +610,20 @@ static void testHexSelectRetry()
     press(FAKE_PIN_JOYSTICK_BUTTON);
     M1Shield.deactivateJoystick();
     CHECK(holds(shown(viewer), "|Page 1/4  "), "the press of the stick reads the file again, as SELECT does");
+
+    // On a panel 240 pixels wide the four compact hints of the error state
+    // would touch at their distances; each fits a quarter of the footer, so
+    // they take equal slots of 60 pixels and stand apart
+    startShield("A", 240, 240);
+    fakeCard().inserted = false;
+    viewer = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    viewer->setBackScreen([](void *) -> Screen * { return nullptr; });
+    M1Shield.setScreen(viewer);
+    checkText(hints(viewer), "[M]Back|[^v]Page|[<>]Ends|[S]Retry", "on 240 pixels the footer of the error state names the four hints in their compact form");
+    takeCalls();
+    viewer->refresh();
+    checkText(footerStarts(), "9,66,126,186", "each in a slot of 60 pixels, 15 and 12 pixels apart, where at their distances the last three would touch");
+    fakeCard().inserted = true;
     loadCard();
 }
 
