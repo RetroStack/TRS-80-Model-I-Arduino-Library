@@ -204,7 +204,7 @@ void _drawContent() override;
 void _drawFooter() override;
 ```
 
-- **`open()`** (public) opens the screen, counts the lines of the file and shows the first page. It returns `true` also when the file cannot be read.
+- **`open()`** (public) opens the screen, counts the lines of the file and shows the first page from its first column, also in a viewer that was scrolled sideways before it was closed. It returns `true` also when the file cannot be read.
 - **`close()`** (public) frees the page and forgets the count; the next `open()` counts again.
 - **`loop()`** (public) runs the loop of `ContentScreen` and, with auto-paging on and a mount of the card remembered, the check of the file a second after the last one ended.
 - **`actionTaken()`** (public) acts on the [input](#input).

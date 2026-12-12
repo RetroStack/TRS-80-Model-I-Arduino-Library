@@ -278,6 +278,14 @@ static void testTextSteps()
     CHECK(!viewer->scrollRight() && holds(shown(viewer), "|Page 1/1  Col 11"), "and then no further");
     CHECK(viewer->scrollLeft() && holds(shown(viewer), "|Page 1/1  Col 6"), "scrollLeft() goes back by five columns");
 
+    // Closed and opened again, it starts at the first column: the frame
+    // open() draws before the file is loaded, and the page, both from column 0
+    viewer->close();
+    takeCalls();
+    viewer->open();
+    const std::string reopened = takeTexts();
+    CHECK(!holds(reopened, "Col ") && !holds(shown(viewer), "Col ") && !viewer->scrollLeft(), "closed and opened again, a viewer scrolled to the right starts at the first column, from the first frame of the open on");
+
     viewer = openText("/GAMES/ZORK.TXT");
     viewer->setAutoPagingEnabled(true);
     fakeCard().find("/GAMES/ZORK.TXT")->bytes += "Line 61, new\n";

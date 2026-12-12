@@ -435,6 +435,10 @@ bool TextFileViewer::refreshFile()
 // Open the screen, count the lines of the file and show its first page, or what keeps it from being shown
 bool TextFileViewer::open()
 {
+    // A viewer opened again starts at the first column, also in the frame
+    // that ContentScreen::open() draws before the file is loaded
+    _horizontalOffset = 0;
+
     if (!ContentScreen::open())
         return false;
 

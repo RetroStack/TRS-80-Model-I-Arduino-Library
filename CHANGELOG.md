@@ -9,6 +9,9 @@
   so a count above `perLine` ran past the `4 * perLine + 10` bytes its
   declaration promises. `Model1.printMemoryContents()` never passed such a
   count.
+- **TextFileViewer:** a viewer that was scrolled sideways, closed and opened
+  again starts at the first column. `open()` kept the column it was
+  scrolled to, in its first frame and on the page it loaded.
 
 ### Changed
 
