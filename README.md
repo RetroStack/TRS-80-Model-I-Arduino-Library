@@ -108,7 +108,7 @@ void loop() {
 
 ## Installation
 
-The library is not in the index of the Arduino Library Manager. Only `0.92-alpha` and `1.3.2` are tagged; 1.4.0 through 2.4.0 have no tag, and the newest version is on `main`. Install it from this repository:
+The library is not in the index of the Arduino Library Manager. Only `0.92-alpha` and `1.3.2` are tagged; 1.4.0 through 2.4.1 have no tag, and the newest version is on `main`. Install it from this repository:
 
 1. **Remove an older copy.** If the `libraries` folder of your sketchbook already holds this library, as `TRS-80-Model-I-Arduino-Library` from a clone or `TRS-80-Model-I-Arduino-Library-main` from a ZIP, delete that folder or replace it with the new copy. With two copies in the folder the build picks one of them, and a clone into a folder that exists fails.
 2. **Get the library**, in one of two ways:

@@ -1,6 +1,22 @@
 # TRS-80 Model1 - Changelog
 
-## Unreleased
+## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
+
+The items 2.4.0 left open, closed in one revision. Nothing is breaking: a
+push of the stick that leans from straight up or down into a diagonal now
+answers a confirmation and turns a console page, the footer keeps hints
+that would touch apart, a small display shows the hints of an empty top
+folder, a text viewer opened again starts at its first column,
+`formatDumpRow()` stays in its buffer, and a sketch without a logger no
+longer carries the `F()` log methods. A bullet that ends with "Bench check
+owed." describes a change only a panel, a stick or a card on the bench can
+confirm; extras/bench/README.md lists each one under Checks Owed by 2.4.1
+Changes, with its set-up and the reading to expect.
+
+The 41 example sketches take 1,217,606 bytes of flash and 32,048 of SRAM
+together, where they took 1,218,810 and 32,048. SimpleModel1 takes 5,924
+and 217, where it took 6,064 and 217. extras/sizes/README.md has the
+figures per sketch, measured with the library versions CI pins.
 
 ### Fixed
 
@@ -51,9 +67,9 @@
   and `_formatFlash()` stayed in it with a format string of `Model1`,
   although nothing called them, because the link drops whole sections only.
   They are now defined in `ILogger.cpp`, each in a section of its own on the
-  ATmega. SimpleModel1 takes 5,924 bytes of flash, where it took 6,064, and
-  26 of the 41 examples become smaller, by up to 246 bytes; no sketch grows,
-  and the SRAM of every sketch stays as it was.
+  ATmega. SimpleModel1 takes 5,924 bytes of flash, where it took 6,064;
+  this change alone makes 26 of the 41 examples smaller, by up to 246
+  bytes, and none larger, and leaves the SRAM of every sketch as it was.
 
 ## 2.4.0 - 8 December 2026 - Fourth Sweep: Wiring Safety, Logger Guards, Consistency
 
