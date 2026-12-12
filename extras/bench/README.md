@@ -740,3 +740,11 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** Up leaned into up-left answers Cancel (`Reset cancelled by user`) at the lean, and down leaned into down-right answers Reset at the lean; straight up or down alone still leaves the dialog waiting. The stick held up since before the dialog does not answer it when it leans; Left then answers Cancel. Nothing of a push acts on the menu after the dialog has closed. On the console page, up leaned into up-right turns the page at the lean.
 - **Source:** `inputStickStep()` with `sidesOnly` in `src/InputKernel.cpp`, which `M1ShieldClass::_wasJoystickMovedAside()` in `src/M1Shield.cpp` calls for `ContentScreen::_pollStickSide()`. The readings were played through the kernel and the screens in the host test; not tried with a real stick, whose path from straight up into a diagonal may cross the center band on the way.
 - **Result:**
+
+### The hints of an empty top folder on a small display
+
+- **Commit:** `feat(FileBrowser): a display without a footer shows the hints of an empty top folder`
+- **Set-up:** `examples/UI/FileBrowser/SimpleFileBrowser` with `Display_SSD1306` selected and an SSD1306 of 128 x 64 on J5, with a FAT32 card that holds nothing (formatted on Windows or with the formatter of the SD Association; a Mac writes `.fseventsd` onto it). Press SELECT once the browser shows its row; then pull the card, copy a text file onto it on a computer, put it back and press SELECT again. Then `examples/UI/FileBrowser/ComprehensiveFileBrowser` on the same panel, item Logs, on a card whose folder `/logs` is empty.
+- **Expected:** SimpleFileBrowser shows "Folder is empty" and, on the line under it, `[S]Retry`, both readable, the line not cut. The first SELECT reads the card and the two lines stay. After the file was copied, SELECT lists it and the line of hints is gone. In ComprehensiveFileBrowser the empty `/logs` shows `[M]Back [S]Retry` under its row, and SELECT reads the card again.
+- **Source:** `FileBrowser::_drawEmptyTopHints()` in `src/FileBrowser.cpp`, with `MenuScreen::ROW_SMALL_HEIGHT`. The host test draws it on fake panels of 128 x 64 and 160 x 128; not seen on a panel.
+- **Result:**

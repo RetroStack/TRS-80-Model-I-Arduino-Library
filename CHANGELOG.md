@@ -28,6 +28,16 @@
   which defaults to `false` and leaves every call as it was. Bench check
   owed.
 
+### Added
+
+- **FileBrowser:** a small display, which has no footer, shows the hints
+  of an empty top folder, `[S]Retry` and `[M]Back` where a back screen is
+  set, on the line under the row that says the folder is empty or that no
+  file matches. It showed the hints of an error state only, and none
+  there, although SELECT reads the card again. `MenuScreen` names the
+  height of its rows on a small display as the protected constant
+  `ROW_SMALL_HEIGHT`. Bench check owed.
+
 ### Changed
 
 - **Loggers:** a sketch that makes no logger object no longer carries the

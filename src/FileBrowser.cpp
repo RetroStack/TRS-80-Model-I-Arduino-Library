@@ -1455,10 +1455,38 @@ void FileBrowser::_drawContent()
     if (!_isLoading)
     {
         MenuScreen::_drawContent();
+        _drawEmptyTopHints();
         return;
     }
 
     _drawContentMessage(uiText(UI_TEXT_LOADING));
+}
+
+// Draw the hints of an empty top folder on a small display, where no footer
+// shows them: compact, on the line under the row that says the folder is
+// empty or that no file matches, in the column of its text, where the
+// content area has room for the line. A folder below the top has the entry
+// for the folder above, so only a top folder lists no entry at all. The line
+// is drawn with the rows: hints that change while the rows stay, as for a
+// back screen set while the folder is shown, show with their next drawing.
+void FileBrowser::_drawEmptyTopHints()
+{
+    if (!isSmallDisplay() || _getFooterHeight() != 0 || _isLoading || _hasErrorState() || _fileCount != 0)
+        return;
+
+    const uint16_t top = _getContentTop();
+    const uint16_t y = (uint16_t)(top + ROW_SMALL_HEIGHT + 1);
+    if ((uint32_t)y + UI_CHAR_HEIGHT > (uint32_t)top + _getContentHeight())
+        return;
+
+    char text[UI_HINT_ROW_SIZE];
+    if (hintTexts(_getFooterHints(), true, ' ', text, sizeof(text)) == 0)
+        return;
+
+    Adafruit_GFX &gfx = M1Shield.getGFX();
+    gfx.setTextColor(M1Shield.convertColor(UI_COLOR_SCREEN_FG));
+    gfx.setTextSize(1);
+    _drawTruncatedText(text, (uint16_t)(_getContentLeft() + UI_CHAR_WIDTH), y, saturatingSubtract(_getContentWidth(), UI_CHAR_WIDTH), UI_CHAR_WIDTH, false);
 }
 
 // The hints for the state the browser is in: none while the card is read,

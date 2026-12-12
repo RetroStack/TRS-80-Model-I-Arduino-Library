@@ -1523,6 +1523,82 @@ static void testBrowserNoMatch()
     loadCard();
 }
 
+// Whether a text holds another one
+static bool holds(const std::string &text, const char *part)
+{
+    return text.find(part) != std::string::npos;
+}
+
+// Where the cursor stood for the first print of a text among calls, as "x y"
+static std::string cursorOf(const std::string &calls, const std::string &text)
+{
+    const size_t print = calls.find(" print \"" + text + "\"");
+    const size_t cursor = calls.rfind(" setCursor ", print);
+    if (print == std::string::npos || cursor == std::string::npos)
+    {
+        return "(not drawn)";
+    }
+    const size_t end = calls.find('\n', cursor);
+    return calls.substr(cursor + 11, end - cursor - 11);
+}
+
+// An empty top folder on a display without a footer: its hints stand on the
+// line under the row that says the folder is empty, where no footer shows them
+static void testBrowserEmptyTopSmall()
+{
+    printf("a file browser whose top folder is empty, on a display without a footer\n");
+
+    static const struct
+    {
+        uint16_t width;
+        uint16_t height;
+        bool monochrome;
+    } PANELS[] = {{128, 64, true}, {160, 128, false}};
+    for (const auto &panel : PANELS)
+    {
+        const std::string size = std::to_string(panel.width) + "x" + std::to_string(panel.height);
+        startShield("A", panel.width, panel.height, panel.monochrome);
+        fakeCard().erase();
+        fakeCard().inserted = true;
+
+        BrowserProbe *browser = openBrowser("/", false);
+        browser->refresh();
+        const std::string calls = takeCalls();
+        CHECK(holds(calls, "print \"Folder is empty\"") && holds(calls, "print \"[S]Retry\""), (size + ": the top of an empty card has the row that says so, and under it the compact hint of SELECT, which reads the card again").c_str());
+        int rowX = 0, rowY = 0, hintX = 0, hintY = 0;
+        sscanf(cursorOf(calls, "Folder is empty").c_str(), "%d %d", &rowX, &rowY);
+        sscanf(cursorOf(calls, "[S]Retry").c_str(), "%d %d", &hintX, &hintY);
+        CHECK(hintX == rowX && hintY == rowY + 10, (size + ": the hint stands in the column of the row's text, one row of 10 pixels below it").c_str());
+
+        browser = new BrowserProbe("/", false);
+        browser->setBackScreen([](void *) -> Screen * { return nullptr; });
+        M1Shield.setScreen(browser);
+        takeCalls();
+        browser->refresh();
+        CHECK(holds(takeCalls(), "print \"[M]Back [S]Retry\""), (size + ": with a back screen the line names MENU as well").c_str());
+
+        loadCard();
+        browser = openBrowser("/GAMES/ADVENT", false);
+        browser->refresh();
+        const std::string below = takeCalls();
+        CHECK(holds(below, "print \"Folder is empty\"") && !holds(below, "Retry") && !holds(below, "[S]"), (size + ": an empty folder below the top, with its entry for the folder above, has no line of hints").c_str());
+    }
+
+    startShield("A", 128, 64, true);
+    loadCard();
+    FoldersOnlyBrowser *filtered = openFoldersOnly("/GAMES/ARCADE");
+    filtered->refresh();
+    const std::string noMatch = takeCalls();
+    CHECK(holds(noMatch, "print \"No matching files\"") && holds(noMatch, "print \"[S]Retry\""), "128x64: a top folder whose files the filter left out has the hint of SELECT under its row as well");
+
+    startShield("A", 320, 240);
+    fakeCard().erase();
+    fakeCard().inserted = true;
+    BrowserProbe *large = openBrowser("/", false);
+    checkText(shown(large), "File Browser|  |Folder is empty", "320x240: the content has the row alone, as the footer shows the hints");
+    loadCard();
+}
+
 // A browser of /BIG, confined to it, that leaves F000.TXT out of its listing
 class SkipFirstBrowser : public FileBrowser
 {
@@ -1578,6 +1654,7 @@ void testScreenLists()
     testBrowserFilePath();
     testBrowserCard();
     testBrowserEmptyTop();
+    testBrowserEmptyTopSmall();
     testBrowserCardStates();
     testBrowserBack();
     testBrowserTextForms();

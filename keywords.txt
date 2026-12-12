@@ -240,6 +240,7 @@ _getSelectedMenuItemIndex	KEYWORD2
 _getStoredMenuItemCount	KEYWORD2
 _getMenuItem	KEYWORD2
 _getMenuItemConfigValueF	KEYWORD2
+ROW_SMALL_HEIGHT	LITERAL1
 
 # ButtonScreen (ButtonScreen.h)
 ButtonScreen	KEYWORD1

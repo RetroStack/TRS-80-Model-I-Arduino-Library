@@ -53,6 +53,8 @@ private:
     void _drawMenuRowText(const RowLayout &layout, uint8_t itemIndex, int y, bool isSelected, bool isEnabled, uint16_t foreground); // Draw the selector, the label and the config value of an item into its row at y; the value takes the row's foreground on a selected or a disabled row
 
 protected:
+    static const uint16_t ROW_SMALL_HEIGHT = 10; // Height of a menu row on a small display, in pixels
+
     void _drawContent() override; // Draw the menu content area with paginated item list, or a note in its place for a menu without items
     void _drawFooter() override;  // Draw the footer with the hints for the items as they are now
 

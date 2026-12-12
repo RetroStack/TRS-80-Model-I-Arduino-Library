@@ -448,6 +448,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 
 ## MenuScreen (MenuScreen.h)
 
+- `static const uint16_t ROW_SMALL_HEIGHT = 10` // Protected: height of a menu row on a small display, in pixels
 - `void _drawContent() override` // Protected: draw the menu content area with paginated item list, or a note in its place for a menu without items
 - `void _drawFooter() override` // Protected: draw the footer with the hints for the items as they are now
 - `UIHintSet _getMenuHints() const` // Protected: hints for the items as they are now: back where the menu button leads back, else the hint set for it, move where another item can be selected, and the activate hint where the selected one is enabled

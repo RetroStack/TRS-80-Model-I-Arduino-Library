@@ -21,8 +21,11 @@
 constexpr uint8_t TEXT_SIZE_2_HALF_HEIGHT = 6; // Half-height of size-2 text for centering
 
 // Menu Layout Constants (the character cell and the row colors come from UITheme.h)
-constexpr uint16_t ROW_HEIGHT = 26;       // Height of each menu row in pixels
-constexpr uint16_t ROW_SMALL_HEIGHT = 10; // Small height of each menu row in pixels
+constexpr uint16_t ROW_HEIGHT = 26; // Height of each menu row in pixels
+
+// The height of a row on a small display is a class constant, which a
+// subclass draws by; defined here as well, for a use that needs its address
+const uint16_t MenuScreen::ROW_SMALL_HEIGHT;
 
 // Said when the list of the menu items cannot be allocated, by both forms of
 // setMenuItems() that allocate one. It takes the name of the screen.

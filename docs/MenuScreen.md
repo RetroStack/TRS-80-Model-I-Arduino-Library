@@ -286,6 +286,7 @@ void _setMenuButtonHint(UIHint hint);
 ListPosition _getListPosition() const override;
 void _drawContent() override;
 void _drawFooter() override;
+static const uint16_t ROW_SMALL_HEIGHT = 10;
 ```
 
 - **`_setSelectedMenuItemIndex()`** selects the item at an index and draws the page again, every row of it. An index past the end stands for the last item, and an item that cannot be selected for the next one that can, searched towards the end and on from the first item. Nothing changes when no item can be selected.
@@ -300,6 +301,7 @@ void _drawFooter() override;
 - **`_getListPosition()`** returns the index of the selected item, the number of items and the rows a page holds on the display being drawn. Override it to report another position, or `{0, 0, 0}` for none.
 - **`_drawContent()`** draws the rows of the page shown. A subclass that shows something else in their place for a time overrides it and calls `MenuScreen::_drawContent()` otherwise.
 - **`_drawFooter()`** draws the footer with the hints of `_getMenuHints()`.
+- **`ROW_SMALL_HEIGHT`** is the height of a row on a small display, 10 pixels, for a subclass that draws by the rows: [FileBrowser](FileBrowser.md) puts the hints of an empty top folder on the line of the second row.
 
 ## Notes
 
