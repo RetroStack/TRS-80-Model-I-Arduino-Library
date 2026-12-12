@@ -1292,8 +1292,37 @@ static void testConfirmStick()
     tapePress(600, FAKE_PIN_RIGHT);
     start = millis();
     result = probe->confirm("Delete file?");
-    checkText(std::string((result == CONFIRM_LEFT) ? "left" : "right") + after(start), "right after 600 ms",
-              "a push up that turns into up-left does not answer: within one push the turn is no input of its own, and the dialog waits for the RIGHT at 600 ms");
+    checkText(std::string((result == CONFIRM_LEFT) ? "left" : "right") + after(start), "left after 150 ms",
+              "a push up that leans into up-left answers the left choice at the lean: straight up is followed, not taken, and the lean has a side");
+
+    // One push down that leans into down-right on its way
+    settle();
+    fakeTapeAnalog(100, FAKE_PIN_JOYSTICK_Y, 1023);
+    fakeTapeAnalog(150, FAKE_PIN_JOYSTICK_X, 1023);
+    fakeTapeAnalog(250, FAKE_PIN_JOYSTICK_X, 512);
+    fakeTapeAnalog(250, FAKE_PIN_JOYSTICK_Y, 512);
+    tapePress(600, FAKE_PIN_LEFT);
+    start = millis();
+    result = probe->confirm("Delete file?");
+    checkText(std::string((result == CONFIRM_LEFT) ? "left" : "right") + after(start), "right after 150 ms",
+              "a push down that leans into down-right answers the right choice at the lean");
+
+    // A stick held up since before the dialog, sent by loop(), that leans
+    // into up-left half a second in, and a RIGHT at 2 s. The push down-right
+    // before ended as settle() began: up within the rebound after it would
+    // count as the center, so the push up comes later.
+    settle();
+    fakeAdvance(100);
+    fakeBoard().analogInput[FAKE_PIN_JOYSTICK_Y] = 0;
+    M1Shield.loop();
+    fakeTapeAnalog(500, FAKE_PIN_JOYSTICK_X, 0);
+    fakeTapeAnalog(1000, FAKE_PIN_JOYSTICK_X, 512);
+    fakeTapeAnalog(1000, FAKE_PIN_JOYSTICK_Y, 512);
+    tapePress(2000, FAKE_PIN_RIGHT);
+    start = millis();
+    result = probe->confirm("Delete file?");
+    checkText(std::string((result == CONFIRM_LEFT) ? "left" : "right") + after(start), "right after 2000 ms",
+              "a stick held up since before the confirmation does not answer it when it leans into up-left: the RIGHT at 2 s does");
 
     // The stick leaves an alert waiting, pushed to each of the four sides
     settle();
@@ -1434,6 +1463,36 @@ static void testConsoleStick()
     console->print("Next\n");
     waited = millis() - start;
     CHECK(waited >= 2000 && waited < 2100, "a stick held right since before the wait leaves the page; at the center at 1 s and pushed right again at 2 s it turns it");
+
+    // A push up that leans into up-right turns the page at the lean
+    console->print(rest.c_str());
+    fakeTapeAnalog(1000, FAKE_PIN_JOYSTICK_Y, 0);
+    fakeTapeAnalog(1050, FAKE_PIN_JOYSTICK_X, 1023);
+    fakeTapeAnalog(1200, FAKE_PIN_JOYSTICK_X, 512);
+    fakeTapeAnalog(1200, FAKE_PIN_JOYSTICK_Y, 512);
+    start = millis();
+    console->print("Next\n");
+    waited = millis() - start;
+    CHECK(waited >= 1050 && waited < 1100, "a push up that leans into up-right 50 ms later turns the page at the lean, as RIGHT does");
+
+    // A push up in one wait, held through the next: that wait drops it as
+    // it begins, so the lean into up-right does not turn its page
+    console->print(rest.c_str());
+    fakeTapeAnalog(1000, FAKE_PIN_JOYSTICK_Y, 0);
+    tapePress(1500, FAKE_PIN_RIGHT);
+    start = millis();
+    console->print("Next\n");
+    waited = millis() - start;
+    CHECK(waited >= 1500 && waited < 1600, "straight up does not turn a page: RIGHT at 1.5 s does");
+    console->print(rest.c_str());
+    fakeTapeAnalog(1000, FAKE_PIN_JOYSTICK_X, 1023);
+    fakeTapeAnalog(1500, FAKE_PIN_JOYSTICK_X, 512);
+    fakeTapeAnalog(1500, FAKE_PIN_JOYSTICK_Y, 512);
+    tapePress(3000, FAKE_PIN_RIGHT);
+    start = millis();
+    console->print("Next\n");
+    waited = millis() - start;
+    CHECK(waited >= 3000 && waited < 3100, "held up into the next wait and leaned into up-right there, the stick does not turn that page: RIGHT at 3 s does");
 
     M1Shield.deactivateJoystick();
     M1Shield.setScreen(new BlankScreen());

@@ -428,7 +428,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void _expireNotification()` // End a notification whose time is up, looking at most every 200 ms, and put back what it covered: loop() calls it, and a screen that waits in a loop of its own
 - `virtual void _restoreOverlayContent(uint16_t top, uint16_t height)` // Draw again what an overlay band covered of the primary content area, after the rows it took above the footer were cleared (default: the primary content; ConsoleScreen blanks its rows among them)
 - `uint16_t _pollButtons(uint16_t buttons)` // Poll the buttons named by their ActionTaken bits, once each, and return the bits of those that were pressed; alert(), confirm() and the console paging prompt wait through it
-- `uint16_t _pollStickSide()` // Poll the stick once through M1Shield.wasJoystickMoved() and return the side a direction it newly entered lies on: JOYSTICK_LEFT, JOYSTICK_RIGHT, or 0 for up, down, none or an inactive joystick; confirm() and the console paging prompt read the stick through it
+- `uint16_t _pollStickSide()` // Poll the stick once, as M1Shield.wasJoystickMoved() does, and return the side a direction it newly entered lies on: JOYSTICK_LEFT, JOYSTICK_RIGHT, or 0 for up, down, none or an inactive joystick; straight up or down is not taken, so that a lean from it into a diagonal gives that side; confirm() and the console paging prompt read the stick through it
 - `uint8_t _getButtonItemCount() const` // Get number of button items (for derived classes like ButtonScreen)
 - `const char* _getButtonItem(uint8_t index) const` // Get button item text by index (for derived classes like ButtonScreen)
 
@@ -1485,7 +1485,7 @@ What the buttons and the stick of the shield amount to, as a state machine on pl
 - `JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y)` // Direction two stick readings (0-255) amount to
 - `bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now)` // Advance one button by one reading; true on the reading that is its press. A value outside InputButton is no press and leaves the state as it was
 - `void inputDropHeld(InputState &state)` // What is held at this moment sends nothing more until it has been let go; M1Shield calls it when a screen takes over
-- `JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16_t now, bool repeats)` // Advance the stick by one reading, as a pass does; the direction it sends, CENTER when none. Without repeats a direction sent is taken: nothing more until the stick has been at the center
+- `JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16_t now, bool repeats, bool sidesOnly = false)` // Advance the stick by one reading, as a pass does; the direction it sends, CENTER when none. Without repeats a direction sent is taken: nothing more until the stick has been at the center. With sidesOnly as well, straight up or down is followed, not sent or taken, and a lean from it into the diagonal beside it is sent
 - `InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActive, uint8_t joystickX, uint8_t joystickY, uint16_t now)` // Advance every button and the stick by one pass; times are millis() cut to 16 bits
 
 ## Native Tests (extras/test/)

@@ -533,6 +533,49 @@ static void testStickStep()
     CHECK(same, "with repeats it sends what a pass sends, entries and repeats alike");
 }
 
+// The stick advanced on its own for a side, as ContentScreen::_pollStickSide()
+// reads it while a confirmation or a console page waits
+static void testStickAside()
+{
+    printf("the stick taken on its own for a side\n");
+
+    InputState state = {};
+    CHECK(inputStickStep(state, 127, 0, 1000, false, true) == CENTER, "straight up is followed, not sent");
+    bool quiet = true;
+    for (uint16_t now = 1001; now < 2000; now++)
+    {
+        quiet = quiet && inputStickStep(state, 127, 0, now, false, true) == CENTER;
+    }
+    CHECK(quiet, "nor sent or repeated while it is held");
+    CHECK(inputStickStep(state, 0, 0, 2000, false, true) == UP_LEFT, "the lean from it into up-left is sent, at once");
+    CHECK(inputStickStep(state, 0, 127, 2001, false, true) == CENTER && inputStickStep(state, 0, 0, 2002, false, true) == CENTER, "and taken: sliding on to left and back sends nothing more");
+    inputStickStep(state, 127, 127, 2003, false, true);
+    CHECK(inputStickStep(state, 127, 255, 2100, false, true) == CENTER && inputStickStep(state, 255, 255, 2101, false, true) == DOWN_RIGHT, "after the center, straight down is followed and the lean into down-right is sent");
+    inputStickStep(state, 127, 127, 2102, false, true);
+    CHECK(inputStickStep(state, 127, 0, 2200, false, true) == CENTER && inputStickStep(state, 0, 105, 2201, false, true) == UP_LEFT, "with the hysteresis of a pass: 105 still holds up, so the lean reads as up-left");
+
+    InputState side = {};
+    CHECK(inputStickStep(side, 0, 127, 1000, false, true) == LEFT, "a direction with a side is sent at once and taken");
+    CHECK(inputStickStep(side, 0, 0, 1001, false, true) == CENTER, "and a turn from it sends nothing");
+
+    InputState dropped = {};
+    inputPoll(dropped, 0, true, 127, 0, 1000);
+    inputDropHeld(dropped);
+    CHECK(inputStickStep(dropped, 127, 0, 1100, false, true) == CENTER && inputStickStep(dropped, 0, 0, 1101, false, true) == CENTER, "straight up dropped as a wait began stays silent, however the stick leans");
+
+    InputState polled = {};
+    inputStickStep(polled, 127, 0, 1000, false, true);
+    CHECK(inputPoll(polled, 0, true, 127, 0, 1500).direction == CENTER && inputPoll(polled, 0, true, 0, 0, 1501).direction == CENTER, "a pass takes a followed direction as taken: it neither repeats it nor sends a lean from it");
+    InputState plain = {};
+    inputStickStep(plain, 127, 0, 1000, false, true);
+    CHECK(inputStickStep(plain, 0, 0, 1001, false) == CENTER && inputStickStep(plain, 0, 0, 1002, false, true) == CENTER, "so does a step that is not for a side, as wasJoystickMoved() takes, and the direction stays taken");
+
+    InputState snap = {};
+    inputStickStep(snap, 127, 0, 1000, false, true);
+    CHECK(inputStickStep(snap, 0, 255, 1001, false, true) == CENTER && inputStickStep(snap, 0, 255, 1040, false, true) == CENTER, "up followed by a snap to down-left: within the rebound the other side counts as the center");
+    CHECK(inputStickStep(snap, 0, 255, 1052, false, true) == DOWN_LEFT, "held there past the rebound, down-left is a push of its own and is sent");
+}
+
 static void testOffCenterDispatch()
 {
     printf("what the screen is told while the stick is off center\n");
@@ -698,6 +741,7 @@ int main()
     testDirectionRepeat();
     testStickHysteresis();
     testStickStep();
+    testStickAside();
     testOffCenterDispatch();
     testDroppedStick();
     testHeldButton();

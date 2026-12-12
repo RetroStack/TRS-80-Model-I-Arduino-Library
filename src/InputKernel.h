@@ -54,7 +54,7 @@ struct InputState
     uint8_t repeatArmed;                                         // Bit per InputButton that is sent again while it stays down
     uint8_t repeatRunning;                                       // Bit per InputButton among those that has been sent again before
     uint8_t direction;                                           // JoystickDirection the stick is held in
-    uint8_t repeat;                                              // How far the repeat of that direction has come: sent once, repeating or dropped
+    uint8_t repeat;                                              // How far the repeat of that direction has come: sent once, repeating, dropped, or followed without being sent
     uint8_t reboundFrom;                                         // JoystickDirection the stick last left, while the other side of the center still counts as the center; CENTER after that
 };
 
@@ -75,7 +75,7 @@ bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t 
 
 void inputDropHeld(InputState &state); // What is held at this moment sends nothing more until it has been let go
 
-JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16_t now, bool repeats); // Advance the stick by one reading, as a pass does; the direction it sends, CENTER when none. Without repeats a direction sent is taken: nothing more until the stick has been at the center
+JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16_t now, bool repeats, bool sidesOnly = false); // Advance the stick by one reading, as a pass does; the direction it sends, CENTER when none. Without repeats a direction sent is taken: nothing more until the stick has been at the center. With sidesOnly as well, straight up or down is followed, not sent or taken, and a lean from it into the diagonal beside it is sent
 
 InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActive, uint8_t joystickX, uint8_t joystickY, uint16_t now); // Advance every button and the stick by one pass; buttonsDown has a bit per InputButton that reads as held down
 

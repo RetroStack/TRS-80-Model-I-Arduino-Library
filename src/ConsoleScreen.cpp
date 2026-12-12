@@ -703,8 +703,8 @@ void ConsoleScreen::_waitForPagingIfNeeded()
 // the buttons. A press of another one stays for M1Shield.loop() to report.
 // Where the joystick is active, a direction the stick newly enters on the
 // left acts as LEFT and one on the right as RIGHT, a diagonal by the side it
-// leans to; up and down do nothing here. Returns false when the page stays as
-// it is.
+// leans to, also one a push leans into from straight up or down; up and down
+// do nothing here. Returns false when the page stays as it is.
 bool ConsoleScreen::_pollPaging()
 {
     uint16_t pressed = _pollButtons(_pagingUsesButtons() ? BUTTON_ANY : (BUTTON_LEFT | BUTTON_RIGHT));

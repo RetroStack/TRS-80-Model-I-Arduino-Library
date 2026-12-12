@@ -379,7 +379,7 @@ The joystick is not active until `activateJoystick()` is called. While it is not
 - `getJoystickX()` and `getJoystickY()` return the position on one axis from 0 to 255: the analog reading of the pin divided by 4. X grows to the right and Y grows downward.
 - `getJoystickDirection()` turns the two readings into a direction. A reading below 100 is left or up, one above 155 is right or down, and anything between counts as the center of that axis. Both axes off-center give a diagonal.
 - `isJoystickCentered()` is `true` when that direction is `CENTER`.
-- `wasJoystickMoved()` returns a direction the stick has newly entered and takes it, as `wasLeftPressed()` takes a press: the stick takes the step `loop()` would take, with the [hysteresis](#input-timing) of `loop()`, but the direction is not repeated and is not sent to the screen, and nothing more comes until the stick has been at the center. A direction that `loop()` has sent already is not taken while the stick stays in it. It returns `CENTER`, which is 0, when there is none, and always while the joystick is not active. A [ConsoleScreen](ConsoleScreen.md#how-a-page-waits) reads the stick with it while a page waits inside a `print()`, and so does a [confirmation](ContentScreen.md#confirmations) while it waits for its answer.
+- `wasJoystickMoved()` returns a direction the stick has newly entered and takes it, as `wasLeftPressed()` takes a press: the stick takes the step `loop()` would take, with the [hysteresis](#input-timing) of `loop()`, but the direction is not repeated and is not sent to the screen, and nothing more comes until the stick has been at the center. A direction that `loop()` has sent already is not taken while the stick stays in it. It returns `CENTER`, which is 0, when there is none, and always while the joystick is not active. A [ConsoleScreen](ConsoleScreen.md#how-a-page-waits) reads the stick in the same way while a page waits inside a `print()`, and so does a [confirmation](ContentScreen.md#confirmations) while it waits for its answer; these two take only a direction with a left or right part, so straight up or down is not taken there, and a push that leans from it into the diagonal beside it answers at the lean.
 
 | `JoystickDirection` | X reading | Y reading |
 | ------------------- | --------- | --------- |
@@ -448,14 +448,14 @@ The times are constants in `src/InputKernel.cpp`:
 JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y);
 bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now);
 void inputDropHeld(InputState &state);
-JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16_t now, bool repeats);
+JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16_t now, bool repeats, bool sidesOnly = false);
 InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActive, uint8_t joystickX, uint8_t joystickY, uint16_t now);
 ```
 
 - `inputJoystickDirection()` is the rule behind `getJoystickDirection()`.
 - `inputButtonStep()` advances one button by one reading and returns `true` on the reading that is its press. It is what `was...Pressed()` calls. A value outside `InputButton`, `INPUT_BUTTON_COUNT` or above, is no press and leaves the state as it was.
 - `inputDropHeld()` makes everything that is held at that moment send nothing more until it has been let go. `M1Shield` calls it when a screen takes over.
-- `inputStickStep()` advances the stick alone by one reading and returns the direction it sends, `CENTER` when none. With `repeats` it is the step a pass takes; without, a held direction is not sent again and the direction sent counts as taken until the stick has been at the center. It is what `wasJoystickMoved()` calls.
+- `inputStickStep()` advances the stick alone by one reading and returns the direction it sends, `CENTER` when none. With `repeats` it is the step a pass takes; without, a held direction is not sent again and the direction sent counts as taken until the stick has been at the center. It is what `wasJoystickMoved()` calls. With `sidesOnly` as well, for a caller that takes only a direction with a left or right part, straight up or down is followed and neither sent nor taken, so that a push that leans from it into the diagonal beside it is sent at the lean; any step without `sidesOnly`, a pass among them, takes a followed direction as taken. A confirmation and a console page read the stick so while they wait.
 - `inputPoll()` advances every button and the stick by one pass and returns what the pass amounts to, with the hysteresis of the stick. It is what `loop()` calls.
 
 `now` is `millis()` cut to 16 bits.

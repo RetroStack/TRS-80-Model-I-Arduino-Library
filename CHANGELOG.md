@@ -18,6 +18,15 @@
   they stay where they were, whole. On a footer 240 pixels wide the four
   compact hints of the hex viewer's error state touched and read as one
   word; they now stand 12 pixels apart at the closest. Bench check owed.
+- **Joystick:** a push of the stick that starts straight up or down and
+  leans into the diagonal beside it answers `confirm()` and turns a
+  console page that waits, at the lean, by the side it leans to. The wait
+  took straight up or down as the push and ignored the lean until the stick
+  had been at the center. Straight up or down alone still does not answer,
+  and a stick held since before the wait still does not answer it however
+  it leans. `inputStickStep()` takes a new last parameter, `sidesOnly`,
+  which defaults to `false` and leaves every call as it was. Bench check
+  owed.
 
 ### Changed
 

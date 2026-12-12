@@ -1058,6 +1058,23 @@ JoystickDirection M1ShieldClass::wasJoystickMoved()
     return inputStickStep(_input, getJoystickX(), getJoystickY(), (uint16_t)millis(), false);
 }
 
+// Check and consume a direction with a left or right part that the stick has
+// newly entered, for the waits of ContentScreen
+//
+// As wasJoystickMoved(), except that straight up or down is followed and
+// neither returned nor taken: a push that leans from it into the diagonal
+// beside it returns that diagonal at the lean. A pass of loop(), and
+// wasJoystickMoved(), take a followed direction as taken.
+JoystickDirection M1ShieldClass::_wasJoystickMovedAside()
+{
+    if (!_activeJoystick)
+    {
+        return CENTER;
+    }
+
+    return inputStickStep(_input, getJoystickX(), getJoystickY(), (uint16_t)millis(), false, true);
+}
+
 // Check if joystick is in center position
 bool M1ShieldClass::isJoystickCentered() const
 {

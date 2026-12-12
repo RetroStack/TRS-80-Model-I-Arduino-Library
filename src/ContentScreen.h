@@ -219,7 +219,7 @@ protected:
     void _expireNotification();                                  // End a notification whose time is up, looking at most every 200 ms, and put back what it covered: loop() calls it, and a screen that waits in a loop of its own
     virtual void _restoreOverlayContent(uint16_t top, uint16_t height); // Draw again what a band covered of the primary content area, after the rows it took above the footer, from top down, were cleared (virtual for screens that cannot redraw their content)
     uint16_t _pollButtons(uint16_t buttons);                     // Poll the buttons named by their bits of ActionTaken, once each, and return the bits of those that were pressed
-    uint16_t _pollStickSide();                                   // Poll the stick once through M1Shield.wasJoystickMoved() and return the side a direction it newly entered lies on: JOYSTICK_LEFT, JOYSTICK_RIGHT, or 0 for up, down or none
+    uint16_t _pollStickSide();                                   // Poll the stick once, as M1Shield.wasJoystickMoved() does, and return the side a direction it newly entered lies on: JOYSTICK_LEFT, JOYSTICK_RIGHT, or 0 for up, down or none; straight up or down is not taken, so that a lean from it into a diagonal gives that side
 
     uint8_t _getButtonItemCount() const;             // Get number of button items (for derived classes)
     const char *_getButtonItem(uint8_t index) const; // Get button item text by index (for derived classes)

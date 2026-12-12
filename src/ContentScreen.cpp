@@ -1704,14 +1704,17 @@ uint16_t ContentScreen::_pollButtons(uint16_t buttons)
 // Poll the stick once and say on which side of the center a direction it has
 // newly entered lies
 //
-// M1Shield.wasJoystickMoved() reads it, and takes the direction: nothing more
-// comes until the stick has been at the center, a direction that loop() has
-// sent already gives none, and while the joystick is not active the stick is
-// not read. LEFT, UP_LEFT and DOWN_LEFT are JOYSTICK_LEFT, the three on the
-// right JOYSTICK_RIGHT; straight up or down, and no direction, are 0.
+// M1Shield reads it as wasJoystickMoved() does, and takes a direction with a
+// side: nothing more comes until the stick has been at the center, a
+// direction that loop() has sent already gives none, and while the joystick
+// is not active the stick is not read. Straight up or down is followed and
+// not taken, so that a push that leans from it into the diagonal beside it
+// gives that side at the lean. LEFT, UP_LEFT and DOWN_LEFT are JOYSTICK_LEFT,
+// the three on the right JOYSTICK_RIGHT; straight up or down, and no
+// direction, are 0.
 uint16_t ContentScreen::_pollStickSide()
 {
-    const JoystickDirection moved = M1Shield.wasJoystickMoved();
+    const JoystickDirection moved = M1Shield._wasJoystickMovedAside();
     if (moved == LEFT || moved == UP_LEFT || moved == DOWN_LEFT)
     {
         return JOYSTICK_LEFT;
@@ -2007,7 +2010,8 @@ ConfirmResult ContentScreen::confirm(const char *text, const char *leftText, con
     // Block execution until a button that answers is pressed, or the active
     // stick newly enters a direction on the left or the right side, which
     // answers as LEFT or RIGHT does. UP and DOWN are not polled: they do not
-    // answer, nor does the stick straight up or down. What is held as the
+    // answer, nor does the stick straight up or down, though a push that
+    // leans from it into the diagonal beside it does. What is held as the
     // wait begins, and when it is answered, sends nothing more until it has
     // been let go, as in alert(); UP or DOWN pressed meanwhile is not held by
     // the kernel yet and reaches the screen afterwards.

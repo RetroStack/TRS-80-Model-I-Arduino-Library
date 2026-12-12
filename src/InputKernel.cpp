@@ -20,6 +20,7 @@ constexpr uint16_t JOYSTICK_REBOUND_TIME = 50; // After the stick leaves a direc
 constexpr uint8_t REPEAT_WAITING = 0; // Sent once; the first repeat is REPEAT_DELAY away
 constexpr uint8_t REPEAT_RUNNING = 1; // Repeating every REPEAT_RATE
 constexpr uint8_t REPEAT_DROPPED = 2; // Sends nothing more until the stick has been at the center
+constexpr uint8_t REPEAT_FOLLOWED = 3; // Straight up or down, followed by a step for a side and not sent: a lean into a direction with a side is sent; any other step takes it as dropped
 
 // The buttons that are sent again while they are held: this one and those after it
 constexpr uint8_t REPEAT_FIRST_BUTTON = INPUT_BUTTON_LEFT;
@@ -199,9 +200,19 @@ void inputDropHeld(InputState &state)
 // readings leaves the direction as a return to the center does. Without
 // repeats, as for a caller that takes a direction once, nothing is sent again
 // and the direction sent counts as taken: it is dropped, so that neither this
-// nor a pass sends anything until the stick has been at the center.
-JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16_t now, bool repeats)
+// nor a pass sends anything until the stick has been at the center. With
+// sidesOnly as well, for a caller that only takes a direction with a left or
+// right part, straight up or down is followed and not sent or taken, so that
+// a push that leans from it into the diagonal beside it is sent at the lean;
+// any step without sidesOnly, a pass among them, takes a followed direction as
+// dropped.
+JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16_t now, bool repeats, bool sidesOnly)
 {
+    if (!sidesOnly && state.repeat == REPEAT_FOLLOWED)
+    {
+        state.repeat = REPEAT_DROPPED;
+    }
+
     JoystickDirection sent = CENTER;
     JoystickDirection direction = joystickDirectionHeld(x, y, state.direction);
 
@@ -237,8 +248,15 @@ JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16
         {
             state.direction = (uint8_t)direction;
             state.directionSent = now;
-            state.repeat = repeats ? REPEAT_WAITING : REPEAT_DROPPED;
-            sent = direction;
+            if (sidesOnly && !(sidesOf(direction) & (SIDE_LEFT | SIDE_RIGHT)))
+            {
+                state.repeat = REPEAT_FOLLOWED;
+            }
+            else
+            {
+                state.repeat = repeats ? REPEAT_WAITING : REPEAT_DROPPED;
+                sent = direction;
+            }
         }
         else if (repeats && repeatDue(state.directionSent, state.repeat == REPEAT_RUNNING, now))
         {
