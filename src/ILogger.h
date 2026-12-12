@@ -95,40 +95,16 @@ public:
     // F() macro versions with format string support (more memory efficient)
 
     // Log informational message from FlashString (F() macro)
-    void infoF(const __FlashStringHelper *fmt, ...)
-    {
-        va_list args;
-        va_start(args, fmt);
-        _formatFlash(LOGGER_LEVEL_INFO, fmt, args);
-        va_end(args);
-    }
+    void infoF(const __FlashStringHelper *fmt, ...);
 
     // Log warning message from FlashString (F() macro)
-    void warnF(const __FlashStringHelper *fmt, ...)
-    {
-        va_list args;
-        va_start(args, fmt);
-        _formatFlash(LOGGER_LEVEL_WARN, fmt, args);
-        va_end(args);
-    }
+    void warnF(const __FlashStringHelper *fmt, ...);
 
     // Log error message from FlashString (F() macro)
-    void errF(const __FlashStringHelper *fmt, ...)
-    {
-        va_list args;
-        va_start(args, fmt);
-        _formatFlash(LOGGER_LEVEL_ERROR, fmt, args);
-        va_end(args);
-    }
+    void errF(const __FlashStringHelper *fmt, ...);
 
     // Log debug message from FlashString (F() macro)
-    void debugF(const __FlashStringHelper *fmt, ...)
-    {
-        va_list args;
-        va_start(args, fmt);
-        _formatFlash(LOGGER_LEVEL_DEBUG, fmt, args);
-        va_end(args);
-    }
+    void debugF(const __FlashStringHelper *fmt, ...);
 
     // Whether a logger pointer is set: not nullptr. In a sketch that makes no
     // logger object at all it is false without a test of the pointer, which
@@ -314,10 +290,7 @@ protected:
 
     // Format a format string held in flash into the one buffer a line takes
     // up and log the result; a line that the logger drops is not formatted
-    void _formatFlash(Level level, const __FlashStringHelper *fmt, va_list args)
-    {
-        _format(level, (const char *)fmt, args, true);
-    }
+    void _formatFlash(Level level, const __FlashStringHelper *fmt, va_list args);
 };
 
 // A logger whose level methods format a line with _format() and hand it to _logFormatted(), which a logger built on it implements

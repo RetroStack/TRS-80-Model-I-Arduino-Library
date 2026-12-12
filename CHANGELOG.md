@@ -1,5 +1,18 @@
 # TRS-80 Model1 - Changelog
 
+## Unreleased
+
+### Changed
+
+- **Loggers:** a sketch that makes no logger object no longer carries the
+  `F()` log methods of `ILogger`. `infoF()`, `warnF()`, `errF()`, `debugF()`
+  and `_formatFlash()` stayed in it with a format string of `Model1`,
+  although nothing called them, because the link drops whole sections only.
+  They are now defined in `ILogger.cpp`, each in a section of its own on the
+  ATmega. SimpleModel1 takes 5,924 bytes of flash, where it took 6,064, and
+  26 of the 41 examples become smaller, by up to 246 bytes; no sketch grows,
+  and the SRAM of every sketch stays as it was.
+
 ## 2.4.0 - 8 December 2026 - Fourth Sweep: Wiring Safety, Logger Guards, Consistency
 
 A fourth review of the whole library, after the ones that produced 2.0.0,
