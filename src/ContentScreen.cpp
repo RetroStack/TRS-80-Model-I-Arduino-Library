@@ -974,7 +974,9 @@ void ContentScreen::_drawFooterHints(UIHintSet hints)
 
         // Distribute buttons evenly across footer width. Labels that would
         // run into each other or off the panel that way share the width in
-        // equal slots, and one that is wider than its slot is cut to it.
+        // equal slots, and one that is wider than its slot is cut to it;
+        // labels that would stand less than half a character apart take
+        // equal slots too, where each fits its slot whole.
         for (uint8_t i = 0; i < labelCount; i++)
         {
             // Check if button is allocated and not empty
