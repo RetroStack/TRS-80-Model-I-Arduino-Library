@@ -184,7 +184,7 @@ explicit Display_SH1106(bool useSPI = false, uint8_t i2cAddress = 0x3C);
 bool createI2C(uint8_t i2cAddress = 0x3C, int8_t rst = -1);
 ```
 
-A 128 x 64 SH1106 panel on I2C or on SPI. The default is the other way round than for the SSD1306: I2C without an argument, SPI with `true`. The second argument is the I2C address, 0x3C unless another is given, which the provider only uses in I2C mode: `Display_SH1106 displayProvider(false, 0x3D);` for a panel strapped to 0x3D. Two SH1106 panels on I2C need two addresses. `getName()` returns `"SH1106 128x64 I2C"` or `"SH1106 128x64 SPI"`. `createI2C()` works as it does for the [SSD1306](#display_ssd1306).
+A 128 x 64 SH1106 panel on I2C or on SPI. The default is the other way round than for the SSD1306: I2C without an argument, SPI with `true`. The second argument is the I2C address, 0x3C unless another is given, which the provider only uses in I2C mode: `Display_SH1106 displayProvider(false, 0x3D);` for a panel strapped to 0x3D. Two SH1106 panels on I2C need two addresses. `getName()` returns `"SH1106 128x64 I2C"` or `"SH1106 128x64 SPI"`. `create()` returns `false` when the driver finds no room for its 1024-byte framebuffer, from Adafruit SH110X 2.1.15 on; older versions of the driver go on without it and draw through a null pointer, see [Compatibility](Compatibility.md#dependencies). `createI2C()` works as it does for the [SSD1306](#display_ssd1306).
 
 ```cpp
 #include <Display_SH1106.h>

@@ -40,6 +40,12 @@
 
 ### Changed
 
+- **Docs:** docs/Compatibility.md says why Adafruit SH110X 2.1.15 is the
+  lowest version: in older ones the SH1106 driver goes on when it cannot
+  allocate its framebuffer and draws through a null pointer, which can
+  hang the sketch in `M1Shield.begin()`. docs/DisplayProvider.md and
+  docs/Troubleshooting.md say that a panel without room for its 1024
+  bytes is not created, and point to the driver update.
 - **Loggers:** a sketch that makes no logger object no longer carries the
   `F()` log methods of `ILogger`. `infoF()`, `warnF()`, `errF()`, `debugF()`
   and `_formatFlash()` stayed in it with a format string of `Model1`,

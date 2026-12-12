@@ -83,6 +83,10 @@ public:
 
         delay(1000);
 
+        // begin() of Adafruit SH110X 2.1.14 and older goes on when the driver
+        // cannot allocate its 1024-byte framebuffer or its I2C device, and
+        // draws through a null pointer; from 2.1.15 on, which
+        // library.properties requires, it returns false, and so does create()
         if (_useSPI)
         {
             // SPI initialization - no I2C address needed
