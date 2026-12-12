@@ -877,7 +877,7 @@ static void testToneCycleLimits()
     CHECK(toneCycles(0xFFFFFFFFul, 7) == 306783357ul && toneCycles(0xFFFFFFFFul, 500000) == 4294, "at 65535 Hz and at 1 Hz as well");
     CHECK(toneCycles(4294967ul, 7) == 306783357ul && toneCycles(4294966ul, 7) == 306783285ul, "up to 4294967 ms every millisecond counts");
 
-    // For every half period Cassette.play() can ask about, 500000 / frequency,
+    // For every half period Cassette::play() can ask about, 500000 / frequency,
     // a longer tone is never fewer periods, across the limit and up to the end
     const uint32_t durations[] = {1, 2, 999, 1000, 65535ul, 65536ul, 4000000ul, 4294966ul, 4294967ul, 4294968ul, 4294969ul, 5000000ul, 8589934ul, 8589935ul, 0x7FFFFFFFul, 0x80000000ul, 0xFFFFFFFEul, 0xFFFFFFFFul};
     const size_t durationCount = sizeof(durations) / sizeof(durations[0]);
