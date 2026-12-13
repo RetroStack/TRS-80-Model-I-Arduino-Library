@@ -26,7 +26,7 @@ All three sketches start with a block that lists the ten display providers of th
 Display_ST7789_320x240 displayProvider;
 ```
 
-Uncomment the two lines of the provider for your panel and comment out the rest: exactly one `displayProvider` may be declared.
+Uncomment the two lines of the provider for your panel and comment out the rest: exactly one `displayProvider` may be declared. The comments of the two OLED entries name the bus each provider defaults to, SPI on header J4 for `Display_SSD1306` and I2C on header J5 for `Display_SH1106`, and the argument that puts it on the other one.
 
 What is on the shield, and which of the sketches use it:
 

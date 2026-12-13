@@ -50,11 +50,13 @@ Display_ST7789_320x240 displayProvider;
 // #include <Display_HX8357.h>
 // Display_HX8357 displayProvider;
 
-// For monochrome SSD1306 OLED displays (128x64)
+// For monochrome SSD1306 OLED displays (128x64) on SPI, header J4; on I2C,
+// header J5, declare displayProvider(false), or (false, 0x3D)
 // #include <Display_SSD1306.h>
 // Display_SSD1306 displayProvider;
 
-// For monochrome SH1106 OLED displays (128x64)
+// For monochrome SH1106 OLED displays (128x64) on I2C, header J5, at 0x3C, or
+// (false, 0x3D); on SPI, header J4, declare displayProvider(true)
 // #include <Display_SH1106.h>
 // Display_SH1106 displayProvider;
 

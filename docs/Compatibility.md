@@ -75,7 +75,7 @@ One provider class per panel, each in a header of its own name (`Display_ILI9341
 | `Display_SH1106`         | `SH1106 128x64 I2C`, `SH1106 128x64 SPI`  | 128 x 64       | `Adafruit_SH110X.h`  | Adafruit SH110X                    | Yes                    |
 | `Display_ILI9325`        | `ILI9325 320x240`                         | 320 x 240      | `Adafruit_ILI9325.h` | None of the packages above         | No                     |
 
-- **The example sketches** that use a display select `Display_ST7789_320x240` and list the other providers commented out. ComprehensiveRenderTargets adds a `Display_ST7735` as its second panel.
+- **The example sketches** that use a display select `Display_ST7789_320x240` and list the other providers commented out. The comments of the two OLED entries name the bus each defaults to and the argument for the other one. ComprehensiveRenderTargets adds a `Display_ST7735` as its second panel.
 - **`Display_ILI9325`** includes a driver header that is in none of the packages of `library.properties`, and this repository does not say where to get it. The workflow leaves the provider out because the library with that header is not published. A sketch that includes `Display_ILI9325.h` needs that driver installed.
 - **The two monochrome providers** take their bus in the constructor: `Display_SSD1306` is on SPI by default, `Display_SH1106` on I2C.
 - The versions are those of [Dependencies](#dependencies). [DisplayProvider](DisplayProvider.md) describes the providers themselves, and [Troubleshooting](Troubleshooting.md#the-display-stays-blank) what to check when a panel stays blank.

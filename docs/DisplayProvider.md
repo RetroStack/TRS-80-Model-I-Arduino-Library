@@ -53,7 +53,7 @@ Each class is declared in a header of its own name, `Display_ILI9341.h` for `Dis
 
 ## Using a Provider
 
-1. Include the header of the provider that matches the panel, then `M1Shield.h`.
+1. Include the header of the provider that matches the panel, then `M1Shield.h`. For an OLED the constructor chooses the bus: [`Display_SSD1306`](#display_ssd1306) is on SPI and [`Display_SH1106`](#display_sh1106) on I2C unless it is told otherwise.
 2. Declare one provider object as a global. `M1Shield` keeps a pointer to it, and a provider cannot be copied.
 3. Pass it to `M1Shield.begin()` in `setup()` and check the result.
 4. Draw through `M1Shield.getGFX()`, pass every color through `M1Shield.convertColor()`, and finish with `M1Shield.display()`.

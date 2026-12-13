@@ -272,6 +272,16 @@ date and title.
   `remount()` is documented as false also for a card that answers and
   cannot be mounted, and `SDCardClass::FOR_WRITING_HINT` as a `char`
   array that `print()` takes only cast and a log line only with `%S`.
+- **Examples:** the panel block of the 26 sketches with a display did not
+  say which bus the two OLED providers drive, though they differ:
+  `Display_SSD1306` is on SPI, header J4, unless declared `(false)`, and
+  `Display_SH1106` on I2C, header J5, unless declared `(true)`. An I2C
+  SSD1306 on J5 selected as written came up blank while `begin()`
+  returned `true`. The comments of the two entries now name the bus and
+  the argument for the other one; `examples/M1Shield/README.md`,
+  SupportReport's README, `docs/DisplayProvider.md` and
+  `docs/Compatibility.md` point to them. No sketch changes in what it
+  compiles to.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 
