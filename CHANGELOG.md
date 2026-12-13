@@ -58,6 +58,15 @@ date and title.
   sample tests `dc < 0` first, the page says why and what a provider on
   SPI refuses, and the recipe for a provider of the library and the rule
   in `.github/copilot-instructions.md` name the test.
+- **Model1LowLevel:** the samples of `docs/Model1LowLevel.md` called
+  `Model1.activateTestSignal()` without testing what it returned and then
+  made bus pins outputs, where a refused take leaves the Model I in charge
+  of its bus and a call of `Model1LowLevel` drives against it. Every
+  sample that drives a pin now does so only after the call returned
+  `true`, the page says so as the first rule, and its list of what the
+  call does starts with the refusals, the new one for SYS_RES* among
+  them. `Model1LowLevel.h` and `Code-Structure.md` no longer offer OUTPUT
+  or HIGH and LOW for SYS_RES* and INT_ACK*, which stay inputs.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

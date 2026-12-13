@@ -899,8 +899,8 @@ Internal: used by Model1; a sketch reaches the bus through Model1.
 - `static void configWriteINT(uint8_t outputMode)` // Configure INT pin as INPUT or OUTPUT
 - `static void configWriteTEST(uint8_t outputMode)` // Configure TEST pin as INPUT or OUTPUT
 - `static void configWriteWAIT(uint8_t outputMode)` // Configure WAIT pin as INPUT or OUTPUT
-- `static void configWriteSYS_RES(uint8_t outputMode)` // Configure SYS_RES pin as INPUT or OUTPUT
-- `static void configWriteINT_ACK(uint8_t outputMode)` // Configure INT_ACK pin as INPUT or OUTPUT
+- `static void configWriteSYS_RES(uint8_t outputMode)` // Configure SYS_RES pin direction; input only: the Model I drives the line
+- `static void configWriteINT_ACK(uint8_t outputMode)` // Configure INT_ACK pin direction; input only: the Model I drives the line
 - `static void writeRAS(uint8_t value)` // Set RAS signal HIGH or LOW
 - `static void writeCAS(uint8_t value)` // Set CAS signal HIGH or LOW
 - `static void writeMUX(uint8_t value)` // Set MUX signal HIGH or LOW
@@ -911,8 +911,8 @@ Internal: used by Model1; a sketch reaches the bus through Model1.
 - `static void writeINT(uint8_t value)` // Set INT signal HIGH or LOW
 - `static void writeTEST(uint8_t value)` // Set TEST signal HIGH or LOW
 - `static void writeWAIT(uint8_t value)` // Set WAIT signal HIGH or LOW
-- `static void writeSYS_RES(uint8_t value)` // Set SYS_RES signal HIGH or LOW
-- `static void writeINT_ACK(uint8_t value)` // Set INT_ACK signal HIGH or LOW
+- `static void writeSYS_RES(uint8_t value)` // Switch the pull-up of the SYS_RES pin; the pin has to stay an input
+- `static void writeINT_ACK(uint8_t value)` // Switch the pull-up of the INT_ACK pin; the pin has to stay an input
 - `static uint8_t configReadRAS()` // Read RAS pin configuration (INPUT/OUTPUT)
 - `static uint8_t configReadCAS()` // Read CAS pin configuration (INPUT/OUTPUT)
 - `static uint8_t configReadMUX()` // Read MUX pin configuration (INPUT/OUTPUT)

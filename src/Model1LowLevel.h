@@ -27,6 +27,8 @@ public:
     //   void write<SIG>(uint8_t value)             - drive the pin HIGH or LOW
     //   uint8_t configRead<SIG>()                  - pin configuration, INPUT (0) or OUTPUT (1)
     //   uint8_t read<SIG>()                        - pin level, HIGH (1) or LOW (0)
+    //
+    // SYS_RES and INT_ACK are driven by the Model 1: their pins stay inputs, and write<SIG>() only switches their pull-up.
 #define M1LL_SIGNALS(X) \
     X(RD, 39)           \
     X(WR, 38)           \
