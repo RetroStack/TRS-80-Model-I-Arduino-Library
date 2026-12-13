@@ -6,7 +6,8 @@
  * in, made, compared, searched and cut in the ways those sources use, and
  * handed out again through c_str(). Made from a null pointer, or left by a
  * copy that failed, it has no buffer, as on the board: its c_str() is null
- * and its length 0, until text is put in it or added to it.
+ * and its length 0, until text is put in it or added to it. An addition
+ * that fails leaves the text as it was, as on the board.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
@@ -37,23 +38,49 @@ class String
         return digits;
     }
 
+    // Whether the buffer this copy or addition asks for is one the test
+    // makes fail: after copiesBeforeFailing() more, the next failingCopies()
+    bool _allocationFails()
+    {
+        if (failingCopies() == 0)
+        {
+            return false;
+        }
+        if (copiesBeforeFailing() > 0)
+        {
+            copiesBeforeFailing()--;
+            return false;
+        }
+        failingCopies()--;
+        return true;
+    }
+
     // A copy that the test makes fail is left without a buffer, as the
     // board's copy is when reserve() finds no memory. A copy of a String
     // without a buffer allocates nothing there, and cannot fail.
     void _copied()
     {
-        if (!_invalid && failingCopies() > 0)
+        if (!_invalid && _allocationFails())
         {
-            failingCopies()--;
             _text.clear();
             _invalid = true;
         }
     }
 
 public:
-    // Copies of one String into another that are to fail, the next ones
-    // made; a move takes the buffer of its source and allocates nothing
+    // Copies into a String, of another String, of a C string or of a text in
+    // flash by =, and by substring(), and additions to one, that are to
+    // fail: the next ones made. A move takes the buffer of its source and
+    // allocates nothing.
     static unsigned &failingCopies()
+    {
+        static unsigned count = 0;
+        return count;
+    }
+
+    // Of those copies and additions, how many succeed before the ones that
+    // failingCopies() makes fail
+    static unsigned &copiesBeforeFailing()
     {
         static unsigned count = 0;
         return count;
@@ -73,27 +100,61 @@ public:
         return *this;
     }
     String &operator=(String &&other) = default;
+    String &operator=(const char *text)
+    {
+        _text = (text != nullptr) ? text : "";
+        _invalid = (text == nullptr);
+        _copied();
+        return *this;
+    }
     String(const __FlashStringHelper *text) : _text(text != nullptr ? reinterpret_cast<const char *>(text) : ""), _invalid(text == nullptr) {}
+    String &operator=(const __FlashStringHelper *text) { return *this = reinterpret_cast<const char *>(text); }
     explicit String(char character) : _text(1, character) {}
     explicit String(unsigned char value, unsigned char base = 10) : _text(_number(value, base)) {}
     explicit String(unsigned int value, unsigned char base = 10) : _text(_number(value, base)) {}
 
     // Text that is added gets a buffer, as the board's reserve() allocates
-    // one; nothing added leaves a String without a buffer as it is
+    // one; nothing added leaves a String without a buffer as it is. False
+    // when the addition failed, and for a String without text to add.
+    bool concat(const String &other)
+    {
+        if (other._invalid)
+        {
+            return false;
+        }
+        if (other.length() == 0)
+        {
+            return true;
+        }
+        if (_allocationFails())
+        {
+            return false;
+        }
+        _text += other._text;
+        _invalid = false;
+        return true;
+    }
+
+    bool concat(char character)
+    {
+        if (_allocationFails())
+        {
+            return false;
+        }
+        _text += character;
+        _invalid = false;
+        return true;
+    }
+
     String &operator+=(const String &other)
     {
-        if (other.length() > 0)
-        {
-            _text += other._text;
-            _invalid = false;
-        }
+        concat(other);
         return *this;
     }
 
     String &operator+=(char character)
     {
-        _text += character;
-        _invalid = false;
+        concat(character);
         return *this;
     }
 
@@ -133,6 +194,7 @@ public:
         if (from < _text.size())
         {
             part._text = _text.substr(from, to - from);
+            part._copied();
         }
         return part;
     }

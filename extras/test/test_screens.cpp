@@ -827,19 +827,19 @@ static void testAllocFailureLinesGuarded()
     fakeHeapStackGap() = 799;
     browser->addTextExtension(String::invalid());
     browser->setTextExtensions(broken, 2);
-    CHECK(log.lines.empty(), "below 800 bytes of stack a text extension whose copy failed, and the entries setTextExtensions() could not store, are not warned of");
+    CHECK(log.lines.empty(), "below 800 bytes of stack a text extension whose copy failed, and the entries setTextExtensions() could not store, are not logged");
     browser->clearTextExtensions();
     for (unsigned int i = 0; i < 255; i++)
     {
         browser->addTextExtension(String(i));
     }
     browser->addTextExtension("bas");
-    checkText(log.lines, "2 FileBrowser[File Browser]: addTextExtension(): 'bas' cannot be stored; not added\n", "a 256th extension, which no allocation refused, is warned of all the same, and not counted");
+    checkText(log.lines, "3 FileBrowser[File Browser]: addTextExtension(): 'bas' cannot be stored; not added\n", "a 256th extension, which no allocation refused, is refused with an error all the same, and not counted");
     log.lines.clear();
     browser->clearTextExtensions();
     fakeHeapStackGap() = 800;
     browser->addTextExtension(String::invalid());
-    checkText(log.lines, skipped + "2\n2 FileBrowser[File Browser]: addTextExtension(): '' cannot be stored; not added\n", "at 800 bytes the warning is logged, behind the count of the two that were not");
+    checkText(log.lines, skipped + "2\n3 FileBrowser[File Browser]: addTextExtension(): '' cannot be stored; not added\n", "at 800 bytes the error is logged, behind the count of the two that were not");
     delete browser;
     log.lines.clear();
 

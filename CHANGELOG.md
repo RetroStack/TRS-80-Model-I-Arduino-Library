@@ -343,6 +343,23 @@ date and title.
   as `ILogger::accepts()` asks. Sketches without a logger are unchanged;
   those with a logger on `Model1` grow by 18 to 22 bytes of flash. Bench
   check owed.
+- **FileBrowser:** `addTextExtension()` logged an extension it could not
+  store, for want of memory or as a 256th, and `setTextExtensions()` the
+  entries it could not store, as warnings, though a refused call and a
+  failed allocation are errors, as the browser's own constructor logs the
+  same loss; a logger set to errors only showed the count of skipped lines
+  but never the lines it counted. Both are errors now, with the same texts
+  and the same guard.
+- **FileBrowser:** a path the browser could not copy or build for want of
+  memory was taken for a path problem: a folder named by a path whose copy
+  failed said "Cannot open folder", the folder above whose copy failed
+  "Cannot open folder" or, in a confined browser, "Outside root folder", a
+  folder entry whose path could not grow by its name listed the same folder
+  again without a word, a file entry opened the folder itself in a viewer,
+  and a confined browser whose root could not be copied said "Invalid root
+  folder". Each now says "Out of memory" and the browser stays where it
+  was, the root without a retry and without `[M] Up`. The browser sketches
+  grow by 46 to 56 bytes of flash.
 
 ### Added
 

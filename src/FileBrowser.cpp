@@ -23,7 +23,12 @@ static const char UP_NAME[] PROGMEM = "..";
 static const char TOP_PATH[] PROGMEM = "/";
 
 static bool isUpName(const String &name) { return strcmp_P(name.c_str(), UP_NAME) == 0; }
-static bool isTopPath(const String &path) { return strcmp_P(path.c_str(), TOP_PATH) == 0; }
+// A path that could not be copied has no text, and is not the top
+static bool isTopPath(const String &path)
+{
+    const char *text = path.c_str();
+    return text != nullptr && strcmp_P(text, TOP_PATH) == 0;
+}
 static const __FlashStringHelper *upName() { return reinterpret_cast<const __FlashStringHelper *>(UP_NAME); }
 static const __FlashStringHelper *topPath() { return reinterpret_cast<const __FlashStringHelper *>(TOP_PATH); }
 
@@ -543,9 +548,9 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
         _clearErrorState();
     }
 
-    // Every reason but a root that cannot be used, or the loss of the folder
-    // to list, may be gone when the card is read again. UI_TEXT_COUNT stands
-    // for none.
+    // Every reason but a root that cannot be used, or the loss of the root or
+    // of the folder to list, may be gone when the card is read again.
+    // UI_TEXT_COUNT stands for none.
     UIText problem = UI_TEXT_COUNT;
     bool canRetry = true;
 
@@ -555,7 +560,9 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
 
     if (_rootDirectory.length() == 0)
     {
-        problem = UI_TEXT_NO_ROOT;
+        // A root that was refused, or whose copy found no memory and has no
+        // text
+        problem = (_rootDirectory.c_str() == nullptr) ? UI_TEXT_NO_MEMORY : UI_TEXT_NO_ROOT;
         canRetry = false;
     }
     else if (_currentDirectory.length() == 0)
@@ -788,11 +795,11 @@ uint16_t FileBrowser::_scanDirectory(File &dir, bool keep)
 }
 
 // Whether the listing of the current directory starts with the entry for the
-// folder above: not at the top of the card, and not at the root of a browser
-// that is confined to it
+// folder above: not at the top of the card, not at the root of a browser
+// that is confined to it, and not without a root, where nothing is entered
 bool FileBrowser::_hasEntryAbove() const
 {
-    return !isTopPath(_currentDirectory) && (!_hasRootRestriction || _currentDirectory != _rootDirectory);
+    return _rootDirectory.length() > 0 && !isTopPath(_currentDirectory) && (!_hasRootRestriction || _currentDirectory != _rootDirectory);
 }
 
 // Whether SELECT reads the card again. It does while a reason that reading
@@ -1000,25 +1007,29 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     // The entries are replaced on the way, and dir may be the name of one
     const bool goesUp = isUpName(dir);
 
+    const bool isAbsolute = dir.c_str()[0] == '/';
     if (goesUp)
     {
         newPath = _getParentDirectory(_currentDirectory);
     }
-    else if (dir.c_str()[0] == '/')
+    else if (isAbsolute)
     {
         newPath = dir;
     }
     else
     {
-        // Relative path. A copy of the current directory that failed would
-        // lead to a folder of that name at the top of the card.
+        // Relative path, built on the current directory
         newPath = _currentDirectory;
-        if (newPath.length() == 0)
-        {
-            notifyF(uiText(UI_TEXT_NO_MEMORY));
-            return false;
-        }
-        _appendToPath(newPath, dir);
+    }
+
+    // Each of these paths has text. A copy that found no memory has none,
+    // and an addition that found none leaves the folder it was to extend:
+    // either would be taken for a path the browser cannot use, a folder of
+    // that name at the top of the card or the same folder again.
+    if (newPath.length() == 0 || (!goesUp && !isAbsolute && !_appendToPath(newPath, dir)))
+    {
+        notifyF(uiText(UI_TEXT_NO_MEMORY));
+        return false;
     }
 
     // A path too long to represent names no folder the browser can be in;
@@ -1082,12 +1093,13 @@ bool FileBrowser::_refuseDirectory(const String &path, const __FlashStringHelper
     return false;
 }
 
-// Extend the path of a folder to that of an entry in it
-void FileBrowser::_appendToPath(String &path, const String &name)
+// Extend the path of a folder to that of an entry in it; false when the
+// path could not grow for want of memory, or the name has no text
+bool FileBrowser::_appendToPath(String &path, const String &name)
 {
-    if (path.length() == 0 || path.c_str()[path.length() - 1] != '/')
-        path += '/';
-    path += name;
+    if ((path.length() == 0 || path.c_str()[path.length() - 1] != '/') && !path.concat('/'))
+        return false;
+    return path.concat(name);
 }
 
 // Normalize a directory path into out, in capitals as the card lists its
@@ -1278,11 +1290,12 @@ bool FileBrowser::addTextExtension(String extension)
     if (full || !_ensureTextExtensionCapacity((uint8_t)(_textExtensionCount + 1)) ||
         (_textExtensions[_textExtensionCount] = extension).c_str() == nullptr)
     {
-        // A failed allocation is warned of only with the stack for the line
+        // A refused call and a failed allocation are errors; the second is
+        // logged only with the stack for the line
         if (full || (ILogger::isSet(getLogger()) && canLogAllocFailure(getLogger())))
         {
             const char *text = extension.c_str();
-            ILogger::logWarnF(getLogger(), F("FileBrowser[%s]: addTextExtension(): '%s' cannot be stored; not added"), _logName(), (text != nullptr) ? text : "");
+            ILogger::logErrF(getLogger(), F("FileBrowser[%s]: addTextExtension(): '%s' cannot be stored; not added"), _logName(), (text != nullptr) ? text : "");
         }
         return false;
     }
@@ -1350,11 +1363,11 @@ bool FileBrowser::setTextExtensions(const String *extensions, uint8_t count)
     }
     _textExtensionCount = stored;
 
-    // What was not stored found no memory, which is warned of only with the
+    // What was not stored found no memory, an error logged only with the
     // stack for the line
     if (stored < count && ILogger::isSet(getLogger()) && canLogAllocFailure(getLogger()))
     {
-        ILogger::logWarnF(getLogger(), F("FileBrowser[%s]: setTextExtensions(): %u of %u extensions cannot be stored"), _logName(), (unsigned)(count - stored), (unsigned)count);
+        ILogger::logErrF(getLogger(), F("FileBrowser[%s]: setTextExtensions(): %u of %u extensions cannot be stored"), _logName(), (unsigned)(count - stored), (unsigned)count);
     }
     return stored == count;
 }
@@ -1530,14 +1543,14 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
     else
     {
         // Open file with appropriate viewer. A copy of the current directory
-        // that failed would open a file of that name at the top of the card.
+        // that failed would open a file of that name at the top of the card,
+        // and a path that could not grow by the name the folder itself.
         String fullPath = _currentDirectory;
-        if (fullPath.length() == 0)
+        if (fullPath.length() == 0 || !_appendToPath(fullPath, selected.name))
         {
             notifyF(uiText(UI_TEXT_NO_MEMORY));
             return nullptr;
         }
-        _appendToPath(fullPath, selected.name);
 
         // The viewer is given the way back to this browser as it is now. A
         // restricted browser does not open a file without it, and neither

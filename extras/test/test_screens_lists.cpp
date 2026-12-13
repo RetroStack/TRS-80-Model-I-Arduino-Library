@@ -1289,13 +1289,20 @@ static void testViewerScroll()
     CHECK(viewer->scrollLeft(), "and true once the card is back");
 }
 
-// A logger that keeps its warnings, one to a line
+// A logger that keeps its warnings and, apart from them, its errors, one to a line
 class WarnLines : public QuietLogger
 {
 public:
     std::string lines;
+    std::string errors;
 
     bool has(const char *text) const { return lines.find(text) != std::string::npos; }
+    bool hasError(const char *text) const { return errors.find(text) != std::string::npos; }
+    void clear()
+    {
+        lines.clear();
+        errors.clear();
+    }
 
 protected:
     void _logFormatted(Level level, const char *message) override
@@ -1303,6 +1310,10 @@ protected:
         if (level == LOGGER_LEVEL_WARN)
         {
             lines += std::string(message) + "\n";
+        }
+        else if (level == LOGGER_LEVEL_ERROR)
+        {
+            errors += std::string(message) + "\n";
         }
     }
 };
@@ -1323,7 +1334,7 @@ static bool opensAfterFailedGrow(WarnLines &logger, uint8_t index, bool &added)
 {
     BrowserProbe *browser = openBrowser("/EXT");
     browser->setLogger(logger);
-    logger.lines.clear();
+    logger.clear();
     String::failingCopies() = 1;
     added = browser->addTextExtension("bas");
     String::failingCopies() = 0;
@@ -1340,7 +1351,7 @@ static BrowserProbe *openWarningBrowser(WarnLines &logger)
 {
     BrowserProbe *browser = openBrowser("/GAMES");
     browser->setLogger(logger);
-    logger.lines.clear();
+    logger.clear();
     return browser;
 }
 
@@ -1372,10 +1383,10 @@ static void testBrowserTextExtensions()
 
     browser = openWarningBrowser(logger);
     browser->addTextExtension(String::invalid());
-    CHECK(logger.has("addTextExtension(): '' cannot be stored; not added"), "an extension whose copy failed is not added, with a warning");
+    CHECK(logger.hasError("addTextExtension(): '' cannot be stored; not added"), "an extension whose copy failed is not added, with an error");
     const String broken[] = {String("bas"), String::invalid()};
     browser->setTextExtensions(broken, 2);
-    CHECK(logger.has("setTextExtensions(): 1 of 2 extensions cannot be stored"), "setTextExtensions() warns of the entries it could not store");
+    CHECK(logger.hasError("setTextExtensions(): 1 of 2 extensions cannot be stored"), "setTextExtensions() logs an error for the entries it could not store");
     CHECK(opensAsText(), "and keeps those it could: bas");
 
     browser = openWarningBrowser(logger);
@@ -1384,9 +1395,9 @@ static void testBrowserTextExtensions()
     {
         browser->addTextExtension(String(i));
     }
-    CHECK(logger.lines.empty(), "255 extensions are taken");
+    CHECK(logger.lines.empty() && logger.errors.empty(), "255 extensions are taken");
     browser->addTextExtension("bas");
-    CHECK(logger.has("addTextExtension(): 'bas' cannot be stored; not added"), "a 256th is refused with a warning");
+    CHECK(logger.hasError("addTextExtension(): 'bas' cannot be stored; not added"), "a 256th is refused with an error");
     CHECK(!opensAsText(), "and does not count: DANCING.BAS opens in the hex viewer");
 }
 
@@ -1484,10 +1495,10 @@ static void testBrowserTextForms()
     CHECK(logger.lines == "FileBrowser[File Browser]: addTextExtension(): 'json' has more than 3 characters; no 8.3 name ends in it\n", "and it warns of an extension that is too long, as the String form does");
     browser = openWarningBrowser(logger);
     browser->addTextExtension(nullptr);
-    CHECK(logger.has("addTextExtension(): '' cannot be stored; not added") && !opensAsText(), "nullptr is not added, as a String without text is not");
+    CHECK(logger.hasError("addTextExtension(): '' cannot be stored; not added") && !opensAsText(), "nullptr is not added, as a String without text is not");
     browser = openWarningBrowser(logger);
     browser->addTextExtensionF(static_cast<const __FlashStringHelper *>(nullptr));
-    CHECK(logger.has("addTextExtension(): '' cannot be stored; not added") && !opensAsText(), "nor is a null text in flash");
+    CHECK(logger.hasError("addTextExtension(): '' cannot be stored; not added") && !opensAsText(), "nor is a null text in flash");
 
     browser = openBrowser("/GAMES", false);
     checkText(entered(browser->navigateToDirectory("ARCADE"), browser), "yes /GAMES/ARCADE", "navigateToDirectory() of a C string enters a folder");
@@ -1544,8 +1555,79 @@ static void testBrowserExtensionResults()
     bool added = true;
     CHECK(opensAfterFailedGrow(logger, 0, added) && opensAfterFailedGrow(logger, 1, added),
           "a list that grows when a copy finds no memory keeps every extension it had: A.LOG and B.TXT open in the text viewer");
-    CHECK(!added && !opensAfterFailedGrow(logger, 2, added) && logger.has("addTextExtension(): 'bas' cannot be stored; not added"),
-          "and the extension that found no memory is not added, with the warning that says so: C.BAS opens in the hex viewer");
+    CHECK(!added && !opensAfterFailedGrow(logger, 2, added) && logger.hasError("addTextExtension(): 'bas' cannot be stored; not added"),
+          "and the extension that found no memory is not added, with the error that says so: C.BAS opens in the hex viewer");
+    loadCard();
+}
+
+// A browser of a path whose copy or addition finds no memory, with the
+// copies that succeed first: the next failing one fails, and none after it
+static void failCopies(unsigned before, unsigned failing)
+{
+    String::copiesBeforeFailing() = before;
+    String::failingCopies() = failing;
+}
+
+// A path that a browser could not copy or extend for want of memory says
+// "Out of memory", not that the folder cannot be opened or lies outside
+// the root, and the browser stays where it was
+static void testBrowserPathNoMemory()
+{
+    printf("a path a file browser could not copy\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    BrowserProbe *browser = openBrowser("/GAMES", false);
+    failCopies(0, 1);
+    checkText(goTo(browser, "/DOCS"), "no /GAMES", "a folder named by a path whose copy failed is not entered");
+    failCopies(0, 0);
+    checkText(hints(browser), "Out of memory", "and the notification says Out of memory, not Cannot open folder");
+
+    browser = openBrowser("/GAMES/ARCADE", false);
+    failCopies(0, 1);
+    press(FAKE_PIN_MENU);
+    failCopies(0, 0);
+    checkText(folderOf(browser), "/GAMES/ARCADE", "MENU whose copy of the folder above failed leaves a browser that is not confined where it is");
+    checkText(hints(browser), "Out of memory", "with Out of memory, not Cannot open folder");
+
+    browser = openBrowser("/GAMES");
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_SELECT);
+    failCopies(0, 1);
+    press(FAKE_PIN_MENU);
+    failCopies(0, 0);
+    checkText(folderOf(browser), "/GAMES/ARCADE", "so it does in a confined browser");
+    checkText(hints(browser), "Out of memory", "with Out of memory, not Outside root folder");
+
+    browser = openBrowser("/GAMES");
+    press(FAKE_PIN_DOWN);
+    failCopies(1, 2);
+    press(FAKE_PIN_SELECT);
+    failCopies(0, 0);
+    checkText(where(browser), "/GAMES #1", "a folder entry whose path could not grow by its name is not entered, and the folder is not listed again in its place");
+    checkText(hints(browser), "Out of memory", "with Out of memory");
+
+    browser = openBrowser("/GAMES");
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_DOWN);
+    failCopies(1, 2);
+    press(FAKE_PIN_SELECT);
+    failCopies(0, 0);
+    const bool stayed = M1Shield.getScreen() == browser;
+    CHECK(stayed, "a file entry whose path could not grow by its name opens no viewer of the folder");
+    checkText(stayed ? hints(browser) : "", "Out of memory", "and says Out of memory");
+
+    // The copies of the constructor before the root: the path, the file to
+    // select and the file kept to select
+    failCopies(3, 1);
+    browser = openBrowser("/GAMES");
+    failCopies(0, 0);
+    checkText(shown(browser), "File Browser|Out of memory", "a confined browser whose root could not be copied says Out of memory, not Invalid root folder");
+    checkText(hints(browser), "", "with no retry, as the root does not come back");
+
+    M1Shield.setScreen(new BlankScreen());
     loadCard();
 }
 
@@ -1913,6 +1995,7 @@ void testScreenLists()
     testBrowserBack();
     testBrowserTextForms();
     testBrowserExtensionResults();
+    testBrowserPathNoMemory();
     testBrowserHeld();
     testBrowserFooterFollowsFolder();
     testBrowserDrawsOnce();
