@@ -37,8 +37,42 @@ class String
         return digits;
     }
 
+    // A copy that the test makes fail is left without a buffer, as the
+    // board's copy is when reserve() finds no memory. A copy of a String
+    // without a buffer allocates nothing there, and cannot fail.
+    void _copied()
+    {
+        if (!_invalid && failingCopies() > 0)
+        {
+            failingCopies()--;
+            _text.clear();
+            _invalid = true;
+        }
+    }
+
 public:
+    // Copies of one String into another that are to fail, the next ones
+    // made; a move takes the buffer of its source and allocates nothing
+    static unsigned &failingCopies()
+    {
+        static unsigned count = 0;
+        return count;
+    }
+
     String(const char *text = "") : _text(text != nullptr ? text : ""), _invalid(text == nullptr) {}
+    String(const String &other) : _text(other._text), _invalid(other._invalid) { _copied(); }
+    String(String &&other) = default;
+    String &operator=(const String &other)
+    {
+        if (this != &other)
+        {
+            _text = other._text;
+            _invalid = other._invalid;
+            _copied();
+        }
+        return *this;
+    }
+    String &operator=(String &&other) = default;
     String(const __FlashStringHelper *text) : _text(text != nullptr ? reinterpret_cast<const char *>(text) : "") {}
     explicit String(char character) : _text(1, character) {}
     explicit String(unsigned char value, unsigned char base = 10) : _text(_number(value, base)) {}

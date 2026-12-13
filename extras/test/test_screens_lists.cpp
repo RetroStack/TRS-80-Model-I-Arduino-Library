@@ -1205,6 +1205,25 @@ static bool opensAsText()
     return dynamic_cast<TextFileViewer *>(M1Shield.getScreen()) != nullptr;
 }
 
+// A browser of /EXT that logs its warnings and adds bas to its list of text
+// extensions, log and txt, while the next copy of a String finds no memory;
+// whether its entry at an index then opens in the text viewer
+static bool opensAfterFailedGrow(WarnLines &logger, uint8_t index, bool &added)
+{
+    BrowserProbe *browser = openBrowser("/EXT");
+    browser->setLogger(logger);
+    logger.lines.clear();
+    String::failingCopies() = 1;
+    added = browser->addTextExtension("bas");
+    String::failingCopies() = 0;
+    for (uint8_t i = 0; i < index; i++)
+    {
+        press(FAKE_PIN_DOWN);
+    }
+    press(FAKE_PIN_SELECT);
+    return dynamic_cast<TextFileViewer *>(M1Shield.getScreen()) != nullptr;
+}
+
 // A browser of /GAMES, as the current screen, that logs its warnings
 static BrowserProbe *openWarningBrowser(WarnLines &logger)
 {
@@ -1396,6 +1415,18 @@ static void testBrowserExtensionResults()
     const String broken[] = {String("bas"), String::invalid()};
     CHECK(!browser->setTextExtensions(broken, 2) && !browser->setTextExtensions(nullptr, 2), "and false when it stores fewer, or is given no array");
     CHECK(browser->resetTextExtensions(), "resetTextExtensions() returns true when the built-in list is back");
+
+    // The list grows by one place for a third extension: a copy there that
+    // found no memory would lose an extension the list has
+    fakeCard().addFolder("/EXT");
+    fakeCard().addFile("/EXT/A.LOG", "log\n");
+    fakeCard().addFile("/EXT/B.TXT", "txt\n");
+    fakeCard().addFile("/EXT/C.BAS", "bas\n");
+    bool added = true;
+    CHECK(opensAfterFailedGrow(logger, 0, added) && opensAfterFailedGrow(logger, 1, added),
+          "a list that grows when a copy finds no memory keeps every extension it had: A.LOG and B.TXT open in the text viewer");
+    CHECK(!added && !opensAfterFailedGrow(logger, 2, added) && logger.has("addTextExtension(): 'bas' cannot be stored; not added"),
+          "and the extension that found no memory is not added, with the warning that says so: C.BAS opens in the hex viewer");
     loadCard();
 }
 

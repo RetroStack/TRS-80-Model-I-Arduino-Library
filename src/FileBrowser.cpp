@@ -479,10 +479,11 @@ bool FileBrowser::_ensureTextExtensionCapacity(uint8_t minCapacity)
         return false;
     }
 
-    // Copy existing data
+    // Move the existing extensions: a move allocates nothing and cannot
+    // fail, where a copy that found no memory would lose an extension
     for (uint8_t i = 0; i < _textExtensionCount; i++)
     {
-        newExtensions[i] = _textExtensions[i];
+        newExtensions[i] = static_cast<String &&>(_textExtensions[i]);
     }
 
     // Clean up old array

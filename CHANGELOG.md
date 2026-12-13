@@ -326,6 +326,13 @@ date and title.
   after a missing card, selected a file of that name in another folder.
   Any listing that succeeds now uses it up, as `docs/FileBrowser.md`
   says. Sketches with a browser take 26 to 28 bytes less flash.
+- **FileBrowser:** a list of text extensions that grew, for an extension
+  added past its room, copied the extensions it had into the larger list.
+  A copy that found no memory left its extension without text, and the old
+  list was freed, so an extension such as `log` was lost while
+  `addTextExtension()` returned `true` and logged nothing. The extensions
+  are now moved, which allocates nothing; an extension that finds no
+  memory is not added, with its warning, as before. Sizes are unchanged.
 
 ### Added
 
