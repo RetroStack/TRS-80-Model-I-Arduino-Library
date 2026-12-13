@@ -14,7 +14,7 @@ Prints the facts a bug report asks for on the Serial Monitor: the library versio
 
 ## What It Does
 
-`setup()` gives one `SerialLogger` to `M1Shield` and to `Model1`, starts the shield with the selected display provider and calls `Model1.begin()`. That call leaves every line of the bus an input and drives nothing; it switches the pull-ups of TEST*, WAIT* and INT* on and logs a warning that names each one that still reads low. When `M1Shield.begin()` returned true, the sketch writes `Support report on Serial` at the top left of the panel. Then it prints the report.
+`setup()` gives one `SerialLogger` to `M1Shield` and to `Model1`, starts the shield with the selected display provider and calls `Model1.begin()`. That call leaves every line of the bus an input and drives nothing; it switches the pull-ups of TEST*, WAIT* and INT* on and logs a warning that names each one that still reads low. When `M1Shield.begin()` returned true, the sketch writes `Report on Serial` at the top left of the panel and `[S] Print again` below it; each line fits the 21 columns of a 128x64 panel. Then it prints the report.
 
 Each line of the report, and the field of the [bug report form](../../../.github/ISSUE_TEMPLATE/bug_report.yml) it belongs to:
 

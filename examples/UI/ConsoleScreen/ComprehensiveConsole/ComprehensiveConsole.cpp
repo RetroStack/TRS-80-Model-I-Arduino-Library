@@ -31,8 +31,9 @@ ComprehensiveConsole::ComprehensiveConsole() : ConsoleScreen()
         _sensorData[i] = 20.0 + random(0, 200) / 10.0;
     }
 
-    // Configure console with advanced settings
-    setTitleF(F("Comprehensive Console"));
+    // Configure console with advanced settings. The title fits the 20
+    // columns of the header on a 128x64 panel.
+    setTitleF(F("Console Demo"));
     setConsoleBackground(0x0008); // Very dark blue
     setTextColor(0xFFFF);         // White text
     setTextSize(1);

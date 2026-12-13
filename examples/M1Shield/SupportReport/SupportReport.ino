@@ -87,13 +87,16 @@ void setup()
 
     if (displayStarted)
     {
-        // Text on the panel shows that it draws, which begin() cannot tell
+        // Text on the panel shows that it draws, which begin() cannot tell.
+        // Each line fits the 21 columns of a 128x64 panel.
         Adafruit_GFX &gfx = M1Shield.getGFX();
         gfx.fillScreen(M1Shield.convertColor(0x0000));
         gfx.setTextColor(M1Shield.convertColor(0xFFFF));
         gfx.setTextSize(1);
         gfx.setCursor(0, 0);
-        gfx.print(F("Support report on Serial"));
+        gfx.print(F("Report on Serial"));
+        gfx.setCursor(0, 10);
+        gfx.print(F("[S] Print again"));
         M1Shield.display();
     }
 

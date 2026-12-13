@@ -70,7 +70,7 @@ setAutoForward(true, 5000);
 The constructor of the demo console configures it; none of this draws:
 
 ```cpp
-setTitleF(F("Comprehensive Console"));
+setTitleF(F("Console Demo"));
 setConsoleBackground(0x0008); // Very dark blue
 setTextColor(0xFFFF);         // White text
 setTextSize(1);

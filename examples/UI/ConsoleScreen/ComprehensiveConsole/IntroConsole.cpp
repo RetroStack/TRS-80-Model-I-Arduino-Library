@@ -21,7 +21,7 @@ static Screen *startDemo(void *)
 
 IntroConsole::IntroConsole() : ConsoleScreen()
 {
-    setTitleF(F("Comprehensive Console"));
+    setTitleF(F("Console Demo"));
     setConsoleBackground(0x0008); // Very dark blue, as the demo
     setTextColor(0xFFFF);         // White text
     setTextSize(1);

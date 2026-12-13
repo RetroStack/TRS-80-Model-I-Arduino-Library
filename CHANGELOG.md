@@ -443,6 +443,17 @@ date and title.
   Its Serial list named four of its six configurations otherwise than the
   menu rows; each line now starts with the name of its row. The sketch
   takes 158 bytes less flash.
+- **Examples:** three texts ran past the 21 columns of the 128x64
+  displays the examples offer. `SupportReport` wrote
+  `Support report on Serial`, which such a panel cut to
+  `Support report on Ser`; it writes `Report on Serial` and, below it,
+  `[S] Print again`. Both consoles of `ComprehensiveConsole` were titled
+  `Comprehensive Console`, which the header cut to
+  `Comprehensive Con...`; they are titled `Console Demo`. The input demo
+  of `ComprehensiveScreen` put a space behind the letter of each lit
+  button on a small display, so with all seven lit the `J` was cut; the
+  letters now stand side by side. `SupportReport` takes 40 bytes more
+  flash, `ComprehensiveConsole` 18 less and `ComprehensiveScreen` 8 less.
 
 ### Added
 

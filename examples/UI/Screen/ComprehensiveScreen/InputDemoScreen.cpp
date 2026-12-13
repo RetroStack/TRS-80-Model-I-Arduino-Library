@@ -300,7 +300,8 @@ void InputDemoScreen::_drawControllerLayout()
         display.setCursor(0, SMALL_ROW);
         display.print(_inputState.lastAction);
 
-        // Show simple button status
+        // Show simple button status: one letter per lit button, without a
+        // space, so all seven fit the 21 columns of a 128x64 panel
         display.setTextColor(M1Shield.convertColor(0xC618));
         display.setCursor(0, 2 * SMALL_ROW);
         display.print(F("Buttons: "));
@@ -309,7 +310,6 @@ void InputDemoScreen::_drawControllerLayout()
             if (_inputState.pressed[i])
             {
                 display.print((char)pgm_read_byte((PGM_P)_buttons[i].name));
-                display.print(' ');
             }
         }
     }
