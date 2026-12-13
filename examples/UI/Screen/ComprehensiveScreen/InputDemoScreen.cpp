@@ -67,7 +67,7 @@ bool InputDemoScreen::open()
         return false;
     }
 
-    Serial.println(F("Ready to test ALL input capabilities!"));
+    Serial.println(F("Ready to test every button and the joystick!"));
     Serial.println(F("Try pressing all buttons and moving the joystick!"));
 
     // Reset input state. The first input is timed from here.
@@ -238,7 +238,7 @@ Screen *InputDemoScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t 
         return new (std::nothrow) ComprehensiveScreen();
     }
 
-    // Record ALL input details for comprehensive demonstration. The time
+    // Record the details of every input. The time
     // since the input before is taken before the time of this one replaces it.
     const unsigned long now = millis();
     _inputState.sincePrevious = now - _inputState.lastInputTime;

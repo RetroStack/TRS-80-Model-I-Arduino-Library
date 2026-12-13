@@ -59,6 +59,7 @@ ComprehensiveContent::ComprehensiveContent() : ContentScreen()
 {
     _currentMode = MODE_MAIN_MENU;
     _currentOption = 0;
+    _leftOption = 0;
     _maxOptions = MAIN_MENU_OPTION_COUNT;
     _dataIndex = 0;
     _lastDataUpdate = 0;
@@ -232,18 +233,27 @@ bool ComprehensiveContent::_layoutOptions(const ContentLayout &layout, int count
 
 // Start the row of an option: highlight it when it is the selected one and
 // set the color of its text. A monochrome display has no gray to highlight
-// with, so there the selected row is lit and its text dark.
+// with, so there the selected row is lit and its text dark. A step of UP or
+// DOWN draws the row it leaves over the old picture: its band is filled with
+// the background, which covers the old highlight.
 void ComprehensiveContent::_beginOptionRow(const ContentLayout &layout, bool selected, int y, int rowPitch, bool framed)
 {
     Adafruit_GFX &display = M1Shield.getGFX();
     bool mono = M1Shield.isMonochrome();
 
+    if (selected || _drawOverOld)
+    {
+        // The band of the highlight, a little wider than the text: dark
+        // gray, or lit on a monochrome display; the background where the
+        // step has left the row
+        const int pad = isSmallDisplay() ? 2 : 5;
+        const uint16_t band = selected ? (mono ? 0xFFFF : 0x4208) : UI_COLOR_SCREEN_BG;
+        display.fillRect(layout.left - pad, y - (framed ? 2 : 0), layout.right - layout.left + 2 * pad, min(14, rowPitch),
+                         M1Shield.convertColor(band));
+    }
+
     if (selected)
     {
-        // Highlight selected option, a little wider than its text
-        const int pad = isSmallDisplay() ? 2 : 5;
-        display.fillRect(layout.left - pad, y - (framed ? 2 : 0), layout.right - layout.left + 2 * pad, min(14, rowPitch),
-                         M1Shield.convertColor(mono ? 0xFFFF : 0x4208));     // Dark gray
         display.setTextColor(M1Shield.convertColor(mono ? 0x0000 : 0xFFE0)); // Yellow
     }
     else
@@ -292,7 +302,9 @@ void ComprehensiveContent::_drawMainMenu()
 
     display.setTextSize(1);
 
-    if (framed)
+    // A step of UP or DOWN draws only what it changes: the row it leaves,
+    // the row it selects and the position line
+    if (framed && !_drawOverOld)
     {
         _drawHeading(layout, F("Select a demonstration:"));
     }
@@ -300,6 +312,11 @@ void ComprehensiveContent::_drawMainMenu()
     // Draw menu options
     for (int i = 0; i < _maxOptions; i++)
     {
+        if (_drawOverOld && i != _currentOption && i != _leftOption)
+        {
+            continue;
+        }
+
         int y = firstY + (i * rowPitch);
 
         _beginOptionRow(layout, i == _currentOption, y, rowPitch, framed);
@@ -307,10 +324,11 @@ void ComprehensiveContent::_drawMainMenu()
         display.print(optionText(MAIN_MENU_OPTIONS, i));
     }
 
-    // Show selection indicator on the last line of the content area
+    // Show selection indicator on the last line of the content area, over
+    // the old one
     if (framed)
     {
-        display.setTextColor(M1Shield.convertColor(0x07E0)); // Green
+        display.setTextColor(M1Shield.convertColor(0x07E0), M1Shield.convertColor(UI_COLOR_SCREEN_BG)); // Green
         display.setCursor(layout.left, layout.status);
         display.print(F("Option "));
         display.print(_currentOption + 1);
@@ -533,7 +551,7 @@ void ComprehensiveContent::_drawSettings()
     bool framed = _layoutOptions(layout, SETTINGS_OPTION_COUNT, firstY, rowPitch);
 
     display.setTextSize(1);
-    if (framed)
+    if (framed && !_drawOverOld) // A step draws the two rows it changes only
     {
         _drawHeading(layout, F("Settings Configuration"));
     }
@@ -546,6 +564,11 @@ void ComprehensiveContent::_drawSettings()
     // Draw settings options
     for (int i = 0; i < SETTINGS_OPTION_COUNT; i++)
     {
+        if (_drawOverOld && i != _currentOption && i != _leftOption)
+        {
+            continue;
+        }
+
         int y = firstY + (i * rowPitch);
         const __FlashStringHelper *option = optionText(SETTINGS_OPTIONS, i);
 
@@ -624,29 +647,18 @@ Screen *ComprehensiveContent::actionTaken(ActionTaken action, int8_t offsetX, in
     }
     else
     {
-        // Handle menu navigation. In a list the selection moves, and the
-        // buzzer clicks first, so that the sound comes with the press.
-        if (action & BUTTON_UP)
+        // Handle menu navigation. In a list the selection moves, UP to the
+        // option before (the count added to avoid a negative) and DOWN to the
+        // next, and the buzzer clicks first, so that the sound comes with the
+        // press.
+        if (action & (BUTTON_UP | BUTTON_DOWN))
         {
             if (_maxOptions > 1)
             {
                 _playClick();
             }
-            _currentOption = (_currentOption - 1 + _maxOptions) % _maxOptions;
-            _updateModeProgress();
-            _refreshContentAreas();
-            return nullptr;
-        }
-
-        if (action & BUTTON_DOWN)
-        {
-            if (_maxOptions > 1)
-            {
-                _playClick();
-            }
-            _currentOption = (_currentOption + 1) % _maxOptions;
-            _updateModeProgress();
-            _refreshContentAreas();
+            const int step = (action & BUTTON_UP) ? _maxOptions - 1 : 1;
+            _stepTo((_currentOption + step) % _maxOptions);
             return nullptr;
         }
 
@@ -796,6 +808,21 @@ void ComprehensiveContent::_switchToMode(ContentMode newMode)
     setTitleF(_getModeTitle(newMode));
     _updateModeProgress();
     refresh(); // Use full refresh when changing modes to update title in header
+}
+
+// A step of UP or DOWN selects the option and draws the content areas over
+// the old picture, as a refresh of loop() does: clearing them would make both
+// flash at every step, and at the key repeat while a button is held. In a list
+// only the row the step leaves and the row it selects are drawn again.
+void ComprehensiveContent::_stepTo(int option)
+{
+    _leftOption = _currentOption;
+    _currentOption = option;
+    _updateModeProgress();
+
+    _drawOverOld = true;
+    _refreshContentAreas();
+    _drawOverOld = false;
 }
 
 void ComprehensiveContent::_updateModeProgress()

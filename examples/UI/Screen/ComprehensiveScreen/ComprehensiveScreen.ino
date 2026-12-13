@@ -1,7 +1,7 @@
 /*
  * M1Shield Comprehensive Screen Example
  *
- * Complete demonstration of ALL Screen class features.
+ * A demonstration of the main Screen class features.
  * See README.md for complete documentation and learning guide.
  *
  * Authors: Marcel Erz (RetroStack)
@@ -68,7 +68,7 @@ void setup()
     delay(1000); // Give serial time to initialize
 
     Serial.println(F("=== Comprehensive Screen Example ==="));
-    Serial.println(F("Demonstrating ALL Screen class capabilities"));
+    Serial.println(F("Demonstrating the main Screen class capabilities"));
 
     // Set up logging for M1Shield to capture any errors
     M1Shield.setLogger(logger); // <-- Sets logger onto all attached screen automatically
@@ -92,12 +92,12 @@ void setup()
 
     Serial.println();
     Serial.println(F("=== SCREEN FEATURES TUTORIAL ==="));
-    Serial.println(F("This example demonstrates ALL Screen base class capabilities:"));
+    Serial.println(F("This example demonstrates the main Screen base class capabilities:"));
     Serial.println(F("1. Complete input handling (all buttons + joystick)"));
     Serial.println(F("2. Screen lifecycle management (open/close/active)"));
     Serial.println(F("3. Display size adaptation (small/large displays)"));
     Serial.println(F("4. Screen navigation and transitions"));
-    Serial.println(F("5. Advanced input processing and combinations"));
+    Serial.println(F("5. Every input shown, several buttons at once included"));
     Serial.println(F("6. Performance optimization and real-time updates"));
     Serial.println();
     Serial.println(F("=== CONTROLS ==="));
@@ -110,7 +110,7 @@ void setup()
     Serial.println(F("2. ANIMATION DEMO: Demonstrates real-time updates"));
     Serial.println(F("Press SELECT to launch the selected demo!"));
     Serial.println();
-    Serial.println(F("Ready! Start exploring all Screen capabilities!"));
+    Serial.println(F("Ready! Start exploring the demos!"));
 }
 
 void loop()

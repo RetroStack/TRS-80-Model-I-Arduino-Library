@@ -1,7 +1,7 @@
 /*
  * ComprehensiveScreen.h - Complete demonstration of Screen base class capabilities
  *
- * This shows all the features available in the Screen class and acts as a menu
+ * This shows the main features of the Screen class and acts as a menu
  * to switch to individual demo screens.
  *
  * Authors: Marcel Erz (RetroStack)
@@ -33,6 +33,7 @@ private:
     static int _screenActivations;
 
     // Utility methods for demo functionality
+    void _drawDemoRows(); // The rows of the demos, over the old ones
     Screen *_launchSelectedDemo();
     const __FlashStringHelper *_getDemoName(int demo); // Name of a demo, held in flash
 

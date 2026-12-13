@@ -28,11 +28,11 @@ void SettingsButtonScreen::_drawContent()
 
     uint16_t contentY = _getContentTop();
 
-    // The content is also drawn again on its own, over what it showed before,
-    // so the area is cleared first: inside the drawing pass the library
-    // clears it on the display being drawn only
-    clearContentArea();
-
+    // Nothing is cleared here. A full draw has the screen cleared by the
+    // library first; a step of the selection draws the content again on its
+    // own, over what it showed before, where clearing the area would make it
+    // flash. The texts that stay are drawn over themselves, and the name of
+    // the selected button over the old one (see below).
     gfx.setTextColor(M1Shield.convertColor(0xFFFF));
     gfx.setTextSize(1);
 
@@ -65,14 +65,17 @@ void SettingsButtonScreen::_drawContent()
     gfx.print(F("Configuration Panel"));
     y += rowHeight;
 
-    // Show current selection info
+    // Show current selection info. The name stands over the old one, with
+    // the background color and in a field as wide as the longest, "Network".
     gfx.setCursor(10, y);
     gfx.print(F("Selected: "));
+    gfx.setTextColor(M1Shield.convertColor(0xFFFF), M1Shield.convertColor(UI_COLOR_SCREEN_BG));
     uint8_t selectedIndex = _getSelectedButtonItemIndex();
     const char *buttonItem = _getButtonItem(selectedIndex);
-    if (buttonItem)
+    size_t printed = buttonItem ? gfx.print(buttonItem) : 0;
+    for (; printed < 7; printed++)
     {
-        gfx.print(buttonItem);
+        gfx.print(' ');
     }
 }
 

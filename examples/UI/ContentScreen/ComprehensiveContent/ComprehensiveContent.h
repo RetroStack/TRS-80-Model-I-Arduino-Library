@@ -37,6 +37,7 @@ private:
     // State management
     ContentMode _currentMode;
     int _currentOption;
+    int _leftOption; // The option a step of UP or DOWN has just left
     int _maxOptions;
 
     // Data simulation
@@ -66,7 +67,8 @@ private:
     bool _activityOn; // Whether the activity dot of the status panel is lit; it changes at every refresh
 
     // Whether the drawing in progress puts new values over the old ones: a
-    // refresh of loop(), which clears nothing and so does not flicker
+    // refresh of loop() or a step of UP or DOWN, which clear nothing and so
+    // do not flicker
     bool _drawOverOld;
 
     // Mode-specific drawing methods
@@ -94,6 +96,7 @@ private:
     void _executeCurrentOption();
     void _playClick(); // A short sound of the buzzer while Enable Sound is on
     void _switchToMode(ContentMode newMode);
+    void _stepTo(int option); // UP or DOWN: select the option and draw over the old picture
     void _updateModeProgress();
     ContentLayout _getLayout();                                                // Layout of the content area on the display being drawn
     int _getGraphicsHeight(const ContentLayout &layout);                       // Rows from the body down to the legend, for a chart or a frame

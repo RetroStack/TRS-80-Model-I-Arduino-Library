@@ -454,6 +454,22 @@ date and title.
   button on a small display, so with all seven lit the `J` was cut; the
   letters now stand side by side. `SupportReport` takes 40 bytes more
   flash, `ComprehensiveConsole` 18 less and `ComprehensiveScreen` 8 less.
+- **Examples:** three demo lists still cleared and drew again at every
+  step, the flash that 2.2.0 removed from the other demo screens: the list
+  of `ComprehensiveScreen` the whole screen at every UP or DOWN, the Main
+  Menu and the Settings of `ComprehensiveContent` both content areas, and
+  the Advanced Settings bar of `ComprehensiveButtonScreen` its content area
+  at every LEFT or RIGHT; with a button held, at the key repeat. A step
+  now draws over the old picture: `ComprehensiveScreen` its two rows,
+  padded to the widest; `ComprehensiveContent` the row it leaves, with its
+  band filled with the background, the row it selects and the
+  `Option n of m` line, and in the data modes, where UP and DOWN move
+  nothing, what their refresh draws; Advanced Settings the selected name,
+  in a field as wide as `Network`. `ComprehensiveScreen` no longer claims in its comments
+  and on Serial to show all the features of `Screen`; it shows the main
+  ones. `ComprehensiveScreen` takes 178 bytes more flash,
+  `ComprehensiveContent` 142 more and `ComprehensiveButtonScreen` 190 less.
+  Bench check owed.
 
 ### Added
 

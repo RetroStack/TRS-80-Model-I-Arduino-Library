@@ -1,11 +1,11 @@
 /*
  * InputDemoScreen.h - The input demo of the ComprehensiveScreen example
  *
- * Demonstrates ALL input capabilities of the Screen class:
+ * Demonstrates the input of the Screen class:
  * - All button types (MENU, SELECT, LEFT, RIGHT, UP, DOWN, JOYSTICK)
  * - All joystick directions including diagonals
  * - Analog joystick offset values (offsetX, offsetY)
- * - Input combination detection
+ * - Several buttons at once, as one action
  * - Real-time input state display
  *
  * Authors: Marcel Erz (RetroStack)
