@@ -10,6 +10,7 @@
 - [Hardware Fix](#hardware-fix)
   - [Result](#result)
   - [The WAIT Signal Has to Be Released First](#the-wait-signal-has-to-be-released-first)
+  - [The Model I Has to Be Out of Reset](#the-model-i-has-to-be-out-of-reset)
 - [Legacy Use Case: Screen Printers](#legacy-use-case-screen-printers)
 - [See Also](#see-also)
 
@@ -62,6 +63,17 @@ With the modification the buffers follow /BUSAK, and the CPU gives /BUSAK only w
 The library is such a device: `Model1.activateTestSignal()` waits 5 microseconds and drives the address bus and the bus control lines, and no line tells it whether the CPU has granted the bus. So on a modified Model I the WAIT* signal has to be released before TEST* is asserted. `Model1.activateTestSignal()` is refused, with one error in the log, while the Arduino itself holds WAIT* active; see [WAIT Signal Control](Model1.md#wait-signal-control). A WAIT* that another device holds low is not refused, because a Model I that is switched off reads low there as well: with a logger the call logs one warning, once after each `begin()`, and takes the bus.
 
 This follows from the timing diagrams of the Z80 and from the circuit above. It has not been tried on a Model I.
+
+### The Model I Has to Be Out of Reset
+
+A CPU in reset gives no /BUSAK either: its outputs are switched off, and it runs no machine cycle at whose end it could grant the bus. If TEST* is asserted while SYS_RES* holds the CPU in reset, the buffers of a modified Model I stay switched on until the reset has ended and the CPU has granted the bus. Their inputs, the outputs of the CPU that are switched off, float high, while the library drives the address lines low 5 microseconds after TEST*: the buffers and the Arduino then drive against each other. During the reset the CPU holds RD*, WR*, IN* and OUT* high, the level the Arduino drives as well, so the fight is on the address lines.
+
+`Model1.activateTestSignal()` is therefore refused, with one error in the log, while pin 17 reads HIGH, so that the Model I is switched on, and SYS_RES* reads LOW; see [Test Signal Control](Model1.md#test-signal-control). Two cases are not caught:
+
+- **Pin 17 cannot tell.** On revision G edge pin 39 is ground, and with direct wiring pin 17 may not be wired. `isPowered()` is then `false` also on a Model I that is on, and the call takes the bus without reading SYS_RES*.
+- **TEST* is already held when the Model I is switched on.** A sketch that took the bus before the Model I was on, as the Model1 examples do after their 10 seconds where pin 17 cannot tell, holds TEST* through the reset at power-on and drives against the buffers until that reset ends. Switch the Model I on before the sketch takes the bus, as the [Power Order](PinMapping.md#power-order) says.
+
+SYS_RES* on edge pin 2 is taken to be the reset of the CPU at power-on. The Model I of Patchbay, the bench simulator, also holds it low while its RESET button is pressed and for 42 ms after, and while its CPU is halted; no page of this repository says what a real Model I does there. Like the section above, this follows from the Z80 manual and the circuit, and has not been tried on a Model I.
 
 ## Legacy Use Case: Screen Printers
 

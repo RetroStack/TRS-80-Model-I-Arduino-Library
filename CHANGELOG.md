@@ -13,6 +13,21 @@ date and title.
 
 ### Breaking
 
+- **Model1:** `activateTestSignal()` is refused while pin 17 reads HIGH
+  and SYS_RES* reads LOW: the Model I is switched on and its CPU is in
+  reset. It took the bus there. A CPU in reset grants the bus to nobody,
+  so a Model I with the TEST modification kept its buffers on, and the
+  address lines the library drove 5 microseconds after TEST* fought
+  them. The call now logs `Model1: activateTestSignal(): SYS_RES* is
+  active and the CPU is in reset; call it again once the Model I runs`,
+  returns `false` and drives no bus line. SYS_RES* is read only where pin
+  17 reads HIGH, so a Model I that is off is not refused for it, and the
+  check does not help where pin 17 cannot tell (revision G, pin 17 not
+  wired) or where TEST* is already held when the Model I is switched on;
+  `docs/TESTMod.md` says so. Every sketch that takes the bus grows by 16
+  to 20 bytes of flash, one with a logger on `Model1` by 106 to 114;
+  SimpleModel1 takes 5,940. Bench check owed.
+
 ### Fixed
 
 - **LoggerScreen:** the log buffer kept the stack no room. Every line it

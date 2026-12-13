@@ -1382,6 +1382,19 @@ bool Model1Class::activateTestSignal()
         _logger->warnF(F("Model1: activateTestSignal(): DETECT_5V (pin 17) reads low, so the Model I appears to be off, unless pin 17 is not wired to edge pin 39 or this Model I has no +5V there; TEST* is activated anyway"));
     }
 
+    // A CPU in reset runs no machine cycle and so never grants the bus, as
+    // one held in a wait state does not: a Model 1 with the TEST
+    // modification keeps its buffers on until the reset ends. A DETECT_5V
+    // line that reads high says the Model 1 is on, so a low SYS_RES* is then
+    // a reset and not a machine that is off. Read after the warnings, which
+    // can take a while on Serial, so that the reading is the newest one when
+    // TEST* goes low, and through pinRead(), which is expanded in place.
+    if (isPowered() && pinRead(SYS_RES) == LOW)
+    {
+        _logRefusal(_logger, (const __FlashStringHelper *)MODEL1_NAME, function, F("SYS_RES* is active and the CPU is in reset; call it again once the Model I runs"));
+        return false;
+    }
+
     // Said before TEST* goes low, as the warnings above, so that the line
     // holds neither the Model 1 nor the refresh up
     _logDebugStep(function, F("taking the bus"));

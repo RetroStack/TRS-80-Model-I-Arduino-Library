@@ -120,6 +120,10 @@ Without a message:
 
 What changes for a sketch written for 2.4.0 or 2.4.1. The section collects these changes as they land; the release commit gives it its version.
 
+Without a message:
+
+- **`Model1.activateTestSignal()`** returns `false`, takes no bus and logs `Model1: activateTestSignal(): SYS_RES* is active and the CPU is in reset; call it again once the Model I runs` while pin 17 reads HIGH and SYS_RES* reads LOW, where it took the bus. A sketch that takes the bus right as the Model I is switched on tests the result and tries again once the Model I has started; the Model1 examples wait 2 seconds after pin 17 reads HIGH, by which time the reset has ended. A sketch with direct wiring that brings pin 17 wires SYS_RES* (Mega pin 45) as well ([TEST Signal Control](Model1.md#test-signal-control)).
+
 ## See Also
 
 - [CHANGELOG.md](../CHANGELOG.md) - Every change of every version

@@ -247,7 +247,7 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield.be
 - `bool hasActiveInterruptRequestSignal() const` // Check if interrupt request signal is active
 - `bool hasActiveTestSignal() const` // Check if test signal is active
 - `bool isMutable() const` // Check if the bus was taken with activateTestSignal() and can be driven
-- `bool activateTestSignal()` // Activate test signal and take the bus; begin() has to have run, and this board must not hold WAIT*; true if the bus is taken, also when it already was
+- `bool activateTestSignal()` // Activate test signal and take the bus; begin() has to have run, this board must not hold WAIT*, and a Model 1 that reads powered on pin 17 must not hold SYS_RES* (CPU in reset); true if the bus is taken, also when it already was
 - `void deactivateTestSignal()` // Release the bus pins, whatever TEST* reads, then deactivate test signal; refused after the release if begin() has not run
 - `bool activateWaitSignal()` // Activate wait signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
 - `void deactivateWaitSignal()` // Deactivate wait signal
