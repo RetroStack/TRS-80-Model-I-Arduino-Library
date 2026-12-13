@@ -84,7 +84,7 @@ Finding the reason mounts a card that answers once more, and if that fails, once
 
 The logger leaves a port that is off alone because writing to it can stop the sketch. The Arduino core keeps what is written to a `Serial` that was not started, 64 bytes at the most, and sends none of it; the call that brings one byte more does not return. The error line for an empty slot has 66 bytes. This is read from the code of the core, version 1.8.7, and was not tried on a board. [Troubleshooting](Troubleshooting.md#nothing-on-the-serial-monitor) says what it means for the rest of a sketch.
 
-A logger whose `begin()` was never called writes only if something else has mounted the card; otherwise its first line fails as described under [When the Card Fails](#when-the-card-fails).
+A logger whose `begin()` was never called writes only if something else has mounted the card; otherwise its first line fails as described under [When the Card Fails](#when-the-card-fails). A logger whose name is missing or longer than 31 characters writes nothing, mounted card or not, and says so once on `Serial` at its first log line or printed text.
 
 ## Logging Methods
 
@@ -165,6 +165,12 @@ The first time the file cannot be opened or a write comes back short, the logger
 [ERR ] SDCardLogger: write to session.log failed; no more lines are written until begin() succeeds
 ```
 
+A logger whose name is missing or longer than 31 characters, and whose `begin()` has not said so already, says this at its first log line or printed text:
+
+```
+[ERR ] SDCardLogger: the file name is missing or longer than 31 characters; no line is written
+```
+
 The first line names the causes the line of `begin()` names. After a `begin()` that opened the file, the cause is usually a card that was pulled.
 
 From then on it drops every line and all printed text without touching the card. A card that is gone would otherwise hold up every line for as long as the SD library waits for it. The logger does not look for the card again by itself.
@@ -175,7 +181,7 @@ From then on it drops every line and all printed text without touching the card.
 - from the first log line or printed text whose file did not open or whose write came back short,
 - from the start for a logger whose name is missing or longer than 31 characters.
 
-It returns `false` again after a `begin()` that returned `true`, and it is `false` before the first `begin()`, when nothing has failed yet. The call reads one flag and does not touch the card, so a sketch can ask in every pass of `loop()`, to light an LED or to show a notice.
+It returns `false` again after a `begin()` that returned `true`, and before the first `begin()` it is `false` for a logger with a name it keeps, when nothing has failed yet. The call reads one flag and does not touch the card, so a sketch can ask in every pass of `loop()`, to light an LED or to show a notice.
 
 `getFailure()` tells why, with one of the values of `SDCardLoggerFailure`. `isFailed()` is `true` for every value but `SD_LOGGER_OK`, on every path.
 

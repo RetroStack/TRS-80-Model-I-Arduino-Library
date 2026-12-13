@@ -374,6 +374,16 @@ date and title.
   redraw until it loads. A card pulled or a file gone meanwhile is still
   said in its place. Sketches with a text viewer take 10 to 14 bytes more
   flash.
+- **SDCardLogger:** a logger whose file name was missing or longer than
+  31 characters said so only in `begin()`. One used without `begin()`, on
+  a card that something else had mounted, as the page allows, dropped
+  every line without a word. It now says so once on `Serial` at its first
+  log line or printed text: `[ERR ] SDCardLogger: the file name is
+  missing or longer than 31 characters; no line is written`. Its page and
+  a comment also said that `isFailed()` is `false` before the first
+  `begin()`, which holds only for a name the logger keeps. Sketches with
+  an `SDCardLogger` take 80 bytes more flash, 21 of them text; the two
+  lines share the rest of their text.
 
 ### Added
 

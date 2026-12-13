@@ -18,6 +18,10 @@
 // Line that starts a run in a file with timestamps, behind its timestamp
 static const char SESSION_MARKER[] PROGMEM = "[----] Logging started\r\n";
 
+// Why a logger without a name it keeps writes nothing, in the line of
+// begin() and in the one of the first line or text without begin()
+static const char NAME_REFUSED[] PROGMEM = "the file name is missing or longer than 31 characters";
+
 // Write text to an open file; false when the card did not take all of it
 static bool put(File &file, const char *text, size_t length)
 {
@@ -97,6 +101,22 @@ static bool serialTransmits()
     return (UCSR0B & _BV(TXEN0)) != 0;
 }
 
+// Whether the logger takes no line, as it has failed
+//
+// A name that is missing or too long is said once, at the first line or
+// text, for a sketch that never calls begin(), on Serial as begin() says it.
+// _sessionPending marks it said: it is not read while the logger has failed,
+// and begin() sets it when it says it itself.
+bool SDCardLogger::_isStopped()
+{
+    if (_failure == SD_LOGGER_NO_NAME && !_sessionPending)
+    {
+        _sessionPending = true;
+        _reportFailure((const __FlashStringHelper *)NAME_REFUSED, nullptr, F("; no line is written"), false);
+    }
+    return _failure != SD_LOGGER_OK;
+}
+
 // Say on Serial why the card takes no lines, while Serial transmits
 //
 // Serial is the one output a logger that cannot write has. In a sketch that
@@ -138,7 +158,7 @@ void SDCardLogger::_reportFailure(const __FlashStringHelper *before, const __Fla
 // fails is said on Serial while that transmits.
 bool SDCardLogger::begin()
 {
-    // The error line below names the longest path the logger keeps
+    // NAME_REFUSED names the longest path the logger keeps
     static_assert(FILENAME_SIZE == 32, "begin() says that a name has 31 characters at most");
 
     // Initialize SD card on every call, whatever mount is remembered
@@ -159,7 +179,8 @@ bool SDCardLogger::begin()
     if (_filename[0] == '\0')
     {
         _failure = SD_LOGGER_NO_NAME;
-        _reportFailure(F("begin(): the file name is missing or longer than 31 characters"), nullptr, F(""), false);
+        _sessionPending = true; // Said: see _isStopped()
+        _reportFailure(F("begin(): "), (const __FlashStringHelper *)NAME_REFUSED, F(""), false);
         return false;
     }
 
@@ -181,8 +202,8 @@ bool SDCardLogger::begin()
 //
 // True from a begin() that failed, from the first file that did not open or
 // write that came back short, and from the start for a name that is missing
-// or too long. A begin() that succeeds ends it. Before the first begin()
-// nothing has failed yet.
+// or too long. A begin() that succeeds ends it. Before the first begin() a
+// logger with a name it keeps has not failed yet.
 bool SDCardLogger::isFailed() const
 {
     return _failure != SD_LOGGER_OK;
@@ -237,7 +258,7 @@ void SDCardLogger::_append(const __FlashStringHelper *prefix, const char *messag
     const uint8_t held = _lineLength;
     _lineLength = 0;
 
-    if (_failure != SD_LOGGER_OK)
+    if (_isStopped())
         return;
 
     char timestamp[ELAPSED_TIME_SIZE + 1] = "";
@@ -299,7 +320,7 @@ size_t SDCardLogger::write(uint8_t ch)
 // counted, and the characters behind it are dropped.
 size_t SDCardLogger::write(const uint8_t *buffer, size_t size)
 {
-    if (isMuted() || _failure != SD_LOGGER_OK || buffer == nullptr)
+    if (isMuted() || buffer == nullptr || _isStopped())
         return 0;
 
     size_t result = 0;

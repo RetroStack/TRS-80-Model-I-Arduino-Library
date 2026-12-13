@@ -1883,6 +1883,31 @@ static void testSDFilenameAndFailure()
     CHECK(!standard.begin() && asked.getFailure() == SD_LOGGER_NO_CARD && Serial.kept.empty() && !Serial.blocked, "in a sketch that has not started Serial, where nothing is reported, getFailure() tells why");
     Serial.begin(115200);
     Serial.out.clear();
+
+    // A logger whose name was refused, used without begin() on a card that
+    // something else has mounted
+    card.inserted = true;
+    const std::string refused = "[ERR ] SDCardLogger: the file name is missing or longer than 31 characters; no line is written\r\n";
+    SDCardLogger unbegun("/LOGS/2024/NOVEMBER/SESSIONS.TXT");
+    unbegun.info("x");
+    unbegun.info("y");
+    CHECK(Serial.out == refused, "a logger whose name is too long and that never began says so once on Serial, at its first line");
+    Serial.out.clear();
+    SDCardLogger printed(nullptr);
+    printed.print("text\n");
+    printed.println("more");
+    CHECK(Serial.out == refused, "so does one without a name that only prints");
+    Serial.out.clear();
+    SDCardLogger begun(nullptr);
+    begun.begin();
+    Serial.out.clear();
+    begun.info("dropped");
+    CHECK(Serial.out.empty(), "one whose begin() said it already says nothing more");
+    SDCardLogger muted("");
+    muted.mute();
+    muted.info("muted");
+    CHECK(Serial.out.empty(), "and a muted one says nothing");
+    Serial.out.clear();
 }
 
 int main()

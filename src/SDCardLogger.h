@@ -31,10 +31,11 @@ private:
     char _line[LINE_SIZE];                       // Characters written through the Print path whose line has not ended yet
     uint8_t _lineLength = 0;                     // Number of characters held in _line
     bool _timestamps = false;                    // Whether a log line starts with the time since power-on
-    bool _sessionPending = false;                // Set by begin(): the session marker is still to be written, which happens with timestamps only
+    bool _sessionPending = false;                // Set by begin(): the session marker is still to be written, which happens with timestamps only; for a name that is missing or too long, that this was said on Serial
     bool _afterCarriageReturn = false;           // Whether the last character written through the Print path was a carriage return
     SDCardLoggerFailure _failure = SD_LOGGER_OK; // Why the file cannot be written; the card is left alone until begin() succeeds
 
+    bool _isStopped();                                                                             // Whether the logger takes no line, as it has failed; says once on Serial that a name is missing or too long
     void _append(const __FlashStringHelper *prefix, const char *message);                          // Append the session marker if it is due, the characters held back and, if given, a log line to the file with one open
     void _reportFailure(const __FlashStringHelper *before, const __FlashStringHelper *detail, const __FlashStringHelper *after, bool stopped) const; // Say on Serial why the card takes no lines: an error line with detail, or the path of the file where detail is nullptr, between two texts held in flash and, if stopped, that no more lines are written until begin() succeeds; nothing while Serial does not transmit
 
