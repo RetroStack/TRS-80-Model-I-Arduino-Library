@@ -243,9 +243,10 @@ bool Cassette::_play(uint16_t frequency, uint32_t durationMs, const __FlashStrin
 // flash, of the function that plays it.
 bool Cassette::_checkSong(const void *melody, const void *durations, size_t numNotes, int bpm, const __FlashStringHelper *function) const
 {
+    // The line names the array that is null, the melody when both are
     if (!melody || !durations)
     {
-        ILogger::logErrF(getLogger(), F("Cassette: %S(): melody or durations is null"), function);
+        ILogger::logErrF(getLogger(), F("Cassette: %S(): %S is null"), function, melody ? F("durations") : F("melody"));
         return false;
     }
 

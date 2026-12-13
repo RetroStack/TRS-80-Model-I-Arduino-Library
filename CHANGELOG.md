@@ -409,6 +409,13 @@ date and title.
   of a message's text is chosen in one place, where the line under an
   error repeated `_drawMessage()`'s rule. Nothing drawn changes. Screen sketches
   take 4 to 14 bytes less flash, the two `FileBrowser` examples 46.
+- **Cassette:** the error of `playSong()` and `playSongPGM()` for a null
+  array named both, `melody or durations is null`. It now names the one
+  that is null, as every other null refusal of the bus layer does:
+  `Cassette: playSongPGM(): durations is null`, and the melody when both
+  are. Sketches without a logger are unchanged; one with a logger that
+  plays songs grows by about 18 to 30 bytes of flash for each of the two
+  functions it calls.
 
 ### Docs
 
