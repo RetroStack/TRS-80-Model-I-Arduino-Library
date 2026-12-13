@@ -403,6 +403,32 @@ static void testFailedPushLines()
     log.mute();
 }
 
+// The panel of begin(provider) taken out of the registry: the display
+// accessors answer for it, and display() pushes it as they draw on it
+static void testPushOutOfRegistry()
+{
+    printf("a push of the panel taken out of the registry\n");
+
+    static KeptLines &log = *new KeptLines;
+    FakeDisplay &panel = startShield("A", 320, 240);
+    M1Shield.setLogger(log);
+    M1Shield.getRenderManager().clearRenderTargets();
+    log.lines.clear();
+    takeCalls();
+    CHECK(M1Shield.isDisplayInitialized() && M1Shield.getScreenWidth() == 320, "with the registry empty the accessors answer for the panel of begin(provider)");
+    M1Shield.getGFX().fillRect(0, 0, 4, 4, 0xFFFF);
+    CHECK(M1Shield.display(), "display() pushes that panel and returns true");
+    const std::string calls = takeCalls();
+    CHECK(calls.find("A fillRect 0 0 4 4 ") == 0 && countOf(calls, "A display\n") == 1, "the panel getGFX() drew on is pushed once");
+    CHECK(log.errors().empty(), "and no error claims that there is no display");
+    panel.displays = false;
+    CHECK(!M1Shield.display(), "a push of it that fails returns false");
+    panel.displays = true;
+
+    M1Shield.begin(panel);
+    log.mute();
+}
+
 // The line of a display that came up names the library version, so that a
 // pasted log tells which copy of the library wrote it
 static void testInitializedLine()
@@ -1152,6 +1178,7 @@ int main(int argc, char **argv)
     testAdapterFormatsKeptLines();
     testScreenSwitchLines();
     testFailedPushLines();
+    testPushOutOfRegistry();
     testInitializedLine();
     testAllocFailureLinesGuarded();
     testLogBufferHeadroom();

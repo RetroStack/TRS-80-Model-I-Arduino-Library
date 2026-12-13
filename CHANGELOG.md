@@ -257,6 +257,14 @@ date and title.
   screen, as the close does, so the screen asked for waits and opens once
   the delete is done, and the screen it overtakes is deleted unopened.
   Sketches with a screen take 4 to 12 bytes less flash.
+- **M1Shield:** with the panel of `begin(provider)` taken out of the
+  registry, as by `getRenderManager().clearRenderTargets()`, `getGFX()`,
+  `isDisplayInitialized()` and the other display accessors still answered
+  for it and drew on it, but `display()` did not push it: it returned
+  `false` and logged that there was no display and a stand-in was used,
+  neither of which was true. `display()` now pushes that panel, as the
+  accessors answer for it, and returns what the push returns. Sketches with
+  a display grow by 12 to 38 bytes of flash.
 
 ### Added
 

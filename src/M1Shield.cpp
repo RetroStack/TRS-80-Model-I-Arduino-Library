@@ -636,6 +636,15 @@ bool M1ShieldClass::display()
         return pushed;
     }
 
+    // The panel of begin(provider), taken out of the registry, is the one
+    // getGFX() and the other accessors answer for: it is pushed. It exists
+    // only once its driver was created, so its push does not fail and is
+    // not logged.
+    if (_displayTarget != nullptr)
+    {
+        return _displayTarget->display();
+    }
+
     // No display at all is said once, as getGFX() and getDisplayProvider() say it
     reportNoDisplay(_logger, F("display"));
     return false;

@@ -137,7 +137,7 @@ void loop() {
 
 ## Display Management
 
-The panel is chosen by the provider passed to `begin(provider)`; [DisplayProvider](DisplayProvider.md#available-providers) lists the providers that come with the library. The methods of this section answer for the active render target: inside [`renderAll()`](#void-renderalldrawfn-draw) that is the target being drawn, everywhere else the primary one, target 0.
+The panel is chosen by the provider passed to `begin(provider)`; [DisplayProvider](DisplayProvider.md#available-providers) lists the providers that come with the library. The methods of this section answer for the active render target: inside [`renderAll()`](#void-renderalldrawfn-draw) that is the target being drawn, everywhere else the primary one, target 0. With no target registered, as after `getRenderManager().clearRenderTargets()`, they answer for the panel of `begin(provider)`, and `display()` pushes it.
 
 ### Display Access
 
@@ -164,7 +164,7 @@ bool display();
 
 Pushes what was drawn to the panel. A color TFT shows every drawing call at once, and `display()` only reports that the panel has a driver. An SSD1306 or SH1106 draws into a framebuffer in RAM and shows nothing until `display()` has transferred it (see [Monochrome Panels](DisplayProvider.md#monochrome-panels)).
 
-Inside `renderAll()` it pushes only the target being drawn. Outside it pushes every enabled render target, also those behind one that failed, and returns `true` when none of them failed. When one failed it returns `false` and logs an error that names the first that failed, at every such call: `M1Shield: display(): cannot update render target 'ST7789 320x240'`. A target that fails inside `renderAll()`, where the screens push on every pass, is logged once in the life of the sketch: `M1Shield: display(): cannot update render target 'ST7789 320x240' in a render pass; further failures in a render pass are not logged`. With no render target registered it returns `false` and logs the error of a missing display, once in the life of the sketch and only when `getGFX()` or `getDisplayProvider()` has not logged it before (see [Display Access](#display-access)).
+Inside `renderAll()` it pushes only the target being drawn. Outside it pushes every enabled render target, also those behind one that failed, and returns `true` when none of them failed. When one failed it returns `false` and logs an error that names the first that failed, at every such call: `M1Shield: display(): cannot update render target 'ST7789 320x240'`. A target that fails inside `renderAll()`, where the screens push on every pass, is logged once in the life of the sketch: `M1Shield: display(): cannot update render target 'ST7789 320x240' in a render pass; further failures in a render pass are not logged`. With no render target registered it pushes the panel of `begin(provider)` that was taken out of the registry, the one `getGFX()` draws on then, and returns what that push returns. Without such a panel it returns `false` and logs the error of a missing display, once in the life of the sketch and only when `getGFX()` or `getDisplayProvider()` has not logged it before (see [Display Access](#display-access)).
 
 `Screen::open()` and `Screen::refresh()` draw the screen to every enabled target and push each one. Code that draws through `getGFX()` on its own has to call `display()` when it is done:
 

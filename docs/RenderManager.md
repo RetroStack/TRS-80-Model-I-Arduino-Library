@@ -40,7 +40,7 @@ Up to eight targets can be registered; the limit is `RenderManager::MAX_RENDER_T
 - `addRenderTarget()` registers a target behind the ones there are. It returns `false` for `nullptr`, for a target that is registered already and when eight are. Nothing is called on the target: no pin is checked and no panel is created. For a display panel use [`M1Shield.addDisplay()`](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1), which does both.
 - `insertRenderTarget()` registers a target at `index` and moves the targets from there on one place back. An index past the last target registers it behind them. It refuses what `addRenderTarget()` refuses. A target inserted at index 0 becomes the primary; `M1Shield.begin(provider)` uses this to put the panel of the shield in front of targets that were registered before it.
 - `removeRenderTarget()` takes a target out and moves the ones behind it up. It returns `false` for `nullptr` and for a target that is not registered. Removing target 0 makes the next one the primary. Removing the target of the render pass that is running ends its nomination.
-- `clearRenderTargets()` takes all targets out and ends a render pass. That includes the panel `M1Shield.begin(provider)` registered, which only another `begin(provider)` registers again; until then `M1Shield.display()` has nothing to push and returns `false`.
+- `clearRenderTargets()` takes all targets out and ends a render pass. That includes the panel `M1Shield.begin(provider)` registered, which only another `begin(provider)` registers again; until then the screens draw on no target, while `M1Shield.getGFX()` and the other display accessors answer for that panel and `M1Shield.display()` pushes it.
 - `getRenderTargetCount()` returns how many targets are registered.
 - `getRenderTarget()` returns the target at an index, or `nullptr` when there is none at that index.
 - `getPrimaryRenderTarget()` returns target 0, or `nullptr` when no target is registered.
@@ -53,7 +53,7 @@ The manager does not own the targets and never deletes one. `M1Shield` owns the 
 bool displayAll();
 ```
 
-Calls `display()` on every enabled target, in index order from target 0 up, and returns `true` when none of them failed. With no enabled target there is nothing to push, which is not a failure. `M1Shield.display()` calls it outside a render pass.
+Calls `display()` on every enabled target, in index order from target 0 up, and returns `true` when none of them failed. With no enabled target there is nothing to push, which is not a failure. [`M1Shield.display()`](M1Shield.md#display-update) pushes the same targets outside a render pass and logs the first that failed; with no target registered it pushes the panel of `begin(provider)` instead.
 
 ## The Render Pass
 
