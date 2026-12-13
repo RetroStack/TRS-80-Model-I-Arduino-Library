@@ -11,7 +11,7 @@ Sends every log line to the Serial Monitor and to a `LoggerScreen` on the displa
 
 ## What It Does
 
-`setup()` starts the shield, creates a `LoggerScreen` titled `Multi-Log Demo` with timestamps and color coding on, registers a `SerialLogger` and the screen with the `CompositeLogger` and makes the screen the active one:
+`setup()` starts the shield, creates a `LoggerScreen` titled `Multi-Log Demo` with color coding on and the timestamps the screen shows by default, registers a `SerialLogger` and the screen with the `CompositeLogger` and makes the screen the active one:
 
 ```cpp
     if (multiLogger.addLogger(&serialLogger))
@@ -30,7 +30,7 @@ Everything the sketch logs from then on goes through `multiLogger` and reaches b
 - **Device scan**, at the start and every 8 seconds: an offline device comes online with a chance of 30%, an online one goes offline with a chance of 10%. An online device logs its signal strength as info, with a warning below 60%. An offline one logs an error. A summary follows.
 - **Status report**, every 15 seconds: uptime, the scan counters, the free SRAM measured with `freeMemory()` and a CPU usage that is a random number and says so. The counters are the polls the scans have made, one for each device in every scan, and the polls that found their device online. Their share is the success rate, with a warning below 70%. The CPU usage is a number from 15 to 94, with a warning above 80. In 15% of the reports one of four invented errors follows, marked `(simulated)`.
 
-On the display a line is `HH:MM:SS [INFO] message`, the time counting from the creation of the screen. The time is gray and the rest of the line has the color of its level. A display of 128 pixels or less shows the first letter of the level only. When more text arrives for a full page, the page is cleared and the log carries on at the top. The buttons do nothing in this sketch.
+On the display a line is `HH:MM:SS [INFO] message`, the time counting from the creation of the screen. The time is gray and the rest of the line has the color of its level. A display of 128 pixels or less shows `[I] message`: the first letter of the level only, and no time, which would leave a message 8 of the 21 columns of a 128x64 display. When more text arrives for a full page, the page is cleared and the log carries on at the top. The buttons do nothing in this sketch.
 
 ## Hardware Requirements
 

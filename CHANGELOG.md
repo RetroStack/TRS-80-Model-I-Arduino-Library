@@ -167,6 +167,12 @@ date and title.
   banner. `SimpleConsole` grows by 64 bytes of flash; `ComprehensiveConsole`
   takes 438 less and `ComprehensiveButtonScreen` 66 less. Bench check
   owed.
+- **Examples:** `CompositeLogger` switched the timestamps of its
+  `LoggerScreen` on for every display, so on a 128x64 display a message
+  kept 8 of the 21 columns and every line of a scan took several rows. It
+  no longer switches them on, as `ComprehensiveLoggerScreen` did before:
+  a small display keeps its default, `[I] message` without the time, and
+  the messages their room. The sketch takes 12 bytes less flash.
 
 ### Added
 

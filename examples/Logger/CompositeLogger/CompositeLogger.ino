@@ -122,7 +122,8 @@ void setup()
         Serial.println(F("Not enough memory for the screen."));
         return;
     }
-    screenLogger->setTimestampEnabled(true);
+    // Timestamps keep their default: shown, except on a small display, where
+    // they would leave a message 8 of 21 columns
     screenLogger->setColorCodingEnabled(true);
 
     // Set up composite logger with multiple destinations
