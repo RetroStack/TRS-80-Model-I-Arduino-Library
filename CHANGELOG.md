@@ -365,6 +365,15 @@ date and title.
   so an error about a title or labels that found no memory went to the
   logger of `M1Shield`, or nowhere, rather than to the browser's own. The
   logger now comes first. SimpleFileBrowser takes 2 bytes more flash.
+- **TextFileViewer:** a followed file whose last page could not be read
+  or held, as a page of more than 4096 bytes on a large panel, logged a
+  warning and a debug line and drew the whole screen again at every
+  growth the once-a-second check found; with an `SDCardLogger` on that
+  file each warning made it grow again. The page is now said once, as a
+  count that fails is, and tried again at each check without a line or a
+  redraw until it loads. A card pulled or a file gone meanwhile is still
+  said in its place. Sketches with a text viewer take 10 to 14 bytes more
+  flash.
 
 ### Added
 

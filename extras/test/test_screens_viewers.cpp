@@ -498,6 +498,54 @@ static std::string numberedLines(unsigned count, const char *end)
     return text;
 }
 
+// A followed file whose last page cannot be loaded, as one that needs more
+// than 4096 bytes on a panel of 800x480, is said once however often the file
+// grows, and a card pulled while it is shown is still said
+static void testTextFollowPageFails()
+{
+    printf("a followed text file whose last page cannot be loaded\n");
+
+    startShield("A", 800, 480);
+    loadCard();
+    fakeCard().addFile("/GROW.TXT", numberedLines(10, "\n"));
+    static KeptLines &log = *new KeptLines; // The screens keep a reference to it
+    TextFileViewer *viewer = new TextFileViewer("/GROW.TXT");
+    viewer->setLogger(log);
+    M1Shield.setScreen(viewer);
+    viewer->setAutoPagingEnabled(true);
+    idle(1500);
+    log.lines.clear();
+
+    fakeCard().find("/GROW.TXT")->bytes += numberedLines(30, "\n");
+    idle(1000);
+    takeCalls();
+    viewer->refresh();
+    CHECK(holds(takeTexts(), "Out of memory"), "a followed file whose last page grows past 4096 bytes shows Out of memory");
+    checkText(log.lines,
+              "0 TextFileViewer[GROW.TXT]: _showProblem(): '/GROW.TXT' is not shown\n"
+              "2 ContentScreen[GROW.TXT]: _setErrorState(): 'Out of memory' is shown in place of the content\n",
+              "and logs it once");
+    log.lines.clear();
+    takeCalls();
+    for (unsigned growth = 0; growth < 4; growth++)
+    {
+        fakeCard().find("/GROW.TXT")->bytes += "More\n";
+        idle(1000);
+    }
+    CHECK(log.lines.empty(), "four more growths whose page still cannot be loaded log nothing");
+    CHECK(takeCalls().empty(), "and draw nothing");
+
+    fakeCard().inserted = false;
+    idle(1000);
+    takeCalls();
+    viewer->refresh();
+    CHECK(holds(takeTexts(), "No SD card"), "a card pulled while the page cannot be loaded is still said in place of it");
+
+    log.mute();
+    M1Shield.setScreen(new BlankScreen());
+    loadCard();
+}
+
 // The rows of a text viewer's page and its status line, without the title
 static std::string pageOf(TextFileViewer *viewer)
 {
@@ -1316,6 +1364,7 @@ static void testHexEmptyHints()
 void testScreenViewers()
 {
     testTextFollow();
+    testTextFollowPageFails();
     testTextRetry();
     testTextAutoEnd();
     testTextColumns();

@@ -1024,7 +1024,10 @@ bool TextFileViewer::_checkFileUpdate()
     if (!file || (file.size() != 0 && file.peek() < 0))
     {
         file.close(); // What the SD library allocated is freed, for a File that did not open and for one that did
-        if (_followProblem != UI_TEXT_COUNT && _hasErrorState())
+        // While a reason this found is shown, the file is opened only as it
+        // is. A page that could not be read or held says nothing of a card
+        // or a file that is gone since, which is asked for.
+        if (_followProblem != UI_TEXT_COUNT && _followProblem != UI_TEXT_NO_READ && _followProblem != UI_TEXT_NO_MEMORY && _hasErrorState())
         {
             return false;
         }
@@ -1106,7 +1109,16 @@ bool TextFileViewer::_reloadFile(bool follow)
         _horizontalOffset = 0; // Reset horizontal scroll
     }
 
-    return _showCurrentPage(true);
+    // A page that cannot be loaded while the file is followed is said once,
+    // as a count that fails is: the checks after it load it again, without a
+    // line or a redraw, until it loads
+    const bool loaded = _loadCurrentPage();
+    if (!loaded && follow)
+    {
+        _showFollowProblem(_problem);
+        return false;
+    }
+    return _showPage(loaded, true);
 }
 
 // Read the card again for the error shown in place of the page: the page,
