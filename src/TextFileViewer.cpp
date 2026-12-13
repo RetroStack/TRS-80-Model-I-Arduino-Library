@@ -980,9 +980,13 @@ void TextFileViewer::_calculateLayout()
 // It is called while a mount is remembered, and opens the file as it is.
 // SDCard.open() reads a byte to prove the card, and mounts it again for a file
 // that is missing or empty, which a check would then do every second. A file
-// that does not open is opened once through SDCard, which tells a card that is
-// gone from a file that is not there, and that reason is shown; while it is
-// shown, the file is only opened as it is.
+// that has bytes is proved here by reading one: a file in the top folder of a
+// FAT16 card is found, with its size, in the block of that folder the SD
+// library holds, also once the card is gone, while its first byte lies in
+// another block and has to come from the card. An empty file proves nothing.
+// A file that does not open, or has no byte to read, is opened once through
+// SDCard, which tells a card that is gone from a file that is not there, and
+// that reason is shown; while it is shown, the file is only opened as it is.
 bool TextFileViewer::_checkFileUpdate()
 {
     if (_filename.length() == 0)
@@ -991,9 +995,9 @@ bool TextFileViewer::_checkFileUpdate()
     }
 
     File file = SD.open(_filename.c_str());
-    if (!file)
+    if (!file || (file.size() != 0 && file.peek() < 0))
     {
-        file.close(); // What the SD library allocated is freed also for a File that did not open
+        file.close(); // What the SD library allocated is freed, for a File that did not open and for one that did
         if (_followProblem != UI_TEXT_COUNT && _hasErrorState())
         {
             return false;

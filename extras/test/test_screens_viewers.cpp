@@ -107,6 +107,31 @@ static void testTextFollow()
     fakeCard().failReads = false;
     idle(1000);
     CHECK(holds(shown(viewer), "Line 61, new"), "the next count that succeeds shows the last page with the new line");
+
+    // A file in the top folder of a FAT16 card is found, with its size, in
+    // the block of that folder the SD library holds, also once the card is
+    // pulled: a check reads a byte of it
+    loadCard();
+    std::string log;
+    for (unsigned line = 1; line <= 30; line++)
+    {
+        log += "Event " + std::to_string(line) + "\n";
+    }
+    fakeCard().addFile("/DEBUG.LOG", log);
+    viewer = openText("/DEBUG.LOG");
+    viewer->setAutoPagingEnabled(true);
+    idle(1500);
+    fakeCard().inserted = false;
+    idle(1000);
+    checkText(shown(viewer), "DEBUG.LOG|No SD card", "auto-paging that finds the card pulled under a file of the top folder of a FAT16 card shows that in place of the page");
+    takeCalls();
+    idle(5000);
+    CHECK(takeCalls().empty(), "and draws nothing more while the card is out");
+    fakeCard().inserted = true;
+    fakeCard().find("/DEBUG.LOG")->bytes += "Event 31, new\n";
+    press(FAKE_PIN_DOWN);
+    idle(1000);
+    CHECK(holds(shown(viewer), "Event 31, new"), "with the card back, the check after DOWN shows the last page with the new line");
 }
 
 // A text viewer opened before the card is in the slot

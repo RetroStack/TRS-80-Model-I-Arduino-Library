@@ -214,7 +214,7 @@ void _drawFooter() override;
 ## Notes
 
 - **Opening takes time.** The file is read once from start to end, 64 bytes at a time, to count its lines. Reading more than 16384 bytes in one go shows on the progress bar. No button is read meanwhile. The time was not measured on a card.
-- **The file is opened for every read** and closed again: for the count, for every page and for every check of a file that is followed. A card that was pulled or swapped is therefore noticed at the next read. A check opens the file without the one-byte proof of [`SDCard.open()`](SDCard.md#card-swaps), which would mount the card again for a missing or empty file every second; only a check that cannot open the file goes through `SDCard.open()`.
+- **The file is opened for every read** and closed again: for the count, for every page and for every check of a file that is followed. A card that was pulled or swapped is therefore noticed at the next read. A check opens the file without the one-byte proof of [`SDCard.open()`](SDCard.md#card-swaps), which would mount the card again for a missing or empty file every second, and reads one byte of a file that has bytes: a file in the top folder of a FAT16 card is found, with its size, in the block of that folder the SD library holds, also once the card is gone. An empty file is not proved. Only a check that cannot open the file, or cannot read its byte, goes through `SDCard.open()`.
 - **One page at a time.** Nothing of the file is kept but the page shown and the [page index](#the-page-index).
 - **Several displays.** A page holds the columns of the widest display that is attached, and each display shows the rows and columns it has room for.
 

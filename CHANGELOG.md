@@ -201,6 +201,16 @@ date and title.
   name test for a logger before they ask `canLogAllocFailure()`, as every
   other such line does. No example calls a `String` form; `ROMDumper`
   grows by 16 bytes of flash. Bench check owed.
+- **TextFileViewer:** auto-paging never noticed a pulled or swapped card
+  while the file it followed sat in the top folder of a FAT16 card. Its
+  check opens the file on the remembered mount, and the SD library finds
+  such a file, with its size, in the block of the top folder it holds, so
+  from the second check on no check reached the card: the old last page
+  stayed with the card out, and lines added on a PC never came. A check now
+  reads one byte of a file that has bytes, which lies in another block, and
+  a file whose byte cannot be read is opened through `SDCard.open()` as one
+  that does not open: `No SD card` shows. Sketches with a `TextFileViewer`
+  grow by 40 to 42 bytes of flash. Bench check owed.
 
 ### Added
 

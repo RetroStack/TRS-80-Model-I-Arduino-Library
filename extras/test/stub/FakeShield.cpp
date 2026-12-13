@@ -238,7 +238,10 @@ uint8_t *SdVolume::cacheClear()
 
 // Names are found whatever their case, as on a FAT volume. The SD library
 // allocates a block for every File it returns open, and for the top folder
-// also when it is not open.
+// also when it is not open. A FAT16 card that does not answer opens its top
+// folder and the entries directly in it from the block of that folder the
+// library holds, with their size; the real library does so only for the
+// entries of the block it holds, this one for every entry of the top folder.
 File SDClass::open(const char *filepath, uint8_t mode)
 {
     (void)mode;
@@ -246,7 +249,14 @@ File SDClass::open(const char *filepath, uint8_t mode)
     FakeCard &card = fakeCard();
     if (!card.answers())
     {
-        return (strcmp(filepath, "/") == 0) ? File(!card.fat32, 0, card.handle()) : File();
+        if (strcmp(filepath, "/") == 0)
+        {
+            return File(!card.fat32, 0, card.handle());
+        }
+        if (card.fat32 || filepath[0] != '/' || strchr(filepath + 1, '/') != nullptr)
+        {
+            return File();
+        }
     }
     for (size_t i = 0; i < card.entries.size(); i++)
     {
