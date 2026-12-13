@@ -67,6 +67,17 @@ date and title.
   call does starts with the refusals, the new one for SYS_RES* among
   them. `Model1LowLevel.h` and `Code-Structure.md` no longer offer OUTPUT
   or HIGH and LOW for SYS_RES* and INT_ACK*, which stay inputs.
+- **Bench checks:** `extras/bench/README.md` had a tester take the bus
+  of a Model I that is off in three owed checks, without a word; two of
+  them now use a resistor in its place, and the third says why it does
+  and keeps it short. Three checks put an SSD1306 on J5 but selected the
+  provider line on SPI, and five more left the bus of an OLED open: each
+  names its constructor. "The serial mirror and input" expected presses
+  during a print to count, which the sketch README says they do not, on
+  a sketch without controls; it uses ComprehensiveRenderTargets and
+  expects what the READMEs say. The bus-class allocation check of 2.4.0
+  gets its entry under Checks Owed by 2.4.0 Changes, as the 2.4.0 entry
+  promises, and How to Read an Entry names the Commit field.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 
