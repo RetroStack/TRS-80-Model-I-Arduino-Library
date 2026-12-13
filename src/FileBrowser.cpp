@@ -696,11 +696,9 @@ bool FileBrowser::_settleRoot()
 
     if (!isDirectory)
     {
+        // The root starts with "/", as normalizeRootPath() gives it, so a
+        // slash is found
         const int lastSlash = _rootDirectory.lastIndexOf('/');
-        if (lastSlash < 0)
-        {
-            return false;
-        }
 
         _targetFilename = pathBaseName(_rootDirectory.c_str());
         _rootDirectory.remove((lastSlash > 0) ? (unsigned int)lastSlash : 1u);

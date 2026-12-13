@@ -2505,6 +2505,24 @@ static void testLoggerReplayAgain()
     unbuffered->replayLogBuffer();
     CHECK(takeCalls().empty(), "nor does it on a screen without a buffer");
 
+    LoggerScreen *dropped = new LoggerScreen("Log");
+    dropped->setLogBufferSize(5);
+    M1Shield.setScreen(dropped);
+    dropped->info("Kept, then dropped");
+    dropped->setLogBufferSize(0);
+    takeCalls();
+    dropped->replayLogBuffer();
+    CHECK(takeCalls().empty() && dropped->getLogBufferCount() == 0, "nor on one whose buffer setLogBufferSize(0) took away after it kept a line");
+
+    dropped->setLogBufferSize(5);
+    dropped->info("Kept again");
+    fakeHeapRoomLimit() = 512;
+    dropped->setLogBufferSize(4);
+    fakeHeapRoomLimit() = SIZE_MAX;
+    takeCalls();
+    dropped->replayLogBuffer();
+    CHECK(dropped->getLogBufferSize() == 0 && takeCalls().empty(), "nor on one whose new buffer found no room, which left it without one");
+
     LoggerScreen *closed = new LoggerScreen("Log");
     closed->setLogBufferSize(5);
     closed->info("Kept");

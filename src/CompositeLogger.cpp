@@ -74,8 +74,6 @@ bool CompositeLogger::removeLogger(ILogger *logger)
         _loggers[j] = _loggers[j + 1];
     }
 
-    // Clear the last slot and decrement count
-    _loggers[_loggerCount - 1] = nullptr;
     _loggerCount--;
 
     return true;
@@ -90,10 +88,8 @@ bool CompositeLogger::removeLogger(ILogger &logger)
 // Clear all loggers from the composite logger
 void CompositeLogger::clearLoggers()
 {
-    for (uint8_t i = 0; i < MAX_LOGGERS; i++)
-    {
-        _loggers[i] = nullptr;
-    }
+    // The slots past the count are never read; addLogger() writes one before
+    // it counts it
     _loggerCount = 0;
 }
 

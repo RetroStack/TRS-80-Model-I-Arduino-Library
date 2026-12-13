@@ -432,7 +432,9 @@ uint16_t LoggerScreen::getLogBufferCount() const
 // a render pass: each line is drawn in passes of its own.
 void LoggerScreen::replayLogBuffer()
 {
-    if (!isActive() || _logBuffer == nullptr || _bufferCount == 0)
+    // Nothing to draw on a screen that is not open or keeps no line; a count
+    // above 0 comes only with a buffer
+    if (!isActive() || _bufferCount == 0)
     {
         return;
     }

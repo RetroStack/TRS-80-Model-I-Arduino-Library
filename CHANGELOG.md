@@ -607,6 +607,15 @@ date and title.
   its screen's guard as before. A sketch that has it beside another library
   logger, as CompositeLogger does, links the four methods once: the
   example takes 212 bytes less flash.
+- **LoggerScreen, FileBrowser, CompositeLogger:** three tests and stores
+  that what the classes guarantee already covers go: `replayLogBuffer()`
+  tests the count of kept lines alone, as `open()` does, since a count
+  above 0 comes only with a buffer; a `FileBrowser` whose root names a file
+  no longer tests that root for a slash, which `normalizeRootPath()` always
+  gives it; and `CompositeLogger` no longer clears the slots past its count,
+  which nothing reads. Nothing a sketch sees changes. SDCardLogger takes 64
+  bytes less flash, CompositeLogger 32, the `FileBrowser` examples 2 and
+  12.
 
 ### Docs
 
