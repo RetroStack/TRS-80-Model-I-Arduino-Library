@@ -38,7 +38,7 @@ The steps that turn the state of `main` into a release of the library. A step ma
    ```
 
    Where Arduino Lint is installed, run it as the lint job does: `arduino-lint --library-manager submit`.
-6. **Compile the examples against the working copy and run the checkers**, as [CONTRIBUTING.md](CONTRIBUTING.md) describes. `--library .` matters: without it a copy of the library in the Arduino `libraries` folder is built instead.
+6. **Compile the examples against the working copy and run the checkers**, as [CONTRIBUTING.md](CONTRIBUTING.md) describes, with `extras/ci/no-logger-cost.sh` on the ELF files of the examples. `--library .` matters: without it a copy of the library in the Arduino `libraries` folder is built instead.
 7. **Bring `README.md` up to date.** Its installation section says which versions have a tag and whether the library is in the Library Manager. It names only the tags that exist: this release gets its tag after the push, and step 12 adds it.
 8. **Commit on `main`**, with a subject such as `release: 2.1.0`, as 2.2.0 to 2.4.1 were.
 9. **Push `main` (owner).** `.github/workflows/build.yml` runs on the push: Arduino Lint, the native tests, the docs checkers, every example and one sketch per display provider; the log of the compile job compares the flash and SRAM of every example with the commit before. A job that fails is fixed with a commit on `main` and another push, until every job of a run passes.

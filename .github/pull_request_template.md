@@ -19,6 +19,7 @@
 - [ ] The page of the class in `docs/` is updated
 - [ ] The six checkers in `extras/tools/` pass: `index-check.py`, `sig-check.py`, `doc-check.py` (also with `--links`), `readme-check.py`, `deps-check.py` and `panels-check.py`, run with `python3` from the root (see `CONTRIBUTING.md`)
 - [ ] A new example folder has its `README.md` and its `<Sketch>.wbench`
+- [ ] A change to logging leaves the sketches without a logger free of log code: `extras/ci/no-logger-cost.sh` passes on the examples (see `CONTRIBUTING.md`)
 - [ ] A function that takes text has all three forms: `const char *`, `String`, and a form ending in `F` for `F()` strings
 - [ ] No debug output is left in
 - [ ] A change a user can notice has its bullet in the entry at the top of `CHANGELOG.md` (see `CONTRIBUTING.md`)

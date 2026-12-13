@@ -178,7 +178,16 @@ jobs:
       - name: Warnings from this repository's own sources
         env:
           SKETCH_ROOT: examples
+          OWN_WARNINGS_ELF_DIR: ${{ runner.temp }}/elf
         run: bash extras/ci/own-warnings.sh
+
+      # A sketch that makes no logger object pays for no log code of the
+      # library (CONTRIBUTING.md). The script reads the ELF files the step
+      # above kept and fails on a log text, a function that only a logged
+      # line needs, or a call of the guard of the lines about a failed
+      # allocation in such a sketch.
+      - name: No log code in the sketches without a logger
+        run: bash extras/ci/no-logger-cost.sh "$RUNNER_TEMP"/elf/*.elf
 
       # Two build errors name their own fix: the link error of an SD call in a
       # sketch without SDCard.h, and the #error of src/port_config.h for a

@@ -9,6 +9,9 @@
 # workflow pins. It reads:
 #   SKETCH_ROOT          the folder searched for sketches, relative to the tree
 #   OWN_WARNINGS_LEVEL   the --warnings level; "default" when it is not set
+#   OWN_WARNINGS_ELF_DIR a folder to keep the ELF file of each sketch in, as
+#                        <Sketch>.elf, for extras/ci/no-logger-cost.sh; none
+#                        is kept when it is not set
 # Every compile also passes OWN_WARNINGS_FLAGS below.
 #   ARDUINO_CLI_VERSION  the arduino-cli release to download (CI only)
 #   ARDUINO_CLI_SHA256   the SHA-256 that release publishes for its
@@ -86,6 +89,9 @@ fi
 
 work="$temp/own-warnings"
 mkdir -p "$work"
+if [ -n "$OWN_WARNINGS_ELF_DIR" ]; then
+  mkdir -p "$OWN_WARNINGS_ELF_DIR"
+fi
 count=0
 while IFS= read -r sketch; do
   count=$((count + 1))
@@ -103,6 +109,10 @@ while IFS= read -r sketch; do
   if ! grep -qF "$root/src/" "$log"; then
     echo "::error::$sketch was not compiled against this checkout"
     exit 1
+  fi
+  if [ -n "$OWN_WARNINGS_ELF_DIR" ]; then
+    name="$(basename "$sketch")"
+    cp "$work/build/$name.ino.elf" "$OWN_WARNINGS_ELF_DIR/$name.elf"
   fi
 done < <(find "$SKETCH_ROOT" -name '*.ino' -exec dirname {} \; | sort -u)
 if [ "$count" -eq 0 ]; then

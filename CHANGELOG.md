@@ -455,6 +455,15 @@ date and title.
   `docs/LoggerScreen.md` tests what it returns. A sketch that calls
   `attachLogger()` takes about 80 bytes of code and 180 bytes of text more;
   no example calls it.
+- **CI:** the example job checks the promise that a sketch which makes no
+  logger object pays for no log code. `extras/ci/no-logger-cost.sh` reads
+  the ELF file of every example, which `extras/ci/own-warnings.sh` now
+  keeps in the folder `OWN_WARNINGS_ELF_DIR` names, and fails when a
+  sketch without a logger holds a log line of the library, links a member
+  of `ILogger` that formats one or `hasAllocFailureLogStack()`, or calls
+  `canLogAllocFailure()` or `Screen::_logAllocFailure()`. The byte
+  `ILogger::_anyCreated`, which a large sketch keeps, is allowed by name.
+  It runs on a local build as well; `CONTRIBUTING.md` says how.
 
 ### Changed
 
