@@ -429,6 +429,14 @@ static void testPushOutOfRegistry()
     log.mute();
 }
 
+// The end of the error lines of a begin(provider) that failed: the log of a
+// display that does not come up is the one that is pasted, so it says which
+// copy of the library wrote it
+static std::string librarySuffix()
+{
+    return "; library " + std::to_string(M1_VERSION_MAJOR) + "." + std::to_string(M1_VERSION_MINOR) + "." + std::to_string(M1_VERSION_REVISION);
+}
+
 // The line of a display that came up names the library version, so that a
 // pasted log tells which copy of the library wrote it
 static void testInitializedLine()
@@ -536,7 +544,7 @@ static void testProviderShared()
     CHECK(!M1Shield.addDisplay(second, 5, 6, -1) && targets.getRenderTargetCount() == 1 && takeCalls().empty(),
           "addDisplay() of a target on the provider of begin(provider) is refused before the panel is touched: no second create");
     checkText(log.errors(), "3 M1Shield: addDisplay(): display 'A' not added; its provider draws another render target already; give each panel a provider of its own\n",
-              "with one error that says why");
+              "with one error that says why, which names no version: begin(provider) has");
     log.lines.clear();
 
     CHECK(M1Shield.begin(panel) && targets.getRenderTargetCount() == 1 && log.errors().empty(), "begin(provider) again with the provider of the panel it replaces is taken");
@@ -548,8 +556,8 @@ static void testProviderShared()
     log.lines.clear();
     CHECK(!M1Shield.begin(other) && targets.getRenderTargetCount() == 1 && takeCalls().find("B create") == std::string::npos,
           "begin(provider) of the provider an added target draws through is refused, and that panel is not created again");
-    checkText(log.errors(), "3 M1Shield: begin(): display 'B' not added; its provider draws another render target already; give each panel a provider of its own\n",
-              "with the same error");
+    checkText(log.errors(), "3 M1Shield: begin(): display 'B' not added; its provider draws another render target already; give each panel a provider of its own" + librarySuffix() + "\n",
+              "with the same error, which names the version of the library, as every error of begin(provider) does");
 
     targets.removeRenderTarget(&second);
     targets.removeRenderTarget(&added);
@@ -736,7 +744,7 @@ static void testAllocFailureLinesGuarded()
     delete logger;
     log.lines.clear();
 
-    const std::string targetLine = "3 M1Shield: begin(): display 'A' not added; cannot allocate the render target\n";
+    const std::string targetLine = "3 M1Shield: begin(): display 'A' not added; cannot allocate the render target" + librarySuffix() + "\n";
     fakeHeapStackGap() = 799;
     failingAllocations = 1;
     CHECK(!M1Shield.begin(panel) && log.errors().empty(), "a render target that finds no memory below 800 bytes of stack is not added, and its line is not logged");
@@ -750,7 +758,7 @@ static void testAllocFailureLinesGuarded()
 
     // A panel that cannot be created may have found no memory for its
     // driver or its framebuffer
-    const std::string panelLine = "3 M1Shield: begin(): display 'A' not added; cannot create the panel\n";
+    const std::string panelLine = "3 M1Shield: begin(): display 'A' not added; cannot create the panel" + librarySuffix() + "\n";
     panel.creates = false;
     fakeHeapStackGap() = 799;
     CHECK(!M1Shield.begin(panel) && log.errors().empty(), "below 800 bytes of stack a panel that cannot be created is not added, and its line is not logged");

@@ -376,6 +376,12 @@ date and title.
   drew nothing and took no input without a word. The screen is left as it
   is. Sketches with a logger on `M1Shield` take 100 to 108 bytes more
   flash, screen sketches without one 6 bytes less.
+- **M1Shield:** the errors of a `begin(provider)` that fails end in the
+  version of the library, `; library 2.4.1`, so that the log of a display
+  that did not come up, the one that is pasted, says which copy of the
+  library wrote it. Only the line of a display that came up had it; the
+  errors of `addDisplay()` stay as they were. Sketches with a logger on
+  `M1Shield` take 34 to 36 bytes more flash.
 
 ### Changed
 

@@ -59,21 +59,21 @@ Open the serial monitor at 115200 baud and reset the board.
 ## The Display Stays Blank
 
 1. **Check the result of `M1Shield.begin(displayProvider)`.** `false` means that the panel was not created or not registered. A logger that was attached before the call gets one error line with the name of the provider and the reason:
-   - `M1Shield: begin(): display '...' not added; cannot allocate the render target`
-   - `M1Shield: begin(): display '...' not added; cannot create the panel`
-   - `M1Shield: begin(): display '...' not added; it is registered already`
-   - `M1Shield: begin(): display '...' not added; no room for another render target`
-   - `M1Shield: begin(): display '...' not added; its provider draws another render target already; give each panel a provider of its own`: a panel added with `addDisplay()` uses that provider object; declare one for each panel
+   - `M1Shield: begin(): display '...' not added; cannot allocate the render target; library <version>`
+   - `M1Shield: begin(): display '...' not added; cannot create the panel; library <version>`
+   - `M1Shield: begin(): display '...' not added; it is registered already; library <version>`
+   - `M1Shield: begin(): display '...' not added; no room for another render target; library <version>`
+   - `M1Shield: begin(): display '...' not added; its provider draws another render target already; give each panel a provider of its own; library <version>`: a panel added with `addDisplay()` uses that provider object; declare one for each panel
 
    When memory is nearly gone, with less than 800 bytes between the heap and the stack, the line about the render target is skipped, and so is the one of a panel that cannot be created, which may have found no memory for its driver or its framebuffer, and the next line about a failed allocation that has room comes behind `utils: canLogAllocFailure(): lines about a failed allocation skipped for want of memory: N`.
 
-   After a `true` the line is `M1Shield: begin(): display '...' initialized (320x240), library <version>`, with the size of the panel and the version of the library.
+   Each ends in the version of the library that was built; include the line when you ask for help. After a `true` the line is `M1Shield: begin(): display '...' initialized (320x240), library <version>`, with the size of the panel and the version of the library.
 2. **Check the provider against the panel.** The providers of the color TFTs, and `Display_SSD1306` and `Display_SH1106` on SPI, cannot notice a panel that is missing, and no provider notices one of another kind: their `create()` fails only when there is no memory for the driver or no data/command pin, and `begin()` gives it pin 8, so `begin()` returns `true` all the same. Only those two monochrome providers on I2C notice a missing panel, by asking its address (see step 4). Use the class for the controller and the size of your panel; [Compatibility](Compatibility.md#display-providers) lists them.
 3. **Check the pins.** `begin(provider)` creates the panel on chip select 9, data/command 8 and reset 38, on the SPI pins of the Mega. [Pin Mapping](PinMapping.md#m1shield-pins) has every pin of the shield, and [Compatibility](Compatibility.md#shield-revisions) says how to tell a shield that was made for other pins.
 4. **On a monochrome panel (`Display_SSD1306`, `Display_SH1106`):**
    - Nothing appears before `M1Shield.display()`: drawing fills a buffer, and `display()` sends it to the panel. The screen classes call it after they have drawn. Code that draws through `M1Shield.getGFX()` has to call it itself.
    - The bus is chosen in the constructor. `Display_SSD1306` is on SPI unless it is constructed with `false`, which selects I2C at address 0x3C; a second argument gives another address. `Display_SH1106` is on I2C at address 0x3C unless it is constructed with `true`, which selects SPI; on I2C a second argument gives another address.
-   - On I2C both providers ask whether a panel answers at their address. With nothing on J5, or with the panel at the other address, `begin()` returns `false` and the log says `M1Shield: begin(): display 'SSD1306 128x64 I2C' not added; cannot create the panel`. Try the other address: `Display_SSD1306 displayProvider(false, 0x3D);`.
+   - On I2C both providers ask whether a panel answers at their address. With nothing on J5, or with the panel at the other address, `begin()` returns `false` and the log says `M1Shield: begin(): display 'SSD1306 128x64 I2C' not added; cannot create the panel; library <version>`. Try the other address: `Display_SSD1306 displayProvider(false, 0x3D);`.
    - A panel on SPI needs its data/command pin, and `Display_SSD1306` its chip select as well. A second panel added with `M1Shield.addDisplay(target, -1, -1)` while its provider is on SPI is not created, and the log says `M1Shield: addDisplay(): display 'SSD1306 128x64 SPI' not added; cannot create the panel`.
    - The panel needs 1024 bytes of heap for its framebuffer when `begin()` starts it. Without them `begin()` returns `false` with `cannot create the panel`; free memory first ([Low Memory](#low-memory)). With Adafruit SH110X older than 2.1.15, `Display_SH1106` goes on without the buffer and the sketch can hang right in `begin()`: update the driver.
    - A color with a luminance below 32 of 255 is an unlit pixel there. Pure blue (`0x001F`, luminance 18) is one.

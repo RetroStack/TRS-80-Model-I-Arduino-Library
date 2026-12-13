@@ -365,6 +365,11 @@ bool M1ShieldClass::begin()
 // is created again frees the driver the old target draws through. Another
 // provider than before leaves the earlier one its driver: that provider is
 // an object of the sketch, and its destroy() frees the driver.
+// The end of the errors of begin(provider): the version of the library, as
+// the line of a display that came up has it. The log of one that did not is
+// the one that is pasted.
+static const char BEGIN_ERROR_SUFFIX[] PROGMEM = "; library " M1_VERSION_STRING;
+
 bool M1ShieldClass::begin(DisplayProvider &provider)
 {
     // Shared, display-independent initialization
@@ -377,7 +382,7 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
     {
         if (ILogger::isSet(_logger) && canLogAllocFailure(_logger))
         {
-            ILogger::logErrF(_logger, F("M1Shield: begin(): display '%s' not added; cannot allocate the render target"), provider.getName());
+            ILogger::logErrF(_logger, F("M1Shield: begin(): display '%s' not added; cannot allocate the render target%S"), provider.getName(), (const __FlashStringHelper *)BEGIN_ERROR_SUFFIX);
         }
         return false;
     }
@@ -385,7 +390,7 @@ bool M1ShieldClass::begin(DisplayProvider &provider)
     // Index 0, not the tail: target 0 is the layout authority, and behind
     // targets that were registered before this call the whole UI would be
     // laid out for one of them.
-    if (!_initPanel(*target, PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST, 0, F("begin")))
+    if (!_initPanel(*target, PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST, 0, F("begin"), (const __FlashStringHelper *)BEGIN_ERROR_SUFFIX))
     {
         delete target;
         return false;
@@ -435,7 +440,7 @@ RenderTarget *M1ShieldClass::_drawTarget() const
 // why, unless that line is one about a failed allocation and the stack has
 // no room for it. `function` is the name, held in flash, of the function the
 // line is logged for.
-bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst, uint8_t index, const __FlashStringHelper *function)
+bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst, uint8_t index, const __FlashStringHelper *function, const __FlashStringHelper *suffix)
 {
     const __FlashStringHelper *reason = nullptr;
     bool loggable = true;
@@ -479,7 +484,7 @@ bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc
 
     if (loggable)
     {
-        ILogger::logErrF(_logger, F("M1Shield: %S(): display '%s' not added; %S"), function, target.getName(), reason);
+        ILogger::logErrF(_logger, F("M1Shield: %S(): display '%s' not added; %S%S"), function, target.getName(), reason, suffix);
     }
     return false;
 }
@@ -877,7 +882,7 @@ bool M1ShieldClass::addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc
     }
 
     // At the tail of the registry
-    if (!_initPanel(target, cs, dc, rst, RenderManager::MAX_RENDER_TARGETS, F("addDisplay")))
+    if (!_initPanel(target, cs, dc, rst, RenderManager::MAX_RENDER_TARGETS, F("addDisplay"), F("")))
     {
         return false;
     }
