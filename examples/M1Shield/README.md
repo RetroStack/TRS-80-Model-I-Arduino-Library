@@ -45,6 +45,7 @@ What is on the shield, and which of the sketches use it:
 
 - Arduino Mega 2560. The library compiles for no other board.
 - M1Shield with a display that one of the ten [providers](../../docs/Compatibility.md#display-providers) supports.
+- A shield with the current pin map: revision 1.5, or a board checked as [Checking a Board](../../docs/Compatibility.md#checking-a-board) shows. Every sketch here drives pins 4 and 10 to 13 through `M1Shield.begin()`, and SimpleM1Shield and ComprehensiveM1Shield ask for the buttons to be pressed; on a board wired for the map before 1.4.0 the buttons go unread, and MENU on pin 10 shorts the blue LED output, held HIGH, to ground when pressed.
 - Serial Monitor at 115200 baud.
 
 SimpleM1Shield and ComprehensiveM1Shield do not call `Model1`: nothing is read from or written to a Model I, and none has to be connected. SupportReport calls `Model1.begin()`, `isPowered()` and `logState()`, which read the lines of the bus and drive none of them; a Model I may be connected or not.

@@ -89,7 +89,7 @@ The loggers of the library.
 ## Hardware Requirements
 
 - Arduino Mega 2560. The library compiles for no other board.
-- The M1Shield with one of the [supported displays](../docs/Compatibility.md#display-providers), for the M1Shield and UI sketches and for those that log to the display.
+- The M1Shield with one of the [supported displays](../docs/Compatibility.md#display-providers), for the M1Shield and UI sketches and for those that log to the display: revision 1.5, or a board checked as [Checking a Board](../docs/Compatibility.md#checking-a-board) shows. On a board wired for the map before 1.4.0 the buttons go unread, and a press of MENU shorts a driven output.
 - A TRS-80 Model I that is switched on, for the Model1 sketches, connected through the M1Shield or wired as in the [Pin Mapping](../docs/PinMapping.md).
 - An SD card (FAT16 or FAT32) for the file viewer, file browser, SDCardLogger and ROMDumper sketches.
 - Serial Monitor at 115200 baud. Every sketch that prints uses this rate.

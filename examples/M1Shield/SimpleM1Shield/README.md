@@ -53,6 +53,7 @@ When several inputs are held, the LED shows the first of them in this order: joy
 
 - Arduino Mega 2560. The library compiles for no other board.
 - M1Shield with a display. Select its provider at the top of the sketch: uncomment exactly one and comment out the rest.
+- A shield with the current pin map: revision 1.5, or a board checked as [Checking a Board](../../../docs/Compatibility.md#checking-a-board) shows. `M1Shield.begin()` drives pins 4 and 10 to 13 and the sketch reads the buttons on 40, 41 and A8 to A11; on a board wired for the map before 1.4.0 the buttons go unread, and MENU on pin 10 shorts the blue LED output, held HIGH, to ground when pressed.
 - Serial Monitor at 115200 baud.
 - An SD card is optional. The sketch only reports its status.
 

@@ -78,6 +78,12 @@ date and title.
   expects what the READMEs say. The bus-class allocation check of 2.4.0
   gets its entry under Checks Owed by 2.4.0 Changes, as the 2.4.0 entry
   promises, and How to Read an Entry names the Commit field.
+- **Buttons:** the troubleshooting steps for buttons that do nothing
+  never mentioned the pin map, though a board wired for the map before
+  1.4.0 shows exactly that, and a press of its MENU shorts the blue LED
+  output. The steps now start with the board check of Compatibility,
+  and the README's installation steps and the hardware requirements of
+  the M1Shield and UI examples name the shield with the current pin map.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 
