@@ -20,7 +20,7 @@ Two sketches for the `TextFileViewer` class: one viewer on one file, and a menu 
 - The header shows the name of the file, unless the sketch sets another title.
 - The last row of the content is a status line such as `Page 3/12  Col 11  Auto`: the page, the first column shown when the view is moved, and whether auto-paging is on.
 - With auto-paging the viewer looks at the file once a second and shows its last page when the file has grown. That is meant for a log that is being written.
-- A file that cannot be read does not close the viewer. It shows "No SD card", "Cannot open file", "Cannot read file" or "Out of memory" in place of the text.
+- A file that cannot be read does not close the viewer. It shows "No SD card", "SD card not working", "Card not FAT16/32", "Cannot open file", "Cannot read file" or "Out of memory" in place of the text.
 - A file name has to fit the 8.3 form of the SD library: up to eight characters, a dot and up to three more.
 
 ## Controls

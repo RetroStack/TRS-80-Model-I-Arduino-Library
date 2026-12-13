@@ -29,7 +29,7 @@ private:
     uint8_t _textSize;       // Text size of the rows of the dump
 
     // File operations
-    bool _loadCurrentPage();           // Load current page into buffer
+    UIText _loadCurrentPage();         // Load the current page into the buffer: UI_TEXT_COUNT, or what stands in the way, a card that nothing mounted among it
     bool _showCurrentPage();           // Load the current page and redraw it, or show the error
     bool _showPageAt(uint32_t offset); // Make the page at an offset the current one and show it; a page that cannot be loaded leaves the viewer at the offset it was at
     void _freePageBuffer();            // Free page buffer memory

@@ -302,6 +302,7 @@ uint8_t headerTextSize(uint16_t width, uint16_t titleLength, uint8_t charWidth, 
 
 const __FlashStringHelper *uiText(UIText text);         // One of the texts of UITexts.h in flash, as the F() forms of the screens take it; the last one for a value that is none of them
 UIText fileOpenText(bool isNamed, bool isCardMounted);  // What a viewer says of a file that did not open: UI_TEXT_NO_CARD where a file is named and no card is mounted, else UI_TEXT_NO_FILE
+UIText cardStatusText(uint8_t status);                  // What a file screen says of a card that nothing had mounted, from what SDCard.getStatus() answered, as its value: UI_TEXT_COUNT where the question mounted it, UI_TEXT_CARD_ERROR for a card that does not work, UI_TEXT_NO_FAT for one without a FAT volume, else UI_TEXT_NO_CARD
 
 const char *pathBaseName(const char *path); // The name behind the last slash of a path: the path itself when it has no slash, and an empty text for a path that ends in one or is null
 

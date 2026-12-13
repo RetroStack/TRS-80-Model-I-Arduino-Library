@@ -89,6 +89,7 @@ struct FakeCard
     bool fat32;                         // Whether the volume is FAT32, whose top folder does not open while the card does not answer
     std::vector<bool> handles;          // One for each File the SD library allocated a block for: true until close() frees it
     bool failReads;                     // Whether reading a file fails while the card answers otherwise, as on a damaged block: peek() and opening still succeed
+    bool staleBlock;                    // Whether the SD library still holds block 0 of a card it could not mount, as of a blank card: SD.begin() then fails on every card, without the wait of an empty slot, until SdVolume::cacheClear() empties the block
 
     void erase() { entries.assign(1, FakeCardEntry{"/", true, ""}); }                               // Take everything off the card but its top folder
     void addFolder(const char *path) { entries.push_back(FakeCardEntry{path, true, ""}); }          // Add a folder by its full path

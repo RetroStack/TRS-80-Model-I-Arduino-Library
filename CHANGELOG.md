@@ -343,6 +343,17 @@ date and title.
   showed no hint there, although SELECT reads the file again. The hex
   viewer examples take 78 bytes more flash, the file browser examples 84,
   other screen sketches 2 bytes less.
+- **Text and hex viewers:** with nothing mounted, `TextFileViewer` and
+  `BinaryFileViewer` ask the card what it is before they open their file,
+  as `FileBrowser` does since 2.4.0. An exFAT or an unformatted card shows
+  "Card not FAT16/32" and a card that fails "SD card not working", where
+  both showed "No SD card", and a good card put in after a blank or an
+  exFAT card is read on the next retry, where every retry failed until
+  reset. An empty slot still costs its two seconds once. The status is
+  turned into the text by `cardStatusText()`, new in `utils.h`, which the
+  browser uses as well. The text viewer examples take 126 bytes more
+  flash, the hex viewer examples 74 and 76, the file browser examples 144
+  and 170. Bench check owed.
 
 ### Changed
 

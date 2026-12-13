@@ -2369,6 +2369,25 @@ UIText fileOpenText(bool isNamed, bool isCardMounted)
     return (isNamed && !isCardMounted) ? UI_TEXT_NO_CARD : UI_TEXT_NO_FILE;
 }
 
+// What a file screen says of a card that nothing had mounted, from what
+// SDCard.getStatus() answered: nothing where the question mounted the card,
+// else what stands in the way. The status comes as its value, so that utils
+// needs no SD library: 0 is SD_CARD_STATUS_OK, 2 SD_CARD_STATUS_CARD_ERROR
+// and 3 SD_CARD_STATUS_NO_FAT_VOLUME, which SDCard.cpp pins; an empty slot,
+// and a value that is none of them, is no card.
+UIText cardStatusText(uint8_t status)
+{
+    if (status == 0)
+    {
+        return UI_TEXT_COUNT;
+    }
+    if (status == 2)
+    {
+        return UI_TEXT_CARD_ERROR;
+    }
+    return (status == 3) ? UI_TEXT_NO_FAT : UI_TEXT_NO_CARD;
+}
+
 // The name of the file a path leads to: what stands behind its last slash.
 // A path without a slash is a name already. A path that ends in a slash names
 // a folder and has no file name, and neither has a null path: both give an

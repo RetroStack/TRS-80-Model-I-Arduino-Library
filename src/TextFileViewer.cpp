@@ -843,13 +843,25 @@ void TextFileViewer::_freeCurrentPage()
 
 // Open the file for reading; the card is mounted on first use. A file that
 // does not open, without a card or of no such file, leaves the reason in
-// _problem.
+// _problem. With nothing mounted the card is asked what it is in place of a
+// mount, as a FileBrowser does: that mounts a good card, also one put in
+// after a card that could not be mounted, costs an empty slot its time-out
+// once and names a card that does not work or holds no FAT volume.
 File TextFileViewer::_openFile()
 {
-    File file = SDCard.open(_filename.c_str(), FILE_READ);
+    const bool isNamed = _filename.length() > 0;
+    UIText problem = UI_TEXT_COUNT;
+    if (isNamed && !SDCard.isMounted())
+    {
+        problem = cardStatusText(SDCard.getStatus());
+    }
+
+    // Behind a card that stands in the way no path is given: that opens
+    // nothing and leaves the card alone, and the one File is returned
+    File file = SDCard.open((problem == UI_TEXT_COUNT) ? _filename.c_str() : nullptr, FILE_READ);
     if (!file)
     {
-        _problem = fileOpenText(_filename.length() > 0, SDCard.isMounted());
+        _problem = (problem != UI_TEXT_COUNT) ? problem : fileOpenText(isNamed, SDCard.isMounted());
     }
     return file;
 }

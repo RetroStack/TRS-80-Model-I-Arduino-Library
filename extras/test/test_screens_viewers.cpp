@@ -15,6 +15,7 @@
 #include "content_area.h"
 #include "BinaryFileViewer.h"
 #include "FileBrowser.h"
+#include "SDCard.h"
 #include "TextFileViewer.h"
 #include <type_traits>
 #include <utility>
@@ -856,13 +857,26 @@ static void testStickDiagonal()
 }
 
 // Times the card was asked for itself, below the file system, as
-// SDCard.getStatus() does; it never answers, as an empty slot does not
+// SDCard.getStatus() does, and what it answers then: as the card in the
+// slot, as a card that is in the slot and answers whatever SD.begin() makes
+// of it, or as one that answers the first command and gives up later
 static unsigned cardProbes = 0;
-static uint8_t probeEmptySlot(uint8_t chipSelectPin)
+static uint8_t probeSlot(uint8_t chipSelectPin)
+{
+    cardProbes++;
+    return fakeCardAnswer(chipSelectPin);
+}
+static uint8_t probeAnsweringCard(uint8_t chipSelectPin)
 {
     (void)chipSelectPin;
     cardProbes++;
-    return SD_CARD_ERROR_CMD0;
+    return 0;
+}
+static uint8_t probeGivingUpCard(uint8_t chipSelectPin)
+{
+    (void)chipSelectPin;
+    cardProbes++;
+    return 0x08; // SD_CARD_ERROR_ACMD41 of the SD library: the card does not leave its idle state
 }
 
 // What the file screens log of a file or a folder they cannot show
@@ -873,7 +887,7 @@ static void testFileLogs()
     startShield("A", 320, 240);
     loadCard();
     static KeptLines &log = *new KeptLines; // The screens keep a reference to it
-    sd2CardAnswer() = probeEmptySlot;
+    sd2CardAnswer() = probeSlot;
     cardProbes = 0;
 
     fakeCard().inserted = false;
@@ -895,12 +909,13 @@ static void testFileLogs()
     checkText(std::to_string(countOf(log.lines, "'/GAMES/ZORK.TXT' is not shown")), "1", "auto-paging that finds the card pulled logs the path once, not with every check");
 
     log.lines.clear();
+    cardProbes = 0;
     BinaryFileViewer *hex = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
     hex->setLogger(log);
     M1Shield.setScreen(hex);
     CHECK(holds(shown(hex), "|No SD card"), "a hex viewer without a card shows the text it always did");
     CHECK(holds(log.lines, "0 BinaryFileViewer[INVADERS.CMD]: _showCurrentPage(): '/GAMES/ARCADE/INVADERS.CMD' is not shown\n"), "and logs the path of its file at debug");
-    checkText(std::to_string(cardProbes), "0", "neither viewer asks the card for its status, which costs the timeout of an empty slot again");
+    checkText(std::to_string(cardProbes), "1", "with nothing mounted since the card was pulled, it asked the card once what it is, in place of a mount, and logs no line of its status: the message names it");
 
     log.lines.clear();
     text = new TextFileViewer((const char *)nullptr);
@@ -912,8 +927,10 @@ static void testFileLogs()
     hex->setLogger(log);
     M1Shield.setScreen(hex);
     CHECK(holds(log.lines, "0 BinaryFileViewer[Binary File Viewer]: _showCurrentPage(): '' is not shown\n"), "so does a hex viewer");
+    checkText(std::to_string(cardProbes), "1", "a viewer given no path has no file to open and does not ask the card");
 
     log.lines.clear();
+    cardProbes = 0;
     FileBrowser *browser = new FileBrowser("/GAMES", "", true);
     browser->setLogger(log);
     M1Shield.setScreen(browser);
@@ -966,6 +983,73 @@ static void testFileLogs()
               "M1Shield names the SD card in its mount lines, as the other classes do");
 
     log.mute();
+    loadCard();
+}
+
+// The viewers with nothing mounted ask the card what it is, in place of a
+// mount, as a file browser does: an empty slot costs its time-out once, a
+// card that answers and has no FAT volume or that gives up is named, and a
+// good card put in after one that could not be mounted is read without a
+// reset
+static void testViewerCardStates()
+{
+    printf("the file viewers ask the card what it is\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+    sd2CardAnswer() = probeSlot;
+
+    fakeCard().inserted = false;
+    SDCard.remount();
+    cardProbes = 0;
+    unsigned begins = fakeCard().begins;
+    unsigned long started = millis();
+    TextFileViewer *text = openText("/GAMES/ZORK.TXT");
+    checkText(shown(text), "ZORK.TXT|No SD card", "a text viewer on an empty slot says that there is no card");
+    checkText(std::to_string(cardProbes) + " " + std::to_string(fakeCard().begins - begins), "1 0", "it asked the card once, in place of a mount, and SD.begin() was not called");
+    CHECK(millis() - started >= 2000 && millis() - started < 4000, "so the empty slot cost its time-out once");
+
+    sd2CardAnswer() = probeAnsweringCard;
+    press(FAKE_PIN_DOWN);
+    checkText(shown(text), "ZORK.TXT|Card not FAT16/32", "a card that answers and that SD.begin() cannot mount has no FAT volume, as an exFAT card");
+    sd2CardAnswer() = probeGivingUpCard;
+    press(FAKE_PIN_UP);
+    checkText(shown(text), "ZORK.TXT|SD card not working", "a card that gives up in its initialisation does not work");
+
+    // A good card after a blank one: the SD library still holds a block of
+    // the blank card, and every mount fails until the question empties it
+    sd2CardAnswer() = probeSlot;
+    fakeCard().inserted = true;
+    fakeCard().staleBlock = true;
+    press(FAKE_PIN_DOWN);
+    CHECK(holds(shown(text), "Line 1 of the story") && !fakeCard().staleBlock, "DOWN reads a good card put in after a blank one, without a reset");
+
+    cardProbes = 0;
+    text = openText("/GAMES/ZORK.TXT");
+    checkText(std::to_string(cardProbes), "0", "with a mount remembered the card is not asked");
+
+    fakeCard().inserted = false;
+    SDCard.remount();
+    cardProbes = 0;
+    begins = fakeCard().begins;
+    BinaryFileViewer *hex = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    M1Shield.setScreen(hex);
+    CHECK(holds(shown(hex), "|No SD card"), "a hex viewer on an empty slot says that there is no card");
+    checkText(std::to_string(cardProbes) + " " + std::to_string(fakeCard().begins - begins), "1 0", "it asked the card once, in place of a mount, and SD.begin() was not called");
+    CHECK(!hex->isFileOpen(), "and its file is not open");
+
+    sd2CardAnswer() = probeAnsweringCard;
+    press(FAKE_PIN_SELECT);
+    CHECK(holds(shown(hex), "|Card not FAT16/32"), "SELECT names a card without a FAT volume");
+    sd2CardAnswer() = probeGivingUpCard;
+    press(FAKE_PIN_SELECT);
+    CHECK(holds(shown(hex), "|SD card not working"), "and a card that does not work");
+
+    sd2CardAnswer() = probeSlot;
+    fakeCard().inserted = true;
+    fakeCard().staleBlock = true;
+    press(FAKE_PIN_SELECT);
+    CHECK(holds(shown(hex), "|Page 1/4  ") && !fakeCard().staleBlock && hex->isFileOpen(), "SELECT reads a good card put in after a blank one, without a reset");
     loadCard();
 }
 
@@ -1251,6 +1335,7 @@ void testScreenViewers()
     testHexTextSize();
     testStickDiagonal();
     testFileLogs();
+    testViewerCardStates();
     testRefusedPathLogs();
     testNoMemoryLines();
 }

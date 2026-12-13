@@ -415,6 +415,7 @@ inline void loadCard()
     FakeCard &card = fakeCard();
     card.erase();
     card.inserted = true;
+    card.staleBlock = false;
     card.addFolder("/GAMESAVE");
     card.addFile("/README.TXT", "TRS-80 Model I\n");
     card.addFolder("/GAMES");

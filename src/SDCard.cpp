@@ -16,6 +16,11 @@
 
 constexpr uint8_t SDCardClass::SELECT_PIN;
 
+// cardStatusText() of utils.cpp, which the file screens map a status with,
+// takes it as its value, so that utils needs no SD library
+static_assert(SD_CARD_STATUS_OK == 0 && SD_CARD_STATUS_NO_CARD == 1 && SD_CARD_STATUS_CARD_ERROR == 2 && SD_CARD_STATUS_NO_FAT_VOLUME == 3,
+              "cardStatusText() maps the status by these values");
+
 // The end of the line that Model1, Video and SDCardLogger log for a file the
 // SD library does not open for writing. It opens a path only when every part
 // of it is an 8.3 name and every folder in it exists, and does not say which

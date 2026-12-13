@@ -194,7 +194,7 @@ volatile uint8_t UCSR0B = 0, TWCR = 0; // Serial and I2C off, as before Serial.b
 
 FakeCard &fakeCard()
 {
-    static FakeCard &card = *new FakeCard{true, 0, {FakeCardEntry{"/", true, ""}}, 0, 0, false, {}, false};
+    static FakeCard &card = *new FakeCard{true, 0, {FakeCardEntry{"/", true, ""}}, 0, 0, false, {}, false, false};
     return card;
 }
 
@@ -205,15 +205,17 @@ bool SDClass::begin(uint8_t csPin)
     (void)csPin;
     FakeCard &card = fakeCard();
     card.begins++;
-    if (card.inserted)
-    {
-        card.mountedAt = card.swaps;
-    }
-    else
+    if (!card.inserted)
     {
         advance(2000); // SD_INIT_TIMEOUT of the SD library
+        return false;
     }
-    return card.inserted;
+    if (card.staleBlock)
+    {
+        return false; // The card answers, and its volume is looked for in the block held back
+    }
+    card.mountedAt = card.swaps;
+    return true;
 }
 
 // The card below the file system answers while it is in the slot. An empty
@@ -230,9 +232,11 @@ uint8_t fakeCardAnswer(uint8_t chipSelectPin)
     return SD_CARD_ERROR_CMD0;
 }
 
-// The fake card keeps no block cache
+// The fake card keeps no block cache; emptying it lets a card whose mount
+// failed on the block of another card be mounted
 uint8_t *SdVolume::cacheClear()
 {
+    fakeCard().staleBlock = false;
     return nullptr;
 }
 

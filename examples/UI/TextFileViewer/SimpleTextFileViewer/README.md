@@ -13,7 +13,7 @@ One `TextFileViewer` on the file `readme.txt` in the root folder of the SD card.
 - Opens `readme.txt` in a viewer titled "Text File Viewer", white on black in text size 1. For a file of more than 16384 bytes the progress bar fills while its lines are counted.
 - Shows the file a page at a time, with the status line at the bottom of the content.
 - Auto-paging is off at the start; SELECT switches it and a notification says which way.
-- Without a card the viewer shows "No SD card" in place of the text, without the file "Cannot open file".
+- Without a card the viewer shows "No SD card" in place of the text, without the file "Cannot open file". An exFAT or an unformatted card shows "Card not FAT16/32", and a card that fails "SD card not working"; UP or DOWN reads the card again, also a good card put in after such a card.
 - The sketch has no other screen, so MENU does nothing and the footer shows no `[M] Back`.
 - The sketch gives `M1Shield` a `SerialLogger`, so the warnings of the library, about the card or the file, appear on Serial at 115200 baud.
 

@@ -18,6 +18,7 @@
  */
 
 #include "utils.h"
+#include "SDCard.h"
 #include "Screen.h"
 #include "check.h"
 #include "content_area.h"
@@ -4578,6 +4579,14 @@ static void testUITexts()
     CHECK(fileOpenText(true, false) == UI_TEXT_NO_CARD, "a file that did not open without a mounted card: there is no card");
     CHECK(fileOpenText(true, true) == UI_TEXT_NO_FILE, "on a mounted card: the file cannot be opened");
     CHECK(fileOpenText(false, false) == UI_TEXT_NO_FILE && fileOpenText(false, true) == UI_TEXT_NO_FILE, "a viewer that names no file has none to open, whatever the card");
+
+    // What the file screens say of a card that nothing had mounted, from
+    // what SDCard.getStatus() answered: the browser and both viewers alike
+    CHECK(cardStatusText(SD_CARD_STATUS_OK) == UI_TEXT_COUNT, "a card the question mounted stands in no way");
+    CHECK(cardStatusText(SD_CARD_STATUS_NO_CARD) == UI_TEXT_NO_CARD, "an empty slot: there is no card");
+    CHECK(cardStatusText(SD_CARD_STATUS_CARD_ERROR) == UI_TEXT_CARD_ERROR, "a card that gives up in its initialisation does not work");
+    CHECK(cardStatusText(SD_CARD_STATUS_NO_FAT_VOLUME) == UI_TEXT_NO_FAT, "a card without a FAT volume, as an exFAT one, is named so");
+    CHECK(cardStatusText(4) == UI_TEXT_NO_CARD && cardStatusText(255) == UI_TEXT_NO_CARD, "a value that is no status reads as no card");
 }
 
 // Where page `page` of the test files starts: any offset that grows with the page

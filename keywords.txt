@@ -1058,6 +1058,7 @@ pagingHints	KEYWORD2
 headerTextSize	KEYWORD2
 uiText	KEYWORD2
 fileOpenText	KEYWORD2
+cardStatusText	KEYWORD2
 pathBaseName	KEYWORD2
 VIEWER_STATUS_SIZE	LITERAL1
 formatTextViewerStatus	KEYWORD2

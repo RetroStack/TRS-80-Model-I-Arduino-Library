@@ -56,11 +56,29 @@ BinaryFileViewer::~BinaryFileViewer()
 
 // File operations
 
-// Load the page at the current offset into the buffer, which is set up for the file when there is none; false when it cannot be loaded
-bool BinaryFileViewer::_loadCurrentPage()
+// Load the page at the current offset into the buffer, which is set up for
+// the file when there is none; UI_TEXT_COUNT when it is loaded, else what
+// stands in the way: the card, the file that did not open, no memory for a
+// page of it, or a read that failed
+UIText BinaryFileViewer::_loadCurrentPage()
 {
     // Nothing of an earlier page counts as read if this one fails
     _bytesInBuffer = 0;
+    _fileOpen = false;
+
+    // With nothing mounted the card is asked what it is in place of a mount,
+    // as a FileBrowser does: that mounts a good card, also one put in after
+    // a card that could not be mounted, costs an empty slot its time-out once
+    // and names a card that does not work or holds no FAT volume.
+    const bool isNamed = _filename.length() > 0;
+    if (isNamed && !SDCard.isMounted())
+    {
+        const UIText problem = cardStatusText(SDCard.getStatus());
+        if (problem != UI_TEXT_COUNT)
+        {
+            return problem;
+        }
+    }
 
     // Open file for reading; the card is mounted on first use. The file is
     // opened for every page, so a card that was pulled or swapped since the
@@ -68,8 +86,7 @@ bool BinaryFileViewer::_loadCurrentPage()
     File file = SDCard.open(_filename.c_str(), FILE_READ);
     if (!file)
     {
-        _fileOpen = false;
-        return false;
+        return fileOpenText(isNamed, SDCard.isMounted());
     }
     _fileOpen = true;
 
@@ -99,7 +116,7 @@ bool BinaryFileViewer::_loadCurrentPage()
             // Reset the size too - the navigation methods page by it
             _bufferSize = 0;
             file.close();
-            return false;
+            return UI_TEXT_NO_MEMORY;
         }
 
         // An offset the file no longer reaches, because it has become
@@ -121,30 +138,22 @@ bool BinaryFileViewer::_loadCurrentPage()
 
     if (bytesRead < 0)
     {
-        return false;
+        return UI_TEXT_NO_READ;
     }
 
     _bytesInBuffer = (uint16_t)bytesRead;
-    return true;
+    return UI_TEXT_COUNT;
 }
 
 // Load the current page and redraw it, or show the error
 bool BinaryFileViewer::_showCurrentPage()
 {
-    if (!_loadCurrentPage())
+    // The reason stays on the screen in place of the page: the card, the
+    // file that did not open, no memory for a page of it, or a read that
+    // failed
+    const UIText problem = _loadCurrentPage();
+    if (problem != UI_TEXT_COUNT)
     {
-        // The reason stays on the screen in place of the page: the file did
-        // not open, there is no memory for a page of it, or the read failed
-        UIText problem = UI_TEXT_NO_READ;
-        if (!_fileOpen)
-        {
-            problem = fileOpenText(_filename.length() > 0, SDCard.isMounted());
-        }
-        else if (_pageBuffer == nullptr)
-        {
-            problem = UI_TEXT_NO_MEMORY;
-        }
-
         // The warning of the error state has the reason, and the title only
         // the name of the file: this line has its path. Without memory, only
         // while the stack has room for the line.

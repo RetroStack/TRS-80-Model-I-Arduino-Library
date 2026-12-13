@@ -65,16 +65,7 @@ static UIText mountCard(bool remount)
         return (!remount || SDCard.remount()) ? UI_TEXT_COUNT : UI_TEXT_NO_CARD;
     }
 
-    const SDCardStatus status = SDCard.getStatus();
-    if (status == SD_CARD_STATUS_OK)
-    {
-        return UI_TEXT_COUNT;
-    }
-    if (status == SD_CARD_STATUS_CARD_ERROR)
-    {
-        return UI_TEXT_CARD_ERROR;
-    }
-    return (status == SD_CARD_STATUS_NO_FAT_VOLUME) ? UI_TEXT_NO_FAT : UI_TEXT_NO_CARD;
+    return cardStatusText(SDCard.getStatus());
 }
 
 // Write a text from flash into buffer with first in place of its first "%u"
