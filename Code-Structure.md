@@ -193,7 +193,7 @@ Holds registered render targets and drives them as a group. Target 0 is the prim
 RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield.begin(provider)`.
 
 - `explicit DisplayRenderTarget(DisplayProvider &provider)` // Provider is required, not owned
-- `bool begin(int8_t cs, int8_t dc, int8_t rst = -1)` // Reset and create the panel
+- `bool begin(int8_t cs, int8_t dc, int8_t rst = -1)` // Reset and create the panel, and start it blank
 - `void setDisplayProvider(DisplayProvider &provider)` // Swap the backing provider
 - `DisplayProvider& getDisplayProvider() const` // Get the backing provider
 - `DisplayProvider *getProvider() const override` // The backing provider, as a pointer: what RenderTarget::getProvider() answers for a display panel

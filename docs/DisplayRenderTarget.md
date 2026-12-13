@@ -27,11 +27,12 @@ The provider is taken by reference and is required: a target with no surface to 
 bool begin(int8_t cs, int8_t dc, int8_t rst = -1);
 ```
 
-Resets the panel, creates it and switches its text wrap off:
+Resets the panel, creates it, switches its text wrap off and starts it blank:
 
 1. With a reset pin, `rst` of 0 or more, the pin becomes an output and is held low for 50 ms and high for 50 ms.
 2. The provider's `create(cs, dc, rst)` is called. When it fails, `begin()` returns `false`.
-3. Text wrap is switched off on the provider's `Adafruit_GFX`, and the result is `true`.
+3. Text wrap is switched off on the provider's `Adafruit_GFX`.
+4. The panel is filled in the background of the screens, black, and pushed, so that until the first screen draws it shows neither the noise of its memory after power-up nor the picture of the run before a reset. The result is `true`.
 
 `M1Shield.begin(provider)` and `M1Shield.addDisplay()` call it. A sketch does not have to: `addDisplay()` checks the pins first and registers the target as well. Pass `-1` for `rst` when the panel has no reset line of its own.
 

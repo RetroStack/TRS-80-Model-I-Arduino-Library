@@ -13,6 +13,7 @@
 #if __has_include(<Adafruit_GFX.h>)
 
 #include "DisplayRenderTarget.h"
+#include "UITheme.h"
 
 // Constructor - the provider is required and is not owned by this target
 DisplayRenderTarget::DisplayRenderTarget(DisplayProvider &provider)
@@ -40,7 +41,14 @@ bool DisplayRenderTarget::begin(int8_t cs, int8_t dc, int8_t rst)
     // Adafruit_GFX wraps text at the edge of the panel unless told not to.
     // Every region of the UI cuts its own text off, so what is wider than the
     // panel would spill onto the row below.
-    _displayProvider->getGFX().setTextWrap(false);
+    Adafruit_GFX &gfx = _displayProvider->getGFX();
+    gfx.setTextWrap(false);
+
+    // Until the first screen draws, a panel shows what its memory holds:
+    // noise after power-up, or the picture of the run before a reset. It
+    // starts in the background of the screens instead.
+    gfx.fillScreen(_displayProvider->convertColor(UI_COLOR_SCREEN_BG));
+    _displayProvider->display();
 
     return true;
 }

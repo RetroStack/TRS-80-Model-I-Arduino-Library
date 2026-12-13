@@ -153,7 +153,7 @@ static void testShield()
 
     const unsigned long start = millis();
     CHECK(M1Shield.begin(panel), "begin(provider) succeeds with a panel that can be created");
-    checkText(takeCalls(), "A create 9 8 38\nA setTextWrap 0\n", "it creates the panel on pins 9, 8 and 38 and switches its text wrap off");
+    checkText(takeCalls(), "A create 9 8 38\nA setTextWrap 0\nA fillScreen 0000\nA display\n", "it creates the panel on pins 9, 8 and 38, switches its text wrap off and starts it blank");
     CHECK(millis() == start + 100 && board.mode[38] == OUTPUT && board.output[38] == HIGH, "the panel was reset first: its reset pin low and then high, 50 ms each");
     CHECK(M1Shield.isDisplayInitialized() && M1Shield.getScreenWidth() == 320 && M1Shield.getScreenHeight() == 240 && &M1Shield.getGFX() == &panel.getGFX() && &M1Shield.getDisplayProvider() == &panel,
           "the panel is what M1Shield draws on and answers for");
@@ -435,6 +435,33 @@ static void testPushOutOfRegistry()
 static std::string librarySuffix()
 {
     return "; library " + std::to_string(M1_VERSION_MAJOR) + "." + std::to_string(M1_VERSION_MINOR) + "." + std::to_string(M1_VERSION_REVISION);
+}
+
+// A panel that begin(provider) or addDisplay() brings up is cleared to the
+// background of the screens and pushed at once: until the first screen draws
+// it would show what its memory holds, noise after power-up or the picture
+// of the run before a reset. A panel that is not added is not touched.
+static void testPanelStartsBlank()
+{
+    printf("a panel starts blank\n");
+
+    FakeDisplay &panel = startShield("A", 320, 240);
+    CHECK(M1Shield.begin(panel), "begin(provider) brings the panel up");
+    checkText(takeCalls(), "A create 9 8 38\nA setTextWrap 0\nA fillScreen 0000\nA display\n", "and fills the whole panel in the background and pushes it");
+
+    FakeDisplay small("B", 128, 64, true);
+    DisplayRenderTarget second(small);
+    CHECK(M1Shield.addDisplay(second, 5, 6, -1), "addDisplay() brings a second panel up");
+    checkText(takeCalls(), "B create 5 6 -1\nB setTextWrap 0\nB fillScreen 0000\nB display\n", "and starts it blank as well, unlit on a 1-bit panel");
+    M1Shield.getRenderManager().removeRenderTarget(&second);
+
+    FakeDisplay broken("C", 128, 64, true);
+    DisplayRenderTarget third(broken);
+    broken.creates = false;
+    takeCalls();
+    CHECK(!M1Shield.addDisplay(third, 5, 6, -1), "a panel that cannot be created is not added");
+    CHECK(takeCalls().find("fillScreen") == std::string::npos, "and nothing is filled or pushed");
+    takeCalls();
 }
 
 // The line of a display that came up names the library version, so that a
@@ -1227,6 +1254,7 @@ int main(int argc, char **argv)
     testScreenSwitchLines();
     testFailedPushLines();
     testPushOutOfRegistry();
+    testPanelStartsBlank();
     testInitializedLine();
     testAllocFailureLinesGuarded();
     testLogBufferHeadroom();

@@ -76,7 +76,7 @@ This is the library's standard no-argument initialization entry point. It is alw
 
 ### `bool begin(DisplayProvider &provider)`
 
-Calls `begin()`, then brings up the panel of the [display provider](DisplayProvider.md) on the display pins of the shield (chip select 9, data/command 8, reset 38) and registers it as the primary [render target](#render-targets). The reset line is held low for 50 ms and released for 50 ms before the provider creates the panel.
+Calls `begin()`, then brings up the panel of the [display provider](DisplayProvider.md) on the display pins of the shield (chip select 9, data/command 8, reset 38) and registers it as the primary [render target](#render-targets). The reset line is held low for 50 ms and released for 50 ms before the provider creates the panel. The panel is then filled in the background of the screens, black, and pushed, so that until the first screen draws it shows neither the noise of its memory after power-up nor the picture of the run before a reset.
 
 The provider is not copied and not owned. It has to exist for as long as the shield draws through it, so declare it as a global of the sketch.
 
@@ -204,7 +204,7 @@ Returns the [RenderManager](RenderManager.md) of the shield, the registry of its
 
 ### `bool addDisplay(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst = -1)`
 
-Brings up an additional panel on its own pins and registers it behind the targets there are, so that the UI is drawn to it as well. The caller owns the target and its provider; neither is deleted by `M1Shield`. [DisplayRenderTarget](DisplayRenderTarget.md#example) has a sketch.
+Brings up an additional panel on its own pins and registers it behind the targets there are, so that the UI is drawn to it as well. The panel starts blank, filled in the background of the screens and pushed, as in `begin(provider)`; the screen shown is drawn on it with the next pass. The caller owns the target and its provider; neither is deleted by `M1Shield`. [DisplayRenderTarget](DisplayRenderTarget.md#example) has a sketch.
 
 Returns `false`, registers nothing and logs one error that names the panel and the reason when:
 
@@ -761,7 +761,7 @@ Returns the chip select pin of the SD card slot, 49. It is the value of `SDCard.
 
 - **Pins**: [M1Shield Pins](PinMapping.md#m1shield-pins) lists every pin the shield uses. They are fixed in `src/M1Shield.cpp`; the display and the SD card share the SPI bus of the Mega.
 - **Keep `loop()` turning**: The current screen and its inputs are served only by `M1Shield.loop()`; the `is...Pressed()`, `was...Pressed()` and joystick methods read the pins when they are called. Anything that holds the sketch up, `buzz()` and `delay()` included, holds them up as well.
-- **Time in `begin(provider)`**: The reset pulse takes 100 ms, and the provider adds what its panel needs; the SH1106 provider waits a second or more (see [Display_SH1106](DisplayProvider.md#display_sh1106)). Counted from the `delay()` calls in the code.
+- **Time in `begin(provider)`**: The reset pulse takes 100 ms, and the provider adds what its panel needs; the SH1106 provider waits a second or more (see [Display_SH1106](DisplayProvider.md#display_sh1106)). Counted from the `delay()` calls in the code. Filling the panel blank adds a fill of the whole panel, about 150 ms on a 320x240 TFT at the SPI clock of its driver and about twice that on 480x320, and on an OLED one push of its framebuffer; those figures are estimates, not timed on a board, and `addDisplay()` adds the same for its panel.
 - **Memory**: Screens live on the heap, one at a time. The `M1Shield` object takes 61 bytes of SRAM, as the compiler counts them; 19 of those are the registry of render targets and 32 the input state, whether or not they are used.
 - **Not from an interrupt**: Call these methods from `setup()` and `loop()`. `begin(provider)` and `buzz()` wait with `delay()`, which does not work inside an interrupt function.
 - **One shield**: The pins are fixed, and the library defines the only `M1Shield` object.

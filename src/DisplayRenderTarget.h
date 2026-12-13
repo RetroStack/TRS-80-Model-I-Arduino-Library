@@ -23,8 +23,9 @@ private:
 public:
     explicit DisplayRenderTarget(DisplayProvider &provider); // Constructor - the provider is required and is not owned
 
-    // Reset and create the panel on the given pins, and switch its text wrap
-    // off. Pass rst = -1 when the panel has no reset line of its own - sharing
+    // Reset and create the panel on the given pins, switch its text wrap off
+    // and start it blank: filled in the background of the screens and pushed.
+    // Pass rst = -1 when the panel has no reset line of its own - sharing
     // another panel's reset pin would reset that panel too.
     bool begin(int8_t cs, int8_t dc, int8_t rst = -1);
 

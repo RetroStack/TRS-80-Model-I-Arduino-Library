@@ -65,7 +65,7 @@ Derive from `RenderTarget` and implement the eight pure virtual methods. The [Ex
 - **`display()`** is called from inside the render pass each time the UI has drawn. Keep it short; slow output is better taken note of there and done from the sketch's `loop()`.
 - **Text wrap**: `renderAll()` switches text wrap off on the surface before every pass.
 - **Lifetime**: Declare the target as a global. The registry keeps a pointer to it and never deletes it; a target has to outlive its registration, so remove it with `removeRenderTarget()` before it goes away.
-- **Registration**: `M1Shield.getRenderManager().addRenderTarget(&target)` in `setup()`. Nothing is called on the target at that moment; it is drawn from the next pass on. `M1Shield.begin(provider)` puts the panel of the shield in front of it as target 0, whichever of the two comes first.
+- **Registration**: `M1Shield.getRenderManager().addRenderTarget(&target)` in `setup()`. Nothing is called on the target at that moment; it is drawn from the next pass on. A `DisplayRenderTarget` starts its panel blank in its own `begin()`, which `M1Shield.addDisplay()` calls. `M1Shield.begin(provider)` puts the panel of the shield in front of it as target 0, whichever of the two comes first.
 
 ## Notes
 

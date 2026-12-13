@@ -385,6 +385,14 @@ date and title.
 
 ### Changed
 
+- **M1Shield:** `begin(provider)` and `addDisplay()` start every panel
+  blank: once a panel is created it is filled in the background of the
+  screens and pushed. Until the first screen drew it showed what its memory
+  held, noise after power-up or the picture of the run before a reset, and
+  a sketch that draws late, or never, as ROMDumper, kept it so. A start
+  takes one fill of the whole panel longer, about 150 ms on a 320x240 TFT.
+  `DisplayRenderTarget::begin()` does it, which both call. Display
+  sketches take 68 to 74 bytes more flash. Bench check owed.
 - **Screens:** the line of hints under an error message and the one under
   an empty top folder of a `FileBrowser`, both on a display without a
   footer, are drawn by one private helper of `ContentScreen`, and the size
