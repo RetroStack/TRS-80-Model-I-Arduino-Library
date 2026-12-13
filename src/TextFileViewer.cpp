@@ -1069,8 +1069,7 @@ void TextFileViewer::_showProblem(UIText problem)
 {
     if (ILogger::isSet(getLogger()) && (problem != UI_TEXT_NO_MEMORY || hasAllocFailureLogStack()))
     {
-        const char *path = _filename.c_str(); // Null for a viewer given no path, or whose copy of it failed
-        getLogger()->debugF(F("TextFileViewer[%s]: _showProblem(): '%s' is not shown"), _logName(), (path != nullptr) ? path : "");
+        getLogger()->debugF(F("TextFileViewer[%s]: _showProblem(): '%s' is not shown"), _logName(), getFilename());
     }
     _setErrorState(uiText(problem));
 }
