@@ -462,10 +462,16 @@ fails in those last milliseconds can leave a file of size 0 although the call
 returned `true`. Keep the card in until the call has returned.
 
 The card is mounted again for every dump, through
-[`SDCard.remount()`](SDCard.md), so a card that was swapped is no problem. With
-no card in the slot that takes about two seconds, and as long again when a
-logger is set that is not muted, because the error line names the reason. The
-SD library opens 8.3 file names only (`video.bin`, not `screen_dump.bin`), and
+[`SDCard.remount()`](SDCard.md), so a card that was swapped is no problem. When
+that mount fails, the dump asks the card why with
+[`SDCard.getStatus()`](SDCard.md#card-status), with a logger or without. A card
+that answers is mounted by that question and the dump goes on, as after a blank
+or an exFAT card, whose first block the SD library still holds. With no card in
+the slot each of the two takes about two seconds, so the dump fails after about
+four. The question also empties the block the SD library keeps: where a card was
+pulled during a write and the card in the slot refuses that block, no card
+mounts after it until reset ([Card Swaps](SDCard.md#card-swaps)), so put the
+same card back first. The SD library opens 8.3 file names only (`video.bin`, not `screen_dump.bin`), and
 only in a folder that exists. A file it does not open is logged as
 `Model1: dumpMemoryToSD(): cannot open screen_dump.bin for writing (8.3 names only, in a folder that exists)`. A
 dump of more than 4096 bytes logs its progress at the debug level after every

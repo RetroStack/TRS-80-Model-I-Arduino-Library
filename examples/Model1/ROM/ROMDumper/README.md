@@ -56,7 +56,7 @@ For each ROM file the library logs two lines, one from `Model1` with the bytes, 
 
 - **A file that exists is replaced**, so a file always holds one dump. A dump that fails part way has already removed the old file, and what it wrote up to then stays on the card.
 - **A Model I without a ROM D** still gets `ROMD.BIN` and the last 1024 bytes of `ROMS.BIN`: the empty slot reads the same byte, 0xFF or 0x00, at every address.
-- **Without a card** every dump fails after about four seconds: the card is mounted again for each dump, and with a logger the reason is asked for as well. The first log line of each dump says `cannot mount the SD card (no card)`.
+- **Without a card** every dump fails after about four seconds: the card is mounted again for each dump, and then asked for the reason. The first log line of each dump says `cannot mount the SD card (no card)`.
 - **On a Model I that has no +5V on edge pin 39**, `isPowered()` reads false while the machine runs. Set `CHECK_POWER` at the top of the sketch to `false` there: the sketch then neither waits nor refuses. [Power Detection](../../../../docs/Model1.md#power-detection) says which board revisions supply it.
 
 ## Hardware Requirements

@@ -1841,11 +1841,16 @@ bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, const char *
     // FILE_WRITE would then append to the old image.
     if (!SDCard.remount())
     {
-        // The card is asked why only for a logger: with an empty slot that
-        // takes as long again as the mount that failed
-        if (ILogger::accepts(_logger, ILogger::LOGGER_LEVEL_ERROR))
-            _logger->errF(F("Model1: dumpMemoryToSD(): cannot mount the SD card (%S)"), SDCard.getStatusText(SDCard.getStatus()));
-        return false;
+        // The card is asked why. With an empty slot that takes as long again
+        // as the mount that failed. A card that answers is mounted once more
+        // by that question, after the block the SD library keeps was emptied:
+        // when that works the dump goes on, as SDCardLogger::begin() does.
+        const SDCardStatus status = SDCard.getStatus();
+        if (status != SD_CARD_STATUS_OK)
+        {
+            ILogger::logErrF(_logger, F("Model1: dumpMemoryToSD(): cannot mount the SD card (%S)"), SDCard.getStatusText(status));
+            return false;
+        }
     }
 
     if (SD.exists(filename) && !SD.remove(filename))

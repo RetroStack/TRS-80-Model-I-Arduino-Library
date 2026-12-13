@@ -75,6 +75,22 @@ date and title.
   viewport and its address that of column 0 of the screen, and that of
   `convertModel1CharacterToLocal()` what it makes of the codes below 0x20.
   The sketch takes 94 bytes less flash.
+- **Model1, Video:** a dump or a capture goes on once the question for
+  the reason has mounted the card. After a mount that failed,
+  `Model1.dumpMemoryToSD()`, and with it the ROM dumps, and
+  `Video::captureToSD()` asked `SDCard.getStatus()` why, but only with a
+  logger, and then failed whatever it answered: a good card after a blank
+  or an exFAT card failed once with `cannot mount the SD card (card
+  mounted)`, and without a logger every dump failed until reset.
+  `SDCardLogger::begin()` was fixed for the same case in 2.2.0; the 2.2.0
+  review named these two sites as well. Both now always ask, as
+  `SDCardLogger::begin()` does, and go on when the answer is a mounted
+  card; the capture then looks for its file on that mount. Without a
+  card in the slot a call without a logger now fails after about four
+  seconds where it took two, and a card pulled during a write whose block
+  the card in the slot refuses now leaves every mount failing until reset
+  also in a sketch without a logger, as `docs/SDCard.md` describes.
+  ROMDumper grows by 32 bytes of flash. Bench check owed.
 
 ### Added
 

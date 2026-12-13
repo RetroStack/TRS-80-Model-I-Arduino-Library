@@ -602,9 +602,16 @@ the code 0x80, or 0xC0 on a Model I with the lower-case modification, and as
 `#` otherwise, so that a drawing keeps its outline in the file. The raw form
 holds the codes themselves.
 
-The card is mounted through [`SDCard`](SDCard.md) when that is needed. With no
-card in the slot that takes about two seconds, and as long again when a logger
-is set that is not muted, because the error line names the reason. The SD library opens 8.3 file
+The card is mounted through [`SDCard`](SDCard.md) when that is needed. When that
+mount fails, the capture asks the card why with
+[`SDCard.getStatus()`](SDCard.md#card-status), with a logger or without. A card
+that answers is mounted by that question and the capture goes on, as after a
+blank or an exFAT card, whose first block the SD library still holds. With no
+card in the slot each of the two takes about two seconds, so the capture fails
+after about four. The question also empties the block the SD library keeps:
+where a card was pulled during a write and the card in the slot refuses that
+block, no card mounts after it until reset ([Card Swaps](SDCard.md#card-swaps)),
+so put the same card back first. The SD library opens 8.3 file
 names only, and only in a folder that exists. A file it does not open is logged as
 `Video: captureToSD(): cannot open screen_capture.txt for writing (8.3 names only, in a folder that exists)`.
 

@@ -913,17 +913,23 @@ bool Video::captureToSD(const char *filename, bool useLocalCharacterSet)
     // Check if file already exists, before opening it for writing creates it.
     // The card is mounted on first use.
     File existingFile = SDCard.open(filename, FILE_READ);
-    if (!SDCard.isMounted())
-    {
-        // The card is asked why only for a logger: with an empty slot that takes
-        // as long again as the mount that failed
-        if (ILogger::accepts(logger, ILogger::LOGGER_LEVEL_ERROR))
-            logger->errF(F("%Scannot mount the SD card (%S)"), prefix, SDCard.getStatusText(SDCard.getStatus()));
-        return false;
-    }
-
     bool fileExists = existingFile;
     existingFile.close();
+    if (!SDCard.isMounted())
+    {
+        // The card is asked why. With an empty slot that takes as long again
+        // as the mount that failed. A card that answers is mounted once more
+        // by that question, after the block the SD library keeps was emptied:
+        // when that works the capture goes on, as SDCardLogger::begin() does,
+        // and the file is looked for on that mount.
+        const SDCardStatus status = SDCard.getStatus();
+        if (status != SD_CARD_STATUS_OK)
+        {
+            ILogger::logErrF(logger, F("%Scannot mount the SD card (%S)"), prefix, SDCard.getStatusText(status));
+            return false;
+        }
+        fileExists = SD.exists(filename);
+    }
 
     // Open file for writing. The card has just answered, so this goes straight
     // to the SD library.
