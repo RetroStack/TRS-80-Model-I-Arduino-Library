@@ -313,7 +313,9 @@ ILogger *LoggerScreen::asLogger()
 // level as they were, and asLogger() returns it. The adapter this screen has
 // is taken as well. Anything else is refused: nullptr, any other logger, an
 // adapter detached while another one waited, and any adapter when this
-// screen has one of its own.
+// screen has one of its own. Each refusal but that of nullptr, which a
+// failed asLogger() gives and has logged, is an error line that says what to
+// do.
 bool LoggerScreen::attachLogger(ILogger *adapter)
 {
     if (adapter == nullptr)
@@ -326,6 +328,9 @@ bool LoggerScreen::attachLogger(ILogger *adapter)
     }
     if (_loggerAdapter != nullptr || adapter != spareAdapter)
     {
+        ILogger::logErrF(getLogger(), F("LoggerScreen[%s]: attachLogger(): %S"), _logName(),
+                         (_loggerAdapter != nullptr) ? F("this screen has its own adapter; call it before asLogger()")
+                                                     : F("that is not the adapter that waits; call it once setScreen() has deleted its screen"));
         return false;
     }
 

@@ -140,6 +140,7 @@ void leaveSharedLog(Screen *next) {
 
 - It returns `true` when it takes the adapter that waits, and for the adapter this screen has already.
 - It returns `false` for `nullptr`, for any other logger, for the adapter of a screen that still exists, and on a screen that has an adapter of its own, from `asLogger()` or an earlier `attachLogger()`. Call it before `asLogger()`.
+- Each refusal but that of `nullptr` logs an error that says what to do, `LoggerScreen[Log]: attachLogger(): that is not the adapter that waits; call it once setScreen() has deleted its screen`, or, on a screen with an adapter of its own, `LoggerScreen[Log]: attachLogger(): this screen has its own adapter; call it before asLogger()`. `nullptr` is what `asLogger()` returns without memory, which it has logged.
 - The adapter waits only once its screen is destroyed, which `M1Shield` does when another screen takes over. A sketch that goes from a logger screen to a menu and back finds it waiting; one that puts a logger screen in place of another calls `attachLogger()` once `setScreen()` has deleted the old one.
 - **One adapter waits at a time.** An adapter detached while another one waits is not kept for reuse: it stays on the heap and does nothing. A sketch that hands its one adapter to every new logger screen, and calls `asLogger()` on no other, always finds it waiting.
 
@@ -156,8 +157,9 @@ void showLogAgain() {
     if (keptLogger == nullptr) {
         keptLogger = screen->asLogger(); // The first screen makes the adapter
         logger.addLogger(keptLogger);    // The composite of the sample above
-    } else {
-        screen->attachLogger(keptLogger); // Every later one takes it over
+    } else if (!screen->attachLogger(keptLogger)) { // Every later one takes it over
+        delete screen; // Refused, as when the screen before is still there: the error says why
+        return;
     }
     M1Shield.setScreen(screen);
 }

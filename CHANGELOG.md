@@ -445,6 +445,16 @@ date and title.
   library wrote it. Only the line of a display that came up had it; the
   errors of `addDisplay()` stay as they were. Sketches with a logger on
   `M1Shield` take 34 to 36 bytes more flash.
+- **LoggerScreen:** `attachLogger()` refused an adapter without a word.
+  It now logs one error for each refusal but that of `nullptr`, which says
+  what to do: `LoggerScreen[Log]: attachLogger(): that is not the adapter
+  that waits; call it once setScreen() has deleted its screen`, the usual
+  mistake of handing the adapter over before the old logger screen is
+  gone, or, on a screen that has an adapter of its own, `...: this screen
+  has its own adapter; call it before asLogger()`. The sample of
+  `docs/LoggerScreen.md` tests what it returns. A sketch that calls
+  `attachLogger()` takes about 80 bytes of code and 180 bytes of text more;
+  no example calls it.
 
 ### Changed
 

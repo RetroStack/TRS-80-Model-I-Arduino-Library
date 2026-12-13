@@ -1027,21 +1027,36 @@ static void testLoggerAdapterReuse()
 
     LoggerScreen *screen = new LoggerScreen("Again");
     M1Shield.setScreen(screen);
+    static KeptLines &refusals = *new KeptLines; // The screens keep a reference to it
+    screen->setLogger(refusals);
     KeptLines other;
-    CHECK(!screen->attachLogger(nullptr) && !screen->attachLogger(&other), "nullptr and a logger of another kind are refused");
-    CHECK(screen->attachLogger(log) && screen->attachLogger(log), "the detached adapter is taken, and taken again as the adapter this screen has");
+    CHECK(!screen->attachLogger(nullptr) && refusals.lines.empty(), "nullptr is refused without a line: it is what an asLogger() without memory gives, which was logged");
+    CHECK(!screen->attachLogger(&other), "a logger of another kind is refused");
+    checkText(refusals.lines, "3 LoggerScreen[Again]: attachLogger(): that is not the adapter that waits; call it once setScreen() has deleted its screen\n",
+              "with one error that says what it takes");
+    refusals.lines.clear();
+    CHECK(screen->attachLogger(log) && screen->attachLogger(log) && refusals.lines.empty(), "the detached adapter is taken, and taken again as the adapter this screen has, without a line");
 
     LoggerScreen *keeper = new LoggerScreen("Own");
+    keeper->setLogger(refusals);
     ILogger *own = keeper->asLogger();
     CHECK(own != nullptr && own != log && !keeper->attachLogger(log) && keeper->asLogger() == own, "a screen with an adapter of its own refuses another, and keeps its own");
+    checkText(refusals.lines, "3 LoggerScreen[Own]: attachLogger(): this screen has its own adapter; call it before asLogger()\n",
+              "with one error that says why");
+    refusals.lines.clear();
     CHECK(keeper->attachLogger(own), "and takes its own as the one it has");
 
     M1Shield.setScreen(new BlankScreen()); // The adapter kept is detached and parked again
     delete keeper;                         // The slot is taken: this adapter is not parked
     LoggerScreen *last = new LoggerScreen("Last");
     M1Shield.setScreen(last);
+    last->setLogger(refusals);
     CHECK(!last->attachLogger(own), "an adapter detached while another one waits in the slot cannot be taken over");
+    checkText(refusals.lines, "3 LoggerScreen[Last]: attachLogger(): that is not the adapter that waits; call it once setScreen() has deleted its screen\n",
+              "and the error says so");
+    refusals.lines.clear();
     CHECK(last->attachLogger(log) && last->asLogger() == log, "the one in the slot can");
+    refusals.mute();
     M1Shield.setScreen(new BlankScreen());
 }
 
