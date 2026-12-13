@@ -137,6 +137,17 @@ static inline __attribute__((always_inline)) int heapStackGap()
 #endif
 }
 
+// canLogAllocFailure() and hasAllocFailureLogStack() are defined each in a
+// section of its own on the ATmega, as the F() forms of ILogger.cpp are: a
+// sketch without a logger calls neither, but a large one, which the compiler
+// splits into parts, emits them all the same, and the link drops only a
+// section that nothing uses. The host compilers take no such attribute.
+#if defined(__AVR__)
+#define M1_LOG_SECTION(name) __attribute__((section(".text.M1.utils." #name)))
+#else
+#define M1_LOG_SECTION(name)
+#endif
+
 // Lines about a failed allocation that were not logged since the last one that was
 static uint16_t skippedAllocFailureLines = 0;
 
@@ -153,7 +164,7 @@ static uint16_t skippedAllocFailureLines = 0;
 // that tests ILogger::isSet() in front of it, inlined there, drops the line
 // and its text from a sketch without a logger; a call to this function
 // alone, which is not always inlined, keeps them.
-bool canLogAllocFailure(ILogger *logger)
+M1_LOG_SECTION(canLogAllocFailure) bool canLogAllocFailure(ILogger *logger)
 {
     if (!ILogger::isSet(logger))
     {
@@ -766,10 +777,12 @@ bool heapBlockClearOfStack(const void *block, size_t bytes)
 // the allocation, so one that is skipped is not counted; a count would leave
 // an error line behind, which a logger that drops debug lines shows all the
 // same.
-bool hasAllocFailureLogStack()
+M1_LOG_SECTION(hasAllocFailureLogStack) bool hasAllocFailureLogStack()
 {
     return heapStackGap() >= (int)ALLOC_FAILURE_LOG_STACK;
 }
+
+#undef M1_LOG_SECTION
 
 // Collapse "." and ".." segments and squeeze repeated separators. The result
 // always starts with "/" and never ends with one (except for root itself). A

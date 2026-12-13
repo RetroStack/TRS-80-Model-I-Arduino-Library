@@ -511,6 +511,18 @@ date and title.
   `addDisplay()` without a logger takes 322 bytes less flash, one with a
   logger 16 bytes more. No example changes: ComprehensiveRenderTargets
   calls it only once `SECOND_PANEL_PRESENT` is set.
+- **Loggers:** a large sketch without a logger, one the compiler splits
+  into parts, still held log code of the library: ComprehensiveFileBrowser
+  kept the two texts of `notify()` and `notifyF()` that say they found no
+  memory, with the call that would log them, and three sketches kept
+  `hasAllocFailureLogStack()`, which nothing called. `notify()` now tests
+  for a logger before that call, and `canLogAllocFailure()` and
+  `hasAllocFailureLogStack()` are each in a section of their own on the
+  ATmega, as the `F()` forms of `ILogger` are since 2.4.1, so that the
+  link drops them. ComprehensiveFileBrowser takes 228 bytes less flash,
+  ComprehensiveTextFileViewer and ComprehensiveBinaryFileViewer 58, the
+  other screen sketches without a logger 4; sketches with a logger take
+  14 to 28 bytes more, for the test in `notify()`.
 
 ### Docs
 

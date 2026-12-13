@@ -1588,8 +1588,14 @@ void ContentScreen::_notify(const char *text, bool inFlash, unsigned long durati
     char *copy;
     if (!copyText(text, inFlash, true, copy))
     {
-        _logAllocFailure(inFlash ? F("ContentScreen[%s]: notifyF(): cannot allocate the text; it is not shown")
-                                 : F("ContentScreen[%s]: notify(): cannot allocate the text; it is not shown"));
+        // Behind isSet() here, as the text is chosen at run time: a call of
+        // _logAllocFailure() alone, out of line, keeps both texts in a large
+        // sketch without a logger
+        if (ILogger::isSet(getLogger()))
+        {
+            _logAllocFailure(inFlash ? F("ContentScreen[%s]: notifyF(): cannot allocate the text; it is not shown")
+                                     : F("ContentScreen[%s]: notify(): cannot allocate the text; it is not shown"));
+        }
         return;
     }
 
