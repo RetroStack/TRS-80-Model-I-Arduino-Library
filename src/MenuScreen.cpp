@@ -112,14 +112,17 @@ bool MenuScreen::_isItemEnabled(uint8_t index) const
 //
 // Up and down have somewhere to go when an item other than the selected one
 // can be selected, and the selected one can be activated when it is enabled.
-// The menu button is named where a back screen is set: without one it is the
-// subclass that decides what it does, and the hint it set for it, if any.
+// While an error state stands its message takes the place of the rows, and
+// neither is named. The menu button is named where a back screen is set:
+// without one it is the subclass that decides what it does, and the hint it
+// set for it, if any.
 UIHintSet MenuScreen::_getMenuHints() const
 {
+    const bool rowsShown = !_hasErrorState();
     uint8_t other = _selectedMenuItemIndex;
-    const bool canMove = _stepEnabledItem(other, true, _menuItemCount) && other != _selectedMenuItemIndex;
+    const bool canMove = rowsShown && _stepEnabledItem(other, true, _menuItemCount) && other != _selectedMenuItemIndex;
 
-    UIHintSet hints = menuHints(hasBackScreen(), canMove, _isItemEnabled(_selectedMenuItemIndex), _activateHint);
+    UIHintSet hints = menuHints(hasBackScreen(), canMove, rowsShown && _isItemEnabled(_selectedMenuItemIndex), _activateHint);
     if (!hasBackScreen() && _menuButtonHint < UI_HINT_COUNT)
     {
         hints = (UIHintSet)(hints | uiHintBit(_menuButtonHint));
@@ -160,6 +163,14 @@ Screen *MenuScreen::actionTaken(ActionTaken action, int8_t offsetX, int8_t offse
     // selection, left and right activate it. A disabled item is not
     // activated, and an empty menu has none to activate or to move to.
     const ItemStep step = _itemStepOf(action, offsetX, offsetY, true, _selectedMenuItemIndex, _menuItemCount);
+
+    // While an error state stands its message takes the place of the rows:
+    // only the menu button acts. A subclass that offers SELECT there, as
+    // FileBrowser's retry, handles it before it calls this one.
+    if (_hasErrorState() && step.action != ITEM_ACTION_BACK)
+    {
+        return nullptr;
+    }
 
     switch (step.action)
     {

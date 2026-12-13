@@ -127,6 +127,7 @@ void loop() override;
 
 - **Only items that can be selected.** An item can be selected when it has a text and `_isMenuItemEnabled()` returns `true` for it. UP and DOWN pass over the others, and the wrap-around does too.
 - **Nothing to select.** In a menu without items, and in one where no item can be selected, UP, DOWN and the activating inputs do nothing. MENU works as always.
+- **Not under an error.** While an [error state](ContentScreen.md#error-state) stands, its message takes the place of the rows: UP, DOWN and the activating inputs do nothing, and the selection stays where it was. MENU works as always. A subclass that offers an input there, as [FileBrowser](FileBrowser.md) offers SELECT to read the card again, handles it in its own `actionTaken()` before it calls `MenuScreen::actionTaken()`.
 - **Directions.** UP, DOWN, LEFT and RIGHT are the direction buttons, and the joystick once the sketch has called `M1Shield.activateJoystick()`. They repeat while held; see [Input Timing](M1Shield.md#input-timing). An item that stays on its screen when it is activated is therefore activated again in that rhythm while LEFT or RIGHT, or the stick to either side, is held, while SELECT and the joystick press activate it once per press. A diagonal of the stick counts for the axis the stick is further out on, and for neither when it is equally far out on both. One push of the stick moves the selection once: a push that leans a little off an axis and turns to the diagonal beside its direction, or back, on its way out or in, takes no second step, while a direction held on repeats. The joystick press, too, reaches `actionTaken()` only once the joystick is active (see [Joystick Input](M1Shield.md#joystick-input)).
 - **Several inputs at once.** Activating comes first, then MENU, then UP, then DOWN.
 - **A notification gives way.** On a display without a footer a [notification](ContentScreen.md#notifications) stands on the bottom rows of the menu. UP or DOWN onto a row it covers dismisses it first, so that the selected row shows.
@@ -263,8 +264,9 @@ The footer of a menu shows the control hints of [`UIHints.h`](../Code-Structure.
 | `[S] Select` | The selected item can be activated                                                        |
 
 - A menu without items, without a back screen and without a hint set with `_setMenuButtonHint()` shows no hint.
+- While an [error state](ContentScreen.md#error-state) stands, `[^v] Move` and `[S] Select` are not shown, as the rows they act on are not: only the hint for MENU, which leaves it.
 - The library cannot know what `_getSelectedMenuItemScreen(-1)` does, so a menu that handles MENU there gets no `[M] Back`. Its subclass names what MENU does with `_setMenuButtonHint()`, as [FileBrowser](FileBrowser.md) names `[M] Up` where a folder is above.
-- A display narrower than 264 pixels shows the compact form, `[M]Back`. A small display has no footer and no hints.
+- A display narrower than 264 pixels shows the compact form, `[M]Back`. A small display has no footer. It shows hints only under the message of an [error state](ContentScreen.md#error-state), compact; a [FileBrowser](FileBrowser.md) also under the row of an empty top folder.
 - Labels of the sketch take the place of the hints: after `setButtonItems()` the footer shows those labels, and after `clearButtonItems()` it is empty, until `restoreFooterHints()` brings the hints back. All three are methods of [ContentScreen](ContentScreen.md).
 
 ## Protected Members

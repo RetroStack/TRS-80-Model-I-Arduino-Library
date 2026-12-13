@@ -1633,12 +1633,14 @@ public:
     using ContentScreen::_hasErrorState;
 };
 
-// A menu whose error state a test sets
+// A menu whose error state and menu-button hint a test sets
 class ErrorMenu : public MenuProbe
 {
 public:
     explicit ErrorMenu(const char *title) : MenuProbe(title) {}
     using ContentScreen::_setErrorState;
+    using ContentScreen::_clearErrorState;
+    using MenuScreen::_setMenuButtonHint;
 };
 
 // Every footer path asks _getFooterHeight() whether there is a footer
@@ -1678,23 +1680,83 @@ static void testFooterHeight()
     texts = takeTexts();
     CHECK(endsWithText(texts, "[M]Back [S]Retry") && texts.find("[M] Back") == std::string::npos, "and the line follows when its hints change");
 
-    // A menu on a 128x64 panel whose selected item is disabled while the
-    // error shows: the hints lose [S]Select
+    // A menu on a 128x64 panel that names MENU while the error shows: the
+    // hints gain [M]Up
     static const char *const ITEMS[] = {"Zero", "One"};
     startShield("A", 128, 64, true);
     ErrorMenu *menu = new ErrorMenu("Menu");
     menu->setMenuItems(ITEMS, 2);
     M1Shield.setScreen(menu);
     menu->_setErrorState(F("No card"));
-    CHECK(endsWithText(takeTexts(), "[^v]Move [S]Select"), "a menu in an error state on a small display has its hints under the message");
-    menu->disabled = 1u << 0;
+    takeCalls();
+    menu->_setMenuButtonHint(UI_HINT_UP);
     menu->refreshMenu();
     const std::string calls = takeCalls();
     // Both lines of hints are cleared, rows 42 to 59: the hints before may
     // have taken the second one
     const size_t cleared = calls.rfind("A fillRect 1 42 126 18 0000\n");
-    CHECK(cleared != std::string::npos && calls.find("A print \"[^v]Move\"", cleared) != std::string::npos && calls.rfind("A display\n") > cleared,
+    CHECK(cleared != std::string::npos && calls.find("A print \"[M]Up\"", cleared) != std::string::npos && calls.rfind("A display\n") > cleared,
           "refreshMenu() after its hints changed draws the line again over its cleared lines, with the new hints, and pushes it");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
+// While an error state stands its message takes the place of the rows: a
+// menu offers no move and no select, and the hidden rows take no input. Only
+// MENU acts, and a subclass's own SELECT comes first, as FileBrowser's retry
+// and [M]Up do.
+static void testMenuUnderError()
+{
+    printf("a menu under an error state\n");
+
+    static const char *const ITEMS[] = {"Zero", "One"};
+    startShield("A", 320, 240);
+    ErrorMenu *menu = new ErrorMenu("Menu");
+    menu->setMenuItems(ITEMS, 2);
+    M1Shield.setScreen(menu);
+    checkText(hints(menu), "[^v] Move|[S] Select", "a menu of two items names the buttons that move and select");
+    menu->_setErrorState(F("No card"));
+    checkText(hints(menu), "", "under an error state its footer names neither");
+    takeEvents();
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_SELECT);
+    press(FAKE_PIN_RIGHT);
+    CHECK(takeEvents().empty() && menu->selected() == 0 && takeCalls().empty(), "DOWN, SELECT and RIGHT move and activate no hidden row, and draw nothing");
+    press(FAKE_PIN_MENU);
+    checkText(takeEvents(), "menu item -1", "MENU still asks the subclass where it leads without a back screen");
+    menu->_clearErrorState();
+    press(FAKE_PIN_DOWN);
+    CHECK(menu->selected() == 1, "once the error is cleared DOWN moves again");
+
+    startShield("A", 128, 64, true);
+    menu = new ErrorMenu("Menu");
+    menu->setMenuItems(ITEMS, 2);
+    M1Shield.setScreen(menu);
+    menu->_setErrorState(F("No card"));
+    takeCalls();
+    menu->refresh();
+    const std::string texts = takeTexts();
+    CHECK(texts.find("No card") != std::string::npos && texts.find("Move") == std::string::npos && texts.find("Select") == std::string::npos,
+          "on a small display the line under the message names neither");
+
+    // A browser in a folder below its root that shows an error: MENU goes
+    // up, and SELECT reads the card again
+    loadCard();
+    startShield("A", 320, 240);
+    FileBrowser *browser = new FileBrowser("/GAMES", "", true);
+    M1Shield.setScreen(browser);
+    browser->navigateToDirectory("ARCADE");
+    fakeCard().inserted = false;
+    browser->reloadDirectory();
+    checkText(hints(browser), "[M] Up|[S] Retry", "a browser that shows No SD card below its root names MENU, which goes up, and SELECT, which retries");
+    fakeCard().inserted = true;
+    press(FAKE_PIN_SELECT);
+    CHECK(strcmp(browser->getCurrentDirectory().c_str(), "/GAMES/ARCADE") == 0 && hints(browser).find("[S] Open") != std::string::npos, "SELECT lists the folder again once the card is back");
+    fakeCard().inserted = false;
+    browser->reloadDirectory();
+    fakeCard().inserted = true;
+    press(FAKE_PIN_MENU);
+    CHECK(strcmp(browser->getCurrentDirectory().c_str(), "/GAMES") == 0, "MENU under the error goes to the folder above");
 
     M1Shield.setScreen(new BlankScreen());
 }
@@ -2140,6 +2202,7 @@ void testScreenFlow()
     testConfirmStick();
     testRefreshInsidePass();
     testFooterHeight();
+    testMenuUnderError();
     testFittedLineEnds();
     testStringWithoutText();
     testHeldThroughDialog();

@@ -230,6 +230,16 @@ date and title.
   `continuePaging()` called by a sketch still push at once. `LoggerScreen`
   follows. `ConsoleScreen` and `LoggerScreen` take one byte more each, 103
   and 121; sketches with a console grow by 28 to 32 bytes of flash.
+- **MenuScreen:** while an error state stood, its message in place of the
+  rows, a menu that kept its items still offered `[^v] Move` and `[S]
+  Select`, in the footer or on the line under the message, UP and DOWN
+  moved a selection nobody could see and drew the message again each time,
+  and SELECT, the push of the stick, LEFT and RIGHT activated the hidden
+  item. Under an error state these inputs now do nothing and the two hints
+  are left out; MENU acts as before. A subclass that offers SELECT there
+  handles it before it calls `MenuScreen::actionTaken()`, as `FileBrowser`
+  does for its retry, so the browser, which has no rows under an error,
+  works as before. Sketches with a menu grow by 36 to 42 bytes of flash.
 
 ### Added
 
