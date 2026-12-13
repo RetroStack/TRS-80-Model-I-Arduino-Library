@@ -118,6 +118,19 @@ inline int &fakeHeapStackGap()
     return gap;
 }
 
+// Whether a block lies on the heap, as M1Shield asks before it deletes a
+// screen. A host has no AVR heap: every block does, but the one a test names
+// as not on it, as a global screen or a local one of a sketch would be.
+inline const void *&fakeNotHeapBlock()
+{
+    static const void *block = nullptr;
+    return block;
+}
+inline bool fakeIsHeapBlock(const void *block)
+{
+    return block != fakeNotHeapBlock();
+}
+
 // The largest block the heap has room for, as heapHasRoom() reads it on a
 // host. A host has no AVR heap: there is room for every block until a test
 // plays a heap that is short of it.

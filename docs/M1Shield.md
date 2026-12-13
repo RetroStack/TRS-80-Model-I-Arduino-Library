@@ -248,11 +248,13 @@ void drawBanner() {
 
 ## Screen Management
 
-`M1Shield` shows one [Screen](Screen.md) at a time, sends it the input and deletes it when the next one takes over. Create a screen with `new (std::nothrow)` at the place where it is handed over, never as a global object: a global is constructed before `setup()` runs, and `M1Shield` deletes the screen it owns.
+`M1Shield` shows one [Screen](Screen.md) at a time, sends it the input and deletes it when the next one takes over. Create a screen with `new (std::nothrow)` at the place where it is handed over, never as a global object: a global is constructed before `setup()` runs, and `M1Shield` deletes the screen it owns. A screen that does not lie on the heap, a global one or a local one of a function, is taken with an error in the log and never deleted, since deleting it would corrupt the heap; a local one still stops existing when its function returns.
 
 ### `bool setScreen(Screen *screen)`
 
 Makes `screen` the current screen and takes ownership of it. A screen without a logger gets the logger of `M1Shield`. `nullptr` is refused with an error in the log and the result `false`, and the current screen stays: this is what happens when `new (std::nothrow)` could not allocate the screen. The error is a line about a failed allocation, so while less than 800 bytes are free between the heap and the stack it is skipped and counted, and the next such line that has room comes behind the count.
+
+A screen that does not lie on the heap, because it was not made with `new`, is taken all the same, with one error in the log: `M1Shield: setScreen(): screen 'Menu' is not on the heap: it is taken and never deleted, and a local one is gone once its function returns; make screens with new`. `M1Shield` closes it at the next switch, and when a screen asked for after it overtakes it unopened, but never deletes it. A global screen therefore survives a switch; a local one of `setup()` does not survive `setup()`, and the first `M1Shield.loop()` calls into what is left of it. Without a logger nothing is checked but the delete.
 
 What has happened when it returns depends on where it is called from:
 

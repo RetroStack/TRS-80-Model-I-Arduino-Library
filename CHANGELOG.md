@@ -362,6 +362,14 @@ date and title.
   its C-string form does with a null pointer, as `FileBrowser(nullptr)`
   does since 2.4.0; the cast `(const char *)nullptr` still works. Sizes are
   unchanged: a form costs flash only where it is called.
+- **M1Shield:** `setScreen()` never deletes a screen that does not lie on
+  the heap, as a global one: it takes it, logs one error that says so and
+  to make screens with `new`, closes it at the next switch and leaves it
+  undeleted, also when a later screen overtakes it unopened. Its delete
+  corrupted the heap. A local screen of `setup()` still stops existing
+  when `setup()` returns. Screen sketches take 18 bytes more flash, most
+  other sketches with `M1Shield` 32, and those with a logger on
+  `M1Shield` about 290, most of it the text of the line. Bench check owed.
 
 ### Changed
 

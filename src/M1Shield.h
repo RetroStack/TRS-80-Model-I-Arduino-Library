@@ -56,6 +56,7 @@ private:
 
     bool _applyPendingScreen(const __FlashStringHelper *function); // Switch to the screen asked for, unless a call into the current one is still running; the log lines name the function, held in flash, that makes the switch
     void _releaseScreen();      // Close and delete the current screen, if there is one
+    void _deleteScreen(Screen *screen); // Delete a screen that lies on the heap; one that does not, as a global or a local screen, is left as it is
 
     void _releaseDisplayTarget(); // Take the primary display target out of the registry and delete it, if there is one
 

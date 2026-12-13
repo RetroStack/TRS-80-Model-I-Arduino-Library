@@ -74,7 +74,7 @@ void showSplash() {
 }
 ```
 
-Create a screen with `new (std::nothrow)` at the place where it is handed to `M1Shield`, never as a global object and never in the initializer of a global pointer. Both run before `setup()`, when `M1Shield` has neither a display nor a logger, and `M1Shield` deletes every screen it is given, which a global object does not survive. `new (std::nothrow)` returns `nullptr` when there is no memory for the screen, and `setScreen()` refuses a `nullptr` with `false`.
+Create a screen with `new (std::nothrow)` at the place where it is handed to `M1Shield`, never as a global object and never in the initializer of a global pointer. Both run before `setup()`, when `M1Shield` has neither a display nor a logger, and `M1Shield` deletes every screen it is given. One that does not lie on the heap, a global or a local object, is taken with an error in the log and never deleted, which a global one survives; a local one of `setup()` is gone once `setup()` returns ([M1Shield](M1Shield.md#bool-setscreenscreen-screen)). `new (std::nothrow)` returns `nullptr` when there is no memory for the screen, and `setScreen()` refuses a `nullptr` with `false`.
 
 ## Lifecycle
 

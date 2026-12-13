@@ -196,7 +196,7 @@ M1Shield.setScreen(new (std::nothrow) SimpleMenu());
 // WRONG - Global object creation
 SimpleMenu mainMenu;  // Constructor runs before M1Shield.begin()
 // ... and in setup():
-M1Shield.setScreen(&mainMenu);  // M1Shield later deletes an object that new did not create
+M1Shield.setScreen(&mainMenu);  // Taken with an error in the log and never deleted; a local screen would be gone once setup() returns
 ```
 
 ### Serial Communication Standards

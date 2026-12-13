@@ -312,7 +312,7 @@ M1ShieldClass::~M1ShieldClass()
     // A screen that was asked for and has not taken over is deleted unopened,
     // also one that the current screen asked for while it closed or was
     // deleted just now
-    delete _pendingScreen;
+    _deleteScreen(_pendingScreen);
     _pendingScreen = nullptr;
 
     // The provider is read from the display target before the target goes
@@ -679,6 +679,23 @@ bool M1ShieldClass::isMonochrome() const
     return target ? target->isMonochrome() : false; // No display, so nothing to adapt to
 }
 
+#ifdef __AVR__
+extern char *__brkval; // End of the heap; null until the first allocation
+#endif
+
+// Whether a block lies on the heap, between the start of the heap and its end
+// as malloc() has moved it, as every block from new does. A null pointer does
+// not, nor does a global or a local variable. A host has no AVR heap; there
+// the tests name a block that is not on it.
+static bool isHeapBlock(const void *block)
+{
+#ifdef __AVR__
+    return __brkval != nullptr && (const char *)block >= __malloc_heap_start && (const char *)block < __brkval;
+#else
+    return block != nullptr && fakeIsHeapBlock(block);
+#endif
+}
+
 // Set and switch to a new screen, replacing the current one
 //
 // Ownership of the screen passes to M1Shield. Called while no method of the
@@ -705,6 +722,14 @@ bool M1ShieldClass::setScreen(Screen *screen)
         return true;
     }
 
+    // A screen that is not on the heap, as a global one, is taken and never
+    // deleted; one that is a local variable still stops existing when its
+    // function returns, which no check here can see
+    if (ILogger::isSet(_logger) && !isHeapBlock(screen))
+    {
+        ILogger::logErrF(_logger, F("M1Shield: setScreen(): screen '%s' is not on the heap: it is taken and never deleted, and a local one is gone once its function returns; make screens with new"), titleOf(*screen));
+    }
+
     // Automatically propagate logger from M1Shield to screen if screen doesn't have one
     if (ILogger::isSet(_logger) && !screen->getLogger())
     {
@@ -716,7 +741,7 @@ bool M1ShieldClass::setScreen(Screen *screen)
     {
         _logger->infoF(F("M1Shield: setScreen(): screen '%s' is deleted unopened; '%s' was asked for after it"), titleOf(*_pendingScreen), titleOf(*screen));
     }
-    delete _pendingScreen;
+    _deleteScreen(_pendingScreen);
     _pendingScreen = screen;
 
     if (_screenCallDepth > 0)
@@ -747,8 +772,19 @@ void M1ShieldClass::_releaseScreen()
         _screenCallDepth++;
         closing->close();
         _screen = nullptr;
-        delete closing;
+        _deleteScreen(closing);
         _screenCallDepth--;
+    }
+}
+
+// Delete a screen, if it lies on the heap. A screen that does not, a global
+// one or a local one of a function, was not made with new: delete would hand
+// free() a block it never gave out and corrupt the heap.
+void M1ShieldClass::_deleteScreen(Screen *screen)
+{
+    if (isHeapBlock(screen))
+    {
+        delete screen;
     }
 }
 

@@ -307,6 +307,60 @@ static void testSetScreenWhileDeleted()
     takeEvents();
 }
 
+// A screen that is not on the heap, as a global one or a local of setup():
+// setScreen() takes it with one error that says so and never deletes it,
+// neither at the next switch nor when a screen asked for after it overtakes
+// it unopened; screens from new are deleted as before
+static void testScreenNotOnHeap()
+{
+    printf("a screen that is not on the heap\n");
+
+    static KeptLines &log = *new KeptLines; // M1Shield keeps a reference to it
+    startShield("A", 320, 240);
+    M1Shield.setLogger(log);
+    std::string events;
+    ProbeScreen *global = new ProbeScreen("G"); // Played as a global: the seam names it as not on the heap
+    fakeNotHeapBlock() = global;
+    takeEvents();
+    log.lines.clear();
+    CHECK(M1Shield.setScreen(global) && current() == global, "setScreen() takes a screen that is not on the heap, and opens it");
+    checkText(log.errors(), "3 M1Shield: setScreen(): screen 'G' is not on the heap: it is taken and never deleted, and a local one is gone once its function returns; make screens with new\n",
+              "with one error that says so and what to do");
+    M1Shield.setScreen(new ProbeScreen("H"));
+    events = takeEvents();
+    checkText(events, "G open; G close; H open", "the next switch closes it and does not delete it");
+    M1Shield.setScreen(new ProbeScreen("I"));
+    checkText(takeEvents(), "H close; H deleted; I open", "a screen from new is deleted as before");
+
+    ProbeScreen *local = new ProbeScreen("L"); // Played as a local of a function
+    fakeNotHeapBlock() = local;
+    current()->onAction = [local](ActionTaken) -> Screen *
+    {
+        M1Shield.setScreen(local);
+        M1Shield.setScreen(new ProbeScreen("J"));
+        return nullptr;
+    };
+    log.lines.clear();
+    press(FAKE_PIN_UP);
+    const std::string overtaken = takeEvents();
+    checkText(overtaken, "I UP; I close; I deleted; J open", "one that a later screen overtakes before it opened is not deleted either");
+    CHECK(countOf(log.errors(), "screen 'L' is not on the heap") == 1, "and has its error as it is asked for");
+
+    // The two probes are on the host heap; delete what the library left
+    fakeNotHeapBlock() = nullptr;
+    if (events.find("G deleted") == std::string::npos)
+    {
+        delete global;
+    }
+    if (overtaken.find("L deleted") == std::string::npos)
+    {
+        delete local;
+    }
+    M1Shield.setScreen(new BlankScreen());
+    takeEvents();
+    log.mute();
+}
+
 static void testBackScreen()
 {
     printf("the back screen\n");
@@ -2319,6 +2373,7 @@ void testScreenFlow()
     testSetScreenFromSketch();
     testSetScreenFromInside();
     testSetScreenWhileDeleted();
+    testScreenNotOnHeap();
     testBackScreen();
     testContentText();
     testNotificationWithoutFooter();
