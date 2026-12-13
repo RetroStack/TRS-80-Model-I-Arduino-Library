@@ -84,7 +84,7 @@ Create a screen with `new (std::nothrow)` at the place where it is handed to `M1
 
 Activates the screen and draws it: `isActive()` is `true` from here on, and `_drawScreen()` runs once for every enabled [render target](RenderTarget.md), each of which is then pushed to its display. A screen that is active already is not drawn again. `Screen::open()` always returns `true`.
 
-Override it to prepare what the screen needs while it is shown. Call the parent's `open()` first and pass a `false` from it on. Return `false` yourself when the screen cannot do what it was created for.
+Override it to prepare what the screen needs while it is shown. Call the parent's `open()` first and pass a `false` from it on. Return `false` yourself when the screen cannot do what it was created for. Only `Screen::open()` makes a screen active: an override that returns `true` without it leaves a screen that draws nothing and takes no input, and `M1Shield` logs one error, `M1Shield: setScreen(): screen '...' is not active; its open() has to call the open() of its parent class first` (`loop()` in place of `setScreen()` where the switch is made there). The screen is left as it is.
 
 `M1Shield` does not delete a screen whose `open()` returned `false`, and it cannot go back, because the screen before it is gone. The screen stays the current one: `M1Shield` activates and draws it as it is, logs an error, and goes on sending it input, so that it can be left again. When `setScreen()` was called from the sketch, it returns that `false`.
 

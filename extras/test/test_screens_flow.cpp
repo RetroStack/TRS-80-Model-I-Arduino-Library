@@ -361,6 +361,41 @@ static void testScreenNotOnHeap()
     log.mute();
 }
 
+// A screen whose open() returns true without the open() of its parent
+// class, which alone makes a screen active: it is left as it is, inactive,
+// and one error in the log names it and what its open() has to do
+class ForgetfulScreen : public BlankScreen
+{
+public:
+    bool open() override { return true; }
+};
+
+static void testOpenWithoutParent()
+{
+    printf("a screen whose open() does not call the open() of its parent\n");
+
+    static KeptLines &log = *new KeptLines; // M1Shield keeps a reference to it
+    startShield("A", 320, 240);
+    M1Shield.setLogger(log);
+    log.lines.clear();
+    ForgetfulScreen *forgetful = new ForgetfulScreen();
+    CHECK(M1Shield.setScreen(forgetful) && !forgetful->isActive(), "setScreen() returns what its open() returned, and the screen stays inactive");
+    checkText(log.errors(), "3 M1Shield: setScreen(): screen 'Unknown' is not active; its open() has to call the open() of its parent class first\n",
+              "one error names the screen and what its open() has to do");
+
+    log.lines.clear();
+    ProbeScreen *probe = new ProbeScreen("P");
+    M1Shield.setScreen(probe);
+    ProbeScreen *refusing = new ProbeScreen("R");
+    refusing->opens = false;
+    M1Shield.setScreen(refusing);
+    CHECK(countOf(log.errors(), "is not active;") == 0 && countOf(log.errors(), "open() of screen 'R' returned false") == 1,
+          "a screen that calls it logs nothing of the kind, and one whose open() returns false only the line it always had");
+    M1Shield.setScreen(new BlankScreen());
+    takeEvents();
+    log.mute();
+}
+
 static void testBackScreen()
 {
     printf("the back screen\n");
@@ -2374,6 +2409,7 @@ void testScreenFlow()
     testSetScreenFromInside();
     testSetScreenWhileDeleted();
     testScreenNotOnHeap();
+    testOpenWithoutParent();
     testBackScreen();
     testContentText();
     testNotificationWithoutFooter();

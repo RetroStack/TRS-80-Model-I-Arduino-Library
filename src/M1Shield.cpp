@@ -824,9 +824,14 @@ bool M1ShieldClass::_applyPendingScreen(const __FlashStringHelper *function)
         }
         _screenCallDepth--;
 
-        if (!opened)
+        // Only Screen::open() makes a screen active, which a screen whose
+        // open() returned false now is. An override that returns true without
+        // it leaves a screen that draws nothing and takes no input; it is left
+        // so, as activating it would skip what the open() of its parent class
+        // sets up. Either has an error in the log.
+        if (!opened || !_screen->isActive())
         {
-            ILogger::logErrF(_logger, F("M1Shield: %S(): open() of screen '%s' returned false; it stays the current screen, drawn as it is"), function, titleOf(*_screen));
+            ILogger::logErrF(_logger, opened ? F("M1Shield: %S(): screen '%s' is not active; its open() has to call the open() of its parent class first") : F("M1Shield: %S(): open() of screen '%s' returned false; it stays the current screen, drawn as it is"), function, titleOf(*_screen));
         }
     }
 

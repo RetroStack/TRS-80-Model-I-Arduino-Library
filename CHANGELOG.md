@@ -370,6 +370,12 @@ date and title.
   when `setup()` returns. Screen sketches take 18 bytes more flash, most
   other sketches with `M1Shield` 32, and those with a logger on
   `M1Shield` about 290, most of it the text of the line. Bench check owed.
+- **M1Shield:** a screen whose `open()` returns `true` without calling the
+  `open()` of its parent class, which alone makes a screen active, gets an
+  error in the log that names it and says what its `open()` has to do. It
+  drew nothing and took no input without a word. The screen is left as it
+  is. Sketches with a logger on `M1Shield` take 100 to 108 bytes more
+  flash, screen sketches without one 6 bytes less.
 
 ### Changed
 
