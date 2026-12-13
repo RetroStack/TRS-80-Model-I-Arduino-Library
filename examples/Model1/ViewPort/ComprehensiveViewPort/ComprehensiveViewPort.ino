@@ -47,7 +47,8 @@ void setup()
     // edge pin 39 and this Model I has +5V there. The Arduino is switched on
     // first, so the sketch waits up to 10 seconds for pin 17, and 2 seconds
     // more once it reads HIGH, while the Model I starts up. Where pin 17
-    // cannot tell, the bus is taken after the 10 seconds anyway.
+    // cannot tell, the bus is taken after the 10 seconds anyway, and the
+    // logger shows the library's warning.
     if (!Model1.isPowered())
     {
         Serial.println(F("Pin 17 reads LOW: waiting up to 10 s for the Model I to be switched on"));
@@ -59,21 +60,27 @@ void setup()
         {
             delay(2000);
         }
-        else
-        {
-            Serial.println(F("Pin 17 still reads LOW: the Model I appears to be off, unless pin 17 is not wired to edge pin 39 or this Model I has no +5V there. The bus is taken anyway; switch the Model I on and press reset."));
-        }
     }
 
     // Initialize the Model 1 hardware interface with RAM refresh on Timer 2:
     // this sketch holds the TEST signal for as long as it runs
     Model1.begin(2);
 
-    // Set up logging
+    // Set up logging: Model1 reports begin() and the take of the bus, and
+    // Cassette logs through it; video has the logger of its own
+    Model1.setLogger(logger);
     video.setLogger(logger);
 
-    // Take control of the TRS-80 bus
-    Model1.activateTestSignal();
+    // Take control of the TRS-80 bus. Where it is refused, the logger has
+    // said why, and the sketch stops: every call of video would be refused.
+    if (!Model1.activateTestSignal())
+    {
+        Serial.println(F("The bus was not taken; the log line above says why"));
+        while (true)
+        {
+            delay(1000);
+        }
+    }
 
     // Configure video system
     cassette.set64CharacterMode();

@@ -54,6 +54,18 @@ date and title.
   viewer pages do. `utils.h` has `heapBlockClearOfStack()` for the check.
   Sketches with a `LoggerScreen` grow by 72 to 98 bytes of flash. Bench
   check owed.
+- **Examples:** `ComprehensiveVideo` and `ComprehensiveViewPort` say why
+  the bus was refused. They gave their logger to `Video` only and ignored
+  what `Model1.activateTestSignal()` returned, so a refused bus was never
+  explained, and every later call of `video` logged that the sketch should
+  call `activateTestSignal()` first, which it had. They now give the
+  logger to `Model1` as well, as `ComprehensiveModel1`, `ComprehensiveROM`
+  and `ComprehensiveRAM` do, so the library logs the reason, and stop with
+  `The bus was not taken; the log line above says why`. Their own line
+  about a pin 17 that still reads LOW gives way to the library's warning,
+  as in those three, and their output starts with the `[WARN]` notice of
+  `begin(2)` and the `[DBUG]` line of the take. The two sketches take 28
+  and 32 bytes less flash.
 
 ### Added
 
