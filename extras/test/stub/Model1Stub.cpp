@@ -5,8 +5,8 @@
  * host. M1Shield asks it two things, and this file answers them the way
  * Model1.cpp does: the refresh timer begin() was given, and TEST* as its port
  * reads. Nothing else of the class is defined, so a source that needs more of
- * it does not link. The constructor mirrors the one of Model1.cpp: a member
- * added to Model1.h goes into both.
+ * it does not link. The constructor is the empty one of Model1.cpp: the
+ * members take their start values in Model1.h.
  *
  * Authors: Marcel Erz (RetroStack)
  * License: MIT
@@ -17,13 +17,7 @@
 
 Model1Class Model1;
 
-Model1Class::Model1Class() : _logger(nullptr),
-                             _mutability(false),
-                             _nextMemoryRefreshRow(0),
-                             _activeRefresh(false),
-                             _timer(-1),
-                             _warningFlags(0),
-                             _begun(false)
+Model1Class::Model1Class()
 {
 }
 

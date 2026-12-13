@@ -30,16 +30,16 @@ private:
     friend class Cassette; // Calls _logBusRefusal()
     friend class Keyboard; // Calls _logBusRefusal()
 
-    ILogger *_logger;       // Logger instance for debugging output
-    AddressBus _addressBus; // Address bus controller
-    DataBus _dataBus;       // Data bus controller
+    ILogger *_logger = nullptr; // Logger instance for debugging output
+    AddressBus _addressBus;     // Address bus controller
+    DataBus _dataBus;           // Data bus controller
 
-    volatile bool _mutability;     // Flag indicating if bus modification is allowed
-    uint8_t _nextMemoryRefreshRow; // Next memory row to refresh
-    volatile bool _activeRefresh;  // Flag indicating if memory refresh is active
-    int8_t _timer;                 // Timer selection for memory refresh
-    uint16_t _warningFlags;        // One bit each: warnings of activateTestSignal() that were logged since begin(), warnings of begin() that no logger has heard, and a bus that a bus cycle left undriven
-    bool _begun;                   // begin() has run and end() has not since
+    volatile bool _mutability = false;    // Flag indicating if bus modification is allowed; set when activateTestSignal() takes the bus
+    uint8_t _nextMemoryRefreshRow = 0;    // Next memory row to refresh; refresh starts at the first row
+    volatile bool _activeRefresh = false; // Flag indicating if memory refresh is active
+    int8_t _timer = -1;                   // Timer selection for memory refresh; -1 for none
+    uint16_t _warningFlags = 0;           // One bit each: warnings of activateTestSignal() that were logged since begin(), warnings of begin() that no logger has heard, and a bus that a bus cycle left undriven
+    bool _begun = false;                  // begin() has run and end() has not since
 
     bool _hasBegun() const;  // Check if begin() has run and end() has not since
     bool _holdsTest() const; // Check if this board asserts TEST*

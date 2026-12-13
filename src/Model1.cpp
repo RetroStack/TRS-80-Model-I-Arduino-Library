@@ -92,14 +92,8 @@ static bool refreshInterruptDefined(int timer)
     return target != badInterrupt;
 }
 
-// Constructor
-Model1Class::Model1Class() : _logger(nullptr),
-                             _mutability(false),       // Defines the mutability of the bus systems and signals (e.g. activate TEST signal)
-                             _nextMemoryRefreshRow(0), // Refresh starts at the first row
-                             _activeRefresh(false),    // Memory refresh is off
-                             _timer(-1),               // Set to default off
-                             _warningFlags(0),
-                             _begun(false)             // begin() has not run
+// Constructor: the members take their start values where Model1.h declares them
+Model1Class::Model1Class()
 {
 }
 
