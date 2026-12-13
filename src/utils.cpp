@@ -1110,7 +1110,7 @@ bool findEnabledIndex(uint8_t &index, uint8_t count, bool forward, IndexEnabledF
         return false;
     }
 
-    uint8_t candidate = (index < count) ? index : (uint8_t)(count - 1u);
+    uint8_t candidate = clampIndex(index, count);
     for (uint8_t tried = 0; tried < count; tried++)
     {
         if (isEnabled(candidate, context))
@@ -1375,9 +1375,12 @@ HexViewLayout hexViewLayout(uint16_t contentWidth, uint16_t contentHeight, uint8
     layout.addressDigits = 8;
     layout.showAscii = true;
 
-    // 11 characters beside the bytes, 4 for each byte
+    // The characters of a row beside its bytes and those of each byte, as
+    // hexViewColumns() counts the row that formatHexRow() writes
+    const uint16_t beside = hexViewColumns(layout.addressDigits, 0, layout.showAscii);
+    const uint16_t perByte = (uint16_t)(hexViewColumns(layout.addressDigits, 1, layout.showAscii) - beside);
     uint16_t columns = (charWidth > 0) ? (uint16_t)(saturatingSubtract(contentWidth, layout.margin) / charWidth) : 0;
-    uint16_t bytes = (uint16_t)(saturatingSubtract(columns, 11) / 4u);
+    uint16_t bytes = (uint16_t)(saturatingSubtract(columns, beside) / perByte);
 
     if (bytes >= 8)
     {

@@ -633,6 +633,12 @@ date and title.
   the folder and adds the name, instead of in two places. A copy or an
   addition that finds no memory still shows "Out of memory" and leaves the
   browser where it is. The `FileBrowser` examples take 14 bytes less flash.
+- **Utils:** the full-size row of the hex viewer takes the characters
+  beside its bytes and those of each byte from the count of a row that
+  `formatHexRow()` writes, rather than from the numbers 11 and 4 written
+  out, and `findEnabledIndex()` starts from `clampIndex()`. The layout and
+  the selection are unchanged. The hex viewer examples take 8 and 14 bytes
+  less flash, the `FileBrowser` examples 10.
 
 ### Docs
 
