@@ -104,6 +104,19 @@ date and title.
   now gets the character where it got its number. A `long` or an
   `unsigned int` with `true` still goes to `Print`. The forms are inline
   and change no example.
+- **Screens:** on a display without a footer, the hints under an error
+  message were cut in the middle of a hint: on 128x64 the hex viewer
+  showed `[M]Back [^v]Page [...`, without `[S]Retry`, and the text viewer
+  `[M]Back [^v]Retry ...`. The line now holds whole hints only, as many
+  as fit, and the rest stand on a second centred line under it where the
+  content area has room, rows 52 to 60 on 128x64: every hint of the
+  viewers shows on 128x64 and 160x128. Where the lines do not hold them
+  all, as on 128x64 while a notification takes those rows, hints are left
+  out whole, those that help least first: `[S]Auto`, `[<>]Scroll`,
+  `[<>]Ends`, `[S]Select`, `[S]Open`, `[^v]Move`, `[^v]Page`; `[M]Back`,
+  `[M]Up`, `[^v]Retry` and `[S]Retry` stay to the last. The line under an
+  empty top folder of a `FileBrowser` follows the same rule. Every sketch
+  with a screen grows by 262 to 306 bytes of flash. Bench check owed.
 
 ### Added
 

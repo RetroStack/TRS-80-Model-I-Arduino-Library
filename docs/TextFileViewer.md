@@ -166,7 +166,7 @@ The footer shows the control hints of [`UIHints.h`](../Code-Structure.md#ui-hint
 | `[<>] Scroll` | A line of the page is longer than the view, or the view is scrolled; not with `[^v] Retry`                                               |
 | `[S] Auto`    | Always                                                                                                                                   |
 
-A display narrower than 264 pixels shows the compact form, `[M]Back`, and a small display has no footer. Labels set with `setButtonItems()` take the place of the hints; see [ContentScreen](ContentScreen.md).
+A display narrower than 264 pixels shows the compact form, `[M]Back`, and a small display has no footer: there the hints of an error stand under its message, on two lines where one does not hold them, as `[M]Back [^v]Retry` over `[S]Auto` on 128x64 ([ContentScreen](ContentScreen.md#error-state)). Labels set with `setButtonItems()` take the place of the hints; see [ContentScreen](ContentScreen.md).
 
 ## Input
 

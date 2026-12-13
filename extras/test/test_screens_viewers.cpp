@@ -931,6 +931,117 @@ static void testNoMemoryLines()
     loadCard();
 }
 
+// The texts printed on display A since the calls were last taken whose
+// cursor was set on a row from fromY on, each as "y text", with "|" between
+// them; every call is forgotten
+static std::string linesFrom(int fromY)
+{
+    std::string texts;
+    int x = 0, y = -1;
+    for (const std::string &call : gfxCalls())
+    {
+        const size_t quote = call.find(" print \"");
+        if (call.empty() || call[0] != 'A' || sscanf(call.c_str() + 1, " setCursor %d %d", &x, &y) == 2)
+        {
+            continue;
+        }
+        if (quote != std::string::npos && y >= fromY)
+        {
+            texts += (texts.empty() ? "" : "|") + std::to_string(y) + " " + printedText(call, quote);
+        }
+    }
+    gfxCalls().clear();
+    return texts;
+}
+
+// The hints that leave an error state, on a display without a footer: whole
+// hints, on a second centred line where the first holds not all of them and
+// the content area has room, and dropped least help first where it has none
+static void testSmallErrorHints()
+{
+    printf("the hints under an error on a display without a footer\n");
+
+    static const struct
+    {
+        uint16_t width;
+        uint16_t height;
+        bool monochrome;
+        int line;              // Row of the line under the message
+        const char *hex;       // Hex viewer with a back screen: back, page, ends and retry
+        const char *hexAlone;  // The same without a back screen
+        const char *text;      // Text viewer that could not count its file: back, reread and auto
+        const char *textPage;  // Text viewer scrolled sideways whose page could not be read: back, page, scroll and auto
+    } PANELS[] = {
+        {128, 64, true, 42, "42 [M]Back [^v]Page|52 [<>]Ends [S]Retry", "42 [^v]Page [<>]Ends|52 [S]Retry",
+         "42 [M]Back [^v]Retry|52 [S]Auto", "42 [M]Back [^v]Page|52 [<>]Scroll [S]Auto"},
+        {160, 128, false, 74, "74 [M]Back [^v]Page [<>]Ends|84 [S]Retry", "74 [^v]Page [<>]Ends [S]Retry",
+         "74 [M]Back [^v]Retry [S]Auto", "74 [M]Back [^v]Page|84 [<>]Scroll [S]Auto"},
+    };
+    for (const auto &panel : PANELS)
+    {
+        const std::string size = std::to_string(panel.width) + "x" + std::to_string(panel.height) + ": ";
+        startShield("A", panel.width, panel.height, panel.monochrome);
+        loadCard();
+        std::string longLines;
+        for (int i = 0; i < 40; i++)
+        {
+            longLines += "A line far too long for a small panel, number " + std::to_string(i) + "\n";
+        }
+        fakeCard().addFile("/LONG.TXT", longLines);
+
+        fakeCard().inserted = false;
+        BinaryFileViewer *hex = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+        hex->setBackScreen([](void *) -> Screen * { return nullptr; });
+        M1Shield.setScreen(hex);
+        takeCalls();
+        hex->refresh();
+        checkText(linesFrom(panel.line), panel.hex, (size + "the hex viewer's four hints stand whole, the rest on a second line").c_str());
+
+        hex = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+        M1Shield.setScreen(hex);
+        takeCalls();
+        hex->refresh();
+        checkText(linesFrom(panel.line), panel.hexAlone, (size + "without a back screen a line holds as many whole hints as its columns take").c_str());
+
+        TextFileViewer *text = new TextFileViewer("/GAMES/ZORK.TXT");
+        text->setBackScreen([](void *) -> Screen * { return nullptr; });
+        M1Shield.setScreen(text);
+        takeCalls();
+        text->refresh();
+        checkText(linesFrom(panel.line), panel.text, (size + "the text viewer keeps [^v]Retry, its one way to read the card again").c_str());
+
+        fakeCard().inserted = true;
+        text = new TextFileViewer("/LONG.TXT");
+        text->setBackScreen([](void *) -> Screen * { return nullptr; });
+        M1Shield.setScreen(text);
+        press(FAKE_PIN_RIGHT);
+        fakeCard().failReads = true;
+        press(FAKE_PIN_DOWN);
+        fakeCard().failReads = false;
+        takeCalls();
+        text->refresh();
+        checkText(linesFrom(panel.line), panel.textPage, (size + "a page that could not be read keeps [^v]Page, which reads it again").c_str());
+    }
+
+    // On 128x64 a notification takes the rows of the second line. The hints
+    // then stand on the first line alone, those that help least left out
+    // first, and the second line comes back with the content once it goes.
+    startShield("A", 128, 64, true);
+    loadCard();
+    fakeCard().inserted = false;
+    BinaryFileViewer *hex = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    hex->setBackScreen([](void *) -> Screen * { return nullptr; });
+    M1Shield.setScreen(hex);
+    hex->notify("Saved", 60000);
+    takeCalls();
+    hex->refresh();
+    checkText(linesFrom(42), "42 [M]Back [S]Retry|53 Saved", "under a notification the line keeps [M]Back and [S]Retry and leaves out [<>]Ends, then [^v]Page");
+    hex->dismissNotification();
+    checkText(linesFrom(42), "42 [M]Back [^v]Page|52 [<>]Ends [S]Retry", "once the notification is gone the two lines stand again");
+    fakeCard().inserted = true;
+    loadCard();
+}
+
 void testScreenViewers()
 {
     testTextFollow();
@@ -947,6 +1058,7 @@ void testScreenViewers()
     testHexRight();
     testHexRefresh();
     testHexSelectRetry();
+    testSmallErrorHints();
     testHexTextSize();
     testStickDiagonal();
     testFileLogs();

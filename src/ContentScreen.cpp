@@ -22,6 +22,10 @@
 // Text is centered in a band or an area with overlayTextY().
 constexpr uint8_t TEXT_SIZE_1_HALF_HEIGHT = 3; // Half-height of size-1 text
 
+// Height of the overlay band of a display without a footer: one line of
+// size-1 text with a margin, borrowed from the bottom of the content area
+constexpr uint16_t SMALL_OVERLAY_HEIGHT = (TEXT_SIZE_1_HALF_HEIGHT * 2) + 4;
+
 // Header region styling. The heights of the header, the footer and the
 // progress bar, and the padding between them, come from uiChrome() in UITheme.h.
 constexpr uint8_t HEADER_TEXT_SIZE = 80;    // Most characters of a header text that a subclass builds, the terminator included: a line of 480 pixels at text size 1
@@ -490,31 +494,101 @@ void ContentScreen::_drawErrorHints(UIHintSet hints, bool clear)
     _drawHintLine(hints, _getContentLeft(), y, _getContentWidth(), (uint16_t)(top + height), true, clear);
 }
 
+// The order in which hints are left out where the lines of hints under an
+// error or an empty folder do not hold them all: those that help least to
+// leave the state first, and [M]Back, [M]Up, [^v]Retry and [S]Retry last.
+// The paging hints of a console, which no such line shows, come between.
+static const uint8_t HINT_DROP_ORDER[] PROGMEM = {
+    UI_HINT_AUTO, UI_HINT_SCROLL, UI_HINT_ENDS, UI_HINT_SELECT, UI_HINT_OPEN, UI_HINT_MOVE, UI_HINT_PAGE,
+    UI_HINT_PAUSE, UI_HINT_NEXT, UI_HINT_ANY, UI_HINT_RETRY, UI_HINT_REREAD, UI_HINT_UP, UI_HINT_BACK};
+static_assert(sizeof(HINT_DROP_ORDER) == UI_HINT_COUNT, "every hint has its place in the order, so that hintToDrop() finds one in any set");
+
+// The hint of a set that is not empty to leave out first
+static UIHintSet hintToDrop(UIHintSet hints)
+{
+    uint8_t i = 0;
+    while ((hints & uiHintBit((UIHint)pgm_read_byte(&HINT_DROP_ORDER[i]))) == 0)
+        i++;
+    return uiHintBit((UIHint)pgm_read_byte(&HINT_DROP_ORDER[i]));
+}
+
+// The hints of a set behind the first `count` of them, in the order of UIHint
+static UIHintSet hintsAfter(UIHintSet hints, uint8_t count)
+{
+    for (; count > 0; count--)
+        hints &= (UIHintSet)(hints - 1);
+    return hints;
+}
+
+// How many lines a set of hints takes in their compact form, as many whole
+// hints on a line as hintTexts() writes into `size`; 255 where one of them
+// fits on no line
+static uint8_t hintLineCount(UIHintSet hints, char *text, uint8_t size)
+{
+    uint8_t lines = 0;
+    while (hints != 0)
+    {
+        const uint8_t count = hintTexts(hints, true, ' ', text, size);
+        if (count == 0)
+            return 255;
+        hints = hintsAfter(hints, count);
+        lines++;
+    }
+    return lines;
+}
+
 // Draw hints in their compact form, in size-1 text in the screen foreground,
-// on the line at y of a region of the primary content area: centered in it,
-// or from its left edge, and cut to its width. With clear the line of the
-// region is cleared first, also where no hint fits. Nothing is drawn where the
-// line would end below the content area, whose last row is above areaEnd. The
-// hint line under an error message and FileBrowser's under an empty top
-// folder are drawn here.
+// on the line at y of a region of the primary content area of a target
+// without a footer: centered in it, or from its left edge. A hint is never
+// cut: as many whole hints as the line holds stand on it, and the rest on a
+// second line under it, where the area has room for one and no notification
+// band covers its rows. Where the lines do not hold them all, hints are left
+// out whole, the one that helps least first. With clear the lines of the
+// region are cleared first, also where no hint fits. Nothing is drawn where
+// the first line would end below the content area, whose last row is above
+// areaEnd. The hint line under an error message and FileBrowser's under an
+// empty top folder are drawn here.
 void ContentScreen::_drawHintLine(UIHintSet hints, uint16_t x, uint16_t y, uint16_t width, uint16_t areaEnd, bool centered, bool clear)
 {
-    if ((uint32_t)y + UI_CHAR_HEIGHT > areaEnd)
+    // Rows of a panel, far from the end of 16 bits
+    if ((uint16_t)(y + UI_CHAR_HEIGHT) > areaEnd)
         return;
+
+    // A notification takes the bottom rows of the content area of a target
+    // without a footer, which the second line can fall on
+    const uint16_t secondY = (uint16_t)(y + UI_CHAR_HEIGHT + 2);
+    const uint16_t secondEnd = (uint16_t)(secondY + UI_CHAR_HEIGHT);
+    const bool hasSecondLine = (uint16_t)(secondEnd + (_notificationActive ? SMALL_OVERLAY_HEIGHT : 0)) <= areaEnd;
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
     if (clear)
     {
-        gfx.fillRect(x, y, width, UI_CHAR_HEIGHT, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
+        gfx.fillRect(x, y, width, (uint16_t)((hasSecondLine ? secondEnd : y + UI_CHAR_HEIGHT) - y), M1Shield.convertColor(UI_COLOR_SCREEN_BG));
     }
 
+    // hintTexts() asks room for the full text of a hint, one character more
+    // than its compact form, and for a terminator: a line of `columns`
+    // characters takes a size of columns + 2
+    uint16_t columns = width / UI_CHAR_WIDTH;
+    if (columns > UI_HINT_ROW_SIZE - 2)
+        columns = UI_HINT_ROW_SIZE - 2;
+    const uint8_t size = (uint8_t)(columns + 2);
+
     char text[UI_HINT_ROW_SIZE];
-    if (hintTexts(hints, true, ' ', text, sizeof(text)) == 0)
+    while (hintLineCount(hints, text, size) > (hasSecondLine ? 2 : 1))
+        hints &= (UIHintSet)~hintToDrop(hints);
+
+    if (hints == 0)
         return;
 
     gfx.setTextColor(M1Shield.convertColor(UI_COLOR_SCREEN_FG));
     gfx.setTextSize(1);
-    _drawTruncatedText(text, x, y, width, UI_CHAR_WIDTH, centered);
+    for (uint16_t lineY = y; hints != 0; lineY = secondY)
+    {
+        const uint8_t count = hintTexts(hints, true, ' ', text, size);
+        _drawTruncatedText(text, x, lineY, width, UI_CHAR_WIDTH, centered);
+        hints = hintsAfter(hints, count);
+    }
 }
 
 // Text size of a message drawn in place of the content, and so of the line
@@ -1757,7 +1831,7 @@ uint16_t ContentScreen::_getOverlayHeight() const
     // Small panels give the footer no height at all. The overlays borrow one
     // line from the bottom of the content area there, so that a message still
     // reaches the user.
-    uint16_t band = (TEXT_SIZE_1_HALF_HEIGHT * 2) + 4;
+    uint16_t band = SMALL_OVERLAY_HEIGHT;
     uint16_t contentHeight = _getContentHeight();
     return (band > contentHeight) ? contentHeight : band;
 }

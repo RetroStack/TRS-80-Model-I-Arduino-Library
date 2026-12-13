@@ -1572,9 +1572,11 @@ static void testFooterHeight()
     menu->disabled = 1u << 0;
     menu->refreshMenu();
     const std::string calls = takeCalls();
-    const size_t cleared = calls.rfind("A fillRect 1 42 126 8 0000\n");
+    // Both lines of hints are cleared, rows 42 to 59: the hints before may
+    // have taken the second one
+    const size_t cleared = calls.rfind("A fillRect 1 42 126 18 0000\n");
     CHECK(cleared != std::string::npos && calls.find("A print \"[^v]Move\"", cleared) != std::string::npos && calls.rfind("A display\n") > cleared,
-          "refreshMenu() after its hints changed draws the line again over a cleared line, with the new hints, and pushes it");
+          "refreshMenu() after its hints changed draws the line again over its cleared lines, with the new hints, and pushes it");
 
     M1Shield.setScreen(new BlankScreen());
 }
