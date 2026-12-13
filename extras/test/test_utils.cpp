@@ -185,6 +185,26 @@ static void testHeapHasRoom()
     CHECK(heapHasRoom(4096) && heapHasRoom(4096), "the block is given back: asked twice, it fits twice");
     CHECK(!heapHasRoom((size_t)-1), "the largest request is refused: with the headroom added it would wrap to 511 bytes, which any heap has");
     CHECK(!heapHasRoom((size_t)-1 - 511), "a request that wraps to 0 with the headroom added is refused as well");
+
+    fakeHeapRoomLimit() = 4096 + 512;
+    CHECK(heapHasRoom(4096), "a heap with room for 4096 bytes and the headroom has room for a page of 4096");
+    CHECK(!heapHasRoom(4097), "not for one byte more: the headroom is not given up for the block");
+    fakeHeapRoomLimit() = SIZE_MAX;
+}
+
+// heapBlockClearOfStack() asks where a block landed, which on a host is the
+// gap a test plays between the heap and the stack
+static void testHeapBlockClearOfStack()
+{
+    printf("heapBlockClearOfStack\n");
+
+    char block[16];
+    CHECK(heapBlockClearOfStack(block, sizeof(block)), "a block on a heap far from the stack is clear of it");
+    fakeHeapStackGap() = 512;
+    CHECK(heapBlockClearOfStack(block, sizeof(block)), "512 bytes below the stack is clear");
+    fakeHeapStackGap() = 511;
+    CHECK(!heapBlockClearOfStack(block, sizeof(block)), "511 is not");
+    fakeHeapStackGap() = 8192;
 }
 
 // pathNamesFile() takes a dot in the last part of a path for a file name,
@@ -5160,6 +5180,7 @@ int main()
     testPathIsWithin();
     testNormalizeRootPath();
     testHeapHasRoom();
+    testHeapBlockClearOfStack();
     testPathNamesFile();
     testPathToUpperCase();
     testSaturatingSubtract();

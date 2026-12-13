@@ -1128,6 +1128,7 @@ loggerInUse	KEYWORD2
 freeMemory	KEYWORD2
 ALLOC_FAILURE_LOG_STACK	LITERAL1
 heapHasRoom	KEYWORD2
+heapBlockClearOfStack	KEYWORD2
 hasAllocFailureLogStack	KEYWORD2
 normalizePath	KEYWORD2
 normalizeRootPath	KEYWORD2

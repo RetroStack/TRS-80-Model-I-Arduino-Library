@@ -702,7 +702,7 @@ __attribute__((weak)) int freeMemory()
 }
 
 // What the heap keeps free beside a block that holds a page or a listing.
-// avr-libc leaves no more than 32 bytes (__malloc_margin) below the stack
+// avr-libc leaves no more than 128 bytes (__malloc_margin) below the stack
 // pointer at the time of the call, and what runs next needs more of the stack:
 // a redraw puts its status lines together there and calls into the driver, a
 // log line is formatted in a buffer of up to 255 bytes, and opening a file
@@ -719,6 +719,14 @@ bool heapHasRoom(size_t bytes)
         return false;
     }
 
+#ifndef __AVR__
+    // A host has no AVR heap; there the tests play one that is short of room
+    if (bytes + HEAP_HEADROOM_BYTES > fakeHeapRoomLimit())
+    {
+        return false;
+    }
+#endif
+
     void *probe = malloc(bytes + HEAP_HEADROOM_BYTES);
     if (probe == nullptr)
     {
@@ -726,6 +734,27 @@ bool heapHasRoom(size_t bytes)
     }
     free(probe);
     return true;
+}
+
+// Whether a block that was just allocated ends HEAP_HEADROOM_BYTES or more
+// below the stack. A block nearer to it would be overwritten by the frames of
+// what runs next, its header among them, and a later free() of it would then
+// corrupt the heap. Where the block lies counts, not where the heap ends: a
+// block in a hole that an earlier block left low in the heap is clear,
+// however near the stack the top of the heap is. A host has no AVR heap;
+// there the tests play the gap.
+bool heapBlockClearOfStack(const void *block, size_t bytes)
+{
+#ifdef __AVR__
+    char top; // The newest variable on the stack
+    const uintptr_t end = (uintptr_t)block + bytes;
+    const uintptr_t stack = (uintptr_t)&top;
+    return stack > end && stack - end >= HEAP_HEADROOM_BYTES;
+#else
+    (void)block;
+    (void)bytes;
+    return fakeHeapStackGap() >= (int)HEAP_HEADROOM_BYTES;
+#endif
 }
 
 // Whether a line that a failed allocation leads to has the stack for its

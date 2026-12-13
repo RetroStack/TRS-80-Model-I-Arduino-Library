@@ -15,6 +15,20 @@ date and title.
 
 ### Fixed
 
+- **LoggerScreen:** the log buffer kept the stack no room. Every line it
+  kept took a block of the heap wherever `malloc()` placed it, up to the
+  128 bytes avr-libc leaves below the stack, and the line was drawn right
+  after its copy, deeper on the stack than that: the drawing could
+  overwrite the block and its header, and freeing it later corrupted the
+  heap. A line is now kept only where its block ends 512 bytes or more
+  below the stack, and is drawn all the same where it is not; a line that
+  takes the place of a line given up low in the heap is kept, so a full
+  buffer near the stack goes on cycling. `setLogBufferSize()` makes the
+  buffer only where the heap has room for it and 512 bytes more, as the
+  viewer pages do. `utils.h` has `heapBlockClearOfStack()` for the check.
+  Sketches with a `LoggerScreen` grow by 72 to 98 bytes of flash. Bench
+  check owed.
+
 ### Added
 
 ### Changed

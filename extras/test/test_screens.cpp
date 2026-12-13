@@ -747,6 +747,63 @@ static std::string drawnText()
     return text;
 }
 
+// A log line is kept only where its block ends 512 bytes or more below the
+// stack, and the buffer is made only where the heap has room for it and 512
+// bytes more. The line is judged by where its block landed, not by the room
+// asked for before it: a full buffer that is short of that room still keeps
+// its newest lines in the blocks its oldest ones leave.
+static void testLogBufferHeadroom()
+{
+    printf("the log buffer leaves the stack its headroom\n");
+
+    static KeptLines &log = *new KeptLines;
+    startShield("A", 320, 240);
+    M1Shield.setLogger(log);
+
+    LoggerScreen *screen = new LoggerScreen("Log");
+    screen->setTimestampEnabled(false);
+    screen->setLogBufferSize(4);
+    M1Shield.setScreen(screen);
+    screen->info("Far from the stack");
+    takeCalls();
+    log.lines.clear();
+    fakeHeapStackGap() = 511;
+    screen->info("Near the stack");
+    CHECK(screen->getLogBufferCount() == 1, "a line whose block would end within 512 bytes of the stack is not kept");
+    CHECK(drawnText().find("Near the stack") != std::string::npos, "it is drawn all the same");
+    CHECK(log.lines.empty(), "and nothing is logged about it: the logger of the screen may be the screen");
+    fakeHeapStackGap() = 512;
+    screen->info("Clear of the stack");
+    CHECK(screen->getLogBufferCount() == 2, "at 512 bytes the line is kept");
+
+    fakeHeapStackGap() = 8192;
+    fakeHeapRoomLimit() = 512;
+    screen->setLogBufferSize(4);
+    CHECK(screen->getLogBufferSize() == 0, "a buffer that the heap has no room for, with 512 bytes beside it, stays off");
+    checkText(log.lines, "3 LoggerScreen[Log]: setLogBufferSize(): cannot allocate a buffer of size 4; no line is kept\n", "and says so as a buffer without memory does");
+    log.lines.clear();
+
+    fakeHeapRoomLimit() = SIZE_MAX;
+    screen->setLogBufferSize(2);
+    fakeHeapRoomLimit() = 512;
+    screen->info("Oldest line");
+    screen->info("Middle line");
+    screen->info("Newest line");
+    takeCalls();
+    screen->replayLogBuffer();
+    const std::string replayed = drawnText();
+    CHECK(screen->getLogBufferCount() == 2 && replayed.find("Middle line") != std::string::npos && replayed.find("Newest line") != std::string::npos && replayed.find("Oldest line") == std::string::npos,
+          "a full buffer of 2 keeps its two newest lines where the heap has no room to spare: a line is not asked for room before its block is allocated");
+
+    fakeHeapRoomLimit() = SIZE_MAX;
+    screen->setLogBufferSize(4);
+    screen->info("Kept again");
+    CHECK(screen->getLogBufferSize() == 4 && screen->getLogBufferCount() == 1 && log.lines.empty(), "with room again the buffer is made and keeps its lines");
+
+    M1Shield.setScreen(new BlankScreen());
+    log.mute();
+}
+
 // attachLogger(): a logger screen made again takes over the adapter of the
 // one that is gone, which keeps one detached adapter for that. The slot is
 // free only until the first logger screen with an adapter is destroyed, so
@@ -1016,6 +1073,7 @@ int main(int argc, char **argv)
     testFailedPushLines();
     testInitializedLine();
     testAllocFailureLinesGuarded();
+    testLogBufferHeadroom();
     testScreenFlow();
     testScreenLists();
     testScreenViewers();

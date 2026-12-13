@@ -118,6 +118,15 @@ inline int &fakeHeapStackGap()
     return gap;
 }
 
+// The largest block the heap has room for, as heapHasRoom() reads it on a
+// host. A host has no AVR heap: there is room for every block until a test
+// plays a heap that is short of it.
+inline size_t &fakeHeapRoomLimit()
+{
+    static size_t limit = SIZE_MAX;
+    return limit;
+}
+
 // Pins and time. Declared only: the test that links a caller defines them.
 void pinMode(uint8_t pin, uint8_t mode);
 void digitalWrite(uint8_t pin, uint8_t value);

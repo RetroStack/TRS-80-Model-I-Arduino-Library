@@ -387,10 +387,17 @@ void LoggerScreen::setLogBufferSize(uint16_t size)
     _logBuffer = nullptr;
     _bufferSize = 0;
 
-    // Create new buffer if size > 0
+    // Create new buffer if size > 0. The entries are one block, as the page
+    // of a viewer is: it is allocated only where the heap has room for it and
+    // the headroom beside it. The bytes are counted in 32 bits, as the size
+    // of the block wraps a 16-bit size_t for a large size.
     if (size > 0)
     {
-        _logBuffer = new (std::nothrow) LogEntry[size];
+        const unsigned long bytes = (unsigned long)size * sizeof(LogEntry);
+        if (bytes <= (size_t)-1 && heapHasRoom((size_t)bytes))
+        {
+            _logBuffer = new (std::nothrow) LogEntry[size];
+        }
         if (!_logBuffer)
         {
             _logAllocFailure(F("LoggerScreen[%s]: setLogBufferSize(): cannot allocate a buffer of size %u; no line is kept"), size);
@@ -760,8 +767,13 @@ void LoggerScreen::_printLine(ILogger::Level level, unsigned long elapsed, const
 // A full buffer gives up its oldest line before the new one is allocated, so
 // that the memory of the one is there for the other. A line that still finds
 // no memory is not kept, and the buffer then holds one line fewer: the count
-// says so, and the lines that are counted all have their text. Nothing is
-// logged about it here: the logger of this screen may be this screen.
+// says so, and the lines that are counted all have their text. So is a line
+// whose block ends within 512 bytes of the stack: the drawing of this line,
+// or any deeper call, would overwrite it, and a later free() of it would
+// corrupt the heap. Where the block lies is asked after the allocation, not
+// whether the heap has room before it, so that a line which takes the hole
+// of the line given up is kept. Nothing is logged about it here: the logger
+// of this screen may be this screen.
 void LoggerScreen::_addToBuffer(ILogger::Level level, unsigned long elapsed, const char *message)
 {
     // Skip if buffer is not allocated; one that is has a size
@@ -780,6 +792,11 @@ void LoggerScreen::_addToBuffer(ILogger::Level level, unsigned long elapsed, con
     // screens keep their texts; every message block is released with free()
     size_t msgLen = strlen(message) + 1;
     entry.message = (char *)malloc(msgLen);
+    if (entry.message && !heapBlockClearOfStack(entry.message, msgLen))
+    {
+        free(entry.message);
+        entry.message = nullptr;
+    }
     if (entry.message)
     {
         strcpy(entry.message, message);

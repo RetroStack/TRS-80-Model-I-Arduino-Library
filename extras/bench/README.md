@@ -748,3 +748,15 @@ A change of 2.2.0 that alters what the Arduino does on the bus, or that states s
 - **Expected:** SimpleFileBrowser shows "Folder is empty" and, on the line under it, `[S]Retry`, both readable, the line not cut. The first SELECT reads the card and the two lines stay. After the file was copied, SELECT lists it and the line of hints is gone. In ComprehensiveFileBrowser the empty `/logs` shows `[M]Back [S]Retry` under its row, and SELECT reads the card again.
 - **Source:** `FileBrowser::_drawEmptyTopHints()` in `src/FileBrowser.cpp`, with `MenuScreen::ROW_SMALL_HEIGHT`. The host test draws it on fake panels of 128 x 64 and 160 x 128; not seen on a panel.
 - **Result:**
+
+## Checks Owed by 2.5.0 Changes
+
+2.5.0 comes from the fifth review of the whole library. The host tests cover what they can model; none of these changes was run on a Model I, a panel, a stick or a card when it was made. Each entry names the subject of its commit, so that a change which fails its check can be found with `git log --grep` and reverted.
+
+### A log buffer keeps 512 bytes between its lines and the stack
+
+- **Commit:** `fix(LoggerScreen): a kept log line leaves the stack its headroom`
+- **Set-up:** `examples/UI/LoggerScreen/SimpleLoggerScreen` on a panel of the shield, with Serial Monitor at 115200 baud and the sketch changed: the logger kept in a global, `logger->setLogBufferSize(200);` in `setup()` before `M1Shield.setScreen(logger);`, and in `loop()` a line of 80 characters with a running number logged every 50 ms, every 100th line followed by a print of `freeMemory()` (declared in `utils.h`) and `getLogBufferCount()`. Let it run for 2,000 lines.
+- **Expected:** `freeMemory()` falls while the buffer fills and stays above 512 bytes from then on, `getLogBufferCount()` stops growing below 200 (200 lines of 81 bytes do not fit the 8 KB), and the sketch keeps running: no reset, no garbled line on the panel. Before this change the buffer took lines until `freeMemory()` was below 128, and the drawing of a line could overwrite the block it had just kept.
+- **Source:** `LoggerScreen::_addToBuffer()` and `setLogBufferSize()` in `src/LoggerScreen.cpp`, with `heapBlockClearOfStack()` and `heapHasRoom()` in `src/utils.cpp`. The host test plays the room between the heap and the stack; where the blocks land on the ATmega, and how deep the drawing of a line reaches, was not measured.
+- **Result:**

@@ -79,7 +79,7 @@ public:
     void resetTimestamp(); // Reset the timestamp reference point to current time
 
     // Rotational buffer management
-    void setLogBufferSize(uint16_t size); // Set the size of the rotational log buffer (0 = disabled)
+    void setLogBufferSize(uint16_t size); // Set the size of the rotational log buffer (0 = disabled); it stays off where the heap has no room for it and 512 bytes more
     uint16_t getLogBufferSize() const;    // Get current buffer size
     void clearLogBuffer();                // Clear all entries from the log buffer
     uint16_t getLogBufferCount() const;   // Get number of entries currently in buffer

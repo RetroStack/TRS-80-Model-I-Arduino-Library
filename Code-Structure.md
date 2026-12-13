@@ -662,7 +662,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 
 ### Rotational Buffer Management
 
-- `void setLogBufferSize(uint16_t size)` // Set size of rotational log buffer (0 = disabled)
+- `void setLogBufferSize(uint16_t size)` // Set size of rotational log buffer (0 = disabled); it stays off where the heap has no room for it and 512 bytes more
 - `uint16_t getLogBufferSize() const` // Get current buffer size
 - `void clearLogBuffer()` // Clear all entries from log buffer
 - `uint16_t getLogBufferCount() const` // Get number of entries currently in buffer
@@ -1318,6 +1318,7 @@ The text of bus values and of pin and bus directions, for the state strings of t
 - `ILogger* loggerInUse(ILogger* own, ILogger* fallback)` // The logger an object logs to: its own or, when it has none, the fallback; nullptr when there is neither
 - `ALLOC_FAILURE_LOG_STACK` // Bytes free between the heap and the stack below which a line about a failed allocation is not logged: the deepest logging path of the library, about 670 bytes as compiled, and a margin (800)
 - `bool heapHasRoom(size_t bytes)` // Whether the heap has a free block of bytes and 512 more, kept for the stack and what is drawn and logged next; false for a size that cannot be represented with them
+- `bool heapBlockClearOfStack(const void *block, size_t bytes)` // Whether a block of bytes that was just allocated ends 512 bytes or more below the stack, which what is drawn and logged next needs; a block in a hole low in the heap is clear however near the top of the heap is
 - `bool hasAllocFailureLogStack()` // Whether ALLOC_FAILURE_LOG_STACK bytes are free between the heap and the stack now, for a line that a failed allocation leads to without being about it; counts and logs nothing
 - `int freeMemory()` // Bytes of SRAM free between the heap and the stack at this moment; 0 or less when they have met, and always 0 where there is no AVR to measure; weak, so that a sketch's own definition takes its place
 - `bool normalizePath(const char *path, char *out, size_t outSize)` // Collapse "." and ".." segments, a ".." above the top folder staying there; returns false for a null argument, an outSize below 2, or a result that does not fit

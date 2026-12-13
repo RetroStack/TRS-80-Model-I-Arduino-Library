@@ -231,7 +231,7 @@ void replayLogBuffer();
 
 The buffer keeps the last lines that were logged, so that a logger screen can show what happened before it was opened. It is off by default.
 
-- `setLogBufferSize()` sets how many lines the buffer keeps and drops what it holds. 0 switches it off. When there is no memory for it, the buffer stays off; `getLogBufferSize()` tells, and an error is logged while `ALLOC_FAILURE_LOG_STACK` (800) bytes are free between the heap and the stack (see [ILogger](ILogger.md#notes)).
+- `setLogBufferSize()` sets how many lines the buffer keeps and drops what it holds. 0 switches it off. When the heap has no room for it and 512 bytes more, which stay free for the stack, the buffer stays off; `getLogBufferSize()` tells, and an error is logged while `ALLOC_FAILURE_LOG_STACK` (800) bytes are free between the heap and the stack (see [ILogger](ILogger.md#notes)).
 - `getLogBufferSize()` returns the size, and `getLogBufferCount()` how many lines are in the buffer at this moment.
 - `clearLogBuffer()` drops the lines and keeps the size.
 - `replayLogBuffer()` draws the lines again on a screen that is open: it clears the page and replays the newest lines that fit it, as `open()` does, with the timestamp, color and text size settings as they are now. Call it after `refresh()`, which leaves the console empty, or after a change of those settings. It does nothing on a screen that is not open and with an empty buffer, and keeps no line twice. Call it outside of drawing, not from a render target or a display provider.
@@ -243,9 +243,9 @@ How it works:
 - A replayed line shows the time it was logged at, and is drawn with the timestamp, color and text size settings of the replay.
 - A line logged to the screen while the replay draws, for example by a render target or a display provider whose `display()` logs through `asLogger()`, is drawn but not kept: kept, it could free the line being drawn and shift the lines that are still to come.
 - **The buffer belongs to the screen.** It is replayed when the screen opens, which happens once: `M1Shield` deletes the screen, and the buffer with it, when another screen takes over. A logger screen created later starts with an empty buffer. While the screen is open, `replayLogBuffer()` replays it again.
-- A line is kept as its message, without time and level. A line for which there is no memory is not kept. A full buffer has dropped its oldest line by then, to make room, and holds one line fewer; `getLogBufferCount()` says so.
+- A line is kept as its message, without time and level. A line for which there is no memory is not kept, and neither is one whose block would end within 512 bytes of the stack: the drawing of that line, or a deeper call, would overwrite it there. A line that takes the place a line given up has left low in the heap is kept, however near the stack the top of the heap is. A full buffer has dropped its oldest line by then, to make room, and holds one line fewer; `getLogBufferCount()` says so.
 
-**Memory:** the buffer is on the heap, in the same 8 KB of SRAM as everything else. Setting it up takes 7 bytes for each line, used or not. Each line it holds takes the length of its message plus one byte, and the heap's own bookkeeping for the block. A buffer of 20 lines with messages of 40 characters takes about 1 KB. The 7 bytes are counted from the members of an entry in the code.
+**Memory:** the buffer is on the heap, in the same 8 KB of SRAM as everything else. Setting it up takes 7 bytes for each line, used or not. Each line it holds takes the length of its message plus one byte, and the heap's own bookkeeping for the block. A buffer of 20 lines with messages of 40 characters takes about 1 KB. The 7 bytes are counted from the members of an entry in the code. The buffer is set up only where 512 bytes more are free beside it, and each line is kept only where 512 bytes lie between its block and the stack: the room that drawing a line and logging the next one take, as the page of a [text viewer](TextFileViewer.md#memory) keeps it.
 
 ```cpp
 void showBufferedLog() {
