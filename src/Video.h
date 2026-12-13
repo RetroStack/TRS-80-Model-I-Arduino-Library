@@ -40,6 +40,8 @@ private:
     bool _placeCursor(uint8_t x, uint8_t y, const __FlashStringHelper *function);     // Check the bus, then put the cursor, clamped and logged as _setX() and _setY() do; false if refused, with the cursor left where it was
     bool _settlePendingScroll();                                                      // Scroll the row owed since the last cell was written; false if refused
     bool _leaveLastRow(bool scrollNow);                                               // Scroll, now or with the next character, or wrap to the top; false if refused
+    uint16_t _cellsFrom(uint8_t x, uint8_t y) const;                                  // Cells the viewport holds from x, y to its last cell; 0, with the warning of read(), for a position outside it
+    void _readCells(uint8_t x, uint8_t y, uint8_t *buffer, uint16_t count, bool raw); // Read count cells from x, y on, row by row, as codes or converted to the local character set; count has to be cut to _cellsFrom() and the bus checked
     bool _cls(const char *characters, uint16_t length, bool fromFlash);               // Clear screen with a character array, read from flash if asked; false if refused
     bool _fillRows(uint8_t firstRow, uint8_t code);                                   // Write a character code, as it is, to each cell from a row of the viewport to its end; false if refused
     void _homeCursor();                                                               // Put the cursor on the first cell of the viewport, with no scroll owed

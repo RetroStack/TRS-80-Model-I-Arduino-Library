@@ -579,6 +579,13 @@ date and title.
   ComprehensiveTextFileViewer and ComprehensiveBinaryFileViewer 58, the
   other screen sketches without a logger 4; sketches with a logger take
   14 to 28 bytes more, for the test in `notify()`.
+- **Video, ROM:** the two `read()` forms of `Video` cut a block to the
+  viewport and read its cells through shared private helpers, and hold the
+  warning for a position outside the viewport and the names `read` and
+  `buffer` once; the two `printROMContents()` forms share their name, and
+  the error for a null printer takes it as every other line of `ROM` does.
+  The log lines and the bus cycles are unchanged. ComprehensiveVideo takes
+  146 bytes less flash, ComprehensiveROM 16; no other sketch changes.
 
 ### Docs
 

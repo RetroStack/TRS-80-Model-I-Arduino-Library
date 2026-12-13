@@ -261,10 +261,13 @@ bool ROM::printROMContents(uint8_t rom, PRINT_STYLE style, bool relative, uint16
     return printROMContents(*logger, rom, style, relative, bytesPerLine);
 }
 
+// The name of both printROMContents() forms in their log lines, held in flash once
+static const char PRINT_ROM_CONTENTS[] PROGMEM = "printROMContents";
+
 // Print ROM contents to a Print target with specified formatting options
 bool ROM::printROMContents(Print &output, uint8_t rom, PRINT_STYLE style, bool relative, uint16_t bytesPerLine) const
 {
-    const __FlashStringHelper *function = F("printROMContents");
+    const __FlashStringHelper *function = (const __FlashStringHelper *)PRINT_ROM_CONTENTS;
 
     if (!_checkROMNumber(rom, function))
         return false;
@@ -282,14 +285,14 @@ bool ROM::printROMContents(Print &output, uint8_t rom, PRINT_STYLE style, bool r
 // Hand ROM contents to a function in blocks
 bool ROM::printROMContents(uint8_t rom, ContentPrinter printer) const
 {
-    const __FlashStringHelper *function = F("printROMContents");
+    const __FlashStringHelper *function = (const __FlashStringHelper *)PRINT_ROM_CONTENTS;
 
     if (!_checkROMNumber(rom, function))
         return false;
 
     if (!printer)
     {
-        ILogger::logErrF(getLogger(), F("ROM: printROMContents(): printer is null"));
+        ILogger::logErrF(getLogger(), F("ROM: %S(): printer is null"), function);
         return false;
     }
 

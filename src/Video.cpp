@@ -469,10 +469,61 @@ bool Video::_leaveLastRow(bool scrollNow)
     return scrollNow ? _settlePendingScroll() : true;
 }
 
+// The name of both read() forms in their log lines, held in flash once
+static const char READ_NAME[] PROGMEM = "read";
+
+// The name of the buffer argument of read() and write(), held in flash once
+static const char BUFFER_NAME[] PROGMEM = "buffer";
+
+// The cells the viewport holds from x, y to its last cell; 0, with the
+// warning of read(), for a position outside it
+uint16_t Video::_cellsFrom(uint8_t x, uint8_t y) const
+{
+    uint16_t available = 0;
+    if (x < _viewPort.width && y < _viewPort.height)
+    {
+        available = (uint16_t)(_viewPort.height - y) * _viewPort.width - x;
+    }
+    if (available == 0)
+    {
+        ILogger::logWarnF(getLogger(), F("Video: read(): x %u, y %u is outside the viewport; nothing read"), x, y);
+    }
+    return available;
+}
+
+// Read count cells from x, y on, row by row. Inlined into each read(), so that
+// each keeps its own copy of the cycle of Model1.readMemory().
+__attribute__((always_inline)) inline void Video::_readCells(uint8_t x, uint8_t y, uint8_t *buffer, uint16_t count, bool raw)
+{
+    for (uint16_t i = 0; i < count; i++)
+    {
+        uint16_t addr = getColumnAddress(getRowAddress(y), x);
+        uint8_t character = Model1.readMemory(addr);
+
+        if (raw)
+        {
+            buffer[i] = character;
+        }
+        else
+        {
+            buffer[i] = convertModel1CharacterToLocal(character);
+        }
+
+        // The count was cut to the viewport, so the last row ends the read
+        // and y never moves past it while there is a cell left to read
+        x++;
+        if (x >= _viewPort.width)
+        {
+            x = 0;
+            y++;
+        }
+    }
+}
+
 // Read a block of characters from the screen
 char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
 {
-    const __FlashStringHelper *function = F("read");
+    const __FlashStringHelper *function = (const __FlashStringHelper *)READ_NAME;
 
     // A length of 0 is not refused: it gives the empty string, which reads
     // nothing, without the bus. Otherwise access is verified, once for the
@@ -489,18 +540,14 @@ char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
     // The read stops at the end of the viewport, so the length is cut to what
     // the viewport holds from here on. Uncut, length + 1 wraps to 0 at 65535,
     // and avr-libc answers malloc(0) with a block rather than a null pointer.
-    uint16_t available = 0;
-    if (x < _viewPort.width && y < _viewPort.height)
+    // A length of 0 asks nothing of the viewport, so it is not warned about.
+    if (length > 0)
     {
-        available = (uint16_t)(_viewPort.height - y) * _viewPort.width - x;
-    }
-    if (length > 0 && available == 0)
-    {
-        ILogger::logWarnF(getLogger(), F("Video: read(): x %u, y %u is outside the viewport; nothing read"), x, y);
-    }
-    if (length > available)
-    {
-        length = available;
+        const uint16_t available = _cellsFrom(x, y);
+        if (length > available)
+        {
+            length = available;
+        }
     }
 
     uint8_t *buffer = (uint8_t *)malloc((length + 1) * sizeof(uint8_t));
@@ -517,30 +564,7 @@ char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
     // below fills all of it and the terminator is all that is left to set
     buffer[length] = 0;
 
-    // Read in string
-    for (uint16_t i = 0; i < length; i++)
-    {
-        uint16_t addr = getColumnAddress(getRowAddress(y), x);
-        uint8_t character = Model1.readMemory(addr);
-
-        if (raw)
-        {
-            buffer[i] = character;
-        }
-        else
-        {
-            buffer[i] = convertModel1CharacterToLocal(character);
-        }
-
-        // The length was cut to the viewport, so the last row ends the read
-        // and y never moves past it while there is a cell left to read
-        x++;
-        if (x >= _viewPort.width)
-        {
-            x = 0;
-            y++;
-        }
-    }
+    _readCells(x, y, buffer, length, raw);
 
     return (char *)buffer;
 }
@@ -548,11 +572,11 @@ char *Video::read(uint8_t x, uint8_t y, uint16_t length, bool raw)
 // Read a block of characters from the screen into a buffer of the caller
 uint16_t Video::read(uint8_t x, uint8_t y, uint8_t *buffer, uint16_t length, bool raw)
 {
-    const __FlashStringHelper *function = F("read");
+    const __FlashStringHelper *function = (const __FlashStringHelper *)READ_NAME;
 
     if (!buffer)
     {
-        logNullArgument(getLogger(), function, F("buffer"));
+        logNullArgument(getLogger(), function, (const __FlashStringHelper *)BUFFER_NAME);
         return 0;
     }
 
@@ -569,14 +593,9 @@ uint16_t Video::read(uint8_t x, uint8_t y, uint8_t *buffer, uint16_t length, boo
 
     // The read stops at the end of the viewport, so the length is cut to what
     // the viewport holds from here on
-    uint16_t available = 0;
-    if (x < _viewPort.width && y < _viewPort.height)
-    {
-        available = (uint16_t)(_viewPort.height - y) * _viewPort.width - x;
-    }
+    const uint16_t available = _cellsFrom(x, y);
     if (available == 0)
     {
-        ILogger::logWarnF(getLogger(), F("Video: read(): x %u, y %u is outside the viewport; nothing read"), x, y);
         return 0;
     }
     if (length > available)
@@ -584,29 +603,7 @@ uint16_t Video::read(uint8_t x, uint8_t y, uint8_t *buffer, uint16_t length, boo
         length = available;
     }
 
-    for (uint16_t i = 0; i < length; i++)
-    {
-        uint16_t addr = getColumnAddress(getRowAddress(y), x);
-        uint8_t character = Model1.readMemory(addr);
-
-        if (raw)
-        {
-            buffer[i] = character;
-        }
-        else
-        {
-            buffer[i] = convertModel1CharacterToLocal(character);
-        }
-
-        // The length was cut to the viewport, so the last row ends the read
-        // and y never moves past it while there is a cell left to read
-        x++;
-        if (x >= _viewPort.width)
-        {
-            x = 0;
-            y++;
-        }
-    }
+    _readCells(x, y, buffer, length, raw);
 
     return length;
 }
@@ -627,7 +624,7 @@ size_t Video::write(const uint8_t *buffer, size_t size)
 
     if (!buffer)
     {
-        logNullArgument(getLogger(), function, F("buffer"));
+        logNullArgument(getLogger(), function, (const __FlashStringHelper *)BUFFER_NAME);
         return 0;
     }
     if (size == 0)
