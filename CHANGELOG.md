@@ -586,6 +586,16 @@ date and title.
   the error for a null printer takes it as every other line of `ROM` does.
   The log lines and the bus cycles are unchanged. ComprehensiveVideo takes
   146 bytes less flash, ComprehensiveROM 16; no other sketch changes.
+- **Model1:** the warnings of `begin()` and `activateTestSignal()` hold
+  the words they share once: the names of the lines that read low, the end
+  `; TEST* is activated anyway` and the name of the function. The error of
+  `deactivateTestSignal()` for a bus that a cycle left undriven names the
+  address bus outright, as a cycle makes the data bus writable itself and
+  so never finds it not writable, and `triggerInterrupt()` no longer reads
+  the status register once for nothing before its polls. Every line and
+  every bus cycle is unchanged. Sketches with a logger that take the bus
+  take 106 to 116 bytes less flash, SerialLogger and SupportReport 72 to
+  74, the other sketches that take the bus 6.
 
 ### Docs
 

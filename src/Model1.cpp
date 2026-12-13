@@ -57,7 +57,7 @@ constexpr uint8_t PULL_UP_SETTLE_US = 50;
 
 // What a bus cycle cannot log:
 constexpr uint8_t BUS_WARNING_ADDRESS_UNDRIVEN = 0x10; // The address bus was not writable and was left undriven
-constexpr uint8_t BUS_WARNING_DATA_UNDRIVEN = 0x20;    // The data bus was not writable and was left undriven
+constexpr uint8_t BUS_WARNING_DATA_UNDRIVEN = 0x20;    // The data bus was not writable and was left undriven; never set, as deactivateTestSignal() explains
 constexpr uint8_t BUS_WARNINGS = BUS_WARNING_ADDRESS_UNDRIVEN | BUS_WARNING_DATA_UNDRIVEN;
 
 // Polls of INT_ACK* for the end of an acknowledge while triggerInterrupt()
@@ -198,6 +198,14 @@ void Model1Class::begin(int refreshTimer)
 // flash once
 static const char STEP_FORMAT[] PROGMEM = "Model1: %S(): %S";
 
+// The lines that read low on their pull-up, as the warnings of begin() and
+// activateTestSignal() list them, and the empty text of a line not listed,
+// held in flash once
+static const char TEST_IN_LIST[] PROGMEM = " TEST*";
+static const char WAIT_IN_LIST[] PROGMEM = " WAIT*";
+static const char INT_IN_LIST[] PROGMEM = " INT*";
+static const char NO_TEXT[] PROGMEM = "";
+
 // Log a step of the interface at the debug level, as "Model1: <function>():
 // <event>", both held in flash. Not inlined: its callers would each hold the
 // arguments of the line.
@@ -250,9 +258,9 @@ void Model1Class::_logBeginWarnings()
     if (_warningFlags & (BEGIN_WARNING_TEST_LOW | BEGIN_WARNING_WAIT_LOW | BEGIN_WARNING_INT_LOW))
     {
         _logger->warnF(F("Model1: begin(): read low on the pull-up:%S%S%S; held low by another device, or the Model I is off"),
-                       (_warningFlags & BEGIN_WARNING_TEST_LOW) ? PSTR(" TEST*") : PSTR(""),
-                       (_warningFlags & BEGIN_WARNING_WAIT_LOW) ? PSTR(" WAIT*") : PSTR(""),
-                       (_warningFlags & BEGIN_WARNING_INT_LOW) ? PSTR(" INT*") : PSTR(""));
+                       (_warningFlags & BEGIN_WARNING_TEST_LOW) ? TEST_IN_LIST : NO_TEXT,
+                       (_warningFlags & BEGIN_WARNING_WAIT_LOW) ? WAIT_IN_LIST : NO_TEXT,
+                       (_warningFlags & BEGIN_WARNING_INT_LOW) ? INT_IN_LIST : NO_TEXT);
     }
 
     // Serial1 to 3 that are started, read as they are now: kept by no bit, so
@@ -1206,7 +1214,7 @@ bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls)
     // from there to the release may log. Between two polls they are on.
     // INT_ACK* is read through pinRead(), which is expanded in place, where
     // Model1LowLevel::readINT_ACK() can become a call.
-    uint8_t oldSREG = SREG;
+    uint8_t oldSREG = 0; // Set by the poll that sees the acknowledge; a timeout returns before it is used
     uint16_t polls = 0;
     for (; polls < timeoutPolls; polls++)
     {
@@ -1227,7 +1235,7 @@ bool Model1Class::triggerInterrupt(uint8_t interrupt, uint16_t timeoutPolls)
         if (ILogger::isSet(_logger))
         {
             _logger->errF(F("Model1: triggerInterrupt(): no INT_ACK* within %u polls%S"), timeoutPolls,
-                          _holdsWait() ? PSTR("; WAIT* is active and holds the CPU") : PSTR(""));
+                          _holdsWait() ? PSTR("; WAIT* is active and holds the CPU") : NO_TEXT);
         }
         return false; // CPU did not respond within timeout
     }
@@ -1320,6 +1328,10 @@ bool Model1Class::hasActiveTestSignal() const
     return Model1LowLevel::readTEST() == LOW;
 }
 
+// The end of the warnings of activateTestSignal() that do not refuse the bus,
+// held in flash once
+static const char ACTIVATED_ANYWAY[] PROGMEM = "; TEST* is activated anyway";
+
 // Activate TEST signal and take the bus
 bool Model1Class::activateTestSignal()
 {
@@ -1375,8 +1387,8 @@ bool Model1Class::activateTestSignal()
         if (testLow || waitLow)
         {
             _warningFlags |= TEST_WARNING_LINE_LOW;
-            _logger->warnF(F("Model1: activateTestSignal(): read low on the pull-up:%S%S; held low by another device, or the Model I is off; TEST* is activated anyway"),
-                           testLow ? PSTR(" TEST*") : PSTR(""), waitLow ? PSTR(" WAIT*") : PSTR(""));
+            _logger->warnF(F("Model1: %S(): read low on the pull-up:%S%S; held low by another device, or the Model I is off%S"), function,
+                           testLow ? TEST_IN_LIST : NO_TEXT, waitLow ? WAIT_IN_LIST : NO_TEXT, ACTIVATED_ANYWAY);
         }
     }
 
@@ -1385,7 +1397,7 @@ bool Model1Class::activateTestSignal()
     if (_timer == -1 && ILogger::accepts(_logger, ILogger::LOGGER_LEVEL_WARN) && !(_warningFlags & TEST_WARNING_UNREFRESHED))
     {
         _warningFlags |= TEST_WARNING_UNREFRESHED;
-        _logger->warnF(F("Model1: activateTestSignal(): no memory refresh, so dynamic RAM loses its contents while TEST* is held; begin(1) or begin(2) selects a refresh timer"));
+        _logger->warnF(F("Model1: %S(): no memory refresh, so dynamic RAM loses its contents while TEST* is held; begin(1) or begin(2) selects a refresh timer"), function);
     }
 
     // A low DETECT_5V line does not refuse the bus: the pin is not wired to
@@ -1393,7 +1405,7 @@ bool Model1Class::activateTestSignal()
     if (ILogger::accepts(_logger, ILogger::LOGGER_LEVEL_WARN) && !(_warningFlags & TEST_WARNING_UNPOWERED) && !isPowered())
     {
         _warningFlags |= TEST_WARNING_UNPOWERED;
-        _logger->warnF(F("Model1: activateTestSignal(): DETECT_5V (pin 17) reads low, so the Model I appears to be off, unless pin 17 is not wired to edge pin 39 or this Model I has no +5V there; TEST* is activated anyway"));
+        _logger->warnF(F("Model1: %S(): DETECT_5V (pin 17) reads low, so the Model I appears to be off, unless pin 17 is not wired to edge pin 39 or this Model I has no +5V there%S"), function, ACTIVATED_ANYWAY);
     }
 
     // A CPU in reset runs no machine cycle and so never grants the bus, as
@@ -1501,12 +1513,14 @@ void Model1Class::deactivateTestSignal()
     // Wait to avoid contention
     asmWait(16); // 5 us; the longest machine cycle of the Z80, 6 T states, and the clock after it take about 4 us at 1.77 MHz; the rest is margin
 
-    // What the bus cycles since activateTestSignal() could not log
-    if (_warningFlags & BUS_WARNINGS)
+    // What the bus cycles since activateTestSignal() could not log. Only the
+    // address bus can be found not writable: a cycle makes the data bus
+    // writable, with interrupts off, right before it drives it, so
+    // BUS_WARNING_DATA_UNDRIVEN is never set. Its test in _driveData() stays,
+    // as taking it out moves the strobes of a write cycle.
+    if (_warningFlags & BUS_WARNING_ADDRESS_UNDRIVEN)
     {
-        const uint8_t undriven = _warningFlags & BUS_WARNINGS;
-        ILogger::logErrF(_logger, F("Model1: deactivateTestSignal(): %S bus not writable in a bus cycle and left undriven; what was read or written since activateTestSignal() is not valid"),
-                         (undriven == BUS_WARNINGS) ? PSTR("address and data") : (undriven == BUS_WARNING_ADDRESS_UNDRIVEN) ? PSTR("address") : PSTR("data"));
+        ILogger::logErrF(_logger, F("Model1: deactivateTestSignal(): address bus not writable in a bus cycle and left undriven; what was read or written since activateTestSignal() is not valid"));
         _warningFlags &= (uint16_t)~BUS_WARNINGS;
     }
 
