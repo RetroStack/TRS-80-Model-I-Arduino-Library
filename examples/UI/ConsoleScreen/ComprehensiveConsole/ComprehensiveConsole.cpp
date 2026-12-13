@@ -315,7 +315,7 @@ void ComprehensiveConsole::_runPagingDemo()
     _printTag(0x841F, F("PAGING: ")); // Light blue
     print(F("Step "));
     print(_pagingStep);
-    println(F(" - Demonstrating paging control"));
+    println(F(" of 20"));
 
     if (_pagingStep >= 20)
     {
@@ -356,9 +356,9 @@ void ComprehensiveConsole::_runColorDemo()
     uint8_t colorIndex = _messageCount % 7;
 
     _printTag(colors[colorIndex], F("COLOR: "));
-    print(F("Demonstrating color #"));
+    print(F("#"));
     print(colorIndex + 1);
-    print(F(" - RGB value: 0x"));
+    print(F(" RGB565 0x"));
     print(colors[colorIndex], HEX);
     println();
 }
@@ -408,9 +408,12 @@ void ComprehensiveConsole::_updateSensorData()
     }
 }
 
+// The five values in columns of 8, from the first column: with a timestamp
+// in front, the fifth would not fit a line of 53 columns, as on a 320x240
+// display
 void ComprehensiveConsole::_addFormattedData()
 {
-    _printTag(0x07E0, F("DATA: ")); // Green
+    setTextColor(0xFFFF); // White
     for (int i = 0; i < 5; i++)
     {
         print(F("S"));
@@ -466,14 +469,18 @@ void ComprehensiveConsole::_showColorPalette()
         {0x07FF, F("Cyan")},
         {0xFFFF, F("White")}};
 
+    // Four colors on the first row and three on the second, so that no row
+    // breaks on a 320x240 display
     for (int i = 0; i < 7; i++)
     {
         setTextColor(colors[i].color);
         print(F("# "));
         print(colors[i].name);
-        print(F(" "));
+        if (i == 3 || i == 6)
+            println();
+        else
+            print(F(" "));
     }
-    println();
 
     // Text on a background color of its own. One color alone puts the text
     // on the console background again.

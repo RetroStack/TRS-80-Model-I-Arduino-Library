@@ -140,6 +140,15 @@ date and title.
   follows. `ConsoleScreen` takes 102 bytes and `LoggerScreen` 120, one
   more each; sketches with a console grow by 70 to 96 bytes of flash.
   Bench check owed.
+- **Examples:** `ComprehensiveConsole` broke lines in the middle of a
+  word on a 320x240 display, where a line holds 53 columns: the fifth
+  value of every Data Stream line went to a row of its own behind the
+  timestamp and the tag, so the tab columns the sketch teaches never
+  showed, and the Color Demo lines, the palette and the Paging Demo lines
+  from 100 s on ran past the edge. The data line now starts with the
+  values, in columns of 8; a color line reads `#3 RGB565 0x841F`, a
+  paging step `Step 12 of 20`, and the palette takes two rows. The sketch
+  takes 28 bytes less flash.
 
 ### Added
 

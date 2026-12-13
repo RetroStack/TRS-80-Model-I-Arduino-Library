@@ -22,11 +22,11 @@ The demo console has a very dark blue background and a tab size of 8. Shortly af
 | --- | --- | --- |
 | Welcome | 2 s | The list of modes when entered, then a counter and whether auto-mode is on |
 | System Log | 1.5 s | Four made-up log lines in turn, as `[INFO]`, `[WARN]`, `[DBUG]` and `[ERR ]` in the colors `LoggerScreen` gives these levels |
-| Data Stream | 0.8 s | Five simulated sensor values, separated by tabs |
+| Data Stream | 0.8 s | Five simulated sensor values in columns that tabs line up, from the first column and without a timestamp, so that all five fit one line of a 320x240 display |
 | Interactive | 3 s | A waiting line, and every third time the uptime, message count and mode number |
-| Paging Demo | 1 s | The list of paging modes when entered; then it switches to `PAGING_WAIT_BUTTON` and counts steps up to 10, then to `PAGING_WAIT_TIMEOUT` with a timeout of 3 seconds and counts on to 20, switches back and starts over |
+| Paging Demo | 1 s | The list of paging modes when entered; then it switches to `PAGING_WAIT_BUTTON` and counts steps, `Step 3 of 20`, up to 10, then to `PAGING_WAIT_TIMEOUT` with a timeout of 3 seconds and counts on to 20, switches back and starts over |
 | Performance | 2 s | Messages per second and the total |
-| Color Demo | 1.2 s | Seven colors and a text in black on yellow when entered, then one line per color with its RGB565 value |
+| Color Demo | 1.2 s | Seven colors on two lines and a text in black on yellow when entered, then one line per color with its RGB565 value, `#3 RGB565 0x841F` |
 
 - The intro, and the heading and first text of every mode, are written under `PAGING_WAIT_BOTH`, the default: a page they fill waits five seconds or for a button, so that they can be read on a small display too.
 - The lines that follow use `PAGING_AUTO_CLEAR`: a full page stays until the next line arrives and is then cleared. In the paging demo a full page waits with the prompt `[Any] Next` up to step 10, and from step 11 for three seconds with a countdown. The paging demo shortens the timeout; every mode sets the five seconds again for its first text.
