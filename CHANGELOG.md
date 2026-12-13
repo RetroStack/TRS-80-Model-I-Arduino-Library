@@ -27,6 +27,17 @@ date and title.
   `docs/TESTMod.md` says so. Every sketch that takes the bus grows by 16
   to 20 bytes of flash, one with a logger on `Model1` by 106 to 114;
   SimpleModel1 takes 5,940. Bench check owed.
+- **Examples:** `ROMDumper` waits for the Model I as the other Model1
+  examples do. It read pin 17 once as it started and refused while it read
+  LOW, so under the power order, with the Model I switched on after the
+  Arduino, it dumped nothing until a reset. It now waits up to 10 seconds
+  for pin 17 to read HIGH and 2 seconds more while the Model I starts up.
+  Where pin 17 still reads LOW after the 10 seconds it refuses, now 10
+  seconds later and with `Pin 17 still reads LOW`, where the other
+  examples take the bus all the same: a dump of a Model I that is off
+  would replace the files with the bytes of an empty bus. `CHECK_POWER =
+  false` still skips the check, and the wait with it. The sketch grows by
+  126 bytes of flash. Bench check owed.
 
 ### Fixed
 

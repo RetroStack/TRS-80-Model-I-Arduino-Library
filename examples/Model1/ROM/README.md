@@ -32,7 +32,7 @@ The three sketches only read from the Model I.
 
 - Arduino Mega 2560. The library compiles for no other board.
 - A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../docs/PinMapping.md).
-- For ROMDumper, the M1Shield with an SD card in its slot.
+- For ROMDumper, the M1Shield with an SD card in its slot, and the provider of its display selected if one is fitted.
 - Serial Monitor at 115200 baud.
 
 SimpleROM and ComprehensiveROM keep the TEST signal active for as long as they run, ROMDumper for its six dumps; the signal holds the Model I's CPU off the bus. All three call `Model1.begin(2)` and define `ISR(TIMER2_COMPA_vect)`, so the Model I's dynamic RAM is refreshed in that time.

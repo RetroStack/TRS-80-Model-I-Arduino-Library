@@ -1,13 +1,13 @@
 # ROMDumper Example
 
-Writes the system ROMs of the Model I to the SD card in the M1Shield: `ROMS.BIN` with all four and `ROMA.BIN` to `ROMD.BIN` with one each, and the video memory to `VIDEO.BIN`. Each outcome is printed on Serial. The sketch refuses to take the bus while the Model I appears to be off.
+Writes the system ROMs of the Model I to the SD card in the M1Shield: `ROMS.BIN` with all four and `ROMA.BIN` to `ROMD.BIN` with one each, and the video memory to `VIDEO.BIN`. Each outcome is printed on Serial. The sketch waits up to 10 seconds for the Model I to be switched on, and refuses to take the bus if it still appears to be off then.
 
 ## What You'll Learn
 
 - How to write all ROMs to one file with `dumpAllROMsToSDF()` and one ROM to a file with `dumpROMToSD()`
 - How to write any range of memory to a file with `Model1.dumpMemoryToSDF()`, here the video memory
 - Why a sketch that writes to the card includes `SDCard.h`, also when it calls no `SDCard` method itself
-- How to check `Model1.isPowered()` before the bus is taken, and refuse when it reads false
+- How to wait for `Model1.isPowered()` before the bus is taken, and refuse when it still reads false
 - How to hold the TEST signal for a dump with the Model I's RAM refreshed by timer 2
 - How to keep the log of the dumps to their outcome with `setMinimumLevel()`
 
@@ -17,13 +17,25 @@ The sketch includes `SDCard.h`. It calls no `SDCard` method itself, but the incl
 
 `setup()` sets the `SerialLogger` to the info level and gives it to `M1Shield` and `Model1`, then starts the shield with the selected display provider. An SPI panel shares SCK and MOSI with the SD card; once started it holds its chip select high, so it takes no part in the card's traffic. The dump does not need the display, and a display that fails to start is reported and passed over.
 
-When `Model1.isPowered()` reads false, the sketch prints why and stops without taking the bus:
+It then waits for the Model I as the other Model1 examples do, since under the [Power Order](../../../../docs/PinMapping.md#power-order) the Arduino is switched on first: while `Model1.isPowered()` reads false, it waits up to 10 seconds for it to read true, and 2 seconds more once it does, while the Model I starts up. Where the other examples take the bus after the 10 seconds all the same, this sketch prints why and stops without taking it: a Model I that is off holds no ROM, and its dump would replace the files on the card with the bytes of an empty bus.
 
 ```cpp
     if (CHECK_POWER && !Model1.isPowered())
     {
-        Serial.println(F("Pin 17 reads LOW: the Model I appears to be off, unless pin 17 is not wired to edge pin 39 or this Model I has no +5V there. Nothing is dumped; switch the Model I on and press reset."));
-        return;
+        Serial.println(F("Pin 17 reads LOW: waiting up to 10 s for the Model I to be switched on"));
+        for (uint8_t i = 0; i < 100 && !Model1.isPowered(); i++)
+        {
+            delay(100);
+        }
+        if (Model1.isPowered())
+        {
+            delay(2000);
+        }
+        else
+        {
+            Serial.println(F("Pin 17 still reads LOW: the Model I appears to be off, unless pin 17 is not wired to edge pin 39 or this Model I has no +5V there. Nothing is dumped; switch the Model I on and press reset."));
+            return;
+        }
     }
 ```
 
@@ -45,12 +57,12 @@ For each ROM file the library logs two lines, one from `Model1` with the bytes, 
 - **A file that exists is replaced**, so a file always holds one dump. A dump that fails part way has already removed the old file, and what it wrote up to then stays on the card.
 - **A Model I without a ROM D** still gets `ROMD.BIN` and the last 1024 bytes of `ROMS.BIN`: the empty slot reads the same byte, 0xFF or 0x00, at every address.
 - **Without a card** every dump fails after about four seconds: the card is mounted again for each dump, and with a logger the reason is asked for as well. The first log line of each dump says `cannot mount the SD card (no card)`.
-- **On a Model I that has no +5V on edge pin 39**, `isPowered()` reads false while the machine runs. Set `CHECK_POWER` at the top of the sketch to `false` there; [Power Detection](../../../../docs/Model1.md#power-detection) says which board revisions supply it.
+- **On a Model I that has no +5V on edge pin 39**, `isPowered()` reads false while the machine runs. Set `CHECK_POWER` at the top of the sketch to `false` there: the sketch then neither waits nor refuses. [Power Detection](../../../../docs/Model1.md#power-detection) says which board revisions supply it.
 
 ## Hardware Requirements
 
 - Arduino Mega 2560. The library compiles for no other board.
-- M1Shield with an SD card formatted as FAT16 or FAT32 in its slot, and a display. Select its provider at the top of the sketch: uncomment exactly one and comment out the rest.
+- M1Shield with an SD card formatted as FAT16 or FAT32 in its slot. A display is not needed; if one is fitted, select its provider at the top of the sketch (uncomment exactly one and comment out the rest), so that an SPI panel stays off the card's bus.
 - A TRS-80 Model I that is switched on, connected through the M1Shield. Connect it only while both machines are off, and switch them on in the [Power Order](../../../../docs/PinMapping.md#power-order).
 - Serial Monitor at 115200 baud.
 
