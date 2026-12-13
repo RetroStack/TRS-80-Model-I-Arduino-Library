@@ -436,6 +436,13 @@ date and title.
   SDCardLogger takes 30 bytes more flash and 8 less SRAM,
   ComprehensiveBinaryFileViewer 94 bytes more flash, SimpleTextFileViewer
   76.
+- **ComprehensiveFileBrowser:** the sketch passed its `F()` extensions to
+  `addTextExtension()`, which takes them through its `String` form, where
+  the library names `addTextExtensionF()` as the form for `F()` and its
+  page uses it; it calls `addTextExtensionF()` now, as its README shows.
+  Its Serial list named four of its six configurations otherwise than the
+  menu rows; each line now starts with the name of its row. The sketch
+  takes 158 bytes less flash.
 
 ### Added
 

@@ -78,11 +78,11 @@ Screen *FileBrowserMenu::_getSelectedMenuItemScreen(int index)
         if (browser != nullptr)
         {
             browser->clearTextExtensions();
-            browser->addTextExtension(F("cfg"));
-            browser->addTextExtension(F("ini"));
-            browser->addTextExtension(F("cnf"));
-            browser->addTextExtension(F("log"));
-            browser->addTextExtension(F("txt"));
+            browser->addTextExtensionF(F("cfg"));
+            browser->addTextExtensionF(F("ini"));
+            browser->addTextExtensionF(F("cnf"));
+            browser->addTextExtensionF(F("log"));
+            browser->addTextExtensionF(F("txt"));
         }
         break;
 
@@ -94,9 +94,9 @@ Screen *FileBrowserMenu::_getSelectedMenuItemScreen(int index)
         if (browser != nullptr)
         {
             browser->clearTextExtensions();
-            browser->addTextExtension(F("txt"));
-            browser->addTextExtension(F("md"));
-            browser->addTextExtension(F("doc"));
+            browser->addTextExtensionF(F("txt"));
+            browser->addTextExtensionF(F("md"));
+            browser->addTextExtensionF(F("doc"));
         }
         break;
 

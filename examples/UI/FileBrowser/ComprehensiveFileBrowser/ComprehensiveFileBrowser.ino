@@ -79,10 +79,10 @@ void setup()
     Serial.println(F("FileBrowser menu loaded and ready!"));
     Serial.println();
     Serial.println(F("Example Configurations:"));
-    Serial.println(F("1. Basic root browsing - Full SD card access"));
-    Serial.println(F("2. Restricted browsing - Limited to /logs directory"));
-    Serial.println(F("3. Pre-selection - Opens /data and highlights config.txt"));
-    Serial.println(F("4. Custom types - Additional file extensions for text viewer"));
+    Serial.println(F("1. Whole card - The whole SD card"));
+    Serial.println(F("2. Logs - Confined to /logs"));
+    Serial.println(F("3. Data - Opens /data with config.txt selected"));
+    Serial.println(F("4. Text types - cfg, ini, cnf, log and txt open as text"));
     Serial.println(F("5. Docs folder - Confined to /docs; txt, md and doc open as text"));
     Serial.println(F("6. Text only - A subclass that lists folders and .txt/.log files"));
     Serial.println();

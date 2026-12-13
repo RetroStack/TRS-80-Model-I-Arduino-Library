@@ -6,7 +6,7 @@ A menu of six `FileBrowser` configurations: the whole card, a browser confined t
 
 - How to confine a browser to a folder
 - How to start a browser with a file selected
-- How to choose which extensions open in the text viewer with `clearTextExtensions()` and `addTextExtension()`
+- How to choose which extensions open in the text viewer with `clearTextExtensions()` and `addTextExtensionF()`
 - How to open a browser from a menu and give it the way back with `setBackScreen()`
 - How to narrow the listing with a subclass that overrides `_isValidFile()`, and bring the subclass back from a file viewer with `_setBrowserFactory()`
 
@@ -64,9 +64,9 @@ The list of text extensions is emptied and filled again:
 
 ```cpp
 browser->clearTextExtensions();
-browser->addTextExtension(F("txt"));
-browser->addTextExtension(F("md"));
-browser->addTextExtension(F("doc"));
+browser->addTextExtensionF(F("txt"));
+browser->addTextExtensionF(F("md"));
+browser->addTextExtensionF(F("doc"));
 ```
 
 A subclass narrows the listing. `_isValidFile()` is asked for each file of a folder that is listed; folders are always listed:
