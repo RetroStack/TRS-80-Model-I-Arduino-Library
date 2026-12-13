@@ -91,6 +91,19 @@ date and title.
   the card in the slot refuses now leaves every mount failing until reset
   also in a sketch without a logger, as `docs/SDCard.md` describes.
   ROMDumper grows by 32 bytes of flash. Bench check owed.
+- **Video:** `video.print(code, true)` with the code in a `uint8_t` or an
+  `int`, such as `video.print(0x80, true)`, wrote the number of the code
+  in decimal, `128`, where the raw form writes the code itself. The call
+  matched `print(char, bool)` and the number forms of `Print` equally
+  well; avr-g++ took `Print`'s, with `true` as base 1, and only warned,
+  which the Arduino IDE hides at its default setting. `Video` now has
+  inline `print(uint8_t, bool)` and `print(int, bool)`, which take the raw
+  form, and `print(char, int)`, which writes the number of a character in
+  a base as `Print` did, so that `video.print('A', HEX)` still writes `41`
+  and no longer draws the warning. A sketch that printed a code this way
+  now gets the character where it got its number. A `long` or an
+  `unsigned int` with `true` still goes to `Print`. The forms are inline
+  and change no example.
 
 ### Added
 

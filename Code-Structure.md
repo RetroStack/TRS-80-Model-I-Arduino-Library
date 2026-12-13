@@ -758,6 +758,9 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `using Print::write` // Keep write(const char*) and write(const char*, size_t) of Print beside the two above, which hide them
 - `size_t write(unsigned long n)`, `size_t write(long n)`, `size_t write(unsigned int n)`, `size_t write(int n)` // Write the low byte of a number, or a character, as one character, as Serial does; with them write(0) is a byte; 0 if refused
 - `bool print(const char character, bool raw)` // Print character: raw=true writes it as a code as it is, false converts it from the local character set and lets control characters move the cursor; false if refused
+- `bool print(uint8_t code, bool raw)` // Print a code held in a uint8_t as print(char, bool) does: print(code, true) writes the code, not its number
+- `bool print(int code, bool raw)` // Print the low byte of an int as print(char, bool) does: print(0x80, true) writes the code, not its number
+- `size_t print(char character, int base)` // Print the number of a character in a base, as Print does: print('A', HEX) writes 41
 - `bool print(uint8_t x, uint8_t y, const char* str)` // Print string at specific coordinates; false if refused
 - `bool print(uint8_t x, uint8_t y, String str)` // Print String object at specific coordinates; false if refused
 - `bool printF(uint8_t x, uint8_t y, const __FlashStringHelper* str)` // Print FlashString at specific coordinates, read from flash as it is written; false if refused

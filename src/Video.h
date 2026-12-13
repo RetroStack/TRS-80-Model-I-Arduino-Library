@@ -107,6 +107,9 @@ public:
     size_t write(int n) { return write((uint8_t)n); }           // Write the low byte of an int, or a character, as one character; 0 if refused
 
     bool print(const char character, bool raw);                                // Print character: raw=true writes it as a code as it is, false converts it from the local character set and lets control characters move the cursor; false if refused
+    bool print(uint8_t code, bool raw) { return print((char)code, raw); }      // Print a code held in a uint8_t as print(char, bool) does: print(code, true) writes the code, not its number
+    bool print(int code, bool raw) { return print((char)code, raw); }          // Print the low byte of an int as print(char, bool) does: print(0x80, true) writes the code, not its number
+    size_t print(char character, int base) { return Print::print((int)character, base); } // Print the number of a character in a base, as Print does: print('A', HEX) writes 41
     bool print(uint8_t x, uint8_t y, const char *str);                         // Print string at specified position; false if refused
     bool print(uint8_t x, uint8_t y, String str);                              // Print Arduino String object at specified position; false if refused
     bool printF(uint8_t x, uint8_t y, const __FlashStringHelper *str);         // Print FlashString (F() macro) at specified position, read from flash as it is written; false if refused

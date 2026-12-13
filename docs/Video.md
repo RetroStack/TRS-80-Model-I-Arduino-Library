@@ -46,6 +46,9 @@ The `Video` class provides comprehensive control over the TRS-80 Model I video R
   - [getAbsoluteY](#uint8_t-getabsoluteyuint8_t-y-const)
 - [Text Output Methods](#text-output-methods)
   - [print (character with raw flag)](#bool-printconst-char-character-bool-raw)
+  - [print (code in a uint8_t with raw flag)](#bool-printuint8_t-code-bool-raw)
+  - [print (code in an int with raw flag)](#bool-printint-code-bool-raw)
+  - [print (character as a number in a base)](#size_t-printchar-character-int-base)
   - [print (positioned string)](#bool-printuint8_t-x-uint8_t-y-const-char-str)
   - [print (positioned String object)](#bool-printuint8_t-x-uint8_t-y-string-str)
   - [printF (positioned FlashString)](#bool-printfuint8_t-x-uint8_t-y-const-__flashstringhelper-str)
@@ -420,6 +423,20 @@ The control characters of text that is not raw:
 | `\r`, 0   | Ignored                                                                                    |
 
 A tab writes its spaces as printed spaces, one after the other, and the first space that is refused ends the tab with `false`, logged under the method that printed the tab.
+
+### `bool print(uint8_t code, bool raw)`
+
+Prints a code held in a `uint8_t`, such as a graphics code from 0x80 to 0xBF, as `print(char, bool)` does: `video.print(code, true)` writes the code itself. It returns what that form returns.
+
+The form exists because a `uint8_t` with `true` matches `print(char, bool)` and the number forms of `Print` equally well. Without it, avr-g++ takes `Print`'s, with `true` as base 1, which `Print` writes in decimal, so the screen shows `128` for the code 0x80. The compiler only warns that the call is ambiguous, and the Arduino IDE hides that warning at its default setting.
+
+### `bool print(int code, bool raw)`
+
+Prints the low byte of an `int` as `print(char, bool)` does, so that a literal or an expression such as `video.print(0x80, true)` or `video.print(code | 0x01, true)` writes the code and not its number in decimal, for the same reason. A `long` or an `unsigned int` with `true` still reaches the number forms of `Print`: pass it as `(uint8_t)` or `(char)`, or write the codes with [`writeRaw()`](#bool-writerawuint8_t-x-uint8_t-y-const-uint8_t-data-uint16_t-length).
+
+### `size_t print(char character, int base)`
+
+Prints the number of a character in a base, as `Print` does for an `int`: `video.print('A', HEX)` writes `41`, `video.print('A')` the character. That is the form avr-g++ takes without it as well; this one only keeps the call from being ambiguous beside `print(char, bool)`.
 
 ### `bool print(uint8_t x, uint8_t y, const char* str)`
 
