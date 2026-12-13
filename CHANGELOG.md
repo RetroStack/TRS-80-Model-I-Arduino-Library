@@ -117,6 +117,18 @@ date and title.
   `[M]Up`, `[^v]Retry` and `[S]Retry` stay to the last. The line under an
   empty top folder of a `FileBrowser` follows the same rule. Every sketch
   with a screen grows by 262 to 306 bytes of flash. Bench check owed.
+- **Screens:** the hints under an error message on a display without a
+  footer did not follow a back screen set while a notification showed:
+  the notification was drawn again in place of the footer and the line
+  kept its hints, also after the notification had gone. Nor where a
+  second display, which a pass draws before the primary one, took the
+  change first. `_refreshFooter()` now compares each such display with
+  the hints its line shows and draws the line also under a notification,
+  which it draws again over the bottom rows. The line under an empty top
+  folder of a `FileBrowser` on a small display follows a back screen set
+  while it shows at once, where it waited for the next drawing of the
+  rows. Sketches with a screen grow by 56 to 70 bytes of flash, the two
+  `FileBrowser` examples by 126.
 
 ### Added
 

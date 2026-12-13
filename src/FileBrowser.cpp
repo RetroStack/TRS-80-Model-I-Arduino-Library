@@ -1455,7 +1455,7 @@ void FileBrowser::_drawContent()
     if (!_isLoading)
     {
         MenuScreen::_drawContent();
-        _drawEmptyTopHints();
+        _drawEmptyTopHints(false);
         return;
     }
 
@@ -1467,16 +1467,16 @@ void FileBrowser::_drawContent()
 // empty or that no file matches, in the column of its text, where the
 // content area has room for the line. A folder below the top has the entry
 // for the folder above, so only a top folder lists no entry at all. The line
-// is drawn with the rows: hints that change while the rows stay, as for a
-// back screen set while the folder is shown, show with their next drawing.
-void FileBrowser::_drawEmptyTopHints()
+// is drawn with the rows, and by _drawFooter() over a cleared line when the
+// hints change while the rows stay, as for a back screen set meanwhile.
+void FileBrowser::_drawEmptyTopHints(bool clear)
 {
     if (!isSmallDisplay() || _getFooterHeight() != 0 || _isLoading || _hasErrorState() || _fileCount != 0)
         return;
 
     const uint16_t top = _getContentTop();
     _drawHintLine(_getFooterHints(), (uint16_t)(_getContentLeft() + UI_CHAR_WIDTH), (uint16_t)(top + ROW_SMALL_HEIGHT + 1),
-                  saturatingSubtract(_getContentWidth(), UI_CHAR_WIDTH), (uint16_t)(top + _getContentHeight()), false, false);
+                  saturatingSubtract(_getContentWidth(), UI_CHAR_WIDTH), (uint16_t)(top + _getContentHeight()), false, clear);
 }
 
 // The hints for the state the browser is in: none while the card is read,
@@ -1487,10 +1487,18 @@ UIHintSet FileBrowser::_getFooterHints() const
     return fileBrowserHints(_isLoading, _canReadAgain(), hasBackScreen(), _getMenuHints(), _hasEntryAbove());
 }
 
-// Draw the footer with the hints for the state the browser is in
+// Draw the footer with the hints for the state the browser is in. On a
+// target without a footer the line under an empty top folder shows them, and
+// follows when they change, as the line under an error does.
 void FileBrowser::_drawFooter()
 {
-    _drawFooterHints(_getFooterHints());
+    const UIHintSet hints = _getFooterHints();
+    const bool isChanged = (hints != _footerHints);
+    _drawFooterHints(hints);
+    if (isChanged)
+    {
+        _drawEmptyTopHints(true);
+    }
 }
 
 // The row that says a folder is empty is a message, not a file

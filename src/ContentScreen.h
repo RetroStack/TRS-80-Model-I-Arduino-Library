@@ -35,7 +35,7 @@ struct ListPosition
 // Template base class providing structured screen layouts
 class ContentScreen : public Screen
 {
-    friend class FileBrowser; // Calls _drawHintLine()
+    friend class FileBrowser; // Calls _drawHintLine() and compares its hints with _footerHints
 
 public:
     // Where the menu button goes back to: a factory, not a screen pointer, because setScreen() deletes the current screen before it opens the next.

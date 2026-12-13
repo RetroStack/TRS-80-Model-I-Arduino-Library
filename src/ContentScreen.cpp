@@ -1623,17 +1623,28 @@ void ContentScreen::_refreshFooter()
     if (!isActive())
         return;
 
-    _drawOnEveryTarget([this]
+    // A target without a footer shows the hints on a line in the content
+    // area. It compares them with the set its line shows, the one before this
+    // pass, as _syncFooterHints() does: a target drawn before it would
+    // otherwise have taken the change for it. The line follows also while a
+    // notification shows, which is drawn again over the bottom rows.
+    const UIHintSet shownHints = _footerHints;
+    _drawOnEveryTarget([this, shownHints]
                        {
                            Adafruit_GFX &gfx = M1Shield.getGFX();
                            gfx.startWrite();
+                           const bool hasFooter = (_getFooterHeight() != 0);
+                           if (!hasFooter)
+                           {
+                               _footerHints = shownHints;
+                           }
+                           if (!hasFooter || !_notificationActive)
+                           {
+                               _drawFooter();
+                           }
                            if (_notificationActive)
                            {
                                _drawNotification();
-                           }
-                           else
-                           {
-                               _drawFooter();
                            }
                            gfx.endWrite();
                        });

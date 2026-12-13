@@ -761,6 +761,31 @@ static void testBrowserRoot()
     checkText(printedOn(takeCalls(), 'A', 10), "[M]Back [S]Retry", "a back screen set while the error shows puts its hint on the line at once");
     small->refreshMenu();
     checkText(printedOn(takeCalls(), 'A', 10), "No SD card|[M]Back [S]Retry", "and content drawn again alone has the line as well");
+
+    // The line follows while a notification shows, which stays over the
+    // bottom rows, and keeps its hints when the notification goes
+    small = openBrowser("/GAMES");
+    small->refresh();
+    small->notify("Insert a card", 60000);
+    takeCalls();
+    small->setBackScreen([](void *) -> Screen * { return nullptr; });
+    checkText(printedOn(takeCalls(), 'A', 10), "[M]Back [S]Retry|Insert a card", "a back screen set while a notification shows puts its hint on the line, and the notification is drawn again over it");
+    small->dismissNotification();
+    checkText(printedOn(takeCalls(), 'A', 10), "No SD card|[M]Back [S]Retry", "and the line keeps it once the notification is gone");
+
+    // A second display that the pass draws before the primary one takes the
+    // change of the hints first; the line on the primary follows all the same
+    small = openBrowser("/GAMES");
+    FakeDisplay wide("B", 320, 240, false);
+    DisplayRenderTarget wideTarget(wide);
+    M1Shield.addDisplay(wideTarget, 5, 6, -1);
+    small->refresh();
+    takeCalls();
+    small->setBackScreen([](void *) -> Screen * { return nullptr; });
+    const std::string both = takeCalls();
+    checkText(printedOn(both, 'A', 10), "[M]Back [S]Retry", "with a second display drawn first, the line on the primary display follows a back screen set as well");
+    CHECK(both.find("B print \"[M] Back\"") != std::string::npos, "and the footer of the second display names it");
+    M1Shield.getRenderManager().removeRenderTarget(&wideTarget);
     startShield("A", 320, 240);
     browser = openBrowser("/GAMES");
     browser->refresh();
@@ -1577,12 +1602,37 @@ static void testBrowserEmptyTopSmall()
         browser->refresh();
         CHECK(holds(takeCalls(), "print \"[M]Back [S]Retry\""), (size + ": with a back screen the line names MENU as well").c_str());
 
+        browser = openBrowser("/", false);
+        browser->refresh();
+        takeCalls();
+        browser->setBackScreen([](void *) -> Screen * { return nullptr; });
+        const std::string set = takeCalls();
+        const size_t cleared = set.find("A fillRect " + std::to_string(hintX) + " " + std::to_string(hintY) + " ");
+        CHECK(cleared != std::string::npos && set.find("print \"[M]Back [S]Retry\"", cleared) != std::string::npos, (size + ": a back screen set while the folder shows puts MENU on the line at once, over the line cleared").c_str());
+        browser->refresh();
+        CHECK(countOf(takeCalls(), "[M]Back [S]Retry") == 1, (size + ": and a frame drawn afterwards draws the line once").c_str());
+
         loadCard();
         browser = openBrowser("/GAMES/ADVENT", false);
         browser->refresh();
         const std::string below = takeCalls();
         CHECK(holds(below, "print \"Folder is empty\"") && !holds(below, "Retry") && !holds(below, "[S]"), (size + ": an empty folder below the top, with its entry for the folder above, has no line of hints").c_str());
     }
+
+    // A small display beside a large one: its line follows a back screen set
+    // while the empty top folder shows
+    startShield("A", 320, 240);
+    fakeCard().erase();
+    fakeCard().inserted = true;
+    FakeDisplay mirror("B", 128, 64, true);
+    DisplayRenderTarget mirrorTarget(mirror);
+    M1Shield.addDisplay(mirrorTarget, 5, 6, -1);
+    BrowserProbe *wide = openBrowser("/", false);
+    wide->refresh();
+    takeCalls();
+    wide->setBackScreen([](void *) -> Screen * { return nullptr; });
+    CHECK(holds(takeCalls(), "B print \"[M]Back [S]Retry\""), "a 128x64 display beside a 320x240 one puts MENU on the line of an empty top folder at once");
+    M1Shield.getRenderManager().removeRenderTarget(&mirrorTarget);
 
     startShield("A", 128, 64, true);
     loadCard();
