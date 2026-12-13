@@ -113,7 +113,7 @@ void demonstrateAdvancedMemoryOperations()
     // uint16ToHex() and uint8ToHex() write a value as four or two hex
     // digits, padded with zeros
     char hex[5]; // Up to four hex digits and the terminating zero
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < (int)(sizeof(testAddresses) / sizeof(testAddresses[0])); i++)
     {
         Serial.print(F("Testing "));
         Serial.print(regionNames[i]);
@@ -277,7 +277,7 @@ void demonstrateInterruptOperations()
 
     const uint8_t restartOpcodes[] = {0xD7, 0xDF, 0xE7, 0xEF, 0xF7, 0xFF}; // RST 10H to RST 38H
 
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < (int)sizeof(restartOpcodes); i++)
     {
         reportInterrupt(restartOpcodes[i]);
 

@@ -639,6 +639,13 @@ date and title.
   out, and `findEnabledIndex()` starts from `clampIndex()`. The layout and
   the selection are unchanged. The hex viewer examples take 8 and 14 bytes
   less flash, the `FileBrowser` examples 10.
+- **Examples:** ComprehensiveCassette, ComprehensiveModel1,
+  ComprehensiveRAM, SimpleModel1 and SimpleRAM count their arrays with
+  `sizeof` instead of writing out their lengths, as their neighbours do,
+  and ComprehensiveCassette names its pseudo-random melody's 16 notes
+  once; their output and code are unchanged. ComprehensiveKeyboard drops
+  `updateModifierState()`, which could no longer change anything since
+  each scan sets the state of SHIFT first, and takes 24 bytes less flash.
 
 ### Docs
 

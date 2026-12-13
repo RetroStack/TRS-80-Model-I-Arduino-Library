@@ -167,10 +167,10 @@ void demonstrateDRAMRefresh()
     // Write test pattern
     uint16_t startAddr = M1_RAM_START;
     uint8_t testPattern[] = {0x55, 0xAA, 0xFF, 0x00, 0x33, 0xCC};
-    uint8_t originalValues[6];
+    uint8_t originalValues[sizeof(testPattern)];
 
     Serial.println(F("Writing test pattern..."));
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < (int)sizeof(testPattern); i++)
     {
         // Keep the byte the Model 1 has at this address
         originalValues[i] = Model1.readMemory(startAddr + i);
@@ -186,7 +186,7 @@ void demonstrateDRAMRefresh()
     Serial.println(F("Verifying data integrity:"));
     bool dataIntact = true;
 
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < (int)sizeof(testPattern); i++)
     {
         uint8_t readValue = Model1.readMemory(startAddr + i);
         char hex[5]; // Up to four hex digits and the terminating zero
@@ -218,7 +218,7 @@ void demonstrateDRAMRefresh()
     }
 
     // Put the Model 1's own bytes back
-    Model1.writeMemory(startAddr, originalValues, 6);
+    Model1.writeMemory(startAddr, originalValues, sizeof(originalValues));
 
     Model1.deactivateTestSignal();
     Serial.println();

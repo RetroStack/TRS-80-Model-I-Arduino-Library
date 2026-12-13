@@ -139,15 +139,16 @@ void demonstrateMemoryBlockOperations()
 
     // Write data array
     uint8_t testData[] = {'H', 'E', 'L', 'L', 'O'};
+    const uint8_t testDataLength = sizeof(testData);
     Serial.println(F("Writing 'HELLO' to video memory..."));
-    Model1.writeMemory(baseAddress, testData, 5);
+    Model1.writeMemory(baseAddress, testData, testDataLength);
 
     // Read back the data
-    uint8_t *readData = Model1.readMemory(baseAddress, 5);
+    uint8_t *readData = Model1.readMemory(baseAddress, testDataLength);
     Serial.print(F("Read back: "));
     if (readData)
     {
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < testDataLength; i++)
         {
             Serial.print((char)readData[i]);
         }

@@ -195,7 +195,7 @@ void demonstrateAdvancedSoundGeneration()
     int testFrequencies[] = {100, 200, 440, 880, 1000, 2000, 4000};
     const __FlashStringHelper *noteNames[] = {nullptr, nullptr, F("A4"), F("A5"), nullptr, nullptr, nullptr};
 
-    for (int i = 0; i < 7; i++)
+    for (uint8_t i = 0; i < sizeof(testFrequencies) / sizeof(testFrequencies[0]); i++)
     {
         Serial.print(F("Playing "));
         Serial.print(testFrequencies[i]);
@@ -229,7 +229,7 @@ void demonstrateAdvancedSoundGeneration()
     int chordNotes[] = {NOTE_C4, NOTE_E4, NOTE_G4}; // C major chord
     float chordDurations[] = {0.1, 0.1, 0.1};
 
-    cassette.playSong(chordNotes, chordDurations, 3, 200); // Fast tempo for chord effect
+    cassette.playSong(chordNotes, chordDurations, sizeof(chordNotes) / sizeof(chordNotes[0]), 200); // Fast tempo for chord effect
     delay(500);
 }
 
@@ -501,26 +501,27 @@ void demonstrateCustomMelodyGeneration()
     int pentatonic[] = {NOTE_C4, NOTE_D4, NOTE_E4, NOTE_G4, NOTE_A4, NOTE_G4, NOTE_E4, NOTE_D4};
     float pentatonicDur[] = {0.25, 0.25, 0.25, 0.25, 0.5, 0.25, 0.25, 0.5};
 
-    cassette.playSong(pentatonic, pentatonicDur, 8, 140);
+    cassette.playSong(pentatonic, pentatonicDur, sizeof(pentatonic) / sizeof(pentatonic[0]), 140);
     delay(1000);
 
     // Arpeggio pattern
     Serial.println(F("2. Major arpeggio pattern"));
     int arpeggio[] = {NOTE_C4, NOTE_E4, NOTE_G4, NOTE_C5, NOTE_G4, NOTE_E4, NOTE_C4, NOTE_C4};
-    float arpeggioDir[] = {0.3, 0.3, 0.3, 0.6, 0.3, 0.3, 0.3, 0.6};
+    float arpeggioDur[] = {0.3, 0.3, 0.3, 0.6, 0.3, 0.3, 0.3, 0.6};
 
-    cassette.playSong(arpeggio, arpeggioDir, 8, 120);
+    cassette.playSong(arpeggio, arpeggioDur, sizeof(arpeggio) / sizeof(arpeggio[0]), 120);
     delay(1000);
 
     // Random melody generation
     Serial.println(F("3. Pseudo-random melody"));
 
-    int randomMelody[16];
-    float randomDurations[16];
+    const uint8_t RANDOM_NOTES = 16;
+    int randomMelody[RANDOM_NOTES];
+    float randomDurations[RANDOM_NOTES];
     int baseFreq = 262; // Middle C
 
     // Generate pseudo-random melody using simple algorithm
-    for (int i = 0; i < 16; i++)
+    for (int i = 0; i < RANDOM_NOTES; i++)
     {
         // Use a simple LFSR-like algorithm for pseudo-randomness
         int variation = ((i * 7 + 13) * 17) % 8;       // 0-7 range
@@ -531,7 +532,7 @@ void demonstrateCustomMelodyGeneration()
         randomDurations[i] = 0.2 + (durVariation * 0.1); // 0.2 to 0.5 duration
     }
 
-    cassette.playSong(randomMelody, randomDurations, 16, 160);
+    cassette.playSong(randomMelody, randomDurations, RANDOM_NOTES, 160);
     delay(2000);
 
     Serial.println(F("Custom melody generation complete"));

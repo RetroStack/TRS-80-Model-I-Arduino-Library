@@ -33,7 +33,7 @@ struct KeyboardState
 {
     uint8_t currentKeys[64]; // Value each held key was pressed with, by key index (0 while the key is up)
     uint8_t keyCount;
-    bool shiftPressed;
+    bool shiftPressed; // Whether SHIFT, the only modifier key on the Model 1 keyboard, is held
     unsigned long lastScanTime;
 };
 
@@ -175,9 +175,6 @@ void handleKeyPress(uint8_t keyIndex, uint8_t keyValue)
         keyState.keyCount++;
     }
 
-    // Update modifier states
-    updateModifierState(keyValue, true);
-
     // Display detailed key information
     displayKeyPressDetails(keyValue, timeSinceLastKey);
 }
@@ -192,9 +189,6 @@ void handleKeyRelease(uint8_t keyIndex, uint8_t keyValue)
         keyState.currentKeys[keyIndex] = 0;
         keyState.keyCount--;
     }
-
-    // Update modifier states
-    updateModifierState(keyValue, false);
 
     Serial.print(F("Key released: "));
     displayKeyInfo(keyValue);
@@ -223,15 +217,6 @@ void categorizeKey(uint8_t keyValue)
     else
     {
         stats.specialKeys++;
-    }
-}
-
-void updateModifierState(uint8_t keyValue, bool pressed)
-{
-    // SHIFT is the only modifier key on the Model 1 keyboard
-    if (keyValue == KeyboardChangeIterator::KEY_SHIFT)
-    {
-        keyState.shiftPressed = pressed;
     }
 }
 

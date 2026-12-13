@@ -193,7 +193,7 @@ void demonstrateAdvancedMemoryTests()
     Serial.println(F("Testing memory patterns:"));
 
     char hex[3]; // Two hex digits and the terminating zero
-    for (int p = 0; p < 8; p++)
+    for (int p = 0; p < (int)sizeof(testPatterns); p++)
     {
         Serial.print(F("Pattern "));
         Serial.print(patternNames[p]);
