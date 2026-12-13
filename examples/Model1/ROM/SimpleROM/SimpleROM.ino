@@ -86,6 +86,15 @@ void loop()
     delay(5000);
 }
 
+// What to check when no ROM answered: ROM A reads the same byte at every
+// address, as on a Model I that is off, a shield that is not seated or a dirty
+// edge connector. identifyROM() warns of it through a logger, which this
+// sketch does not attach.
+void printNoROMAnswered()
+{
+    Serial.println(F("No ROM answered: is the Model I on, the shield seated and the edge connector clean? (docs/Troubleshooting.md)"));
+}
+
 void demonstrateSystemIdentification()
 {
     Serial.println(F("--- System Identification ---"));
@@ -98,10 +107,18 @@ void demonstrateSystemIdentification()
         Serial.print(F("Detected system: "));
         Serial.println(systemName);
     }
+    else if (romChecksumIsEmpty(rom.getChecksum(0), rom.getROMLength(0)))
+    {
+        printNoROMAnswered();
+    }
     else
     {
+        // A set that answers and is not in the library's table, or a bus line
+        // that does not connect: the contacts first, then a report
         Serial.println(F("Unknown ROM combination"));
-        Serial.println(F("This may be a modified or custom system"));
+        Serial.print(F("Clean the edge connector and read again, then send the checksums below and library "));
+        Serial.print(F(M1_VERSION_STRING));
+        Serial.println(F(" in a hardware report on GitHub"));
     }
 
     Serial.println();
@@ -160,6 +177,7 @@ void demonstrateROMVerification()
     else
     {
         Serial.println(F("Warning: No valid ROMs detected"));
+        printNoROMAnswered();
     }
 
     Serial.println();

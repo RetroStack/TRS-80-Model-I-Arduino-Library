@@ -12,9 +12,9 @@ Names the ROM set of the Model I, prints the checksum of each ROM and says which
 
 `loop()` repeats three demonstrations:
 
-1. **System identification**: prints the name `identifyROM()` returns for the four checksums, or `Unknown ROM combination` when the set is not in the library's table.
+1. **System identification**: prints the name `identifyROM()` returns for the four checksums. When ROM A reads the same byte at every address, nothing answered on the bus, and it prints `No ROM answered: is the Model I on, the shield seated and the edge connector clean? (docs/Troubleshooting.md)`. A set that answers and is not in the library's table prints `Unknown ROM combination` and asks you to clean the edge connector and read again, since a bus line that does not connect reads as an unknown set, and then to send the checksums of step 2 with the version of the library it names in a [hardware report](../../../../.github/ISSUE_TEMPLATE/hardware_report.yml) on GitHub. `identifyROM()` warns of both through a logger, which this sketch does not attach.
 2. **ROM checksums**: prints the 16-bit checksum of each ROM.
-3. **ROM verification**: reports a slot as `empty or faulty` when its checksum is that of a slot that reads the same byte, 0x00 or 0xFF, at every address, and as `valid` otherwise. A slot without a ROM reads 0xFF where the data bus floats and 0x00 where it is pulled low, so its checksum is the length of the slot times that byte, cut to 16 bits like every checksum. `romChecksumIsEmpty()` from `utils.h` makes that test:
+3. **ROM verification**: reports a slot as `empty or faulty` when its checksum is that of a slot that reads the same byte, 0x00 or 0xFF, at every address, and as `valid` otherwise; when no slot is valid it prints `Warning: No valid ROMs detected` and the `No ROM answered` line of step 1. A slot without a ROM reads 0xFF where the data bus floats and 0x00 where it is pulled low, so its checksum is the length of the slot times that byte, cut to 16 bits like every checksum. `romChecksumIsEmpty()` from `utils.h` makes that test:
 
 ```cpp
         uint16_t checksum = rom.getChecksum(romSlot);

@@ -396,6 +396,18 @@ date and title.
   labels and title are as before. No example uses these forms; a sketch
   with a logger that does takes about 46 to 48 bytes of code and the 90
   bytes of the line for each, one without a logger nothing.
+- **SimpleROM:** a Model I that did not answer, as one that is off or a
+  shield that is not seated, got `Unknown ROM combination` and `This may
+  be a modified or custom system`, and a set that is not in the library's
+  table got no next step, though the hardware report form asks for what
+  SimpleROM prints. When ROM A reads the same byte at every address it now
+  prints `No ROM answered: is the Model I on, the shield seated and the
+  edge connector clean? (docs/Troubleshooting.md)`, also below `Warning:
+  No valid ROMs detected`. An unknown set keeps its line and asks to clean
+  the edge connector and read again, then to send the checksums and the
+  version of the library it prints in a hardware report on GitHub, as
+  `identifyROM()` asks a logger since this release. SimpleROM takes 244
+  bytes more flash.
 
 ### Added
 
