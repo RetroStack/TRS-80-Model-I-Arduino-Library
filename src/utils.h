@@ -72,7 +72,7 @@ enum LEDChannelDrive : uint8_t
 
 LEDChannelDrive ledChannelDrive(int refreshTimer, int pinTimer, uint8_t intensity); // How an LED channel is driven at an intensity: by PWM, unless its pin is a PWM output of the timer (1 or 2) that memory refresh runs from; then it is switched, on from half intensity (128) up
 
-class ILogger;
+class ILogger; // Defined in ILogger.h; loggerInUse() takes and returns pointers, so the name is enough
 
 ILogger *loggerInUse(ILogger *own, ILogger *fallback); // The logger an object logs to: its own or, when it has none, the fallback; nullptr when there is neither
 

@@ -21,7 +21,7 @@ char pinStatus(bool value);       // Get pin status character ('o' for output, '
 char busStatus(uint8_t value);    // Get bus status character ('o' for output, 'i' for input, '?' for unknown)
 char busStatus16(uint16_t value); // Get status character of a 16-bit bus ('o' for output, 'i' for input, '?' for unknown or mixed)
 
-class ILogger;
+class ILogger; // Defined in ILogger.h; canLogAllocFailure() takes a pointer, so the name is enough
 
 bool canLogAllocFailure(ILogger *logger); // Whether a line about a failed allocation can go to a logger now: there is one, and ALLOC_FAILURE_LOG_STACK (utils.h) bytes are free for the frames of the line. A line that cannot is counted, and the first one that can is preceded by a line with that count
 

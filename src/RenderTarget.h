@@ -8,8 +8,9 @@
 #define RENDER_TARGET_H
 
 #include <Arduino.h>
-class DisplayProvider;
 #include <Adafruit_GFX.h>
+
+class DisplayProvider; // Defined in DisplayProvider.h; getProvider() returns a pointer, so the name is enough
 
 // A destination that screens can be drawn to: it owns a drawing surface, knows its dimensions, converts colors into its format and
 // pushes what has been drawn to the physical device. Implementations are registered with a RenderManager, which drives them as a group.

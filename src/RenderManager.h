@@ -21,9 +21,9 @@ public:
     static const uint8_t MAX_RENDER_TARGETS = 8; // Most render targets the manager holds
 
 private:
-    RenderTarget *_targets[MAX_RENDER_TARGETS];
-    uint8_t _targetCount;
-    RenderTarget *_current; // Target being drawn during a render pass; nullptr otherwise
+    RenderTarget *_targets[MAX_RENDER_TARGETS]; // The registered targets, the primary first; the slots behind _targetCount are nullptr
+    uint8_t _targetCount;                       // Number of registered targets
+    RenderTarget *_current;                     // Target being drawn during a render pass; nullptr otherwise
 
     uint8_t _indexOf(const RenderTarget *target) const; // Index of a target in the list; the number of targets when it is not registered
 

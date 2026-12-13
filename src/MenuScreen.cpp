@@ -13,8 +13,8 @@
 #if __has_include(<Adafruit_GFX.h>)
 
 #include "MenuScreen.h"
-#include "utils.h"
 #include "M1Shield.h"
+#include "utils.h"
 #include <Adafruit_GFX.h>
 
 // Display Configuration Constants

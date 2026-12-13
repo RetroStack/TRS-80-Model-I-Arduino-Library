@@ -7,6 +7,7 @@
 #ifndef LOGGER_SCREEN_H
 #define LOGGER_SCREEN_H
 
+#include <Arduino.h>
 #include "ConsoleScreen.h"
 #include "ILogger.h"
 
