@@ -73,11 +73,12 @@ bool BinaryFileViewer::_loadCurrentPage()
     }
     _fileOpen = true;
 
-    // A file that has become shorter than the offset since its first page
-    // cannot be read there, which is no read error: it is laid out again for
-    // its new size, as for a first page, and its last page is shown. The
-    // layout depends on the size, so the size alone does not do.
-    if (_pageBuffer != nullptr && _currentOffset > file.size())
+    // A file that has become shorter than the offset since its first page,
+    // or ends exactly at it, has nothing to read there, which is no read
+    // error: it is laid out again for its new size, as for a first page, and
+    // its last page is shown, or the note that it is empty. The layout
+    // depends on the size, so the size alone does not do.
+    if (_pageBuffer != nullptr && file.size() <= _currentOffset)
     {
         _freePageBuffer();
     }

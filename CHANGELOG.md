@@ -300,6 +300,16 @@ date and title.
   `open()` now starts at the first page before the count, and `close()`
   forgets the page with the count. Sketches with a text viewer grow by 8
   to 10 bytes of flash.
+- **BinaryFileViewer:** a page turn or a `goToPage()` to the offset at
+  which a file that had become shorter now ended showed an empty dump
+  under the old page count, `Page 3/4` without a range, and a turn to
+  the first page of a file emptied meanwhile an empty `Page 1/4` with no
+  note and SELECT doing nothing. The seek to the end of a file succeeds
+  and reads nothing, so only an offset past the end was taken for a
+  shorter file. An offset at the end now is as well: the viewer reads
+  the new size and shows the last page, or "File is empty" with `[S]
+  Retry`, as the text viewer does. The file browsers grow by 2 bytes of
+  flash.
 
 ### Added
 

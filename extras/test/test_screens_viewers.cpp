@@ -603,6 +603,29 @@ static void testHexRefresh()
     CHECK(viewer->previousPage() && holds(shown(viewer), "|Page 1/1  00000000-00000063 of 00000064"),
           "a page turn that reaches past the end of a file that has become shorter reads its new size and shows its last page");
     CHECK(!holds(shown(viewer), "Cannot read file") && viewer->getCurrentOffset() == 0 && viewer->getTotalPages() == 1, "it is no read error, and the offset and the pages are those of the file as it is");
+
+    // A file cut to exactly the offset of the page turned to: the seek to its
+    // end succeeds and reads nothing, which is past the end all the same
+    fakeCard().find("/GAMES/ARCADE/INVADERS.CMD")->bytes = bytes;
+    viewer->refreshFile();
+    viewer->goToPage(1);
+    fakeCard().find("/GAMES/ARCADE/INVADERS.CMD")->bytes = bytes.substr(0, 304);
+    press(FAKE_PIN_DOWN);
+    CHECK(holds(shown(viewer), "|Page 2/2  00000098-0000012F of 00000130") && viewer->getTotalPages() == 2,
+          "a page turn to the offset a shorter file now ends at shows its last page, not an empty page 3 of 4");
+
+    fakeCard().find("/GAMES/ARCADE/INVADERS.CMD")->bytes = bytes;
+    viewer->refreshFile();
+    fakeCard().find("/GAMES/ARCADE/INVADERS.CMD")->bytes = bytes.substr(0, 304);
+    CHECK(viewer->goToPage(2) && holds(shown(viewer), "|Page 2/2  00000098-0000012F of 00000130"), "and so does goToPage() to that offset");
+
+    fakeCard().find("/GAMES/ARCADE/INVADERS.CMD")->bytes = bytes;
+    viewer->refreshFile();
+    viewer->goToPage(1);
+    fakeCard().find("/GAMES/ARCADE/INVADERS.CMD")->bytes = "";
+    press(FAKE_PIN_LEFT);
+    CHECK(holds(shown(viewer), "|File is empty") && viewer->getFileSize() == 0, "a turn to the first page of a file emptied meanwhile says that it is empty");
+    checkText(hints(viewer), "[S] Retry", "and names SELECT, which reads it again");
     loadCard();
 }
 
