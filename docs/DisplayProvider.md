@@ -220,7 +220,7 @@ Four class templates hold what the providers of the library have in common. A pr
 `DisplayProviderBase<TDisplay>`, in `DisplayProviderBase.h`, derives from `DisplayProvider` and owns the one driver object, of the type `TDisplay`.
 
 - `_display` (protected) is the pointer to the driver, `nullptr` until `create()` has set it.
-- `bool _reset(TDisplay *created)` (protected) frees the driver there is, takes over `created` and returns whether it is not null. Call it at the start of `create()`, before anything is called through the pointer, with a driver allocated by `new (std::nothrow)`: plain `new` on AVR runs the constructor on a null pointer when memory is out. The new driver is allocated before `_reset()` runs, so call `destroy()` before it, as the providers of the library do, or the old driver and the new one are on the heap together for a moment.
+- `bool _reset(TDisplay *created)` (protected) frees the driver there is, takes over `created` and returns whether it is not null. Call it at the start of `create()`, after any test of the pins, before anything is called through the pointer, with a driver allocated by `new (std::nothrow)`: plain `new` on AVR runs the constructor on a null pointer when memory is out. The new driver is allocated before `_reset()` runs, so call `destroy()` before it, as the providers of the library do, or the old driver and the new one are on the heap together for a moment.
 - `getGFX()` returns `*_display`, or the surface of 0 by 0 pixels while there is no driver, and `destroy()` deletes the driver and sets the pointer back to `nullptr`.
 - The copy constructor and the copy assignment are deleted: a driver has one owner.
 - There is no destructor. The class that derives from it has to call `destroy()` from its own.
@@ -273,8 +273,9 @@ public:
         // The driver of an earlier create() goes first, so that the heap never holds two
         destroy();
 
+        // The driver looks up the data/command pin in the pin tables of the core, which have no entry for -1.
         // With std::nothrow: nothing below runs without a driver
-        if (!_reset(new (std::nothrow) Adafruit_ST7789(cs, dc, rst))) {
+        if (dc < 0 || !_reset(new (std::nothrow) Adafruit_ST7789(cs, dc, rst))) {
             return false;
         }
 
@@ -313,6 +314,8 @@ void loop() {
 ```
 
 The `init()` of this driver returns nothing, so there is no result to check. Where the `begin()` of a driver does return one, hand it on as the monochrome provider below does.
+
+The test of `dc` comes before the driver is made, as in the providers of the library. A driver on SPI looks its pins up in the pin tables of the Arduino core, which have no entry for `-1`: given one, it writes to whatever address it finds there. So a provider on SPI returns `false` without making a driver when such a pin is `-1`: the data/command pin always, and the chip select too where the driver looks that one up, as `Adafruit_SSD1306` does. `M1Shield.begin(provider)` always passes pin 8, but [`M1Shield.addDisplay()`](M1Shield.md#bool-adddisplaydisplayrendertarget-target-int8_t-cs-int8_t-dc-int8_t-rst---1) passes on the `-1` it is given.
 
 ### A Monochrome Panel
 
@@ -371,7 +374,7 @@ An I2C panel has no chip-select and no data/command line, so `cs` and `dc` go un
 
 ### Adding It to the Library
 
-A provider that is to become part of the library goes into `src/` as `Display_<Name>.h`, as a header only: the Arduino build compiles every `.cpp` in `src/`, so a `.cpp` would fail in every sketch for which its driver is not installed. A color provider derives from `DisplayProviderTFTCore` rather than `DisplayProviderTFT`, and a monochrome one from `DisplayProviderMono`; each declares a destructor that calls `destroy()`, which saves the 26 bytes of RAM of `DisplayProviderTFT`'s vtable. Its `create()` calls `destroy()` first and makes the driver with `new (std::nothrow)`, as the two classes above do: a color provider hands it to `_reset()`, a monochrome one assigns it to `_display` and returns `_started()`. These places name it:
+A provider that is to become part of the library goes into `src/` as `Display_<Name>.h`, as a header only: the Arduino build compiles every `.cpp` in `src/`, so a `.cpp` would fail in every sketch for which its driver is not installed. A color provider derives from `DisplayProviderTFTCore` rather than `DisplayProviderTFT`, and a monochrome one from `DisplayProviderMono`; each declares a destructor that calls `destroy()`, which saves the 26 bytes of RAM of `DisplayProviderTFT`'s vtable. Its `create()` calls `destroy()` first and makes the driver with `new (std::nothrow)`, as the two classes above do: a color provider hands it to `_reset()`, a monochrome one assigns it to `_display` and returns `_started()`. On SPI it returns `false` before it makes the driver when a pin the driver looks up is `-1`: the data/command pin, and the chip select where the driver looks that one up too, as the color TFT above does. These places name it:
 
 - `keywords.txt`: the class name, one tab, `KEYWORD1`
 - `Code-Structure.md`: the class and its methods; `extras/tools/index-check.py` reports what is missing in either

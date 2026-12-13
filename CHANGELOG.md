@@ -35,6 +35,15 @@ date and title.
 
 ### Docs
 
+- **Display providers:** the custom color TFT provider of
+  `docs/DisplayProvider.md` made its driver without the test of the
+  data/command pin that every SPI provider of the library has since
+  2.4.0, so a provider copied from it and added with `addDisplay(target,
+  cs, -1)` let the driver write through the pin tables of the core. The
+  sample tests `dc < 0` first, the page says why and what a provider on
+  SPI refuses, and the recipe for a provider of the library and the rule
+  in `.github/copilot-instructions.md` name the test.
+
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 
 The items 2.4.0 left open, closed in one revision. Nothing is breaking: a
