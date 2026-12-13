@@ -180,6 +180,27 @@ static void testTextRetry()
     fakeCard().failReads = false;
     checkText(shown(viewer), "ZORK.TXT|Cannot read file", "a page that cannot be read says so in place of the text");
     checkText(hints(viewer), "[^v] Page|[S] Auto", "and the footer keeps [^v] Page: the file has pages, which UP and DOWN turn to and read again");
+
+    // Closed on its last page and opened again without a card, the viewer
+    // starts at the first page, as an open that counted the file does
+    viewer = openText("/GAMES/ZORK.TXT");
+    CHECK(viewer->goToPage(2) && holds(shown(viewer), "Page 3/3"), "goToPage(2) turns to the last of the three pages");
+    viewer->close();
+    CHECK(viewer->getCurrentPage() == 1 && viewer->getTotalPages() == 0, "a closed viewer has no pages and stands on the first, not on page 3 of 0");
+    fakeCard().inserted = false;
+    viewer->open();
+    CHECK(viewer->getCurrentPageIndex() == 0 && holds(shown(viewer), "No SD card"), "opened again without a card, it says so and stands on the first page");
+    fakeCard().inserted = true;
+    press(FAKE_PIN_DOWN);
+    CHECK(holds(shown(viewer), "Page 1/3") && holds(shown(viewer), "Line 1 of the story"), "DOWN with the card back shows the first page, not the one it was closed on");
+
+    viewer->goToPage(2);
+    viewer->close();
+    fakeCard().inserted = false;
+    viewer->open();
+    fakeCard().inserted = true;
+    press(FAKE_PIN_UP);
+    CHECK(holds(shown(viewer), "Page 1/3"), "and the first UP reads the card again and shows the first page, where it stepped down unread pages before");
     loadCard();
 }
 

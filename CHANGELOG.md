@@ -291,6 +291,15 @@ date and title.
   its colors. Sketches with a `LoggerScreen` grow by 50 to 70 bytes of
   flash and take 8 bytes less SRAM, as the level colors moved from a table
   in SRAM to one in flash.
+- **TextFileViewer:** a viewer that a sketch closed on a later page and
+  opened again while the file could not be counted, as with the card
+  out, kept the page it was closed on: once the card was back, DOWN
+  showed that page rather than the first, and UP stepped down through
+  pages without reading the card until it reached the first one.
+  `getCurrentPage()` of a closed viewer read that page of 0 pages.
+  `open()` now starts at the first page before the count, and `close()`
+  forgets the page with the count. Sketches with a text viewer grow by 8
+  to 10 bytes of flash.
 
 ### Added
 

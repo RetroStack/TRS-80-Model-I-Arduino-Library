@@ -435,8 +435,10 @@ bool TextFileViewer::refreshFile()
 // Open the screen, count the lines of the file and show its first page, or what keeps it from being shown
 bool TextFileViewer::open()
 {
-    // A viewer opened again starts at the first column, also in the frame
-    // that ContentScreen::open() draws before the file is loaded
+    // A viewer opened again starts at the first page and the first column,
+    // also in the frame that ContentScreen::open() draws before the file is
+    // loaded, and where the file cannot be counted
+    _currentPage = 0;
     _horizontalOffset = 0;
 
     if (!ContentScreen::open())
@@ -445,8 +447,8 @@ bool TextFileViewer::open()
     _calculateLayout();
 
     // A file that cannot be read does not fail the open: the viewer is open
-    // and says so. Whatever was known of the file is from before it was
-    // closed.
+    // and says so. Whatever was known of the file but the page is from
+    // before it was closed.
     _followProblem = UI_TEXT_COUNT;
     textPageIndexReset(_index, _maxLinesPerPage);
     if (!_countFileLines(true))
@@ -456,7 +458,6 @@ bool TextFileViewer::open()
     }
 
     _totalPages = _calculateTotalPages();
-    _currentPage = 0;
 
     if (!_loadCurrentPage())
     {
@@ -483,12 +484,13 @@ bool TextFileViewer::open()
     return true;
 }
 
-// Free the page, forget the count of the file and close the screen
+// Free the page, forget the count of the file and the page it was on, and close the screen
 void TextFileViewer::close()
 {
     _freeCurrentPage();
     _totalFileLines = 0;
     _totalPages = 0;
+    _currentPage = 0;
 
     ContentScreen::close();
 }
