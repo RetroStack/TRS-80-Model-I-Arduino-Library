@@ -137,8 +137,8 @@ date and title.
   ends the wait where a back screen is set: the page is cleared, the rest
   of the text of that `print()` and whatever is printed after it are not
   shown, and the next `loop()` goes to the back screen. `LoggerScreen`
-  follows. `ConsoleScreen` takes 102 bytes and `LoggerScreen` 120, one
-  more each; sketches with a console grow by 70 to 96 bytes of flash.
+  follows. `ConsoleScreen` and `LoggerScreen` take one byte more each;
+  sketches with a console grow by 70 to 96 bytes of flash.
   Bench check owed.
 - **Examples:** `ComprehensiveConsole` broke lines in the middle of a
   word on a 320x240 display, where a line holds 53 columns: the fifth
@@ -221,6 +221,15 @@ date and title.
   read 0, once in 49.7 days, and one switched on in that millisecond went
   ahead at once; its delay now counts from that millisecond or the one
   before. Sketches with a console grow by 10 to 18 bytes of flash.
+- **ConsoleScreen:** a page that text turned, in `PAGING_AUTO_CLEAR` or
+  after a wait, was cleared and pushed to every display in a pass of its
+  own before the text was drawn and pushed in the next, so an OLED showed
+  an empty page for a moment and transferred one frame more for every
+  turn: every six lines of a `LoggerScreen` on a 128x64 display. The
+  cleared page is now pushed once, with the text; `cls()` and
+  `continuePaging()` called by a sketch still push at once. `LoggerScreen`
+  follows. `ConsoleScreen` and `LoggerScreen` take one byte more each, 103
+  and 121; sketches with a console grow by 28 to 32 bytes of flash.
 
 ### Added
 

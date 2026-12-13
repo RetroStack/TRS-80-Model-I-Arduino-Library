@@ -374,8 +374,8 @@ void _restoreOverlayContent(uint16_t top, uint16_t height) override;
 
 - **No text buffer**: The console draws characters and forgets them. It cannot scroll back, and anything that draws the content area again shows an empty console.
 - **Blocking**: In a paging mode that waits, `write()` holds its caller while a full page waits. `PAGING_AUTO_CLEAR` never does.
-- **Memory**: A `ConsoleScreen` object takes 102 bytes, as the compiler counts them, on the heap like every screen. Printing allocates nothing.
-- **Speed**: Every `write()` call draws on every enabled display and pushes each one. A TFT shows what is drawn anyway; an OLED transfers its whole framebuffer on each push.
+- **Memory**: A `ConsoleScreen` object takes 103 bytes, as the compiler counts them, on the heap like every screen. Printing allocates nothing.
+- **Speed**: Every `write()` call draws on every enabled display and pushes each one. A TFT shows what is drawn anyway; an OLED transfers its whole framebuffer on each push. A page that text turns, in `PAGING_AUTO_CLEAR` or after a wait, is cleared without a push and pushed once with that text, so no empty page is pushed before the text.
 - **Several displays**: Lines and pages are laid out for the primary display, so that every display breaks them at the same characters. A display with a smaller content area shows the part of the page that fits it.
 - **Small displays**: Text is always size 1. Without a footer, the prompt and the notifications take the bottom of the content area.
 

@@ -65,7 +65,7 @@ CI keeps its own numbers. The example job compares every sketch with the parent 
 
 ## Objects
 
-`Sizes/Sizes.ino` makes the compiler print these sizes: it does not compile, and each of its errors names one size. The comment at its top says how to run it. 2.4.0 added a byte to `ContentScreen`, for the stick's step through a list, and so to every screen built on it; `MenuScreen`, `LoggerScreen` and `BinaryFileViewer` gained one more each; 2.4.1 leaves every size as it was. 2.5.0 adds a byte to `ConsoleScreen`, and so to `LoggerScreen`, for a Menu that ends a page wait. The pages of Screen, ContentScreen, MenuScreen, ButtonScreen, ConsoleScreen, LoggerScreen, FileBrowser, TextFileViewer, BinaryFileViewer, M1Shield, RenderManager, RenderTarget, DisplayRenderTarget and DisplayProvider in `docs/` quote these sizes, "as the compiler counts them": a new measurement updates them with the table.
+`Sizes/Sizes.ino` makes the compiler print these sizes: it does not compile, and each of its errors names one size. The comment at its top says how to run it. 2.4.0 added a byte to `ContentScreen`, for the stick's step through a list, and so to every screen built on it; `MenuScreen`, `LoggerScreen` and `BinaryFileViewer` gained one more each; 2.4.1 leaves every size as it was. 2.5.0 adds two bytes to `ConsoleScreen`, and so to `LoggerScreen`: one for a Menu that ends a page wait, one for a page turn pushed with the text after it. The pages of Screen, ContentScreen, MenuScreen, ButtonScreen, ConsoleScreen, LoggerScreen, FileBrowser, TextFileViewer, BinaryFileViewer, M1Shield, RenderManager, RenderTarget, DisplayRenderTarget and DisplayProvider in `docs/` quote these sizes, "as the compiler counts them": a new measurement updates them with the table.
 
 | Class                    | Bytes |
 | ------------------------ | ----: |
@@ -73,8 +73,8 @@ CI keeps its own numbers. The example job compares every sketch with the parent 
 | `ContentScreen`          |    46 |
 | `MenuScreen`             |    55 |
 | `ButtonScreen`           |    48 |
-| `ConsoleScreen`          |   102 |
-| `LoggerScreen`           |   120 |
+| `ConsoleScreen`          |   103 |
+| `LoggerScreen`           |   121 |
 | `FileBrowser`            |    96 |
 | `TextFileViewer`         |   247 |
 | `BinaryFileViewer`       |    74 |

@@ -511,6 +511,44 @@ static void testPromptAndNotification()
     M1Shield.setScreen(new BlankScreen());
 }
 
+// A page turned by text that needs room is cleared and pushed once, with
+// that text: no empty page is pushed before it
+static void testPageTurnPush()
+{
+    printf("a console page turn pushes the next text with it\n");
+
+    // Six lines fill the page of 128x64 in PAGING_AUTO_CLEAR
+    startShield("A", 128, 64, true);
+    ConsoleScreen *console = new ConsoleScreen();
+    console->setPagingMode(PAGING_AUTO_CLEAR);
+    M1Shield.setScreen(console);
+    console->print("Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\n");
+    takeCalls();
+    console->print("Line 7\n");
+    std::string calls = takeCalls();
+    std::string pass = cutPass(calls);
+    const size_t fill = pass.find("A fillRect 1 10 126 52 0000\n");
+    CHECK(fill != std::string::npos && pass.find("A print \"L\"", fill) != std::string::npos, "the page turned by Line 7 is cleared before Line 7 is drawn, with no push in between");
+    CHECK(countOf(pass + calls, " display\n") == 1, "and pushed once, with Line 7");
+
+    // In the default mode five lines fill the page, and a sixth waits for
+    // a button; RIGHT turns the page
+    console = new ConsoleScreen();
+    M1Shield.setScreen(console);
+    console->print("Line 1\nLine 2\nLine 3\nLine 4\nLine 5\n");
+    takeCalls();
+    tapePress(200, FAKE_PIN_RIGHT);
+    console->print("Line 6\n");
+    calls = takeCalls();
+    const std::string prompt = cutPass(calls);
+    pass = cutPass(calls);
+    CHECK(prompt.find("A print \"L\"") == std::string::npos && pass.find("A fillRect 1 10 126 52 0000\n") != std::string::npos && pass.find("A print \"L\"") != std::string::npos,
+          "a page that waited is cleared, after the push of its prompt, before Line 6 is drawn, with no push in between");
+    CHECK(countOf(calls, " display\n") == 0, "and pushed once, with Line 6");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 static void testConsoleTextSize()
 {
     printf("a console whose text grows\n");
@@ -2086,6 +2124,7 @@ void testScreenFlow()
     testNotificationWithoutFooter();
     testPageThatEndsFull();
     testPromptAndNotification();
+    testPageTurnPush();
     testConsoleStick();
     testConsoleTextSize();
     testConsoleOverlayRestore();

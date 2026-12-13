@@ -28,6 +28,7 @@ private:
     ConsoleCursor _cursor; // Where the next character goes on the page, and whether the page is full
     uint16_t _lineHeight;  // Height of each text line (pixels)
     uint16_t _charWidth;   // Width of each character (pixels)
+    bool _turnInWrite;     // True while write() turns a page: cls() clears it without a push, and the text after it is pushed with it (near the top of the object, where AVR reaches it in one instruction)
     uint8_t _textSize;     // Text size asked for (1, 2, 3, etc.)
     uint8_t _drawTextSize; // Text size drawn with: the one asked for, or 1 on a small display
 

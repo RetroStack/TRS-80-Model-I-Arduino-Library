@@ -33,6 +33,7 @@ ConsoleScreen::ConsoleScreen() : ContentScreen(),
                                  _cursor{0, 0, false},              // The cursor at the top left
                                  _lineHeight(UI_CHAR_HEIGHT),
                                  _charWidth(UI_CHAR_WIDTH),
+                                 _turnInWrite(false),
                                  _textSize(1),
                                  _drawTextSize(1),
                                  _textColor(UI_COLOR_TEXT_FG),      // Colours are raw RGB565, converted at draw time for each panel
@@ -510,8 +511,11 @@ void ConsoleScreen::cls()
         return;
 
     // Inside a render pass the target of that pass is cleared, and the pass
-    // pushes it once its frame is whole
-    const bool ownPass = !M1Shield.getRenderManager().inRenderPass();
+    // pushes it once its frame is whole. A page that write() turns is pushed
+    // with the text after it, so that no empty page is pushed before the
+    // text; Menu that ends a page wait on its way back leaves no text to
+    // follow.
+    const bool ownPass = !M1Shield.getRenderManager().inRenderPass() && (!_turnInWrite || _leaving);
 
     M1Shield.renderAll([this, wasWaiting, ownPass]
                        {
@@ -699,35 +703,41 @@ bool ConsoleScreen::_isPagingBlocking() const
 // Wait for paging input if needed
 void ConsoleScreen::_waitForPagingIfNeeded()
 {
-    // Without blocking, what is written next turns a page that waits
-    if (!_pagingBlocking)
-    {
-        continuePaging();
-        return;
-    }
-
     if (!_isWaitingForPaging)
     {
         return;
     }
 
-    // Block execution until paging wait is resolved. A notification ends on
-    // time meanwhile, and the prompt takes its place then, with the count the
-    // poll has just brought up to date. What is held as the wait begins, and
-    // when it ends, sends nothing more until it has been let go, so that its
-    // repeat does not act on the screen afterwards.
-    M1Shield.dropHeldInput();
-    while (_isWaitingForPaging)
+    // The page is turned in here, and pushed with the text after it
+    _turnInWrite = true;
+
+    if (!_pagingBlocking)
     {
-        const bool stepped = _pollPaging();
-        _expireNotification();
-        if (!stepped)
-        {
-            // Small delay to prevent excessive CPU usage
-            delay(10);
-        }
+        // Without blocking, what is written next turns a page that waits
+        continuePaging();
     }
-    M1Shield.dropHeldInput();
+    else
+    {
+        // Block execution until paging wait is resolved. A notification ends
+        // on time meanwhile, and the prompt takes its place then, with the
+        // count the poll has just brought up to date. What is held as the
+        // wait begins, and when it ends, sends nothing more until it has been
+        // let go, so that its repeat does not act on the screen afterwards.
+        M1Shield.dropHeldInput();
+        while (_isWaitingForPaging)
+        {
+            const bool stepped = _pollPaging();
+            _expireNotification();
+            if (!stepped)
+            {
+                // Small delay to prevent excessive CPU usage
+                delay(10);
+            }
+        }
+        M1Shield.dropHeldInput();
+    }
+
+    _turnInWrite = false;
 }
 
 // Let a page that waits to be turned take its next step, with the buttons
@@ -777,7 +787,8 @@ bool ConsoleScreen::_pollPaging()
 //
 // A full page stays on the screen, so that its last line can be read, until a
 // character needs room: needsRoom tells whether one does. Then a mode that
-// waits shows its prompt, and the others clear the page.
+// waits shows its prompt, and the others clear the page. Called from write()
+// alone, which draws that character next.
 void ConsoleScreen::_handlePaging(bool needsRoom)
 {
     const bool usesTimeout = _pagingUsesTimeout();
@@ -786,7 +797,10 @@ void ConsoleScreen::_handlePaging(bool needsRoom)
     switch (pageFullStep(usesTimeout, usesButtons, needsRoom))
     {
     case PAGE_FULL_TURN:
+        // write() pushes the cleared page with the text after it
+        _turnInWrite = true;
         cls();
+        _turnInWrite = false;
         break;
 
     case PAGE_FULL_WAIT:
