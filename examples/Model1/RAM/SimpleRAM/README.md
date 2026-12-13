@@ -14,7 +14,7 @@ Writes test values to the start of the Model I's RAM at 0x4000, reads them back 
 `loop()` repeats three demonstrations, 3 seconds apart. Each one activates the TEST signal, keeps the bytes it is about to overwrite, runs its test, writes the bytes back and releases the bus.
 
 1. **Basic memory operations**: writes 0xAA to 0x4000 and reads it back.
-2. **DRAM refresh demonstration**: writes six bytes from 0x4000, waits 5 seconds with the bus still taken and compares each byte. The Timer 2 interrupt refreshes the RAM during the wait.
+2. **DRAM refresh demonstration**: writes six bytes from 0x4000, waits 5 seconds with the bus still taken and compares each byte. The Timer 2 interrupt refreshes the RAM during the wait. It prints `Pattern kept for 5 seconds with refresh on` when every byte matches, and `Pattern lost within 5 seconds: refresh may not be working` otherwise. A kept pattern does not prove that the refresh runs: a dynamic RAM may hold its contents that long without it, and how long the RAM of a Model I does has not been measured ([bench check](../../../../extras/bench/README.md#speed-of-the-sketch-under-refresh-and-how-long-ram-lasts-without-it)). [ComprehensiveRAM](../ComprehensiveRAM/README.md) holds a pattern for 30 seconds.
 3. **Simple memory test**: writes the low byte of the offset to each of 256 bytes from 0x4000, reads them back, prints the first 10 mismatches and the error count.
 
 The interrupt function that the refresh timer needs:
@@ -69,7 +69,7 @@ Address 0x4002: Expected 0xFF, Read 0xFF - OK
 Address 0x4003: Expected 0x00, Read 0x00 - OK
 Address 0x4004: Expected 0x33, Read 0x33 - OK
 Address 0x4005: Expected 0xCC, Read 0xCC - OK
-DRAM refresh working correctly
+Pattern kept for 5 seconds with refresh on
 
 --- Simple Memory Test ---
 Testing 256 bytes starting at 0x4000

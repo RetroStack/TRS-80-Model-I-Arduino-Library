@@ -103,7 +103,7 @@ void demonstrateAdvancedMemoryOperations()
     Serial.println(F("TRS-80 Model I Memory Map Analysis:"));
     Serial.println(F("0x0000-0x2FFF: ROM (12 KB) - System BASIC"));
     Serial.println(F("0x3C00-0x3FFF: Video RAM (1 KB)"));
-    Serial.println(F("0x4000-0x7FFF: User RAM (16 KB)"));
+    Serial.println(F("0x4000-0x7FFF: RAM of a 16 KB machine"));
     Serial.println();
 
     // Test different memory regions
@@ -345,7 +345,7 @@ void demonstrateSystemDiagnostics()
 
     // System state analysis: the library reads the TEST* and WAIT* lines
     Serial.println(F("Current system state:"));
-    Serial.print(F("Bus control: "));
+    Serial.print(F("TEST signal: "));
     Serial.println(Model1.hasActiveTestSignal() ? F("ACTIVE") : F("INACTIVE"));
     Serial.print(F("Wait signal: "));
     Serial.println(Model1.hasActiveWaitSignal() ? F("ACTIVE") : F("INACTIVE"));
@@ -384,9 +384,9 @@ void demonstrateSystemDiagnostics()
     Serial.print(F("Video RAM test: "));
     Serial.println(videoWritable ? F("PASS (R/W accessible)") : F("FAIL (not writable)"));
 
-    // Test user RAM
+    // Test the start of RAM
     bool ramWritable = probeWritable(M1_RAM_START, 0xAA);
-    Serial.print(F("User RAM test: "));
+    Serial.print(F("RAM test (0x4000): "));
     Serial.println(ramWritable ? F("PASS (R/W accessible)") : F("FAIL (not writable)"));
 }
 

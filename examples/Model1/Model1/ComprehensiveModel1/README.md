@@ -47,6 +47,7 @@ The bytes offered are the Z80 restart instructions `RST 10H` to `RST 38H` (0xD7,
 
 - Arduino Mega 2560. The library compiles for no other board.
 - A TRS-80 Model I that is switched on, connected to the Mega through the M1Shield or wired as in the [Pin Mapping](../../../../docs/PinMapping.md).
+- 16 KB of RAM (0x4000 to 0x7FFF) for the probe at 0x7000. On a 4 KB machine, whose RAM ends at 0x4FFF, that line is no verdict on the RAM.
 - Serial Monitor at 115200 baud.
 
 Switch the Arduino on first and the Model I right after it ([Power Order](../../../../docs/PinMapping.md#power-order)). When pin 17 reads LOW at the start, the sketch prints `Pin 17 reads LOW: waiting up to 10 s for the Model I to be switched on` and waits up to 10 seconds for it to read HIGH, then 2 seconds more while the Model I starts up, before it takes the bus. When pin 17 still reads LOW after the 10 seconds, the sketch takes the bus all the same, and the library logs a warning that pin 17 reads low: a Model I without +5V on edge pin 39, or a pin 17 that is not wired to it, reads LOW as well. If the Model I was still off by then, press the reset button of the Arduino or of the shield once it runs.
@@ -68,7 +69,7 @@ Advanced hardware interface operations and diagnostics
 TRS-80 Model I Memory Map Analysis:
 0x0000-0x2FFF: ROM (12 KB) - System BASIC
 0x3C00-0x3FFF: Video RAM (1 KB)
-0x4000-0x7FFF: User RAM (16 KB)
+0x4000-0x7FFF: RAM of a 16 KB machine
 
 Testing ROM at 0x0000: Read 0xNN (ROM - read only)
 Testing Video RAM at 0x3C00: R/W accessible
@@ -106,7 +107,7 @@ Cycle 5: [DBUG] Model1: deactivateTestSignal(): bus released
 Read 0xNN
 --- System Diagnostics ---
 Current system state:
-Bus control: ACTIVE
+TEST signal: ACTIVE
 Wait signal: INACTIVE
 Reset signal: INACTIVE
 Line levels: 0xNNNNNNNNNNNNNNNN
@@ -115,7 +116,7 @@ TEST* pin: LOW, WAIT* pin: HIGH
 Memory map verification:
 ROM @ 0x0000: 0xNN (should be readable)
 Video RAM test: PASS (R/W accessible)
-User RAM test: PASS (R/W accessible)
+RAM test (0x4000): PASS (R/W accessible)
 --- Performance Analysis ---
 Memory access timing analysis:
 Single byte write (1000 ops): N.NN us/op

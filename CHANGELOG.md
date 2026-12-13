@@ -408,6 +408,16 @@ date and title.
   version of the library it prints in a hardware report on GitHub, as
   `identifyROM()` asks a logger since this release. SimpleROM takes 244
   bytes more flash.
+- **ComprehensiveModel1 and SimpleRAM:** ComprehensiveModel1 labelled
+  the TEST signal `Bus control` and the system part of RAM at 0x4000 `User
+  RAM`, as its probe list no longer does; it prints `TEST signal:`, `RAM
+  test (0x4000):` and `0x4000-0x7FFF: RAM of a 16 KB machine`, and its
+  README and `docs/Compatibility.md` say that its probe of 0x7000 assumes
+  16 KB. SimpleRAM said `DRAM refresh working correctly` after a 5-second
+  hold that a RAM may survive without refresh; it now says `Pattern kept
+  for 5 seconds with refresh on`, or that the pattern was lost and refresh
+  may not be working. ComprehensiveModel1 takes 10 bytes more flash,
+  SimpleRAM 42.
 
 ### Added
 

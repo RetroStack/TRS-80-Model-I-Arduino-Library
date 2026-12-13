@@ -210,11 +210,11 @@ void demonstrateDRAMRefresh()
 
     if (dataIntact)
     {
-        Serial.println(F("DRAM refresh working correctly"));
+        Serial.println(F("Pattern kept for 5 seconds with refresh on"));
     }
     else
     {
-        Serial.println(F("DRAM refresh issue detected"));
+        Serial.println(F("Pattern lost within 5 seconds: refresh may not be working"));
     }
 
     // Put the Model 1's own bytes back
