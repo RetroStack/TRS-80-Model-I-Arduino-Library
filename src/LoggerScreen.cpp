@@ -581,20 +581,17 @@ void LoggerScreen::debug(const char *fmt, ...)
     va_end(args);
 }
 
-// Color of the lines of a level
-uint16_t LoggerScreen::_levelColor(ILogger::Level level)
+// Color of the lines of a level on a console background: the light set on a
+// dark background, and the dark set on a light one, from half luminance up. A
+// level out of range has the color of info, as it has its label.
+uint16_t LoggerScreen::_levelColor(ILogger::Level level, uint16_t background)
 {
-    switch (level)
-    {
-    case ILogger::LOGGER_LEVEL_WARN:
-        return UI_COLOR_LOG_WARN_FG;
-    case ILogger::LOGGER_LEVEL_ERROR:
-        return UI_COLOR_LOG_ERROR_FG;
-    case ILogger::LOGGER_LEVEL_DEBUG:
-        return UI_COLOR_LOG_DEBUG_FG;
-    default:
-        return UI_COLOR_LOG_INFO_FG;
-    }
+    // In the order of ILogger::Level: on a dark background, then on a light one
+    static const uint16_t COLORS[8] PROGMEM = {UI_COLOR_LOG_DEBUG_FG, UI_COLOR_LOG_INFO_FG, UI_COLOR_LOG_WARN_FG, UI_COLOR_LOG_ERROR_FG,
+                                               UI_COLOR_LOG_DEBUG_ON_LIGHT_FG, UI_COLOR_LOG_INFO_ON_LIGHT_FG, UI_COLOR_LOG_WARN_ON_LIGHT_FG, UI_COLOR_LOG_ERROR_FG};
+
+    const uint8_t index = (uint8_t)((rgb565Luminance(background) >= 128 ? 4 : 0) + (level > ILogger::LOGGER_LEVEL_ERROR ? ILogger::LOGGER_LEVEL_INFO : level));
+    return pgm_read_word(&COLORS[index]);
 }
 
 // Characters a row of the console takes
@@ -710,7 +707,7 @@ void LoggerScreen::_printLine(ILogger::Level level, unsigned long elapsed, const
 
     const char *label = (const char *)LoggerAdapter::_levelPrefix(level) + 1;
 
-    setTextColor(_useColorCoding ? _levelColor(level) : foreground, lineBackground);
+    setTextColor(_useColorCoding ? _levelColor(level, lineBackground) : foreground, lineBackground);
     writer.put('[');
     writer.putFlash(label, _getLabelLength());
     writer.put(']');

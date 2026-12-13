@@ -316,15 +316,15 @@ Where that would leave the message less than half of a row, as on a small displa
 
 ### Colors
 
-| Part of the line        | Color             |
-| ----------------------- | ----------------- |
-| Time                    | Gray (`0x7BEF`)   |
-| Level and message, info | White (`0xFFFF`)  |
-| Warning                 | Yellow (`0xFFE0`) |
-| Error                   | Red (`0xF800`)    |
-| Debug                   | Cyan (`0x07FF`)   |
+| Part of the line        | On a dark background | On a light background  |
+| ----------------------- | -------------------- | ---------------------- |
+| Time                    | Gray (`0x7BEF`)      | Gray (`0x7BEF`)        |
+| Level and message, info | White (`0xFFFF`)     | Black (`0x0000`)       |
+| Warning                 | Yellow (`0xFFE0`)    | Dark yellow (`0x8400`) |
+| Error                   | Red (`0xF800`)       | Red (`0xF800`)         |
+| Debug                   | Cyan (`0x07FF`)      | Dark cyan (`0x0410`)   |
 
-Log lines are drawn on the console background, and the text colors the sketch set with `setTextColor()` are the same after a line as before it. With `setColorCodingEnabled(false)` all of a line, the time included, is in that text color. On a monochrome display every one of these colors is a lit pixel. On a console background that lights the pixels as well, such as `0x4208`, the lines are drawn dark, as [ConsoleScreen](ConsoleScreen.md#colors-and-text) draws text that would not be seen.
+Log lines are drawn on the console background, and the text colors the sketch set with `setTextColor()` are the same after a line as before it. A console background of half luminance or more, such as white or the gray `0x8410`, is a light one: there the lines take the dark set, where white, yellow and cyan would not be read. The default black background and every darker gray, such as `0x7BEF`, take the light set. `UITheme.h` names both sets (`UI_COLOR_LOG_INFO_FG` and `UI_COLOR_LOG_INFO_ON_LIGHT_FG`, and so on). With `setColorCodingEnabled(false)` all of a line, the time included, is in that text color. On a monochrome display every one of these colors is a lit pixel. On a console background that lights the pixels as well, such as `0x4208`, the lines are drawn dark, as [ConsoleScreen](ConsoleScreen.md#colors-and-text) draws text that would not be seen.
 
 ## Inherited from ConsoleScreen
 

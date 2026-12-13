@@ -734,6 +734,77 @@ static void testConsoleMonoColors()
     M1Shield.setScreen(new BlankScreen());
 }
 
+static void testLoggerLightBackground()
+{
+    printf("the level colors of a logger screen on a light console background\n");
+
+    startShield("A", 320, 240);
+    LoggerScreen *logger = new LoggerScreen("Log");
+    logger->setTimestampEnabled(true);
+    logger->setBackgroundColor(0xFFFF);
+    M1Shield.setScreen(logger);
+    takeCalls();
+    logger->info("Ready");
+    std::string calls = takeCalls();
+    CHECK(calls.find("A setTextColor 7BEF FFFF\n") != std::string::npos, "on a white console the time stays gray");
+    CHECK(calls.find("A setTextColor 0000 FFFF\n") != std::string::npos && calls.find("A setTextColor FFFF FFFF\n") == std::string::npos,
+          "an info line is black, not white on white");
+    logger->warn("Low");
+    CHECK(takeCalls().find("A setTextColor 8400 FFFF\n") != std::string::npos, "a warning is dark yellow, not yellow");
+    logger->err("Lost");
+    CHECK(takeCalls().find("A setTextColor F800 FFFF\n") != std::string::npos, "an error stays red");
+    logger->debug("Retry");
+    CHECK(takeCalls().find("A setTextColor 0410 FFFF\n") != std::string::npos, "a debug line is dark cyan, not cyan");
+
+    // The set changes where the luminance reaches half: 0x8410 is 129, 0x7BEF 123
+    logger->setBackgroundColor(0x8410);
+    logger->cls();
+    takeCalls();
+    logger->warn("Low");
+    CHECK(takeCalls().find("A setTextColor 8400 8410\n") != std::string::npos, "a gray from half luminance up takes the dark set");
+    logger->setBackgroundColor(0x7BEF);
+    logger->cls();
+    takeCalls();
+    logger->warn("Low");
+    CHECK(takeCalls().find("A setTextColor FFE0 7BEF\n") != std::string::npos, "a gray below it keeps the light set");
+
+    logger->setBackgroundColor(0x0000);
+    logger->cls();
+    takeCalls();
+    logger->info("Ready");
+    logger->warn("Low");
+    logger->err("Lost");
+    logger->debug("Retry");
+    calls = takeCalls();
+    CHECK(calls.find("A setTextColor FFFF 0000\n") != std::string::npos && calls.find("A setTextColor FFE0 0000\n") != std::string::npos &&
+              calls.find("A setTextColor F800 0000\n") != std::string::npos && calls.find("A setTextColor 07FF 0000\n") != std::string::npos,
+          "on the default black console the levels are white, yellow, red and cyan, as before");
+
+    logger->setBackgroundColor(0xFFFF);
+    logger->setTextColor(0xFFE0);
+    logger->setColorCodingEnabled(false);
+    logger->cls();
+    takeCalls();
+    logger->info("Ready");
+    calls = takeCalls();
+    CHECK(calls.find("A setTextColor FFE0 FFFF\n") != std::string::npos && calls.find("A setTextColor 0000 FFFF\n") == std::string::npos,
+          "without color coding a line is in the text color the sketch set, on any background");
+
+    startShield("A", 128, 64, true);
+    logger = new LoggerScreen("Log");
+    logger->setTimestampEnabled(true);
+    logger->setBackgroundColor(0xFFFF);
+    M1Shield.setScreen(logger);
+    takeCalls();
+    logger->warn("Low");
+    logger->debug("Retry");
+    calls = takeCalls();
+    CHECK(calls.find("A setTextColor 0000 0001\n") != std::string::npos && calls.find("A setTextColor 0001") == std::string::npos,
+          "a 1-bit panel draws every part of a line dark on a white console, as before");
+
+    M1Shield.setScreen(new BlankScreen());
+}
+
 static void testLoggerLineStart()
 {
     printf("a log line after other text\n");
@@ -2258,6 +2329,7 @@ void testScreenFlow()
     testConsoleTextSize();
     testConsoleOverlayRestore();
     testConsoleMonoColors();
+    testLoggerLightBackground();
     testLoggerLineStart();
     testLoggerReplay();
     testLoggerReplayLogged();

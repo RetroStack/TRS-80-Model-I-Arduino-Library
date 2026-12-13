@@ -102,6 +102,13 @@ constexpr uint16_t UI_COLOR_LOG_ERROR_FG = 0xF800;     // Logger screen: errors 
 constexpr uint16_t UI_COLOR_LOG_DEBUG_FG = 0x07FF;     // Logger screen: debug lines (cyan)
 constexpr uint16_t UI_COLOR_LOG_TIMESTAMP_FG = 0x7BEF; // Logger screen: timestamps (gray)
 
+// The level colors of the logger screen on a light console background, one of
+// luminance 128 or more, where white, yellow and cyan would not be read. The
+// errors stay red and the timestamps gray.
+constexpr uint16_t UI_COLOR_LOG_INFO_ON_LIGHT_FG = 0x0000;  // Logger screen: info lines on a light background (black)
+constexpr uint16_t UI_COLOR_LOG_WARN_ON_LIGHT_FG = 0x8400;  // Logger screen: warnings on a light background (dark yellow)
+constexpr uint16_t UI_COLOR_LOG_DEBUG_ON_LIGHT_FG = 0x0410; // Logger screen: debug lines on a light background (dark cyan)
+
 // Palette for 1-bit panels (isMonochrome()), which show a color as a lit pixel
 // or an unlit one. Most of the grays above light the pixel just as white text
 // does, so rows and buttons use a pair that stays apart: light on dark, and

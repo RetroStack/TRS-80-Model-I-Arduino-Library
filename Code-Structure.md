@@ -1471,6 +1471,7 @@ Text metrics, the chrome metrics of `ContentScreen` and the color palette every 
 - `UI_COLOR_BUTTON_BG`, `UI_COLOR_BUTTON_FG`, `UI_COLOR_BUTTON_CONFIG_FG`, `UI_COLOR_BUTTON_DIVIDER` // Footer buttons of ButtonScreen
 - `UI_COLOR_TEXT_BG`, `UI_COLOR_TEXT_FG`, `UI_COLOR_STATUS_FG`, `UI_COLOR_ERROR_FG`, `UI_COLOR_HEX_ADDRESS_FG`, `UI_COLOR_HEX_BYTES_FG` // Console and file viewers
 - `UI_COLOR_LOG_INFO_FG`, `UI_COLOR_LOG_WARN_FG`, `UI_COLOR_LOG_ERROR_FG`, `UI_COLOR_LOG_DEBUG_FG`, `UI_COLOR_LOG_TIMESTAMP_FG` // LoggerScreen levels
+- `UI_COLOR_LOG_INFO_ON_LIGHT_FG`, `UI_COLOR_LOG_WARN_ON_LIGHT_FG`, `UI_COLOR_LOG_DEBUG_ON_LIGHT_FG` // LoggerScreen levels on a light console background; errors and timestamps keep their colors
 - `UI_MONO_ROW_BG`, `UI_MONO_ROW_FG`, `UI_MONO_SELECTED_BG`, `UI_MONO_SELECTED_FG` // Rows and buttons on a 1-bit panel: light on dark, selection inverted, disabled in the colors of enabled
 - `struct UIColorPair` // A background and the text drawn on it: `background`, `foreground`
 - `UIColorPair uiMonoColors(bool selected, bool enabled)` // Row or button colors on a 1-bit panel

@@ -37,7 +37,7 @@ private:
 
     LoggerAdapter *_loggerAdapter; // Adapter handed out by asLogger(), nullptr until then
 
-    static uint16_t _levelColor(ILogger::Level level); // Color of the lines of a level
+    static uint16_t _levelColor(ILogger::Level level, uint16_t background); // Color of the lines of a level on a console background, light or dark
 
     uint16_t _getColumns() const; // Characters a row of the console takes
     uint8_t _getPrefixLength() const; // Characters of the timestamp and the level in front of the message of a line

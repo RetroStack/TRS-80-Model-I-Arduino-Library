@@ -70,6 +70,8 @@ static void testColorPanelValues()
     CHECK(UI_COLOR_LOG_INFO_FG == 0xFFFF && UI_COLOR_LOG_WARN_FG == 0xFFE0, "logger info is white, warnings yellow");
     CHECK(UI_COLOR_LOG_ERROR_FG == 0xF800 && UI_COLOR_LOG_DEBUG_FG == 0x07FF, "logger errors are red, debug cyan");
     CHECK(UI_COLOR_LOG_TIMESTAMP_FG == 0x7BEF, "logger timestamps are 0x7BEF");
+    CHECK(UI_COLOR_LOG_INFO_ON_LIGHT_FG == 0x0000 && UI_COLOR_LOG_WARN_ON_LIGHT_FG == 0x8400 && UI_COLOR_LOG_DEBUG_ON_LIGHT_FG == 0x0410,
+          "on a light background logger info is black, warnings dark yellow and debug dark cyan");
 
     CHECK(isPair(uiMenuRowColors(false, false, false, true), 0x4208, 0xFFFF), "menu row is white on 0x4208");
     CHECK(isPair(uiMenuRowColors(false, true, false, true), 0x39C7, 0xFFFF), "every second menu row is white on 0x39C7");
@@ -108,6 +110,17 @@ static bool isFullColor(uint16_t color)
     return (red == 0 || red == 0x1F) && (green == 0 || green == 0x3F) && (blue == 0 || blue == 0x1F);
 }
 
+// Whether every channel of an RGB565 color is off or at half, as in the gray
+// 0x8410: dark red, green, blue, yellow, cyan or magenta
+static bool isHalfColor(uint16_t color)
+{
+    const uint8_t red = (uint8_t)(color >> 11);
+    const uint8_t green = (uint8_t)((color >> 5) & 0x3F);
+    const uint8_t blue = (uint8_t)(color & 0x1F);
+
+    return (red == 0 || red == 0x10) && (green == 0 || green == 0x20) && (blue == 0 || blue == 0x10);
+}
+
 static void testGrays()
 {
     printf("grays\n");
@@ -136,18 +149,27 @@ static void testGrays()
         UI_COLOR_DISABLED_ALT_BG, UI_COLOR_DISABLED_FG, UI_COLOR_PAGE_INDICATOR_FG, UI_COLOR_BUTTON_BG, UI_COLOR_BUTTON_FG,
         UI_COLOR_BUTTON_CONFIG_FG, UI_COLOR_BUTTON_DIVIDER, UI_COLOR_TEXT_BG, UI_COLOR_TEXT_FG, UI_COLOR_STATUS_FG,
         UI_COLOR_ERROR_FG, UI_COLOR_HEX_ADDRESS_FG, UI_COLOR_HEX_BYTES_FG, UI_COLOR_LOG_INFO_FG, UI_COLOR_LOG_WARN_FG,
-        UI_COLOR_LOG_ERROR_FG, UI_COLOR_LOG_DEBUG_FG, UI_COLOR_LOG_TIMESTAMP_FG, UI_MONO_ROW_BG, UI_MONO_ROW_FG,
-        UI_MONO_SELECTED_BG, UI_MONO_SELECTED_FG};
+        UI_COLOR_LOG_ERROR_FG, UI_COLOR_LOG_DEBUG_FG, UI_COLOR_LOG_TIMESTAMP_FG, UI_COLOR_LOG_INFO_ON_LIGHT_FG,
+        UI_COLOR_LOG_WARN_ON_LIGHT_FG, UI_COLOR_LOG_DEBUG_ON_LIGHT_FG, UI_MONO_ROW_BG, UI_MONO_ROW_FG, UI_MONO_SELECTED_BG,
+        UI_MONO_SELECTED_FG};
     bool grayOrFull = true;
     for (uint16_t color : palette)
     {
-        if (!isGray(color) && !isFullColor(color))
+        if (!isGray(color) && !isFullColor(color) && !isHalfColor(color))
         {
-            printf("  0x%04X is neither a gray nor a full color\n", color);
+            printf("  0x%04X is neither a gray nor a full or half color\n", color);
             grayOrFull = false;
         }
     }
-    CHECK(grayOrFull, "every color of the palette is a gray or has each channel fully on or off");
+    CHECK(grayOrFull, "every color of the palette is a gray or has each channel off, or fully or half on");
+
+    // The logger's colors for a light background read on white as well as the
+    // error red and the gray time do, which the same lines keep
+    CHECK(rgb565Luminance(UI_COLOR_LOG_INFO_ON_LIGHT_FG) < 128 && rgb565Luminance(UI_COLOR_LOG_WARN_ON_LIGHT_FG) <= rgb565Luminance(UI_COLOR_LOG_TIMESTAMP_FG) &&
+              rgb565Luminance(UI_COLOR_LOG_DEBUG_ON_LIGHT_FG) <= rgb565Luminance(UI_COLOR_LOG_TIMESTAMP_FG),
+          "the logger's colors for a light background are no lighter than its gray time");
+    CHECK(rgb565Luminance(UI_COLOR_LOG_ERROR_FG) < 128 && rgb565Luminance(UI_COLOR_LOG_TIMESTAMP_FG) < 128,
+          "its red errors and gray time are below half luminance, so they are kept on a light background");
 
     // A 1-bit panel shows the two grays of the buttons as lit pixels, which
     // is what it makes of 0xCCCC and 0x4444 too

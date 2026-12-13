@@ -279,6 +279,18 @@ date and title.
   not factories, and name the size and bus of their panels. Sketches with
   a display grow by 44 to 60 bytes of flash, those with a logger on
   `M1Shield` by 102 to 146, as they keep the new line.
+- **LoggerScreen:** the colors of the levels were the same on every
+  console background, so on a light one set with `setBackgroundColor()`
+  an info line was white on white and could not be seen, and warnings and
+  debug lines, yellow and cyan, could hardly be read. On a background of
+  half luminance or more the lines now take a dark set: info black,
+  warnings dark yellow (`0x8400`), debug dark cyan (`0x0410`); errors stay
+  red and the time gray. `UITheme.h` names the set
+  `UI_COLOR_LOG_INFO_ON_LIGHT_FG`, `UI_COLOR_LOG_WARN_ON_LIGHT_FG` and
+  `UI_COLOR_LOG_DEBUG_ON_LIGHT_FG`. The default black background keeps
+  its colors. Sketches with a `LoggerScreen` grow by 50 to 70 bytes of
+  flash and take 8 bytes less SRAM, as the level colors moved from a table
+  in SRAM to one in flash.
 
 ### Added
 
