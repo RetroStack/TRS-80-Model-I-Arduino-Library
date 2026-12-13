@@ -318,9 +318,15 @@ FileBrowser::FileBrowser(decltype(nullptr), const char *targetFile, bool restric
 // constructor set of these gives way. Everything is taken out of the state,
 // or copied from it, so that destroying the state afterwards releases nothing
 // the browser now uses. The hint for activating an entry stays as the
-// constructor left it, and so does the title when its copy had failed.
+// constructor left it, and so does the title when its copy had failed. The
+// logger comes first, so that what the title and the labels log reaches it.
 void FileBrowser::_takeViewState(ViewState &state)
 {
+    if (ILogger::isSet(state.logger))
+    {
+        setLogger(*state.logger);
+    }
+
     _isRootUnsettled = false; // A file was opened from it, so it had been listed
 
     _rootDirectory = static_cast<String &&>(state.rootDirectory);
@@ -354,11 +360,6 @@ void FileBrowser::_takeViewState(ViewState &state)
             setButtonItems(labels, state.buttonItemCount);
             delete[] labels;
         }
-    }
-
-    if (ILogger::isSet(state.logger))
-    {
-        setLogger(*state.logger);
     }
 
     setBackScreen(state.backScreenFactory, state.backScreenContext, state.backScreenContextFree);

@@ -360,6 +360,11 @@ date and title.
   folder". Each now says "Out of memory" and the browser stays where it
   was, the root without a retry and without `[M] Up`. The browser sketches
   grow by 46 to 56 bytes of flash.
+- **FileBrowser:** a browser built again on the way back from a viewer set
+  its title and its button labels before it took the logger it carried,
+  so an error about a title or labels that found no memory went to the
+  logger of `M1Shield`, or nowhere, rather than to the browser's own. The
+  logger now comes first. SimpleFileBrowser takes 2 bytes more flash.
 
 ### Added
 
