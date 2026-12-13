@@ -188,6 +188,19 @@ date and title.
   The other reasons a panel is not added are logged as before. Sketches
   with a logger grow by 2 to 114 bytes of flash, those without one shrink
   by up to 60 bytes, as the lines now fold away there.
+- **Model1, ROM, Video:** the six `String` forms of the bus layer,
+  `Model1.dumpMemoryToSD()`, `ROM::dumpROMToSD()` and `dumpAllROMsToSD()`,
+  and `Video::cls()`, `print(x, y, ...)` and `captureToSD()`, handed a
+  `String` without text, as one that found no memory has, to their C-string
+  form, which logged `filename is null` or `str is null`, a null the sketch
+  never passed, without the stack guard of a line about a failed
+  allocation. They now refuse it with one error, `<Class>: <function>(): a
+  String argument has no text, as when it found no memory`, as the screens
+  do since 2.4.0, skipped and counted while less than 800 bytes are free
+  between the heap and the stack. The three `F()` forms that copy a file
+  name test for a logger before they ask `canLogAllocFailure()`, as every
+  other such line does. No example calls a `String` form; `ROMDumper`
+  grows by 16 bytes of flash. Bench check owed.
 
 ### Added
 

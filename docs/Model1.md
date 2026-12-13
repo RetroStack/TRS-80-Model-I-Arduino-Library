@@ -482,7 +482,9 @@ The file name is taken as a C-string, as an Arduino `String` or, with
 `Model1.dumpMemoryToSDF(0x3C00, 1024, F("video.bin"))`. The SD library needs
 the name in RAM, so the FlashString form copies it to the heap for the length
 of the call; without the heap for it the call returns `false` after an error
-that says so.
+that says so. A `String` without text, as one that found no memory has, is
+refused with `false` and the error `Model1: dumpMemoryToSD(): a String argument
+has no text, as when it found no memory`, a line about a failed allocation, which is skipped and counted while less than 800 bytes are free between the heap and the stack ([ILogger](ILogger.md#notes)).
 
 ```cpp
 Model1.activateTestSignal();

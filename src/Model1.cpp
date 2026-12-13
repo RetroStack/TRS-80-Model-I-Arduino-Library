@@ -437,6 +437,19 @@ __attribute__((noinline)) void Model1Class::_logRefusal(ILogger *logger, const _
     ILogger::logErrF(logger, F("%S: %S(): %S"), className, function, reason);
 }
 
+// Log that a String argument of a function has no text, as a String that
+// found no memory has, in the words of the screens. It is a line about a
+// failed allocation, logged only while the stack has room for it. Its callers
+// test ILogger::isSet() in front of the call, so that a sketch without a
+// logger keeps none of it.
+__attribute__((noinline)) void Model1Class::_logNoStringText(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function)
+{
+    if (ILogger::isSet(logger) && canLogAllocFailure(logger))
+    {
+        ILogger::logErrF(logger, F("%S: %S(): a String argument has no text, as when it found no memory"), className, function);
+    }
+}
+
 // Check if the bus can be driven
 bool Model1Class::isMutable() const
 {
@@ -1926,8 +1939,16 @@ bool Model1Class::dumpMemoryToSD(uint16_t, uint32_t, const char *)
 #endif
 
 // Dump memory to an SD card file named by an Arduino String object
+//
+// A String without text, as one that found no memory has, is refused with a
+// line that says so, where the C-string form would call the name null
 bool Model1Class::dumpMemoryToSD(uint16_t address, uint32_t length, String filename)
 {
+    if (ILogger::isSet(_logger) && filename.c_str() == nullptr)
+    {
+        _logNoStringText(_logger, (const __FlashStringHelper *)MODEL1_NAME, F("dumpMemoryToSD"));
+        return false;
+    }
     return dumpMemoryToSD(address, length, filename.c_str());
 }
 
@@ -1939,7 +1960,7 @@ bool Model1Class::dumpMemoryToSDF(uint16_t address, uint32_t length, const __Fla
     FlashBuffer name(filename);
     if (filename && !name.valid())
     {
-        if (canLogAllocFailure(_logger))
+        if (ILogger::isSet(_logger) && canLogAllocFailure(_logger))
         {
             ILogger::logErrF(_logger, F("Model1: dumpMemoryToSDF(): cannot copy the file name"));
         }

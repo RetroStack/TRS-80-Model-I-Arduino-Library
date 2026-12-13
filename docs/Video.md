@@ -207,7 +207,7 @@ Returns whether text is laid out for the 32-character mode, as set with `set32Ch
 
 Clears the viewport by filling it with space characters, and moves the cursor to its top left cell.
 
-Every `cls()` variant and `clsF()` returns `false`, after one error in the log, when the bus is not mutable or the character array is null. An empty string, or a `length` of 0, is a warning: nothing is written, the cursor stays and the result is `true`. The characters are converted like printed text, see [Character Conversion](#character-conversion); for codes that have to arrive unchanged use `clsRaw()`.
+Every `cls()` variant and `clsF()` returns `false`, after one error in the log, when the bus is not mutable, the character array is null or a `String` has no text. An empty string, or a `length` of 0, is a warning: nothing is written, the cursor stays and the result is `true`. The characters are converted like printed text, see [Character Conversion](#character-conversion); for codes that have to arrive unchanged use `clsRaw()`.
 
 ### `bool cls(char character)`
 
@@ -227,7 +227,7 @@ Repeats the given string to fill the viewport. The string runs on from one row i
 
 ### `bool cls(String characters)`
 
-Repeats the characters of an Arduino `String` to fill the viewport. It hands `characters.c_str()` to the C-string form.
+Repeats the characters of an Arduino `String` to fill the viewport. It hands `characters.c_str()` to the C-string form. A `String` without text, as one that found no memory has, is refused with `false` and the error `Video: cls(): a String argument has no text, as when it found no memory`, a line about a failed allocation, which is skipped and counted while less than 800 bytes are free between the heap and the stack ([ILogger](ILogger.md#notes)).
 
 **Parameters:**
 
@@ -407,7 +407,7 @@ Converts viewport-relative Y coordinate to absolute screen coordinate.
 
 Prints a single character at the cursor, with optional raw output, and moves the cursor one cell on.
 
-The `print()` variants of this class and `printF()` return `false`, after one error in the log, when the bus is not mutable or the string is null. Nothing is printed and the cursor stays where it was.
+The `print()` variants of this class and `printF()` return `false`, after one error in the log, when the bus is not mutable, the string is null or a `String` has no text. Nothing is printed and the cursor stays where it was.
 
 **Parameters:**
 
@@ -452,7 +452,7 @@ Prints a string at the specified coordinates. The cursor is moved there first, a
 
 ### `bool print(uint8_t x, uint8_t y, String str)`
 
-Prints an Arduino `String` at the specified coordinates. It hands `str.c_str()` to the C-string form.
+Prints an Arduino `String` at the specified coordinates. It hands `str.c_str()` to the C-string form. A `String` without text, as one that found no memory has, is refused with `false` and the error `Video: print(): a String argument has no text, as when it found no memory`, a line about a failed allocation, which is skipped and counted while less than 800 bytes are free between the heap and the stack ([ILogger](ILogger.md#notes)).
 
 **Parameters:**
 
@@ -636,7 +636,9 @@ The file name is taken as a C-string, as an Arduino `String` or, with
 `captureToSDF()`, as a FlashString: `video.captureToSDF(F("screen.txt"))`. The
 SD library needs the name in RAM, so the FlashString form copies it to the heap
 for the length of the call; without the heap for it the call returns `false`
-after an error that says so.
+after an error that says so. A `String` without text, as one that found no
+memory has, is refused with `false` and the error `Video: captureToSD(): a
+String argument has no text, as when it found no memory`, a line about a failed allocation, which is skipped and counted while less than 800 bytes are free between the heap and the stack ([ILogger](ILogger.md#notes)).
 
 ```cpp
 Model1.activateTestSignal();

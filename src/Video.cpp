@@ -275,9 +275,16 @@ bool Video::cls(const char *characters)
     return _cls(characters, characters ? strlen(characters) : 0, false);
 }
 
-// Clear screen with the characters of an Arduino String object
+// Clear screen with the characters of an Arduino String object; one without
+// text, as when it found no memory, is refused with a line that says so
 bool Video::cls(String characters)
 {
+    ILogger *logger = getLogger();
+    if (ILogger::isSet(logger) && characters.c_str() == nullptr)
+    {
+        Model1Class::_logNoStringText(logger, F("Video"), F("cls"));
+        return false;
+    }
     return cls(characters.c_str());
 }
 
@@ -752,9 +759,16 @@ bool Video::print(uint8_t x, uint8_t y, const char *str)
     return write((const uint8_t *)str, length) == length;
 }
 
-// Print an Arduino String object to the screen
+// Print an Arduino String object to the screen; one without text, as when
+// it found no memory, is refused with a line that says so
 bool Video::print(uint8_t x, uint8_t y, String str)
 {
+    ILogger *logger = getLogger();
+    if (ILogger::isSet(logger) && str.c_str() == nullptr)
+    {
+        Model1Class::_logNoStringText(logger, F("Video"), (const __FlashStringHelper *)PRINT_NAME);
+        return false;
+    }
     return print(x, y, str.c_str());
 }
 
@@ -998,9 +1012,17 @@ bool Video::captureToSD(const char *, bool)
 }
 #endif
 
-// Capture current viewport to SD card file named by an Arduino String object
+// Capture current viewport to SD card file named by an Arduino String object;
+// one without text, as when it found no memory, is refused with a line that
+// says so
 bool Video::captureToSD(String filename, bool useLocalCharacterSet)
 {
+    ILogger *logger = getLogger();
+    if (ILogger::isSet(logger) && filename.c_str() == nullptr)
+    {
+        Model1Class::_logNoStringText(logger, F("Video"), F("captureToSD"));
+        return false;
+    }
     return captureToSD(filename.c_str(), useLocalCharacterSet);
 }
 
@@ -1012,9 +1034,10 @@ bool Video::captureToSDF(const __FlashStringHelper *filename, bool useLocalChara
     FlashBuffer name(filename);
     if (filename && !name.valid())
     {
-        if (canLogAllocFailure(getLogger()))
+        ILogger *logger = getLogger();
+        if (ILogger::isSet(logger) && canLogAllocFailure(logger))
         {
-            ILogger::logErrF(getLogger(), F("Video: captureToSDF(): cannot copy the file name"));
+            ILogger::logErrF(logger, F("Video: captureToSDF(): cannot copy the file name"));
         }
         return false;
     }

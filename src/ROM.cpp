@@ -185,11 +185,12 @@ __attribute__((always_inline)) inline bool ROM::_dumpToSDF(int rom, const __Flas
     FlashBuffer name(filename);
     if (filename && !name.valid())
     {
-        if (canLogAllocFailure(getLogger()))
+        ILogger *logger = getLogger();
+        if (ILogger::isSet(logger) && canLogAllocFailure(logger))
         {
             // Two whole texts, not one with the name in it: a sketch that
             // calls one of the two forms keeps that text alone
-            ILogger::logErrF(getLogger(), rom == ALL_ROMS ? F("ROM: dumpAllROMsToSDF(): cannot copy the file name") : F("ROM: dumpROMToSDF(): cannot copy the file name"));
+            ILogger::logErrF(logger, rom == ALL_ROMS ? F("ROM: dumpAllROMsToSDF(): cannot copy the file name") : F("ROM: dumpROMToSDF(): cannot copy the file name"));
         }
         return false;
     }
@@ -202,9 +203,17 @@ bool ROM::dumpROMToSD(uint8_t rom, const char *filename) const
     return _dumpToSD(rom, filename);
 }
 
-// Dump single ROM contents to SD card file named by an Arduino String object
+// Dump single ROM contents to SD card file named by an Arduino String object;
+// one without text, as when it found no memory, is refused with a line that
+// says so
 bool ROM::dumpROMToSD(uint8_t rom, String filename) const
 {
+    ILogger *logger = getLogger();
+    if (ILogger::isSet(logger) && filename.c_str() == nullptr)
+    {
+        Model1Class::_logNoStringText(logger, F("ROM"), F("dumpROMToSD"));
+        return false;
+    }
     return dumpROMToSD(rom, filename.c_str());
 }
 
@@ -220,9 +229,17 @@ bool ROM::dumpAllROMsToSD(const char *filename) const
     return _dumpToSD(ALL_ROMS, filename);
 }
 
-// Dump all ROMs combined to SD card file named by an Arduino String object
+// Dump all ROMs combined to SD card file named by an Arduino String object;
+// one without text, as when it found no memory, is refused with a line that
+// says so
 bool ROM::dumpAllROMsToSD(String filename) const
 {
+    ILogger *logger = getLogger();
+    if (ILogger::isSet(logger) && filename.c_str() == nullptr)
+    {
+        Model1Class::_logNoStringText(logger, F("ROM"), F("dumpAllROMsToSD"));
+        return false;
+    }
     return dumpAllROMsToSD(filename.c_str());
 }
 

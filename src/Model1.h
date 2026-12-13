@@ -25,8 +25,8 @@ enum PRINT_STYLE
 class Model1Class
 {
 private:
-    friend class Video;    // Calls _logBusRefusal()
-    friend class ROM;      // Calls _logBusRefusal()
+    friend class Video;    // Calls _logBusRefusal() and _logNoStringText()
+    friend class ROM;      // Calls _logBusRefusal() and _logNoStringText()
     friend class Cassette; // Calls _logBusRefusal()
     friend class Keyboard; // Calls _logBusRefusal()
 
@@ -52,6 +52,7 @@ private:
     bool _checkMutability(const __FlashStringHelper *function) const;                                                                                       // Check that bus modification is enabled, logging an error for the function named in flash when it is not
     static void _logBusRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function);                                 // Log that a function of a class, both named in flash, was refused because the bus is not mutable
     static void _logRefusal(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function, const __FlashStringHelper *reason); // Log that a function of a class was refused for a reason, which ends in what to call first; all three are held in flash
+    static void _logNoStringText(ILogger *logger, const __FlashStringHelper *className, const __FlashStringHelper *function);                                // Log that a String argument of a function of a class, both named in flash, has no text, as when it found no memory; only while canLogAllocFailure() allows
 
     void _noteUndrivenBus(uint8_t bus);   // Note that a bus cycle found a bus, given by its bit of _warningFlags, not writable and left it undriven, for deactivateTestSignal() to report
     void _driveAddress(uint16_t address); // Put the address of a memory or I/O cycle on the address bus; a bus that is not writable is left undriven and, with a logger set, noted

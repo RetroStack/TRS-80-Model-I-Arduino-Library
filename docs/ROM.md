@@ -225,7 +225,9 @@ The file name is taken as a C-string, as an Arduino `String` or, with the
 `...F()` forms, as a FlashString: `rom.dumpROMToSDF(0, F("rom0.bin"))`. The SD
 library needs the name in RAM, so the FlashString forms copy it to the heap for
 the length of the call; without the heap for it they return `false` after an
-error that says so.
+error that says so. A `String` without text, as one that found no memory has,
+is refused with `false` and the error `ROM: dumpROMToSD(): a String argument
+has no text, as when it found no memory` (or `dumpAllROMsToSD()`), a line about a failed allocation, which is skipped and counted while less than 800 bytes are free between the heap and the stack ([ILogger](ILogger.md#notes)).
 
 ```cpp
 Model1.activateTestSignal();
