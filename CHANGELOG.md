@@ -616,6 +616,9 @@ date and title.
   which nothing reads. Nothing a sketch sees changes. SDCardLogger takes 64
   bytes less flash, CompositeLogger 32, the `FileBrowser` examples 2 and
   12.
+- **M1Shield:** `convertColor()` is `const`, as `isMonochrome()` and the
+  other questions about the display being drawn are, so it can be asked of
+  a `const M1ShieldClass &`. Calls are unchanged, and so is the code.
 
 ### Docs
 

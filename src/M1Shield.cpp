@@ -723,7 +723,7 @@ bool M1ShieldClass::display()
 }
 
 // Convert color from RGB to display format
-uint16_t M1ShieldClass::convertColor(uint16_t color)
+uint16_t M1ShieldClass::convertColor(uint16_t color) const
 {
     RenderTarget *target = _drawTarget();
     return target ? target->convertColor(color) : color; // The color as it is given without a display

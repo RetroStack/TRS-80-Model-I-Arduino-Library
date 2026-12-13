@@ -137,6 +137,13 @@ static void testCardReads()
     folder.close();
 }
 
+// Whether a shield S converts a color through a const reference, as it
+// answers its other questions about the display being drawn
+template <typename S>
+static auto convertsColorWhenConst(int) -> decltype(std::declval<const S &>().convertColor(0), true) { return true; }
+template <typename S>
+static bool convertsColorWhenConst(...) { return false; }
+
 static void testShield()
 {
     printf("M1Shield on the board\n");
@@ -157,6 +164,7 @@ static void testShield()
     CHECK(millis() == start + 100 && board.mode[38] == OUTPUT && board.output[38] == HIGH, "the panel was reset first: its reset pin low and then high, 50 ms each");
     CHECK(M1Shield.isDisplayInitialized() && M1Shield.getScreenWidth() == 320 && M1Shield.getScreenHeight() == 240 && &M1Shield.getGFX() == &panel.getGFX() && &M1Shield.getDisplayProvider() == &panel,
           "the panel is what M1Shield draws on and answers for");
+    CHECK(convertsColorWhenConst<M1ShieldClass>(0), "convertColor() can be asked of a const shield, as isMonochrome() and the other questions about the display can");
     CHECK(board.mode[FAKE_PIN_MENU] == INPUT_PULLUP && board.mode[FAKE_PIN_SELECT] == INPUT_PULLUP && board.mode[FAKE_PIN_LEFT] == INPUT_PULLUP && board.mode[FAKE_PIN_RIGHT] == INPUT_PULLUP &&
               board.mode[FAKE_PIN_UP] == INPUT_PULLUP && board.mode[FAKE_PIN_DOWN] == INPUT_PULLUP && board.mode[FAKE_PIN_JOYSTICK_BUTTON] == INPUT_PULLUP,
           "the seven buttons are inputs with a pull-up");

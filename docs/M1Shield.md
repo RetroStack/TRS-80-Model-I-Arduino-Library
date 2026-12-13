@@ -186,7 +186,7 @@ Called like this, outside a screen, the drawing reaches the primary target only.
 ### Color Conversion
 
 ```cpp
-uint16_t convertColor(uint16_t color);
+uint16_t convertColor(uint16_t color) const;
 bool isMonochrome() const;
 ```
 

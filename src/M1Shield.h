@@ -97,9 +97,9 @@ public:
 
     DisplayProvider &getDisplayProvider() const; // Get reference to the display provider; without one, a provider of 0 by 0 pixels that does nothing
 
-    bool display();                        // Update the display
-    uint16_t convertColor(uint16_t color); // Convert a color value for the current display type
-    bool isMonochrome() const;             // Whether the current display only has lit and unlit pixels
+    bool display();                              // Update the display
+    uint16_t convertColor(uint16_t color) const; // Convert a color value for the current display type
+    bool isMonochrome() const;                   // Whether the current display only has lit and unlit pixels
 
     // setScreen() takes ownership of the screen and closes and deletes the current one before the new one opens. Asked for from inside
     // the current screen, also while it closes or is deleted, the switch waits until M1Shield's call into that screen has returned. A screen

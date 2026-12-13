@@ -95,7 +95,7 @@ The list groups the sections by layer, which is not the order they stand in.
 - `uint16_t getScreenHeight() const` // Get display height in pixels
 - `DisplayProvider& getDisplayProvider() const` // Get reference to the display provider; without one, a provider of 0 by 0 pixels that does nothing
 - `bool display()` // Update/refresh display
-- `uint16_t convertColor(uint16_t color)` // Convert color for current display
+- `uint16_t convertColor(uint16_t color) const` // Convert color for current display
 - `bool isMonochrome() const` // Whether the current display only has lit and unlit pixels
 - `bool setScreen(Screen *screen)` // Set active screen with lifecycle management
 - `Screen* getScreen() const` // Get the active screen, nullptr when there is none; M1Shield keeps owning it
