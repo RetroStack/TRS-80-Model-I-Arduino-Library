@@ -367,7 +367,7 @@ Rules that follow from the ownership:
 
 - **Return only a screen that was just created with `new`.** `M1Shield` deletes every screen it is given. A pointer to a global or a local object must not be returned.
 - **There is no way back to a screen that was left.** It has been deleted. To go back, create it again: `return new (std::nothrow) MainMenu();`. The screens derived from `ContentScreen` take a function that does this, see [Back Navigation](ContentScreen.md#back-navigation).
-- **`M1Shield.setScreen()` from inside a screen is deferred.** Called from `actionTaken()`, `loop()`, `open()` or `close()`, it returns `true` at once and the switch happens when `M1Shield`'s call into the screen has returned. The screen is whole until then and can go on using its members. Of several requests the last one wins, a screen returned from `actionTaken()` included; the others are deleted without having been opened, each with an info line in the log that names it and the screen asked for after it.
+- **`M1Shield.setScreen()` from inside a screen is deferred.** Called from `actionTaken()`, `loop()`, `open()` or `close()`, or from the destructor of a screen that `M1Shield` deletes, it returns `true` at once and the switch happens when `M1Shield`'s call into the screen has returned. The screen is whole until then and can go on using its members. Of several requests the last one wins, a screen returned from `actionTaken()` included; the others are deleted without having been opened, each with an info line in the log that names it and the screen asked for after it.
 - **A screen that fails to open stays.** See [`open()`](#virtual-bool-open).
 
 [Screen Management](M1Shield.md#screen-management) describes `setScreen()` and `getScreen()` from the side of the sketch.

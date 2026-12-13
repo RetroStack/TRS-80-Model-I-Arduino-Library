@@ -249,6 +249,14 @@ date and title.
   and the whole bar where there is no button, and each button is painted
   once. A label is still drawn again over its cleared cell. Sketches with
   a `ButtonScreen` grow by 16 bytes of flash.
+- **M1Shield:** a `setScreen()` made while the current screen was being
+  deleted, by its destructor or by the function that frees its back
+  context, switched screens at once, inside that delete: the half-deleted
+  screen was closed and deleted a second time, its back context freed
+  twice, and the heap corrupted. The delete now counts as a call into the
+  screen, as the close does, so the screen asked for waits and opens once
+  the delete is done, and the screen it overtakes is deleted unopened.
+  Sketches with a screen take 4 to 12 bytes less flash.
 
 ### Added
 

@@ -100,7 +100,8 @@ public:
     bool isMonochrome() const;             // Whether the current display only has lit and unlit pixels
 
     // setScreen() takes ownership of the screen and closes and deletes the current one before the new one opens. Asked for from inside
-    // the current screen, the switch waits until M1Shield's call into that screen has returned. A screen whose open() fails stays the current one.
+    // the current screen, also while it closes or is deleted, the switch waits until M1Shield's call into that screen has returned. A screen
+    // whose open() fails stays the current one.
     bool setScreen(Screen *screen); // Set the active screen and perform transition
     Screen *getScreen() const;      // Get the active screen, nullptr when there is none; M1Shield keeps owning it, and it is deleted when the next screen takes over
 

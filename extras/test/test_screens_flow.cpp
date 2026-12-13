@@ -241,6 +241,72 @@ static void freeContext(void *context)
     note("free(" + contextName(context) + ")");
 }
 
+// A probe that runs what a test hooks into its destructor
+class DeletingProbe : public ProbeScreen
+{
+public:
+    std::function<void()> onDelete; // Run first as it is deleted
+
+    explicit DeletingProbe(const char *probeName) : ProbeScreen(probeName) {}
+    ~DeletingProbe() override
+    {
+        if (onDelete)
+        {
+            onDelete();
+        }
+    }
+};
+
+// Releases a back context, the name of a probe, by asking for that probe,
+// once: a second delete of the same screen would ask again
+static void freeIntoProbe(void *context)
+{
+    static bool asked = false;
+    note("free");
+    if (!asked)
+    {
+        asked = true;
+        M1Shield.setScreen(new ProbeScreen(static_cast<const char *>(context)));
+    }
+}
+
+// A screen asked for while the current one is deleted, by its destructor or
+// by the function that frees its back context, waits for the switch: the
+// screen is deleted once, and the one asked for opens after it
+static void testSetScreenWhileDeleted()
+{
+    printf("setScreen() while the current screen is deleted\n");
+
+    startShield("A", 320, 240);
+    DeletingProbe *leaving = new DeletingProbe("P");
+    bool asked = false;
+    leaving->onDelete = [&asked]
+    {
+        if (!asked)
+        {
+            asked = true;
+            M1Shield.setScreen(new ProbeScreen("R"));
+        }
+    };
+    M1Shield.setScreen(leaving);
+    takeEvents();
+    M1Shield.setScreen(new ProbeScreen("Q"));
+    checkText(takeEvents(), "P close; Q deleted; P deleted; R open",
+              "a screen its destructor asks for overtakes the one the sketch asked for, which is deleted unopened, and opens once the delete is done");
+    CHECK(current()->name == "R", "and is the current screen");
+
+    ProbeScreen *owner = new ProbeScreen("S");
+    owner->setBackScreen(backFactory, const_cast<char *>("T"), freeIntoProbe);
+    M1Shield.setScreen(owner);
+    takeEvents();
+    M1Shield.setScreen(new ProbeScreen("U"));
+    checkText(takeEvents(), "S close; S deleted; free; U deleted; T open", "so does one that the function freeing its back context asks for");
+    CHECK(current()->name == "T", "which is then the current screen");
+
+    M1Shield.setScreen(new BlankScreen());
+    takeEvents();
+}
+
 static void testBackScreen()
 {
     printf("the back screen\n");
@@ -2181,6 +2247,7 @@ void testScreenFlow()
     testScreenOnShield();
     testSetScreenFromSketch();
     testSetScreenFromInside();
+    testSetScreenWhileDeleted();
     testBackScreen();
     testContentText();
     testNotificationWithoutFooter();

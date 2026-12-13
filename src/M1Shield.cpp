@@ -310,7 +310,8 @@ M1ShieldClass::~M1ShieldClass()
     _releaseScreen();
 
     // A screen that was asked for and has not taken over is deleted unopened,
-    // also one that the current screen asked for while it closed just now
+    // also one that the current screen asked for while it closed or was
+    // deleted just now
     delete _pendingScreen;
     _pendingScreen = nullptr;
 
@@ -710,18 +711,20 @@ Screen *M1ShieldClass::getScreen() const
 
 // Close and delete the current screen, if there is one
 //
-// The close counts as a call into that screen, so a screen it asks for does
-// not take over in here: it stays the pending one.
+// The close and the delete count as a call into that screen, so a screen it
+// asks for as it closes, or as it is deleted (its destructor, or the function
+// that frees its back context), does not take over in here: it stays the
+// pending one. The screen is no longer the current one while it is deleted.
 void M1ShieldClass::_releaseScreen()
 {
     if (_screen)
     {
+        Screen *closing = _screen;
         _screenCallDepth++;
-        _screen->close();
-        _screenCallDepth--;
-
-        delete _screen;
+        closing->close();
         _screen = nullptr;
+        delete closing;
+        _screenCallDepth--;
     }
 }
 
