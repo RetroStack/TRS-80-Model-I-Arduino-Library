@@ -418,6 +418,13 @@ date and title.
   for 5 seconds with refresh on`, or that the pattern was lost and refresh
   may not be working. ComprehensiveModel1 takes 10 bytes more flash,
   SimpleRAM 42.
+- **ComprehensiveLoggerScreen:** the sketch logged the free memory as a
+  warning that warns of nothing, and after the screen opened it said that
+  the buffer was replayed and keeps the last 15 without asking the screen,
+  also where the buffer found no memory. The free memory is an info line
+  now, the replay is named only where the buffer kept a line, and the last
+  line prints the size the screen reports. The sketch takes 50 bytes more
+  flash.
 
 ### Added
 

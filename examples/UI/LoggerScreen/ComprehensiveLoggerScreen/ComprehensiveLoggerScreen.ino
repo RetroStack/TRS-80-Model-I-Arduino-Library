@@ -113,7 +113,7 @@ void setup()
     logger->infoF(F("System initialization started"));
     logger->debugF(F("Loading configuration (demo)"));
     logger->infoF(F("Configuration loaded (demo)"));
-    logger->warnF(F("Free memory: %d bytes"), freeMemory()); // Measured, not made up
+    logger->infoF(F("Free memory: %d bytes"), freeMemory()); // Measured, not made up
     logger->infoF(F("Network module ready (demo)"));
     logger->errF(F("WiFi connection failed (demo)"));
     logger->warnF(F("Retrying network (demo)"));
@@ -129,14 +129,21 @@ void setup()
     // Wait 2 seconds to simulate time passing
     delay(2000);
 
-    // NOW activate the screen - this will replay all buffered entries. Its
-    // footer would offer "[M] Back" if a back screen were set; this logger is
-    // the only screen and sets none, so the footer is empty.
-    Serial.println(F("Activating logger screen - buffer will be replayed"));
+    // NOW activate the screen: open() shows the newest buffered lines that fit
+    // one page. Its footer would offer "[M] Back" if a back screen were set;
+    // this logger is the only screen and sets none, so the footer is empty.
+    Serial.println(F("Activating logger screen"));
     M1Shield.setScreen(logger);
 
-    Serial.println(F("Logger screen activated with buffer replay"));
-    Serial.println(F("New entries follow every 4 seconds; the buffer keeps the last 15"));
+    // A buffer that found no memory kept no line, and nothing is replayed
+    Serial.print(F("Logger screen activated"));
+    if (logger->getLogBufferCount() > 0)
+    {
+        Serial.print(F(" with buffer replay"));
+    }
+    Serial.println();
+    Serial.print(F("New entries follow every 4 seconds; the buffer keeps the last "));
+    Serial.println(logger->getLogBufferSize());
 }
 
 void loop()
