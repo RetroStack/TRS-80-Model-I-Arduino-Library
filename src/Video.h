@@ -53,7 +53,7 @@ public:
     ILogger *getLogger() const;          // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
     void setViewPort(ViewPort viewPort); // Set viewport boundaries for video operations
 
-    uint16_t getRowAddress(uint8_t y) const;                         // Get memory address for specified row
+    uint16_t getRowAddress(uint8_t y) const;                         // Get memory address of row y of the viewport: its first cell on the screen, column 0 of the screen, not of the viewport
     uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x) const; // Get memory address for column within a row
     uint16_t getAddress(uint8_t x, uint8_t y) const;                 // Get memory address for coordinates
 
@@ -66,10 +66,10 @@ public:
     void setXY(uint8_t x, uint8_t y); // Set cursor position
 
     uint8_t getStartX() const; // Get viewport start X coordinate
-    uint8_t getEndX() const;   // Get viewport end X coordinate
+    uint8_t getEndX() const;   // Get the column right of the viewport: x + width, one past its last column
 
     uint8_t getStartY() const; // Get viewport start Y coordinate
-    uint8_t getEndY() const;   // Get viewport end Y coordinate
+    uint8_t getEndY() const;   // Get the row below the viewport: y + height, one past its last row
 
     uint8_t getWidth() const;  // Get viewport width
     uint8_t getHeight() const; // Get viewport height
@@ -127,7 +127,7 @@ public:
     bool captureToSD(String filename, bool useLocalCharacterSet = true);                      // Capture current viewport to SD card file named by an Arduino String object, as captureToSD() above
     bool captureToSDF(const __FlashStringHelper *filename, bool useLocalCharacterSet = true); // Capture current viewport to SD card file named by a FlashString (F() macro), as captureToSD() above
 
-    char convertModel1CharacterToLocal(char character) const; // Convert TRS-80 character to local character; a graphics code becomes a space for the empty cell and '#' otherwise
+    char convertModel1CharacterToLocal(char character) const; // Convert TRS-80 character to local character: codes below 0x20 become '@' to '_', the empty graphics cells 0x80 and 0xC0 a space and every other code from 0x80 on '#'
     char convertLocalCharacterToModel1(char character) const; // Convert local character to TRS-80 character
 
     // Keep the print() and println() overloads of Print beside the ones declared here

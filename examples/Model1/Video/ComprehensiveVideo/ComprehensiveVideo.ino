@@ -261,6 +261,7 @@ void demonstrateViewportInformation()
     video.print(video.getStartY());
     video.println(F(")"));
 
+    // The end is one past the last column and row, (64,16) for the whole screen
     video.print(F("END: ("));
     video.print(video.getEndX());
     video.print(F(","));

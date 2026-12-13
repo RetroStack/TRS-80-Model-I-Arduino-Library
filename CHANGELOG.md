@@ -66,6 +66,15 @@ date and title.
   as in those three, and their output starts with the `[WARN]` notice of
   `begin(2)` and the `[DBUG]` line of the take. The two sketches take 28
   and 32 bytes less flash.
+- **Examples:** `ComprehensiveViewPort` names the last cell of its main
+  window. It printed `getEndX()` and `getEndY()`, which are one past the
+  viewport, as the cell the window ends with: `(5,2) to (59,14)` for a
+  window whose last cell is (58,13). The comments of both getters in
+  `Video.h` and Code-Structure.md now say that they are one past the last
+  column and row, that of `getRowAddress()` that its row is one of the
+  viewport and its address that of column 0 of the screen, and that of
+  `convertModel1CharacterToLocal()` what it makes of the codes below 0x20.
+  The sketch takes 94 bytes less flash.
 
 ### Added
 

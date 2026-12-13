@@ -725,7 +725,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
 - `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
 - `void setViewPort(ViewPort viewPort)` // Set display viewport area
-- `uint16_t getRowAddress(uint8_t y) const` // Get video memory address for row
+- `uint16_t getRowAddress(uint8_t y) const` // Get video memory address of row y of the viewport: its first cell on the screen, column 0 of the screen, not of the viewport
 - `uint16_t getColumnAddress(uint16_t rowAddress, uint8_t x) const` // Get column address within row
 - `uint16_t getAddress(uint8_t x, uint8_t y) const` // Get video memory address for coordinates
 - `uint8_t getX() const` // Get current cursor X position
@@ -734,9 +734,9 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setY(uint8_t y)` // Set cursor Y position
 - `void setXY(uint8_t x, uint8_t y)` // Set cursor X and Y position
 - `uint8_t getStartX() const` // Get viewport start X coordinate
-- `uint8_t getEndX() const` // Get viewport end X coordinate
+- `uint8_t getEndX() const` // Get the column right of the viewport: x + width, one past its last column
 - `uint8_t getStartY() const` // Get viewport start Y coordinate
-- `uint8_t getEndY() const` // Get viewport end Y coordinate
+- `uint8_t getEndY() const` // Get the row below the viewport: y + height, one past its last row
 - `uint8_t getWidth() const` // Get viewport width
 - `uint8_t getHeight() const` // Get viewport height
 - `uint16_t getSize() const` // Get total viewport size
@@ -772,7 +772,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `bool captureToSD(const char* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file, appended after an empty line to a file that exists; useLocalCharacterSet=false writes the codes as read(..., true) returns them; needs #include <SDCard.h> in the sketch
 - `bool captureToSD(String filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a String object; needs #include <SDCard.h> in the sketch
 - `bool captureToSDF(const __FlashStringHelper* filename, bool useLocalCharacterSet = true)` // Capture current viewport to SD card file named by a FlashString; needs #include <SDCard.h> in the sketch
-- `char convertModel1CharacterToLocal(char character) const` // Convert Model 1 character to local encoding; a graphics code becomes a space for the empty cell and '#' otherwise
+- `char convertModel1CharacterToLocal(char character) const` // Convert Model 1 character to local encoding: codes below 0x20 become '@' to '_', the empty graphics cells 0x80 and 0xC0 a space and every other code from 0x80 on '#'
 - `char convertLocalCharacterToModel1(char character) const` // Convert local character to Model 1 encoding
 - `using Print::print`, `using Print::println` // Keep the print() and println() overloads of Print beside the ones declared here
 

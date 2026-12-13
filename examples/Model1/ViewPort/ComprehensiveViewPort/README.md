@@ -24,7 +24,7 @@ ViewPort statusBar = {0, M1_VIDEO_ROWS - 1, M1_VIDEO_COLS, 1};
 `loop()` repeats six demonstrations, 4 seconds apart. Each prints a heading and a closing line on Serial; the rest is on the Model I screen.
 
 1. **Multiple viewports**: fills the screen with dots, draws a bordered main window and a bordered small window on top of it, a status bar in the bottom row and a column of 4 characters at the right edge.
-2. **Advanced operations**: prints width, height, start, end and size of the main window, then prints a text, reads 4 characters of it back with `read()` and prints them.
+2. **Advanced operations**: prints width and height of the main window, its first and last cell on the screen and its size, then prints a text, reads 4 characters of it back with `read()` and prints them.
 3. **Analysis**: prints ten viewport positions with the screen position `getAbsoluteX()` and `getAbsoluteY()` give for them, and for five of them the address from `getAddress()`.
 4. **Dynamic switching**: sets nine centered viewports that grow from 10 by 3 to 50 by 16 characters and prints three lines into each. The lines wrap and scroll in the small ones.
 5. **Memory operations**: fills the small window with `AB` repeated, reads its cells with `Model1.readMemory()` and prints them on Serial, then prints its first and last address on the screen.

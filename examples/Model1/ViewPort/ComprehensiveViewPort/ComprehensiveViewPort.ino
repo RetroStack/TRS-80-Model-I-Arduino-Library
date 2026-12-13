@@ -171,10 +171,11 @@ void demonstrateAdvancedViewportOperations()
     video.print(video.getStartX());
     video.print(F(","));
     video.print(video.getStartY());
+    // getEndX() and getEndY() are one past the last column and row
     video.print(F(") to ("));
-    video.print(video.getEndX());
+    video.print(video.getEndX() - 1);
     video.print(F(","));
-    video.print(video.getEndY());
+    video.print(video.getEndY() - 1);
     video.println(F(")"));
 
     video.print(F("TOTAL CHARACTERS: "));
