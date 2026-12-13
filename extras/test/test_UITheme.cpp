@@ -422,6 +422,7 @@ static void testChrome()
     CHECK(isChrome(chromeOf(240, 240), 34, 3, 20, 10, 2), "240x240: header of 34 pixels for size-3 text, footer of 20, progress bar of 10, padding of 2");
     CHECK(isChrome(chromeOf(320, 240), 34, 3, 20, 10, 2), "320x240: the same");
     CHECK(isChrome(chromeOf(480, 320), 34, 3, 20, 10, 2), "480x320: the same");
+    CHECK(isChrome(chromeOf(320, 480), 34, 3, 20, 10, 2), "320x480: the same");
     CHECK(isChrome(chromeOf(320, 170), 20, 2, 20, 10, 2), "320x170: header of 20 pixels for size-2 text, the rest as on a higher display");
 
     CHECK(contentHeightOf(128, 64) == 52 && menuRowsOf(128, 64) == 5 && consoleLinesOf(128, 64) == 6, "128x64: 52 pixels of content, 5 menu rows, 6 console lines");
@@ -430,6 +431,7 @@ static void testChrome()
     CHECK(contentHeightOf(240, 240) == 170 && menuRowsOf(240, 240) == 6 && consoleLinesOf(240, 240) == 21, "240x240: 170 pixels of content, 6 menu rows, 21 console lines");
     CHECK(contentHeightOf(320, 240) == 170 && menuRowsOf(320, 240) == 6 && consoleLinesOf(320, 240) == 21, "320x240: 170 pixels of content, 6 menu rows, 21 console lines");
     CHECK(contentHeightOf(480, 320) == 250 && menuRowsOf(480, 320) == 9 && consoleLinesOf(480, 320) == 31, "480x320: 250 pixels of content, 9 menu rows, 31 console lines");
+    CHECK(contentHeightOf(320, 480) == 410 && menuRowsOf(320, 480) == 15 && consoleLinesOf(320, 480) == 51, "320x480: 410 pixels of content, 15 menu rows, 51 console lines");
     CHECK(contentHeightOf(320, 170) == 114 && menuRowsOf(320, 170) == 4 && consoleLinesOf(320, 170) == 14, "320x170: 114 pixels of content, 4 menu rows, 14 console lines");
 
     // Where the header changes

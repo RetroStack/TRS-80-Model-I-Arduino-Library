@@ -43,6 +43,7 @@ namespace
         {"320x170", 320, 170, false, false},
         {"320x240", 320, 240, false, false},
         {"480x320", 480, 320, false, false},
+        {"320x480", 320, 480, false, false},
         {"320x240 and 128x64 mono", 320, 240, false, true},
     };
 
