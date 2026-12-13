@@ -52,7 +52,7 @@ On other screens these set the labels of the footer. On a `ButtonScreen` each en
 
 - **Copies.** The screen copies every label to the heap, an `F()` label straight from flash, so the array and its strings can go when the call returns.
 - **Redraw.** On an open screen the bar is drawn again at once.
-- **No buttons.** A null array, a count of 0 and `clearButtonItems()` leave the bar empty. Nothing is selected then and nothing can be activated. `restoreFooterHints()` of [ContentScreen](ContentScreen.md#labels), which gives other screens their hints back, empties the bar as `clearButtonItems()` does: a `ButtonScreen` has no hints.
+- **No buttons.** A null array, `nullptr`, a count of 0 and `clearButtonItems()` leave the bar empty. Nothing is selected then and nothing can be activated. `restoreFooterHints()` of [ContentScreen](ContentScreen.md#labels), which gives other screens their hints back, empties the bar as `clearButtonItems()` does: a `ButtonScreen` has no hints.
 - **At most 255 buttons.** The count and every index are a `uint8_t`.
 
 The statements below stand in the constructor of a button screen or in one of its methods:

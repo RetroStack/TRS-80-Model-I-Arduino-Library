@@ -24,10 +24,11 @@
 explicit BinaryFileViewer(const char *filename);
 explicit BinaryFileViewer(String filename);
 explicit BinaryFileViewer(const __FlashStringHelper *filename);
+explicit BinaryFileViewer(decltype(nullptr));
 ~BinaryFileViewer();
 ```
 
-`filename` is the path of the file on the card, in the 8.3 names the SD library knows: `/ROMS/LEVEL2.ROM`. The viewer keeps a copy of it. The file is not touched before the screen opens.
+`filename` is the path of the file on the card, in the 8.3 names the SD library knows: `/ROMS/LEVEL2.ROM`. The viewer keeps a copy of it. `nullptr` names no file, as a null C string does; the `decltype(nullptr)` form keeps that call from being ambiguous. The file is not touched before the screen opens.
 
 A new viewer is titled with the name of the file without the folders that lead to it, `LEVEL2.ROM` for `/ROMS/LEVEL2.ROM`, and with a general title for a path that names no file. A title set later with `setTitle()` or `setTitleF()` replaces it and is kept. The dump is text in fixed colors, of size 1 unless `setTextSize()` sets another. The destructor frees the page.
 

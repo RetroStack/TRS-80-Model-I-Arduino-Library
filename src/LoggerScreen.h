@@ -66,6 +66,7 @@ public:
     explicit LoggerScreen(const char *title);                // Constructor with title
     explicit LoggerScreen(String title);                     // Constructor with title from Arduino String object
     explicit LoggerScreen(const __FlashStringHelper *title); // Constructor with title from FlashString (F() macro)
+    explicit LoggerScreen(decltype(nullptr));                // Constructor for nullptr, which the C-string and the flash forms would both take: no title, as a null title
     ~LoggerScreen() override;                                // Destructor
 
     bool open() override; // Override to replay buffered entries when opening

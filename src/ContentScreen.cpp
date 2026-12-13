@@ -152,6 +152,13 @@ void ContentScreen::_setErrorState(String message)
     _setErrorState(message.c_str());
 }
 
+// The same without a message: the error state is cleared, as by a null C
+// string
+void ContentScreen::_setErrorState(decltype(nullptr))
+{
+    _setError(nullptr, nullptr);
+}
+
 // Replace the error shown and redraw. The text, if there is one, is owned from
 // here on and shown in place of the flash message.
 void ContentScreen::_setError(const __FlashStringHelper *message, char *ownedText)
@@ -1249,6 +1256,12 @@ void ContentScreen::setButtonItemsF(const __FlashStringHelper *const *buttonItem
 void ContentScreen::setButtonItems(const char *const *buttonItems, uint8_t buttonItemCount)
 {
     _storeButtonItems(buttonItems, buttonItemCount, false);
+}
+
+// The same for nullptr: no array, so the footer has no labels
+void ContentScreen::setButtonItems(decltype(nullptr), uint8_t buttonItemCount)
+{
+    _storeButtonItems(nullptr, buttonItemCount, false);
 }
 
 // Replace the button labels with copies of the strings of an array, which

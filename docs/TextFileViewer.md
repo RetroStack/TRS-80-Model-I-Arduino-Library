@@ -28,10 +28,11 @@
 explicit TextFileViewer(const char *filename);
 explicit TextFileViewer(String filename);
 explicit TextFileViewer(const __FlashStringHelper *filename);
+explicit TextFileViewer(decltype(nullptr));
 ~TextFileViewer();
 ```
 
-`filename` is the path of the file on the card, in the 8.3 names the SD library knows: `/LOGS/BOOT.LOG`. The viewer keeps a copy of it. The file is not touched before the screen opens.
+`filename` is the path of the file on the card, in the 8.3 names the SD library knows: `/LOGS/BOOT.LOG`. The viewer keeps a copy of it. `nullptr` names no file, as a null C string does; the `decltype(nullptr)` form keeps that call from being ambiguous. The file is not touched before the screen opens.
 
 A new viewer has:
 

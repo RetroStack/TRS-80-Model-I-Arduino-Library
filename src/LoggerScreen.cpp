@@ -254,6 +254,12 @@ LoggerScreen::LoggerScreen(const __FlashStringHelper *title) : LoggerScreen((con
     setTitleF(title);
 }
 
+// Constructor for a title of nullptr, which the forms that take a C string
+// and a FlashString would both take: no title, as a null title
+LoggerScreen::LoggerScreen(decltype(nullptr)) : LoggerScreen((const char *)nullptr)
+{
+}
+
 // Destructor
 LoggerScreen::~LoggerScreen()
 {

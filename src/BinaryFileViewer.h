@@ -47,6 +47,7 @@ public:
     explicit BinaryFileViewer(const char *filename);                // Constructor with filename, titled with the name of the file
     explicit BinaryFileViewer(String filename);                     // Constructor with filename from Arduino String object
     explicit BinaryFileViewer(const __FlashStringHelper *filename); // Constructor with filename from FlashString (F() macro)
+    explicit BinaryFileViewer(decltype(nullptr));                   // Constructor for nullptr, which the C-string and the flash forms would both take: no file, as a null filename
     ~BinaryFileViewer() override;                                   // Destructor
 
     // Screen interface

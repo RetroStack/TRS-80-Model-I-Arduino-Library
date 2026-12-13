@@ -441,6 +441,7 @@ What the footer shows is decided by the first of these that applies:
 void setButtonItems(const char *const *buttonItems, uint8_t buttonItemCount);
 void setButtonItems(const String *buttonItems, uint8_t buttonItemCount);
 void setButtonItemsF(const __FlashStringHelper *const *buttonItems, uint8_t buttonItemCount);
+void setButtonItems(decltype(nullptr), uint8_t buttonItemCount);
 void clearButtonItems();
 void restoreFooterHints();
 
@@ -449,7 +450,7 @@ const char *_getButtonItem(uint8_t index) const;
 ```
 
 - `setButtonItems()` and `setButtonItemsF()` replace the labels with copies of the texts of an array: C-strings, Arduino `String` objects or texts from flash. The array itself is not kept. The labels are only text: they say what the buttons of the shield do on this screen, and it is `actionTaken()` that makes them true. [ButtonScreen](ButtonScreen.md) is the class with labels that can be selected.
-- A `nullptr` or an empty text in the array leaves its place in the row without a label. An array of `nullptr`, or a count of 0, leaves the footer without labels.
+- A `nullptr` or an empty text in the array leaves its place in the row without a label. An array of `nullptr`, or a count of 0, leaves the footer without labels, and so does `nullptr` in place of the array: the `decltype(nullptr)` form keeps that call from being ambiguous between the array forms.
 - `clearButtonItems()` frees the labels and leaves the footer empty.
 - `restoreFooterHints()` frees the labels and hands the footer back to the [control hints](#control-hints) of the screen, which it shows from then on as before any label was set, such as `[S] Open` and `[M] Back` on a `FileBrowser`: for a screen that shows labels of its own for a while, during a mode, and its hints after it. On a [ButtonScreen](ButtonScreen.md), which has no hints, it empties the bar, as `clearButtonItems()` does.
 - `_getButtonItemCount()` and `_getButtonItem()`, protected, return the number of labels and the text of one of them. `_getButtonItem()` returns `nullptr` for an index without a label.
@@ -735,6 +736,7 @@ public:
 void _setErrorState(const __FlashStringHelper *message);
 void _setErrorState(const char *message);
 void _setErrorState(String message);
+void _setErrorState(decltype(nullptr));
 void _clearErrorState();
 bool _hasErrorState() const;
 void _drawContentMessage(const char *message);
@@ -745,7 +747,7 @@ void _drawContentMessage(decltype(nullptr));
 Protected. A screen that is open and cannot show its content, because a card is missing or a file cannot be read, shows a message in place of it and stays open.
 
 - `_setErrorState()` shows `message` centered in the primary content area, across and up and down as the dialogs center their text, on one line that is cut with `...` where it is too long, in size 2 (size 1 on a small display). `_drawContent()` is not called while it stands, and the header shows no list position. On a display without a footer, the hints the footer would show, those that leave the error state such as `[S] Retry` and `[M] Back`, stand one line under the message, in their compact form and in size 1, where the area has room for them; they follow when the hints change, on every display and also while a notification shows. A hint is never cut: as many whole hints as the line holds stand on it, and the rest on a second centred line under it, where the area has room, as on 128x64 (rows 52 to 60) and 160x128. Where the lines do not hold them all, as on 128x64 while a notification takes those rows, hints are left out whole, those that help least first: `[S]Auto`, `[<>]Scroll`, `[<>]Ends`, `[S]Select`, `[S]Open`, `[^v]Move`, `[^v]Page`; `[M]Back`, `[M]Up`, `[^v]Retry` and `[S]Retry` are kept to the last. An open screen is drawn again at once, and the log gets one warning with the message that is shown: where there is no memory for the copy of a message from RAM, "Out of memory" takes its place, and an error about the copy comes before the warning. The warning for "Out of memory" is skipped while less than `ALLOC_FAILURE_LOG_STACK` (800) bytes are free between the heap and the stack (see [ILogger](ILogger.md#notes)).
-- The flash form keeps the pointer it is given. The C-string and `String` forms keep a copy, so that a message built at run time can be shown; without memory for the copy a fixed message from flash says so instead. `nullptr` clears the error state, and so does a `String` without text, as one that found no memory or one made from `nullptr`, which logs an error that says so.
+- The flash form keeps the pointer it is given. The C-string and `String` forms keep a copy, so that a message built at run time can be shown; without memory for the copy a fixed message from flash says so instead. `nullptr` clears the error state, as a null C string does, and so does a `String` without text, as one that found no memory or one made from `nullptr`, which logs an error that says so. The `decltype(nullptr)` form keeps a call with `nullptr` from being ambiguous between the three others.
 - `_clearErrorState()` brings the content back and frees the copy. `_hasErrorState()` tells whether a message is showing.
 - `_drawContentMessage()` clears the primary content area of the display being drawn and draws `message` the way an error is shown: same place, color and size. Call it from `_drawContent()` while the screen has nothing to show that is not an error, such as a list without entries or content that is still being read. It sets no state, and `_hasErrorState()` stays as it is. The flash form draws an `F()` text or a text of `UITexts.h` from where it lies, without a copy on the stack. `nullptr` clears the area and draws no text, as a null C string does; the `decltype(nullptr)` form keeps that call from being ambiguous between the other two. The menu, the file browser and the viewers draw their notes with the flash form.
 

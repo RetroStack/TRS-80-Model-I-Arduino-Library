@@ -176,6 +176,12 @@ TextFileViewer::TextFileViewer(const __FlashStringHelper *filename) : TextFileVi
     _setTitleFromPath(_filename.c_str(), (const __FlashStringHelper *)DEFAULT_TITLE);
 }
 
+// Constructor for a filename of nullptr, which the forms that take a C string
+// and a FlashString would both take: no file, as a null filename
+TextFileViewer::TextFileViewer(decltype(nullptr)) : TextFileViewer((const char *)nullptr)
+{
+}
+
 // Destructor
 TextFileViewer::~TextFileViewer()
 {

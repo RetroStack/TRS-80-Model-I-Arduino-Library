@@ -113,6 +113,7 @@ public:
     void setMenuItems(const char *const *menuItems, uint8_t menuItemCount);                 // Set the menu items to be displayed and navigated
     void setMenuItems(const String *menuItems, uint8_t menuItemCount);                      // Set the menu items from an array of String objects
     void setMenuItemsF(const __FlashStringHelper *const *menuItems, uint8_t menuItemCount); // Set the menu items (Flash version)
+    void setMenuItems(decltype(nullptr), uint8_t menuItemCount);                            // The same for nullptr, which a call would leave ambiguous: the menu is emptied, as a null array does
 
     void clearMenuItems(); // Clear and free all dynamically allocated menu items
 

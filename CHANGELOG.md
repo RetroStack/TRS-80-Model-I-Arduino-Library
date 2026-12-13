@@ -354,6 +354,14 @@ date and title.
   browser uses as well. The text viewer examples take 126 bytes more
   flash, the hex viewer examples 74 and 76, the file browser examples 144
   and 170. Bench check owed.
+- **Screens:** every overload set of the screens that takes a text or an
+  array of texts by its type also takes `nullptr`, which was ambiguous:
+  `setMenuItems(nullptr, n)`, `setButtonItems(nullptr, n)`, the protected
+  `_setErrorState(nullptr)`, and the constructors `TextFileViewer(nullptr)`,
+  `BinaryFileViewer(nullptr)` and `LoggerScreen(nullptr)`. Each does what
+  its C-string form does with a null pointer, as `FileBrowser(nullptr)`
+  does since 2.4.0; the cast `(const char *)nullptr` still works. Sizes are
+  unchanged: a form costs flash only where it is called.
 
 ### Changed
 

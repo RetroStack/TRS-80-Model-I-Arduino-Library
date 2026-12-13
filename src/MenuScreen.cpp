@@ -426,6 +426,12 @@ void MenuScreen::setMenuItems(const char *const *menuItems, uint8_t menuItemCoun
     _storeMenuItems(menuItems, menuItemCount, false);
 }
 
+// The same for nullptr: no array, so the menu is emptied
+void MenuScreen::setMenuItems(decltype(nullptr), uint8_t menuItemCount)
+{
+    _storeMenuItems(nullptr, menuItemCount, false);
+}
+
 // Whether a text of an array points into one of the blocks of a list of
 // items: at its start, within it or at its end
 static bool pointsIntoItems(const char *const *texts, uint8_t count, char *const *items, uint8_t itemCount)

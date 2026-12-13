@@ -14,6 +14,7 @@
 #include "test_screens.h"
 #include "BinaryFileViewer.h"
 #include "FileBrowser.h"
+#include "LoggerScreen.h"
 #include "SDCard.h"
 #include "TextFileViewer.h"
 #include <algorithm>
@@ -284,6 +285,116 @@ static void testMenuPreselect()
     const std::string fromNullptr = takeCalls();
     CHECK(fromNullptr == fromNullArray && fromNullptr.find(" print \"No items\"") != std::string::npos && itemsOf(menu, 1) == "-",
           "nullptr empties the menu and says so, as a null array of C strings does");
+}
+
+// A screen that sets its error state from outside, for the forms it takes
+class NullErrorProbe : public ProbeScreen
+{
+public:
+    explicit NullErrorProbe(const char *probeName) : ProbeScreen(probeName) {}
+    using ContentScreen::_setErrorState;
+    using ContentScreen::_hasErrorState;
+};
+
+// Whether a call with nullptr compiles, as std::true_type or std::false_type:
+// the items of a menu, the labels of a footer and the error state of a screen
+template <typename S>
+static auto nullItemsCall(int) -> decltype(std::declval<S &>().setMenuItems(nullptr, (uint8_t)0), std::true_type());
+template <typename S>
+static std::false_type nullItemsCall(...);
+template <typename S>
+static auto nullLabelsCall(int) -> decltype(std::declval<S &>().setButtonItems(nullptr, (uint8_t)0), std::true_type());
+template <typename S>
+static std::false_type nullLabelsCall(...);
+template <typename S>
+static auto nullErrorCall(int) -> decltype(std::declval<S &>()._setErrorState(nullptr), std::true_type());
+template <typename S>
+static std::false_type nullErrorCall(...);
+
+// The calls with nullptr where they compile; nothing where they do not, so
+// that the suite builds either way. The calls stand in templates that are
+// made only for the forms that compile.
+template <typename S>
+static void setItemsFromNullptr(S *menu, uint8_t count, std::true_type) { menu->setMenuItems(nullptr, count); }
+template <typename S>
+static void setItemsFromNullptr(S *, uint8_t, std::false_type) {}
+template <typename S>
+static void setLabelsFromNullptr(S *screen, uint8_t count, std::true_type) { screen->setButtonItems(nullptr, count); }
+template <typename S>
+static void setLabelsFromNullptr(S *, uint8_t, std::false_type) {}
+template <typename S>
+static void setErrorFromNullptr(S *screen, std::true_type) { screen->_setErrorState(nullptr); }
+template <typename S>
+static void setErrorFromNullptr(S *, std::false_type) {}
+template <typename V>
+static V *makeFromNullptr(std::true_type) { return new V(nullptr); }
+template <typename V>
+static V *makeFromNullptr(std::false_type) { return nullptr; }
+template <typename V>
+static V *makeFromNullptr() { return makeFromNullptr<V>(std::integral_constant<bool, std::is_constructible<V, std::nullptr_t>::value>()); }
+
+// The text of a title, "(null)" for none
+static std::string titleText(const Screen *screen)
+{
+    return (screen->getTitle() != nullptr) ? screen->getTitle() : "(null)";
+}
+
+// nullptr in the overload sets of the screens that take a text or an array of
+// texts by its type: each takes it, beside the forms that typed nulls and
+// literals reach, and does what its C-string form does with a null pointer
+static void testNullptrForms()
+{
+    printf("nullptr in every text overload set of the screens\n");
+
+    using NullItems = decltype(nullItemsCall<MenuProbe>(0));
+    using NullLabels = decltype(nullLabelsCall<ProbeScreen>(0));
+    using NullError = decltype(nullErrorCall<NullErrorProbe>(0));
+    CHECK(NullItems::value && decltype(nullItemsCall<ButtonProbe>(0))::value == false, "setMenuItems(nullptr, n) compiles beside its array forms");
+    CHECK(NullLabels::value && decltype(nullLabelsCall<ButtonProbe>(0))::value, "setButtonItems(nullptr, n) compiles, on a screen with a footer and on a row of buttons");
+    CHECK(NullError::value, "_setErrorState(nullptr) compiles beside its three forms");
+    CHECK((std::is_constructible<TextFileViewer, std::nullptr_t>::value && std::is_constructible<BinaryFileViewer, std::nullptr_t>::value && std::is_constructible<LoggerScreen, std::nullptr_t>::value),
+          "TextFileViewer(nullptr), BinaryFileViewer(nullptr) and LoggerScreen(nullptr) compile, as FileBrowser(nullptr) does");
+    CHECK((std::is_constructible<TextFileViewer, const char(&)[9]>::value && std::is_constructible<TextFileViewer, const __FlashStringHelper *>::value && std::is_constructible<TextFileViewer, String>::value),
+          "a literal, a text in flash and a String still reach their own constructors");
+
+    static const char *const ITEMS[] = {"One", "Two", "Three"};
+    startShield("A", 320, 240);
+    MenuProbe *menu = new MenuProbe("Menu");
+    menu->setMenuItems(ITEMS, 3);
+    M1Shield.setScreen(menu);
+    takeCalls();
+    setItemsFromNullptr(menu, 3, NullItems());
+    checkText(shown(menu), "Menu|No items", "setMenuItems(nullptr, 3) empties the menu, as a null array does");
+
+    ProbeScreen *probe = new ProbeScreen("Probe");
+    static const char *const LABELS[] = {"Left", "Right"};
+    probe->setButtonItems(LABELS, 2);
+    M1Shield.setScreen(probe);
+    checkText(hints(probe), "Left|Right", "a footer with two labels");
+    setLabelsFromNullptr(probe, 2, NullLabels());
+    checkText(hints(probe), "", "setButtonItems(nullptr, 2) leaves it without labels, as a null array does");
+
+    NullErrorProbe *errors = new NullErrorProbe("Errors");
+    M1Shield.setScreen(errors);
+    errors->_setErrorState(F("No card"));
+    takeCalls();
+    setErrorFromNullptr(errors, NullError());
+    const std::string cleared = takeCalls();
+    CHECK(!errors->_hasErrorState() && cleared.find(" print \"Errors\"") != std::string::npos, "_setErrorState(nullptr) clears the error and draws the content again, as a null C string does");
+
+    TextFileViewer *text = makeFromNullptr<TextFileViewer>();
+    TextFileViewer textNull((const char *)nullptr);
+    CHECK(text != nullptr && std::string(text->getFilename()) == "" && titleText(text) == titleText(&textNull), "TextFileViewer(nullptr) has no file and the title of a null path");
+    delete text;
+    BinaryFileViewer *hex = makeFromNullptr<BinaryFileViewer>();
+    BinaryFileViewer hexNull((const char *)nullptr);
+    CHECK(hex != nullptr && std::string(hex->getFilename()) == "" && titleText(hex) == titleText(&hexNull), "BinaryFileViewer(nullptr) as well");
+    delete hex;
+    LoggerScreen *logger = makeFromNullptr<LoggerScreen>();
+    LoggerScreen loggerNull((const char *)nullptr);
+    CHECK(logger != nullptr && titleText(logger) == titleText(&loggerNull), "LoggerScreen(nullptr) has the title of a null C string");
+    delete logger;
+    takeEvents();
 }
 
 static void testMenuStepRows()
@@ -1786,6 +1897,7 @@ void testScreenLists()
     testMenuOwnItems();
     testMenuStringItems();
     testMenuPreselect();
+    testNullptrForms();
     testMenuStepRows();
     testMenuStickPush();
     testMenuValues();

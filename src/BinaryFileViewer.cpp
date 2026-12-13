@@ -48,6 +48,12 @@ BinaryFileViewer::BinaryFileViewer(const __FlashStringHelper *filename) : Binary
     _setTitleFromPath(_filename.c_str(), (const __FlashStringHelper *)DEFAULT_TITLE);
 }
 
+// Constructor for a filename of nullptr, which the forms that take a C string
+// and a FlashString would both take: no file, as a null filename
+BinaryFileViewer::BinaryFileViewer(decltype(nullptr)) : BinaryFileViewer((const char *)nullptr)
+{
+}
+
 // Destructor
 BinaryFileViewer::~BinaryFileViewer()
 {

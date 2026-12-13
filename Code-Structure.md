@@ -338,6 +338,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setButtonItems(const char* const* buttonItems, uint8_t buttonItemCount)` // Set button labels for footer with dynamic allocation
 - `void setButtonItems(const String* buttonItems, uint8_t buttonItemCount)` // Set button labels from an Arduino String array
 - `void setButtonItemsF(const __FlashStringHelper* const* buttonItems, uint8_t buttonItemCount)` // Set button labels from FlashString array
+- `void setButtonItems(decltype(nullptr), uint8_t buttonItemCount)` // The same for nullptr, which a call would leave ambiguous: no labels, as a null array leaves
 - `void clearButtonItems()` // Clear all button labels and free memory
 - `void restoreFooterHints()` // Free the button labels and hand the footer back to the hints of the screen; a ButtonScreen's bar is emptied, as clearButtonItems() does
 - `void clearContentArea()` // Clear content area to background color
@@ -401,6 +402,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void _setErrorState(const __FlashStringHelper *message)` // Show a message held in flash in place of the content
 - `void _setErrorState(const char* message)` // Show a copy of a message in place of the content, as the FlashString form shows a message held in flash
 - `void _setErrorState(String message)` // Show a copy of a String object in place of the content
+- `void _setErrorState(decltype(nullptr))` // The same without a message, which a call with nullptr would leave ambiguous: the error state is cleared, as a null C string clears it
 - `void _clearErrorState()` // Resume drawing content
 - `bool _hasErrorState() const` // Whether an error is being shown
 - `void _drawContentMessage(const char* message)` // Clear the primary content area and draw a text in its middle, as an error is shown: for _drawContent() of a screen that has no content to show
@@ -474,6 +476,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `void setMenuItems(const char* const* menuItems, uint8_t menuItemCount)` // Set menu items from C-string array with deep copy
 - `void setMenuItems(const String* menuItems, uint8_t menuItemCount)` // Set menu items from String array with deep copy
 - `void setMenuItemsF(const __FlashStringHelper* const* menuItems, uint8_t menuItemCount)` // Set menu items from FlashString array with deep copy
+- `void setMenuItems(decltype(nullptr), uint8_t menuItemCount)` // The same for nullptr, which a call would leave ambiguous: the menu is emptied, as a null array does
 - `void clearMenuItems()` // Clear and free all dynamically allocated menu items
 - `void refreshMenu()` // Refresh just the menu content area (for when menu item values change)
 
@@ -557,6 +560,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `explicit TextFileViewer(const char* filename)` // Constructor with filename to display
 - `explicit TextFileViewer(String filename)` // Constructor with filename from String object
 - `explicit TextFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
+- `explicit TextFileViewer(decltype(nullptr))` // Constructor for nullptr, which the C-string and the flash forms would both take: no file, as a null filename
 - `~TextFileViewer() override` // Destructor
 - `void setAutoPagingEnabled(bool enabled)` // Enable/disable auto-paging for log files
 - `void setAutoPaging(bool enabled)` // Same as setAutoPagingEnabled()
@@ -594,6 +598,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `explicit BinaryFileViewer(const char* filename)` // Constructor with filename to display
 - `explicit BinaryFileViewer(String filename)` // Constructor with filename from String object
 - `explicit BinaryFileViewer(const __FlashStringHelper* filename)` // Constructor with filename from FlashString
+- `explicit BinaryFileViewer(decltype(nullptr))` // Constructor for nullptr, which the C-string and the flash forms would both take: no file, as a null filename
 - `~BinaryFileViewer() override` // Destructor
 - `void setTextSize(uint8_t size)` // Set the text size of the dump, 0 taken as 1 and at most 31, and lay the page out again for it; the status line stays at size 1
 - `uint8_t getTextSize() const` // Get the text size of the dump
@@ -652,6 +657,7 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `explicit LoggerScreen(const char* title)` // Constructor with title
 - `explicit LoggerScreen(String title)` // Constructor with title from String object
 - `explicit LoggerScreen(const __FlashStringHelper* title)` // Constructor with title from FlashString
+- `explicit LoggerScreen(decltype(nullptr))` // Constructor for nullptr, which the C-string and the flash forms would both take: no title, as a null title
 - `~LoggerScreen() override` // Destructor
 - `bool open() override` // Override to replay buffered entries when opening
 - `void setTimestampEnabled(bool enabled)` // Enable/disable timestamp display in log messages

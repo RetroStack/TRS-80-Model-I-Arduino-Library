@@ -60,6 +60,7 @@ public:
 void setMenuItems(const char *const *menuItems, uint8_t menuItemCount);
 void setMenuItems(const String *menuItems, uint8_t menuItemCount);
 void setMenuItemsF(const __FlashStringHelper *const *menuItems, uint8_t menuItemCount);
+void setMenuItems(decltype(nullptr), uint8_t menuItemCount);
 ```
 
 Replace the items of the menu with the texts of an array: C-strings, Arduino `String` objects, or `F()` strings. The three forms behave the same.
@@ -67,7 +68,7 @@ Replace the items of the menu with the texts of an array: C-strings, Arduino `St
 - **Copies.** The menu copies every text to the heap, an `F()` text straight from flash, so the array and its strings can go when the call returns. The items the menu had are freed before the new ones are copied, so the two lists are never on the heap together. A text that points into one of the items the menu has, as the texts `_getMenuItem()` returns do, is copied before those items are freed.
 - **Selection.** The first item that can be selected becomes the selected one.
 - **Redraw.** On an open screen the rows are drawn again at once, with the position in the header and the footer hints. Before the screen is open nothing is drawn, which is why the constructor is the place for the call.
-- **No items.** A null array or a count of 0 empties the menu, as `clearMenuItems()` does.
+- **No items.** A null array or a count of 0 empties the menu, as `clearMenuItems()` does. So does `nullptr`: the `decltype(nullptr)` form keeps that call from being ambiguous between the array forms.
 - **At most 255 items.** The count and every index are a `uint8_t`.
 
 The statements below stand in the constructor of a menu or in one of its methods:

@@ -165,6 +165,7 @@ protected:
     void _setErrorState(const __FlashStringHelper *message); // Show this instead of the content
     void _setErrorState(const char *message);                // Show a copy of this instead of the content
     void _setErrorState(String message);                     // Show a copy of this Arduino String object instead of the content
+    void _setErrorState(decltype(nullptr));                  // The same without a message, which a call with nullptr would leave ambiguous: the error state is cleared, as a null C string clears it
     void _clearErrorState();                                 // Resume drawing content
     bool _hasErrorState() const;                             // Whether an error is being shown
     void _drawContentMessage(const char *message);           // Clear the primary content area and draw a text in its middle, as an error is shown: for _drawContent() of a screen that has no content to show
@@ -250,6 +251,7 @@ public:
     void setButtonItems(const char *const *buttonItems, uint8_t buttonItemCount);                 // Set button labels for footer display
     void setButtonItems(const String *buttonItems, uint8_t buttonItemCount);                      // Set button labels from an array of Arduino String objects
     void setButtonItemsF(const __FlashStringHelper *const *buttonItems, uint8_t buttonItemCount); // Set button labels from FlashString array
+    void setButtonItems(decltype(nullptr), uint8_t buttonItemCount);                            // The same for nullptr, which a call would leave ambiguous: no labels, as a null array leaves
     void clearButtonItems();                                                                      // Clear all button labels and free allocated memory
     void restoreFooterHints();                                                                    // Free the button labels and hand the footer back to the hints of the screen; a ButtonScreen's bar is emptied, as clearButtonItems() does
 
