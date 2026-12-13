@@ -316,7 +316,7 @@ A diagonal of the joystick is in two of the direction masks: `JOYSTICK_UP_LEFT` 
 
 Left, Right, Up and Down and the directions of the joystick repeat while they are held: `actionTaken()` is called for the press, again after 400 ms and then every 120 ms. A repeat looks exactly like a press, so a held Down scrolls a list. Menu, Select and the push button of the joystick are sent once per press, however long they are held: what has to happen once belongs on one of them.
 
-A button or a direction that is still held when a screen takes over sends nothing to that screen until it has been let go and is pressed again. [Input Timing](M1Shield.md#input-timing) has the debounce and the other rules.
+A button or a direction that is still held when a screen takes over sends nothing to that screen until it has been let go and is pressed again. A screen opened from outside `M1Shield.loop()`, by a `setScreen()` in `setup()` or after sketch code that blocks, is the exception for one that went down since the inputs were last read, such as a button held while the board resets: that one reaches it as a press. [Input Timing](M1Shield.md#input-timing) says how a sketch avoids it, and has the debounce and the other rules.
 
 ## Navigation
 

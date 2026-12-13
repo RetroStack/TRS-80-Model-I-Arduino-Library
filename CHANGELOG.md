@@ -404,6 +404,18 @@ date and title.
   SupportReport's README, `docs/DisplayProvider.md` and
   `docs/Compatibility.md` point to them. No sketch changes in what it
   compiles to.
+- **M1Shield:** the pages said that a button or a direction of the stick
+  still held when a screen takes over never reaches it. That holds for
+  what `M1Shield` has read, which for a screen asked for from a screen's
+  `actionTaken()` or `loop()` is everything held. A screen opened from
+  outside `M1Shield.loop()`, by a `setScreen()` in `setup()` or after
+  sketch code that blocks, gets a button that went down since the inputs
+  were last read, such as one held while the board resets, as a press,
+  and a direction repeats. `docs/M1Shield.md`, `docs/Screen.md`,
+  Troubleshooting and the comments of `dropHeldInput()` and
+  `inputDropHeld()` now say so, and Input Timing says how a sketch rules
+  it out: each `was...Pressed()` and `wasJoystickMoved()` once, just
+  before that `setScreen()`.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

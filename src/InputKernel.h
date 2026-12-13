@@ -73,7 +73,7 @@ JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y); // Direction two
 
 bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now); // Advance one button by one reading; true on the reading that is its press. A value outside InputButton is no press and leaves the state as it was
 
-void inputDropHeld(InputState &state); // What is held at this moment sends nothing more until it has been let go
+void inputDropHeld(InputState &state); // What the state holds as held at this moment sends nothing more until it has been let go
 
 JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16_t now, bool repeats, bool sidesOnly = false); // Advance the stick by one reading, as a pass does; the direction it sends, CENTER when none. Without repeats a direction sent is taken: nothing more until the stick has been at the center. With sidesOnly as well, straight up or down is followed, not sent or taken, and a lean from it into the diagonal beside it is sent
 

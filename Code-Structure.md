@@ -88,7 +88,7 @@ The list groups the sections by layer, which is not the order they stand in.
 - `void activateJoystick()` // Enable joystick input
 - `void deactivateJoystick()` // Disable joystick input
 - `bool isJoystickActive() const` // Check if joystick input is activated
-- `void dropHeldInput()` // A button or a direction of the stick that is held now sends nothing more to the screen until it has been let go
+- `void dropHeldInput()` // A button or a direction of the stick that is held now, as the inputs were last read, sends nothing more to the screen until it has been let go
 - `bool isDisplayInitialized() const` // Check display initialization status
 - `Adafruit_GFX& getGFX()` // Get reference to underlying graphics context; without a display, one of 0 by 0 pixels that draws nothing
 - `uint16_t getScreenWidth() const` // Get display width in pixels
@@ -1490,7 +1490,7 @@ What the buttons and the stick of the shield amount to, as a state machine on pl
 - `struct InputEvents` // What one pass over the inputs amounts to: `pressed`, `repeated`, `direction`, `offsetX`, `offsetY`, `dispatch`
 - `JoystickDirection inputJoystickDirection(uint8_t x, uint8_t y)` // Direction two stick readings (0-255) amount to
 - `bool inputButtonStep(InputState &state, InputButton button, bool down, uint16_t now)` // Advance one button by one reading; true on the reading that is its press. A value outside InputButton is no press and leaves the state as it was
-- `void inputDropHeld(InputState &state)` // What is held at this moment sends nothing more until it has been let go; M1Shield calls it when a screen takes over
+- `void inputDropHeld(InputState &state)` // What the state holds as held at this moment sends nothing more until it has been let go; M1Shield calls it when a screen takes over
 - `JoystickDirection inputStickStep(InputState &state, uint8_t x, uint8_t y, uint16_t now, bool repeats, bool sidesOnly = false)` // Advance the stick by one reading, as a pass does; the direction it sends, CENTER when none. Without repeats a direction sent is taken: nothing more until the stick has been at the center. With sidesOnly as well, straight up or down is followed, not sent or taken, and a lean from it into the diagonal beside it is sent
 - `InputEvents inputPoll(InputState &state, uint8_t buttonsDown, bool joystickActive, uint8_t joystickX, uint8_t joystickY, uint16_t now)` // Advance every button and the stick by one pass; times are millis() cut to 16 bits
 

@@ -85,7 +85,7 @@ public:
     void activateJoystick();   // Activate joystick input
     void deactivateJoystick(); // Deactivate joystick input
     bool isJoystickActive() const; // Check if joystick input is activated
-    void dropHeldInput();          // A button or a direction of the stick that is held now sends nothing more to the screen until it has been let go
+    void dropHeldInput();          // A button or a direction of the stick that is held now, as the inputs were last read, sends nothing more to the screen until it has been let go
 
     bool isDisplayInitialized() const; // Check if display hardware was successfully initialized
     Adafruit_GFX &getGFX();            // Get reference to underlying graphics context; without a display, one of 0 by 0 pixels that draws nothing
