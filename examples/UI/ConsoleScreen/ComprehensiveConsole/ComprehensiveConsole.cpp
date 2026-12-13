@@ -221,7 +221,7 @@ void ComprehensiveConsole::_showModeMenu()
 }
 
 // A blank line between parts of the first text, left out on a small display,
-// so that the text takes fewer of its pages of five lines
+// so that the text takes fewer of its short pages
 void ComprehensiveConsole::_blankLine()
 {
     if (!isSmallDisplay())

@@ -47,9 +47,9 @@ void SimpleConsole::_executeOnce()
 void SimpleConsole::_showWelcomeMessage()
 {
     // The welcome text waits page by page, the default, so that it can be
-    // read. On a small display a page holds five lines, and a status line
-    // would wait on nearly every one: the lines after the welcome text clear
-    // a full page and go on there.
+    // read. On a small display a page holds five lines, or thirteen on
+    // 160x128, and a status line would wait on many of them: the lines after
+    // the welcome text clear a full page and go on there.
     setPagingMode(PAGING_WAIT_BOTH);
 
     // Welcome header
@@ -77,7 +77,7 @@ void SimpleConsole::_showWelcomeMessage()
 }
 
 // A blank line between parts of the welcome text, left out on a small
-// display, so that the text takes fewer of its pages of five lines
+// display, so that the text takes fewer of its short pages
 void SimpleConsole::_blankLine()
 {
     if (!isSmallDisplay())
