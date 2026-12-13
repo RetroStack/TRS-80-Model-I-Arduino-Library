@@ -54,3 +54,6 @@ extras/test/*.trace
 *.eeprom
 extras/workbench/cards/written/*
 !extras/workbench/cards/written/README.TXT
+
+# Local plans for later work, never committed
+/plans/
