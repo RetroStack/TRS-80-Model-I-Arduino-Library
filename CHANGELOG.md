@@ -310,6 +310,14 @@ date and title.
   the new size and shows the last page, or "File is empty" with `[S]
   Retry`, as the text viewer does. The file browsers grow by 2 bytes of
   flash.
+- **TextFileViewer, BinaryFileViewer:** the first frame of a viewer, which
+  says "Loading..." while the file is counted or its first page read as the
+  screen opens, showed the hints of the footer, `[M] Back` and `[S] Auto`,
+  though no button is read then and a press is lost. That frame now names
+  no button, as a `FileBrowser` that reads the card names none; the hints
+  follow once the page is shown, so a display with a footer draws it once
+  more as the viewer opens. Sketches with a viewer grow by 6 to 18 bytes
+  of flash.
 
 ### Added
 

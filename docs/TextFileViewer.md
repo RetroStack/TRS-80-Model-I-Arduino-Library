@@ -164,9 +164,9 @@ The footer shows the control hints of [`UIHints.h`](../Code-Structure.md#ui-hint
 | `[^v] Page`   | The file has more than one page, or an error is shown in place of a page                                                                 |
 | `[^v] Retry`  | In place of `[^v] Page`, while an error or the note that the file is empty is shown and the file has no page: UP and DOWN count it again |
 | `[<>] Scroll` | A line of the page is longer than the view, or the view is scrolled; not with `[^v] Retry`                                               |
-| `[S] Auto`    | Always                                                                                                                                   |
+| `[S] Auto`    | Always, but while the screen opens and counts the file                                                                                   |
 
-A display narrower than 264 pixels shows the compact form, `[M]Back`, and a small display has no footer: there the hints of an error stand under its message, on two lines where one does not hold them, as `[M]Back [^v]Retry` over `[S]Auto` on 128x64 ([ContentScreen](ContentScreen.md#error-state)). Labels set with `setButtonItems()` take the place of the hints; see [ContentScreen](ContentScreen.md).
+While the screen opens and counts the file, with "Loading..." in place of the page, the footer shows no hint: no button is read then, as in a [FileBrowser](FileBrowser.md) that reads the card. A display narrower than 264 pixels shows the compact form, `[M]Back`, and a small display has no footer: there the hints of an error stand under its message, on two lines where one does not hold them, as `[M]Back [^v]Retry` over `[S]Auto` on 128x64 ([ContentScreen](ContentScreen.md#error-state)). Labels set with `setButtonItems()` take the place of the hints; see [ContentScreen](ContentScreen.md).
 
 ## Input
 

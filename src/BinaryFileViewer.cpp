@@ -214,9 +214,16 @@ bool BinaryFileViewer::_canRetry() const
 // The hints for the file and the offset as they are now
 //
 // The direction buttons have something to do where there is a page other
-// than the one shown, and with an error shown, which they read again.
+// than the one shown, and with an error shown, which they read again. While
+// the page is read as the screen opens no button is read, so the frame that
+// says so names none, as the browser's does.
 UIHintSet BinaryFileViewer::_getViewerHints() const
 {
+    if (_pageBuffer == nullptr && !_hasErrorState())
+    {
+        return 0;
+    }
+
     return binaryViewerHints(hasBackScreen(), getTotalPages() > 1 || _currentOffset > 0 || _hasErrorState(), _canRetry());
 }
 

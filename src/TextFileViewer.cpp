@@ -625,9 +625,15 @@ void TextFileViewer::_drawContent()
 // right scroll where a line of the page is longer than the view, or the view
 // has been scrolled. The view is the one scrollRight() counts with, whichever
 // display is being drawn: the hints say what the buttons do, and are the same
-// on every display.
+// on every display. While the file is counted as the screen opens no button
+// is read, so the frame that says so names none, as the browser's does.
 UIHintSet TextFileViewer::_getViewerHints() const
 {
+    if (!isFileLoaded() && !_hasErrorState())
+    {
+        return 0;
+    }
+
     return textViewerHints(hasBackScreen(), _totalPages > 1 || _hasErrorState(),
                            _horizontalOffset > 0 || _maxLineLength > _scrollColumns,
                            !isFileLoaded() && _hasErrorState());

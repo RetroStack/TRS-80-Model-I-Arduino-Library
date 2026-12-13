@@ -57,6 +57,34 @@ static std::string footerStarts()
     return starts;
 }
 
+// The texts drawn in the first frame since the calls were last taken, those
+// before the first push to a display, on a row from one to before another;
+// every call is forgotten
+static std::string firstFrameTextsOf(int16_t fromY, int16_t toY)
+{
+    std::string text;
+    int x = 0, y = -1;
+    for (const std::string &call : gfxCalls())
+    {
+        const size_t cursor = call.find(" setCursor ");
+        const size_t quote = call.find(" print \"");
+        if (call.size() >= 8 && call.compare(call.size() - 8, 8, " display") == 0)
+        {
+            break;
+        }
+        if (cursor != std::string::npos)
+        {
+            sscanf(call.c_str() + cursor + 11, "%d %d", &x, &y);
+        }
+        else if (quote != std::string::npos && y >= fromY && y < toY)
+        {
+            text += (text.empty() ? "" : "|") + printedText(call, quote);
+        }
+    }
+    gfxCalls().clear();
+    return text;
+}
+
 // A text viewer that follows its file once a second while auto-paging
 static void testTextFollow()
 {
@@ -512,6 +540,38 @@ static void testTextLineEnds()
     }
     const std::string row = pageOf(viewer);
     checkText(row.substr(row.find('|') - 4, 5), "xxxx|", "a line of 512 characters that ends in CR LF is whole: its last columns are no dots");
+    loadCard();
+}
+
+// The first frame of a viewer, while it reads the card, names no button
+static void testViewerLoadingHints()
+{
+    printf("the file viewers while they read the card as they open\n");
+
+    startShield("A", 320, 240);
+    loadCard();
+
+    TextFileViewer *text = new TextFileViewer("/GAMES/ZORK.TXT");
+    text->setBackScreen([](void *) -> Screen * { return nullptr; });
+    takeCalls();
+    M1Shield.setScreen(text);
+    checkText(firstFrameTextsOf(FOOTER_TOP, 240), "", "the first frame of a text viewer, which says Loading..., names no button: none is read while the file is counted");
+    checkText(hints(text), "[M] Back|[^v] Page|[<>] Scroll|[S] Auto", "once the page is shown the footer names the buttons");
+
+    BinaryFileViewer *hex = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    hex->setBackScreen([](void *) -> Screen * { return nullptr; });
+    takeCalls();
+    M1Shield.setScreen(hex);
+    checkText(firstFrameTextsOf(FOOTER_TOP, 240), "", "nor does that of a hex viewer, while the page is read");
+    checkText(hints(hex), "[M] Back|[^v] Page|[<>] Ends", "and once the page is shown its footer names the buttons");
+
+    fakeCard().inserted = false;
+    text = new TextFileViewer("/GAMES/ZORK.TXT");
+    M1Shield.setScreen(text);
+    checkText(hints(text), "[^v] Retry|[S] Auto", "a text viewer that could not count its file names the buttons that read the card again");
+    hex = new BinaryFileViewer("/GAMES/ARCADE/INVADERS.CMD");
+    M1Shield.setScreen(hex);
+    checkText(hints(hex), "[^v] Page|[<>] Ends|[S] Retry", "and so does a hex viewer that could not read its page");
     loadCard();
 }
 
@@ -1123,6 +1183,7 @@ void testScreenViewers()
     testTextLargeSize();
     testTextMonoColors();
     testTextLineEnds();
+    testViewerLoadingHints();
     testHexRows();
     testHexRight();
     testHexRefresh();
