@@ -318,6 +318,14 @@ date and title.
   follow once the page is shown, so a display with a footer draws it once
   more as the viewer opens. Sketches with a viewer grow by 6 to 18 bytes
   of flash.
+- **FileBrowser:** the file a browser was given to select was used up only
+  by a listing of `open()` or `reloadDirectory()`. Where the first listing
+  that succeeded was made by a move, MENU to the folder above or
+  `navigateToDirectory()` after the browser opened without a card, the
+  file stayed, and a later `reloadDirectory()` with nothing selected, as
+  after a missing card, selected a file of that name in another folder.
+  Any listing that succeeds now uses it up, as `docs/FileBrowser.md`
+  says. Sketches with a browser take 26 to 28 bytes less flash.
 
 ### Added
 

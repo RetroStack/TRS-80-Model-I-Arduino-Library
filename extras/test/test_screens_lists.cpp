@@ -578,6 +578,7 @@ class BrowserProbe : public FileBrowser
 {
 public:
     BrowserProbe(const char *path, bool restricted) : FileBrowser(path, "", restricted) {}
+    BrowserProbe(const char *path, const char *file, bool restricted) : FileBrowser(path, file, restricted) {}
     uint8_t selected() const { return _getSelectedMenuItemIndex(); }
 };
 
@@ -752,6 +753,21 @@ static void testBrowserRoot()
     fakeCard().inserted = true;
     press(FAKE_PIN_SELECT);
     checkText(where(browser), "/GAMES/ARCADE #0", "the file is selected once: a folder that has a file of that name and is listed again after a missing card keeps the first entry selected");
+
+    // The first listing that succeeds may be made by a move, which does not
+    // select the file: it is used up all the same
+    fakeCard().inserted = false;
+    browser = new BrowserProbe("/GAMES/ARCADE", "README.TXT", false);
+    M1Shield.setScreen(browser);
+    fakeCard().inserted = true;
+    press(FAKE_PIN_MENU);
+    checkText(folderOf(browser), "/GAMES", "an unconfined browser that opened without a card goes up a folder with MENU once the card is in");
+    browser->navigateToDirectory("/");
+    fakeCard().inserted = false;
+    browser->reloadDirectory();
+    fakeCard().inserted = true;
+    press(FAKE_PIN_SELECT);
+    checkText(where(browser), "/ #0", "the file it was given is used up by that first listing: a folder with a file of that name, listed again after a missing card, keeps the first entry selected");
 
     browser = openBrowser("/NOPE");
     checkText(shown(browser), "File Browser|Cannot open folder", "with a root the card does not have the browser is open and says that the folder cannot be opened");

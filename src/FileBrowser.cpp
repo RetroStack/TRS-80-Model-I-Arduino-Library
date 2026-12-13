@@ -515,13 +515,9 @@ bool FileBrowser::open()
     //
     // The card is mounted here even when a mount is remembered: the root
     // folder of a FAT16 card opens without a read from the card, so a card
-    // that was swapped would go unnoticed.
-    // The file the browser was given is selected by the first listing that
-    // succeeds, once
-    if (_showDirectory(true, nullptr, nullptr, true))
-    {
-        _targetFilename.remove(0);
-    }
+    // that was swapped would go unnoticed. The file the browser was given is
+    // selected by the first listing that succeeds, once.
+    _showDirectory(true, nullptr, nullptr, true);
 
     return true;
 }
@@ -541,7 +537,8 @@ bool FileBrowser::open()
 //
 // The rows are drawn once, with the entry selected that the caller names, or
 // else, with selectTarget, the file the browser was given. That file is
-// looked up here and not by the caller: settling the root can set it.
+// looked up here and not by the caller: settling the root can set it. Any
+// listing that succeeds uses it up, with selectTarget or without.
 bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const char *select, bool selectTarget)
 {
     // A listing that follows a reason shown in its place says that the
@@ -616,6 +613,13 @@ bool FileBrowser::_showDirectory(bool remount, String *previousDirectory, const 
         {
             // The entries could not be given to the menu
             problem = UI_TEXT_NO_MEMORY;
+        }
+        else
+        {
+            // Any listing that succeeds uses up the file the browser was
+            // given, also one a move made, which does not select it: it is
+            // never selected in another folder later
+            _targetFilename.remove(0);
         }
     }
 
@@ -1396,10 +1400,11 @@ String FileBrowser::getCurrentDirectory() const
 // block on the heap would lie in the way of the new listing.
 //
 // Without an entry that was selected, the browser has listed nothing since
-// it opened, or since a failure: the file it was given to select, which a
-// root that names a file sets only once the card has said so, has not been
-// selected yet. The first listing that succeeds selects it, and only that
-// one, so that it is never selected in another folder later.
+// it opened, or since a failure. Where nothing was listed yet, the file it
+// was given to select, which a root that names a file sets only once the
+// card has said so, is selected now. The first listing that succeeds uses
+// it up, whatever made that listing, so that it is never selected in
+// another folder later.
 bool FileBrowser::reloadDirectory()
 {
     char selected[SHORT_NAME_SIZE] = "";
@@ -1411,12 +1416,7 @@ bool FileBrowser::reloadDirectory()
 
     // The entry that was selected is selected again, or else the file the
     // browser was given, where nothing was listed before
-    const bool listed = _showDirectory(true, nullptr, (selected[0] != '\0') ? selected : nullptr, true);
-    if (listed)
-    {
-        _targetFilename.remove(0);
-    }
-    return listed;
+    return _showDirectory(true, nullptr, (selected[0] != '\0') ? selected : nullptr, true);
 }
 
 // Handle an input as a menu does. While the browser shows why it lists
