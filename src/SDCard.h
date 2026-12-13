@@ -28,12 +28,12 @@ private:
 
 public:
     static constexpr uint8_t SELECT_PIN = 49; // Chip select pin of the slot on the shield
-    static const char FOR_WRITING_HINT[];     // End of a line about a file that cannot be opened for writing, held in flash: " for writing (8.3 names only, in a folder that exists)"
+    static const char FOR_WRITING_HINT[];     // End of a line about a file that cannot be opened for writing, held in flash: " for writing (8.3 names only, in a folder that exists)"; a char array, so cast it to const __FlashStringHelper * for print() and log it with %S
 
     uint8_t getSelectPin() const; // Get SD card chip select pin number
 
     bool mount();           // Mount the card unless a mount is remembered
-    bool remount();         // Mount the card again whatever is remembered; false if no card answered
+    bool remount();         // Mount the card again whatever is remembered; false when it cannot be mounted: no card, a card that fails, or no FAT volume (getStatus() says which)
     bool isMounted() const; // Check if a mount is remembered, without touching the card
 
     SDCardStatus getStatus(); // Get what the card amounts to: ok while a mount is remembered, without touching the card; otherwise the card is asked, and mounted if it can be

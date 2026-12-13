@@ -84,6 +84,19 @@ date and title.
   output. The steps now start with the board check of Compatibility,
   and the README's installation steps and the hardware requirements of
   the M1Shield and UI examples name the shield with the current pin map.
+- **SD card:** `docs/SDCard.md` said that reads and writes on a file
+  left open across a card pull fail. They do only until a card is
+  mounted again, which many calls do on their own; from then on the old
+  `File` writes into the card in the slot and damages it, and a write
+  can report success before that. The page says so and what to do, and
+  `M1Shield.isSDCardInserted()` and Troubleshooting warn of it. A card
+  that refuses the block a pulled card left behind leaves every mount
+  failing once `getStatus()` has run, and reads as `no FAT volume` and
+  "Card not FAT16/32", whose fix said to format the card: the page lists
+  the callers that lose the block, and the fixes say to reset first.
+  `remount()` is documented as false also for a card that answers and
+  cannot be mounted, and `SDCardClass::FOR_WRITING_HINT` as a `char`
+  array that `print()` takes only cast and a log line only with `%S`.
 
 ## 2.4.1 - 12 December 2026 - Open Items of the Fourth Sweep
 

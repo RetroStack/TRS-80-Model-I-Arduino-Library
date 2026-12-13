@@ -702,7 +702,7 @@ The slot is read through the [SDCard](SDCard.md) object, which mounts the card a
 
 ### `bool isSDCardInserted() const`
 
-Initializes the card anew, whatever is remembered about it, and returns whether one was mounted. It logs the outcome on every call, as a debug line. With an empty slot it takes about two seconds, so do not call it in a loop.
+Initializes the card anew, whatever is remembered about it, and returns whether one was mounted. It logs the outcome on every call, as a debug line. With an empty slot it takes about two seconds, so do not call it in a loop. A `File` the sketch holds open across a card swap writes into the card the call mounts: close it before the call when the card may have been swapped ([Card Swaps](SDCard.md#card-swaps)).
 
 ```cpp
 void reportCard() {

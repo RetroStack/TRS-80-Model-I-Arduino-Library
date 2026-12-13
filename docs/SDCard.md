@@ -28,7 +28,7 @@ static const char FOR_WRITING_HINT[];  // " for writing (8.3 names only, in a fo
 uint8_t getSelectPin() const;  // chip select pin of the slot (49)
 
 bool mount();            // mount the card unless a mount is remembered
-bool remount();          // always initialise the card; false if none answered
+bool remount();          // always initialise the card; false when it cannot be mounted
 bool isMounted() const;  // what is remembered; does not touch the card
 
 SDCardStatus getStatus();  // why there is no mount, or SD_CARD_STATUS_OK
@@ -54,7 +54,14 @@ It does not say why a file did not open. `Model1.dumpMemoryToSD()`,
 `Video::captureToSD()` and `SDCardLogger` end their error line for such a file
 with `SDCardClass::FOR_WRITING_HINT`, which names the two usual causes:
 `cannot open my_notes.text for writing (8.3 names only, in a folder that exists)`. It is
-one text in flash, which a sketch can log with `%S` as well.
+one text in flash, which a sketch can use as well. It is a `char` array in flash,
+not an `F()` text: `print()` takes it only cast to the flash form, and a log line
+takes it with `%S`, never `%s`, which would read the flash address from RAM:
+
+```cpp
+Serial.print((const __FlashStringHelper *)SDCardClass::FOR_WRITING_HINT);
+logger.errF(F("cannot open %s%S"), path, SDCardClass::FOR_WRITING_HINT);
+```
 
 The path can be a C string, an Arduino `String` or, with `openF()`, a string
 held in flash: `SDCard.openF(F("notes.txt"))`. The SD library reads the path
@@ -146,9 +153,10 @@ What it does not cover:
 
 - **Folders.** The root folder of a FAT16 card opens without a read from the card, and its first block can be the one the SD library holds, so the byte `open()` reads proves nothing for it. A listing that comes back empty on a remembered mount may come from a card that does not answer: call `remount()` and list again, as `FileBrowser` does, or call `remount()` before listing.
 - **`mount()` and `isMounted()`.** Both report what is remembered. Call `remount()` before using `SD.exists()`, `SD.remove()` or `SD.mkdir()` directly when the card may have been swapped.
-- **A card pulled while a file is open.** Reads and writes on that file fail as the SD library reports them.
+- **A card pulled while a file is open.** Reads and writes on that file fail as the SD library reports them, until a card is mounted again. A write that stays in the block the SD library holds can report success before that: only `flush()`, `close()` or the step into the next block reach the card, and `flush()` and `close()` return nothing. Once a card is mounted, by `remount()` or by any call that mounts (`open()` of a missing or empty file, `M1Shield.isSDCardInserted()`, a `FileBrowser`, `SDCardLogger::begin()`, the dumps and captures, and `getStatus()`), the `File` goes on in the card that is in the slot, at the places the file had on the card before: its data and its directory entry land on that card and damage its files. Put the same card back, or close every `File` before the card can be pulled and open it again afterwards.
 - **A card after one that could not be mounted.** After a card without a FAT volume, a blank card or an exFAT card without a partition table for one, the block the SD library keeps is the first block of that card. Every mount then fails, also on a good card. `getStatus()` empties the block and mounts the card; `M1Shield.getSDCardStatus()`, `SDCardLogger::begin()` and a `FileBrowser` that mounts the card from nothing call it. Otherwise reset the board. After an exFAT card with a partition table, only the first mount of the next card fails.
 - **A card pulled during a write.** The SD library keeps a block it changed until it writes it back. When the card is pulled before that, the next mount writes the block to the card in the slot, at the place it had on the card before. Put the same card back, or reset the board before another card goes in. `SDCard` does not empty the block before every mount to prevent this: emptying it writes it back first, and with no card to take it every later mount would fail until reset.
+- **A card that does not take that block either.** When the card in the slot answers but refuses the block, as a smaller SDHC card does for a block that lies past its end, its mount fails. Once `getStatus()` has run with that card in the slot, the block is lost and no card mounts until reset, not even the one that was pulled, and `getStatus()` reports `SD_CARD_STATUS_NO_FAT_VOLUME` for every card that answers. These call it: `M1Shield.getSDCardStatus()`, `SDCardLogger::begin()` after a failed mount, a `FileBrowser` that mounts the card from nothing (as on its second SELECT), and `Model1.dumpMemoryToSD()` and `Video::captureToSD()` with a logger after a failed mount. Reset the board; do not format the card. A smaller SDSC card does take the block, at a place its block number wraps to: the write lands, in the wrong place. The SD library offers no way to drop the block without writing it.
 
 ## How the Library Uses It
 
