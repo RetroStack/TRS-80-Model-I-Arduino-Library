@@ -73,7 +73,7 @@ public:
         return *this;
     }
     String &operator=(String &&other) = default;
-    String(const __FlashStringHelper *text) : _text(text != nullptr ? reinterpret_cast<const char *>(text) : "") {}
+    String(const __FlashStringHelper *text) : _text(text != nullptr ? reinterpret_cast<const char *>(text) : ""), _invalid(text == nullptr) {}
     explicit String(char character) : _text(1, character) {}
     explicit String(unsigned char value, unsigned char base = 10) : _text(_number(value, base)) {}
     explicit String(unsigned int value, unsigned char base = 10) : _text(_number(value, base)) {}

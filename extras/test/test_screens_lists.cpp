@@ -1358,6 +1358,9 @@ static void testBrowserTextForms()
     fromNothing = new FileBrowser(nullptr, nullptr, true);
     M1Shield.setScreen(fromNothing);
     CHECK(shown(fromNothing).find("Invalid root folder") != std::string::npos, "and confined to it, it has no root it can use");
+    fromFlash = new FileBrowser(static_cast<const __FlashStringHelper *>(nullptr));
+    M1Shield.setScreen(fromFlash);
+    CHECK(folderOf(fromFlash) == "/" && shown(fromFlash) == fromNullptr, "so does a null text in flash, which has no text on the board either");
 
     BrowserProbe *browser = openWarningBrowser(logger);
     browser->addTextExtension("bas");
@@ -1371,6 +1374,9 @@ static void testBrowserTextForms()
     browser = openWarningBrowser(logger);
     browser->addTextExtension(nullptr);
     CHECK(logger.has("addTextExtension(): '' cannot be stored; not added") && !opensAsText(), "nullptr is not added, as a String without text is not");
+    browser = openWarningBrowser(logger);
+    browser->addTextExtensionF(static_cast<const __FlashStringHelper *>(nullptr));
+    CHECK(logger.has("addTextExtension(): '' cannot be stored; not added") && !opensAsText(), "nor is a null text in flash");
 
     browser = openBrowser("/GAMES", false);
     checkText(entered(browser->navigateToDirectory("ARCADE"), browser), "yes /GAMES/ARCADE", "navigateToDirectory() of a C string enters a folder");
@@ -1378,6 +1384,8 @@ static void testBrowserTextForms()
     browser = openBrowser("/GAMES");
     checkText(entered(browser->navigateToDirectoryF(F("/DOCS")), browser), "no /GAMES", "which a restricted browser refuses outside its root, as the String form does");
     checkText(entered(browser->navigateToDirectory(nullptr), browser), "no /GAMES", "nullptr enters nothing");
+    checkText(entered(browser->navigateToDirectoryF(static_cast<const __FlashStringHelper *>(nullptr)), browser), "no /GAMES",
+              "and neither does a null text in flash, as on the board, where a String made from it has no text");
     loadCard();
 }
 
