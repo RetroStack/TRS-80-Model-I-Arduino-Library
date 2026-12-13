@@ -99,7 +99,7 @@ void loop() {
 }
 ```
 
-Returns `true` when the panel was created and registered as the primary render target. Returns `false` when the panel could not be created (no memory for its driver, a driver whose own `begin()` reports a failure, or an SSD1306 or SH1106 on I2C that does not answer at its address) or could not be registered (no memory, or eight render targets registered already). One error line in the log then names the provider and the reason, and no line reports success.
+Returns `true` when the panel was created and registered as the primary render target. Returns `false` when the panel could not be created (no memory for its driver, a driver whose own `begin()` reports a failure, or an SSD1306 or SH1106 on I2C that does not answer at its address) or could not be registered (no memory, or eight render targets registered already). One error line in the log then names the provider and the reason, and no line reports success. The lines for a render target that could not be allocated and for a panel that could not be created, which may have found no memory for its driver or its framebuffer, are lines about a failed allocation: while less than 800 bytes are free between the heap and the stack they are skipped and counted, and the next such line that has room comes behind the count.
 
 The drivers of the color TFT panels cannot tell whether a panel is connected: with such a provider the result is `true` also when nothing is wired to the display pins. The same holds for an SSD1306 or SH1106 on SPI.
 
@@ -211,7 +211,7 @@ Returns `false`, registers nothing and logs one error that names the panel and t
 - a pin already has a use (see below)
 - a pin is given twice: the chip select is the data/command pin, or the reset pin is one of them; the error says `pin 5 is given twice`
 - the target is registered already, or eight targets are
-- the panel could not be created
+- the panel could not be created; while less than 800 bytes are free between the heap and the stack this line is skipped and counted, as in `begin(provider)`
 
 A chip-select, data/command or reset pin that already has a use is refused before anything is driven: a pin of the Model I bus (see [Pin Mapping](PinMapping.md)), pin 17, which the shield wires to edge pin 39, every pin the shield uses itself (buttons, joystick, LEDs, buzzer, cassette lines, SD card select, the SPI bus on 50 to 52, and the primary display's pins 8, 9 and 38), and every number from 70 up, which is not a pin of the board. Pins 0 and 1 are refused while the Serial port is switched on, from `Serial.begin()` to `Serial.end()`, and pins 20 and 21 while the I2C bus is, as after `Wire.begin()`; the error says `pin 0 is used by the Serial port` or `pin 20 is on the I2C bus`. Creating a panel makes its pins outputs, so such a pin would be driven into the Model I or into the shield's own hardware; the primary's reset pin would reset the primary panel and leave it blank.
 
@@ -251,7 +251,7 @@ void drawBanner() {
 
 ### `bool setScreen(Screen *screen)`
 
-Makes `screen` the current screen and takes ownership of it. A screen without a logger gets the logger of `M1Shield`. `nullptr` is refused with an error in the log and the result `false`, and the current screen stays: this is what happens when `new (std::nothrow)` could not allocate the screen.
+Makes `screen` the current screen and takes ownership of it. A screen without a logger gets the logger of `M1Shield`. `nullptr` is refused with an error in the log and the result `false`, and the current screen stays: this is what happens when `new (std::nothrow)` could not allocate the screen. The error is a line about a failed allocation, so while less than 800 bytes are free between the heap and the stack it is skipped and counted, and the next such line that has room comes behind the count.
 
 What has happened when it returns depends on where it is called from:
 

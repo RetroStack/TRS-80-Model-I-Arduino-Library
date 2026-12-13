@@ -1552,8 +1552,13 @@ void ContentScreen::_notify(const char *text, bool inFlash, unsigned long durati
         return;
     }
 
-    // Logged once the text is there to be shown
-    ILogger::logInfoF(getLogger(), F("ContentScreen[%s]: notify(): '%s' for %lu ms"), _logName(), copy, durationMs);
+    // Logged once the text is there to be shown. The library shows "Out of
+    // memory" right after an allocation failed: that line is logged only
+    // while the stack has room for it, and is not counted when it is not.
+    if (ILogger::isSet(getLogger()) && (!inFlash || text != reinterpret_cast<const char *>(uiText(UI_TEXT_NO_MEMORY)) || hasAllocFailureLogStack()))
+    {
+        getLogger()->infoF(F("ContentScreen[%s]: notify(): '%s' for %lu ms"), _logName(), copy, durationMs);
+    }
 
     // Clear any existing notification
     _clearNotification();

@@ -122,8 +122,11 @@ extern char *__brkval;    // End of the heap; null until the first allocation
 // Bytes free between the end of the heap and the stack at this moment, as the
 // library itself reads them: its guard of the lines about a failed allocation
 // calls this, never freeMemory(), which a sketch may define for itself. A host
-// has no AVR heap; there the tests play the gap.
-static int heapStackGap()
+// has no AVR heap; there the tests play the gap. Inlined into each caller: as
+// a function of its own beside canLogAllocFailure() and
+// hasAllocFailureLogStack(), its call cost a LoggerScreen sketch 220 bytes of
+// register spills in the code it was called from.
+static inline __attribute__((always_inline)) int heapStackGap()
 {
 #ifdef __AVR__
     char top; // The newest variable on the stack
@@ -758,10 +761,11 @@ bool heapBlockClearOfStack(const void *block, size_t bytes)
 }
 
 // Whether a line that a failed allocation leads to has the stack for its
-// frames now: the debug line and the warning of an error state that says
-// "Out of memory". Such a line is not about the allocation, so one that is
-// skipped is not counted; a count would leave an error line behind, which a
-// logger that drops debug lines shows all the same.
+// frames now: the debug line, and the warning of an error state and the info
+// line of a notification that say "Out of memory". Such a line is not about
+// the allocation, so one that is skipped is not counted; a count would leave
+// an error line behind, which a logger that drops debug lines shows all the
+// same.
 bool hasAllocFailureLogStack()
 {
     return heapStackGap() >= (int)ALLOC_FAILURE_LOG_STACK;

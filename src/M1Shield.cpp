@@ -431,11 +431,13 @@ RenderTarget *M1ShieldClass::_drawTarget() const
 // The target is registered first, so that one the registry refuses is not
 // reset and created; it is taken out again when its panel cannot be created.
 // Whenever the result is false, one line in the log names the panel and says
-// why. `function` is the name, held in flash, of the function the line is
-// logged for.
+// why, unless that line is one about a failed allocation and the stack has
+// no room for it. `function` is the name, held in flash, of the function the
+// line is logged for.
 bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc, int8_t rst, uint8_t index, const __FlashStringHelper *function)
 {
     const __FlashStringHelper *reason = nullptr;
+    bool loggable = true;
 
     if (!_renderManager.insertRenderTarget(&target, index))
     {
@@ -448,6 +450,10 @@ bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc
     {
         _renderManager.removeRenderTarget(&target);
         reason = F("cannot create the panel");
+
+        // A panel that cannot be created may have found no memory for its
+        // driver or its framebuffer: the line is one about a failed allocation
+        loggable = ILogger::isSet(_logger) && canLogAllocFailure(_logger);
     }
 
     if (reason == nullptr)
@@ -455,7 +461,10 @@ bool M1ShieldClass::_initPanel(DisplayRenderTarget &target, int8_t cs, int8_t dc
         return true;
     }
 
-    ILogger::logErrF(_logger, F("M1Shield: %S(): display '%s' not added; %S"), function, target.getName(), reason);
+    if (loggable)
+    {
+        ILogger::logErrF(_logger, F("M1Shield: %S(): display '%s' not added; %S"), function, target.getName(), reason);
+    }
     return false;
 }
 
@@ -656,7 +665,12 @@ bool M1ShieldClass::setScreen(Screen *screen)
 {
     if (!screen)
     {
-        ILogger::logErrF(_logger, F("M1Shield: setScreen(): screen is null; the current screen stays"));
+        // nullptr is what new (std::nothrow) gives without the memory for a
+        // screen: the line is one about a failed allocation
+        if (ILogger::isSet(_logger) && canLogAllocFailure(_logger))
+        {
+            ILogger::logErrF(_logger, F("M1Shield: setScreen(): screen is null; the current screen stays"));
+        }
         return false;
     }
 

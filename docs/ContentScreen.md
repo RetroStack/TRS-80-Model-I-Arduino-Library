@@ -577,7 +577,7 @@ How it behaves:
 - It ends when `ContentScreen::loop()` finds its time up, which it checks about every 200 ms through [`_expireNotification()`](#overlay-band). **A class that overrides `loop()` has to call `ContentScreen::loop()`**, or its notifications stay forever. `dismissNotification()` ends it at once, and so does an alert or a confirmation.
 - When it ends, the footer is drawn again.
 - The text has size 2, and size 1 on a small display. On a display without a footer, which is every small display except under a [`ButtonScreen`](ButtonScreen.md), it takes the bottom 10 rows of the content area; when it ends, those rows are drawn again by [`_restoreOverlayContent()`](#overlay-band).
-- Every notification that is shown is logged with its text, at the info level. Without memory for the copy the new text is not shown, and only an error is logged; a notification that is showing stays, with the time it has left. `notifyF()` reads its text from flash straight into the copy that is kept.
+- Every notification that is shown is logged with its text, at the info level, except one that says "Out of memory" while less than 800 bytes are free between the heap and the stack: the library shows that text right after an allocation failed, and its line is skipped then without being counted. Without memory for the copy the new text is not shown, and only an error is logged; a notification that is showing stays, with the time it has left. `notifyF()` reads its text from flash straight into the copy that is kept.
 
 ```cpp
 void reportSaved(ContentScreen &screen, bool saved) {

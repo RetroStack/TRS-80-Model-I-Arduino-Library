@@ -173,6 +173,21 @@ date and title.
   no longer switches them on, as `ComprehensiveLoggerScreen` did before:
   a small display keeps its default, `[I] message` without the time, and
   the messages their room. The sketch takes 12 bytes less flash.
+- **Screens, M1Shield:** three log lines that come right after a failed
+  allocation were written without the stack guard of the lines about a
+  failed allocation, so their frames could run into the newest blocks of
+  the heap: the info line of an "Out of memory" notification, which a
+  `FileBrowser` without memory for a viewer and a back screen that is not
+  built show; `M1Shield.setScreen(nullptr)`, nullptr being what
+  `new (std::nothrow)` gives without memory for a screen; and `cannot
+  create the panel` of `begin(provider)` and `addDisplay()`, as the panel
+  may have found no memory for its driver or its framebuffer. The last two
+  now go through `canLogAllocFailure()`, skipped and counted while less
+  than 800 bytes are free between the heap and the stack; the notification
+  line goes through `hasAllocFailureLogStack()`, skipped without a count.
+  The other reasons a panel is not added are logged as before. Sketches
+  with a logger grow by 2 to 114 bytes of flash, those without one shrink
+  by up to 60 bytes, as the lines now fold away there.
 
 ### Added
 

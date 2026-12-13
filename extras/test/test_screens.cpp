@@ -683,6 +683,44 @@ static void testAllocFailureLinesGuarded()
     M1Shield.begin(panel);
     log.lines.clear();
 
+    // A panel that cannot be created may have found no memory for its
+    // driver or its framebuffer
+    const std::string panelLine = "3 M1Shield: begin(): display 'A' not added; cannot create the panel\n";
+    panel.creates = false;
+    fakeHeapStackGap() = 799;
+    CHECK(!M1Shield.begin(panel) && log.errors().empty(), "below 800 bytes of stack a panel that cannot be created is not added, and its line is not logged");
+    fakeHeapStackGap() = 800;
+    CHECK(!M1Shield.begin(panel), "nor at 800 bytes");
+    checkText(log.errors(), skipped + "1\n" + panelLine, "where it is logged, behind the count of the line that was not");
+    panel.creates = true;
+    M1Shield.begin(panel);
+    log.lines.clear();
+    FakeDisplay small("B", 128, 64, true);
+    DisplayRenderTarget second(small);
+    small.creates = false;
+    fakeHeapStackGap() = 799;
+    CHECK(!M1Shield.addDisplay(second, 5, 6, -1) && log.errors().empty(), "addDisplay() of a panel that cannot be created logs nothing below 800 bytes either");
+    fakeHeapStackGap() = 800;
+    M1Shield.addDisplay(second, 5, 6, -1);
+    checkText(log.errors(), skipped + "1\n3 M1Shield: addDisplay(): display 'B' not added; cannot create the panel\n", "and at 800 bytes its line follows the count");
+    log.lines.clear();
+    small.creates = true;
+    fakeHeapStackGap() = 799;
+    CHECK(M1Shield.addDisplay(second, 5, 6, -1) && !M1Shield.addDisplay(second, 5, 6, -1), "a panel that is created is added, and the same target is refused a second time");
+    checkText(log.errors(), "3 M1Shield: addDisplay(): display 'B' not added; it is registered already\n", "a reason that is not about memory is logged below 800 bytes as well, and not counted");
+    M1Shield.getRenderManager().removeRenderTarget(&second);
+    log.lines.clear();
+
+    // nullptr is what new (std::nothrow) gives a sketch without the memory
+    // for its screen
+    Screen *current = M1Shield.getScreen();
+    fakeHeapStackGap() = 799;
+    CHECK(!M1Shield.setScreen(nullptr) && M1Shield.getScreen() == current && log.lines.empty(), "below 800 bytes of stack setScreen(nullptr) is refused, the current screen stays and nothing is logged");
+    fakeHeapStackGap() = 800;
+    CHECK(!M1Shield.setScreen(nullptr) && M1Shield.getScreen() == current, "at 800 bytes it is refused as well");
+    checkText(log.lines, skipped + "1\n3 M1Shield: setScreen(): screen is null; the current screen stays\n", "and logged, behind the count of the line that was not");
+    log.lines.clear();
+
     FileBrowser *browser = new FileBrowser("/GAMES", "", true);
     browser->setLogger(log);
     const String broken[] = {String("bas"), String::invalid()};
@@ -726,6 +764,49 @@ static void testAllocFailureLinesGuarded()
     checkText(log.lines, noMemoryLine + bufferLine, "and the next line about an allocation has no count in front: the one that was skipped below 800 bytes only followed from a failed allocation and is not counted");
     delete next;
     delete probe;
+    takeEvents();
+    log.lines.clear();
+
+    // A notification that says "Out of memory" follows a failed allocation
+    const std::string noMemoryNote = "1 ContentScreen[N]: notify(): 'Out of memory' for 3000 ms\n";
+    ErrorProbe *noter = new ErrorProbe("N");
+    noter->setLogger(log);
+    fakeHeapStackGap() = 799;
+    noter->notifyF(uiText(UI_TEXT_NO_MEMORY));
+    CHECK(noter->isNotificationActive() && log.lines.empty(), "below 800 bytes of stack a notification that says 'Out of memory' is shown and not logged");
+    noter->notifyF(uiText(UI_TEXT_NO_CARD));
+    checkText(log.lines, "1 ContentScreen[N]: notify(): 'No SD card' for 3000 ms\n", "one with another text is logged");
+    log.lines.clear();
+    noter->notify("Out of memory");
+    checkText(log.lines, noMemoryNote, "and so is the same text in RAM, which no failed allocation of the library shows");
+    log.lines.clear();
+    fakeHeapStackGap() = 800;
+    noter->notifyF(uiText(UI_TEXT_NO_MEMORY));
+    checkText(log.lines, noMemoryNote, "at 800 bytes it is logged, with no count in front: it is not counted when it is skipped");
+    delete noter;
+    log.lines.clear();
+
+    // A browser that cannot allocate the viewer of a file, nor its way back
+    loadCard();
+    FileBrowser *files = new FileBrowser("/GAMES", "ZORK.TXT", false);
+    files->setLogger(log);
+    M1Shield.setScreen(files);
+    settle();
+    log.lines.clear();
+    fakeHeapStackGap() = 799;
+    failingAllocations = 2;
+    press(FAKE_PIN_SELECT);
+    CHECK(failingAllocations == 0 && M1Shield.getScreen() == files && files->isNotificationActive(), "below 800 bytes of stack a browser whose viewer finds no memory stays, and notifies");
+    CHECK(log.errors().empty() && log.lines.find("notify()") == std::string::npos, "it logs neither the failed allocation nor the notification");
+    log.lines.clear();
+    fakeHeapStackGap() = 800;
+    files->dismissNotification();
+    failingAllocations = 2;
+    press(FAKE_PIN_SELECT);
+    CHECK(failingAllocations == 0 && M1Shield.getScreen() == files, "at 800 bytes the browser stays as well");
+    checkText(log.errors(), skipped + "1\n3 FileBrowser[File Browser]: _getSelectedMenuItemScreen(): cannot allocate the viewer or its way back\n", "and logs the failed allocation behind the count");
+    CHECK(log.lines.find("1 ContentScreen[File Browser]: notify(): 'Out of memory' for 3000 ms\n") != std::string::npos, "and the notification");
+    M1Shield.setScreen(new BlankScreen());
     takeEvents();
 
     fakeHeapStackGap() = 8192;
