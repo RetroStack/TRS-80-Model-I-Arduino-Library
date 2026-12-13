@@ -53,7 +53,7 @@
 extern M1ShieldClass M1Shield;
 ```
 
-`M1Shield` is the object of the class `M1ShieldClass` that the library defines. The class cannot be copied or assigned. Do not create a second object: the screens of the library draw and log through the global one. Its constructor touches no pin; `begin()` sets the hardware up.
+`M1Shield` is the object of the class `M1ShieldClass` that the library defines. The class cannot be copied or assigned. Do not create a second object: the screens of the library draw and log through the global one, and on the board the class has no destructor, as the global is never destroyed, so a second object that went out of scope would not free its screen or its panel. Its constructor touches no pin; `begin()` sets the hardware up.
 
 `M1Shield.h` includes `Adafruit_GFX.h`, `M1Version.h`, `Screen.h`, `DisplayProvider.h`, `RenderManager.h`, `DisplayRenderTarget.h`, `ILogger.h` and `InputKernel.h`, so a sketch that includes it has their names as well. Including it brings the Adafruit GFX Library, with BusIO, Wire and SPI, into the build, and with it the display code and the screens of the library; a sketch that uses only `Model1` does not include it and compiles none of that ([Compatibility](Compatibility.md#dependencies)). The header of the display provider is included separately.
 

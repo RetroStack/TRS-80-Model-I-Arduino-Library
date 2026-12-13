@@ -20,12 +20,6 @@ RenderManager::RenderManager()
     clearRenderTargets();
 }
 
-// Destructor
-RenderManager::~RenderManager()
-{
-    clearRenderTargets();
-}
-
 // Index of a target in the list; the number of targets when it is not registered
 uint8_t RenderManager::_indexOf(const RenderTarget *target) const
 {

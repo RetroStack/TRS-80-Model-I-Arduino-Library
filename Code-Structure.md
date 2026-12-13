@@ -80,7 +80,7 @@ The list groups the sections by layer, which is not the order they stand in.
 ## M1ShieldClass (M1Shield.h)
 
 - `M1ShieldClass()` // Default constructor
-- `~M1ShieldClass()` // Destructor with cleanup
+- `~M1ShieldClass()` // Destructor with cleanup; host builds only: on the board the global is never destroyed, and the class has none
 - `bool begin()` // Initialize hardware without a display (standard no-argument entry point)
 - `bool begin(DisplayProvider &provider)` // Initialize shield with custom display provider; false when the panel could not be created or registered
 - `void setLogger(ILogger &logger)` // Set logger for debugging output; the active screen takes it as well if it has none
@@ -169,7 +169,6 @@ Abstract destination that screens are drawn to.
 Holds registered render targets and drives them as a group. Target 0 is the primary.
 
 - `RenderManager()` // Constructor: no target registered
-- `~RenderManager()` // Destructor; unregisters all targets, which it does not own
 - `bool addRenderTarget(RenderTarget *target)` // Register a target
 - `bool insertRenderTarget(RenderTarget *target, uint8_t index)` // Insert a target at an index, shifting the rest along; M1Shield uses it to keep the display panel at index 0
 - `bool removeRenderTarget(RenderTarget *target)` // Unregister a target

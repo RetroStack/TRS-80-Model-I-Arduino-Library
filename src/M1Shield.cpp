@@ -356,7 +356,12 @@ M1ShieldClass::M1ShieldClass() : _screen(nullptr),
 {
 }
 
-// Destructor - Clean up screen and display resources
+#ifdef __AVR__
+// Without a destructor the global M1Shield registers none, so no destructor
+// code is linked into a sketch; RenderManager and InputState have none either
+static_assert(__has_trivial_destructor(M1ShieldClass), "M1ShieldClass has a destructor on the board");
+#else
+// Destructor - Clean up screen and display resources; host builds only (M1Shield.h)
 M1ShieldClass::~M1ShieldClass()
 {
     _releaseScreen();
@@ -377,6 +382,7 @@ M1ShieldClass::~M1ShieldClass()
         provider->destroy();
     }
 }
+#endif
 
 // Initialize the shield hardware that does not depend on a display: the LEDs, the buttons, the joystick and the buzzer, and deselect the SD card
 bool M1ShieldClass::begin()

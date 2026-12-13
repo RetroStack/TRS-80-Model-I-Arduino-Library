@@ -619,6 +619,15 @@ date and title.
 - **M1Shield:** `convertColor()` is `const`, as `isMonochrome()` and the
   other questions about the display being drawn are, so it can be asked of
   a `const M1ShieldClass &`. Calls are unchanged, and so is the code.
+- **M1Shield:** on the board `M1ShieldClass` has no destructor, as
+  `main()` never returns and the global `M1Shield` is never destroyed, and
+  `RenderManager` has none at all: it unregistered targets it does not
+  own from an object that was going away. A sketch no longer carries the
+  destructor of the global, which could not run. A host build keeps the
+  destructor of `M1ShieldClass` for the tests. A second object, which
+  `docs/M1Shield.md` already tells a sketch not to create, no longer frees
+  its screen or panel on the board when it goes out of scope. Every sketch
+  with `M1Shield` takes 98 to 210 bytes less flash.
 
 ### Docs
 

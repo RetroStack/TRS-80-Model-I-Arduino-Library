@@ -28,8 +28,7 @@ private:
     uint8_t _indexOf(const RenderTarget *target) const; // Index of a target in the list; the number of targets when it is not registered
 
 public:
-    RenderManager();  // Constructor - no target registered
-    ~RenderManager(); // Destructor - unregisters all targets, which it does not own
+    RenderManager(); // Constructor - no target registered; the targets are not owned, so the manager has no destructor
 
     // Render target management
     bool addRenderTarget(RenderTarget *target); // Register a target behind the ones the manager has; false for nullptr, a target it has, or a full manager

@@ -74,7 +74,12 @@ private:
 public:
     M1ShieldClass(); // Default constructor initializes shield in uninitialized state
 
+    // On the board main() never returns, so the global M1Shield is never
+    // destroyed and the class has no destructor there: none is linked into a
+    // sketch. A host build keeps it for the tests and the leak checker.
+#ifndef __AVR__
     ~M1ShieldClass(); // Destructor performs cleanup of display and screen resources
+#endif
 
     // The no-argument begin() is the standard initialization entry point and always safe to call: setup added to it reaches every sketch that calls it.
     // It does not initialize the display: begin(DisplayProvider &) does that, and calls this first.
