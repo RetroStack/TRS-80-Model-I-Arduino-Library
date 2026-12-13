@@ -71,7 +71,7 @@ private:
     bool _loadDirectoryContents(bool freshMount);                                           // Load files and directories into _files array; a listing on a mount that was not just made is read once more on a fresh one when it comes back empty
     bool _navigateToDirectory(const String &dir);                                           // Go to a directory and list it; stays where it was if that fails
     bool _refuseDirectory(const String &path, const __FlashStringHelper *reason);           // Log a debug line with a folder that is not entered, notify the reason and return false
-    static bool _appendToPath(String &path, const String &name);                            // Extend the path of a folder to that of an entry in it; false when it could not grow
+    bool _entryPath(const String &name, String &path) const;                                // The path of an entry of the current directory into path; false when the copy of the folder or the addition of the name found no memory
     static bool _normalizePath(const String &path, String &out);                            // Normalize a directory path into out, in capitals; false, out untouched, when it is too long to represent
     static String _getParentDirectory(const String &path);                                  // Get parent directory path
     static void _parseFilePath(const String &filePath, String &directory, String &filename); // Parse file path into directory and filename components

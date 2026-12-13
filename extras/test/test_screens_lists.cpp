@@ -1619,6 +1619,27 @@ static void testBrowserPathNoMemory()
     CHECK(stayed, "a file entry whose path could not grow by its name opens no viewer of the folder");
     checkText(stayed ? hints(browser) : "", "Out of memory", "and says Out of memory");
 
+    // The copy of the folder an entry's path is built on that fails, before
+    // the name is added
+    browser = openBrowser("/GAMES");
+    press(FAKE_PIN_DOWN);
+    failCopies(0, 1);
+    press(FAKE_PIN_SELECT);
+    failCopies(0, 0);
+    checkText(where(browser), "/GAMES #1", "a folder entry whose folder could not be copied is not entered, and the folder is not listed again in its place");
+    checkText(hints(browser), "Out of memory", "with Out of memory");
+
+    browser = openBrowser("/GAMES");
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_DOWN);
+    press(FAKE_PIN_DOWN);
+    failCopies(0, 1);
+    press(FAKE_PIN_SELECT);
+    failCopies(0, 0);
+    const bool stays = M1Shield.getScreen() == browser;
+    CHECK(stays, "a file entry whose folder could not be copied opens no viewer of a file at the top of the card");
+    checkText(stays ? hints(browser) : "", "Out of memory", "and says Out of memory");
+
     // The copies of the constructor before the root: the path, the file to
     // select and the file kept to select
     failCopies(3, 1);

@@ -628,6 +628,11 @@ date and title.
   `docs/M1Shield.md` already tells a sketch not to create, no longer frees
   its screen or panel on the board when it goes out of scope. Every sketch
   with `M1Shield` takes 98 to 210 bytes less flash.
+- **FileBrowser:** the path of an entry of the current folder, a folder to
+  enter or a file to open, is built by one private helper, which copies
+  the folder and adds the name, instead of in two places. A copy or an
+  addition that finds no memory still shows "Out of memory" and leaves the
+  browser where it is. The `FileBrowser` examples take 14 bytes less flash.
 
 ### Docs
 

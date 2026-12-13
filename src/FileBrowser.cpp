@@ -1015,17 +1015,13 @@ bool FileBrowser::_navigateToDirectory(const String &dir)
     {
         newPath = dir;
     }
-    else
-    {
-        // Relative path, built on the current directory
-        newPath = _currentDirectory;
-    }
 
     // Each of these paths has text. A copy that found no memory has none,
-    // and an addition that found none leaves the folder it was to extend:
-    // either would be taken for a path the browser cannot use, a folder of
-    // that name at the top of the card or the same folder again.
-    if (newPath.length() == 0 || (!goesUp && !isAbsolute && !_appendToPath(newPath, dir)))
+    // and a relative path, built on the current directory, can find none
+    // for the copy of the folder or the name: either would be taken for a
+    // path the browser cannot use, a folder of that name at the top of the
+    // card or the same folder again.
+    if ((goesUp || isAbsolute) ? newPath.length() == 0 : !_entryPath(dir, newPath))
     {
         notifyF(uiText(UI_TEXT_NO_MEMORY));
         return false;
@@ -1092,11 +1088,14 @@ bool FileBrowser::_refuseDirectory(const String &path, const __FlashStringHelper
     return false;
 }
 
-// Extend the path of a folder to that of an entry in it; false when the
-// path could not grow for want of memory, or the name has no text
-bool FileBrowser::_appendToPath(String &path, const String &name)
+// The path of an entry of the current directory into path; false when the
+// copy of the folder found no memory, which would name an entry of that
+// name at the top of the card, or the path could not grow by the name, which
+// would name the folder itself
+bool FileBrowser::_entryPath(const String &name, String &path) const
 {
-    if ((path.length() == 0 || path.c_str()[path.length() - 1] != '/') && !path.concat('/'))
+    path = _currentDirectory;
+    if (path.length() == 0 || (path.c_str()[path.length() - 1] != '/' && !path.concat('/')))
         return false;
     return path.concat(name);
 }
@@ -1541,11 +1540,9 @@ Screen *FileBrowser::_getSelectedMenuItemScreen(int index)
     }
     else
     {
-        // Open file with appropriate viewer. A copy of the current directory
-        // that failed would open a file of that name at the top of the card,
-        // and a path that could not grow by the name the folder itself.
-        String fullPath = _currentDirectory;
-        if (fullPath.length() == 0 || !_appendToPath(fullPath, selected.name))
+        // Open file with appropriate viewer, once its path is built
+        String fullPath;
+        if (!_entryPath(selected.name, fullPath))
         {
             notifyF(uiText(UI_TEXT_NO_MEMORY));
             return nullptr;
