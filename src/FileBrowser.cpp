@@ -1475,18 +1475,8 @@ void FileBrowser::_drawEmptyTopHints()
         return;
 
     const uint16_t top = _getContentTop();
-    const uint16_t y = (uint16_t)(top + ROW_SMALL_HEIGHT + 1);
-    if ((uint32_t)y + UI_CHAR_HEIGHT > (uint32_t)top + _getContentHeight())
-        return;
-
-    char text[UI_HINT_ROW_SIZE];
-    if (hintTexts(_getFooterHints(), true, ' ', text, sizeof(text)) == 0)
-        return;
-
-    Adafruit_GFX &gfx = M1Shield.getGFX();
-    gfx.setTextColor(M1Shield.convertColor(UI_COLOR_SCREEN_FG));
-    gfx.setTextSize(1);
-    _drawTruncatedText(text, (uint16_t)(_getContentLeft() + UI_CHAR_WIDTH), y, saturatingSubtract(_getContentWidth(), UI_CHAR_WIDTH), UI_CHAR_WIDTH, false);
+    _drawHintLine(_getFooterHints(), (uint16_t)(_getContentLeft() + UI_CHAR_WIDTH), (uint16_t)(top + ROW_SMALL_HEIGHT + 1),
+                  saturatingSubtract(_getContentWidth(), UI_CHAR_WIDTH), (uint16_t)(top + _getContentHeight()), false, false);
 }
 
 // The hints for the state the browser is in: none while the card is read,

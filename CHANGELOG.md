@@ -109,6 +109,13 @@ date and title.
 
 ### Changed
 
+- **Screens:** the line of hints under an error message and the one under
+  an empty top folder of a `FileBrowser`, both on a display without a
+  footer, are drawn by one private helper of `ContentScreen`, and the size
+  of a message's text is chosen in one place, where `_drawErrorHints()`
+  repeated `_drawMessage()`'s rule. Nothing drawn changes. Screen sketches
+  take 4 to 14 bytes less flash, the two `FileBrowser` examples 46.
+
 ### Docs
 
 - **Display providers:** the custom color TFT provider of

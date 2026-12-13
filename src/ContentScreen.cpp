@@ -483,19 +483,29 @@ void ContentScreen::_drawErrorHints(UIHintSet hints, bool clear)
     if (!isActive() || _errorMessage == nullptr || _getFooterHeight() != 0)
         return;
 
-    const uint16_t left = _getContentLeft();
     const uint16_t top = _getContentTop();
-    const uint16_t width = _getContentWidth();
     const uint16_t height = _getContentHeight();
-    const uint8_t messageHeight = uiCharHeight(isSmallDisplay() ? 1 : 2);
+    const uint8_t messageHeight = uiCharHeight(_getMessageTextSize());
     const uint16_t y = (uint16_t)(overlayTextY(top, height, messageHeight) + messageHeight + 2);
-    if ((uint32_t)y + UI_CHAR_HEIGHT > (uint32_t)top + height)
+    _drawHintLine(hints, _getContentLeft(), y, _getContentWidth(), (uint16_t)(top + height), true, clear);
+}
+
+// Draw hints in their compact form, in size-1 text in the screen foreground,
+// on the line at y of a region of the primary content area: centered in it,
+// or from its left edge, and cut to its width. With clear the line of the
+// region is cleared first, also where no hint fits. Nothing is drawn where the
+// line would end below the content area, whose last row is above areaEnd. The
+// hint line under an error message and FileBrowser's under an empty top
+// folder are drawn here.
+void ContentScreen::_drawHintLine(UIHintSet hints, uint16_t x, uint16_t y, uint16_t width, uint16_t areaEnd, bool centered, bool clear)
+{
+    if ((uint32_t)y + UI_CHAR_HEIGHT > areaEnd)
         return;
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
     if (clear)
     {
-        gfx.fillRect(left, y, width, UI_CHAR_HEIGHT, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
+        gfx.fillRect(x, y, width, UI_CHAR_HEIGHT, M1Shield.convertColor(UI_COLOR_SCREEN_BG));
     }
 
     char text[UI_HINT_ROW_SIZE];
@@ -504,7 +514,14 @@ void ContentScreen::_drawErrorHints(UIHintSet hints, bool clear)
 
     gfx.setTextColor(M1Shield.convertColor(UI_COLOR_SCREEN_FG));
     gfx.setTextSize(1);
-    _drawCenteredText(text, left, y, width, UI_CHAR_WIDTH);
+    _drawTruncatedText(text, x, y, width, UI_CHAR_WIDTH, centered);
+}
+
+// Text size of a message drawn in place of the content, and so of the line
+// the hints of an error go under
+uint8_t ContentScreen::_getMessageTextSize() const
+{
+    return isSmallDisplay() ? 1 : 2;
 }
 
 // Fill the primary content area of the display being drawn with a color,
@@ -576,7 +593,7 @@ void ContentScreen::_drawMessage(const char *message, bool inFlash)
     uint16_t primaryHeight = _getContentHeight();
 
     Adafruit_GFX &gfx = M1Shield.getGFX();
-    uint8_t textSize = isSmallDisplay() ? 1 : 2;
+    uint8_t textSize = _getMessageTextSize();
     uint8_t charWidth = uiCharWidth(textSize);
 
     _fillContentArea(UI_COLOR_SCREEN_BG);
