@@ -1019,11 +1019,12 @@ The shield's SD card slot, as the global `SDCard`. Every mount in the library go
 
 ## FormatLogger (ILogger.h)
 
-`FormatLogger` - the abstract base of `SerialLogger`, `SDCardLogger` and
-`CompositeLogger`. Its four level methods, defined once in `ILogger.cpp`,
-format a line with `_format()` and hand it to `_logFormatted()`. A logger
-built on it implements `_logFormatted()` and the two `write()` methods. It
-has no data members and no destructor of its own.
+`FormatLogger` - the abstract base of `SerialLogger`, `SDCardLogger`,
+`CompositeLogger` and the adapter of `LoggerScreen::asLogger()`. Its four
+level methods, defined once in `ILogger.cpp`, format a line with `_format()`
+and hand it to `_logFormatted()`. A logger built on it implements
+`_logFormatted()` and the two `write()` methods. It has no data members and
+no destructor of its own.
 
 - `void _logFormatted(Level level, const char* message) override = 0` // Protected: log a message the level methods formatted; pure, because the default of ILogger hands it back to them, which recurses
 - `void info(const char* fmt, ...) override` // Format an informational line and log it through _logFormatted()

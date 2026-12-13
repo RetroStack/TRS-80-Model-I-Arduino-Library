@@ -601,6 +601,12 @@ date and title.
   by a private helper of `M1Shield`, rather than through seven polls
   written out. Each button named is polled once, as before. Sketches with
   a dialog or a console take 48 to 54 bytes less flash.
+- **LoggerScreen:** the logger that `asLogger()` hands out is built on
+  `FormatLogger`, as the loggers of the library are, instead of carrying
+  its own copy of the four level methods with a format; it formats through
+  its screen's guard as before. A sketch that has it beside another library
+  logger, as CompositeLogger does, links the four methods once: the
+  example takes 212 bytes less flash.
 
 ### Docs
 

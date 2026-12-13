@@ -226,7 +226,7 @@ For the format string forms the compiler checks the conversions against the argu
 static const size_t LOG_MESSAGE_SIZE = 255;
 ```
 
-A formatted message has room for `ILogger::LOG_MESSAGE_SIZE` bytes, the terminating zero included: 254 characters. What is longer is cut off, without a note. This holds for the `F()` forms on every logger that does not override `_format()`, because `ILogger` formats them itself, and for the format string and `String` forms of every logger built on [FormatLogger](#formatlogger), as `SerialLogger`, `SDCardLogger` and `CompositeLogger` are, and of the adapter of a `LoggerScreen`. The level prefix and a timestamp do not count: they are written next to the message. Text printed through the Print path is not formatted and has no limit.
+A formatted message has room for `ILogger::LOG_MESSAGE_SIZE` bytes, the terminating zero included: 254 characters. What is longer is cut off, without a note. This holds for the `F()` forms on every logger that does not override `_format()`, because `ILogger` formats them itself, and for the format string and `String` forms of every logger built on [FormatLogger](#formatlogger), as `SerialLogger`, `SDCardLogger`, `CompositeLogger` and the adapter of a `LoggerScreen` are. The level prefix and a timestamp do not count: they are written next to the message. Text printed through the Print path is not formatted and has no limit.
 
 ## Muting and Minimum Level
 
@@ -388,7 +388,7 @@ void debug(const char *fmt, ...) override;
 void _logFormatted(Level level, const char *message) override = 0;
 ```
 
-`FormatLogger` is declared in `ILogger.h` beside `ILogger` and derives from it; `SerialLogger`, `SDCardLogger` and `CompositeLogger` are built on it. Its four level methods format the line with `_format()` and hand the message to `_logFormatted()`: a line that the logger drops is not formatted, a `nullptr` format logs nothing, and a message is cut at 254 characters, as on the loggers of the library. It declares `_logFormatted()` pure virtual again, protected, so a logger built on it implements three methods: `_logFormatted()` and the two `write()` methods. A class that leaves out `_logFormatted()` cannot be created; the compiler refuses it, where with the default of `ILogger` every line would go back and forth between the level method and `_logFormatted()` until the stack overflows.
+`FormatLogger` is declared in `ILogger.h` beside `ILogger` and derives from it; `SerialLogger`, `SDCardLogger` and `CompositeLogger` are built on it, and so is the logger that `LoggerScreen::asLogger()` hands out. Its four level methods format the line with `_format()` and hand the message to `_logFormatted()`: a line that the logger drops is not formatted, a `nullptr` format logs nothing, and a message is cut at 254 characters, as on the loggers of the library. It declares `_logFormatted()` pure virtual again, protected, so a logger built on it implements three methods: `_logFormatted()` and the two `write()` methods. A class that leaves out `_logFormatted()` cannot be created; the compiler refuses it, where with the default of `ILogger` every line would go back and forth between the level method and `_logFormatted()` until the stack overflows.
 
 The `CountingLogger` above, built on `FormatLogger`:
 

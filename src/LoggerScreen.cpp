@@ -97,8 +97,10 @@ namespace
 // is neither drawn nor buffered.
 //
 // Every line, from a format in RAM or in flash, is formatted once, by the
-// formatter of ILogger, and only when the screen shows or keeps it.
-class LoggerScreen::LoggerAdapter : public ILogger
+// formatter of ILogger, and only when the screen shows or keeps it. The level
+// methods with a format are those of FormatLogger, which format through the
+// _format() below.
+class LoggerScreen::LoggerAdapter : public FormatLogger
 {
 private:
     LoggerScreen *_parent; // Screen logged to, nullptr once that screen is gone
@@ -143,47 +145,6 @@ public:
     {
         _parent = parent;
     }
-
-    // Log informational messages
-    void info(const char *fmt, ...) override
-    {
-        va_list args;
-        va_start(args, fmt);
-        _format(LOGGER_LEVEL_INFO, fmt, args, false);
-        va_end(args);
-    }
-
-    // Log warning messages
-    void warn(const char *fmt, ...) override
-    {
-        va_list args;
-        va_start(args, fmt);
-        _format(LOGGER_LEVEL_WARN, fmt, args, false);
-        va_end(args);
-    }
-
-    // Log error messages
-    void err(const char *fmt, ...) override
-    {
-        va_list args;
-        va_start(args, fmt);
-        _format(LOGGER_LEVEL_ERROR, fmt, args, false);
-        va_end(args);
-    }
-
-    // Log debug messages
-    void debug(const char *fmt, ...) override
-    {
-        va_list args;
-        va_start(args, fmt);
-        _format(LOGGER_LEVEL_DEBUG, fmt, args, false);
-        va_end(args);
-    }
-
-    using ILogger::debug;
-    using ILogger::err;
-    using ILogger::info;
-    using ILogger::warn;
 
     // Write a raw byte to the screen, unless the adapter is detached or muted
     size_t write(uint8_t ch) override
