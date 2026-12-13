@@ -142,10 +142,10 @@ public:
     bool hasActiveInterruptRequestSignal() const;                           // Check if interrupt request signal is active
 
     // ---------- Test Signal
-    bool hasActiveTestSignal() const; // Check if test signal is active
-    bool isMutable() const;           // Check if the bus was taken with activateTestSignal() and can be driven
     bool activateTestSignal();        // Activate test signal and take the bus; begin() has to have run, this board must not hold WAIT*, and a Model 1 that reads powered on pin 17 must not hold SYS_RES* (CPU in reset); true if the bus is taken, also when it already was
     void deactivateTestSignal();      // Release the bus pins, whatever TEST* reads, then deactivate test signal; refused after the release if begin() has not run
+    bool hasActiveTestSignal() const; // Check if test signal is active
+    bool isMutable() const;           // Check if the bus was taken with activateTestSignal() and can be driven
 
     // ---------- Wait Signal
     bool activateWaitSignal();        // Activate wait signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
@@ -158,11 +158,13 @@ public:
     uint64_t getStateConfigData() const; // Get the direction of all lines as packed data, laid out as in Model1LowLevel::getStateConfigData()
     void logState() const;               // Log current state to logger
 
+    // ---------- Version
     uint8_t getVersionMajor() const;    // Get major version number
     uint8_t getVersionMinor() const;    // Get minor version number
     uint8_t getVersionRevision() const; // Get revision number
     char *getVersion() const;           // Get full version as a new string that the caller must free(); nullptr when memory is out
 
+    // ---------- Memory Display
     bool printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32);                // Print memory contents to the logger; false without a logger or if refused
     bool printMemoryContents(Print &output, uint16_t start, uint16_t length, PRINT_STYLE style = BOTH, bool relative = false, uint16_t bytesPerLine = 32); // Print memory contents to output; false if refused
     bool printMemoryContents(Print &output, uint16_t start) = delete;                                                                                      // Does not compile: without a length the logger form would take the Print, through its operator bool, for the start 1 or 0

@@ -245,10 +245,10 @@ RenderTarget backed by a DisplayProvider. Created and registered by `M1Shield.be
 - `bool activateInterruptRequestSignal()` // Activate interrupt request signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
 - `void deactivateInterruptRequestSignal()` // Deactivate interrupt request signal
 - `bool hasActiveInterruptRequestSignal() const` // Check if interrupt request signal is active
-- `bool hasActiveTestSignal() const` // Check if test signal is active
-- `bool isMutable() const` // Check if the bus was taken with activateTestSignal() and can be driven
 - `bool activateTestSignal()` // Activate test signal and take the bus; begin() has to have run, this board must not hold WAIT*, and a Model 1 that reads powered on pin 17 must not hold SYS_RES* (CPU in reset); true if the bus is taken, also when it already was
 - `void deactivateTestSignal()` // Release the bus pins, whatever TEST* reads, then deactivate test signal; refused after the release if begin() has not run
+- `bool hasActiveTestSignal() const` // Check if test signal is active
+- `bool isMutable() const` // Check if the bus was taken with activateTestSignal() and can be driven
 - `bool activateWaitSignal()` // Activate wait signal; true if this board asserts it, also when it already did; false if refused: begin() has to have run
 - `void deactivateWaitSignal()` // Deactivate wait signal
 - `bool hasActiveWaitSignal() const` // Check if wait signal is active
@@ -801,9 +801,9 @@ The Model I address space range by range, as `constexpr` values. `Model1.h` incl
 - `NOTE_C7`, `NOTE_CS7`, `NOTE_D7`, `NOTE_DS7`, `NOTE_E7`, `NOTE_F7`, `NOTE_FS7`, `NOTE_G7`, `NOTE_GS7`, `NOTE_A7`, `NOTE_AS7`, `NOTE_B7` // Notes of octave 7
 - `NOTE_C8`, `NOTE_CS8`, `NOTE_D8`, `NOTE_DS8` // Notes of octave 8
 - `Cassette()` // Constructor
-- `bool update()` // Refresh the cached state from the port, keeping its write-only bits; false if refused
 - `void setLogger(ILogger& logger)` // Set logger for debugging output
 - `ILogger* getLogger() const` // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
+- `bool update()` // Refresh the cached state from the port, keeping its write-only bits; false if refused
 - `bool writeRaw(bool value1, bool value2)` // Write raw values to cassette interface; false if refused
 - `bool readRaw()` // Read raw boolean value from cassette input and reset its flip-flop; false as well if refused
 - `bool readRaw(bool &level)` // Read the cassette input into level and reset its flip-flop; false if refused, with level left as it was

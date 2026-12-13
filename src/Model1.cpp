@@ -1735,6 +1735,10 @@ char *Model1Class::getVersion() const
     return buffer;
 }
 
+// ----------------------------------------
+// ---------- Memory Display
+// ----------------------------------------
+
 // Print memory contents to the logger
 bool Model1Class::printMemoryContents(uint16_t start, uint16_t length, PRINT_STYLE style, bool relative, uint16_t bytesPerLine)
 {
@@ -1824,6 +1828,10 @@ bool Model1Class::printMemoryContents(Print &output, uint16_t start, uint16_t le
     free(lineBuffer);
     return true;
 }
+
+// ----------------------------------------
+// ---------- SD Card Export
+// ----------------------------------------
 
 #if __has_include(<SD.h>)
 // Dump memory region to SD card file as binary

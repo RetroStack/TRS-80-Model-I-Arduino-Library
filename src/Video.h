@@ -8,9 +8,9 @@
 #define VIDEO_H
 
 #include <Arduino.h>
+#include <Print.h>
 #include "ILogger.h"
 #include "Model1.h"
-#include <Print.h>
 
 // A rectangle of the Model 1 screen, in columns and rows of characters
 struct ViewPort

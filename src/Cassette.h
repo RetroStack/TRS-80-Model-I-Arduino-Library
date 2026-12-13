@@ -124,10 +124,10 @@ private:
 public:
     Cassette(); // Constructor
 
-    bool update(); // Refresh the cached state from the port, keeping its write-only bits; false if refused
-
     void setLogger(ILogger &logger); // Set logger for debugging output
     ILogger *getLogger() const;      // Get the logger in use: the one set here, else the one of Model1; nullptr when there is neither
+
+    bool update(); // Refresh the cached state from the port, keeping its write-only bits; false if refused
 
     bool writeRaw(bool value1, bool value2); // Write raw boolean values to cassette output; false if refused
     bool readRaw();                          // Read raw boolean value from cassette input and reset its flip-flop; false as well if refused
