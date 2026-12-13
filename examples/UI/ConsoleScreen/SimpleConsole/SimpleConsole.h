@@ -27,6 +27,7 @@ private:
     void _addStatusMessage();
     void _showControls();
     void _printTag(uint16_t color, const __FlashStringHelper *tag);
+    void _blankLine(); // A blank line between parts of the welcome text, left out on a small display
 
 protected:
     // One-time initialization after screen opens

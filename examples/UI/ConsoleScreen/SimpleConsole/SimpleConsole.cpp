@@ -43,25 +43,47 @@ void SimpleConsole::_executeOnce()
     _showWelcomeMessage();
 }
 
+// Every fixed text fits the 21 columns of a 128x64 display
 void SimpleConsole::_showWelcomeMessage()
 {
+    // The welcome text waits page by page, the default, so that it can be
+    // read. On a small display a page holds five lines, and a status line
+    // would wait on nearly every one: the lines after the welcome text clear
+    // a full page and go on there.
+    setPagingMode(PAGING_WAIT_BOTH);
+
     // Welcome header
     setTextColor(0x07E0); // Green
-    println(F("=== Simple Console Demo ==="));
-    println();
+    println(F("== Simple Console =="));
+    _blankLine();
 
     setTextColor(0xFFFF); // White
-    println(F("This example demonstrates:"));
-    println(F("- Text output with colors"));
-    println(F("- Paging when the page is full"));
-    println(F("- Real-time status updates"));
-    println();
+    println(F("This example shows:"));
+    println(F("- Text in colors"));
+    println(F("- Paging when full"));
+    println(F("- Live status lines"));
+    _blankLine();
 
     _showControls();
 
     setTextColor(0xFFE0); // Yellow
-    println(F("Status messages will appear below:"));
-    println();
+    println(F("Status lines follow:"));
+    _blankLine();
+
+    if (isSmallDisplay())
+    {
+        setPagingMode(PAGING_AUTO_CLEAR);
+    }
+}
+
+// A blank line between parts of the welcome text, left out on a small
+// display, so that the text takes fewer of its pages of five lines
+void SimpleConsole::_blankLine()
+{
+    if (!isSmallDisplay())
+    {
+        println();
+    }
 }
 
 void SimpleConsole::_showControls()
@@ -74,7 +96,7 @@ void SimpleConsole::_showControls()
     println(F("  [v] Free memory"));
     println(F("  [<] This help"));
     println(F("  [>] Test message"));
-    println();
+    _blankLine();
 }
 
 // Print a tag in its color, then switch back to white for the text behind it
@@ -90,11 +112,12 @@ void SimpleConsole::loop()
     // Call parent ConsoleScreen::loop() to handle auto-forward and notifications
     ConsoleScreen::loop();
 
-    // Add automatic status messages every 3 seconds
+    // Add a status message 3 seconds after the last one was written: a page
+    // that waited in it does not make the next one due at once
     if (millis() - _lastUpdate >= 3000)
     {
-        _lastUpdate = millis();
         _addStatusMessage();
+        _lastUpdate = millis();
     }
 }
 
@@ -102,11 +125,18 @@ void SimpleConsole::_addStatusMessage()
 {
     _messageCount++;
 
+    // On a small display a status is one line of 21 columns at most: the
+    // timestamp and the line of sample data are left out there
+    const bool small = isSmallDisplay();
+
     // Timestamp, in the gray of LoggerScreen
-    setTextColor(UI_COLOR_LOG_TIMESTAMP_FG);
-    print(F("["));
-    print(millis() / 1000);
-    print(F(" s] "));
+    if (!small)
+    {
+        setTextColor(UI_COLOR_LOG_TIMESTAMP_FG);
+        print(F("["));
+        print(millis() / 1000);
+        print(F(" s] "));
+    }
 
     // One of four messages, its level tag in the color LoggerScreen gives
     // that level
@@ -119,9 +149,9 @@ void SimpleConsole::_addStatusMessage()
 
     case 1:
         _printTag(UI_COLOR_LOG_WARN_FG, F("[WARN] "));
-        print(F("Free memory: "));
+        print(F("Free: "));
         print(freeMemory()); // Measured: the SRAM between the heap and the stack
-        println(F(" bytes"));
+        println(F(" B"));
         break;
 
     case 2:
@@ -132,8 +162,13 @@ void SimpleConsole::_addStatusMessage()
 
     case 3:
         _printTag(UI_COLOR_LOG_ERROR_FG, F("[ERR ] "));
-        println(F("Simulated error condition"));
+        println(F("Made-up error"));
         break;
+    }
+
+    if (small)
+    {
+        return;
     }
 
     // Add some sample data: a made-up temperature, which the line says, and
@@ -171,7 +206,7 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
         // Show welcome message again
         setTextColor(0x07FF); // Cyan
         println();
-        println(F("--- Welcome Message ---"));
+        println(F("--- Welcome ---"));
         _showWelcomeMessage();
         return nullptr;
     }
@@ -180,17 +215,17 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
     {
         // Add a test message immediately
         _printTag(0xF81F, F("USER: ")); // Magenta
-        println(F("Manual test message triggered"));
+        println(F("Test message"));
         return nullptr;
     }
 
     if (action & BUTTON_UP)
     {
-        // Show current status
+        // Show current status, on two lines that fit a small display
         _printTag(0x07FF, F("STATUS: ")); // Cyan
-        print(F("Messages: "));
         print(_messageCount);
-        print(F(", Uptime: "));
+        println(F(" messages"));
+        print(F("  Uptime: "));
         print(millis() / 1000);
         println(F(" s"));
         return nullptr;
@@ -201,7 +236,7 @@ Screen *SimpleConsole::actionTaken(ActionTaken action, int8_t offsetX, int8_t of
         // Show memory info
         _printTag(0xFFE0, F("MEMORY: ")); // Yellow
         print(freeMemory());
-        println(F(" bytes free"));
+        println(F(" B free"));
         return nullptr;
     }
 

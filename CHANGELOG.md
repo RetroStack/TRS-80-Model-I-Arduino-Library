@@ -149,6 +149,24 @@ date and title.
   values, in columns of 8; a color line reads `#3 RGB565 0x841F`, a
   paging step `Step 12 of 20`, and the palette takes two rows. The sketch
   takes 28 bytes less flash.
+- **Examples:** the console sketches did not fit the 128x64 and 160x128
+  displays they offer, where a page holds 21 or 26 columns and, while a
+  page waits, five or thirteen lines. Their texts broke inside words, and
+  pages that filled waited five seconds each: `SimpleConsole` spent most
+  of its time behind the prompt, every status filling most of a page, and
+  in `ComprehensiveButtonScreen` the Audio and Debug consoles hid
+  `[M] Back` behind a waiting page after every toggle, while Info took
+  three pages and used up MENU on the first of them. Every fixed text now
+  fits 21 columns, and the welcome texts leave out their blank lines on a
+  small display. `SimpleConsole` writes a status there as one tagged line
+  without the timestamp and the sample line, and once its welcome text is
+  written it uses `PAGING_AUTO_CLEAR`, so its buttons answer at once; the
+  next status follows three seconds after the last one was written, not
+  after it began. Audio and Debug take four lines on every display, Info
+  shows two settings to a line on a small one, and About splits its
+  banner. `SimpleConsole` grows by 64 bytes of flash; `ComprehensiveConsole`
+  takes 438 less and `ComprehensiveButtonScreen` 66 less. Bench check
+  owed.
 
 ### Added
 

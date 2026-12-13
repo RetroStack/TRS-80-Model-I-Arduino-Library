@@ -75,6 +75,7 @@ private:
     void _showColorPalette();
     void _addFormattedData();
     void _showPerformanceStats();
+    void _blankLine(); // A blank line between parts of the first text, left out on a small display
 
 protected:
     // Override one-time execution

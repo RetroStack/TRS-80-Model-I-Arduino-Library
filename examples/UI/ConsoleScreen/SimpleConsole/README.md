@@ -13,8 +13,9 @@ A console that prints a status line every three seconds and answers each button 
 ## What It Does
 
 - Shortly after it opens, the console clears itself and prints a welcome text with the list of controls.
-- Every three seconds it prints a timestamp and one of four lines in turn: `[INFO] Demo running`, `[WARN]` with the free memory, `[DBUG]` with the message number and `[ERR ] Simulated error condition`. The tags take the colors `LoggerScreen` gives these levels, from `UITheme.h`. A second line shows a made-up temperature, marked "(sim)", and the uptime.
-- When the page is full, a prompt takes the place of the footer: it counts five seconds down and shows the hints `[<] Pause` and `[>] Next`. After that time, or sooner on a button, the page is cleared and the output goes on at the top.
+- Three seconds after the last status it prints the next one: a timestamp and one of four lines in turn, `[INFO] Demo running`, `[WARN] Free: 5432 B` with the free memory, `[DBUG] Message #12` with the message number and `[ERR ] Made-up error`. The tags take the colors `LoggerScreen` gives these levels, from `UITheme.h`. A second line shows a made-up temperature, marked "(sim)", and the uptime. On a small display, 128 pixels or less in either dimension, a status is the tagged line alone, without the timestamp and the second line, so that it fits one row of 21 columns.
+- When the page is full, a prompt takes the place of the footer, or of the bottom of the content area on a small display, which has no footer: it counts five seconds down and shows the hints `[<] Pause` and `[>] Next`. After that time, or sooner on a button, the page is cleared and the output goes on at the top.
+- On a small display a page holds five lines, and only the welcome text waits there. It leaves out its blank lines, and once it is written the status and button lines use `PAGING_AUTO_CLEAR`: a full page stays until the next line comes, which clears it, so the buttons do their jobs at once. Every fixed text fits 21 columns.
 
 ## Controls
 
@@ -23,7 +24,7 @@ The sketch does not activate the joystick. Its footer shows the labels `[M] Clea
 | Hint | Input | Action |
 | --- | --- | --- |
 | `[M] Clear` | MENU | Clears the console, prints the welcome text and starts counting messages again |
-| `[^v] Info` | UP | Prints a status line: messages and uptime |
+| `[^v] Info` | UP | Prints the number of messages, and the uptime on the line under it |
 | `[^v] Info` | DOWN | Prints the free memory |
 | `[<] Help` | LEFT | Prints the welcome text again |
 | `[>] Test` | RIGHT | Prints a test message |

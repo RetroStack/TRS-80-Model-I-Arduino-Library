@@ -22,6 +22,8 @@ SettingsScreen::SettingsScreen(SettingType type) : ConsoleScreen(), _settingType
     }
 }
 
+// Four lines, which fit the page of five lines a 128x64 display has: a page
+// that is full waits, and would hold up every toggle
 void SettingsScreen::_executeOnce()
 {
     cls();
@@ -30,24 +32,18 @@ void SettingsScreen::_executeOnce()
     {
     case SETTING_AUDIO:
         println(F("Audio Settings"));
-        println();
         print(F("Status: "));
         println(onOffText(buttonDemoSettings.audioEnabled));
-        println();
-        println(F("[^v] Toggle"));
         break;
 
     case SETTING_DEBUG:
         println(F("Debug Mode"));
-        println();
         print(F("Status: "));
         println(onOffText(buttonDemoSettings.debugMode));
-        println();
-        println(F("[^v] Toggle"));
         break;
     }
 
-    println();
+    println(F("[^v] Toggle"));
     println(F("[M] Back"));
 }
 

@@ -31,6 +31,7 @@ The demo console has a very dark blue background and a tab size of 8. Shortly af
 - The intro, and the heading and first text of every mode, are written under `PAGING_WAIT_BOTH`, the default: a page they fill waits five seconds or for a button, so that they can be read on a small display too.
 - The lines that follow use `PAGING_AUTO_CLEAR`: a full page stays until the next line arrives and is then cleared. In the paging demo a full page waits with the prompt `[Any] Next` up to step 10, and from step 11 for three seconds with a countdown. The paging demo shortens the timeout; every mode sets the five seconds again for its first text.
 - With auto-mode on, the console moves to the next mode every 15 seconds.
+- Every fixed text, the first text, the headings, the lists and the lines about the controls, fits the 21 columns of a 128x64 display. There the first text leaves out its blank lines and takes three pages of five lines, and the palette puts two colors on a row. The running lines of the modes are longer and take two or three rows there; they are written under `PAGING_AUTO_CLEAR` and never wait.
 
 ## Controls
 

@@ -20,29 +20,38 @@ InfoScreen::InfoScreen() : ConsoleScreen()
     setButtonItemsF(buttons, 1);
 }
 
+// Two settings to a line of 21 columns at most, so that all six and the way
+// back fit one page of five lines, as a 128x64 display has. A larger display
+// also shows the banner and blank lines.
 void InfoScreen::_executeOnce()
 {
+    const bool small = isSmallDisplay();
+
     cls();
-    println(F("TRS-80 Model I Library"));
-    println(F("ButtonScreen Demo"));
-    println();
-    println(F("Current Settings:"));
-    print(F("Audio: "));
-    println(onOffText(buttonDemoSettings.audioEnabled));
-    print(F("Brightness: "));
+    if (!small)
+    {
+        println(F("TRS-80 Model I Library"));
+        println(F("ButtonScreen Demo"));
+        println();
+    }
+    println(F("Current settings:"));
+    print(F("Audio "));
+    print(onOffText(buttonDemoSettings.audioEnabled));
+    print(F("  WiFi "));
+    println(onOffText(buttonDemoSettings.wifiEnabled));
+    print(F("Bright "));
     print(buttonDemoSettings.brightness);
-    println(F("%"));
-    print(F("Volume: "));
+    print(F("% Vol "));
     print(buttonDemoSettings.volume);
     println(F("%"));
-    print(F("WiFi: "));
-    println(onOffText(buttonDemoSettings.wifiEnabled));
-    print(F("Contrast: "));
+    print(F("Contrast "));
     print(buttonDemoSettings.contrast);
-    println(F("%"));
-    print(F("Debug: "));
+    print(F("% Dbg "));
     println(onOffText(buttonDemoSettings.debugMode));
-    println();
+    if (!small)
+    {
+        println();
+    }
     println(F("[M] Back"));
 }
 

@@ -52,14 +52,15 @@ void ComprehensiveConsole::_executeOnce()
     // This is called by loop() once the console has been open for 100 ms
     _startTime = millis();
 
+    // Every fixed text fits the 21 columns of a 128x64 display
     setTextColor(0x07E0); // Green
-    println(F("=== One-Time Execution Triggered ==="));
-    println();
+    println(F("=== Executed once ==="));
+    _blankLine();
 
     setTextColor(0xFFFF); // White
-    println(F("System initialization complete."));
-    println(F("Starting comprehensive demo..."));
-    println();
+    println(F("Set-up complete."));
+    println(F("Starting the demo..."));
+    _blankLine();
 
     _switchToMode(MODE_WELCOME);
 }
@@ -153,43 +154,43 @@ void ComprehensiveConsole::_switchToMode(ConsoleMode newMode)
     {
     case MODE_WELCOME:
         setTextColor(0x07FF); // Cyan
-        println(F("--- WELCOME MODE ---"));
+        println(F("--- WELCOME ---"));
         _showModeMenu();
         break;
 
     case MODE_SYSTEM_LOG:
         setTextColor(0xFFE0); // Yellow
-        println(F("--- SYSTEM LOG MODE ---"));
-        println(F("Simulating system log messages..."));
+        println(F("--- SYSTEM LOG ---"));
+        println(F("Made-up log lines:"));
         break;
 
     case MODE_DATA_STREAM:
         setTextColor(0x07E0); // Green
-        println(F("--- DATA STREAM MODE ---"));
-        println(F("Simulated sensor data streaming..."));
+        println(F("--- DATA STREAM ---"));
+        println(F("Made-up sensor data:"));
         break;
 
     case MODE_INTERACTIVE:
         setTextColor(0xF81F); // Magenta
-        println(F("--- INTERACTIVE MODE ---"));
+        println(F("--- INTERACTIVE ---"));
         _showControls();
         break;
 
     case MODE_PAGING_DEMO:
         setTextColor(0x841F); // Light blue
-        println(F("--- PAGING DEMO MODE ---"));
+        println(F("--- PAGING DEMO ---"));
         _demonstratePagingModes();
         break;
 
     case MODE_PERFORMANCE:
         setTextColor(0xF800); // Red
-        println(F("--- PERFORMANCE MODE ---"));
+        println(F("--- PERFORMANCE ---"));
         _showPerformanceStats();
         break;
 
     case MODE_COLOR_DEMO:
         setTextColor(0xFFFF); // White
-        println(F("--- COLOR DEMO MODE ---"));
+        println(F("--- COLOR DEMO ---"));
         _showColorPalette();
         break;
     }
@@ -204,28 +205,38 @@ void ComprehensiveConsole::_switchToMode(ConsoleMode newMode)
 void ComprehensiveConsole::_showModeMenu()
 {
     setTextColor(0xBDF7); // Light gray
-    println(F("Available demonstration modes:"));
-    println(F("1. System Log - Simulated log messages"));
-    println(F("2. Data Stream - Simulated sensor data"));
-    println(F("3. Interactive - User input examples"));
-    println(F("4. Paging Demo - Different paging modes"));
-    println(F("5. Performance - Speed and statistics"));
-    println(F("6. Color Demo - Color palette showcase"));
-    println();
+    println(F("The modes:"));
+    println(F("1. System Log"));
+    println(F("2. Data Stream"));
+    println(F("3. Interactive"));
+    println(F("4. Paging Demo"));
+    println(F("5. Performance"));
+    println(F("6. Color Demo"));
+    _blankLine();
 
     setTextColor(0x07FF); // Cyan
     println(F("[^v] Mode  [M] Status"));
     println(F("[<] Clear  [>] Auto"));
-    println();
+    _blankLine();
+}
+
+// A blank line between parts of the first text, left out on a small display,
+// so that the text takes fewer of its pages of five lines
+void ComprehensiveConsole::_blankLine()
+{
+    if (!isSmallDisplay())
+    {
+        println();
+    }
 }
 
 void ComprehensiveConsole::_showControls()
 {
     setTextColor(0x8410); // Gray
     println(F("Interactive Controls:"));
-    println(F("  [^v] Previous or next mode"));
-    println(F("  [<] Clear the screen"));
-    println(F("  [>] Auto-mode on or off"));
+    println(F("  [^v] Change mode"));
+    println(F("  [<] Clear screen"));
+    println(F("  [>] Auto on or off"));
     println(F("  [M] Status line"));
     println();
 }
@@ -296,8 +307,8 @@ void ComprehensiveConsole::_runPagingDemo()
         setPagingMode(PAGING_WAIT_BUTTON);
 
         setTextColor(0x841F); // Light blue
-        println(F("PAGING: Switched to WAIT_BUTTON mode"));
-        println(F("A full page now waits: [Any] Next"));
+        println(F("PAGING: WAIT_BUTTON"));
+        println(F("Full page: [Any] Next"));
         return;
     }
 
@@ -307,8 +318,8 @@ void ComprehensiveConsole::_runPagingDemo()
         setPagingMode(PAGING_WAIT_TIMEOUT);
 
         setTextColor(0x841F); // Light blue
-        println(F("PAGING: Switched to WAIT_TIMEOUT mode"));
-        println(F("A full page now waits 3 s: [>] Next"));
+        println(F("PAGING: WAIT_TIMEOUT"));
+        println(F("Waits 3 s: [>] Next"));
         return;
     }
 
@@ -441,18 +452,18 @@ void ComprehensiveConsole::_showSystemInfo()
 void ComprehensiveConsole::_demonstratePagingModes()
 {
     setTextColor(0xBDF7); // Light gray
-    println(F("Paging Modes Available:"));
-    println(F("- PAGING_AUTO_CLEAR - Automatic clearing"));
-    println(F("- PAGING_WAIT_BUTTON - Wait for button"));
-    println(F("- PAGING_WAIT_TIMEOUT - Wait with timeout"));
-    println(F("- PAGING_WAIT_BOTH - Wait for both"));
+    println(F("Paging modes:"));
+    println(F("- PAGING_AUTO_CLEAR"));
+    println(F("- PAGING_WAIT_BUTTON"));
+    println(F("- PAGING_WAIT_TIMEOUT"));
+    println(F("- PAGING_WAIT_BOTH"));
     println();
 }
 
 void ComprehensiveConsole::_showColorPalette()
 {
     setTextColor(0xFFFF); // White
-    println(F("Color Palette Demonstration:"));
+    println(F("Color palette:"));
 
     struct ColorDemo
     {
@@ -470,13 +481,14 @@ void ComprehensiveConsole::_showColorPalette()
         {0xFFFF, F("White")}};
 
     // Four colors on the first row and three on the second, so that no row
-    // breaks on a 320x240 display
+    // breaks on a 320x240 display; two to a row on a small display
+    const bool small = isSmallDisplay();
     for (int i = 0; i < 7; i++)
     {
         setTextColor(colors[i].color);
         print(F("# "));
         print(colors[i].name);
-        if (i == 3 || i == 6)
+        if (i == 3 || i == 6 || (small && (i & 1)))
             println();
         else
             print(F(" "));
@@ -493,15 +505,15 @@ void ComprehensiveConsole::_showColorPalette()
 void ComprehensiveConsole::_showPerformanceStats()
 {
     setTextColor(0xBDF7); // Light gray
-    println(F("Performance Statistics:"));
-    print(F("- Total Messages: "));
+    println(F("Statistics:"));
+    print(F("- Messages: "));
     println(_totalMessages);
-    print(F("- Average Rate: "));
+    print(F("- Rate: "));
     print(_averageMessageRate, 2);
     println(F(" msg/s"));
     print(F("- Uptime: "));
     print((millis() - _startTime) / 1000);
-    println(F(" seconds"));
+    println(F(" s"));
     println();
 }
 
@@ -539,7 +551,7 @@ Screen *ComprehensiveConsole::actionTaken(ActionTaken action, int8_t offsetX, in
         // Clear screen
         cls();
         setTextColor(0x07FF); // Cyan
-        println(F("Screen cleared by user"));
+        println(F("Cleared by the user"));
         println();
         return nullptr;
     }
